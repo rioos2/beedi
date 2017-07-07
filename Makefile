@@ -79,11 +79,11 @@ _go_test:
 	go test $(GO_EXTRAFLAGS) ./...
 
 _vertice:
-	rm -f vertice
-	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell cd $$HOME/.go/src/github.com/megamsys/libgo && commit=`git rev-parse HEAD`; echo $$commit)" -o vertice ./cmd/vertice
+	rm -f cloud-controller-manager
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o cloud-controller-manager ./cmd/cloud-controller-manager
 
 _verticer:
-	./vertice -v start --config $(MEGAM_HOME)/vertice/vertice.conf
+	./cloud-controller-manager -h 
 
 
 test: _go_test _vertice _verticer
