@@ -20,10 +20,10 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apiserver/pkg/registry/generic"
 	genericregistry "k8s.io/apiserver/pkg/registry/generic/registry"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
-	"gitlab.com/sankish/beedi/pkg/registry/cachesize"
-	"gitlab.com/sankish/beedi/pkg/registry/rbac/clusterrole"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	"gitlab.com/rioos/beedi/pkg/registry/cachesize"
+	"gitlab.com/rioos/beedi/pkg/registry/rbac/clusterrole"
 )
 
 // REST implements a RESTStorage for ClusterRole

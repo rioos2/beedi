@@ -31,14 +31,14 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
-	v1node "gitlab.com/sankish/beedi/pkg/api/v1/node"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	coreinformers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	corelisters "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	"gitlab.com/sankish/beedi/pkg/util/metrics"
-	nodeutil "gitlab.com/sankish/beedi/pkg/util/node"
+	v1node "gitlab.com/rioos/beedi/pkg/api/v1/node"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
+	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 )
 
 const (

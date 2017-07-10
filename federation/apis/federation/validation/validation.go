@@ -18,8 +18,8 @@ package validation
 
 import (
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/federation/apis/federation"
-	"gitlab.com/sankish/beedi/pkg/api/validation"
+	"gitlab.com/rioos/beedi/federation/apis/federation"
+	"gitlab.com/rioos/beedi/pkg/api/validation"
 )
 
 func ValidateClusterSpec(spec *federation.ClusterSpec, fieldPath *field.Path) field.ErrorList {

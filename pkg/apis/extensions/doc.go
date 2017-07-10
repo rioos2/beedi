@@ -16,4 +16,4 @@ limitations under the License.
 
 // +k8s:deepcopy-gen=package,register
 
-package extensions // import "gitlab.com/sankish/beedi/pkg/apis/extensions"
+package extensions // import "gitlab.com/rioos/beedi/pkg/apis/extensions"

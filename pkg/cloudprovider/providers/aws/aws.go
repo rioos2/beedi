@@ -45,11 +45,11 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"gitlab.com/sankish/beedi/pkg/api/v1/service"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	kubeletapis "gitlab.com/sankish/beedi/pkg/kubelet/apis"
-	"gitlab.com/sankish/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/api/v1/service"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	"gitlab.com/rioos/beedi/pkg/volume"
 )
 
 // ProviderName is the name of this cloud provider.

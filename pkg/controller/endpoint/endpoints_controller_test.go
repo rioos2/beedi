@@ -31,12 +31,12 @@ import (
 	restclient "k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/cache"
 	utiltesting "k8s.io/client-go/util/testing"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/testapi"
-	endptspkg "gitlab.com/sankish/beedi/pkg/api/v1/endpoints"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	"gitlab.com/sankish/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	endptspkg "gitlab.com/rioos/beedi/pkg/api/v1/endpoints"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
 var alwaysReady = func() bool { return true }

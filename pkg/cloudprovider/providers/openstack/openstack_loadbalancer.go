@@ -41,8 +41,8 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"gitlab.com/sankish/beedi/pkg/api/v1/service"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/pkg/api/v1/service"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 )
 
 // Note: when creating a new Loadbalancer (VM), it can take some time before it is ready for use,

@@ -34,9 +34,9 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/sankish/beedi/pkg/api"
-	bootstrapapi "gitlab.com/sankish/beedi/pkg/bootstrap/api"
-	"gitlab.com/sankish/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/pkg/api"
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 // BootstrapSignerOptions contains options for the BootstrapSigner

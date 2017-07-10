@@ -28,10 +28,10 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apimachinery/pkg/util/validation"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
-	"gitlab.com/sankish/beedi/pkg/util/io"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/pkg/util/io"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 )
 
 // VolumeOptions contains option information about a volume.

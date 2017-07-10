@@ -26,9 +26,9 @@ import (
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	api "gitlab.com/sankish/beedi/pkg/api"
-	api_v1 "gitlab.com/sankish/beedi/pkg/api/v1"
-	apps "gitlab.com/sankish/beedi/pkg/apis/apps"
+	api "gitlab.com/rioos/beedi/pkg/api"
+	api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	apps "gitlab.com/rioos/beedi/pkg/apis/apps"
 	unsafe "unsafe"
 )
 

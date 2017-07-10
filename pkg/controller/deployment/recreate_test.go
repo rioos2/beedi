@@ -25,10 +25,10 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	"gitlab.com/sankish/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
 func TestScaleDownOldReplicaSets(t *testing.T) {

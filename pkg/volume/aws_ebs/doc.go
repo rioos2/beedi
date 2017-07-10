@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package aws_ebs contains the internal representation of AWS Elastic
 // Block Store volumes.
-package aws_ebs // import "gitlab.com/sankish/beedi/pkg/volume/aws_ebs"
+package aws_ebs // import "gitlab.com/rioos/beedi/pkg/volume/aws_ebs"

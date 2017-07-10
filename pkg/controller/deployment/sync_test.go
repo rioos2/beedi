@@ -25,10 +25,10 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 	testclient "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	deploymentutil "gitlab.com/sankish/beedi/pkg/controller/deployment/util"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	deploymentutil "gitlab.com/rioos/beedi/pkg/controller/deployment/util"
 )
 
 func intOrStrP(val int) *intstr.IntOrString {

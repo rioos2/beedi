@@ -19,7 +19,7 @@ package tolerations
 import (
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func TestVerifyAgainstWhitelist(t *testing.T) {

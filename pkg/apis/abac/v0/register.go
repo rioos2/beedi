@@ -19,7 +19,7 @@ package v0
 import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	api "gitlab.com/sankish/beedi/pkg/apis/abac"
+	api "gitlab.com/rioos/beedi/pkg/apis/abac"
 )
 
 const GroupName = "abac.authorization.kubernetes.io"

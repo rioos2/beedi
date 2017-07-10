@@ -42,12 +42,12 @@ import (
 	"k8s.io/apimachinery/pkg/util/diff"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/watch"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/testapi"
-	kapitesting "gitlab.com/sankish/beedi/pkg/api/testing"
-	k8s_api_v1 "gitlab.com/sankish/beedi/pkg/api/v1"
-	"gitlab.com/sankish/beedi/pkg/apis/extensions"
-	k8s_v1beta1 "gitlab.com/sankish/beedi/pkg/apis/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
+	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	k8s_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 )
 
 // fuzzInternalObject fuzzes an arbitrary runtime object using the appropriate

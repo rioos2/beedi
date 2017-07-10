@@ -21,8 +21,8 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	policy "gitlab.com/sankish/beedi/pkg/apis/policy"
-	scheme "gitlab.com/sankish/beedi/pkg/client/clientset_generated/internalclientset/scheme"
+	policy "gitlab.com/rioos/beedi/pkg/apis/policy"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // PodDisruptionBudgetsGetter has a method to return a PodDisruptionBudgetInterface.

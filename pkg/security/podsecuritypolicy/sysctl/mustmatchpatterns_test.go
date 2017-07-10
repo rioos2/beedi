@@ -19,8 +19,8 @@ package sysctl
 import (
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/helper"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/helper"
 )
 
 func TestValidate(t *testing.T) {

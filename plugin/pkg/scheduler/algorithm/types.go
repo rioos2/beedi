@@ -21,8 +21,8 @@ import (
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	"k8s.io/apimachinery/pkg/labels"
-	schedulerapi "gitlab.com/sankish/beedi/plugin/pkg/scheduler/api"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/schedulercache"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
 // FitPredicate is a function that indicates if a pod fits into an existing node.

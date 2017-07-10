@@ -18,8 +18,8 @@ package reconciliation
 
 import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/internalclientset/typed/rbac/internalversion"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/rbac/internalversion"
 )
 
 type ClusterRoleRuleOwner struct {

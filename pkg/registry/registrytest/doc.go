@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package registrytest provides tests for Registry implementations
 // for storing Nodes, Pods, Schedulers and Services.
-package registrytest // import "gitlab.com/sankish/beedi/pkg/registry/registrytest"
+package registrytest // import "gitlab.com/rioos/beedi/pkg/registry/registrytest"

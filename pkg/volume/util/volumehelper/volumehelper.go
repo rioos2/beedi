@@ -23,8 +23,8 @@ import (
 	"strings"
 
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	"gitlab.com/sankish/beedi/pkg/volume/util/types"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 )
 
 const (

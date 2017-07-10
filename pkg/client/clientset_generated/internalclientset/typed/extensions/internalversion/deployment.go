@@ -21,8 +21,8 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	extensions "gitlab.com/sankish/beedi/pkg/apis/extensions"
-	scheme "gitlab.com/sankish/beedi/pkg/client/clientset_generated/internalclientset/scheme"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // DeploymentsGetter has a method to return a DeploymentInterface.

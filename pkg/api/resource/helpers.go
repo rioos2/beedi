@@ -22,7 +22,7 @@ import (
 	"strconv"
 
 	"k8s.io/apimachinery/pkg/api/resource"
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // PodRequestsAndLimits returns a dictionary of all defined resources summed up for all

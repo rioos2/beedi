@@ -21,8 +21,8 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	rbac "gitlab.com/sankish/beedi/pkg/apis/rbac"
-	scheme "gitlab.com/sankish/beedi/pkg/client/clientset_generated/internalclientset/scheme"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // ClusterRoleBindingsGetter has a method to return a ClusterRoleBindingInterface.

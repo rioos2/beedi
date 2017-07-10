@@ -17,4 +17,4 @@ limitations under the License.
 // Package api (pkg/bootstrap/api) contains constants and types needed for
 // bootstrap tokens as maintained by the BootstrapSigner and TokenCleaner
 // controllers (in pkg/controller/bootstrap)
-package api // import "gitlab.com/sankish/beedi/pkg/bootstrap/api"
+package api // import "gitlab.com/rioos/beedi/pkg/bootstrap/api"

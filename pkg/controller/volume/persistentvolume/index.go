@@ -24,8 +24,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	v1helper "gitlab.com/sankish/beedi/pkg/api/v1/helper"
-	"gitlab.com/sankish/beedi/pkg/volume"
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	"gitlab.com/rioos/beedi/pkg/volume"
 )
 
 // persistentVolumeOrderedIndex is a cache.Store that keeps persistent volumes

@@ -19,7 +19,7 @@ package fake
 import (
 	rest "k8s.io/client-go/rest"
 	testing "k8s.io/client-go/testing"
-	internalversion "gitlab.com/sankish/beedi/federation/client/clientset_generated/federation_internalclientset/typed/batch/internalversion"
+	internalversion "gitlab.com/rioos/beedi/federation/client/clientset_generated/federation_internalclientset/typed/batch/internalversion"
 )
 
 type FakeBatch struct {

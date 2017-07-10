@@ -22,7 +22,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	apps "gitlab.com/sankish/beedi/pkg/apis/apps"
+	apps "gitlab.com/rioos/beedi/pkg/apis/apps"
 )
 
 // ControllerRevisionLister helps list ControllerRevisions.

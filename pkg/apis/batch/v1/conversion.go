@@ -23,8 +23,8 @@ import (
 
 	"k8s.io/apimachinery/pkg/conversion"
 	"k8s.io/apimachinery/pkg/runtime"
-	k8s_api_v1 "gitlab.com/sankish/beedi/pkg/api/v1"
-	"gitlab.com/sankish/beedi/pkg/apis/batch"
+	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/batch"
 )
 
 func addConversionFuncs(scheme *runtime.Scheme) error {

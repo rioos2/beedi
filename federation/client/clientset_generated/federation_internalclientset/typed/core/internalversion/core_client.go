@@ -18,7 +18,7 @@ package internalversion
 
 import (
 	rest "k8s.io/client-go/rest"
-	"gitlab.com/sankish/beedi/federation/client/clientset_generated/federation_internalclientset/scheme"
+	"gitlab.com/rioos/beedi/federation/client/clientset_generated/federation_internalclientset/scheme"
 )
 
 type CoreInterface interface {

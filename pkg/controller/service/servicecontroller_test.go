@@ -26,12 +26,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/testapi"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	fakecloud "gitlab.com/sankish/beedi/pkg/cloudprovider/providers/fake"
-	"gitlab.com/sankish/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	fakecloud "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"
+	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
 const region = "us-central"

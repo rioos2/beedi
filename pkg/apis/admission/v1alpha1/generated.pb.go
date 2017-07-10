@@ -984,7 +984,7 @@ var (
 )
 
 func init() {
-	proto.RegisterFile("gitlab.com/sankish/beedi/pkg/apis/admission/v1alpha1/generated.proto", fileDescriptorGenerated)
+	proto.RegisterFile("gitlab.com/rioos/beedi/pkg/apis/admission/v1alpha1/generated.proto", fileDescriptorGenerated)
 }
 
 var fileDescriptorGenerated = []byte{

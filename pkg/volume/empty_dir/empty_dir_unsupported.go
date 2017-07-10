@@ -19,7 +19,7 @@ limitations under the License.
 package empty_dir
 
 import (
-	"gitlab.com/sankish/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 )
 
 // realMountDetector pretends to implement mediumer.

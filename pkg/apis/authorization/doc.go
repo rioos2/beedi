@@ -16,4 +16,4 @@ limitations under the License.
 
 // +k8s:deepcopy-gen=package,register
 // +groupName=authorization.k8s.io
-package authorization // import "gitlab.com/sankish/beedi/pkg/apis/authorization"
+package authorization // import "gitlab.com/rioos/beedi/pkg/apis/authorization"

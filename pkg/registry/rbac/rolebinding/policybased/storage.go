@@ -23,9 +23,9 @@ import (
 	"k8s.io/apiserver/pkg/authorization/authorizer"
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 	"k8s.io/apiserver/pkg/registry/rest"
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
-	rbacregistry "gitlab.com/sankish/beedi/pkg/registry/rbac"
-	rbacregistryvalidation "gitlab.com/sankish/beedi/pkg/registry/rbac/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	rbacregistry "gitlab.com/rioos/beedi/pkg/registry/rbac"
+	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 )
 
 var groupResource = rbac.Resource("rolebindings")

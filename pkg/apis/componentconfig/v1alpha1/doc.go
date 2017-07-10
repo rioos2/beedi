@@ -19,4 +19,4 @@ limitations under the License.
 // +k8s:openapi-gen=true
 // +k8s:defaulter-gen=TypeMeta
 
-package v1alpha1 // import "gitlab.com/sankish/beedi/pkg/apis/componentconfig/v1alpha1"
+package v1alpha1 // import "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"

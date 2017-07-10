@@ -28,10 +28,10 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/strategicpatch"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	corelisters "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/sankish/beedi/pkg/controller/volume/attachdetach/cache"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/cache"
 )
 
 // NodeStatusUpdater defines a set of operations for updating the

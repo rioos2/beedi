@@ -23,21 +23,21 @@ import (
 	"github.com/golang/glog"
 
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
 
 	clientv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/sankish/beedi/pkg/api"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
-	fakecloud "gitlab.com/sankish/beedi/pkg/cloudprovider/providers/fake"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	"gitlab.com/sankish/beedi/pkg/controller/node/testutil"
-	kubeletapis "gitlab.com/sankish/beedi/pkg/kubelet/apis"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm"
+	"gitlab.com/rioos/beedi/pkg/api"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	fakecloud "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/node/testutil"
+	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
 
 // This test checks that the node is deleted when kubelet stops reporting

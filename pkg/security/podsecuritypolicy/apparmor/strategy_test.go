@@ -23,9 +23,9 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/security/apparmor"
-	"gitlab.com/sankish/beedi/pkg/util/maps"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/security/apparmor"
+	"gitlab.com/rioos/beedi/pkg/util/maps"
 )
 
 const (

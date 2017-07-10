@@ -23,9 +23,9 @@ import (
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/sets"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/apis/imagepolicy"
-	"gitlab.com/sankish/beedi/pkg/apis/imagepolicy/v1alpha1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/imagepolicy"
+	"gitlab.com/rioos/beedi/pkg/apis/imagepolicy/v1alpha1"
 )
 
 func init() {

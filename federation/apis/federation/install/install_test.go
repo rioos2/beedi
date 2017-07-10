@@ -23,9 +23,9 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
-	"gitlab.com/sankish/beedi/federation/apis/federation"
-	"gitlab.com/sankish/beedi/federation/apis/federation/v1beta1"
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/federation/apis/federation"
+	"gitlab.com/rioos/beedi/federation/apis/federation/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func TestResourceVersioner(t *testing.T) {

@@ -20,8 +20,8 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"gitlab.com/sankish/beedi/pkg/util"
-	"gitlab.com/sankish/beedi/pkg/util/parsers"
+	"gitlab.com/rioos/beedi/pkg/util"
+	"gitlab.com/rioos/beedi/pkg/util/parsers"
 )
 
 func addDefaultingFuncs(scheme *runtime.Scheme) error {

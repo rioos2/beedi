@@ -23,9 +23,9 @@ import (
 	storageostypes "github.com/storageos/go-api/types"
 	"k8s.io/api/core/v1"
 	utiltesting "k8s.io/client-go/util/testing"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	volumetest "gitlab.com/sankish/beedi/pkg/volume/testing"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
 
 	"testing"
 )

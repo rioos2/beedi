@@ -29,11 +29,11 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	"gitlab.com/sankish/beedi/pkg/volume/util/nestedpendingoperations"
-	volumetypes "gitlab.com/sankish/beedi/pkg/volume/util/types"
-	"gitlab.com/sankish/beedi/pkg/volume/util/volumehelper"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/util/nestedpendingoperations"
+	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
+	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )
 
 // OperationExecutor defines a set of operations for attaching, detaching,

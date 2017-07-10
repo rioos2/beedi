@@ -23,10 +23,10 @@ import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
-	admissionregistration "gitlab.com/sankish/beedi/pkg/apis/admissionregistration"
-	internalclientset "gitlab.com/sankish/beedi/pkg/client/clientset_generated/internalclientset"
-	internalinterfaces "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/internalversion/internalinterfaces"
-	internalversion "gitlab.com/sankish/beedi/pkg/client/listers/admissionregistration/internalversion"
+	admissionregistration "gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
+	internalclientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset"
+	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/internalinterfaces"
+	internalversion "gitlab.com/rioos/beedi/pkg/client/listers/admissionregistration/internalversion"
 	time "time"
 )
 

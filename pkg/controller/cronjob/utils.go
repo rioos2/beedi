@@ -30,9 +30,9 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/v1/ref"
-	"gitlab.com/sankish/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
+	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
 // Utilities for dealing with Jobs and CronJobs and time.

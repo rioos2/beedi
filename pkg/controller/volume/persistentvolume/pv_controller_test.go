@@ -25,9 +25,9 @@ import (
 	"k8s.io/apimachinery/pkg/watch"
 	core "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/cache"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	"gitlab.com/sankish/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
 // Test the real controller methods (add/update/delete claim/volume) with

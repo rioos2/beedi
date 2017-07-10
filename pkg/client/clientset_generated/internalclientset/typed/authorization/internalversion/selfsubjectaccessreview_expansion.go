@@ -17,7 +17,7 @@ limitations under the License.
 package internalversion
 
 import (
-	authorizationapi "gitlab.com/sankish/beedi/pkg/apis/authorization"
+	authorizationapi "gitlab.com/rioos/beedi/pkg/apis/authorization"
 )
 
 type SelfSubjectAccessReviewExpansion interface {

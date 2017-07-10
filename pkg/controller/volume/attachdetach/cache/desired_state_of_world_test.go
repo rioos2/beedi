@@ -21,9 +21,9 @@ import (
 
 	"k8s.io/api/core/v1"
 	k8stypes "k8s.io/apimachinery/pkg/types"
-	controllervolumetesting "gitlab.com/sankish/beedi/pkg/controller/volume/attachdetach/testing"
-	volumetesting "gitlab.com/sankish/beedi/pkg/volume/testing"
-	"gitlab.com/sankish/beedi/pkg/volume/util/types"
+	controllervolumetesting "gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/testing"
+	volumetesting "gitlab.com/rioos/beedi/pkg/volume/testing"
+	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 )
 
 // Calls AddNode() once.

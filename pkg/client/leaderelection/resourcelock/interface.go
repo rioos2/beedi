@@ -21,7 +21,7 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/record"
-	cs "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
+	cs "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 )
 
 const (

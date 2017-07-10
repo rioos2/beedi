@@ -21,7 +21,7 @@ import (
 	"reflect"
 	"testing"
 
-	componentconfig "gitlab.com/sankish/beedi/pkg/apis/componentconfig"
+	componentconfig "gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 )
 
 func TestSchedulerDefaults(t *testing.T) {

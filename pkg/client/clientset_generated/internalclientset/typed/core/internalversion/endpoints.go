@@ -21,8 +21,8 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	api "gitlab.com/sankish/beedi/pkg/api"
-	scheme "gitlab.com/sankish/beedi/pkg/client/clientset_generated/internalclientset/scheme"
+	api "gitlab.com/rioos/beedi/pkg/api"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // EndpointsGetter has a method to return a EndpointsInterface.

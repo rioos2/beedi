@@ -26,7 +26,7 @@ import (
 
 	"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 )
 
 var ErrNoRouterId = errors.New("router-id not set in cloud provider config")

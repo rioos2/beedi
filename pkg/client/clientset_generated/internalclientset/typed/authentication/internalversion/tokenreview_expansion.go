@@ -17,7 +17,7 @@ limitations under the License.
 package internalversion
 
 import (
-	authenticationapi "gitlab.com/sankish/beedi/pkg/apis/authentication"
+	authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication"
 )
 
 type TokenReviewExpansion interface {

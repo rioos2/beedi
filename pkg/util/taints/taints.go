@@ -23,7 +23,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/validation"
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // ParseTaint parses a taint from a string. Taint must be of the format '<key>=<value>:<effect>'.

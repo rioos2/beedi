@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package exec provides an injectable interface and implementations for running commands.
-package exec // import "gitlab.com/sankish/beedi/pkg/util/exec"
+package exec // import "gitlab.com/rioos/beedi/pkg/util/exec"

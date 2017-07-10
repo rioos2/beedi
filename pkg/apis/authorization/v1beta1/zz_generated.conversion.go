@@ -24,7 +24,7 @@ import (
 	v1beta1 "k8s.io/api/authorization/v1beta1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	authorization "gitlab.com/sankish/beedi/pkg/apis/authorization"
+	authorization "gitlab.com/rioos/beedi/pkg/apis/authorization"
 	unsafe "unsafe"
 )
 

@@ -24,12 +24,12 @@ import (
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	errorsutil "k8s.io/apimachinery/pkg/util/errors"
-	"gitlab.com/sankish/beedi/pkg/api"
-	unversionedextensions "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
-	extensionslisters "gitlab.com/sankish/beedi/pkg/client/listers/extensions/v1beta1"
-	"gitlab.com/sankish/beedi/pkg/client/retry"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	labelsutil "gitlab.com/sankish/beedi/pkg/util/labels"
+	"gitlab.com/rioos/beedi/pkg/api"
+	unversionedextensions "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
+	extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/retry"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 )
 
 // TODO: use client library instead when it starts to support update retries

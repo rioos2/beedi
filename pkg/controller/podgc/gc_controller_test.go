@@ -25,12 +25,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/sets"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	coreinformers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	"gitlab.com/sankish/beedi/pkg/controller/node/testutil"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/node/testutil"
 )
 
 type FakeController struct{}

@@ -25,12 +25,12 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kruntime "k8s.io/apimachinery/pkg/runtime"
-	"gitlab.com/sankish/beedi/pkg/api"
-	kubeletapis "gitlab.com/sankish/beedi/pkg/kubelet/apis"
-	"gitlab.com/sankish/beedi/pkg/kubelet/qos"
-	kubetypes "gitlab.com/sankish/beedi/pkg/kubelet/types"
-	"gitlab.com/sankish/beedi/pkg/master/ports"
-	"gitlab.com/sankish/beedi/pkg/util"
+	"gitlab.com/rioos/beedi/pkg/api"
+	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	"gitlab.com/rioos/beedi/pkg/kubelet/qos"
+	kubetypes "gitlab.com/rioos/beedi/pkg/kubelet/types"
+	"gitlab.com/rioos/beedi/pkg/master/ports"
+	"gitlab.com/rioos/beedi/pkg/util"
 )
 
 const (

@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package daemon contains logic for watching and synchronizing
 // daemons.
-package daemon // import "gitlab.com/sankish/beedi/pkg/controller/daemon"
+package daemon // import "gitlab.com/rioos/beedi/pkg/controller/daemon"

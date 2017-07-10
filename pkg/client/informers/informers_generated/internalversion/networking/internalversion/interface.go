@@ -19,7 +19,7 @@ limitations under the License.
 package internalversion
 
 import (
-	internalinterfaces "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/internalversion/internalinterfaces"
+	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/internalinterfaces"
 )
 
 // Interface provides access to all the informers in this group version.

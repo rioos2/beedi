@@ -21,7 +21,7 @@ import (
 	"runtime"
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 type ErrorMounter struct {

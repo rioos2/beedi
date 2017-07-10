@@ -27,8 +27,8 @@ import (
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	intstr "k8s.io/apimachinery/pkg/util/intstr"
-	api "gitlab.com/sankish/beedi/pkg/api"
-	networking "gitlab.com/sankish/beedi/pkg/apis/networking"
+	api "gitlab.com/rioos/beedi/pkg/api"
+	networking "gitlab.com/rioos/beedi/pkg/apis/networking"
 	unsafe "unsafe"
 )
 

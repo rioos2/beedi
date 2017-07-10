@@ -18,7 +18,7 @@ package securitycontext
 
 import (
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // ValidSecurityContextWithContainerDefaults creates a valid security context provider based on

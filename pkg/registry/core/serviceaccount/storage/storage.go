@@ -21,9 +21,9 @@ import (
 	"k8s.io/apiserver/pkg/registry/generic"
 	genericregistry "k8s.io/apiserver/pkg/registry/generic/registry"
 	"k8s.io/apiserver/pkg/registry/rest"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/registry/cachesize"
-	"gitlab.com/sankish/beedi/pkg/registry/core/serviceaccount"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/registry/cachesize"
+	"gitlab.com/rioos/beedi/pkg/registry/core/serviceaccount"
 )
 
 type REST struct {

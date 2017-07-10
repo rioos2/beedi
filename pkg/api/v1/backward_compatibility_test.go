@@ -22,11 +22,11 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/testing/compat"
-	"gitlab.com/sankish/beedi/pkg/api/validation"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testing/compat"
+	"gitlab.com/rioos/beedi/pkg/api/validation"
 
-	_ "gitlab.com/sankish/beedi/pkg/api/install"
+	_ "gitlab.com/rioos/beedi/pkg/api/install"
 )
 
 func TestCompatibility_v1_PodSecurityContext(t *testing.T) {

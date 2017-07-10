@@ -24,7 +24,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	netsets "gitlab.com/sankish/beedi/pkg/util/net/sets"
+	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
 
 	"github.com/davecgh/go-spew/spew"
 )

@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package securitycontext contains security context api implementations
-package securitycontext // import "gitlab.com/sankish/beedi/pkg/securitycontext"
+package securitycontext // import "gitlab.com/rioos/beedi/pkg/securitycontext"

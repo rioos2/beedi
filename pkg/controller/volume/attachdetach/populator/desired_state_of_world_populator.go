@@ -29,11 +29,11 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	kcache "k8s.io/client-go/tools/cache"
-	corelisters "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/sankish/beedi/pkg/controller/volume/attachdetach/cache"
-	"gitlab.com/sankish/beedi/pkg/controller/volume/attachdetach/util"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	"gitlab.com/sankish/beedi/pkg/volume/util/volumehelper"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/cache"
+	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/util"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )
 
 // DesiredStateOfWorldPopulator periodically verifies that the pods in the

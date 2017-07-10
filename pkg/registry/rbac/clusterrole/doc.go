@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package certificates provides Registry interface and its RESTStorage
 // implementation for storing ClusterRole objects.
-package clusterrole // import "gitlab.com/sankish/beedi/pkg/registry/rbac/clusterrole"
+package clusterrole // import "gitlab.com/rioos/beedi/pkg/registry/rbac/clusterrole"

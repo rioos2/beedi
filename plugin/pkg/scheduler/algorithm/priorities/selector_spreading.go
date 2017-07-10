@@ -24,10 +24,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/util/workqueue"
-	utilnode "gitlab.com/sankish/beedi/pkg/util/node"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm"
-	schedulerapi "gitlab.com/sankish/beedi/plugin/pkg/scheduler/api"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/schedulercache"
+	utilnode "gitlab.com/rioos/beedi/pkg/util/node"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
 // The maximum priority value to give to a node

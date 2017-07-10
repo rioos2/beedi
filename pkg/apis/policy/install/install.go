@@ -22,9 +22,9 @@ import (
 	"k8s.io/apimachinery/pkg/apimachinery/announced"
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/apis/policy"
-	"gitlab.com/sankish/beedi/pkg/apis/policy/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/policy"
+	"gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
 )
 
 func init() {

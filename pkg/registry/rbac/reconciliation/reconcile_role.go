@@ -21,9 +21,9 @@ import (
 	"reflect"
 
 	"k8s.io/apimachinery/pkg/api/errors"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
-	"gitlab.com/sankish/beedi/pkg/registry/rbac/validation"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	"gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 )
 
 type ReconcileOperation string

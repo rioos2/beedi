@@ -24,7 +24,7 @@ import (
 	"strings"
 	"time"
 
-	k8s_volume "gitlab.com/sankish/beedi/pkg/volume"
+	k8s_volume "gitlab.com/rioos/beedi/pkg/volume"
 
 	"github.com/gophercloud/gophercloud"
 	volumes_v1 "github.com/gophercloud/gophercloud/openstack/blockstorage/v1/volumes"

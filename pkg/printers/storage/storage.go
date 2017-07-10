@@ -20,7 +20,7 @@ import (
 	metav1alpha1 "k8s.io/apimachinery/pkg/apis/meta/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
-	"gitlab.com/sankish/beedi/pkg/printers"
+	"gitlab.com/rioos/beedi/pkg/printers"
 )
 
 type TableConvertor struct {

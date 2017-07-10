@@ -25,7 +25,7 @@ import (
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	pkg_admission "k8s.io/apiserver/pkg/admission"
-	admission "gitlab.com/sankish/beedi/pkg/apis/admission"
+	admission "gitlab.com/rioos/beedi/pkg/apis/admission"
 	unsafe "unsafe"
 )
 

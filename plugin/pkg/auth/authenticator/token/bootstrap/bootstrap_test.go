@@ -25,8 +25,8 @@ import (
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apiserver/pkg/authentication/user"
-	"gitlab.com/sankish/beedi/pkg/api"
-	bootstrapapi "gitlab.com/sankish/beedi/pkg/bootstrap/api"
+	"gitlab.com/rioos/beedi/pkg/api"
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 )
 
 type lister struct {

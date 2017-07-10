@@ -25,10 +25,10 @@ import (
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
-	"gitlab.com/sankish/beedi/pkg/api"
-	_ "gitlab.com/sankish/beedi/pkg/api/install"
-	_ "gitlab.com/sankish/beedi/pkg/apis/batch/install"
-	. "gitlab.com/sankish/beedi/pkg/apis/batch/v1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	_ "gitlab.com/rioos/beedi/pkg/api/install"
+	_ "gitlab.com/rioos/beedi/pkg/apis/batch/install"
+	. "gitlab.com/rioos/beedi/pkg/apis/batch/v1"
 )
 
 func TestSetDefaultJob(t *testing.T) {

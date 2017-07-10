@@ -19,7 +19,7 @@ package fake
 import (
 	rest "k8s.io/client-go/rest"
 	testing "k8s.io/client-go/testing"
-	v1alpha1 "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/typed/rbac/v1alpha1"
+	v1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/rbac/v1alpha1"
 )
 
 type FakeRbacV1alpha1 struct {

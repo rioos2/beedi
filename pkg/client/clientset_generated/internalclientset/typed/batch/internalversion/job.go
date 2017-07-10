@@ -21,8 +21,8 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	batch "gitlab.com/sankish/beedi/pkg/apis/batch"
-	scheme "gitlab.com/sankish/beedi/pkg/client/clientset_generated/internalclientset/scheme"
+	batch "gitlab.com/rioos/beedi/pkg/apis/batch"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // JobsGetter has a method to return a JobInterface.

@@ -44,7 +44,7 @@ var _ = math.Inf
 const _ = proto.GoGoProtoPackageIsVersion2 // please upgrade the proto package
 
 func init() {
-	proto.RegisterFile("gitlab.com/sankish/beedi/vendor/k8s.io/apimachinery/pkg/runtime/schema/generated.proto", fileDescriptorGenerated)
+	proto.RegisterFile("gitlab.com/rioos/beedi/vendor/k8s.io/apimachinery/pkg/runtime/schema/generated.proto", fileDescriptorGenerated)
 }
 
 var fileDescriptorGenerated = []byte{

@@ -20,7 +20,7 @@ import (
 	"reflect"
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func TestGenerateAdds(t *testing.T) {

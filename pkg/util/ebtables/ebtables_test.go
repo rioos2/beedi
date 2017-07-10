@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 func TestEnsureChain(t *testing.T) {

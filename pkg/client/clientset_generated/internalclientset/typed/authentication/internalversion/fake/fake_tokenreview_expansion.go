@@ -18,7 +18,7 @@ package fake
 
 import (
 	core "k8s.io/client-go/testing"
-	authenticationapi "gitlab.com/sankish/beedi/pkg/apis/authentication"
+	authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication"
 )
 
 func (c *FakeTokenReviews) Create(tokenReview *authenticationapi.TokenReview) (result *authenticationapi.TokenReview, err error) {

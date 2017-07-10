@@ -19,7 +19,7 @@ package cri
 import (
 	"time"
 
-	runtimeapi "gitlab.com/sankish/beedi/pkg/kubelet/apis/cri/v1alpha1/runtime"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/kubelet/apis/cri/v1alpha1/runtime"
 )
 
 // RuntimeVersioner contains methods for runtime name, version and API version.

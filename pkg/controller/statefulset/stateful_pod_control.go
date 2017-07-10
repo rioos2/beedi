@@ -27,10 +27,10 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	appslisters "gitlab.com/sankish/beedi/pkg/client/listers/apps/v1beta1"
-	corelisters "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/sankish/beedi/pkg/client/retry"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	appslisters "gitlab.com/rioos/beedi/pkg/client/listers/apps/v1beta1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/retry"
 )
 
 // StatefulPodControlInterface defines the interface that StatefulSetController uses to create, update, and delete Pods,

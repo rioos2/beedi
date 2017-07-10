@@ -19,7 +19,7 @@ package fake
 import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	core "k8s.io/client-go/testing"
-	policy "gitlab.com/sankish/beedi/pkg/apis/policy"
+	policy "gitlab.com/rioos/beedi/pkg/apis/policy"
 )
 
 func (c *FakeEvictions) Evict(eviction *policy.Eviction) error {

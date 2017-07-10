@@ -19,7 +19,7 @@ package validation
 import (
 	"testing"
 
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/api"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 )
 
 func TestValidatePriorityWithNoWeight(t *testing.T) {

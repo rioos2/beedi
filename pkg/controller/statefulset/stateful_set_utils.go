@@ -24,10 +24,10 @@ import (
 
 	apps "k8s.io/api/apps/v1beta1"
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/api"
-	podutil "gitlab.com/sankish/beedi/pkg/api/v1/pod"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	"gitlab.com/sankish/beedi/pkg/controller/history"
+	"gitlab.com/rioos/beedi/pkg/api"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/history"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"

@@ -42,11 +42,11 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	listers "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/sankish/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+	listers "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
 
 	"github.com/golang/glog"
 )

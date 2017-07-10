@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package certificates provides Registry interface and its RESTStorage
 // implementation for storing RoleBinding objects.
-package rolebinding // import "gitlab.com/sankish/beedi/pkg/registry/rbac/rolebinding"
+package rolebinding // import "gitlab.com/rioos/beedi/pkg/registry/rbac/rolebinding"

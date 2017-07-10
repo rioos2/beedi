@@ -23,7 +23,7 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/controller/garbagecollector/metaonly"
+	"gitlab.com/rioos/beedi/pkg/controller/garbagecollector/metaonly"
 )
 
 func deleteOwnerRefPatch(dependentUID types.UID, ownerUIDs ...types.UID) []byte {

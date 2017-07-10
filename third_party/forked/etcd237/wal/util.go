@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"strings"
 
-	"gitlab.com/sankish/beedi/third_party/forked/etcd237/pkg/fileutil"
+	"gitlab.com/rioos/beedi/third_party/forked/etcd237/pkg/fileutil"
 )
 
 var (

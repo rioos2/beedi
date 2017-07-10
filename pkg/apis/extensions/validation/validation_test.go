@@ -26,11 +26,11 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/apis/extensions"
-	"gitlab.com/sankish/beedi/pkg/security/apparmor"
-	"gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/seccomp"
-	psputil "gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/util"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/security/apparmor"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/seccomp"
+	psputil "gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/util"
 )
 
 func TestValidateDaemonSetStatusUpdate(t *testing.T) {

@@ -57,8 +57,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"gitlab.com/sankish/beedi/pkg/apis/componentconfig"
-	rl "gitlab.com/sankish/beedi/pkg/client/leaderelection/resourcelock"
+	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	rl "gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 
 	"github.com/golang/glog"
 	"github.com/spf13/pflag"

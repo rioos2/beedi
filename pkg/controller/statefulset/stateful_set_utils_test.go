@@ -30,9 +30,9 @@ import (
 
 	apps "k8s.io/api/apps/v1beta1"
 	"k8s.io/api/core/v1"
-	podutil "gitlab.com/sankish/beedi/pkg/api/v1/pod"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	"gitlab.com/sankish/beedi/pkg/controller/history"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/history"
 )
 
 func TestGetParentNameAndOrdinal(t *testing.T) {

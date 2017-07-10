@@ -22,7 +22,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	api "gitlab.com/sankish/beedi/pkg/api"
+	api "gitlab.com/rioos/beedi/pkg/api"
 )
 
 // ServiceAccountLister helps list ServiceAccounts.

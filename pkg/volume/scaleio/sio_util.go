@@ -27,8 +27,8 @@ import (
 	"github.com/golang/glog"
 
 	api "k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	volutil "gitlab.com/sankish/beedi/pkg/volume/util"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	volutil "gitlab.com/rioos/beedi/pkg/volume/util"
 )
 
 var (

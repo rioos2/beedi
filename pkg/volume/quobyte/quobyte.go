@@ -28,12 +28,12 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/util/exec"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
-	"gitlab.com/sankish/beedi/pkg/util/strings"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	"gitlab.com/sankish/beedi/pkg/volume/util"
-	"gitlab.com/sankish/beedi/pkg/volume/util/volumehelper"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/strings"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/util"
+	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )
 
 // ProbeVolumePlugins is the primary entrypoint for volume plugins.

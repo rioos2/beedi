@@ -21,11 +21,11 @@ import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
-	federationinternalversion "gitlab.com/sankish/beedi/federation/apis/federation"
-	coreinternalversion "gitlab.com/sankish/beedi/pkg/api"
-	autoscalinginternalversion "gitlab.com/sankish/beedi/pkg/apis/autoscaling"
-	batchinternalversion "gitlab.com/sankish/beedi/pkg/apis/batch"
-	extensionsinternalversion "gitlab.com/sankish/beedi/pkg/apis/extensions"
+	federationinternalversion "gitlab.com/rioos/beedi/federation/apis/federation"
+	coreinternalversion "gitlab.com/rioos/beedi/pkg/api"
+	autoscalinginternalversion "gitlab.com/rioos/beedi/pkg/apis/autoscaling"
+	batchinternalversion "gitlab.com/rioos/beedi/pkg/apis/batch"
+	extensionsinternalversion "gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 var scheme = runtime.NewScheme()

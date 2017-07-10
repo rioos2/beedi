@@ -22,11 +22,11 @@ import (
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/sankish/beedi/pkg/api"
-	v1helper "gitlab.com/sankish/beedi/pkg/api/v1/helper"
-	podutil "gitlab.com/sankish/beedi/pkg/api/v1/pod"
-	labelsutil "gitlab.com/sankish/beedi/pkg/util/labels"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm"
+	"gitlab.com/rioos/beedi/pkg/api"
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
 
 // CreatePodTemplate returns copy of provided template with additional

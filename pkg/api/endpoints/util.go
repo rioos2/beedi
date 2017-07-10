@@ -24,8 +24,8 @@ import (
 	"sort"
 
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/api"
-	hashutil "gitlab.com/sankish/beedi/pkg/util/hash"
+	"gitlab.com/rioos/beedi/pkg/api"
+	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 )
 
 // RepackSubsets takes a slice of EndpointSubset objects, expands it to the full

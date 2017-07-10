@@ -20,7 +20,7 @@ package prometheus
 
 import (
 	"github.com/prometheus/client_golang/prometheus"
-	"gitlab.com/sankish/beedi/pkg/version"
+	"gitlab.com/rioos/beedi/pkg/version"
 )
 
 func init() {

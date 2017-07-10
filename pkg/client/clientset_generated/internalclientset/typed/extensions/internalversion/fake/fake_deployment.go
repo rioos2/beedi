@@ -23,7 +23,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	testing "k8s.io/client-go/testing"
-	extensions "gitlab.com/sankish/beedi/pkg/apis/extensions"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 // FakeDeployments implements DeploymentInterface

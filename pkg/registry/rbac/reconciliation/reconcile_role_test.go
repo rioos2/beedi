@@ -20,8 +20,8 @@ import (
 	"testing"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/sankish/beedi/pkg/api/helper"
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
+	"gitlab.com/rioos/beedi/pkg/api/helper"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 func role(rules []rbac.PolicyRule, labels map[string]string, annotations map[string]string) *rbac.ClusterRole {

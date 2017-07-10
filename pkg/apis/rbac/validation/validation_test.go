@@ -21,7 +21,7 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 func TestValidateClusterRoleBinding(t *testing.T) {

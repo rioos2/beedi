@@ -20,10 +20,10 @@ import (
 	"fmt"
 
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/apis/extensions"
-	psputil "gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/util"
-	"gitlab.com/sankish/beedi/pkg/util/maps"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	psputil "gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/util"
+	"gitlab.com/rioos/beedi/pkg/util/maps"
 )
 
 // used to pass in the field being validated for reusable group strategies so they

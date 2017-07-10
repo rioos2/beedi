@@ -21,4 +21,4 @@ limitations under the License.
 // The contract presented to clients is located in the versioned packages,
 // which are sub-directories. The first one is "v1". Those packages
 // describe how a particular version is serialized to storage/network.
-package api // import "gitlab.com/sankish/beedi/pkg/api"
+package api // import "gitlab.com/rioos/beedi/pkg/api"

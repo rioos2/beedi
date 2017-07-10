@@ -26,13 +26,13 @@ import (
 	"k8s.io/apiserver/pkg/server/healthz"
 	"k8s.io/apiserver/pkg/util/flag"
 	"k8s.io/apiserver/pkg/util/logs"
-	"gitlab.com/sankish/beedi/cmd/cloud-controller-manager/app"
-	"gitlab.com/sankish/beedi/cmd/cloud-controller-manager/app/options"
-	_ "gitlab.com/sankish/beedi/pkg/client/metrics/prometheus" // for client metric registration
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
-	_ "gitlab.com/sankish/beedi/pkg/cloudprovider/providers"
-	_ "gitlab.com/sankish/beedi/pkg/version/prometheus" // for version metric registration
-	"gitlab.com/sankish/beedi/pkg/version/verflag"
+	"gitlab.com/rioos/beedi/cmd/cloud-controller-manager/app"
+	"gitlab.com/rioos/beedi/cmd/cloud-controller-manager/app/options"
+	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	_ "gitlab.com/rioos/beedi/pkg/cloudprovider/providers"
+	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
+	"gitlab.com/rioos/beedi/pkg/version/verflag"
 
 	"github.com/golang/glog"
 	"github.com/spf13/pflag"

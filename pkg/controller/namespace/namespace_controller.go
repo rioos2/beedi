@@ -28,12 +28,12 @@ import (
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	coreinformers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	corelisters "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	"gitlab.com/sankish/beedi/pkg/controller/namespace/deletion"
-	"gitlab.com/sankish/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/namespace/deletion"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 
 	"github.com/golang/glog"
 )

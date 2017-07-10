@@ -24,11 +24,11 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	ioutil "gitlab.com/sankish/beedi/pkg/util/io"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
-	"gitlab.com/sankish/beedi/pkg/util/strings"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	volumeutil "gitlab.com/sankish/beedi/pkg/volume/util"
+	ioutil "gitlab.com/rioos/beedi/pkg/util/io"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/strings"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
 )
 
 // ProbeVolumePlugin is the entry point for plugin detection in a package.

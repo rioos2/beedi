@@ -20,7 +20,7 @@ import (
 	autoscalingv2alpha1 "k8s.io/api/autoscaling/v2alpha1"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
-	"gitlab.com/sankish/beedi/pkg/apis/autoscaling"
+	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 )
 
 func addDefaultingFuncs(scheme *runtime.Scheme) error {

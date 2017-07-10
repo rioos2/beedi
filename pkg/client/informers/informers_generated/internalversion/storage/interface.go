@@ -19,8 +19,8 @@ limitations under the License.
 package storage
 
 import (
-	internalinterfaces "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/internalversion/internalinterfaces"
-	internalversion "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/internalversion/storage/internalversion"
+	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/internalinterfaces"
+	internalversion "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/storage/internalversion"
 )
 
 // Interface provides access to each of this group's versions.

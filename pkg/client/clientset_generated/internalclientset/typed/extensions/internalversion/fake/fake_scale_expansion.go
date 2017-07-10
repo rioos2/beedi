@@ -19,7 +19,7 @@ package fake
 import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/sankish/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 func (c *FakeScales) Get(kind string, name string) (result *extensions.Scale, err error) {

@@ -22,7 +22,7 @@ import (
 	"strings"
 	"sync"
 
-	utilexec "gitlab.com/sankish/beedi/pkg/util/exec"
+	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 const (

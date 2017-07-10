@@ -22,9 +22,9 @@ import (
 	"github.com/golang/glog"
 	api "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/util/keymutex"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
-	"gitlab.com/sankish/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/util/keymutex"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/volume"
 )
 
 const (

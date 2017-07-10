@@ -16,4 +16,4 @@ limitations under the License.
 
 // +k8s:deepcopy-gen=package,register
 
-package apps // import "gitlab.com/sankish/beedi/pkg/apis/apps"
+package apps // import "gitlab.com/rioos/beedi/pkg/apis/apps"

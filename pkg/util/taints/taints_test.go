@@ -21,7 +21,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 
 	"github.com/spf13/pflag"
 )

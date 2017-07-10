@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"strings"
 
-	"gitlab.com/sankish/beedi/pkg/util/iptables"
+	"gitlab.com/rioos/beedi/pkg/util/iptables"
 )
 
 const (

@@ -16,4 +16,4 @@ limitations under the License.
 
 // +k8s:deepcopy-gen=package,register
 
-package federation // import "gitlab.com/sankish/beedi/federation/apis/federation"
+package federation // import "gitlab.com/rioos/beedi/federation/apis/federation"

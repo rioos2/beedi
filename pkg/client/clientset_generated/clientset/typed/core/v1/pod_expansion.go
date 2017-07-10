@@ -20,7 +20,7 @@ import (
 	"k8s.io/api/core/v1"
 	policy "k8s.io/api/policy/v1beta1"
 	restclient "k8s.io/client-go/rest"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/scheme"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 )
 
 // The PodExpansion interface allows manually adding extra methods to the PodInterface.

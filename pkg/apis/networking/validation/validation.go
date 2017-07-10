@@ -23,9 +23,9 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
-	apivalidation "gitlab.com/sankish/beedi/pkg/api/validation"
-	"gitlab.com/sankish/beedi/pkg/apis/networking"
+	"gitlab.com/rioos/beedi/pkg/api"
+	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/networking"
 )
 
 // ValidateNetworkPolicyName can be used to check whether the given networkpolicy

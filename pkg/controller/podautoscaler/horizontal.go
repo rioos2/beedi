@@ -40,12 +40,12 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/sankish/beedi/pkg/api"
-	autoscalingclient "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
-	extensionsclient "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
-	autoscalinginformers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions/autoscaling/v1"
-	autoscalinglisters "gitlab.com/sankish/beedi/pkg/client/listers/autoscaling/v1"
-	"gitlab.com/sankish/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/api"
+	autoscalingclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
+	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
+	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/autoscaling/v1"
+	autoscalinglisters "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
 var (

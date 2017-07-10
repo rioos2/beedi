@@ -21,9 +21,9 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/labels"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm"
-	schedulerapi "gitlab.com/sankish/beedi/plugin/pkg/scheduler/api"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/schedulercache"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
 type NodeLabelPrioritizer struct {

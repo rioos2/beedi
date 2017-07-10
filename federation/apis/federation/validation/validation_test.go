@@ -20,8 +20,8 @@ import (
 	"testing"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/sankish/beedi/federation/apis/federation"
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/federation/apis/federation"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func TestValidateCluster(t *testing.T) {

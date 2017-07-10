@@ -19,7 +19,7 @@ package testing
 import (
 	"net"
 
-	"gitlab.com/sankish/beedi/pkg/util/netsh"
+	"gitlab.com/rioos/beedi/pkg/util/netsh"
 )
 
 // no-op implementation of netsh Interface

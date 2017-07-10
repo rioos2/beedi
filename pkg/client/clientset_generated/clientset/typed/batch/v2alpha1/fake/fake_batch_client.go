@@ -19,7 +19,7 @@ package fake
 import (
 	rest "k8s.io/client-go/rest"
 	testing "k8s.io/client-go/testing"
-	v2alpha1 "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/typed/batch/v2alpha1"
+	v2alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v2alpha1"
 )
 
 type FakeBatchV2alpha1 struct {

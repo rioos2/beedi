@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package job contains logic for watching and synchronizing jobs.
-package job // import "gitlab.com/sankish/beedi/pkg/controller/job"
+package job // import "gitlab.com/rioos/beedi/pkg/controller/job"

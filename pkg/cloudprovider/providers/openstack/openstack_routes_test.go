@@ -21,7 +21,7 @@ import (
 	"testing"
 
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 )
 
 func TestRoutes(t *testing.T) {

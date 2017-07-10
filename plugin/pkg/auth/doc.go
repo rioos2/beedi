@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package auth contains implementations for interfaces in the pkg/auth package
-package auth // import "gitlab.com/sankish/beedi/plugin/pkg/auth"
+package auth // import "gitlab.com/rioos/beedi/plugin/pkg/auth"

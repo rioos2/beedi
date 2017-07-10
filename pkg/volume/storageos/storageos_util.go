@@ -23,7 +23,7 @@ import (
 	"path"
 	"strings"
 
-	"gitlab.com/sankish/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 
 	"github.com/golang/glog"
 	storageosapi "github.com/storageos/go-api"

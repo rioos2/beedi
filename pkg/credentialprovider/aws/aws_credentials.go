@@ -27,7 +27,7 @@ import (
 	"github.com/aws/aws-sdk-go/aws/session"
 	"github.com/aws/aws-sdk-go/service/ecr"
 	"github.com/golang/glog"
-	"gitlab.com/sankish/beedi/pkg/credentialprovider"
+	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 )
 
 const registryURLTemplate = "*.dkr.ecr.%s.amazonaws.com"

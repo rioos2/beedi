@@ -22,7 +22,7 @@ import (
 	"net/url"
 	"time"
 
-	"gitlab.com/sankish/beedi/pkg/client/metrics"
+	"gitlab.com/rioos/beedi/pkg/client/metrics"
 
 	"github.com/prometheus/client_golang/prometheus"
 )

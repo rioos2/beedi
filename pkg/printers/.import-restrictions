@@ -3,7 +3,7 @@
     {
       "SelectorRegexp": "k8s[.]io/kubernetes/pkg/(api$|apis/)",
       "ForbiddenPrefixes": [
-        "gitlab.com/sankish/beedi/pkg/printers"
+        "gitlab.com/rioos/beedi/pkg/printers"
       ]
     }
   ]

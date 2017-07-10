@@ -29,9 +29,9 @@ import (
 
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apiserver/pkg/authentication/user"
-	"gitlab.com/sankish/beedi/pkg/api"
-	bootstrapapi "gitlab.com/sankish/beedi/pkg/bootstrap/api"
-	"gitlab.com/sankish/beedi/pkg/client/listers/core/internalversion"
+	"gitlab.com/rioos/beedi/pkg/api"
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	"gitlab.com/rioos/beedi/pkg/client/listers/core/internalversion"
 )
 
 // TODO: A few methods in this package is copied from other sources. Either

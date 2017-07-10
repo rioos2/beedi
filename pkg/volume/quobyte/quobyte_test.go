@@ -25,10 +25,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	utiltesting "k8s.io/client-go/util/testing"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	volumetest "gitlab.com/sankish/beedi/pkg/volume/testing"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
 )
 
 func TestCanSupport(t *testing.T) {

@@ -17,7 +17,7 @@ limitations under the License.
 package tolerations
 
 import (
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 type key struct {

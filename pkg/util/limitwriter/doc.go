@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package limitwriter provides a writer that only allows a certain number of bytes to be
 // written.
-package limitwriter // import "gitlab.com/sankish/beedi/pkg/util/limitwriter"
+package limitwriter // import "gitlab.com/rioos/beedi/pkg/util/limitwriter"

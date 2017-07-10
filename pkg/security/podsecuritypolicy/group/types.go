@@ -18,7 +18,7 @@ package group
 
 import (
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // GroupStrategy defines the interface for all group constraint strategies.

@@ -25,8 +25,8 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/util/sets"
-	"gitlab.com/sankish/beedi/pkg/util/dbus"
-	"gitlab.com/sankish/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/dbus"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 const TestLockfilePath = "xtables.lock"

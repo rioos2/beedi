@@ -33,10 +33,10 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/runtime/serializer/protobuf"
 	"k8s.io/apimachinery/pkg/util/diff"
-	"gitlab.com/sankish/beedi/pkg/api"
-	kapitesting "gitlab.com/sankish/beedi/pkg/api/testing"
-	_ "gitlab.com/sankish/beedi/pkg/apis/extensions"
-	_ "gitlab.com/sankish/beedi/pkg/apis/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
+	_ "gitlab.com/rioos/beedi/pkg/apis/extensions"
+	_ "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 )
 
 func TestUniversalDeserializer(t *testing.T) {

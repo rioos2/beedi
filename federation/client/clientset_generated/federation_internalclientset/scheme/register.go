@@ -23,11 +23,11 @@ import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
-	federation "gitlab.com/sankish/beedi/federation/apis/federation/install"
-	core "gitlab.com/sankish/beedi/pkg/api/install"
-	autoscaling "gitlab.com/sankish/beedi/pkg/apis/autoscaling/install"
-	batch "gitlab.com/sankish/beedi/pkg/apis/batch/install"
-	extensions "gitlab.com/sankish/beedi/pkg/apis/extensions/install"
+	federation "gitlab.com/rioos/beedi/federation/apis/federation/install"
+	core "gitlab.com/rioos/beedi/pkg/api/install"
+	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling/install"
+	batch "gitlab.com/rioos/beedi/pkg/apis/batch/install"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/install"
 	os "os"
 )
 

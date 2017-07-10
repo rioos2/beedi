@@ -36,13 +36,13 @@ import (
 	intstrutil "k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/util/integer"
-	"gitlab.com/sankish/beedi/pkg/api"
-	internalextensions "gitlab.com/sankish/beedi/pkg/apis/extensions"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	corelisters "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
-	extensionslisters "gitlab.com/sankish/beedi/pkg/client/listers/extensions/v1beta1"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	labelsutil "gitlab.com/sankish/beedi/pkg/util/labels"
+	"gitlab.com/rioos/beedi/pkg/api"
+	internalextensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 )
 
 const (

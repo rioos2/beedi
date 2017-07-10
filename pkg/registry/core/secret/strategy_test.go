@@ -23,8 +23,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
-	"gitlab.com/sankish/beedi/pkg/api"
-	apitesting "gitlab.com/sankish/beedi/pkg/api/testing"
+	"gitlab.com/rioos/beedi/pkg/api"
+	apitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 )
 
 func TestExportSecret(t *testing.T) {

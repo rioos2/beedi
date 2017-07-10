@@ -32,8 +32,8 @@ import (
 	"io/ioutil"
 	"os"
 
-	kubectlcmd "gitlab.com/sankish/beedi/pkg/kubectl/cmd"
-	cmdutil "gitlab.com/sankish/beedi/pkg/kubectl/cmd/util"
+	kubectlcmd "gitlab.com/rioos/beedi/pkg/kubectl/cmd"
+	cmdutil "gitlab.com/rioos/beedi/pkg/kubectl/cmd/util"
 
 	"github.com/spf13/cobra/doc"
 )

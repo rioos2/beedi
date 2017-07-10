@@ -26,9 +26,9 @@ import (
 	godbus "github.com/godbus/dbus"
 	"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/util/sets"
-	utildbus "gitlab.com/sankish/beedi/pkg/util/dbus"
-	utilexec "gitlab.com/sankish/beedi/pkg/util/exec"
-	utilversion "gitlab.com/sankish/beedi/pkg/util/version"
+	utildbus "gitlab.com/rioos/beedi/pkg/util/dbus"
+	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
+	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 )
 
 type RulePosition string

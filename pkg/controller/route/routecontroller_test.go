@@ -25,12 +25,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	core "k8s.io/client-go/testing"
-	nodeutil "gitlab.com/sankish/beedi/pkg/api/v1/node"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
-	fakecloud "gitlab.com/sankish/beedi/pkg/cloudprovider/providers/fake"
-	"gitlab.com/sankish/beedi/pkg/controller"
+	nodeutil "gitlab.com/rioos/beedi/pkg/api/v1/node"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	fakecloud "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"
+	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
 func alwaysReady() bool { return true }

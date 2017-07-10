@@ -26,7 +26,7 @@ import (
 	"github.com/aws/aws-sdk-go/aws"
 	"github.com/aws/aws-sdk-go/service/ecr"
 
-	"gitlab.com/sankish/beedi/pkg/credentialprovider"
+	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 )
 
 const user = "foo"

@@ -27,7 +27,7 @@ import (
 	"k8s.io/apiserver/pkg/authentication/serviceaccount"
 	"k8s.io/apiserver/pkg/authentication/user"
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 type AuthorizationRuleResolver interface {

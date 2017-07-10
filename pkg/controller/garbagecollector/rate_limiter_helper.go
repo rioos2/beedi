@@ -23,7 +23,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/dynamic"
-	"gitlab.com/sankish/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 // RegisteredRateLimiter records the registered RateLimters to avoid

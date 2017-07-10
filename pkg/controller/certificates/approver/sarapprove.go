@@ -26,11 +26,11 @@ import (
 	authorization "k8s.io/api/authorization/v1beta1"
 	capi "k8s.io/api/certificates/v1beta1"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	k8s_certificates_v1beta1 "gitlab.com/sankish/beedi/pkg/apis/certificates/v1beta1"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	certificatesinformers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions/certificates/v1beta1"
-	"gitlab.com/sankish/beedi/pkg/controller/certificates"
-	"gitlab.com/sankish/beedi/pkg/features"
+	k8s_certificates_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	certificatesinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/certificates/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/controller/certificates"
+	"gitlab.com/rioos/beedi/pkg/features"
 )
 
 type csrRecognizer struct {

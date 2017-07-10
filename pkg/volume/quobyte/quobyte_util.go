@@ -22,7 +22,7 @@ import (
 	"strings"
 
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume"
 
 	"github.com/golang/glog"
 	quobyteapi "github.com/quobyte/api"

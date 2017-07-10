@@ -29,9 +29,9 @@ import (
 	apitesting "k8s.io/apimachinery/pkg/api/testing"
 	"k8s.io/apimachinery/pkg/runtime"
 	k8syaml "k8s.io/apimachinery/pkg/util/yaml"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/testapi"
-	kapitesting "gitlab.com/sankish/beedi/pkg/api/testing"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 
 	"github.com/ghodss/yaml"
 )

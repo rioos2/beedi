@@ -22,10 +22,10 @@ import (
 	"k8s.io/apimachinery/pkg/apimachinery/announced"
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/apis/batch"
-	"gitlab.com/sankish/beedi/pkg/apis/batch/v1"
-	"gitlab.com/sankish/beedi/pkg/apis/batch/v2alpha1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/batch"
+	"gitlab.com/rioos/beedi/pkg/apis/batch/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/batch/v2alpha1"
 )
 
 func init() {

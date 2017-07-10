@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package volume includes internal representations of external volume types
 // as well as utility methods required to mount/unmount volumes to kubelets.
-package volume // import "gitlab.com/sankish/beedi/pkg/volume"
+package volume // import "gitlab.com/rioos/beedi/pkg/volume"

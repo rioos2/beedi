@@ -29,8 +29,8 @@ import (
 	"k8s.io/client-go/tools/record"
 
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	corelisters "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 )
 
 func TestStatefulPodControlCreatesPods(t *testing.T) {

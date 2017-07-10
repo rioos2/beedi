@@ -16,7 +16,7 @@ limitations under the License.
 
 package internalversion
 
-import "gitlab.com/sankish/beedi/pkg/apis/extensions"
+import "gitlab.com/rioos/beedi/pkg/apis/extensions"
 
 // The DeploymentExpansion interface allows manually adding extra methods to the DeploymentInterface.
 type DeploymentExpansion interface {

@@ -24,11 +24,11 @@ import (
 	"strconv"
 
 	apps "k8s.io/api/apps/v1beta1"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	appsinformers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions/apps/v1beta1"
-	appslisters "gitlab.com/sankish/beedi/pkg/client/listers/apps/v1beta1"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	hashutil "gitlab.com/sankish/beedi/pkg/util/hash"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	appsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/apps/v1beta1"
+	appslisters "gitlab.com/rioos/beedi/pkg/client/listers/apps/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	"k8s.io/apimachinery/pkg/api/errors"
@@ -40,7 +40,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/tools/cache"
-	"gitlab.com/sankish/beedi/pkg/client/retry"
+	"gitlab.com/rioos/beedi/pkg/client/retry"
 )
 
 // ControllerRevisionHashLabel is the label used to indicate the hash value of a ControllerRevision's Data.

@@ -24,8 +24,8 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	clientcache "k8s.io/client-go/tools/cache"
-	v1helper "gitlab.com/sankish/beedi/pkg/api/v1/helper"
-	priorityutil "gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 )
 
 var emptyResource = Resource{}

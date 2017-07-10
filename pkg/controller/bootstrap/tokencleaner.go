@@ -30,9 +30,9 @@ import (
 	"k8s.io/apimachinery/pkg/watch"
 	clientset "k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/cache"
-	"gitlab.com/sankish/beedi/pkg/api"
-	bootstrapapi "gitlab.com/sankish/beedi/pkg/bootstrap/api"
-	"gitlab.com/sankish/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/pkg/api"
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 // TokenCleanerOptions contains options for the TokenCleaner

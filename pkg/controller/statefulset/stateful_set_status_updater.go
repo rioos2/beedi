@@ -23,10 +23,10 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 
 	apps "k8s.io/api/apps/v1beta1"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	appslisters "gitlab.com/sankish/beedi/pkg/client/listers/apps/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	appslisters "gitlab.com/rioos/beedi/pkg/client/listers/apps/v1beta1"
 
-	"gitlab.com/sankish/beedi/pkg/client/retry"
+	"gitlab.com/rioos/beedi/pkg/client/retry"
 )
 
 // StatefulSetStatusUpdaterInterface is an interface used to update the StatefulSetStatus associated with a StatefulSet.

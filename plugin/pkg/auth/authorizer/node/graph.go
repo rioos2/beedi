@@ -19,11 +19,11 @@ package node
 import (
 	"sync"
 
-	"gitlab.com/sankish/beedi/pkg/api"
-	pvutil "gitlab.com/sankish/beedi/pkg/api/persistentvolume"
-	podutil "gitlab.com/sankish/beedi/pkg/api/pod"
-	"gitlab.com/sankish/beedi/third_party/forked/gonum/graph"
-	"gitlab.com/sankish/beedi/third_party/forked/gonum/graph/simple"
+	"gitlab.com/rioos/beedi/pkg/api"
+	pvutil "gitlab.com/rioos/beedi/pkg/api/persistentvolume"
+	podutil "gitlab.com/rioos/beedi/pkg/api/pod"
+	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
+	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph/simple"
 )
 
 // namedVertex implements graph.Node and remembers the type, namespace, and name of its related API object

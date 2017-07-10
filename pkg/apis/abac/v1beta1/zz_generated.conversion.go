@@ -23,7 +23,7 @@ package v1beta1
 import (
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	abac "gitlab.com/sankish/beedi/pkg/apis/abac"
+	abac "gitlab.com/rioos/beedi/pkg/apis/abac"
 )
 
 func init() {

@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package authorizer contains implementations for pkg/auth/authorizer interfaces
-package authorizer // import "gitlab.com/sankish/beedi/plugin/pkg/auth/authorizer"
+package authorizer // import "gitlab.com/rioos/beedi/plugin/pkg/auth/authorizer"

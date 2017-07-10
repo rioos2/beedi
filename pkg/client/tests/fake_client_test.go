@@ -20,10 +20,10 @@ import (
 	"testing"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/sankish/beedi/pkg/api"
-	clientsetfake "gitlab.com/sankish/beedi/pkg/client/clientset_generated/internalclientset/fake"
+	"gitlab.com/rioos/beedi/pkg/api"
+	clientsetfake "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/fake"
 
-	_ "gitlab.com/sankish/beedi/pkg/api/install"
+	_ "gitlab.com/rioos/beedi/pkg/api/install"
 )
 
 func TestFakeClientSetFiltering(t *testing.T) {

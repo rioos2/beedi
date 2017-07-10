@@ -22,4 +22,4 @@ limitations under the License.
 // +k8s:defaulter-gen=TypeMeta
 // +k8s:defaulter-gen-input=../../../../vendor/k8s.io/api/extensions/v1beta1
 
-package v1beta1 // import "gitlab.com/sankish/beedi/pkg/apis/extensions/v1beta1"
+package v1beta1 // import "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"

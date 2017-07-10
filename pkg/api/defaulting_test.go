@@ -32,8 +32,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/diff"
-	"gitlab.com/sankish/beedi/pkg/api"
-	k8s_batchv2alpha1 "gitlab.com/sankish/beedi/pkg/apis/batch/v2alpha1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	k8s_batchv2alpha1 "gitlab.com/rioos/beedi/pkg/apis/batch/v2alpha1"
 )
 
 type orderedGroupVersionKinds []schema.GroupVersionKind

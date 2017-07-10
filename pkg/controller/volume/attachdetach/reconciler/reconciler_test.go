@@ -24,14 +24,14 @@ import (
 	k8stypes "k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	"gitlab.com/sankish/beedi/pkg/controller/volume/attachdetach/cache"
-	"gitlab.com/sankish/beedi/pkg/controller/volume/attachdetach/statusupdater"
-	controllervolumetesting "gitlab.com/sankish/beedi/pkg/controller/volume/attachdetach/testing"
-	volumetesting "gitlab.com/sankish/beedi/pkg/volume/testing"
-	"gitlab.com/sankish/beedi/pkg/volume/util/operationexecutor"
-	"gitlab.com/sankish/beedi/pkg/volume/util/types"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/cache"
+	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/statusupdater"
+	controllervolumetesting "gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/testing"
+	volumetesting "gitlab.com/rioos/beedi/pkg/volume/testing"
+	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
+	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 )
 
 const (

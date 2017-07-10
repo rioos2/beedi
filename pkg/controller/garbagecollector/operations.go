@@ -27,7 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/client/retry"
+	"gitlab.com/rioos/beedi/pkg/client/retry"
 )
 
 // apiResource consults the REST mapper to translate an <apiVersion, kind,

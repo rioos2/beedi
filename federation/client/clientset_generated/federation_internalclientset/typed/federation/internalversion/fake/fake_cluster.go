@@ -23,7 +23,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	testing "k8s.io/client-go/testing"
-	federation "gitlab.com/sankish/beedi/federation/apis/federation"
+	federation "gitlab.com/rioos/beedi/federation/apis/federation"
 )
 
 // FakeClusters implements ClusterInterface

@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package serviceaccount provides implementations
 // to manage service accounts and service account tokens
-package serviceaccount // import "gitlab.com/sankish/beedi/pkg/controller/serviceaccount"
+package serviceaccount // import "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"

@@ -23,7 +23,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	testing "k8s.io/client-go/testing"
-	policy "gitlab.com/sankish/beedi/pkg/apis/policy"
+	policy "gitlab.com/rioos/beedi/pkg/apis/policy"
 )
 
 // FakePodDisruptionBudgets implements PodDisruptionBudgetInterface

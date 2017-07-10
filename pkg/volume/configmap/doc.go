@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package configmap contains the internal representation of configMap volumes.
-package configmap // import "gitlab.com/sankish/beedi/pkg/volume/configmap"
+package configmap // import "gitlab.com/rioos/beedi/pkg/volume/configmap"

@@ -23,7 +23,7 @@ import (
 	"syscall"
 
 	"github.com/golang/glog"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 )
 
 // Defined by Linux - the type number for tmpfs mounts.

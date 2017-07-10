@@ -23,7 +23,7 @@ package componentconfig
 import (
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	api "gitlab.com/sankish/beedi/pkg/api"
+	api "gitlab.com/rioos/beedi/pkg/api"
 	reflect "reflect"
 )
 

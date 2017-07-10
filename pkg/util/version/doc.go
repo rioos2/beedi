@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package version provides utilities for version number comparisons
-package version // import "gitlab.com/sankish/beedi/pkg/util/version"
+package version // import "gitlab.com/rioos/beedi/pkg/util/version"

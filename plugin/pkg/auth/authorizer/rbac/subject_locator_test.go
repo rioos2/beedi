@@ -22,8 +22,8 @@ import (
 
 	"k8s.io/apiserver/pkg/authentication/user"
 	"k8s.io/apiserver/pkg/authorization/authorizer"
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
-	rbacregistryvalidation "gitlab.com/sankish/beedi/pkg/registry/rbac/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 )
 
 func TestSubjectLocator(t *testing.T) {

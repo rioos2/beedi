@@ -21,8 +21,8 @@ import (
 	"testing"
 
 	utiltesting "k8s.io/client-go/util/testing"
-	. "gitlab.com/sankish/beedi/pkg/volume"
-	volumetest "gitlab.com/sankish/beedi/pkg/volume/testing"
+	. "gitlab.com/rioos/beedi/pkg/volume"
+	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
 )
 
 func TestGetMetricsStatFS(t *testing.T) {

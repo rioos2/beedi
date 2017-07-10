@@ -20,7 +20,7 @@ import (
 	"reflect"
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 type escalationTest struct {

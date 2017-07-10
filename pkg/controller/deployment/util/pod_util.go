@@ -21,10 +21,10 @@ import (
 
 	"k8s.io/api/core/v1"
 	errorsutil "k8s.io/apimachinery/pkg/util/errors"
-	"gitlab.com/sankish/beedi/pkg/api"
-	v1core "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
-	corelisters "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/sankish/beedi/pkg/client/retry"
+	"gitlab.com/rioos/beedi/pkg/api"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/retry"
 )
 
 // TODO: use client library instead when it starts to support update retries

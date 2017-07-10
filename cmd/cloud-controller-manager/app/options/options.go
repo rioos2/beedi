@@ -21,12 +21,12 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"gitlab.com/sankish/beedi/pkg/apis/componentconfig"
-	"gitlab.com/sankish/beedi/pkg/client/leaderelection"
-	"gitlab.com/sankish/beedi/pkg/master/ports"
+	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
+	"gitlab.com/rioos/beedi/pkg/master/ports"
 
 	// add the kubernetes feature gates
-	_ "gitlab.com/sankish/beedi/pkg/features"
+	_ "gitlab.com/rioos/beedi/pkg/features"
 
 	"github.com/spf13/pflag"
 )

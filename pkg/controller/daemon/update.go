@@ -32,11 +32,11 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	intstrutil "k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/json"
-	"gitlab.com/sankish/beedi/pkg/api"
-	podutil "gitlab.com/sankish/beedi/pkg/api/v1/pod"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	"gitlab.com/sankish/beedi/pkg/controller/daemon/util"
-	labelsutil "gitlab.com/sankish/beedi/pkg/util/labels"
+	"gitlab.com/rioos/beedi/pkg/api"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/daemon/util"
+	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 )
 
 // rollingUpdate deletes old daemon set pods making sure that no more than

@@ -21,9 +21,9 @@ import (
 	"strings"
 
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/security/apparmor"
-	"gitlab.com/sankish/beedi/pkg/util/maps"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/security/apparmor"
+	"gitlab.com/rioos/beedi/pkg/util/maps"
 )
 
 // Strategy defines the interface for all AppArmor constraint strategies.

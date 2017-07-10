@@ -24,10 +24,10 @@ import (
 
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider/providers/aws"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	volumeutil "gitlab.com/sankish/beedi/pkg/volume/util"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider/providers/aws"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
 )
 
 const (

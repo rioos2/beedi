@@ -22,4 +22,4 @@ limitations under the License.
 // prioritizes pods to delete by sorting by creation timestamp and deleting the
 // oldest objects first. The PodGCController will not delete non-terminated
 // pods.
-package podgc // import "gitlab.com/sankish/beedi/pkg/controller/podgc"
+package podgc // import "gitlab.com/rioos/beedi/pkg/controller/podgc"

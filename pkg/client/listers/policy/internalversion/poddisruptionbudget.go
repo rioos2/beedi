@@ -22,7 +22,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	policy "gitlab.com/sankish/beedi/pkg/apis/policy"
+	policy "gitlab.com/rioos/beedi/pkg/apis/policy"
 )
 
 // PodDisruptionBudgetLister helps list PodDisruptionBudgets.

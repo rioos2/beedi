@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // namespace contains a controller that handles namespace lifecycle
-package namespace // import "gitlab.com/sankish/beedi/pkg/controller/namespace"
+package namespace // import "gitlab.com/rioos/beedi/pkg/controller/namespace"

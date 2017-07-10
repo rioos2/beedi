@@ -21,8 +21,8 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	scheme "gitlab.com/sankish/beedi/federation/client/clientset_generated/federation_internalclientset/scheme"
-	extensions "gitlab.com/sankish/beedi/pkg/apis/extensions"
+	scheme "gitlab.com/rioos/beedi/federation/client/clientset_generated/federation_internalclientset/scheme"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 // DaemonSetsGetter has a method to return a DaemonSetInterface.

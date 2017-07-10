@@ -19,7 +19,7 @@ package ipconfig
 import (
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 func TestGetDnsSuffixSearchList(t *testing.T) {

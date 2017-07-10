@@ -24,8 +24,8 @@ import (
 	v1 "k8s.io/api/core/v1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	federation "gitlab.com/sankish/beedi/federation/apis/federation"
-	api "gitlab.com/sankish/beedi/pkg/api"
+	federation "gitlab.com/rioos/beedi/federation/apis/federation"
+	api "gitlab.com/rioos/beedi/pkg/api"
 	unsafe "unsafe"
 )
 

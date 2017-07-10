@@ -19,7 +19,7 @@ package validation
 import (
 	"strings"
 
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 // Covers determines whether or not the ownerRules cover the servantRules in terms of allowed actions.

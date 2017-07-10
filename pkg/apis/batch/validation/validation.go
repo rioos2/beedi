@@ -23,9 +23,9 @@ import (
 	unversionedvalidation "k8s.io/apimachinery/pkg/apis/meta/v1/validation"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
-	apivalidation "gitlab.com/sankish/beedi/pkg/api/validation"
-	"gitlab.com/sankish/beedi/pkg/apis/batch"
+	"gitlab.com/rioos/beedi/pkg/api"
+	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/batch"
 )
 
 // TODO: generalize for other controller objects that will follow the same pattern, such as ReplicaSet and DaemonSet, and

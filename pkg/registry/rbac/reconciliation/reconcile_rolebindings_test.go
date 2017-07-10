@@ -19,8 +19,8 @@ package reconciliation
 import (
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/api/helper"
-	"gitlab.com/sankish/beedi/pkg/apis/rbac"
+	"gitlab.com/rioos/beedi/pkg/api/helper"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 func binding(roleRef rbac.RoleRef, subjects []rbac.Subject) *rbac.ClusterRoleBinding {

@@ -26,8 +26,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
-	priorityutil "gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
-	schedutil "gitlab.com/sankish/beedi/plugin/pkg/scheduler/util"
+	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
+	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
 )
 
 func deepEqualWithoutGeneration(t *testing.T, testcase int, actual, expected *NodeInfo) {

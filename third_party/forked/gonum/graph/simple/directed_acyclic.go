@@ -1,7 +1,7 @@
 package simple
 
 import (
-	"gitlab.com/sankish/beedi/third_party/forked/gonum/graph"
+	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
 )
 
 // DirectedAcyclicGraph implements graph.Directed using UndirectedGraph,

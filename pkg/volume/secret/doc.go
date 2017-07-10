@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package secret contains the internal representation of secret volumes.
-package secret // import "gitlab.com/sankish/beedi/pkg/volume/secret"
+package secret // import "gitlab.com/rioos/beedi/pkg/volume/secret"

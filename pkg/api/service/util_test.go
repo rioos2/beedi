@@ -23,8 +23,8 @@ import (
 	"strings"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/sankish/beedi/pkg/api"
-	netsets "gitlab.com/sankish/beedi/pkg/util/net/sets"
+	"gitlab.com/rioos/beedi/pkg/api"
+	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
 
 	"github.com/davecgh/go-spew/spew"
 )

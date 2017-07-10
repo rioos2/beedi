@@ -25,10 +25,10 @@ import (
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kubeletapis "gitlab.com/sankish/beedi/pkg/kubelet/apis"
-	schedulerapi "gitlab.com/sankish/beedi/plugin/pkg/scheduler/api"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/schedulercache"
-	schedulertesting "gitlab.com/sankish/beedi/plugin/pkg/scheduler/testing"
+	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	schedulertesting "gitlab.com/rioos/beedi/plugin/pkg/scheduler/testing"
 )
 
 func controllerRef(kind, name, uid string) []metav1.OwnerReference {

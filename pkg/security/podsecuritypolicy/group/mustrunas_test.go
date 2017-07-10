@@ -19,8 +19,8 @@ package group
 import (
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 func TestMustRunAsOptions(t *testing.T) {

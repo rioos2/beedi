@@ -20,7 +20,7 @@ import (
 	"fmt"
 
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	schedulerapi "gitlab.com/sankish/beedi/plugin/pkg/scheduler/api"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 )
 
 // ValidatePolicy checks for errors in the Config

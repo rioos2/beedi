@@ -22,8 +22,8 @@ import (
 
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	apivalidation "gitlab.com/sankish/beedi/pkg/api/validation"
-	"gitlab.com/sankish/beedi/pkg/apis/storage"
+	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/storage"
 )
 
 // ValidateStorageClass validates a StorageClass.

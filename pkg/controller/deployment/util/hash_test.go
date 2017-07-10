@@ -24,8 +24,8 @@ import (
 	"testing"
 
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	hashutil "gitlab.com/sankish/beedi/pkg/util/hash"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 )
 
 var podSpec string = `

@@ -28,9 +28,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/watch"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	"gitlab.com/sankish/beedi/pkg/volume/util/volumehelper"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )
 
 const TestPluginName = "kubernetes.io/testPlugin"

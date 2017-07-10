@@ -28,12 +28,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/diff"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
-	k8s_api_v1 "gitlab.com/sankish/beedi/pkg/api/v1"
-	"gitlab.com/sankish/beedi/pkg/apis/extensions"
-	"gitlab.com/sankish/beedi/pkg/security/apparmor"
-	"gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/seccomp"
-	psputil "gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/util"
+	"gitlab.com/rioos/beedi/pkg/api"
+	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/security/apparmor"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/seccomp"
+	psputil "gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/util"
 )
 
 const defaultContainerName = "test-c"

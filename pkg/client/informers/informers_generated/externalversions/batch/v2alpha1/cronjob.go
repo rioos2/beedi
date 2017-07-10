@@ -24,9 +24,9 @@ import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
-	clientset "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	internalinterfaces "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions/internalinterfaces"
-	v2alpha1 "gitlab.com/sankish/beedi/pkg/client/listers/batch/v2alpha1"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/internalinterfaces"
+	v2alpha1 "gitlab.com/rioos/beedi/pkg/client/listers/batch/v2alpha1"
 	time "time"
 )
 

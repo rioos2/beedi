@@ -24,7 +24,7 @@ import (
 	"testing"
 
 	utiltesting "k8s.io/client-go/util/testing"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 )
 
 type fakeMounter struct{}

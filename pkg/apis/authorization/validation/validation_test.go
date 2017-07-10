@@ -22,7 +22,7 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	authorizationapi "gitlab.com/sankish/beedi/pkg/apis/authorization"
+	authorizationapi "gitlab.com/rioos/beedi/pkg/apis/authorization"
 )
 
 func TestValidateSARSpec(t *testing.T) {

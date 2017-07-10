@@ -20,4 +20,4 @@ limitations under the License.
 // +k8s:defaulter-gen=TypeMeta
 
 // +groupName=abac.authorization.kubernetes.io
-package v1beta1 // import "gitlab.com/sankish/beedi/pkg/apis/abac/v1beta1"
+package v1beta1 // import "gitlab.com/rioos/beedi/pkg/apis/abac/v1beta1"

@@ -19,7 +19,7 @@ package aws
 import (
 	"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/util/sets"
-	awscredentialprovider "gitlab.com/sankish/beedi/pkg/credentialprovider/aws"
+	awscredentialprovider "gitlab.com/rioos/beedi/pkg/credentialprovider/aws"
 	"sync"
 )
 

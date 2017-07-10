@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package credentialprovider supplies interfaces and implementations for
 // docker registry providers to expose their authentication scheme.
-package credentialprovider // import "gitlab.com/sankish/beedi/pkg/credentialprovider"
+package credentialprovider // import "gitlab.com/rioos/beedi/pkg/credentialprovider"

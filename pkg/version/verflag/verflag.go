@@ -25,7 +25,7 @@ import (
 
 	flag "github.com/spf13/pflag"
 
-	"gitlab.com/sankish/beedi/pkg/version"
+	"gitlab.com/rioos/beedi/pkg/version"
 )
 
 type versionValue int

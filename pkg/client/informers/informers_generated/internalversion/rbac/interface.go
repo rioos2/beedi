@@ -19,8 +19,8 @@ limitations under the License.
 package rbac
 
 import (
-	internalinterfaces "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/internalversion/internalinterfaces"
-	internalversion "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/internalversion/rbac/internalversion"
+	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/internalinterfaces"
+	internalversion "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/rbac/internalversion"
 )
 
 // Interface provides access to each of this group's versions.

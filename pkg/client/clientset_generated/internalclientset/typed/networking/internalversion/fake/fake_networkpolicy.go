@@ -23,7 +23,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	testing "k8s.io/client-go/testing"
-	networking "gitlab.com/sankish/beedi/pkg/apis/networking"
+	networking "gitlab.com/rioos/beedi/pkg/apis/networking"
 )
 
 // FakeNetworkPolicies implements NetworkPolicyInterface

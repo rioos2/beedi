@@ -22,7 +22,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	batch "gitlab.com/sankish/beedi/pkg/apis/batch"
+	batch "gitlab.com/rioos/beedi/pkg/apis/batch"
 )
 
 // JobLister helps list Jobs.

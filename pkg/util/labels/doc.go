@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package labels provides utilities to work with Kubernetes labels.
-package labels // import "gitlab.com/sankish/beedi/pkg/util/labels"
+package labels // import "gitlab.com/rioos/beedi/pkg/util/labels"

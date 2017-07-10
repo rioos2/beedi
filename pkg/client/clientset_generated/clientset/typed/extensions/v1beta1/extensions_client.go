@@ -20,7 +20,7 @@ import (
 	v1beta1 "k8s.io/api/extensions/v1beta1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	rest "k8s.io/client-go/rest"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/scheme"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 )
 
 type ExtensionsV1beta1Interface interface {

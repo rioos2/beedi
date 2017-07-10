@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package storageos contains the internal representation of StorageOS
 // PersistentDisk volumes.
-package storageos // import "gitlab.com/sankish/beedi/pkg/volume/storageos"
+package storageos // import "gitlab.com/rioos/beedi/pkg/volume/storageos"

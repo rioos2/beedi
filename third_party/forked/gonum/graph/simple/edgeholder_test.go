@@ -5,7 +5,7 @@ import (
 	"sort"
 	"testing"
 
-	"gitlab.com/sankish/beedi/third_party/forked/gonum/graph"
+	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
 )
 
 func TestEdgeHolder(t *testing.T) {

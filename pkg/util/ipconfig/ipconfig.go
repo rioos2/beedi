@@ -23,7 +23,7 @@ import (
 
 	"github.com/golang/glog"
 
-	utilexec "gitlab.com/sankish/beedi/pkg/util/exec"
+	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 // Interface is an injectable interface for running ipconfig commands.  Implementations must be goroutine-safe.

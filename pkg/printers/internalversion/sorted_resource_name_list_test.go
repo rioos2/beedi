@@ -21,7 +21,7 @@ import (
 	"sort"
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func TestSortableResourceNamesSorting(t *testing.T) {

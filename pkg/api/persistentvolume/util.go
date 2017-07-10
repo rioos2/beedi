@@ -17,7 +17,7 @@ limitations under the License.
 package persistentvolume
 
 import (
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func getClaimRefNamespace(pv *api.PersistentVolume) string {

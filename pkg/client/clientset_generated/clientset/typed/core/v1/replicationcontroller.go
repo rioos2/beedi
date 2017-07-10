@@ -22,7 +22,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	scheme "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/scheme"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 )
 
 // ReplicationControllersGetter has a method to return a ReplicationControllerInterface.

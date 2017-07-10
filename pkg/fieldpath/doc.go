@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package fieldpath supplies methods for extracting fields from objects
 // given a path to a field.
-package fieldpath // import "gitlab.com/sankish/beedi/pkg/fieldpath"
+package fieldpath // import "gitlab.com/rioos/beedi/pkg/fieldpath"

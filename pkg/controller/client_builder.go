@@ -31,11 +31,11 @@ import (
 	clientgoclientset "k8s.io/client-go/kubernetes"
 	restclient "k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/cache"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	v1authentication "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
-	v1core "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
-	"gitlab.com/sankish/beedi/pkg/serviceaccount"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	v1authentication "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
+	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 
 	"github.com/golang/glog"
 )

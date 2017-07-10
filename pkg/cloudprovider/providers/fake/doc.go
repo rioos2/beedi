@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package fake is a test-double implementation of cloudprovider
 // Interface, LoadBalancer and Instances. It is useful for testing.
-package fake // import "gitlab.com/sankish/beedi/pkg/cloudprovider/providers/fake"
+package fake // import "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"

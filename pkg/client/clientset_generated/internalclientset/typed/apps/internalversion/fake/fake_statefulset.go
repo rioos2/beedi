@@ -23,7 +23,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	testing "k8s.io/client-go/testing"
-	apps "gitlab.com/sankish/beedi/pkg/apis/apps"
+	apps "gitlab.com/rioos/beedi/pkg/apis/apps"
 )
 
 // FakeStatefulSets implements StatefulSetInterface

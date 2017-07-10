@@ -16,4 +16,4 @@ limitations under the License.
 
 // Package scheduler contains a generic Scheduler interface and several
 // implementations.
-package algorithm // import "gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm"
+package algorithm // import "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"

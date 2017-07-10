@@ -20,4 +20,4 @@ limitations under the License.
 // +k8s:defaulter-gen=TypeMeta
 
 // +groupName=admission.k8s.io
-package v1alpha1 // import "gitlab.com/sankish/beedi/pkg/apis/admission/v1alpha1"
+package v1alpha1 // import "gitlab.com/rioos/beedi/pkg/apis/admission/v1alpha1"

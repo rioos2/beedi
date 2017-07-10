@@ -29,10 +29,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	deploymentutil "gitlab.com/sankish/beedi/pkg/controller/deployment/util"
-	labelsutil "gitlab.com/sankish/beedi/pkg/util/labels"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	deploymentutil "gitlab.com/rioos/beedi/pkg/controller/deployment/util"
+	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 )
 
 // syncStatusOnly only updates Deployments Status and doesn't take any mutating actions.

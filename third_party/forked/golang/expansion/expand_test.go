@@ -3,7 +3,7 @@ package expansion
 import (
 	"testing"
 
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func TestMapReference(t *testing.T) {

@@ -28,8 +28,8 @@ import (
 	"strings"
 
 	"github.com/golang/glog"
-	"gitlab.com/sankish/beedi/pkg/util/exec"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 )
 
 // metadataUrl is URL to OpenStack metadata server. It's hardcoded IPv4

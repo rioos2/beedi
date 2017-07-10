@@ -25,11 +25,11 @@ import (
 
 	"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/sankish/beedi/pkg/cloudprovider/providers/aws"
-	"gitlab.com/sankish/beedi/pkg/util/exec"
-	"gitlab.com/sankish/beedi/pkg/util/mount"
-	"gitlab.com/sankish/beedi/pkg/volume"
-	volumeutil "gitlab.com/sankish/beedi/pkg/volume/util"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider/providers/aws"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
 )
 
 type awsElasticBlockStoreAttacher struct {

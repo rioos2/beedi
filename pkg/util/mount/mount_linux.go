@@ -31,7 +31,7 @@ import (
 
 	"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/util/sets"
-	utilexec "gitlab.com/sankish/beedi/pkg/util/exec"
+	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 const (

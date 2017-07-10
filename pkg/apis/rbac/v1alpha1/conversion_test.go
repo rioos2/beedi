@@ -21,9 +21,9 @@ import (
 	"testing"
 
 	"k8s.io/api/rbac/v1alpha1"
-	"gitlab.com/sankish/beedi/pkg/api"
-	rbacapi "gitlab.com/sankish/beedi/pkg/apis/rbac"
-	_ "gitlab.com/sankish/beedi/pkg/apis/rbac/install"
+	"gitlab.com/rioos/beedi/pkg/api"
+	rbacapi "gitlab.com/rioos/beedi/pkg/apis/rbac"
+	_ "gitlab.com/rioos/beedi/pkg/apis/rbac/install"
 )
 
 func TestConversion(t *testing.T) {

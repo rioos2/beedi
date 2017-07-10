@@ -25,8 +25,8 @@ import (
 	v1alpha1 "k8s.io/api/settings/v1alpha1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	api "gitlab.com/sankish/beedi/pkg/api"
-	settings "gitlab.com/sankish/beedi/pkg/apis/settings"
+	api "gitlab.com/rioos/beedi/pkg/api"
+	settings "gitlab.com/rioos/beedi/pkg/apis/settings"
 	unsafe "unsafe"
 )
 

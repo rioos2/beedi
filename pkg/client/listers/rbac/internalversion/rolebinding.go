@@ -22,7 +22,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	rbac "gitlab.com/sankish/beedi/pkg/apis/rbac"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 // RoleBindingLister helps list RoleBindings.

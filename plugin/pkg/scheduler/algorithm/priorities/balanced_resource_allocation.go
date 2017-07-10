@@ -21,9 +21,9 @@ import (
 	"math"
 
 	"k8s.io/api/core/v1"
-	priorityutil "gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
-	schedulerapi "gitlab.com/sankish/beedi/plugin/pkg/scheduler/api"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/schedulercache"
+	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 
 	"github.com/golang/glog"
 )

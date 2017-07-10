@@ -19,7 +19,7 @@ package apps
 import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"gitlab.com/sankish/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 var (

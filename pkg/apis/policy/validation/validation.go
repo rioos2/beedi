@@ -21,9 +21,9 @@ import (
 
 	unversionedvalidation "k8s.io/apimachinery/pkg/apis/meta/v1/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	apivalidation "gitlab.com/sankish/beedi/pkg/api/validation"
-	extensionsvalidation "gitlab.com/sankish/beedi/pkg/apis/extensions/validation"
-	"gitlab.com/sankish/beedi/pkg/apis/policy"
+	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
+	extensionsvalidation "gitlab.com/rioos/beedi/pkg/apis/extensions/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/policy"
 )
 
 func ValidatePodDisruptionBudget(pdb *policy.PodDisruptionBudget) field.ErrorList {

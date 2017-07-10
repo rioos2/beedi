@@ -36,7 +36,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"k8s.io/apimachinery/pkg/types"
-	kubeletapis "gitlab.com/sankish/beedi/pkg/kubelet/apis"
+	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
 )
 
 const TestClusterId = "clusterid.test"

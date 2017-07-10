@@ -19,4 +19,4 @@ limitations under the License.
 // +k8s:defaulter-gen=TypeMeta
 // +k8s:defaulter-gen-input=../../../../vendor/k8s.io/api/networking/v1
 // +groupName=networking.k8s.io
-package v1 // import "gitlab.com/sankish/beedi/pkg/apis/networking/v1"
+package v1 // import "gitlab.com/rioos/beedi/pkg/apis/networking/v1"

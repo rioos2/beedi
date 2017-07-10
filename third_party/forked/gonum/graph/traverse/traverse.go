@@ -8,8 +8,8 @@ package traverse
 import (
 	"golang.org/x/tools/container/intsets"
 
-	"gitlab.com/sankish/beedi/third_party/forked/gonum/graph"
-	"gitlab.com/sankish/beedi/third_party/forked/gonum/graph/internal/linear"
+	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
+	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph/internal/linear"
 )
 
 // BreadthFirst implements stateful breadth-first graph traversal.

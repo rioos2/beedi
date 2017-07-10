@@ -44,14 +44,14 @@ import (
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/helper"
-	apiservice "gitlab.com/sankish/beedi/pkg/api/service"
-	k8s_api_v1 "gitlab.com/sankish/beedi/pkg/api/v1"
-	v1helper "gitlab.com/sankish/beedi/pkg/api/v1/helper"
-	"gitlab.com/sankish/beedi/pkg/capabilities"
-	"gitlab.com/sankish/beedi/pkg/features"
-	"gitlab.com/sankish/beedi/pkg/security/apparmor"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/helper"
+	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
+	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	"gitlab.com/rioos/beedi/pkg/capabilities"
+	"gitlab.com/rioos/beedi/pkg/features"
+	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 )
 
 // TODO: delete this global variable when we enable the validation of common

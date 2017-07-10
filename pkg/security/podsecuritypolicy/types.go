@@ -18,15 +18,15 @@ package podsecuritypolicy
 
 import (
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/apis/extensions"
-	"gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/apparmor"
-	"gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/capabilities"
-	"gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/group"
-	"gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/seccomp"
-	"gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/selinux"
-	"gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/sysctl"
-	"gitlab.com/sankish/beedi/pkg/security/podsecuritypolicy/user"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/apparmor"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/capabilities"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/group"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/seccomp"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/selinux"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/sysctl"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/user"
 )
 
 // Provider provides the implementation to generate a new security

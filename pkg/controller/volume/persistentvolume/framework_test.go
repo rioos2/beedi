@@ -41,14 +41,14 @@ import (
 	core "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/testapi"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions"
-	storagelisters "gitlab.com/sankish/beedi/pkg/client/listers/storage/v1"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	vol "gitlab.com/sankish/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	storagelisters "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 )
 
 // This is a unit test framework for persistent volume controller.

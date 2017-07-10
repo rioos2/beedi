@@ -62,6 +62,7 @@ type API struct {
 	AdvertiseAddress string
 	// BindPort sets the secure port for the API Server to bind to
 	BindPort int32
+	
 }
 
 type TokenDiscovery struct {
@@ -84,6 +85,16 @@ type Etcd struct {
 	DataDir   string
 	ExtraArgs map[string]string
 }
+
+type ApiServer struct {
+	Endpoints []string
+	CAFile    string
+	CertFile  string
+	KeyFile   string
+	DataDir   string
+	ExtraArgs map[string]string
+}
+
 
 type NodeConfiguration struct {
 	metav1.TypeMeta

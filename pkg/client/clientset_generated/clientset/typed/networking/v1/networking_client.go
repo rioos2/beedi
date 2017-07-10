@@ -20,7 +20,7 @@ import (
 	v1 "k8s.io/api/networking/v1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	rest "k8s.io/client-go/rest"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/scheme"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 )
 
 type NetworkingV1Interface interface {

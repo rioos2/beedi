@@ -19,9 +19,9 @@ package predicates
 import (
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/schedulercache"
-	schedutil "gitlab.com/sankish/beedi/plugin/pkg/scheduler/util"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
 )
 
 type PredicateMetadataFactory struct {

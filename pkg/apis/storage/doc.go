@@ -16,4 +16,4 @@ limitations under the License.
 
 // +k8s:deepcopy-gen=package,register
 // +groupName=storage.k8s.io
-package storage // import "gitlab.com/sankish/beedi/pkg/apis/storage"
+package storage // import "gitlab.com/rioos/beedi/pkg/apis/storage"

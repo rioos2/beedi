@@ -21,8 +21,8 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	networking "gitlab.com/sankish/beedi/pkg/apis/networking"
-	scheme "gitlab.com/sankish/beedi/pkg/client/clientset_generated/internalclientset/scheme"
+	networking "gitlab.com/rioos/beedi/pkg/apis/networking"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // NetworkPoliciesGetter has a method to return a NetworkPolicyInterface.

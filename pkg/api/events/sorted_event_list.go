@@ -17,7 +17,7 @@ limitations under the License.
 package events
 
 import (
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // SortableEvents implements sort.Interface for []api.Event based on the Timestamp field

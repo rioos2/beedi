@@ -6,7 +6,7 @@
 package linear
 
 import (
-	"gitlab.com/sankish/beedi/third_party/forked/gonum/graph"
+	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
 )
 
 // NodeStack implements a LIFO stack of graph.Node.

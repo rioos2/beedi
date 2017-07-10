@@ -17,7 +17,7 @@ limitations under the License.
 package fake
 
 import (
-	authorizationapi "gitlab.com/sankish/beedi/pkg/apis/authorization"
+	authorizationapi "gitlab.com/rioos/beedi/pkg/apis/authorization"
 
 	core "k8s.io/client-go/testing"
 )

@@ -24,12 +24,12 @@ import (
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/workqueue"
-	kubeletapis "gitlab.com/sankish/beedi/pkg/kubelet/apis"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm/predicates"
-	priorityutil "gitlab.com/sankish/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
-	schedulerapi "gitlab.com/sankish/beedi/plugin/pkg/scheduler/api"
-	"gitlab.com/sankish/beedi/plugin/pkg/scheduler/schedulercache"
+	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
+	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
 type InterPodAffinity struct {

@@ -22,7 +22,7 @@ import (
 	"os"
 	"syscall"
 
-	"gitlab.com/sankish/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 )
 
 // RemoveAllOneFilesystem removes path and any children it contains.

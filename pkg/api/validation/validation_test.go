@@ -29,10 +29,10 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/api/helper"
-	"gitlab.com/sankish/beedi/pkg/capabilities"
-	"gitlab.com/sankish/beedi/pkg/security/apparmor"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/helper"
+	"gitlab.com/rioos/beedi/pkg/capabilities"
+	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 )
 
 const (

@@ -18,7 +18,7 @@ package user
 
 import (
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/sankish/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // RunAsUserStrategy defines the interface for all uid constraint strategies.

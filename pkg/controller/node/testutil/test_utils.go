@@ -34,13 +34,13 @@ import (
 
 	clientv1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/clock"
-	"gitlab.com/sankish/beedi/pkg/api/v1/ref"
+	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
 
 	"k8s.io/api/core/v1"
-	"gitlab.com/sankish/beedi/pkg/api"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/fake"
-	v1core "gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
-	utilnode "gitlab.com/sankish/beedi/pkg/util/node"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
+	utilnode "gitlab.com/rioos/beedi/pkg/util/node"
 
 	"github.com/evanphx/json-patch"
 	"github.com/golang/glog"

@@ -1703,7 +1703,7 @@ var (
 )
 
 func init() {
-	proto.RegisterFile("gitlab.com/sankish/beedi/federation/apis/federation/v1beta1/generated.proto", fileDescriptorGenerated)
+	proto.RegisterFile("gitlab.com/rioos/beedi/federation/apis/federation/v1beta1/generated.proto", fileDescriptorGenerated)
 }
 
 var fileDescriptorGenerated = []byte{

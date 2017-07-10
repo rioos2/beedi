@@ -24,4 +24,4 @@ limitations under the License.
 // admissionregistrationv1alpha1.InitializerConfiguration and admissionregistrationv1alpha1.ExternalAdmissionHookConfiguration is for the
 // new dynamic admission controller configuration.
 // +groupName=admissionregistration.k8s.io
-package v1alpha1 // import "gitlab.com/sankish/beedi/pkg/apis/admissionregistration/v1alpha1"
+package v1alpha1 // import "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/v1alpha1"

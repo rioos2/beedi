@@ -15,4 +15,4 @@ limitations under the License.
 */
 
 // Package metatypes has been deprecated and removed.
-package meta // import "gitlab.com/sankish/beedi/pkg/api/meta/metatypes"
+package meta // import "gitlab.com/rioos/beedi/pkg/api/meta/metatypes"

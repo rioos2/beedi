@@ -26,10 +26,10 @@ import (
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"gitlab.com/sankish/beedi/pkg/api"
-	_ "gitlab.com/sankish/beedi/pkg/api/install"
-	_ "gitlab.com/sankish/beedi/pkg/apis/apps/install"
-	. "gitlab.com/sankish/beedi/pkg/apis/apps/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	_ "gitlab.com/rioos/beedi/pkg/api/install"
+	_ "gitlab.com/rioos/beedi/pkg/apis/apps/install"
+	. "gitlab.com/rioos/beedi/pkg/apis/apps/v1beta1"
 )
 
 func TestSetDefaultDeployment(t *testing.T) {

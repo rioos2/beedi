@@ -32,14 +32,14 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/sankish/beedi/pkg/client/clientset_generated/clientset"
-	informers "gitlab.com/sankish/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	listersv1 "gitlab.com/sankish/beedi/pkg/client/listers/core/v1"
-	clientretry "gitlab.com/sankish/beedi/pkg/client/retry"
-	"gitlab.com/sankish/beedi/pkg/controller"
-	"gitlab.com/sankish/beedi/pkg/registry/core/secret"
-	"gitlab.com/sankish/beedi/pkg/serviceaccount"
-	"gitlab.com/sankish/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+	listersv1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/registry/core/secret"
+	"gitlab.com/rioos/beedi/pkg/serviceaccount"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 // RemoveTokenBackoff is the recommended (empirical) retry interval for removing
