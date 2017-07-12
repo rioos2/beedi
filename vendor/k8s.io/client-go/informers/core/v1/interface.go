@@ -38,6 +38,8 @@ type Interface interface {
 	Namespaces() NamespaceInformer
 	// Nodes returns a NodeInformer.
 	Nodes() NodeInformer
+
+	Assemblys() AssemblyInformer
 	// PersistentVolumes returns a PersistentVolumeInformer.
 	PersistentVolumes() PersistentVolumeInformer
 	// PersistentVolumeClaims returns a PersistentVolumeClaimInformer.
@@ -100,6 +102,10 @@ func (v *version) Namespaces() NamespaceInformer {
 // Nodes returns a NodeInformer.
 func (v *version) Nodes() NodeInformer {
 	return &nodeInformer{factory: v.SharedInformerFactory}
+}
+
+func (v *version) Assemblys() AssemblyInformer {
+	return &assemblyInformer{factory: v.SharedInformerFactory}
 }
 
 // PersistentVolumes returns a PersistentVolumeInformer.

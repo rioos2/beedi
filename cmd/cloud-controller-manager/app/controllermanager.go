@@ -51,6 +51,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"fmt"
 )
 
 const (
@@ -88,7 +89,8 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}
-	kubeconfig, err := clientcmd.BuildConfigFromFlags(s.Master, s.Kubeconfig)
+
+	kubeconfig, err := clientcmd.BuildConfigFromFlags(s.ApiServer, s.ApiServerconfig)
 	if err != nil {
 		return err
 	}
@@ -147,7 +149,8 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 		} else {
 			clientBuilder = rootClientBuilder
 		}
-
+	   fmt.Println("******rootClientBuilder********",rootClientBuilder)
+		  fmt.Println("******kubeconfig********",kubeconfig)
 		err := StartControllers(s, kubeconfig, rootClientBuilder, clientBuilder, stop, recorder, cloud)
 		glog.Fatalf("error running controllers: %v", err)
 		panic("unreachable")
@@ -163,7 +166,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 	if err != nil {
 		return err
 	}
-
+   fmt.Printf("\n\n   **leaderElectionClient**   : %#v",leaderElectionClient)
 	// Lock required for leader election
 	rl := resourcelock.EndpointsLock{
 		EndpointsMeta: metav1.ObjectMeta{
@@ -176,6 +179,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 			EventRecorder: recorder,
 		},
 	}
+
 
 	// Try and become the leader and start cloud controller manager loops
 	leaderelection.RunOrDie(leaderelection.LeaderElectionConfig{
@@ -205,9 +209,24 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 		cloud.Initialize(clientBuilder)
 	}
 
+	fmt.Println("   ClusterCIDR   ",s.ClusterCIDR)
+
 	versionedClient := client("shared-informers")
+
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
 
+
+  lister := sharedInformers.Core().V1().Assemblys().Lister()
+	fmt.Println("****************************")
+
+	if lister != nil {
+		fmt.Println("*******************lister   :",lister)
+		asms, err := lister.List(nil)
+		if err != nil {
+			fmt.Println("##########assembly list ########",err)
+		}
+		fmt.Println("*****************list asms*****",asms)
+	}
 	_, clusterCIDR, err := net.ParseCIDR(s.ClusterCIDR)
 	if err != nil {
 		glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
@@ -216,6 +235,7 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 	// Start the CloudNodeController
 	nodeController := nodecontroller.NewCloudNodeController(
 		sharedInformers.Core().V1().Nodes(),
+		sharedInformers.Core().V1().Assemblys(),
 		client("cloud-node-controller"), cloud,
 		s.NodeMonitorPeriod.Duration,
 		s.NodeStatusUpdateFrequency.Duration)

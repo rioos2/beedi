@@ -54,6 +54,10 @@ func (c *FakeCoreV1) Nodes() v1.NodeInterface {
 	return &FakeNodes{c}
 }
 
+func (c *FakeCoreV1) Assemblys() v1.AssemblyInterface {
+	return &FakeAssemblys{c}
+}
+
 func (c *FakeCoreV1) PersistentVolumes() v1.PersistentVolumeInterface {
 	return &FakePersistentVolumes{c}
 }

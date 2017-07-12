@@ -50,6 +50,7 @@ var UpdateNodeSpecBackoff = wait.Backoff{
 
 type CloudNodeController struct {
 	nodeInformer coreinformers.NodeInformer
+	assemblyInformer coreinformers.AssemblyInformer
 	kubeClient   clientset.Interface
 	recorder     record.EventRecorder
 
@@ -74,6 +75,7 @@ const (
 // NewCloudNodeController creates a CloudNodeController object
 func NewCloudNodeController(
 	nodeInformer coreinformers.NodeInformer,
+	assemblyInformer coreinformers.AssemblyInformer,
 	kubeClient clientset.Interface,
 	cloud cloudprovider.Interface,
 	nodeMonitorPeriod time.Duration,
@@ -91,6 +93,7 @@ func NewCloudNodeController(
 
 	cnc := &CloudNodeController{
 		nodeInformer:              nodeInformer,
+		assemblyInformer:          assemblyInformer,
 		kubeClient:                kubeClient,
 		recorder:                  recorder,
 		cloud:                     cloud,
