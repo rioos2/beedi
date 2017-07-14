@@ -238,14 +238,12 @@ type Assembly struct {
 
    Metadata string
 
-   UpdatedAt time.Time
-
-   CreatedAt time.Time
-
+   UpdatedAt metav1.Time
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
 type AssemblyList struct {
+	
 	metav1.TypeMeta `json:",inline"`
 
 	metav1.ListMeta

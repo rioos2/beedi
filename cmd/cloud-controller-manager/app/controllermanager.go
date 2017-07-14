@@ -52,12 +52,37 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"fmt"
+
+	"github.com/rioos/beedi/pkg/controller/deployment"
 )
 
 const (
 	// Jitter used when starting controller managers
 	ControllerStartJitter = 1.0
 )
+
+type SchedulerContext struct {
+	// ClientBuilder will provide a client for this controller to use
+	ClientBuilder controller.ControllerClientBuilder
+
+	// InformerFactory gives access to informers for the controller.
+	InformerFactory informers.SharedInformerFactory
+
+	// Options provides access to init options for a given controller
+	Options *options.CloudControllerManagerServer
+
+  BeediConfig *restclient.Config,
+	// AvailableResources is a map listing currently available resources
+	AvailableResources map[schema.GroupVersionResource]bool
+
+  Recorder record.EventRecorder,
+	// Cloud is the cloud provider interface for the controllers to use.
+	// It must be initialized and ready to use.
+	Cloud cloudprovider.Interface
+
+	// Stop is the stop channel
+	Stop <-chan struct{}
+}
 
 // NewCloudControllerManagerCommand creates a *cobra.Command object with default parameters
 func NewCloudControllerManagerCommand() *cobra.Command {
@@ -214,33 +239,28 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 	versionedClient := client("shared-informers")
 
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
-
-
-  lister := sharedInformers.Core().V1().Assemblys().Lister()
-	fmt.Println("****************************")
-
-	if lister != nil {
-		fmt.Println("*******************lister   :",lister)
-		asms, err := lister.List(nil)
-		if err != nil {
-			fmt.Println("##########assembly list ########",err)
-		}
-		fmt.Println("*****************list asms*****",asms)
-	}
-	_, clusterCIDR, err := net.ParseCIDR(s.ClusterCIDR)
-	if err != nil {
-		glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
-	}
+  s.ClusterCIDR = "127.0.0.1"
+	_, clusterCIDR, _ := net.ParseCIDR(s.ClusterCIDR)
+	// _, clusterCIDR, err := net.ParseCIDR(s.ClusterCIDR)
+	// if err != nil {
+	// 	glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
+	// }
 
 	// Start the CloudNodeController
-	nodeController := nodecontroller.NewCloudNodeController(
-		sharedInformers.Core().V1().Nodes(),
+	// nodeController := nodecontroller.NewCloudNodeController(
+	// 	sharedInformers.Core().V1().Nodes(),
+	// 	sharedInformers.Core().V1().Assemblys(),
+	// 	client("cloud-node-controller"), cloud,
+	// 	s.NodeMonitorPeriod.Duration,
+	// 	s.NodeStatusUpdateFrequency.Duration)
+
+	cloudController := nodecontroller.NewCloudDeploymentController(
 		sharedInformers.Core().V1().Assemblys(),
 		client("cloud-node-controller"), cloud,
 		s.NodeMonitorPeriod.Duration,
 		s.NodeStatusUpdateFrequency.Duration)
 
-	nodeController.Run()
+	cloudController.Run()
 	time.Sleep(wait.Jitter(s.ControllerStartInterval.Duration, ControllerStartJitter))
 
 	// Start the service controller
@@ -287,4 +307,26 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 	sharedInformers.Start(stop)
 
 	select {}
+}
+
+func startDeploymentService(ctx SchedulerContext) (bool, error) {
+	if ctx.Options.ReconcilerSyncLoopPeriod.Duration < time.Second {
+		return true, fmt.Errorf("Duration time must be greater than one second as set via command line option reconcile-sync-loop-period.")
+	}
+	deploymentService, deploymentServiceErr :=
+		deployment.NewDeploymentService(
+			ctx.ClientBuilder.ClientOrDie("deployment-service"),
+			ctx.InformerFactory.Core().V1().Assemblys(),
+			ctx.InformerFactory.Core().V1().Nodes(),
+			ctx.Cloud,
+			ProbeDeploymentPlugins(ctx.Options.DeploymentConfiguration),
+			ctx.Options.DisableDeploymentReconcilerSync,
+			ctx.Options.ReconcilerSyncLoopPeriod.Duration,
+			deployment.DefaultTimerConfig,
+		)
+	if deploymentServiceErr != nil {
+		return true, fmt.Errorf("failed to start deployment service: %v", deploymentServiceErr)
+	}
+	go deploymentService.Run(ctx.Stop)
+	return true, nil
 }
