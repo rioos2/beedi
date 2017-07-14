@@ -32,6 +32,7 @@ type CoreV1Interface interface {
 	LimitRangesGetter
 	NamespacesGetter
 	NodesGetter
+	AssemblysGetter
 	PersistentVolumesGetter
 	PersistentVolumeClaimsGetter
 	PodsGetter
@@ -75,6 +76,11 @@ func (c *CoreV1Client) Namespaces() NamespaceInterface {
 func (c *CoreV1Client) Nodes() NodeInterface {
 	return newNodes(c)
 }
+
+func (c *CoreV1Client) Assemblys() AssemblyInterface {
+	return newAssemblys(c)
+}
+
 
 func (c *CoreV1Client) PersistentVolumes() PersistentVolumeInterface {
 	return newPersistentVolumes(c)

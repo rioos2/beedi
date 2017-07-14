@@ -45,7 +45,6 @@ func init() {
 func main() {
 	s := options.NewCloudControllerManagerServer()
 	s.AddFlags(pflag.CommandLine)
-
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()

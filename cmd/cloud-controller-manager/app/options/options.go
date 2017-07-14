@@ -35,8 +35,8 @@ import (
 type CloudControllerManagerServer struct {
 	componentconfig.KubeControllerManagerConfiguration
 
-	Master     string
-	Kubeconfig string
+	ApiServer  string
+	ApiServerconfig  string
 
 	// NodeStatusUpdateFrequency is the freuency at which the controller updates nodes' status
 	NodeStatusUpdateFrequency metav1.Duration
@@ -67,6 +67,12 @@ func NewCloudControllerManagerServer() *CloudControllerManagerServer {
 
 // AddFlags adds flags for a specific ExternalCMServer to the specified FlagSet
 func (s *CloudControllerManagerServer) AddFlags(fs *pflag.FlagSet) {
+	//Beedi flags
+
+	fs.StringVar(&s.ApiServer, "api-server", s.ApiServer, "The address of the Rioos API server (overrides any value in beedi config)")
+	fs.StringVar(&s.ApiServerconfig, "beediconfig", s.ApiServerconfig, "Path to beedi config file with authorization and master location information.")
+
+	// Kube flags
 	fs.Int32Var(&s.Port, "port", s.Port, "The port that the cloud-controller-manager's http service runs on")
 	fs.Var(componentconfig.IPVar{Val: &s.Address}, "address", "The IP address to serve on (set to 0.0.0.0 for all interfaces)")
 	fs.StringVar(&s.CloudProvider, "cloud-provider", s.CloudProvider, "The provider of cloud services. Cannot be empty.")
@@ -83,8 +89,6 @@ func (s *CloudControllerManagerServer) AddFlags(fs *pflag.FlagSet) {
 	fs.BoolVar(&s.EnableContentionProfiling, "contention-profiling", false, "Enable lock contention profiling, if profiling is enabled")
 	fs.StringVar(&s.ClusterCIDR, "cluster-cidr", s.ClusterCIDR, "CIDR Range for Pods in cluster.")
 	fs.BoolVar(&s.AllocateNodeCIDRs, "allocate-node-cidrs", false, "Should CIDRs for Pods be allocated and set on the cloud provider.")
-	fs.StringVar(&s.Master, "master", s.Master, "The address of the Kubernetes API server (overrides any value in kubeconfig)")
-	fs.StringVar(&s.Kubeconfig, "kubeconfig", s.Kubeconfig, "Path to kubeconfig file with authorization and master location information.")
 	fs.StringVar(&s.ContentType, "kube-api-content-type", s.ContentType, "Content type of requests sent to apiserver.")
 	fs.Float32Var(&s.KubeAPIQPS, "kube-api-qps", s.KubeAPIQPS, "QPS to use while talking with kubernetes apiserver")
 	fs.Int32Var(&s.KubeAPIBurst, "kube-api-burst", s.KubeAPIBurst, "Burst to use while talking with kubernetes apiserver")

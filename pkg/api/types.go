@@ -24,6 +24,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
+	"time"
 )
 
 // Common string formats
@@ -205,6 +206,84 @@ const (
 	// TerminationMessagePathDefault means the default path to capture the application termination message running in a container
 	TerminationMessagePathDefault string = "/dev/termination-log"
 )
+
+
+type Assembly struct {
+
+	 metav1.TypeMeta `json:",inline"`
+
+	 metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	 Id string
+
+   URI string
+
+   Name string
+
+   Description string
+
+   Tags string
+
+   RepresentationSkew string
+
+   ExternalManagementResource string
+
+   ComponentCollection string
+
+   Plan string
+
+   OperationCollection string
+
+   SensorCollection string
+
+   Metadata string
+
+   UpdatedAt time.Time
+
+   CreatedAt time.Time
+
+}
+
+// AssemblyList is the whole list of all Assemblies which have been registered with master.
+type AssemblyList struct {
+	metav1.TypeMeta `json:",inline"`
+
+	metav1.ListMeta
+
+	Items []Assembly
+}
+
+
+type AssemblyFactory struct {
+
+	metav1.TypeMeta `json:",inline"`
+
+	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	Id string
+
+  URI string
+
+  Name string
+
+  Description string
+
+  Tags string
+
+  RepresentationSkew string
+
+  TotalItems int
+
+  Items_per_page int
+
+  StartIndex int
+
+  Items string
+
+  UpdatedAt time.Time
+
+  CreatedAt time.Time
+}
 
 // Volume represents a named volume in a pod that may be accessed by any containers in the pod.
 type Volume struct {

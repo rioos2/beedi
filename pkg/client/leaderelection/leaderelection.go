@@ -145,7 +145,7 @@ func (le *LeaderElector) Run() {
 		runtime.HandleCrash()
 		le.config.Callbacks.OnStoppedLeading()
 	}()
-	le.acquire()
+	//le.acquire()
 	stop := make(chan struct{})
 	go le.config.Callbacks.OnStartedLeading(stop)
 	le.renew()
