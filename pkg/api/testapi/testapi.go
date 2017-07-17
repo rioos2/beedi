@@ -34,7 +34,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/runtime/serializer/recognizer"
-	"gitlab.com/rioos/beedi/federation/apis/federation"
+	//"gitlab.com/rioos/beedi/federation/apis/federation"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/admission"
 	"gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
@@ -51,7 +51,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/settings"
 	"gitlab.com/rioos/beedi/pkg/apis/storage"
 
-	_ "gitlab.com/rioos/beedi/federation/apis/federation/install"
+	//_ "gitlab.com/rioos/beedi/federation/apis/federation/install"
 	_ "gitlab.com/rioos/beedi/pkg/api/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/admission/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/install"
@@ -223,15 +223,18 @@ func init() {
 			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
 		}
 	}
-	if _, ok := Groups[federation.GroupName]; !ok {
-		externalGroupVersion := schema.GroupVersion{Group: federation.GroupName, Version: api.Registry.GroupOrDie(federation.GroupName).GroupVersion.Version}
-		Groups[federation.GroupName] = TestGroup{
-			externalGroupVersion: externalGroupVersion,
-			internalGroupVersion: federation.SchemeGroupVersion,
-			internalTypes:        api.Scheme.KnownTypes(federation.SchemeGroupVersion),
-			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
-		}
-	}
+
+	// // federation group
+	// if _, ok := Groups[federation.GroupName]; !ok {
+	// 	externalGroupVersion := schema.GroupVersion{Group: federation.GroupName, Version: api.Registry.GroupOrDie(federation.GroupName).GroupVersion.Version}
+	// 	Groups[federation.GroupName] = TestGroup{
+	// 		externalGroupVersion: externalGroupVersion,
+	// 		internalGroupVersion: federation.SchemeGroupVersion,
+	// 		internalTypes:        api.Scheme.KnownTypes(federation.SchemeGroupVersion),
+	// 		externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
+	// 	}
+	// }
+
 	if _, ok := Groups[rbac.GroupName]; !ok {
 		externalGroupVersion := schema.GroupVersion{Group: rbac.GroupName, Version: api.Registry.GroupOrDie(rbac.GroupName).GroupVersion.Version}
 		Groups[rbac.GroupName] = TestGroup{
@@ -321,7 +324,7 @@ func init() {
 	Policy = Groups[policy.GroupName]
 	Certificates = Groups[certificates.GroupName]
 	Extensions = Groups[extensions.GroupName]
-	Federation = Groups[federation.GroupName]
+	// Federation = Groups[federation.GroupName]
 	Rbac = Groups[rbac.GroupName]
 	Settings = Groups[settings.GroupName]
 	Storage = Groups[storage.GroupName]

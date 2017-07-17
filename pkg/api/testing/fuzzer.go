@@ -33,7 +33,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	runtimeserializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	kubeadmfuzzer "gitlab.com/rioos/beedi/cmd/kubeadm/app/apis/kubeadm/fuzzer"
+	// kubeadmfuzzer "gitlab.com/rioos/beedi/cmd/kubeadm/app/apis/kubeadm/fuzzer"
 	"gitlab.com/rioos/beedi/pkg/api"
 	 "gitlab.com/rioos/beedi/pkg/api/testapi"
 	"gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
@@ -776,7 +776,7 @@ func FuzzerFuncs(t apitesting.TestingCommon, codecs runtimeserializer.CodecFacto
 		batchFuncs(t),
 		autoscalingFuncs(t),
 		rbacFuncs(t),
-		kubeadmfuzzer.KubeadmFuzzerFuncs(t),
+		nil,//kubeadmfuzzer.KubeadmFuzzerFuncs(t),
 		policyFuncs(t),
 		certificateFuncs(t),
 		admissionregistrationFuncs(t),

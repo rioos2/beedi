@@ -277,9 +277,9 @@ type Assembly struct {
 
   Metadata string
 
-	// UpdatedAt time.Time
+	 UpdatedAt time.Time
 
-  // CreatedAt time.Time
+   CreatedAt time.Time
 
 }
 
@@ -287,7 +287,7 @@ type Assembly struct {
 type AssemblyList struct {
 	metav1.TypeMeta `json:",inline"`
 
-	metav1.ListMeta
+	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 	Items []Assembly
 }
@@ -296,7 +296,6 @@ type AssemblyList struct {
 
 
 type AssemblyFactory struct {
-
 	metav1.TypeMeta `json:",inline"`
 
 	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
