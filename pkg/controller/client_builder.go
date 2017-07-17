@@ -35,7 +35,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	v1authentication "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
-	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 
 	"github.com/golang/glog"
 )
@@ -153,9 +152,9 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 				if !ok {
 					return false, fmt.Errorf("unexpected object type: %T", event.Object)
 				}
-				if !serviceaccount.IsServiceAccountToken(secret, sa) {
-					return false, nil
-				}
+				// if !serviceaccount.IsServiceAccountToken(secret, sa) {
+				// 	return false, nil
+				// }
 				if len(secret.Data[v1.ServiceAccountTokenKey]) == 0 {
 					return false, nil
 				}

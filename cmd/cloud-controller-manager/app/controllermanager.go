@@ -43,8 +43,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	nodecontroller "gitlab.com/rioos/beedi/pkg/controller/cloud"
-	routecontroller "gitlab.com/rioos/beedi/pkg/controller/route"
-	servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
+	// routecontroller "gitlab.com/rioos/beedi/pkg/controller/route"
+	// servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 
 	"github.com/golang/glog"
@@ -53,7 +53,7 @@ import (
 	"github.com/spf13/pflag"
 	"fmt"
 
-	"github.com/rioos/beedi/pkg/controller/deployment"
+	// "github.com/rioos/beedi/pkg/controller/instance/deployment"
 )
 
 const (
@@ -61,28 +61,26 @@ const (
 	ControllerStartJitter = 1.0
 )
 
-type SchedulerContext struct {
-	// ClientBuilder will provide a client for this controller to use
-	ClientBuilder controller.ControllerClientBuilder
-
-	// InformerFactory gives access to informers for the controller.
-	InformerFactory informers.SharedInformerFactory
-
-	// Options provides access to init options for a given controller
-	Options *options.CloudControllerManagerServer
-
-  BeediConfig *restclient.Config,
-	// AvailableResources is a map listing currently available resources
-	AvailableResources map[schema.GroupVersionResource]bool
-
-  Recorder record.EventRecorder,
-	// Cloud is the cloud provider interface for the controllers to use.
-	// It must be initialized and ready to use.
-	Cloud cloudprovider.Interface
-
-	// Stop is the stop channel
-	Stop <-chan struct{}
-}
+// type SchedulerContext struct {
+// 	// ClientBuilder will provide a client for this controller to use
+// 	ClientBuilder controller.ControllerClientBuilder
+//
+// 	// InformerFactory gives access to informers for the controller.
+// 	InformerFactory informers.SharedInformerFactory
+//
+// 	// Options provides access to init options for a given controller
+// 	Options *options.CloudControllerManagerServer
+//
+//   BeediConfig *restclient.Config
+//
+//   Recorder record.EventRecorder
+// 	// Cloud is the cloud provider interface for the controllers to use.
+// 	// It must be initialized and ready to use.
+// 	Cloud cloudprovider.Interface
+//
+// 	// Stop is the stop channel
+// 	Stop <-chan struct{}
+// }
 
 // NewCloudControllerManagerCommand creates a *cobra.Command object with default parameters
 func NewCloudControllerManagerCommand() *cobra.Command {
@@ -174,8 +172,6 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 		} else {
 			clientBuilder = rootClientBuilder
 		}
-	   fmt.Println("******rootClientBuilder********",rootClientBuilder)
-		  fmt.Println("******kubeconfig********",kubeconfig)
 		err := StartControllers(s, kubeconfig, rootClientBuilder, clientBuilder, stop, recorder, cloud)
 		glog.Fatalf("error running controllers: %v", err)
 		panic("unreachable")
@@ -234,17 +230,18 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 		cloud.Initialize(clientBuilder)
 	}
 
-	fmt.Println("   ClusterCIDR   ",s.ClusterCIDR)
+
 
 	versionedClient := client("shared-informers")
 
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
-  s.ClusterCIDR = "127.0.0.1"
-	_, clusterCIDR, _ := net.ParseCIDR(s.ClusterCIDR)
-	// _, clusterCIDR, err := net.ParseCIDR(s.ClusterCIDR)
-	// if err != nil {
-	// 	glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
-	// }
+
+	_, clusterCIDR, err := net.ParseCIDR(s.ClusterCIDR)
+
+	fmt.Println("   clusterCIDR   ",clusterCIDR)
+	if err != nil {
+		glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
+	}
 
 	// Start the CloudNodeController
 	// nodeController := nodecontroller.NewCloudNodeController(
@@ -264,32 +261,32 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 	time.Sleep(wait.Jitter(s.ControllerStartInterval.Duration, ControllerStartJitter))
 
 	// Start the service controller
-	serviceController, err := servicecontroller.New(
-		cloud,
-		client("service-controller"),
-		sharedInformers.Core().V1().Services(),
-		sharedInformers.Core().V1().Nodes(),
-		s.ClusterName,
-	)
-	if err != nil {
-		glog.Errorf("Failed to start service controller: %v", err)
-	} else {
-		go serviceController.Run(stop, int(s.ConcurrentServiceSyncs))
-	}
+	// serviceController, err := servicecontroller.New(
+	// 	cloud,
+	// 	client("service-controller"),
+	// 	sharedInformers.Core().V1().Services(),
+	// 	sharedInformers.Core().V1().Nodes(),
+	// 	s.ClusterName,
+	// )
+	// if err != nil {
+	// 	glog.Errorf("Failed to start service controller: %v", err)
+	// } else {
+	// 	go serviceController.Run(stop, int(s.ConcurrentServiceSyncs))
+	// }
 	time.Sleep(wait.Jitter(s.ControllerStartInterval.Duration, ControllerStartJitter))
 
 	// If CIDRs should be allocated for pods and set on the CloudProvider, then start the route controller
-	if s.AllocateNodeCIDRs && s.ConfigureCloudRoutes {
-		if routes, ok := cloud.Routes(); !ok {
-			glog.Warning("configure-cloud-routes is set, but cloud provider does not support routes. Will not configure cloud provider routes.")
-		} else {
-			routeController := routecontroller.New(routes, client("route-controller"), sharedInformers.Core().V1().Nodes(), s.ClusterName, clusterCIDR)
-			go routeController.Run(stop, s.RouteReconciliationPeriod.Duration)
-			time.Sleep(wait.Jitter(s.ControllerStartInterval.Duration, ControllerStartJitter))
-		}
-	} else {
-		glog.Infof("Will not configure cloud provider routes for allocate-node-cidrs: %v, configure-cloud-routes: %v.", s.AllocateNodeCIDRs, s.ConfigureCloudRoutes)
-	}
+	// if s.AllocateNodeCIDRs && s.ConfigureCloudRoutes {
+	// 	if routes, ok := cloud.Routes(); !ok {
+	// 		glog.Warning("configure-cloud-routes is set, but cloud provider does not support routes. Will not configure cloud provider routes.")
+	// 	} else {
+	// 		 routeController := routecontroller.New(routes, client("route-controller"), sharedInformers.Core().V1().Nodes(), s.ClusterName, clusterCIDR)
+	// 		 go routeController.Run(stop, s.RouteReconciliationPeriod.Duration)
+	// 		time.Sleep(wait.Jitter(s.ControllerStartInterval.Duration, ControllerStartJitter))
+	// 	}
+	// } else {
+	// 	glog.Infof("Will not configure cloud provider routes for allocate-node-cidrs: %v, configure-cloud-routes: %v.", s.AllocateNodeCIDRs, s.ConfigureCloudRoutes)
+	// }
 
 	// If apiserver is not running we should wait for some time and fail only then. This is particularly
 	// important when we start apiserver and controller manager at the same time.
@@ -308,25 +305,25 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 
 	select {}
 }
-
-func startDeploymentService(ctx SchedulerContext) (bool, error) {
-	if ctx.Options.ReconcilerSyncLoopPeriod.Duration < time.Second {
-		return true, fmt.Errorf("Duration time must be greater than one second as set via command line option reconcile-sync-loop-period.")
-	}
-	deploymentService, deploymentServiceErr :=
-		deployment.NewDeploymentService(
-			ctx.ClientBuilder.ClientOrDie("deployment-service"),
-			ctx.InformerFactory.Core().V1().Assemblys(),
-			ctx.InformerFactory.Core().V1().Nodes(),
-			ctx.Cloud,
-			ProbeDeploymentPlugins(ctx.Options.DeploymentConfiguration),
-			ctx.Options.DisableDeploymentReconcilerSync,
-			ctx.Options.ReconcilerSyncLoopPeriod.Duration,
-			deployment.DefaultTimerConfig,
-		)
-	if deploymentServiceErr != nil {
-		return true, fmt.Errorf("failed to start deployment service: %v", deploymentServiceErr)
-	}
-	go deploymentService.Run(ctx.Stop)
-	return true, nil
-}
+//
+// func startDeploymentService(ctx SchedulerContext) (bool, error) {
+// 	if ctx.Options.ReconcilerSyncLoopPeriod.Duration < time.Second {
+// 		return true, fmt.Errorf("Duration time must be greater than one second as set via command line option reconcile-sync-loop-period.")
+// 	}
+// 	deploymentService, deploymentServiceErr :=
+// 		deployment.NewDeploymentService(
+// 			ctx.ClientBuilder.ClientOrDie("deployment-service"),
+// 			ctx.InformerFactory.Core().V1().Assemblys(),
+// 			ctx.InformerFactory.Core().V1().Nodes(),
+// 			ctx.Cloud,
+// 			ProbeDeploymentPlugins(ctx.Options.DeploymentConfiguration),
+// 			ctx.Options.DisableDeploymentReconcilerSync,
+// 			ctx.Options.ReconcilerSyncLoopPeriod.Duration,
+// 			deployment.DefaultTimerConfig,
+// 		)
+// 	if deploymentServiceErr != nil {
+// 		return true, fmt.Errorf("failed to start deployment service: %v", deploymentServiceErr)
+// 	}
+// 	go deploymentService.Run(ctx.Stop)
+// 	return true, nil
+// }
