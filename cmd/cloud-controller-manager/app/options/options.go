@@ -51,7 +51,7 @@ func NewCloudControllerManagerServer() *CloudControllerManagerServer {
 			ConcurrentServiceSyncs:  1,
 			MinResyncPeriod:         metav1.Duration{Duration: 12 * time.Hour},
 			NodeMonitorPeriod:       metav1.Duration{Duration: 5 * time.Second},
-			ClusterName:             "kubernetes",
+			ClusterName:             "rioos",
 			ConfigureCloudRoutes:    true,
 			ContentType:             "application/vnd.kubernetes.protobuf",
 			KubeAPIQPS:              20.0,
