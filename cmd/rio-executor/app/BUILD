@@ -12,7 +12,7 @@ go_library(
     srcs = ["controllermanager.go"],
     tags = ["automanaged"],
     deps = [
-        "//cmd/cloud-controller-manager/app/options:go_default_library",
+        "//cmd/rio-executor/app/options:go_default_library",
         "//pkg/api:go_default_library",
         "//pkg/client/clientset_generated/clientset:go_default_library",
         "//pkg/client/informers/informers_generated/externalversions:go_default_library",
@@ -50,7 +50,7 @@ filegroup(
     name = "all-srcs",
     srcs = [
         ":package-srcs",
-        "//cmd/cloud-controller-manager/app/options:all-srcs",
+        "//cmd/rio-executor/app/options:all-srcs",
     ],
     tags = ["automanaged"],
 )

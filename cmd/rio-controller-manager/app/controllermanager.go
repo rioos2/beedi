@@ -44,7 +44,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 
-	"gitlab.com/rioos/beedi/cmd/kube-controller-manager/app/options"
+	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"

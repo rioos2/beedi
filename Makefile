@@ -80,14 +80,14 @@ _go_test:
 
 _verticeb:
 	rm -f cloud-controller-manager
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o cloud-controller-manager ./cmd/cloud-controller-manager
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-executor ./cmd/rio-executor
 
 _verticem:
-		rm -f cloud-controller-manager
-		go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-controller-manager ./cmd/cloud-controller-manager
+	rm -f rio-controller-manager
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-controller-manager ./cmd/rio-controller-manager
 
 _verticerb:
-	./cloud-controller-manager -h
+	./rio-executor -h
 
 _verticerm:
 	./rio-controller-manager -h
