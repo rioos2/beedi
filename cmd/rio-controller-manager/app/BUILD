@@ -24,7 +24,7 @@ go_library(
     ],
     tags = ["automanaged"],
     deps = [
-        "//cmd/kube-controller-manager/app/options:go_default_library",
+        "//cmd/rio-controller-manager/app/options:go_default_library",
         "//pkg/api:go_default_library",
         "//pkg/apis/batch:go_default_library",
         "//pkg/apis/componentconfig:go_default_library",
@@ -126,7 +126,7 @@ filegroup(
     name = "all-srcs",
     srcs = [
         ":package-srcs",
-        "//cmd/kube-controller-manager/app/options:all-srcs",
+        "//cmd/rio-controller-manager/app/options:all-srcs",
     ],
     tags = ["automanaged"],
 )

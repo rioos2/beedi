@@ -27,8 +27,8 @@ import (
 	"k8s.io/apiserver/pkg/server/healthz"
 	"k8s.io/apiserver/pkg/util/flag"
 	"k8s.io/apiserver/pkg/util/logs"
-	"gitlab.com/rioos/beedi/cmd/kube-controller-manager/app"
-	"gitlab.com/rioos/beedi/cmd/kube-controller-manager/app/options"
+	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app"
+	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
 	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
 	_ "gitlab.com/rioos/beedi/pkg/util/workqueue/prometheus" // for workqueue metric registration
 	_ "gitlab.com/rioos/beedi/pkg/version/prometheus"        // for version metric registration
