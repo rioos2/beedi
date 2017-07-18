@@ -40,13 +40,13 @@ import (
 	"k8s.io/kubernetes/pkg/volume/vsphere_volume"
 )
 
-// ProbeAttachableVolumePlugins collects all volume plugins for the attach/
+// ProbeDeploymentPlugins collects all volume plugins for the attach/
 // detach controller. VolumeConfiguration is used ot get FlexVolumePluginDir
 // which specifies the directory to search for additional third party volume
 // plugins.
 // The list of plugins is manually compiled. This code and the plugin
 // initialization code for kubelet really, really need a through refactor.
-func ProbeAttachableVolumePlugins(config componentconfig.VolumeConfiguration) []volume.VolumePlugin {
+func ProbeDeploymentPlugins(config componentconfig.VolumeConfiguration) []volume.VolumePlugin {
 	allPlugins := []volume.VolumePlugin{}
 
 	allPlugins = append(allPlugins, aws_ebs.ProbeVolumePlugins()...)
