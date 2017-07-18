@@ -79,7 +79,7 @@ _go_test:
 	go test $(GO_EXTRAFLAGS) ./...
 
 _verticeb:
-	rm -f cloud-controller-manager
+	rm -f rio-executor
 	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-executor ./cmd/rio-executor
 
 _verticem:

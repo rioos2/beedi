@@ -3,7 +3,7 @@
 *.dll
 *.so
 *.dylib
-
+rio-*
 # Test binary, build with `go test -c`
 *.test
 
