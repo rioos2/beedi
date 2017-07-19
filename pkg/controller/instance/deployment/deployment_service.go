@@ -177,9 +177,9 @@ package deployment
 // }
 //
 // type deploymentService struct {
-// 	// kubeClient is the kube API client used by volumehost to communicate with
+// 	// rioClient is the kube API client used by volumehost to communicate with
 // 	// the API server.
-// 	kubeClient clientset.Interface
+// 	rioClient clientset.Interface
 //
 //
 // 	AssemblyLister  corelisters.AssemblyLister

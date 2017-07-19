@@ -78,15 +78,26 @@ _go_test:
 	go clean $(GO_EXTRAFLAGS) ./...
 	go test $(GO_EXTRAFLAGS) ./...
 
-_vertice:
-	rm -f cloud-controller-manager
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o cloud-controller-manager ./cmd/cloud-controller-manager
+_verticeb:
+	rm -f rio-executor
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-executor ./cmd/rio-executor
 
-_verticer:
-	./cloud-controller-manager -h 
+_verticem:
+	rm -f rio-controller-manager
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-controller-manager ./cmd/rio-controller-manager
 
+_verticerb:
+	./rio-executor -h
 
-test: _go_test _vertice _verticer
+_verticerm:
+	./rio-controller-manager -h
+
+test: _go_test _verticeb _verticem _verticerb _verticerm
+
+testb: _go_test _verticeb _verticerb
+
+testm: _go_test _verticem _verticerm
+
 
 _install_deadcode: git
 	go get $(GO_EXTRAFLAGS) github.com/remyoudompheng/go-misc/deadcode
