@@ -307,24 +307,24 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 	select {}
 }
 
-// func startDeploymentService(ctx SchedulerContext) (bool, error) {
-// 	if ctx.Options.ReconcilerSyncLoopPeriod.Duration < time.Second {
-// 		return true, fmt.Errorf("Duration time must be greater than one second as set via command line option reconcile-sync-loop-period.")
-// 	}
-// 	deploymentService, deploymentServiceErr :=
-// 		deployment.NewDeploymentService(
-// 			ctx.ClientBuilder.ClientOrDie("deployment-service"),
-// 			ctx.InformerFactory.Core().V1().Assemblys(),
-// 			ctx.InformerFactory.Core().V1().Nodes(),
-// 			ctx.Cloud,
-// 			ProbeDeploymentPlugins(ctx.Options.DeploymentConfiguration),
-// 			ctx.Options.DisableDeploymentReconcilerSync,
-// 			ctx.Options.ReconcilerSyncLoopPeriod.Duration,
-// 			deployment.DefaultTimerConfig,
-// 		)
-// 	if deploymentServiceErr != nil {
-// 		return true, fmt.Errorf("failed to start deployment service: %v", deploymentServiceErr)
-// 	}
-// 	go deploymentService.Run(ctx.Stop)
-// 	return true, nil
-// }
+func startDeploymentService(ctx SchedulerContext) (bool, error) {
+	if ctx.Options.ReconcilerSyncLoopPeriod.Duration < time.Second {
+		return true, fmt.Errorf("Duration time must be greater than one second as set via command line option reconcile-sync-loop-period.")
+	}
+	deploymentService, deploymentServiceErr :=
+		deployment.NewDeploymentService(
+			ctx.ClientBuilder.ClientOrDie("deployment-service"),
+			ctx.InformerFactory.Core().V1().Assemblys(),
+			ctx.InformerFactory.Core().V1().Nodes(),
+			ctx.Cloud,
+			ProbeDeploymentPlugins(ctx.Options.DeploymentConfiguration),
+			ctx.Options.DisableDeploymentReconcilerSync,
+			ctx.Options.ReconcilerSyncLoopPeriod.Duration,
+			deployment.DefaultTimerConfig,
+		)
+	if deploymentServiceErr != nil {
+		return true, fmt.Errorf("failed to start deployment service: %v", deploymentServiceErr)
+	}
+	go deploymentService.Run(ctx.Stop)
+	return true, nil
+}

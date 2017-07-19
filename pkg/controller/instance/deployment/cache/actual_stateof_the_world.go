@@ -16,658 +16,575 @@ limitations under the License.
 
 /*
 Package cache implements data structures used by the attach/detach controller
-to keep track of volumes, the nodes they are attached to, and the pods that
+to keep track of instances, the nodes they are deployed to, and the pods that
 reference them.
 */
 package cache
-//
-// import (
-// 	"fmt"
-// 	"sync"
-// 	"time"
-//
-// 	"github.com/golang/glog"
-//
-// 	"k8s.io/api/core/v1"
-// 	"k8s.io/apimachinery/pkg/types"
-// 	"gitlab.com/rioos/beedi/pkg/volume"
-// 	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
-// 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-// )
-//
-// // ActualStateOfWorld defines a set of thread-safe operations supported on
-// // the attach/detach controller's actual state of the world cache.
-// // This cache contains volumes->nodes i.e. a set of all volumes and the nodes
-// // the attach/detach controller believes are successfully attached.
-// // Note: This is distinct from the ActualStateOfWorld implemented by the kubelet
-// // volume manager. They both keep track of different objects. This contains
-// // attach/detach controller specific state.
-// type ActualStateOfWorld interface {
-// 	// ActualStateOfWorld must implement the methods required to allow
-// 	// operationexecutor to interact with it.
-// 	operationexecutor.ActualStateOfWorldAttacherUpdater
-//
-// 	// AddVolumeNode adds the given volume and node to the underlying store
-// 	// indicating the specified volume is attached to the specified node.
-// 	// A unique volume name is generated from the volumeSpec and returned on
-// 	// success.
-// 	// If volumeSpec is not an attachable volume plugin, an error is returned.
-// 	// If no volume with the name volumeName exists in the store, the volume is
-// 	// added.
-// 	// If no node with the name nodeName exists in list of attached nodes for
-// 	// the specified volume, the node is added.
-// 	AddVolumeNode(uniqueName v1.UniqueVolumeName, volumeSpec *volume.Spec, nodeName types.NodeName, devicePath string) (v1.UniqueVolumeName, error)
-//
-// 	// SetVolumeMountedByNode sets the MountedByNode value for the given volume
-// 	// and node. When set to true the mounted parameter indicates the volume
-// 	// is mounted by the given node, indicating it may not be safe to detach.
-// 	// If the forceUnmount is set to true the MountedByNode value would be reset
-// 	// to false even it was not set yet (this is required during a controller
-// 	// crash recovery).
-// 	// If no volume with the name volumeName exists in the store, an error is
-// 	// returned.
-// 	// If no node with the name nodeName exists in list of attached nodes for
-// 	// the specified volume, an error is returned.
-// 	SetVolumeMountedByNode(volumeName v1.UniqueVolumeName, nodeName types.NodeName, mounted bool, forceUnmount bool) error
-//
-// 	// SetNodeStatusUpdateNeeded sets statusUpdateNeeded for the specified
-// 	// node to true indicating the AttachedVolume field in the Node's Status
-// 	// object needs to be updated by the node updater again.
-// 	// If the specifed node does not exist in the nodesToUpdateStatusFor list,
-// 	// log the error and return
-// 	SetNodeStatusUpdateNeeded(nodeName types.NodeName)
-//
-// 	// ResetDetachRequestTime resets the detachRequestTime to 0 which indicates there is no detach
-// 	// request any more for the volume
-// 	ResetDetachRequestTime(volumeName v1.UniqueVolumeName, nodeName types.NodeName)
-//
-// 	// SetDetachRequestTime sets the detachRequestedTime to current time if this is no
-// 	// previous request (the previous detachRequestedTime is zero) and return the time elapsed
-// 	// since last request
-// 	SetDetachRequestTime(volumeName v1.UniqueVolumeName, nodeName types.NodeName) (time.Duration, error)
-//
-// 	// DeleteVolumeNode removes the given volume and node from the underlying
-// 	// store indicating the specified volume is no longer attached to the
-// 	// specified node.
-// 	// If the volume/node combo does not exist, this is a no-op.
-// 	// If after deleting the node, the specified volume contains no other child
-// 	// nodes, the volume is also deleted.
-// 	DeleteVolumeNode(volumeName v1.UniqueVolumeName, nodeName types.NodeName)
-//
-// 	// VolumeNodeExists returns true if the specified volume/node combo exists
-// 	// in the underlying store indicating the specified volume is attached to
-// 	// the specified node.
-// 	VolumeNodeExists(volumeName v1.UniqueVolumeName, nodeName types.NodeName) bool
-//
-// 	// GetAttachedVolumes generates and returns a list of volumes/node pairs
-// 	// reflecting which volumes are attached to which nodes based on the
-// 	// current actual state of the world.
-// 	GetAttachedVolumes() []AttachedVolume
-//
-// 	// GetAttachedVolumes generates and returns a list of volumes attached to
-// 	// the specified node reflecting which volumes are attached to that node
-// 	// based on the current actual state of the world.
-// 	GetAttachedVolumesForNode(nodeName types.NodeName) []AttachedVolume
-//
-// 	GetAttachedVolumesPerNode() map[types.NodeName][]operationexecutor.AttachedVolume
-//
-// 	// GetNodesForVolume returns the nodes on which the volume is attached
-// 	GetNodesForVolume(volumeName v1.UniqueVolumeName) []types.NodeName
-//
-// 	// GetVolumesToReportAttached returns a map containing the set of nodes for
-// 	// which the VolumesAttached Status field in the Node API object should be
-// 	// updated. The key in this map is the name of the node to update and the
-// 	// value is list of volumes that should be reported as attached (note that
-// 	// this may differ from the actual list of attached volumes for the node
-// 	// since volumes should be removed from this list as soon a detach operation
-// 	// is considered, before the detach operation is triggered).
-// 	GetVolumesToReportAttached() map[types.NodeName][]v1.AttachedVolume
-//
-// 	// GetNodesToUpdateStatusFor returns the map of nodeNames to nodeToUpdateStatusFor
-// 	GetNodesToUpdateStatusFor() map[types.NodeName]nodeToUpdateStatusFor
-//
-// 	// Removes the given node from the record of attach updates. The node's entire
-// 	// volumesToReportAsAttached list is removed.
-// 	RemoveNodeFromAttachUpdates(nodeName types.NodeName) error
-// }
-//
-// // AttachedVolume represents a volume that is attached to a node.
-// type AttachedVolume struct {
-// 	operationexecutor.AttachedVolume
-//
-// 	// MountedByNode indicates that this volume has been been mounted by the
-// 	// node and is unsafe to detach.
-// 	// The value is set and unset by SetVolumeMountedByNode(...).
-// 	MountedByNode bool
-//
-// 	// DetachRequestedTime is used to capture the desire to detach this volume.
-// 	// When the volume is newly created this value is set to time zero.
-// 	// It is set to current time, when SetDetachRequestTime(...) is called, if it
-// 	// was previously set to zero (other wise its value remains the same).
-// 	// It is reset to zero on ResetDetachRequestTime(...) calls.
-// 	DetachRequestedTime time.Time
-// }
-//
-// // NewActualStateOfWorld returns a new instance of ActualStateOfWorld.
-// func NewActualStateOfWorld(volumePluginMgr *volume.VolumePluginMgr) ActualStateOfWorld {
-// 	return &actualStateOfWorld{
-// 		attachedVolumes:        make(map[v1.UniqueVolumeName]attachedVolume),
-// 		nodesToUpdateStatusFor: make(map[types.NodeName]nodeToUpdateStatusFor),
-// 		volumePluginMgr:        volumePluginMgr,
-// 	}
-// }
-//
-// type actualStateOfWorld struct {
-// 	// attachedVolumes is a map containing the set of volumes the attach/detach
-// 	// controller believes to be successfully attached to the nodes it is
-// 	// managing. The key in this map is the name of the volume and the value is
-// 	// an object containing more information about the attached volume.
-// 	attachedVolumes map[v1.UniqueVolumeName]attachedVolume
-//
-// 	// nodesToUpdateStatusFor is a map containing the set of nodes for which to
-// 	// update the VolumesAttached Status field. The key in this map is the name
-// 	// of the node and the value is an object containing more information about
-// 	// the node (including the list of volumes to report attached).
-// 	nodesToUpdateStatusFor map[types.NodeName]nodeToUpdateStatusFor
-//
-// 	// volumePluginMgr is the volume plugin manager used to create volume
-// 	// plugin objects.
-// 	volumePluginMgr *volume.VolumePluginMgr
-//
-// 	sync.RWMutex
-// }
-//
-// // The volume object represents a volume the the attach/detach controller
-// // believes to be successfully attached to a node it is managing.
-// type attachedVolume struct {
-// 	// volumeName contains the unique identifier for this volume.
-// 	volumeName v1.UniqueVolumeName
-//
-// 	// spec is the volume spec containing the specification for this volume.
-// 	// Used to generate the volume plugin object, and passed to attach/detach
-// 	// methods.
-// 	spec *volume.Spec
-//
-// 	// nodesAttachedTo is a map containing the set of nodes this volume has
-// 	// successfully been attached to. The key in this map is the name of the
-// 	// node and the value is a node object containing more information about
-// 	// the node.
-// 	nodesAttachedTo map[types.NodeName]nodeAttachedTo
-//
-// 	// devicePath contains the path on the node where the volume is attached
-// 	devicePath string
-// }
-//
-// // The nodeAttachedTo object represents a node that has volumes attached to it.
-// type nodeAttachedTo struct {
-// 	// nodeName contains the name of this node.
-// 	nodeName types.NodeName
-//
-// 	// mountedByNode indicates that this node/volume combo is mounted by the
-// 	// node and is unsafe to detach
-// 	mountedByNode bool
-//
-// 	// number of times SetVolumeMountedByNode has been called to set the value
-// 	// of mountedByNode to true. This is used to prevent mountedByNode from
-// 	// being reset during the period between attach and mount when volumesInUse
-// 	// status for the node may not be set.
-// 	mountedByNodeSetCount uint
-//
-// 	// detachRequestedTime used to capture the desire to detach this volume
-// 	detachRequestedTime time.Time
-// }
-//
-// // nodeToUpdateStatusFor is an object that reflects a node that has one or more
-// // volume attached. It keeps track of the volumes that should be reported as
-// // attached in the Node's Status API object.
-// type nodeToUpdateStatusFor struct {
-// 	// nodeName contains the name of this node.
-// 	nodeName types.NodeName
-//
-// 	// statusUpdateNeeded indicates that the value of the VolumesAttached field
-// 	// in the Node's Status API object should be updated. This should be set to
-// 	// true whenever a volume is added or deleted from
-// 	// volumesToReportAsAttached. It should be reset whenever the status is
-// 	// updated.
-// 	statusUpdateNeeded bool
-//
-// 	// volumesToReportAsAttached is the list of volumes that should be reported
-// 	// as attached in the Node's status (note that this may differ from the
-// 	// actual list of attached volumes since volumes should be removed from this
-// 	// list as soon a detach operation is considered, before the detach
-// 	// operation is triggered).
-// 	volumesToReportAsAttached map[v1.UniqueVolumeName]v1.UniqueVolumeName
-// }
-//
-// func (asw *actualStateOfWorld) MarkVolumeAsAttached(
-// 	uniqueName v1.UniqueVolumeName, volumeSpec *volume.Spec, nodeName types.NodeName, devicePath string) error {
-// 	_, err := asw.AddVolumeNode(uniqueName, volumeSpec, nodeName, devicePath)
-// 	return err
-// }
-//
-// func (asw *actualStateOfWorld) MarkVolumeAsDetached(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) {
-// 	asw.DeleteVolumeNode(volumeName, nodeName)
-// }
-//
-// func (asw *actualStateOfWorld) RemoveVolumeFromReportAsAttached(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) error {
-// 	asw.Lock()
-// 	defer asw.Unlock()
-// 	return asw.removeVolumeFromReportAsAttached(volumeName, nodeName)
-// }
-//
-// func (asw *actualStateOfWorld) AddVolumeToReportAsAttached(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) {
-// 	asw.Lock()
-// 	defer asw.Unlock()
-// 	asw.addVolumeToReportAsAttached(volumeName, nodeName)
-// }
-//
-// func (asw *actualStateOfWorld) RemoveNodeFromAttachUpdates(nodeName types.NodeName) error {
-// 	asw.Lock()
-// 	defer asw.Unlock()
-//
-// 	_, nodeToUpdateExists := asw.nodesToUpdateStatusFor[nodeName]
-// 	if nodeToUpdateExists {
-// 		delete(asw.nodesToUpdateStatusFor, nodeName)
-// 		return nil
-// 	}
-// 	return fmt.Errorf("node %q does not exist in volumesToReportAsAttached list",
-// 		nodeName)
-// }
-//
-// func (asw *actualStateOfWorld) AddVolumeNode(
-// 	uniqueName v1.UniqueVolumeName, volumeSpec *volume.Spec, nodeName types.NodeName, devicePath string) (v1.UniqueVolumeName, error) {
-// 	asw.Lock()
-// 	defer asw.Unlock()
-//
-// 	var volumeName v1.UniqueVolumeName
-// 	if volumeSpec != nil {
-// 		attachableVolumePlugin, err := asw.volumePluginMgr.FindAttachablePluginBySpec(volumeSpec)
-// 		if err != nil || attachableVolumePlugin == nil {
-// 			return "", fmt.Errorf(
-// 				"failed to get AttachablePlugin from volumeSpec for volume %q err=%v",
-// 				volumeSpec.Name(),
-// 				err)
-// 		}
-//
-// 		volumeName, err = volumehelper.GetUniqueVolumeNameFromSpec(
-// 			attachableVolumePlugin, volumeSpec)
-// 		if err != nil {
-// 			return "", fmt.Errorf(
-// 				"failed to GetUniqueVolumeNameFromSpec for volumeSpec %q err=%v",
-// 				volumeSpec.Name(),
-// 				err)
-// 		}
-// 	} else {
-// 		// volumeSpec is nil
-// 		// This happens only on controller startup when reading the volumes from node
-// 		// status; if the pods using the volume have been removed and are unreachable
-// 		// the volumes should be detached immediately and the spec is not needed
-// 		volumeName = uniqueName
-// 	}
-//
-// 	volumeObj, volumeExists := asw.attachedVolumes[volumeName]
-// 	if !volumeExists {
-// 		volumeObj = attachedVolume{
-// 			volumeName:      volumeName,
-// 			spec:            volumeSpec,
-// 			nodesAttachedTo: make(map[types.NodeName]nodeAttachedTo),
-// 			devicePath:      devicePath,
-// 		}
-// 	} else {
-// 		// If volume object already exists, it indicates that the information would be out of date.
-// 		// Update the fields for volume object except the nodes attached to the volumes.
-// 		volumeObj.devicePath = devicePath
-// 		volumeObj.spec = volumeSpec
-// 		glog.V(2).Infof("Volume %q is already added to attachedVolume list to node %q, update device path %q",
-// 			volumeName,
-// 			nodeName,
-// 			devicePath)
-// 	}
-// 	asw.attachedVolumes[volumeName] = volumeObj
-//
-// 	_, nodeExists := volumeObj.nodesAttachedTo[nodeName]
-// 	if !nodeExists {
-// 		// Create object if it doesn't exist.
-// 		volumeObj.nodesAttachedTo[nodeName] = nodeAttachedTo{
-// 			nodeName:              nodeName,
-// 			mountedByNode:         true, // Assume mounted, until proven otherwise
-// 			mountedByNodeSetCount: 0,
-// 			detachRequestedTime:   time.Time{},
-// 		}
-// 	} else {
-// 		glog.V(5).Infof("Volume %q is already added to attachedVolume list to the node %q",
-// 			volumeName,
-// 			nodeName)
-// 	}
-//
-// 	asw.addVolumeToReportAsAttached(volumeName, nodeName)
-// 	return volumeName, nil
-// }
-//
-// func (asw *actualStateOfWorld) SetVolumeMountedByNode(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName, mounted bool, forceUnmount bool) error {
-// 	asw.Lock()
-// 	defer asw.Unlock()
-//
-// 	volumeObj, nodeObj, err := asw.getNodeAndVolume(volumeName, nodeName)
-// 	if err != nil {
-// 		return fmt.Errorf("Failed to SetVolumeMountedByNode with error: %v", err)
-// 	}
-//
-// 	if mounted {
-// 		// Increment set count
-// 		nodeObj.mountedByNodeSetCount = nodeObj.mountedByNodeSetCount + 1
-// 	} else {
-// 		// Do not allow value to be reset unless it has been set at least once
-// 		if nodeObj.mountedByNodeSetCount == 0 && !forceUnmount {
-// 			return nil
-// 		}
-// 	}
-//
-// 	nodeObj.mountedByNode = mounted
-// 	volumeObj.nodesAttachedTo[nodeName] = nodeObj
-// 	glog.V(4).Infof("SetVolumeMountedByNode volume %v to the node %q mounted %t",
-// 		volumeName,
-// 		nodeName,
-// 		mounted)
-// 	return nil
-// }
-//
-// func (asw *actualStateOfWorld) ResetDetachRequestTime(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) {
-// 	asw.Lock()
-// 	defer asw.Unlock()
-//
-// 	volumeObj, nodeObj, err := asw.getNodeAndVolume(volumeName, nodeName)
-// 	if err != nil {
-// 		glog.Errorf("Failed to ResetDetachRequestTime with error: %v", err)
-// 		return
-// 	}
-// 	nodeObj.detachRequestedTime = time.Time{}
-// 	volumeObj.nodesAttachedTo[nodeName] = nodeObj
-// }
-//
-// func (asw *actualStateOfWorld) SetDetachRequestTime(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) (time.Duration, error) {
-// 	asw.Lock()
-// 	defer asw.Unlock()
-//
-// 	volumeObj, nodeObj, err := asw.getNodeAndVolume(volumeName, nodeName)
-// 	if err != nil {
-// 		return 0, fmt.Errorf("Failed to set detach request time with error: %v", err)
-// 	}
-// 	// If there is no previous detach request, set it to the current time
-// 	if nodeObj.detachRequestedTime.IsZero() {
-// 		nodeObj.detachRequestedTime = time.Now()
-// 		volumeObj.nodesAttachedTo[nodeName] = nodeObj
-// 		glog.V(4).Infof("Set detach request time to current time for volume %v on node %q",
-// 			volumeName,
-// 			nodeName)
-// 	}
-// 	return time.Since(nodeObj.detachRequestedTime), nil
-// }
-//
-// // Get the volume and node object from actual state of world
-// // This is an internal function and caller should acquire and release the lock
-// //
-// // Note that this returns disconnected objects, so if you change the volume object you must set it back with
-// // `asw.attachedVolumes[volumeName]=volumeObj`.
-// //
-// // If you change the node object you must use `volumeObj.nodesAttachedTo[nodeName] = nodeObj`
-// // This is correct, because if volumeObj is empty this function returns an error, and nodesAttachedTo
-// // map is a reference type, and thus mutating the copy changes the original map.
-// func (asw *actualStateOfWorld) getNodeAndVolume(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) (attachedVolume, nodeAttachedTo, error) {
-//
-// 	volumeObj, volumeExists := asw.attachedVolumes[volumeName]
-// 	if volumeExists {
-// 		nodeObj, nodeExists := volumeObj.nodesAttachedTo[nodeName]
-// 		if nodeExists {
-// 			return volumeObj, nodeObj, nil
-// 		}
-// 	}
-//
-// 	return attachedVolume{}, nodeAttachedTo{}, fmt.Errorf("volume %v is no longer attached to the node %q",
-// 		volumeName,
-// 		nodeName)
-// }
-//
-// // Remove the volumeName from the node's volumesToReportAsAttached list
-// // This is an internal function and caller should acquire and release the lock
-// func (asw *actualStateOfWorld) removeVolumeFromReportAsAttached(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) error {
-//
-// 	nodeToUpdate, nodeToUpdateExists := asw.nodesToUpdateStatusFor[nodeName]
-// 	if nodeToUpdateExists {
-// 		_, nodeToUpdateVolumeExists :=
-// 			nodeToUpdate.volumesToReportAsAttached[volumeName]
-// 		if nodeToUpdateVolumeExists {
-// 			nodeToUpdate.statusUpdateNeeded = true
-// 			delete(nodeToUpdate.volumesToReportAsAttached, volumeName)
-// 			asw.nodesToUpdateStatusFor[nodeName] = nodeToUpdate
-// 			return nil
-// 		}
-// 	}
-// 	return fmt.Errorf("volume %q does not exist in volumesToReportAsAttached list or node %q does not exist in nodesToUpdateStatusFor list",
-// 		volumeName,
-// 		nodeName)
-//
-// }
-//
-// // Add the volumeName to the node's volumesToReportAsAttached list
-// // This is an internal function and caller should acquire and release the lock
-// func (asw *actualStateOfWorld) addVolumeToReportAsAttached(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) {
-// 	// In case the volume/node entry is no longer in attachedVolume list, skip the rest
-// 	if _, _, err := asw.getNodeAndVolume(volumeName, nodeName); err != nil {
-// 		glog.V(4).Infof("Volume %q is no longer attached to node %q", volumeName, nodeName)
-// 		return
-// 	}
-// 	nodeToUpdate, nodeToUpdateExists := asw.nodesToUpdateStatusFor[nodeName]
-// 	if !nodeToUpdateExists {
-// 		// Create object if it doesn't exist
-// 		nodeToUpdate = nodeToUpdateStatusFor{
-// 			nodeName:                  nodeName,
-// 			statusUpdateNeeded:        true,
-// 			volumesToReportAsAttached: make(map[v1.UniqueVolumeName]v1.UniqueVolumeName),
-// 		}
-// 		asw.nodesToUpdateStatusFor[nodeName] = nodeToUpdate
-// 		glog.V(4).Infof("Add new node %q to nodesToUpdateStatusFor", nodeName)
-// 	}
-// 	_, nodeToUpdateVolumeExists :=
-// 		nodeToUpdate.volumesToReportAsAttached[volumeName]
-// 	if !nodeToUpdateVolumeExists {
-// 		nodeToUpdate.statusUpdateNeeded = true
-// 		nodeToUpdate.volumesToReportAsAttached[volumeName] = volumeName
-// 		asw.nodesToUpdateStatusFor[nodeName] = nodeToUpdate
-// 		glog.V(4).Infof("Report volume %q as attached to node %q", volumeName, nodeName)
-// 	}
-// }
-//
-// // Update the flag statusUpdateNeeded to indicate whether node status is already updated or
-// // needs to be updated again by the node status updater.
-// // If the specifed node does not exist in the nodesToUpdateStatusFor list, log the error and return
-// // This is an internal function and caller should acquire and release the lock
-// func (asw *actualStateOfWorld) updateNodeStatusUpdateNeeded(nodeName types.NodeName, needed bool) error {
-// 	nodeToUpdate, nodeToUpdateExists := asw.nodesToUpdateStatusFor[nodeName]
-// 	if !nodeToUpdateExists {
-// 		// should not happen
-// 		errMsg := fmt.Sprintf("Failed to set statusUpdateNeeded to needed %t because nodeName=%q  does not exist",
-// 			needed, nodeName)
-// 		glog.Errorf(errMsg)
-// 		return fmt.Errorf(errMsg)
-// 	}
-//
-// 	nodeToUpdate.statusUpdateNeeded = needed
-// 	asw.nodesToUpdateStatusFor[nodeName] = nodeToUpdate
-//
-// 	return nil
-// }
-//
-// func (asw *actualStateOfWorld) SetNodeStatusUpdateNeeded(nodeName types.NodeName) {
-// 	asw.Lock()
-// 	defer asw.Unlock()
-// 	if err := asw.updateNodeStatusUpdateNeeded(nodeName, true); err != nil {
-// 		glog.Errorf("Failed to update statusUpdateNeeded field in actual state of world: %v", err)
-// 	}
-// }
-//
-// func (asw *actualStateOfWorld) DeleteVolumeNode(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) {
-// 	asw.Lock()
-// 	defer asw.Unlock()
-//
-// 	volumeObj, volumeExists := asw.attachedVolumes[volumeName]
-// 	if !volumeExists {
-// 		return
-// 	}
-//
-// 	_, nodeExists := volumeObj.nodesAttachedTo[nodeName]
-// 	if nodeExists {
-// 		delete(asw.attachedVolumes[volumeName].nodesAttachedTo, nodeName)
-// 	}
-//
-// 	if len(volumeObj.nodesAttachedTo) == 0 {
-// 		delete(asw.attachedVolumes, volumeName)
-// 	}
-//
-// 	// Remove volume from volumes to report as attached
-// 	asw.removeVolumeFromReportAsAttached(volumeName, nodeName)
-// }
-//
-// func (asw *actualStateOfWorld) VolumeNodeExists(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) bool {
-// 	asw.RLock()
-// 	defer asw.RUnlock()
-//
-// 	volumeObj, volumeExists := asw.attachedVolumes[volumeName]
-// 	if volumeExists {
-// 		if _, nodeExists := volumeObj.nodesAttachedTo[nodeName]; nodeExists {
-// 			return true
-// 		}
-// 	}
-//
-// 	return false
-// }
-//
-// func (asw *actualStateOfWorld) GetAttachedVolumes() []AttachedVolume {
-// 	asw.RLock()
-// 	defer asw.RUnlock()
-//
-// 	attachedVolumes := make([]AttachedVolume, 0 /* len */, len(asw.attachedVolumes) /* cap */)
-// 	for _, volumeObj := range asw.attachedVolumes {
-// 		for _, nodeObj := range volumeObj.nodesAttachedTo {
-// 			attachedVolumes = append(
-// 				attachedVolumes,
-// 				getAttachedVolume(&volumeObj, &nodeObj))
-// 		}
-// 	}
-//
-// 	return attachedVolumes
-// }
-//
-// func (asw *actualStateOfWorld) GetAttachedVolumesForNode(
-// 	nodeName types.NodeName) []AttachedVolume {
-// 	asw.RLock()
-// 	defer asw.RUnlock()
-//
-// 	attachedVolumes := make(
-// 		[]AttachedVolume, 0 /* len */, len(asw.attachedVolumes) /* cap */)
-// 	for _, volumeObj := range asw.attachedVolumes {
-// 		for actualNodeName, nodeObj := range volumeObj.nodesAttachedTo {
-// 			if actualNodeName == nodeName {
-// 				attachedVolumes = append(
-// 					attachedVolumes,
-// 					getAttachedVolume(&volumeObj, &nodeObj))
-// 			}
-// 		}
-// 	}
-//
-// 	return attachedVolumes
-// }
-//
-// func (asw *actualStateOfWorld) GetAttachedVolumesPerNode() map[types.NodeName][]operationexecutor.AttachedVolume {
-// 	asw.RLock()
-// 	defer asw.RUnlock()
-//
-// 	attachedVolumesPerNode := make(map[types.NodeName][]operationexecutor.AttachedVolume)
-// 	for _, volumeObj := range asw.attachedVolumes {
-// 		for nodeName, nodeObj := range volumeObj.nodesAttachedTo {
-// 			volumes := attachedVolumesPerNode[nodeName]
-// 			volumes = append(volumes, getAttachedVolume(&volumeObj, &nodeObj).AttachedVolume)
-// 			attachedVolumesPerNode[nodeName] = volumes
-// 		}
-// 	}
-//
-// 	return attachedVolumesPerNode
-// }
-//
-// func (asw *actualStateOfWorld) GetNodesForVolume(volumeName v1.UniqueVolumeName) []types.NodeName {
-// 	asw.RLock()
-// 	defer asw.RUnlock()
-//
-// 	volumeObj, volumeExists := asw.attachedVolumes[volumeName]
-// 	if !volumeExists || len(volumeObj.nodesAttachedTo) == 0 {
-// 		return []types.NodeName{}
-// 	}
-//
-// 	nodes := []types.NodeName{}
-// 	for k := range volumeObj.nodesAttachedTo {
-// 		nodes = append(nodes, k)
-// 	}
-// 	return nodes
-// }
-//
-// func (asw *actualStateOfWorld) GetVolumesToReportAttached() map[types.NodeName][]v1.AttachedVolume {
-// 	asw.RLock()
-// 	defer asw.RUnlock()
-//
-// 	volumesToReportAttached := make(map[types.NodeName][]v1.AttachedVolume)
-// 	for nodeName, nodeToUpdateObj := range asw.nodesToUpdateStatusFor {
-// 		if nodeToUpdateObj.statusUpdateNeeded {
-// 			attachedVolumes := make(
-// 				[]v1.AttachedVolume,
-// 				len(nodeToUpdateObj.volumesToReportAsAttached) /* len */)
-// 			i := 0
-// 			for _, volume := range nodeToUpdateObj.volumesToReportAsAttached {
-// 				attachedVolumes[i] = v1.AttachedVolume{
-// 					Name:       volume,
-// 					DevicePath: asw.attachedVolumes[volume].devicePath,
-// 				}
-// 				i++
-// 			}
-// 			volumesToReportAttached[nodeToUpdateObj.nodeName] = attachedVolumes
-// 		}
-// 		// When GetVolumesToReportAttached is called by node status updater, the current status
-// 		// of this node will be updated, so set the flag statusUpdateNeeded to false indicating
-// 		// the current status is already updated.
-// 		if err := asw.updateNodeStatusUpdateNeeded(nodeName, false); err != nil {
-// 			glog.Errorf("Failed to update statusUpdateNeeded field when getting volumes: %v", err)
-// 		}
-// 	}
-//
-// 	return volumesToReportAttached
-// }
-//
-// func (asw *actualStateOfWorld) GetNodesToUpdateStatusFor() map[types.NodeName]nodeToUpdateStatusFor {
-// 	return asw.nodesToUpdateStatusFor
-// }
-//
-// func getAttachedVolume(
-// 	attachedVolume *attachedVolume,
-// 	nodeAttachedTo *nodeAttachedTo) AttachedVolume {
-// 	return AttachedVolume{
-// 		AttachedVolume: operationexecutor.AttachedVolume{
-// 			VolumeName:         attachedVolume.volumeName,
-// 			VolumeSpec:         attachedVolume.spec,
-// 			NodeName:           nodeAttachedTo.nodeName,
-// 			DevicePath:         attachedVolume.devicePath,
-// 			PluginIsAttachable: true,
-// 		},
-// 		MountedByNode:       nodeAttachedTo.mountedByNode,
-// 		DetachRequestedTime: nodeAttachedTo.detachRequestedTime}
-// }
-// 
+
+import (
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/golang/glog"
+
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/cloud"
+	"gitlab.com/rioos/beedi/pkg/cloud/util/operationexecutor"
+	"gitlab.com/rioos/beedi/pkg/cloud/util/cloudhelper"
+)
+
+// ActualStateOfWorld defines a set of thread-safe operations supported on
+// the attach/detach controller's actual state of the world cache.
+// This cache contains instances->nodes i.e. a set of all instances and the nodes
+// the attach/detach controller believes are successfully deployed.
+// Note: This is distinct from the ActualStateOfWorld implemented by the kubelet
+// instance manager. They both keep track of different objects. This contains
+// attach/detach controller specific state.
+type ActualStateOfWorld interface {
+	// ActualStateOfWorld must implement the methods required to allow
+	// operationexecutor to interact with it.
+// operationexecutor.ActualStateOfWorldAttacherUpdater
+// refer kube code
+}
+
+// DeployedInstance represents a instance that is deployed to a node.
+type DeployedInstance struct {
+	operationexecutor.DeployedInstance
+
+	// MountedByNode indicates that this instance has been been mounted by the
+	// node and is unsafe to detach.
+	// The value is set and unset by SetInstanceMountedByNode(...).
+	MountedByNode bool
+
+	// DestroyRequestedTime is used to capture the desire to detach this instance.
+	// When the instance is newly created this value is set to time zero.
+	// It is set to current time, when SetDestroyRequestTime(...) is called, if it
+	// was previously set to zero (other wise its value remains the same).
+	// It is reset to zero on ResetDestroyRequestTime(...) calls.
+	DestroyRequestedTime time.Time
+}
+
+// NewActualStateOfWorld returns a new instance of ActualStateOfWorld.
+func NewActualStateOfWorld(cloudPluginMgr *cloud.CloudPluginMgr) ActualStateOfWorld {
+	return &actualStateOfWorld{
+		deployedInstances:        make(map[v1.UniqueInstanceName]deployedInstance),
+		nodesToUpdateStatusFor: make(map[types.NodeName]nodeToUpdateStatusFor),
+		cloudPluginMgr:        cloudPluginMgr,
+	}
+}
+
+type actualStateOfWorld struct {
+	// deployedInstances is a map containing the set of instances the attach/detach
+	// controller believes to be successfully deployed to the nodes it is
+	// managing. The key in this map is the name of the instance and the value is
+	// an object containing more information about the deployed instance.
+	deployedInstances map[v1.UniqueInstanceName]deployedInstance
+
+	// nodesToUpdateStatusFor is a map containing the set of nodes for which to
+	// update the InstancesDeployed Status field. The key in this map is the name
+	// of the node and the value is an object containing more information about
+	// the node (including the list of instances to report deployed).
+	nodesToUpdateStatusFor map[types.NodeName]nodeToUpdateStatusFor
+
+	// cloudPluginMgr is the instance plugin manager used to create instance
+	// plugin objects.
+	cloudPluginMgr *cloud.CloudPluginMgr
+
+	sync.RWMutex
+}
+
+// The instance object represents a instance the the attach/detach controller
+// believes to be successfully deployed to a node it is managing.
+type deployedInstances struct {
+	// instanceName contains the unique identifier for this instance.
+	instanceName v1.UniqueInstanceName
+
+	// spec is the instance spec containing the specification for this instance.
+	// Used to generate the instance plugin object, and passed to attach/detach
+	// methods.
+	spec *cloud.Instance
+
+	// nodesDeployedTo is a map containing the set of nodes this instance has
+	// successfully been deployed to. The key in this map is the name of the
+	// node and the value is a node object containing more information about
+	// the node.
+	nodesDeployedTo map[types.NodeName]nodeDeployedTo
+
+	// devicePath contains the path on the node where the instance is deployed
+	devicePath string
+}
+
+// The nodeDeployedTo object represents a node that has instances deployed to it.
+type nodeDeployedTo struct {
+	// nodeName contains the name of this node.
+	nodeName types.NodeName
+
+	// mountedByNode indicates that this node/instance combo is mounted by the
+	// node and is unsafe to detach
+	mountedByNode bool
+
+	// number of times SetInstanceMountedByNode has been called to set the value
+	// of mountedByNode to true. This is used to prevent mountedByNode from
+	// being reset during the period between attach and mount when instancesInUse
+	// status for the node may not be set.
+	mountedByNodeSetCount uint
+
+	// destroyRequestedTime used to capture the desire to detach this instance
+	destroyRequestedTime time.Time
+}
+
+// nodeToUpdateStatusFor is an object that reflects a node that has one or more
+// instance deployed. It keeps track of the instances that should be reported as
+// deployed in the Node's Status API object.
+type nodeToUpdateStatusFor struct {
+	// nodeName contains the name of this node.
+	nodeName types.NodeName
+
+	// statusUpdateNeeded indicates that the value of the InstancesDeployed field
+	// in the Node's Status API object should be updated. This should be set to
+	// true whenever a instance is added or deleted from
+	// instancesToReportAsDeployed. It should be reset whenever the status is
+	// updated.
+	statusUpdateNeeded bool
+
+	// instancesToReportAsDeployed is the list of instances that should be reported
+	// as deployed in the Node's status (note that this may differ from the
+	// actual list of deployed instances since instances should be removed from this
+	// list as soon a detach operation is considered, before the detach
+	// operation is triggered).
+	instancesToReportAsDeployed map[v1.UniqueInstanceName]v1.UniqueInstanceName
+}
+
+func (asw *actualStateOfWorld) MarkInstanceAsDeployed(
+	uniqueName v1.UniqueInstanceName, instanceSpec *cloud.Spec, nodeName types.NodeName, devicePath string) error {
+	_, err := asw.AddInstanceNode(uniqueName, instanceSpec, nodeName, devicePath)
+	return err
+}
+
+func (asw *actualStateOfWorld) MarkInstanceAsDestroyed(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) {
+	asw.DeleteInstanceNode(instanceName, nodeName)
+}
+
+func (asw *actualStateOfWorld) RemoveInstanceFromReportAsDeployed(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) error {
+	asw.Lock()
+	defer asw.Unlock()
+	return asw.removeInstanceFromReportAsDeployed(instanceName, nodeName)
+}
+
+func (asw *actualStateOfWorld) AddInstanceToReportAsDeployed(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) {
+	asw.Lock()
+	defer asw.Unlock()
+	asw.addInstanceToReportAsDeployed(instanceName, nodeName)
+}
+
+func (asw *actualStateOfWorld) RemoveNodeFromAttachUpdates(nodeName types.NodeName) error {
+	asw.Lock()
+	defer asw.Unlock()
+
+	_, nodeToUpdateExists := asw.nodesToUpdateStatusFor[nodeName]
+	if nodeToUpdateExists {
+		delete(asw.nodesToUpdateStatusFor, nodeName)
+		return nil
+	}
+	return fmt.Errorf("node %q does not exist in instancesToReportAsDeployed list",
+		nodeName)
+}
+
+func (asw *actualStateOfWorld) AddInstanceNode(
+	uniqueName v1.UniqueInstanceName, instanceSpec *cloud.Spec, nodeName types.NodeName, devicePath string) (v1.UniqueInstanceName, error) {
+	asw.Lock()
+	defer asw.Unlock()
+
+	var instanceName v1.UniqueInstanceName
+	if instanceSpec != nil {
+		deployableInstancePlugin, err := asw.cloudPluginMgr.FindAttachablePluginBySpec(instanceSpec)
+		if err != nil || deployableInstancePlugin == nil {
+			return "", fmt.Errorf(
+				"failed to get AttachablePlugin from instanceSpec for instance %q err=%v",
+				instanceSpec.Name(),
+				err)
+		}
+
+		instanceName, err = cloudhelper.GetUniqueInstanceNameFromSpec(
+			deployableInstancePlugin, instanceSpec)
+		if err != nil {
+			return "", fmt.Errorf(
+				"failed to GetUniqueInstanceNameFromSpec for instanceSpec %q err=%v",
+				instanceSpec.Name(),
+				err)
+		}
+	} else {
+		// instanceSpec is nil
+		// This happens only on controller startup when reading the instances from node
+		// status; if the pods using the instance have been removed and are unreachable
+		// the instances should be detached immediately and the spec is not needed
+		instanceName = uniqueName
+	}
+
+	instanceObj, instanceExists := asw.deployedInstances[instanceName]
+	if !instanceExists {
+		instanceObj = deployedInstance{
+			instanceName:      instanceName,
+			spec:            instanceSpec,
+			nodesDeployedTo: make(map[types.NodeName]nodeDeployedTo),
+			devicePath:      devicePath,
+		}
+	} else {
+		// If instance object already exists, it indicates that the information would be out of date.
+		// Update the fields for instance object except the nodes deployed to the instances.
+		instanceObj.devicePath = devicePath
+		instanceObj.spec = instanceSpec
+		glog.V(2).Infof("Instance %q is already added to deployedInstance list to node %q, update device path %q",
+			instanceName,
+			nodeName,
+			devicePath)
+	}
+	asw.deployedInstances[instanceName] = instanceObj
+
+	_, nodeExists := instanceObj.nodesDeployedTo[nodeName]
+	if !nodeExists {
+		// Create object if it doesn't exist.
+		instanceObj.nodesDeployedTo[nodeName] = nodeDeployedTo{
+			nodeName:              nodeName,
+			mountedByNode:         true, // Assume mounted, until proven otherwise
+			mountedByNodeSetCount: 0,
+			destroyRequestedTime:   time.Time{},
+		}
+	} else {
+		glog.V(5).Infof("Instance %q is already added to deployedInstance list to the node %q",
+			instanceName,
+			nodeName)
+	}
+
+	asw.addInstanceToReportAsDeployed(instanceName, nodeName)
+	return instanceName, nil
+}
+
+func (asw *actualStateOfWorld) SetInstanceMountedByNode(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName, mounted bool, forceUnmount bool) error {
+	asw.Lock()
+	defer asw.Unlock()
+
+	instanceObj, nodeObj, err := asw.getNodeAndInstance(instanceName, nodeName)
+	if err != nil {
+		return fmt.Errorf("Failed to SetInstanceMountedByNode with error: %v", err)
+	}
+
+	if mounted {
+		// Increment set count
+		nodeObj.mountedByNodeSetCount = nodeObj.mountedByNodeSetCount + 1
+	} else {
+		// Do not allow value to be reset unless it has been set at least once
+		if nodeObj.mountedByNodeSetCount == 0 && !forceUnmount {
+			return nil
+		}
+	}
+
+	nodeObj.mountedByNode = mounted
+	instanceObj.nodesDeployedTo[nodeName] = nodeObj
+	glog.V(4).Infof("SetInstanceMountedByNode instance %v to the node %q mounted %t",
+		instanceName,
+		nodeName,
+		mounted)
+	return nil
+}
+
+func (asw *actualStateOfWorld) ResetDestroyRequestTime(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) {
+	asw.Lock()
+	defer asw.Unlock()
+
+	instanceObj, nodeObj, err := asw.getNodeAndInstance(instanceName, nodeName)
+	if err != nil {
+		glog.Errorf("Failed to ResetDestroyRequestTime with error: %v", err)
+		return
+	}
+	nodeObj.destroyRequestedTime = time.Time{}
+	instanceObj.nodesDeployedTo[nodeName] = nodeObj
+}
+
+func (asw *actualStateOfWorld) SetDestroyRequestTime(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) (time.Duration, error) {
+	asw.Lock()
+	defer asw.Unlock()
+
+	instanceObj, nodeObj, err := asw.getNodeAndInstance(instanceName, nodeName)
+	if err != nil {
+		return 0, fmt.Errorf("Failed to set detach request time with error: %v", err)
+	}
+	// If there is no previous detach request, set it to the current time
+	if nodeObj.destroyRequestedTime.IsZero() {
+		nodeObj.destroyRequestedTime = time.Now()
+		instanceObj.nodesDeployedTo[nodeName] = nodeObj
+		glog.V(4).Infof("Set destroy request time to current time for instance %v on node %q",
+			instanceName,
+			nodeName)
+	}
+	return time.Since(nodeObj.destroyRequestedTime), nil
+}
+
+// Get the instance and node object from actual state of world
+// This is an internal function and caller should acquire and release the lock
+//
+// Note that this returns disconnected objects, so if you change the instance object you must set it back with
+// `asw.deployedInstances[instanceName]=instanceObj`.
+//
+// If you change the node object you must use `instanceObj.nodesDeployedTo[nodeName] = nodeObj`
+// This is correct, because if instanceObj is empty this function returns an error, and nodesDeployedTo
+// map is a reference type, and thus mutating the copy changes the original map.
+func (asw *actualStateOfWorld) getNodeAndInstance(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) (deployedInstance, nodeDeployedTo, error) {
+
+	instanceObj, instanceExists := asw.deployedInstances[instanceName]
+	if instanceExists {
+		nodeObj, nodeExists := instanceObj.nodesDeployedTo[nodeName]
+		if nodeExists {
+			return instanceObj, nodeObj, nil
+		}
+	}
+
+	return deployedInstance{}, nodeDeployedTo{}, fmt.Errorf("instance %v is no longer deployed to the node %q",
+		instanceName,
+		nodeName)
+}
+
+// Remove the instanceName from the node's instancesToReportAsDeployed list
+// This is an internal function and caller should acquire and release the lock
+func (asw *actualStateOfWorld) removeInstanceFromReportAsDeployed(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) error {
+
+	nodeToUpdate, nodeToUpdateExists := asw.nodesToUpdateStatusFor[nodeName]
+	if nodeToUpdateExists {
+		_, nodeToUpdateInstanceExists :=
+			nodeToUpdate.instancesToReportAsDeployed[instanceName]
+		if nodeToUpdateInstanceExists {
+			nodeToUpdate.statusUpdateNeeded = true
+			delete(nodeToUpdate.instancesToReportAsDeployed, instanceName)
+			asw.nodesToUpdateStatusFor[nodeName] = nodeToUpdate
+			return nil
+		}
+	}
+	return fmt.Errorf("instance %q does not exist in instancesToReportAsDeployed list or node %q does not exist in nodesToUpdateStatusFor list",
+		instanceName,
+		nodeName)
+
+}
+
+// Add the instanceName to the node's instancesToReportAsDeployed list
+// This is an internal function and caller should acquire and release the lock
+func (asw *actualStateOfWorld) addInstanceToReportAsDeployed(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) {
+	// In case the instance/node entry is no longer in deployedInstance list, skip the rest
+	if _, _, err := asw.getNodeAndInstance(instanceName, nodeName); err != nil {
+		glog.V(4).Infof("Instance %q is no longer deployed to node %q", instanceName, nodeName)
+		return
+	}
+	nodeToUpdate, nodeToUpdateExists := asw.nodesToUpdateStatusFor[nodeName]
+	if !nodeToUpdateExists {
+		// Create object if it doesn't exist
+		nodeToUpdate = nodeToUpdateStatusFor{
+			nodeName:                  nodeName,
+			statusUpdateNeeded:        true,
+			instancesToReportAsDeployed: make(map[v1.UniqueInstanceName]v1.UniqueInstanceName),
+		}
+		asw.nodesToUpdateStatusFor[nodeName] = nodeToUpdate
+		glog.V(4).Infof("Add new node %q to nodesToUpdateStatusFor", nodeName)
+	}
+	_, nodeToUpdateInstanceExists :=
+		nodeToUpdate.instancesToReportAsDeployed[instanceName]
+	if !nodeToUpdateInstanceExists {
+		nodeToUpdate.statusUpdateNeeded = true
+		nodeToUpdate.instancesToReportAsDeployed[instanceName] = instanceName
+		asw.nodesToUpdateStatusFor[nodeName] = nodeToUpdate
+		glog.V(4).Infof("Report instance %q as deployed to node %q", instanceName, nodeName)
+	}
+}
+
+// Update the flag statusUpdateNeeded to indicate whether node status is already updated or
+// needs to be updated again by the node status updater.
+// If the specifed node does not exist in the nodesToUpdateStatusFor list, log the error and return
+// This is an internal function and caller should acquire and release the lock
+func (asw *actualStateOfWorld) updateNodeStatusUpdateNeeded(nodeName types.NodeName, needed bool) error {
+	nodeToUpdate, nodeToUpdateExists := asw.nodesToUpdateStatusFor[nodeName]
+	if !nodeToUpdateExists {
+		// should not happen
+		errMsg := fmt.Sprintf("Failed to set statusUpdateNeeded to needed %t because nodeName=%q  does not exist",
+			needed, nodeName)
+		glog.Errorf(errMsg)
+		return fmt.Errorf(errMsg)
+	}
+
+	nodeToUpdate.statusUpdateNeeded = needed
+	asw.nodesToUpdateStatusFor[nodeName] = nodeToUpdate
+
+	return nil
+}
+
+func (asw *actualStateOfWorld) SetNodeStatusUpdateNeeded(nodeName types.NodeName) {
+	asw.Lock()
+	defer asw.Unlock()
+	if err := asw.updateNodeStatusUpdateNeeded(nodeName, true); err != nil {
+		glog.Errorf("Failed to update statusUpdateNeeded field in actual state of world: %v", err)
+	}
+}
+
+func (asw *actualStateOfWorld) DeleteInstanceNode(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) {
+	asw.Lock()
+	defer asw.Unlock()
+
+	instanceObj, instanceExists := asw.deployedInstances[instanceName]
+	if !instanceExists {
+		return
+	}
+
+	_, nodeExists := instanceObj.nodesDeployedTo[nodeName]
+	if nodeExists {
+		delete(asw.deployedInstances[instanceName].nodesDeployedTo, nodeName)
+	}
+
+	if len(instanceObj.nodesDeployedTo) == 0 {
+		delete(asw.deployedInstances, instanceName)
+	}
+
+	// Remove instance from instances to report as deployed
+	asw.removeInstanceFromReportAsDeployed(instanceName, nodeName)
+}
+
+func (asw *actualStateOfWorld) InstanceNodeExists(
+	instanceName v1.UniqueInstanceName, nodeName types.NodeName) bool {
+	asw.RLock()
+	defer asw.RUnlock()
+
+	instanceObj, instanceExists := asw.deployedInstances[instanceName]
+	if instanceExists {
+		if _, nodeExists := instanceObj.nodesDeployedTo[nodeName]; nodeExists {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (asw *actualStateOfWorld) GetDeployedInstances() []DeployedInstance {
+	asw.RLock()
+	defer asw.RUnlock()
+
+	deployedInstances := make([]DeployedInstance, 0 /* len */, len(asw.deployedInstances) /* cap */)
+	for _, instanceObj := range asw.deployedInstances {
+		for _, nodeObj := range instanceObj.nodesDeployedTo {
+			deployedInstances = append(
+				deployedInstances,
+				getDeployedInstance(&instanceObj, &nodeObj))
+		}
+	}
+
+	return deployedInstances
+}
+
+func (asw *actualStateOfWorld) GetDeployedInstancesForNode(
+	nodeName types.NodeName) []DeployedInstance {
+	asw.RLock()
+	defer asw.RUnlock()
+
+	deployedInstances := make(
+		[]DeployedInstance, 0 /* len */, len(asw.deployedInstances) /* cap */)
+	for _, instanceObj := range asw.deployedInstances {
+		for actualNodeName, nodeObj := range instanceObj.nodesDeployedTo {
+			if actualNodeName == nodeName {
+				deployedInstances = append(
+					deployedInstances,
+					getDeployedInstance(&instanceObj, &nodeObj))
+			}
+		}
+	}
+
+	return deployedInstances
+}
+
+func (asw *actualStateOfWorld) GetDeployedInstancesPerNode() map[types.NodeName][]operationexecutor.DeployedInstance {
+	asw.RLock()
+	defer asw.RUnlock()
+
+	deployedInstancesPerNode := make(map[types.NodeName][]operationexecutor.DeployedInstance)
+	for _, instanceObj := range asw.deployedInstances {
+		for nodeName, nodeObj := range instanceObj.nodesDeployedTo {
+			instances := deployedInstancesPerNode[nodeName]
+			instances = append(instances, getDeployedInstance(&instanceObj, &nodeObj).DeployedInstance)
+			deployedInstancesPerNode[nodeName] = instances
+		}
+	}
+
+	return deployedInstancesPerNode
+}
+
+func (asw *actualStateOfWorld) GetNodesForInstance(instanceName v1.UniqueInstanceName) []types.NodeName {
+	asw.RLock()
+	defer asw.RUnlock()
+
+	instanceObj, instanceExists := asw.deployedInstances[instanceName]
+	if !instanceExists || len(instanceObj.nodesDeployedTo) == 0 {
+		return []types.NodeName{}
+	}
+
+	nodes := []types.NodeName{}
+	for k := range instanceObj.nodesDeployedTo {
+		nodes = append(nodes, k)
+	}
+	return nodes
+}
+
+func (asw *actualStateOfWorld) GetInstancesToReportDeployed() map[types.NodeName][]v1.DeployedInstance {
+	asw.RLock()
+	defer asw.RUnlock()
+
+	instancesToReportDeployed := make(map[types.NodeName][]v1.DeployedInstance)
+	for nodeName, nodeToUpdateObj := range asw.nodesToUpdateStatusFor {
+		if nodeToUpdateObj.statusUpdateNeeded {
+			deployedInstances := make(
+				[]v1.DeployedInstance,
+				len(nodeToUpdateObj.instancesToReportAsDeployed) /* len */)
+			i := 0
+			for _, instance := range nodeToUpdateObj.instancesToReportAsDeployed {
+				deployedInstances[i] = v1.DeployedInstance{
+					Name:       instance,
+					DevicePath: asw.deployedInstances[instance].devicePath,
+				}
+				i++
+			}
+			instancesToReportDeployed[nodeToUpdateObj.nodeName] = deployedInstances
+		}
+		// When GetInstancesToReportDeployed is called by node status updater, the current status
+		// of this node will be updated, so set the flag statusUpdateNeeded to false indicating
+		// the current status is already updated.
+		if err := asw.updateNodeStatusUpdateNeeded(nodeName, false); err != nil {
+			glog.Errorf("Failed to update statusUpdateNeeded field when getting instances: %v", err)
+		}
+	}
+
+	return instancesToReportDeployed
+}
+
+func (asw *actualStateOfWorld) GetNodesToUpdateStatusFor() map[types.NodeName]nodeToUpdateStatusFor {
+	return asw.nodesToUpdateStatusFor
+}
+
+func getDeployedInstance(
+	deployedInstance *deployedInstance,
+	nodeDeployedTo *nodeDeployedTo) DeployedInstance {
+	return DeployedInstance{
+		DeployedInstance: operationexecutor.DeployedInstance{
+			InstanceName:         deployedInstance.instanceName,
+			InstanceSpec:         deployedInstance.spec,
+			NodeName:           nodeDeployedTo.nodeName,
+			DevicePath:         deployedInstance.devicePath,
+			PluginIsAttachable: true,
+		},
+		MountedByNode:       nodeDeployedTo.mountedByNode,
+		DestroyRequestedTime: nodeDeployedTo.destroyRequestedTime}
+}

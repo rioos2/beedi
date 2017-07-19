@@ -25,10 +25,10 @@ package app
 //
 // 	// Cloud providers
 // 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-//   "k8s.io/kubernetes/pkg/cloudprovider"
-//   "k8s.io/kubernetes/pkg/cloudprovider/providers/one"
-//   "k8s.io/kubernetes/pkg/instance"
-//   "k8s.io/kubernetes/pkg/instance/one"
+//   "gitlab.com/rioos/beedi/pkg/cloudprovider"
+//   "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/one"
+//   "gitlab.com/rioos/beedi/pkg/instance"
+//   "gitlab.com/rioos/beedi/pkg/instance/one"
 //
 // 	// Volume plugins
 // 	"github.com/golang/glog"

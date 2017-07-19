@@ -15,27 +15,27 @@ limitations under the License.
 */
 
 package instance
-//
-// import (
-// 	"time"
-//
-// 	"k8s.io/api/core/v1"
-// 	"k8s.io/apimachinery/pkg/api/resource"
-// 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-// 	"k8s.io/apimachinery/pkg/types"
-// )
-//
-// // Volume represents a directory used by pods or hosts on a node. All method
-// // implementations of methods in the volume interface must be idempotent.
-// type Volume interface {
-// 	// GetPath returns the path to which the volume should be mounted for the
-// 	// pod.
-// 	GetPath() string
-//
-// 	// MetricsProvider embeds methods for exposing metrics (e.g.
-// 	// used, available space).
-// 	MetricsProvider
-// }
+
+import (
+	"time"
+
+	// "k8s.io/api/core/v1"
+	// "k8s.io/apimachinery/pkg/api/resource"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+)
+
+// Instance represents a image used by vms or containers on a node. All method
+// implementations of methods in the instance interface must be idempotent.
+type Instance interface {
+	// GetImage returns the image to which the instance should be deployed for the
+	// assembly.
+	GetImage() string
+
+	// // MetricsProvider embeds methods for exposing metrics (e.g.
+	// // used, available space).
+	// MetricsProvider
+}
 //
 // // MetricsProvider exposes metrics (e.g. used,available space) related to a
 // // Volume.
@@ -80,18 +80,18 @@ package instance
 // 	// on the underlying storage, and is shared with host processes and other volumes
 // 	InodesFree *resource.Quantity
 // }
-//
-// // Attributes represents the attributes of this mounter.
-// type Attributes struct {
-// 	ReadOnly        bool
-// 	Managed         bool
-// 	SupportsSELinux bool
-// }
+
+// Attributes represents the attributes of this mounter.
+type Attributes struct {
+	ReadOnly        bool
+	Managed         bool
+	SupportsSELinux bool
+}
 //
 // // Mounter interface provides methods to set up/mount the volume.
 // type Mounter interface {
 // 	// Uses Interface to provide the path for Docker binds.
-// 	Volume
+// 	Instance
 //
 // 	// CanMount is called immediately prior to Setup to check if
 // 	// the required components (binaries, etc.) are available on
@@ -140,91 +140,91 @@ package instance
 // 	// PersistentVolume representing the created storage resource.
 // 	Provision() (*v1.PersistentVolume, error)
 // }
+
+// Deleter removes the resource from the underlying storage provider. Calls
+// to this method should block until the deletion is complete. Any error
+// returned indicates the volume has failed to be reclaimed. A nil return
+// indicates success.
+type Deleter interface {
+	// This method should block until completion.
+	// deletedVolumeInUseError returned from this function will not be reported
+	// as error and it will be sent as "Info" event to the PV being deleted. The
+	// volume controller will retry deleting the volume in the next periodic
+	// sync. This can be used to postpone deletion of a volume that is being
+	// detached from a node. Deletion of such volume would fail anyway and such
+	// error would confuse users.
+	Delete() error
+}
+
+// Attacher can attach a volume to a node.
+type Deployer interface {
+  Instance
+	// Attaches the volume specified by the given spec to the node with the given Name.
+	// On success, returns the device path where the device was attached on the
+	// node.
+	Deploy(spec *Spec, nodeName types.NodeName) (string, error)
+
+	// VolumesAreAttached checks whether the list of volumes still attached to the specified
+	// node. It returns a map which maps from the volume spec to the checking result.
+	// If an error is occurred during checking, the error will be returned
+	InstanceAreDeployed(specs []*Spec, nodeName types.NodeName) (map[*Spec]bool, error)
+
+	// WaitForAttach blocks until the device is attached to this
+	// node. If it successfully attaches, the path to the device
+	// is returned. Otherwise, if the device does not attach after
+	// the given timeout period, an error will be returned.
+	WaitForDeploy(spec *Spec, devicePath string, timeout time.Duration) (string, error)
+
+	// GetDeviceMountPath returns a path where the device should
+	// be mounted after it is attached. This is a global mount
+	// point which should be bind mounted for individual volumes.
+	GetDeviceResources(spec *Spec) (string, error)
+
+	// MountDevice mounts the disk to a global path which
+	// individual pods can then bind mount
+	AllocatResources(spec *Spec, devicePath string, deviceMountPath string) error
+}
+
+// type BulkVolumeVerifier interface {
+// 	// BulkVerifyVolumes checks whether the list of volumes still attached to the
+// 	// the clusters in the node. It returns a map which maps from the volume spec to the checking result.
+// 	// If an error occurs during check - error should be returned and volume on nodes
+// 	// should be assumed as still attached.
+// 	BulkVerifyVolumes(volumesByNode map[types.NodeName][]*Spec) (map[types.NodeName]map[*Spec]bool, error)
+// }
+
+// Detacher can detach a volume from a node.
+type Destroyer interface {
+	// Detach the given device from the node with the given Name.
+	Destroy(deviceName string, nodeName types.NodeName) error
+
+	// UnmountDevice unmounts the global mount of the disk. This
+	// should only be called once all bind mounts have been
+	// unmounted.
+	UnmountDevice(deviceMountPath string) error
+}
+
+// // NewDeletedVolumeInUseError returns a new instance of DeletedVolumeInUseError
+// // error.
+// func NewDeletedVolumeInUseError(message string) error {
+// 	return deletedVolumeInUseError(message)
+// }
+
+// type deletedVolumeInUseError string
 //
-// // Deleter removes the resource from the underlying storage provider. Calls
-// // to this method should block until the deletion is complete. Any error
-// // returned indicates the volume has failed to be reclaimed. A nil return
-// // indicates success.
-// type Deleter interface {
-// 	Volume
-// 	// This method should block until completion.
-// 	// deletedVolumeInUseError returned from this function will not be reported
-// 	// as error and it will be sent as "Info" event to the PV being deleted. The
-// 	// volume controller will retry deleting the volume in the next periodic
-// 	// sync. This can be used to postpone deletion of a volume that is being
-// 	// detached from a node. Deletion of such volume would fail anyway and such
-// 	// error would confuse users.
-// 	Delete() error
+// var _ error = deletedVolumeInUseError("")
+//
+// // IsDeletedVolumeInUse returns true if an error returned from Delete() is
+// // deletedVolumeInUseError
+// func IsDeletedVolumeInUse(err error) bool {
+// 	switch err.(type) {
+// 	case deletedVolumeInUseError:
+// 		return true
+// 	default:
+// 		return false
+// 	}
 // }
 //
-// // Attacher can attach a volume to a node.
-// type Deployer interface {
-// 	// Attaches the volume specified by the given spec to the node with the given Name.
-// 	// On success, returns the device path where the device was attached on the
-// 	// node.
-// 	Deploy(spec *Spec, nodeName types.NodeName) (string, error)
-//
-// 	// VolumesAreAttached checks whether the list of volumes still attached to the specified
-// 	// node. It returns a map which maps from the volume spec to the checking result.
-// 	// If an error is occurred during checking, the error will be returned
-// 	VolumesAreAttached(specs []*Spec, nodeName types.NodeName) (map[*Spec]bool, error)
-//
-// 	// WaitForAttach blocks until the device is attached to this
-// 	// node. If it successfully attaches, the path to the device
-// 	// is returned. Otherwise, if the device does not attach after
-// 	// the given timeout period, an error will be returned.
-// 	WaitForAttach(spec *Spec, devicePath string, timeout time.Duration) (string, error)
-//
-// 	// GetDeviceMountPath returns a path where the device should
-// 	// be mounted after it is attached. This is a global mount
-// 	// point which should be bind mounted for individual volumes.
-// 	GetDeviceResources(spec *Spec) (string, error)
-//
-// 	// MountDevice mounts the disk to a global path which
-// 	// individual pods can then bind mount
-// 	AllocatResources(spec *Spec, devicePath string, deviceMountPath string) error
+// func (err deletedVolumeInUseError) Error() string {
+// 	return string(err)
 // }
-//
-// // type BulkVolumeVerifier interface {
-// // 	// BulkVerifyVolumes checks whether the list of volumes still attached to the
-// // 	// the clusters in the node. It returns a map which maps from the volume spec to the checking result.
-// // 	// If an error occurs during check - error should be returned and volume on nodes
-// // 	// should be assumed as still attached.
-// // 	BulkVerifyVolumes(volumesByNode map[types.NodeName][]*Spec) (map[types.NodeName]map[*Spec]bool, error)
-// // }
-//
-// // Detacher can detach a volume from a node.
-// type Destroyer interface {
-// 	// Detach the given device from the node with the given Name.
-// 	Destroy(deviceName string, nodeName types.NodeName) error
-//
-// 	// UnmountDevice unmounts the global mount of the disk. This
-// 	// should only be called once all bind mounts have been
-// 	// unmounted.
-// 	UnmountDevice(deviceMountPath string) error
-// }
-//
-// // // NewDeletedVolumeInUseError returns a new instance of DeletedVolumeInUseError
-// // // error.
-// // func NewDeletedVolumeInUseError(message string) error {
-// // 	return deletedVolumeInUseError(message)
-// // }
-//
-// // type deletedVolumeInUseError string
-// //
-// // var _ error = deletedVolumeInUseError("")
-// //
-// // // IsDeletedVolumeInUse returns true if an error returned from Delete() is
-// // // deletedVolumeInUseError
-// // func IsDeletedVolumeInUse(err error) bool {
-// // 	switch err.(type) {
-// // 	case deletedVolumeInUseError:
-// // 		return true
-// // 	default:
-// // 		return false
-// // 	}
-// // }
-// //
-// // func (err deletedVolumeInUseError) Error() string {
-// // 	return string(err)
-// // }

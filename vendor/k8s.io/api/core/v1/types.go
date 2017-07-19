@@ -326,6 +326,12 @@ type AssemblyFactory struct {
 }
 
 
+type Instance struct {
+	Name string
+}
+
+type UniqueInstanceName string
+
 // Represents the source of a volume to mount.
 // Only one of its members may be specified.
 type VolumeSource struct {

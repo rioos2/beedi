@@ -31,11 +31,11 @@ package statusupdater
 // 	"gitlab.com/rioos/beedi/pkg/api"
 // 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 // 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-// 	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/cache"
+// 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
 // )
 //
 // // NodeStatusUpdater defines a set of operations for updating the
-// // VolumesAttached field in the Node Status.
+// // InstancesDeployed field in the Node Status.
 // type NodeStatusUpdater interface {
 // 	// Gets a list of node statuses that should be updated from the actual state
 // 	// of the world and updates them.
@@ -44,18 +44,18 @@ package statusupdater
 //
 // // NewNodeStatusUpdater returns a new instance of NodeStatusUpdater.
 // func NewNodeStatusUpdater(
-// 	kubeClient clientset.Interface,
+// 	aranClient clientset.Interface,
 // 	nodeLister corelisters.NodeLister,
 // 	actualStateOfWorld cache.ActualStateOfWorld) NodeStatusUpdater {
 // 	return &nodeStatusUpdater{
 // 		actualStateOfWorld: actualStateOfWorld,
 // 		nodeLister:         nodeLister,
-// 		kubeClient:         kubeClient,
+// 		aranClient:         aranClient,
 // 	}
 // }
 //
 // type nodeStatusUpdater struct {
-// 	kubeClient         clientset.Interface
+// 	aranClient         clientset.Interface
 // 	nodeLister         corelisters.NodeLister
 // 	actualStateOfWorld cache.ActualStateOfWorld
 // }
@@ -64,11 +64,11 @@ package statusupdater
 // 	// TODO: investigate right behavior if nodeName is empty
 // 	// kubernetes/kubernetes/issues/37777
 // 	nodesToUpdate := nsu.actualStateOfWorld.GetVolumesToReportAttached()
-// 	for nodeName, attachedVolumes := range nodesToUpdate {
+// 	for nodeName, deployedInstances := range nodesToUpdate {
 // 		nodeObj, err := nsu.nodeLister.Get(string(nodeName))
 // 		if errors.IsNotFound(err) {
 // 			// If node does not exist, its status cannot be updated.
-// 			// Remove the node entry from the collection of attach updates, preventing the
+// 			// Remove the node entry from the collection of deploy updates, preventing the
 // 			// status updater from unnecessarily updating the node.
 // 			glog.V(2).Infof(
 // 				"Could not update node status. Failed to find node %q in NodeInformer cache. Error: '%v'",
@@ -84,7 +84,7 @@ package statusupdater
 // 			continue
 // 		}
 //
-// 		if err := nsu.updateNodeStatus(nodeName, nodeObj, attachedVolumes); err != nil {
+// 		if err := nsu.updateNodeStatus(nodeName, nodeObj, deployedInstances); err != nil {
 // 			// If update node status fails, reset flag statusUpdateNeeded back to true
 // 			// to indicate this node status needs to be updated again
 // 			nsu.actualStateOfWorld.SetNodeStatusUpdateNeeded(nodeName)
@@ -101,7 +101,7 @@ package statusupdater
 // 	return nil
 // }
 //
-// func (nsu *nodeStatusUpdater) updateNodeStatus(nodeName types.NodeName, nodeObj *v1.Node, attachedVolumes []v1.AttachedVolume) error {
+// func (nsu *nodeStatusUpdater) updateNodeStatus(nodeName types.NodeName, nodeObj *v1.Node, deployedInstances []v1.DeployedInstances) error {
 // 	clonedNode, err := api.Scheme.DeepCopy(nodeObj)
 // 	if err != nil {
 // 		return fmt.Errorf("error cloning node %q: %v",
@@ -126,7 +126,7 @@ package statusupdater
 // 			err)
 // 	}
 //
-// 	node.Status.VolumesAttached = attachedVolumes
+// 	node.Status.InstancesDeployed = deployedInstances
 //
 // 	newData, err := json.Marshal(node)
 // 	if err != nil {
@@ -145,18 +145,18 @@ package statusupdater
 // 			err)
 // 	}
 //
-// 	_, err = nsu.kubeClient.Core().Nodes().PatchStatus(string(nodeName), patchBytes)
+// 	_, err = nsu.aranClient.Core().Nodes().PatchStatus(string(nodeName), patchBytes)
 // 	if err != nil {
 // 		return fmt.Errorf(
-// 			"failed to kubeClient.Core().Nodes().Patch for node %q. %v",
+// 			"failed to aranClient.Core().Nodes().Patch for node %q. %v",
 // 			nodeName,
 // 			err)
 // 	}
 // 	glog.V(4).Infof(
-// 		"Updating status for node %q succeeded. patchBytes: %q VolumesAttached: %v",
+// 		"Updating status for node %q succeeded. patchBytes: %q InstancesDeployed: %v",
 // 		nodeName,
 // 		string(patchBytes),
-// 		node.Status.VolumesAttached)
+// 		node.Status.InstancesDeployed)
 //
 // 	return nil
 // }
