@@ -21,11 +21,13 @@ limitations under the License.
 package app
 
 import (
+	"fmt"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/pkg/controller/deployment"
 )
 
 func startDeploymentController(ctx ControllerContext) (bool, error) {
+	fmt.Println("+++++++++++++++++++++++++++++++")
 	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "extensions", Version: "v1beta1", Resource: "deployments"}] {
 		return false, nil
 	}

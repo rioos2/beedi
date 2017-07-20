@@ -176,11 +176,11 @@ func Run(s *options.CMServer) error {
 		if err != nil {
 			glog.Fatalf("error building controller context: %v", err)
 		}
-		// saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
-		//
-		// if err := StartControllers(ctx, saTokenControllerInitFunc, NewControllerInitializers()); err != nil {
-		// 	glog.Fatalf("error starting controllers: %v", err)
-		// }
+		 saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
+
+		 if err := StartControllers(ctx, saTokenControllerInitFunc, NewControllerInitializers()); err != nil {
+		 	glog.Fatalf("error starting controllers: %v", err)
+		 }
 
 		ctx.InformerFactory.Start(ctx.Stop)
 
