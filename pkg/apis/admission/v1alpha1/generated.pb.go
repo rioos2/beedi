@@ -22,7 +22,7 @@ limitations under the License.
 	Package v1alpha1 is a generated protocol buffer package.
 
 	It is generated from these files:
-		k8s.io/kubernetes/pkg/apis/admission/v1alpha1/generated.proto
+		gitlab.com/rioos/beedi/pkg/apis/admission/v1alpha1/generated.proto
 
 	It has these top-level messages:
 		AdmissionReview
