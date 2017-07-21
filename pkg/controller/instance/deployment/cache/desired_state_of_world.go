@@ -90,6 +90,10 @@ type DesiredStateOfWorld interface {
 	// attach/detach attached controller, an error is returned.
 	AddAssembly(assemblyName types.UniqueAssemblyName, asm *v1.Assembly, instanceSpec *instance.Spec, nodeName k8stypes.NodeName) (v1.UniqueInstanceName, error)
 
+	// GetVolumesToAttach generates and returns a list of volumes to attach
+	// and the nodes they should be attached to based on the current desired
+	// state of the world.
+	GetInstancesToDeploy() []InstanceToDeploy
 	// GetAssemblyToAdd generates and returns a map of pods based on the current desired
 	// state of world
 	GetAssemblyToAdd() map[types.UniqueAssemblyName]AssemblyToAdd
@@ -359,16 +363,16 @@ func (dsw *desiredStateOfWorld) GetInstancesToDeploy() []InstanceToDeploy {
 
 	return instancesToDeploy
 }
-//
-// // Construct a list of v1.Assembly objects from the given assembly map
-// func getAssemblysFromMap(asmMap map[types.UniqueAssemblyName]assembly) []*v1.Assembly {
-// 	assemblys := make([]*v1.Assembly, 0, len(asmMap))
-// 	for _, asm := range asmMap {
-// 		assemblys = append(assemblys, asm.asmObj)
-// 	}
-// 	return assemblys
-// }
-//
+
+// Construct a list of v1.Assembly objects from the given assembly map
+func getAssemblysFromMap(asmMap map[types.UniqueAssemblyName]assembly) []*v1.Assembly {
+	assemblys := make([]*v1.Assembly, 0, len(asmMap))
+	for _, asm := range asmMap {
+		assemblys = append(assemblys, asm.asmObj)
+	}
+	return assemblys
+}
+
 func (dsw *desiredStateOfWorld) GetAssemblyToAdd() map[types.UniqueAssemblyName]AssemblyToAdd {
 	dsw.RLock()
 	defer dsw.RUnlock()

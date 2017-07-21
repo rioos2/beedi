@@ -108,7 +108,7 @@ func TestNodeDeleted(t *testing.T) {
 	cloudNodeController := &CloudNodeController{
 		kubeClient:                fnh,
 		nodeInformer:              factory.Core().V1().Nodes(),
-		cloud:                     &fakecloud.FakeCloud{Err: cloudprovider.InstanceNotFound},
+		cloud:                     &fakecloud.FakeCloud{Err: cloudprovider.NodeNotFound},
 		nodeMonitorPeriod:         1 * time.Second,
 		recorder:                  eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "cloud-controller-manager"}),
 		nodeStatusUpdateFrequency: 1 * time.Second,

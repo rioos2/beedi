@@ -17,11 +17,11 @@ limitations under the License.
 package oned
 
 import (
-//	"errors"
+	"errors"
 
 	"github.com/golang/glog"
-	//"k8s.io/api/core/v1"
-	//"k8s.io/apimachinery/pkg/types"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 
 	"github.com/megamsys/opennebula-go/api"
@@ -36,14 +36,14 @@ type Nodes struct {
 func (on *Opennebula) Nodes() (cloudprovider.Nodes, bool) {
 	glog.V(4).Info("openstack.Instances() called")
 
-	compute, err := on.NewCompute()
+	err := on.NewCompute(&Config{})
 	if err != nil {
 		return nil, false
 	}
 
 	glog.V(1).Info("Claiming to support Instances")
 
-	return &Nodes{compute}, true
+	return &Nodes{on.client}, true
 }
 
 // func (i *Instances) List(name_filter string) ([]types.NodeName, error) {
@@ -75,81 +75,77 @@ func (on *Opennebula) Nodes() (cloudprovider.Nodes, bool) {
 //
 // 	return ret, nil
 // }
-//
-// // Implementation of Instances.CurrentNodeName
-// // Note this is *not* necessarily the same as hostname.
-// func (i *Instances) CurrentNodeName(hostname string) (types.NodeName, error) {
-// 	md, err := getMetadata()
-// 	if err != nil {
-// 		return "", err
-// 	}
-// 	return types.NodeName(md.Name), nil
-// }
-//
+
+// Implementation of Instances.CurrentNodeName
+// Note this is *not* necessarily the same as hostname.
+func (i *Nodes) CurrentNodeName(hostname string) (types.NodeName, error) {
+	md, err := getMetadata()
+	if err != nil {
+		return "", err
+	}
+	return types.NodeName(md.Name), nil
+}
+
 // func (i *Instances) AddSSHKeyToAllInstances(user string, keyData []byte) error {
 // 	return errors.New("unimplemented")
 // }
-//
-// func (i *Instances) NodeAddresses(name types.NodeName) ([]v1.NodeAddress, error) {
-// 	glog.V(4).Infof("NodeAddresses(%v) called", name)
-//
-// 	addrs, err := getAddressesByName(i.compute, name)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-//
-// 	glog.V(4).Infof("NodeAddresses(%v) => %v", name, addrs)
-// 	return addrs, nil
-// }
-//
-// // NodeAddressesByProviderID returns the node addresses of an instances with the specified unique providerID
-// // This method will not be called from the node that is requesting this ID. i.e. metadata service
-// // and other local methods cannot be used here
-// func (i *Instances) NodeAddressesByProviderID(providerID string) ([]v1.NodeAddress, error) {
-// 	return []v1.NodeAddress{}, errors.New("unimplemented")
-// }
-//
-// // ExternalID returns the cloud provider ID of the specified instance (deprecated).
-// func (i *Instances) ExternalID(name types.NodeName) (string, error) {
-// 	srv, err := getServerByName(i.compute, name)
-// 	if err != nil {
-// 		if err == ErrNotFound {
-// 			return "", cloudprovider.InstanceNotFound
-// 		}
-// 		return "", err
-// 	}
-// 	return srv.ID, nil
-// }
-//
+
+func (i *Nodes) NodeAddresses(name types.NodeName) ([]v1.NodeAddress, error) {
+	glog.V(4).Infof("NodeAddresses(%v) called", name)
+
+	// addrs, err := getAddressesByName(i.compute, name)
+	// if err != nil {
+	// 	return nil, err
+	// }
+  addrs := []v1.NodeAddress{}
+	glog.V(4).Infof("NodeAddresses(%v) => %v", name, addrs)
+	return addrs, nil
+}
+
+// NodeAddressesByProviderID returns the node addresses of an instances with the specified unique providerID
+// This method will not be called from the node that is requesting this ID. i.e. metadata service
+// and other local methods cannot be used here
+func (i *Nodes) NodeAddressesByProviderID(providerID string) ([]v1.NodeAddress, error) {
+	return []v1.NodeAddress{}, errors.New("unimplemented")
+}
+
+// ExternalID returns the cloud provider ID of the specified instance (deprecated).
+func (i *Nodes) ExternalID(name types.NodeName) (string, error) {
+	// srv, err := getServerByName(i.compute, name)
+	// if err != nil {
+	// 	if err == ErrNotFound {
+	// 		return "", cloudprovider.NodeNotFound
+	// 	}
+	// 	return "", err
+	// }
+	return "srv.ID", nil
+}
+
 // InstanceID returns the kubelet's cloud provider ID.
 func (on *Opennebula) NodeServerID() (string, error) {
 	return "", nil
 }
 
-func (n *Nodes) NodeServerID(name types.NodeName) (string, error) {
-	return "", nil
+
+// NodeServerID returns the cloud provider ID of the specified Node.
+func (i *Nodes) NodeServerID(name types.NodeName) (string, error) {
+	// srv, err := getServerByName(i.compute, name)
+	// if err != nil {
+	// 	return "", err
+	// }
+	// In the future it is possible to also return an endpoint as:
+	// <endpoint>/<instanceid>
+	return "/" + "srv.ID", nil
 }
 
-//
-// // InstanceID returns the cloud provider ID of the specified instance.
-// func (i *Instances) InstanceID(name types.NodeName) (string, error) {
-// 	srv, err := getServerByName(i.compute, name)
-// 	if err != nil {
-// 		return "", err
-// 	}
-// 	// In the future it is possible to also return an endpoint as:
-// 	// <endpoint>/<instanceid>
-// 	return "/" + srv.ID, nil
-// }
-//
-// // InstanceTypeByProviderID returns the cloudprovider instance type of the node with the specified unique providerID
-// // This method will not be called from the node that is requesting this ID. i.e. metadata service
-// // and other local methods cannot be used here
-// func (i *Instances) InstanceTypeByProviderID(providerID string) (string, error) {
-// 	return "", errors.New("unimplemented")
-// }
-//
-// // InstanceType returns the type of the specified instance.
-// func (i *Instances) InstanceType(name types.NodeName) (string, error) {
-// 	return "", nil
-// }
+// InstanceTypeByProviderID returns the cloudprovider instance type of the node with the specified unique providerID
+// This method will not be called from the node that is requesting this ID. i.e. metadata service
+// and other local methods cannot be used here
+func (i *Nodes) InstanceTypeByProviderID(providerID string) (string, error) {
+	return "", errors.New("unimplemented")
+}
+
+// InstanceType returns the type of the specified instance.
+func (i *Nodes) InstanceType(name types.NodeName) (string, error) {
+	return "", nil
+}

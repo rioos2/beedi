@@ -17,8 +17,8 @@ limitations under the License.
 package fake
 
 import (
-	"errors"
-	"fmt"
+	//"errors"
+	//"fmt"
 	"net"
 	"regexp"
 	"sync"
@@ -60,7 +60,6 @@ type FakeCloud struct {
 	ExternalIP    net.IP
 	Balancers     map[string]FakeBalancer
 	UpdateCalls   []FakeUpdateBalancerCall
-	RouteMap      map[string]*FakeRoute
 	Lock          sync.Mutex
 	Provider      string
 	addCallLock   sync.Mutex
@@ -120,7 +119,7 @@ func (f *FakeCloud) LoadBalancer() (cloudprovider.LoadBalancer, bool) {
 // Instances returns a fake implementation of Instances.
 //
 // Actually it just returns f itself.
-func (f *FakeCloud) Instances() (cloudprovider.Instances, bool) {
+func (f *FakeCloud) Nodes() (cloudprovider.Nodes, bool) {
 	return f, true
 }
 
@@ -128,9 +127,9 @@ func (f *FakeCloud) Zones() (cloudprovider.Zones, bool) {
 	return f, true
 }
 
-func (f *FakeCloud) Routes() (cloudprovider.Routes, bool) {
-	return f, true
-}
+// func (f *FakeCloud) Routes() (cloudprovider.Routes, bool) {
+// 	return f, true
+// }
 
 // GetLoadBalancer is a stub implementation of LoadBalancer.GetLoadBalancer.
 func (f *FakeCloud) GetLoadBalancer(clusterName string, service *v1.Service) (*v1.LoadBalancerStatus, bool, error) {
@@ -180,9 +179,9 @@ func (f *FakeCloud) EnsureLoadBalancerDeleted(clusterName string, service *v1.Se
 	return f.Err
 }
 
-func (f *FakeCloud) AddSSHKeyToAllInstances(user string, keyData []byte) error {
-	return errors.New("unimplemented")
-}
+// func (f *FakeCloud) AddSSHKeyToAllInstances(user string, keyData []byte) error {
+// 	return errors.New("unimplemented")
+// }
 
 // Implementation of Instances.CurrentNodeName
 func (f *FakeCloud) CurrentNodeName(hostname string) (types.NodeName, error) {
@@ -211,8 +210,8 @@ func (f *FakeCloud) ExternalID(nodeName types.NodeName) (string, error) {
 	return f.ExtID[nodeName], f.Err
 }
 
-// InstanceID returns the cloud provider ID of the node with the specified Name.
-func (f *FakeCloud) InstanceID(nodeName types.NodeName) (string, error) {
+// NodeServerID returns the cloud provider ID of the node with the specified Name.
+func (f *FakeCloud) NodeServerID(nodeName types.NodeName) (string, error) {
 	f.addCall("instance-id")
 	return f.ExtID[nodeName], nil
 }
@@ -247,19 +246,19 @@ func (f *FakeCloud) GetZone() (cloudprovider.Zone, error) {
 	return f.Zone, f.Err
 }
 
-func (f *FakeCloud) ListRoutes(clusterName string) ([]*cloudprovider.Route, error) {
-	f.Lock.Lock()
-	defer f.Lock.Unlock()
-	f.addCall("list-routes")
-	var routes []*cloudprovider.Route
-	for _, fakeRoute := range f.RouteMap {
-		if clusterName == fakeRoute.ClusterName {
-			routeCopy := fakeRoute.Route
-			routes = append(routes, &routeCopy)
-		}
-	}
-	return routes, f.Err
-}
+// func (f *FakeCloud) ListRoutes(clusterName string) ([]*cloudprovider.Route, error) {
+// 	f.Lock.Lock()
+// 	defer f.Lock.Unlock()
+// 	f.addCall("list-routes")
+// 	var routes []*cloudprovider.Route
+// 	for _, fakeRoute := range f.RouteMap {
+// 		if clusterName == fakeRoute.ClusterName {
+// 			routeCopy := fakeRoute.Route
+// 			routes = append(routes, &routeCopy)
+// 		}
+// 	}
+// 	return routes, f.Err
+// }
 //
 // func (f *FakeCloud) CreateRoute(clusterName string, nameHint string, route *cloudprovider.Route) error {
 // 	f.Lock.Lock()

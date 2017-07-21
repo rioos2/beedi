@@ -18,7 +18,7 @@ package oned
 
 import (
 	// "errors"
-	// "fmt"
+	 "fmt"
 	// "io/ioutil"
 	// "path"
 	// "strings"
@@ -73,7 +73,7 @@ const (
 )
 
 func (ins *InstancesV1) createInstance(opts InstanceCreateOpts) (string, string, error) {
-	startTime := time.Now()
+	// startTime := time.Now()
 
 	// create_opts := compute.CreateOpts{
 	// 	Name:             opts.Name,
@@ -89,7 +89,7 @@ func (ins *InstancesV1) createInstance(opts InstanceCreateOpts) (string, string,
 	// if err != nil {
 	// 	return "", "", err
 	// }
-	return "", "", err
+	return "", "", nil //err
 //	return vol.ID, vol.AvailabilityZone, nil
 }
 
@@ -258,9 +258,9 @@ func (on *Opennebula) CreateInstance(name string, size int, vtype, availability 
 	// 	glog.Errorf("Failed to create a %d GB volume: %v", size, err)
 	// 	return "", "", err
 	// }
-
-	glog.Infof("Created volume %v in Availability Zone: %v", instanceID, volumeAZ)
-	return instanceID, volumeAZ, nil
+  //
+	// glog.Infof("Created volume %v in Availability Zone: %v", instanceID, volumeAZ)
+	return "instanceID", "volumeAZ", nil
 }
 
 // GetDevicePath returns the path of an deployed block storage volume, specified by its id.

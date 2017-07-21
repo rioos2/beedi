@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"io"
 	"io/ioutil"
-	"net/http"
+	//"net/http"
 	// "regexp"
 	"strings"
 	"time"
@@ -209,6 +209,8 @@ func (on *Opennebula) Initialize(clientBuilder controller.ControllerClientBuilde
 // 	return err
 // }
 //
+
+
 // func getServerByName(client *api.Rpc, name types.NodeName) (*servers.Server, error) {
 // 	opts := servers.ListOpts{
 // 		Name:   fmt.Sprintf("^%s$", regexp.QuoteMeta(mapNodeNameToServerName(name))),
@@ -336,14 +338,15 @@ func (on *Opennebula) LoadBalancer() (cloudprovider.LoadBalancer, bool) {
 }
 
 func isNotFound(err error) bool {
-	e, ok := err.(*gophercloud.ErrUnexpectedResponseCode)
-	return ok && e.Actual == http.StatusNotFound
+	// e, ok := err.(*api.ErrUnexpectedResponseCode)
+	// return ok && e.Actual == http.StatusNotFound
+	return true
 }
 
 func (on *Opennebula) Zones() (cloudprovider.Zones, bool) {
 	glog.V(1).Info("Claiming to support Zones")
 
-	return os, true
+	return on, true
 }
 func (on *Opennebula) GetZone() (cloudprovider.Zone, error) {
 	md, err := getMetadata()
@@ -496,5 +499,5 @@ func (on *Opennebula) GetZone() (cloudprovider.Zone, error) {
 
 
 func (on *Opennebula) volumeService(forceVersion string) (volumeService, error) {
-  return &InstanceV1{}, nil
+  return &InstancesV1{}, nil
 }

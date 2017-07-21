@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package one
-
+/*
 import (
 	// "errors"
 	// "fmt"
@@ -39,7 +39,7 @@ type OneVmUtil struct{}
 
 // Deployes a vm specified by a instance.CinderPersistenVm to the current kubelet.
 // Mounts the vm to its global path.
-func (util *OneVmUtil) DeployVm(b *oneInstanceDeployer) error {
+func (util *OneVmUtil) DeployVm() error {
 	// options := []string{}
 	// if b.readOnly {
 	// 	options = append(options, "ro")
@@ -99,7 +99,7 @@ func (util *OneVmUtil) DeployVm(b *oneInstanceDeployer) error {
 }
 
 // Unmounts the device and destroyes the vm from the kubelet's host machine.
-func (util *OneVmUtil) DestroyVm(cd *oneInstanceDeployer) error {
+func (util *OneVmUtil) DestroyVm( ) error {
 	// globalPDPath := makeGlobalPDName(cd.plugin.host, cd.pdName)
 	// if err := cd.mounter.Unmount(globalPDPath); err != nil {
 	// 	return err
@@ -109,18 +109,18 @@ func (util *OneVmUtil) DestroyVm(cd *oneInstanceDeployer) error {
 	// }
 	// glog.V(2).Infof("Successfully unmounted main device: %s\n", globalPDPath)
 
-	cloud, err := cd.plugin.getCloudProvider()
-	if err != nil {
-		return err
-	}
-	nodeid, err := cloud.NodeID()
-	if err != nil {
-		return err
-	}
-	if err = cloud.DestroyVm(nodeid, cd.pdName); err != nil {
-		return err
-	}
-	glog.V(2).Infof("Successfully destroyed one volume %s", cd.pdName)
+	// cloud, err := cd.plugin.getCloudProvider()
+	// if err != nil {
+	// 	return err
+	// }
+	// nodeid, err := cloud.NodeID()
+	// if err != nil {
+	// 	return err
+	// }
+	// if err = cloud.DestroyVm(nodeid, cd.pdName); err != nil {
+	// 	return err
+	// }
+	// glog.V(2).Infof("Successfully destroyed one volume %s", cd.pdName)
 	return nil
 }
 
@@ -242,3 +242,4 @@ func scsiHostRescan() {
 		}
 	}
 }
+*/

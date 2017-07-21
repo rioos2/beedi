@@ -122,7 +122,7 @@ type Nodes interface {
 	// services cannot be used in this method to obtain nodeaddresses
 	NodeAddressesByProviderID(providerId string) ([]v1.NodeAddress, error)
 	// ExternalID returns the cloud provider ID of the node with the specified NodeName.
-	// Note that if the instance does not exist or is no longer running, we must return ("", cloudprovider.InstanceNotFound)
+	// Note that if the instance does not exist or is no longer running, we must return ("", cloudprovider.NodeNotFound)
 	ExternalID(nodeName types.NodeName) (string, error)
 	// InstanceID returns the cloud provider ID of the node with the specified NodeName.
 	NodeServerID(nodeName types.NodeName) (string, error)
@@ -132,7 +132,7 @@ type Nodes interface {
 	InstanceTypeByProviderID(providerID string) (string, error)
 	// AddSSHKeyToAllInstances adds an SSH public key as a legal identity for all instances
 	// expected format for the key is standard ssh-keygen format: <protocol> <blob>
-	AddSSHKeyToAllInstances(user string, keyData []byte) error
+	// AddSSHKeyToAllInstances(user string, keyData []byte) error
 	// CurrentNodeName returns the name of the node we are currently running on
 	// On most clouds (e.g. GCE) this is the hostname, so we provide the hostname
 	CurrentNodeName(hostname string) (types.NodeName, error)
@@ -140,7 +140,7 @@ type Nodes interface {
 
 var (
 	NodeNotFound = errors.New("node not found")
-	VMNotFound     = errors.New("vm is not found")
+	VmNotFound     = errors.New("vm is not found")
 )
 
 // Zone represents the location of a particular machine.

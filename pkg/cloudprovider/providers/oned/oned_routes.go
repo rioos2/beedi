@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package oned
-
+/*
 import (
 	"errors"
 
@@ -276,3 +276,4 @@ func (r *Routes) DeleteRoute(clusterName string, route *cloudprovider.Route) err
 	onFailure.Disarm()
 	return nil
 }
+*/

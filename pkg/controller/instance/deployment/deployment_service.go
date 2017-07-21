@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package volume implements a controller to manage volume attach and detach
+// Package instance implements a controller to manage instance deploy and detach
 // operations.
 package deployment
 
@@ -23,16 +23,16 @@ import (
 	"net"
 	"time"
 
-	// "github.com/golang/glog"
-	// "k8s.io/api/core/v1"
-	// clientv1 "k8s.io/api/core/v1"
+	 "github.com/golang/glog"
+	 "k8s.io/api/core/v1"
+	 clientv1 "k8s.io/api/core/v1"
 	// "k8s.io/apimachinery/pkg/labels"
 	// "k8s.io/apimachinery/pkg/types"
-	// "k8s.io/apimachinery/pkg/util/runtime"
-	// v1core "k8s.io/client-go/kubernetes/typed/core/v1"
+	 "k8s.io/apimachinery/pkg/util/runtime"
+	 v1core "k8s.io/client-go/kubernetes/typed/core/v1"
 	 kcache "k8s.io/client-go/tools/cache"
 	 "k8s.io/client-go/tools/record"
-// 	"gitlab.com/rioos/beedi/pkg/api"
+ 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -42,15 +42,15 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/populator"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/reconciler"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/statusupdater"
-	// "gitlab.com/rioos/beedi/pkg/controller/instance/deployment/util"
+	 "gitlab.com/rioos/beedi/pkg/controller/instance/deployment/util"
 	// "gitlab.com/rioos/beedi/pkg/util/io"
 	// "gitlab.com/rioos/beedi/pkg/util/mount"
-	// "gitlab.com/rioos/beedi/pkg/instance"
-	// "gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
+	 "gitlab.com/rioos/beedi/pkg/instance"
+	 "gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 	// "gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
-// TimerConfig contains configuration of internal attach/detach timers and
+// TimerConfig contains configuration of internal deploy/detach timers and
 // should be used only to speed up tests. DefaultTimerConfig is the suggested
 // timer configuration for production.
 type TimerConfig struct {
@@ -59,9 +59,9 @@ type TimerConfig struct {
 	ReconcilerLoopPeriod time.Duration
 
 	// ReconcilerMaxWaitForUnmountDuration is the maximum amount of time the
-	// attach detach controller will wait for a volume to be safely unmounted
+	// deploy detach controller will wait for a instance to be safely unmounted
 	// from its node. Once this time has expired, the controller will assume the
-	// node or kubelet are unresponsive and will detach the volume anyway.
+	// node or kubelet are unresponsive and will detach the instance anyway.
 	ReconcilerMaxWaitForRollbackDuration time.Duration
 
 	// DesiredStateOfWorldPopulatorLoopSleepPeriod is the amount of time the
@@ -92,10 +92,10 @@ type DeploymentService interface {
 // NewDeploymentService returns a new instance of DeploymentService.
 func NewDeploymentService(
 	aranClient clientset.Interface,
-	asmInformer coreinformers.AssemblyInformer,
+	assemblyInformer coreinformers.AssemblyInformer,
 	nodeInformer coreinformers.NodeInformer,
 	cloud cloudprovider.Interface,
-	plugins []could.CloudPlugin,
+	plugins []instance.CloudPlugin,
 	disableReconciliationSync bool,
 	reconcilerSyncDuration time.Duration,
 	timerConfig TimerConfig) (DeploymentService, error) {
@@ -115,15 +115,15 @@ func NewDeploymentService(
 	// deleted (probably can't do this with sharedInformer), etc.
 	adc := &deploymentService{
 		aranClient:  aranClient,
-		asmLister:   assemblyInformer.Lister(),
-		asmSynced:   assemblyInformer.Informer().HasSynced,
+		assemblyLister:   assemblyInformer.Lister(),
+		assemblysSynced:   assemblyInformer.Informer().HasSynced,
 		nodeLister:  nodeInformer.Lister(),
 		nodesSynced: nodeInformer.Informer().HasSynced,
 		cloud:       cloud,
 	}
 
 	if err := adc.cloudPluginMgr.InitPlugins(plugins, adc); err != nil {
-		return nil, fmt.Errorf("Could not initialize volume plugins for Attach/Detach Controller: %+v", err)
+		return nil, fmt.Errorf("Could not initialize instance plugins for Attach/Detach Controller: %+v", err)
 	}
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -138,14 +138,13 @@ func NewDeploymentService(
 			aranClient,
 			&adc.cloudPluginMgr,
 			recorder,
-			false)) // flag for experimental binary check for volume mount
+			false)) // flag for experimental binary check for instance mount
 	// adc.nodeStatusUpdater = statusupdater.NewNodeStatusUpdater(
 	// 	aranClient, nodeInformer.Lister(), adc.actualStateOfWorld)
 
 	// Default these to values in options
 	adc.reconciler = reconciler.NewReconciler(
 		timerConfig.ReconcilerLoopPeriod,
-		timerConfig.ReconcilerMaxWaitForUnmountDuration,
 		reconcilerSyncDuration,
 		disableReconciliationSync,
 		adc.desiredStateOfWorld,
@@ -157,11 +156,11 @@ func NewDeploymentService(
 	adc.desiredStateOfWorldPopulator = populator.NewDesiredStateOfWorldPopulator(
 		timerConfig.DesiredStateOfWorldPopulatorLoopSleepPeriod,
 		timerConfig.DesiredStateOfWorldPopulatorListAssemblysRetryDuration,
-		asmInformer.Lister(),
+		assemblyInformer.Lister(),
 		adc.desiredStateOfWorld,
 		&adc.cloudPluginMgr)
 
-	asmInformer.Informer().AddEventHandler(kcache.ResourceEventHandlerFuncs{
+	assemblyInformer.Informer().AddEventHandler(kcache.ResourceEventHandlerFuncs{
 		AddFunc:    adc.assemblyAdd,
 		UpdateFunc: adc.assemblyUpdate,
 		DeleteFunc: adc.assemblyDelete,
@@ -177,40 +176,40 @@ func NewDeploymentService(
 }
 
 type deploymentService struct {
-	// rioClient is the kube API client used by volumehost to communicate with
+	// rioClient is the kube API client used by instancehost to communicate with
 	// the API server.
 	aranClient clientset.Interface
 
 
-	AssemblyLister  corelisters.AssemblyLister
-	AssemblysSynced kcache.InformerSynced
+	assemblyLister  corelisters.AssemblyLister
+	assemblysSynced kcache.InformerSynced
 
 	nodeLister  corelisters.NodeLister
 	nodesSynced kcache.InformerSynced
 
-	// cloud provider used by volume host
+	// cloud provider used by instance host
 	cloud cloudprovider.Interface
 
 	// cloudPluginMgr used to initialize and fetch cloud plugins
-	cloudPluginMgr cloud.CloudPluginMgr
+	cloudPluginMgr instance.CloudPluginMgr
 
 	// desiredStateOfWorld is a data structure containing the desired state of
 	// the world according to this controller: i.e. what nodes the controller
-	// is managing, what volumes it wants be attached to these nodes, and which
-	// pods are scheduled to those nodes referencing the volumes.
+	// is managing, what instances it wants be deployed to these nodes, and which
+	// pods are scheduled to those nodes referencing the instances.
 	// The data structure is populated by the controller using a stream of node
 	// and pod API server objects fetched by the informers.
 	desiredStateOfWorld cache.DesiredStateOfWorld
 
 	// actualStateOfWorld is a data structure containing the actual state of
-	// the world according to this controller: i.e. which volumes are attached
+	// the world according to this controller: i.e. which instances are deployed
 	// to which nodes.
-	// The data structure is populated upon successful completion of attach and
+	// The data structure is populated upon successful completion of deploy and
 	// detach actions triggered by the controller and a periodic sync with
 	// storage providers for the "true" state of the world.
 	actualStateOfWorld cache.ActualStateOfWorld
 
-	// deployer is used to start asynchronous attach and operations
+	// deployer is used to start asynchronous deploy and operations
 	deployer operationexecutor.OperationExecutor
 
 	// reconciler is used to run an asynchronous periodic loop to reconcile the
@@ -219,7 +218,7 @@ type deploymentService struct {
 	reconciler reconciler.Reconciler
 
 	// nodeStatusUpdater is used to update node status with the list of Instance launched
-	// volumes
+	// instances
 	nodeStatusUpdater statusupdater.NodeStatusUpdater
 
 	// desiredStateOfWorldPopulator runs an asynchronous periodic loop to
@@ -249,9 +248,15 @@ func (adc *deploymentService) Run(stopCh <-chan struct{}) {
 		glog.Errorf("Error populating the desired state of world: %v", err)
 	}
 	go adc.reconciler.Run(stopCh)
- // go adc.desiredStateOfWorldPopulator.Run(stopCh)
+  go adc.desiredStateOfWorldPopulator.Run(stopCh)
 
 	<-stopCh
+}
+
+
+// GetDesiredStateOfWorld returns desired state of world associated with controller
+func (adc *deploymentService) GetDesiredStateOfWorld() cache.DesiredStateOfWorld {
+	return adc.desiredStateOfWorld
 }
 
 func (adc *deploymentService) populateActualStateOfWorld() error {
@@ -263,19 +268,19 @@ func (adc *deploymentService) populateActualStateOfWorld() error {
 	//
 	// for _, node := range nodes {
 	// 	nodeName := types.NodeName(node.Name)
-	// 	for _, attachedVolume := range node.Status.VolumesAttached {
-	// 		uniqueName := attachedVolume.Name
-	// 		// The nil VolumeSpec is safe only in the case the volume is not in use by any pod.
+	// 	for _, deployedInstance := range node.Status.InstancesAttached {
+	// 		uniqueName := deployedInstance.Name
+	// 		// The nil InstanceSpec is safe only in the case the instance is not in use by any pod.
 	// 		// In such a case it should be detached in the first reconciliation cycle and the
-	// 		// volume spec is not needed to detach a volume. If the volume is used by a pod, it
+	// 		// instance spec is not needed to detach a instance. If the instance is used by a pod, it
 	// 		// its spec can be: this would happen during in the populateDesiredStateOfWorld which
-	// 		// scans the pods and updates their volumes in the ActualStateOfWorld too.
-	// 		err = adc.actualStateOfWorld.MarkVolumeAsAttached(uniqueName, nil /* VolumeSpec */, nodeName, attachedVolume.DevicePath)
+	// 		// scans the pods and updates their instances in the ActualStateOfWorld too.
+	// 		err = adc.actualStateOfWorld.MarkInstanceAsAttached(uniqueName, nil /* InstanceSpec */, nodeName, deployedInstance.DevicePath)
 	// 		if err != nil {
-	// 			glog.Errorf("Failed to mark the volume as attached: %v", err)
+	// 			glog.Errorf("Failed to mark the instance as deployed: %v", err)
 	// 			continue
 	// 		}
-	// 		adc.processVolumesInUse(nodeName, node.Status.VolumesInUse, true /* forceUnmount */)
+	// 		adc.processInstancesInUse(nodeName, node.Status.InstancesInUse, true /* forceUnmount */)
 	// 		adc.addNodeToDswp(node, types.NodeName(node.Name))
 	// 	}
 	// }
@@ -283,22 +288,22 @@ func (adc *deploymentService) populateActualStateOfWorld() error {
 }
 
 // func (adc *deploymentService) getNodeInstanceIP(
-// 	volumeName v1.UniqueVolumeName, nodeName types.NodeName) (string, error) {
+// 	instanceName v1.UniqueInstanceName, nodeName types.NodeName) (string, error) {
 // 	var devicePath string
 // 	var found bool
 // 	node, err := adc.nodeLister.Get(string(nodeName))
 // 	if err != nil {
 // 		return devicePath, err
 // 	}
-// 	for _, attachedVolume := range node.Status.VolumesAttached {
-// 		if volumeName == attachedVolume.Name {
-// 			devicePath = attachedVolume.DevicePath
+// 	for _, deployedInstance := range node.Status.InstancesAttached {
+// 		if instanceName == deployedInstance.Name {
+// 			devicePath = deployedInstance.DevicePath
 // 			found = true
 // 			break
 // 		}
 // 	}
 // 	if !found {
-// 		err = fmt.Errorf("Volume %s not found on node %s", volumeName, nodeName)
+// 		err = fmt.Errorf("Instance %s not found on node %s", instanceName, nodeName)
 // 	}
 //
 // 	return devicePath, err
@@ -314,50 +319,50 @@ func (adc *deploymentService) populateDesiredStateOfWorld() error {
 	// for _, pod := range pods {
 	// 	podToAdd := pod
 	// 	adc.podAdd(&podToAdd)
-	// 	for _, podVolume := range podToAdd.Spec.Volumes {
-	// 		// The volume specs present in the ActualStateOfWorld are nil, let's replace those
+	// 	for _, podInstance := range podToAdd.Spec.Instances {
+	// 		// The instance specs present in the ActualStateOfWorld are nil, let's replace those
 	// 		// with the correct ones found on pods. The present in the ASW with no corresponding
 	// 		// pod will be detached and the spec is irrelevant.
-	// 		volumeSpec, err := util.CreateVolumeSpec(podVolume, podToAdd.Namespace, adc.pvcLister, adc.pvLister)
+	// 		instanceSpec, err := util.CreateInstanceSpec(podInstance, podToAdd.Namespace, adc.pvcLister, adc.pvLister)
 	// 		if err != nil {
 	// 			glog.Errorf(
-	// 				"Error creating spec for volume %q, pod %q/%q: %v",
-	// 				podVolume.Name,
+	// 				"Error creating spec for instance %q, pod %q/%q: %v",
+	// 				podInstance.Name,
 	// 				podToAdd.Namespace,
 	// 				podToAdd.Name,
 	// 				err)
 	// 			continue
 	// 		}
 	// 		nodeName := types.NodeName(podToAdd.Spec.NodeName)
-	// 		plugin, err := adc.cloudPluginMgr.FindAttachablePluginBySpec(volumeSpec)
+	// 		plugin, err := adc.cloudPluginMgr.FindAttachablePluginBySpec(instanceSpec)
 	// 		if err != nil || plugin == nil {
 	// 			glog.V(10).Infof(
-	// 				"Skipping volume %q for pod %q/%q: it does not implement attacher interface. err=%v",
-	// 				podVolume.Name,
+	// 				"Skipping instance %q for pod %q/%q: it does not implement deployer interface. err=%v",
+	// 				podInstance.Name,
 	// 				podToAdd.Namespace,
 	// 				podToAdd.Name,
 	// 				err)
 	// 			continue
 	// 		}
-	// 		volumeName, err := volumehelper.GetUniqueVolumeNameFromSpec(plugin, volumeSpec)
+	// 		instanceName, err := instancehelper.GetUniqueInstanceNameFromSpec(plugin, instanceSpec)
 	// 		if err != nil {
 	// 			glog.Errorf(
-	// 				"Failed to find unique name for volume %q, pod %q/%q: %v",
-	// 				podVolume.Name,
+	// 				"Failed to find unique name for instance %q, pod %q/%q: %v",
+	// 				podInstance.Name,
 	// 				podToAdd.Namespace,
 	// 				podToAdd.Name,
 	// 				err)
 	// 			continue
 	// 		}
-	// 		if adc.actualStateOfWorld.VolumeNodeExists(volumeName, nodeName) {
-	// 			devicePath, err := adc.getNodeInstanceIP(volumeName, nodeName)
+	// 		if adc.actualStateOfWorld.InstanceNodeExists(instanceName, nodeName) {
+	// 			devicePath, err := adc.getNodeInstanceIP(instanceName, nodeName)
 	// 			if err != nil {
 	// 				glog.Errorf("Failed to find device path: %v", err)
 	// 				continue
 	// 			}
-	// 			err = adc.actualStateOfWorld.MarkIpAsIpAllocated(volumeName, volumeSpec, nodeName, devicePath)
+	// 			err = adc.actualStateOfWorld.MarkIpAsIpAllocated(instanceName, instanceSpec, nodeName, devicePath)
 	// 			if err != nil {
-	// 				glog.Errorf("Failed to update volume spec for node %s: %v", nodeName, err)
+	// 				glog.Errorf("Failed to update instance spec for node %s: %v", nodeName, err)
 	// 			}
 	// 		}
 	// 	}
@@ -371,41 +376,37 @@ func (adc *deploymentService) assemblyAdd(obj interface{}) {
 	if assembly == nil || !ok {
 		return
 	}
-	if assembly.Spec.NodeName == "" {
-		// Ignore pods without NodeName, indicating they are not scheduled.
-		return
-	}
+	// if assembly.Spec.NodeName == "" {
+	// 	// Ignore pods without NodeName, indicating they are not scheduled.
+	// 	return
+	// }
 
 	instanceActionFlag := util.DetermineInstanceAction(
 		assembly,
 		adc.desiredStateOfWorld,
-		true /* default volume action */)
+		true /* default instance action */)
 
-	util.ProcessAssemblyInstance(assembly, instanceActionFlag, /* addVolumes */
+	util.ProcessAssemblyInstances(assembly, instanceActionFlag, /* addInstances */
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 
-// GetDesiredStateOfWorld returns desired state of world associated with controller
-func (adc *deploymentService) GetDesiredStateOfWorld() cache.DesiredStateOfWorld {
-	return adc.desiredStateOfWorld
-}
 
 func (adc *deploymentService) assemblyUpdate(oldObj, newObj interface{}) {
 	assembly, ok := newObj.(*v1.Assembly)
 	if assembly == nil || !ok {
 		return
 	}
-	if assembly.Spec.NodeName == "" {
-		// Ignore pods without NodeName, indicating they are not scheduled.
-		return
-	}
+	// if assembly.Spec.NodeName == "" {
+	// 	// Ignore pods without NodeName, indicating they are not scheduled.
+	// 	return
+	// }
 
-	instanceActionFlag := util.DetermineVolumeAction(
+	instanceActionFlag := util.DetermineInstanceAction(
 		assembly,
 		adc.desiredStateOfWorld,
-		true /* default volume action */)
+		true /* default instance action */)
 
-	util.ProcessAssemblyInstance(assembly, instanceActionFlag, /* addVolumes */
+	util.ProcessAssemblyInstances(assembly, instanceActionFlag, /* addInstances */
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 
@@ -415,7 +416,7 @@ func (adc *deploymentService) assemblyDelete(obj interface{}) {
 		return
 	}
 
-	util.ProcessAssemblyInstance(assembly, false, /* addVolumes */
+	util.ProcessAssemblyInstances(assembly, false, /* addInstances */
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 
@@ -430,7 +431,7 @@ func (adc *deploymentService) assemblyDelete(obj interface{}) {
 // 	adc.nodeUpdate(nil, obj)
 // 	// kubernetes/kubernetes/issues/37586
 // 	// This is to workaround the case when a node add causes to wipe out
-// 	// the attached volumes field. This function ensures that we sync with
+// 	// the deployed instances field. This function ensures that we sync with
 // 	// the actual status.
 // 	adc.actualStateOfWorld.SetNodeStatusUpdateNeeded(nodeName)
 // }
@@ -444,7 +445,7 @@ func (adc *deploymentService) assemblyDelete(obj interface{}) {
 //
 // 	nodeName := types.NodeName(node.Name)
 // 	adc.addNodeToDswp(node, nodeName)
-// 	adc.processVolumesInUse(nodeName, node.Status.VolumesInUse, false /* forceUnmount */)
+// 	adc.processInstancesInUse(nodeName, node.Status.InstancesInUse, false /* forceUnmount */)
 // }
 //
 // func (adc *deploymentService) nodeDelete(obj interface{}) {
@@ -459,45 +460,45 @@ func (adc *deploymentService) assemblyDelete(obj interface{}) {
 // 		glog.Infof("error removing node %q from desired-state-of-world: %v", nodeName, err)
 // 	}
 //
-// 	adc.processVolumesInUse(nodeName, node.Status.VolumesInUse, false /* forceUnmount */)
+// 	adc.processInstancesInUse(nodeName, node.Status.InstancesInUse, false /* forceUnmount */)
 // }
 
-// // processVolumesInUse processes the list of volumes marked as "in-use"
-// // according to the specified Node's Status.VolumesInUse and updates the
-// // corresponding volume in the actual state of the world to indicate that it is
+// // processInstancesInUse processes the list of instances marked as "in-use"
+// // according to the specified Node's Status.InstancesInUse and updates the
+// // corresponding instance in the actual state of the world to indicate that it is
 // // mounted.
-// func (adc *deploymentService) processVolumesInUse(
-// 	nodeName types.NodeName, volumesInUse []v1.UniqueVolumeName, forceUnmount bool) {
-// 	glog.V(4).Infof("processVolumesInUse for node %q", nodeName)
-// 	for _, attachedVolume := range adc.actualStateOfWorld.GetAttachedVolumesForNode(nodeName) {
+// func (adc *deploymentService) processInstancesInUse(
+// 	nodeName types.NodeName, instancesInUse []v1.UniqueInstanceName, forceUnmount bool) {
+// 	glog.V(4).Infof("processInstancesInUse for node %q", nodeName)
+// 	for _, deployedInstance := range adc.actualStateOfWorld.GetAttachedInstancesForNode(nodeName) {
 // 		mounted := false
-// 		for _, volumeInUse := range volumesInUse {
-// 			if attachedVolume.VolumeName == volumeInUse {
+// 		for _, instanceInUse := range instancesInUse {
+// 			if deployedInstance.InstanceName == instanceInUse {
 // 				mounted = true
 // 				break
 // 			}
 // 		}
-// 		err := adc.actualStateOfWorld.SetVolumeMountedByNode(
-// 			attachedVolume.VolumeName, nodeName, mounted, forceUnmount)
+// 		err := adc.actualStateOfWorld.SetInstanceMountedByNode(
+// 			deployedInstance.InstanceName, nodeName, mounted, forceUnmount)
 // 		if err != nil {
 // 			glog.Warningf(
-// 				"SetVolumeMountedByNode(%q, %q, %q) returned an error: %v",
-// 				attachedVolume.VolumeName, nodeName, mounted, err)
+// 				"SetInstanceMountedByNode(%q, %q, %q) returned an error: %v",
+// 				deployedInstance.InstanceName, nodeName, mounted, err)
 // 		}
 // 	}
 // }
 
-// VolumeHost implementation
-// This is an unfortunate requirement of the current factoring of volume plugin
+// InstanceHost implementation
+// This is an unfortunate requirement of the current factoring of instance plugin
 // initializing code. It requires kubelet specific methods used by the mounting
 // code to be implemented by all initializers even if the initializer does not
-// do mounting (like this attach/detach controller).
+// do mounting (like this deploy/detach controller).
 // Issue kubernetes/kubernetes/issues/14217 to fix this.
 // func (adc *deploymentService) GetPluginDir(podUID string) string {
 // 	return ""
 // }
 //
-// func (adc *deploymentService) GetPodVolumeDir(podUID types.UID, pluginName, volumeName string) string {
+// func (adc *deploymentService) GetPodInstanceDir(podUID types.UID, pluginName, instanceName string) string {
 // 	return ""
 // }
 //
@@ -519,7 +520,7 @@ func (adc *deploymentService) GetHostName() string {
 }
 
 func (adc *deploymentService) GetHostIP() (net.IP, error) {
-	return nil, fmt.Errorf("GetHostIP() not supported by Attach/Detach controller's VolumeHost implementation")
+	return nil, fmt.Errorf("GetHostIP() not supported by Attach/Detach controller's InstanceHost implementation")
 }
 
 func (adc *deploymentService) GetNodeAllocatable() (v1.ResourceList, error) {
@@ -527,16 +528,16 @@ func (adc *deploymentService) GetNodeAllocatable() (v1.ResourceList, error) {
 }
 
 // func (adc *deploymentService) addNodeToDswp(node *v1.Node, nodeName types.NodeName) {
-// 	if _, exists := node.Annotations[volumehelper.ControllerManagedAttachAnnotation]; exists {
-// 		keepTerminatedPodVolumes := false
+// 	if _, exists := node.Annotations[instancehelper.ControllerManagedAttachAnnotation]; exists {
+// 		keepTerminatedPodInstances := false
 //
-// 		if t, ok := node.Annotations[volumehelper.KeepTerminatedPodVolumesAnnotation]; ok {
-// 			keepTerminatedPodVolumes = (t == "true")
+// 		if t, ok := node.Annotations[instancehelper.KeepTerminatedPodInstancesAnnotation]; ok {
+// 			keepTerminatedPodInstances = (t == "true")
 // 		}
 //
-// 		// Node specifies annotation indicating it should be managed by attach
+// 		// Node specifies annotation indicating it should be managed by deploy
 // 		// detach controller. Add it to desired state of world.
-// 		adc.desiredStateOfWorld.AddNode(nodeName, keepTerminatedPodVolumes)
+// 		adc.desiredStateOfWorld.AddNode(nodeName, keepTerminatedPodInstances)
 // 	}
 // }
 

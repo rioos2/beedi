@@ -19,19 +19,19 @@ package util
 import (
 	"fmt"
 
-	"github.com/golang/glog"
+	//"github.com/golang/glog"
 	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	//"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/api"
-	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	//corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
 	"gitlab.com/rioos/beedi/pkg/instance"
-	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
+	//"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
 // CreateInstanceSpec creates and returns a mutatable instance.Spec object for the
 // specified instance. It dereference any PVC to get PV objects, if needed.
-func CreateInstanceSpec(assemblyInstance v1.Instance, assemblyNamespace string, pvcLister) (*instance.Spec, error) {
+func CreateInstanceSpec(assemblyInstance v1.Instance, assemblyNamespace string) (*instance.Spec, error) {
 		// Do not return the original instance object, since it's from the shared
 	// informer it may be mutated by another consumer.
 	clonedAssemblyInstanceObj, err := api.Scheme.DeepCopy(&assemblyInstance)
@@ -57,7 +57,7 @@ func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.De
 	// nodeName := types.NodeName(assembly.Spec.NodeName)
 	// keepTerminatedAssemblyInstance := desiredStateOfWorld.GetKeepTerminatedAssemblyInstancesForNode(nodeName)
   //
-	// if instancehelper.IsAssemblyTerminated(assembly, assembly.Status) {
+	// if cloudhelper.IsAssemblyTerminated(assembly, assembly.Status) {
 	// 	// if assembly is terminate we let kubelet policy dictate if instance
 	// 	// should be detached or not
 	// 	return keepTerminatedAssemblyInstance
@@ -67,7 +67,7 @@ func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.De
 
 // // ProcessAssemblyInstances processes the instances in the given assembly and adds them to the
 // // desired state of the world if addInstances is true, otherwise it removes them.
-// func ProcessAssemblyInstances(assembly *v1.Assembly, addInstances bool, desiredStateOfWorld cache.DesiredStateOfWorld, instancePluginMgr *instance.InstancePluginMgr, pvcLister corelisters.PersistentInstanceClaimLister, pvLister corelisters.PersistentInstanceLister) {
+ func ProcessAssemblyInstances(assembly *v1.Assembly, addInstances bool, desiredStateOfWorld cache.DesiredStateOfWorld, instancePluginMgr *instance.CloudPluginMgr) {
 // 	if assembly == nil {
 // 		return
 // 	}
@@ -154,5 +154,5 @@ func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.De
 // 				uniqueAssemblyName, uniqueInstanceName, nodeName)
 // 		}
 // 	}
-// 	return
-// }
+ 	return
+ }

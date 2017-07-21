@@ -20,7 +20,7 @@ limitations under the License.
 package reconciler
 
 import (
-	"fmt"
+	// "fmt"
 	"time"
 
 	"github.com/golang/glog"
@@ -58,7 +58,6 @@ type Reconciler interface {
 // cleared.
 func NewReconciler(
 	loopPeriod time.Duration,
-	maxWaitForUnmountDuration time.Duration,
 	syncDuration time.Duration,
 	disableReconciliationSync bool,
 	desiredStateOfWorld cache.DesiredStateOfWorld,
@@ -68,7 +67,6 @@ func NewReconciler(
 	recorder record.EventRecorder) Reconciler {
 	return &reconciler{
 		loopPeriod:                loopPeriod,
-		maxWaitForUnmountDuration: maxWaitForUnmountDuration,
 		syncDuration:              syncDuration,
 		disableReconciliationSync: disableReconciliationSync,
 		desiredStateOfWorld:       desiredStateOfWorld,
@@ -82,7 +80,6 @@ func NewReconciler(
 
 type reconciler struct {
 	loopPeriod                time.Duration
-	maxWaitForUnmountDuration time.Duration
 	syncDuration              time.Duration
 	desiredStateOfWorld       cache.DesiredStateOfWorld
 	actualStateOfWorld        cache.ActualStateOfWorld
@@ -188,13 +185,14 @@ func (rc *reconciler) reconcile() {
 				glog.Errorf("Cannot trigger detach because it fails to set detach request time with error %v", err)
 				continue
 			}
-			// Check whether timeout has reached the maximum waiting time
-			timeout := elapsedTime > rc.maxWaitForUnmountDuration
-			// Check whether instance is still mounted. Skip detach if it is still mounted unless timeout
-			if deployedInstance.MountedByNode && !timeout {
-				glog.V(12).Infof(deployedInstance.GenerateMsgDetailed("Cannot detach instance because it is still mounted", ""))
-				continue
-			}
+			glog.V(10).Infof("%v",elapsedTime)
+			// // Check whether timeout has reached the maximum waiting time
+			// timeout := elapsedTime > rc.maxWaitForUnmountDuration
+			// // Check whether instance is still mounted. Skip detach if it is still mounted unless timeout
+			// if deployedInstance.MountedByNode && !timeout {
+			// 	glog.V(12).Infof(deployedInstance.GenerateMsgDetailed("Cannot detach instance because it is still mounted", ""))
+			// 	continue
+			// }
 
 			// Before triggering instance detach, mark instance as detached and update the node status
 			// If it fails to update node status, skip detach instance
@@ -213,18 +211,18 @@ func (rc *reconciler) reconcile() {
 				glog.Errorf(deployedInstance.GenerateErrorDetailed("UpdateNodeStatuses failed while attempting to report instance as attached", err).Error())
 				continue
 			}
-
+      timeout := false  // based on mounting its working have to find how to use it
 			// Trigger detach instance which requires verifing safe to detach step
 			// If timeout is true, skip verifySafeToDestroy check
 			glog.V(5).Infof(deployedInstance.GenerateMsgDetailed("Starting deployer.DestroyInstance", ""))
 			verifySafeToDestroy := !timeout
 			err = rc.deployer.DestroyInstance(deployedInstance.DeployedInstance, verifySafeToDestroy, rc.actualStateOfWorld)
 			if err == nil {
-				if !timeout {
+				// if !timeout {
 					glog.Infof(deployedInstance.GenerateMsgDetailed("deployer.DestroyInstance started", ""))
-				} else {
-					glog.Warningf(deployedInstance.GenerateMsgDetailed("deployer.DestroyInstance started", fmt.Sprintf("This instance is not safe to detach, but maxWaitForUnmountDuration %v expired, force detaching", rc.maxWaitForUnmountDuration)))
-				}
+				// } else {
+				//	glog.Warningf(deployedInstance.GenerateMsgDetailed("deployer.DestroyInstance started", fmt.Sprintf("This instance is not safe to detach, but maxWaitForUnmountDuration %v expired, force detaching", rc.maxWaitForUnmountDuration)))
+				// }
 			}
 			if err != nil && !exponentialbackoff.IsExponentialBackoff(err) {
 				// Ignore exponentialbackoff.IsExponentialBackoff errors, they are expected.

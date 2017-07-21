@@ -65,3 +65,46 @@ func (s *assemblyLister) Get(name string) (*v1.Assembly, error) {
 	}
 	return obj.(*v1.Assembly), nil
 }
+
+
+
+// Assemblys returns an object that can list and get Assemblys.
+func (s *assemblyLister) Assemblys(namespace string) AssemblyNamespaceLister {
+	return assemblyNamespaceLister{indexer: s.indexer, namespace: namespace}
+}
+
+// AssemblyNamespaceLister helps list and get Assemblys.
+type AssemblyNamespaceLister interface {
+	// List lists all Assemblys in the indexer for a given namespace.
+	List(selector labels.Selector) (ret []*v1.Assembly, err error)
+	// Get retrieves the Assembly from the indexer for a given namespace and name.
+	Get(name string) (*v1.Assembly, error)
+	AssemblyNamespaceListerExpansion
+}
+
+// assemblyNamespaceLister implements the AssemblyNamespaceLister
+// interface.
+type assemblyNamespaceLister struct {
+	indexer   cache.Indexer
+	namespace string
+}
+
+// List lists all Assemblys in the indexer for a given namespace.
+func (s assemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
+	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
+		ret = append(ret, m.(*v1.Assembly))
+	})
+	return ret, err
+}
+
+// Get retrieves the Assembly from the indexer for a given namespace and name.
+func (s assemblyNamespaceLister) Get(name string) (*v1.Assembly, error) {
+	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, errors.NewNotFound(v1.Resource("assembly"), name)
+	}
+	return obj.(*v1.Assembly), nil
+}

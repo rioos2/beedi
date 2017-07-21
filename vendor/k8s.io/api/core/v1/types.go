@@ -276,7 +276,7 @@ type Assembly struct {
   SensorCollection string
 
   Metadata string
-
+  Status   string
 	 UpdatedAt time.Time
 
    CreatedAt time.Time
@@ -331,6 +331,7 @@ type AssemblyStatus struct {
 	Status string
 	Description string
 }
+
 const (
 	AssemblyFailed = "failed"
 	AssemblySucceeded = "successful"

@@ -42,8 +42,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	nodecontroller "gitlab.com/rioos/beedi/pkg/controller/cloud"
-	//"gitlab.com/rioos/beedi/pkg/controller/instance/deployment"
+	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment"
 	// routecontroller "gitlab.com/rioos/beedi/pkg/controller/route"
 	// servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
@@ -114,21 +113,21 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 		glog.Errorf("unable to register configz: %s", err)
 	}
 
-	kubeconfig, err := clientcmd.BuildConfigFromFlags(s.ApiServer, s.ApiServerconfig)
+	beediconfig, err := clientcmd.BuildConfigFromFlags(s.ApiServer, s.ApiServerconfig)
 	if err != nil {
 		return err
 	}
 
 	// Set the ContentType of the requests from kube client
-	kubeconfig.ContentConfig.ContentType = s.ContentType
-	// Override kubeconfig qps/burst settings from flags
-	kubeconfig.QPS = s.KubeAPIQPS
-	kubeconfig.Burst = int(s.KubeAPIBurst)
-	kubeClient, err := clientset.NewForConfig(restclient.AddUserAgent(kubeconfig, "cloud-controller-manager"))
+	beediconfig.ContentConfig.ContentType = s.ContentType
+	// Override beediconfig qps/burst settings from flags
+	beediconfig.QPS = s.KubeAPIQPS
+	beediconfig.Burst = int(s.KubeAPIBurst)
+	kubeClient, err := clientset.NewForConfig(restclient.AddUserAgent(beediconfig, "cloud-controller-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)
 	}
-	leaderElectionClient := clientset.NewForConfigOrDie(restclient.AddUserAgent(kubeconfig, "leader-election"))
+	leaderElectionClient := clientset.NewForConfigOrDie(restclient.AddUserAgent(beediconfig, "leader-election"))
 
 	// Start the external controller manager server
 	go func() {
@@ -160,12 +159,12 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 
 	run := func(stop <-chan struct{}) {
 		rootClientBuilder := controller.SimpleControllerClientBuilder{
-			ClientConfig: kubeconfig,
+			ClientConfig: beediconfig,
 		}
 		var clientBuilder controller.ControllerClientBuilder
 		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
 			clientBuilder = controller.SAControllerClientBuilder{
-				ClientConfig:         restclient.AnonymousClientConfig(kubeconfig),
+				ClientConfig:         restclient.AnonymousClientConfig(beediconfig),
 				CoreClient:           kubeClient.Core(),
 				AuthenticationClient: kubeClient.Authentication(),
 				Namespace:            "kube-system",
@@ -173,7 +172,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 		} else {
 			clientBuilder = rootClientBuilder
 		}
-		err := StartControllers(s, kubeconfig, rootClientBuilder, clientBuilder, stop, recorder, cloud)
+		err := StartControllers(s, beediconfig, rootClientBuilder, clientBuilder, stop, recorder, cloud)
 		glog.Fatalf("error running controllers: %v", err)
 		panic("unreachable")
 	}
@@ -220,7 +219,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 }
 
 // StartControllers starts the cloud specific controller loops.
-func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restclient.Config, rootClientBuilder, clientBuilder controller.ControllerClientBuilder, stop <-chan struct{}, recorder record.EventRecorder, cloud cloudprovider.Interface) error {
+func StartControllers(s *options.CloudControllerManagerServer, beediconfig *restclient.Config, rootClientBuilder, clientBuilder controller.ControllerClientBuilder, stop <-chan struct{}, recorder record.EventRecorder, cloud cloudprovider.Interface) error {
 	// Function to build the kube client object
 	client := func(serviceAccountName string) clientset.Interface {
 		return rootClientBuilder.ClientOrDie(serviceAccountName)
@@ -243,22 +242,26 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 	if err != nil {
 		glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
 	}
+ 
+	_, err = startDeploymentService(SchedulerContext{
+		ClientBuilder: rootClientBuilder,
+		InformerFactory: sharedInformers,
+		Options: s,
+		BeediConfig: beediconfig,
+		Recorder: recorder,
+		Cloud: cloud,
+		Stop: stop,
+	})
 
-	// Start the CloudNodeController
-	// nodeController := nodecontroller.NewCloudNodeController(
-	// 	sharedInformers.Core().V1().Nodes(),
+
+
+	// nodecontroller.NewCloudDeploymentController(
 	// 	sharedInformers.Core().V1().Assemblys(),
 	// 	client("cloud-node-controller"), cloud,
 	// 	s.NodeMonitorPeriod.Duration,
 	// 	s.NodeStatusUpdateFrequency.Duration)
-
-	cloudController := nodecontroller.NewCloudDeploymentController(
-		sharedInformers.Core().V1().Assemblys(),
-		client("cloud-node-controller"), cloud,
-		s.NodeMonitorPeriod.Duration,
-		s.NodeStatusUpdateFrequency.Duration)
-
-	cloudController.Run()
+	//
+	// cloudController.Run()
 	time.Sleep(wait.Jitter(s.ControllerStartInterval.Duration, ControllerStartJitter))
 
 	// Start the service controller
@@ -292,7 +295,7 @@ func StartControllers(s *options.CloudControllerManagerServer, kubeconfig *restc
 	// If apiserver is not running we should wait for some time and fail only then. This is particularly
 	// important when we start apiserver and controller manager at the same time.
 	err = wait.PollImmediate(time.Second, 10*time.Second, func() (bool, error) {
-		if _, err = restclient.ServerAPIVersions(kubeconfig); err == nil {
+		if _, err = restclient.ServerAPIVersions(beediconfig); err == nil {
 			return true, nil
 		}
 		glog.Errorf("Failed to get api versions from server: %v", err)
@@ -317,7 +320,7 @@ func startDeploymentService(ctx SchedulerContext) (bool, error) {
 			ctx.InformerFactory.Core().V1().Assemblys(),
 			ctx.InformerFactory.Core().V1().Nodes(),
 			ctx.Cloud,
-			ProbeDeploymentPlugins(ctx.Options.DeploymentConfiguration),
+			ProbeDeploymentPlugins(ctx.Options.InstanceConfiguration),
 			ctx.Options.DisableDeploymentReconcilerSync,
 			ctx.Options.ReconcilerSyncLoopPeriod.Duration,
 			deployment.DefaultTimerConfig,

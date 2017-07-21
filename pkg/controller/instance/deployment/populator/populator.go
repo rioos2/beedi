@@ -54,15 +54,13 @@ type DesiredStateOfWorldPopulator interface {
 func NewDesiredStateOfWorldPopulator(
 	loopSleepDuration time.Duration,
 	listAssemblysRetryDuration time.Duration,
-	asmLister corelisters.AssemblyLister,
+	assemblyLister corelisters.AssemblyLister,
 	desiredStateOfWorld cache.DesiredStateOfWorld,
-	cloudPluginMgr *instance.CloudPluginMgr,
-	pvcLister corelisters.PersistentVolumeClaimLister,
-	pvLister corelisters.PersistentVolumeLister) DesiredStateOfWorldPopulator {
+	cloudPluginMgr *instance.CloudPluginMgr) DesiredStateOfWorldPopulator {
 	return &desiredStateOfWorldPopulator{
 		loopSleepDuration:     loopSleepDuration,
 		listAssemblysRetryDuration: listAssemblysRetryDuration,
-		asmLister:             asmLister,
+		assemblyLister:        assemblyLister,
 		desiredStateOfWorld:   desiredStateOfWorld,
 		cloudPluginMgr:        cloudPluginMgr,
 	}
@@ -70,7 +68,7 @@ func NewDesiredStateOfWorldPopulator(
 
 type desiredStateOfWorldPopulator struct {
 	loopSleepDuration     time.Duration
-	asmLister             corelisters.AssemblyLister
+	assemblyLister        corelisters.AssemblyLister
 	desiredStateOfWorld   cache.DesiredStateOfWorld
 	cloudPluginMgr        *instance.CloudPluginMgr
 	listAssemblysRetryDuration time.Duration
@@ -120,7 +118,7 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblys() {
 		case errors.IsNotFound(err):
 			// if we can't find the pod, we need to delete it below
 		case err != nil:
-			glog.Errorf("asmLister Get failed for assembly %q (UID %q) with %v", dswAsmKey, dswAsmUID, err)
+			glog.Errorf("assemblyLister Get failed for assembly %q (UID %q) with %v", dswAsmKey, dswAsmUID, err)
 			continue
 		default:
 			instanceActionFlag := util.DetermineInstanceAction(
@@ -131,7 +129,7 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblys() {
 			if instanceActionFlag {
 				informerAssemblyUID := cloudhelper.GetUniqueAssemblyName(informerAssembly)
 				// Check whether the unique identifier of the pod from dsw matches the one retrieved from pod informer
-				if informerAssemblyUID == dswAssemblyUID {
+				if informerAssemblyUID == dswAsmUID {
 					glog.V(10).Infof("Verified assembly %q (UID %q) from dsw exists in assembly informer.", dswAsmKey, dswAsmUID)
 					continue
 				}
@@ -141,7 +139,7 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblys() {
 		// the pod from dsw does not exist in pod informer, or it does not match the unique identifer retrieved
 		// from the informer, delete it from dsw
 		glog.V(1).Infof("Removing assembly %q (UID %q) from dsw because it does not exist in assembly informer.", dswAsmKey, dswAsmUID)
-		dswp.desiredStateOfWorld.DeleteAssembly(dswAsmUID, dswAsmToAdd.InstanceName, dswAsmToAdd.NodeName)
+		dswp.desiredStateOfWorld.DeleteAssembly(dswAsmUID, dswAssemblyToAdd.InstanceName, dswAssemblyToAdd.NodeName)
 	}
 }
 

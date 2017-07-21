@@ -27,20 +27,21 @@ import (
 	// "k8s.io/apimachinery/pkg/api/resource"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
   // "gitlab.com/rioos/beedi/pkg/util/exec"
-	"k8s.io/apimachinery/pkg/types"
+	// "k8s.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/pkg/util/mount"
+	// "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 
 	"gitlab.com/rioos/beedi/pkg/util/keymutex"
-	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"gitlab.com/rioos/beedi/pkg/util/strings"
+
 	"gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider/providers/oned"
 	// "gitlab.com/rioos/beedi/pkg/instance/util"
 	// "gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
-// This is the primary entrypoint for volume plugins.
-func ProbeCloudPlugins() []instance.CloudPlugin {
+// This is the primary entrypoint for instance plugins.
+func ProbeInstancePlugins() []instance.CloudPlugin {
 	return []instance.CloudPlugin{&onePlugin{}}
 }
 
@@ -48,10 +49,10 @@ type OneProvider interface {
 	// instanceID replaced as nodeID have see instanceID feature
 	DeployVm(nodeID, instanceID string) (string, error)
 	DestroyVm(nodeID, instanceID string) error
-	DeleteInstance(instanceID string) error
-	CreateInstance(name string, size int, vtype, availability string, tags *map[string]string) (string, string, error)
+	// DeleteInstance(instanceID string) error
+	// CreateInstance(name string, size int, vtype, availability string, tags *map[string]string) (string, string, error)
 	GetDevicePath(instanceID string) string
-	NodeID() (string, error)
+	NodeServerID() (string, error)
 	// GetDeploymentVmId(nodeID, instanceID string) (string, error)
 	OperationPending(diskName string) (bool, string, error)
   VmIsDeployed(nodeID, instanceID string) (bool, error)
@@ -85,7 +86,7 @@ func (plugin *onePlugin) GetPluginName() string {
 }
 
 func (plugin *onePlugin) GetInstanceName(spec *instance.Spec) (string, error) {
-	instanceSource, _, err := getInstanceSource(spec)
+	instanceSource, err := getInstanceSource(spec)
 	if err != nil {
 		return "", err
 	}
@@ -105,31 +106,27 @@ func (plugin *onePlugin) SupportsMountOption() bool {
 	return true
 
 }
-func (plugin *onePlugin) SupportsBulkVolumeVerification() bool {
+func (plugin *onePlugin) SupportsBulkInstanceVerification() bool {
 	return false
 }
 
 
-func (plugin *onePlugin) NewDeleter(spec *instance.Spec) (instance.Deleter, error) {
-	return plugin.newDeleterInternal(spec, &OneVmUtil{})
-}
-
-func (plugin *onePlugin) newDeleterInternal(spec *instance.Spec, manager onedManager) (instance.Deleter, error) {
-	if spec.PersistentVolume != nil && spec.PersistentVolume.Spec.Cinder == nil {
-		return nil, fmt.Errorf("spec.PersistentVolumeSource.Cinder is nil")
-	}
-	return &oneInstanceDeleter{
-		&oneInstance{
-			insName: spec.Name(),
-			pdName:  spec.PersistentVolume.Spec.Cinder.InstanceID,
-			manager: manager,
-			plugin:  plugin,
-		}}, nil
-}
+// func (plugin *onePlugin) NewDeleter(spec *instance.Spec) (instance.Deleter, error) {
+// 	return plugin.newDeleterInternal(spec, &OneVmUtil{})
+// }
+//
+// func (plugin *onePlugin) newDeleterInternal(spec *instance.Spec, manager onedManager) (instance.Deleter, error) {
+// 	return &oneInstanceDeleter{
+// 		&oneInstance{
+// 			insName: spec.Name(),
+// 			manager: manager,
+// 			plugin:  plugin,
+// 		}}, nil
+// }
 
 
 func getCloudProvider(cloudProvider cloudprovider.Interface) (OneProvider, error) {
-	if cprovider, ok := cloudProvider.(*oned.Openneblua); ok && cloud != nil {
+	if cprovider, ok := cloudProvider.(*oned.Opennebula); ok && cprovider != nil {
 		return cprovider, nil
 	}
 	return nil, fmt.Errorf("wrong cloud type")
@@ -157,7 +154,7 @@ func (plugin *onePlugin) ConstructInstanceSpec(instanceName, mountPath string) (
 	// if err != nil {
 	// 	return nil, err
 	// }
-	glog.V(4).Infof("Found volume %s mounted to %s", sourceName, mountPath)
+	// glog.V(4).Infof("Found instance %s mounted to %s", sourceName, mountPath)
 	oneInstance := &v1.Instance{
 		Name: instanceName,
 		InstanceSource: v1.InstanceSource{
@@ -168,54 +165,51 @@ func (plugin *onePlugin) ConstructInstanceSpec(instanceName, mountPath string) (
 	}
 	return instance.NewSpecFromInstance(oneInstance), nil
 }
+//
+// // Abstract interface to PD operations.
+// type onedManager interface {
+// 	// // Attaches the disk to the kubelet's host machine.
+// 	DeployVm(deployer *oneInstanceDeployer, globalPDPath string) error
+// 	// Detaches the disk from the kubelet's host machine.
+// 	DestroyVm(destroy *oneInstanceDeployer) error
+// 	// Creates a instance
+// 	// CreateInstance(provisioner *oneInstanceProvisioner) (instanceID string, instanceSizeGB int, labels map[string]string, err error)
+// 	// Deletes a instance
+//   // DeleteInstance(deleter *oneInstanceDeleter) error
+// }
+//
+// var _ instance.Deployer = &oneInstanceDeployer{}
+//
+// type oneInstanceDeployer struct {
+// 	*oneInstance
+// 	fsType             string
+// 	readOnly           bool
+// }
+//
+//
+// // cinderPersistentDisk instances are disk resources provided by C3
+// // that are attached to the kubelet's host machine and exposed to the pod.
+// type oneInstance struct {
+// 	insName string
+// 	assemblyUID  types.UID
+// 	// Unique identifier of the instance, used to find the disk resource in the provider.
+// 	pdName string
+// 	// Filesystem type, optional.
+// 	fsType string
+// 	// Specifies whether the disk will be attached as read-only.
+// 	readOnly bool
+// 	// Utility interface that provides API calls to the provider to attach/detach disks.
+// 	manager onedManager
+//
+// 	plugin             *onePlugin
+// 	//instance.MetricsNil
+// }
+//
 
-// Abstract interface to PD operations.
-type onedManager interface {
-	// // Attaches the disk to the kubelet's host machine.
-	DeployVm(deployer *oneInstanceDeployer, globalPDPath string) error
-	// Detaches the disk from the kubelet's host machine.
-	DestroyVm(destroy *oneInstanceDestroyer) error
-	// Creates a volume
-	// CreateInstance(provisioner *oneInstanceProvisioner) (instanceID string, volumeSizeGB int, labels map[string]string, err error)
-	// Deletes a volume
-	DeleteInstance(deleter *oneInstanceDeleter) error
-}
-
-var _ instance.Deployer = &oneInstanceDeployer{}
-
-type oneInstanceDeployer struct {
-	*oneInstance
-	fsType             string
-	readOnly           bool
-}
-
-
-// cinderPersistentDisk volumes are disk resources provided by C3
-// that are attached to the kubelet's host machine and exposed to the pod.
-type oneInstance struct {
-	insName string
-	assemblyUID  types.UID
-	// Unique identifier of the volume, used to find the disk resource in the provider.
-	pdName string
-	// Filesystem type, optional.
-	fsType string
-	// Specifies whether the disk will be attached as read-only.
-	readOnly bool
-	// Utility interface that provides API calls to the provider to attach/detach disks.
-	manager onedManager
-	// Mounter interface that provides system calls to mount the global path to the pod local path.
-	mounter mount.Interface
-	// diskMounter provides the interface that is used to mount the actual block device.
-	blockDeviceMounter mount.Interface
-	plugin             *onePlugin
-	//instance.MetricsNil
-}
-
-
-func (cd *oneInstance) GetPath() string {
-	name := oneInstancePluginName
-	return cd.plugin.host.GetPodVolumeDir(cd.assemblyUID, strings.EscapeQualifiedNameForDisk(name), cd.insName)
-}
+// func (cd *oneInstance) GetPath() string {
+// 	name := oneInstancePluginName
+// 	return cd.plugin.host.GetPodInstanceDir(cd.assemblyUID, strings.EscapeQualifiedNameForDisk(name), cd.insName)
+// }
 
 // type oneInstanceDestroyer struct {
 // 	*oneInstance
@@ -234,20 +228,20 @@ func (cd *oneInstance) GetPath() string {
 // }
 
 
-type oneInstanceDeleter struct {
-	*oneInstance
-}
-
-var _ instance.Deleter = &oneInstanceDeleter{}
-
-func (r *oneInstanceDeleter) GetPath() string {
-	name := oneInstancePluginName
-	return r.plugin.host.GetPodVolumeDir(r.assemblyUID, strings.EscapeQualifiedNameForDisk(name), r.insName)
-}
-
-func (r *oneInstanceDeleter) Delete() error {
-	return r.manager.DeleteInstance(r)
-}
+// type oneInstanceDeleter struct {
+// 	*oneInstance
+// }
+//
+// var _ instance.Deleter = &oneInstanceDeleter{}
+//
+// func (r *oneInstanceDeleter) GetPath() string {
+// 	name := oneInstancePluginName
+// 	return r.plugin.host.GetPodInstanceDir(r.assemblyUID, strings.EscapeQualifiedNameForDisk(name), r.insName)
+// }
+//
+// func (r *oneInstanceDeleter) Delete() error {
+// 	return r.manager.DeleteInstance(r)
+// }
 
 // type oneInstanceProvisioner struct {
 // 	*oneInstance
@@ -256,8 +250,8 @@ func (r *oneInstanceDeleter) Delete() error {
 //
 // var _ instance.Provisioner = &oneInstanceProvisioner{}
 //
-// func (c *oneInstanceProvisioner) Provision() (*v1.PersistentVolume, error) {
-// 	// if !volume.AccessModesContainedInAll(c.plugin.GetAccessModes(), c.options.PVC.Spec.AccessModes) {
+// func (c *oneInstanceProvisioner) Provision() (*v1.PersistentInstance, error) {
+// 	// if !instance.AccessModesContainedInAll(c.plugin.GetAccessModes(), c.options.PVC.Spec.AccessModes) {
 // 	// 	return nil, fmt.Errorf("invalid AccessModes %v: only AccessModes %v are supported", c.options.PVC.Spec.AccessModes, c.plugin.GetAccessModes())
 // 	// }
 //
@@ -266,22 +260,22 @@ func (r *oneInstanceDeleter) Delete() error {
 // 		return nil, err
 // 	}
 //
-// 	pv := &v1.PersistentVolume{}
+// 	pv := &v1.PersistentInstance{}
 // 	// 	ObjectMeta: metav1.ObjectMeta{
 // 	// 		Name:   c.options.PVName,
 // 	// 		Labels: labels,
 // 	// 		Annotations: map[string]string{
-// 	// 			volumehelper.VolumeDynamicallyCreatedByKey: "cinder-dynamic-provisioner",
+// 	// 			instancehelper.InstanceDynamicallyCreatedByKey: "cinder-dynamic-provisioner",
 // 	// 		},
 // 	// 	},
-// 	// 	Spec: v1.PersistentVolumeSpec{
-// 	// 		PersistentVolumeReclaimPolicy: c.options.PersistentVolumeReclaimPolicy,
+// 	// 	Spec: v1.PersistentInstanceSpec{
+// 	// 		PersistentInstanceReclaimPolicy: c.options.PersistentInstanceReclaimPolicy,
 // 	// 		AccessModes:                   c.options.PVC.Spec.AccessModes,
 // 	// 		Capacity: v1.ResourceList{
 // 	// 			v1.ResourceName(v1.ResourceStorage): resource.MustParse(fmt.Sprintf("%dGi", sizeGB)),
 // 	// 		},
-// 	// 		PersistentVolumeSource: v1.PersistentVolumeSource{
-// 	// 			Cinder: &v1.CinderVolumeSource{
+// 	// 		PersistentInstanceSource: v1.PersistentInstanceSource{
+// 	// 			Cinder: &v1.CinderInstanceSource{
 // 	// 				InstanceID: instanceID,
 // 	// 				FSType:   "ext4",
 // 	// 				ReadOnly: false,
@@ -296,9 +290,9 @@ func (r *oneInstanceDeleter) Delete() error {
 // 	return pv, nil
 // }
 
-func getInstanceSource(spec *instance.Spec) (*v1.OneInstanceSource, bool, error) {
+func getInstanceSource(spec *instance.Spec) (*v1.OneInstanceSource, error) {
 	if spec.Instance != nil && spec.Instance.One != nil {
-		return spec.Instance.One, spec.Instance.One.ReadOnly, nil
+		return spec.Instance.One, nil
 	}
-	return nil, false, fmt.Errorf("Spec does not reference a Cinder volume type")
+	return nil, fmt.Errorf("Spec does not reference a One instance type")
 }

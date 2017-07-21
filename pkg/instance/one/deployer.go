@@ -112,7 +112,7 @@ func (deployer *oneVmDeployer) waitVmDeployed(nodeID, instanceID string) error {
 }
 
 func (deployer *oneVmDeployer) Deploy(spec *instance.Spec, nodeName types.NodeName) (string, error) {
-	instanceSource, _, err := getInstanceSource(spec)
+	instanceSource, err := getInstanceSource(spec)
 	if err != nil {
 		return "", err
 	}
@@ -167,7 +167,7 @@ func (deployer *oneVmDeployer) InstancesAreDeployed(specs []*instance.Spec, node
 	instanceSpecMap := make(map[string]*instance.Spec)
 	instanceIDList := []string{}
 	for _, spec := range specs {
-		instanceSource, _, err := getInstanceSource(spec)
+		instanceSource, err := getInstanceSource(spec)
 		if err != nil {
 			glog.Errorf("Error getting instance (%q) source : %v", spec.Name(), err)
 			continue
@@ -204,7 +204,7 @@ func (deployer *oneVmDeployer) InstancesAreDeployed(specs []*instance.Spec, node
 
 func (deployer *oneVmDeployer) WaitForDeploy(spec *instance.Spec, devicePath string, timeout time.Duration) (string, error) {
 	// NOTE: devicePath is is path as reported by One, which may be incorrect and should not be used. See Issue #33128
-	instanceSource, _, err := getInstanceSource(spec)
+	instanceSource, err := getInstanceSource(spec)
 	if err != nil {
 		return "", err
 	}
@@ -246,7 +246,7 @@ func (deployer *oneVmDeployer) WaitForDeploy(spec *instance.Spec, devicePath str
 //
 // func (deployer *oneVmDeployer) GetDeviceMountPath(
 // 	spec *instance.Spec) (string, error) {
-// 	instanceSource, _, err := getInstanceSource(spec)
+// 	instanceSource, err := getInstanceSource(spec)
 // 	if err != nil {
 // 		return "", err
 // 	}
@@ -269,7 +269,7 @@ func (deployer *oneVmDeployer) WaitForDeploy(spec *instance.Spec, devicePath str
 // 		}
 // 	}
 //
-// 	instanceSource, readOnly, err := getInstanceSource(spec)
+// 	instanceSource,  err := getInstanceSource(spec)
 // 	if err != nil {
 // 		return err
 // 	}

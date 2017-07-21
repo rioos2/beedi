@@ -660,6 +660,11 @@ type KubeControllerManagerConfiguration struct {
 	// first item for a particular name wins
 	Controllers []string
 
+
+  InstanceConfiguration  InstanceConfiguration
+
+  DisableDeploymentReconcilerSync bool
+	
 	// port is the port that the controller-manager's http service runs on.
 	Port int32
 	// address is the IP address to serve on (set to 0.0.0.0 for all interfaces).
@@ -848,6 +853,7 @@ type KubeControllerManagerConfiguration struct {
 	// the actual state of the world by triggering attach detach operations.
 	// This flag enables or disables reconcile.  Is false by default, and thus enabled.
 	DisableAttachDetachReconcilerSync bool
+
 	// ReconcilerSyncLoopPeriod is the amount of time the reconciler sync states loop
 	// wait between successive executions. Is set to 5 sec by default.
 	ReconcilerSyncLoopPeriod metav1.Duration
@@ -916,7 +922,7 @@ type PersistentVolumeRecyclerConfiguration struct {
 // volume.VolumeConfig, each containing only the configuration needed for that plugin which
 // are then passed to the appropriate plugin. The ControllerManager binary is the only part
 // of the code which knows what plugins are supported and which flags correspond to each plugin.
-type CloudConfiguration struct {
+type InstanceConfiguration struct {
 	// maximumRetry is number of retries the PV recycler will execute on failure to recycle
 	// PV.
 	MaximumRetry int32

@@ -143,7 +143,7 @@ type DeletableInstancePlugin interface {
 	// NewDeleter creates a new volume.Deleter which knows how to delete this
 	// resource in accordance with the underlying storage provider after the
 	// volume's release from a claim
-	NewDeleter(spec *Spec) (Deleter, error)
+	// NewDeleter(spec *Spec) (Deleter, error)
 }
 
 const (
