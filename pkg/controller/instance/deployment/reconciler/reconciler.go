@@ -24,14 +24,14 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
+	// "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
-	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/statusupdater"
+  "gitlab.com/rioos/beedi/pkg/controller/instance/deployment/statusupdater"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
-	"gitlab.com/rioos/beedi/pkg/cloud"
-	"gitlab.com/rioos/beedi/pkg/cloud/util/operationexecutor"
+	// "gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 )
 
 // Reconciler runs a periodic loop to reconcile the desired state of the world with
@@ -116,19 +116,19 @@ func (rc *reconciler) reconciliationLoopFunc() func() {
 	}
 }
 
-// func (rc *reconciler) sync() {
-// 	defer rc.updateSyncTime()
-// 	rc.syncStates()
-// }
-//
-// func (rc *reconciler) updateSyncTime() {
-// 	rc.timeOfLastSync = time.Now()
-// }
-//
-// func (rc *reconciler) syncStates() {
-// 	instancesPerNode := rc.actualStateOfWorld.GetDeployedInstancesPerNode()
-// 	rc.deployer.VerifyInstancesAreDeployed(instancesPerNode, rc.actualStateOfWorld)
-// }
+func (rc *reconciler) sync() {
+	defer rc.updateSyncTime()
+	rc.syncStates()
+}
+
+func (rc *reconciler) updateSyncTime() {
+	rc.timeOfLastSync = time.Now()
+}
+
+func (rc *reconciler) syncStates() {
+	// instancesPerNode := rc.actualStateOfWorld.GetDeployedInstancesPerNode()
+	// rc.deployer.VerifyInstancesAreDeployed(instancesPerNode, rc.actualStateOfWorld)
+}
 
 // isMultiDeployForbidden checks if attaching this instance to multiple nodes is definitely not allowed/possible.
 // In its current form, this function can only reliably say for which instances it's definitely forbidden. If it returns
@@ -248,20 +248,20 @@ func (rc *reconciler) reconcile() {
 				continue
 			}
 
-			if rc.isMultiDeployForbidden(instanceToDeploy.InstanceSpec) {
-				nodes := rc.actualStateOfWorld.GetNodesForInstance(instanceToDeploy.InstanceName)
-				if len(nodes) > 0 {
-					if !instanceToDeploy.MultiDeployErrorReported {
-						simpleMsg, detailedMsg := instanceToDeploy.GenerateMsg("Multi-Deploy error", "Instance is already exclusively attached to one node and can't be attached to another")
-						for _, pod := range instanceToDeploy.ScheduledPods {
-							rc.recorder.Eventf(pod, v1.EventTypeWarning, kevents.FailedDeployInstance, simpleMsg)
-						}
-						instanceToDeploy.MultiDeployErrorReported = true
-						glog.Warningf(detailedMsg)
-					}
-					continue
-				}
-			}
+			// if rc.isMultiDeployForbidden(instanceToDeploy.InstanceSpec) {
+			// 	nodes := rc.actualStateOfWorld.GetNodesForInstance(instanceToDeploy.InstanceName)
+			// 	if len(nodes) > 0 {
+			// 		if !instanceToDeploy.MultiDeployErrorReported {
+			// 			simpleMsg, detailedMsg := instanceToDeploy.GenerateMsg("Multi-Deploy error", "Instance is already exclusively attached to one node and can't be attached to another")
+			// 			for _, assembly := range instanceToDeploy.ScheduledAssemblys {
+			// 				rc.recorder.Eventf(assembly, v1.EventTypeWarning, kevents.FailedDeployInstance, simpleMsg)
+			// 			}
+			// 			instanceToDeploy.MultiDeployErrorReported = true
+			// 			glog.Warningf(detailedMsg)
+			// 		}
+			// 		continue
+			// 	}
+			// }
 
 			// Instance/Node doesn't exist, spawn a goroutine to attach it
 			glog.V(5).Infof(instanceToDeploy.GenerateMsgDetailed("Starting deployer.DeployInstance", ""))
@@ -277,9 +277,9 @@ func (rc *reconciler) reconcile() {
 		}
 	}
 
-	// Update Node Status
-	err := rc.nodeStatusUpdater.UpdateNodeStatuses()
-	if err != nil {
-		glog.Warningf("UpdateNodeStatuses failed with: %v", err)
-	}
+	// // Update Node Status
+	// err := rc.nodeStatusUpdater.UpdateNodeStatuses()
+	// if err != nil {
+	// 	glog.Warningf("UpdateNodeStatuses failed with: %v", err)
+	// }
 }

@@ -45,9 +45,9 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/controller/instance/deployment/util"
 	// "gitlab.com/rioos/beedi/pkg/util/io"
 	// "gitlab.com/rioos/beedi/pkg/util/mount"
-	// "gitlab.com/rioos/beedi/pkg/cloud"
-	// "gitlab.com/rioos/beedi/pkg/cloud/util/operationexecutor"
-	// "gitlab.com/rioos/beedi/pkg/cloud/util/cloudhelper"
+	// "gitlab.com/rioos/beedi/pkg/instance"
+	// "gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
+	// "gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
 // TimerConfig contains configuration of internal attach/detach timers and
@@ -161,12 +161,12 @@ func NewDeploymentService(
 		adc.desiredStateOfWorld,
 		&adc.cloudPluginMgr)
 
-	// asmInformer.Informer().AddEventHandler(kcache.ResourceEventHandlerFuncs{
-	// 	AddFunc:    adc.podAdd,
-	// 	UpdateFunc: adc.podUpdate,
-	// 	DeleteFunc: adc.podDelete,
-	// })
-	//
+	asmInformer.Informer().AddEventHandler(kcache.ResourceEventHandlerFuncs{
+		AddFunc:    adc.assemblyAdd,
+		UpdateFunc: adc.assemblyUpdate,
+		DeleteFunc: adc.assemblyDelete,
+	})
+
 	// nodeInformer.Informer().AddEventHandler(kcache.ResourceEventHandlerFuncs{
 	// 	AddFunc:    adc.nodeAdd,
 	// 	UpdateFunc: adc.nodeUpdate,
@@ -366,58 +366,58 @@ func (adc *deploymentService) populateDesiredStateOfWorld() error {
 	return nil
 }
 
-// func (adc *deploymentService) podAdd(obj interface{}) {
-// 	pod, ok := obj.(*v1.Pod)
-// 	if pod == nil || !ok {
-// 		return
-// 	}
-// 	if pod.Spec.NodeName == "" {
-// 		// Ignore pods without NodeName, indicating they are not scheduled.
-// 		return
-// 	}
-//
-// 	volumeActionFlag := util.DetermineVolumeAction(
-// 		pod,
-// 		adc.desiredStateOfWorld,
-// 		true /* default volume action */)
-//
-// 	util.ProcessPodVolumes(pod, volumeActionFlag, /* addVolumes */
-// 		adc.desiredStateOfWorld, &adc.cloudPluginMgr, adc.pvcLister, adc.pvLister)
-// }
+func (adc *deploymentService) assemblyAdd(obj interface{}) {
+	assembly, ok := obj.(*v1.Assembly)
+	if assembly == nil || !ok {
+		return
+	}
+	if assembly.Spec.NodeName == "" {
+		// Ignore pods without NodeName, indicating they are not scheduled.
+		return
+	}
+
+	instanceActionFlag := util.DetermineInstanceAction(
+		assembly,
+		adc.desiredStateOfWorld,
+		true /* default volume action */)
+
+	util.ProcessAssemblyInstance(assembly, instanceActionFlag, /* addVolumes */
+		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
+}
 
 // GetDesiredStateOfWorld returns desired state of world associated with controller
 func (adc *deploymentService) GetDesiredStateOfWorld() cache.DesiredStateOfWorld {
 	return adc.desiredStateOfWorld
 }
-//
-// func (adc *deploymentService) podUpdate(oldObj, newObj interface{}) {
-// 	pod, ok := newObj.(*v1.Pod)
-// 	if pod == nil || !ok {
-// 		return
-// 	}
-// 	if pod.Spec.NodeName == "" {
-// 		// Ignore pods without NodeName, indicating they are not scheduled.
-// 		return
-// 	}
-//
-// 	volumeActionFlag := util.DetermineVolumeAction(
-// 		pod,
-// 		adc.desiredStateOfWorld,
-// 		true /* default volume action */)
-//
-// 	util.ProcessPodVolumes(pod, volumeActionFlag, /* addVolumes */
-// 		adc.desiredStateOfWorld, &adc.cloudPluginMgr, adc.pvcLister, adc.pvLister)
-// }
 
-// func (adc *deploymentService) podDelete(obj interface{}) {
-// 	pod, ok := obj.(*v1.Pod)
-// 	if pod == nil || !ok {
-// 		return
-// 	}
-//
-// 	util.ProcessPodVolumes(pod, false, /* addVolumes */
-// 		adc.desiredStateOfWorld, &adc.cloudPluginMgr, adc.pvcLister, adc.pvLister)
-// }
+func (adc *deploymentService) assemblyUpdate(oldObj, newObj interface{}) {
+	assembly, ok := newObj.(*v1.Assembly)
+	if assembly == nil || !ok {
+		return
+	}
+	if assembly.Spec.NodeName == "" {
+		// Ignore pods without NodeName, indicating they are not scheduled.
+		return
+	}
+
+	instanceActionFlag := util.DetermineVolumeAction(
+		assembly,
+		adc.desiredStateOfWorld,
+		true /* default volume action */)
+
+	util.ProcessAssemblyInstance(assembly, instanceActionFlag, /* addVolumes */
+		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
+}
+
+func (adc *deploymentService) assemblyDelete(obj interface{}) {
+	assembly, ok := obj.(*v1.Assembly)
+	if assembly == nil || !ok {
+		return
+	}
+
+	util.ProcessAssemblyInstance(assembly, false, /* addVolumes */
+		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
+}
 
 // func (adc *deploymentService) nodeAdd(obj interface{}) {
 // 	node, ok := obj.(*v1.Node)

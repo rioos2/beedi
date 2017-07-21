@@ -30,9 +30,9 @@ import (
 	// Volume plugins
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	"gitlab.com/rioos/beedi/pkg/cloud"
-	"gitlab.com/rioos/beedi/pkg/cloud/one"
-	// cloudutil "gitlab.com/rioos/beedi/pkg/cloud/util"
+	"gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/one"
+	// cloudutil "gitlab.com/rioos/beedi/pkg/instance/util"
 )
 
 // ProbeDeploymentPlugins collects all volume plugins for the attach/
@@ -41,8 +41,8 @@ import (
 // plugins.
 // The list of plugins is manually compiled. This code and the plugin
 // initialization code for kubelet really, really need a through refactor.
-func ProbeDeploymentPlugins(config componentconfig.CloudConfiguration) []cloud.CloudPlugin {
-	allPlugins := []cloud.CloudPlugin{}
+func ProbeDeploymentPlugins(config componentconfig.CloudConfiguration) []instance.CloudPlugin {
+	allPlugins := []instance.CloudPlugin{}
 	allPlugins = append(allPlugins, one.ProbeVolumePlugins()...)
 	return allPlugins
 }
@@ -50,8 +50,8 @@ func ProbeDeploymentPlugins(config componentconfig.CloudConfiguration) []cloud.C
 // ProbeControllerVolumePlugins collects all persistent volume plugins into an
 // easy to use list. Only volume plugins that implement any of
 // provisioner/recycler/deleter interface should be returned.
-func ProbeControllerVolumePlugins(cloud cloudprovider.Interface, config componentconfig.CloudConfiguration) []cloud.CloudPlugin {
-	allPlugins := []cloud.CloudPlugin{}
+func ProbeControllerVolumePlugins(cloud cloudprovider.Interface, config componentconfig.CloudConfiguration) []instance.CloudPlugin {
+	allPlugins := []instance.CloudPlugin{}
 
 	// // The list of plugins to probe is decided by this binary, not
 	// // by dynamic linking or other "magic".  Plugins will be analyzed and

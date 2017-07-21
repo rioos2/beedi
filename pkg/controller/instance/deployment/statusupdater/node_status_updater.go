@@ -18,49 +18,49 @@ limitations under the License.
 // of API objects.
 package statusupdater
 
-// import (
-// 	"encoding/json"
-// 	"fmt"
+import (
+	// "encoding/json"
+	// "fmt"
+  //
+	// "github.com/golang/glog"
+  //
+	// "k8s.io/api/core/v1"
+	// "k8s.io/apimachinery/pkg/api/errors"
+	// "k8s.io/apimachinery/pkg/types"
+	// "k8s.io/apimachinery/pkg/util/strategicpatch"
+	// "gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
+)
+
+// NodeStatusUpdater defines a set of operations for updating the
+// InstancesDeployed field in the Node Status.
+type NodeStatusUpdater interface {
+	// Gets a list of node statuses that should be updated from the actual state
+	// of the world and updates them.
+	UpdateNodeStatuses() error
+}
+
+// NewNodeStatusUpdater returns a new instance of NodeStatusUpdater.
+func NewNodeStatusUpdater(
+	aranClient clientset.Interface,
+	nodeLister corelisters.NodeLister,
+	actualStateOfWorld cache.ActualStateOfWorld) NodeStatusUpdater {
+	return &nodeStatusUpdater{
+		actualStateOfWorld: actualStateOfWorld,
+		nodeLister:         nodeLister,
+		aranClient:         aranClient,
+	}
+}
+
+type nodeStatusUpdater struct {
+	aranClient         clientset.Interface
+	nodeLister         corelisters.NodeLister
+	actualStateOfWorld cache.ActualStateOfWorld
+}
 //
-// 	"github.com/golang/glog"
-//
-// 	"k8s.io/api/core/v1"
-// 	"k8s.io/apimachinery/pkg/api/errors"
-// 	"k8s.io/apimachinery/pkg/types"
-// 	"k8s.io/apimachinery/pkg/util/strategicpatch"
-// 	"gitlab.com/rioos/beedi/pkg/api"
-// 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-// 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-// 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
-// )
-//
-// // NodeStatusUpdater defines a set of operations for updating the
-// // InstancesDeployed field in the Node Status.
-// type NodeStatusUpdater interface {
-// 	// Gets a list of node statuses that should be updated from the actual state
-// 	// of the world and updates them.
-// 	UpdateNodeStatuses() error
-// }
-//
-// // NewNodeStatusUpdater returns a new instance of NodeStatusUpdater.
-// func NewNodeStatusUpdater(
-// 	aranClient clientset.Interface,
-// 	nodeLister corelisters.NodeLister,
-// 	actualStateOfWorld cache.ActualStateOfWorld) NodeStatusUpdater {
-// 	return &nodeStatusUpdater{
-// 		actualStateOfWorld: actualStateOfWorld,
-// 		nodeLister:         nodeLister,
-// 		aranClient:         aranClient,
-// 	}
-// }
-//
-// type nodeStatusUpdater struct {
-// 	aranClient         clientset.Interface
-// 	nodeLister         corelisters.NodeLister
-// 	actualStateOfWorld cache.ActualStateOfWorld
-// }
-//
-// func (nsu *nodeStatusUpdater) UpdateNodeStatuses() error {
+ func (nsu *nodeStatusUpdater) UpdateNodeStatuses() error {
 // 	// TODO: investigate right behavior if nodeName is empty
 // 	// kubernetes/kubernetes/issues/37777
 // 	nodesToUpdate := nsu.actualStateOfWorld.GetVolumesToReportAttached()
@@ -98,8 +98,8 @@ package statusupdater
 // 			return err
 // 		}
 // 	}
-// 	return nil
-// }
+ 	return nil
+ }
 //
 // func (nsu *nodeStatusUpdater) updateNodeStatus(nodeName types.NodeName, nodeObj *v1.Node, deployedInstances []v1.DeployedInstances) error {
 // 	clonedNode, err := api.Scheme.DeepCopy(nodeObj)

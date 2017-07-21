@@ -126,7 +126,7 @@ func (cnc *CloudNodeController) Run() {
 
 // UpdateNodeStatus updates the node status, such as node addresses
 func (cnc *CloudNodeController) UpdateNodeStatus() {
-	instances, ok := cnc.cloud.Instances()
+	instances, ok := cnc.cloud.Nodes()
 	if !ok {
 		utilruntime.HandleError(fmt.Errorf("failed to get instances from cloud provider"))
 		return
@@ -201,7 +201,7 @@ func (cnc *CloudNodeController) updateNodeAddress(node *v1.Node, instances cloud
 // Monitor node queries the cloudprovider for non-ready nodes and deletes them
 // if they cannot be found in the cloud provider
 func (cnc *CloudNodeController) MonitorNode() {
-	instances, ok := cnc.cloud.Instances()
+	instances, ok := cnc.cloud.Nodes()
 	if !ok {
 		utilruntime.HandleError(fmt.Errorf("failed to get instances from cloud provider"))
 		return
@@ -270,7 +270,7 @@ func (cnc *CloudNodeController) MonitorNode() {
 func (cnc *CloudNodeController) AddCloudNode(obj interface{}) {
 	node := obj.(*v1.Node)
 
-	instances, ok := cnc.cloud.Instances()
+	instances, ok := cnc.cloud.Nodes()
 	if !ok {
 		utilruntime.HandleError(fmt.Errorf("failed to get instances from cloud provider"))
 		return

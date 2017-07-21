@@ -25,12 +25,12 @@ import (
 	"fmt"
 	"sync"
 
+	"gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
+	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
+	"gitlab.com/rioos/beedi/pkg/instance/util/types"
 	"k8s.io/api/core/v1"
 	k8stypes "k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/cloud"
-	"gitlab.com/rioos/beedi/pkg/cloud/util/operationexecutor"
-	"gitlab.com/rioos/beedi/pkg/cloud/util/types"
-	"gitlab.com/rioos/beedi/pkg/cloud/util/volumehelper"
 )
 
 // DesiredStateOfWorld defines a set of thread-safe operations supported on
@@ -43,10 +43,59 @@ import (
 // kubelet volume manager. The both keep track of different objects. This
 // contains attach/destroy controller specific state.
 type DesiredStateOfWorld interface {
-// refer kube code
+	// 	// AddNode adds the given node to the list of nodes managed by the attach/
+	// 	// detach controller.
+	// 	// If the node already exists this is a no-op.
+	// 	// keepTerminatedPodVolumes is a property of the node that determines
+	// 	// if for terminated pods volumes should be mounted and attached.
+	// 	AddNode(nodeName k8stypes.NodeName, keepTerminatedPodVolumes bool)
+	//
+	// // DeleteNode removes the given node from the list of nodes managed by the
+	// // attach/detach controller.
+	// // If the node does not exist this is a no-op.
+	// // If the node exists but has 1 or more child volumes, an error is returned.
+	// DeleteNode(nodeName k8stypes.NodeName) error
+	//
+	//
+	// // NodeExists returns true if the node with the specified name exists in
+	// // the list of nodes managed by the attach/detach controller.
+	// NodeExists(nodeName k8stypes.NodeName) bool
+
+	// VolumeExists returns true if the volume with the specified name exists
+	// in the list of volumes that should be attached to the specified node by
+	// the attach detach controller.
+	InstanceExists(instanceName v1.UniqueInstanceName, nodeName k8stypes.NodeName) bool
+
+	// DeletePod removes the given pod from the list of pods that reference the
+	// specified volume and are scheduled to the specified node.
+	// If no pod exists in the list of pods that reference the specified volume
+	// and are scheduled to the specified node, this is a no-op.
+	// If a node with the name nodeName does not exist in the list of nodes
+	// managed by the attach/detach attached controller, this is a no-op.
+	// If no volume with the name volumeName exists in the list of managed
+	// volumes under the specified node, this is a no-op.
+	// If after deleting the pod, the specified volume contains no other child
+	// pods, the volume is also deleted.
+	DeleteAssembly(assemblyName types.UniqueAssemblyName, instanceName v1.UniqueInstanceName, nodeName k8stypes.NodeName)
+
+	// AddAssembly adds the given pod to the list of assemblys that reference the
+	// specified volume and is scheduled to the specified node.
+	// A unique volumeName is generated from the volumeSpec and returned on
+	// success.
+	// If the pod already exists under the specified volume, this is a no-op.
+	// If volumeSpec is not an attachable volume plugin, an error is returned.
+	// If no volume with the name volumeName exists in the list of volumes that
+	// should be attached to the specified node, the volume is implicitly added.
+	// If no node with the name nodeName exists in list of nodes managed by the
+	// attach/detach attached controller, an error is returned.
+	AddAssembly(assemblyName types.UniqueAssemblyName, asm *v1.Assembly, instanceSpec *instance.Spec, nodeName k8stypes.NodeName) (v1.UniqueInstanceName, error)
+
+	// GetAssemblyToAdd generates and returns a map of pods based on the current desired
+	// state of world
+	GetAssemblyToAdd() map[types.UniqueAssemblyName]AssemblyToAdd
 }
 
-// InstanceToAttach represents a volume that should be attached to a node.
+// InstanceToDeploy represents a volume that should be attached to a node.
 type InstanceToDeploy struct {
 	operationexecutor.InstanceToDeploy
 }
@@ -65,9 +114,9 @@ type AssemblyToAdd struct {
 }
 
 // NewDesiredStateOfWorld returns a new instance of DesiredStateOfWorld.
-func NewDesiredStateOfWorld(cloudPluginMgr *cloud.CloudPluginMgr) DesiredStateOfWorld {
+func NewDesiredStateOfWorld(cloudPluginMgr *instance.CloudPluginMgr) DesiredStateOfWorld {
 	return &desiredStateOfWorld{
-		nodesManaged:    make(map[k8stypes.NodeName]nodeManaged),
+		nodesManaged:   make(map[k8stypes.NodeName]nodeManaged),
 		cloudPluginMgr: cloudPluginMgr,
 	}
 }
@@ -79,7 +128,7 @@ type desiredStateOfWorld struct {
 	nodesManaged map[k8stypes.NodeName]nodeManaged
 	// volumePluginMgr is the volume plugin manager used to create volume
 	// plugin objects.
-	cloudPluginMgr *cloud.CloudPluginMgr
+	cloudPluginMgr *instance.CloudPluginMgr
 	sync.RWMutex
 }
 
@@ -101,9 +150,9 @@ type nodeManaged struct {
 
 // The volume object represents a volume that should be attached to a node.
 type instanceToDeploy struct {
-	// multiAttachErrorReported indicates whether the multi-attach error has been reported for the given volume.
+	// multiDeployErrorReported indicates whether the multi-attach error has been reported for the given volume.
 	// It is used to to prevent reporting the error from being reported more than once for a given volume.
-	multiAttachErrorReported bool
+	multiDeployErrorReported bool
 
 	// instanceName contains the unique identifier for this volume.
 	instanceName v1.UniqueInstanceName
@@ -111,7 +160,7 @@ type instanceToDeploy struct {
 	// spec is the volume spec containing the specification for this volume.
 	// Used to generate the volume plugin object, and passed to attach/destroy
 	// methods.
-	spec *cloud.Instance
+	spec *instance.Spec
 
 	// scheduledAssemblys is a map containing the set of assemblys that reference this
 	// volume and are scheduled to the underlying node. The key in the map is
@@ -124,7 +173,7 @@ type instanceToDeploy struct {
 // scheduled to the underlying node.
 type assembly struct {
 	// asmName contains the unique identifier for this assembly
-	asmName types.UniqueAsmName
+	asmName types.UniqueAssemblyName
 
 	// assembly object contains the api object of assembly
 	asmObj *v1.Assembly
@@ -146,7 +195,7 @@ type assembly struct {
 func (dsw *desiredStateOfWorld) AddAssembly(
 	asmName types.UniqueAssemblyName,
 	asmToAdd *v1.Assembly,
-	instanceSpec *cloud.Spec,
+	instanceSpec *instance.Spec,
 	nodeName k8stypes.NodeName) (v1.UniqueInstanceName, error) {
 	dsw.Lock()
 	defer dsw.Unlock()
@@ -178,10 +227,10 @@ func (dsw *desiredStateOfWorld) AddAssembly(
 	instancesObj, instanceExists := nodeObj.instancesToDeploy[instanceName]
 	if !instanceExists {
 		instancesObj = instanceToDeploy{
-			multiAttachErrorReported: false,
-			instanceName:               instanceName,
-			spec:                       instanceSpec,
-			scheduledAssemblys:            make(map[types.UniqueAssemblyName]assembly),
+			multiDeployErrorReported: false,
+			instanceName:             instanceName,
+			spec:                     instanceSpec,
+			scheduledAssemblys:       make(map[types.UniqueAssemblyName]assembly),
 		}
 		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName] = instancesObj
 	}
@@ -195,6 +244,7 @@ func (dsw *desiredStateOfWorld) AddAssembly(
 
 	return instanceName, nil
 }
+
 //
 // func (dsw *desiredStateOfWorld) DeleteNode(nodeName k8stypes.NodeName) error {
 // 	dsw.Lock()
@@ -217,37 +267,38 @@ func (dsw *desiredStateOfWorld) AddAssembly(
 // 		nodeName)
 // 	return nil
 // }
-//
-// func (dsw *desiredStateOfWorld) DeleteAssembly(
-// 	asmName types.UniqueAssemblyName,
-// 	instanceName v1.UniqueInstanceName,
-// 	nodeName k8stypes.NodeName) {
-// 	dsw.Lock()
-// 	defer dsw.Unlock()
-//
-// 	nodeObj, nodeExists := dsw.nodesManaged[nodeName]
-// 	if !nodeExists {
-// 		return
-// 	}
-//
-// 	instancesObj, instanceExists := nodeObj.instancesToDeploy[instanceName]
-// 	if !instanceExists {
-// 		return
-// 	}
-// 	if _, assemblyExists := instancesObj.scheduledAssemblys[asmName]; !asmExists {
-// 		return
-// 	}
-//
-// 	delete(
-// 		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName].scheduledAssemblys,
-// 		asmName)
-//
-// 	if len(instancesObj.scheduledAssemblys) == 0 {
-// 		delete(
-// 			dsw.nodesManaged[nodeName].instancesToDeploy,
-// 			instanceName)
-// 	}
-// }
+
+func (dsw *desiredStateOfWorld) DeleteAssembly(
+	asmName types.UniqueAssemblyName,
+	instanceName v1.UniqueInstanceName,
+	nodeName k8stypes.NodeName) {
+	dsw.Lock()
+	defer dsw.Unlock()
+
+	nodeObj, nodeExists := dsw.nodesManaged[nodeName]
+	if !nodeExists {
+		return
+	}
+
+	instancesObj, instanceExists := nodeObj.instancesToDeploy[instanceName]
+	if !instanceExists {
+		return
+	}
+	if _, assemblyExists := instancesObj.scheduledAssemblys[asmName]; !assemblyExists {
+		return
+	}
+
+	delete(
+		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName].scheduledAssemblys,
+		asmName)
+
+	if len(instancesObj.scheduledAssemblys) == 0 {
+		delete(
+			dsw.nodesManaged[nodeName].instancesToDeploy,
+			instanceName)
+	}
+}
+
 //
 // func (dsw *desiredStateOfWorld) NodeExists(nodeName k8stypes.NodeName) bool {
 // 	dsw.RLock()
@@ -257,21 +308,21 @@ func (dsw *desiredStateOfWorld) AddAssembly(
 // 	return nodeExists
 // }
 //
-// func (dsw *desiredStateOfWorld) InstanceExists(
-// 	instanceName v1.UniqueInstanceName, nodeName k8stypes.NodeName) bool {
-// 	dsw.RLock()
-// 	defer dsw.RUnlock()
-//
-// 	nodeObj, nodeExists := dsw.nodesManaged[nodeName]
-// 	if nodeExists {
-// 		if _, instanceExists := nodeObj.instancesToDeploy[instanceName]; instanceExists {
-// 			return true
-// 		}
-// 	}
-//
-// 	return false
-// }
-//
+func (dsw *desiredStateOfWorld) InstanceExists(
+	instanceName v1.UniqueInstanceName, nodeName k8stypes.NodeName) bool {
+	dsw.RLock()
+	defer dsw.RUnlock()
+
+	nodeObj, nodeExists := dsw.nodesManaged[nodeName]
+	if nodeExists {
+		if _, instanceExists := nodeObj.instancesToDeploy[instanceName]; instanceExists {
+			return true
+		}
+	}
+
+	return false
+}
+
 // // GetKeepTerminatedAssemblyInstancesForNode determines if node wants volumes to be
 // // mounted and attached for terminated assemblys
 // func (dsw *desiredStateOfWorld) GetKeepTerminatedAssemblyInstancesForNode(nodeName k8stypes.NodeName) bool {
@@ -287,27 +338,27 @@ func (dsw *desiredStateOfWorld) AddAssembly(
 // 	return false
 // }
 //
-// func (dsw *desiredStateOfWorld) GetInstancesToAttach() []InstanceToAttach {
-// 	dsw.RLock()
-// 	defer dsw.RUnlock()
-//
-// 	instancesToDeploy := make([]InstanceToAttach, 0 /* len */, len(dsw.nodesManaged) /* cap */)
-// 	for nodeName, nodeObj := range dsw.nodesManaged {
-// 		for instanceName, instancesObj := range nodeObj.instancesToDeploy {
-// 			instancesToDeploy = append(instancesToDeploy,
-// 				InstanceToAttach{
-// 					InstanceToAttach: operationexecutor.InstanceToAttach{
-// 						MultiAttachErrorReported: instancesObj.multiAttachErrorReported,
-// 						InstanceName:               instanceName,
-// 						InstanceSpec:               instancesObj.spec,
-// 						NodeName:                 nodeName,
-// 						ScheduledAssemblys:            getAssemblysFromMap(instancesObj.scheduledAssemblys),
-// 					}})
-// 		}
-// 	}
-//
-// 	return instancesToDeploy
-// }
+func (dsw *desiredStateOfWorld) GetInstancesToDeploy() []InstanceToDeploy {
+	dsw.RLock()
+	defer dsw.RUnlock()
+
+	instancesToDeploy := make([]InstanceToDeploy, 0 /* len */, len(dsw.nodesManaged) /* cap */)
+	for nodeName, nodeObj := range dsw.nodesManaged {
+		for instanceName, instancesObj := range nodeObj.instancesToDeploy {
+			instancesToDeploy = append(instancesToDeploy,
+				InstanceToDeploy{
+					InstanceToDeploy: operationexecutor.InstanceToDeploy{
+						MultiDeployErrorReported: instancesObj.multiDeployErrorReported,
+						InstanceName:               instanceName,
+						InstanceSpec:               instancesObj.spec,
+						NodeName:                 nodeName,
+						ScheduledAssemblys:            getAssemblysFromMap(instancesObj.scheduledAssemblys),
+					}})
+		}
+	}
+
+	return instancesToDeploy
+}
 //
 // // Construct a list of v1.Assembly objects from the given assembly map
 // func getAssemblysFromMap(asmMap map[types.UniqueAssemblyName]assembly) []*v1.Assembly {
@@ -318,21 +369,21 @@ func (dsw *desiredStateOfWorld) AddAssembly(
 // 	return assemblys
 // }
 //
-// func (dsw *desiredStateOfWorld) GetAssemblyToAdd() map[types.UniqueAssemblyName]AssemblyToAdd {
-// 	dsw.RLock()
-// 	defer dsw.RUnlock()
-//
-// 	assemblys := make(map[types.UniqueAssemblyName]AssemblyToAdd)
-// 	for nodeName, nodeObj := range dsw.nodesManaged {
-// 		for instanceName, instancesObj := range nodeObj.instancesToDeploy {
-// 			for assemblyUID, assembly := range instancesObj.scheduledAssemblys {
-// 				assemblys[assemblyUID] = AssemblyToAdd{
-// 					Assembly:        assembly.asmObj,
-// 					InstanceName: instanceName,
-// 					NodeName:   nodeName,
-// 				}
-// 			}
-// 		}
-// 	}
-// 	return assemblys
-// }
+func (dsw *desiredStateOfWorld) GetAssemblyToAdd() map[types.UniqueAssemblyName]AssemblyToAdd {
+	dsw.RLock()
+	defer dsw.RUnlock()
+
+	assemblys := make(map[types.UniqueAssemblyName]AssemblyToAdd)
+	for nodeName, nodeObj := range dsw.nodesManaged {
+		for instanceName, instancesObj := range nodeObj.instancesToDeploy {
+			for assemblyUID, assembly := range instancesObj.scheduledAssemblys {
+				assemblys[assemblyUID] = AssemblyToAdd{
+					Assembly:     assembly.asmObj,
+					InstanceName: instanceName,
+					NodeName:     nodeName,
+				}
+			}
+		}
+	}
+	return assemblys
+}

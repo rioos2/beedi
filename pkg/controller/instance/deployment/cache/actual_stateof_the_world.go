@@ -30,9 +30,9 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/cloud"
-	"gitlab.com/rioos/beedi/pkg/cloud/util/operationexecutor"
-	"gitlab.com/rioos/beedi/pkg/cloud/util/cloudhelper"
+	"gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
+	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
 // ActualStateOfWorld defines a set of thread-safe operations supported on
@@ -45,8 +45,90 @@ import (
 type ActualStateOfWorld interface {
 	// ActualStateOfWorld must implement the methods required to allow
 	// operationexecutor to interact with it.
-// operationexecutor.ActualStateOfWorldAttacherUpdater
-// refer kube code
+	operationexecutor.ActualStateOfWorldDeployerUpdater
+
+	// AddInstanceNode adds the given  and node to the underlying store
+	// indicating the specified  is attached to the specified node.
+	// A unique  name is generated from the Spec and returned on
+	// success.
+	// If Spec is not an attachable  plugin, an error is returned.
+	// If no  with the name instanceName exists in the store, the  is
+	// added.
+	// If no node with the name nodeName exists in list of attached nodes for
+	// the specified , the node is added.
+	AddInstanceNode(uniqueName v1.UniqueInstanceName, Spec *instance.Spec, nodeName types.NodeName, devicePath string) (v1.UniqueInstanceName, error)
+
+	// // SetInstanceMountedByNode sets the MountedByNode value for the given
+	// // and node. When set to true the mounted parameter indicates the
+	// // is mounted by the given node, indicating it may not be safe to detach.
+	// // If the forceUnmount is set to true the MountedByNode value would be reset
+	// // to false even it was not set yet (this is required during a controller
+	// // crash recovery).
+	// // If no  with the name instanceName exists in the store, an error is
+	// // returned.
+	// // If no node with the name nodeName exists in list of attached nodes for
+	// // the specified , an error is returned.
+	// SetInstanceMountedByNode(instanceName v1.UniqueInstanceName, nodeName types.NodeName, mounted bool, forceUnmount bool) error
+
+	// SetNodeStatusUpdateNeeded sets statusUpdateNeeded for the specified
+	// node to true indicating the DeployedInstance field in the Node's Status
+	// object needs to be updated by the node updater again.
+	// If the specifed node does not exist in the nodesToUpdateStatusFor list,
+	// log the error and return
+	SetNodeStatusUpdateNeeded(nodeName types.NodeName)
+
+	// ResetDestroyRequestTime resets the detachRequestTime to 0 which indicates there is no detach
+	// request any more for the
+	ResetDestroyRequestTime(instanceName v1.UniqueInstanceName, nodeName types.NodeName)
+
+	// SetDestroyRequestTime sets the detachRequestedTime to current time if this is no
+	// previous request (the previous detachRequestedTime is zero) and return the time elapsed
+	// since last request
+	SetDestroyRequestTime(instanceName v1.UniqueInstanceName, nodeName types.NodeName) (time.Duration, error)
+
+	// DeleteInstanceNode removes the given  and node from the underlying
+	// store indicating the specified  is no longer attached to the
+	// specified node.
+	// If the /node combo does not exist, this is a no-op.
+	// If after deleting the node, the specified  contains no other child
+	// nodes, the  is also deleted.
+	DeleteInstanceNode(instanceName v1.UniqueInstanceName, nodeName types.NodeName)
+
+	// InstanceNodeExists returns true if the specified /node combo exists
+	// in the underlying store indicating the specified  is attached to
+	// the specified node.
+	InstanceNodeExists(instanceName v1.UniqueInstanceName, nodeName types.NodeName) bool
+
+	// GetDeployedInstances generates and returns a list of s/node pairs
+	// reflecting which s are attached to which nodes based on the
+	// current actual state of the world.
+	GetDeployedInstances() []DeployedInstance
+
+	// GetDeployedInstances generates and returns a list of s attached to
+	// the specified node reflecting which s are attached to that node
+	// based on the current actual state of the world.
+	GetDeployedInstancesForNode(nodeName types.NodeName) []DeployedInstance
+
+	GetDeployedInstancesPerNode() map[types.NodeName][]operationexecutor.DeployedInstance
+
+	// GetNodesForInstance returns the nodes on which the  is attached
+	GetNodesForInstance(instanceName v1.UniqueInstanceName) []types.NodeName
+
+	// GetInstancesToReportDeployed returns a map containing the set of nodes for
+	// which the InstancesDeployed Status field in the Node API object should be
+	// updated. The key in this map is the name of the node to update and the
+	// value is list of s that should be reported as attached (note that
+	// this may differ from the actual list of attached s for the node
+	// since s should be removed from this list as soon a detach operation
+	// is considered, before the detach operation is triggered).
+	GetInstancesToReportDeployed() map[types.NodeName][]v1.DeployedInstance
+
+	// // GetNodesToUpdateStatusFor returns the map of nodeNames to nodeToUpdateStatusFor
+	// GetNodesToUpdateStatusFor() map[types.NodeName]nodeToUpdateStatusFor
+	//
+	// // Removes the given node from the record of attach updates. The node's entire
+	// // sToReportAsDeployed list is removed.
+	// RemoveNodeFromDeployUpdates(nodeName types.NodeName) error
 }
 
 // DeployedInstance represents a instance that is deployed to a node.
@@ -67,7 +149,7 @@ type DeployedInstance struct {
 }
 
 // NewActualStateOfWorld returns a new instance of ActualStateOfWorld.
-func NewActualStateOfWorld(cloudPluginMgr *cloud.CloudPluginMgr) ActualStateOfWorld {
+func NewActualStateOfWorld(cloudPluginMgr *instance.CloudPluginMgr) ActualStateOfWorld {
 	return &actualStateOfWorld{
 		deployedInstances:        make(map[v1.UniqueInstanceName]deployedInstance),
 		nodesToUpdateStatusFor: make(map[types.NodeName]nodeToUpdateStatusFor),
@@ -90,21 +172,21 @@ type actualStateOfWorld struct {
 
 	// cloudPluginMgr is the instance plugin manager used to create instance
 	// plugin objects.
-	cloudPluginMgr *cloud.CloudPluginMgr
+	cloudPluginMgr *instance.CloudPluginMgr
 
 	sync.RWMutex
 }
 
 // The instance object represents a instance the the attach/detach controller
 // believes to be successfully deployed to a node it is managing.
-type deployedInstances struct {
+type deployedInstance struct {
 	// instanceName contains the unique identifier for this instance.
 	instanceName v1.UniqueInstanceName
 
 	// spec is the instance spec containing the specification for this instance.
 	// Used to generate the instance plugin object, and passed to attach/detach
 	// methods.
-	spec *cloud.Instance
+	spec *instance.Spec
 
 	// nodesDeployedTo is a map containing the set of nodes this instance has
 	// successfully been deployed to. The key in this map is the name of the
@@ -158,7 +240,7 @@ type nodeToUpdateStatusFor struct {
 }
 
 func (asw *actualStateOfWorld) MarkInstanceAsDeployed(
-	uniqueName v1.UniqueInstanceName, instanceSpec *cloud.Spec, nodeName types.NodeName, devicePath string) error {
+	uniqueName v1.UniqueInstanceName, instanceSpec *instance.Spec, nodeName types.NodeName, devicePath string) error {
 	_, err := asw.AddInstanceNode(uniqueName, instanceSpec, nodeName, devicePath)
 	return err
 }
@@ -182,7 +264,7 @@ func (asw *actualStateOfWorld) AddInstanceToReportAsDeployed(
 	asw.addInstanceToReportAsDeployed(instanceName, nodeName)
 }
 
-func (asw *actualStateOfWorld) RemoveNodeFromAttachUpdates(nodeName types.NodeName) error {
+func (asw *actualStateOfWorld) RemoveNodeFromDeployUpdates(nodeName types.NodeName) error {
 	asw.Lock()
 	defer asw.Unlock()
 
@@ -196,16 +278,16 @@ func (asw *actualStateOfWorld) RemoveNodeFromAttachUpdates(nodeName types.NodeNa
 }
 
 func (asw *actualStateOfWorld) AddInstanceNode(
-	uniqueName v1.UniqueInstanceName, instanceSpec *cloud.Spec, nodeName types.NodeName, devicePath string) (v1.UniqueInstanceName, error) {
+	uniqueName v1.UniqueInstanceName, instanceSpec *instance.Spec, nodeName types.NodeName, devicePath string) (v1.UniqueInstanceName, error) {
 	asw.Lock()
 	defer asw.Unlock()
 
 	var instanceName v1.UniqueInstanceName
 	if instanceSpec != nil {
-		deployableInstancePlugin, err := asw.cloudPluginMgr.FindAttachablePluginBySpec(instanceSpec)
+		deployableInstancePlugin, err := asw.cloudPluginMgr.FindDeployablePluginBySpec(instanceSpec)
 		if err != nil || deployableInstancePlugin == nil {
 			return "", fmt.Errorf(
-				"failed to get AttachablePlugin from instanceSpec for instance %q err=%v",
+				"failed to get DeployablePlugin from instanceSpec for instance %q err=%v",
 				instanceSpec.Name(),
 				err)
 		}
@@ -229,7 +311,7 @@ func (asw *actualStateOfWorld) AddInstanceNode(
 	instanceObj, instanceExists := asw.deployedInstances[instanceName]
 	if !instanceExists {
 		instanceObj = deployedInstance{
-			instanceName:      instanceName,
+			instanceName:    instanceName,
 			spec:            instanceSpec,
 			nodesDeployedTo: make(map[types.NodeName]nodeDeployedTo),
 			devicePath:      devicePath,
@@ -265,34 +347,34 @@ func (asw *actualStateOfWorld) AddInstanceNode(
 	return instanceName, nil
 }
 
-func (asw *actualStateOfWorld) SetInstanceMountedByNode(
-	instanceName v1.UniqueInstanceName, nodeName types.NodeName, mounted bool, forceUnmount bool) error {
-	asw.Lock()
-	defer asw.Unlock()
-
-	instanceObj, nodeObj, err := asw.getNodeAndInstance(instanceName, nodeName)
-	if err != nil {
-		return fmt.Errorf("Failed to SetInstanceMountedByNode with error: %v", err)
-	}
-
-	if mounted {
-		// Increment set count
-		nodeObj.mountedByNodeSetCount = nodeObj.mountedByNodeSetCount + 1
-	} else {
-		// Do not allow value to be reset unless it has been set at least once
-		if nodeObj.mountedByNodeSetCount == 0 && !forceUnmount {
-			return nil
-		}
-	}
-
-	nodeObj.mountedByNode = mounted
-	instanceObj.nodesDeployedTo[nodeName] = nodeObj
-	glog.V(4).Infof("SetInstanceMountedByNode instance %v to the node %q mounted %t",
-		instanceName,
-		nodeName,
-		mounted)
-	return nil
-}
+// func (asw *actualStateOfWorld) SetInstanceMountedByNode(
+// 	instanceName v1.UniqueInstanceName, nodeName types.NodeName, mounted bool, forceUnmount bool) error {
+// 	asw.Lock()
+// 	defer asw.Unlock()
+//
+// 	instanceObj, nodeObj, err := asw.getNodeAndInstance(instanceName, nodeName)
+// 	if err != nil {
+// 		return fmt.Errorf("Failed to SetInstanceMountedByNode with error: %v", err)
+// 	}
+//
+// 	if mounted {
+// 		// Increment set count
+// 		nodeObj.mountedByNodeSetCount = nodeObj.mountedByNodeSetCount + 1
+// 	} else {
+// 		// Do not allow value to be reset unless it has been set at least once
+// 		if nodeObj.mountedByNodeSetCount == 0 && !forceUnmount {
+// 			return nil
+// 		}
+// 	}
+//
+// 	nodeObj.mountedByNode = mounted
+// 	instanceObj.nodesDeployedTo[nodeName] = nodeObj
+// 	glog.V(4).Infof("SetInstanceMountedByNode instance %v to the node %q mounted %t",
+// 		instanceName,
+// 		nodeName,
+// 		mounted)
+// 	return nil
+// }
 
 func (asw *actualStateOfWorld) ResetDestroyRequestTime(
 	instanceName v1.UniqueInstanceName, nodeName types.NodeName) {
@@ -583,7 +665,7 @@ func getDeployedInstance(
 			InstanceSpec:         deployedInstance.spec,
 			NodeName:           nodeDeployedTo.nodeName,
 			DevicePath:         deployedInstance.devicePath,
-			PluginIsAttachable: true,
+			PluginIsDeployable: true,
 		},
 		MountedByNode:       nodeDeployedTo.mountedByNode,
 		DestroyRequestedTime: nodeDeployedTo.destroyRequestedTime}

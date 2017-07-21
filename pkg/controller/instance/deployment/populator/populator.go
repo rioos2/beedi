@@ -32,8 +32,8 @@ import (
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/util"
-	"gitlab.com/rioos/beedi/pkg/cloud"
-	"gitlab.com/rioos/beedi/pkg/cloud/util/cloudhelper"
+	"gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
 // DesiredStateOfWorldPopulator periodically verifies that the pods in the
@@ -56,7 +56,7 @@ func NewDesiredStateOfWorldPopulator(
 	listAssemblysRetryDuration time.Duration,
 	asmLister corelisters.AssemblyLister,
 	desiredStateOfWorld cache.DesiredStateOfWorld,
-	cloudPluginMgr *cloud.CloudPluginMgr,
+	cloudPluginMgr *instance.CloudPluginMgr,
 	pvcLister corelisters.PersistentVolumeClaimLister,
 	pvLister corelisters.PersistentVolumeLister) DesiredStateOfWorldPopulator {
 	return &desiredStateOfWorldPopulator{
@@ -72,7 +72,7 @@ type desiredStateOfWorldPopulator struct {
 	loopSleepDuration     time.Duration
 	asmLister             corelisters.AssemblyLister
 	desiredStateOfWorld   cache.DesiredStateOfWorld
-	cloudPluginMgr        *cloud.CloudPluginMgr
+	cloudPluginMgr        *instance.CloudPluginMgr
 	listAssemblysRetryDuration time.Duration
 	timeOfLastListAssemblys    time.Time
 }
@@ -85,12 +85,12 @@ func (dswp *desiredStateOfWorldPopulator) populatorLoopFunc() func() {
 	return func() {
 		dswp.findAndRemoveDeletedAssemblys()
 
-		// findAndAddActivePods is called periodically, independently of the main
+		// findAndAddActiveAssemblys is called periodically, independently of the main
 		// populator loop.
-		if time.Since(dswp.timeOfLastListPods) < dswp.listPodsRetryDuration {
+		if time.Since(dswp.timeOfLastListAssemblys) < dswp.listAssemblysRetryDuration {
 			glog.V(5).Infof(
-				"Skipping findAndAddActivePods(). Not permitted until %v (listPodsRetryDuration %v).",
-				dswp.timeOfLastListAssemblys.Add(dswp.listPodsRetryDuration),
+				"Skipping findAndAddActiveAssemblys(). Not permitted until %v (listAssemblysRetryDuration %v).",
+				dswp.timeOfLastListAssemblys.Add(dswp.listAssemblysRetryDuration),
 				dswp.listAssemblysRetryDuration)
 
 			return
@@ -101,9 +101,9 @@ func (dswp *desiredStateOfWorldPopulator) populatorLoopFunc() func() {
 
 // Iterate through all pods in desired state of world, and remove if they no
 // longer exist in the informer
-func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedPods() {
+func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblys() {
 	for dswAsmUID, dswAssemblyToAdd := range dswp.desiredStateOfWorld.GetAssemblyToAdd() {
-		dswAsmKey, err := kcache.MetaNamespaceKeyFunc(dswAssemblyToAdd.Pod)
+		dswAsmKey, err := kcache.MetaNamespaceKeyFunc(dswAssemblyToAdd.Assembly)
 		if err != nil {
 			glog.Errorf("MetaNamespaceKeyFunc failed for pod %q (UID %q) with: %v", dswAsmKey, dswAsmUID, err)
 			continue
@@ -112,7 +112,7 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedPods() {
 		// Retrieve the pod object from pod informer with the namespace key
 		namespace, name, err := kcache.SplitMetaNamespaceKey(dswAsmKey)
 		if err != nil {
-			utilruntime.HandleError(fmt.Errorf("error splitting dswPodKey %q: %v", dswAsmKey, err))
+			utilruntime.HandleError(fmt.Errorf("error splitting dswAssemblyKey %q: %v", dswAsmKey, err))
 			continue
 		}
 		informerAssembly, err := dswp.assemblyLister.Assemblys(namespace).Get(name)
@@ -126,12 +126,12 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedPods() {
 			instanceActionFlag := util.DetermineInstanceAction(
 				informerAssembly,
 				dswp.desiredStateOfWorld,
-				true /* default instance action */)
+				true /* default instance /# code commented  #/ action */)
 
 			if instanceActionFlag {
 				informerAssemblyUID := cloudhelper.GetUniqueAssemblyName(informerAssembly)
 				// Check whether the unique identifier of the pod from dsw matches the one retrieved from pod informer
-				if informerPodUID == dswPodUID {
+				if informerAssemblyUID == dswAssemblyUID {
 					glog.V(10).Infof("Verified assembly %q (UID %q) from dsw exists in assembly informer.", dswAsmKey, dswAsmUID)
 					continue
 				}
@@ -151,7 +151,7 @@ func (dswp *desiredStateOfWorldPopulator) findAndAddActiveAssemblys() {
 		glog.Errorf("assemblyLister List failed: %v", err)
 		return
 	}
-	dswp.timeOfLastListPods = time.Now()
+	dswp.timeOfLastListAssemblys = time.Now()
 
 	for _, asm := range assemblys {
 		if cloudhelper.IsAssemblyTerminated(asm, asm.Status) {

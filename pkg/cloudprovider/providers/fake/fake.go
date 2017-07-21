@@ -67,10 +67,10 @@ type FakeCloud struct {
 	cloudprovider.Zone
 }
 
-type FakeRoute struct {
-	ClusterName string
-	Route       cloudprovider.Route
-}
+// type FakeRoute struct {
+// 	ClusterName string
+// 	Route       cloudprovider.Route
+// }
 
 func (f *FakeCloud) addCall(desc string) {
 	f.addCallLock.Lock()
@@ -260,33 +260,33 @@ func (f *FakeCloud) ListRoutes(clusterName string) ([]*cloudprovider.Route, erro
 	}
 	return routes, f.Err
 }
-
-func (f *FakeCloud) CreateRoute(clusterName string, nameHint string, route *cloudprovider.Route) error {
-	f.Lock.Lock()
-	defer f.Lock.Unlock()
-	f.addCall("create-route")
-	name := clusterName + "-" + nameHint
-	if _, exists := f.RouteMap[name]; exists {
-		f.Err = fmt.Errorf("route %q already exists", name)
-		return f.Err
-	}
-	fakeRoute := FakeRoute{}
-	fakeRoute.Route = *route
-	fakeRoute.Route.Name = name
-	fakeRoute.ClusterName = clusterName
-	f.RouteMap[name] = &fakeRoute
-	return nil
-}
-
-func (f *FakeCloud) DeleteRoute(clusterName string, route *cloudprovider.Route) error {
-	f.Lock.Lock()
-	defer f.Lock.Unlock()
-	f.addCall("delete-route")
-	name := route.Name
-	if _, exists := f.RouteMap[name]; !exists {
-		f.Err = fmt.Errorf("no route found with name %q", name)
-		return f.Err
-	}
-	delete(f.RouteMap, name)
-	return nil
-}
+//
+// func (f *FakeCloud) CreateRoute(clusterName string, nameHint string, route *cloudprovider.Route) error {
+// 	f.Lock.Lock()
+// 	defer f.Lock.Unlock()
+// 	f.addCall("create-route")
+// 	name := clusterName + "-" + nameHint
+// 	if _, exists := f.RouteMap[name]; exists {
+// 		f.Err = fmt.Errorf("route %q already exists", name)
+// 		return f.Err
+// 	}
+// 	fakeRoute := FakeRoute{}
+// 	fakeRoute.Route = *route
+// 	fakeRoute.Route.Name = name
+// 	fakeRoute.ClusterName = clusterName
+// 	f.RouteMap[name] = &fakeRoute
+// 	return nil
+// }
+//
+// func (f *FakeCloud) DeleteRoute(clusterName string, route *cloudprovider.Route) error {
+// 	f.Lock.Lock()
+// 	defer f.Lock.Unlock()
+// 	f.addCall("delete-route")
+// 	name := route.Name
+// 	if _, exists := f.RouteMap[name]; !exists {
+// 		f.Err = fmt.Errorf("no route found with name %q", name)
+// 		return f.Err
+// 	}
+// 	delete(f.RouteMap, name)
+// 	return nil
+// }

@@ -326,11 +326,60 @@ type AssemblyFactory struct {
 }
 
 
+type AssemblyStatus struct {
+	State  string
+	Status string
+	Description string
+}
+const (
+	AssemblyFailed = "failed"
+	AssemblySucceeded = "successful"
+)
+
 type Instance struct {
 	Name string
+	InstanceSource
+}
+
+type InstanceSource struct {
+	One *OneInstanceSource
 }
 
 type UniqueInstanceName string
+
+// DeployedInstance describes a instance deployed in a node
+type DeployedInstance struct {
+	// Name of the attached volume
+	Name UniqueInstanceName `json:"name" protobuf:"bytes,1,rep,name=name"`
+
+	// DevicePath represents the device path where the volume should be available
+	DevicePath string `json:"devicePath" protobuf:"bytes,2,rep,name=devicePath"`
+}
+
+
+// Represents a one instance resource in Opennebula.
+// A Cinder volume must exist before mounting to a container.
+// The volume must also be in the same region as the kubelet.
+// One instances support ownership management and SELinux relabeling.
+type OneInstanceSource struct {
+	// instance id used to identify the instance in cinder
+	// More info: https://releases.k8s.io/HEAD/examples/mysql-cinder-pd/README.md
+	InstanceID string `json:"instanceID" protobuf:"bytes,1,opt,name=instanceID"`
+	// // Filesystem type to mount.
+	// // Must be a filesystem type supported by the host operating system.
+	// // Examples: "ext4", "xfs", "ntfs". Implicitly inferred to be "ext4" if unspecified.
+	// // More info: https://releases.k8s.io/HEAD/examples/mysql-cinder-pd/README.md
+	// // +optional
+	// FSType string `json:"fsType,omitempty" protobuf:"bytes,2,opt,name=fsType"`
+	// // Optional: Defaults to false (read/write). ReadOnly here will force
+	// // the ReadOnly setting in VolumeMounts.
+	// // More info: https://releases.k8s.io/HEAD/examples/mysql-cinder-pd/README.md
+	// // +optional
+	// ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,3,opt,name=readOnly"`
+}
+
+
+
 
 // Represents the source of a volume to mount.
 // Only one of its members may be specified.

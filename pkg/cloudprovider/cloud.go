@@ -34,13 +34,11 @@ type Interface interface {
 	// LoadBalancer returns a balancer interface. Also returns true if the interface is supported, false otherwise.
 	LoadBalancer() (LoadBalancer, bool)
 	// Instances returns an instances interface. Also returns true if the interface is supported, false otherwise.
-	Instances() (Instances, bool)
+	Nodes() (Nodes, bool)
 	// Zones returns a zones interface. Also returns true if the interface is supported, false otherwise.
 	Zones() (Zones, bool)
 	// Clusters returns a clusters interface.  Also returns true if the interface is supported, false otherwise.
-	Clusters() (Clusters, bool)
 	// Routes returns a routes interface along with whether the interface is supported.
-	Routes() (Routes, bool)
 	// ProviderName returns the cloud provider ID.
 	ProviderName() string
 	// ScrubDNS provides an opportunity for cloud-provider-specific code to process DNS settings for pods.
@@ -70,15 +68,15 @@ func GetLoadBalancerName(service *v1.Service) string {
 
 // GetInstanceProviderID builds a ProviderID for a node in a cloud.
 func GetInstanceProviderID(cloud Interface, nodeName types.NodeName) (string, error) {
-	instances, ok := cloud.Instances()
+	nodes, ok := cloud.Nodes()
 	if !ok {
 		return "", fmt.Errorf("failed to get instances from cloud provider")
 	}
-	instanceID, err := instances.InstanceID(nodeName)
+	nodeID, err := nodes.NodeServerID(nodeName)
 	if err != nil {
 		return "", fmt.Errorf("failed to get instance ID from cloud provider: %v", err)
 	}
-	return cloud.ProviderName() + "://" + instanceID, nil
+	return cloud.ProviderName() + "://" + nodeID, nil
 }
 
 // LoadBalancer is an abstract, pluggable interface for load balancers.
@@ -111,7 +109,7 @@ type LoadBalancer interface {
 }
 
 // Instances is an abstract, pluggable interface for sets of instances.
-type Instances interface {
+type Nodes interface {
 	// NodeAddresses returns the addresses of the specified instance.
 	// TODO(roberthbailey): This currently is only used in such a way that it
 	// returns the address of the calling instance. We should do a rename to
@@ -127,7 +125,7 @@ type Instances interface {
 	// Note that if the instance does not exist or is no longer running, we must return ("", cloudprovider.InstanceNotFound)
 	ExternalID(nodeName types.NodeName) (string, error)
 	// InstanceID returns the cloud provider ID of the node with the specified NodeName.
-	InstanceID(nodeName types.NodeName) (string, error)
+	NodeServerID(nodeName types.NodeName) (string, error)
 	// InstanceType returns the type of the specified instance.
 	InstanceType(name types.NodeName) (string, error)
 	// InstanceTypeByProviderID returns the type of the specified instance.
@@ -140,37 +138,9 @@ type Instances interface {
 	CurrentNodeName(hostname string) (types.NodeName, error)
 }
 
-// Route is a representation of an advanced routing rule.
-type Route struct {
-	// Name is the name of the routing rule in the cloud-provider.
-	// It will be ignored in a Create (although nameHint may influence it)
-	Name string
-	// TargetNode is the NodeName of the target instance.
-	TargetNode types.NodeName
-	// DestinationCIDR is the CIDR format IP range that this routing rule
-	// applies to.
-	DestinationCIDR string
-	// Blackhole is set to true if this is a blackhole route
-	// The node controller will delete the route if it is in the managed range.
-	Blackhole bool
-}
-
-// Routes is an abstract, pluggable interface for advanced routing rules.
-type Routes interface {
-	// ListRoutes lists all managed routes that belong to the specified clusterName
-	ListRoutes(clusterName string) ([]*Route, error)
-	// CreateRoute creates the described managed route
-	// route.Name will be ignored, although the cloud-provider may use nameHint
-	// to create a more user-meaningful name.
-	CreateRoute(clusterName string, nameHint string, route *Route) error
-	// DeleteRoute deletes the specified managed route
-	// Route should be as returned by ListRoutes
-	DeleteRoute(clusterName string, route *Route) error
-}
-
 var (
-	InstanceNotFound = errors.New("instance not found")
-	DiskNotFound     = errors.New("disk is not found")
+	NodeNotFound = errors.New("node not found")
+	VMNotFound     = errors.New("vm is not found")
 )
 
 // Zone represents the location of a particular machine.
