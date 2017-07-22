@@ -242,8 +242,8 @@ func StartControllers(s *options.CloudControllerManagerServer, beediconfig *rest
 	if err != nil {
 		glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
 	}
- 
-	_, err = startDeploymentService(SchedulerContext{
+
+	 err = startDeploymentService(SchedulerContext{
 		ClientBuilder: rootClientBuilder,
 		InformerFactory: sharedInformers,
 		Options: s,
@@ -310,9 +310,9 @@ func StartControllers(s *options.CloudControllerManagerServer, beediconfig *rest
 	select {}
 }
 
-func startDeploymentService(ctx SchedulerContext) (bool, error) {
+func startDeploymentService(ctx SchedulerContext) error {
 	if ctx.Options.ReconcilerSyncLoopPeriod.Duration < time.Second {
-		return true, fmt.Errorf("Duration time must be greater than one second as set via command line option reconcile-sync-loop-period.")
+		return fmt.Errorf("Duration time must be greater than one second as set via command line option reconcile-sync-loop-period.")
 	}
 	deploymentService, deploymentServiceErr :=
 		deployment.NewDeploymentService(
@@ -326,8 +326,8 @@ func startDeploymentService(ctx SchedulerContext) (bool, error) {
 			deployment.DefaultTimerConfig,
 		)
 	if deploymentServiceErr != nil {
-		return true, fmt.Errorf("failed to start deployment service: %v", deploymentServiceErr)
+		return fmt.Errorf("failed to start deployment service: %v", deploymentServiceErr)
 	}
 	go deploymentService.Run(ctx.Stop)
-	return true, nil
+	return nil
 }

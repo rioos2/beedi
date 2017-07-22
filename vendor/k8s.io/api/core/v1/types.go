@@ -261,7 +261,7 @@ type Assembly struct {
 
   Description string
 
-  Tags string
+  Tags []string
 
   RepresentationSkew string
 
@@ -277,7 +277,8 @@ type Assembly struct {
 
   Metadata string
   Status   string
-	 UpdatedAt time.Time
+
+	UpdatedAt time.Time
 
    CreatedAt time.Time
 
@@ -308,7 +309,7 @@ type AssemblyFactory struct {
 
   Description string
 
-  Tags string
+  Tags []string
 
   RepresentationSkew string
 
@@ -318,18 +319,37 @@ type AssemblyFactory struct {
 
   StartIndex int
 
-  Items string
+  Items
+
+  Status   string
 
   UpdatedAt time.Time
 
   CreatedAt time.Time
 }
 
+type Items []Item
+
+type Item struct {
+	Id string
+	Status string
+	Description string
+//	Meta map[string]string
+}
 
 type AssemblyStatus struct {
 	State  string
 	Status string
 	Description string
+}
+
+// AssemblyList is the whole list of all Assemblies which have been registered with master.
+type AssemblyFactoryList struct {
+	metav1.TypeMeta `json:",inline"`
+
+	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	Items []AssemblyFactory
 }
 
 const (

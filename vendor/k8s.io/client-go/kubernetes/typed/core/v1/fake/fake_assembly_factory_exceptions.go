@@ -14,6 +14,19 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package certificates provides Registry interface and its RESTStorage
-// implementation for storing ClusterRoleBinding objects.
-package clusterrolebinding // import "gitlab.com/rioos/beedi/pkg/registry/rbac/clusterrolebinding"
+package fake
+
+import (
+	"k8s.io/api/core/v1"
+	core "k8s.io/client-go/testing"
+)
+
+func (c *FakeAssemblyFactorys) PatchStatus(assemblyfactoryName string, data []byte) (*v1.AssemblyFactory, error) {
+	obj, err := c.Fake.Invokes(
+		core.NewRootPatchSubresourceAction(assemblyfactorysResource, assemblyfactoryName, data, "status"), &v1.AssemblyFactory{})
+	if obj == nil {
+		return nil, err
+	}
+
+	return obj.(*v1.AssemblyFactory), err
+}

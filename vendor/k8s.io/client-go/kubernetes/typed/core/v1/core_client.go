@@ -33,6 +33,7 @@ type CoreV1Interface interface {
 	NamespacesGetter
 	NodesGetter
 	AssemblysGetter
+	AssemblyFactorysGetter
 	PersistentVolumesGetter
 	PersistentVolumeClaimsGetter
 	PodsGetter
@@ -79,6 +80,10 @@ func (c *CoreV1Client) Nodes() NodeInterface {
 
 func (c *CoreV1Client) Assemblys() AssemblyInterface {
 	return newAssemblys(c)
+}
+
+func (c *CoreV1Client) AssemblyFactorys() AssemblyFactoryInterface {
+	return newAssemblyFactorys(c)
 }
 
 func (c *CoreV1Client) PersistentVolumes() PersistentVolumeInterface {

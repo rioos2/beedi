@@ -40,6 +40,8 @@ type Interface interface {
 	Nodes() NodeInformer
 
 	Assemblys() AssemblyInformer
+
+	AssemblyFactorys() AssemblyFactoryInformer
 	// PersistentVolumes returns a PersistentVolumeInformer.
 	PersistentVolumes() PersistentVolumeInformer
 	// PersistentVolumeClaims returns a PersistentVolumeClaimInformer.
@@ -106,6 +108,10 @@ func (v *version) Nodes() NodeInformer {
 
 func (v *version) Assemblys() AssemblyInformer {
 	return &assemblyInformer{factory: v.SharedInformerFactory}
+}
+
+func (v *version) AssemblyFactorys() AssemblyFactoryInformer {
+	return &assemblyfactoryInformer{factory: v.SharedInformerFactory}
 }
 
 // PersistentVolumes returns a PersistentVolumeInformer.

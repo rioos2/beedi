@@ -58,6 +58,10 @@ func (c *FakeCoreV1) Assemblys() v1.AssemblyInterface {
 	return &FakeAssemblys{c}
 }
 
+func (c *FakeCoreV1) AssemblyFactorys() v1.AssemblyFactoryInterface {
+	return &FakeAssemblyFactorys{c}
+}
+
 func (c *FakeCoreV1) PersistentVolumes() v1.PersistentVolumeInterface {
 	return &FakePersistentVolumes{c}
 }
