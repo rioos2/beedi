@@ -17,8 +17,8 @@ limitations under the License.
 package priorities
 
 import (
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
 )
 
 // priorityMetadata is a type that is passed as metadata for priority functions

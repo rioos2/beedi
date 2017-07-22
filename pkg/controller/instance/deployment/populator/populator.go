@@ -24,16 +24,16 @@ import (
 
 	"github.com/golang/glog"
 
-	"k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/labels"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apimachinery/pkg/util/wait"
-	kcache "k8s.io/client-go/tools/cache"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/util"
 	"gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
+	"k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/labels"
+	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/apimachinery/pkg/util/wait"
+	kcache "k8s.io/client-go/tools/cache"
 )
 
 // DesiredStateOfWorldPopulator periodically verifies that the pods in the
@@ -58,19 +58,19 @@ func NewDesiredStateOfWorldPopulator(
 	desiredStateOfWorld cache.DesiredStateOfWorld,
 	cloudPluginMgr *instance.CloudPluginMgr) DesiredStateOfWorldPopulator {
 	return &desiredStateOfWorldPopulator{
-		loopSleepDuration:     loopSleepDuration,
+		loopSleepDuration:          loopSleepDuration,
 		listAssemblysRetryDuration: listAssemblysRetryDuration,
-		assemblyLister:        assemblyLister,
-		desiredStateOfWorld:   desiredStateOfWorld,
-		cloudPluginMgr:        cloudPluginMgr,
+		assemblyLister:             assemblyLister,
+		desiredStateOfWorld:        desiredStateOfWorld,
+		cloudPluginMgr:             cloudPluginMgr,
 	}
 }
 
 type desiredStateOfWorldPopulator struct {
-	loopSleepDuration     time.Duration
-	assemblyLister        corelisters.AssemblyLister
-	desiredStateOfWorld   cache.DesiredStateOfWorld
-	cloudPluginMgr        *instance.CloudPluginMgr
+	loopSleepDuration          time.Duration
+	assemblyLister             corelisters.AssemblyLister
+	desiredStateOfWorld        cache.DesiredStateOfWorld
+	cloudPluginMgr             *instance.CloudPluginMgr
 	listAssemblysRetryDuration time.Duration
 	timeOfLastListAssemblys    time.Time
 }

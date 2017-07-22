@@ -17,10 +17,10 @@ limitations under the License.
 package validation
 
 import (
+	authorizationapi "gitlab.com/rioos/beedi/pkg/apis/authorization"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	authorizationapi "gitlab.com/rioos/beedi/pkg/apis/authorization"
 )
 
 func ValidateSubjectAccessReviewSpec(spec authorizationapi.SubjectAccessReviewSpec, fldPath *field.Path) field.ErrorList {

@@ -21,9 +21,9 @@ import (
 	"fmt"
 	"strings"
 
+	"gitlab.com/rioos/beedi/pkg/controller"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
 // Interface is an abstract, pluggable interface for cloud providers.
@@ -140,7 +140,7 @@ type Nodes interface {
 
 var (
 	NodeNotFound = errors.New("node not found")
-	VmNotFound     = errors.New("vm is not found")
+	VmNotFound   = errors.New("vm is not found")
 )
 
 // Zone represents the location of a particular machine.

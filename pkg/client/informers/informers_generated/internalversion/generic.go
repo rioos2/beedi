@@ -20,8 +20,6 @@ package internalversion
 
 import (
 	"fmt"
-	schema "k8s.io/apimachinery/pkg/runtime/schema"
-	cache "k8s.io/client-go/tools/cache"
 	api "gitlab.com/rioos/beedi/pkg/api"
 	admissionregistration "gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
 	apps "gitlab.com/rioos/beedi/pkg/apis/apps"
@@ -34,6 +32,8 @@ import (
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 	settings "gitlab.com/rioos/beedi/pkg/apis/settings"
 	storage "gitlab.com/rioos/beedi/pkg/apis/storage"
+	schema "k8s.io/apimachinery/pkg/runtime/schema"
+	cache "k8s.io/client-go/tools/cache"
 )
 
 // GenericInformer is type of SharedIndexInformer which will locate and delegate to other

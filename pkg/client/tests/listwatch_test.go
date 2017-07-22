@@ -22,6 +22,9 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
@@ -30,9 +33,6 @@ import (
 	restclient "k8s.io/client-go/rest"
 	. "k8s.io/client-go/tools/cache"
 	utiltesting "k8s.io/client-go/util/testing"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/api/testapi"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset"
 )
 
 func parseSelectorOrDie(s string) fields.Selector {

@@ -19,9 +19,9 @@ package validation
 import (
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func TestValidatePersistentVolumes(t *testing.T) {

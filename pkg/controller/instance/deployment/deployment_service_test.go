@@ -15,6 +15,7 @@ limitations under the License.
 */
 
 package deployment
+
 //
 // import (
 // 	"fmt"
@@ -31,13 +32,13 @@ package deployment
 // 	controllervolumetesting "gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/testing"
 // )
 //
-// func Test_NewAttachDetachController_Positive(t *testing.T) {
+// func Test_NewDeploymentService_Positive(t *testing.T) {
 // 	// Arrange
 // 	fakeKubeClient := controllervolumetesting.CreateTestClient()
 // 	informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, controller.NoResyncPeriodFunc())
 //
 // 	// Act
-// 	_, err := NewAttachDetachController(
+// 	_, err := NewDeploymentService(
 // 		fakeKubeClient,
 // 		informerFactory.Core().V1().Pods(),
 // 		informerFactory.Core().V1().Nodes(),
@@ -55,7 +56,7 @@ package deployment
 // 	}
 // }
 //
-// func Test_AttachDetachControllerStateOfWolrdPopulators_Positive(t *testing.T) {
+// func Test_DeploymentServiceStateOfWolrdPopulators_Positive(t *testing.T) {
 // 	// Arrange
 // 	fakeKubeClient := controllervolumetesting.CreateTestClient()
 // 	informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, controller.NoResyncPeriodFunc())
@@ -64,7 +65,7 @@ package deployment
 // 	pvcInformer := informerFactory.Core().V1().PersistentVolumeClaims()
 // 	pvInformer := informerFactory.Core().V1().PersistentVolumes()
 //
-// 	adc := &attachDetachController{
+// 	adc := &deploymentService{
 // 		kubeClient:  fakeKubeClient,
 // 		pvcLister:   pvcInformer.Lister(),
 // 		pvcsSynced:  pvcInformer.Informer().HasSynced,
@@ -125,7 +126,7 @@ package deployment
 // 	}
 // }
 //
-// func Test_AttachDetachControllerRecovery(t *testing.T) {
+// func Test_DeploymentServiceRecovery(t *testing.T) {
 // 	attachDetachRecoveryTestCase(t, []*v1.Pod{}, []*v1.Pod{})
 // 	newPod1 := controllervolumetesting.NewPodWithVolume("newpod-1", "volumeName2", "mynode-1")
 // 	attachDetachRecoveryTestCase(t, []*v1.Pod{newPod1}, []*v1.Pod{})
@@ -204,7 +205,7 @@ package deployment
 // 	}
 //
 // 	// Create the controller
-// 	adcObj, err := NewAttachDetachController(
+// 	adcObj, err := NewDeploymentService(
 // 		fakeKubeClient,
 // 		informerFactory.Core().V1().Pods(),
 // 		informerFactory.Core().V1().Nodes(),
@@ -220,7 +221,7 @@ package deployment
 // 		t.Fatalf("Run failed with error. Expected: <no error> Actual: <%v>", err)
 // 	}
 //
-// 	adc := adcObj.(*attachDetachController)
+// 	adc := adcObj.(*deploymentService)
 //
 // 	// Populate ASW
 // 	err = adc.populateActualStateOfWorld()

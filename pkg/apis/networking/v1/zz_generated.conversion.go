@@ -21,14 +21,14 @@ limitations under the License.
 package v1
 
 import (
+	api "gitlab.com/rioos/beedi/pkg/api"
+	networking "gitlab.com/rioos/beedi/pkg/apis/networking"
 	core_v1 "k8s.io/api/core/v1"
 	v1 "k8s.io/api/networking/v1"
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	intstr "k8s.io/apimachinery/pkg/util/intstr"
-	api "gitlab.com/rioos/beedi/pkg/api"
-	networking "gitlab.com/rioos/beedi/pkg/apis/networking"
 	unsafe "unsafe"
 )
 

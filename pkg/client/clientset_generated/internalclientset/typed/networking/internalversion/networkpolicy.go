@@ -17,12 +17,12 @@ limitations under the License.
 package internalversion
 
 import (
+	networking "gitlab.com/rioos/beedi/pkg/apis/networking"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	networking "gitlab.com/rioos/beedi/pkg/apis/networking"
-	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // NetworkPoliciesGetter has a method to return a NetworkPolicyInterface.

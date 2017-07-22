@@ -17,9 +17,9 @@ limitations under the License.
 package fake
 
 import (
+	v2alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2alpha1"
 	rest "k8s.io/client-go/rest"
 	testing "k8s.io/client-go/testing"
-	v2alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2alpha1"
 )
 
 type FakeAutoscalingV2alpha1 struct {

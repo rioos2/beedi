@@ -17,9 +17,9 @@ limitations under the License.
 package fake
 
 import (
+	v1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1"
 	rest "k8s.io/client-go/rest"
 	testing "k8s.io/client-go/testing"
-	v1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1"
 )
 
 type FakeStorageV1 struct {

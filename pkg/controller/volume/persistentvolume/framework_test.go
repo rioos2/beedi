@@ -29,6 +29,14 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	storagelisters "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/api/core/v1"
 	storage "k8s.io/api/storage/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -41,14 +49,6 @@ import (
 	core "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/api/testapi"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
-	storagelisters "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
 )
 
 // This is a unit test framework for persistent volume controller.

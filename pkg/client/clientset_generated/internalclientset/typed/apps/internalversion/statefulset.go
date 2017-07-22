@@ -17,12 +17,12 @@ limitations under the License.
 package internalversion
 
 import (
+	apps "gitlab.com/rioos/beedi/pkg/apis/apps"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	apps "gitlab.com/rioos/beedi/pkg/apis/apps"
-	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // StatefulSetsGetter has a method to return a StatefulSetInterface.

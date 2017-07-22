@@ -32,7 +32,7 @@ import (
 // CreateInstanceSpec creates and returns a mutatable instance.Spec object for the
 // specified instance. It dereference any PVC to get PV objects, if needed.
 func CreateInstanceSpec(assemblyInstance v1.Instance, assemblyNamespace string) (*instance.Spec, error) {
-		// Do not return the original instance object, since it's from the shared
+	// Do not return the original instance object, since it's from the shared
 	// informer it may be mutated by another consumer.
 	clonedAssemblyInstanceObj, err := api.Scheme.DeepCopy(&assemblyInstance)
 	if err != nil || clonedAssemblyInstanceObj == nil {
@@ -56,7 +56,7 @@ func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.De
 	// }
 	// nodeName := types.NodeName(assembly.Spec.NodeName)
 	// keepTerminatedAssemblyInstance := desiredStateOfWorld.GetKeepTerminatedAssemblyInstancesForNode(nodeName)
-  //
+	//
 	// if cloudhelper.IsAssemblyTerminated(assembly, assembly.Status) {
 	// 	// if assembly is terminate we let kubelet policy dictate if instance
 	// 	// should be detached or not
@@ -67,92 +67,92 @@ func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.De
 
 // // ProcessAssemblyInstances processes the instances in the given assembly and adds them to the
 // // desired state of the world if addInstances is true, otherwise it removes them.
- func ProcessAssemblyInstances(assembly *v1.Assembly, addInstances bool, desiredStateOfWorld cache.DesiredStateOfWorld, instancePluginMgr *instance.CloudPluginMgr) {
-// 	if assembly == nil {
-// 		return
-// 	}
-//
-// 	if len(assembly.Spec.Instances) <= 0 {
-// 		glog.V(10).Infof("Skipping processing of assembly %q/%q: it has no instances.",
-// 			assembly.Namespace,
-// 			assembly.Name)
-// 		return
-// 	}
-//
-// 	 nodeName := types.NodeName(assembly.Spec.NodeName)
-// 	if nodeName == "" {
-// 		glog.V(10).Infof(
-// 			"Skipping processing of assembly %q/%q: it is not scheduled to a node.",
-// 			assembly.Namespace,
-// 			assembly.Name)
-// 		return
-// 	} else if !desiredStateOfWorld.NodeExists(nodeName) {
-// 		// If the node the assembly is scheduled to does not exist in the desired
-// 		// state of the world data structure, that indicates the node is not
-// 		// yet managed by the controller. Therefore, ignore the assembly.
-// 		glog.V(10).Infof(
-// 			"Skipping processing of assembly %q/%q: it is scheduled to node %q which is not managed by the controller.",
-// 			assembly.Namespace,
-// 			assembly.Name,
-// 			nodeName)
-// 		return
-// 	}
-//
-// 	// Process instance spec for each instance defined in assembly
-// 	for _, assemblyInstance := range assembly.Spec.Instances {
-// 		instanceSpec, err := CreateInstanceSpec(assemblyInstance, assembly.Namespace)
-// 		if err != nil {
-// 			glog.V(10).Infof(
-// 				"Error processing instance %q for assembly %q/%q: %v",
-// 				assemblyInstance.Name,
-// 				assembly.Namespace,
-// 				assembly.Name,
-// 				err)
-// 			continue
-// 		}
-//
-// 		attachableInstancePlugin, err :=
-// 			instancePluginMgr.FindDeployablePluginBySpec(instanceSpec)
-// 		if err != nil || attachableInstancePlugin == nil {
-// 			glog.V(10).Infof(
-// 				"Skipping instance %q for assembly %q/%q: it does not implement attacher interface. err=%v",
-// 				assemblyInstance.Name,
-// 				assembly.Namespace,
-// 				assembly.Name,
-// 				err)
-// 			continue
-// 		}
-//
-// 		uniqueAssemblyName := instancehelper.GetUniqueAssemblyName(assembly)
-// 		if addInstances {
-// 			// Add instance to desired state of world
-// 			_, err := desiredStateOfWorld.AddAssembly(
-// 				uniqueAssemblyName, assembly, instanceSpec, nodeName)
-// 			if err != nil {
-// 				glog.V(10).Infof(
-// 					"Failed to add instance %q for assembly %q/%q to desiredStateOfWorld. %v",
-// 					assemblyInstance.Name,
-// 					assembly.Namespace,
-// 					assembly.Name,
-// 					err)
-// 			}
-//
-// 		} else {
-// 			// Remove instance from desired state of world
-// 			uniqueInstanceName, err := instancehelper.GetUniqueInstanceNameFromSpec(
-// 				attachableInstancePlugin, instanceSpec)
-// 			if err != nil {
-// 				glog.V(10).Infof(
-// 					"Failed to delete instance %q for assembly %q/%q from desiredStateOfWorld. GetUniqueInstanceNameFromSpec failed with %v",
-// 					assemblyInstance.Name,
-// 					assembly.Namespace,
-// 					assembly.Name,
-// 					err)
-// 				continue
-// 			}
-// 			desiredStateOfWorld.DeleteAssembly(
-// 				uniqueAssemblyName, uniqueInstanceName, nodeName)
-// 		}
-// 	}
- 	return
- }
+func ProcessAssemblyInstances(assembly *v1.Assembly, addInstances bool, desiredStateOfWorld cache.DesiredStateOfWorld, instancePluginMgr *instance.CloudPluginMgr) {
+	// 	if assembly == nil {
+	// 		return
+	// 	}
+	//
+	// 	if len(assembly.Spec.Instances) <= 0 {
+	// 		glog.V(10).Infof("Skipping processing of assembly %q/%q: it has no instances.",
+	// 			assembly.Namespace,
+	// 			assembly.Name)
+	// 		return
+	// 	}
+	//
+	// 	 nodeName := types.NodeName(assembly.Spec.NodeName)
+	// 	if nodeName == "" {
+	// 		glog.V(10).Infof(
+	// 			"Skipping processing of assembly %q/%q: it is not scheduled to a node.",
+	// 			assembly.Namespace,
+	// 			assembly.Name)
+	// 		return
+	// 	} else if !desiredStateOfWorld.NodeExists(nodeName) {
+	// 		// If the node the assembly is scheduled to does not exist in the desired
+	// 		// state of the world data structure, that indicates the node is not
+	// 		// yet managed by the controller. Therefore, ignore the assembly.
+	// 		glog.V(10).Infof(
+	// 			"Skipping processing of assembly %q/%q: it is scheduled to node %q which is not managed by the controller.",
+	// 			assembly.Namespace,
+	// 			assembly.Name,
+	// 			nodeName)
+	// 		return
+	// 	}
+	//
+	// 	// Process instance spec for each instance defined in assembly
+	// 	for _, assemblyInstance := range assembly.Spec.Instances {
+	// 		instanceSpec, err := CreateInstanceSpec(assemblyInstance, assembly.Namespace)
+	// 		if err != nil {
+	// 			glog.V(10).Infof(
+	// 				"Error processing instance %q for assembly %q/%q: %v",
+	// 				assemblyInstance.Name,
+	// 				assembly.Namespace,
+	// 				assembly.Name,
+	// 				err)
+	// 			continue
+	// 		}
+	//
+	// 		attachableInstancePlugin, err :=
+	// 			instancePluginMgr.FindDeployablePluginBySpec(instanceSpec)
+	// 		if err != nil || attachableInstancePlugin == nil {
+	// 			glog.V(10).Infof(
+	// 				"Skipping instance %q for assembly %q/%q: it does not implement attacher interface. err=%v",
+	// 				assemblyInstance.Name,
+	// 				assembly.Namespace,
+	// 				assembly.Name,
+	// 				err)
+	// 			continue
+	// 		}
+	//
+	// 		uniqueAssemblyName := instancehelper.GetUniqueAssemblyName(assembly)
+	// 		if addInstances {
+	// 			// Add instance to desired state of world
+	// 			_, err := desiredStateOfWorld.AddAssembly(
+	// 				uniqueAssemblyName, assembly, instanceSpec, nodeName)
+	// 			if err != nil {
+	// 				glog.V(10).Infof(
+	// 					"Failed to add instance %q for assembly %q/%q to desiredStateOfWorld. %v",
+	// 					assemblyInstance.Name,
+	// 					assembly.Namespace,
+	// 					assembly.Name,
+	// 					err)
+	// 			}
+	//
+	// 		} else {
+	// 			// Remove instance from desired state of world
+	// 			uniqueInstanceName, err := instancehelper.GetUniqueInstanceNameFromSpec(
+	// 				attachableInstancePlugin, instanceSpec)
+	// 			if err != nil {
+	// 				glog.V(10).Infof(
+	// 					"Failed to delete instance %q for assembly %q/%q from desiredStateOfWorld. GetUniqueInstanceNameFromSpec failed with %v",
+	// 					assemblyInstance.Name,
+	// 					assembly.Namespace,
+	// 					assembly.Name,
+	// 					err)
+	// 				continue
+	// 			}
+	// 			desiredStateOfWorld.DeleteAssembly(
+	// 				uniqueAssemblyName, uniqueInstanceName, nodeName)
+	// 		}
+	// 	}
+	return
+}

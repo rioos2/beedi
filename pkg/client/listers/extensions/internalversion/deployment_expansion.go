@@ -19,9 +19,9 @@ package internalversion
 import (
 	"fmt"
 
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 // DeploymentListerExpansion allows custom methods to be added to

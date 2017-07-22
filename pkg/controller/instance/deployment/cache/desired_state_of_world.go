@@ -353,10 +353,10 @@ func (dsw *desiredStateOfWorld) GetInstancesToDeploy() []InstanceToDeploy {
 				InstanceToDeploy{
 					InstanceToDeploy: operationexecutor.InstanceToDeploy{
 						MultiDeployErrorReported: instancesObj.multiDeployErrorReported,
-						InstanceName:               instanceName,
-						InstanceSpec:               instancesObj.spec,
+						InstanceName:             instanceName,
+						InstanceSpec:             instancesObj.spec,
 						NodeName:                 nodeName,
-						ScheduledAssemblys:            getAssemblysFromMap(instancesObj.scheduledAssemblys),
+						ScheduledAssemblys:       getAssemblysFromMap(instancesObj.scheduledAssemblys),
 					}})
 		}
 	}

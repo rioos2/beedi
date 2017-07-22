@@ -19,14 +19,14 @@ limitations under the License.
 package v1alpha1
 
 import (
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/internalinterfaces"
+	v1alpha1 "gitlab.com/rioos/beedi/pkg/client/listers/admissionregistration/v1alpha1"
 	admissionregistration_v1alpha1 "k8s.io/api/admissionregistration/v1alpha1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/internalinterfaces"
-	v1alpha1 "gitlab.com/rioos/beedi/pkg/client/listers/admissionregistration/v1alpha1"
 	time "time"
 )
 

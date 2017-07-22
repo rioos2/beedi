@@ -29,10 +29,10 @@ support is experimental.
 package extensions
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 const (

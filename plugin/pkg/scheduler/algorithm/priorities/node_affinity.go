@@ -20,11 +20,11 @@ import (
 	"fmt"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/labels"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/labels"
 )
 
 // CalculateNodeAffinityPriority prioritizes nodes according to node affinity scheduling preferences

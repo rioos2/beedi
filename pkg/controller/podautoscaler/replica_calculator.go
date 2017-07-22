@@ -21,14 +21,14 @@ import (
 	"math"
 	"time"
 
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	v1coreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
+	metricsclient "gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
 	autoscaling "k8s.io/api/autoscaling/v2alpha1"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/sets"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	v1coreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
-	metricsclient "gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
 )
 
 type ReplicaCalculator struct {

@@ -17,13 +17,13 @@ limitations under the License.
 package fake
 
 import (
+	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	labels "k8s.io/apimachinery/pkg/labels"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	testing "k8s.io/client-go/testing"
-	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates"
 )
 
 // FakeCertificateSigningRequests implements CertificateSigningRequestInterface

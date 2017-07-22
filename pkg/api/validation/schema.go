@@ -27,10 +27,10 @@ import (
 	"github.com/emicklei/go-restful-swagger12"
 	ejson "github.com/exponent-io/jsonpath"
 	"github.com/golang/glog"
+	apiutil "gitlab.com/rioos/beedi/pkg/api/util"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apimachinery/pkg/util/yaml"
-	apiutil "gitlab.com/rioos/beedi/pkg/api/util"
 )
 
 type InvalidTypeError struct {

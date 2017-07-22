@@ -22,12 +22,6 @@ import (
 	"strings"
 	"time"
 
-	"k8s.io/api/core/v1"
-	storage "k8s.io/api/storage/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/tools/cache"
-	"k8s.io/client-go/tools/record"
-	"k8s.io/client-go/util/workqueue"
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
@@ -39,6 +33,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+	"k8s.io/api/core/v1"
+	storage "k8s.io/api/storage/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/tools/cache"
+	"k8s.io/client-go/tools/record"
+	"k8s.io/client-go/util/workqueue"
 
 	"github.com/golang/glog"
 )

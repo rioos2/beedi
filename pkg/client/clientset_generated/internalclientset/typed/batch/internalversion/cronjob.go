@@ -17,12 +17,12 @@ limitations under the License.
 package internalversion
 
 import (
+	batch "gitlab.com/rioos/beedi/pkg/apis/batch"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	batch "gitlab.com/rioos/beedi/pkg/apis/batch"
-	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // CronJobsGetter has a method to return a CronJobInterface.

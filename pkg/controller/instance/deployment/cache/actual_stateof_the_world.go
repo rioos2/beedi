@@ -28,11 +28,11 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
+	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/instance"
-	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
-	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
 // ActualStateOfWorld defines a set of thread-safe operations supported on
@@ -151,9 +151,9 @@ type DeployedInstance struct {
 // NewActualStateOfWorld returns a new instance of ActualStateOfWorld.
 func NewActualStateOfWorld(cloudPluginMgr *instance.CloudPluginMgr) ActualStateOfWorld {
 	return &actualStateOfWorld{
-		deployedInstances:        make(map[v1.UniqueInstanceName]deployedInstance),
+		deployedInstances:      make(map[v1.UniqueInstanceName]deployedInstance),
 		nodesToUpdateStatusFor: make(map[types.NodeName]nodeToUpdateStatusFor),
-		cloudPluginMgr:        cloudPluginMgr,
+		cloudPluginMgr:         cloudPluginMgr,
 	}
 }
 
@@ -335,7 +335,7 @@ func (asw *actualStateOfWorld) AddInstanceNode(
 			nodeName:              nodeName,
 			mountedByNode:         true, // Assume mounted, until proven otherwise
 			mountedByNodeSetCount: 0,
-			destroyRequestedTime:   time.Time{},
+			destroyRequestedTime:  time.Time{},
 		}
 	} else {
 		glog.V(5).Infof("Instance %q is already added to deployedInstance list to the node %q",
@@ -470,8 +470,8 @@ func (asw *actualStateOfWorld) addInstanceToReportAsDeployed(
 	if !nodeToUpdateExists {
 		// Create object if it doesn't exist
 		nodeToUpdate = nodeToUpdateStatusFor{
-			nodeName:                  nodeName,
-			statusUpdateNeeded:        true,
+			nodeName:                    nodeName,
+			statusUpdateNeeded:          true,
 			instancesToReportAsDeployed: make(map[v1.UniqueInstanceName]v1.UniqueInstanceName),
 		}
 		asw.nodesToUpdateStatusFor[nodeName] = nodeToUpdate
@@ -661,12 +661,12 @@ func getDeployedInstance(
 	nodeDeployedTo *nodeDeployedTo) DeployedInstance {
 	return DeployedInstance{
 		DeployedInstance: operationexecutor.DeployedInstance{
-			InstanceName:         deployedInstance.instanceName,
-			InstanceSpec:         deployedInstance.spec,
+			InstanceName:       deployedInstance.instanceName,
+			InstanceSpec:       deployedInstance.spec,
 			NodeName:           nodeDeployedTo.nodeName,
 			DevicePath:         deployedInstance.devicePath,
 			PluginIsDeployable: true,
 		},
-		MountedByNode:       nodeDeployedTo.mountedByNode,
+		MountedByNode:        nodeDeployedTo.mountedByNode,
 		DestroyRequestedTime: nodeDeployedTo.destroyRequestedTime}
 }

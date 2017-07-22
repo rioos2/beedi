@@ -19,13 +19,13 @@ limitations under the License.
 package install
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/certificates"
+	"gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	"k8s.io/apimachinery/pkg/apimachinery/announced"
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/certificates"
-	"gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 )
 
 func init() {

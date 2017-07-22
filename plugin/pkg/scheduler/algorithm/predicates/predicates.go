@@ -24,13 +24,6 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/client-go/util/workqueue"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -41,6 +34,13 @@ import (
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
+	"k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
+	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	"k8s.io/client-go/util/workqueue"
 	"k8s.io/metrics/pkg/client/clientset_generated/clientset"
 )
 

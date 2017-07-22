@@ -19,10 +19,10 @@ limitations under the License.
 package internalversion
 
 import (
+	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 )
 
 // HorizontalPodAutoscalerLister helps list HorizontalPodAutoscalers.

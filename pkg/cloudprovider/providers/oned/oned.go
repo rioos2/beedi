@@ -26,10 +26,10 @@ import (
 	"strings"
 	"time"
 
-  // "github.com/megamsys/opennebula-go"
-  "github.com/megamsys/opennebula-go/api"
+	// "github.com/megamsys/opennebula-go"
+	"github.com/megamsys/opennebula-go/api"
 
-  // "github.com/mitchellh/mapstructure"
+	// "github.com/mitchellh/mapstructure"
 	"gopkg.in/gcfg.v1"
 
 	"github.com/golang/glog"
@@ -63,8 +63,8 @@ func (d *MyDuration) UnmarshalText(text []byte) error {
 }
 
 type LoadBalancer struct {
-	network  *api.Rpc
-	compute  *api.Rpc
+	network *api.Rpc
+	compute *api.Rpc
 	opts    LoadBalancerOpts
 }
 
@@ -86,8 +86,8 @@ type RouterOpts struct {
 }
 
 type Opennebula struct {
-	client  *api.Rpc
-	region    string
+	client          *api.Rpc
+	region          string
 	localInstanceID string
 }
 
@@ -120,7 +120,6 @@ func init() {
 		return newOpennebula(cfg)
 	})
 }
-
 
 func readConfig(config io.Reader) (Config, error) {
 	if config == nil {
@@ -209,7 +208,6 @@ func (on *Opennebula) Initialize(clientBuilder controller.ControllerClientBuilde
 // 	return err
 // }
 //
-
 
 // func getServerByName(client *api.Rpc, name types.NodeName) (*servers.Server, error) {
 // 	opts := servers.ListOpts{
@@ -322,7 +320,6 @@ func (on *Opennebula) Initialize(clientBuilder controller.ControllerClientBuilde
 // 	return addrs[0].Address, nil
 // }
 
-
 // ProviderName returns the cloud provider ID.
 func (on *Opennebula) ProviderName() string {
 	return ProviderName
@@ -334,7 +331,7 @@ func (on *Opennebula) ScrubDNS(nameServers, searches []string) ([]string, []stri
 }
 
 func (on *Opennebula) LoadBalancer() (cloudprovider.LoadBalancer, bool) {
-		return nil, false
+	return nil, false
 }
 
 func isNotFound(err error) bool {
@@ -497,7 +494,6 @@ func (on *Opennebula) GetZone() (cloudprovider.Zone, error) {
 // 	}
 // }
 
-
 func (on *Opennebula) volumeService(forceVersion string) (volumeService, error) {
-  return &InstancesV1{}, nil
+	return &InstancesV1{}, nil
 }

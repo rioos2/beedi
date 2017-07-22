@@ -17,9 +17,9 @@ limitations under the License.
 package autoscaling
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // Scale represents a scaling request for a resource.

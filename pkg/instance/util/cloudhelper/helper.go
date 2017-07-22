@@ -23,9 +23,9 @@ import (
 	"strings"
 
 	"k8s.io/api/core/v1"
-  // "gitlab.com/rioos/beedi/pkg/instance"
-	"gitlab.com/rioos/beedi/pkg/instance/util/types"
+	// "gitlab.com/rioos/beedi/pkg/instance"
 	instance "gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/util/types"
 )
 
 const (
@@ -99,7 +99,7 @@ func GetUniqueInstanceNameFromSpec(
 }
 
 // IsAssemblyTerminated checks if assembly is terminated
-func IsAssemblyTerminated(assembly *v1.Assembly, status string) bool {  //assemblyStatus v1.AssemblyStatus
+func IsAssemblyTerminated(assembly *v1.Assembly, status string) bool { //assemblyStatus v1.AssemblyStatus
 	return true
 	//assemblyStatus.Status == v1.AssemblyFailed || assemblyStatus.Status == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning(assemblyStatus.ContainerStatuses))
 }

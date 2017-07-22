@@ -17,10 +17,10 @@ limitations under the License.
 package admission
 
 import (
+	"gitlab.com/rioos/beedi/pkg/apis/authentication"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apiserver/pkg/admission"
-	"gitlab.com/rioos/beedi/pkg/apis/authentication"
 )
 
 // AdmissionReview describes an admission request.

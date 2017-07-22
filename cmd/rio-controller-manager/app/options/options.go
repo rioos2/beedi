@@ -23,13 +23,13 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
+	"gitlab.com/rioos/beedi/pkg/master/ports"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apimachinery/pkg/util/sets"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
-	"gitlab.com/rioos/beedi/pkg/master/ports"
 
 	// add the kubernetes feature gates
 	_ "gitlab.com/rioos/beedi/pkg/features"
@@ -45,7 +45,6 @@ type CMServer struct {
 	Master     string
 	Kubeconfig string
 }
-
 
 // NewCMServer creates a new CMServer with a default config.
 func NewCMServer() *CMServer {
@@ -103,17 +102,17 @@ func NewCMServer() *CMServer {
 				},
 				FlexVolumePluginDir: "/usr/libexec/kubernetes/kubelet-plugins/volume/exec/",
 			},
-			ContentType:                           "application/vnd.kubernetes.protobuf",
-			KubeAPIQPS:                            20.0,
-			KubeAPIBurst:                          30,
-			LeaderElection:                        leaderelection.DefaultLeaderElectionConfiguration(),
-			ControllerStartInterval:               metav1.Duration{Duration: 0 * time.Second},
-			EnableGarbageCollector:                true,
-			ConcurrentGCSyncs:                     20,
-		//	GCIgnoredResources:                    gcIgnoredResources,
-			ClusterSigningCertFile:                "/etc/kubernetes/ca/ca.pem",
-			ClusterSigningKeyFile:                 "/etc/kubernetes/ca/ca.key",
-		//	ClusterSigningDuration:                metav1.Duration{Duration: helpers.OneYear},
+			ContentType:             "application/vnd.kubernetes.protobuf",
+			KubeAPIQPS:              20.0,
+			KubeAPIBurst:            30,
+			LeaderElection:          leaderelection.DefaultLeaderElectionConfiguration(),
+			ControllerStartInterval: metav1.Duration{Duration: 0 * time.Second},
+			EnableGarbageCollector:  true,
+			ConcurrentGCSyncs:       20,
+			//	GCIgnoredResources:                    gcIgnoredResources,
+			ClusterSigningCertFile: "/etc/kubernetes/ca/ca.pem",
+			ClusterSigningKeyFile:  "/etc/kubernetes/ca/ca.key",
+			//	ClusterSigningDuration:                metav1.Duration{Duration: helpers.OneYear},
 			ReconcilerSyncLoopPeriod:              metav1.Duration{Duration: 60 * time.Second},
 			EnableTaintManager:                    true,
 			HorizontalPodAutoscalerUseRESTClients: false,

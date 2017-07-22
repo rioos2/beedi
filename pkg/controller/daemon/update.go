@@ -23,6 +23,11 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/daemon/util"
+	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 	apps "k8s.io/api/apps/v1beta1"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
@@ -32,11 +37,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	intstrutil "k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/json"
-	"gitlab.com/rioos/beedi/pkg/api"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/controller/daemon/util"
-	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 )
 
 // rollingUpdate deletes old daemon set pods making sure that no more than

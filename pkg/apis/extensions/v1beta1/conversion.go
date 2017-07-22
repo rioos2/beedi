@@ -21,15 +21,15 @@ import (
 
 	extensionsv1beta1 "k8s.io/api/extensions/v1beta1"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/apis/networking"
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/conversion"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"gitlab.com/rioos/beedi/pkg/api"
-	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
-	"gitlab.com/rioos/beedi/pkg/apis/networking"
 )
 
 func addConversionFuncs(scheme *runtime.Scheme) error {

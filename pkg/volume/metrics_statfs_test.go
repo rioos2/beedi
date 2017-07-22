@@ -20,9 +20,9 @@ import (
 	"os"
 	"testing"
 
-	utiltesting "k8s.io/client-go/util/testing"
 	. "gitlab.com/rioos/beedi/pkg/volume"
 	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
+	utiltesting "k8s.io/client-go/util/testing"
 )
 
 func TestGetMetricsStatFS(t *testing.T) {

@@ -238,28 +238,28 @@ func (g *Graph) DeletePod(name, namespace string) {
 //   secret -> pv
 //
 //   pv -> pvc
- func (g *Graph) AddPV(pv *api.PersistentVolume) {
-// 	g.lock.Lock()
-// 	defer g.lock.Unlock()
-//
-// 	// clear existing edges
-// 	g.deleteVertex_locked(pvVertexType, "", pv.Name)
-//
-// 	// if we have a pvc, establish new edges
-// 	if pv.Spec.ClaimRef != nil {
-// 		pvVertex := g.getOrCreateVertex_locked(pvVertexType, "", pv.Name)
-//
-// 		// since we don't know the other end of the pvc -> pod -> node chain (or it may not even exist yet), we can't decorate these edges with kubernetes node info
-// 		g.graph.SetEdge(simple.Edge{F: pvVertex, T: g.getOrCreateVertex_locked(pvcVertexType, pv.Spec.ClaimRef.Namespace, pv.Spec.ClaimRef.Name)})
-// 		pvutil.VisitPVSecretNames(pv, func(namespace, secret string) bool {
-// 			// This grants access to the named secret in the same namespace as the bound PVC
-// 			g.graph.SetEdge(simple.Edge{F: g.getOrCreateVertex_locked(secretVertexType, namespace, secret), T: pvVertex})
-// 			return true
-// 		})
-// 	}
- }
- func (g *Graph) DeletePV(name string) {
-// 	g.lock.Lock()
-// 	defer g.lock.Unlock()
-// 	g.deleteVertex_locked(pvVertexType, "", name)
- }
+func (g *Graph) AddPV(pv *api.PersistentVolume) {
+	// 	g.lock.Lock()
+	// 	defer g.lock.Unlock()
+	//
+	// 	// clear existing edges
+	// 	g.deleteVertex_locked(pvVertexType, "", pv.Name)
+	//
+	// 	// if we have a pvc, establish new edges
+	// 	if pv.Spec.ClaimRef != nil {
+	// 		pvVertex := g.getOrCreateVertex_locked(pvVertexType, "", pv.Name)
+	//
+	// 		// since we don't know the other end of the pvc -> pod -> node chain (or it may not even exist yet), we can't decorate these edges with kubernetes node info
+	// 		g.graph.SetEdge(simple.Edge{F: pvVertex, T: g.getOrCreateVertex_locked(pvcVertexType, pv.Spec.ClaimRef.Namespace, pv.Spec.ClaimRef.Name)})
+	// 		pvutil.VisitPVSecretNames(pv, func(namespace, secret string) bool {
+	// 			// This grants access to the named secret in the same namespace as the bound PVC
+	// 			g.graph.SetEdge(simple.Edge{F: g.getOrCreateVertex_locked(secretVertexType, namespace, secret), T: pvVertex})
+	// 			return true
+	// 		})
+	// 	}
+}
+func (g *Graph) DeletePV(name string) {
+	// 	g.lock.Lock()
+	// 	defer g.lock.Unlock()
+	// 	g.deleteVertex_locked(pvVertexType, "", name)
+}

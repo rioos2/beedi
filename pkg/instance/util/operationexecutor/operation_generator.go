@@ -22,17 +22,17 @@ import (
 
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
-//	"k8s.io/apimachinery/pkg/api/errors"
+	//	"k8s.io/apimachinery/pkg/api/errors"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-//	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/client-go/tools/record"
+	//	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-//	"gitlab.com/rioos/beedi/pkg/features"
+	"k8s.io/client-go/tools/record"
+	//	"gitlab.com/rioos/beedi/pkg/features"
+	"gitlab.com/rioos/beedi/pkg/instance"
 	kevents "gitlab.com/rioos/beedi/pkg/kubelet/events"
-	 "gitlab.com/rioos/beedi/pkg/instance"
 	// "gitlab.com/rioos/beedi/pkg/instance/util"
-	 "gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
+	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
 var _ OperationGenerator = &operationGenerator{}
@@ -62,9 +62,9 @@ func NewOperationGenerator(aranClient clientset.Interface,
 	checkNodeCapabilitiesBeforeMount bool) OperationGenerator {
 
 	return &operationGenerator{
-		aranClient:      aranClient,
+		aranClient:     aranClient,
 		cloudPluginMgr: cloudPluginMgr,
-		recorder:        recorder,
+		recorder:       recorder,
 		checkNodeCapabilitiesBeforeMount: checkNodeCapabilitiesBeforeMount,
 	}
 }
@@ -249,9 +249,9 @@ func (og *operationGenerator) GenerateDeployInstanceFunc(
 		if deployErr != nil {
 			// On failure, return error. Caller will log and retry.
 			eventErr, detailedErr := instanceToDeploy.GenerateError("DeployInstance.Deploy failed", deployErr)
-			 for _, asm := range instanceToDeploy.ScheduledAssemblys {
-			 	og.recorder.Eventf(asm, v1.EventTypeWarning, kevents.FailedDeployInstance, eventErr.Error())
-			 }
+			for _, asm := range instanceToDeploy.ScheduledAssemblys {
+				og.recorder.Eventf(asm, v1.EventTypeWarning, kevents.FailedDeployInstance, eventErr.Error())
+			}
 			return detailedErr
 		}
 

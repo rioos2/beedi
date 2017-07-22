@@ -19,10 +19,10 @@ limitations under the License.
 package internalversion
 
 import (
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 // DeploymentLister helps list Deployments.

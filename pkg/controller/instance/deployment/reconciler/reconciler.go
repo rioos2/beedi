@@ -25,11 +25,11 @@ import (
 
 	"github.com/golang/glog"
 	// "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
+	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/statusupdater"
+	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
-  "gitlab.com/rioos/beedi/pkg/controller/instance/deployment/statusupdater"
-	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
 	// "gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 )
@@ -71,7 +71,7 @@ func NewReconciler(
 		disableReconciliationSync: disableReconciliationSync,
 		desiredStateOfWorld:       desiredStateOfWorld,
 		actualStateOfWorld:        actualStateOfWorld,
-		deployer:          deployer,
+		deployer:                  deployer,
 		nodeStatusUpdater:         nodeStatusUpdater,
 		timeOfLastSync:            time.Now(),
 		recorder:                  recorder,
@@ -185,7 +185,7 @@ func (rc *reconciler) reconcile() {
 				glog.Errorf("Cannot trigger detach because it fails to set detach request time with error %v", err)
 				continue
 			}
-			glog.V(10).Infof("%v",elapsedTime)
+			glog.V(10).Infof("%v", elapsedTime)
 			// // Check whether timeout has reached the maximum waiting time
 			// timeout := elapsedTime > rc.maxWaitForUnmountDuration
 			// // Check whether instance is still mounted. Skip detach if it is still mounted unless timeout
@@ -211,7 +211,7 @@ func (rc *reconciler) reconcile() {
 				glog.Errorf(deployedInstance.GenerateErrorDetailed("UpdateNodeStatuses failed while attempting to report instance as attached", err).Error())
 				continue
 			}
-      timeout := false  // based on mounting its working have to find how to use it
+			timeout := false // based on mounting its working have to find how to use it
 			// Trigger detach instance which requires verifing safe to detach step
 			// If timeout is true, skip verifySafeToDestroy check
 			glog.V(5).Infof(deployedInstance.GenerateMsgDetailed("Starting deployer.DestroyInstance", ""))
@@ -219,7 +219,7 @@ func (rc *reconciler) reconcile() {
 			err = rc.deployer.DestroyInstance(deployedInstance.DeployedInstance, verifySafeToDestroy, rc.actualStateOfWorld)
 			if err == nil {
 				// if !timeout {
-					glog.Infof(deployedInstance.GenerateMsgDetailed("deployer.DestroyInstance started", ""))
+				glog.Infof(deployedInstance.GenerateMsgDetailed("deployer.DestroyInstance started", ""))
 				// } else {
 				//	glog.Warningf(deployedInstance.GenerateMsgDetailed("deployer.DestroyInstance started", fmt.Sprintf("This instance is not safe to detach, but maxWaitForUnmountDuration %v expired, force detaching", rc.maxWaitForUnmountDuration)))
 				// }

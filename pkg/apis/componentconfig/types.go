@@ -21,8 +21,8 @@ import (
 	"sort"
 	"strings"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // ClientConnectionConfiguration contains details for constructing a client.
@@ -660,11 +660,10 @@ type KubeControllerManagerConfiguration struct {
 	// first item for a particular name wins
 	Controllers []string
 
+	InstanceConfiguration InstanceConfiguration
 
-  InstanceConfiguration  InstanceConfiguration
+	DisableDeploymentReconcilerSync bool
 
-  DisableDeploymentReconcilerSync bool
-	
 	// port is the port that the controller-manager's http service runs on.
 	Port int32
 	// address is the IP address to serve on (set to 0.0.0.0 for all interfaces).
@@ -914,9 +913,6 @@ type PersistentVolumeRecyclerConfiguration struct {
 	IncrementTimeoutHostPath int32
 }
 
-
-
-
 // VolumeConfiguration contains *all* enumerated flags meant to configure all volume
 // plugins. From this config, the controller-manager binary will create many instances of
 // volume.VolumeConfig, each containing only the configuration needed for that plugin which
@@ -948,7 +944,6 @@ type InstanceConfiguration struct {
 	// in a multi-node cluster.
 	IncrementTimeoutHostPath int32
 }
-
 
 type ConfigurationMap map[string]string
 

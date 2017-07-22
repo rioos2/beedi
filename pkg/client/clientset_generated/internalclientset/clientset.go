@@ -18,9 +18,6 @@ package internalclientset
 
 import (
 	glog "github.com/golang/glog"
-	discovery "k8s.io/client-go/discovery"
-	rest "k8s.io/client-go/rest"
-	flowcontrol "k8s.io/client-go/util/flowcontrol"
 	admissionregistrationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/admissionregistration/internalversion"
 	appsinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/apps/internalversion"
 	authenticationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/authentication/internalversion"
@@ -35,6 +32,9 @@ import (
 	rbacinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/rbac/internalversion"
 	settingsinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/settings/internalversion"
 	storageinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/storage/internalversion"
+	discovery "k8s.io/client-go/discovery"
+	rest "k8s.io/client-go/rest"
+	flowcontrol "k8s.io/client-go/util/flowcontrol"
 )
 
 type Interface interface {

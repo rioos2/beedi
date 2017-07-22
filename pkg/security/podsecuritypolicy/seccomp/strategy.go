@@ -20,8 +20,8 @@ import (
 	"fmt"
 	"strings"
 
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 const (

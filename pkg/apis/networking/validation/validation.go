@@ -19,13 +19,13 @@ package validation
 import (
 	"reflect"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/networking"
 	unversionedvalidation "k8s.io/apimachinery/pkg/apis/meta/v1/validation"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/rioos/beedi/pkg/api"
-	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
-	"gitlab.com/rioos/beedi/pkg/apis/networking"
 )
 
 // ValidateNetworkPolicyName can be used to check whether the given networkpolicy

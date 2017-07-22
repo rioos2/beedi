@@ -21,15 +21,15 @@ limitations under the License.
 package v1beta1
 
 import (
+	api "gitlab.com/rioos/beedi/pkg/api"
+	api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
 	core_v1 "k8s.io/api/core/v1"
 	v1beta1 "k8s.io/api/extensions/v1beta1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	intstr "k8s.io/apimachinery/pkg/util/intstr"
-	api "gitlab.com/rioos/beedi/pkg/api"
-	api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
 	unsafe "unsafe"
 )
 

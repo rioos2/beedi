@@ -18,7 +18,7 @@ package oned
 
 import (
 	// "errors"
-	 "fmt"
+	"fmt"
 	// "io/ioutil"
 	// "path"
 	// "strings"
@@ -28,7 +28,7 @@ import (
 
 	"github.com/golang/glog"
 
- "github.com/megamsys/opennebula-go/api"
+	"github.com/megamsys/opennebula-go/api"
 	// "github.com/megamsys/opennebula-go/compute"
 )
 
@@ -37,7 +37,6 @@ type volumeService interface {
 	getInstance(instanceID string) (Instance, error)
 	deleteInstance(volumeName string) error
 }
-
 
 // Instances implementation for v2
 type InstancesV1 struct {
@@ -61,7 +60,7 @@ type InstanceCreateOpts struct {
 	Size         int
 	Availability string
 	Name         string
-	InstanceType   string
+	InstanceType string
 	Metadata     map[string]string
 }
 
@@ -90,7 +89,7 @@ func (ins *InstancesV1) createInstance(opts InstanceCreateOpts) (string, string,
 	// 	return "", "", err
 	// }
 	return "", "", nil //err
-//	return vol.ID, vol.AvailabilityZone, nil
+	//	return vol.ID, vol.AvailabilityZone, nil
 }
 
 func (ins *InstancesV1) getInstance(instanceID string) (Instance, error) {
@@ -184,7 +183,7 @@ func (on *Opennebula) DeployVm(nodeID, instanceID string) (string, error) {
 	// 	glog.Errorf("Failed to deploy %s volume to %s compute: %v", instanceID, nodeID, err)
 	// 	return "", err
 	// }
-	 glog.V(2).Infof("Successfully deployed %s volume to %s compute", instanceID, nodeID)
+	glog.V(2).Infof("Successfully deployed %s volume to %s compute", instanceID, nodeID)
 	return "volume.ID", nil
 }
 
@@ -258,7 +257,7 @@ func (on *Opennebula) CreateInstance(name string, size int, vtype, availability 
 	// 	glog.Errorf("Failed to create a %d GB volume: %v", size, err)
 	// 	return "", "", err
 	// }
-  //
+	//
 	// glog.Infof("Created volume %v in Availability Zone: %v", instanceID, volumeAZ)
 	return "instanceID", "volumeAZ", nil
 }
@@ -372,8 +371,8 @@ func (on *Opennebula) vmIsUsed(instanceID string) (bool, error) {
 
 // query if we should trust the cinder provide deviceName, See issue #33128
 func (on *Opennebula) ShouldTrustDevicePath() bool {
-//	return on.bsOpts.TrustDevicePath
-return false
+	//	return on.bsOpts.TrustDevicePath
+	return false
 }
 
 // recordOpenstackOperationMetric records openstack operation metrics

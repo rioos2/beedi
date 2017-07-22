@@ -18,9 +18,6 @@ package clientset
 
 import (
 	glog "github.com/golang/glog"
-	discovery "k8s.io/client-go/discovery"
-	rest "k8s.io/client-go/rest"
-	flowcontrol "k8s.io/client-go/util/flowcontrol"
 	admissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/admissionregistration/v1alpha1"
 	appsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/apps/v1beta1"
 	authenticationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
@@ -41,6 +38,9 @@ import (
 	settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/settings/v1alpha1"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1"
 	storagev1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1beta1"
+	discovery "k8s.io/client-go/discovery"
+	rest "k8s.io/client-go/rest"
+	flowcontrol "k8s.io/client-go/util/flowcontrol"
 )
 
 type Interface interface {

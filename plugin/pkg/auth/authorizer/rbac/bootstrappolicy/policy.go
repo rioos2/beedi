@@ -17,11 +17,11 @@ limitations under the License.
 package bootstrappolicy
 
 import (
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apiserver/pkg/authentication/user"
-	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 var (

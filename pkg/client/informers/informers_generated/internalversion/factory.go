@@ -19,9 +19,6 @@ limitations under the License.
 package internalversion
 
 import (
-	runtime "k8s.io/apimachinery/pkg/runtime"
-	schema "k8s.io/apimachinery/pkg/runtime/schema"
-	cache "k8s.io/client-go/tools/cache"
 	internalclientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset"
 	admissionregistration "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/admissionregistration"
 	apps "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/apps"
@@ -36,6 +33,9 @@ import (
 	rbac "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/rbac"
 	settings "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/settings"
 	storage "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/storage"
+	runtime "k8s.io/apimachinery/pkg/runtime"
+	schema "k8s.io/apimachinery/pkg/runtime/schema"
+	cache "k8s.io/client-go/tools/cache"
 	reflect "reflect"
 	sync "sync"
 	time "time"

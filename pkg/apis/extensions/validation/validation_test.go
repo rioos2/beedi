@@ -23,14 +23,14 @@ import (
 
 	"github.com/davecgh/go-spew/spew"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/seccomp"
 	psputil "gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/util"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/intstr"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 func TestValidateDaemonSetStatusUpdate(t *testing.T) {

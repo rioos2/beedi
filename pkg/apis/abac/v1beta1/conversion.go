@@ -17,9 +17,9 @@ limitations under the License.
 package v1beta1
 
 import (
+	api "gitlab.com/rioos/beedi/pkg/apis/abac"
 	"k8s.io/apimachinery/pkg/conversion"
 	"k8s.io/apimachinery/pkg/runtime"
-	api "gitlab.com/rioos/beedi/pkg/apis/abac"
 )
 
 // allAuthenticated matches k8s.io/apiserver/pkg/authentication/user.AllAuthenticated,

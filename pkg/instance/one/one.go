@@ -26,7 +26,7 @@ import (
 	"k8s.io/api/core/v1"
 	// "k8s.io/apimachinery/pkg/api/resource"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-  // "gitlab.com/rioos/beedi/pkg/util/exec"
+	// "gitlab.com/rioos/beedi/pkg/util/exec"
 	// "k8s.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/pkg/util/mount"
 	// "gitlab.com/rioos/beedi/pkg/util/strings"
@@ -34,8 +34,8 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/util/keymutex"
 
-	"gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider/providers/oned"
+	"gitlab.com/rioos/beedi/pkg/instance"
 	// "gitlab.com/rioos/beedi/pkg/instance/util"
 	// "gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
@@ -55,7 +55,7 @@ type OneProvider interface {
 	NodeServerID() (string, error)
 	// GetDeploymentVmId(nodeID, instanceID string) (string, error)
 	OperationPending(diskName string) (bool, string, error)
-  VmIsDeployed(nodeID, instanceID string) (bool, error)
+	VmIsDeployed(nodeID, instanceID string) (bool, error)
 	VmsAreDeployed(nodeID string, instanceIDs []string) (map[string]bool, error)
 	// ShouldTrustDevicePath() bool
 	Nodes() (cloudprovider.Nodes, bool)
@@ -69,7 +69,6 @@ type onePlugin struct {
 
 var _ instance.CloudPlugin = &onePlugin{}
 var _ instance.DeletableInstancePlugin = &onePlugin{}
-
 
 const (
 	oneCloudPluginName = "rioos/one"
@@ -110,7 +109,6 @@ func (plugin *onePlugin) SupportsBulkInstanceVerification() bool {
 	return false
 }
 
-
 // func (plugin *onePlugin) NewDeleter(spec *instance.Spec) (instance.Deleter, error) {
 // 	return plugin.newDeleterInternal(spec, &OneVmUtil{})
 // }
@@ -123,7 +121,6 @@ func (plugin *onePlugin) SupportsBulkInstanceVerification() bool {
 // 			plugin:  plugin,
 // 		}}, nil
 // }
-
 
 func getCloudProvider(cloudProvider cloudprovider.Interface) (OneProvider, error) {
 	if cprovider, ok := cloudProvider.(*oned.Opennebula); ok && cprovider != nil {
@@ -165,6 +162,7 @@ func (plugin *onePlugin) ConstructInstanceSpec(instanceName, mountPath string) (
 	}
 	return instance.NewSpecFromInstance(oneInstance), nil
 }
+
 //
 // // Abstract interface to PD operations.
 // type onedManager interface {
@@ -226,7 +224,6 @@ func (plugin *onePlugin) ConstructInstanceSpec(instanceName, mountPath string) (
 // func (c *oneInstanceDestroyer) TearDownAt(dir string) error {
 // 	return nil
 // }
-
 
 // type oneInstanceDeleter struct {
 // 	*oneInstance

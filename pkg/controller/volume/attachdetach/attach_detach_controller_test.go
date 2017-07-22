@@ -21,14 +21,14 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/apimachinery/pkg/types"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/cache"
 	controllervolumetesting "gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/testing"
+	"k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 func Test_NewAttachDetachController_Positive(t *testing.T) {

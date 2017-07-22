@@ -17,9 +17,9 @@ limitations under the License.
 package fake
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
 	restclient "k8s.io/client-go/rest"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func (c *FakePods) Bind(binding *api.Binding) error {

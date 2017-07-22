@@ -22,6 +22,9 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -34,9 +37,6 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/api"
-	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 // BootstrapSignerOptions contains options for the BootstrapSigner

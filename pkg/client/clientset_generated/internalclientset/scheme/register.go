@@ -17,12 +17,6 @@ limitations under the License.
 package scheme
 
 import (
-	announced "k8s.io/apimachinery/pkg/apimachinery/announced"
-	registered "k8s.io/apimachinery/pkg/apimachinery/registered"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	runtime "k8s.io/apimachinery/pkg/runtime"
-	schema "k8s.io/apimachinery/pkg/runtime/schema"
-	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	core "gitlab.com/rioos/beedi/pkg/api/install"
 	admissionregistration "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/install"
 	apps "gitlab.com/rioos/beedi/pkg/apis/apps/install"
@@ -37,6 +31,12 @@ import (
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/install"
 	settings "gitlab.com/rioos/beedi/pkg/apis/settings/install"
 	storage "gitlab.com/rioos/beedi/pkg/apis/storage/install"
+	announced "k8s.io/apimachinery/pkg/apimachinery/announced"
+	registered "k8s.io/apimachinery/pkg/apimachinery/registered"
+	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	runtime "k8s.io/apimachinery/pkg/runtime"
+	schema "k8s.io/apimachinery/pkg/runtime/schema"
+	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	os "os"
 )
 

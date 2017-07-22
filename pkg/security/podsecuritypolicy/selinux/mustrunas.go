@@ -19,9 +19,9 @@ package selinux
 import (
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 type mustRunAs struct {

@@ -17,11 +17,11 @@ limitations under the License.
 package v1
 
 import (
+	"gitlab.com/rioos/beedi/pkg/util"
+	"gitlab.com/rioos/beedi/pkg/util/parsers"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"gitlab.com/rioos/beedi/pkg/util"
-	"gitlab.com/rioos/beedi/pkg/util/parsers"
 )
 
 func addDefaultingFuncs(scheme *runtime.Scheme) error {

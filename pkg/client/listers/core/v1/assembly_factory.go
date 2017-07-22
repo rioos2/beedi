@@ -69,7 +69,6 @@ func (s *assemblyfactoryLister) Get(name string) (*v1.AssemblyFactory, error) {
 	return obj.(*v1.AssemblyFactory), nil
 }
 
-
 // AssemblyFactorys returns an object that can list and get AssemblyFactorys.
 func (s *assemblyfactoryLister) AssemblyFactorys(namespace string) AssemblyFactoryNamespaceLister {
 	return assemblyfactoryNamespaceLister{indexer: s.indexer, namespace: namespace}

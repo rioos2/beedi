@@ -23,9 +23,6 @@ import (
 	"fmt"
 	"os"
 
-	"k8s.io/apiserver/pkg/server/healthz"
-	"k8s.io/apiserver/pkg/util/flag"
-	"k8s.io/apiserver/pkg/util/logs"
 	"gitlab.com/rioos/beedi/cmd/rio-executor/app"
 	"gitlab.com/rioos/beedi/cmd/rio-executor/app/options"
 	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
@@ -33,6 +30,9 @@ import (
 	_ "gitlab.com/rioos/beedi/pkg/cloudprovider/providers"
 	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
+	"k8s.io/apiserver/pkg/server/healthz"
+	"k8s.io/apiserver/pkg/util/flag"
+	"k8s.io/apiserver/pkg/util/logs"
 
 	"github.com/golang/glog"
 	"github.com/spf13/pflag"

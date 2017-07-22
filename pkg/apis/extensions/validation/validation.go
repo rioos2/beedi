@@ -24,6 +24,12 @@ import (
 	"strconv"
 	"strings"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/security/apparmor"
+	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/seccomp"
+	psputil "gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/util"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	unversionedvalidation "k8s.io/apimachinery/pkg/apis/meta/v1/validation"
@@ -32,12 +38,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/rioos/beedi/pkg/api"
-	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
-	"gitlab.com/rioos/beedi/pkg/security/apparmor"
-	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/seccomp"
-	psputil "gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/util"
 )
 
 func ValidateThirdPartyResourceUpdate(update, old *extensions.ThirdPartyResource) field.ErrorList {

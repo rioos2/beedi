@@ -19,8 +19,8 @@ package testing
 import (
 	"testing"
 
-	"k8s.io/apimachinery/pkg/fields"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/apimachinery/pkg/fields"
 )
 
 // TestSelectableFieldLabelConversions verifies that given resource have field

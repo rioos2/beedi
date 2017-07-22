@@ -23,10 +23,10 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/controller/deployment/util"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/controller/deployment/util"
 )
 
 // hasFailed determines if a deployment has failed or not by estimating its progress.

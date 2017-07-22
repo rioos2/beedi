@@ -19,14 +19,14 @@ limitations under the License.
 package v1
 
 import (
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/internalinterfaces"
+	v1 "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
 	autoscaling_v1 "k8s.io/api/autoscaling/v1"
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/internalinterfaces"
-	v1 "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
 	time "time"
 )
 

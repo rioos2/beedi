@@ -68,8 +68,7 @@ const (
 	SuccessfulNodeAllocatableEnforcement = "NodeAllocatableEnforced"
 	UnsupportedMountOption               = "UnsupportedMountOption"
 
-
-  FailedDeployInstance       = "FailedDeploy"
+	FailedDeployInstance = "FailedDeploy"
 	// Image manager event reason list
 	InvalidDiskCapacity = "InvalidDiskCapacity"
 	FreeDiskSpaceFailed = "FreeDiskSpaceFailed"

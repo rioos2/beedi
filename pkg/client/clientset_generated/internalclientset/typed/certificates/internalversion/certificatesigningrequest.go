@@ -17,12 +17,12 @@ limitations under the License.
 package internalversion
 
 import (
+	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates"
-	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // CertificateSigningRequestsGetter has a method to return a CertificateSigningRequestInterface.

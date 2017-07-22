@@ -19,9 +19,9 @@ package priorities
 import (
 	"fmt"
 
-	"k8s.io/api/core/v1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
 )
 
 // ImageLocalityPriority is a priority function that favors nodes that already have requested pod container's images.

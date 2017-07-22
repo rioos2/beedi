@@ -27,11 +27,11 @@ import (
 
 	"github.com/golang/glog"
 
-	"k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apiserver/pkg/authentication/user"
 	"gitlab.com/rioos/beedi/pkg/api"
 	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	"gitlab.com/rioos/beedi/pkg/client/listers/core/internalversion"
+	"k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apiserver/pkg/authentication/user"
 )
 
 // TODO: A few methods in this package is copied from other sources. Either

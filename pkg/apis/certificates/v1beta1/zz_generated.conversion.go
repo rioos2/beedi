@@ -21,10 +21,10 @@ limitations under the License.
 package v1beta1
 
 import (
+	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates"
 	v1beta1 "k8s.io/api/certificates/v1beta1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates"
 	unsafe "unsafe"
 )
 

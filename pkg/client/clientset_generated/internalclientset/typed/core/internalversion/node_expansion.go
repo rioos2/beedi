@@ -17,8 +17,8 @@ limitations under the License.
 package internalversion
 
 import (
-	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // The NodeExpansion interface allows manually adding extra methods to the NodeInterface.

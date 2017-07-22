@@ -368,7 +368,6 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 		return ControllerContext{}, err
 	}
 
-
 	cloud, err := cloudprovider.InitCloudProvider(s.CloudProvider, s.CloudConfigFile)
 	if err != nil {
 		return ControllerContext{}, fmt.Errorf("cloud provider could not be initialized: %v", err)
@@ -388,6 +387,7 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	}
 	return ctx, nil
 }
+
 //
 // func StartControllers(ctx ControllerContext, startSATokenController InitFunc, controllers map[string]InitFunc) error {
 // 	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest

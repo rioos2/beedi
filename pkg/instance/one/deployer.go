@@ -26,9 +26,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
 	// "gitlab.com/rioos/beedi/pkg/util/exec"
-	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/instance"
 	insutil "gitlab.com/rioos/beedi/pkg/instance/util"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 )
 
 type oneVmDeployer struct {
@@ -45,12 +45,12 @@ const (
 	operationFinishInitDealy = 1 * time.Second
 	operationFinishFactor    = 1.1
 	operationFinishSteps     = 10
-	vmDeployInitDealy      = 1 * time.Second
-	vmDeployFactor         = 1.2
-	vmDeploySteps          = 15
-	vmDestroyInitDealy      = 1 * time.Second
-	vmDestroyFactor         = 1.2
-	vmDestroySteps          = 13
+	vmDeployInitDealy        = 1 * time.Second
+	vmDeployFactor           = 1.2
+	vmDeploySteps            = 15
+	vmDestroyInitDealy       = 1 * time.Second
+	vmDestroyFactor          = 1.2
+	vmDestroySteps           = 13
 )
 
 func (plugin *onePlugin) NewDeployer() (instance.Deployer, error) {
@@ -59,8 +59,8 @@ func (plugin *onePlugin) NewDeployer() (instance.Deployer, error) {
 		return nil, err
 	}
 	return &oneVmDeployer{
-		host:           plugin.host,
-		oneProvider:    one,
+		host:        plugin.host,
+		oneProvider: one,
 	}, nil
 }
 
@@ -221,11 +221,11 @@ func (deployer *oneVmDeployer) WaitForDeploy(spec *instance.Spec, devicePath str
 	defer timer.Stop()
 
 	for {
-	//	probeDeployedInstance()  //have to find the process of this method probeAttachedVolume
+		//	probeDeployedInstance()  //have to find the process of this method probeAttachedVolume
 		select {
 		case <-ticker.C:
 			glog.V(5).Infof("Checking One vm %q is deployed.", instanceID)
-		//	probeDeployedInstance()
+			//	probeDeployedInstance()
 			// if !deployer.oneProvider.ShouldTrustDevicePath() {
 			// 	// Using the One instance ID, find the real device path (See Issue #33128)
 			// 	devicePath = deployer.oneProvider.GetDevicePath(instanceID)
@@ -243,6 +243,7 @@ func (deployer *oneVmDeployer) WaitForDeploy(spec *instance.Spec, devicePath str
 		}
 	}
 }
+
 //
 // func (deployer *oneVmDeployer) GetDeviceMountPath(
 // 	spec *instance.Spec) (string, error) {
@@ -291,7 +292,7 @@ func (deployer *oneVmDeployer) WaitForDeploy(spec *instance.Spec, devicePath str
 // }
 
 type oneVmDestroyer struct {
-	mounter        mount.Interface
+	mounter     mount.Interface
 	oneProvider OneProvider
 }
 

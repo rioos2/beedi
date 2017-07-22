@@ -21,10 +21,10 @@ limitations under the License.
 package app
 
 import (
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/pkg/apis/batch"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/controller/cronjob"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 // func startJobController(ctx ControllerContext) (bool, error) {

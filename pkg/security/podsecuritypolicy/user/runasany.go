@@ -17,9 +17,9 @@ limitations under the License.
 package user
 
 import (
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 // runAsAny implements the interface RunAsUserStrategy.

@@ -17,9 +17,9 @@ limitations under the License.
 package fake
 
 import (
+	v1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/settings/v1alpha1"
 	rest "k8s.io/client-go/rest"
 	testing "k8s.io/client-go/testing"
-	v1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/settings/v1alpha1"
 )
 
 type FakeSettingsV1alpha1 struct {

@@ -22,9 +22,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 )
 
 const (

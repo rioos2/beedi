@@ -19,11 +19,11 @@ limitations under the License.
 package internalversion
 
 import (
+	admissionregistration "gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
 	"k8s.io/apimachinery/pkg/api/errors"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	admissionregistration "gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
 )
 
 // ExternalAdmissionHookConfigurationLister helps list ExternalAdmissionHookConfigurations.

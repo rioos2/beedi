@@ -21,8 +21,8 @@ import (
 
 	"github.com/golang/glog"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const saRolePrefix = "system:controller:"

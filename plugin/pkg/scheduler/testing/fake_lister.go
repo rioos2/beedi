@@ -19,12 +19,12 @@ package testing
 import (
 	"fmt"
 
+	. "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	apps "k8s.io/api/apps/v1beta1"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
-	. "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
 
 var _ NodeLister = &FakeNodeLister{}

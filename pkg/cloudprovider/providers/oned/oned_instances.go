@@ -20,13 +20,12 @@ import (
 	"errors"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 
 	"github.com/megamsys/opennebula-go/api"
 )
-
 
 type Nodes struct {
 	compute *api.Rpc
@@ -97,7 +96,7 @@ func (i *Nodes) NodeAddresses(name types.NodeName) ([]v1.NodeAddress, error) {
 	// if err != nil {
 	// 	return nil, err
 	// }
-  addrs := []v1.NodeAddress{}
+	addrs := []v1.NodeAddress{}
 	glog.V(4).Infof("NodeAddresses(%v) => %v", name, addrs)
 	return addrs, nil
 }
@@ -125,7 +124,6 @@ func (i *Nodes) ExternalID(name types.NodeName) (string, error) {
 func (on *Opennebula) NodeServerID() (string, error) {
 	return "", nil
 }
-
 
 // NodeServerID returns the cloud provider ID of the specified Node.
 func (i *Nodes) NodeServerID(name types.NodeName) (string, error) {

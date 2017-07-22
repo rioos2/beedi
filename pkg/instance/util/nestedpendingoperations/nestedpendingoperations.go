@@ -29,10 +29,10 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/instance/util/types"
+	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
 	"k8s.io/api/core/v1"
 	k8sRuntime "k8s.io/apimachinery/pkg/util/runtime"
-	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
-	"gitlab.com/rioos/beedi/pkg/instance/util/types"
 )
 
 const (
@@ -85,8 +85,8 @@ type nestedPendingOperations struct {
 }
 
 type operation struct {
-	instanceName       v1.UniqueInstanceName
-	assemblyName          types.UniqueAssemblyName
+	instanceName     v1.UniqueInstanceName
+	assemblyName     types.UniqueAssemblyName
 	operationPending bool
 	expBackoff       exponentialbackoff.ExponentialBackoff
 }
@@ -121,7 +121,7 @@ func (grm *nestedPendingOperations) Run(
 		grm.operations = append(grm.operations,
 			operation{
 				operationPending: true,
-				instanceName:       instanceName,
+				instanceName:     instanceName,
 				assemblyName:     assemblyName,
 				expBackoff:       exponentialbackoff.ExponentialBackoff{},
 			})

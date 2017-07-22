@@ -56,11 +56,11 @@ func ProbeControllerInstancePlugins(cloud cloudprovider.Interface, config compon
 	// // The list of plugins to probe is decided by this binary, not
 	// // by dynamic linking or other "magic".  Plugins will be analyzed and
 	// // initialized later.
-  //
+	//
 	// // Each plugin can make use of InstanceConfig.  The single arg to this func contains *all* enumerated
 	// // options meant to configure instance plugins.  From that single config, create an instance of instance.InstanceConfig
 	// // for a specific plugin and pass that instance to the plugin's ProbeInstancePlugins(config) func.
-  //
+	//
 	// // HostPath recycling is for testing and development purposes only!
 	// hostPathConfig := instance.InstanceConfig{
 	// 	RecyclerMinimumTimeout:   int(config.PersistentInstanceRecyclerConfiguration.MinimumTimeoutHostPath),
@@ -72,7 +72,7 @@ func ProbeControllerInstancePlugins(cloud cloudprovider.Interface, config compon
 	// 	glog.Fatalf("Could not create hostpath recycler pod from file %s: %+v", config.PersistentInstanceRecyclerConfiguration.AssemblyTemplateFilePathHostPath, err)
 	// }
 	// allPlugins = append(allPlugins, host_path.ProbeInstancePlugins(hostPathConfig)...)
-  //
+	//
 	// nfsConfig := instance.InstanceConfig{
 	// 	RecyclerMinimumTimeout:   int(config.PersistentInstanceRecyclerConfiguration.MinimumTimeoutNFS),
 	// 	RecyclerTimeoutIncrement: int(config.PersistentInstanceRecyclerConfiguration.IncrementTimeoutNFS),
@@ -81,7 +81,7 @@ func ProbeControllerInstancePlugins(cloud cloudprovider.Interface, config compon
 	// if err := AttemptToLoadRecycler(config.PersistentInstanceRecyclerConfiguration.AssemblyTemplateFilePathNFS, &nfsConfig); err != nil {
 	// 	glog.Fatalf("Could not create NFS recycler pod from file %s: %+v", config.PersistentInstanceRecyclerConfiguration.AssemblyTemplateFilePathNFS, err)
 	// }
-  //
+	//
 	// if cloud != nil {
 	// 	switch {
 	// 	case aws.ProviderName == cloud.ProviderName():
@@ -110,4 +110,5 @@ func AttemptToLoadRecycler(path string, config *instance.InstanceConfig) error {
 	// }
 	return nil
 }
+
 // */

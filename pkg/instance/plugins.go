@@ -1,4 +1,3 @@
-
 /*
 Copyright 2017 The Rioos Authors.
 
@@ -27,10 +26,10 @@ import (
 	"k8s.io/api/core/v1"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	// "k8s.io/apimachinery/pkg/types"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	"k8s.io/apimachinery/pkg/util/validation"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	"k8s.io/apimachinery/pkg/util/validation"
 	// "gitlab.com/rioos/beedi/pkg/util/io"
 	// "gitlab.com/rioos/beedi/pkg/util/mount"
 )
@@ -62,21 +61,21 @@ type CloudPlugin interface {
 	// // such as "example.com/volume" and contain exactly one '/' character.
 	// // The "kubernetes.io" namespace is reserved for plugins which are
 	// // bundled with kubernetes.
-	 GetPluginName() string
-  //
+	GetPluginName() string
+	//
 	// // GetVolumeName returns the name/ID to uniquely identifying the actual
 	// // backing device, directory, path, etc. referenced by the specified volume
 	// // spec.
 	// // For Deployable volumes, this value must be able to be passed back to
 	// // volume Detach methods to identify the device to act on.
 	// // If the plugin does not support the given spec, this returns an error.
-	 GetInstanceName(spec *Spec) (string, error)
-  //
+	GetInstanceName(spec *Spec) (string, error)
+	//
 	// CanSupport tests whether the plugin supports a given cloud provider
 	// specification from the API.  The spec pointer should be considered
 	// const.
-	 CanSupport(spec *Spec) bool
-  //
+	CanSupport(spec *Spec) bool
+	//
 	// // RequiresRemount returns true if this plugin requires mount calls to be
 	// // reexecuted. Atomically updating volumes, like Downward API, depend on
 	// // this to update the contents of the volume.
@@ -103,8 +102,8 @@ type CloudPlugin interface {
 	// // Specifying mount options in a volume plugin that doesn't support
 	// // user specified mount options will result in error creating persistent volumes
 	// SupportsContainerOption() bool
-  //
-  // SupportsVirtualMachineOption() bool
+	//
+	// SupportsVirtualMachineOption() bool
 	// // SupportsBulkVolumeVerification checks if volume plugin type is capable
 	// // of enabling bulk polling of all nodes. This can speed up verification of
 	// // attached volumes by quite a bit, but underlying pluging must support it.
@@ -180,7 +179,6 @@ type CloudHost interface {
 	// Get cloud provider from kubelet.
 	GetCloudProvider() cloudprovider.Interface
 
-
 	// Returns host IP or nil in the case of error.
 	GetHostIP() (net.IP, error)
 
@@ -200,7 +198,7 @@ type CloudPluginMgr struct {
 
 // Spec is an internal representation of a volume.  All API volume types translate to Spec.
 type Spec struct {
-	Instance     *v1.Instance
+	Instance *v1.Instance
 }
 
 // Name returns the name of either Volume or PersistentVolume, one of which must not be nil.
@@ -274,7 +272,6 @@ func NewSpecFromInstance(vs *v1.Instance) *Spec {
 		Instance: vs,
 	}
 }
-
 
 // InitPlugins initializes each plugin.  All plugins must have unique names.
 // This must be called exactly once before any New* methods are called on any
@@ -355,6 +352,7 @@ func (pm *CloudPluginMgr) FindPluginByName(name string) (CloudPlugin, error) {
 	}
 	return pm.plugins[matches[0]], nil
 }
+
 //
 // // FindPersistentPluginBySpec looks for a persistent volume plugin that can
 // // support a given volume specification.  If no plugin is found, return an

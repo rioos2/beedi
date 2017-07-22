@@ -207,43 +207,40 @@ const (
 	TerminationMessagePathDefault string = "/dev/termination-log"
 )
 
-
 type Assembly struct {
+	metav1.TypeMeta `json:",inline"`
 
-	 metav1.TypeMeta `json:",inline"`
+	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
-	 metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	Id string
 
-	 Id string
+	URI string
 
-   URI string
+	Name string
 
-   Name string
+	Description string
 
-   Description string
+	Tags string
 
-   Tags string
+	RepresentationSkew string
 
-   RepresentationSkew string
+	ExternalManagementResource string
 
-   ExternalManagementResource string
+	ComponentCollection string
 
-   ComponentCollection string
+	Plan string
 
-   Plan string
+	OperationCollection string
 
-   OperationCollection string
+	SensorCollection string
 
-   SensorCollection string
+	Metadata string
 
-   Metadata string
-
-   UpdatedAt metav1.Time
+	UpdatedAt metav1.Time
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
 type AssemblyList struct {
-	
 	metav1.TypeMeta `json:",inline"`
 
 	metav1.ListMeta
@@ -251,36 +248,34 @@ type AssemblyList struct {
 	Items []Assembly
 }
 
-
 type AssemblyFactory struct {
-
 	metav1.TypeMeta `json:",inline"`
 
 	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 	Id string
 
-  URI string
+	URI string
 
-  Name string
+	Name string
 
-  Description string
+	Description string
 
-  Tags string
+	Tags string
 
-  RepresentationSkew string
+	RepresentationSkew string
 
-  TotalItems int
+	TotalItems int
 
-  Items_per_page int
+	Items_per_page int
 
-  StartIndex int
+	StartIndex int
 
-  Items string
+	Items string
 
-  UpdatedAt time.Time
+	UpdatedAt time.Time
 
-  CreatedAt time.Time
+	CreatedAt time.Time
 }
 
 // Volume represents a named volume in a pod that may be accessed by any containers in the pod.

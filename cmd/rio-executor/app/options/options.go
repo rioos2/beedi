@@ -19,11 +19,11 @@ package options
 import (
 	"time"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/master/ports"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	utilfeature "k8s.io/apiserver/pkg/util/feature"
 
 	// add the kubernetes feature gates
 	_ "gitlab.com/rioos/beedi/pkg/features"
@@ -35,8 +35,8 @@ import (
 type CloudControllerManagerServer struct {
 	componentconfig.KubeControllerManagerConfiguration
 
-	ApiServer  string
-	ApiServerconfig  string
+	ApiServer       string
+	ApiServerconfig string
 
 	// NodeStatusUpdateFrequency is the freuency at which the controller updates nodes' status
 	NodeStatusUpdateFrequency metav1.Duration

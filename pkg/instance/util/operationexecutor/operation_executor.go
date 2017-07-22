@@ -25,11 +25,11 @@ import (
 
 	"github.com/golang/glog"
 
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
-  "gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/nestedpendingoperations"
 	cloudtypes "gitlab.com/rioos/beedi/pkg/instance/util/types"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // OperationExecutor defines a set of operations for deploying, destroying,
@@ -241,7 +241,6 @@ func (ins *InstanceToDeploy) GenerateError(prefixMsg string, err error) (simpleE
 	return fmt.Errorf(simpleMsg), fmt.Errorf(detailedMsg)
 }
 
-
 // DeployedInstance represents a volume that is deployed to a node.
 type DeployedInstance struct {
 	// InstanceName is the unique identifier for the volume that is deployed.
@@ -293,7 +292,6 @@ func (ins *DeployedInstance) GenerateError(prefixMsg string, err error) (simpleE
 	simpleMsg, detailedMsg := ins.GenerateMsg(prefixMsg, errSuffix(err))
 	return fmt.Errorf(simpleMsg), fmt.Errorf(detailedMsg)
 }
-
 
 type operationExecutor struct {
 	// pendingOperations keeps track of pending deploy and destroy operations so
@@ -363,7 +361,7 @@ func (oe *operationExecutor) VerifyInstancesAreDeployed(
 			}
 
 			pluginName := instancePlugin.GetPluginName()
-      fmt.Println("******************************",pluginName)
+			fmt.Println("******************************", pluginName)
 			// if instancePlugin.SupportsBulkInstanceVerification() {
 			// 	pluginNodes, pluginNodesExist := bulkVerifyPluginsByNode[pluginName]
 			//
@@ -428,6 +426,7 @@ func (oe *operationExecutor) VerifyInstancesAreDeployedPerNode(
 	// Give an empty UniqueInstanceName so that this operation could be executed concurrently.
 	return oe.pendingOperations.Run("" /* instanceName */, "" /* assemblyName */, instancesAreDeployedFunc)
 }
+
 //
 // func (oe *operationExecutor) VerifyControllerDeployedInstance(
 // 	instanceToMount InstanceToMount,

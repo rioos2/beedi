@@ -19,9 +19,9 @@ limitations under the License.
 package qos
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // supportedComputeResources is the list of compute resources for with QoS is supported.

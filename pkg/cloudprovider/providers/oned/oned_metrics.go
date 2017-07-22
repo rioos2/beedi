@@ -15,6 +15,7 @@ limitations under the License.
 */
 
 package oned
+
 //
 // import "github.com/prometheus/client_golang/prometheus"
 //

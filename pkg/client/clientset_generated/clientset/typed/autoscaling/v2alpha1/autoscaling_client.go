@@ -17,10 +17,10 @@ limitations under the License.
 package v2alpha1
 
 import (
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v2alpha1 "k8s.io/api/autoscaling/v2alpha1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	rest "k8s.io/client-go/rest"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 )
 
 type AutoscalingV2alpha1Interface interface {

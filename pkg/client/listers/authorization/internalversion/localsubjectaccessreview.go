@@ -19,10 +19,10 @@ limitations under the License.
 package internalversion
 
 import (
+	authorization "gitlab.com/rioos/beedi/pkg/apis/authorization"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	authorization "gitlab.com/rioos/beedi/pkg/apis/authorization"
 )
 
 // LocalSubjectAccessReviewLister helps list LocalSubjectAccessReviews.

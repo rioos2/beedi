@@ -21,10 +21,10 @@ limitations under the License.
 package v1alpha1
 
 import (
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 	v1alpha1 "k8s.io/api/rbac/v1alpha1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 	unsafe "unsafe"
 )
 

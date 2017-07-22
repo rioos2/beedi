@@ -19,11 +19,11 @@ limitations under the License.
 package internalversion
 
 import (
+	api "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/api/errors"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	api "gitlab.com/rioos/beedi/pkg/api"
 )
 
 // PersistentVolumeLister helps list PersistentVolumes.

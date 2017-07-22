@@ -21,11 +21,11 @@ limitations under the License.
 package extensions
 
 import (
+	api "gitlab.com/rioos/beedi/pkg/api"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	intstr "k8s.io/apimachinery/pkg/util/intstr"
-	api "gitlab.com/rioos/beedi/pkg/api"
 	reflect "reflect"
 )
 

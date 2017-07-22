@@ -87,6 +87,7 @@ type Attributes struct {
 	Managed         bool
 	SupportsSELinux bool
 }
+
 //
 // // Mounter interface provides methods to set up/mount the volume.
 // type Mounter interface {
@@ -158,7 +159,7 @@ type Deleter interface {
 
 // Attacher can attach a volume to a node.
 type Deployer interface {
-  Instance
+	Instance
 	// Attaches the volume specified by the given spec to the node with the given Name.
 	// On success, returns the device path where the device was attached on the
 	// node.
@@ -197,7 +198,6 @@ type Deployer interface {
 type Destroyer interface {
 	// Detach the given device from the node with the given Name.
 	Destroy(deviceName string, nodeName types.NodeName) error
-
 }
 
 // // NewDeletedVolumeInUseError returns a new instance of DeletedVolumeInUseError

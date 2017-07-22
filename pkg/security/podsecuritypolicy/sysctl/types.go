@@ -17,8 +17,8 @@ limitations under the License.
 package sysctl
 
 import (
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 // SysctlsStrategy defines the interface for all sysctl strategies.

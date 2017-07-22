@@ -20,10 +20,10 @@ import (
 	"fmt"
 	"strings"
 
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	"gitlab.com/rioos/beedi/pkg/util/maps"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 // Strategy defines the interface for all AppArmor constraint strategies.

@@ -20,10 +20,10 @@ import (
 	"fmt"
 	"math"
 
-	"k8s.io/api/core/v1"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
 
 	"github.com/golang/glog"
 )

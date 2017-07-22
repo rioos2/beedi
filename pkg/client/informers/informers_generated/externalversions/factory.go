@@ -19,9 +19,6 @@ limitations under the License.
 package externalversions
 
 import (
-	runtime "k8s.io/apimachinery/pkg/runtime"
-	schema "k8s.io/apimachinery/pkg/runtime/schema"
-	cache "k8s.io/client-go/tools/cache"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	admissionregistration "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/admissionregistration"
 	apps "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/apps"
@@ -36,6 +33,9 @@ import (
 	rbac "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/rbac"
 	settings "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/settings"
 	storage "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/storage"
+	runtime "k8s.io/apimachinery/pkg/runtime"
+	schema "k8s.io/apimachinery/pkg/runtime/schema"
+	cache "k8s.io/client-go/tools/cache"
 	reflect "reflect"
 	sync "sync"
 	time "time"

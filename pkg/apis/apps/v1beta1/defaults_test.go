@@ -22,14 +22,14 @@ import (
 
 	appsv1beta1 "k8s.io/api/apps/v1beta1"
 
-	"k8s.io/api/core/v1"
-	apiequality "k8s.io/apimachinery/pkg/api/equality"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/util/intstr"
 	"gitlab.com/rioos/beedi/pkg/api"
 	_ "gitlab.com/rioos/beedi/pkg/api/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/apps/install"
 	. "gitlab.com/rioos/beedi/pkg/apis/apps/v1beta1"
+	"k8s.io/api/core/v1"
+	apiequality "k8s.io/apimachinery/pkg/api/equality"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/util/intstr"
 )
 
 func TestSetDefaultDeployment(t *testing.T) {

@@ -22,14 +22,14 @@ import (
 	"testing"
 	"time"
 
+	fakecorev1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1/fake"
+	rl "gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	core "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/record"
-	fakecorev1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1/fake"
-	rl "gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 )
 
 func createLockObject(objectType string, objectMeta metav1.ObjectMeta) (obj runtime.Object) {

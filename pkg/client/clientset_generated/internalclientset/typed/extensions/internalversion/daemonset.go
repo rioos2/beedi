@@ -17,12 +17,12 @@ limitations under the License.
 package internalversion
 
 import (
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
-	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // DaemonSetsGetter has a method to return a DaemonSetInterface.

@@ -19,11 +19,11 @@ limitations under the License.
 package internalversion
 
 import (
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 	"k8s.io/apimachinery/pkg/api/errors"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 // ClusterRoleBindingLister helps list ClusterRoleBindings.

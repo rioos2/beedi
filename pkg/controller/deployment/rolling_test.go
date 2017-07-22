@@ -19,11 +19,11 @@ package deployment
 import (
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
 	extensions "k8s.io/api/extensions/v1beta1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	core "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
 )
 
 func TestDeploymentController_reconcileNewReplicaSet(t *testing.T) {

@@ -26,14 +26,6 @@ import (
 	"strconv"
 	"time"
 
-	clientv1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/apiserver/pkg/server/healthz"
-	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
-	restclient "k8s.io/client-go/rest"
-	"k8s.io/client-go/tools/clientcmd"
-	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/cmd/rio-executor/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
@@ -43,17 +35,23 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment"
+	clientv1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/wait"
+	"k8s.io/apiserver/pkg/server/healthz"
+	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
+	restclient "k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/clientcmd"
+	"k8s.io/client-go/tools/record"
 	// routecontroller "gitlab.com/rioos/beedi/pkg/controller/route"
 	// servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 
+	"fmt"
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"fmt"
-
-
 )
 
 const (
@@ -71,9 +69,9 @@ type SchedulerContext struct {
 	// Options provides access to init options for a given controller
 	Options *options.CloudControllerManagerServer
 
-  BeediConfig *restclient.Config
+	BeediConfig *restclient.Config
 
-  Recorder record.EventRecorder
+	Recorder record.EventRecorder
 	// Cloud is the cloud provider interface for the controllers to use.
 	// It must be initialized and ready to use.
 	Cloud cloudprovider.Interface
@@ -187,7 +185,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 	if err != nil {
 		return err
 	}
-   fmt.Printf("\n\n   **leaderElectionClient**   : %#v",leaderElectionClient)
+	fmt.Printf("\n\n   **leaderElectionClient**   : %#v", leaderElectionClient)
 	// Lock required for leader election
 	rl := resourcelock.EndpointsLock{
 		EndpointsMeta: metav1.ObjectMeta{
@@ -200,7 +198,6 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 			EventRecorder: recorder,
 		},
 	}
-
 
 	// Try and become the leader and start cloud controller manager loops
 	leaderelection.RunOrDie(leaderelection.LeaderElectionConfig{
@@ -230,30 +227,26 @@ func StartControllers(s *options.CloudControllerManagerServer, beediconfig *rest
 		cloud.Initialize(clientBuilder)
 	}
 
-
-
 	versionedClient := client("shared-informers")
 
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
 
 	_, clusterCIDR, err := net.ParseCIDR(s.ClusterCIDR)
 
-	fmt.Println("   clusterCIDR   ",clusterCIDR)
+	fmt.Println("   clusterCIDR   ", clusterCIDR)
 	if err != nil {
 		glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
 	}
 
-	 err = startDeploymentService(SchedulerContext{
-		ClientBuilder: rootClientBuilder,
+	err = startDeploymentService(SchedulerContext{
+		ClientBuilder:   rootClientBuilder,
 		InformerFactory: sharedInformers,
-		Options: s,
-		BeediConfig: beediconfig,
-		Recorder: recorder,
-		Cloud: cloud,
-		Stop: stop,
+		Options:         s,
+		BeediConfig:     beediconfig,
+		Recorder:        recorder,
+		Cloud:           cloud,
+		Stop:            stop,
 	})
-
-
 
 	// nodecontroller.NewCloudDeploymentController(
 	// 	sharedInformers.Core().V1().Assemblys(),

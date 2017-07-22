@@ -28,6 +28,10 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/securitycontext"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
@@ -40,10 +44,6 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	utiltesting "k8s.io/client-go/util/testing"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/api/testapi"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	"gitlab.com/rioos/beedi/pkg/securitycontext"
 )
 
 // NewFakeControllerExpectationsLookup creates a fake store for PodExpectations.

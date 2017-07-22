@@ -26,9 +26,9 @@ import (
 	"net"
 	"strings"
 
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/pkg/util/exec"
 
 	"github.com/golang/glog"
 )

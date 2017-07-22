@@ -21,9 +21,9 @@ limitations under the License.
 package v1beta1
 
 import (
+	abac "gitlab.com/rioos/beedi/pkg/apis/abac"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	abac "gitlab.com/rioos/beedi/pkg/apis/abac"
 )
 
 func init() {

@@ -20,9 +20,9 @@ import (
 	"reflect"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/labels"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func TestSemantic(t *testing.T) {

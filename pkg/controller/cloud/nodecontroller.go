@@ -22,15 +22,6 @@ import (
 
 	"github.com/golang/glog"
 
-	"k8s.io/api/core/v1"
-	clientv1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
-	"k8s.io/client-go/tools/cache"
-	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
 	nodeutilv1 "gitlab.com/rioos/beedi/pkg/api/v1/node"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
@@ -40,6 +31,15 @@ import (
 	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	"k8s.io/api/core/v1"
+	clientv1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/apimachinery/pkg/util/wait"
+	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
+	"k8s.io/client-go/tools/cache"
+	"k8s.io/client-go/tools/record"
 )
 
 var UpdateNodeSpecBackoff = wait.Backoff{
@@ -49,10 +49,10 @@ var UpdateNodeSpecBackoff = wait.Backoff{
 }
 
 type CloudNodeController struct {
-	nodeInformer coreinformers.NodeInformer
+	nodeInformer     coreinformers.NodeInformer
 	assemblyInformer coreinformers.AssemblyInformer
-	kubeClient   clientset.Interface
-	recorder     record.EventRecorder
+	kubeClient       clientset.Interface
+	recorder         record.EventRecorder
 
 	cloud cloudprovider.Interface
 

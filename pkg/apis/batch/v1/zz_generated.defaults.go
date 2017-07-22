@@ -21,9 +21,9 @@ limitations under the License.
 package v1
 
 import (
+	api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	v1 "k8s.io/api/batch/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 )
 
 // RegisterDefaults adds defaulters functions to the given scheme.

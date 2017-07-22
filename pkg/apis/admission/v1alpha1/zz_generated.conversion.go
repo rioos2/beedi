@@ -21,11 +21,11 @@ limitations under the License.
 package v1alpha1
 
 import (
+	admission "gitlab.com/rioos/beedi/pkg/apis/admission"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	pkg_admission "k8s.io/apiserver/pkg/admission"
-	admission "gitlab.com/rioos/beedi/pkg/apis/admission"
 	unsafe "unsafe"
 )
 

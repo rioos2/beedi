@@ -19,9 +19,9 @@ package reconciliation
 import (
 	"testing"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 func role(rules []rbac.PolicyRule, labels map[string]string, annotations map[string]string) *rbac.ClusterRole {

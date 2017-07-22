@@ -21,9 +21,9 @@ import (
 	"sort"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 func TestCompactRules(t *testing.T) {

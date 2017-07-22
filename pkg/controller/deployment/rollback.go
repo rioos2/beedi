@@ -21,10 +21,10 @@ import (
 
 	"github.com/golang/glog"
 
+	deploymentutil "gitlab.com/rioos/beedi/pkg/controller/deployment/util"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	"k8s.io/apimachinery/pkg/types"
-	deploymentutil "gitlab.com/rioos/beedi/pkg/controller/deployment/util"
 )
 
 // rollback the deployment to the specified revision. In any case cleanup the rollback spec.

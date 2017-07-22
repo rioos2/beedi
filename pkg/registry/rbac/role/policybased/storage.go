@@ -18,13 +18,13 @@ limitations under the License.
 package policybased
 
 import (
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	rbacregistry "gitlab.com/rioos/beedi/pkg/registry/rbac"
+	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 	"k8s.io/apiserver/pkg/registry/rest"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
-	rbacregistry "gitlab.com/rioos/beedi/pkg/registry/rbac"
-	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 )
 
 var groupResource = rbac.Resource("roles")

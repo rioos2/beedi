@@ -21,8 +21,8 @@ import (
 	"math"
 	"strconv"
 
-	"k8s.io/apimachinery/pkg/api/resource"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 // PodRequestsAndLimits returns a dictionary of all defined resources summed up for all

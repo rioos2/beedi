@@ -23,16 +23,12 @@ import (
 	"net"
 	"time"
 
-	 "github.com/golang/glog"
-	 "k8s.io/api/core/v1"
-	 clientv1 "k8s.io/api/core/v1"
+	"github.com/golang/glog"
+	"k8s.io/api/core/v1"
+	clientv1 "k8s.io/api/core/v1"
 	// "k8s.io/apimachinery/pkg/labels"
 	// "k8s.io/apimachinery/pkg/types"
-	 "k8s.io/apimachinery/pkg/util/runtime"
-	 v1core "k8s.io/client-go/kubernetes/typed/core/v1"
-	 kcache "k8s.io/client-go/tools/cache"
-	 "k8s.io/client-go/tools/record"
- 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -42,11 +38,15 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/populator"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/reconciler"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/statusupdater"
-	 "gitlab.com/rioos/beedi/pkg/controller/instance/deployment/util"
+	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/util"
+	"k8s.io/apimachinery/pkg/util/runtime"
+	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
+	kcache "k8s.io/client-go/tools/cache"
+	"k8s.io/client-go/tools/record"
 	// "gitlab.com/rioos/beedi/pkg/util/io"
 	// "gitlab.com/rioos/beedi/pkg/util/mount"
-	 "gitlab.com/rioos/beedi/pkg/instance"
-	 "gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
+	"gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 	// "gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
@@ -77,9 +77,9 @@ type TimerConfig struct {
 // DefaultTimerConfig is the default configuration of DeploymentService
 // timers.
 var DefaultTimerConfig TimerConfig = TimerConfig{
-	ReconcilerLoopPeriod:                              100 * time.Millisecond,
-	ReconcilerMaxWaitForRollbackDuration:               6 * time.Minute,
-	DesiredStateOfWorldPopulatorLoopSleepPeriod:       1 * time.Minute,
+	ReconcilerLoopPeriod:                                   100 * time.Millisecond,
+	ReconcilerMaxWaitForRollbackDuration:                   6 * time.Minute,
+	DesiredStateOfWorldPopulatorLoopSleepPeriod:            1 * time.Minute,
 	DesiredStateOfWorldPopulatorListAssemblysRetryDuration: 3 * time.Minute,
 }
 
@@ -93,6 +93,7 @@ type DeploymentService interface {
 func NewDeploymentService(
 	aranClient clientset.Interface,
 	assemblyInformer coreinformers.AssemblyInformer,
+	assemblyfactoryInformer coreinformers.AssemblyFactoryInformer,
 	nodeInformer coreinformers.NodeInformer,
 	cloud cloudprovider.Interface,
 	plugins []instance.CloudPlugin,
@@ -114,16 +115,18 @@ func NewDeploymentService(
 	// dropped pods so they are continuously processed until it is accepted or
 	// deleted (probably can't do this with sharedInformer), etc.
 	adc := &deploymentService{
-		aranClient:  aranClient,
-		assemblyLister:   assemblyInformer.Lister(),
-		assemblysSynced:   assemblyInformer.Informer().HasSynced,
-		nodeLister:  nodeInformer.Lister(),
-		nodesSynced: nodeInformer.Informer().HasSynced,
-		cloud:       cloud,
+		aranClient:             aranClient,
+		assemblyLister:         assemblyInformer.Lister(),
+		assemblysSynced:        assemblyInformer.Informer().HasSynced,
+		assemblyfactoryLister:  assemblyfactoryInformer.Lister(),
+		assemblyfactorysSynced: assemblyfactoryInformer.Informer().HasSynced,
+		nodeLister:             nodeInformer.Lister(),
+		nodesSynced:            nodeInformer.Informer().HasSynced,
+		cloud:                  cloud,
 	}
 
 	if err := adc.cloudPluginMgr.InitPlugins(plugins, adc); err != nil {
-		return nil, fmt.Errorf("Could not initialize instance plugins for Attach/Detach Controller: %+v", err)
+		return nil, fmt.Errorf("Could not initialize instance plugins for Deployment Controller: %+v", err)
 	}
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -131,8 +134,8 @@ func NewDeploymentService(
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "deployment"})
 
-	 adc.desiredStateOfWorld = cache.NewDesiredStateOfWorld(&adc.cloudPluginMgr)
-	 adc.actualStateOfWorld = cache.NewActualStateOfWorld(&adc.cloudPluginMgr)
+	adc.desiredStateOfWorld = cache.NewDesiredStateOfWorld(&adc.cloudPluginMgr)
+	adc.actualStateOfWorld = cache.NewActualStateOfWorld(&adc.cloudPluginMgr)
 	adc.deployer =
 		operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(
 			aranClient,
@@ -180,11 +183,16 @@ type deploymentService struct {
 	// the API server.
 	aranClient clientset.Interface
 
+	assemblyfactoryLister corelisters.AssemblyFactoryLister
 
-	assemblyLister  corelisters.AssemblyLister
+	assemblyLister corelisters.AssemblyLister
+
 	assemblysSynced kcache.InformerSynced
 
-	nodeLister  corelisters.NodeLister
+	assemblyfactorysSynced kcache.InformerSynced
+
+	nodeLister corelisters.NodeLister
+
 	nodesSynced kcache.InformerSynced
 
 	// cloud provider used by instance host
@@ -248,11 +256,10 @@ func (adc *deploymentService) Run(stopCh <-chan struct{}) {
 		glog.Errorf("Error populating the desired state of world: %v", err)
 	}
 	go adc.reconciler.Run(stopCh)
-  go adc.desiredStateOfWorldPopulator.Run(stopCh)
+	go adc.desiredStateOfWorldPopulator.Run(stopCh)
 
 	<-stopCh
 }
-
 
 // GetDesiredStateOfWorld returns desired state of world associated with controller
 func (adc *deploymentService) GetDesiredStateOfWorld() cache.DesiredStateOfWorld {
@@ -390,7 +397,6 @@ func (adc *deploymentService) assemblyAdd(obj interface{}) {
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 
-
 func (adc *deploymentService) assemblyUpdate(oldObj, newObj interface{}) {
 	assembly, ok := newObj.(*v1.Assembly)
 	if assembly == nil || !ok {
@@ -514,13 +520,12 @@ func (adc *deploymentService) GetCloudProvider() cloudprovider.Interface {
 	return adc.cloud
 }
 
-
 func (adc *deploymentService) GetHostName() string {
 	return ""
 }
 
 func (adc *deploymentService) GetHostIP() (net.IP, error) {
-	return nil, fmt.Errorf("GetHostIP() not supported by Attach/Detach controller's InstanceHost implementation")
+	return nil, fmt.Errorf("GetHostIP() not supported by Deployment controller's InstanceHost implementation")
 }
 
 func (adc *deploymentService) GetNodeAllocatable() (v1.ResourceList, error) {
@@ -542,5 +547,5 @@ func (adc *deploymentService) GetNodeAllocatable() (v1.ResourceList, error) {
 // }
 
 func (adc *deploymentService) GetNodeLabels() (map[string]string, error) {
-	return nil, fmt.Errorf("GetNodeLabels() unsupported in Attach/Detach controller")
+	return nil, fmt.Errorf("GetNodeLabels() unsupported in Deployment controller")
 }

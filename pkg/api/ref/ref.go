@@ -22,9 +22,9 @@ import (
 	"net/url"
 	"strings"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 var (

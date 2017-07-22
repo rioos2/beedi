@@ -19,9 +19,9 @@ package util
 import (
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"k8s.io/apimachinery/pkg/util/sets"
 )
 
 const (

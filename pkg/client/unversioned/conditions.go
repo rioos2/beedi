@@ -19,11 +19,6 @@ package unversioned
 import (
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/apimachinery/pkg/watch"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/pod"
 	"gitlab.com/rioos/beedi/pkg/apis/apps"
@@ -33,6 +28,11 @@ import (
 	batchclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/batch/internalversion"
 	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/core/internalversion"
 	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/extensions/internalversion"
+	"k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/util/wait"
+	"k8s.io/apimachinery/pkg/watch"
 )
 
 // ControllerHasDesiredReplicas returns a condition that will be true if and only if

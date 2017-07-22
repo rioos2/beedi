@@ -25,6 +25,13 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	internalextensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
@@ -36,13 +43,6 @@ import (
 	intstrutil "k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/util/integer"
-	"gitlab.com/rioos/beedi/pkg/api"
-	internalextensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 )
 
 const (

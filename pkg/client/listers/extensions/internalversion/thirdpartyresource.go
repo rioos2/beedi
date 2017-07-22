@@ -19,11 +19,11 @@ limitations under the License.
 package internalversion
 
 import (
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
 	"k8s.io/apimachinery/pkg/api/errors"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 // ThirdPartyResourceLister helps list ThirdPartyResources.
