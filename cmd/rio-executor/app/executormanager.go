@@ -311,6 +311,7 @@ func startDeploymentService(ctx SchedulerContext) error {
 		deployment.NewDeploymentService(
 			ctx.ClientBuilder.ClientOrDie("deployment-service"),
 			ctx.InformerFactory.Core().V1().Assemblys(),
+			ctx.InformerFactory.Core().V1().AssemblyFactorys(),
 			ctx.InformerFactory.Core().V1().Nodes(),
 			ctx.Cloud,
 			ProbeDeploymentPlugins(ctx.Options.InstanceConfiguration),

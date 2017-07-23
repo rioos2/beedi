@@ -19,5 +19,8 @@ package types
 
 import "k8s.io/apimachinery/pkg/types"
 
-// UniquePodName defines the type to key pods off of
+// UniqueAssemblyFactoryName defines the type to key pods off of
+type UniqueAsmFactoryName types.UID
+
+// UniqueAssemblyName defines the type to key pods off of
 type UniqueAssemblyName types.UID

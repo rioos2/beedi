@@ -3,6 +3,8 @@
 *.dll
 *.so
 *.dylib
+./rio-executor
+./rio-controller-manager
 
 # Test binary, build with `go test -c`
 *.test

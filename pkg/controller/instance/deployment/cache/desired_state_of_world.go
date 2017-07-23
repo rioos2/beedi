@@ -197,7 +197,7 @@ type assembly struct {
 // }
 //
 func (dsw *desiredStateOfWorld) AddAssembly(
-	asmName types.UniqueAssemblyName,
+	asmName types.UniqueAsmFactoryName,
 	asmToAdd *v1.Assembly,
 	instanceSpec *instance.Spec,
 	nodeName k8stypes.NodeName) (v1.UniqueInstanceName, error) {

@@ -43,8 +43,6 @@ import (
 	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
 	kcache "k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
-	// "gitlab.com/rioos/beedi/pkg/util/io"
-	// "gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 	// "gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
@@ -164,9 +162,9 @@ func NewDeploymentService(
 		&adc.cloudPluginMgr)
 
 	assemblyInformer.Informer().AddEventHandler(kcache.ResourceEventHandlerFuncs{
-		AddFunc:    adc.assemblyAdd,
-		UpdateFunc: adc.assemblyUpdate,
-		DeleteFunc: adc.assemblyDelete,
+		AddFunc:    adc.asmFactoryAdd,
+		UpdateFunc: adc.asmFactoryUpdate,
+		DeleteFunc: adc.asmFactoryDelete,
 	})
 
 	// nodeInformer.Informer().AddEventHandler(kcache.ResourceEventHandlerFuncs{
@@ -179,15 +177,15 @@ func NewDeploymentService(
 }
 
 type deploymentService struct {
-	// rioClient is the kube API client used by instancehost to communicate with
+	// aranClient is the rio API client used by instancehost to communicate with
 	// the API server.
 	aranClient clientset.Interface
-
-	assemblyfactoryLister corelisters.AssemblyFactoryLister
 
 	assemblyLister corelisters.AssemblyLister
 
 	assemblysSynced kcache.InformerSynced
+
+	assemblyfactoryLister corelisters.AssemblyFactoryLister
 
 	assemblyfactorysSynced kcache.InformerSynced
 
@@ -243,7 +241,7 @@ func (adc *deploymentService) Run(stopCh <-chan struct{}) {
 	glog.Infof("Starting deployment service")
 	defer glog.Infof("Shutting down deployment service")
 
-	if !controller.WaitForCacheSync("deployment", stopCh, adc.assemblysSynced, adc.nodesSynced) {
+	if !controller.WaitForCacheSync("deployment", stopCh, adc.assemblysSynced, adc.nodesSynced, adc.assemblyfactorysSynced) {
 		return
 	}
 
@@ -319,110 +317,110 @@ func (adc *deploymentService) populateActualStateOfWorld() error {
 func (adc *deploymentService) populateDesiredStateOfWorld() error {
 	glog.V(5).Infof("Populating DesiredStateOfworld")
 
-	// pods, err := adc.podLister.List(labels.Everything())
-	// if err != nil {
-	// 	return err
-	// }
-	// for _, pod := range pods {
-	// 	podToAdd := pod
-	// 	adc.podAdd(&podToAdd)
-	// 	for _, podInstance := range podToAdd.Spec.Instances {
-	// 		// The instance specs present in the ActualStateOfWorld are nil, let's replace those
-	// 		// with the correct ones found on pods. The present in the ASW with no corresponding
-	// 		// pod will be detached and the spec is irrelevant.
-	// 		instanceSpec, err := util.CreateInstanceSpec(podInstance, podToAdd.Namespace, adc.pvcLister, adc.pvLister)
-	// 		if err != nil {
-	// 			glog.Errorf(
-	// 				"Error creating spec for instance %q, pod %q/%q: %v",
-	// 				podInstance.Name,
-	// 				podToAdd.Namespace,
-	// 				podToAdd.Name,
-	// 				err)
-	// 			continue
-	// 		}
-	// 		nodeName := types.NodeName(podToAdd.Spec.NodeName)
-	// 		plugin, err := adc.cloudPluginMgr.FindAttachablePluginBySpec(instanceSpec)
-	// 		if err != nil || plugin == nil {
-	// 			glog.V(10).Infof(
-	// 				"Skipping instance %q for pod %q/%q: it does not implement deployer interface. err=%v",
-	// 				podInstance.Name,
-	// 				podToAdd.Namespace,
-	// 				podToAdd.Name,
-	// 				err)
-	// 			continue
-	// 		}
-	// 		instanceName, err := instancehelper.GetUniqueInstanceNameFromSpec(plugin, instanceSpec)
-	// 		if err != nil {
-	// 			glog.Errorf(
-	// 				"Failed to find unique name for instance %q, pod %q/%q: %v",
-	// 				podInstance.Name,
-	// 				podToAdd.Namespace,
-	// 				podToAdd.Name,
-	// 				err)
-	// 			continue
-	// 		}
-	// 		if adc.actualStateOfWorld.InstanceNodeExists(instanceName, nodeName) {
-	// 			devicePath, err := adc.getNodeInstanceIP(instanceName, nodeName)
-	// 			if err != nil {
-	// 				glog.Errorf("Failed to find device path: %v", err)
-	// 				continue
-	// 			}
-	// 			err = adc.actualStateOfWorld.MarkIpAsIpAllocated(instanceName, instanceSpec, nodeName, devicePath)
-	// 			if err != nil {
-	// 				glog.Errorf("Failed to update instance spec for node %s: %v", nodeName, err)
-	// 			}
-	// 		}
-	// 	}
-	// }
+	asmFactorys, err := adc.assemblyfactoryLister.List(labels.Everything())
+	if err != nil {
+		return err
+	}
+	for _, asmfactory := range asmFactorys {
+		asmFactoryToAdd := asmfactory
+		adc.asmFactoryAdd(&asmFactoryToAdd)
+		for _, assembly := range asmFactoryToAdd.Spec.Assemblys {
+			// The instance specs present in the ActualStateOfWorld are nil, let's replace those
+			// with the correct ones found on pods. The present in the ASW with no corresponding
+			// pod will be detached and the spec is irrelevant.
+			instanceSpec, err := util.CreateInstanceSpec(assembly, asmFactoryToAdd.Namespace /* listers*/)
+			if err != nil {
+				glog.Errorf(
+					"Error creating spec for instance %q, pod %q/%q: %v",
+					assembly.Name,
+					asmFactoryToAdd.Namespace,
+					asmFactoryToAdd.Name,
+					err)
+				continue
+			}
+			nodeName := types.NodeName(asmFactoryToAdd.Spec.NodeName)
+			plugin, err := adc.cloudPluginMgr.FindAttachablePluginBySpec(instanceSpec)
+			if err != nil || plugin == nil {
+				glog.V(10).Infof(
+					"Skipping instance %q for pod %q/%q: it does not implement deployer interface. err=%v",
+					assembly.Name,
+					asmFactoryToAdd.Namespace,
+					asmFactoryToAdd.Name,
+					err)
+				continue
+			}
+			instanceName, err := instancehelper.GetUniqueInstanceNameFromSpec(plugin, instanceSpec)
+			if err != nil {
+				glog.Errorf(
+					"Failed to find unique name for instance %q, pod %q/%q: %v",
+					assembly.Name,
+					asmFactoryToAdd.Namespace,
+					asmFactoryToAdd.Name,
+					err)
+				continue
+			}
+			if adc.actualStateOfWorld.InstanceNodeExists(instanceName, nodeName) {
+				vmIP, err := adc.getNodeInstanceIP(instanceName, nodeName)
+				if err != nil {
+					glog.Errorf("Failed to find vm IP (%v): %v", err,vmIP)
+					continue
+				}
+				// err = adc.actualStateOfWorld.MarkIpAsIpAllocated(instanceName, instanceSpec, nodeName, vmIP)
+				// if err != nil {
+				// 	glog.Errorf("Failed to update instance spec for node %s: %v", nodeName, err)
+				// }
+			}
+		}
+	}
 
 	return nil
 }
 
-func (adc *deploymentService) assemblyAdd(obj interface{}) {
-	assembly, ok := obj.(*v1.Assembly)
-	if assembly == nil || !ok {
+func (adc *deploymentService) asmFactoryAdd(obj interface{}) {
+	assemblyFactory, ok := obj.(*v1.AssemblyFactory)
+	if assemblyFactory == nil || !ok {
 		return
 	}
-	// if assembly.Spec.NodeName == "" {
-	// 	// Ignore pods without NodeName, indicating they are not scheduled.
-	// 	return
-	// }
+	if assemblyFactory.Spec.NodeName == "" {
+		// Ignore pods without NodeName, indicating they are not scheduled.
+		return
+	}
 
 	instanceActionFlag := util.DetermineInstanceAction(
-		assembly,
+		assemblyFactory,
 		adc.desiredStateOfWorld,
 		true /* default instance action */)
 
-	util.ProcessAssemblyInstances(assembly, instanceActionFlag, /* addInstances */
+	util.ProcessAssemblyInstances(assemblyFactory, instanceActionFlag, /* addInstances */
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 
-func (adc *deploymentService) assemblyUpdate(oldObj, newObj interface{}) {
-	assembly, ok := newObj.(*v1.Assembly)
-	if assembly == nil || !ok {
+func (adc *deploymentService) asmFactoryUpdate(oldObj, newObj interface{}) {
+	assemblyFactory, ok := newObj.(*v1.AssemblyFactory)
+	if assemblyFactory == nil || !ok {
 		return
 	}
-	// if assembly.Spec.NodeName == "" {
-	// 	// Ignore pods without NodeName, indicating they are not scheduled.
-	// 	return
-	// }
+	if assemblyFactory.Spec.NodeName == "" {
+		// Ignore pods without NodeName, indicating they are not scheduled.
+		return
+	}
 
 	instanceActionFlag := util.DetermineInstanceAction(
-		assembly,
+		assemblyFactory,
 		adc.desiredStateOfWorld,
 		true /* default instance action */)
 
-	util.ProcessAssemblyInstances(assembly, instanceActionFlag, /* addInstances */
+	util.ProcessAssemblyFactoryInstances(assemblyFactory, instanceActionFlag, /* addInstances */
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 
-func (adc *deploymentService) assemblyDelete(obj interface{}) {
-	assembly, ok := obj.(*v1.Assembly)
-	if assembly == nil || !ok {
+func (adc *deploymentService) assemblyFactoryDelete(obj interface{}) {
+	assemblyFactory, ok := obj.(*v1.AssemblyFactory)
+	if assemblyFactory == nil || !ok {
 		return
 	}
 
-	util.ProcessAssemblyInstances(assembly, false, /* addInstances */
+	util.ProcessAssemblyFactoryInstances(assemblyFactory, false, /* addInstances */
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 
