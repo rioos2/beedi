@@ -53,14 +53,14 @@ type DesiredStateOfWorldPopulator interface {
 // desiredStateOfWorld - the cache to populate
 func NewDesiredStateOfWorldPopulator(
 	loopSleepDuration time.Duration,
-	listAssemblysRetryDuration time.Duration,
-	assemblyLister corelisters.AssemblyLister,
+	listAssemblyFacsRetryDuration time.Duration,
+	assemblyFacLister corelisters.AssemblyFactoryLister,
 	desiredStateOfWorld cache.DesiredStateOfWorld,
 	cloudPluginMgr *instance.CloudPluginMgr) DesiredStateOfWorldPopulator {
 	return &desiredStateOfWorldPopulator{
 		loopSleepDuration:          loopSleepDuration,
-		listAssemblysRetryDuration: listAssemblysRetryDuration,
-		assemblyLister:             assemblyLister,
+		listAssemblyFacsRetryDuration: listAssemblyFacsRetryDuration,
+		assemblyFacLister:             assemblyFacLister,
 		desiredStateOfWorld:        desiredStateOfWorld,
 		cloudPluginMgr:             cloudPluginMgr,
 	}
@@ -68,11 +68,11 @@ func NewDesiredStateOfWorldPopulator(
 
 type desiredStateOfWorldPopulator struct {
 	loopSleepDuration          time.Duration
-	assemblyLister             corelisters.AssemblyLister
+	assemblyFacLister          corelisters.AssemblyFactoryLister
 	desiredStateOfWorld        cache.DesiredStateOfWorld
 	cloudPluginMgr             *instance.CloudPluginMgr
-	listAssemblysRetryDuration time.Duration
-	timeOfLastListAssemblys    time.Time
+	listAssemblyFacsRetryDuration time.Duration
+	timeOfLastListAssemblyFacs    time.Time
 }
 
 func (dswp *desiredStateOfWorldPopulator) Run(stopCh <-chan struct{}) {
@@ -81,27 +81,27 @@ func (dswp *desiredStateOfWorldPopulator) Run(stopCh <-chan struct{}) {
 
 func (dswp *desiredStateOfWorldPopulator) populatorLoopFunc() func() {
 	return func() {
-		dswp.findAndRemoveDeletedAssemblys()
+		dswp.findAndRemoveDeletedAssemblyFacs()
 
-		// findAndAddActiveAssemblys is called periodically, independently of the main
+		// findAndAddActiveAssemblyFacs is called periodically, independently of the main
 		// populator loop.
-		if time.Since(dswp.timeOfLastListAssemblys) < dswp.listAssemblysRetryDuration {
+		if time.Since(dswp.timeOfLastListAssemblyFacs) < dswp.listAssemblyFacsRetryDuration {
 			glog.V(5).Infof(
-				"Skipping findAndAddActiveAssemblys(). Not permitted until %v (listAssemblysRetryDuration %v).",
-				dswp.timeOfLastListAssemblys.Add(dswp.listAssemblysRetryDuration),
-				dswp.listAssemblysRetryDuration)
+				"Skipping findAndAddActiveAssemblyFacs(). Not permitted until %v (listAssemblyFacsRetryDuration %v).",
+				dswp.timeOfLastListAssemblyFacs.Add(dswp.listAssemblyFacsRetryDuration),
+				dswp.listAssemblyFacsRetryDuration)
 
 			return
 		}
-		dswp.findAndAddActiveAssemblys()
+		dswp.findAndAddActiveAssemblyFacs()
 	}
 }
 
 // Iterate through all pods in desired state of world, and remove if they no
 // longer exist in the informer
-func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblys() {
-	for dswAsmUID, dswAssemblyToAdd := range dswp.desiredStateOfWorld.GetAssemblyToAdd() {
-		dswAsmKey, err := kcache.MetaNamespaceKeyFunc(dswAssemblyToAdd.Assembly)
+func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblyFacs() {
+	for dswAsmUID, dswAssemblyFacToAdd := range dswp.desiredStateOfWorld.GetAssemblyFacToAdd() {
+		dswAsmKey, err := kcache.MetaNamespaceKeyFunc(dswAssemblyFacToAdd.AssemblyFac)
 		if err != nil {
 			glog.Errorf("MetaNamespaceKeyFunc failed for pod %q (UID %q) with: %v", dswAsmKey, dswAsmUID, err)
 			continue
@@ -113,23 +113,23 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblys() {
 			utilruntime.HandleError(fmt.Errorf("error splitting dswAssemblyKey %q: %v", dswAsmKey, err))
 			continue
 		}
-		informerAssembly, err := dswp.assemblyLister.Assemblys(namespace).Get(name)
+		informerAssemblyFac, err := dswp.assemblyFacLister.AssemblyFactorys(namespace).Get(name)
 		switch {
 		case errors.IsNotFound(err):
 			// if we can't find the pod, we need to delete it below
 		case err != nil:
-			glog.Errorf("assemblyLister Get failed for assembly %q (UID %q) with %v", dswAsmKey, dswAsmUID, err)
+			glog.Errorf("assemblyFacLister Get failed for assembly %q (UID %q) with %v", dswAsmKey, dswAsmUID, err)
 			continue
 		default:
 			instanceActionFlag := util.DetermineInstanceAction(
-				informerAssembly,
+				informerAssemblyFac,
 				dswp.desiredStateOfWorld,
 				true /* default instance /# code commented  #/ action */)
 
 			if instanceActionFlag {
-				informerAssemblyUID := cloudhelper.GetUniqueAssemblyName(informerAssembly)
+				informerAssemblyFacUID := cloudhelper.GetUniqueAssemblyFactoryName(informerAssemblyFac)
 				// Check whether the unique identifier of the pod from dsw matches the one retrieved from pod informer
-				if informerAssemblyUID == dswAsmUID {
+				if informerAssemblyFacUID == dswAsmUID {
 					glog.V(10).Infof("Verified assembly %q (UID %q) from dsw exists in assembly informer.", dswAsmKey, dswAsmUID)
 					continue
 				}
@@ -139,26 +139,25 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedAssemblys() {
 		// the pod from dsw does not exist in pod informer, or it does not match the unique identifer retrieved
 		// from the informer, delete it from dsw
 		glog.V(1).Infof("Removing assembly %q (UID %q) from dsw because it does not exist in assembly informer.", dswAsmKey, dswAsmUID)
-		dswp.desiredStateOfWorld.DeleteAssembly(dswAsmUID, dswAssemblyToAdd.InstanceName, dswAssemblyToAdd.NodeName)
+		dswp.desiredStateOfWorld.DeleteAssemblyFac(dswAsmUID, dswAssemblyFacToAdd.InstanceName, dswAssemblyFacToAdd.NodeName)
 	}
 }
 
-func (dswp *desiredStateOfWorldPopulator) findAndAddActiveAssemblys() {
-	assemblys, err := dswp.assemblyLister.List(labels.Everything())
+func (dswp *desiredStateOfWorldPopulator) findAndAddActiveAssemblyFacs() {
+	AssemblyFacs, err := dswp.assemblyFacLister.List(labels.Everything())
 	if err != nil {
-		glog.Errorf("assemblyLister List failed: %v", err)
+		glog.Errorf("assemblyFacLister List failed: %v", err)
 		return
 	}
-	dswp.timeOfLastListAssemblys = time.Now()
+	dswp.timeOfLastListAssemblyFacs = time.Now()
 
-	for _, asm := range assemblys {
-		if cloudhelper.IsAssemblyTerminated(asm, asm.Status) {
+	for _, asm := range AssemblyFacs {
+		if cloudhelper.IsAssemblyFacTerminated(asm, asm.Status) {
 			// Do not add volumes for terminated pods
 			continue
 		}
-		util.ProcessAssemblyInstances(asm, true,
+		util.ProcessAssemblyFactoryInstances(asm, true,
 			dswp.desiredStateOfWorld, dswp.cloudPluginMgr)
-
 	}
 
 }

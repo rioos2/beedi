@@ -36,8 +36,8 @@ import (
 )
 
 const (
-	// EmptyUniqueAssemblyName is a UniqueAssemblyName for empty string.
-	EmptyUniqueAssemblyName types.UniqueAssemblyName = types.UniqueAssemblyName("")
+	// EmptyUniqueAssemblyFactoryName is a UniqueAssemblyFactoryName for empty string.
+	EmptyUniqueAssemblyFactoryName types.UniqueAssemblyFactoryName = types.UniqueAssemblyFactoryName("")
 
 	// EmptyUniqueInstanceName is a UniqueInstanceName for empty string
 	EmptyUniqueInstanceName v1.UniqueInstanceName = v1.UniqueInstanceName("")
@@ -45,26 +45,26 @@ const (
 
 // NestedPendingOperations defines the supported set of operations.
 type NestedPendingOperations interface {
-	// Run adds the concatenation of instanceName and assemblyName to the list of
+	// Run adds the concatenation of instanceName and assemblyFacName to the list of
 	// running operations and spawns a new go routine to execute operationFunc.
-	// If an operation with the same instanceName and same or empty assemblyName
+	// If an operation with the same instanceName and same or empty assemblyFacName
 	// exists, an AlreadyExists or ExponentialBackoff error is returned.
 	// This enables multiple operations to execute in parallel for the same
-	// instanceName as long as they have different assemblyName.
+	// instanceName as long as they have different assemblyFacName.
 	// Once the operation is complete, the go routine is terminated and the
-	// concatenation of instanceName and assemblyName is removed from the list of
+	// concatenation of instanceName and assemblyFacName is removed from the list of
 	// executing operations allowing a new operation to be started with the
 	// instanceName without error.
-	Run(instanceName v1.UniqueInstanceName, assemblyName types.UniqueAssemblyName, operationFunc func() error) error
+	Run(instanceName v1.UniqueInstanceName, assemblyFacName types.UniqueAssemblyFactoryName, operationFunc func() error) error
 
 	// Wait blocks until all operations are completed. This is typically
 	// necessary during tests - the test should wait until all operations finish
 	// and evaluate results after that.
 	Wait()
 
-	// IsOperationPending returns true if an operation for the given instanceName and assemblyName is pending,
+	// IsOperationPending returns true if an operation for the given instanceName and assemblyFacName is pending,
 	// otherwise it returns false
-	IsOperationPending(instanceName v1.UniqueInstanceName, assemblyName types.UniqueAssemblyName) bool
+	IsOperationPending(instanceName v1.UniqueInstanceName, assemblyFacName types.UniqueAssemblyFactoryName) bool
 }
 
 // NewNestedPendingOperations returns a new instance of NestedPendingOperations.
@@ -86,28 +86,28 @@ type nestedPendingOperations struct {
 
 type operation struct {
 	instanceName     v1.UniqueInstanceName
-	assemblyName     types.UniqueAssemblyName
+	assemblyFacName     types.UniqueAssemblyFactoryName
 	operationPending bool
 	expBackoff       exponentialbackoff.ExponentialBackoff
 }
 
 func (grm *nestedPendingOperations) Run(
 	instanceName v1.UniqueInstanceName,
-	assemblyName types.UniqueAssemblyName,
+	assemblyFacName types.UniqueAssemblyFactoryName,
 	operationFunc func() error) error {
 	grm.lock.Lock()
 	defer grm.lock.Unlock()
-	opExists, previousOpIndex := grm.isOperationExists(instanceName, assemblyName)
+	opExists, previousOpIndex := grm.isOperationExists(instanceName, assemblyFacName)
 	if opExists {
 		previousOp := grm.operations[previousOpIndex]
 		// Operation already exists
 		if previousOp.operationPending {
 			// Operation is pending
-			operationName := getOperationName(instanceName, assemblyName)
+			operationName := getOperationName(instanceName, assemblyFacName)
 			return NewAlreadyExistsError(operationName)
 		}
 
-		operationName := getOperationName(instanceName, assemblyName)
+		operationName := getOperationName(instanceName, assemblyFacName)
 		if err := previousOp.expBackoff.SafeToRetry(operationName); err != nil {
 			return err
 		}
@@ -115,14 +115,14 @@ func (grm *nestedPendingOperations) Run(
 		// Update existing operation to mark as pending.
 		grm.operations[previousOpIndex].operationPending = true
 		grm.operations[previousOpIndex].instanceName = instanceName
-		grm.operations[previousOpIndex].assemblyName = assemblyName
+		grm.operations[previousOpIndex].assemblyFacName = assemblyFacName
 	} else {
 		// Create a new operation
 		grm.operations = append(grm.operations,
 			operation{
 				operationPending: true,
 				instanceName:     instanceName,
-				assemblyName:     assemblyName,
+				assemblyFacName:     assemblyFacName,
 				expBackoff:       exponentialbackoff.ExponentialBackoff{},
 			})
 	}
@@ -131,7 +131,7 @@ func (grm *nestedPendingOperations) Run(
 		// Handle unhandled panics (very unlikely)
 		defer k8sRuntime.HandleCrash()
 		// Handle completion of and error, if any, from operationFunc()
-		defer grm.operationComplete(instanceName, assemblyName, &err)
+		defer grm.operationComplete(instanceName, assemblyFacName, &err)
 		// Handle panic, if any, from operationFunc()
 		defer k8sRuntime.RecoverFromPanic(&err)
 		return operationFunc()
@@ -142,12 +142,12 @@ func (grm *nestedPendingOperations) Run(
 
 func (grm *nestedPendingOperations) IsOperationPending(
 	instanceName v1.UniqueInstanceName,
-	assemblyName types.UniqueAssemblyName) bool {
+	assemblyFacName types.UniqueAssemblyFactoryName) bool {
 
 	grm.lock.RLock()
 	defer grm.lock.RUnlock()
 
-	exist, previousOpIndex := grm.isOperationExists(instanceName, assemblyName)
+	exist, previousOpIndex := grm.isOperationExists(instanceName, assemblyFacName)
 	if exist && grm.operations[previousOpIndex].operationPending {
 		return true
 	}
@@ -157,7 +157,7 @@ func (grm *nestedPendingOperations) IsOperationPending(
 // This is an internal function and caller should acquire and release the lock
 func (grm *nestedPendingOperations) isOperationExists(
 	instanceName v1.UniqueInstanceName,
-	assemblyName types.UniqueAssemblyName) (bool, int) {
+	assemblyFacName types.UniqueAssemblyFactoryName) (bool, int) {
 
 	// If instanceName is empty, operation can be executed concurrently
 	if instanceName == EmptyUniqueInstanceName {
@@ -170,9 +170,9 @@ func (grm *nestedPendingOperations) isOperationExists(
 			continue
 		}
 
-		if previousOp.assemblyName != EmptyUniqueAssemblyName &&
-			assemblyName != EmptyUniqueAssemblyName &&
-			previousOp.assemblyName != assemblyName {
+		if previousOp.assemblyFacName != EmptyUniqueAssemblyFactoryName &&
+			assemblyFacName != EmptyUniqueAssemblyFactoryName &&
+			previousOp.assemblyFacName != assemblyFacName {
 			// No match, keep searching
 			continue
 		}
@@ -185,29 +185,29 @@ func (grm *nestedPendingOperations) isOperationExists(
 
 func (grm *nestedPendingOperations) getOperation(
 	instanceName v1.UniqueInstanceName,
-	assemblyName types.UniqueAssemblyName) (uint, error) {
+	assemblyFacName types.UniqueAssemblyFactoryName) (uint, error) {
 	// Assumes lock has been acquired by caller.
 
 	for i, op := range grm.operations {
 		if op.instanceName == instanceName &&
-			op.assemblyName == assemblyName {
+			op.assemblyFacName == assemblyFacName {
 			return uint(i), nil
 		}
 	}
 
-	logOperationName := getOperationName(instanceName, assemblyName)
+	logOperationName := getOperationName(instanceName, assemblyFacName)
 	return 0, fmt.Errorf("Operation %q not found", logOperationName)
 }
 
 func (grm *nestedPendingOperations) deleteOperation(
 	// Assumes lock has been acquired by caller.
 	instanceName v1.UniqueInstanceName,
-	assemblyName types.UniqueAssemblyName) {
+	assemblyFacName types.UniqueAssemblyFactoryName) {
 
 	opIndex := -1
 	for i, op := range grm.operations {
 		if op.instanceName == instanceName &&
-			op.assemblyName == assemblyName {
+			op.assemblyFacName == assemblyFacName {
 			opIndex = i
 			break
 		}
@@ -219,7 +219,7 @@ func (grm *nestedPendingOperations) deleteOperation(
 }
 
 func (grm *nestedPendingOperations) operationComplete(
-	instanceName v1.UniqueInstanceName, assemblyName types.UniqueAssemblyName, err *error) {
+	instanceName v1.UniqueInstanceName, assemblyFacName types.UniqueAssemblyFactoryName, err *error) {
 	// Defer operations are executed in Last-In is First-Out order. In this case
 	// the lock is acquired first when operationCompletes begins, and is
 	// released when the method finishes, after the lock is released cond is
@@ -230,10 +230,10 @@ func (grm *nestedPendingOperations) operationComplete(
 
 	if *err == nil || !grm.exponentialBackOffOnError {
 		// Operation completed without error, or exponentialBackOffOnError disabled
-		grm.deleteOperation(instanceName, assemblyName)
+		grm.deleteOperation(instanceName, assemblyFacName)
 		if *err != nil {
 			// Log error
-			logOperationName := getOperationName(instanceName, assemblyName)
+			logOperationName := getOperationName(instanceName, assemblyFacName)
 			glog.Errorf("operation %s failed with: %v",
 				logOperationName,
 				*err)
@@ -242,10 +242,10 @@ func (grm *nestedPendingOperations) operationComplete(
 	}
 
 	// Operation completed with error and exponentialBackOffOnError Enabled
-	existingOpIndex, getOpErr := grm.getOperation(instanceName, assemblyName)
+	existingOpIndex, getOpErr := grm.getOperation(instanceName, assemblyFacName)
 	if getOpErr != nil {
 		// Failed to find existing operation
-		logOperationName := getOperationName(instanceName, assemblyName)
+		logOperationName := getOperationName(instanceName, assemblyFacName)
 		glog.Errorf("Operation %s completed. error: %v. exponentialBackOffOnError is enabled, but failed to get operation to update.",
 			logOperationName,
 			*err)
@@ -257,7 +257,7 @@ func (grm *nestedPendingOperations) operationComplete(
 
 	// Log error
 	operationName :=
-		getOperationName(instanceName, assemblyName)
+		getOperationName(instanceName, assemblyFacName)
 	glog.Errorf("%v", grm.operations[existingOpIndex].expBackoff.
 		GenerateNoRetriesPermittedMsg(operationName))
 }
@@ -272,15 +272,15 @@ func (grm *nestedPendingOperations) Wait() {
 }
 
 func getOperationName(
-	instanceName v1.UniqueInstanceName, assemblyName types.UniqueAssemblyName) string {
-	assemblyNameStr := ""
-	if assemblyName != EmptyUniqueAssemblyName {
-		assemblyNameStr = fmt.Sprintf(" (%q)", assemblyName)
+	instanceName v1.UniqueInstanceName, assemblyFacName types.UniqueAssemblyFactoryName) string {
+	assemblyFacNameStr := ""
+	if assemblyFacName != EmptyUniqueAssemblyFactoryName {
+		assemblyFacNameStr = fmt.Sprintf(" (%q)", assemblyFacName)
 	}
 
 	return fmt.Sprintf("%q%s",
 		instanceName,
-		assemblyNameStr)
+		assemblyFacNameStr)
 }
 
 // NewAlreadyExistsError returns a new instance of AlreadyExists error.

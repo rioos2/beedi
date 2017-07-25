@@ -3,8 +3,13 @@
 *.dll
 *.so
 *.dylib
-./rio-executor
-./rio-controller-manager
+rio-executor
+rio-controller-manager
+
+
+# Unignore all dirs
+!*rio-executor
+!*rio-controller-manager
 
 # Test binary, build with `go test -c`
 *.test

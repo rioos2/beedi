@@ -52,6 +52,11 @@ func GetUniqueAssemblyName(asm *v1.Assembly) types.UniqueAssemblyName {
 	return types.UniqueAssemblyName(asm.UID)
 }
 
+// GetUniqueAssemblyFactoryName returns a unique identifier to reference a assembly by
+func GetUniqueAssemblyFactoryName(asmf *v1.AssemblyFactory) types.UniqueAssemblyFactoryName {
+	return types.UniqueAssemblyFactoryName(asmf.UID)
+}
+
 // GetUniqueInstanceName returns a unique name representing the instance/plugin.
 // Caller should ensure that instanceName is a name/ID uniquely identifying the
 // actual backing device, directory, path, etc. for a particular instance.
@@ -65,7 +70,7 @@ func GetUniqueInstanceName(pluginName, instanceName string) v1.UniqueInstanceNam
 // GetUniqueInstanceNameForNonAttachableInstance returns the unique instance name
 // for a non-attachable instance.
 func GetUniqueInstanceNameForNonDeployableInstance(
-	asmName types.UniqueAssemblyName, cloudPlugin instance.CloudPlugin, instanceSpec *instance.Spec) v1.UniqueInstanceName {
+	asmName types.UniqueAssemblyFactoryName, cloudPlugin instance.CloudPlugin, instanceSpec *instance.Spec) v1.UniqueInstanceName {
 	return v1.UniqueInstanceName(
 		fmt.Sprintf("%s/%v-%s", cloudPlugin.GetPluginName(), asmName, instanceSpec.Name()))
 }
@@ -96,6 +101,12 @@ func GetUniqueInstanceNameFromSpec(
 			cloudPlugin.GetPluginName(),
 			instanceName),
 		nil
+}
+
+// IsAssemblyTerminated checks if assembly is terminated
+func IsAssemblyFacTerminated(assembly *v1.AssemblyFactory, status string) bool { //assemblyStatus v1.AssemblyStatus
+	return true
+	//assemblyStatus.Status == v1.AssemblyFailed || assemblyStatus.Status == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning(assemblyStatus.ContainerStatuses))
 }
 
 // IsAssemblyTerminated checks if assembly is terminated

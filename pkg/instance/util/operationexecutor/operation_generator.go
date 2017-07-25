@@ -249,7 +249,7 @@ func (og *operationGenerator) GenerateDeployInstanceFunc(
 		if deployErr != nil {
 			// On failure, return error. Caller will log and retry.
 			eventErr, detailedErr := instanceToDeploy.GenerateError("DeployInstance.Deploy failed", deployErr)
-			for _, asm := range instanceToDeploy.ScheduledAssemblys {
+			for _, asm := range instanceToDeploy.ScheduledAssemblyFacs {
 				og.recorder.Eventf(asm, v1.EventTypeWarning, kevents.FailedDeployInstance, eventErr.Error())
 			}
 			return detailedErr

@@ -123,8 +123,8 @@ func (rc *reconciler) updateSyncTime() {
 }
 
 func (rc *reconciler) syncStates() {
-	// instancesPerNode := rc.actualStateOfWorld.GetDeployedInstancesPerNode()
-	// rc.deployer.VerifyInstancesAreDeployed(instancesPerNode, rc.actualStateOfWorld)
+	instancesPerNode := rc.actualStateOfWorld.GetDeployedInstancesPerNode()
+	rc.deployer.VerifyInstancesAreDeployed(instancesPerNode, rc.actualStateOfWorld)
 }
 
 // isMultiDeployForbidden checks if attaching this instance to multiple nodes is definitely not allowed/possible.
@@ -204,13 +204,13 @@ func (rc *reconciler) reconcile() {
 					err)
 			}
 
-			// Update Node Status to indicate instance is no longer safe to mount.
-			err = rc.nodeStatusUpdater.UpdateNodeStatuses()
-			if err != nil {
-				// Skip detaching this instance if unable to update node status
-				glog.Errorf(deployedInstance.GenerateErrorDetailed("UpdateNodeStatuses failed while attempting to report instance as attached", err).Error())
-				continue
-			}
+			// // Update Node Status to indicate instance is no longer safe to mount.
+			// err = rc.nodeStatusUpdater.UpdateNodeStatuses()
+			// if err != nil {
+			// 	// Skip detaching this instance if unable to update node status
+			// 	glog.Errorf(deployedInstance.GenerateErrorDetailed("UpdateNodeStatuses failed while attempting to report instance as attached", err).Error())
+			// 	continue
+			// }
 			timeout := false // based on mounting its working have to find how to use it
 			// Trigger detach instance which requires verifing safe to detach step
 			// If timeout is true, skip verifySafeToDestroy check

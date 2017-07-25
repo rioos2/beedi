@@ -31,33 +31,42 @@ import (
 
 // CreateInstanceSpec creates and returns a mutatable instance.Spec object for the
 // specified instance. It dereference any PVC to get PV objects, if needed.
-func CreateInstanceSpec(assemblyInstance v1.Instance, assemblyNamespace string) (*instance.Spec, error) {
+func CreateInstanceSpec(assembly v1.Assembly, assemblyFacNamespace string) (*instance.Spec, error) {
 	// Do not return the original instance object, since it's from the shared
 	// informer it may be mutated by another consumer.
-	clonedAssemblyInstanceObj, err := api.Scheme.DeepCopy(&assemblyInstance)
-	if err != nil || clonedAssemblyInstanceObj == nil {
+	clonedAssemblyFacInstanceObj, err := api.Scheme.DeepCopy(&assembly)
+	if err != nil || clonedAssemblyFacInstanceObj == nil {
 		return nil, fmt.Errorf(
-			"failed to deep copy %q instance object. err=%v", assemblyInstance.Name, err)
+			"failed to deep copy %q instance object. err=%v", assembly.Name, err)
 	}
 
-	clonedAssemblyInstance, ok := clonedAssemblyInstanceObj.(*v1.Instance)
+	// // **RIO** have to convert Assembly to Instance
+	// oneInstance := &v1.Instance{
+	// 	Name: assembly.Name,
+	// 	InstanceSource: v1.InstanceSource{
+	// 		One: &v1.OneInstanceSource{
+	// 			InstanceID: string(assembly.UID),
+	// 		},
+	// 	},
+	// }
+	clonedAssembly, ok := clonedAssemblyFacInstanceObj.(*v1.Assembly)
 	if !ok {
-		return nil, fmt.Errorf("failed to cast clonedAssemblyInstance %#v to v1.Instance", clonedAssemblyInstanceObj)
+		return nil, fmt.Errorf("failed to cast clonedAssemblyInstance %#v to v1.Instance", clonedAssemblyFacInstanceObj)
 	}
 
-	return instance.NewSpecFromInstance(clonedAssemblyInstance), nil
+	return instance.NewSpecFromInstance(&v1.Instance{Name: clonedAssembly.Name}), nil
 }
 
 // DetermineInstanceAction returns true if instance and assembly needs to be added to dswp
 // and it returns false if instance and assembly needs to be removed from dswp
-func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.DesiredStateOfWorld, defaultAction bool) bool {
-	// if assembly == nil || len(assembly.Spec.Instances) <= 0 {
+func DetermineInstanceAction(assemblyfac *v1.AssemblyFactory, desiredStateOfWorld cache.DesiredStateOfWorld, defaultAction bool) bool {
+	// if assemblyfac == nil || len(assemblyfac.Spec.Instances) <= 0 {
 	// 	return defaultAction
 	// }
 	// nodeName := types.NodeName(assembly.Spec.NodeName)
 	// keepTerminatedAssemblyInstance := desiredStateOfWorld.GetKeepTerminatedAssemblyInstancesForNode(nodeName)
 	//
-	// if cloudhelper.IsAssemblyTerminated(assembly, assembly.Status) {
+	// if cloudhelper.IsAssemblyTerminated(assemblyfac, assembly.Status) {
 	// 	// if assembly is terminate we let kubelet policy dictate if instance
 	// 	// should be detached or not
 	// 	return keepTerminatedAssemblyInstance
@@ -67,7 +76,7 @@ func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.De
 
 // // ProcessAssemblyInstances processes the instances in the given assembly and adds them to the
 // // desired state of the world if addInstances is true, otherwise it removes them.
-func ProcessAssemblyInstances(assembly *v1.Assembly, addInstances bool, desiredStateOfWorld cache.DesiredStateOfWorld, instancePluginMgr *instance.CloudPluginMgr) {
+func ProcessAssemblyFactoryInstances(assemblyfac *v1.AssemblyFactory, addInstances bool, desiredStateOfWorld cache.DesiredStateOfWorld, instancePluginMgr *instance.CloudPluginMgr) {
 	// 	if assembly == nil {
 	// 		return
 	// 	}
@@ -126,7 +135,7 @@ func ProcessAssemblyInstances(assembly *v1.Assembly, addInstances bool, desiredS
 	// 		uniqueAssemblyName := instancehelper.GetUniqueAssemblyName(assembly)
 	// 		if addInstances {
 	// 			// Add instance to desired state of world
-	// 			_, err := desiredStateOfWorld.AddAssembly(
+	// 			_, err := desiredStateOfWorld.AddAssemblyFac(
 	// 				uniqueAssemblyName, assembly, instanceSpec, nodeName)
 	// 			if err != nil {
 	// 				glog.V(10).Infof(

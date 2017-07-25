@@ -37,110 +37,12 @@ type Instance interface {
 	// MetricsProvider
 }
 
-// // MetricsProvider exposes metrics (e.g. used,available space) related to a
-// // Volume.
-// type MetricsProvider interface {
-// 	// GetMetrics returns the Metrics for the Volume. Maybe expensive for
-// 	// some implementations.
-// 	GetMetrics() (*Metrics, error)
-// }
-//
-// // Metrics represents the used and available bytes of the Volume.
-// type Metrics struct {
-// 	// The time at which these stats were updated.
-// 	Time metav1.Time
-//
-// 	// Used represents the total bytes used by the Volume.
-// 	// Note: For block devices this maybe more than the total size of the files.
-// 	Used *resource.Quantity
-//
-// 	// Capacity represents the total capacity (bytes) of the volume's
-// 	// underlying storage. For Volumes that share a filesystem with the host
-// 	// (e.g. emptydir, hostpath) this is the size of the underlying storage,
-// 	// and will not equal Used + Available as the fs is shared.
-// 	Capacity *resource.Quantity
-//
-// 	// Available represents the storage space available (bytes) for the
-// 	// Volume. For Volumes that share a filesystem with the host (e.g.
-// 	// emptydir, hostpath), this is the available space on the underlying
-// 	// storage, and is shared with host processes and other Volumes.
-// 	Available *resource.Quantity
-//
-// 	// InodesUsed represents the total inodes used by the Volume.
-// 	InodesUsed *resource.Quantity
-//
-// 	// Inodes represents the total number of inodes available in the volume.
-// 	// For volumes that share a filesystem with the host (e.g. emptydir, hostpath),
-// 	// this is the inodes available in the underlying storage,
-// 	// and will not equal InodesUsed + InodesFree as the fs is shared.
-// 	Inodes *resource.Quantity
-//
-// 	// InodesFree represent the inodes available for the volume.  For Volumes that share
-// 	// a filesystem with the host (e.g. emptydir, hostpath), this is the free inodes
-// 	// on the underlying storage, and is shared with host processes and other volumes
-// 	InodesFree *resource.Quantity
-// }
-
 // Attributes represents the attributes of this mounter.
 type Attributes struct {
 	ReadOnly        bool
 	Managed         bool
 	SupportsSELinux bool
 }
-
-//
-// // Mounter interface provides methods to set up/mount the volume.
-// type Mounter interface {
-// 	// Uses Interface to provide the path for Docker binds.
-// 	Instance
-//
-// 	// CanMount is called immediately prior to Setup to check if
-// 	// the required components (binaries, etc.) are available on
-// 	// the underlying node to complete the subsequent SetUp (mount)
-// 	// operation. If CanMount returns error, the mount operation is
-// 	// aborted and an event is generated indicating that the node
-// 	// does not have the required binaries to complete the mount.
-// 	// If CanMount succeeds, the mount operation continues
-// 	// normally. The CanMount check can be enabled or disabled
-// 	// using the experimental-check-mount-binaries binary flag
-// 	CanMount() error
-//
-// 	// SetUp prepares and mounts/unpacks the volume to a
-// 	// self-determined directory path. The mount point and its
-// 	// content should be owned by 'fsGroup' so that it can be
-// 	// accessed by the pod. This may be called more than once, so
-// 	// implementations must be idempotent.
-// 	SetUp(fsGroup *int64) error
-// 	// SetUpAt prepares and mounts/unpacks the volume to the
-// 	// specified directory path, which may or may not exist yet.
-// 	// The mount point and its content should be owned by
-// 	// 'fsGroup' so that it can be accessed by the pod. This may
-// 	// be called more than once, so implementations must be
-// 	// idempotent.
-// 	SetUpAt(dir string, fsGroup *int64) error
-// 	// GetAttributes returns the attributes of the mounter.
-// 	GetAttributes() Attributes
-// }
-//
-// // Unmounter interface provides methods to cleanup/unmount the volumes.
-// type CleanUp interface {
-// 	Volume
-// 	// TearDown unmounts the volume from a self-determined directory and
-// 	// removes traces of the SetUp procedure.
-// 	TearDown() error
-// 	// TearDown unmounts the volume from the specified directory and
-// 	// removes traces of the SetUp procedure.
-// 	TearDownAt(dir string) error
-// }
-//
-// // Provisioner is an interface that creates templates for PersistentVolumes
-// // and can create the volume as a new resource in the infrastructure provider.
-// type Provisioner interface {
-// 	// Provision creates the resource by allocating the underlying volume in a
-// 	// storage system. This method should block until completion and returns
-// 	// PersistentVolume representing the created storage resource.
-// 	Provision() (*v1.PersistentVolume, error)
-// }
 
 // Deleter removes the resource from the underlying storage provider. Calls
 // to this method should block until the deletion is complete. Any error
