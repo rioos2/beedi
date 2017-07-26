@@ -17,9 +17,9 @@ limitations under the License.
 package fake
 
 import (
+	v1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
 	rest "k8s.io/client-go/rest"
 	testing "k8s.io/client-go/testing"
-	v1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
 )
 
 type FakeCoreV1 struct {
@@ -56,6 +56,10 @@ func (c *FakeCoreV1) Nodes() v1.NodeInterface {
 
 func (c *FakeCoreV1) Assemblys() v1.AssemblyInterface {
 	return &FakeAssemblys{c}
+}
+
+func (c *FakeCoreV1) AssemblyFactorys() v1.AssemblyFactoryInterface {
+	return &FakeAssemblyFactorys{c}
 }
 
 func (c *FakeCoreV1) PersistentVolumes() v1.PersistentVolumeInterface {

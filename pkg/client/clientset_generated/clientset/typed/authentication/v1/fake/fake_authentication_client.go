@@ -17,9 +17,9 @@ limitations under the License.
 package fake
 
 import (
+	v1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
 	rest "k8s.io/client-go/rest"
 	testing "k8s.io/client-go/testing"
-	v1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
 )
 
 type FakeAuthenticationV1 struct {

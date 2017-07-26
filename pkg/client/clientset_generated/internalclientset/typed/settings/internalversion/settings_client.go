@@ -17,8 +17,8 @@ limitations under the License.
 package internalversion
 
 import (
-	rest "k8s.io/client-go/rest"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
+	rest "k8s.io/client-go/rest"
 )
 
 type SettingsInterface interface {

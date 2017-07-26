@@ -19,9 +19,9 @@ limitations under the License.
 package internalinterfaces
 
 import (
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	cache "k8s.io/client-go/tools/cache"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	time "time"
 )
 

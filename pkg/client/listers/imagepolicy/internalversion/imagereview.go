@@ -19,11 +19,11 @@ limitations under the License.
 package internalversion
 
 import (
+	imagepolicy "gitlab.com/rioos/beedi/pkg/apis/imagepolicy"
 	"k8s.io/apimachinery/pkg/api/errors"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	imagepolicy "gitlab.com/rioos/beedi/pkg/apis/imagepolicy"
 )
 
 // ImageReviewLister helps list ImageReviews.

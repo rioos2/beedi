@@ -19,10 +19,10 @@ limitations under the License.
 package internalversion
 
 import (
+	settings "gitlab.com/rioos/beedi/pkg/apis/settings"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	settings "gitlab.com/rioos/beedi/pkg/apis/settings"
 )
 
 // PodPresetLister helps list PodPresets.

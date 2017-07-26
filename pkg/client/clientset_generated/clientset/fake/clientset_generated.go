@@ -17,11 +17,6 @@ limitations under the License.
 package fake
 
 import (
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/watch"
-	"k8s.io/client-go/discovery"
-	fakediscovery "k8s.io/client-go/discovery/fake"
-	"k8s.io/client-go/testing"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	admissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/admissionregistration/v1alpha1"
 	fakeadmissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/admissionregistration/v1alpha1/fake"
@@ -63,6 +58,11 @@ import (
 	fakestoragev1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1/fake"
 	storagev1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1beta1"
 	fakestoragev1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1beta1/fake"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/watch"
+	"k8s.io/client-go/discovery"
+	fakediscovery "k8s.io/client-go/discovery/fake"
+	"k8s.io/client-go/testing"
 )
 
 // NewSimpleClientset returns a clientset that will respond with the provided objects.

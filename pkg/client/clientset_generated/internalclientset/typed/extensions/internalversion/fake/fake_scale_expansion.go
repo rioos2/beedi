@@ -17,9 +17,9 @@ limitations under the License.
 package fake
 
 import (
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 func (c *FakeScales) Get(kind string, name string) (result *extensions.Scale, err error) {

@@ -17,11 +17,11 @@ limitations under the License.
 package fake
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/runtime"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func (c *FakeEvents) CreateWithEventNamespace(event *api.Event) (*api.Event, error) {

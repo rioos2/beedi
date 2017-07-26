@@ -17,9 +17,9 @@ limitations under the License.
 package fake
 
 import (
+	internalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/rbac/internalversion"
 	rest "k8s.io/client-go/rest"
 	testing "k8s.io/client-go/testing"
-	internalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/rbac/internalversion"
 )
 
 type FakeRbac struct {

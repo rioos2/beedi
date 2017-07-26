@@ -17,9 +17,9 @@ limitations under the License.
 package unversioned
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	restclient "k8s.io/client-go/rest"
-	"gitlab.com/rioos/beedi/pkg/api"
 	// Import solely to initialize client auth plugins.
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
 )

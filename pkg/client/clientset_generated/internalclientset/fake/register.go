@@ -17,10 +17,6 @@ limitations under the License.
 package fake
 
 import (
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	runtime "k8s.io/apimachinery/pkg/runtime"
-	schema "k8s.io/apimachinery/pkg/runtime/schema"
-	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	coreinternalversion "gitlab.com/rioos/beedi/pkg/api"
 	admissionregistrationinternalversion "gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
 	appsinternalversion "gitlab.com/rioos/beedi/pkg/apis/apps"
@@ -35,6 +31,10 @@ import (
 	rbacinternalversion "gitlab.com/rioos/beedi/pkg/apis/rbac"
 	settingsinternalversion "gitlab.com/rioos/beedi/pkg/apis/settings"
 	storageinternalversion "gitlab.com/rioos/beedi/pkg/apis/storage"
+	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	runtime "k8s.io/apimachinery/pkg/runtime"
+	schema "k8s.io/apimachinery/pkg/runtime/schema"
+	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 )
 
 var scheme = runtime.NewScheme()

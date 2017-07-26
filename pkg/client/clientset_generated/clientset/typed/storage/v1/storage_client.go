@@ -17,10 +17,10 @@ limitations under the License.
 package v1
 
 import (
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v1 "k8s.io/api/storage/v1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	rest "k8s.io/client-go/rest"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 )
 
 type StorageV1Interface interface {

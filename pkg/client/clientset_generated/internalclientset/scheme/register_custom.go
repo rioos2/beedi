@@ -17,10 +17,10 @@ limitations under the License.
 package scheme
 
 import (
+	componentconfig "gitlab.com/rioos/beedi/pkg/apis/componentconfig/install"
 	"k8s.io/apimachinery/pkg/apimachinery/announced"
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime"
-	componentconfig "gitlab.com/rioos/beedi/pkg/apis/componentconfig/install"
 )
 
 func ExtraInstall(groupFactoryRegistry announced.APIGroupFactoryRegistry, registry *registered.APIRegistrationManager, scheme *runtime.Scheme) {

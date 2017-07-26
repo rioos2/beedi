@@ -17,13 +17,13 @@ limitations under the License.
 package fake
 
 import (
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	labels "k8s.io/apimachinery/pkg/labels"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	testing "k8s.io/client-go/testing"
-	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
 // FakeRoles implements RoleInterface

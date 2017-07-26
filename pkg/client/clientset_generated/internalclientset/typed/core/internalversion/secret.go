@@ -17,12 +17,12 @@ limitations under the License.
 package internalversion
 
 import (
+	api "gitlab.com/rioos/beedi/pkg/api"
+	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	api "gitlab.com/rioos/beedi/pkg/api"
-	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
 )
 
 // SecretsGetter has a method to return a SecretInterface.

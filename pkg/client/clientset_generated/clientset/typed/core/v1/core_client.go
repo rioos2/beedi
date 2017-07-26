@@ -17,10 +17,10 @@ limitations under the License.
 package v1
 
 import (
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v1 "k8s.io/api/core/v1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	rest "k8s.io/client-go/rest"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 )
 
 type CoreV1Interface interface {
@@ -33,6 +33,7 @@ type CoreV1Interface interface {
 	NamespacesGetter
 	NodesGetter
 	AssemblysGetter
+	AssemblyFactorysGetter
 	PersistentVolumesGetter
 	PersistentVolumeClaimsGetter
 	PodsGetter
@@ -81,6 +82,9 @@ func (c *CoreV1Client) Assemblys() AssemblyInterface {
 	return newAssemblys(c)
 }
 
+func (c *CoreV1Client) AssemblyFactorys() AssemblyFactoryInterface {
+	return newAssemblyFactorys(c)
+}
 
 func (c *CoreV1Client) PersistentVolumes() PersistentVolumeInterface {
 	return newPersistentVolumes(c)

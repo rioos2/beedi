@@ -46,3 +46,7 @@ func (l *assemblyLister) ListWithPredicate(predicate AssemblyConditionPredicate)
 
 	return filtered, nil
 }
+
+// AssemblyNamespaceListerExpansion allows custom methods to be added to
+// AssemblyNamespaceLister.
+type AssemblyNamespaceListerExpansion interface{}

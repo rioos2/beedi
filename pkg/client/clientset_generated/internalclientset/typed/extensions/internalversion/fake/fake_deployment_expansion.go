@@ -17,8 +17,8 @@ limitations under the License.
 package fake
 
 import (
-	core "k8s.io/client-go/testing"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	core "k8s.io/client-go/testing"
 )
 
 func (c *FakeDeployments) Rollback(deploymentRollback *extensions.DeploymentRollback) error {

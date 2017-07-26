@@ -19,10 +19,10 @@ limitations under the License.
 package internalversion
 
 import (
+	batch "gitlab.com/rioos/beedi/pkg/apis/batch"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	batch "gitlab.com/rioos/beedi/pkg/apis/batch"
 )
 
 // CronJobLister helps list CronJobs.

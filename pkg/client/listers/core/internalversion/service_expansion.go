@@ -17,8 +17,8 @@ limitations under the License.
 package internalversion
 
 import (
-	"k8s.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/apimachinery/pkg/labels"
 )
 
 // ServiceListerExpansion allows custom methods to be added to

@@ -19,10 +19,10 @@ limitations under the License.
 package internalversion
 
 import (
+	policy "gitlab.com/rioos/beedi/pkg/apis/policy"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	policy "gitlab.com/rioos/beedi/pkg/apis/policy"
 )
 
 // EvictionLister helps list Evictions.
