@@ -21,10 +21,10 @@ import (
 	"sort"
 	"testing"
 
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 func TestImageLocalityPriority(t *testing.T) {

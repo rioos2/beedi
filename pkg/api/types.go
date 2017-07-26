@@ -24,7 +24,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"time"
+	//"time"
 )
 
 // Common string formats
@@ -97,88 +97,296 @@ const (
 	// TerminationMessagePathDefault means the default path to capture the application termination message running in a container
 	TerminationMessagePathDefault string = "/dev/termination-log"
 )
+//
+// type Assembly struct {
+// 	metav1.TypeMeta `json:",inline"`
+//
+// 	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+//
+// 	Id string
+//
+// 	URI string
+//
+// 	Name string
+//
+// 	Description string
+//
+// 	Tags string
+//
+// 	RepresentationSkew string
+//
+// 	ExternalManagementResource string
+//
+// 	ComponentCollection string
+//
+// 	Plan string
+//
+// 	OperationCollection string
+//
+// 	SensorCollection string
+//
+// 	Metadata string
+//
+// 	UpdatedAt metav1.Time
+// }
+//
+// // AssemblyList is the whole list of all Assemblies which have been registered with master.
+// type AssemblyList struct {
+// 	metav1.TypeMeta `json:",inline"`
+//
+// 	metav1.ListMeta
+//
+// 	Items []Assembly
+// }
+//
+// type AssemblyFactory struct {
+// 	metav1.TypeMeta `json:",inline"`
+//
+// 	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+//
+// 	Id string
+//
+// 	URI string
+//
+// 	Name string
+//
+// 	Description string
+//
+// 	Tags string
+//
+// 	RepresentationSkew string
+//
+// 	TotalItems int
+//
+// 	Items_per_page int
+//
+// 	StartIndex int
+//
+// 	Items
+//
+// 	AsmFactorySpec
+//
+// 	UpdatedAt time.Time
+//
+// 	CreatedAt time.Time
+// }
+//
+// type Items []Item
+//
+// type Item struct {
+// 	Id string
+// 	Status string
+// 	Description string
+// //	Meta map[string]string
+// }
 
-type Assembly struct {
-	metav1.TypeMeta `json:",inline"`
+//
+// // AsmFactorySpec is a description of a pod
+// type AsmFactorySpec struct {
+//
+// 	Assemblys []Assembly
+// 	// Optional duration in seconds the pod needs to terminate gracefully. May be decreased in delete request.
+// 	// Value must be non-negative integer. The value zero indicates delete immediately.
+// 	// If this value is nil, the default grace period will be used instead.
+// 	// The grace period is the duration in seconds after the processes running in the pod are sent
+// 	// a termination signal and the time when the processes are forcibly halted with a kill signal.
+// 	// Set this value longer than the expected cleanup time for your process.
+// 	// +optional
+// 	TerminationGracePeriodSeconds *int64
+// 	// Optional duration in seconds relative to the StartTime that the pod may be active on a node
+// 	// before the system actively tries to terminate the pod; value must be positive integer
+// 	// +optional
+// 	ActiveDeadlineSeconds *int64
+//
+// 	NodeSelector map[string]string
+//
+// 	// NodeName is a request to schedule this pod onto a specific node.  If it is non-empty,
+// 	// the scheduler simply schedules this pod onto that node, assuming that it fits resource
+// 	// requirements.
+// 	NodeName string
+//
+// 	Hostname string
+// 	// If specified, the fully qualified Pod hostname will be "<hostname>.<subdomain>.<pod namespace>.svc.<cluster domain>".
+// 	// If not specified, the pod will not have a domainname at all.
+// 	// +optional
+// 	Subdomain string
+// 	// If specified, the pod will be dispatched by specified scheduler.
+// 	// If not specified, the pod will be dispatched by default scheduler.
+// 	// +optional
+// 	SchedulerName string
+// }
+//
 
-	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+// The below types are used by kube_client and api_server.
 
-	Id string
+type ConditionStatus string
 
-	URI string
+// These are valid condition statuses. "ConditionTrue" means a resource is in the condition;
+// "ConditionFalse" means a resource is not in the condition; "ConditionUnknown" means kubernetes
+// can't decide if a resource is in the condition or not. In the future, we could add other
+// intermediate conditions, e.g. ConditionDegraded.
+const (
+	ConditionTrue    ConditionStatus = "True"
+	ConditionFalse   ConditionStatus = "False"
+	ConditionUnknown ConditionStatus = "Unknown"
+)
 
+type InstanceStateWaiting struct {
+	// A brief CamelCase string indicating details about why the instance is in waiting state.
+	// +optional
+	Reason string
+	// A human-readable message indicating details about why the instance is in waiting state.
+	// +optional
+	Message string
+}
+
+type InstanceStateRunning struct {
+	// +optional
+	StartedAt metav1.Time
+}
+
+type InstanceStateTerminated struct {
+	ExitCode int32
+	// +optional
+	Signal int32
+	// +optional
+	Reason string
+	// +optional
+	Message string
+	// +optional
+	StartedAt metav1.Time
+	// +optional
+	FinishedAt metav1.Time
+	// +optional
+	InstanceID string
+}
+
+// ContainerState holds a possible state of container.
+// Only one of its members may be specified.
+// If none of them is specified, the default one is ContainerStateWaiting.
+type InstanceState struct {
+	// +optional
+	Waiting *InstanceStateWaiting
+	// +optional
+	Running *InstanceStateRunning
+	// +optional
+	Terminated *InstanceStateTerminated
+}
+
+type InstanceStatus struct {
+	// Each container in a pod must have a unique name.
 	Name string
-
-	Description string
-
-	Tags string
-
-	RepresentationSkew string
-
-	ExternalManagementResource string
-
-	ComponentCollection string
-
-	Plan string
-
-	OperationCollection string
-
-	SensorCollection string
-
-	Metadata string
-
-	UpdatedAt metav1.Time
+	// +optional
+	State InstanceState
+	// +optional
+	LastTerminationState InstanceState
+	// Ready specifies whether the container has passed its readiness check.
+	Ready bool
+	// Note that this is calculated from dead containers.  But those containers are subject to
+	// garbage collection.  This value will get capped at 5 by GC.
+	RestartCount int32
+	Image        string
+	ImageID      string
+	// +optional
+	InstanceID string
 }
 
-// AssemblyList is the whole list of all Assemblies which have been registered with master.
-type AssemblyList struct {
-	metav1.TypeMeta `json:",inline"`
+// PodPhase is a label for the condition of a pod at the current time.
+type AssemblyPhase string
 
-	metav1.ListMeta
+// These are the valid statuses of pods.
+const (
+	// PodPending means the pod has been accepted by the system, but one or more of the containers
+	// has not been started. This includes time before being bound to a node, as well as time spent
+	// pulling images onto the host.
+	AssemblyPending AssemblyPhase = "Pending"
+	// PodRunning means the pod has been bound to a node and all of the containers have been started.
+	// At least one container is still running or is in the process of being restarted.
+	AssemblyRunning AssemblyPhase = "Running"
+	// PodSucceeded means that all containers in the pod have voluntarily terminated
+	// with a container exit code of 0, and the system is not going to restart any of these containers.
+	AssemblySucceeded AssemblyPhase = "Succeeded"
+	// PodFailed means that all containers in the pod have terminated, and at least one container has
+	// terminated in a failure (exited with a non-zero exit code or was stopped by the system).
+	AssemblyFailed AssemblyPhase = "Failed"
+	// PodUnknown means that for some reason the state of the pod could not be obtained, typically due
+	// to an error in communicating with the host of the pod.
+	AssemblyUnknown AssemblyPhase = "Unknown"
+)
 
-	Items []Assembly
+type AssemblyConditionType string
+
+// These are valid conditions of pod.
+const (
+	// AssemblyScheduled represents status of the scheduling process for this pod.
+	AssemblyScheduled AssemblyConditionType = "AssemblyScheduled"
+	// PodReady means the pod is able to service requests and should be added to the
+	// load balancing pools of all matching services.
+	AssemblyReady AssemblyConditionType = "Ready"
+	// PodInitialized means that all init containers in the pod have started successfully.
+	AssemblyInitialized AssemblyConditionType = "Initialized"
+	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
+	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
+	AssemblyReasonUnschedulable = "Unschedulable"
+)
+
+type AssemblyCondition struct {
+	Type   AssemblyConditionType
+
+	Status ConditionStatus
+	// +optional
+	LastProbeTime metav1.Time
+	// +optional
+	LastTransitionTime metav1.Time
+	// +optional
+	Reason string
+	// +optional
+	Message string
 }
 
-type AssemblyFactory struct {
-	metav1.TypeMeta `json:",inline"`
-
-	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
-
-	Id string
-
-	URI string
-
-	Name string
-
-	Description string
-
-	Tags string
-
-	RepresentationSkew string
-
-	TotalItems int
-
-	Items_per_page int
-
-	StartIndex int
-
-	Items
-
-	AsmFactorySpec
-
-	UpdatedAt time.Time
-
-	CreatedAt time.Time
+// A node selector represents the union of the results of one or more label queries
+// over a set of clouds; that is, it represents the OR of the selectors represented
+// by the node selector terms.
+type CloudSelector struct {
+	//Required. A list of node selector terms. The terms are ORed.
+	CloudSelectorTerms []CloudSelectorTerm
 }
 
-type Items []Item
-
-type Item struct {
-	Id string
-	Status string
-	Description string
-//	Meta map[string]string
+// A null or empty node selector term matches no objects.
+type CloudSelectorTerm struct {
+	//Required. A list of node selector requirements. The requirements are ANDed.
+	MatchExpressions []CloudSelectorRequirement
 }
+
+// A node selector requirement is a selector that contains values, a key, and an operator
+// that relates the key and values.
+type CloudSelectorRequirement struct {
+	// The label key that the selector applies to.
+	Key string
+	// Represents a key's relationship to a set of values.
+	// Valid operators are In, NotIn, Exists, DoesNotExist. Gt, and Lt.
+	Operator CloudSelectorOperator
+	// An array of string values. If the operator is In or NotIn,
+	// the values array must be non-empty. If the operator is Exists or DoesNotExist,
+	// the values array must be empty. If the operator is Gt or Lt, the values
+	// array must have a single element, which will be interpreted as an integer.
+	// This array is replaced during a strategic merge patch.
+	// +optional
+	Values []string
+}
+
+// A cloud selector operator is the set of operators that can be used in
+// a cloud selector requirement.
+type CloudSelectorOperator string
+
+const (
+	CloudSelectorOpIn           CloudSelectorOperator = "In"
+	CloudSelectorOpNotIn        CloudSelectorOperator = "NotIn"
+	CloudSelectorOpExists       CloudSelectorOperator = "Exists"
+	CloudSelectorOpDoesNotExist CloudSelectorOperator = "DoesNotExist"
+	CloudSelectorOpGt           CloudSelectorOperator = "Gt"
+	CloudSelectorOpLt           CloudSelectorOperator = "Lt"
+)
 
 
 // AsmFactorySpec is a description of a pod

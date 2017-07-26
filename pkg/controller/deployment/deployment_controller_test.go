@@ -20,6 +20,11 @@ import (
 	"strconv"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/deployment/util"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -29,11 +34,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/uuid"
 	core "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/controller/deployment/util"
 )
 
 var (

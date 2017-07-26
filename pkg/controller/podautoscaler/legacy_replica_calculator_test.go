@@ -25,6 +25,8 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -32,8 +34,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	restclient "k8s.io/client-go/rest"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
 
 	heapster "k8s.io/heapster/metrics/api/v1/types"
 	metricsapi "k8s.io/metrics/pkg/apis/metrics/v1alpha1"

@@ -19,10 +19,10 @@ package group
 import (
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 	psputil "gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/util"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 // mustRunAs implements the GroupStrategy interface

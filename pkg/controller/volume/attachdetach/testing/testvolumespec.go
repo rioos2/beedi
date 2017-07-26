@@ -22,15 +22,15 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/watch"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )
 
 const TestPluginName = "kubernetes.io/testPlugin"

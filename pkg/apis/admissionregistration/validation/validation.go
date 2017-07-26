@@ -20,11 +20,11 @@ import (
 	"fmt"
 	"strings"
 
+	"gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
 	genericvalidation "k8s.io/apimachinery/pkg/api/validation"
 	"k8s.io/apimachinery/pkg/util/sets"
 	validationutil "k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
 )
 
 func ValidateInitializerConfiguration(ic *admissionregistration.InitializerConfiguration) field.ErrorList {

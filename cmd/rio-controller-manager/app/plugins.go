@@ -25,7 +25,10 @@ package app
 //
 // 	// Cloud providers
 // 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-//
+//   "gitlab.com/rioos/beedi/pkg/cloudprovider"
+//   "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/one"
+//   "gitlab.com/rioos/beedi/pkg/instance"
+//   "gitlab.com/rioos/beedi/pkg/instance/one"
 //
 // 	// Volume plugins
 // 	"github.com/golang/glog"
@@ -40,17 +43,7 @@ package app
 // initialization code for kubelet really, really need a through refactor.
 // func ProbeAttachableVolumePlugins(config componentconfig.VolumeConfiguration) []volume.VolumePlugin {
 // 	allPlugins := []volume.VolumePlugin{}
-//
-// 	allPlugins = append(allPlugins, aws_ebs.ProbeVolumePlugins()...)
-// 	allPlugins = append(allPlugins, gce_pd.ProbeVolumePlugins()...)
-// 	allPlugins = append(allPlugins, cinder.ProbeVolumePlugins()...)
-// 	allPlugins = append(allPlugins, flexvolume.ProbeVolumePlugins(config.FlexVolumePluginDir)...)
-// 	allPlugins = append(allPlugins, portworx.ProbeVolumePlugins()...)
-// 	allPlugins = append(allPlugins, vsphere_volume.ProbeVolumePlugins()...)
-// 	allPlugins = append(allPlugins, azure_dd.ProbeVolumePlugins()...)
-// 	allPlugins = append(allPlugins, photon_pd.ProbeVolumePlugins()...)
-// 	allPlugins = append(allPlugins, scaleio.ProbeVolumePlugins()...)
-// 	allPlugins = append(allPlugins, storageos.ProbeVolumePlugins()...)
+// 	allPlugins = append(allPlugins, one.ProbeVolumePlugins()...)
 // 	return allPlugins
 // }
 

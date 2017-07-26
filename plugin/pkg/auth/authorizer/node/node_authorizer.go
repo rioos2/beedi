@@ -21,14 +21,14 @@ import (
 
 	"github.com/golang/glog"
 
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apiserver/pkg/authorization/authorizer"
 	"gitlab.com/rioos/beedi/pkg/api"
 	rbacapi "gitlab.com/rioos/beedi/pkg/apis/rbac"
 	"gitlab.com/rioos/beedi/pkg/auth/nodeidentifier"
 	"gitlab.com/rioos/beedi/plugin/pkg/auth/authorizer/rbac"
 	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
 	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph/traverse"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apiserver/pkg/authorization/authorizer"
 )
 
 // NodeAuthorizer authorizes requests from kubelets, with the following logic:

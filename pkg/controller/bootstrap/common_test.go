@@ -21,11 +21,11 @@ import (
 
 	"github.com/davecgh/go-spew/spew"
 
+	"gitlab.com/rioos/beedi/pkg/api/helper"
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/api/helper"
-	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 )
 
 func newTokenSecret(tokenID, tokenSecret string) *v1.Secret {

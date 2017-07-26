@@ -17,8 +17,8 @@ limitations under the License.
 package batch
 
 import (
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // +genclient=true

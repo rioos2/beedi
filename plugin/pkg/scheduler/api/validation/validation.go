@@ -19,8 +19,8 @@ package validation
 import (
 	"fmt"
 
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 )
 
 // ValidatePolicy checks for errors in the Config

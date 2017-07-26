@@ -16,6 +16,7 @@ limitations under the License.
 
 package cloud
 
+/*
 import (
 	"fmt"
 	"time"
@@ -157,7 +158,7 @@ func (cdc *CloudDeploymentController) UpdateNodeStatus() {
 // Monitor node queries the cloudprovider for non-ready assemblys and deletes them
 // if they cannot be found in the cloud provider
 func (cdc *CloudDeploymentController) MonitorNode() {
-	instances, ok := cdc.cloud.Instances()
+	instances, ok := cdc.cloud.Nodes()
 	if !ok {
 		utilruntime.HandleError(fmt.Errorf("failed to get instances from cloud provider"))
 		return
@@ -391,3 +392,4 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 // 	}
 // 	return instanceType, err
 // }
+*/

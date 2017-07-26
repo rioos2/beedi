@@ -22,10 +22,10 @@ import (
 
 	"github.com/davecgh/go-spew/spew"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/kubernetes/fake"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func init() {

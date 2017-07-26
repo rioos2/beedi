@@ -17,9 +17,9 @@ limitations under the License.
 package apps
 
 import (
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 )
 
 var (

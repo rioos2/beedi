@@ -17,9 +17,9 @@ limitations under the License.
 package algorithm
 
 import (
-	"k8s.io/api/core/v1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
 )
 
 // SchedulerExtender is an interface for external processes to influence scheduling

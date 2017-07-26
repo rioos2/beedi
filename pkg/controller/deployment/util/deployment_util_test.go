@@ -25,6 +25,10 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/controller"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
@@ -33,10 +37,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/api"
-	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
 func addListRSReactor(fakeClient *fake.Clientset, obj runtime.Object) *fake.Clientset {

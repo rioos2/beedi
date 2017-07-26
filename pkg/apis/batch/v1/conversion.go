@@ -21,10 +21,10 @@ import (
 
 	batchv1 "k8s.io/api/batch/v1"
 
-	"k8s.io/apimachinery/pkg/conversion"
-	"k8s.io/apimachinery/pkg/runtime"
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/batch"
+	"k8s.io/apimachinery/pkg/conversion"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func addConversionFuncs(scheme *runtime.Scheme) error {

@@ -43,7 +43,7 @@ endef
 
 all: check-path get test
 
-build: check-path get _go_test _vertice
+build: check-path get _go_test _verticeb _verticem
 
 # It does not support GOPATH with multiple paths.
 check-path:
@@ -77,6 +77,8 @@ godep:
 _go_test:
 	go clean $(GO_EXTRAFLAGS) ./...
 	go test $(GO_EXTRAFLAGS) ./...
+
+
 
 _verticeb:
 	rm -f rio-executor

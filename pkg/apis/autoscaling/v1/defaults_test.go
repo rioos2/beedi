@@ -22,11 +22,11 @@ import (
 
 	autoscalingv1 "k8s.io/api/autoscaling/v1"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/pkg/api"
 	_ "gitlab.com/rioos/beedi/pkg/api/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/autoscaling/install"
 	. "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func TestSetDefaultHPA(t *testing.T) {

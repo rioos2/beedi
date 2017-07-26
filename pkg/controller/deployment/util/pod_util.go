@@ -19,12 +19,12 @@ package util
 import (
 	"github.com/golang/glog"
 
-	"k8s.io/api/core/v1"
-	errorsutil "k8s.io/apimachinery/pkg/util/errors"
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/retry"
+	"k8s.io/api/core/v1"
+	errorsutil "k8s.io/apimachinery/pkg/util/errors"
 )
 
 // TODO: use client library instead when it starts to support update retries

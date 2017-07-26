@@ -17,10 +17,10 @@ limitations under the License.
 package reconciliation
 
 import (
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/apis/rbac"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/rbac/internalversion"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 type ClusterRoleBindingAdapter struct {

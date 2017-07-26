@@ -17,9 +17,9 @@ limitations under the License.
 package testing
 
 import (
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/labels"
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
 // PodsToCache is used for testing

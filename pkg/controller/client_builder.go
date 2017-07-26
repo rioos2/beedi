@@ -20,6 +20,10 @@ import (
 	"fmt"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	v1authentication "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
 	v1authenticationapi "k8s.io/api/authentication/v1"
 	"k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -31,10 +35,6 @@ import (
 	clientgoclientset "k8s.io/client-go/kubernetes"
 	restclient "k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/cache"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	v1authentication "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
 
 	"github.com/golang/glog"
 )

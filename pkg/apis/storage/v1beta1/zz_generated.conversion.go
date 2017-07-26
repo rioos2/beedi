@@ -21,10 +21,10 @@ limitations under the License.
 package v1beta1
 
 import (
+	storage "gitlab.com/rioos/beedi/pkg/apis/storage"
 	v1beta1 "k8s.io/api/storage/v1beta1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	storage "gitlab.com/rioos/beedi/pkg/apis/storage"
 	unsafe "unsafe"
 )
 

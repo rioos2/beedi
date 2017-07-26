@@ -19,7 +19,6 @@ package podsecuritypolicy
 import (
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/util/errors"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions"
 	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/apparmor"
@@ -29,6 +28,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/selinux"
 	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/sysctl"
 	"gitlab.com/rioos/beedi/pkg/security/podsecuritypolicy/user"
+	"k8s.io/apimachinery/pkg/util/errors"
 )
 
 type simpleStrategyFactory struct{}

@@ -20,10 +20,10 @@ import (
 	"reflect"
 	"strings"
 
-	"k8s.io/apimachinery/pkg/util/validation"
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
 	"gitlab.com/rioos/beedi/pkg/apis/storage"
+	"k8s.io/apimachinery/pkg/util/validation"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 // ValidateStorageClass validates a StorageClass.

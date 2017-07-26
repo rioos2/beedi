@@ -17,13 +17,13 @@ limitations under the License.
 package storage
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/registry/cachesize"
+	"gitlab.com/rioos/beedi/pkg/registry/core/serviceaccount"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apiserver/pkg/registry/generic"
 	genericregistry "k8s.io/apiserver/pkg/registry/generic/registry"
 	"k8s.io/apiserver/pkg/registry/rest"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/registry/cachesize"
-	"gitlab.com/rioos/beedi/pkg/registry/core/serviceaccount"
 )
 
 type REST struct {

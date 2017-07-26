@@ -25,12 +25,12 @@ import (
 	"fmt"
 	"sync"
 
-	"k8s.io/api/core/v1"
-	k8stypes "k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
 	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
+	"k8s.io/api/core/v1"
+	k8stypes "k8s.io/apimachinery/pkg/types"
 )
 
 // DesiredStateOfWorld defines a set of thread-safe operations supported on

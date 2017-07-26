@@ -24,15 +24,15 @@ import (
 	"fmt"
 	"os"
 
-	"k8s.io/apiserver/pkg/server/healthz"
-	"k8s.io/apiserver/pkg/util/flag"
-	"k8s.io/apiserver/pkg/util/logs"
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app"
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
 	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
 	_ "gitlab.com/rioos/beedi/pkg/util/workqueue/prometheus" // for workqueue metric registration
 	_ "gitlab.com/rioos/beedi/pkg/version/prometheus"        // for version metric registration
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
+	"k8s.io/apiserver/pkg/server/healthz"
+	"k8s.io/apiserver/pkg/util/flag"
+	"k8s.io/apiserver/pkg/util/logs"
 
 	"github.com/spf13/pflag"
 )
@@ -41,10 +41,9 @@ func init() {
 	healthz.DefaultHealthz()
 }
 
-
 func main() {
 	s := options.NewCMServer()
- s.AddFlags(pflag.CommandLine, app.KnownControllers(), app.ControllersDisabledByDefault.List())
+  s.AddFlags(pflag.CommandLine, app.KnownControllers(), app.ControllersDisabledByDefault.List())
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()

@@ -27,12 +27,6 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/uuid"
-	utiltesting "k8s.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
@@ -40,6 +34,12 @@ import (
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	. "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/uuid"
+	utiltesting "k8s.io/client-go/util/testing"
 )
 
 // fakeVolumeHost is useful for testing volume plugins.

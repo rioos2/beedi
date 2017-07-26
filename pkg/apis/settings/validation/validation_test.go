@@ -20,9 +20,9 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/settings"
+	"k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 func TestValidateEmptyPodPreset(t *testing.T) {

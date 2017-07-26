@@ -17,10 +17,10 @@ limitations under the License.
 package v2alpha1
 
 import (
+	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	autoscalingv2alpha1 "k8s.io/api/autoscaling/v2alpha1"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 )
 
 func addDefaultingFuncs(scheme *runtime.Scheme) error {

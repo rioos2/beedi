@@ -17,9 +17,9 @@ limitations under the License.
 package v0
 
 import (
+	api "gitlab.com/rioos/beedi/pkg/apis/abac"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	api "gitlab.com/rioos/beedi/pkg/apis/abac"
 )
 
 const GroupName = "abac.authorization.kubernetes.io"

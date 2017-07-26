@@ -21,14 +21,14 @@ limitations under the License.
 package v2alpha1
 
 import (
+	api "gitlab.com/rioos/beedi/pkg/api"
+	batch "gitlab.com/rioos/beedi/pkg/apis/batch"
+	batch_v1 "gitlab.com/rioos/beedi/pkg/apis/batch/v1"
 	v2alpha1 "k8s.io/api/batch/v2alpha1"
 	core_v1 "k8s.io/api/core/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	api "gitlab.com/rioos/beedi/pkg/api"
-	batch "gitlab.com/rioos/beedi/pkg/apis/batch"
-	batch_v1 "gitlab.com/rioos/beedi/pkg/apis/batch/v1"
 	unsafe "unsafe"
 )
 

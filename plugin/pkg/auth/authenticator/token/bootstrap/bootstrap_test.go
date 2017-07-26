@@ -20,13 +20,13 @@ import (
 	"reflect"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apiserver/pkg/authentication/user"
-	"gitlab.com/rioos/beedi/pkg/api"
-	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 )
 
 type lister struct {

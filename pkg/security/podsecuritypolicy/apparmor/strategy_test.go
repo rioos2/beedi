@@ -22,10 +22,10 @@ import (
 	"github.com/davecgh/go-spew/spew"
 	"github.com/stretchr/testify/assert"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	"gitlab.com/rioos/beedi/pkg/util/maps"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (

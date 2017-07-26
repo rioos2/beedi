@@ -24,6 +24,8 @@ import (
 
 	"github.com/google/gofuzz"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	k8s_batchv2alpha1 "gitlab.com/rioos/beedi/pkg/apis/batch/v2alpha1"
 	batchv2alpha1 "k8s.io/api/batch/v2alpha1"
 	apiv1 "k8s.io/api/core/v1"
 	extensionsv1beta1 "k8s.io/api/extensions/v1beta1"
@@ -32,8 +34,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/diff"
-	"gitlab.com/rioos/beedi/pkg/api"
-	k8s_batchv2alpha1 "gitlab.com/rioos/beedi/pkg/apis/batch/v2alpha1"
 )
 
 type orderedGroupVersionKinds []schema.GroupVersionKind

@@ -23,8 +23,8 @@ import (
 	"strings"
 	"testing"
 
-	utiltesting "k8s.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
+	utiltesting "k8s.io/client-go/util/testing"
 )
 
 type fakeMounter struct{}

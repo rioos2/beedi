@@ -24,6 +24,16 @@ import (
 	"sync"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	kubelettypes "gitlab.com/rioos/beedi/pkg/kubelet/types"
+	"gitlab.com/rioos/beedi/pkg/securitycontext"
+	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -37,16 +47,6 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/api/testapi"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	kubelettypes "gitlab.com/rioos/beedi/pkg/kubelet/types"
-	"gitlab.com/rioos/beedi/pkg/securitycontext"
-	labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
 
 var (

@@ -19,9 +19,9 @@ package capabilities
 import (
 	"fmt"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // defaultCapabilities implements the Strategy interface

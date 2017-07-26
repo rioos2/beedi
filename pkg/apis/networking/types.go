@@ -17,9 +17,9 @@ limitations under the License.
 package networking
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // +genclient=true

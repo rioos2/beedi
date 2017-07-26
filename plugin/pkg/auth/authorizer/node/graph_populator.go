@@ -19,9 +19,9 @@ package node
 import (
 	"github.com/golang/glog"
 
-	"k8s.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/pkg/api"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/core/internalversion"
+	"k8s.io/client-go/tools/cache"
 )
 
 type graphPopulator struct {

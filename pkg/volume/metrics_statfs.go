@@ -17,9 +17,9 @@ limitations under the License.
 package volume
 
 import (
+	"gitlab.com/rioos/beedi/pkg/volume/util"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/volume/util"
 )
 
 var _ MetricsProvider = &metricsStatFS{}

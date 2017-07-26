@@ -25,6 +25,10 @@ import (
 	"testing"
 
 	"github.com/gogo/protobuf/proto"
+	"gitlab.com/rioos/beedi/pkg/api"
+	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
+	_ "gitlab.com/rioos/beedi/pkg/apis/extensions"
+	_ "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"k8s.io/api/core/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	apitesting "k8s.io/apimachinery/pkg/api/testing"
@@ -33,10 +37,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/runtime/serializer/protobuf"
 	"k8s.io/apimachinery/pkg/util/diff"
-	"gitlab.com/rioos/beedi/pkg/api"
-	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
-	_ "gitlab.com/rioos/beedi/pkg/apis/extensions"
-	_ "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 )
 
 func TestUniversalDeserializer(t *testing.T) {

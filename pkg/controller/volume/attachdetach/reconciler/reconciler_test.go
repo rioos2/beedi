@@ -20,10 +20,6 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/api/core/v1"
-	k8stypes "k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/tools/record"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/cache"
@@ -32,6 +28,10 @@ import (
 	volumetesting "gitlab.com/rioos/beedi/pkg/volume/testing"
 	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
 	"gitlab.com/rioos/beedi/pkg/volume/util/types"
+	"k8s.io/api/core/v1"
+	k8stypes "k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/wait"
+	"k8s.io/client-go/tools/record"
 )
 
 const (

@@ -21,9 +21,9 @@ limitations under the License.
 package componentconfig
 
 import (
+	api "gitlab.com/rioos/beedi/pkg/api"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	api "gitlab.com/rioos/beedi/pkg/api"
 	reflect "reflect"
 )
 

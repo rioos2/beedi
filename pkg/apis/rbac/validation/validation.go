@@ -17,10 +17,10 @@ limitations under the License.
 package validation
 
 import (
-	"k8s.io/apimachinery/pkg/api/validation/path"
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
 	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	"k8s.io/apimachinery/pkg/api/validation/path"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 // Minimal validation of names for roles and bindings. Identical to the validation for Openshift. See:

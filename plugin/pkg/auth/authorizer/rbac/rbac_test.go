@@ -21,12 +21,12 @@ import (
 	"strings"
 	"testing"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apiserver/pkg/authentication/user"
-	"k8s.io/apiserver/pkg/authorization/authorizer"
 	"gitlab.com/rioos/beedi/pkg/apis/rbac"
 	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	"gitlab.com/rioos/beedi/plugin/pkg/auth/authorizer/rbac/bootstrappolicy"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apiserver/pkg/authentication/user"
+	"k8s.io/apiserver/pkg/authorization/authorizer"
 )
 
 func newRule(verbs, apiGroups, resources, nonResourceURLs string) rbac.PolicyRule {

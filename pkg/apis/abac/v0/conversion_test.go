@@ -20,9 +20,9 @@ import (
 	"reflect"
 	"testing"
 
-	"k8s.io/apiserver/pkg/authentication/user"
 	api "gitlab.com/rioos/beedi/pkg/apis/abac"
 	"gitlab.com/rioos/beedi/pkg/apis/abac/v0"
+	"k8s.io/apiserver/pkg/authentication/user"
 )
 
 func TestV0Conversion(t *testing.T) {

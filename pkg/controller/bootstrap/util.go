@@ -22,8 +22,8 @@ import (
 
 	"github.com/golang/glog"
 
-	"k8s.io/api/core/v1"
 	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	"k8s.io/api/core/v1"
 )
 
 var namePattern = `^` + regexp.QuoteMeta(bootstrapapi.BootstrapTokenSecretPrefix) + `([a-z0-9]{6})$`

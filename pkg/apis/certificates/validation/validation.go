@@ -19,9 +19,9 @@ package validation
 import (
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/util/validation/field"
 	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
 	"gitlab.com/rioos/beedi/pkg/apis/certificates"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 )
 
 // validateCSR validates the signature and formatting of a base64-wrapped,

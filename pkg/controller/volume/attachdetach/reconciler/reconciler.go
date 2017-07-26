@@ -24,15 +24,15 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/cache"
 	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/statusupdater"
 	kevents "gitlab.com/rioos/beedi/pkg/kubelet/events"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/util/wait"
+	"k8s.io/client-go/tools/record"
 )
 
 // Reconciler runs a periodic loop to reconcile the desired state of the world with

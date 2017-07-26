@@ -24,11 +24,11 @@ import (
 
 	"bytes"
 
+	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apiserver/pkg/authentication/user"
 	"k8s.io/apiserver/pkg/authorization/authorizer"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
-	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 )
 
 type RequestToRuleMapper interface {

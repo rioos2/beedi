@@ -21,10 +21,10 @@ limitations under the License.
 package v1
 
 import (
+	authentication "gitlab.com/rioos/beedi/pkg/apis/authentication"
 	v1 "k8s.io/api/authentication/v1"
 	conversion "k8s.io/apimachinery/pkg/conversion"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	authentication "gitlab.com/rioos/beedi/pkg/apis/authentication"
 	unsafe "unsafe"
 )
 

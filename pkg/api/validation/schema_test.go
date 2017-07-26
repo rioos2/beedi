@@ -24,14 +24,14 @@ import (
 	"strings"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 	"k8s.io/api/core/v1"
 	"k8s.io/api/extensions/v1beta1"
 	apitesting "k8s.io/apimachinery/pkg/api/testing"
 	"k8s.io/apimachinery/pkg/runtime"
 	k8syaml "k8s.io/apimachinery/pkg/util/yaml"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/api/testapi"
-	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 
 	"github.com/ghodss/yaml"
 )

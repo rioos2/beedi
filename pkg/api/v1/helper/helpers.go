@@ -24,9 +24,9 @@ import (
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/selection"
 
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
+	"k8s.io/api/core/v1"
 )
 
 // IsOpaqueIntResourceName returns true if the resource name has the opaque

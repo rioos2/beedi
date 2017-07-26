@@ -22,14 +22,9 @@ import (
 
 	"github.com/golang/glog"
 
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	"k8s.io/api/core/v1"
 
-	clientv1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
@@ -38,6 +33,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/node/testutil"
 	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	clientv1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/wait"
+	"k8s.io/client-go/tools/record"
 )
 
 // This test checks that the node is deleted when kubelet stops reporting
@@ -108,7 +108,7 @@ func TestNodeDeleted(t *testing.T) {
 	cloudNodeController := &CloudNodeController{
 		kubeClient:                fnh,
 		nodeInformer:              factory.Core().V1().Nodes(),
-		cloud:                     &fakecloud.FakeCloud{Err: cloudprovider.InstanceNotFound},
+		cloud:                     &fakecloud.FakeCloud{Err: cloudprovider.NodeNotFound},
 		nodeMonitorPeriod:         1 * time.Second,
 		recorder:                  eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "cloud-controller-manager"}),
 		nodeStatusUpdateFrequency: 1 * time.Second,

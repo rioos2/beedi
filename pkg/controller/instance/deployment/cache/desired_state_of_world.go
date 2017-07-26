@@ -15,8 +15,8 @@ limitations under the License.
 */
 
 /*
-Package cache implements data structures used by the attach/detach controller
-to keep track of volumes, the nodes they are attached to, and the pods that
+Package cache implements data structures used by the attach/destroy controller
+to keep track of volumes, the nodes they are attached to, and the assemblys that
 reference them.
 */
 package cache
@@ -25,48 +25,46 @@ import (
 	"fmt"
 	"sync"
 
+	"gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
+	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
+	"gitlab.com/rioos/beedi/pkg/instance/util/types"
 	"k8s.io/api/core/v1"
 	k8stypes "k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
-	"gitlab.com/rioos/beedi/pkg/volume/util/types"
-	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )
 
 // DesiredStateOfWorld defines a set of thread-safe operations supported on
-// the attach/detach controller's desired state of the world cache.
-// This cache contains nodes->volumes->pods where nodes are all the nodes
-// managed by the attach/detach controller, volumes are all the volumes that
-// should be attached to the specified node, and pods are the pods that
+// the attach/destroy controller's desired state of the world cache.
+// This cache contains nodes->volumes->assemblys where nodes are all the nodes
+// managed by the attach/destroy controller, volumes are all the volumes that
+// should be attached to the specified node, and assemblys are the assemblys that
 // reference the volume and are scheduled to that node.
 // Note: This is distinct from the DesiredStateOfWorld implemented by the
 // kubelet volume manager. The both keep track of different objects. This
-// contains attach/detach controller specific state.
+// contains attach/destroy controller specific state.
 type DesiredStateOfWorld interface {
-	// AddNode adds the given node to the list of nodes managed by the attach/
-	// detach controller.
-	// If the node already exists this is a no-op.
-	// keepTerminatedPodVolumes is a property of the node that determines
-	// if for terminated pods volumes should be mounted and attached.
-	AddNode(nodeName k8stypes.NodeName, keepTerminatedPodVolumes bool)
+	// 	// AddNode adds the given node to the list of nodes managed by the attach/
+	// 	// detach controller.
+	// 	// If the node already exists this is a no-op.
+	// 	// keepTerminatedPodVolumes is a property of the node that determines
+	// 	// if for terminated pods volumes should be mounted and attached.
+	// 	AddNode(nodeName k8stypes.NodeName, keepTerminatedPodVolumes bool)
+	//
+	// // DeleteNode removes the given node from the list of nodes managed by the
+	// // attach/detach controller.
+	// // If the node does not exist this is a no-op.
+	// // If the node exists but has 1 or more child volumes, an error is returned.
+	// DeleteNode(nodeName k8stypes.NodeName) error
+	//
+	//
+	// // NodeExists returns true if the node with the specified name exists in
+	// // the list of nodes managed by the attach/detach controller.
+	// NodeExists(nodeName k8stypes.NodeName) bool
 
-	// AddPod adds the given pod to the list of pods that reference the
-	// specified volume and is scheduled to the specified node.
-	// A unique volumeName is generated from the volumeSpec and returned on
-	// success.
-	// If the pod already exists under the specified volume, this is a no-op.
-	// If volumeSpec is not an attachable volume plugin, an error is returned.
-	// If no volume with the name volumeName exists in the list of volumes that
-	// should be attached to the specified node, the volume is implicitly added.
-	// If no node with the name nodeName exists in list of nodes managed by the
-	// attach/detach attached controller, an error is returned.
-	AddPod(podName types.UniquePodName, pod *v1.Pod, volumeSpec *volume.Spec, nodeName k8stypes.NodeName) (v1.UniqueVolumeName, error)
-
-	// DeleteNode removes the given node from the list of nodes managed by the
-	// attach/detach controller.
-	// If the node does not exist this is a no-op.
-	// If the node exists but has 1 or more child volumes, an error is returned.
-	DeleteNode(nodeName k8stypes.NodeName) error
+	// VolumeExists returns true if the volume with the specified name exists
+	// in the list of volumes that should be attached to the specified node by
+	// the attach detach controller.
+	InstanceExists(instanceName v1.UniqueInstanceName, nodeName k8stypes.NodeName) bool
 
 	// DeletePod removes the given pod from the list of pods that reference the
 	// specified volume and are scheduled to the specified node.
@@ -78,133 +76,131 @@ type DesiredStateOfWorld interface {
 	// volumes under the specified node, this is a no-op.
 	// If after deleting the pod, the specified volume contains no other child
 	// pods, the volume is also deleted.
-	DeletePod(podName types.UniquePodName, volumeName v1.UniqueVolumeName, nodeName k8stypes.NodeName)
+	DeleteAssemblyFac(assemblyFacName types.UniqueAssemblyFactoryName, instanceName v1.UniqueInstanceName, nodeName k8stypes.NodeName)
 
-	// NodeExists returns true if the node with the specified name exists in
-	// the list of nodes managed by the attach/detach controller.
-	NodeExists(nodeName k8stypes.NodeName) bool
-
-	// VolumeExists returns true if the volume with the specified name exists
-	// in the list of volumes that should be attached to the specified node by
-	// the attach detach controller.
-	VolumeExists(volumeName v1.UniqueVolumeName, nodeName k8stypes.NodeName) bool
+	// AddAssembly adds the given pod to the list of assemblys that reference the
+	// specified volume and is scheduled to the specified node.
+	// A unique volumeName is generated from the volumeSpec and returned on
+	// success.
+	// If the pod already exists under the specified volume, this is a no-op.
+	// If volumeSpec is not an attachable volume plugin, an error is returned.
+	// If no volume with the name volumeName exists in the list of volumes that
+	// should be attached to the specified node, the volume is implicitly added.
+	// If no node with the name nodeName exists in list of nodes managed by the
+	// attach/detach attached controller, an error is returned.
+	AddAssemblyFac(assemblyName types.UniqueAssemblyFactoryName, asm *v1.AssemblyFactory, instanceSpec *instance.Spec, nodeName k8stypes.NodeName) (v1.UniqueInstanceName, error)
 
 	// GetVolumesToAttach generates and returns a list of volumes to attach
 	// and the nodes they should be attached to based on the current desired
 	// state of the world.
-	GetVolumesToAttach() []VolumeToAttach
-
-	// GetPodToAdd generates and returns a map of pods based on the current desired
+	GetInstancesToDeploy() []InstanceToDeploy
+	// GetAssemblyToAdd generates and returns a map of pods based on the current desired
 	// state of world
-	GetPodToAdd() map[types.UniquePodName]PodToAdd
-
-	// GetKeepTerminatedPodVolumesForNode determines if node wants volumes to be
-	// mounted and attached for terminated pods
-	GetKeepTerminatedPodVolumesForNode(k8stypes.NodeName) bool
+	GetAssemblyFacToAdd() map[types.UniqueAssemblyFactoryName]AssemblyFacToAdd
 }
 
-// VolumeToAttach represents a volume that should be attached to a node.
-type VolumeToAttach struct {
-	operationexecutor.VolumeToAttach
+// InstanceToDeploy represents a volume that should be attached to a node.
+type InstanceToDeploy struct {
+	operationexecutor.InstanceToDeploy
 }
 
-// PodToAdd represents a pod that references the underlying volume and is
+// AssemblyToAdd represents a assembly that references the underlying volume and is
 // scheduled to the underlying node.
-type PodToAdd struct {
-	// pod contains the api object of pod
-	Pod *v1.Pod
+type AssemblyFacToAdd struct {
+	// assembly contains the api object of assemblyfactory
+	AssemblyFac *v1.AssemblyFactory
 
-	// volumeName contains the unique identifier for this volume.
-	VolumeName v1.UniqueVolumeName
+	// instanceName contains the unique identifier for this volume.
+	InstanceName v1.UniqueInstanceName
 
 	// nodeName contains the name of this node.
 	NodeName k8stypes.NodeName
 }
 
 // NewDesiredStateOfWorld returns a new instance of DesiredStateOfWorld.
-func NewDesiredStateOfWorld(volumePluginMgr *volume.VolumePluginMgr) DesiredStateOfWorld {
+func NewDesiredStateOfWorld(cloudPluginMgr *instance.CloudPluginMgr) DesiredStateOfWorld {
 	return &desiredStateOfWorld{
-		nodesManaged:    make(map[k8stypes.NodeName]nodeManaged),
-		volumePluginMgr: volumePluginMgr,
+		nodesManaged:   make(map[k8stypes.NodeName]nodeManaged),
+		cloudPluginMgr: cloudPluginMgr,
 	}
 }
 
 type desiredStateOfWorld struct {
 	// nodesManaged is a map containing the set of nodes managed by the attach/
-	// detach controller. The key in this map is the name of the node and the
+	// destroy controller. The key in this map is the name of the node and the
 	// value is a node object containing more information about the node.
 	nodesManaged map[k8stypes.NodeName]nodeManaged
 	// volumePluginMgr is the volume plugin manager used to create volume
 	// plugin objects.
-	volumePluginMgr *volume.VolumePluginMgr
+	cloudPluginMgr *instance.CloudPluginMgr
 	sync.RWMutex
 }
 
-// nodeManaged represents a node that is being managed by the attach/detach
+// nodeManaged represents a node that is being managed by the attach/destroy
 // controller.
 type nodeManaged struct {
 	// nodeName contains the name of this node.
 	nodeName k8stypes.NodeName
 
-	// volumesToAttach is a map containing the set of volumes that should be
+	// instancesToDeploy is a map containing the set of volumes that should be
 	// attached to this node. The key in the map is the name of the volume and
-	// the value is a pod object containing more information about the volume.
-	volumesToAttach map[v1.UniqueVolumeName]volumeToAttach
+	// the value is a assembly object containing more information about the volume.
+	instancesToDeploy map[v1.UniqueInstanceName]instanceToDeploy
 
-	// keepTerminatedPodVolumes determines if for terminated pods(on this node) - volumes
+	// keepTerminatedAssemblyInstances determines if for terminated assemblys(on this node) - volumes
 	// should be kept mounted and attached.
-	keepTerminatedPodVolumes bool
+	keepTerminatedAssemblyInstances bool
 }
 
 // The volume object represents a volume that should be attached to a node.
-type volumeToAttach struct {
-	// multiAttachErrorReported indicates whether the multi-attach error has been reported for the given volume.
+type instanceToDeploy struct {
+	// multiDeployErrorReported indicates whether the multi-attach error has been reported for the given volume.
 	// It is used to to prevent reporting the error from being reported more than once for a given volume.
-	multiAttachErrorReported bool
+	multiDeployErrorReported bool
 
-	// volumeName contains the unique identifier for this volume.
-	volumeName v1.UniqueVolumeName
+	// instanceName contains the unique identifier for this volume.
+	instanceName v1.UniqueInstanceName
 
 	// spec is the volume spec containing the specification for this volume.
-	// Used to generate the volume plugin object, and passed to attach/detach
+	// Used to generate the volume plugin object, and passed to attach/destroy
 	// methods.
-	spec *volume.Spec
+	spec *instance.Spec
 
-	// scheduledPods is a map containing the set of pods that reference this
+	// scheduledAssemblyFactorys is a map containing the set of assemblys that reference this
 	// volume and are scheduled to the underlying node. The key in the map is
-	// the name of the pod and the value is a pod object containing more
-	// information about the pod.
-	scheduledPods map[types.UniquePodName]pod
+	// the name of the assembly and the value is a assembly object containing more
+	// information about the assembly.
+	scheduledAssemblyFactorys map[types.UniqueAssemblyFactoryName]assemblyfactory
 }
 
-// The pod represents a pod that references the underlying volume and is
+// The assembly represents a assembly that references the underlying volume and is
 // scheduled to the underlying node.
-type pod struct {
-	// podName contains the unique identifier for this pod
-	podName types.UniquePodName
+type assemblyfactory struct {
+	// asmFacName contains the unique identifier for this assembly
+	asmFacName types.UniqueAssemblyFactoryName
 
-	// pod object contains the api object of pod
-	podObj *v1.Pod
+	// assembly object contains the api object of assembly
+	asmFacObj *v1.AssemblyFactory
 }
 
-func (dsw *desiredStateOfWorld) AddNode(nodeName k8stypes.NodeName, keepTerminatedPodVolumes bool) {
-	dsw.Lock()
-	defer dsw.Unlock()
-
-	if _, nodeExists := dsw.nodesManaged[nodeName]; !nodeExists {
-		dsw.nodesManaged[nodeName] = nodeManaged{
-			nodeName:                 nodeName,
-			volumesToAttach:          make(map[v1.UniqueVolumeName]volumeToAttach),
-			keepTerminatedPodVolumes: keepTerminatedPodVolumes,
-		}
-	}
-}
-
-func (dsw *desiredStateOfWorld) AddPod(
-	podName types.UniquePodName,
-	podToAdd *v1.Pod,
-	volumeSpec *volume.Spec,
-	nodeName k8stypes.NodeName) (v1.UniqueVolumeName, error) {
+// func (dsw *desiredStateOfWorld) AddNode(nodeName k8stypes.NodeName, keepTerminatedAssemblyInstances bool) {
+// 	dsw.Lock()
+// 	defer dsw.Unlock()
+//
+// 	if _, nodeExists := dsw.nodesManaged[nodeName]; !nodeExists {
+// 		dsw.nodesManaged[nodeName] = nodeManaged{
+// 			nodeName:                 nodeName,
+// 			instancesToDeploy:          make(map[v1.UniqueInstanceName]instanceToDeploy),
+// 			keepTerminatedAssemblyInstances: keepTerminatedAssemblyInstances,
+// 		}
+// 	}
+// }
+//
+func (dsw *desiredStateOfWorld) AddAssemblyFac(
+	asmFacName types.UniqueAssemblyFactoryName,
+	asmFactoryToAdd *v1.AssemblyFactory,
+	instanceSpec *instance.Spec,
+	nodeName k8stypes.NodeName) (v1.UniqueInstanceName, error) {
 	dsw.Lock()
 	defer dsw.Unlock()
 
@@ -215,69 +211,70 @@ func (dsw *desiredStateOfWorld) AddPod(
 			nodeName)
 	}
 
-	attachableVolumePlugin, err := dsw.volumePluginMgr.FindAttachablePluginBySpec(volumeSpec)
-	if err != nil || attachableVolumePlugin == nil {
+	deployableInstancePlugin, err := dsw.cloudPluginMgr.FindDeployablePluginBySpec(instanceSpec)
+	if err != nil || deployableInstancePlugin == nil {
 		return "", fmt.Errorf(
-			"failed to get AttachablePlugin from volumeSpec for volume %q err=%v",
-			volumeSpec.Name(),
+			"failed to get DeployablePlugin from instanceSpec for volume %q err=%v",
+			instanceSpec.Name(),
 			err)
 	}
 
-	volumeName, err := volumehelper.GetUniqueVolumeNameFromSpec(
-		attachableVolumePlugin, volumeSpec)
+	instanceName, err := cloudhelper.GetUniqueInstanceNameFromSpec(
+		deployableInstancePlugin, instanceSpec)
 	if err != nil {
 		return "", fmt.Errorf(
-			"failed to GetUniqueVolumeNameFromSpec for volumeSpec %q err=%v",
-			volumeSpec.Name(),
+			"failed to GetUniqueInstanceNameFromSpec for instanceSpec %q err=%v",
+			instanceSpec.Name(),
 			err)
 	}
 
-	volumeObj, volumeExists := nodeObj.volumesToAttach[volumeName]
-	if !volumeExists {
-		volumeObj = volumeToAttach{
-			multiAttachErrorReported: false,
-			volumeName:               volumeName,
-			spec:                     volumeSpec,
-			scheduledPods:            make(map[types.UniquePodName]pod),
+	instancesObj, instanceExists := nodeObj.instancesToDeploy[instanceName]
+	if !instanceExists {
+		instancesObj = instanceToDeploy{
+			multiDeployErrorReported: false,
+			instanceName:             instanceName,
+			spec:                     instanceSpec,
+			scheduledAssemblyFactorys:       make(map[types.UniqueAssemblyFactoryName]assemblyfactory),
 		}
-		dsw.nodesManaged[nodeName].volumesToAttach[volumeName] = volumeObj
+		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName] = instancesObj
 	}
-	if _, podExists := volumeObj.scheduledPods[podName]; !podExists {
-		dsw.nodesManaged[nodeName].volumesToAttach[volumeName].scheduledPods[podName] =
-			pod{
-				podName: podName,
-				podObj:  podToAdd,
+	if _, asmExists := instancesObj.scheduledAssemblyFactorys[asmFacName]; !asmExists {
+		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName].scheduledAssemblyFactorys[asmFacName] =
+			assemblyfactory{
+				asmFacName: asmFacName,
+				asmFacObj:  asmFactoryToAdd,
 			}
 	}
 
-	return volumeName, nil
+	return instanceName, nil
 }
 
-func (dsw *desiredStateOfWorld) DeleteNode(nodeName k8stypes.NodeName) error {
-	dsw.Lock()
-	defer dsw.Unlock()
+//
+// func (dsw *desiredStateOfWorld) DeleteNode(nodeName k8stypes.NodeName) error {
+// 	dsw.Lock()
+// 	defer dsw.Unlock()
+//
+// 	nodeObj, nodeExists := dsw.nodesManaged[nodeName]
+// 	if !nodeExists {
+// 		return nil
+// 	}
+//
+// 	if len(nodeObj.instancesToDeploy) > 0 {
+// 		return fmt.Errorf(
+// 			"failed to delete node %q from list of nodes managed by attach/destroy controller--the node still contains %v volumes in its list of volumes to attach",
+// 			nodeName,
+// 			len(nodeObj.instancesToDeploy))
+// 	}
+//
+// 	delete(
+// 		dsw.nodesManaged,
+// 		nodeName)
+// 	return nil
+// }
 
-	nodeObj, nodeExists := dsw.nodesManaged[nodeName]
-	if !nodeExists {
-		return nil
-	}
-
-	if len(nodeObj.volumesToAttach) > 0 {
-		return fmt.Errorf(
-			"failed to delete node %q from list of nodes managed by attach/detach controller--the node still contains %v volumes in its list of volumes to attach",
-			nodeName,
-			len(nodeObj.volumesToAttach))
-	}
-
-	delete(
-		dsw.nodesManaged,
-		nodeName)
-	return nil
-}
-
-func (dsw *desiredStateOfWorld) DeletePod(
-	podName types.UniquePodName,
-	volumeName v1.UniqueVolumeName,
+func (dsw *desiredStateOfWorld) DeleteAssemblyFac(
+	asmFacName types.UniqueAssemblyFactoryName,
+	instanceName v1.UniqueInstanceName,
 	nodeName k8stypes.NodeName) {
 	dsw.Lock()
 	defer dsw.Unlock()
@@ -287,41 +284,42 @@ func (dsw *desiredStateOfWorld) DeletePod(
 		return
 	}
 
-	volumeObj, volumeExists := nodeObj.volumesToAttach[volumeName]
-	if !volumeExists {
+	instancesObj, instanceExists := nodeObj.instancesToDeploy[instanceName]
+	if !instanceExists {
 		return
 	}
-	if _, podExists := volumeObj.scheduledPods[podName]; !podExists {
+	if _, assemblyExists := instancesObj.scheduledAssemblyFactorys[asmFacName]; !assemblyExists {
 		return
 	}
 
 	delete(
-		dsw.nodesManaged[nodeName].volumesToAttach[volumeName].scheduledPods,
-		podName)
+		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName].scheduledAssemblyFactorys,
+		asmFacName)
 
-	if len(volumeObj.scheduledPods) == 0 {
+	if len(instancesObj.scheduledAssemblyFactorys) == 0 {
 		delete(
-			dsw.nodesManaged[nodeName].volumesToAttach,
-			volumeName)
+			dsw.nodesManaged[nodeName].instancesToDeploy,
+			instanceName)
 	}
 }
 
-func (dsw *desiredStateOfWorld) NodeExists(nodeName k8stypes.NodeName) bool {
-	dsw.RLock()
-	defer dsw.RUnlock()
-
-	_, nodeExists := dsw.nodesManaged[nodeName]
-	return nodeExists
-}
-
-func (dsw *desiredStateOfWorld) VolumeExists(
-	volumeName v1.UniqueVolumeName, nodeName k8stypes.NodeName) bool {
+//
+// func (dsw *desiredStateOfWorld) NodeExists(nodeName k8stypes.NodeName) bool {
+// 	dsw.RLock()
+// 	defer dsw.RUnlock()
+//
+// 	_, nodeExists := dsw.nodesManaged[nodeName]
+// 	return nodeExists
+// }
+//
+func (dsw *desiredStateOfWorld) InstanceExists(
+	instanceName v1.UniqueInstanceName, nodeName k8stypes.NodeName) bool {
 	dsw.RLock()
 	defer dsw.RUnlock()
 
 	nodeObj, nodeExists := dsw.nodesManaged[nodeName]
 	if nodeExists {
-		if _, volumeExists := nodeObj.volumesToAttach[volumeName]; volumeExists {
+		if _, instanceExists := nodeObj.instancesToDeploy[instanceName]; instanceExists {
 			return true
 		}
 	}
@@ -329,67 +327,68 @@ func (dsw *desiredStateOfWorld) VolumeExists(
 	return false
 }
 
-// GetKeepTerminatedPodVolumesForNode determines if node wants volumes to be
-// mounted and attached for terminated pods
-func (dsw *desiredStateOfWorld) GetKeepTerminatedPodVolumesForNode(nodeName k8stypes.NodeName) bool {
+// // GetKeepTerminatedAssemblyInstancesForNode determines if node wants volumes to be
+// // mounted and attached for terminated assemblys
+// func (dsw *desiredStateOfWorld) GetKeepTerminatedAssemblyFacInstancesForNode(nodeName k8stypes.NodeName) bool {
+// 	dsw.RLock()
+// 	defer dsw.RUnlock()
+//
+// 	if nodeName == "" {
+// 		return false
+// 	}
+// 	if node, ok := dsw.nodesManaged[nodeName]; ok {
+// 		return node.keepTerminatedAssemblyFacInstances
+// 	}
+// 	return false
+// }
+//
+
+func (dsw *desiredStateOfWorld) GetInstancesToDeploy() []InstanceToDeploy {
 	dsw.RLock()
 	defer dsw.RUnlock()
 
-	if nodeName == "" {
-		return false
-	}
-	if node, ok := dsw.nodesManaged[nodeName]; ok {
-		return node.keepTerminatedPodVolumes
-	}
-	return false
-}
-
-func (dsw *desiredStateOfWorld) GetVolumesToAttach() []VolumeToAttach {
-	dsw.RLock()
-	defer dsw.RUnlock()
-
-	volumesToAttach := make([]VolumeToAttach, 0 /* len */, len(dsw.nodesManaged) /* cap */)
+	instancesToDeploy := make([]InstanceToDeploy, 0 /* len */, len(dsw.nodesManaged) /* cap */)
 	for nodeName, nodeObj := range dsw.nodesManaged {
-		for volumeName, volumeObj := range nodeObj.volumesToAttach {
-			volumesToAttach = append(volumesToAttach,
-				VolumeToAttach{
-					VolumeToAttach: operationexecutor.VolumeToAttach{
-						MultiAttachErrorReported: volumeObj.multiAttachErrorReported,
-						VolumeName:               volumeName,
-						VolumeSpec:               volumeObj.spec,
+		for instanceName, instancesObj := range nodeObj.instancesToDeploy {
+			instancesToDeploy = append(instancesToDeploy,
+				InstanceToDeploy{
+					InstanceToDeploy: operationexecutor.InstanceToDeploy{
+						MultiDeployErrorReported: instancesObj.multiDeployErrorReported,
+						InstanceName:             instanceName,
+						InstanceSpec:             instancesObj.spec,
 						NodeName:                 nodeName,
-						ScheduledPods:            getPodsFromMap(volumeObj.scheduledPods),
+						ScheduledAssemblyFacs:    getAssemblysFromMap(instancesObj.scheduledAssemblyFactorys),
 					}})
 		}
 	}
 
-	return volumesToAttach
+	return instancesToDeploy
 }
 
-// Construct a list of v1.Pod objects from the given pod map
-func getPodsFromMap(podMap map[types.UniquePodName]pod) []*v1.Pod {
-	pods := make([]*v1.Pod, 0, len(podMap))
-	for _, pod := range podMap {
-		pods = append(pods, pod.podObj)
+// Construct a list of v1.Assembly objects from the given assembly map
+func getAssemblysFromMap(asmfMap map[types.UniqueAssemblyFactoryName]assemblyfactory) []*v1.AssemblyFactory {
+	assemblyFacs := make([]*v1.AssemblyFactory, 0, len(asmfMap))
+	for _, asmf := range asmfMap {
+		assemblyFacs = append(assemblyFacs, asmf.asmFacObj)
 	}
-	return pods
+	return assemblyFacs
 }
 
-func (dsw *desiredStateOfWorld) GetPodToAdd() map[types.UniquePodName]PodToAdd {
+func (dsw *desiredStateOfWorld) GetAssemblyFacToAdd() map[types.UniqueAssemblyFactoryName]AssemblyFacToAdd {
 	dsw.RLock()
 	defer dsw.RUnlock()
 
-	pods := make(map[types.UniquePodName]PodToAdd)
+	assemblyFacs := make(map[types.UniqueAssemblyFactoryName]AssemblyFacToAdd)
 	for nodeName, nodeObj := range dsw.nodesManaged {
-		for volumeName, volumeObj := range nodeObj.volumesToAttach {
-			for podUID, pod := range volumeObj.scheduledPods {
-				pods[podUID] = PodToAdd{
-					Pod:        pod.podObj,
-					VolumeName: volumeName,
-					NodeName:   nodeName,
+		for instanceName, instancesObj := range nodeObj.instancesToDeploy {
+			for assemblyFacUID, assemblyfac := range instancesObj.scheduledAssemblyFactorys {
+				assemblyFacs[assemblyFacUID] = AssemblyFacToAdd{
+					AssemblyFac:     assemblyfac.asmFacObj,
+					InstanceName: instanceName,
+					NodeName:     nodeName,
 				}
 			}
 		}
 	}
-	return pods
+	return assemblyFacs
 }

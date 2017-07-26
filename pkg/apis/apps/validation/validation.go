@@ -20,13 +20,13 @@ import (
 	"fmt"
 	"reflect"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/apps"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	unversionedvalidation "k8s.io/apimachinery/pkg/apis/meta/v1/validation"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/rioos/beedi/pkg/api"
-	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
-	"gitlab.com/rioos/beedi/pkg/apis/apps"
 )
 
 // ValidateStatefulSetName can be used to check whether the given StatefulSet name is valid.

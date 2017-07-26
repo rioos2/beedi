@@ -30,11 +30,19 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+<<<<<<< HEAD
 	// extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/extensions/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	// extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	// "gitlab.com/rioos/beedi/pkg/controller/deployment/util"
+=======
+	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/extensions/v1beta1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/deployment/util"
+>>>>>>> origin/master
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
@@ -49,7 +57,10 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/master
 )
 
 const (

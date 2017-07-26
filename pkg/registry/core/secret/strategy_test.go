@@ -20,11 +20,11 @@ import (
 	"reflect"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	apitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
-	"gitlab.com/rioos/beedi/pkg/api"
-	apitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 )
 
 func TestExportSecret(t *testing.T) {

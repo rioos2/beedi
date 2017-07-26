@@ -21,13 +21,13 @@ import (
 
 	"github.com/davecgh/go-spew/spew"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/kubernetes/fake"
 	core "k8s.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/api"
-	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 )
 
 func init() {

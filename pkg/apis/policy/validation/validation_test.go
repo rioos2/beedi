@@ -19,9 +19,9 @@ package validation
 import (
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/apis/policy"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/rioos/beedi/pkg/apis/policy"
 )
 
 func TestValidatePodDisruptionBudgetSpec(t *testing.T) {

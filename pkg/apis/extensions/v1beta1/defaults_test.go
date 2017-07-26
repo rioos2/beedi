@@ -22,16 +22,16 @@ import (
 
 	extensionsv1beta1 "k8s.io/api/extensions/v1beta1"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	_ "gitlab.com/rioos/beedi/pkg/api/install"
+	_ "gitlab.com/rioos/beedi/pkg/apis/extensions/install"
+	. "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"k8s.io/api/core/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"gitlab.com/rioos/beedi/pkg/api"
-	_ "gitlab.com/rioos/beedi/pkg/api/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/extensions/install"
-	. "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 )
 
 func TestSetDefaultDaemonSetSpec(t *testing.T) {

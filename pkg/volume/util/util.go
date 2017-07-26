@@ -23,15 +23,15 @@ import (
 	"path"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"k8s.io/api/core/v1"
 	storage "k8s.io/api/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/pkg/api"
-	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	"gitlab.com/rioos/beedi/pkg/util/mount"
 )
 
 const readyFileName = "ready"

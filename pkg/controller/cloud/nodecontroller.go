@@ -22,15 +22,6 @@ import (
 
 	"github.com/golang/glog"
 
-	"k8s.io/api/core/v1"
-	clientv1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
-	"k8s.io/client-go/tools/cache"
-	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
 	nodeutilv1 "gitlab.com/rioos/beedi/pkg/api/v1/node"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
@@ -40,6 +31,15 @@ import (
 	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	"k8s.io/api/core/v1"
+	clientv1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/apimachinery/pkg/util/wait"
+	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
+	"k8s.io/client-go/tools/cache"
+	"k8s.io/client-go/tools/record"
 )
 
 var UpdateNodeSpecBackoff = wait.Backoff{
@@ -49,10 +49,10 @@ var UpdateNodeSpecBackoff = wait.Backoff{
 }
 
 type CloudNodeController struct {
-	nodeInformer coreinformers.NodeInformer
+	nodeInformer     coreinformers.NodeInformer
 	assemblyInformer coreinformers.AssemblyInformer
-	kubeClient   clientset.Interface
-	recorder     record.EventRecorder
+	kubeClient       clientset.Interface
+	recorder         record.EventRecorder
 
 	cloud cloudprovider.Interface
 
@@ -126,7 +126,7 @@ func (cnc *CloudNodeController) Run() {
 
 // UpdateNodeStatus updates the node status, such as node addresses
 func (cnc *CloudNodeController) UpdateNodeStatus() {
-	instances, ok := cnc.cloud.Instances()
+	instances, ok := cnc.cloud.Nodes()
 	if !ok {
 		utilruntime.HandleError(fmt.Errorf("failed to get instances from cloud provider"))
 		return
@@ -144,7 +144,7 @@ func (cnc *CloudNodeController) UpdateNodeStatus() {
 }
 
 // UpdateNodeAddress updates the nodeAddress of a single node
-func (cnc *CloudNodeController) updateNodeAddress(node *v1.Node, instances cloudprovider.Instances) {
+func (cnc *CloudNodeController) updateNodeAddress(node *v1.Node, instances cloudprovider.Nodes) {
 	// Do not process nodes that are still tainted
 	cloudTaint := getCloudTaint(node.Spec.Taints)
 	if cloudTaint != nil {
@@ -201,7 +201,7 @@ func (cnc *CloudNodeController) updateNodeAddress(node *v1.Node, instances cloud
 // Monitor node queries the cloudprovider for non-ready nodes and deletes them
 // if they cannot be found in the cloud provider
 func (cnc *CloudNodeController) MonitorNode() {
-	instances, ok := cnc.cloud.Instances()
+	instances, ok := cnc.cloud.Nodes()
 	if !ok {
 		utilruntime.HandleError(fmt.Errorf("failed to get instances from cloud provider"))
 		return
@@ -242,7 +242,7 @@ func (cnc *CloudNodeController) MonitorNode() {
 				// Check with the cloud provider to see if the node still exists. If it
 				// doesn't, delete the node immediately.
 				if _, err := instances.ExternalID(types.NodeName(node.Name)); err != nil {
-					if err == cloudprovider.InstanceNotFound {
+					if err == cloudprovider.NodeNotFound {
 						glog.V(2).Infof("Deleting node no longer present in cloud provider: %s", node.Name)
 						ref := &v1.ObjectReference{
 							Kind:      "Node",
@@ -270,7 +270,7 @@ func (cnc *CloudNodeController) MonitorNode() {
 func (cnc *CloudNodeController) AddCloudNode(obj interface{}) {
 	node := obj.(*v1.Node)
 
-	instances, ok := cnc.cloud.Instances()
+	instances, ok := cnc.cloud.Nodes()
 	if !ok {
 		utilruntime.HandleError(fmt.Errorf("failed to get instances from cloud provider"))
 		return
@@ -376,7 +376,7 @@ func excludeTaintFromList(taints []v1.Taint, toExclude v1.Taint) []v1.Taint {
 	return newTaints
 }
 
-func getNodeAddressesByProviderIDOrName(instances cloudprovider.Instances, node *v1.Node) ([]v1.NodeAddress, error) {
+func getNodeAddressesByProviderIDOrName(instances cloudprovider.Nodes, node *v1.Node) ([]v1.NodeAddress, error) {
 	nodeAddresses, err := instances.NodeAddressesByProviderID(node.Spec.ProviderID)
 	if err != nil {
 		providerIDErr := err
@@ -423,7 +423,7 @@ func ensureNodeProvidedIPExists(node *v1.Node, nodeAddresses []v1.NodeAddress) (
 	return nodeIP, nodeIPExists
 }
 
-func getInstanceTypeByProviderIDOrName(instances cloudprovider.Instances, node *v1.Node) (string, error) {
+func getInstanceTypeByProviderIDOrName(instances cloudprovider.Nodes, node *v1.Node) (string, error) {
 	instanceType, err := instances.InstanceTypeByProviderID(node.Spec.ProviderID)
 	if err != nil {
 		providerIDErr := err

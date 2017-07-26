@@ -20,10 +20,10 @@ import (
 	"fmt"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/api/testapi"
 )
 
 func newPod(podName string, nodeName string, label map[string]string) *v1.Pod {

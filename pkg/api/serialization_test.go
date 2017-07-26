@@ -29,6 +29,12 @@ import (
 	"github.com/golang/protobuf/proto"
 	"github.com/ugorji/go/codec"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
+	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	k8s_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"k8s.io/api/core/v1"
 	"k8s.io/api/extensions/v1beta1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
@@ -42,12 +48,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/diff"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/watch"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/api/testapi"
-	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
-	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
-	k8s_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 )
 
 // fuzzInternalObject fuzzes an arbitrary runtime object using the appropriate
