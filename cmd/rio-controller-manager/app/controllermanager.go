@@ -307,7 +307,9 @@ const (
 func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
 	//controllers["namespace"] = startNamespaceController
-	controllers["deployment"] = startDeploymentController
+	// controllers["deployment"] = startDeploymentController
+	controllers["replicaset"] = startReplicaSetController
+
 	// controllers["horizontalpodautoscaling"] = startHPAController
 	controllers["cronjob"] = startCronJobController
 	controllers["bootstrapsigner"] = startBootstrapSignerController
