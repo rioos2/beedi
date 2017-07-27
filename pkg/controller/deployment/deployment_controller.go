@@ -113,7 +113,7 @@ func NewDeploymentController(assemblyfactoryInformer coreinformers.AssemblyFacto
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "deployment"),
 	}
 	dc.rsControl = controller.RealRSControl{
-		KubeClient: aranClient,
+		AranClient: aranClient,
 		Recorder:   dc.eventRecorder,
 	}
 

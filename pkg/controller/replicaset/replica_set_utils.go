@@ -24,12 +24,12 @@ import (
 
 	"github.com/golang/glog"
 
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	unversionedextensions "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
-	podutil "k8s.io/kubernetes/pkg/api/v1/pod"
-	unversionedextensions "k8s.io/kubernetes/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
 )
 
 // updateReplicaSetStatus attempts to update the Status.Replicas of the given ReplicaSet, with a single GET/PUT retry.
