@@ -31,9 +31,8 @@ type Interface interface {
 	// Initialize provides the cloud with a kubernetes client builder and may spawn goroutines
 	// to perform housekeeping activities within the cloud provider.
 	Initialize(clientBuilder controller.ControllerClientBuilder)
-	// LoadBalancer returns a balancer interface. Also returns true if the interface is supported, false otherwise.
-	LoadBalancer() (LoadBalancer, bool)
-	// Instances returns an instances interface. Also returns true if the interface is supported, false otherwise.
+
+	// Nodes returns an instances interface. Also returns true if the interface is supported, false otherwise.
 	Nodes() (Nodes, bool)
 	// Zones returns a zones interface. Also returns true if the interface is supported, false otherwise.
 	Zones() (Zones, bool)
@@ -79,34 +78,34 @@ func GetInstanceProviderID(cloud Interface, nodeName types.NodeName) (string, er
 	return cloud.ProviderName() + "://" + nodeID, nil
 }
 
-// LoadBalancer is an abstract, pluggable interface for load balancers.
-type LoadBalancer interface {
-	// TODO: Break this up into different interfaces (LB, etc) when we have more than one type of service
-	// GetLoadBalancer returns whether the specified load balancer exists, and
-	// if so, what its status is.
-	// Implementations must treat the *v1.Service parameter as read-only and not modify it.
-	// Parameter 'clusterName' is the name of the cluster as presented to kube-controller-manager
-	GetLoadBalancer(clusterName string, service *v1.Service) (status *v1.LoadBalancerStatus, exists bool, err error)
-	// EnsureLoadBalancer creates a new load balancer 'name', or updates the existing one. Returns the status of the balancer
-	// Implementations must treat the *v1.Service and *v1.Node
-	// parameters as read-only and not modify them.
-	// Parameter 'clusterName' is the name of the cluster as presented to kube-controller-manager
-	EnsureLoadBalancer(clusterName string, service *v1.Service, nodes []*v1.Node) (*v1.LoadBalancerStatus, error)
-	// UpdateLoadBalancer updates hosts under the specified load balancer.
-	// Implementations must treat the *v1.Service and *v1.Node
-	// parameters as read-only and not modify them.
-	// Parameter 'clusterName' is the name of the cluster as presented to kube-controller-manager
-	UpdateLoadBalancer(clusterName string, service *v1.Service, nodes []*v1.Node) error
-	// EnsureLoadBalancerDeleted deletes the specified load balancer if it
-	// exists, returning nil if the load balancer specified either didn't exist or
-	// was successfully deleted.
-	// This construction is useful because many cloud providers' load balancers
-	// have multiple underlying components, meaning a Get could say that the LB
-	// doesn't exist even if some part of it is still laying around.
-	// Implementations must treat the *v1.Service parameter as read-only and not modify it.
-	// Parameter 'clusterName' is the name of the cluster as presented to kube-controller-manager
-	EnsureLoadBalancerDeleted(clusterName string, service *v1.Service) error
-}
+// // LoadBalancer is an abstract, pluggable interface for load balancers.
+// type LoadBalancer interface {
+// 	// TODO: Break this up into different interfaces (LB, etc) when we have more than one type of service
+// 	// GetLoadBalancer returns whether the specified load balancer exists, and
+// 	// if so, what its status is.
+// 	// Implementations must treat the *v1.Service parameter as read-only and not modify it.
+// 	// Parameter 'clusterName' is the name of the cluster as presented to kube-controller-manager
+// 	GetLoadBalancer(clusterName string, service *v1.Service) (status *v1.LoadBalancerStatus, exists bool, err error)
+// 	// EnsureLoadBalancer creates a new load balancer 'name', or updates the existing one. Returns the status of the balancer
+// 	// Implementations must treat the *v1.Service and *v1.Node
+// 	// parameters as read-only and not modify them.
+// 	// Parameter 'clusterName' is the name of the cluster as presented to kube-controller-manager
+// 	EnsureLoadBalancer(clusterName string, service *v1.Service, nodes []*v1.Node) (*v1.LoadBalancerStatus, error)
+// 	// UpdateLoadBalancer updates hosts under the specified load balancer.
+// 	// Implementations must treat the *v1.Service and *v1.Node
+// 	// parameters as read-only and not modify them.
+// 	// Parameter 'clusterName' is the name of the cluster as presented to kube-controller-manager
+// 	UpdateLoadBalancer(clusterName string, service *v1.Service, nodes []*v1.Node) error
+// 	// EnsureLoadBalancerDeleted deletes the specified load balancer if it
+// 	// exists, returning nil if the load balancer specified either didn't exist or
+// 	// was successfully deleted.
+// 	// This construction is useful because many cloud providers' load balancers
+// 	// have multiple underlying components, meaning a Get could say that the LB
+// 	// doesn't exist even if some part of it is still laying around.
+// 	// Implementations must treat the *v1.Service parameter as read-only and not modify it.
+// 	// Parameter 'clusterName' is the name of the cluster as presented to kube-controller-manager
+// 	EnsureLoadBalancerDeleted(clusterName string, service *v1.Service) error
+// }
 
 // Instances is an abstract, pluggable interface for sets of instances.
 type Nodes interface {
