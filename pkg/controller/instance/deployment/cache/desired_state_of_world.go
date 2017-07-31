@@ -76,7 +76,7 @@ type DesiredStateOfWorld interface {
 	// volumes under the specified node, this is a no-op.
 	// If after deleting the pod, the specified volume contains no other child
 	// pods, the volume is also deleted.
-	DeleteAssemblyFac(assemblyFacName types.UniqueAssemblyFactoryName, instanceName v1.UniqueInstanceName, nodeName k8stypes.NodeName)
+	DeleteAssembly(assemblyName types.UniqueAssemblyName, instanceName v1.UniqueInstanceName, nodeName k8stypes.NodeName)
 
 	// AddAssembly adds the given pod to the list of assemblys that reference the
 	// specified volume and is scheduled to the specified node.
@@ -88,7 +88,7 @@ type DesiredStateOfWorld interface {
 	// should be attached to the specified node, the volume is implicitly added.
 	// If no node with the name nodeName exists in list of nodes managed by the
 	// attach/detach attached controller, an error is returned.
-	AddAssemblyFac(assemblyName types.UniqueAssemblyFactoryName, asm *v1.AssemblyFactory, instanceSpec *instance.Spec, nodeName k8stypes.NodeName) (v1.UniqueInstanceName, error)
+	AddAssembly(assemblyName types.UniqueAssemblyName, asm *v1.Assembly, instanceSpec *instance.Spec, nodeName k8stypes.NodeName) (v1.UniqueInstanceName, error)
 
 	// GetVolumesToAttach generates and returns a list of volumes to attach
 	// and the nodes they should be attached to based on the current desired
@@ -96,7 +96,7 @@ type DesiredStateOfWorld interface {
 	GetInstancesToDeploy() []InstanceToDeploy
 	// GetAssemblyToAdd generates and returns a map of pods based on the current desired
 	// state of world
-	GetAssemblyFacToAdd() map[types.UniqueAssemblyFactoryName]AssemblyFacToAdd
+	GetAssemblyToAdd() map[types.UniqueAssemblyName]AssemblyToAdd
 }
 
 // InstanceToDeploy represents a volume that should be attached to a node.
@@ -106,9 +106,9 @@ type InstanceToDeploy struct {
 
 // AssemblyToAdd represents a assembly that references the underlying volume and is
 // scheduled to the underlying node.
-type AssemblyFacToAdd struct {
+type AssemblyToAdd struct {
 	// assembly contains the api object of assemblyfactory
-	AssemblyFac *v1.AssemblyFactory
+	Assembly *v1.Assembly
 
 	// instanceName contains the unique identifier for this volume.
 	InstanceName v1.UniqueInstanceName
@@ -166,21 +166,21 @@ type instanceToDeploy struct {
 	// methods.
 	spec *instance.Spec
 
-	// scheduledAssemblyFactorys is a map containing the set of assemblys that reference this
+	// scheduledAssemblys is a map containing the set of assemblys that reference this
 	// volume and are scheduled to the underlying node. The key in the map is
 	// the name of the assembly and the value is a assembly object containing more
 	// information about the assembly.
-	scheduledAssemblyFactorys map[types.UniqueAssemblyFactoryName]assemblyfactory
+	scheduledAssemblys map[types.UniqueAssemblyName]assembly
 }
 
 // The assembly represents a assembly that references the underlying volume and is
 // scheduled to the underlying node.
-type assemblyfactory struct {
-	// asmFacName contains the unique identifier for this assembly
-	asmFacName types.UniqueAssemblyFactoryName
+type assembly struct {
+	// assemblyName contains the unique identifier for this assembly
+	assemblyName types.UniqueAssemblyName
 
 	// assembly object contains the api object of assembly
-	asmFacObj *v1.AssemblyFactory
+	assemblyObj *v1.Assembly
 }
 
 // func (dsw *desiredStateOfWorld) AddNode(nodeName k8stypes.NodeName, keepTerminatedAssemblyInstances bool) {
@@ -196,9 +196,9 @@ type assemblyfactory struct {
 // 	}
 // }
 //
-func (dsw *desiredStateOfWorld) AddAssemblyFac(
-	asmFacName types.UniqueAssemblyFactoryName,
-	asmFactoryToAdd *v1.AssemblyFactory,
+func (dsw *desiredStateOfWorld) AddAssembly(
+	assemblyName types.UniqueAssemblyName,
+	assemblyToAdd *v1.Assembly,
 	instanceSpec *instance.Spec,
 	nodeName k8stypes.NodeName) (v1.UniqueInstanceName, error) {
 	dsw.Lock()
@@ -234,15 +234,15 @@ func (dsw *desiredStateOfWorld) AddAssemblyFac(
 			multiDeployErrorReported: false,
 			instanceName:             instanceName,
 			spec:                     instanceSpec,
-			scheduledAssemblyFactorys:       make(map[types.UniqueAssemblyFactoryName]assemblyfactory),
+			scheduledAssemblys:       make(map[types.UniqueAssemblyName]assembly),
 		}
 		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName] = instancesObj
 	}
-	if _, asmExists := instancesObj.scheduledAssemblyFactorys[asmFacName]; !asmExists {
-		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName].scheduledAssemblyFactorys[asmFacName] =
-			assemblyfactory{
-				asmFacName: asmFacName,
-				asmFacObj:  asmFactoryToAdd,
+	if _, asmExists := instancesObj.scheduledAssemblys[assemblyName]; !asmExists {
+		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName].scheduledAssemblys[assemblyName] =
+			assembly{
+				assemblyName: assemblyName,
+				assemblyObj:  assemblyToAdd,
 			}
 	}
 
@@ -272,8 +272,8 @@ func (dsw *desiredStateOfWorld) AddAssemblyFac(
 // 	return nil
 // }
 
-func (dsw *desiredStateOfWorld) DeleteAssemblyFac(
-	asmFacName types.UniqueAssemblyFactoryName,
+func (dsw *desiredStateOfWorld) DeleteAssembly(
+	assemblyName types.UniqueAssemblyName,
 	instanceName v1.UniqueInstanceName,
 	nodeName k8stypes.NodeName) {
 	dsw.Lock()
@@ -288,15 +288,15 @@ func (dsw *desiredStateOfWorld) DeleteAssemblyFac(
 	if !instanceExists {
 		return
 	}
-	if _, assemblyExists := instancesObj.scheduledAssemblyFactorys[asmFacName]; !assemblyExists {
+	if _, assemblyExists := instancesObj.scheduledAssemblys[assemblyName]; !assemblyExists {
 		return
 	}
 
 	delete(
-		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName].scheduledAssemblyFactorys,
-		asmFacName)
+		dsw.nodesManaged[nodeName].instancesToDeploy[instanceName].scheduledAssemblys,
+		assemblyName)
 
-	if len(instancesObj.scheduledAssemblyFactorys) == 0 {
+	if len(instancesObj.scheduledAssemblys) == 0 {
 		delete(
 			dsw.nodesManaged[nodeName].instancesToDeploy,
 			instanceName)
@@ -357,7 +357,7 @@ func (dsw *desiredStateOfWorld) GetInstancesToDeploy() []InstanceToDeploy {
 						InstanceName:             instanceName,
 						InstanceSpec:             instancesObj.spec,
 						NodeName:                 nodeName,
-						ScheduledAssemblyFacs:    getAssemblysFromMap(instancesObj.scheduledAssemblyFactorys),
+						ScheduledAssembly:    getAssemblysFromMap(instancesObj.scheduledAssemblys),
 					}})
 		}
 	}
@@ -366,29 +366,29 @@ func (dsw *desiredStateOfWorld) GetInstancesToDeploy() []InstanceToDeploy {
 }
 
 // Construct a list of v1.Assembly objects from the given assembly map
-func getAssemblysFromMap(asmfMap map[types.UniqueAssemblyFactoryName]assemblyfactory) []*v1.AssemblyFactory {
-	assemblyFacs := make([]*v1.AssemblyFactory, 0, len(asmfMap))
-	for _, asmf := range asmfMap {
-		assemblyFacs = append(assemblyFacs, asmf.asmFacObj)
+func getAssemblysFromMap(asmMap map[types.UniqueAssemblyName]assembly) []*v1.Assembly {
+	assemblys := make([]*v1.Assembly, 0, len(asmMap))
+	for _, asm := range asmMap {
+		assemblys = append(assemblys, asm.assemblyObj)
 	}
-	return assemblyFacs
+	return assemblys
 }
 
-func (dsw *desiredStateOfWorld) GetAssemblyFacToAdd() map[types.UniqueAssemblyFactoryName]AssemblyFacToAdd {
+func (dsw *desiredStateOfWorld) GetAssemblyToAdd() map[types.UniqueAssemblyName]AssemblyToAdd {
 	dsw.RLock()
 	defer dsw.RUnlock()
 
-	assemblyFacs := make(map[types.UniqueAssemblyFactoryName]AssemblyFacToAdd)
+	assemblys := make(map[types.UniqueAssemblyName]AssemblyToAdd)
 	for nodeName, nodeObj := range dsw.nodesManaged {
 		for instanceName, instancesObj := range nodeObj.instancesToDeploy {
-			for assemblyFacUID, assemblyfac := range instancesObj.scheduledAssemblyFactorys {
-				assemblyFacs[assemblyFacUID] = AssemblyFacToAdd{
-					AssemblyFac:     assemblyfac.asmFacObj,
+			for assemblyUID, assembly := range instancesObj.scheduledAssemblys {
+				assemblys[assemblyUID] = AssemblyToAdd{
+					Assembly:     assembly.assemblyObj,
 					InstanceName: instanceName,
 					NodeName:     nodeName,
 				}
 			}
 		}
 	}
-	return assemblyFacs
+	return assemblys
 }

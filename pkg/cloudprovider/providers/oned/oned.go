@@ -62,28 +62,27 @@ func (d *MyDuration) UnmarshalText(text []byte) error {
 	return nil
 }
 
-type LoadBalancer struct {
-	network *api.Rpc
-	compute *api.Rpc
-	opts    LoadBalancerOpts
-}
+// type LoadBalancer struct {
+// 	network *api.Rpc
+// 	compute *api.Rpc
+// }
 
-type LoadBalancerOpts struct {
-	LBVersion            string     `gcfg:"lb-version"` // overrides autodetection. v1 or v2
-	SubnetId             string     `gcfg:"subnet-id"`  // required
-	FloatingNetworkId    string     `gcfg:"floating-network-id"`
-	LBMethod             string     `gcfg:"lb-method"`
-	CreateMonitor        bool       `gcfg:"create-monitor"`
-	MonitorDelay         MyDuration `gcfg:"monitor-delay"`
-	MonitorTimeout       MyDuration `gcfg:"monitor-timeout"`
-	MonitorMaxRetries    uint       `gcfg:"monitor-max-retries"`
-	ManageSecurityGroups bool       `gcfg:"manage-security-groups"`
-	NodeSecurityGroupID  string     `gcfg:"node-security-group"`
-}
+// type LoadBalancerOpts struct {
+// 	LBVersion            string     `gcfg:"lb-version"` // overrides autodetection. v1 or v2
+// 	SubnetId             string     `gcfg:"subnet-id"`  // required
+// 	FloatingNetworkId    string     `gcfg:"floating-network-id"`
+// 	LBMethod             string     `gcfg:"lb-method"`
+// 	CreateMonitor        bool       `gcfg:"create-monitor"`
+// 	MonitorDelay         MyDuration `gcfg:"monitor-delay"`
+// 	MonitorTimeout       MyDuration `gcfg:"monitor-timeout"`
+// 	MonitorMaxRetries    uint       `gcfg:"monitor-max-retries"`
+// 	ManageSecurityGroups bool       `gcfg:"manage-security-groups"`
+// 	NodeSecurityGroupID  string     `gcfg:"node-security-group"`
+// }
 
-type RouterOpts struct {
-	RouterId string `gcfg:"router-id"` // required
-}
+// type RouterOpts struct {
+// 	RouterId string `gcfg:"router-id"` // required
+// }
 
 type Opennebula struct {
 	client          *api.Rpc
@@ -92,23 +91,17 @@ type Opennebula struct {
 }
 
 type Config struct {
-	Global struct {
-		AuthUrl    string `gcfg:"auth-url"`
-		Username   string
-		UserId     string `gcfg:"user-id"`
-		Password   string
-		TenantId   string `gcfg:"tenant-id"`
-		TenantName string `gcfg:"tenant-name"`
-		TrustId    string `gcfg:"trust-id"`
-		DomainId   string `gcfg:"domain-id"`
-		DomainName string `gcfg:"domain-name"`
-		Region     string
-		CAFile     string `gcfg:"ca-file"`
-	}
-	LoadBalancer LoadBalancerOpts
-	Route        RouterOpts
+  Regions []Region
 }
 
+type Region struct {
+	Endpoint    string `gcfg:"auth-url"`
+	Username   string
+	UserId     string `gcfg:"user-id"`
+	Port       string 
+	Password   string
+	Region     string
+}
 func init() {
 	// RegisterMetrics()
 
@@ -330,9 +323,6 @@ func (on *Opennebula) ScrubDNS(nameServers, searches []string) ([]string, []stri
 	return nameServers, searches
 }
 
-func (on *Opennebula) LoadBalancer() (cloudprovider.LoadBalancer, bool) {
-	return nil, false
-}
 
 func isNotFound(err error) bool {
 	// e, ok := err.(*api.ErrUnexpectedResponseCode)

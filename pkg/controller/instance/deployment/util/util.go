@@ -31,11 +31,11 @@ import (
 
 // CreateInstanceSpec creates and returns a mutatable instance.Spec object for the
 // specified instance. It dereference any PVC to get PV objects, if needed.
-func CreateInstanceSpec(assembly v1.Assembly, assemblyFacNamespace string) (*instance.Spec, error) {
+func CreateInstanceSpec(assembly *v1.Assembly, assemblyNamespace string) (*instance.Spec, error) {
 	// Do not return the original instance object, since it's from the shared
 	// informer it may be mutated by another consumer.
-	clonedAssemblyFacInstanceObj, err := api.Scheme.DeepCopy(&assembly)
-	if err != nil || clonedAssemblyFacInstanceObj == nil {
+	clonedAssemblyInstanceObj, err := api.Scheme.DeepCopy(&assembly)
+	if err != nil || clonedAssemblyInstanceObj == nil {
 		return nil, fmt.Errorf(
 			"failed to deep copy %q instance object. err=%v", assembly.Name, err)
 	}
@@ -49,9 +49,9 @@ func CreateInstanceSpec(assembly v1.Assembly, assemblyFacNamespace string) (*ins
 	// 		},
 	// 	},
 	// }
-	clonedAssembly, ok := clonedAssemblyFacInstanceObj.(*v1.Assembly)
+	clonedAssembly, ok := clonedAssemblyInstanceObj.(*v1.Assembly)
 	if !ok {
-		return nil, fmt.Errorf("failed to cast clonedAssemblyInstance %#v to v1.Instance", clonedAssemblyFacInstanceObj)
+		return nil, fmt.Errorf("failed to cast clonedAssemblyInstance %#v to v1.Instance", clonedAssemblyInstanceObj)
 	}
 
 	return instance.NewSpecFromInstance(&v1.Instance{Name: clonedAssembly.Name}), nil
@@ -59,14 +59,14 @@ func CreateInstanceSpec(assembly v1.Assembly, assemblyFacNamespace string) (*ins
 
 // DetermineInstanceAction returns true if instance and assembly needs to be added to dswp
 // and it returns false if instance and assembly needs to be removed from dswp
-func DetermineInstanceAction(assemblyfac *v1.AssemblyFactory, desiredStateOfWorld cache.DesiredStateOfWorld, defaultAction bool) bool {
-	// if assemblyfac == nil || len(assemblyfac.Spec.Instances) <= 0 {
+func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.DesiredStateOfWorld, defaultAction bool) bool {
+	// if assembly == nil || len(assembly.Spec.Instances) <= 0 {
 	// 	return defaultAction
 	// }
 	// nodeName := types.NodeName(assembly.Spec.NodeName)
 	// keepTerminatedAssemblyInstance := desiredStateOfWorld.GetKeepTerminatedAssemblyInstancesForNode(nodeName)
 	//
-	// if cloudhelper.IsAssemblyTerminated(assemblyfac, assembly.Status) {
+	// if cloudhelper.IsAssemblyTerminated(assembly, assembly.Status) {
 	// 	// if assembly is terminate we let kubelet policy dictate if instance
 	// 	// should be detached or not
 	// 	return keepTerminatedAssemblyInstance
@@ -74,21 +74,21 @@ func DetermineInstanceAction(assemblyfac *v1.AssemblyFactory, desiredStateOfWorl
 	return defaultAction
 }
 
-// // ProcessAssemblyInstances processes the instances in the given assembly and adds them to the
-// // desired state of the world if addInstances is true, otherwise it removes them.
-func ProcessAssemblyFactoryInstances(assemblyfac *v1.AssemblyFactory, addInstances bool, desiredStateOfWorld cache.DesiredStateOfWorld, instancePluginMgr *instance.CloudPluginMgr) {
-		if assemblyfac == nil {
+// // ProcessAssemblyInstance processes the instance in the given assembly and adds that to the
+// // desired state of the world if addInstance is true, otherwise it removes that.
+func ProcessAssemblyInstance(assembly *v1.Assembly, addInstance bool, desiredStateOfWorld cache.DesiredStateOfWorld, instancePluginMgr *instance.CloudPluginMgr) {
+		if assembly == nil {
 			return
 		}
 
-		if len(assemblyfac.Spec.Assemblys) <= 0 {
-			glog.V(10).Infof("Skipping processing of assembly_factory %q/%q: it has no assemblys.",
-				assemblyfac.Namespace,
-				assemblyfac.Name)
+		if assembly.Spec.AssemblyFactory == nil {
+			glog.V(10).Infof("Skipping processing of assembly_factory %q/%q: it has no properties.",
+				assembly.Namespace,
+				assembly.Name)
 			return
 		}
 
-		  nodeName := types.NodeName(assemblyfac.Spec.NodeName)
+		  nodeName := types.NodeName(assembly.NodeName)
 		// if nodeName == "" {
 		// 	glog.V(10).Infof(
 		// 		"Skipping processing of assembly %q/%q: it is not scheduled to a node.",
@@ -108,16 +108,14 @@ func ProcessAssemblyFactoryInstances(assemblyfac *v1.AssemblyFactory, addInstanc
 		// }
 
 		// Process instance spec for each instance defined in assembly
-		for _, assemblyInstance := range assemblyfac.Spec.Assemblys {
-			instanceSpec, err := CreateInstanceSpec(assemblyInstance, assemblyfac.Namespace)
+			instanceSpec, err := CreateInstanceSpec(assembly, assembly.Namespace)
 			if err != nil {
 				glog.V(10).Infof(
-					"Error processing instance %q for assembly %q/%q: %v",
-					assemblyInstance.Name,
-					assemblyfac.Namespace,
-					assemblyfac.Name,
+					"Error processing instance %q for namespace %q: %v",
+					assembly.Name,
+					assembly.Namespace,
 					err)
-				continue
+				return
 			}
 
 			deployableInstancePlugin, err :=
@@ -125,24 +123,24 @@ func ProcessAssemblyFactoryInstances(assemblyfac *v1.AssemblyFactory, addInstanc
 			if err != nil || deployableInstancePlugin == nil {
 				glog.V(10).Infof(
 					"Skipping instance %q for assembly %q/%q: it does not implement attacher interface. err=%v",
-					assemblyInstance.Name,
-					assemblyfac.Namespace,
-					assemblyfac.Name,
+					assembly.Name,
+					assembly.Namespace,
+					assembly.Name,
 					err)
-				continue
+				return
 			}
 
-			uniqueAssemblyFacName := cloudhelper.GetUniqueAssemblyFactoryName(assemblyfac)
-			if addInstances {
+			uniqueAssemblyName := cloudhelper.GetUniqueAssemblyName(assembly)
+			if addInstance {
 				// Add instance to desired state of world
-				_, err := desiredStateOfWorld.AddAssemblyFac(
-					uniqueAssemblyFacName, assemblyfac, instanceSpec, nodeName)
+				_, err := desiredStateOfWorld.AddAssembly(
+					uniqueAssemblyName, assembly, instanceSpec, nodeName)
 				if err != nil {
 					glog.V(10).Infof(
 						"Failed to add instance %q for assembly %q/%q to desiredStateOfWorld. %v",
-						assemblyInstance.Name,
-						assemblyfac.Namespace,
-						assemblyfac.Name,
+						assembly.Name,
+						assembly.Namespace,
+						assembly.Name,
 						err)
 				}
 
@@ -153,15 +151,14 @@ func ProcessAssemblyFactoryInstances(assemblyfac *v1.AssemblyFactory, addInstanc
 				if err != nil {
 					glog.V(10).Infof(
 						"Failed to delete instance %q for assembly %q/%q from desiredStateOfWorld. GetUniqueInstanceNameFromSpec failed with %v",
-						assemblyInstance.Name,
-						assemblyfac.Namespace,
-						assemblyfac.Name,
+						assembly.Name,
+						assembly.Namespace,
+						assembly.Name,
 						err)
-					continue
+					return
 				}
-				desiredStateOfWorld.DeleteAssemblyFac(
-					uniqueAssemblyFacName, uniqueInstanceName, nodeName)
+				desiredStateOfWorld.DeleteAssembly(
+					uniqueAssemblyName, uniqueInstanceName, nodeName)
 			}
-		}
 	return
 }

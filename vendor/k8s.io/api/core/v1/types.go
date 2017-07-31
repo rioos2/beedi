@@ -22,7 +22,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"time"
 )
 
 // The comments for the structs and fields can be used from go-restful to
@@ -248,40 +247,46 @@ type Volume struct {
 }
 
 type Assembly struct {
-
 	metav1.TypeMeta `json:",inline"`
 
 	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
-	Id string
+	Id string `json:"id"`
 
-  URI string
+	URI string `json:"uri"`
 
-  Name string
+	Name string `json:"name"`
 
-  Description string
+	Description string `json:"description"`
 
-  Tags []string
+	Tags []string `json:"tags"`
 
-  RepresentationSkew string
+	NodeName string `json:"node"`
 
-  ExternalManagementResource string
+	IPs JsonPairs `json:"ips"`
 
-  ComponentCollection string
+	Plan string `json:"plan"`
 
-  Plan string
+	Urls []string `json:"urls"`
 
-  OperationCollection string
+	Status AssemblyStatus `json:"status"`
 
-  SensorCollection string
+	Spec AssemblySpec `json:"spec"`
 
-  Metadata string
-  Status   string
+	UpdatedAt metav1.Time `json:"updated_at"`
 
-	UpdatedAt time.Time
+	CreatedAt metav1.Time `json:"created_at"`
+}
 
-   CreatedAt time.Time
+type JsonPairs []JsonPair
 
+type JsonPair struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+type AssemblySpec struct {
+	AssemblyFactory *AssemblyFactory
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
@@ -292,9 +297,9 @@ type AssemblyList struct {
 
 	Items []Assembly
 }
- // metav1.TypeMeta `json:",inline"`
-// metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
+// metav1.TypeMeta `json:",inline"`
+// metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 type AssemblyFactory struct {
 	metav1.TypeMeta `json:",inline"`
@@ -303,46 +308,121 @@ type AssemblyFactory struct {
 
 	Id string
 
-  URI string
+	URI string
 
-  Name string
+	Name string
 
-  Description string
+	Description string
 
-  Tags []string
+	Tags []string
 
-  RepresentationSkew string
+	Replicas  int32
 
-  TotalItems int
+	Properties Properties
 
-  Items_per_page int
+	ExternalManagementResource []string
 
-  StartIndex int
+	ComponentCollection ComponentCollection
 
-  Items
+	Plan Plan
 
-  Spec AsmFactorySpec
+	Status AssemblyFactoryStatus
 
-  Status   string
+	OperationSettings OperationSettings
 
-  UpdatedAt time.Time
+	UpdatedAt metav1.Time
 
-  CreatedAt time.Time
+	CreatedAt metav1.Time
 }
 
-type Items []Item
+type AssemblyFactoryStatus struct {
+	Phase   AssemblyFactoryPhase
+	Message    string
+	Reason string
+  Conditions []AssemblyFactoryCondition
+}
 
-type Item struct {
-	UId string
-	Status string
+type 	AssemblyFactoryCondition struct {
+	Type AssemblyFactoryConditionType
+
+	ReadyReplicas int32
+
+	AvailableReplicas int32
+
+	Status ConditionStatus
+	// +optional
+	LastProbeTime metav1.Time
+	// +optional
+	LastTransitionTime metav1.Time
+	// +optional
+	Reason string
+	// +optional
+	Message string
+}
+
+
+
+type Plan struct {
+	Name        string
 	Description string
-//	Meta map[string]string
+	Tags        []string
+	Origin      string
+	Artifacts   Artifacts
+	Services    []PlanService
+}
+
+type Artifacts struct {
+
+}
+
+type PlanService struct {
+	Name            string
+	Description     string
+	Href            string
+	Characteristics []Characteristic
+}
+
+type Characteristic struct {
+	Type string
+	JsonPair
+}
+type ComponentCollection struct {
+	Flavor   Flavor
+	Networks JsonPairs
+}
+
+type Flavor struct {
+	Name       string
+	Id         string
+	Categories []string
+	CPU        string
+	Disk       string
+	RAM        string
+	Price      JsonPairs
+	Properties JsonPairs
+	Regions    []string
+	Status     string
+	CreatedAt  metav1.Time
+	UpdatedAt  metav1.Time
+}
+
+type OperationSettings struct {
+	NodeSelector  map[string]string
+	Priority      int32
+	NodeName      string
+	RestartPolicy bool
+}
+
+type Properties struct {
+	Domain       string
+	CloudSetting string
 }
 
 type AssemblyStatus struct {
-	State  string
-	Status string
-	Description string
+	Phase   AssemblyPhase
+	Message    string
+	Reason string
+	Conditions []AssemblyCondition
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
@@ -357,13 +437,13 @@ type AssemblyFactoryList struct {
 type Instance struct {
 	Name string
 
+	InstanceID string `json:"instanceID" protobuf:"bytes,1,opt,name=instanceID"`
+
 	InstanceSource
 }
 
 type InstanceSource struct {
-
 	One *OneInstanceSource
-
 }
 
 type UniqueInstanceName string
@@ -377,13 +457,14 @@ type DeployedInstance struct {
 	DevicePath string `json:"devicePath" protobuf:"bytes,2,rep,name=devicePath"`
 }
 
+
 type NetworkType string
 
 const (
 	PRIVATE_IPV4 NetworkType = "private_ipv4"
 	PRIVATE_IPV6 NetworkType = "private_ipv6"
-	PUBLIC_IPV4 NetworkType = "public_ipv4"
-	PUBLIC_IPV6 NetworkType = "public_ipv6"
+	PUBLIC_IPV4  NetworkType = "public_ipv4"
+	PUBLIC_IPV6  NetworkType = "public_ipv6"
 )
 
 // Represents a one instance resource in Opennebula.
@@ -393,64 +474,27 @@ const (
 type OneInstanceSource struct {
 	// instance id used to identify the instance in opennebula
 	// More info: https://releases.k8s.io/HEAD/examples/mysql-cinder-pd/README.md
-	InstanceID string `json:"instanceID" protobuf:"bytes,1,opt,name=instanceID"`
-
-	Name string
+	InstanceID string
 
 	ImageName string
 
 	ToscaType string
 
-  Networks map[NetworkType]int
+	Networks map[NetworkType]int
 
-	IPs  map[NetworkType][]string
+	IPs map[NetworkType][]string
 
-	Labels  map[string]string
+	Labels map[string]string
 
 	Context map[string]string
 
 	StorageType string
 
 	ClusterId string
+	// Region also in the sense Opennebula/Aws zone
+	Region string
+
 }
-
-
-
-// AsmFactorySpec is a description of a pod
-type AsmFactorySpec struct {
-
-	Assemblys []Assembly
-	// Optional duration in seconds the pod needs to terminate gracefully. May be decreased in delete request.
-	// Value must be non-negative integer. The value zero indicates delete immediately.
-	// If this value is nil, the default grace period will be used instead.
-	// The grace period is the duration in seconds after the processes running in the pod are sent
-	// a termination signal and the time when the processes are forcibly halted with a kill signal.
-	// Set this value longer than the expected cleanup time for your process.
-	// +optional
-	TerminationGracePeriodSeconds *int64
-	// Optional duration in seconds relative to the StartTime that the pod may be active on a node
-	// before the system actively tries to terminate the pod; value must be positive integer
-	// +optional
-	ActiveDeadlineSeconds *int64
-
-	NodeSelector map[string]string
-
-	// NodeName is a request to schedule this pod onto a specific node.  If it is non-empty,
-	// the scheduler simply schedules this pod onto that node, assuming that it fits resource
-	// requirements.
-	NodeName string
-
-	Hostname string
-	// If specified, the fully qualified Pod hostname will be "<hostname>.<subdomain>.<pod namespace>.svc.<cluster domain>".
-	// If not specified, the pod will not have a domainname at all.
-	// +optional
-	Subdomain string
-	// If specified, the pod will be dispatched by specified scheduler.
-	// If not specified, the pod will be dispatched by default scheduler.
-	// +optional
-	SchedulerName string
-}
-
 
 // The below types are used by kube_client and api_server.
 
@@ -527,6 +571,21 @@ type InstanceStatus struct {
 }
 
 // PodPhase is a label for the condition of a pod at the current time.
+type AssemblyFactoryPhase string
+// These are the valid statuses of pods.
+const (
+	// PodPending means the pod has been accepted by the system, but one or more of the containers
+	// has not been started. This includes time before being bound to a node, as well as time spent
+	// pulling images onto the host.
+	AssemblyFactoryPending AssemblyFactoryPhase = "Pending"
+
+  AssemblyFactoryInitializing AssemblyFactoryPhase = "Initializing"
+
+
+)
+
+
+// PodPhase is a label for the condition of a pod at the current time.
 type AssemblyPhase string
 
 // These are the valid statuses of pods.
@@ -565,8 +624,24 @@ const (
 	AssemblyReasonUnschedulable = "Unschedulable"
 )
 
+type AssemblyFactoryConditionType string
+
+// These are valid conditions of pod.
+const (
+	// AssemblyScheduled represents status of the scheduling process for this pod.
+	AssemblyFactoryScheduled AssemblyFactoryConditionType = "AssemblyScheduled"
+	// PodReady means the pod is able to service requests and should be added to the
+	// load balancing pools of all matching services.
+	AssemblyFactoryReady AssemblyFactoryConditionType = "Ready"
+	// PodInitialized means that all init containers in the pod have started successfully.
+	AssemblyFactoryInitialized AssemblyFactoryConditionType = "Initialized"
+	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
+	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
+	AssemblyFactoryReasonUnschedulable = "Unschedulable"
+)
+
 type AssemblyCondition struct {
-	Type   AssemblyConditionType
+	Type AssemblyConditionType
 
 	Status ConditionStatus
 	// +optional
@@ -622,7 +697,6 @@ const (
 	CloudSelectorOpGt           CloudSelectorOperator = "Gt"
 	CloudSelectorOpLt           CloudSelectorOperator = "Lt"
 )
-
 
 // Represents the source of a volume to mount.
 // Only one of its members may be specified.

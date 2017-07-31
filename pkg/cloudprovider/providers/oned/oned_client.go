@@ -27,5 +27,6 @@ func (one *Opennebula) NewCompute(cfg *Config) (err error) {
 }
 
 func (one *Opennebula) newClient(cfg *Config) (*api.Rpc, error) {
-	return api.NewClient(map[string]string{api.ENDPOINT: cfg.Global.AuthUrl, api.USERID: cfg.Global.Username, api.PASSWORD: cfg.Global.Password})
+	return nil, nil
+//	return api.NewClient(map[string]string{api.ENDPOINT: cfg.Global.AuthUrl, api.USERID: cfg.Global.Username, api.PASSWORD: cfg.Global.Password})
 }
