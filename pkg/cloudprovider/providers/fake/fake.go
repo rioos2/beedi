@@ -110,12 +110,6 @@ func (f *FakeCloud) ScrubDNS(nameservers, searches []string) (nsOut, srchOut []s
 	return nameservers, searches
 }
 
-// LoadBalancer returns a fake implementation of LoadBalancer.
-// Actually it just returns f itself.
-func (f *FakeCloud) LoadBalancer() (cloudprovider.LoadBalancer, bool) {
-	return f, true
-}
-
 // Instances returns a fake implementation of Instances.
 //
 // Actually it just returns f itself.

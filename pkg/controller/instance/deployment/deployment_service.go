@@ -26,7 +26,7 @@ import (
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/labels"
+  "k8s.io/apimachinery/pkg/labels"
   "k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
@@ -157,14 +157,14 @@ func NewDeploymentService(
 	adc.desiredStateOfWorldPopulator = populator.NewDesiredStateOfWorldPopulator(
 		timerConfig.DesiredStateOfWorldPopulatorLoopSleepPeriod,
 		timerConfig.DesiredStateOfWorldPopulatorListAssemblysRetryDuration,
-		assemblyfactoryInformer.Lister(),
+		assemblyInformer.Lister(),
 		adc.desiredStateOfWorld,
 		&adc.cloudPluginMgr)
 
 	assemblyInformer.Informer().AddEventHandler(kcache.ResourceEventHandlerFuncs{
-		AddFunc:    adc.assemblyFactoryAdd,
-		UpdateFunc: adc.assemblyFactoryUpdate,
-		DeleteFunc: adc.assemblyFactoryDelete,
+		AddFunc:    adc.assemblyAdd,
+		UpdateFunc: adc.assemblyUpdate,
+		DeleteFunc: adc.assemblyDelete,
 	})
 
 	// nodeInformer.Informer().AddEventHandler(kcache.ResourceEventHandlerFuncs{
@@ -316,15 +316,18 @@ func (adc *deploymentService) getNodeInstanceId(
 
 func (adc *deploymentService) populateDesiredStateOfWorld() error {
 	glog.V(5).Infof("Populating DesiredStateOfworld")
-		asmFactorys, err := adc.assemblyfactoryLister.List(labels.Everything())
+
+	  assemblys, err := adc.assemblyLister.List(labels.Everything())
 		if err != nil {
+			glog.Errorf("Error to list assemblys from assemblyLister: %v",	err)
 			return err
 		}
+	// for _, asmfactory := range asmFactorys {
+	// 	asmFactoryToAdd := asmfactory
 
-	for _, asmfactory := range asmFactorys {
-		asmFactoryToAdd := asmfactory
-		adc.assemblyFactoryAdd(&asmFactoryToAdd)
-		for _, assembly := range asmFactoryToAdd.Spec.Assemblys {
+		for _, assembly := range assemblys {
+			 adc.assemblyAdd(&assembly)
+			asmFactoryToAdd := assembly.Spec.AssemblyFactory
 			// The instance specs present in the ActualStateOfWorld are nil, let's replace those
 			// with the correct ones found on pods. The present in the ASW with no corresponding
 			// pod will be detached and the spec is irrelevant.
@@ -338,7 +341,7 @@ func (adc *deploymentService) populateDesiredStateOfWorld() error {
 					err)
 				continue
 			}
-			nodeName := types.NodeName(asmFactoryToAdd.Spec.NodeName)
+			nodeName := types.NodeName(assembly.NodeName)
 			plugin, err := adc.cloudPluginMgr.FindDeployablePluginBySpec(instanceSpec)
 			if err != nil || plugin == nil {
 				glog.V(10).Infof(
@@ -372,7 +375,7 @@ func (adc *deploymentService) populateDesiredStateOfWorld() error {
 				}
 			}
 		}
-	}
+	// }
 
 	return nil
 }
@@ -404,51 +407,51 @@ func (adc *deploymentService) populateDesiredStateOfWorld() error {
 // 	return asmFactorys, nil
 // }
 
-func (adc *deploymentService) assemblyFactoryAdd(obj interface{}) {
-	assemblyFactory, ok := obj.(*v1.AssemblyFactory)
-	if assemblyFactory == nil || !ok {
+func (adc *deploymentService) assemblyAdd(obj interface{}) {
+	assembly, ok := obj.(*v1.Assembly)
+	if assembly == nil || !ok {
 		return
 	}
-	if assemblyFactory.Spec.NodeName == "" {
+	if assembly.NodeName == "" {
 		// Ignore pods without NodeName, indicating they are not scheduled.
 		return
 	}
 
 	instanceActionFlag := util.DetermineInstanceAction(
-		assemblyFactory,
+		assembly,
 		adc.desiredStateOfWorld,
 		true /* default instance action */)
 
-	util.ProcessAssemblyFactoryInstances(assemblyFactory, instanceActionFlag, /* addInstances */
+	util.ProcessAssemblyInstance(assembly, instanceActionFlag, /* addInstance */
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 
-func (adc *deploymentService) assemblyFactoryUpdate(oldObj, newObj interface{}) {
-	assemblyFactory, ok := newObj.(*v1.AssemblyFactory)
-	if assemblyFactory == nil || !ok {
+func (adc *deploymentService) assemblyUpdate(oldObj, newObj interface{}) {
+	assembly, ok := newObj.(*v1.Assembly)
+	if assembly == nil || !ok {
 		return
 	}
-	if assemblyFactory.Spec.NodeName == "" {
+	if assembly.NodeName == "" {
 		// Ignore pods without NodeName, indicating they are not scheduled.
 		return
 	}
 
 	instanceActionFlag := util.DetermineInstanceAction(
-		assemblyFactory,
+		assembly,
 		adc.desiredStateOfWorld,
 		true /* default instance action */)
 
-	util.ProcessAssemblyFactoryInstances(assemblyFactory, instanceActionFlag, /* addInstances */
+	util.ProcessAssemblyInstance(assembly, instanceActionFlag, /* addInstance */
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 
-func (adc *deploymentService) assemblyFactoryDelete(obj interface{}) {
-	assemblyFactory, ok := obj.(*v1.AssemblyFactory)
-	if assemblyFactory == nil || !ok {
+func (adc *deploymentService) assemblyDelete(obj interface{}) {
+	assembly, ok := obj.(*v1.Assembly)
+	if assembly == nil || !ok {
 		return
 	}
 
-	util.ProcessAssemblyFactoryInstances(assemblyFactory, false, /* addInstances */
+	util.ProcessAssemblyInstance(assembly, false, /* addInstance */
 		adc.desiredStateOfWorld, &adc.cloudPluginMgr)
 }
 

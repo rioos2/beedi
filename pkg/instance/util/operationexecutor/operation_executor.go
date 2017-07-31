@@ -90,7 +90,7 @@ type OperationExecutor interface {
 
 	// IsOperationPending returns true if an operation for the given instanceName and assemblyName is pending,
 	// otherwise it returns false
-	IsOperationPending(instanceName v1.UniqueInstanceName, assemblyfacName cloudtypes.UniqueAssemblyFactoryName) bool
+	IsOperationPending(instanceName v1.UniqueInstanceName, assemblyName cloudtypes.UniqueAssemblyName) bool
 }
 
 // NewOperationExecutor returns a new instance of OperationExecutor.
@@ -207,7 +207,7 @@ type InstanceToDeploy struct {
 	// volume and are scheduled to the underlying node. The key in the map is
 	// the name of the pod and the value is a pod object containing more
 	// information about the pod.
-	ScheduledAssemblyFacs []*v1.AssemblyFactory
+	ScheduledAssembly []*v1.Assembly
 }
 
 // GenerateMsgDetailed returns detailed msgs for volumes to deploy
@@ -303,8 +303,8 @@ type operationExecutor struct {
 	operationGenerator OperationGenerator
 }
 
-func (oe *operationExecutor) IsOperationPending(instanceName v1.UniqueInstanceName, assemblyFacName cloudtypes.UniqueAssemblyFactoryName) bool {
-	return oe.pendingOperations.IsOperationPending(instanceName, assemblyFacName)
+func (oe *operationExecutor) IsOperationPending(instanceName v1.UniqueInstanceName, assemblyName cloudtypes.UniqueAssemblyName) bool {
+	return oe.pendingOperations.IsOperationPending(instanceName, assemblyName)
 }
 
 func (oe *operationExecutor) DeployInstance(
@@ -317,7 +317,7 @@ func (oe *operationExecutor) DeployInstance(
 	}
 
 	return oe.pendingOperations.Run(
-		instanceToDeploy.InstanceName, "" /* assemblyFac	Name */, deployFunc)
+		instanceToDeploy.InstanceName, "" /* assembly	Name */, deployFunc)
 }
 
 func (oe *operationExecutor) DestroyInstance(
