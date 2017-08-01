@@ -113,7 +113,7 @@ func NewDeploymentController(dInformer extensionsinformers.DeploymentInformer, r
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "deployment"),
 	}
 	dc.rsControl = controller.RealRSControl{
-		KubeClient: client,
+		AranClient: client,
 		Recorder:   dc.eventRecorder,
 	}
 

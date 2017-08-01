@@ -291,7 +291,7 @@ func TestCreatePods(t *testing.T) {
 	clientset := clientset.NewForConfigOrDie(&restclient.Config{Host: testServer.URL, ContentConfig: restclient.ContentConfig{GroupVersion: &api.Registry.GroupOrDie(v1.GroupName).GroupVersion}})
 
 	podControl := RealPodControl{
-		KubeClient: clientset,
+		AranClient: clientset,
 		Recorder:   &record.FakeRecorder{},
 	}
 
