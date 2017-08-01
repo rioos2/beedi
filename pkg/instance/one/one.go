@@ -21,6 +21,7 @@ import (
 	"fmt"
 	// "os"
 	// "path"
+	"strconv"
 
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
@@ -72,6 +73,7 @@ var _ instance.DeletableInstancePlugin = &onePlugin{}
 
 const (
 	oneCloudPluginName = "rioos/one"
+	oneCloudSourceName = "one"
 )
 
 func (plugin *onePlugin) Init(host instance.CloudHost) error {
@@ -92,6 +94,7 @@ func (plugin *onePlugin) GetInstanceName(spec *instance.Spec) (string, error) {
 
 	return instanceSource.InstanceID, nil
 }
+
 
 func (plugin *onePlugin) CanSupport(spec *instance.Spec) bool {
 	return (spec.Instance != nil && spec.Instance.One != nil)
@@ -144,23 +147,36 @@ func (plugin *onePlugin) getCloudProvider() (OneProvider, error) {
 	}
 }
 
-func (plugin *onePlugin) ConstructInstanceSpec(instanceName, mountPath string) (*instance.Spec, error) {
-	// mounter := plugin.host.GetMounter()
-	// pluginDir := plugin.host.GetPluginDir(plugin.GetPluginName())
-	// sourceName, err := mounter.GetDeviceNameFromMount(mountPath, pluginDir)
-	// if err != nil {
-	// 	return nil, err
-	// }
-	// glog.V(4).Infof("Found instance %s mounted to %s", sourceName, mountPath)
+func (plugin *onePlugin) ConstructInstanceSpec(assembly *v1.Assembly) (*instance.Spec, error) {
+	asmFac := assembly.Spec.AssemblyFactory
 	oneInstance := &v1.Instance{
-		Name: instanceName,
+		InstanceID: assembly.Status.InstanceID,
+		Name: assembly.Name,
 		InstanceSource: v1.InstanceSource{
 			One: &v1.OneInstanceSource{
-				InstanceID: "sourceName",
+				ImageName: asmFac.Plan.GetImageName(),
+				Labels: map[string]string{"ASSEMBLY_NAME": assembly.Name},
+				Context: map[string]string{"ASSEMBLY_ID": assembly.Id},
+				StorageType: asmFac.Properties.StorageType,
+				Region: asmFac.Properties.Region,
+				Networks: networkMap(asmFac.ComponentCollection.Networks),
 			},
 		},
 	}
 	return instance.NewSpecFromInstance(oneInstance), nil
+}
+
+func networkMap(net v1.Networks) map[v1.NetworkType]int {
+	 netMap := make(map[v1.NetworkType]int)
+	 i, _ := strconv.Atoi(net.PrivateIPV4)
+   netMap[v1.PRIVATE_IPV4] = i
+	 i, _ = strconv.Atoi(net.PrivateIPV6)
+		netMap[v1.PRIVATE_IPV6] = i
+		i, _ = strconv.Atoi(net.PublicIPV4)
+		netMap[v1.PUBLIC_IPV4] = i
+		i, _ = strconv.Atoi(net.PublicIPV6)
+		netMap[v1.PUBLIC_IPV6] = i
+		return netMap
 }
 
 //

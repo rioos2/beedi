@@ -96,7 +96,7 @@ type CloudPlugin interface {
 	// and mountPath. The spec may have incomplete information due to limited
 	// information from input. This function is used by volume manager to reconstruct
 	// volume spec by reading the volume directories from disk
-	ConstructInstanceSpec(instanceName, mountPath string) (*Spec, error)
+	ConstructInstanceSpec(*v1.Assembly) (*Spec, error)
 
 	// // SupportsMountOption returns true if volume plugins supports Mount options
 	// // Specifying mount options in a volume plugin that doesn't support
@@ -273,6 +273,7 @@ func NewSpecFromInstance(vs *v1.Instance) *Spec {
 	}
 }
 
+
 // InitPlugins initializes each plugin.  All plugins must have unique names.
 // This must be called exactly once before any New* methods are called on any
 // plugins.
@@ -352,6 +353,7 @@ func (pm *CloudPluginMgr) FindPluginByName(name string) (CloudPlugin, error) {
 	}
 	return pm.plugins[matches[0]], nil
 }
+
 
 //
 // // FindPersistentPluginBySpec looks for a persistent volume plugin that can
