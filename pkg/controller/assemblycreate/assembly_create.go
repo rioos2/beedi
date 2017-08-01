@@ -207,6 +207,7 @@ func (acc *AssemblyCreateController) syncAssemblyCreate(key string) error {
 
 		for i := 0; i < assemblyFactory.Replicas; i++ {
 			assembly.Name = assembly.Name + strconv.Itoa(i)
+			assembly.Tags = append(assembly.Tags, name)
 			 acc.aranClient.CoreV1().Assemblys().Create(&assembly)
 			if err != nil {
 				return err
