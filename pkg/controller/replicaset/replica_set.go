@@ -83,10 +83,6 @@ func NewReplicaSetController(assemblyfactoryInformer coreinformers.AssemblyFacto
 
 	rsc := &ReplicaSetController{
 		aranClient: aranClient,
-		// podControl: controller.RealPodControl{
-		// 	AranClient: aranClient,
-		// 	Recorder:   eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "replicaset-controller"}),
-		// },
 		burstReplicas: burstReplicas,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "replicaset"),
@@ -99,23 +95,6 @@ func NewReplicaSetController(assemblyfactoryInformer coreinformers.AssemblyFacto
 	})
 	rsc.assemblyFactoryLister = assemblyfactoryInformer.Lister()
 	rsc.assemblyFactoryListerSynced = assemblyfactoryInformer.Informer().HasSynced
-
-	// assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
-	// 	AddFunc: rsc.addAssembly,
-	// 	// This invokes the ReplicaSet for every pod change, eg: host assignment. Though this might seem like
-	// 	// overkill the most frequent pod update is status, and the associated ReplicaSet will only list from
-	// 	// local storage, so it should be ok.
-	// 	UpdateFunc: rsc.updateAssembly,
-	// 	DeleteFunc: rsc.deleteAssembly,
-	// })
-
-	// assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
-	// 	DeleteFunc: dc.deleteAssembly,
-	// })
-
-	// rsc.assemblyLister = assemblyInformer.Lister()
-	// rsc.assemblyListerSynced = assemblyInformer.Informer().HasSynced
-
 	rsc.syncHandler = rsc.syncAssemblyFactory
 	return rsc
 }
@@ -197,7 +176,7 @@ func (rsc *ReplicaSetController) processNextWorkItem() bool {
 	}
 	defer rsc.queue.Done(key)
 
-	err := rsc.syncHandler(key.(string))
+	err := rsc.syncHandler(key.(string))// namespace/name
 	if err == nil {
 		rsc.queue.Forget(key)
 		return true
@@ -227,8 +206,8 @@ func (rsc *ReplicaSetController) syncAssemblyFactory(key string) error {
 		return err
 	}
 
-	if assemblyFactory.Status == "pending" {
-		assemblyFactory.Status = "initializing"
+	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryPending {
+		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializing
 
 		copy, err := api.Scheme.DeepCopy(assemblyFactory)
 		if err != nil {

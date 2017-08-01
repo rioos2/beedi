@@ -253,6 +253,8 @@ type Assembly struct {
 
 	Id string `json:"id"`
 
+ ParentId string `json:"parent_id"`
+
 	URI string `json:"uri"`
 
 	Name string `json:"name"`
@@ -316,7 +318,7 @@ type AssemblyFactory struct {
 
 	Tags []string
 
-	Replicas  int32
+	Replicas  int
 
 	Properties Properties
 
@@ -579,7 +581,8 @@ const (
 	// pulling images onto the host.
 	AssemblyFactoryPending AssemblyFactoryPhase = "Pending"
 
-  AssemblyFactoryInitializing AssemblyFactoryPhase = "Initializing"
+	AssemblyFactoryInitializing AssemblyFactoryPhase = "Initializing"
+ AssemblyFactoryInitializied AssemblyFactoryPhase = "Initializied"
 
 
 )

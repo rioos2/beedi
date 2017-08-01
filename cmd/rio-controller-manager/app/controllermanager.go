@@ -309,6 +309,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	//controllers["namespace"] = startNamespaceController
 	// controllers["deployment"] = startDeploymentController
 	controllers["replicaset"] = startReplicaSetController
+	controllers["assemblycreate"] = startAssemblyCreateController
 
 	// controllers["horizontalpodautoscaling"] = startHPAController
 	controllers["cronjob"] = startCronJobController
