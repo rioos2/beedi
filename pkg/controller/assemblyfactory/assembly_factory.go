@@ -1,4 +1,4 @@
-package replicaset
+package assemblyfactory
 
 import (
 	"fmt"
@@ -41,9 +41,9 @@ const (
 	statusUpdateRetries = 1
 )
 
-// ReplicaSetController is responsible for synchronizing ReplicaSet objects stored
+// AssemblyFactoryController is responsible for synchronizing ReplicaSet objects stored
 // in the system with actual running pods.
-type ReplicaSetController struct {
+type AssemblyFactoryController struct {
 	aranClient clientset.Interface
 	// podControl controller.PodControlInterface
 
@@ -56,13 +56,13 @@ type ReplicaSetController struct {
 	// A TTLCache of pod creates/deletes each rc expects to see.
 	expectations *controller.UIDTrackingControllerExpectations
 
-	// A store of AssemblyFactoryLister, populated by the shared informer passed to NewReplicaSetController
+	// A store of AssemblyFactoryLister, populated by the shared informer passed to NewAssemblyFactoryController
 	assemblyFactoryLister corelisters.AssemblyFactoryLister
 	// rsListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	assemblyFactoryListerSynced cache.InformerSynced
 
-	// A store of pods, populated by the shared informer passed to NewReplicaSetController
+	// A store of pods, populated by the shared informer passed to NewAssemblyFactoryController
 	assemblyLister corelisters.AssemblyLister
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
@@ -72,8 +72,8 @@ type ReplicaSetController struct {
 	queue workqueue.RateLimitingInterface
 }
 
-// NewReplicaSetController configures a replica set controller with the specified event recorder
-func NewReplicaSetController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface, burstReplicas int) *ReplicaSetController {
+// NewAssemblyFactoryController configures a replica set controller with the specified event recorder
+func NewAssemblyFactoryController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface, burstReplicas int) *AssemblyFactoryController {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("replicaset_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -81,7 +81,7 @@ func NewReplicaSetController(assemblyfactoryInformer coreinformers.AssemblyFacto
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
-	rsc := &ReplicaSetController{
+	rsc := &AssemblyFactoryController{
 		aranClient: aranClient,
 		burstReplicas: burstReplicas,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
@@ -100,7 +100,7 @@ func NewReplicaSetController(assemblyfactoryInformer coreinformers.AssemblyFacto
 }
 
 // Run begins watching and syncing.
-func (rsc *ReplicaSetController) Run(workers int, stopCh <-chan struct{}) {
+func (rsc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer rsc.queue.ShutDown()
 
@@ -121,7 +121,7 @@ func (rsc *ReplicaSetController) Run(workers int, stopCh <-chan struct{}) {
 // resolveControllerRef returns the controller referenced by a ControllerRef,
 // or nil if the ControllerRef could not be resolved to a matching controller
 // of the corrrect Kind.
-func (rsc *ReplicaSetController) resolveControllerRef(namespace string, controllerRef *metav1.OwnerReference) *clientv1.AssemblyFactory {
+func (rsc *AssemblyFactoryController) resolveControllerRef(namespace string, controllerRef *metav1.OwnerReference) *clientv1.AssemblyFactory {
 	// We can't look up by UID, so look up by Name and then verify UID.
 	// Don't even try to look up by Name if it's the wrong Kind.
 
@@ -138,12 +138,12 @@ func (rsc *ReplicaSetController) resolveControllerRef(namespace string, controll
 }
 
 // callback when RS is updated
-func (rsc *ReplicaSetController) updateAssemblyFactory(old, cur interface{}) {
+func (rsc *AssemblyFactoryController) updateAssemblyFactory(old, cur interface{}) {
 	rsc.enqueueAssemblyFactory(cur)
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (rsc *ReplicaSetController) enqueueAssemblyFactory(obj interface{}) {
+func (rsc *AssemblyFactoryController) enqueueAssemblyFactory(obj interface{}) {
 	key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -153,7 +153,7 @@ func (rsc *ReplicaSetController) enqueueAssemblyFactory(obj interface{}) {
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (rsc *ReplicaSetController) enqueueAssemblyFactoryAfter(obj interface{}, after time.Duration) {
+func (rsc *AssemblyFactoryController) enqueueAssemblyFactoryAfter(obj interface{}, after time.Duration) {
 	key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -164,12 +164,12 @@ func (rsc *ReplicaSetController) enqueueAssemblyFactoryAfter(obj interface{}, af
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
-func (rsc *ReplicaSetController) worker() {
+func (rsc *AssemblyFactoryController) worker() {
 	for rsc.processNextWorkItem() {
 	}
 }
 
-func (rsc *ReplicaSetController) processNextWorkItem() bool {
+func (rsc *AssemblyFactoryController) processNextWorkItem() bool {
 	key, quit := rsc.queue.Get()
 	if quit {
 		return false
@@ -191,7 +191,7 @@ func (rsc *ReplicaSetController) processNextWorkItem() bool {
 // syncAssemblyFactory will sync the ReplicaSet with the given key if it has had its expectations fulfilled,
 // meaning it did not expect to see any more of its pods created or deleted. This function is not meant to be
 // invoked concurrently with the same key.
-func (rsc *ReplicaSetController) syncAssemblyFactory(key string) error {
+func (rsc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	startTime := time.Now()
 	defer func() {
 		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
