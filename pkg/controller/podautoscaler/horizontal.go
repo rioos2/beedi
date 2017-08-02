@@ -23,13 +23,12 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	autoscalingclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
+	autoscalingclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2"
 	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
-	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/autoscaling/v1"
-	autoscalinglisters "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
+	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/autoscaling/v2"
+	autoscalinglisters "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v2"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	autoscalingv1 "k8s.io/api/autoscaling/v1"
-	autoscalingv2 "k8s.io/api/autoscaling/v2alpha1"
+	autoscalingv2 "k8s.io/api/autoscaling/v2"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
@@ -62,7 +61,7 @@ func calculateScaleUpLimit(currentReplicas int32) int32 {
 }
 
 // UnsafeConvertToVersionVia is like api.Scheme.UnsafeConvertToVersion, but it does so via an internal version first.
-// We use it since working with v2alpha1 is convenient here, but we want to use the v1 client (and
+// We use it since working with v2 is convenient here, but we want to use the v1 client (and
 // can't just use the internal version).  Note that conversion mutates the object, so you need to deepcopy
 // *before* you call this if the input object came out of a shared cache.
 func UnsafeConvertToVersionVia(obj runtime.Object, externalVersion schema.GroupVersion) (runtime.Object, error) {
@@ -352,11 +351,12 @@ func (a *HorizontalController) reconcileKey(key string) error {
 		glog.Infof("Horizontal Pod Autoscaler has been deleted %v", key)
 		return nil
 	}
-
+  fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+	fmt.Println(hpa)
 	return a.reconcileAutoscaler(hpa)
 }
 
-func (a *HorizontalController) reconcileAutoscaler(hpav1Shared *autoscalingv1.HorizontalPodAutoscaler) error {
+func (a *HorizontalController) reconcileAutoscaler(hpav1Shared *autoscalingv2.HorizontalPodAutoscaler) error {
 	// make a copy so that we never mutate the shared informer cache (conversion can mutate the object)
 	hpav1Raw, err := api.Scheme.DeepCopy(hpav1Shared)
 	if err != nil {
@@ -372,6 +372,8 @@ func (a *HorizontalController) reconcileAutoscaler(hpav1Shared *autoscalingv1.Ho
 		return fmt.Errorf("failed to convert the given HPA to %s: %v", autoscalingv2.SchemeGroupVersion.String(), err)
 	}
 	hpa := hpaRaw.(*autoscalingv2.HorizontalPodAutoscaler)
+	fmt.Println("---------------------------------------------------")
+	fmt.Println(hpa)
 	hpaStatusOriginalRaw, err := api.Scheme.DeepCopy(&hpa.Status)
 	if err != nil {
 		a.eventRecorder.Event(hpav1Shared, v1.EventTypeWarning, "FailedConvertHPA", err.Error())

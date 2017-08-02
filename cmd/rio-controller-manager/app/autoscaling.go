@@ -21,9 +21,9 @@ limitations under the License.
 package app
 
 import (
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	resourceclient "k8s.io/metrics/pkg/client/clientset_generated/clientset/typed/metrics/v1alpha1"
 	"k8s.io/metrics/pkg/client/custom_metrics"
 )
@@ -32,13 +32,8 @@ func startHPAController(ctx ControllerContext) (bool, error) {
 	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
 		return false, nil
 	}
-
-	if ctx.Options.HorizontalPodAutoscalerUseRESTClients {
-		// use the new-style clients if support for custom metrics is enabled
-		return startHPAControllerWithRESTClient(ctx)
-	}
-
-	return startHPAControllerWithLegacyClient(ctx)
+	// use the new-style clients if support for custom metrics is enabled
+	return startHPAControllerWithRESTClient(ctx)
 }
 
 func startHPAControllerWithRESTClient(ctx ControllerContext) (bool, error) {
@@ -46,18 +41,6 @@ func startHPAControllerWithRESTClient(ctx ControllerContext) (bool, error) {
 	metricsClient := metrics.NewRESTMetricsClient(
 		resourceclient.NewForConfigOrDie(clientConfig),
 		custom_metrics.NewForConfigOrDie(clientConfig),
-	)
-	return startHPAControllerWithMetricsClient(ctx, metricsClient)
-}
-
-func startHPAControllerWithLegacyClient(ctx ControllerContext) (bool, error) {
-	hpaClient := ctx.ClientBuilder.ClientOrDie("horizontal-pod-autoscaler")
-	metricsClient := metrics.NewHeapsterMetricsClient(
-		hpaClient,
-		metrics.DefaultHeapsterNamespace,
-		metrics.DefaultHeapsterScheme,
-		metrics.DefaultHeapsterService,
-		metrics.DefaultHeapsterPort,
 	)
 	return startHPAControllerWithMetricsClient(ctx, metricsClient)
 }
