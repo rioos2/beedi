@@ -212,8 +212,7 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 }
 
 func (b SAControllerClientBuilder) getAuthenticatedConfig(sa *v1.ServiceAccount, token string) (*restclient.Config, bool, error) {
-	username := apiserverserviceaccount.MakeUsername(sa.Namespace, sa.Name)
-
+	username := apiserverserviceaccount.MakeUsername(sa.Namespace, sa.Name)  
 	clientConfig := restclient.AnonymousClientConfig(b.ClientConfig)
 	clientConfig.BearerToken = token
 	restclient.AddUserAgent(clientConfig, username)
