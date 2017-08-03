@@ -72,7 +72,6 @@ func AddToScheme(scheme *runtime.Scheme) {
 	authenticationv1beta1.AddToScheme(scheme)
 	authorizationv1.AddToScheme(scheme)
 	authorizationv1beta1.AddToScheme(scheme)
-	autoscalingv1.AddToScheme(scheme)
 	autoscalingv2.AddToScheme(scheme)
 	batchv1.AddToScheme(scheme)
 	batchv2.AddToScheme(scheme)

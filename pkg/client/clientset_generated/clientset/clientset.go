@@ -58,9 +58,7 @@ type Interface interface {
 	// Deprecated: please explicitly pick a version if possible.
 	Authorization() authorizationv1.AuthorizationV1Interface
 	AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1beta1Interface
-	AutoscalingV1() autoscalingv1.AutoscalingV1Interface
 	// Deprecated: please explicitly pick a version if possible.
-	Autoscaling() autoscalingv1.AutoscalingV1Interface
 	Autoscalingv2() autoscalingv2.Autoscalingv2Interface
 	BatchV1() batchv1.BatchV1Interface
 	// Deprecated: please explicitly pick a version if possible.
@@ -104,7 +102,6 @@ type Clientset struct {
 	*authenticationv1beta1.AuthenticationV1beta1Client
 	*authorizationv1.AuthorizationV1Client
 	*authorizationv1beta1.AuthorizationV1beta1Client
-	*autoscalingv1.AutoscalingV1Client
 	*autoscalingv2.Autoscalingv2Client
 	*batchv1.BatchV1Client
 	*batchv2.Batchv2Client
@@ -202,23 +199,6 @@ func (c *Clientset) AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1b
 		return nil
 	}
 	return c.AuthorizationV1beta1Client
-}
-
-// AutoscalingV1 retrieves the AutoscalingV1Client
-func (c *Clientset) AutoscalingV1() autoscalingv1.AutoscalingV1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.AutoscalingV1Client
-}
-
-// Deprecated: Autoscaling retrieves the default version of AutoscalingClient.
-// Please explicitly pick a version.
-func (c *Clientset) Autoscaling() autoscalingv1.AutoscalingV1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.AutoscalingV1Client
 }
 
 // Autoscalingv2 retrieves the Autoscalingv2Client
@@ -446,10 +426,6 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.AutoscalingV1Client, err = autoscalingv1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
 	cs.Autoscalingv2Client, err = autoscalingv2.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
@@ -521,7 +497,6 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.AuthenticationV1beta1Client = authenticationv1beta1.NewForConfigOrDie(c)
 	cs.AuthorizationV1Client = authorizationv1.NewForConfigOrDie(c)
 	cs.AuthorizationV1beta1Client = authorizationv1beta1.NewForConfigOrDie(c)
-	cs.AutoscalingV1Client = autoscalingv1.NewForConfigOrDie(c)
 	cs.Autoscalingv2Client = autoscalingv2.NewForConfigOrDie(c)
 	cs.BatchV1Client = batchv1.NewForConfigOrDie(c)
 	cs.Batchv2Client = batchv2.NewForConfigOrDie(c)
@@ -549,7 +524,6 @@ func New(c rest.Interface) *Clientset {
 	cs.AuthenticationV1beta1Client = authenticationv1beta1.New(c)
 	cs.AuthorizationV1Client = authorizationv1.New(c)
 	cs.AuthorizationV1beta1Client = authorizationv1beta1.New(c)
-	cs.AutoscalingV1Client = autoscalingv1.New(c)
 	cs.Autoscalingv2Client = autoscalingv2.New(c)
 	cs.BatchV1Client = batchv1.New(c)
 	cs.Batchv2Client = batchv2.New(c)

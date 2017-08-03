@@ -15,11 +15,11 @@ limitations under the License.
 */
 
 package v2
-/*
+
 import (
-	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
+	//"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	autoscalingv2 "k8s.io/api/autoscaling/v2"
-	"k8s.io/api/core/v1"
+	//"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
@@ -33,7 +33,7 @@ func SetDefaults_HorizontalPodAutoscaler(obj *autoscalingv2.HorizontalPodAutosca
 		obj.Spec.MinReplicas = &minReplicas
 	}
 
-	if len(obj.Spec.Metrics) == 0 {
+	/*if len(obj.Spec.Metrics) == 0 {
 		utilizationDefaultVal := int32(autoscaling.DefaultCPUUtilization)
 		obj.Spec.Metrics = []autoscalingv2.MetricSpec{
 			{
@@ -44,5 +44,5 @@ func SetDefaults_HorizontalPodAutoscaler(obj *autoscalingv2.HorizontalPodAutosca
 				},
 			},
 		}
-	}
-}*/
+	}*/
+}

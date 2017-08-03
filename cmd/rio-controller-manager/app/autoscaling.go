@@ -29,7 +29,7 @@ import (
 )
 
 func startHPAController(ctx ControllerContext) (bool, error) {
-	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
+	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v2", Resource: "horizontalpodautoscalers"}] {
 		return false, nil
 	}
 	// use the new-style clients if support for custom metrics is enabled

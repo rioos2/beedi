@@ -142,45 +142,62 @@ func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (*v2.
 }
 
 func fakeResult() *v2.HorizontalPodAutoscaler {
+	minReplicas := int32(1)
 	return &v2.HorizontalPodAutoscaler {
      Id: "HSA001",
      Name: "example1",
      Description: "Horizontal auto scale",
-     Tags: ["horizontal scale", "load balancer"],
-     Type : "AUTOHS",
+     ScaleType: "AUTOHS",
      RepresentationSkew: "ACTIVE",
      State: "",
-     TargetResource: "ASM001",
-     Metadata: [],
-     Rules : [ v2.Rule{
-             Type:"cpu",
-             Min: "40",
-             Max: "80"
-            },
-            v2.Rule{
-             Type:"ram",
-             Min: "40",
-             Max: "80"
-            },
-            v2.Rule{
-             Type: "disk",
-             Min: "40",
-             Max: "80"
-            },
-          ],
-     Properties : [ v2.JsonPair{Key:"instance_count",Value:"2"},
-                    v2.JsonPair{Key:"scale_up_by",Value:"2"},
-                    v2.JsonPair{Key:"scale_up_wait_time",Value:"20m"},
-                    v2.JsonPair{Key:"scale_down_by",Value:"2"},
-                    v2.JsonPair{Key:"scale_down_wait_time",Value:"20m"}],
+     Spec : v2.HorizontalPodAutoscalerSpec{
+             ScaleTargetRef: "ASM001",
+             MinReplicas: &minReplicas,
+             MaxReplicas: 5,
+						 Metrics: []v2.MetricSpec{
+						 						{
+												   Type: "Resource",
+													 Object: &v2.ObjectMetricSource{},
+													 Resource: &v2.ResourceMetricSource{
+														 Name: "CPU",
+														 MinTargetValue: "40",
+														 MaxTargetValue: "80",
+														 MetricTimeSpec: v2.MetricTimeSpec{
+															 ScaleUpBy: "5m",
+															 ScaleUpWaitTime: "5m",
+															 ScaleDownBy: "5m",
+															 ScaleDownWaitTime: "5m",
+														 },
+													 },
+											  },
+												{
+												   Type: "Resource",
+													 Object: &v2.ObjectMetricSource{},
+													 Resource: &v2.ResourceMetricSource{
+														 Name: "memory",
+														 MinTargetValue: "2",
+														 MaxTargetValue: "4",
+														 MetricTimeSpec: v2.MetricTimeSpec{},
+													 },
+											  },
+												{
+												   Type: "Object",
+													 Object: &v2.ObjectMetricSource{
+														 Target: "hits-per-second",
+														 TargetValue: "1000",
+														 MetricTimeSpec: v2.MetricTimeSpec{},
+													 },
+													 Resource: &v2.ResourceMetricSource{},
+											  },
+               },
+						 },
      Status: v2.HorizontalPodAutoscalerStatus{
     											LastScaleTime: "",
     											CurrentReplicas: 1,
     											DesiredReplicas: 1,
      							},
      CreatedAt: "",
-     UpdatedAt: ""
-
+     UpdatedAt: "",
 	}
 }
 

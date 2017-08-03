@@ -121,8 +121,9 @@ func (c *customMetricsClient) GetRawMetric(metricName string, namespace string, 
 
 // GetObjectMetric gets the given metric (and an associated timestamp) for the given
 // object in the given namespace
-func (c *customMetricsClient) GetObjectMetric(metricName string, namespace string, objectRef *autoscaling.CrossVersionObjectReference) (int64, time.Time, error) {
-	gvk := schema.FromAPIVersionAndKind(objectRef.APIVersion, objectRef.Kind)
+//func (c *customMetricsClient) GetObjectMetric(metricName string, namespace string, objectRef *autoscaling.CrossVersionObjectReference) (int64, time.Time, error) {
+func (c *customMetricsClient) GetObjectMetric(metricName string, namespace string) (int64, time.Time, error) {
+	/*gvk := schema.FromAPIVersionAndKind(objectRef.APIVersion, objectRef.Kind)
 	var metricValue *customapi.MetricValue
 	var err error
 	if gvk.Kind == "Namespace" && gvk.Group == "" {
@@ -138,5 +139,6 @@ func (c *customMetricsClient) GetObjectMetric(metricName string, namespace strin
 		return 0, time.Time{}, fmt.Errorf("unable to fetch metrics from API: %v", err)
 	}
 
-	return metricValue.Value.MilliValue(), metricValue.Timestamp.Time, nil
+	return metricValue.Value.MilliValue(), metricValue.Timestamp.Time, nil*/
+	return 0, time.Time{}, fmt.Errorf("unable to fetch metrics from API: %v", err)
 }
