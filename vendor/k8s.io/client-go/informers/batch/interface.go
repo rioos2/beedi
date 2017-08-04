@@ -29,7 +29,7 @@ type Interface interface {
 	// V1 provides access to shared informers for resources in V1.
 	V1() v1.Interface
 	// v2 provides access to shared informers for resources in v2.
-	v2() v2.Interface
+	V2() v2.Interface
 }
 
 type group struct {
@@ -47,6 +47,6 @@ func (g *group) V1() v1.Interface {
 }
 
 // v2 returns a new v2.Interface.
-func (g *group) v2() v2.Interface {
+func (g *group) V2() v2.Interface {
 	return v2.New(g.SharedInformerFactory)
 }

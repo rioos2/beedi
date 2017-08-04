@@ -24,7 +24,6 @@ import (
 	"fmt"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/pkg/controller/deployment"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 func startDeploymentController(ctx ControllerContext) (bool, error) {

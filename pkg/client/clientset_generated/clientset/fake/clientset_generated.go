@@ -30,8 +30,8 @@ import (
 	fakeauthorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1/fake"
 	authorizationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1beta1"
 	fakeauthorizationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1beta1/fake"
-	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
-	fakeautoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1/fake"
+//	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
+//	fakeautoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1/fake"
 	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2"
 	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2/fake"
 	batchv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v1"
@@ -149,14 +149,14 @@ func (c *Clientset) AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1b
 }
 
 // AutoscalingV1 retrieves the AutoscalingV1Client
-func (c *Clientset) AutoscalingV1() autoscalingv1.AutoscalingV1Interface {
-	return &fakeautoscalingv1.FakeAutoscalingV1{Fake: &c.Fake}
-}
+//func (c *Clientset) AutoscalingV1() autoscalingv1.AutoscalingV1Interface {
+//	return &fakeautoscalingv1.FakeAutoscalingV1{Fake: &c.Fake}
+//}
 
 // Autoscaling retrieves the AutoscalingV1Client
-func (c *Clientset) Autoscaling() autoscalingv1.AutoscalingV1Interface {
-	return &fakeautoscalingv1.FakeAutoscalingV1{Fake: &c.Fake}
-}
+//func (c *Clientset) Autoscaling() autoscalingv1.AutoscalingV1Interface {
+	//return &fakeautoscalingv1.FakeAutoscalingV1{Fake: &c.Fake}
+//}
 
 // Autoscalingv2 retrieves the Autoscalingv2Client
 func (c *Clientset) Autoscalingv2() autoscalingv2.Autoscalingv2Interface {

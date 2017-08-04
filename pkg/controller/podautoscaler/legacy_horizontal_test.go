@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package podautoscaler
-
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -1050,5 +1050,5 @@ func LegacyTestScaleDownRCImmediately(t *testing.T) {
 	}
 	tc.runTest(t)
 }
-
+*/
 // TODO: add more tests

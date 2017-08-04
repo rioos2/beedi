@@ -51,9 +51,9 @@ func startHPAControllerWithMetricsClient(ctx ControllerContext, metricsClient me
 	go podautoscaler.NewHorizontalController(
 		ctx.ClientBuilder.ClientGoClientOrDie("horizontal-pod-autoscaler").Core(),
 		hpaClient.Extensions(),
-		hpaClient.Autoscaling(),
+		hpaClient.Autoscalingv2(),
 		replicaCalc,
-		ctx.InformerFactory.Autoscaling().V1().HorizontalPodAutoscalers(),
+		ctx.InformerFactory.Autoscaling().V2().HorizontalPodAutoscalers(),
 		ctx.Options.HorizontalPodAutoscalerSyncPeriod.Duration,
 		ctx.Options.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration,
 		ctx.Options.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration,

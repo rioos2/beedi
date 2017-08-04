@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package podautoscaler
-
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -659,5 +659,5 @@ func LegacyTestReplicaCalcComputedToleranceAlgImplementation(t *testing.T) {
 	tc.expectedReplicas = startPods
 	tc.runTest(t)
 }
-
+*/
 // TODO: add more tests

@@ -34,8 +34,8 @@ import (
 	fakeauthorizationv1 "k8s.io/client-go/kubernetes/typed/authorization/v1/fake"
 	authorizationv1beta1 "k8s.io/client-go/kubernetes/typed/authorization/v1beta1"
 	fakeauthorizationv1beta1 "k8s.io/client-go/kubernetes/typed/authorization/v1beta1/fake"
-	autoscalingv1 "k8s.io/client-go/kubernetes/typed/autoscaling/v1"
-	fakeautoscalingv1 "k8s.io/client-go/kubernetes/typed/autoscaling/v1/fake"
+//	autoscalingv1 "k8s.io/client-go/kubernetes/typed/autoscaling/v1"
+//	fakeautoscalingv1 "k8s.io/client-go/kubernetes/typed/autoscaling/v1/fake"
 	autoscalingv2 "k8s.io/client-go/kubernetes/typed/autoscaling/v2"
 	fakeautoscalingv2 "k8s.io/client-go/kubernetes/typed/autoscaling/v2/fake"
 	batchv1 "k8s.io/client-go/kubernetes/typed/batch/v1"
@@ -149,14 +149,14 @@ func (c *Clientset) AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1b
 }
 
 // AutoscalingV1 retrieves the AutoscalingV1Client
-func (c *Clientset) AutoscalingV1() autoscalingv1.AutoscalingV1Interface {
-	return &fakeautoscalingv1.FakeAutoscalingV1{Fake: &c.Fake}
-}
+//func (c *Clientset) AutoscalingV1() autoscalingv1.AutoscalingV1Interface {
+//	return &fakeautoscalingv1.FakeAutoscalingV1{Fake: &c.Fake}
+//}
 
 // Autoscaling retrieves the AutoscalingV1Client
-func (c *Clientset) Autoscaling() autoscalingv1.AutoscalingV1Interface {
-	return &fakeautoscalingv1.FakeAutoscalingV1{Fake: &c.Fake}
-}
+//func (c *Clientset) Autoscaling() autoscalingv1.AutoscalingV1Interface {
+//	return &fakeautoscalingv1.FakeAutoscalingV1{Fake: &c.Fake}
+//}
 
 // Autoscalingv2 retrieves the Autoscalingv2Client
 func (c *Clientset) Autoscalingv2() autoscalingv2.Autoscalingv2Interface {

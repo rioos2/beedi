@@ -19,7 +19,7 @@ limitations under the License.
 package autoscaling
 
 import (
-	v1 "k8s.io/client-go/informers/autoscaling/v1"
+//	v1 "k8s.io/client-go/informers/autoscaling/v1"
 	v2 "k8s.io/client-go/informers/autoscaling/v2"
 	internalinterfaces "k8s.io/client-go/informers/internalinterfaces"
 )
@@ -27,9 +27,9 @@ import (
 // Interface provides access to each of this group's versions.
 type Interface interface {
 	// V1 provides access to shared informers for resources in V1.
-	V1() v1.Interface
+//	V1() v1.Interface
 	// v2 provides access to shared informers for resources in v2.
-	v2() v2.Interface
+	V2() v2.Interface
 }
 
 type group struct {
@@ -42,11 +42,11 @@ func New(f internalinterfaces.SharedInformerFactory) Interface {
 }
 
 // V1 returns a new v1.Interface.
-func (g *group) V1() v1.Interface {
-	return v1.New(g.SharedInformerFactory)
-}
+//func (g *group) V1() v1.Interface {
+//	return v1.New(g.SharedInformerFactory)
+//}
 
 // v2 returns a new v2.Interface.
-func (g *group) v2() v2.Interface {
+func (g *group) V2() v2.Interface {
 	return v2.New(g.SharedInformerFactory)
 }

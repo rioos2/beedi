@@ -26,7 +26,7 @@ import (
 // Interface provides access to each of this group's versions.
 type Interface interface {
 	// v2 provides access to shared informers for resources in v2.
-	v2() v2.Interface
+	V2() v2.Interface
 }
 
 type group struct {
@@ -39,6 +39,6 @@ func New(f internalinterfaces.SharedInformerFactory) Interface {
 }
 
 // v2 returns a new v2.Interface.
-func (g *group) v2() v2.Interface {
+func (g *group) V2() v2.Interface {
 	return v2.New(g.SharedInformerFactory)
 }
