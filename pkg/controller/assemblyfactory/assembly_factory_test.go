@@ -1,7 +1,7 @@
 package assemblyfactory
 
 import (
-	"fmt"
+	// "fmt"
 	"testing"
 	clientv1 "k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
