@@ -25,7 +25,7 @@ import (
 	// podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/extensions/v1beta1"
+	// extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/extensions/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	// extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/controller"
@@ -73,28 +73,21 @@ type AssemblyFactoryController struct {
 }
 
 // NewAssemblyFactoryController configures a replica set controller with the specified event recorder
-func NewAssemblyFactoryController(dInformer extensionsinformers.DeploymentInformer, assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface, burstReplicas int) *AssemblyFactoryController {
-	fmt.Println("runrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrun00000000000000")
-
+func NewAssemblyFactoryController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface, burstReplicas int) *AssemblyFactoryController {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
-		metrics.RegisterMetricAndTrackRateLimiterUsage("assemblyfactory_controller", aranClient.Core().RESTClient().GetRateLimiter())
+		metrics.RegisterMetricAndTrackRateLimiterUsage("replicaset_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
 	rsc := &AssemblyFactoryController{
-		aranClient:    aranClient,
+		aranClient: aranClient,
 		burstReplicas: burstReplicas,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyfactory"),
+		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "replicaset"),
 	}
-	dInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
-		AddFunc:    rsc.enqueueAssemblyFactory,
-		UpdateFunc: rsc.updateAssemblyFactory,
-		// This will enter the sync loop and no-op, because the deployment has been deleted from the store.
-		DeleteFunc: rsc.enqueueAssemblyFactory,
-	})
+
 	assemblyfactoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    rsc.enqueueAssemblyFactory,
 		UpdateFunc: rsc.updateAssemblyFactory,
@@ -103,14 +96,11 @@ func NewAssemblyFactoryController(dInformer extensionsinformers.DeploymentInform
 	rsc.assemblyFactoryLister = assemblyfactoryInformer.Lister()
 	rsc.assemblyFactoryListerSynced = assemblyfactoryInformer.Informer().HasSynced
 	rsc.syncHandler = rsc.syncAssemblyFactory
-	fmt.Println("runrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrun11111111")
-
 	return rsc
 }
 
 // Run begins watching and syncing.
 func (rsc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
-	fmt.Println("runrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrunrun")
 	defer utilruntime.HandleCrash()
 	defer rsc.queue.ShutDown()
 
@@ -154,15 +144,6 @@ func (rsc *AssemblyFactoryController) updateAssemblyFactory(old, cur interface{}
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (rsc *AssemblyFactoryController) enqueueAssemblyFactory(obj interface{}) {
-	fmt.Println("****************************************")
-	fmt.Println("****************************************")
-	fmt.Println("****************************************")
-	fmt.Println("****************************************")
-	fmt.Println("****************************************")
-	fmt.Println("****************************************")
-
-	rsc.syncAssemblyFactory("string/add")
-
 	key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -195,7 +176,7 @@ func (rsc *AssemblyFactoryController) processNextWorkItem() bool {
 	}
 	defer rsc.queue.Done(key)
 
-	err := rsc.syncHandler(key.(string)) // namespace/name
+	err := rsc.syncHandler(key.(string))// namespace/name
 	if err == nil {
 		rsc.queue.Forget(key)
 		return true
@@ -215,40 +196,26 @@ func (rsc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	defer func() {
 		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
 	}()
+	
 
-	fmt.Println("*****************************************%#v", key)
-
-	// namespace, name, err := cache.SplitMetaNamespaceKey(key)
-	// if err != nil {
-	// 	return err
-	// }
-	// assemblyFactory, err := rsc.assemblyFactoryLister.AssemblyFactorys(namespace).Get(name)
-	// if err != nil {
-	// 	return err
-	// }
-
-	assemblyFactory := &clientv1.AssemblyFactory{
-		Status: clientv1.AssemblyFactoryStatus{
-			Phase: "Pending",
-		},
+	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	if err != nil {
+		return err
+	}
+	assemblyFactory, err := rsc.assemblyFactoryLister.AssemblyFactorys(namespace).Get(name)
+	if err != nil {
+		return err
 	}
 
 	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryPending {
 		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializing
-		fmt.Println("*******************assembly updated status**********************%#v", assemblyFactory)
 
 		copy, err := api.Scheme.DeepCopy(assemblyFactory)
 		if err != nil {
 			return err
 		}
-		fmt.Println("*******************copy**********************%#v", copy)
-
 		af := copy.(*clientv1.AssemblyFactory)
-		fmt.Println("*******************af1**********************%#v", af)
-
 		af, err = rsc.aranClient.CoreV1().AssemblyFactorys().UpdateStatus(af)
-		fmt.Println("*******************af2**********************%#v", af)
-
 		if err != nil {
 			return err
 		}
