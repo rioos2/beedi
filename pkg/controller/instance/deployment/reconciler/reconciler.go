@@ -263,7 +263,9 @@ func (rc *reconciler) reconcile() {
 
 			// Instance/Node doesn't exist, spawn a goroutine to attach it
 			glog.V(5).Infof(instanceToDeploy.GenerateMsgDetailed("Starting deployer.DeployInstance", ""))
+
 			err := rc.deployer.DeployInstance(instanceToDeploy.InstanceToDeploy, rc.actualStateOfWorld)
+
 			if err == nil {
 				glog.Infof(instanceToDeploy.GenerateMsgDetailed("deployer.DeployInstance started", ""))
 			}
