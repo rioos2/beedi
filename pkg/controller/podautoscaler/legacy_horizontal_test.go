@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package podautoscaler
-
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -32,7 +32,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
 	autoscalingv1 "k8s.io/api/autoscaling/v1"
-	autoscalingv2 "k8s.io/api/autoscaling/v2alpha1"
+	autoscalingv2 "k8s.io/api/autoscaling/v2"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
@@ -1050,5 +1050,5 @@ func LegacyTestScaleDownRCImmediately(t *testing.T) {
 	}
 	tc.runTest(t)
 }
-
+*/
 // TODO: add more tests

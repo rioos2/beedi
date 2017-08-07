@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package testing
-
+/*
 import (
 	"bytes"
 	"encoding/hex"
@@ -348,4 +348,4 @@ func dataAsString(data []byte) string {
 		proto.NewBuffer(make([]byte, 0, 1024)).DebugPrint("decoded object", data)
 	}
 	return dataString
-}
+}*/

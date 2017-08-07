@@ -29,16 +29,11 @@ import (
 )
 
 func startHPAController(ctx ControllerContext) (bool, error) {
-	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
+	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v2", Resource: "horizontalpodautoscalers"}] {
 		return false, nil
 	}
-
-	if ctx.Options.HorizontalPodAutoscalerUseRESTClients {
-		// use the new-style clients if support for custom metrics is enabled
-		return startHPAControllerWithRESTClient(ctx)
-	}
-
-	return startHPAControllerWithLegacyClient(ctx)
+	// use the new-style clients if support for custom metrics is enabled
+	return startHPAControllerWithRESTClient(ctx)
 }
 
 func startHPAControllerWithRESTClient(ctx ControllerContext) (bool, error) {
@@ -50,27 +45,15 @@ func startHPAControllerWithRESTClient(ctx ControllerContext) (bool, error) {
 	return startHPAControllerWithMetricsClient(ctx, metricsClient)
 }
 
-func startHPAControllerWithLegacyClient(ctx ControllerContext) (bool, error) {
-	hpaClient := ctx.ClientBuilder.ClientOrDie("horizontal-pod-autoscaler")
-	metricsClient := metrics.NewHeapsterMetricsClient(
-		hpaClient,
-		metrics.DefaultHeapsterNamespace,
-		metrics.DefaultHeapsterScheme,
-		metrics.DefaultHeapsterService,
-		metrics.DefaultHeapsterPort,
-	)
-	return startHPAControllerWithMetricsClient(ctx, metricsClient)
-}
-
 func startHPAControllerWithMetricsClient(ctx ControllerContext, metricsClient metrics.MetricsClient) (bool, error) {
 	hpaClient := ctx.ClientBuilder.ClientOrDie("horizontal-pod-autoscaler")
 	replicaCalc := podautoscaler.NewReplicaCalculator(metricsClient, hpaClient.Core())
 	go podautoscaler.NewHorizontalController(
 		ctx.ClientBuilder.ClientGoClientOrDie("horizontal-pod-autoscaler").Core(),
 		hpaClient.Extensions(),
-		hpaClient.Autoscaling(),
+		hpaClient.Autoscalingv2(),
 		replicaCalc,
-		ctx.InformerFactory.Autoscaling().V1().HorizontalPodAutoscalers(),
+		ctx.InformerFactory.Autoscaling().V2().HorizontalPodAutoscalers(),
 		ctx.Options.HorizontalPodAutoscalerSyncPeriod.Duration,
 		ctx.Options.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration,
 		ctx.Options.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration,
