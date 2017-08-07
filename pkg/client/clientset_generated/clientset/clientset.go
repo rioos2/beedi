@@ -24,10 +24,9 @@ import (
 	authenticationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1beta1"
 	authorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1"
 	authorizationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1beta1"
-	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
-	autoscalingv2alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2alpha1"
+	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2"
 	batchv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v1"
-	batchv2alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v2alpha1"
+	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v2"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/certificates/v1beta1"
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
 	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
@@ -59,14 +58,12 @@ type Interface interface {
 	// Deprecated: please explicitly pick a version if possible.
 	Authorization() authorizationv1.AuthorizationV1Interface
 	AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1beta1Interface
-	AutoscalingV1() autoscalingv1.AutoscalingV1Interface
 	// Deprecated: please explicitly pick a version if possible.
-	Autoscaling() autoscalingv1.AutoscalingV1Interface
-	AutoscalingV2alpha1() autoscalingv2alpha1.AutoscalingV2alpha1Interface
+	Autoscalingv2() autoscalingv2.Autoscalingv2Interface
 	BatchV1() batchv1.BatchV1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Batch() batchv1.BatchV1Interface
-	BatchV2alpha1() batchv2alpha1.BatchV2alpha1Interface
+	Batchv2() batchv2.Batchv2Interface
 	CertificatesV1beta1() certificatesv1beta1.CertificatesV1beta1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Certificates() certificatesv1beta1.CertificatesV1beta1Interface
@@ -105,10 +102,9 @@ type Clientset struct {
 	*authenticationv1beta1.AuthenticationV1beta1Client
 	*authorizationv1.AuthorizationV1Client
 	*authorizationv1beta1.AuthorizationV1beta1Client
-	*autoscalingv1.AutoscalingV1Client
-	*autoscalingv2alpha1.AutoscalingV2alpha1Client
+	*autoscalingv2.Autoscalingv2Client
 	*batchv1.BatchV1Client
-	*batchv2alpha1.BatchV2alpha1Client
+	*batchv2.Batchv2Client
 	*certificatesv1beta1.CertificatesV1beta1Client
 	*corev1.CoreV1Client
 	*extensionsv1beta1.ExtensionsV1beta1Client
@@ -205,29 +201,12 @@ func (c *Clientset) AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1b
 	return c.AuthorizationV1beta1Client
 }
 
-// AutoscalingV1 retrieves the AutoscalingV1Client
-func (c *Clientset) AutoscalingV1() autoscalingv1.AutoscalingV1Interface {
+// Autoscalingv2 retrieves the Autoscalingv2Client
+func (c *Clientset) Autoscalingv2() autoscalingv2.Autoscalingv2Interface {
 	if c == nil {
 		return nil
 	}
-	return c.AutoscalingV1Client
-}
-
-// Deprecated: Autoscaling retrieves the default version of AutoscalingClient.
-// Please explicitly pick a version.
-func (c *Clientset) Autoscaling() autoscalingv1.AutoscalingV1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.AutoscalingV1Client
-}
-
-// AutoscalingV2alpha1 retrieves the AutoscalingV2alpha1Client
-func (c *Clientset) AutoscalingV2alpha1() autoscalingv2alpha1.AutoscalingV2alpha1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.AutoscalingV2alpha1Client
+	return c.Autoscalingv2Client
 }
 
 // BatchV1 retrieves the BatchV1Client
@@ -247,12 +226,12 @@ func (c *Clientset) Batch() batchv1.BatchV1Interface {
 	return c.BatchV1Client
 }
 
-// BatchV2alpha1 retrieves the BatchV2alpha1Client
-func (c *Clientset) BatchV2alpha1() batchv2alpha1.BatchV2alpha1Interface {
+// Batchv2 retrieves the Batchv2Client
+func (c *Clientset) Batchv2() batchv2.Batchv2Interface {
 	if c == nil {
 		return nil
 	}
-	return c.BatchV2alpha1Client
+	return c.Batchv2Client
 }
 
 // CertificatesV1beta1 retrieves the CertificatesV1beta1Client
@@ -447,11 +426,7 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.AutoscalingV1Client, err = autoscalingv1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
-	cs.AutoscalingV2alpha1Client, err = autoscalingv2alpha1.NewForConfig(&configShallowCopy)
+	cs.Autoscalingv2Client, err = autoscalingv2.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
 	}
@@ -459,7 +434,7 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.BatchV2alpha1Client, err = batchv2alpha1.NewForConfig(&configShallowCopy)
+	cs.Batchv2Client, err = batchv2.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
 	}
@@ -522,10 +497,9 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.AuthenticationV1beta1Client = authenticationv1beta1.NewForConfigOrDie(c)
 	cs.AuthorizationV1Client = authorizationv1.NewForConfigOrDie(c)
 	cs.AuthorizationV1beta1Client = authorizationv1beta1.NewForConfigOrDie(c)
-	cs.AutoscalingV1Client = autoscalingv1.NewForConfigOrDie(c)
-	cs.AutoscalingV2alpha1Client = autoscalingv2alpha1.NewForConfigOrDie(c)
+	cs.Autoscalingv2Client = autoscalingv2.NewForConfigOrDie(c)
 	cs.BatchV1Client = batchv1.NewForConfigOrDie(c)
-	cs.BatchV2alpha1Client = batchv2alpha1.NewForConfigOrDie(c)
+	cs.Batchv2Client = batchv2.NewForConfigOrDie(c)
 	cs.CertificatesV1beta1Client = certificatesv1beta1.NewForConfigOrDie(c)
 	cs.CoreV1Client = corev1.NewForConfigOrDie(c)
 	cs.ExtensionsV1beta1Client = extensionsv1beta1.NewForConfigOrDie(c)
@@ -550,10 +524,9 @@ func New(c rest.Interface) *Clientset {
 	cs.AuthenticationV1beta1Client = authenticationv1beta1.New(c)
 	cs.AuthorizationV1Client = authorizationv1.New(c)
 	cs.AuthorizationV1beta1Client = authorizationv1beta1.New(c)
-	cs.AutoscalingV1Client = autoscalingv1.New(c)
-	cs.AutoscalingV2alpha1Client = autoscalingv2alpha1.New(c)
+	cs.Autoscalingv2Client = autoscalingv2.New(c)
 	cs.BatchV1Client = batchv1.New(c)
-	cs.BatchV2alpha1Client = batchv2alpha1.New(c)
+	cs.Batchv2Client = batchv2.New(c)
 	cs.CertificatesV1beta1Client = certificatesv1beta1.New(c)
 	cs.CoreV1Client = corev1.New(c)
 	cs.ExtensionsV1beta1Client = extensionsv1beta1.New(c)

@@ -94,7 +94,7 @@ func TestParseResourceArg(t *testing.T) {
 func TestKindForGroupVersionKinds(t *testing.T) {
 	gvks := GroupVersions{
 		GroupVersion{Group: "batch", Version: "v1"},
-		GroupVersion{Group: "batch", Version: "v2alpha1"},
+		GroupVersion{Group: "batch", Version: "v2"},
 		GroupVersion{Group: "policy", Version: "v1beta1"},
 	}
 	cases := []struct {
@@ -103,8 +103,8 @@ func TestKindForGroupVersionKinds(t *testing.T) {
 		ok     bool
 	}{
 		{
-			input:  []GroupVersionKind{{Group: "batch", Version: "v2alpha1", Kind: "ScheduledJob"}},
-			target: GroupVersionKind{Group: "batch", Version: "v2alpha1", Kind: "ScheduledJob"},
+			input:  []GroupVersionKind{{Group: "batch", Version: "v2", Kind: "ScheduledJob"}},
+			target: GroupVersionKind{Group: "batch", Version: "v2", Kind: "ScheduledJob"},
 			ok:     true,
 		},
 		{

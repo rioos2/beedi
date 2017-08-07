@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package api_test
-
+/*
 import (
 	"bytes"
 	"encoding/hex"
@@ -262,8 +262,8 @@ func TestBadJSONRejection(t *testing.T) {
 	if err2 := DecodeInto(badJSONKindMismatch, &Node{}); err2 == nil {
 		t.Errorf("Kind is set but doesn't match the object type: %s", badJSONKindMismatch)
 	}*/
-}
-
+//}
+/*
 // TestUnversionedTypes establishes that the default codec can encode and
 // decode unversioned objects.
 func TestUnversionedTypes(t *testing.T) {
@@ -560,3 +560,4 @@ func BenchmarkDecodeIntoJSONCodecGen(b *testing.B) {
 	}
 	b.StopTimer()
 }
+*/

@@ -24,7 +24,7 @@ import (
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	v1coreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
 	metricsclient "gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
-	autoscaling "k8s.io/api/autoscaling/v2alpha1"
+//	autoscaling "k8s.io/api/autoscaling/v2"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
@@ -267,10 +267,13 @@ func (c *ReplicaCalculator) calcPlainMetricReplicas(metrics metricsclient.PodMet
 
 // GetObjectMetricReplicas calculates the desired replica count based on a target metric utilization (as a milli-value)
 // for the given object in the given namespace, and the current replica count.
-func (c *ReplicaCalculator) GetObjectMetricReplicas(currentReplicas int32, targetUtilization int64, metricName string, namespace string, objectRef *autoscaling.CrossVersionObjectReference) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
-	utilization, timestamp, err = c.metricsClient.GetObjectMetric(metricName, namespace, objectRef)
+//func (c *ReplicaCalculator) GetObjectMetricReplicas(currentReplicas int32, targetUtilization int64, metricName string, namespace string, objectRef *autoscaling.CrossVersionObjectReference) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
+func (c *ReplicaCalculator) GetObjectMetricReplicas(currentReplicas int32, targetUtilization int64, metricName string, namespace string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
+	//utilization, timestamp, err = c.metricsClient.GetObjectMetric(metricName, namespace, objectRef)
+	utilization, timestamp, err = c.metricsClient.GetObjectMetric(metricName, namespace)
 	if err != nil {
-		return 0, 0, time.Time{}, fmt.Errorf("unable to get metric %s: %v on %s %s/%s", metricName, objectRef.Kind, namespace, objectRef.Name, err)
+		//return 0, 0, time.Time{}, fmt.Errorf("unable to get metric %s: %v on %s %s/%s", metricName, objectRef.Kind, namespace, objectRef.Name, err)
+		return 0, 0, time.Time{}, fmt.Errorf("unable to get metric %s on %s/%s", metricName, namespace, err)
 	}
 
 	usageRatio := float64(utilization) / float64(targetUtilization)

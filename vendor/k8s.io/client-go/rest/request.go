@@ -126,15 +126,17 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		backoff = &NoBackoff{}
 	}
 
-	fmt.Println("\n\n  [",verb,"]      +=======>  ",baseURL)
+	//fmt.Println("\n\n  [",verb,"]      +=======>  ",baseURL)
 
 
-	fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
+	//fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
 
 	pathPrefix := "/"
 	if baseURL != nil {
 		pathPrefix = path.Join(pathPrefix, baseURL.Path)
 	}
+	//fmt.Printf(" pathPrefix   %v",pathPrefix)
+
 	r := &Request{
 		client:      client,
 		verb:        verb,
