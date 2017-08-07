@@ -1,6 +1,7 @@
 package app
 
 import (
+ "fmt"
  "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
  "gitlab.com/rioos/beedi/pkg/controller/assemblycreate"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -8,10 +9,11 @@ import (
 
 
 func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
-	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "extensions", Version: "v1beta1", Resource: "assemblyfactory"}] {
-		return false, nil
-	}
+	// if !ctx.AvailableResources[schema.GroupVersionResource{Group: "extensions", Version: "v1beta1", Resource: "assemblyfactory"}] {
+	// 	return false, nil
+	// }
 	go assemblyfactory.NewAssemblyFactoryController(
+  ctx.InformerFactory.Extensions().V1beta1().Deployments(),
 		ctx.InformerFactory.Core().V1().AssemblyFactorys(),
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.ClientBuilder.ClientOrDie("assemblyfactory-controller"),
@@ -22,7 +24,10 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 
 
 func startAssemblyCreateController(ctx ControllerContext) (bool, error) {
+ fmt.Println("boomboomboomboomboomboomboomboomboomboom")
 	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "extensions", Version: "v1beta1", Resource: "assemblycreate"}] {
+  fmt.Println("boomboomboomboomboomboomboomboomboomboom2222222222")
+
 		return false, nil
 	}
 	go assemblycreate.NewAssemblyCreateController(
