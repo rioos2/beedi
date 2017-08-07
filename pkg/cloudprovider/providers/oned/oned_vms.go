@@ -29,7 +29,7 @@ import (
 	"github.com/golang/glog"
 
 	"github.com/megamsys/opennebula-go/api"
-	// "github.com/megamsys/opennebula-go/compute"
+  "github.com/megamsys/opennebula-go/compute"
 )
 
 type volumeService interface {
@@ -145,7 +145,7 @@ func (on *Opennebula) OperationPending(vmName string) (bool, string, error) {
 }
 
 // Deployes given cinder volume to the compute running kubelet
-func (on *Opennebula) DeployVm(nodeID, instanceID string) (string, error) {
+func (on *Opennebula) DeployVm(vm *compute.VirtualMachine) (string, error) {
 	// volume, err := on.getInstance(instanceID)
 	// if err != nil {
 	// 	return "", err
@@ -183,7 +183,7 @@ func (on *Opennebula) DeployVm(nodeID, instanceID string) (string, error) {
 	// 	glog.Errorf("Failed to deploy %s volume to %s compute: %v", instanceID, nodeID, err)
 	// 	return "", err
 	// }
-	glog.V(2).Infof("Successfully deployed %s volume to %s compute", instanceID, nodeID)
+	glog.V(2).Infof("Successfully deployed %s volume to %s compute")
 	return "volume.ID", nil
 }
 

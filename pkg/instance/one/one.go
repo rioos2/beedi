@@ -21,7 +21,7 @@ import (
 	"fmt"
 	// "os"
 	// "path"
-	"strconv"
+	"strings"
 
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
@@ -32,7 +32,7 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/util/mount"
 	// "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-
+	"github.com/megamsys/opennebula-go/compute"
 	"gitlab.com/rioos/beedi/pkg/util/keymutex"
 
 	"gitlab.com/rioos/beedi/pkg/cloudprovider/providers/oned"
@@ -48,7 +48,7 @@ func ProbeInstancePlugins() []instance.CloudPlugin {
 
 type OneProvider interface {
 	// instanceID replaced as nodeID have see instanceID feature
-	DeployVm(nodeID, instanceID string) (string, error)
+	DeployVm(*compute.VirtualMachine) (string, error)
 	DestroyVm(nodeID, instanceID string) error
 	// DeleteInstance(instanceID string) error
 	// CreateInstance(name string, size int, vtype, availability string, tags *map[string]string) (string, string, error)
@@ -73,7 +73,6 @@ var _ instance.DeletableInstancePlugin = &onePlugin{}
 
 const (
 	oneCloudPluginName = "rioos/one"
-	oneCloudSourceName = "one"
 )
 
 func (plugin *onePlugin) Init(host instance.CloudHost) error {
@@ -158,6 +157,12 @@ func (plugin *onePlugin) ConstructInstanceSpec(assembly *v1.Assembly) (*instance
 				Labels: map[string]string{"ASSEMBLY_NAME": assembly.Name},
 				Context: map[string]string{"ASSEMBLY_ID": assembly.Id},
 				StorageType: asmFac.Properties.StorageType,
+				CPU: asmFac.ComponentCollection.Flavor.CPU,
+				Memory: asmFac.ComponentCollection.Flavor.Memory,
+				Disk: asmFac.ComponentCollection.Flavor.Disk,
+				MemoryCost: asmFac.ComponentCollection.Flavor.Prices.Match("ram_cost_hour"),
+				CpuCost: asmFac.ComponentCollection.Flavor.Prices.Match("cpu_cost_hour"),
+				StorageCost: getStorageCost(asmFac.ComponentCollection.Flavor.Prices, asmFac.Properties.StorageType),
 				Region: asmFac.Properties.Region,
 				Networks: networkMap(asmFac.ComponentCollection.Networks),
 			},
@@ -166,17 +171,20 @@ func (plugin *onePlugin) ConstructInstanceSpec(assembly *v1.Assembly) (*instance
 	return instance.NewSpecFromInstance(oneInstance), nil
 }
 
-func networkMap(net v1.Networks) map[v1.NetworkType]int {
-	 netMap := make(map[v1.NetworkType]int)
-	 i, _ := strconv.Atoi(net.PrivateIPV4)
-   netMap[v1.PRIVATE_IPV4] = i
-	 i, _ = strconv.Atoi(net.PrivateIPV6)
-		netMap[v1.PRIVATE_IPV6] = i
-		i, _ = strconv.Atoi(net.PublicIPV4)
-		netMap[v1.PUBLIC_IPV4] = i
-		i, _ = strconv.Atoi(net.PublicIPV6)
-		netMap[v1.PUBLIC_IPV6] = i
-		return netMap
+func networkMap(net v1.Networks) map[string]string {
+	 return map[string]string{
+		 v1.PRIVATE_IPV4: net.PrivateIPV4,
+		 v1.PRIVATE_IPV6: net.PrivateIPV6,
+		 v1.PUBLIC_IPV4: net.PublicIPV4,
+		 v1.PUBLIC_IPV6: net.PublicIPV6,
+	 }
+}
+
+func getStorageCost(price v1.JsonPairs, stype string) string {
+  if strings.ToLower(stype) == "ssd" {
+    return price.Match(v1.SSD_HOURLY_COST)
+	}
+	return price.Match(v1.HDD_HOURLY_COST)
 }
 
 //

@@ -54,6 +54,8 @@ func main() {
 	if s.CloudProvider == "" {
 		glog.Errorf("--cloud-provider cannot be empty")
 	}
+	
+  // ** RIO ** have to modify to support multiple cloud settings
 
 	cloud, err := cloudprovider.InitCloudProvider(s.CloudProvider, s.CloudConfigFile)
 	if err != nil {
