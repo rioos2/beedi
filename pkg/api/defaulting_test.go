@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package api_test
-
+/*
 import (
 	"math/rand"
 	"reflect"
@@ -219,3 +219,4 @@ func BenchmarkPodDefaulting(b *testing.B) {
 	}
 	b.StopTimer()
 }
+*/

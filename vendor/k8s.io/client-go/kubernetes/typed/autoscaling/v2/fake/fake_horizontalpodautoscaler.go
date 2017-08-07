@@ -19,7 +19,7 @@ package fake
 import (
 	v2 "k8s.io/api/autoscaling/v2"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	labels "k8s.io/apimachinery/pkg/labels"
+//	labels "k8s.io/apimachinery/pkg/labels"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
@@ -91,7 +91,7 @@ func (c *FakeHorizontalPodAutoscalers) Get(name string, options v1.GetOptions) (
 }
 
 func (c *FakeHorizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
-	obj, err := c.Fake.
+	/*obj, err := c.Fake.
 		Invokes(testing.NewListAction(horizontalpodautoscalersResource, horizontalpodautoscalersKind, c.ns, opts), &v2.HorizontalPodAutoscalerList{})
 
 	if obj == nil {
@@ -101,13 +101,13 @@ func (c *FakeHorizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Hor
 	label, _, _ := testing.ExtractFromListOptions(opts)
 	if label == nil {
 		label = labels.Everything()
-	}
+	}*/
 	list := &v2.HorizontalPodAutoscalerList{}
-	for _, item := range obj.(*v2.HorizontalPodAutoscalerList).Items {
+	/*for _, item := range obj.(*v2.HorizontalPodAutoscalerList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}
-	}
+	}*/
 	return list, err
 }
 
