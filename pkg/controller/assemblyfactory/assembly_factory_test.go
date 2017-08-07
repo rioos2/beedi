@@ -1,42 +1,42 @@
 package assemblyfactory
 
-// import (
-// 	// 	"errors"
-// 	"fmt"
-// 	// 	"math/rand"
-// 	// 	"net/http/httptest"
-// 	// 	"net/url"
-// 	// 	"reflect"
-// 	// 	"strings"
-// 		"testing"
-// 	// 	"time"
-// 	//
-// 	"gitlab.com/rioos/beedi/pkg/api"
-// 	// "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-// 	clientv1 "k8s.io/api/core/v1"
-// 	// 	"k8s.io/api/core/v1"
-// 	// 	extensions "k8s.io/api/extensions/v1beta1"
-// 	// 	apiequality "k8s.io/apimachinery/pkg/api/equality"
-// 	// 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-// 	// 	"k8s.io/apimachinery/pkg/runtime"
-// 	// 	"k8s.io/apimachinery/pkg/util/sets"
-// 	// 	"k8s.io/apimachinery/pkg/util/uuid"
-// 	// 	"k8s.io/apimachinery/pkg/util/wait"
-// 	// 	"k8s.io/apimachinery/pkg/watch"
-// 	// 	restclient "k8s.io/client-go/rest"
-// 	// 	core "k8s.io/client-go/testing"
-// 	// 	"k8s.io/client-go/tools/cache"
-// 	// 	utiltesting "k8s.io/client-go/util/testing"
-// 	// 	"k8s.io/client-go/util/workqueue"
-// 	// 	"gitlab.com/rioos/beedi/pkg/api"
-// 	// 	"gitlab.com/rioos/beedi/pkg/api/testapi"
-// 	// 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-// 	// 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-// 	// 	fakeclientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-// 	// 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
-// 	// 	"gitlab.com/rioos/beedi/pkg/controller"
-// 	// 	"gitlab.com/rioos/beedi/pkg/securitycontext"
-// )
+import (
+	"fmt"
+	"testing"
+	clientv1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	// 	"errors"
+	// 	"math/rand"
+	// 	"net/http/httptest"
+	// 	"net/url"
+	// 	"reflect"
+	// 	"strings"
+	// 	"time"
+	//
+	// "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	// 	"k8s.io/api/core/v1"
+	// 	extensions "k8s.io/api/extensions/v1beta1"
+	// 	apiequality "k8s.io/apimachinery/pkg/api/equality"
+	// 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// 	"k8s.io/apimachinery/pkg/runtime"
+	// 	"k8s.io/apimachinery/pkg/util/sets"
+	// 	"k8s.io/apimachinery/pkg/util/uuid"
+	// 	"k8s.io/apimachinery/pkg/util/wait"
+	// 	"k8s.io/apimachinery/pkg/watch"
+	// 	restclient "k8s.io/client-go/rest"
+	// 	core "k8s.io/client-go/testing"
+	// 	"k8s.io/client-go/tools/cache"
+	// 	utiltesting "k8s.io/client-go/util/testing"
+	// 	"k8s.io/client-go/util/workqueue"
+	// 	"gitlab.com/rioos/beedi/pkg/api"
+	// 	"gitlab.com/rioos/beedi/pkg/api/testapi"
+	// 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	// 	fakeclientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	// 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	// 	"gitlab.com/rioos/beedi/pkg/controller"
+	// 	"gitlab.com/rioos/beedi/pkg/securitycontext"
+)
 
 // func testNewReplicaSetControllerFromClient(client clientset.Interface, stopCh chan struct{}, burstReplicas int) (*ReplicaSetController, informers.SharedInformerFactory) {
 // 	informers := informers.NewSharedInformerFactory(client, controller.NoResyncPeriodFunc())
@@ -1723,75 +1723,24 @@ package assemblyfactory
 // 		}
 // 	}
 // }
-// func TestAssemblyFactorySync(t *testing.T) {
-// 	assemblyFactory := &clientv1.AssemblyFactory{
-// 		Status: clientv1.AssemblyFactoryStatus{
-// 			Phase: "Pending",
-// 		},
-// 	}
-// 	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryPending {
-// 		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializing
-// 		fmt.Println("*******************assembly updated status**********************%#v", assemblyFactory)
-// 		copy, err := api.Scheme.DeepCopy(assemblyFactory)
-// 		// if err != nil {
-// 		// 	return err
-// 		// }
-// 		fmt.Println("*******************copy**********************%#v", copy)
-// 		af := copy.(*clientv1.AssemblyFactory)
-// 		fmt.Println("*******************af1**********************%#v", af)
-// 		fakeClient := &fake.Clientset{}
-//
-// 		af, err = fakeClient.CoreV1().AssemblyFactorys().UpdateStatus(af)
-// 		// if err != nil {
-// 		// 	return err
-// 		// }
-// 	}
-// 	return nil
-// }
-//
+func TestAssemblyFactorySync(t *testing.T) {
+	assemblyFactory := &clientv1.AssemblyFactory{
+		Status: clientv1.AssemblyFactoryStatus{
+			Phase: "Pending",
+		},
+	}
+	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryPending {
+		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializing
+		copy, err := api.Scheme.DeepCopy(assemblyFactory)
+		if err != nil {
+			t.Errorf("Failed while processing DeepCopy")
+		}
+		af := copy.(*clientv1.AssemblyFactory)
+		fakeClient := &fake.Clientset{}
 
-
-// func TestControllerUpdateStatusWithFailure(t *testing.T) {
-// 	rs := newReplicaSet(1, map[string]string{"foo": "bar"})
-// 	fakeClient := &fake.Clientset{}
-// 	fakeClient.AddReactor("get", "replicasets", func(action core.Action) (bool, runtime.Object, error) { return true, rs, nil })
-// 	fakeClient.AddReactor("*", "*", func(action core.Action) (bool, runtime.Object, error) {
-// 		return true, &extensions.ReplicaSet{}, fmt.Errorf("Fake error")
-// 	})
-// 	fakeRSClient := fakeClient.Extensions().ReplicaSets("default")
-// 	numReplicas := int32(10)
-// 	newStatus := extensions.ReplicaSetStatus{Replicas: numReplicas}
-// 	updateReplicaSetStatus(fakeRSClient, rs, newStatus)
-// 	updates, gets := 0, 0
-// 	for _, a := range fakeClient.Actions() {
-// 		if a.GetResource().Resource != "replicasets" {
-// 			t.Errorf("Unexpected action %+v", a)
-// 			continue
-// 		}
-//
-// 		switch action := a.(type) {
-// 		case core.GetAction:
-// 			gets++
-// 			// Make sure the get is for the right ReplicaSet even though the update failed.
-// 			if action.GetName() != rs.Name {
-// 				t.Errorf("Expected get for ReplicaSet %v, got %+v instead", rs.Name, action.GetName())
-// 			}
-// 		case core.UpdateAction:
-// 			updates++
-// 			// Confirm that the update has the right status.Replicas even though the Get
-// 			// returned a ReplicaSet with replicas=1.
-// 			if c, ok := action.GetObject().(*extensions.ReplicaSet); !ok {
-// 				t.Errorf("Expected a ReplicaSet as the argument to update, got %T", c)
-// 			} else if c.Status.Replicas != numReplicas {
-// 				t.Errorf("Expected update for ReplicaSet to contain replicas %v, got %v instead",
-// 					numReplicas, c.Status.Replicas)
-// 			}
-// 		default:
-// 			t.Errorf("Unexpected action %+v", a)
-// 			break
-// 		}
-// 	}
-// 	if gets != 1 || updates != 2 {
-// 		t.Errorf("Expected 1 get and 2 updates, got %d gets %d updates", gets, updates)
-// 	}
-// }
+		af, err = fakeClient.CoreV1().AssemblyFactorys().UpdateStatus(af)
+		if err != nil {
+			t.Errorf("Could not update status")
+		}
+	}
+}
