@@ -666,8 +666,8 @@ func TestServerPreferredNamespacedResources(t *testing.T) {
 			{Name: "jobs", Namespaced: true, Kind: "Job"},
 		},
 	}
-	batchv2alpha1 := metav1.APIResourceList{
-		GroupVersion: "batch/v2alpha1",
+	batchv2 := metav1.APIResourceList{
+		GroupVersion: "batch/v2",
 		APIResources: []metav1.APIResource{
 			{Name: "jobs", Namespaced: true, Kind: "Job"},
 			{Name: "cronjobs", Namespaced: true, Kind: "CronJob"},
@@ -726,7 +726,7 @@ func TestServerPreferredNamespacedResources(t *testing.T) {
 								Name: "batch",
 								Versions: []metav1.GroupVersionForDiscovery{
 									{GroupVersion: "batch/v1", Version: "v1"},
-									{GroupVersion: "batch/v2alpha1", Version: "v2alpha1"},
+									{GroupVersion: "batch/v2", Version: "v2"},
 									{GroupVersion: "batch/v3alpha1", Version: "v3alpha1"},
 								},
 								PreferredVersion: metav1.GroupVersionForDiscovery{GroupVersion: "batch/v1", Version: "v1"},
@@ -735,8 +735,8 @@ func TestServerPreferredNamespacedResources(t *testing.T) {
 					}
 				case "/apis/batch/v1":
 					list = &batchv1
-				case "/apis/batch/v2alpha1":
-					list = &batchv2alpha1
+				case "/apis/batch/v2":
+					list = &batchv2
 				case "/apis/batch/v3alpha1":
 					list = &batchv3alpha1
 				default:
@@ -755,7 +755,7 @@ func TestServerPreferredNamespacedResources(t *testing.T) {
 			},
 			expected: map[schema.GroupVersionResource]struct{}{
 				{Group: "batch", Version: "v1", Resource: "jobs"}:           {},
-				{Group: "batch", Version: "v2alpha1", Resource: "cronjobs"}: {},
+				{Group: "batch", Version: "v2", Resource: "cronjobs"}: {},
 			},
 		},
 		{
@@ -769,17 +769,17 @@ func TestServerPreferredNamespacedResources(t *testing.T) {
 								Name: "batch",
 								Versions: []metav1.GroupVersionForDiscovery{
 									{GroupVersion: "batch/v1", Version: "v1"},
-									{GroupVersion: "batch/v2alpha1", Version: "v2alpha1"},
+									{GroupVersion: "batch/v2", Version: "v2"},
 									{GroupVersion: "batch/v3alpha1", Version: "v3alpha1"},
 								},
-								PreferredVersion: metav1.GroupVersionForDiscovery{GroupVersion: "batch/v2alpha", Version: "v2alpha1"},
+								PreferredVersion: metav1.GroupVersionForDiscovery{GroupVersion: "batch/v2alpha", Version: "v2"},
 							},
 						},
 					}
 				case "/apis/batch/v1":
 					list = &batchv1
-				case "/apis/batch/v2alpha1":
-					list = &batchv2alpha1
+				case "/apis/batch/v2":
+					list = &batchv2
 				case "/apis/batch/v3alpha1":
 					list = &batchv3alpha1
 				default:
@@ -797,8 +797,8 @@ func TestServerPreferredNamespacedResources(t *testing.T) {
 				w.Write(output)
 			},
 			expected: map[schema.GroupVersionResource]struct{}{
-				{Group: "batch", Version: "v2alpha1", Resource: "jobs"}:     {},
-				{Group: "batch", Version: "v2alpha1", Resource: "cronjobs"}: {},
+				{Group: "batch", Version: "v2", Resource: "jobs"}:     {},
+				{Group: "batch", Version: "v2", Resource: "cronjobs"}: {},
 			},
 		},
 	}

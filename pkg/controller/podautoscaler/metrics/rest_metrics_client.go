@@ -22,13 +22,13 @@ import (
 
 	"github.com/golang/glog"
 
-	autoscaling "k8s.io/api/autoscaling/v2alpha1"
+//	autoscaling "k8s.io/api/autoscaling/v2"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	customapi "k8s.io/metrics/pkg/apis/custom_metrics/v1alpha1"
+//	customapi "k8s.io/metrics/pkg/apis/custom_metrics/v1alpha1"
 	resourceclient "k8s.io/metrics/pkg/client/clientset_generated/clientset/typed/metrics/v1alpha1"
 	customclient "k8s.io/metrics/pkg/client/custom_metrics"
 )
@@ -121,11 +121,12 @@ func (c *customMetricsClient) GetRawMetric(metricName string, namespace string, 
 
 // GetObjectMetric gets the given metric (and an associated timestamp) for the given
 // object in the given namespace
-func (c *customMetricsClient) GetObjectMetric(metricName string, namespace string, objectRef *autoscaling.CrossVersionObjectReference) (int64, time.Time, error) {
-	gvk := schema.FromAPIVersionAndKind(objectRef.APIVersion, objectRef.Kind)
-	var metricValue *customapi.MetricValue
+//func (c *customMetricsClient) GetObjectMetric(metricName string, namespace string, objectRef *autoscaling.CrossVersionObjectReference) (int64, time.Time, error) {
+func (c *customMetricsClient) GetObjectMetric(metricName string, namespace string) (int64, time.Time, error) {
+	/*gvk := schema.FromAPIVersionAndKind(objectRef.APIVersion, objectRef.Kind)
+	var metricValue *customapi.MetricValue*/
 	var err error
-	if gvk.Kind == "Namespace" && gvk.Group == "" {
+	/*if gvk.Kind == "Namespace" && gvk.Group == "" {
 		// handle namespace separately
 		// NB: we ignore namespace name here, since CrossVersionObjectReference isn't
 		// supposed to allow you to escape your namespace
@@ -138,5 +139,6 @@ func (c *customMetricsClient) GetObjectMetric(metricName string, namespace strin
 		return 0, time.Time{}, fmt.Errorf("unable to fetch metrics from API: %v", err)
 	}
 
-	return metricValue.Value.MilliValue(), metricValue.Timestamp.Time, nil
+	return metricValue.Value.MilliValue(), metricValue.Timestamp.Time, nil*/
+	return 0, time.Time{}, fmt.Errorf("unable to fetch metrics from API: %v", err)
 }

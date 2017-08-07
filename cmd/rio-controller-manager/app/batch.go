@@ -40,12 +40,12 @@ import (
 // }
 
 func startCronJobController(ctx ControllerContext) (bool, error) {
-	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "batch", Version: "v2alpha1", Resource: "cronjobs"}] {
+	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "batch", Version: "v2", Resource: "cronjobs"}] {
 		return false, nil
 	}
-	// TODO: this is a temp fix for allowing kubeClient list v2alpha1 sj, should switch to using clientset
+	// TODO: this is a temp fix for allowing kubeClient list v2 sj, should switch to using clientset
 	cronjobConfig := ctx.ClientBuilder.ConfigOrDie("cronjob-controller")
-	cronjobConfig.ContentConfig.GroupVersion = &schema.GroupVersion{Group: batch.GroupName, Version: "v2alpha1"}
+	cronjobConfig.ContentConfig.GroupVersion = &schema.GroupVersion{Group: batch.GroupName, Version: "v2"}
 	go cronjob.NewCronJobController(
 		clientset.NewForConfigOrDie(cronjobConfig),
 	).Run(ctx.Stop)

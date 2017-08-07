@@ -5,6 +5,7 @@ import (
  "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
  "gitlab.com/rioos/beedi/pkg/controller/assemblycreate"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/pkg/controller/deployment"
 )
 
 

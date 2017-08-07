@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package api_test
-
+/*
 import (
 	"bytes"
 	"encoding/hex"
@@ -214,4 +214,4 @@ func BenchmarkDecodeIntoProtobuf(b *testing.B) {
 			b.Fatal(err)
 		}
 	}
-}
+}*/
