@@ -331,7 +331,7 @@ func (adc *deploymentService) populateDesiredStateOfWorld() error {
 			// The instance specs present in the ActualStateOfWorld are nil, let's replace those
 			// with the correct ones found on pods. The present in the ASW with no corresponding
 			// pod will be detached and the spec is irrelevant.
-			instanceSpec, err := util.CreateInstanceSpec(assembly, asmFactoryToAdd.Namespace /* listers*/)
+			instanceSpec, err := util.CreateInstanceSpec(assembly, &adc.cloudPluginMgr /* listers*/)
 			if err != nil {
 				glog.Errorf(
 					"Error creating spec for instance %q, pod %q/%q: %v",

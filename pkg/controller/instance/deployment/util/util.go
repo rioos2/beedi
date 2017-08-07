@@ -22,7 +22,6 @@ import (
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
   "k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/api"
 	//corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
 	"gitlab.com/rioos/beedi/pkg/instance"
@@ -31,31 +30,30 @@ import (
 
 // CreateInstanceSpec creates and returns a mutatable instance.Spec object for the
 // specified instance. It dereference any PVC to get PV objects, if needed.
-func CreateInstanceSpec(assembly *v1.Assembly, assemblyNamespace string) (*instance.Spec, error) {
+func CreateInstanceSpec(assembly *v1.Assembly, instancePluginMgr *instance.CloudPluginMgr) (*instance.Spec, error) {
 	// Do not return the original instance object, since it's from the shared
 	// informer it may be mutated by another consumer.
-	clonedAssemblyInstanceObj, err := api.Scheme.DeepCopy(&assembly)
-	if err != nil || clonedAssemblyInstanceObj == nil {
-		return nil, fmt.Errorf(
-			"failed to deep copy %q instance object. err=%v", assembly.Name, err)
+	assemblyFac := assembly.Spec.AssemblyFactory
+  // cloudsettings like "rioos/one"
+  cloudProvider := assemblyFac.Properties.CloudSetting
+	cloudsrc, err := instancePluginMgr.FindPluginByName(cloudProvider)
+		if err != nil || cloudsrc == nil {
+			return nil, fmt.Errorf("failed to find cloud source of  %q . err=%v", cloudProvider, err)
+		}
+
+  cloudIns, err := cloudsrc.ConstructInstanceSpec(assembly)
+	if err != nil {
+		return nil, fmt.Errorf("failed to set cloud source of  %q . err=%v", cloudProvider, err)
 	}
 
-	// // **RIO** have to convert Assembly to Instance
-	// oneInstance := &v1.Instance{
-	// 	Name: assembly.Name,
-	// 	InstanceSource: v1.InstanceSource{
-	// 		One: &v1.OneInstanceSource{
-	// 			InstanceID: string(assembly.UID),
-	// 		},
-	// 	},
-	// }
-	clonedAssembly, ok := clonedAssemblyInstanceObj.(*v1.Assembly)
-	if !ok {
-		return nil, fmt.Errorf("failed to cast clonedAssemblyInstance %#v to v1.Instance", clonedAssemblyInstanceObj)
-	}
-
-	return instance.NewSpecFromInstance(&v1.Instance{Name: clonedAssembly.Name}), nil
+	return cloudIns, nil
 }
+
+// func getProvider(url string) string {
+//   strs := strings.Split(url, "/")
+// 	return strs[len(strs)-1]
+// }
+
 
 // DetermineInstanceAction returns true if instance and assembly needs to be added to dswp
 // and it returns false if instance and assembly needs to be removed from dswp
@@ -108,7 +106,7 @@ func ProcessAssemblyInstance(assembly *v1.Assembly, addInstance bool, desiredSta
 		// }
 
 		// Process instance spec for each instance defined in assembly
-			instanceSpec, err := CreateInstanceSpec(assembly, assembly.Namespace)
+			instanceSpec, err := CreateInstanceSpec(assembly, instancePluginMgr)
 			if err != nil {
 				glog.V(10).Infof(
 					"Error processing instance %q for namespace %q: %v",

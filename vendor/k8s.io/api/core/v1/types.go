@@ -280,12 +280,12 @@ type Assembly struct {
 	CreatedAt metav1.Time `json:"created_at"`
 }
 
-type JsonPairs []JsonPair
-
 type JsonPair struct {
-	Key   string `json:"key"`
-	Value string `json:"value"`
+	K string `json:"key" cql:"key"`
+	V string `json:"value" cql:"value"`
 }
+
+type JsonPairs []*JsonPair
 
 type AssemblySpec struct {
 	AssemblyFactory *AssemblyFactory
@@ -385,12 +385,27 @@ type PlanService struct {
 }
 
 type Characteristic struct {
-	Type string
-	JsonPair
+	Type CharacteristicType
+	Value string
 }
+
+type CharacteristicType string
+
+const (
+	PlanProviderName CharacteristicType = "org.megam.vm::provided_by"
+	PlanOSVersion  CharacteristicType = "org.megam.vm::os_version"
+)
+
 type ComponentCollection struct {
 	Flavor   Flavor
-	Networks JsonPairs
+	Networks Networks
+}
+
+type Networks struct {
+	PrivateIPV4 string `json:"private_ipv4"`
+	PrivateIPV6 string `json:"private_ipv6"`
+	PublicIPV4 string `json:"public_ipv4"`
+	PublicIPV6 string `json:"public_ipv6"`
 }
 
 type Flavor struct {
@@ -418,9 +433,12 @@ type OperationSettings struct {
 type Properties struct {
 	Domain       string
 	CloudSetting string
+	StorageType  string
+	Region       string
 }
 
 type AssemblyStatus struct {
+	InstanceID string
 	Phase   AssemblyPhase
 	Message    string
 	Reason string
