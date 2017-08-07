@@ -24,7 +24,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	//"time"
+	"time"
 )
 
 // Common string formats
@@ -97,125 +97,125 @@ const (
 	// TerminationMessagePathDefault means the default path to capture the application termination message running in a container
 	TerminationMessagePathDefault string = "/dev/termination-log"
 )
-//
-// type Assembly struct {
-// 	metav1.TypeMeta `json:",inline"`
-//
-// 	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
-//
-// 	Id string
-//
-// 	URI string
-//
-// 	Name string
-//
-// 	Description string
-//
-// 	Tags string
-//
-// 	RepresentationSkew string
-//
-// 	ExternalManagementResource string
-//
-// 	ComponentCollection string
-//
-// 	Plan string
-//
-// 	OperationCollection string
-//
-// 	SensorCollection string
-//
-// 	Metadata string
-//
-// 	UpdatedAt metav1.Time
-// }
-//
-// // AssemblyList is the whole list of all Assemblies which have been registered with master.
-// type AssemblyList struct {
-// 	metav1.TypeMeta `json:",inline"`
-//
-// 	metav1.ListMeta
-//
-// 	Items []Assembly
-// }
-//
-// type AssemblyFactory struct {
-// 	metav1.TypeMeta `json:",inline"`
-//
-// 	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
-//
-// 	Id string
-//
-// 	URI string
-//
-// 	Name string
-//
-// 	Description string
-//
-// 	Tags string
-//
-// 	RepresentationSkew string
-//
-// 	TotalItems int
-//
-// 	Items_per_page int
-//
-// 	StartIndex int
-//
-// 	Items
-//
-// 	AsmFactorySpec
-//
-// 	UpdatedAt time.Time
-//
-// 	CreatedAt time.Time
-// }
-//
-// type Items []Item
-//
-// type Item struct {
-// 	Id string
-// 	Status string
-// 	Description string
-// //	Meta map[string]string
-// }
 
-//
-// // AsmFactorySpec is a description of a pod
-// type AsmFactorySpec struct {
-//
-// 	Assemblys []Assembly
-// 	// Optional duration in seconds the pod needs to terminate gracefully. May be decreased in delete request.
-// 	// Value must be non-negative integer. The value zero indicates delete immediately.
-// 	// If this value is nil, the default grace period will be used instead.
-// 	// The grace period is the duration in seconds after the processes running in the pod are sent
-// 	// a termination signal and the time when the processes are forcibly halted with a kill signal.
-// 	// Set this value longer than the expected cleanup time for your process.
-// 	// +optional
-// 	TerminationGracePeriodSeconds *int64
-// 	// Optional duration in seconds relative to the StartTime that the pod may be active on a node
-// 	// before the system actively tries to terminate the pod; value must be positive integer
-// 	// +optional
-// 	ActiveDeadlineSeconds *int64
-//
-// 	NodeSelector map[string]string
-//
-// 	// NodeName is a request to schedule this pod onto a specific node.  If it is non-empty,
-// 	// the scheduler simply schedules this pod onto that node, assuming that it fits resource
-// 	// requirements.
-// 	NodeName string
-//
-// 	Hostname string
-// 	// If specified, the fully qualified Pod hostname will be "<hostname>.<subdomain>.<pod namespace>.svc.<cluster domain>".
-// 	// If not specified, the pod will not have a domainname at all.
-// 	// +optional
-// 	Subdomain string
-// 	// If specified, the pod will be dispatched by specified scheduler.
-// 	// If not specified, the pod will be dispatched by default scheduler.
-// 	// +optional
-// 	SchedulerName string
-// }
-//
+type Assembly struct {
+	metav1.TypeMeta `json:",inline"`
+
+	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	Id string
+
+	URI string
+
+	Name string
+
+	Description string
+
+	Tags string
+
+	RepresentationSkew string
+
+	ExternalManagementResource string
+
+	ComponentCollection string
+
+	Plan string
+
+	OperationCollection string
+
+	SensorCollection string
+
+	Metadata string
+
+	UpdatedAt metav1.Time
+}
+
+// AssemblyList is the whole list of all Assemblies which have been registered with master.
+type AssemblyList struct {
+	metav1.TypeMeta `json:",inline"`
+
+	metav1.ListMeta
+
+	Items []Assembly
+}
+
+type AssemblyFactory struct {
+	metav1.TypeMeta `json:",inline"`
+
+	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	Id string
+
+	URI string
+
+	Name string
+
+	Description string
+
+	Tags string
+
+	RepresentationSkew string
+
+	TotalItems int
+
+	Items_per_page int
+
+	StartIndex int
+
+	Items
+
+	AsmFactorySpec
+
+	UpdatedAt time.Time
+
+	CreatedAt time.Time
+}
+
+type Items []Item
+
+type Item struct {
+	Id string
+	Status string
+	Description string
+//	Meta map[string]string
+}
+
+
+// AsmFactorySpec is a description of a pod
+type AsmFactorySpec struct {
+
+	Assemblys []Assembly
+	// Optional duration in seconds the pod needs to terminate gracefully. May be decreased in delete request.
+	// Value must be non-negative integer. The value zero indicates delete immediately.
+	// If this value is nil, the default grace period will be used instead.
+	// The grace period is the duration in seconds after the processes running in the pod are sent
+	// a termination signal and the time when the processes are forcibly halted with a kill signal.
+	// Set this value longer than the expected cleanup time for your process.
+	// +optional
+	TerminationGracePeriodSeconds *int64
+	// Optional duration in seconds relative to the StartTime that the pod may be active on a node
+	// before the system actively tries to terminate the pod; value must be positive integer
+	// +optional
+	ActiveDeadlineSeconds *int64
+
+	NodeSelector map[string]string
+
+	// NodeName is a request to schedule this pod onto a specific node.  If it is non-empty,
+	// the scheduler simply schedules this pod onto that node, assuming that it fits resource
+	// requirements.
+	NodeName string
+
+	Hostname string
+	// If specified, the fully qualified Pod hostname will be "<hostname>.<subdomain>.<pod namespace>.svc.<cluster domain>".
+	// If not specified, the pod will not have a domainname at all.
+	// +optional
+	Subdomain string
+	// If specified, the pod will be dispatched by specified scheduler.
+	// If not specified, the pod will be dispatched by default scheduler.
+	// +optional
+	SchedulerName string
+}
+
 
 // The below types are used by kube_client and api_server.
 

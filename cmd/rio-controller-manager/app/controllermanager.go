@@ -22,8 +22,8 @@ package app
 
 import (
 	"fmt"
-	"math/rand"
 	"io/ioutil"
+	"math/rand"
 	"net"
 	"net/http"
 	"net/http/pprof"
@@ -39,23 +39,23 @@ import (
 	"k8s.io/apiserver/pkg/server/healthz"
 
 	clientv1 "k8s.io/api/core/v1"
-	certutil "k8s.io/client-go/util/cert"
 	"k8s.io/client-go/discovery"
 	v1core "k8s.io/client-go/kubernetes/typed/core/v1"
 	restclient "k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
+	certutil "k8s.io/client-go/util/cert"
 
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
-	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
-	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
+	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
 
@@ -176,11 +176,11 @@ func Run(s *options.CMServer) error {
 		if err != nil {
 			glog.Fatalf("error building controller context: %v", err)
 		}
-		 saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
+		saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
 
-		 if err := StartControllers(ctx, saTokenControllerInitFunc, NewControllerInitializers()); err != nil {
-		 	glog.Fatalf("error starting controllers: %v", err)
-		 }
+		if err := StartControllers(ctx, saTokenControllerInitFunc, NewControllerInitializers()); err != nil {
+			glog.Fatalf("error starting controllers: %v", err)
+		}
 
 		ctx.InformerFactory.Start(ctx.Stop)
 
@@ -307,7 +307,10 @@ const (
 func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
 	//controllers["namespace"] = startNamespaceController
-	controllers["deployment"] = startDeploymentController
+	// controllers["deployment"] = startDeploymentController
+	controllers["assemblyfactory"] = startAssemblyFactoryController
+	controllers["assemblycreate"] = startAssemblyCreateController
+
 	// controllers["horizontalpodautoscaling"] = startHPAController
 	controllers["cronjob"] = startCronJobController
 	controllers["bootstrapsigner"] = startBootstrapSignerController
@@ -393,85 +396,85 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	return ctx, nil
 }
 
- func StartControllers(ctx ControllerContext, startSATokenController InitFunc, controllers map[string]InitFunc) error {
- 	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest
- 	// If this fails, just return here and fail since other controllers won't be able to get credentials.
- 	if _, err := startSATokenController(ctx); err != nil {
- 		return err
- 	}
+func StartControllers(ctx ControllerContext, startSATokenController InitFunc, controllers map[string]InitFunc) error {
+	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest
+	// If this fails, just return here and fail since other controllers won't be able to get credentials.
+	if _, err := startSATokenController(ctx); err != nil {
+		return err
+	}
 
- 	for controllerName, initFn := range controllers {
- 		if !ctx.IsControllerEnabled(controllerName) {
- 			glog.Warningf("%q is disabled", controllerName)
- 			continue
- 		}
+	for controllerName, initFn := range controllers {
+		if !ctx.IsControllerEnabled(controllerName) {
+			glog.Warningf("%q is disabled", controllerName)
+			continue
+		}
 
- 		time.Sleep(wait.Jitter(ctx.Options.ControllerStartInterval.Duration, ControllerStartJitter))
+		time.Sleep(wait.Jitter(ctx.Options.ControllerStartInterval.Duration, ControllerStartJitter))
 
- 		glog.V(1).Infof("Starting %q", controllerName)
- 		started, err := initFn(ctx)
- 		if err != nil {
- 			glog.Errorf("Error starting %q", controllerName)
- 			return err
- 		}
- 		if !started {
- 			glog.Warningf("Skipping %q", controllerName)
- 			continue
- 		}
- 		glog.Infof("Started %q", controllerName)
- 	}
+		glog.V(1).Infof("Starting %q", controllerName)
+		started, err := initFn(ctx)
+		if err != nil {
+			glog.Errorf("Error starting %q", controllerName)
+			return err
+		}
+		if !started {
+			glog.Warningf("Skipping %q", controllerName)
+			continue
+		}
+		glog.Infof("Started %q", controllerName)
+	}
 
- 	return nil
- }
+	return nil
+}
 
- // serviceAccountTokenControllerStarter is special because it must run first to set up permissions for other controllers.
- // It cannot use the "normal" client builder, so it tracks its own. It must also avoid being included in the "normal"
- // init map so that it can always run first.
- type serviceAccountTokenControllerStarter struct {
- 	rootClientBuilder controller.ControllerClientBuilder
- }
+// serviceAccountTokenControllerStarter is special because it must run first to set up permissions for other controllers.
+// It cannot use the "normal" client builder, so it tracks its own. It must also avoid being included in the "normal"
+// init map so that it can always run first.
+type serviceAccountTokenControllerStarter struct {
+	rootClientBuilder controller.ControllerClientBuilder
+}
 
- func (c serviceAccountTokenControllerStarter) startServiceAccountTokenController(ctx ControllerContext) (bool, error) {
- 	if !ctx.IsControllerEnabled(saTokenControllerName) {
- 		glog.Warningf("%q is disabled", saTokenControllerName)
- 		return false, nil
- 	}
+func (c serviceAccountTokenControllerStarter) startServiceAccountTokenController(ctx ControllerContext) (bool, error) {
+	if !ctx.IsControllerEnabled(saTokenControllerName) {
+		glog.Warningf("%q is disabled", saTokenControllerName)
+		return false, nil
+	}
 
- 	if len(ctx.Options.ServiceAccountKeyFile) == 0 {
- 		glog.Warningf("%q is disabled because there is no private key", saTokenControllerName)
- 		return false, nil
- 	}
- 	privateKey, err := serviceaccount.ReadPrivateKey(ctx.Options.ServiceAccountKeyFile)
- 	if err != nil {
- 		return true, fmt.Errorf("error reading key for service account token controller: %v", err)
- 	}
+	if len(ctx.Options.ServiceAccountKeyFile) == 0 {
+		glog.Warningf("%q is disabled because there is no private key", saTokenControllerName)
+		return false, nil
+	}
+	privateKey, err := serviceaccount.ReadPrivateKey(ctx.Options.ServiceAccountKeyFile)
+	if err != nil {
+		return true, fmt.Errorf("error reading key for service account token controller: %v", err)
+	}
 
- 	var rootCA []byte
- 	if ctx.Options.RootCAFile != "" {
- 		rootCA, err = ioutil.ReadFile(ctx.Options.RootCAFile)
- 		if err != nil {
- 			return true, fmt.Errorf("error reading root-ca-file at %s: %v", ctx.Options.RootCAFile, err)
- 		}
- 		if _, err := certutil.ParseCertsPEM(rootCA); err != nil {
- 			return true, fmt.Errorf("error parsing root-ca-file at %s: %v", ctx.Options.RootCAFile, err)
- 		}
- 	} else {
- 		rootCA = c.rootClientBuilder.ConfigOrDie("tokens-controller").CAData
- 	}
+	var rootCA []byte
+	if ctx.Options.RootCAFile != "" {
+		rootCA, err = ioutil.ReadFile(ctx.Options.RootCAFile)
+		if err != nil {
+			return true, fmt.Errorf("error reading root-ca-file at %s: %v", ctx.Options.RootCAFile, err)
+		}
+		if _, err := certutil.ParseCertsPEM(rootCA); err != nil {
+			return true, fmt.Errorf("error parsing root-ca-file at %s: %v", ctx.Options.RootCAFile, err)
+		}
+	} else {
+		rootCA = c.rootClientBuilder.ConfigOrDie("tokens-controller").CAData
+	}
 
- 	controller := serviceaccountcontroller.NewTokensController(
- 		ctx.InformerFactory.Core().V1().ServiceAccounts(),
- 		ctx.InformerFactory.Core().V1().Secrets(),
- 		c.rootClientBuilder.ClientOrDie("tokens-controller"),
- 		serviceaccountcontroller.TokensControllerOptions{
- 			TokenGenerator: serviceaccount.JWTTokenGenerator(privateKey),
- 			RootCA:         rootCA,
- 		},
- 	)
- 	go controller.Run(int(ctx.Options.ConcurrentSATokenSyncs), ctx.Stop)
+	controller := serviceaccountcontroller.NewTokensController(
+		ctx.InformerFactory.Core().V1().ServiceAccounts(),
+		ctx.InformerFactory.Core().V1().Secrets(),
+		c.rootClientBuilder.ClientOrDie("tokens-controller"),
+		serviceaccountcontroller.TokensControllerOptions{
+			TokenGenerator: serviceaccount.JWTTokenGenerator(privateKey),
+			RootCA:         rootCA,
+		},
+	)
+	go controller.Run(int(ctx.Options.ConcurrentSATokenSyncs), ctx.Stop)
 
- 	// start the first set of informers now so that other controllers can start
- 	ctx.InformerFactory.Start(ctx.Stop)
+	// start the first set of informers now so that other controllers can start
+	ctx.InformerFactory.Start(ctx.Stop)
 
- 	return true, nil
- }
+	return true, nil
+}
