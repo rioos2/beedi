@@ -196,6 +196,7 @@ func (rsc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	defer func() {
 		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
 	}()
+	
 
 	namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
