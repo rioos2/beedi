@@ -21,6 +21,7 @@ limitations under the License.
 package app
 
 import (
+	"fmt"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -29,9 +30,11 @@ import (
 )
 
 func startHPAController(ctx ControllerContext) (bool, error) {
-	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v2", Resource: "horizontalpodautoscalers"}] {
+	fmt.Println("++++++++++++++++++++start____________________________")
+	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
 		return false, nil
 	}
+	fmt.Println("000000000000000000000000000000000000000000000000000")
 	// use the new-style clients if support for custom metrics is enabled
 	return startHPAControllerWithRESTClient(ctx)
 }

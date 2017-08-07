@@ -363,7 +363,8 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 			allResources[version.WithResource(apiResource.Name)] = true
 		}
 	}
-
+  fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+	fmt.Println(allResources)
 	return allResources, nil
 }
 
