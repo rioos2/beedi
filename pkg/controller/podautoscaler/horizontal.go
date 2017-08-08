@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Kubernetes Authors.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+// Copyright (c) 2017 RioCorp Inc.
 
 package podautoscaler
 
@@ -23,12 +9,12 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	autoscalingclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2"
+	autoscalingclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
 	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
-	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/autoscaling/v2"
-	autoscalinglisters "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v2"
+	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/autoscaling/v1"
+	autoscalinglisters "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	autoscalingv2 "k8s.io/api/autoscaling/v2"
+	autoscalingv2 "k8s.io/api/autoscaling/v1"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
 //	extensions "k8s.io/api/extensions/v1beta1"
