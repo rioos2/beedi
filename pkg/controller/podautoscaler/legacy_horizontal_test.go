@@ -40,7 +40,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
-	clientfake "k8s.io/client-go/kubernetes/fake"
+	clientfake "k8s.io/client-go/rioos/fake"
 	restclient "k8s.io/client-go/rest"
 	core "k8s.io/client-go/testing"
 

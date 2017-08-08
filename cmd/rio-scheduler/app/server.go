@@ -48,8 +48,8 @@ func NewSchedulerCommand() *cobra.Command {
 	s := options.NewSchedulerServer()
 	s.AddFlags(pflag.CommandLine)
 	cmd := &cobra.Command{
-		Use: "kube-scheduler",
-		Long: `The Kubernetes scheduler is a policy-rich, topology-aware,
+		Use: "rio-scheduler",
+		Long: `The RioOS scheduler is a policy-rich, topology-aware,
 workload-specific function that significantly impacts availability, performance,
 and capacity. The scheduler needs to take into account individual and collective
 resource requirements, quality of service requirements, hardware/software/policy

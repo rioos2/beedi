@@ -20,7 +20,7 @@ package internalinterfaces
 
 import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	kubernetes "k8s.io/client-go/kubernetes"
+	kubernetes "k8s.io/client-go/rioos"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
 )

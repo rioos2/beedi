@@ -101,7 +101,7 @@ _rio_magudi_start:
 _rio_scheduler_start:
 	./rio-scheduler -h
 
-test: _go_test _rio_beedi _rio_magudi _rio_beedi_start _rio_magudi_start
+test: _go_test _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
 
 testb: _go_test _rio_beedi _rio_beedi_start
 

@@ -24,8 +24,8 @@ import (
 	"k8s.io/apiserver/pkg/admission/initializer"
 	"k8s.io/apiserver/pkg/authorization/authorizer"
 	"k8s.io/client-go/informers"
-	"k8s.io/client-go/kubernetes"
-	"k8s.io/client-go/kubernetes/fake"
+	"k8s.io/client-go/rioos"
+	"k8s.io/client-go/rioos/fake"
 )
 
 // TestWantsAuthorizer ensures that the authorizer is injected

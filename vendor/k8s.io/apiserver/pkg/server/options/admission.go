@@ -24,7 +24,7 @@ import (
 	"k8s.io/apiserver/pkg/admission"
 	"k8s.io/apiserver/pkg/admission/initializer"
 	"k8s.io/apiserver/pkg/server"
-	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rioos"
 )
 
 // AdmissionOptions holds the admission options

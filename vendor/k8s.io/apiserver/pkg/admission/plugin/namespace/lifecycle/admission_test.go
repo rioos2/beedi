@@ -31,8 +31,8 @@ import (
 	"k8s.io/apiserver/pkg/admission"
 	kubeadmission "k8s.io/apiserver/pkg/admission/initializer"
 	informers "k8s.io/client-go/informers"
-	clientset "k8s.io/client-go/kubernetes"
-	"k8s.io/client-go/kubernetes/fake"
+	clientset "k8s.io/client-go/rioos"
+	"k8s.io/client-go/rioos/fake"
 	core "k8s.io/client-go/testing"
 )
 

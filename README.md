@@ -1,4 +1,4 @@
 RIO/OS Scheduler : Code name: `beedi`
 ====
 
-// ** RIO ** search some rio TODOs 
+// ** RioOS ** search some rio TODOs 
