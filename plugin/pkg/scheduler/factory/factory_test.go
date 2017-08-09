@@ -55,14 +55,9 @@ func TestCreate(t *testing.T) {
 		v1.DefaultSchedulerName,
 		client,
 		informerFactory.Core().V1().Nodes(),
-		informerFactory.Core().V1().Pods(),
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
-		v1.DefaultHardPodAffinitySymmetricWeight,
+		informerFactory.Core().V1().Assemblys(),
+		informerFactory.Core().V1().AssemblyFactorys(),
+		v1.DefaultHardAssemblyAffinitySymmetricWeight,
 	)
 	factory.Create()
 }
@@ -86,14 +81,9 @@ func TestCreateFromConfig(t *testing.T) {
 		v1.DefaultSchedulerName,
 		client,
 		informerFactory.Core().V1().Nodes(),
-		informerFactory.Core().V1().Pods(),
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
-		v1.DefaultHardPodAffinitySymmetricWeight,
+		informerFactory.Core().V1().Assemblys(),
+		informerFactory.Core().V1().AssemblyFactorys(),
+		v1.DefaultHardAssemblyAffinitySymmetricWeight,
 	)
 
 	// Pre-register some predicate and priority functions
@@ -122,8 +112,8 @@ func TestCreateFromConfig(t *testing.T) {
 
 	factory.CreateFromConfig(policy)
 	hpa := factory.GetHardPodAffinitySymmetricWeight()
-	if hpa != v1.DefaultHardPodAffinitySymmetricWeight {
-		t.Errorf("Wrong hardPodAffinitySymmetricWeight, ecpected: %d, got: %d", v1.DefaultHardPodAffinitySymmetricWeight, hpa)
+	if hpa != v1.DefaultHardAssemblyAffinitySymmetricWeight {
+		t.Errorf("Wrong hardPodAffinitySymmetricWeight, ecpected: %d, got: %d", v1.DefaultHardAssemblyAffinitySymmetricWeight, hpa)
 	}
 }
 
@@ -144,14 +134,9 @@ func TestCreateFromConfigWithHardPodAffinitySymmetricWeight(t *testing.T) {
 		v1.DefaultSchedulerName,
 		client,
 		informerFactory.Core().V1().Nodes(),
-		informerFactory.Core().V1().Pods(),
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
-		v1.DefaultHardPodAffinitySymmetricWeight,
+		informerFactory.Core().V1().Assemblys(),
+		informerFactory.Core().V1().AssemblyFactorys(),
+		v1.DefaultHardAssemblyAffinitySymmetricWeight,
 	)
 
 	// Pre-register some predicate and priority functions
@@ -203,14 +188,9 @@ func TestCreateFromEmptyConfig(t *testing.T) {
 		v1.DefaultSchedulerName,
 		client,
 		informerFactory.Core().V1().Nodes(),
-		informerFactory.Core().V1().Pods(),
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
-		v1.DefaultHardPodAffinitySymmetricWeight,
+		informerFactory.Core().V1().Assemblys(),
+		informerFactory.Core().V1().AssemblyFactorys(),
+		v1.DefaultHardAssemblyAffinitySymmetricWeight,
 	)
 
 	configData = []byte(`{}`)
@@ -221,24 +201,24 @@ func TestCreateFromEmptyConfig(t *testing.T) {
 	factory.CreateFromConfig(policy)
 }
 
-func PredicateOne(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func PredicateOne(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	return true, nil, nil
 }
 
-func PredicateTwo(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func PredicateTwo(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	return true, nil, nil
 }
 
-func PriorityOne(pod *v1.Pod, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+func PriorityOne(assembly *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
 	return []schedulerapi.HostPriority{}, nil
 }
 
-func PriorityTwo(pod *v1.Pod, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+func PriorityTwo(assembly *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
 	return []schedulerapi.HostPriority{}, nil
 }
 
 func TestDefaultErrorFunc(t *testing.T) {
-	testPod := &v1.Pod{
+	testPod := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"},
 		Spec:       apitesting.V1DeepEqualSafePodSpec(),
 	}
@@ -250,7 +230,7 @@ func TestDefaultErrorFunc(t *testing.T) {
 	mux := http.NewServeMux()
 
 	// FakeHandler musn't be sent requests other than the one you want to test.
-	mux.Handle(testapi.Default.ResourcePath("pods", "bar", "foo"), &handler)
+	mux.Handle(testapi.Default.ResourcePath("assemblys", "bar", "foo"), &handler)
 	server := httptest.NewServer(mux)
 	defer server.Close()
 	client := clientset.NewForConfigOrDie(&restclient.Config{Host: server.URL, ContentConfig: restclient.ContentConfig{GroupVersion: &api.Registry.GroupOrDie(v1.GroupName).GroupVersion}})
@@ -259,18 +239,13 @@ func TestDefaultErrorFunc(t *testing.T) {
 		v1.DefaultSchedulerName,
 		client,
 		informerFactory.Core().V1().Nodes(),
-		informerFactory.Core().V1().Pods(),
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
-		v1.DefaultHardPodAffinitySymmetricWeight,
+		informerFactory.Core().V1().Assemblys(),
+		informerFactory.Core().V1().AssemblyFactorys(),
+		v1.DefaultHardAssemblyAffinitySymmetricWeight,
 	)
 	queue := cache.NewFIFO(cache.MetaNamespaceKeyFunc)
-	podBackoff := util.CreatePodBackoff(1*time.Millisecond, 1*time.Second)
-	errFunc := factory.MakeDefaultErrorFunc(podBackoff, queue)
+	assemblyBackoff := util.CreatePodBackoff(1*time.Millisecond, 1*time.Second)
+	errFunc := factory.MakeDefaultErrorFunc(assemblyBackoff, queue)
 
 	errFunc(testPod, nil)
 	for {
@@ -282,7 +257,7 @@ func TestDefaultErrorFunc(t *testing.T) {
 		if !exists {
 			continue
 		}
-		handler.ValidateRequest(t, testapi.Default.ResourcePath("pods", "bar", "foo"), "GET", nil)
+		handler.ValidateRequest(t, testapi.Default.ResourcePath("assemblys", "bar", "foo"), "GET", nil)
 		if e, a := testPod, got; !reflect.DeepEqual(e, a) {
 			t.Errorf("Expected %v, got %v", e, a)
 		}
@@ -346,15 +321,15 @@ func TestBind(t *testing.T) {
 		}
 		expectedBody := runtime.EncodeOrDie(testapi.Default.Codec(), item.binding)
 		handler.ValidateRequest(t,
-			testapi.Default.SubResourcePath("pods", metav1.NamespaceDefault, "foo", "binding"),
+			testapi.Default.SubResourcePath("assemblys", metav1.NamespaceDefault, "foo", "binding"),
 			"POST", &expectedBody)
 	}
 }
 
-// TestResponsibleForPod tests if a pod with an annotation that should cause it to
+// TestResponsibleForPod tests if a assembly with an annotation that should cause it to
 // be picked up by the default scheduler, is in fact picked by the default scheduler
 // Two schedulers are made in the test: one is default scheduler and other scheduler
-// is of name "foo-scheduler". A pod must be picked up by at most one of the two
+// is of name "foo-scheduler". A assembly must be picked up by at most one of the two
 // schedulers.
 func TestResponsibleForPod(t *testing.T) {
 	handler := utiltesting.FakeHandler{
@@ -371,28 +346,18 @@ func TestResponsibleForPod(t *testing.T) {
 		v1.DefaultSchedulerName,
 		client,
 		informerFactory.Core().V1().Nodes(),
-		informerFactory.Core().V1().Pods(),
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
-		v1.DefaultHardPodAffinitySymmetricWeight,
+		informerFactory.Core().V1().Assemblys(),
+		informerFactory.Core().V1().AssemblyFactorys(),
+		v1.DefaultHardAssemblyAffinitySymmetricWeight,
 	)
 	// factory of "foo-scheduler"
 	factoryFooScheduler := NewConfigFactory(
 		"foo-scheduler",
 		client,
 		informerFactory.Core().V1().Nodes(),
-		informerFactory.Core().V1().Pods(),
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
-		v1.DefaultHardPodAffinitySymmetricWeight,
+		informerFactory.Core().V1().Assemblys(),
+		informerFactory.Core().V1().AssemblyFactorys(),
+		v1.DefaultHardAssemblyAffinitySymmetricWeight,
 	)
 	// scheduler annotations to be tested
 	schedulerFitsDefault := "default-scheduler"
@@ -400,40 +365,40 @@ func TestResponsibleForPod(t *testing.T) {
 	schedulerFitsNone := "bar-scheduler"
 
 	tests := []struct {
-		pod             *v1.Pod
+		assembly             *v1.Assembly
 		pickedByDefault bool
 		pickedByFoo     bool
 	}{
 		{
-			// pod with "spec.Schedulername=default-scheduler" should be picked
+			// assembly with "spec.Schedulername=default-scheduler" should be picked
 			// by the scheduler of name "default-scheduler", NOT by the one of name "foo-scheduler"
-			pod:             &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: v1.PodSpec{SchedulerName: schedulerFitsDefault}},
+			assembly:             &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: v1.AssemblySpec{SchedulerName: schedulerFitsDefault}},
 			pickedByDefault: true,
 			pickedByFoo:     false,
 		},
 		{
-			// pod with "spec.SchedulerName=foo-scheduler" should be NOT
+			// assembly with "spec.SchedulerName=foo-scheduler" should be NOT
 			// be picked by the scheduler of name "default-scheduler", but by the one of name "foo-scheduler"
-			pod:             &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: v1.PodSpec{SchedulerName: schedulerFitsFoo}},
+			assembly:             &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: v1.AssemblySpec{SchedulerName: schedulerFitsFoo}},
 			pickedByDefault: false,
 			pickedByFoo:     true,
 		},
 		{
-			// pod with "spec.SchedulerName=foo-scheduler" should be NOT
+			// assembly with "spec.SchedulerName=foo-scheduler" should be NOT
 			// be picked by niether the scheduler of name "default-scheduler" nor the one of name "foo-scheduler"
-			pod:             &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: v1.PodSpec{SchedulerName: schedulerFitsNone}},
+			assembly:             &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: v1.AssemblySpec{SchedulerName: schedulerFitsNone}},
 			pickedByDefault: false,
 			pickedByFoo:     false,
 		},
 	}
 
 	for _, test := range tests {
-		podOfDefault := factoryDefaultScheduler.ResponsibleForPod(test.pod)
-		podOfFoo := factoryFooScheduler.ResponsibleForPod(test.pod)
-		results := []bool{podOfDefault, podOfFoo}
+		assemblyOfDefault := factoryDefaultScheduler.ResponsibleForPod(test.assembly)
+		assemblyOfFoo := factoryFooScheduler.ResponsibleForPod(test.assembly)
+		results := []bool{assemblyOfDefault, assemblyOfFoo}
 		expected := []bool{test.pickedByDefault, test.pickedByFoo}
 		if !reflect.DeepEqual(results, expected) {
-			t.Errorf("expected: {%v, %v}, got {%v, %v}", test.pickedByDefault, test.pickedByFoo, podOfDefault, podOfFoo)
+			t.Errorf("expected: {%v, %v}, got {%v, %v}", test.pickedByDefault, test.pickedByFoo, assemblyOfDefault, assemblyOfFoo)
 		}
 	}
 }
@@ -454,13 +419,8 @@ func TestInvalidHardPodAffinitySymmetricWeight(t *testing.T) {
 		v1.DefaultSchedulerName,
 		client,
 		informerFactory.Core().V1().Nodes(),
-		informerFactory.Core().V1().Pods(),
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
+		informerFactory.Core().V1().Assemblys(),
+		informerFactory.Core().V1().AssemblyFactorys(),
 		-1,
 	)
 	_, err := factory.Create()
@@ -499,8 +459,8 @@ func TestInvalidFactoryArgs(t *testing.T) {
 			v1.DefaultSchedulerName,
 			client,
 			informerFactory.Core().V1().Nodes(),
-			informerFactory.Core().V1().Pods(),
-			informerFactory.Core().V1().PersistentVolumes(),
+			informerFactory.Core().V1().Assemblys(),
+			informerFactory.Core().V1().AssemblyFactorys(),
 			informerFactory.Core().V1().PersistentVolumeClaims(),
 			informerFactory.Core().V1().ReplicationControllers(),
 			informerFactory.Extensions().V1beta1().ReplicaSets(),

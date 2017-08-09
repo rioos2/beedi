@@ -33,16 +33,12 @@ import (
 
 // PluginFactoryArgs are passed to all plugin factory functions.
 type PluginFactoryArgs struct {
-	PodLister                      algorithm.PodLister
-	ServiceLister                  algorithm.ServiceLister
+	AssemblyLister                 algorithm.AssemblyLister
+	AssemblyFactoryLister          algorithm.AssemblyFactoryLister
 	ControllerLister               algorithm.ControllerLister
-	ReplicaSetLister               algorithm.ReplicaSetLister
-	StatefulSetLister              algorithm.StatefulSetLister
 	NodeLister                     algorithm.NodeLister
 	NodeInfo                       predicates.NodeInfo
-	PVInfo                         predicates.PersistentVolumeInfo
-	PVCInfo                        predicates.PersistentVolumeClaimInfo
-	HardPodAffinitySymmetricWeight int
+	HardAssemblyAffinitySymmetricWeight int
 }
 
 // MetadataProducerFactory produces MetadataProducer from the given args.
@@ -80,8 +76,8 @@ var (
 	priorityMetadataProducer  MetadataProducerFactory
 	predicateMetadataProducer MetadataProducerFactory
 
-	// get equivalence pod function
-	getEquivalencePodFunc algorithm.GetEquivalencePodFunc
+	// get equivalence assembly function
+	getEquivalenceAssemblyFunc algorithm.GetEquivalenceAssemblyFunc
 )
 
 const (
@@ -122,8 +118,8 @@ func RegisterCustomFitPredicate(policy schedulerapi.PredicatePolicy) string {
 		if policy.Argument.ServiceAffinity != nil {
 			predicateFactory = func(args PluginFactoryArgs) algorithm.FitPredicate {
 				predicate, precomputationFunction := predicates.NewServiceAffinityPredicate(
-					args.PodLister,
-					args.ServiceLister,
+					args.AssemblyLister,
+					args.AssemblyFactoryLister,
 					args.NodeInfo,
 					policy.Argument.ServiceAffinity.Labels,
 				)
@@ -223,8 +219,8 @@ func RegisterCustomPriorityFunction(policy schedulerapi.PriorityPolicy) string {
 			pcf = &PriorityConfigFactory{
 				Function: func(args PluginFactoryArgs) algorithm.PriorityFunction {
 					return priorities.NewServiceAntiAffinityPriority(
-						args.PodLister,
-						args.ServiceLister,
+						args.AssemblyLister,
+						args.AssemblyFactoryLister,
 						policy.Argument.ServiceAntiAffinity.Label,
 					)
 				},
@@ -258,8 +254,8 @@ func RegisterCustomPriorityFunction(policy schedulerapi.PriorityPolicy) string {
 	return RegisterPriorityConfigFactory(policy.Name, *pcf)
 }
 
-func RegisterGetEquivalencePodFunction(equivalenceFunc algorithm.GetEquivalencePodFunc) {
-	getEquivalencePodFunc = equivalenceFunc
+func RegisterGetEquivalenceAssemblyFunction(equivalenceFunc algorithm.GetEquivalenceAssemblyFunc) {
+	getEquivalenceAssemblyFunc = equivalenceFunc
 }
 
 // IsPriorityFunctionRegistered is useful for testing providers.

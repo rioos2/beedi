@@ -52,7 +52,7 @@ func init() {
 	// Register functions that extract metadata used by predicates and priorities computations.
 	factory.RegisterPredicateMetadataProducerFactory(
 		func(args factory.PluginFactoryArgs) algorithm.MetadataProducer {
-			return predicates.NewPredicateMetadataFactory(args.PodLister)
+			return predicates.NewPredicateMetadataFactory(args.AssemblyLister)
 		})
 	factory.RegisterPriorityMetadataProducerFactory(
 		func(args factory.PluginFactoryArgs) algorithm.MetadataProducer {
@@ -69,29 +69,29 @@ func init() {
 	// Registers predicates and priorities that are not enabled by default, but user can pick when creating his
 	// own set of priorities/predicates.
 
-	// PodFitsPorts has been replaced by PodFitsHostPorts for better user understanding.
-	// For backwards compatibility with 1.0, PodFitsPorts is registered as well.
-	factory.RegisterFitPredicate("PodFitsPorts", predicates.PodFitsHostPorts)
+	// AssemblyFitsPorts has been replaced by AssemblyFitsHostPorts for better user understanding.
+	// For backwards compatibility with 1.0, AssemblyFitsPorts is registered as well.
+	factory.RegisterFitPredicate("AssemblyFitsPorts", predicates.AssemblyFitsHostPorts)
 	// Fit is defined based on the absence of port conflicts.
 	// This predicate is actually a default predicate, because it is invoked from
 	// predicates.GeneralPredicates()
-	factory.RegisterFitPredicate("PodFitsHostPorts", predicates.PodFitsHostPorts)
+	factory.RegisterFitPredicate("AssemblyFitsHostPorts", predicates.AssemblyFitsHostPorts)
 	// Fit is determined by resource availability.
 	// This predicate is actually a default predicate, because it is invoked from
 	// predicates.GeneralPredicates()
-	factory.RegisterFitPredicate("PodFitsResources", predicates.PodFitsResources)
+	factory.RegisterFitPredicate("AssemblyFitsResources", predicates.AssemblyFitsResources)
 	// Fit is determined by the presence of the Host parameter and a string match
 	// This predicate is actually a default predicate, because it is invoked from
 	// predicates.GeneralPredicates()
-	factory.RegisterFitPredicate("HostName", predicates.PodFitsHost)
+	factory.RegisterFitPredicate("HostName", predicates.AssemblyFitsHost)
 	// Fit is determined by node selector query.
-	factory.RegisterFitPredicate("MatchNodeSelector", predicates.PodMatchNodeSelector)
+	factory.RegisterFitPredicate("MatchNodeSelector", predicates.AssemblyMatchNodeSelector)
 
 	// Use equivalence class to speed up predicates & priorities
-	factory.RegisterGetEquivalencePodFunction(GetEquivalencePod)
+	factory.RegisterGetEquivalenceAssemblyFunction(GetEquivalenceAssembly)
 
-	// ServiceSpreadingPriority is a priority config factory that spreads pods by minimizing
-	// the number of pods (belonging to the same service) on the same node.
+	// ServiceSpreadingPriority is a priority config factory that spreads assemblys by minimizing
+	// the number of assemblys (belonging to the same service) on the same node.
 	// Register the factory so that it's available, but do not include it as part of the default priorities
 	// Largely replaced by "SelectorSpreadPriority", but registered for backward compatibility with 1.0
 	factory.RegisterPriorityConfigFactory(
@@ -108,9 +108,9 @@ func init() {
 	// Register the priority function so that its available
 	// but do not include it as part of the default priorities
 	factory.RegisterPriorityFunction2("EqualPriority", core.EqualPriorityMap, nil, 1)
-	// ImageLocalityPriority prioritizes nodes based on locality of images requested by a pod. Nodes with larger size
-	// of already-installed packages required by the pod will be preferred over nodes with no already-installed
-	// packages required by the pod or a small total size of already-installed packages required by the pod.
+	// ImageLocalityPriority prioritizes nodes based on locality of images requested by a assembly. Nodes with larger size
+	// of already-installed packages required by the assembly will be preferred over nodes with no already-installed
+	// packages required by the assembly or a small total size of already-installed packages required by the assembly.
 	factory.RegisterPriorityFunction2("ImageLocalityPriority", priorities.ImageLocalityPriorityMap, nil, 1)
 	// Optional, cluster-autoscaler friendly priority function - give used nodes higher priority.
 	factory.RegisterPriorityFunction2("MostRequestedPriority", priorities.MostRequestedPriorityMap, nil, 1)
@@ -152,11 +152,11 @@ func defaultPredicates() sets.String {
 				return predicates.NewMaxPDVolumeCountPredicate(predicates.AzureDiskVolumeFilter, maxVols, args.PVInfo, args.PVCInfo)
 			},
 		),
-		// Fit is determined by inter-pod affinity.
+		// Fit is determined by inter-assembly affinity.
 		factory.RegisterFitPredicateFactory(
-			"MatchInterPodAffinity",
+			"MatchInterAssemblyAffinity",
 			func(args factory.PluginFactoryArgs) algorithm.FitPredicate {
-				return predicates.NewPodAffinityPredicate(args.NodeInfo, args.PodLister)
+				return predicates.NewAssemblyAffinityPredicate(args.NodeInfo, args.AssemblyLister)
 			},
 		),
 
@@ -167,8 +167,8 @@ func defaultPredicates() sets.String {
 		// (e.g. kubelet and all schedulers)
 		factory.RegisterFitPredicate("GeneralPredicates", predicates.GeneralPredicates),
 
-		// Fit is determined based on whether a pod can tolerate all of the node's taints
-		factory.RegisterFitPredicate("PodToleratesNodeTaints", predicates.PodToleratesNodeTaints),
+		// Fit is determined based on whether a assembly can tolerate all of the node's taints
+		factory.RegisterFitPredicate("AssemblyToleratesNodeTaints", predicates.AssemblyToleratesNodeTaints),
 
 		// Fit is determined by node memory pressure condition.
 		factory.RegisterFitPredicate("CheckNodeMemoryPressure", predicates.CheckNodeMemoryPressurePredicate),
@@ -188,7 +188,7 @@ func defaultPredicates() sets.String {
 
 func defaultPriorities() sets.String {
 	return sets.NewString(
-		// spreads pods by minimizing the number of pods (belonging to the same service or replication controller) on the same node.
+		// spreads assemblys by minimizing the number of assemblys (belonging to the same service or replication controller) on the same node.
 		factory.RegisterPriorityConfigFactory(
 			"SelectorSpreadPriority",
 			factory.PriorityConfigFactory{
@@ -198,13 +198,13 @@ func defaultPriorities() sets.String {
 				Weight: 1,
 			},
 		),
-		// pods should be placed in the same topological domain (e.g. same node, same rack, same zone, same power domain, etc.)
-		// as some other pods, or, conversely, should not be placed in the same topological domain as some other pods.
+		// assemblys should be placed in the same topological domain (e.g. same node, same rack, same zone, same power domain, etc.)
+		// as some other assemblys, or, conversely, should not be placed in the same topological domain as some other assemblys.
 		factory.RegisterPriorityConfigFactory(
-			"InterPodAffinityPriority",
+			"InterAssemblyAffinityPriority",
 			factory.PriorityConfigFactory{
 				Function: func(args factory.PluginFactoryArgs) algorithm.PriorityFunction {
-					return priorities.NewInterPodAffinityPriority(args.NodeInfo, args.NodeLister, args.PodLister, args.HardPodAffinitySymmetricWeight)
+					return priorities.NewInterAssemblyAffinityPriority(args.NodeInfo, args.NodeLister, args.AssemblyLister, args.HardAssemblyAffinitySymmetricWeight)
 				},
 				Weight: 1,
 			},
@@ -218,7 +218,7 @@ func defaultPriorities() sets.String {
 
 		// Set this weight large enough to override all other priority functions.
 		// TODO: Figure out a better way to do this, maybe at same time as fixing #24720.
-		factory.RegisterPriorityFunction2("NodePreferAvoidPodsPriority", priorities.CalculateNodePreferAvoidPodsPriorityMap, nil, 10000),
+		factory.RegisterPriorityFunction2("NodePreferAvoidAssemblysPriority", priorities.CalculateNodePreferAvoidAssemblysPriorityMap, nil, 10000),
 
 		// Prioritizes nodes that have labels matching NodeAffinity
 		factory.RegisterPriorityFunction2("NodeAffinityPriority", priorities.CalculateNodeAffinityPriorityMap, priorities.CalculateNodeAffinityPriorityReduce, 1),
@@ -252,17 +252,17 @@ func copyAndReplace(set sets.String, replaceWhat, replaceWith string) sets.Strin
 	return result
 }
 
-// GetEquivalencePod returns a EquivalencePod which contains a group of pod attributes which can be reused.
-func GetEquivalencePod(pod *v1.Pod) interface{} {
-	// For now we only consider pods:
+// GetEquivalenceAssembly returns a EquivalenceAssembly which contains a group of assembly attributes which can be reused.
+func GetEquivalenceAssembly(assembly *v1.Assembly) interface{} {
+	// For now we only consider assemblys:
 	// 1. OwnerReferences is Controller
 	// 2. with same OwnerReferences
 	// to be equivalent
-	if len(pod.OwnerReferences) != 0 {
-		for _, ref := range pod.OwnerReferences {
+	if len(assembly.OwnerReferences) != 0 {
+		for _, ref := range assembly.OwnerReferences {
 			if *ref.Controller {
-				// a pod can only belongs to one controller
-				return &EquivalencePod{
+				// a assembly can only belongs to one controller
+				return &EquivalenceAssembly{
 					ControllerRef: ref,
 				}
 			}
@@ -271,7 +271,7 @@ func GetEquivalencePod(pod *v1.Pod) interface{} {
 	return nil
 }
 
-// EquivalencePod is a group of pod attributes which can be reused as equivalence to schedule other pods.
-type EquivalencePod struct {
+// EquivalenceAssembly is a group of assembly attributes which can be reused as equivalence to schedule other assemblys.
+type EquivalenceAssembly struct {
 	ControllerRef metav1.OwnerReference
 }

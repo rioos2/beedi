@@ -47,25 +47,25 @@ import (
 	"github.com/golang/glog"
 )
 
-func createRecorder(kubecli *clientset.Clientset, s *options.SchedulerServer) record.EventRecorder {
+func createRecorder(arancli *clientset.Clientset, s *options.SchedulerServer) record.EventRecorder {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
-	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubecli.Core().RESTClient()).Events("")})
+	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(arancli.Core().RESTClient()).Events("")})
 	return eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: s.SchedulerName})
 }
 
 func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
-	kubeconfig, err := clientcmd.BuildConfigFromFlags(s.ApiServer, s.ApiServerconfig)
+	beediconfig, err := clientcmd.BuildConfigFromFlags(s.ApiServer, s.ApiServerconfig)
 	if err != nil {
 		return nil, fmt.Errorf("unable to build config from flags: %v", err)
 	}
 
-	kubeconfig.ContentType = s.ContentType
-	// Override kubeconfig qps/burst settings from flags
-	kubeconfig.QPS = s.KubeAPIQPS
-	kubeconfig.Burst = int(s.KubeAPIBurst)
+	beediconfig.ContentType = s.ContentType
+	// Override beediconfig qps/burst settings from flags
+	beediconfig.QPS = s.KubeAPIQPS
+	beediconfig.Burst = int(s.KubeAPIBurst)
 
-	cli, err := clientset.NewForConfig(restclient.AddUserAgent(kubeconfig, "leader-election"))
+	cli, err := clientset.NewForConfig(restclient.AddUserAgent(beediconfig, "leader-election"))
 	if err != nil {
 		return nil, fmt.Errorf("invalid API configuration: %v", err)
 	}
@@ -75,29 +75,19 @@ func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
 // CreateScheduler encapsulates the entire creation of a runnable scheduler.
 func CreateScheduler(
 	s *options.SchedulerServer,
-	kubecli *clientset.Clientset,
+	arancli *clientset.Clientset,
 	nodeInformer coreinformers.NodeInformer,
-	podInformer coreinformers.PodInformer,
-	pvInformer coreinformers.PersistentVolumeInformer,
-	pvcInformer coreinformers.PersistentVolumeClaimInformer,
-	replicationControllerInformer coreinformers.ReplicationControllerInformer,
-	replicaSetInformer extensionsinformers.ReplicaSetInformer,
-	statefulSetInformer appsinformers.StatefulSetInformer,
-	serviceInformer coreinformers.ServiceInformer,
+	assemblyInformer coreinformers.AssemblyInformer,
+	asmFactoryInformer coreinformers.AssemblyFactoryInformer,
 	recorder record.EventRecorder,
 ) (*scheduler.Scheduler, error) {
 	configurator := factory.NewConfigFactory(
 		s.SchedulerName,
-		kubecli,
+		arancli,
 		nodeInformer,
-		podInformer,
-		pvInformer,
-		pvcInformer,
-		replicationControllerInformer,
-		replicaSetInformer,
-		statefulSetInformer,
-		serviceInformer,
-		s.HardPodAffinitySymmetricWeight,
+		assemblyInformer,
+		asmFactoryInformer,
+		s.HardAssemblyAffinitySymmetricWeight,
 	)
 
 	// Rebuild the configurator with a default Create(...) method.

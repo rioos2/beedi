@@ -40,23 +40,23 @@ func deepEqualWithoutGeneration(t *testing.T, testcase int, actual, expected *No
 	}
 }
 
-// TestAssumePodScheduled tests that after a pod is assumed, its information is aggregated
+// TestAssumeAssemblyScheduled tests that after a assembly is assumed, its information is aggregated
 // on node level.
-func TestAssumePodScheduled(t *testing.T) {
+func TestAssumeAssemblyScheduled(t *testing.T) {
 	nodeName := "node"
-	testPods := []*v1.Pod{
-		makeBasePod(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
-		makeBasePod(nodeName, "test-1", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
-		makeBasePod(nodeName, "test-2", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
-		makeBasePod(nodeName, "test-nonzero", "", "", []v1.ContainerPort{{HostPort: 80}}),
+	testAssemblys := []*v1.Assembly{
+		makeBaseAssembly(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
+		makeBaseAssembly(nodeName, "test-1", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
+		makeBaseAssembly(nodeName, "test-2", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
+		makeBaseAssembly(nodeName, "test-nonzero", "", "", []v1.ContainerPort{{HostPort: 80}}),
 	}
 
 	tests := []struct {
-		pods []*v1.Pod
+		assemblys []*v1.Assembly
 
 		wNodeInfo *NodeInfo
 	}{{
-		pods: []*v1.Pod{testPods[0]},
+		assemblys: []*v1.Assembly{testAssemblys[0]},
 		wNodeInfo: &NodeInfo{
 			requestedResource: &Resource{
 				MilliCPU: 100,
@@ -67,11 +67,11 @@ func TestAssumePodScheduled(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{testPods[0]},
+			assemblys:                []*v1.Assembly{testAssemblys[0]},
 			usedPorts:           map[int]bool{80: true},
 		},
 	}, {
-		pods: []*v1.Pod{testPods[1], testPods[2]},
+		assemblys: []*v1.Assembly{testAssemblys[1], testAssemblys[2]},
 		wNodeInfo: &NodeInfo{
 			requestedResource: &Resource{
 				MilliCPU: 300,
@@ -82,11 +82,11 @@ func TestAssumePodScheduled(t *testing.T) {
 				Memory:   1524,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{testPods[1], testPods[2]},
+			assemblys:                []*v1.Assembly{testAssemblys[1], testAssemblys[2]},
 			usedPorts:           map[int]bool{80: true, 8080: true},
 		},
 	}, { // test non-zero request
-		pods: []*v1.Pod{testPods[3]},
+		assemblys: []*v1.Assembly{testAssemblys[3]},
 		wNodeInfo: &NodeInfo{
 			requestedResource: &Resource{
 				MilliCPU: 0,
@@ -97,24 +97,24 @@ func TestAssumePodScheduled(t *testing.T) {
 				Memory:   priorityutil.DefaultMemoryRequest,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{testPods[3]},
+			assemblys:                []*v1.Assembly{testAssemblys[3]},
 			usedPorts:           map[int]bool{80: true},
 		},
 	}}
 
 	for i, tt := range tests {
 		cache := newSchedulerCache(time.Second, time.Second, nil)
-		for _, pod := range tt.pods {
-			if err := cache.AssumePod(pod); err != nil {
-				t.Fatalf("AssumePod failed: %v", err)
+		for _, assembly := range tt.assemblys {
+			if err := cache.AssumeAssembly(assembly); err != nil {
+				t.Fatalf("AssumeAssembly failed: %v", err)
 			}
 		}
 		n := cache.nodes[nodeName]
 		deepEqualWithoutGeneration(t, i, n, tt.wNodeInfo)
 
-		for _, pod := range tt.pods {
-			if err := cache.ForgetPod(pod); err != nil {
-				t.Fatalf("ForgetPod failed: %v", err)
+		for _, assembly := range tt.assemblys {
+			if err := cache.ForgetAssembly(assembly); err != nil {
+				t.Fatalf("ForgetAssembly failed: %v", err)
 			}
 		}
 		if cache.nodes[nodeName] != nil {
@@ -123,43 +123,43 @@ func TestAssumePodScheduled(t *testing.T) {
 	}
 }
 
-type testExpirePodStruct struct {
-	pod         *v1.Pod
+type testExpireAssemblyStruct struct {
+	assembly         *v1.Assembly
 	assumedTime time.Time
 }
 
-func assumeAndFinishBinding(cache *schedulerCache, pod *v1.Pod, assumedTime time.Time) error {
-	if err := cache.AssumePod(pod); err != nil {
+func assumeAndFinishBinding(cache *schedulerCache, assembly *v1.Assembly, assumedTime time.Time) error {
+	if err := cache.AssumeAssembly(assembly); err != nil {
 		return err
 	}
-	return cache.finishBinding(pod, assumedTime)
+	return cache.finishBinding(assembly, assumedTime)
 }
 
-// TestExpirePod tests that assumed pods will be removed if expired.
+// TestExpireAssembly tests that assumed assemblys will be removed if expired.
 // The removal will be reflected in node info.
-func TestExpirePod(t *testing.T) {
+func TestExpireAssembly(t *testing.T) {
 	nodeName := "node"
-	testPods := []*v1.Pod{
-		makeBasePod(nodeName, "test-1", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
-		makeBasePod(nodeName, "test-2", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
+	testAssemblys := []*v1.Assembly{
+		makeBaseAssembly(nodeName, "test-1", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
+		makeBaseAssembly(nodeName, "test-2", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
 	}
 	now := time.Now()
 	ttl := 10 * time.Second
 	tests := []struct {
-		pods        []*testExpirePodStruct
+		assemblys        []*testExpireAssemblyStruct
 		cleanupTime time.Time
 
 		wNodeInfo *NodeInfo
-	}{{ // assumed pod would expires
-		pods: []*testExpirePodStruct{
-			{pod: testPods[0], assumedTime: now},
+	}{{ // assumed assembly would expires
+		assemblys: []*testExpireAssemblyStruct{
+			{assembly: testAssemblys[0], assumedTime: now},
 		},
 		cleanupTime: now.Add(2 * ttl),
 		wNodeInfo:   nil,
 	}, { // first one would expire, second one would not.
-		pods: []*testExpirePodStruct{
-			{pod: testPods[0], assumedTime: now},
-			{pod: testPods[1], assumedTime: now.Add(3 * ttl / 2)},
+		assemblys: []*testExpireAssemblyStruct{
+			{assembly: testAssemblys[0], assumedTime: now},
+			{assembly: testAssemblys[1], assumedTime: now.Add(3 * ttl / 2)},
 		},
 		cleanupTime: now.Add(2 * ttl),
 		wNodeInfo: &NodeInfo{
@@ -172,7 +172,7 @@ func TestExpirePod(t *testing.T) {
 				Memory:   1024,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{testPods[1]},
+			assemblys:                []*v1.Assembly{testAssemblys[1]},
 			usedPorts:           map[int]bool{80: false, 8080: true},
 		},
 	}}
@@ -180,37 +180,37 @@ func TestExpirePod(t *testing.T) {
 	for i, tt := range tests {
 		cache := newSchedulerCache(ttl, time.Second, nil)
 
-		for _, pod := range tt.pods {
-			if err := assumeAndFinishBinding(cache, pod.pod, pod.assumedTime); err != nil {
-				t.Fatalf("assumePod failed: %v", err)
+		for _, assembly := range tt.assemblys {
+			if err := assumeAndFinishBinding(cache, assembly.assembly, assembly.assumedTime); err != nil {
+				t.Fatalf("assumeAssembly failed: %v", err)
 			}
 		}
-		// pods that have assumedTime + ttl < cleanupTime will get expired and removed
-		cache.cleanupAssumedPods(tt.cleanupTime)
+		// assemblys that have assumedTime + ttl < cleanupTime will get expired and removed
+		cache.cleanupAssumedAssemblys(tt.cleanupTime)
 		n := cache.nodes[nodeName]
 		deepEqualWithoutGeneration(t, i, n, tt.wNodeInfo)
 	}
 }
 
-// TestAddPodWillConfirm tests that a pod being Add()ed will be confirmed if assumed.
-// The pod info should still exist after manually expiring unconfirmed pods.
-func TestAddPodWillConfirm(t *testing.T) {
+// TestAddAssemblyWillConfirm tests that a assembly being Add()ed will be confirmed if assumed.
+// The assembly info should still exist after manually expiring unconfirmed assemblys.
+func TestAddAssemblyWillConfirm(t *testing.T) {
 	nodeName := "node"
 	now := time.Now()
 	ttl := 10 * time.Second
 
-	testPods := []*v1.Pod{
-		makeBasePod(nodeName, "test-1", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
-		makeBasePod(nodeName, "test-2", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
+	testAssemblys := []*v1.Assembly{
+		makeBaseAssembly(nodeName, "test-1", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
+		makeBaseAssembly(nodeName, "test-2", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
 	}
 	tests := []struct {
-		podsToAssume []*v1.Pod
-		podsToAdd    []*v1.Pod
+		assemblysToAssume []*v1.Assembly
+		assemblysToAdd    []*v1.Assembly
 
 		wNodeInfo *NodeInfo
-	}{{ // two pod were assumed at same time. But first one is called Add() and gets confirmed.
-		podsToAssume: []*v1.Pod{testPods[0], testPods[1]},
-		podsToAdd:    []*v1.Pod{testPods[0]},
+	}{{ // two assembly were assumed at same time. But first one is called Add() and gets confirmed.
+		assemblysToAssume: []*v1.Assembly{testAssemblys[0], testAssemblys[1]},
+		assemblysToAdd:    []*v1.Assembly{testAssemblys[0]},
 		wNodeInfo: &NodeInfo{
 			requestedResource: &Resource{
 				MilliCPU: 100,
@@ -221,41 +221,41 @@ func TestAddPodWillConfirm(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{testPods[0]},
+			assemblys:                []*v1.Assembly{testAssemblys[0]},
 			usedPorts:           map[int]bool{80: true, 8080: false},
 		},
 	}}
 
 	for i, tt := range tests {
 		cache := newSchedulerCache(ttl, time.Second, nil)
-		for _, podToAssume := range tt.podsToAssume {
-			if err := assumeAndFinishBinding(cache, podToAssume, now); err != nil {
-				t.Fatalf("assumePod failed: %v", err)
+		for _, assemblyToAssume := range tt.assemblysToAssume {
+			if err := assumeAndFinishBinding(cache, assemblyToAssume, now); err != nil {
+				t.Fatalf("assumeAssembly failed: %v", err)
 			}
 		}
-		for _, podToAdd := range tt.podsToAdd {
-			if err := cache.AddPod(podToAdd); err != nil {
-				t.Fatalf("AddPod failed: %v", err)
+		for _, assemblyToAdd := range tt.assemblysToAdd {
+			if err := cache.AddAssembly(assemblyToAdd); err != nil {
+				t.Fatalf("AddAssembly failed: %v", err)
 			}
 		}
-		cache.cleanupAssumedPods(now.Add(2 * ttl))
-		// check after expiration. confirmed pods shouldn't be expired.
+		cache.cleanupAssumedAssemblys(now.Add(2 * ttl))
+		// check after expiration. confirmed assemblys shouldn't be expired.
 		n := cache.nodes[nodeName]
 		deepEqualWithoutGeneration(t, i, n, tt.wNodeInfo)
 	}
 }
 
-// TestAddPodAfterExpiration tests that a pod being Add()ed will be added back if expired.
-func TestAddPodAfterExpiration(t *testing.T) {
+// TestAddAssemblyAfterExpiration tests that a assembly being Add()ed will be added back if expired.
+func TestAddAssemblyAfterExpiration(t *testing.T) {
 	nodeName := "node"
 	ttl := 10 * time.Second
-	basePod := makeBasePod(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}})
+	baseAssembly := makeBaseAssembly(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}})
 	tests := []struct {
-		pod *v1.Pod
+		assembly *v1.Assembly
 
 		wNodeInfo *NodeInfo
 	}{{
-		pod: basePod,
+		assembly: baseAssembly,
 		wNodeInfo: &NodeInfo{
 			requestedResource: &Resource{
 				MilliCPU: 100,
@@ -266,7 +266,7 @@ func TestAddPodAfterExpiration(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{basePod},
+			assemblys:                []*v1.Assembly{baseAssembly},
 			usedPorts:           map[int]bool{80: true},
 		},
 	}}
@@ -274,41 +274,41 @@ func TestAddPodAfterExpiration(t *testing.T) {
 	now := time.Now()
 	for i, tt := range tests {
 		cache := newSchedulerCache(ttl, time.Second, nil)
-		if err := assumeAndFinishBinding(cache, tt.pod, now); err != nil {
-			t.Fatalf("assumePod failed: %v", err)
+		if err := assumeAndFinishBinding(cache, tt.assembly, now); err != nil {
+			t.Fatalf("assumeAssembly failed: %v", err)
 		}
-		cache.cleanupAssumedPods(now.Add(2 * ttl))
+		cache.cleanupAssumedAssemblys(now.Add(2 * ttl))
 		// It should be expired and removed.
 		n := cache.nodes[nodeName]
 		if n != nil {
 			t.Errorf("#%d: expecting nil node info, but get=%v", i, n)
 		}
-		if err := cache.AddPod(tt.pod); err != nil {
-			t.Fatalf("AddPod failed: %v", err)
+		if err := cache.AddAssembly(tt.assembly); err != nil {
+			t.Fatalf("AddAssembly failed: %v", err)
 		}
-		// check after expiration. confirmed pods shouldn't be expired.
+		// check after expiration. confirmed assemblys shouldn't be expired.
 		n = cache.nodes[nodeName]
 		deepEqualWithoutGeneration(t, i, n, tt.wNodeInfo)
 	}
 }
 
-// TestUpdatePod tests that a pod will be updated if added before.
-func TestUpdatePod(t *testing.T) {
+// TestUpdateAssembly tests that a assembly will be updated if added before.
+func TestUpdateAssembly(t *testing.T) {
 	nodeName := "node"
 	ttl := 10 * time.Second
-	testPods := []*v1.Pod{
-		makeBasePod(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
-		makeBasePod(nodeName, "test", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
+	testAssemblys := []*v1.Assembly{
+		makeBaseAssembly(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
+		makeBaseAssembly(nodeName, "test", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
 	}
 	tests := []struct {
-		podsToAssume []*v1.Pod
-		podsToAdd    []*v1.Pod
-		podsToUpdate []*v1.Pod
+		assemblysToAssume []*v1.Assembly
+		assemblysToAdd    []*v1.Assembly
+		assemblysToUpdate []*v1.Assembly
 
 		wNodeInfo []*NodeInfo
-	}{{ // add a pod and then update it twice
-		podsToAdd:    []*v1.Pod{testPods[0]},
-		podsToUpdate: []*v1.Pod{testPods[0], testPods[1], testPods[0]},
+	}{{ // add a assembly and then update it twice
+		assemblysToAdd:    []*v1.Assembly{testAssemblys[0]},
+		assemblysToUpdate: []*v1.Assembly{testAssemblys[0], testAssemblys[1], testAssemblys[0]},
 		wNodeInfo: []*NodeInfo{{
 			requestedResource: &Resource{
 				MilliCPU: 200,
@@ -319,7 +319,7 @@ func TestUpdatePod(t *testing.T) {
 				Memory:   1024,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{testPods[1]},
+			assemblys:                []*v1.Assembly{testAssemblys[1]},
 			usedPorts:           map[int]bool{8080: true},
 		}, {
 			requestedResource: &Resource{
@@ -331,51 +331,51 @@ func TestUpdatePod(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{testPods[0]},
+			assemblys:                []*v1.Assembly{testAssemblys[0]},
 			usedPorts:           map[int]bool{80: true},
 		}},
 	}}
 
 	for _, tt := range tests {
 		cache := newSchedulerCache(ttl, time.Second, nil)
-		for _, podToAdd := range tt.podsToAdd {
-			if err := cache.AddPod(podToAdd); err != nil {
-				t.Fatalf("AddPod failed: %v", err)
+		for _, assemblyToAdd := range tt.assemblysToAdd {
+			if err := cache.AddAssembly(assemblyToAdd); err != nil {
+				t.Fatalf("AddAssembly failed: %v", err)
 			}
 		}
 
-		for i := range tt.podsToUpdate {
+		for i := range tt.assemblysToUpdate {
 			if i == 0 {
 				continue
 			}
-			if err := cache.UpdatePod(tt.podsToUpdate[i-1], tt.podsToUpdate[i]); err != nil {
-				t.Fatalf("UpdatePod failed: %v", err)
+			if err := cache.UpdateAssembly(tt.assemblysToUpdate[i-1], tt.assemblysToUpdate[i]); err != nil {
+				t.Fatalf("UpdateAssembly failed: %v", err)
 			}
-			// check after expiration. confirmed pods shouldn't be expired.
+			// check after expiration. confirmed assemblys shouldn't be expired.
 			n := cache.nodes[nodeName]
 			deepEqualWithoutGeneration(t, i, n, tt.wNodeInfo[i-1])
 		}
 	}
 }
 
-// TestExpireAddUpdatePod test the sequence that a pod is expired, added, then updated
-func TestExpireAddUpdatePod(t *testing.T) {
+// TestExpireAddUpdateAssembly test the sequence that a assembly is expired, added, then updated
+func TestExpireAddUpdateAssembly(t *testing.T) {
 	nodeName := "node"
 	ttl := 10 * time.Second
-	testPods := []*v1.Pod{
-		makeBasePod(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
-		makeBasePod(nodeName, "test", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
+	testAssemblys := []*v1.Assembly{
+		makeBaseAssembly(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}}),
+		makeBaseAssembly(nodeName, "test", "200m", "1Ki", []v1.ContainerPort{{HostPort: 8080}}),
 	}
 	tests := []struct {
-		podsToAssume []*v1.Pod
-		podsToAdd    []*v1.Pod
-		podsToUpdate []*v1.Pod
+		assemblysToAssume []*v1.Assembly
+		assemblysToAdd    []*v1.Assembly
+		assemblysToUpdate []*v1.Assembly
 
 		wNodeInfo []*NodeInfo
-	}{{ // Pod is assumed, expired, and added. Then it would be updated twice.
-		podsToAssume: []*v1.Pod{testPods[0]},
-		podsToAdd:    []*v1.Pod{testPods[0]},
-		podsToUpdate: []*v1.Pod{testPods[0], testPods[1], testPods[0]},
+	}{{ // Assembly is assumed, expired, and added. Then it would be updated twice.
+		assemblysToAssume: []*v1.Assembly{testAssemblys[0]},
+		assemblysToAdd:    []*v1.Assembly{testAssemblys[0]},
+		assemblysToUpdate: []*v1.Assembly{testAssemblys[0], testAssemblys[1], testAssemblys[0]},
 		wNodeInfo: []*NodeInfo{{
 			requestedResource: &Resource{
 				MilliCPU: 200,
@@ -386,7 +386,7 @@ func TestExpireAddUpdatePod(t *testing.T) {
 				Memory:   1024,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{testPods[1]},
+			assemblys:                []*v1.Assembly{testAssemblys[1]},
 			usedPorts:           map[int]bool{8080: true},
 		}, {
 			requestedResource: &Resource{
@@ -398,7 +398,7 @@ func TestExpireAddUpdatePod(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{testPods[0]},
+			assemblys:                []*v1.Assembly{testAssemblys[0]},
 			usedPorts:           map[int]bool{80: true},
 		}},
 	}}
@@ -406,42 +406,42 @@ func TestExpireAddUpdatePod(t *testing.T) {
 	now := time.Now()
 	for _, tt := range tests {
 		cache := newSchedulerCache(ttl, time.Second, nil)
-		for _, podToAssume := range tt.podsToAssume {
-			if err := assumeAndFinishBinding(cache, podToAssume, now); err != nil {
-				t.Fatalf("assumePod failed: %v", err)
+		for _, assemblyToAssume := range tt.assemblysToAssume {
+			if err := assumeAndFinishBinding(cache, assemblyToAssume, now); err != nil {
+				t.Fatalf("assumeAssembly failed: %v", err)
 			}
 		}
-		cache.cleanupAssumedPods(now.Add(2 * ttl))
+		cache.cleanupAssumedAssemblys(now.Add(2 * ttl))
 
-		for _, podToAdd := range tt.podsToAdd {
-			if err := cache.AddPod(podToAdd); err != nil {
-				t.Fatalf("AddPod failed: %v", err)
+		for _, assemblyToAdd := range tt.assemblysToAdd {
+			if err := cache.AddAssembly(assemblyToAdd); err != nil {
+				t.Fatalf("AddAssembly failed: %v", err)
 			}
 		}
 
-		for i := range tt.podsToUpdate {
+		for i := range tt.assemblysToUpdate {
 			if i == 0 {
 				continue
 			}
-			if err := cache.UpdatePod(tt.podsToUpdate[i-1], tt.podsToUpdate[i]); err != nil {
-				t.Fatalf("UpdatePod failed: %v", err)
+			if err := cache.UpdateAssembly(tt.assemblysToUpdate[i-1], tt.assemblysToUpdate[i]); err != nil {
+				t.Fatalf("UpdateAssembly failed: %v", err)
 			}
-			// check after expiration. confirmed pods shouldn't be expired.
+			// check after expiration. confirmed assemblys shouldn't be expired.
 			n := cache.nodes[nodeName]
 			deepEqualWithoutGeneration(t, i, n, tt.wNodeInfo[i-1])
 		}
 	}
 }
 
-// TestRemovePod tests after added pod is removed, its information should also be subtracted.
-func TestRemovePod(t *testing.T) {
+// TestRemoveAssembly tests after added assembly is removed, its information should also be subtracted.
+func TestRemoveAssembly(t *testing.T) {
 	nodeName := "node"
-	basePod := makeBasePod(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}})
+	baseAssembly := makeBaseAssembly(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}})
 	tests := []struct {
-		pod       *v1.Pod
+		assembly       *v1.Assembly
 		wNodeInfo *NodeInfo
 	}{{
-		pod: basePod,
+		assembly: baseAssembly,
 		wNodeInfo: &NodeInfo{
 			requestedResource: &Resource{
 				MilliCPU: 100,
@@ -452,65 +452,65 @@ func TestRemovePod(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			pods:                []*v1.Pod{basePod},
+			assemblys:                []*v1.Assembly{baseAssembly},
 			usedPorts:           map[int]bool{80: true},
 		},
 	}}
 
 	for i, tt := range tests {
 		cache := newSchedulerCache(time.Second, time.Second, nil)
-		if err := cache.AddPod(tt.pod); err != nil {
-			t.Fatalf("AddPod failed: %v", err)
+		if err := cache.AddAssembly(tt.assembly); err != nil {
+			t.Fatalf("AddAssembly failed: %v", err)
 		}
 		n := cache.nodes[nodeName]
 		deepEqualWithoutGeneration(t, i, n, tt.wNodeInfo)
 
-		if err := cache.RemovePod(tt.pod); err != nil {
-			t.Fatalf("RemovePod failed: %v", err)
+		if err := cache.RemoveAssembly(tt.assembly); err != nil {
+			t.Fatalf("RemoveAssembly failed: %v", err)
 		}
 
 		n = cache.nodes[nodeName]
 		if n != nil {
-			t.Errorf("#%d: expecting pod deleted and nil node info, get=%s", i, n)
+			t.Errorf("#%d: expecting assembly deleted and nil node info, get=%s", i, n)
 		}
 	}
 }
 
-func TestForgetPod(t *testing.T) {
+func TestForgetAssembly(t *testing.T) {
 	nodeName := "node"
-	basePod := makeBasePod(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}})
+	baseAssembly := makeBaseAssembly(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}})
 	tests := []struct {
-		pods []*v1.Pod
+		assemblys []*v1.Assembly
 	}{{
-		pods: []*v1.Pod{basePod},
+		assemblys: []*v1.Assembly{baseAssembly},
 	}}
 	now := time.Now()
 	ttl := 10 * time.Second
 
 	for i, tt := range tests {
 		cache := newSchedulerCache(ttl, time.Second, nil)
-		for _, pod := range tt.pods {
-			if err := assumeAndFinishBinding(cache, pod, now); err != nil {
-				t.Fatalf("assumePod failed: %v", err)
+		for _, assembly := range tt.assemblys {
+			if err := assumeAndFinishBinding(cache, assembly, now); err != nil {
+				t.Fatalf("assumeAssembly failed: %v", err)
 			}
 		}
-		for _, pod := range tt.pods {
-			if err := cache.ForgetPod(pod); err != nil {
-				t.Fatalf("ForgetPod failed: %v", err)
+		for _, assembly := range tt.assemblys {
+			if err := cache.ForgetAssembly(assembly); err != nil {
+				t.Fatalf("ForgetAssembly failed: %v", err)
 			}
 		}
-		cache.cleanupAssumedPods(now.Add(2 * ttl))
+		cache.cleanupAssumedAssemblys(now.Add(2 * ttl))
 		if n := cache.nodes[nodeName]; n != nil {
-			t.Errorf("#%d: expecting pod deleted and nil node info, get=%s", i, n)
+			t.Errorf("#%d: expecting assembly deleted and nil node info, get=%s", i, n)
 		}
 	}
 }
 
-// getResourceRequest returns the resource request of all containers in Pods;
+// getResourceRequest returns the resource request of all containers in Assemblys;
 // excuding initContainers.
-func getResourceRequest(pod *v1.Pod) v1.ResourceList {
+func getResourceRequest(assembly *v1.Assembly) v1.ResourceList {
 	result := &Resource{}
-	for _, container := range pod.Spec.Containers {
+	for _, container := range assembly.Spec.Containers {
 		result.Add(container.Resources.Requests)
 	}
 
@@ -518,7 +518,7 @@ func getResourceRequest(pod *v1.Pod) v1.ResourceList {
 }
 
 // buildNodeInfo creates a NodeInfo by simulating node operations in cache.
-func buildNodeInfo(node *v1.Node, pods []*v1.Pod) *NodeInfo {
+func buildNodeInfo(node *v1.Node, assemblys []*v1.Assembly) *NodeInfo {
 	expected := NewNodeInfo()
 
 	// Simulate SetNode.
@@ -527,12 +527,12 @@ func buildNodeInfo(node *v1.Node, pods []*v1.Pod) *NodeInfo {
 	expected.taints = node.Spec.Taints
 	expected.generation++
 
-	for _, pod := range pods {
-		// Simulate AddPod
-		expected.pods = append(expected.pods, pod)
-		expected.requestedResource.Add(getResourceRequest(pod))
-		expected.nonzeroRequest.Add(getResourceRequest(pod))
-		expected.usedPorts = schedutil.GetUsedPorts(pod)
+	for _, assembly := range assemblys {
+		// Simulate AddAssembly
+		expected.assemblys = append(expected.assemblys, assembly)
+		expected.requestedResource.Add(getResourceRequest(assembly))
+		expected.nonzeroRequest.Add(getResourceRequest(assembly))
+		expected.usedPorts = schedutil.GetUsedPorts(assembly)
 		expected.generation++
 	}
 
@@ -548,12 +548,12 @@ func TestNodeOperators(t *testing.T) {
 	mem_100m := resource.MustParse("100m")
 	cpu_half := resource.MustParse("500m")
 	mem_50m := resource.MustParse("50m")
-	resourceFooName := "pod.alpha.kubernetes.io/opaque-int-resource-foo"
+	resourceFooName := "assembly.alpha.kubernetes.io/opaque-int-resource-foo"
 	resourceFoo := resource.MustParse("1")
 
 	tests := []struct {
 		node *v1.Node
-		pods []*v1.Pod
+		assemblys []*v1.Assembly
 	}{
 		{
 			node: &v1.Node{
@@ -577,30 +577,30 @@ func TestNodeOperators(t *testing.T) {
 					},
 				},
 			},
-			pods: []*v1.Pod{
+			assemblys: []*v1.Assembly{
 				{
 					ObjectMeta: metav1.ObjectMeta{
-						Name: "pod1",
+						Name: "assembly1",
 					},
-					Spec: v1.PodSpec{
-						NodeName: nodeName,
-						Containers: []v1.Container{
-							{
-								Resources: v1.ResourceRequirements{
-									Requests: v1.ResourceList{
-										v1.ResourceCPU:    cpu_half,
-										v1.ResourceMemory: mem_50m,
-									},
-								},
-								Ports: []v1.ContainerPort{
-									{
-										Name:          "http",
-										HostPort:      80,
-										ContainerPort: 80,
-									},
-								},
-							},
-						},
+					NodeName: nodeName,
+					Spec: v1.AssemblySpec{
+						// Containers: []v1.Container{
+						// 	{
+						// 		Resources: v1.ResourceRequirements{
+						// 			Requests: v1.ResourceList{
+						// 				v1.ResourceCPU:    cpu_half,
+						// 				v1.ResourceMemory: mem_50m,
+						// 			},
+						// 		},
+						// 		Ports: []v1.ContainerPort{
+						// 			{
+						// 				Name:          "http",
+						// 				HostPort:      80,
+						// 				ContainerPort: 80,
+						// 			},
+						// 		},
+						// 	},
+						// },
 					},
 				},
 			},
@@ -627,41 +627,42 @@ func TestNodeOperators(t *testing.T) {
 					},
 				},
 			},
-			pods: []*v1.Pod{
+			assemblys: []*v1.Assembly{
 				{
 					ObjectMeta: metav1.ObjectMeta{
-						Name: "pod1",
+						Name: "assembly1",
 					},
-					Spec: v1.PodSpec{
-						NodeName: nodeName,
-						Containers: []v1.Container{
-							{
-								Resources: v1.ResourceRequirements{
-									Requests: v1.ResourceList{
-										v1.ResourceCPU:    cpu_half,
-										v1.ResourceMemory: mem_50m,
-									},
-								},
-							},
-						},
+					NodeName: nodeName,
+					Spec: v1.AssemblySpec{
+						// Containers: []v1.Container{
+						// 	{
+						// 		Resources: v1.ResourceRequirements{
+						// 			Requests: v1.ResourceList{
+						// 				v1.ResourceCPU:    cpu_half,
+						// 				v1.ResourceMemory: mem_50m,
+						// 			},
+						// 		},
+						// 	},
+						// },
 					},
 				},
 				{
 					ObjectMeta: metav1.ObjectMeta{
-						Name: "pod2",
+						Name: "assembly2",
 					},
-					Spec: v1.PodSpec{
-						NodeName: nodeName,
-						Containers: []v1.Container{
-							{
-								Resources: v1.ResourceRequirements{
-									Requests: v1.ResourceList{
-										v1.ResourceCPU:    cpu_half,
-										v1.ResourceMemory: mem_50m,
-									},
-								},
-							},
-						},
+					NodeName: nodeName,
+					Spec: v1.AssemblySpec{
+
+						// Containers: []v1.Container{
+						// 	{
+						// 		Resources: v1.ResourceRequirements{
+						// 			Requests: v1.ResourceList{
+						// 				v1.ResourceCPU:    cpu_half,
+						// 				v1.ResourceMemory: mem_50m,
+						// 			},
+						// 		},
+						// 	},
+						// },
 					},
 				},
 			},
@@ -669,13 +670,13 @@ func TestNodeOperators(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		expected := buildNodeInfo(test.node, test.pods)
+		expected := buildNodeInfo(test.node, test.assemblys)
 		node := test.node
 
 		cache := newSchedulerCache(time.Second, time.Second, nil)
 		cache.AddNode(node)
-		for _, pod := range test.pods {
-			cache.AddPod(pod)
+		for _, assembly := range test.assemblys {
+			cache.AddAssembly(assembly)
 		}
 
 		// Case 1: the node was added into cache successfully.
@@ -713,45 +714,45 @@ func TestNodeOperators(t *testing.T) {
 			t.Errorf("Failed to update node in schedulercache:\n got: %+v \nexpected: %+v", got, expected)
 		}
 
-		// Case 4: the node can not be removed if pods is not empty.
+		// Case 4: the node can not be removed if assemblys is not empty.
 		cache.RemoveNode(node)
 		if _, found := cache.nodes[node.Name]; !found {
-			t.Errorf("The node %v should not be removed if pods is not empty.", node.Name)
+			t.Errorf("The node %v should not be removed if assemblys is not empty.", node.Name)
 		}
 	}
 }
 
-func BenchmarkList1kNodes30kPods(b *testing.B) {
-	cache := setupCacheOf1kNodes30kPods(b)
+func BenchmarkList1kNodes30kAssemblys(b *testing.B) {
+	cache := setupCacheOf1kNodes30kAssemblys(b)
 	b.ResetTimer()
 	for n := 0; n < b.N; n++ {
 		cache.List(labels.Everything())
 	}
 }
 
-func BenchmarkExpire100Pods(b *testing.B) {
+func BenchmarkExpire100Assemblys(b *testing.B) {
 	benchmarkExpire(b, 100)
 }
 
-func BenchmarkExpire1kPods(b *testing.B) {
+func BenchmarkExpire1kAssemblys(b *testing.B) {
 	benchmarkExpire(b, 1000)
 }
 
-func BenchmarkExpire10kPods(b *testing.B) {
+func BenchmarkExpire10kAssemblys(b *testing.B) {
 	benchmarkExpire(b, 10000)
 }
 
-func benchmarkExpire(b *testing.B, podNum int) {
+func benchmarkExpire(b *testing.B, assemblyNum int) {
 	now := time.Now()
 	for n := 0; n < b.N; n++ {
 		b.StopTimer()
-		cache := setupCacheWithAssumedPods(b, podNum, now)
+		cache := setupCacheWithAssumedAssemblys(b, assemblyNum, now)
 		b.StartTimer()
-		cache.cleanupAssumedPods(now.Add(2 * time.Second))
+		cache.cleanupAssumedAssemblys(now.Add(2 * time.Second))
 	}
 }
 
-func makeBasePod(nodeName, objName, cpu, mem string, ports []v1.ContainerPort) *v1.Pod {
+func makeBaseAssembly(nodeName, objName, cpu, mem string, ports []v1.ContainerPort) *v1.Assembly {
 	req := v1.ResourceList{}
 	if cpu != "" {
 		req = v1.ResourceList{
@@ -759,49 +760,50 @@ func makeBasePod(nodeName, objName, cpu, mem string, ports []v1.ContainerPort) *
 			v1.ResourceMemory: resource.MustParse(mem),
 		}
 	}
-	return &v1.Pod{
+	return &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "node_info_cache_test",
 			Name:      objName,
 		},
-		Spec: v1.PodSpec{
-			Containers: []v1.Container{{
-				Resources: v1.ResourceRequirements{
-					Requests: req,
-				},
-				Ports: ports,
-			}},
-			NodeName: nodeName,
+		NodeName: nodeName,
+		Spec: v1.AssemblySpec{
+			// Containers: []v1.Container{{
+			// 	Resources: v1.ResourceRequirements{
+			// 		Requests: req,
+			// 	},
+			// 	Ports: ports,
+			// }},
+
 		},
 	}
 }
 
-func setupCacheOf1kNodes30kPods(b *testing.B) Cache {
+func setupCacheOf1kNodes30kAssemblys(b *testing.B) Cache {
 	cache := newSchedulerCache(time.Second, time.Second, nil)
 	for i := 0; i < 1000; i++ {
 		nodeName := fmt.Sprintf("node-%d", i)
 		for j := 0; j < 30; j++ {
-			objName := fmt.Sprintf("%s-pod-%d", nodeName, j)
-			pod := makeBasePod(nodeName, objName, "0", "0", nil)
+			objName := fmt.Sprintf("%s-assembly-%d", nodeName, j)
+			assembly := makeBaseAssembly(nodeName, objName, "0", "0", nil)
 
-			if err := cache.AddPod(pod); err != nil {
-				b.Fatalf("AddPod failed: %v", err)
+			if err := cache.AddAssembly(assembly); err != nil {
+				b.Fatalf("AddAssembly failed: %v", err)
 			}
 		}
 	}
 	return cache
 }
 
-func setupCacheWithAssumedPods(b *testing.B, podNum int, assumedTime time.Time) *schedulerCache {
+func setupCacheWithAssumedAssemblys(b *testing.B, assemblyNum int, assumedTime time.Time) *schedulerCache {
 	cache := newSchedulerCache(time.Second, time.Second, nil)
-	for i := 0; i < podNum; i++ {
+	for i := 0; i < assemblyNum; i++ {
 		nodeName := fmt.Sprintf("node-%d", i/10)
-		objName := fmt.Sprintf("%s-pod-%d", nodeName, i%10)
-		pod := makeBasePod(nodeName, objName, "0", "0", nil)
+		objName := fmt.Sprintf("%s-assembly-%d", nodeName, i%10)
+		assembly := makeBaseAssembly(nodeName, objName, "0", "0", nil)
 
-		err := assumeAndFinishBinding(cache, pod, assumedTime)
+		err := assumeAndFinishBinding(cache, assembly, assumedTime)
 		if err != nil {
-			b.Fatalf("assumePod failed: %v", err)
+			b.Fatalf("assumeAssembly failed: %v", err)
 		}
 	}
 	return cache

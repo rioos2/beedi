@@ -25,31 +25,31 @@ import (
 )
 
 type PredicateMetadataFactory struct {
-	podLister algorithm.PodLister
+	assemblyLister algorithm.AssemblyLister
 }
 
-func NewPredicateMetadataFactory(podLister algorithm.PodLister) algorithm.MetadataProducer {
+func NewPredicateMetadataFactory(assemblyLister algorithm.AssemblyLister) algorithm.MetadataProducer {
 	factory := &PredicateMetadataFactory{
-		podLister,
+		assemblyLister,
 	}
 	return factory.GetMetadata
 }
 
 // GetMetadata returns the predicateMetadata used which will be used by various predicates.
-func (pfactory *PredicateMetadataFactory) GetMetadata(pod *v1.Pod, nodeNameToInfoMap map[string]*schedulercache.NodeInfo) interface{} {
+func (pfactory *PredicateMetadataFactory) GetMetadata(assembly *v1.Assembly, nodeNameToInfoMap map[string]*schedulercache.NodeInfo) interface{} {
 	// If we cannot compute metadata, just return nil
-	if pod == nil {
+	if assembly == nil {
 		return nil
 	}
-	matchingTerms, err := getMatchingAntiAffinityTerms(pod, nodeNameToInfoMap)
+	matchingTerms, err := getMatchingAntiAffinityTerms(assembly, nodeNameToInfoMap)
 	if err != nil {
 		return nil
 	}
 	predicateMetadata := &predicateMetadata{
-		pod:                       pod,
-		podBestEffort:             isPodBestEffort(pod),
-		podRequest:                GetResourceRequest(pod),
-		podPorts:                  schedutil.GetUsedPorts(pod),
+		assembly:                       assembly,
+		assemblyBestEffort:             isAssemblyBestEffort(assembly),
+		assemblyRequest:                GetResourceRequest(assembly),
+		assemblyPorts:                  schedutil.GetUsedPorts(assembly),
 		matchingAntiAffinityTerms: matchingTerms,
 	}
 	for predicateName, precomputeFunc := range predicatePrecomputations {

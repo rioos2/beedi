@@ -68,6 +68,9 @@ type PredicateFailureReason interface {
 
 type GetEquivalencePodFunc func(pod *v1.Pod) interface{}
 
+type GetEquivalenceAssemblyFunc func(asm *v1.Assembly) interface{}
+
+
 // NodeLister interface represents anything that can list nodes for a scheduler.
 type NodeLister interface {
 	// We explicitly return []*v1.Node, instead of v1.NodeList, to avoid
@@ -81,6 +84,22 @@ type PodLister interface {
 	// performing expensive copies that are unneeded.
 	List(labels.Selector) ([]*v1.Pod, error)
 }
+
+// AssemblyLister interface represents anything that can list pods for a scheduler.
+type AssemblyLister interface {
+	// We explicitly return []*v1.Assembly, instead of v1.AssemblyLister, to avoid
+	// performing expensive copies that are unneeded.
+	List(labels.Selector) ([]*v1.Assembly, error)
+}
+
+// ServiceLister interface represents anything that can produce a list of services; the list is consumed by a scheduler.
+type AssemblyFactoryLister interface {
+	// Lists all the assemblyfactory
+	List(labels.Selector) ([]*v1.AssemblyFactory, error)
+	// Gets the assemblyfactory for the given assembly
+	GetAssemblyParentes(*v1.Assembly) ([]*v1.AssemblyFactory, error)
+}
+
 
 // ServiceLister interface represents anything that can produce a list of services; the list is consumed by a scheduler.
 type ServiceLister interface {

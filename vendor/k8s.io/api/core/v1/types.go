@@ -253,7 +253,7 @@ type Assembly struct {
 
 	Id string `json:"id"`
 
- ParentId string `json:"parent_id"`
+  ParentId string `json:"parent_id"`
 
 	URI string `json:"uri"`
 
@@ -4621,6 +4621,8 @@ type LimitRangeList struct {
 
 // The following identify resource constants for Kubernetes object types
 const (
+
+	ResourceAssemblys ResourceName = "assemblys"
 	// Pods, number
 	ResourcePods ResourceName = "pods"
 	// Services, number
@@ -5058,6 +5060,8 @@ const (
 	// When the --hard-pod-affinity-weight scheduler flag is not specified,
 	// DefaultHardPodAffinityWeight defines the weight of the implicit PreferredDuringScheduling affinity rule.
 	DefaultHardPodAffinitySymmetricWeight int = 1
+
+	DefaultHardAssemblyAffinitySymmetricWeight int = 1
 )
 
 // Sysctl defines a kernel parameter to be set

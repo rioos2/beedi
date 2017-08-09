@@ -21,15 +21,15 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func GetControllerRef(pod *v1.Pod) *metav1.OwnerReference {
-	if len(pod.OwnerReferences) == 0 {
-		return nil
-	}
-	for i := range pod.OwnerReferences {
-		ref := &pod.OwnerReferences[i]
-		if ref.Controller != nil && *ref.Controller {
-			return ref
-		}
-	}
+func GetControllerRef(assembly *v1.Assembly) *metav1.OwnerReference {
+	// if len(assembly.OwnerReferences) == 0 {
+	// 	return nil
+	// }
+	// for i := range assembly.OwnerReferences {
+	// 	ref := &assembly.OwnerReferences[i]
+	// 	if ref.Controller != nil && *ref.Controller {
+	// 		return ref
+	// 	}
+	// }
 	return nil
 }

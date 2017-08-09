@@ -22,7 +22,7 @@ import (
 	"github.com/golang/glog"
 
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
+	// priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	clientcache "k8s.io/client-go/tools/cache"
@@ -35,12 +35,12 @@ type NodeInfo struct {
 	// Overall node information.
 	node *v1.Node
 
-	pods             []*v1.Pod
-	podsWithAffinity []*v1.Pod
+	assemblys             []*v1.Assembly
+	// assemblysWithAffinity []*v1.Assembly
 	usedPorts        map[int]bool
 
-	// Total requested resource of all pods on this node.
-	// It includes assumed pods which scheduler sends binding to apiserver but
+	// Total requested resource of all assemblys on this node.
+	// It includes assumed assemblys which scheduler sends binding to apiserver but
 	// didn't get it as scheduled yet.
 	requestedResource *Resource
 	nonzeroRequest    *Resource
@@ -68,9 +68,9 @@ type Resource struct {
 	NvidiaGPU      int64
 	StorageScratch int64
 	StorageOverlay int64
-	// We store allowedPodNumber (which is Node.Status.Allocatable.Pods().Value())
+	// We store allowedAssemblyNumber (which is Node.Status.Allocatable.Assemblys().Value())
 	// explicitly as int, to avoid conversions and improve performance.
-	AllowedPodNumber   int
+	AllowedAssemblyNumber   int
 	OpaqueIntResources map[v1.ResourceName]int64
 }
 
@@ -95,8 +95,8 @@ func (r *Resource) Add(rl v1.ResourceList) {
 			r.Memory += rQuant.Value()
 		case v1.ResourceNvidiaGPU:
 			r.NvidiaGPU += rQuant.Value()
-		case v1.ResourcePods:
-			r.AllowedPodNumber += int(rQuant.Value())
+		case v1.ResourceAssemblys:
+			r.AllowedAssemblyNumber += int(rQuant.Value())
 		case v1.ResourceStorage:
 			r.StorageScratch += rQuant.Value()
 		case v1.ResourceStorageOverlay:
@@ -114,7 +114,7 @@ func (r *Resource) ResourceList() v1.ResourceList {
 		v1.ResourceCPU:            *resource.NewMilliQuantity(r.MilliCPU, resource.DecimalSI),
 		v1.ResourceMemory:         *resource.NewQuantity(r.Memory, resource.BinarySI),
 		v1.ResourceNvidiaGPU:      *resource.NewQuantity(r.NvidiaGPU, resource.DecimalSI),
-		v1.ResourcePods:           *resource.NewQuantity(int64(r.AllowedPodNumber), resource.BinarySI),
+		v1.ResourceAssemblys:           *resource.NewQuantity(int64(r.AllowedAssemblyNumber), resource.BinarySI),
 		v1.ResourceStorageOverlay: *resource.NewQuantity(r.StorageOverlay, resource.BinarySI),
 		v1.ResourceStorage:        *resource.NewQuantity(r.StorageScratch, resource.BinarySI),
 	}
@@ -129,7 +129,7 @@ func (r *Resource) Clone() *Resource {
 		MilliCPU:         r.MilliCPU,
 		Memory:           r.Memory,
 		NvidiaGPU:        r.NvidiaGPU,
-		AllowedPodNumber: r.AllowedPodNumber,
+		AllowedAssemblyNumber: r.AllowedAssemblyNumber,
 		StorageOverlay:   r.StorageOverlay,
 		StorageScratch:   r.StorageScratch,
 	}
@@ -155,9 +155,9 @@ func (r *Resource) SetOpaque(name v1.ResourceName, quantity int64) {
 }
 
 // NewNodeInfo returns a ready to use empty NodeInfo object.
-// If any pods are given in arguments, their information will be aggregated in
+// If any assemblys are given in arguments, their information will be aggregated in
 // the returned object.
-func NewNodeInfo(pods ...*v1.Pod) *NodeInfo {
+func NewNodeInfo(assemblys ...*v1.Assembly) *NodeInfo {
 	ni := &NodeInfo{
 		requestedResource:   &Resource{},
 		nonzeroRequest:      &Resource{},
@@ -165,8 +165,8 @@ func NewNodeInfo(pods ...*v1.Pod) *NodeInfo {
 		generation:          0,
 		usedPorts:           make(map[int]bool),
 	}
-	for _, pod := range pods {
-		ni.addPod(pod)
+	for _, assembly := range assemblys {
+		ni.addAssembly(assembly)
 	}
 	return ni
 }
@@ -179,12 +179,12 @@ func (n *NodeInfo) Node() *v1.Node {
 	return n.node
 }
 
-// Pods return all pods scheduled (including assumed to be) on this node.
-func (n *NodeInfo) Pods() []*v1.Pod {
+// Assemblys return all assemblys scheduled (including assumed to be) on this node.
+func (n *NodeInfo) Assemblys() []*v1.Assembly {
 	if n == nil {
 		return nil
 	}
-	return n.pods
+	return n.assemblys
 }
 
 func (n *NodeInfo) UsedPorts() map[int]bool {
@@ -194,19 +194,19 @@ func (n *NodeInfo) UsedPorts() map[int]bool {
 	return n.usedPorts
 }
 
-// PodsWithAffinity return all pods with (anti)affinity constraints on this node.
-func (n *NodeInfo) PodsWithAffinity() []*v1.Pod {
-	if n == nil {
-		return nil
-	}
-	return n.podsWithAffinity
-}
+// // AssemblysWithAffinity return all assemblys with (anti)affinity constraints on this node.
+// func (n *NodeInfo) AssemblysWithAffinity() []*v1.Assembly {
+// 	if n == nil {
+// 		return nil
+// 	}
+// 	return n.assemblysWithAffinity
+// }
 
-func (n *NodeInfo) AllowedPodNumber() int {
+func (n *NodeInfo) AllowedAssemblyNumber() int {
 	if n == nil || n.allocatableResource == nil {
 		return 0
 	}
-	return n.allocatableResource.AllowedPodNumber
+	return n.allocatableResource.AllowedAssemblyNumber
 }
 
 func (n *NodeInfo) Taints() ([]v1.Taint, error) {
@@ -230,7 +230,7 @@ func (n *NodeInfo) DiskPressureCondition() v1.ConditionStatus {
 	return n.diskPressureCondition
 }
 
-// RequestedResource returns aggregated resource request of pods on this node.
+// RequestedResource returns aggregated resource request of assemblys on this node.
 func (n *NodeInfo) RequestedResource() Resource {
 	if n == nil {
 		return emptyResource
@@ -238,7 +238,7 @@ func (n *NodeInfo) RequestedResource() Resource {
 	return *n.requestedResource
 }
 
-// NonZeroRequest returns aggregated nonzero resource request of pods on this node.
+// NonZeroRequest returns aggregated nonzero resource request of assemblys on this node.
 func (n *NodeInfo) NonZeroRequest() Resource {
 	if n == nil {
 		return emptyResource
@@ -266,17 +266,17 @@ func (n *NodeInfo) Clone() *NodeInfo {
 		usedPorts:               make(map[int]bool),
 		generation:              n.generation,
 	}
-	if len(n.pods) > 0 {
-		clone.pods = append([]*v1.Pod(nil), n.pods...)
+	if len(n.assemblys) > 0 {
+		clone.assemblys = append([]*v1.Assembly(nil), n.assemblys...)
 	}
 	if len(n.usedPorts) > 0 {
 		for k, v := range n.usedPorts {
 			clone.usedPorts[k] = v
 		}
 	}
-	if len(n.podsWithAffinity) > 0 {
-		clone.podsWithAffinity = append([]*v1.Pod(nil), n.podsWithAffinity...)
-	}
+	// if len(n.assemblysWithAffinity) > 0 {
+	// 	clone.assemblysWithAffinity = append([]*v1.Assembly(nil), n.assemblysWithAffinity...)
+	// }
 	if len(n.taints) > 0 {
 		clone.taints = append([]v1.Taint(nil), n.taints...)
 	}
@@ -285,22 +285,21 @@ func (n *NodeInfo) Clone() *NodeInfo {
 
 // String returns representation of human readable format of this NodeInfo.
 func (n *NodeInfo) String() string {
-	podKeys := make([]string, len(n.pods))
-	for i, pod := range n.pods {
-		podKeys[i] = pod.Name
+	assemblyKeys := make([]string, len(n.assemblys))
+	for i, assembly := range n.assemblys {
+		assemblyKeys[i] = assembly.Name
 	}
-	return fmt.Sprintf("&NodeInfo{Pods:%v, RequestedResource:%#v, NonZeroRequest: %#v, UsedPort: %#v, AllocatableResource:%#v}",
-		podKeys, n.requestedResource, n.nonzeroRequest, n.usedPorts, n.allocatableResource)
+	return fmt.Sprintf("&NodeInfo{Assemblys:%v, RequestedResource:%#v, NonZeroRequest: %#v, UsedPort: %#v, AllocatableResource:%#v}",
+		assemblyKeys, n.requestedResource, n.nonzeroRequest, n.usedPorts, n.allocatableResource)
 }
 
-func hasPodAffinityConstraints(pod *v1.Pod) bool {
-	affinity := pod.Spec.Affinity
-	return affinity != nil && (affinity.PodAffinity != nil || affinity.PodAntiAffinity != nil)
+func hasAssemblyAffinityConstraints(assembly *v1.Assembly) bool {
+ return false
 }
 
-// addPod adds pod information to this NodeInfo.
-func (n *NodeInfo) addPod(pod *v1.Pod) {
-	res, non0_cpu, non0_mem := calculateResource(pod)
+// addAssembly adds assembly information to this NodeInfo.
+func (n *NodeInfo) addAssembly(assembly *v1.Assembly) {
+	res, non0_cpu, non0_mem := calculateResource(assembly)
 	n.requestedResource.MilliCPU += res.MilliCPU
 	n.requestedResource.Memory += res.Memory
 	n.requestedResource.NvidiaGPU += res.NvidiaGPU
@@ -314,49 +313,49 @@ func (n *NodeInfo) addPod(pod *v1.Pod) {
 	}
 	n.nonzeroRequest.MilliCPU += non0_cpu
 	n.nonzeroRequest.Memory += non0_mem
-	n.pods = append(n.pods, pod)
-	if hasPodAffinityConstraints(pod) {
-		n.podsWithAffinity = append(n.podsWithAffinity, pod)
-	}
+	n.assemblys = append(n.assemblys, assembly)
+	// if hasAssemblyAffinityConstraints(assembly) {
+	// 	n.assemblysWithAffinity = append(n.assemblysWithAffinity, assembly)
+	// }
 
-	// Consume ports when pods added.
-	n.updateUsedPorts(pod, true)
+	// Consume ports when assemblys added.
+	n.updateUsedPorts(assembly, true)
 
 	n.generation++
 }
 
-// removePod subtracts pod information to this NodeInfo.
-func (n *NodeInfo) removePod(pod *v1.Pod) error {
-	k1, err := getPodKey(pod)
+// removeAssembly subtracts assembly information to this NodeInfo.
+func (n *NodeInfo) removeAssembly(assembly *v1.Assembly) error {
+	k1, err := getAssemblyKey(assembly)
 	if err != nil {
 		return err
 	}
 
-	for i := range n.podsWithAffinity {
-		k2, err := getPodKey(n.podsWithAffinity[i])
+	// for i := range n.assemblysWithAffinity {
+	// 	k2, err := getAssemblyKey(n.assemblysWithAffinity[i])
+	// 	if err != nil {
+	// 		glog.Errorf("Cannot get assembly key, err: %v", err)
+	// 		continue
+	// 	}
+	// 	if k1 == k2 {
+	// 		// delete the element
+	// 		n.assemblysWithAffinity[i] = n.assemblysWithAffinity[len(n.assemblysWithAffinity)-1]
+	// 		n.assemblysWithAffinity = n.assemblysWithAffinity[:len(n.assemblysWithAffinity)-1]
+	// 		break
+	// 	}
+	// }
+	for i := range n.assemblys {
+		k2, err := getAssemblyKey(n.assemblys[i])
 		if err != nil {
-			glog.Errorf("Cannot get pod key, err: %v", err)
+			glog.Errorf("Cannot get assembly key, err: %v", err)
 			continue
 		}
 		if k1 == k2 {
 			// delete the element
-			n.podsWithAffinity[i] = n.podsWithAffinity[len(n.podsWithAffinity)-1]
-			n.podsWithAffinity = n.podsWithAffinity[:len(n.podsWithAffinity)-1]
-			break
-		}
-	}
-	for i := range n.pods {
-		k2, err := getPodKey(n.pods[i])
-		if err != nil {
-			glog.Errorf("Cannot get pod key, err: %v", err)
-			continue
-		}
-		if k1 == k2 {
-			// delete the element
-			n.pods[i] = n.pods[len(n.pods)-1]
-			n.pods = n.pods[:len(n.pods)-1]
+			n.assemblys[i] = n.assemblys[len(n.assemblys)-1]
+			n.assemblys = n.assemblys[:len(n.assemblys)-1]
 			// reduce the resource data
-			res, non0_cpu, non0_mem := calculateResource(pod)
+			res, non0_cpu, non0_mem := calculateResource(assembly)
 
 			n.requestedResource.MilliCPU -= res.MilliCPU
 			n.requestedResource.Memory -= res.Memory
@@ -370,51 +369,51 @@ func (n *NodeInfo) removePod(pod *v1.Pod) error {
 			n.nonzeroRequest.MilliCPU -= non0_cpu
 			n.nonzeroRequest.Memory -= non0_mem
 
-			// Release ports when remove Pods.
-			n.updateUsedPorts(pod, false)
+			// Release ports when remove Assemblys.
+			n.updateUsedPorts(assembly, false)
 
 			n.generation++
 
 			return nil
 		}
 	}
-	return fmt.Errorf("no corresponding pod %s in pods of node %s", pod.Name, n.node.Name)
+	return fmt.Errorf("no corresponding assembly %s in assemblys of node %s", assembly.Name, n.node.Name)
 }
 
-func calculateResource(pod *v1.Pod) (res Resource, non0_cpu int64, non0_mem int64) {
-	resPtr := &res
-	for _, c := range pod.Spec.Containers {
-		resPtr.Add(c.Resources.Requests)
+func calculateResource(assembly *v1.Assembly) (res Resource, non0_cpu int64, non0_mem int64) {
+	// resPtr := &res
+	// for _, c := range assembly.Spec.Containers {
+	// 	resPtr.Add(c.Resources.Requests)
+	//
+	// 	non0_cpu_req, non0_mem_req := priorityutil.GetNonzeroRequests(&c.Resources.Requests)
+	// 	non0_cpu += non0_cpu_req
+	// 	non0_mem += non0_mem_req
+	// 	// No non-zero resources for GPUs or opaque resources.
+	// }
 
-		non0_cpu_req, non0_mem_req := priorityutil.GetNonzeroRequests(&c.Resources.Requests)
-		non0_cpu += non0_cpu_req
-		non0_mem += non0_mem_req
-		// No non-zero resources for GPUs or opaque resources.
-	}
-
-	// Account for storage requested by emptydir volumes
-	// If the storage medium is memory, should exclude the size
-	for _, vol := range pod.Spec.Volumes {
-		if vol.EmptyDir != nil && vol.EmptyDir.Medium != v1.StorageMediumMemory {
-			res.StorageScratch += vol.EmptyDir.SizeLimit.Value()
-		}
-	}
+	// // Account for storage requested by emptydir volumes
+	// // If the storage medium is memory, should exclude the size
+	// for _, vol := range assembly.Spec.Volumes {
+	// 	if vol.EmptyDir != nil && vol.EmptyDir.Medium != v1.StorageMediumMemory {
+	// 		res.StorageScratch += vol.EmptyDir.SizeLimit.Value()
+	// 	}
+	// }
 
 	return
 }
-
-func (n *NodeInfo) updateUsedPorts(pod *v1.Pod, used bool) {
-	for j := range pod.Spec.Containers {
-		container := &pod.Spec.Containers[j]
-		for k := range container.Ports {
-			podPort := &container.Ports[k]
-			// "0" is explicitly ignored in PodFitsHostPorts,
-			// which is the only function that uses this value.
-			if podPort.HostPort != 0 {
-				n.usedPorts[int(podPort.HostPort)] = used
-			}
-		}
-	}
+// ** RioOS ** have to open
+func (n *NodeInfo) updateUsedPorts(assembly *v1.Assembly, used bool) {
+	// for j := range assembly.Spec.Containers {
+	// 	container := &assembly.Spec.Containers[j]
+	// 	for k := range container.Ports {
+	// 		assemblyPort := &container.Ports[k]
+	// 		// "0" is explicitly ignored in AssemblyFitsHostPorts,
+	// 		// which is the only function that uses this value.
+	// 		if assemblyPort.HostPort != 0 {
+	// 			n.usedPorts[int(assemblyPort.HostPort)] = used
+	// 		}
+	// 	}
+	// }
 }
 
 // Sets the overall node information.
@@ -441,8 +440,8 @@ func (n *NodeInfo) SetNode(node *v1.Node) error {
 
 // Removes the overall information about the node.
 func (n *NodeInfo) RemoveNode(node *v1.Node) error {
-	// We don't remove NodeInfo for because there can still be some pods on this node -
-	// this is because notifications about pods are delivered in a different watch,
+	// We don't remove NodeInfo for because there can still be some assemblys on this node -
+	// this is because notifications about assemblys are delivered in a different watch,
 	// and thus can potentially be observed later, even though they happened before
 	// node removal. This is handled correctly in cache.go file.
 	n.node = nil
@@ -454,7 +453,7 @@ func (n *NodeInfo) RemoveNode(node *v1.Node) error {
 	return nil
 }
 
-// getPodKey returns the string key of a pod.
-func getPodKey(pod *v1.Pod) (string, error) {
-	return clientcache.MetaNamespaceKeyFunc(pod)
+// getAssemblyKey returns the string key of a assembly.
+func getAssemblyKey(assembly *v1.Assembly) (string, error) {
+	return clientcache.MetaNamespaceKeyFunc(assembly)
 }

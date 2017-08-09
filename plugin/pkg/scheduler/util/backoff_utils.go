@@ -133,3 +133,57 @@ func (p *PodBackoff) Gc() {
 		}
 	}
 }
+
+
+
+type AssemblyBackoff struct {
+	perAssemblyBackoff   map[ktypes.NamespacedName]*backoffEntry
+	lock            sync.Mutex
+	clock           clock
+	defaultDuration time.Duration
+	maxDuration     time.Duration
+}
+
+func (p *AssemblyBackoff) MaxDuration() time.Duration {
+	return p.maxDuration
+}
+
+func CreateDefaultAssemblyBackoff() *AssemblyBackoff {
+	return CreateAssemblyBackoff(1*time.Second, 60*time.Second)
+}
+
+func CreateAssemblyBackoff(defaultDuration, maxDuration time.Duration) *AssemblyBackoff {
+	return CreateAssemblyBackoffWithClock(defaultDuration, maxDuration, realClock{})
+}
+
+func CreateAssemblyBackoffWithClock(defaultDuration, maxDuration time.Duration, clock clock) *AssemblyBackoff {
+	return &AssemblyBackoff{
+		perAssemblyBackoff:   map[ktypes.NamespacedName]*backoffEntry{},
+		clock:           clock,
+		defaultDuration: defaultDuration,
+		maxDuration:     maxDuration,
+	}
+}
+
+func (p *AssemblyBackoff) GetEntry(podID ktypes.NamespacedName) *backoffEntry {
+	p.lock.Lock()
+	defer p.lock.Unlock()
+	entry, ok := p.perAssemblyBackoff[podID]
+	if !ok {
+		entry = &backoffEntry{backoff: p.defaultDuration}
+		p.perAssemblyBackoff[podID] = entry
+	}
+	entry.lastUpdate = p.clock.Now()
+	return entry
+}
+
+func (p *AssemblyBackoff) Gc() {
+	p.lock.Lock()
+	defer p.lock.Unlock()
+	now := p.clock.Now()
+	for podID, entry := range p.perAssemblyBackoff {
+		if now.Sub(entry.lastUpdate) > p.maxDuration {
+			delete(p.perAssemblyBackoff, podID)
+		}
+	}
+}

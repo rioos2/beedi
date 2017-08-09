@@ -76,21 +76,16 @@ func Run(s *options.SchedulerServer) error {
 	recorder := createRecorder(arancli, s)
 
 	informerFactory := informers.NewSharedInformerFactory(arancli, 0)
-	// cache only non-terminal pods
+	// cache only non-terminal assemblys
 
-	podInformer := factory.NewPodInformer(arancli, 0)
+	assemblyInformer := factory.NewAssemblyInformer(arancli, 0)
 
 	sched, err := CreateScheduler(
 		s,
 		arancli,
 		informerFactory.Core().V1().Nodes(),
-		podInformer,
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
+		assemblyInformer,
+		informerFactory.Core().V1().AssemblyFactorys(),
 		recorder,
 	)
 	if err != nil {
@@ -101,11 +96,11 @@ func Run(s *options.SchedulerServer) error {
 
 	stop := make(chan struct{})
 	defer close(stop)
-	go podInformer.Informer().Run(stop)
+	go assemblyInformer.Informer().Run(stop)
 	informerFactory.Start(stop)
 	// Waiting for all cache to sync before scheduling.
 	informerFactory.WaitForCacheSync(stop)
-	controller.WaitForCacheSync("scheduler", stop, podInformer.Informer().HasSynced)
+	controller.WaitForCacheSync("scheduler", stop, assemblyInformer.Informer().HasSynced)
 	run := func(_ <-chan struct{}) {
 		sched.Run()
 		select {}

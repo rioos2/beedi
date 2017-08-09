@@ -46,12 +46,12 @@ func AddUnsetLabelsToMap(aL map[string]string, labelsToAdd []string, labelSet la
 	}
 }
 
-// FilterPodsByNamespace filters pods outside a namespace from the given list.
-func FilterPodsByNamespace(pods []*v1.Pod, ns string) []*v1.Pod {
-	filtered := []*v1.Pod{}
-	for _, nsPod := range pods {
-		if nsPod.Namespace == ns {
-			filtered = append(filtered, nsPod)
+// FilterAssemblysByNamespace filters assemblys outside a namespace from the given list.
+func FilterAssemblysByNamespace(assemblys []*v1.Assembly, ns string) []*v1.Assembly {
+	filtered := []*v1.Assembly{}
+	for _, nsAssembly := range assemblys {
+		if nsAssembly.Namespace == ns {
+			filtered = append(filtered, nsAssembly)
 		}
 	}
 	return filtered

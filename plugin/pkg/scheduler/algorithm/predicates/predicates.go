@@ -106,31 +106,31 @@ func (c *CachedNodeInfo) GetNodeInfo(id string) (*v1.Node, error) {
 	return node, nil
 }
 
-//  Note that predicateMetadata and matchingPodAntiAffinityTerm need to be declared in the same file
+//  Note that predicateMetadata and matchingAssemblyAntiAffinityTerm need to be declared in the same file
 //  due to the way declarations are processed in predicate declaration unit tests.
-type matchingPodAntiAffinityTerm struct {
-	term *v1.PodAffinityTerm
+type matchingAssemblyAntiAffinityTerm struct {
+	term *v1.AssemblyAffinityTerm
 	node *v1.Node
 }
 
 type predicateMetadata struct {
-	pod                                *v1.Pod
-	podBestEffort                      bool
-	podRequest                         *schedulercache.Resource
-	podPorts                           map[int]bool
-	matchingAntiAffinityTerms          []matchingPodAntiAffinityTerm
-	serviceAffinityMatchingPodList     []*v1.Pod
-	serviceAffinityMatchingPodServices []*v1.Service
+	assembly                                *v1.Assembly
+	assemblyBestEffort                      bool
+	assemblyRequest                         *schedulercache.Resource
+	assemblyPorts                           map[int]bool
+	matchingAntiAffinityTerms          []matchingAssemblyAntiAffinityTerm
+	serviceAffinityMatchingAssemblyList     []*v1.Assembly
+	serviceAffinityMatchingAssemblyServices []*v1.Service
 }
 
-func isVolumeConflict(volume v1.Volume, pod *v1.Pod) bool {
+func isVolumeConflict(volume v1.Volume, assembly *v1.Assembly) bool {
 	// fast path if there is no conflict checking targets.
 	if volume.GCEPersistentDisk == nil && volume.AWSElasticBlockStore == nil && volume.RBD == nil && volume.ISCSI == nil {
 		return false
 	}
 
-	for _, existingVolume := range pod.Spec.Volumes {
-		// Same GCE disk mounted by multiple pods conflicts unless all pods mount it read-only.
+	for _, existingVolume := range assembly.Spec.Volumes {
+		// Same GCE disk mounted by multiple assemblys conflicts unless all assemblys mount it read-only.
 		if volume.GCEPersistentDisk != nil && existingVolume.GCEPersistentDisk != nil {
 			disk, existingDisk := volume.GCEPersistentDisk, existingVolume.GCEPersistentDisk
 			if disk.PDName == existingDisk.PDName && !(disk.ReadOnly && existingDisk.ReadOnly) {
@@ -148,8 +148,8 @@ func isVolumeConflict(volume v1.Volume, pod *v1.Pod) bool {
 			iqn := volume.ISCSI.IQN
 			eiqn := existingVolume.ISCSI.IQN
 			// two ISCSI volumes are same, if they share the same iqn. As iscsi volumes are of type
-			// RWO or ROX, we could permit only one RW mount. Same iscsi volume mounted by multiple Pods
-			// conflict unless all other pods mount as read only.
+			// RWO or ROX, we could permit only one RW mount. Same iscsi volume mounted by multiple Assemblys
+			// conflict unless all other assemblys mount as read only.
 			if iqn == eiqn && !(volume.ISCSI.ReadOnly && existingVolume.ISCSI.ReadOnly) {
 				return true
 			}
@@ -160,7 +160,7 @@ func isVolumeConflict(volume v1.Volume, pod *v1.Pod) bool {
 			emon, epool, eimage := existingVolume.RBD.CephMonitors, existingVolume.RBD.RBDPool, existingVolume.RBD.RBDImage
 			// two RBDs images are the same if they share the same Ceph monitor, are in the same RADOS Pool, and have the same image name
 			// only one read-write mount is permitted for the same RBD image.
-			// same RBD image mounted by multiple Pods conflicts unless all Pods mount the image read-only
+			// same RBD image mounted by multiple Assemblys conflicts unless all Assemblys mount the image read-only
 			if haveSame(mon, emon) && pool == epool && image == eimage && !(volume.RBD.ReadOnly && existingVolume.RBD.ReadOnly) {
 				return true
 			}
@@ -170,18 +170,18 @@ func isVolumeConflict(volume v1.Volume, pod *v1.Pod) bool {
 	return false
 }
 
-// NoDiskConflict evaluates if a pod can fit due to the volumes it requests, and those that
-// are already mounted. If there is already a volume mounted on that node, another pod that uses the same volume
+// NoDiskConflict evaluates if a assembly can fit due to the volumes it requests, and those that
+// are already mounted. If there is already a volume mounted on that node, another assembly that uses the same volume
 // can't be scheduled there.
 // This is GCE, Amazon EBS, and Ceph RBD specific for now:
 // - GCE PD allows multiple mounts as long as they're all read-only
-// - AWS EBS forbids any two pods mounting the same volume ID
-// - Ceph RBD forbids if any two pods share at least same monitor, and match pool and image.
-// - ISCSI forbids if any two pods share at least same IQN, LUN and Target
+// - AWS EBS forbids any two assemblys mounting the same volume ID
+// - Ceph RBD forbids if any two assemblys share at least same monitor, and match pool and image.
+// - ISCSI forbids if any two assemblys share at least same IQN, LUN and Target
 // TODO: migrate this into some per-volume specific code?
-func NoDiskConflict(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	for _, v := range pod.Spec.Volumes {
-		for _, ev := range nodeInfo.Pods() {
+func NoDiskConflict(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	for _, v := range assembly.Spec.Volumes {
+		for _, ev := range nodeInfo.Assemblys() {
 			if isVolumeConflict(v, ev) {
 				return false, []algorithm.PredicateFailureReason{ErrDiskConflict}, nil
 			}
@@ -204,12 +204,12 @@ type VolumeFilter struct {
 	FilterPersistentVolume func(pv *v1.PersistentVolume) (id string, relevant bool)
 }
 
-// NewMaxPDVolumeCountPredicate creates a predicate which evaluates whether a pod can fit based on the
+// NewMaxPDVolumeCountPredicate creates a predicate which evaluates whether a assembly can fit based on the
 // number of volumes which match a filter that it requests, and those that are already present.  The
 // maximum number is configurable to accommodate different systems.
 //
 // The predicate looks for both volumes used directly, as well as PVC volumes that are backed by relevant volume
-// types, counts the number of unique volumes, and rejects the new pod if it would place the total count over
+// types, counts the number of unique volumes, and rejects the new assembly if it would place the total count over
 // the maximum.
 func NewMaxPDVolumeCountPredicate(filter VolumeFilter, maxVolumes int, pvInfo PersistentVolumeInfo, pvcInfo PersistentVolumeClaimInfo) algorithm.FitPredicate {
 	c := &MaxPDVolumeCountChecker{
@@ -277,15 +277,15 @@ func (c *MaxPDVolumeCountChecker) filterVolumes(volumes []v1.Volume, namespace s
 	return nil
 }
 
-func (c *MaxPDVolumeCountChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	// If a pod doesn't have any volume attached to it, the predicate will always be true.
+func (c *MaxPDVolumeCountChecker) predicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	// If a assembly doesn't have any volume attached to it, the predicate will always be true.
 	// Thus we make a fast path for it, to avoid unnecessary computations in this case.
-	if len(pod.Spec.Volumes) == 0 {
+	if len(assembly.Spec.Volumes) == 0 {
 		return true, nil, nil
 	}
 
 	newVolumes := make(map[string]bool)
-	if err := c.filterVolumes(pod.Spec.Volumes, pod.Namespace, newVolumes); err != nil {
+	if err := c.filterVolumes(assembly.Spec.Volumes, assembly.Namespace, newVolumes); err != nil {
 		return false, nil, err
 	}
 
@@ -296,8 +296,8 @@ func (c *MaxPDVolumeCountChecker) predicate(pod *v1.Pod, meta interface{}, nodeI
 
 	// count unique volumes
 	existingVolumes := make(map[string]bool)
-	for _, existingPod := range nodeInfo.Pods() {
-		if err := c.filterVolumes(existingPod.Spec.Volumes, existingPod.Namespace, existingVolumes); err != nil {
+	for _, existingAssembly := range nodeInfo.Assemblys() {
+		if err := c.filterVolumes(existingAssembly.Spec.Volumes, existingAssembly.Namespace, existingVolumes); err != nil {
 			return false, nil, err
 		}
 	}
@@ -376,7 +376,7 @@ type VolumeZoneChecker struct {
 	pvcInfo PersistentVolumeClaimInfo
 }
 
-// VolumeZonePredicate evaluates if a pod can fit due to the volumes it requests, given
+// VolumeZonePredicate evaluates if a assembly can fit due to the volumes it requests, given
 // that some volumes may have zone scheduling constraints.  The requirement is that any
 // volume zone-labels must match the equivalent zone-labels on the node.  It is OK for
 // the node to have more zone-label constraints (for example, a hypothetical replicated
@@ -385,7 +385,7 @@ type VolumeZoneChecker struct {
 // Currently this is only supported with PersistentVolumeClaims, and looks to the labels
 // only on the bound PersistentVolume.
 //
-// Working with volumes declared inline in the pod specification (i.e. not
+// Working with volumes declared inline in the assembly specification (i.e. not
 // using a PersistentVolume) is likely to be harder, as it would require
 // determining the zone of a volume during scheduling, and that is likely to
 // require calling out to the cloud provider.  It seems that we are moving away
@@ -398,10 +398,10 @@ func NewVolumeZonePredicate(pvInfo PersistentVolumeInfo, pvcInfo PersistentVolum
 	return c.predicate
 }
 
-func (c *VolumeZoneChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	// If a pod doesn't have any volume attached to it, the predicate will always be true.
+func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	// If a assembly doesn't have any volume attached to it, the predicate will always be true.
 	// Thus we make a fast path for it, to avoid unnecessary computations in this case.
-	if len(pod.Spec.Volumes) == 0 {
+	if len(assembly.Spec.Volumes) == 0 {
 		return true, nil, nil
 	}
 
@@ -425,8 +425,8 @@ func (c *VolumeZoneChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *s
 		return true, nil, nil
 	}
 
-	namespace := pod.Namespace
-	manifest := &(pod.Spec)
+	namespace := assembly.Namespace
+	manifest := &(assembly.Spec)
 	for i := range manifest.Volumes {
 		volume := &manifest.Volumes[i]
 		if volume.PersistentVolumeClaim != nil {
@@ -463,7 +463,7 @@ func (c *VolumeZoneChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *s
 				}
 				nodeV, _ := nodeConstraints[k]
 				if v != nodeV {
-					glog.V(10).Infof("Won't schedule pod %q onto node %q due to volume %q (mismatch on %q)", pod.Name, node.Name, pvName, k)
+					glog.V(10).Infof("Won't schedule assembly %q onto node %q due to volume %q (mismatch on %q)", assembly.Name, node.Name, pvName, k)
 					return false, []algorithm.PredicateFailureReason{ErrVolumeZoneConflict}, nil
 				}
 			}
@@ -480,7 +480,7 @@ func (c *VolumeZoneChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *s
 //
 // Example:
 //
-// Pod:
+// Assembly:
 //   InitContainers
 //     IC1:
 //       CPU: 2
@@ -497,22 +497,22 @@ func (c *VolumeZoneChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *s
 //       Memory: 1G
 //
 // Result: CPU: 3, Memory: 3G
-func GetResourceRequest(pod *v1.Pod) *schedulercache.Resource {
+func GetResourceRequest(assembly *v1.Assembly) *schedulercache.Resource {
 	result := &schedulercache.Resource{}
-	for _, container := range pod.Spec.Containers {
+	for _, container := range assembly.Spec.Containers {
 		result.Add(container.Resources.Requests)
 	}
 
 	// Account for storage requested by emptydir volumes
 	// If the storage medium is memory, should exclude the size
-	for _, vol := range pod.Spec.Volumes {
+	for _, vol := range assembly.Spec.Volumes {
 		if vol.EmptyDir != nil && vol.EmptyDir.Medium != v1.StorageMediumMemory {
 			result.StorageScratch += vol.EmptyDir.SizeLimit.Value()
 		}
 	}
 
-	// take max_resource(sum_pod, any_init_container)
-	for _, container := range pod.Spec.InitContainers {
+	// take max_resource(sum_assembly, any_init_container)
+	for _, container := range assembly.Spec.InitContainers {
 		for rName, rQuantity := range container.Resources.Requests {
 			switch rName {
 			case v1.ResourceMemory:
@@ -545,50 +545,50 @@ func GetResourceRequest(pod *v1.Pod) *schedulercache.Resource {
 	return result
 }
 
-func podName(pod *v1.Pod) string {
-	return pod.Namespace + "/" + pod.Name
+func assemblyName(assembly *v1.Assembly) string {
+	return assembly.Namespace + "/" + assembly.Name
 }
 
-// PodFitsResources checks if a node has sufficient resources, such as cpu, memory, gpu, opaque int resources etc to run a pod.
-// First return value indicates whether a node has sufficient resources to run a pod while the second return value indicates the
-// predicate failure reasons if the node has insufficient resources to run the pod.
-func PodFitsResources(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// AssemblyFitsResources checks if a node has sufficient resources, such as cpu, memory, gpu, opaque int resources etc to run a assembly.
+// First return value indicates whether a node has sufficient resources to run a assembly while the second return value indicates the
+// predicate failure reasons if the node has insufficient resources to run the assembly.
+func AssemblyFitsResources(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
 
 	var predicateFails []algorithm.PredicateFailureReason
-	allowedPodNumber := nodeInfo.AllowedPodNumber()
-	if len(nodeInfo.Pods())+1 > allowedPodNumber {
-		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourcePods, 1, int64(len(nodeInfo.Pods())), int64(allowedPodNumber)))
+	allowedAssemblyNumber := nodeInfo.AllowedAssemblyNumber()
+	if len(nodeInfo.Assemblys())+1 > allowedAssemblyNumber {
+		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceAssemblys, 1, int64(len(nodeInfo.Assemblys())), int64(allowedAssemblyNumber)))
 	}
 
-	var podRequest *schedulercache.Resource
+	var assemblyRequest *schedulercache.Resource
 	if predicateMeta, ok := meta.(*predicateMetadata); ok {
-		podRequest = predicateMeta.podRequest
+		assemblyRequest = predicateMeta.assemblyRequest
 	} else {
 		// We couldn't parse metadata - fallback to computing it.
-		podRequest = GetResourceRequest(pod)
+		assemblyRequest = GetResourceRequest(assembly)
 	}
-	if podRequest.MilliCPU == 0 && podRequest.Memory == 0 && podRequest.NvidiaGPU == 0 && podRequest.StorageOverlay == 0 && podRequest.StorageScratch == 0 && len(podRequest.OpaqueIntResources) == 0 {
+	if assemblyRequest.MilliCPU == 0 && assemblyRequest.Memory == 0 && assemblyRequest.NvidiaGPU == 0 && assemblyRequest.StorageOverlay == 0 && assemblyRequest.StorageScratch == 0 && len(assemblyRequest.OpaqueIntResources) == 0 {
 		return len(predicateFails) == 0, predicateFails, nil
 	}
 
 	allocatable := nodeInfo.AllocatableResource()
-	if allocatable.MilliCPU < podRequest.MilliCPU+nodeInfo.RequestedResource().MilliCPU {
-		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceCPU, podRequest.MilliCPU, nodeInfo.RequestedResource().MilliCPU, allocatable.MilliCPU))
+	if allocatable.MilliCPU < assemblyRequest.MilliCPU+nodeInfo.RequestedResource().MilliCPU {
+		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceCPU, assemblyRequest.MilliCPU, nodeInfo.RequestedResource().MilliCPU, allocatable.MilliCPU))
 	}
-	if allocatable.Memory < podRequest.Memory+nodeInfo.RequestedResource().Memory {
-		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceMemory, podRequest.Memory, nodeInfo.RequestedResource().Memory, allocatable.Memory))
+	if allocatable.Memory < assemblyRequest.Memory+nodeInfo.RequestedResource().Memory {
+		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceMemory, assemblyRequest.Memory, nodeInfo.RequestedResource().Memory, allocatable.Memory))
 	}
-	if allocatable.NvidiaGPU < podRequest.NvidiaGPU+nodeInfo.RequestedResource().NvidiaGPU {
-		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceNvidiaGPU, podRequest.NvidiaGPU, nodeInfo.RequestedResource().NvidiaGPU, allocatable.NvidiaGPU))
+	if allocatable.NvidiaGPU < assemblyRequest.NvidiaGPU+nodeInfo.RequestedResource().NvidiaGPU {
+		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceNvidiaGPU, assemblyRequest.NvidiaGPU, nodeInfo.RequestedResource().NvidiaGPU, allocatable.NvidiaGPU))
 	}
 
-	scratchSpaceRequest := podRequest.StorageScratch
+	scratchSpaceRequest := assemblyRequest.StorageScratch
 	if allocatable.StorageOverlay == 0 {
-		scratchSpaceRequest += podRequest.StorageOverlay
+		scratchSpaceRequest += assemblyRequest.StorageOverlay
 		//scratchSpaceRequest += nodeInfo.RequestedResource().StorageOverlay
 		nodeScratchRequest := nodeInfo.RequestedResource().StorageOverlay + nodeInfo.RequestedResource().StorageScratch
 		if allocatable.StorageScratch < scratchSpaceRequest+nodeScratchRequest {
@@ -598,13 +598,13 @@ func PodFitsResources(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.No
 	} else if allocatable.StorageScratch < scratchSpaceRequest+nodeInfo.RequestedResource().StorageScratch {
 		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceStorageScratch, scratchSpaceRequest, nodeInfo.RequestedResource().StorageScratch, allocatable.StorageScratch))
 	}
-	if allocatable.StorageOverlay > 0 && allocatable.StorageOverlay < podRequest.StorageOverlay+nodeInfo.RequestedResource().StorageOverlay {
-		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceStorageOverlay, podRequest.StorageOverlay, nodeInfo.RequestedResource().StorageOverlay, allocatable.StorageOverlay))
+	if allocatable.StorageOverlay > 0 && allocatable.StorageOverlay < assemblyRequest.StorageOverlay+nodeInfo.RequestedResource().StorageOverlay {
+		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceStorageOverlay, assemblyRequest.StorageOverlay, nodeInfo.RequestedResource().StorageOverlay, allocatable.StorageOverlay))
 	}
 
-	for rName, rQuant := range podRequest.OpaqueIntResources {
+	for rName, rQuant := range assemblyRequest.OpaqueIntResources {
 		if allocatable.OpaqueIntResources[rName] < rQuant+nodeInfo.RequestedResource().OpaqueIntResources[rName] {
-			predicateFails = append(predicateFails, NewInsufficientResourceError(rName, podRequest.OpaqueIntResources[rName], nodeInfo.RequestedResource().OpaqueIntResources[rName], allocatable.OpaqueIntResources[rName]))
+			predicateFails = append(predicateFails, NewInsufficientResourceError(rName, assemblyRequest.OpaqueIntResources[rName], nodeInfo.RequestedResource().OpaqueIntResources[rName], allocatable.OpaqueIntResources[rName]))
 		}
 	}
 
@@ -612,8 +612,8 @@ func PodFitsResources(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.No
 		if len(predicateFails) == 0 {
 			// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 			// not logged. There is visible performance gain from it.
-			glog.Infof("Schedule Pod %+v on Node %+v is allowed, Node is running only %v out of %v Pods.",
-				podName(pod), node.Name, len(nodeInfo.Pods()), allowedPodNumber)
+			glog.Infof("Schedule Assembly %+v on Node %+v is allowed, Node is running only %v out of %v Assemblys.",
+				assemblyName(assembly), node.Name, len(nodeInfo.Assemblys()), allowedAssemblyNumber)
 		}
 	}
 	return len(predicateFails) == 0, predicateFails, nil
@@ -635,11 +635,11 @@ func nodeMatchesNodeSelectorTerms(node *v1.Node, nodeSelectorTerms []v1.NodeSele
 	return false
 }
 
-// The pod can only schedule onto nodes that satisfy requirements in both NodeAffinity and nodeSelector.
-func podMatchesNodeLabels(pod *v1.Pod, node *v1.Node) bool {
-	// Check if node.Labels match pod.Spec.NodeSelector.
-	if len(pod.Spec.NodeSelector) > 0 {
-		selector := labels.SelectorFromSet(pod.Spec.NodeSelector)
+// The assembly can only schedule onto nodes that satisfy requirements in both NodeAffinity and nodeSelector.
+func assemblyMatchesNodeLabels(assembly *v1.Assembly, node *v1.Node) bool {
+	// Check if node.Labels match assembly.Spec.NodeSelector.
+	if len(assembly.Spec.NodeSelector) > 0 {
+		selector := labels.SelectorFromSet(assembly.Spec.NodeSelector)
 		if !selector.Matches(labels.Set(node.Labels)) {
 			return false
 		}
@@ -652,7 +652,7 @@ func podMatchesNodeLabels(pod *v1.Pod, node *v1.Node) bool {
 	// 5. zero-length non-nil []NodeSelectorRequirement matches no nodes also, just for simplicity
 	// 6. non-nil empty NodeSelectorRequirement is not allowed
 	nodeAffinityMatches := true
-	affinity := pod.Spec.Affinity
+	affinity := assembly.Spec.Affinity
 	if affinity != nil && affinity.NodeAffinity != nil {
 		nodeAffinity := affinity.NodeAffinity
 		// if no required NodeAffinity requirements, will do no-op, means select all nodes.
@@ -681,31 +681,31 @@ func podMatchesNodeLabels(pod *v1.Pod, node *v1.Node) bool {
 	return nodeAffinityMatches
 }
 
-// PodMatchNodeSelector checks if a pod node selector matches the node label.
-func PodMatchNodeSelector(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// AssemblyMatchNodeSelector checks if a assembly node selector matches the node label.
+func AssemblyMatchNodeSelector(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
-	if podMatchesNodeLabels(pod, node) {
+	if assemblyMatchesNodeLabels(assembly, node) {
 		return true, nil, nil
 	}
 	return false, []algorithm.PredicateFailureReason{ErrNodeSelectorNotMatch}, nil
 }
 
-// PodFitsHost checks if a pod spec node name matches the current node.
-func PodFitsHost(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	if len(pod.Spec.NodeName) == 0 {
+// AssemblyFitsHost checks if a assembly spec node name matches the current node.
+func AssemblyFitsHost(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	if len(assembly.Spec.NodeName) == 0 {
 		return true, nil, nil
 	}
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
-	if pod.Spec.NodeName == node.Name {
+	if assembly.Spec.NodeName == node.Name {
 		return true, nil, nil
 	}
-	return false, []algorithm.PredicateFailureReason{ErrPodNotMatchHostName}, nil
+	return false, []algorithm.PredicateFailureReason{ErrAssemblyNotMatchHostName}, nil
 }
 
 type NodeLabelChecker struct {
@@ -732,8 +732,8 @@ func NewNodeLabelPredicate(labels []string, presence bool) algorithm.FitPredicat
 //
 // Alternately, eliminating nodes that have a certain label, regardless of value, is also useful
 // A node may have a label with "retiring" as key and the date as the value
-// and it may be desirable to avoid scheduling new pods on this node
-func (n *NodeLabelChecker) CheckNodeLabelPresence(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// and it may be desirable to avoid scheduling new assemblys on this node
+func (n *NodeLabelChecker) CheckNodeLabelPresence(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
@@ -751,7 +751,7 @@ func (n *NodeLabelChecker) CheckNodeLabelPresence(pod *v1.Pod, meta interface{},
 }
 
 type ServiceAffinity struct {
-	podLister     algorithm.PodLister
+	assemblyLister     algorithm.AssemblyLister
 	serviceLister algorithm.ServiceLister
 	nodeInfo      NodeInfo
 	labels        []string
@@ -760,28 +760,28 @@ type ServiceAffinity struct {
 // serviceAffinityPrecomputation should be run once by the scheduler before looping through the Predicate.  It is a helper function that
 // only should be referenced by NewServiceAffinityPredicate.
 func (s *ServiceAffinity) serviceAffinityPrecomputation(pm *predicateMetadata) {
-	if pm.pod == nil {
-		glog.Errorf("Cannot precompute service affinity, a pod is required to calculate service affinity.")
+	if pm.assembly == nil {
+		glog.Errorf("Cannot precompute service affinity, a assembly is required to calculate service affinity.")
 		return
 	}
 
 	var errSvc, errList error
-	// Store services which match the pod.
-	pm.serviceAffinityMatchingPodServices, errSvc = s.serviceLister.GetPodServices(pm.pod)
-	selector := CreateSelectorFromLabels(pm.pod.Labels)
-	// consider only the pods that belong to the same namespace
-	allMatches, errList := s.podLister.List(selector)
+	// Store services which match the assembly.
+	pm.serviceAffinityMatchingAssemblyServices, errSvc = s.serviceLister.GetAssemblyServices(pm.assembly)
+	selector := CreateSelectorFromLabels(pm.assembly.Labels)
+	// consider only the assemblys that belong to the same namespace
+	allMatches, errList := s.assemblyLister.List(selector)
 
 	// In the future maybe we will return them as part of the function.
 	if errSvc != nil || errList != nil {
-		glog.Errorf("Some Error were found while precomputing svc affinity: \nservices:%v , \npods:%v", errSvc, errList)
+		glog.Errorf("Some Error were found while precomputing svc affinity: \nservices:%v , \nassemblys:%v", errSvc, errList)
 	}
-	pm.serviceAffinityMatchingPodList = FilterPodsByNamespace(allMatches, pm.pod.Namespace)
+	pm.serviceAffinityMatchingAssemblyList = FilterAssemblysByNamespace(allMatches, pm.assembly.Namespace)
 }
 
-func NewServiceAffinityPredicate(podLister algorithm.PodLister, serviceLister algorithm.ServiceLister, nodeInfo NodeInfo, labels []string) (algorithm.FitPredicate, PredicateMetadataModifier) {
+func NewServiceAffinityPredicate(assemblyLister algorithm.AssemblyLister, serviceLister algorithm.ServiceLister, nodeInfo NodeInfo, labels []string) (algorithm.FitPredicate, PredicateMetadataModifier) {
 	affinity := &ServiceAffinity{
-		podLister:     podLister,
+		assemblyLister:     assemblyLister,
 		serviceLister: serviceLister,
 		nodeInfo:      nodeInfo,
 		labels:        labels,
@@ -790,56 +790,56 @@ func NewServiceAffinityPredicate(podLister algorithm.PodLister, serviceLister al
 }
 
 // checkServiceAffinity is a predicate which matches nodes in such a way to force that
-// ServiceAffinity.labels are homogenous for pods that are scheduled to a node.
-// (i.e. it returns true IFF this pod can be added to this node such that all other pods in
+// ServiceAffinity.labels are homogenous for assemblys that are scheduled to a node.
+// (i.e. it returns true IFF this assembly can be added to this node such that all other assemblys in
 // the same service are running on nodes with
 // the exact same ServiceAffinity.label values).
 //
 // For example:
-// If the first pod of a service was scheduled to a node with label "region=foo",
-// all the other subsequent pods belong to the same service will be schedule on
+// If the first assembly of a service was scheduled to a node with label "region=foo",
+// all the other subsequent assemblys belong to the same service will be schedule on
 // nodes with the same "region=foo" label.
 //
 // Details:
 //
-// If (the svc affinity labels are not a subset of pod's label selectors )
-// 	The pod has all information necessary to check affinity, the pod's label selector is sufficient to calculate
+// If (the svc affinity labels are not a subset of assembly's label selectors )
+// 	The assembly has all information necessary to check affinity, the assembly's label selector is sufficient to calculate
 // 	the match.
 // Otherwise:
-// 	Create an "implicit selector" which guarantees pods will land on nodes with similar values
+// 	Create an "implicit selector" which guarantees assemblys will land on nodes with similar values
 // 	for the affinity labels.
 //
-// 	To do this, we "reverse engineer" a selector by introspecting existing pods running under the same service+namespace.
+// 	To do this, we "reverse engineer" a selector by introspecting existing assemblys running under the same service+namespace.
 //	These backfilled labels in the selector "L" are defined like so:
 // 		- L is a label that the ServiceAffinity object needs as a matching constraints.
-// 		- L is not defined in the pod itself already.
-// 		- and SOME pod, from a service, in the same namespace, ALREADY scheduled onto a node, has a matching value.
+// 		- L is not defined in the assembly itself already.
+// 		- and SOME assembly, from a service, in the same namespace, ALREADY scheduled onto a node, has a matching value.
 //
 // WARNING: This Predicate is NOT guaranteed to work if some of the predicateMetadata data isn't precomputed...
 // For that reason it is not exported, i.e. it is highly coupled to the implementation of the FitPredicate construction.
-func (s *ServiceAffinity) checkServiceAffinity(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func (s *ServiceAffinity) checkServiceAffinity(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var services []*v1.Service
-	var pods []*v1.Pod
-	if pm, ok := meta.(*predicateMetadata); ok && (pm.serviceAffinityMatchingPodList != nil || pm.serviceAffinityMatchingPodServices != nil) {
-		services = pm.serviceAffinityMatchingPodServices
-		pods = pm.serviceAffinityMatchingPodList
+	var assemblys []*v1.Assembly
+	if pm, ok := meta.(*predicateMetadata); ok && (pm.serviceAffinityMatchingAssemblyList != nil || pm.serviceAffinityMatchingAssemblyServices != nil) {
+		services = pm.serviceAffinityMatchingAssemblyServices
+		assemblys = pm.serviceAffinityMatchingAssemblyList
 	} else {
 		// Make the predicate resilient in case metadata is missing.
-		pm = &predicateMetadata{pod: pod}
+		pm = &predicateMetadata{assembly: assembly}
 		s.serviceAffinityPrecomputation(pm)
-		pods, services = pm.serviceAffinityMatchingPodList, pm.serviceAffinityMatchingPodServices
+		assemblys, services = pm.serviceAffinityMatchingAssemblyList, pm.serviceAffinityMatchingAssemblyServices
 	}
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
-	// check if the pod being scheduled has the affinity labels specified in its NodeSelector
-	affinityLabels := FindLabelsInSet(s.labels, labels.Set(pod.Spec.NodeSelector))
+	// check if the assembly being scheduled has the affinity labels specified in its NodeSelector
+	affinityLabels := FindLabelsInSet(s.labels, labels.Set(assembly.Spec.NodeSelector))
 	// Step 1: If we don't have all constraints, introspect nodes to find the missing constraints.
 	if len(s.labels) > len(affinityLabels) {
 		if len(services) > 0 {
-			if len(pods) > 0 {
-				nodeWithAffinityLabels, err := s.nodeInfo.GetNodeInfo(pods[0].Spec.NodeName)
+			if len(assemblys) > 0 {
+				nodeWithAffinityLabels, err := s.nodeInfo.GetNodeInfo(assemblys[0].Spec.NodeName)
 				if err != nil {
 					return false, nil, err
 				}
@@ -854,14 +854,14 @@ func (s *ServiceAffinity) checkServiceAffinity(pod *v1.Pod, meta interface{}, no
 	return false, []algorithm.PredicateFailureReason{ErrServiceAffinityViolated}, nil
 }
 
-// PodFitsHostPorts checks if a node has free ports for the requested pod ports.
-func PodFitsHostPorts(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// AssemblyFitsHostPorts checks if a node has free ports for the requested assembly ports.
+func AssemblyFitsHostPorts(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var wantPorts map[int]bool
 	if predicateMeta, ok := meta.(*predicateMetadata); ok {
-		wantPorts = predicateMeta.podPorts
+		wantPorts = predicateMeta.assemblyPorts
 	} else {
 		// We couldn't parse metadata - fallback to computing it.
-		wantPorts = schedutil.GetUsedPorts(pod)
+		wantPorts = schedutil.GetUsedPorts(assembly)
 	}
 	if len(wantPorts) == 0 {
 		return true, nil, nil
@@ -870,7 +870,7 @@ func PodFitsHostPorts(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.No
 	existingPorts := nodeInfo.UsedPorts()
 	for wport := range wantPorts {
 		if wport != 0 && existingPorts[wport] {
-			return false, []algorithm.PredicateFailureReason{ErrPodNotFitsHostPorts}, nil
+			return false, []algorithm.PredicateFailureReason{ErrAssemblyNotFitsHostPorts}, nil
 		}
 	}
 	return true, nil, nil
@@ -895,10 +895,10 @@ func haveSame(a1, a2 []string) bool {
 }
 
 // GeneralPredicates checks whether noncriticalPredicates and EssentialPredicates pass. noncriticalPredicates are the predicates
-// that only non-critical pods need and EssentialPredicates are the predicates that all pods, including critical pods, need
-func GeneralPredicates(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// that only non-critical assemblys need and EssentialPredicates are the predicates that all assemblys, including critical assemblys, need
+func GeneralPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var predicateFails []algorithm.PredicateFailureReason
-	fit, reasons, err := noncriticalPredicates(pod, meta, nodeInfo)
+	fit, reasons, err := noncriticalPredicates(assembly, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -906,7 +906,7 @@ func GeneralPredicates(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.N
 		predicateFails = append(predicateFails, reasons...)
 	}
 
-	fit, reasons, err = EssentialPredicates(pod, meta, nodeInfo)
+	fit, reasons, err = EssentialPredicates(assembly, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -917,10 +917,10 @@ func GeneralPredicates(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.N
 	return len(predicateFails) == 0, predicateFails, nil
 }
 
-// noncriticalPredicates are the predicates that only non-critical pods need
-func noncriticalPredicates(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// noncriticalPredicates are the predicates that only non-critical assemblys need
+func noncriticalPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var predicateFails []algorithm.PredicateFailureReason
-	fit, reasons, err := PodFitsResources(pod, meta, nodeInfo)
+	fit, reasons, err := AssemblyFitsResources(assembly, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -931,10 +931,10 @@ func noncriticalPredicates(pod *v1.Pod, meta interface{}, nodeInfo *schedulercac
 	return len(predicateFails) == 0, predicateFails, nil
 }
 
-// EssentialPredicates are the predicates that all pods, including critical pods, need
-func EssentialPredicates(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// EssentialPredicates are the predicates that all assemblys, including critical assemblys, need
+func EssentialPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var predicateFails []algorithm.PredicateFailureReason
-	fit, reasons, err := PodFitsHost(pod, meta, nodeInfo)
+	fit, reasons, err := AssemblyFitsHost(assembly, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -942,9 +942,9 @@ func EssentialPredicates(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache
 		predicateFails = append(predicateFails, reasons...)
 	}
 
-	// TODO: PodFitsHostPorts is essential for now, but kubelet should ideally
-	//       preempt pods to free up host ports too
-	fit, reasons, err = PodFitsHostPorts(pod, meta, nodeInfo)
+	// TODO: AssemblyFitsHostPorts is essential for now, but kubelet should ideally
+	//       preempt assemblys to free up host ports too
+	fit, reasons, err = AssemblyFitsHostPorts(assembly, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -952,7 +952,7 @@ func EssentialPredicates(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache
 		predicateFails = append(predicateFails, reasons...)
 	}
 
-	fit, reasons, err = PodMatchNodeSelector(pod, meta, nodeInfo)
+	fit, reasons, err = AssemblyMatchNodeSelector(assembly, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -962,115 +962,115 @@ func EssentialPredicates(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache
 	return len(predicateFails) == 0, predicateFails, nil
 }
 
-type PodAffinityChecker struct {
+type AssemblyAffinityChecker struct {
 	info      NodeInfo
-	podLister algorithm.PodLister
+	assemblyLister algorithm.AssemblyLister
 }
 
-func NewPodAffinityPredicate(info NodeInfo, podLister algorithm.PodLister) algorithm.FitPredicate {
-	checker := &PodAffinityChecker{
+func NewAssemblyAffinityPredicate(info NodeInfo, assemblyLister algorithm.AssemblyLister) algorithm.FitPredicate {
+	checker := &AssemblyAffinityChecker{
 		info:      info,
-		podLister: podLister,
+		assemblyLister: assemblyLister,
 	}
-	return checker.InterPodAffinityMatches
+	return checker.InterAssemblyAffinityMatches
 }
 
-// InterPodAffinityMatches checks if a pod can be scheduled on the specified node with pod affinity/anti-affinity configuration.
-// First return value indicates whether a pod can be scheduled on the specified node while the second return value indicates the
-// predicate failure reasons if the pod cannot be scheduled on the specified node.
-func (c *PodAffinityChecker) InterPodAffinityMatches(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// InterAssemblyAffinityMatches checks if a assembly can be scheduled on the specified node with assembly affinity/anti-affinity configuration.
+// First return value indicates whether a assembly can be scheduled on the specified node while the second return value indicates the
+// predicate failure reasons if the assembly cannot be scheduled on the specified node.
+func (c *AssemblyAffinityChecker) InterAssemblyAffinityMatches(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
-	if !c.satisfiesExistingPodsAntiAffinity(pod, meta, node) {
-		return false, []algorithm.PredicateFailureReason{ErrPodAffinityNotMatch}, nil
+	if !c.satisfiesExistingAssemblysAntiAffinity(assembly, meta, node) {
+		return false, []algorithm.PredicateFailureReason{ErrAssemblyAffinityNotMatch}, nil
 	}
 
-	// Now check if <pod> requirements will be satisfied on this node.
-	affinity := pod.Spec.Affinity
-	if affinity == nil || (affinity.PodAffinity == nil && affinity.PodAntiAffinity == nil) {
+	// Now check if <assembly> requirements will be satisfied on this node.
+	affinity := assembly.Spec.Affinity
+	if affinity == nil || (affinity.AssemblyAffinity == nil && affinity.AssemblyAntiAffinity == nil) {
 		return true, nil, nil
 	}
-	if !c.satisfiesPodsAffinityAntiAffinity(pod, node, affinity) {
-		return false, []algorithm.PredicateFailureReason{ErrPodAffinityNotMatch}, nil
+	if !c.satisfiesAssemblysAffinityAntiAffinity(assembly, node, affinity) {
+		return false, []algorithm.PredicateFailureReason{ErrAssemblyAffinityNotMatch}, nil
 	}
 
 	if glog.V(10) {
 		// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 		// not logged. There is visible performance gain from it.
-		glog.Infof("Schedule Pod %+v on Node %+v is allowed, pod (anti)affinity constraints satisfied",
-			podName(pod), node.Name)
+		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, assembly (anti)affinity constraints satisfied",
+			assemblyName(assembly), node.Name)
 	}
 	return true, nil, nil
 }
 
-// anyPodMatchesPodAffinityTerm checks if any of given pods can match the specific podAffinityTerm.
-// First return value indicates whether a matching pod exists on a node that matches the topology key,
-// while the second return value indicates whether a matching pod exists anywhere.
-// TODO: Do we really need any pod matching, or all pods matching? I think the latter.
-func (c *PodAffinityChecker) anyPodMatchesPodAffinityTerm(pod *v1.Pod, allPods []*v1.Pod, node *v1.Node, term *v1.PodAffinityTerm) (bool, bool, error) {
+// anyAssemblyMatchesAssemblyAffinityTerm checks if any of given assemblys can match the specific assemblyAffinityTerm.
+// First return value indicates whether a matching assembly exists on a node that matches the topology key,
+// while the second return value indicates whether a matching assembly exists anywhere.
+// TODO: Do we really need any assembly matching, or all assemblys matching? I think the latter.
+func (c *AssemblyAffinityChecker) anyAssemblyMatchesAssemblyAffinityTerm(assembly *v1.Assembly, allAssemblys []*v1.Assembly, node *v1.Node, term *v1.AssemblyAffinityTerm) (bool, bool, error) {
 	if len(term.TopologyKey) == 0 {
-		return false, false, fmt.Errorf("empty topologyKey is not allowed except for PreferredDuringScheduling pod anti-affinity")
+		return false, false, fmt.Errorf("empty topologyKey is not allowed except for PreferredDuringScheduling assembly anti-affinity")
 	}
-	matchingPodExists := false
-	namespaces := priorityutil.GetNamespacesFromPodAffinityTerm(pod, term)
+	matchingAssemblyExists := false
+	namespaces := priorityutil.GetNamespacesFromAssemblyAffinityTerm(assembly, term)
 	selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 	if err != nil {
 		return false, false, err
 	}
-	for _, existingPod := range allPods {
-		match := priorityutil.PodMatchesTermsNamespaceAndSelector(existingPod, namespaces, selector)
+	for _, existingAssembly := range allAssemblys {
+		match := priorityutil.AssemblyMatchesTermsNamespaceAndSelector(existingAssembly, namespaces, selector)
 		if match {
-			matchingPodExists = true
-			existingPodNode, err := c.info.GetNodeInfo(existingPod.Spec.NodeName)
+			matchingAssemblyExists = true
+			existingAssemblyNode, err := c.info.GetNodeInfo(existingAssembly.Spec.NodeName)
 			if err != nil {
-				return false, matchingPodExists, err
+				return false, matchingAssemblyExists, err
 			}
-			if priorityutil.NodesHaveSameTopologyKey(node, existingPodNode, term.TopologyKey) {
-				return true, matchingPodExists, nil
+			if priorityutil.NodesHaveSameTopologyKey(node, existingAssemblyNode, term.TopologyKey) {
+				return true, matchingAssemblyExists, nil
 			}
 		}
 	}
-	return false, matchingPodExists, nil
+	return false, matchingAssemblyExists, nil
 }
 
-func getPodAffinityTerms(podAffinity *v1.PodAffinity) (terms []v1.PodAffinityTerm) {
-	if podAffinity != nil {
-		if len(podAffinity.RequiredDuringSchedulingIgnoredDuringExecution) != 0 {
-			terms = podAffinity.RequiredDuringSchedulingIgnoredDuringExecution
+func getAssemblyAffinityTerms(assemblyAffinity *v1.AssemblyAffinity) (terms []v1.AssemblyAffinityTerm) {
+	if assemblyAffinity != nil {
+		if len(assemblyAffinity.RequiredDuringSchedulingIgnoredDuringExecution) != 0 {
+			terms = assemblyAffinity.RequiredDuringSchedulingIgnoredDuringExecution
 		}
 		// TODO: Uncomment this block when implement RequiredDuringSchedulingRequiredDuringExecution.
-		//if len(podAffinity.RequiredDuringSchedulingRequiredDuringExecution) != 0 {
-		//	terms = append(terms, podAffinity.RequiredDuringSchedulingRequiredDuringExecution...)
+		//if len(assemblyAffinity.RequiredDuringSchedulingRequiredDuringExecution) != 0 {
+		//	terms = append(terms, assemblyAffinity.RequiredDuringSchedulingRequiredDuringExecution...)
 		//}
 	}
 	return terms
 }
 
-func getPodAntiAffinityTerms(podAntiAffinity *v1.PodAntiAffinity) (terms []v1.PodAffinityTerm) {
-	if podAntiAffinity != nil {
-		if len(podAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution) != 0 {
-			terms = podAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution
+func getAssemblyAntiAffinityTerms(assemblyAntiAffinity *v1.AssemblyAntiAffinity) (terms []v1.AssemblyAffinityTerm) {
+	if assemblyAntiAffinity != nil {
+		if len(assemblyAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution) != 0 {
+			terms = assemblyAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution
 		}
 		// TODO: Uncomment this block when implement RequiredDuringSchedulingRequiredDuringExecution.
-		//if len(podAntiAffinity.RequiredDuringSchedulingRequiredDuringExecution) != 0 {
-		//	terms = append(terms, podAntiAffinity.RequiredDuringSchedulingRequiredDuringExecution...)
+		//if len(assemblyAntiAffinity.RequiredDuringSchedulingRequiredDuringExecution) != 0 {
+		//	terms = append(terms, assemblyAntiAffinity.RequiredDuringSchedulingRequiredDuringExecution...)
 		//}
 	}
 	return terms
 }
 
-func getMatchingAntiAffinityTerms(pod *v1.Pod, nodeInfoMap map[string]*schedulercache.NodeInfo) ([]matchingPodAntiAffinityTerm, error) {
+func getMatchingAntiAffinityTerms(assembly *v1.Assembly, nodeInfoMap map[string]*schedulercache.NodeInfo) ([]matchingAssemblyAntiAffinityTerm, error) {
 	allNodeNames := make([]string, 0, len(nodeInfoMap))
 	for name := range nodeInfoMap {
 		allNodeNames = append(allNodeNames, name)
 	}
 
 	var lock sync.Mutex
-	var result []matchingPodAntiAffinityTerm
+	var result []matchingAssemblyAntiAffinityTerm
 	var firstError error
-	appendResult := func(toAppend []matchingPodAntiAffinityTerm) {
+	appendResult := func(toAppend []matchingAssemblyAntiAffinityTerm) {
 		lock.Lock()
 		defer lock.Unlock()
 		result = append(result, toAppend...)
@@ -1090,21 +1090,21 @@ func getMatchingAntiAffinityTerms(pod *v1.Pod, nodeInfoMap map[string]*scheduler
 			catchError(fmt.Errorf("node not found"))
 			return
 		}
-		var nodeResult []matchingPodAntiAffinityTerm
-		for _, existingPod := range nodeInfo.PodsWithAffinity() {
-			affinity := existingPod.Spec.Affinity
+		var nodeResult []matchingAssemblyAntiAffinityTerm
+		for _, existingAssembly := range nodeInfo.AssemblysWithAffinity() {
+			affinity := existingAssembly.Spec.Affinity
 			if affinity == nil {
 				continue
 			}
-			for _, term := range getPodAntiAffinityTerms(affinity.PodAntiAffinity) {
-				namespaces := priorityutil.GetNamespacesFromPodAffinityTerm(existingPod, &term)
+			for _, term := range getAssemblyAntiAffinityTerms(affinity.AssemblyAntiAffinity) {
+				namespaces := priorityutil.GetNamespacesFromAssemblyAffinityTerm(existingAssembly, &term)
 				selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 				if err != nil {
 					catchError(err)
 					return
 				}
-				if priorityutil.PodMatchesTermsNamespaceAndSelector(pod, namespaces, selector) {
-					nodeResult = append(nodeResult, matchingPodAntiAffinityTerm{term: &term, node: node})
+				if priorityutil.AssemblyMatchesTermsNamespaceAndSelector(assembly, namespaces, selector) {
+					nodeResult = append(nodeResult, matchingAssemblyAntiAffinityTerm{term: &term, node: node})
 				}
 			}
 		}
@@ -1116,23 +1116,23 @@ func getMatchingAntiAffinityTerms(pod *v1.Pod, nodeInfoMap map[string]*scheduler
 	return result, firstError
 }
 
-func (c *PodAffinityChecker) getMatchingAntiAffinityTerms(pod *v1.Pod, allPods []*v1.Pod) ([]matchingPodAntiAffinityTerm, error) {
-	var result []matchingPodAntiAffinityTerm
-	for _, existingPod := range allPods {
-		affinity := existingPod.Spec.Affinity
-		if affinity != nil && affinity.PodAntiAffinity != nil {
-			existingPodNode, err := c.info.GetNodeInfo(existingPod.Spec.NodeName)
+func (c *AssemblyAffinityChecker) getMatchingAntiAffinityTerms(assembly *v1.Assembly, allAssemblys []*v1.Assembly) ([]matchingAssemblyAntiAffinityTerm, error) {
+	var result []matchingAssemblyAntiAffinityTerm
+	for _, existingAssembly := range allAssemblys {
+		affinity := existingAssembly.Spec.Affinity
+		if affinity != nil && affinity.AssemblyAntiAffinity != nil {
+			existingAssemblyNode, err := c.info.GetNodeInfo(existingAssembly.Spec.NodeName)
 			if err != nil {
 				return nil, err
 			}
-			for _, term := range getPodAntiAffinityTerms(affinity.PodAntiAffinity) {
-				namespaces := priorityutil.GetNamespacesFromPodAffinityTerm(existingPod, &term)
+			for _, term := range getAssemblyAntiAffinityTerms(affinity.AssemblyAntiAffinity) {
+				namespaces := priorityutil.GetNamespacesFromAssemblyAffinityTerm(existingAssembly, &term)
 				selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 				if err != nil {
 					return nil, err
 				}
-				if priorityutil.PodMatchesTermsNamespaceAndSelector(pod, namespaces, selector) {
-					result = append(result, matchingPodAntiAffinityTerm{term: &term, node: existingPodNode})
+				if priorityutil.AssemblyMatchesTermsNamespaceAndSelector(assembly, namespaces, selector) {
+					result = append(result, matchingAssemblyAntiAffinityTerm{term: &term, node: existingAssemblyNode})
 				}
 			}
 		}
@@ -1140,89 +1140,89 @@ func (c *PodAffinityChecker) getMatchingAntiAffinityTerms(pod *v1.Pod, allPods [
 	return result, nil
 }
 
-// Checks if scheduling the pod onto this node would break any anti-affinity
-// rules indicated by the existing pods.
-func (c *PodAffinityChecker) satisfiesExistingPodsAntiAffinity(pod *v1.Pod, meta interface{}, node *v1.Node) bool {
-	var matchingTerms []matchingPodAntiAffinityTerm
+// Checks if scheduling the assembly onto this node would break any anti-affinity
+// rules indicated by the existing assemblys.
+func (c *AssemblyAffinityChecker) satisfiesExistingAssemblysAntiAffinity(assembly *v1.Assembly, meta interface{}, node *v1.Node) bool {
+	var matchingTerms []matchingAssemblyAntiAffinityTerm
 	if predicateMeta, ok := meta.(*predicateMetadata); ok {
 		matchingTerms = predicateMeta.matchingAntiAffinityTerms
 	} else {
-		allPods, err := c.podLister.List(labels.Everything())
+		allAssemblys, err := c.assemblyLister.List(labels.Everything())
 		if err != nil {
-			glog.Errorf("Failed to get all pods, %+v", err)
+			glog.Errorf("Failed to get all assemblys, %+v", err)
 			return false
 		}
-		if matchingTerms, err = c.getMatchingAntiAffinityTerms(pod, allPods); err != nil {
-			glog.Errorf("Failed to get all terms that pod %+v matches, err: %+v", podName(pod), err)
+		if matchingTerms, err = c.getMatchingAntiAffinityTerms(assembly, allAssemblys); err != nil {
+			glog.Errorf("Failed to get all terms that assembly %+v matches, err: %+v", assemblyName(assembly), err)
 			return false
 		}
 	}
 	for _, term := range matchingTerms {
 		if len(term.term.TopologyKey) == 0 {
-			glog.Error("Empty topologyKey is not allowed except for PreferredDuringScheduling pod anti-affinity")
+			glog.Error("Empty topologyKey is not allowed except for PreferredDuringScheduling assembly anti-affinity")
 			return false
 		}
 		if priorityutil.NodesHaveSameTopologyKey(node, term.node, term.term.TopologyKey) {
-			glog.V(10).Infof("Cannot schedule pod %+v onto node %v,because of PodAntiAffinityTerm %v",
-				podName(pod), node.Name, term.term)
+			glog.V(10).Infof("Cannot schedule assembly %+v onto node %v,because of AssemblyAntiAffinityTerm %v",
+				assemblyName(assembly), node.Name, term.term)
 			return false
 		}
 	}
 	if glog.V(10) {
 		// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 		// not logged. There is visible performance gain from it.
-		glog.Infof("Schedule Pod %+v on Node %+v is allowed, existing pods anti-affinity rules satisfied.",
-			podName(pod), node.Name)
+		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, existing assemblys anti-affinity rules satisfied.",
+			assemblyName(assembly), node.Name)
 	}
 	return true
 }
 
-// Checks if scheduling the pod onto this node would break any rules of this pod.
-func (c *PodAffinityChecker) satisfiesPodsAffinityAntiAffinity(pod *v1.Pod, node *v1.Node, affinity *v1.Affinity) bool {
-	allPods, err := c.podLister.List(labels.Everything())
+// Checks if scheduling the assembly onto this node would break any rules of this assembly.
+func (c *AssemblyAffinityChecker) satisfiesAssemblysAffinityAntiAffinity(assembly *v1.Assembly, node *v1.Node, affinity *v1.Affinity) bool {
+	allAssemblys, err := c.assemblyLister.List(labels.Everything())
 	if err != nil {
 		return false
 	}
 
 	// Check all affinity terms.
-	for _, term := range getPodAffinityTerms(affinity.PodAffinity) {
-		termMatches, matchingPodExists, err := c.anyPodMatchesPodAffinityTerm(pod, allPods, node, &term)
+	for _, term := range getAssemblyAffinityTerms(affinity.AssemblyAffinity) {
+		termMatches, matchingAssemblyExists, err := c.anyAssemblyMatchesAssemblyAffinityTerm(assembly, allAssemblys, node, &term)
 		if err != nil {
-			glog.Errorf("Cannot schedule pod %+v onto node %v,because of PodAffinityTerm %v, err: %v",
-				podName(pod), node.Name, term, err)
+			glog.Errorf("Cannot schedule assembly %+v onto node %v,because of AssemblyAffinityTerm %v, err: %v",
+				assemblyName(assembly), node.Name, term, err)
 			return false
 		}
 		if !termMatches {
-			// If the requirement matches a pod's own labels are namespace, and there are
-			// no other such pods, then disregard the requirement. This is necessary to
-			// not block forever because the first pod of the collection can't be scheduled.
-			if matchingPodExists {
-				glog.V(10).Infof("Cannot schedule pod %+v onto node %v,because of PodAffinityTerm %v, err: %v",
-					podName(pod), node.Name, term, err)
+			// If the requirement matches a assembly's own labels are namespace, and there are
+			// no other such assemblys, then disregard the requirement. This is necessary to
+			// not block forever because the first assembly of the collection can't be scheduled.
+			if matchingAssemblyExists {
+				glog.V(10).Infof("Cannot schedule assembly %+v onto node %v,because of AssemblyAffinityTerm %v, err: %v",
+					assemblyName(assembly), node.Name, term, err)
 				return false
 			}
-			namespaces := priorityutil.GetNamespacesFromPodAffinityTerm(pod, &term)
+			namespaces := priorityutil.GetNamespacesFromAssemblyAffinityTerm(assembly, &term)
 			selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 			if err != nil {
-				glog.Errorf("Cannot parse selector on term %v for pod %v. Details %v",
-					term, podName(pod), err)
+				glog.Errorf("Cannot parse selector on term %v for assembly %v. Details %v",
+					term, assemblyName(assembly), err)
 				return false
 			}
-			match := priorityutil.PodMatchesTermsNamespaceAndSelector(pod, namespaces, selector)
+			match := priorityutil.AssemblyMatchesTermsNamespaceAndSelector(assembly, namespaces, selector)
 			if !match {
-				glog.V(10).Infof("Cannot schedule pod %+v onto node %v,because of PodAffinityTerm %v, err: %v",
-					podName(pod), node.Name, term, err)
+				glog.V(10).Infof("Cannot schedule assembly %+v onto node %v,because of AssemblyAffinityTerm %v, err: %v",
+					assemblyName(assembly), node.Name, term, err)
 				return false
 			}
 		}
 	}
 
 	// Check all anti-affinity terms.
-	for _, term := range getPodAntiAffinityTerms(affinity.PodAntiAffinity) {
-		termMatches, _, err := c.anyPodMatchesPodAffinityTerm(pod, allPods, node, &term)
+	for _, term := range getAssemblyAntiAffinityTerms(affinity.AssemblyAntiAffinity) {
+		termMatches, _, err := c.anyAssemblyMatchesAssemblyAffinityTerm(assembly, allAssemblys, node, &term)
 		if err != nil || termMatches {
-			glog.V(10).Infof("Cannot schedule pod %+v onto node %v,because of PodAntiAffinityTerm %v, err: %v",
-				podName(pod), node.Name, term, err)
+			glog.V(10).Infof("Cannot schedule assembly %+v onto node %v,because of AssemblyAntiAffinityTerm %v, err: %v",
+				assemblyName(assembly), node.Name, term, err)
 			return false
 		}
 	}
@@ -1230,56 +1230,56 @@ func (c *PodAffinityChecker) satisfiesPodsAffinityAntiAffinity(pod *v1.Pod, node
 	if glog.V(10) {
 		// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 		// not logged. There is visible performance gain from it.
-		glog.Infof("Schedule Pod %+v on Node %+v is allowed, pod afinnity/anti-affinity constraints satisfied.",
-			podName(pod), node.Name)
+		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, assembly afinnity/anti-affinity constraints satisfied.",
+			assemblyName(assembly), node.Name)
 	}
 	return true
 }
 
-// PodToleratesNodeTaints checks if a pod tolertaions can tolerate the node taints
-func PodToleratesNodeTaints(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	return podToleratesNodeTaints(pod, nodeInfo, func(t *v1.Taint) bool {
-		// PodToleratesNodeTaints is only interested in NoSchedule and NoExecute taints.
+// AssemblyToleratesNodeTaints checks if a assembly tolertaions can tolerate the node taints
+func AssemblyToleratesNodeTaints(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	return assemblyToleratesNodeTaints(assembly, nodeInfo, func(t *v1.Taint) bool {
+		// AssemblyToleratesNodeTaints is only interested in NoSchedule and NoExecute taints.
 		return t.Effect == v1.TaintEffectNoSchedule || t.Effect == v1.TaintEffectNoExecute
 	})
 }
 
-// PodToleratesNodeNoExecuteTaints checks if a pod tolertaions can tolerate the node's NoExecute taints
-func PodToleratesNodeNoExecuteTaints(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	return podToleratesNodeTaints(pod, nodeInfo, func(t *v1.Taint) bool {
+// AssemblyToleratesNodeNoExecuteTaints checks if a assembly tolertaions can tolerate the node's NoExecute taints
+func AssemblyToleratesNodeNoExecuteTaints(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	return assemblyToleratesNodeTaints(assembly, nodeInfo, func(t *v1.Taint) bool {
 		return t.Effect == v1.TaintEffectNoExecute
 	})
 }
 
-func podToleratesNodeTaints(pod *v1.Pod, nodeInfo *schedulercache.NodeInfo, filter func(t *v1.Taint) bool) (bool, []algorithm.PredicateFailureReason, error) {
+func assemblyToleratesNodeTaints(assembly *v1.Assembly, nodeInfo *schedulercache.NodeInfo, filter func(t *v1.Taint) bool) (bool, []algorithm.PredicateFailureReason, error) {
 	taints, err := nodeInfo.Taints()
 	if err != nil {
 		return false, nil, err
 	}
 
-	if v1helper.TolerationsTolerateTaintsWithFilter(pod.Spec.Tolerations, taints, filter) {
+	if v1helper.TolerationsTolerateTaintsWithFilter(assembly.Spec.Tolerations, taints, filter) {
 		return true, nil, nil
 	}
 	return false, []algorithm.PredicateFailureReason{ErrTaintsTolerationsNotMatch}, nil
 }
 
-// isPodBestEffort checks if pod is scheduled with best-effort QoS
-func isPodBestEffort(pod *v1.Pod) bool {
-	return v1qos.GetPodQOS(pod) == v1.PodQOSBestEffort
+// isAssemblyBestEffort checks if assembly is scheduled with best-effort QoS
+func isAssemblyBestEffort(assembly *v1.Assembly) bool {
+	return v1qos.GetAssemblyQOS(assembly) == v1.AssemblyQOSBestEffort
 }
 
-// CheckNodeMemoryPressurePredicate checks if a pod can be scheduled on a node
+// CheckNodeMemoryPressurePredicate checks if a assembly can be scheduled on a node
 // reporting memory pressure condition.
-func CheckNodeMemoryPressurePredicate(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	var podBestEffort bool
+func CheckNodeMemoryPressurePredicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	var assemblyBestEffort bool
 	if predicateMeta, ok := meta.(*predicateMetadata); ok {
-		podBestEffort = predicateMeta.podBestEffort
+		assemblyBestEffort = predicateMeta.assemblyBestEffort
 	} else {
 		// We couldn't parse metadata - fallback to computing it.
-		podBestEffort = isPodBestEffort(pod)
+		assemblyBestEffort = isAssemblyBestEffort(assembly)
 	}
-	// pod is not BestEffort pod
-	if !podBestEffort {
+	// assembly is not BestEffort assembly
+	if !assemblyBestEffort {
 		return true, nil, nil
 	}
 
@@ -1290,9 +1290,9 @@ func CheckNodeMemoryPressurePredicate(pod *v1.Pod, meta interface{}, nodeInfo *s
 	return true, nil, nil
 }
 
-// CheckNodeDiskPressurePredicate checks if a pod can be scheduled on a node
+// CheckNodeDiskPressurePredicate checks if a assembly can be scheduled on a node
 // reporting disk pressure condition.
-func CheckNodeDiskPressurePredicate(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func CheckNodeDiskPressurePredicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	// check if node is under disk preasure
 	if nodeInfo.DiskPressureCondition() == v1.ConditionTrue {
 		return false, []algorithm.PredicateFailureReason{ErrNodeUnderDiskPressure}, nil
@@ -1306,9 +1306,9 @@ type VolumeNodeChecker struct {
 	client  clientset.Interface
 }
 
-// VolumeNodeChecker evaluates if a pod can fit due to the volumes it requests, given
+// VolumeNodeChecker evaluates if a assembly can fit due to the volumes it requests, given
 // that some volumes have node topology constraints, particularly when using Local PVs.
-// The requirement is that any pod that uses a PVC that is bound to a PV with topology constraints
+// The requirement is that any assembly that uses a PVC that is bound to a PV with topology constraints
 // must be scheduled to a node that satisfies the PV's topology labels.
 func NewVolumeNodePredicate(pvInfo PersistentVolumeInfo, pvcInfo PersistentVolumeClaimInfo, client clientset.Interface) algorithm.FitPredicate {
 	c := &VolumeNodeChecker{
@@ -1319,14 +1319,14 @@ func NewVolumeNodePredicate(pvInfo PersistentVolumeInfo, pvcInfo PersistentVolum
 	return c.predicate
 }
 
-func (c *VolumeNodeChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func (c *VolumeNodeChecker) predicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	if !utilfeature.DefaultFeatureGate.Enabled(features.PersistentLocalVolumes) {
 		return true, nil, nil
 	}
 
-	// If a pod doesn't have any volume attached to it, the predicate will always be true.
+	// If a assembly doesn't have any volume attached to it, the predicate will always be true.
 	// Thus we make a fast path for it, to avoid unnecessary computations in this case.
-	if len(pod.Spec.Volumes) == 0 {
+	if len(assembly.Spec.Volumes) == 0 {
 		return true, nil, nil
 	}
 
@@ -1336,8 +1336,8 @@ func (c *VolumeNodeChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *s
 	}
 
 	glog.V(2).Infof("Checking for prebound volumes with node affinity")
-	namespace := pod.Namespace
-	manifest := &(pod.Spec)
+	namespace := assembly.Namespace
+	manifest := &(assembly.Spec)
 	for i := range manifest.Volumes {
 		volume := &manifest.Volumes[i]
 		if volume.PersistentVolumeClaim == nil {
@@ -1370,10 +1370,10 @@ func (c *VolumeNodeChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *s
 
 		// err = volumeutil.CheckNodeAffinity(pv, node.Labels)
 		// if err != nil {
-		// 	glog.V(2).Infof("Won't schedule pod %q onto node %q due to volume %q node mismatch: %v", pod.Name, node.Name, pvName, err.Error())
+		// 	glog.V(2).Infof("Won't schedule assembly %q onto node %q due to volume %q node mismatch: %v", assembly.Name, node.Name, pvName, err.Error())
 		// 	return false, []algorithm.PredicateFailureReason{ErrVolumeNodeConflict}, nil
 		// }
-		// glog.V(4).Infof("VolumeNode predicate allows node %q for pod %q due to volume %q", node.Name, pod.Name, pvName)
+		// glog.V(4).Infof("VolumeNode predicate allows node %q for assembly %q due to volume %q", node.Name, assembly.Name, pvName)
 	}
 	return true, nil, nil
 }
