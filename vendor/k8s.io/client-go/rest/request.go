@@ -126,10 +126,10 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		backoff = &NoBackoff{}
 	}
 
-	//fmt.Println("\n\n  [",verb,"]      +=======>  ",baseURL)
+ // fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
 
 
-	//fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
+ //	fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
 
 	pathPrefix := "/"
 	if baseURL != nil {
@@ -818,6 +818,8 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			req = req.WithContext(r.ctx)
 		}
 		req.Header = r.headers
+    // ** RioOS ** final api server request url
+		// fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
 
 		r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 		if retries > 0 {

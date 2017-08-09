@@ -34,7 +34,7 @@ import (
 	"k8s.io/apiserver/pkg/server"
 	utilflag "k8s.io/apiserver/pkg/util/flag"
 	"k8s.io/client-go/informers"
-	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rioos"
 	"k8s.io/client-go/rest"
 	certutil "k8s.io/client-go/util/cert"
 )

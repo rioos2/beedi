@@ -98,7 +98,7 @@ type Region struct {
 	Endpoint    string `gcfg:"auth-url"`
 	Username   string
 	UserId     string `gcfg:"user-id"`
-	Port       string 
+	Port       string
 	Password   string
 	Region     string
 }
@@ -161,8 +161,7 @@ func readInstanceID() (string, error) {
 }
 
 func newOpennebula(cfg Config) (*Opennebula, error) {
-	os := Opennebula{}
-	return &os, nil
+	return &Opennebula{}, nil
 }
 
 // Initialize passes a Kubernetes clientBuilder interface to the cloud provider
@@ -350,40 +349,6 @@ func (on *Opennebula) GetZone() (cloudprovider.Zone, error) {
 	return zone, nil
 }
 
-// func (on *Opennebula) Routes() (cloudprovider.Routes, bool) {
-// 	glog.V(4).Info("openstack.Routes() called")
-//
-// 	network, err := on.NewNetworkV2()
-// 	if err != nil {
-// 		return nil, false
-// 	}
-//
-// 	netExts, err := networkExtensions(network)
-// 	if err != nil {
-// 		glog.Warningf("Failed to list neutron extensions: %v", err)
-// 		return nil, false
-// 	}
-//
-// 	if !netExts["extraroute"] {
-// 		glog.V(3).Infof("Neutron extraroute extension not found, required for Routes support")
-// 		return nil, false
-// 	}
-//
-// 	compute, err := on.NewComputeV2()
-// 	if err != nil {
-// 		return nil, false
-// 	}
-//
-// 	r, err := NewRoutes(compute, network, on.routeOpts)
-// 	if err != nil {
-// 		glog.Warningf("Error initialising Routes support: %v", err)
-// 		return nil, false
-// 	}
-//
-// 	glog.V(1).Info("Claiming to support Routes")
-//
-// 	return r, true
-// }
 
 // // Implementation of sort interface for blockstorage version probing
 // type APIVersionsByID []apiversions_v1.APIVersion

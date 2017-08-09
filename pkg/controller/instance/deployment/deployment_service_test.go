@@ -28,22 +28,22 @@ package deployment
 // 	"k8s.io/apimachinery/pkg/types"
 // 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
 // 	"gitlab.com/rioos/beedi/pkg/controller"
-// 	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/cache"
-// 	controllervolumetesting "gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/testing"
+// 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
+// 	controllerinstancetesting "gitlab.com/rioos/beedi/pkg/controller/instance/deployment/testing"
 // )
 //
 // func Test_NewDeploymentService_Positive(t *testing.T) {
 // 	// Arrange
-// 	fakeKubeClient := controllervolumetesting.CreateTestClient()
+// 	fakeKubeClient := controllerinstancetesting.CreateTestClient()
 // 	informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, controller.NoResyncPeriodFunc())
 //
 // 	// Act
 // 	_, err := NewDeploymentService(
 // 		fakeKubeClient,
-// 		informerFactory.Core().V1().Pods(),
+// 		informerFactory.Core().V1().Assemblys(),
 // 		informerFactory.Core().V1().Nodes(),
-// 		informerFactory.Core().V1().PersistentVolumeClaims(),
-// 		informerFactory.Core().V1().PersistentVolumes(),
+// 		informerFactory.Core().V1().PersistentInstanceClaims(),
+// 		informerFactory.Core().V1().PersistentInstances(),
 // 		nil, /* cloud */
 // 		nil, /* plugins */
 // 		false,
@@ -58,35 +58,35 @@ package deployment
 //
 // func Test_DeploymentServiceStateOfWolrdPopulators_Positive(t *testing.T) {
 // 	// Arrange
-// 	fakeKubeClient := controllervolumetesting.CreateTestClient()
+// 	fakeKubeClient := controllerinstancetesting.CreateTestClient()
 // 	informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, controller.NoResyncPeriodFunc())
-// 	podInformer := informerFactory.Core().V1().Pods()
+// 	assemblyInformer := informerFactory.Core().V1().Assemblys()
 // 	nodeInformer := informerFactory.Core().V1().Nodes()
-// 	pvcInformer := informerFactory.Core().V1().PersistentVolumeClaims()
-// 	pvInformer := informerFactory.Core().V1().PersistentVolumes()
+// 	pvcInformer := informerFactory.Core().V1().PersistentInstanceClaims()
+// 	pvInformer := informerFactory.Core().V1().PersistentInstances()
 //
 // 	adc := &deploymentService{
-// 		kubeClient:  fakeKubeClient,
+// 		aranClient:  fakeKubeClient,
 // 		pvcLister:   pvcInformer.Lister(),
 // 		pvcsSynced:  pvcInformer.Informer().HasSynced,
 // 		pvLister:    pvInformer.Lister(),
 // 		pvsSynced:   pvInformer.Informer().HasSynced,
-// 		podLister:   podInformer.Lister(),
-// 		podsSynced:  podInformer.Informer().HasSynced,
+// 		assemblyLister:   assemblyInformer.Lister(),
+// 		assemblysSynced:  assemblyInformer.Informer().HasSynced,
 // 		nodeLister:  nodeInformer.Lister(),
 // 		nodesSynced: nodeInformer.Informer().HasSynced,
 // 		cloud:       nil,
 // 	}
 //
 // 	// Act
-// 	plugins := controllervolumetesting.CreateTestPlugin()
+// 	plugins := controllerinstancetesting.CreateTestPlugin()
 //
-// 	if err := adc.volumePluginMgr.InitPlugins(plugins, adc); err != nil {
-// 		t.Fatalf("Could not initialize volume plugins for Attach/Detach Controller: %+v", err)
+// 	if err := adc.instancePluginMgr.InitPlugins(plugins, adc); err != nil {
+// 		t.Fatalf("Could not initialize instance plugins for Deploy/Detach Controller: %+v", err)
 // 	}
 //
-// 	adc.actualStateOfWorld = cache.NewActualStateOfWorld(&adc.volumePluginMgr)
-// 	adc.desiredStateOfWorld = cache.NewDesiredStateOfWorld(&adc.volumePluginMgr)
+// 	adc.actualStateOfWorld = cache.NewActualStateOfWorld(&adc.instancePluginMgr)
+// 	adc.desiredStateOfWorld = cache.NewDesiredStateOfWorld(&adc.instancePluginMgr)
 //
 // 	err := adc.populateActualStateOfWorld()
 // 	if err != nil {
@@ -98,65 +98,65 @@ package deployment
 // 		t.Fatalf("Run failed with error. Expected: <no error> Actual: %v", err)
 // 	}
 //
-// 	// Test the ActualStateOfWorld contains all the node volumes
+// 	// Test the ActualStateOfWorld contains all the node instances
 // 	nodes, err := adc.nodeLister.List(labels.Everything())
 // 	for _, node := range nodes {
 // 		nodeName := types.NodeName(node.Name)
-// 		for _, attachedVolume := range node.Status.VolumesAttached {
-// 			found := adc.actualStateOfWorld.VolumeNodeExists(attachedVolume.Name, nodeName)
+// 		for _, deployedInstance := range node.Status.InstancesDeployed {
+// 			found := adc.actualStateOfWorld.InstanceNodeExists(deployedInstance.Name, nodeName)
 // 			if !found {
-// 				t.Fatalf("Run failed with error. Node %s, volume %s not found", nodeName, attachedVolume.Name)
+// 				t.Fatalf("Run failed with error. Node %s, instance %s not found", nodeName, deployedInstance.Name)
 // 			}
 // 		}
 // 	}
 //
-// 	pods, err := adc.podLister.List(labels.Everything())
+// 	assemblys, err := adc.assemblyLister.List(labels.Everything())
 // 	if err != nil {
 // 		t.Fatalf("Run failed with error. Expected: <no error> Actual: %v", err)
 // 	}
-// 	for _, pod := range pods {
-// 		uniqueName := fmt.Sprintf("%s/%s", controllervolumetesting.TestPluginName, pod.Spec.Volumes[0].Name)
-// 		nodeName := types.NodeName(pod.Spec.NodeName)
-// 		found := adc.desiredStateOfWorld.VolumeExists(v1.UniqueVolumeName(uniqueName), nodeName)
+// 	for _, assembly := range assemblys {
+// 		uniqueName := fmt.Sprintf("%s/%s", controllerinstancetesting.TestPluginName, assembly.Spec.Instances[0].Name)
+// 		nodeName := types.NodeName(assembly.Spec.NodeName)
+// 		found := adc.desiredStateOfWorld.InstanceExists(v1.UniqueInstanceName(uniqueName), nodeName)
 // 		if !found {
-// 			t.Fatalf("Run failed with error. Volume %s, node %s not found in DesiredStateOfWorld",
-// 				pod.Spec.Volumes[0].Name,
-// 				pod.Spec.NodeName)
+// 			t.Fatalf("Run failed with error. Instance %s, node %s not found in DesiredStateOfWorld",
+// 				assembly.Spec.Instances[0].Name,
+// 				assembly.Spec.NodeName)
 // 		}
 // 	}
 // }
 //
 // func Test_DeploymentServiceRecovery(t *testing.T) {
-// 	attachDetachRecoveryTestCase(t, []*v1.Pod{}, []*v1.Pod{})
-// 	newPod1 := controllervolumetesting.NewPodWithVolume("newpod-1", "volumeName2", "mynode-1")
-// 	attachDetachRecoveryTestCase(t, []*v1.Pod{newPod1}, []*v1.Pod{})
-// 	newPod1 = controllervolumetesting.NewPodWithVolume("newpod-1", "volumeName2", "mynode-1")
-// 	attachDetachRecoveryTestCase(t, []*v1.Pod{}, []*v1.Pod{newPod1})
-// 	newPod1 = controllervolumetesting.NewPodWithVolume("newpod-1", "volumeName2", "mynode-1")
-// 	newPod2 := controllervolumetesting.NewPodWithVolume("newpod-2", "volumeName3", "mynode-1")
-// 	attachDetachRecoveryTestCase(t, []*v1.Pod{newPod1}, []*v1.Pod{newPod2})
+// 	deploymentServiceRecoveryTestCase(t, []*v1.Assembly{}, []*v1.Assembly{})
+// 	newAssembly1 := controllerinstancetesting.NewAssemblyWithInstance("newassembly-1", "instanceName2", "mynode-1")
+// 	deploymentServiceRecoveryTestCase(t, []*v1.Assembly{newAssembly1}, []*v1.Assembly{})
+// 	newAssembly1 = controllerinstancetesting.NewAssemblyWithInstance("newassembly-1", "instanceName2", "mynode-1")
+// 	deploymentServiceRecoveryTestCase(t, []*v1.Assembly{}, []*v1.Assembly{newAssembly1})
+// 	newAssembly1 = controllerinstancetesting.NewAssemblyWithInstance("newassembly-1", "instanceName2", "mynode-1")
+// 	newAssembly2 := controllerinstancetesting.NewAssemblyWithInstance("newassembly-2", "instanceName3", "mynode-1")
+// 	deploymentServiceRecoveryTestCase(t, []*v1.Assembly{newAssembly1}, []*v1.Assembly{newAssembly2})
 // }
 //
-// func attachDetachRecoveryTestCase(t *testing.T, extraPods1 []*v1.Pod, extraPods2 []*v1.Pod) {
-// 	fakeKubeClient := controllervolumetesting.CreateTestClient()
+// func deploymentServiceRecoveryTestCase(t *testing.T, extraAssemblys1 []*v1.Assembly, extraAssemblys2 []*v1.Assembly) {
+// 	fakeKubeClient := controllerinstancetesting.CreateTestClient()
 // 	informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, time.Second*1)
 // 	//informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, time.Second*1)
-// 	plugins := controllervolumetesting.CreateTestPlugin()
+// 	plugins := controllerinstancetesting.CreateTestPlugin()
 // 	nodeInformer := informerFactory.Core().V1().Nodes().Informer()
-// 	podInformer := informerFactory.Core().V1().Pods().Informer()
-// 	var podsNum, extraPodsNum, nodesNum, i int
+// 	assemblyInformer := informerFactory.Core().V1().Assemblys().Informer()
+// 	var assemblysNum, extraAssemblysNum, nodesNum, i int
 //
 // 	stopCh := make(chan struct{})
 //
-// 	pods, err := fakeKubeClient.Core().Pods(v1.NamespaceAll).List(metav1.ListOptions{})
+// 	assemblys, err := fakeKubeClient.Core().Assemblys(v1.NamespaceAll).List(metav1.ListOptions{})
 // 	if err != nil {
 // 		t.Fatalf("Run failed with error. Expected: <no error> Actual: %v", err)
 // 	}
 //
-// 	for _, pod := range pods.Items {
-// 		podToAdd := pod
-// 		podInformer.GetIndexer().Add(&podToAdd)
-// 		podsNum++
+// 	for _, assembly := range assemblys.Items {
+// 		assemblyToAdd := assembly
+// 		assemblyInformer.GetIndexer().Add(&assemblyToAdd)
+// 		assemblysNum++
 // 	}
 // 	nodes, err := fakeKubeClient.Core().Nodes().List(metav1.ListOptions{})
 // 	if err != nil {
@@ -170,13 +170,13 @@ package deployment
 //
 // 	informerFactory.Start(stopCh)
 //
-// 	if !controller.WaitForCacheSync("attach detach", stopCh,
-// 		informerFactory.Core().V1().Pods().Informer().HasSynced,
+// 	if !controller.WaitForCacheSync("deploy detach", stopCh,
+// 		informerFactory.Core().V1().Assemblys().Informer().HasSynced,
 // 		informerFactory.Core().V1().Nodes().Informer().HasSynced) {
 // 		t.Fatalf("Error waiting for the informer caches to sync")
 // 	}
 //
-// 	// Make sure the nodes and pods are in the inforer cache
+// 	// Make sure the nodes and assemblys are in the inforer cache
 // 	i = 0
 // 	nodeList, err := informerFactory.Core().V1().Nodes().Lister().List(labels.Everything())
 // 	for len(nodeList) < nodesNum {
@@ -191,26 +191,26 @@ package deployment
 // 		i++
 // 	}
 // 	i = 0
-// 	podList, err := informerFactory.Core().V1().Pods().Lister().List(labels.Everything())
-// 	for len(podList) < podsNum {
+// 	assemblyList, err := informerFactory.Core().V1().Assemblys().Lister().List(labels.Everything())
+// 	for len(assemblyList) < assemblysNum {
 // 		if err != nil {
 // 			t.Fatalf("Error getting list of nodes %v", err)
 // 		}
 // 		if i > 100 {
-// 			t.Fatalf("Time out while waiting for the pod informer sync: found %d pods, expected %d pods", len(podList), podsNum)
+// 			t.Fatalf("Time out while waiting for the assembly informer sync: found %d assemblys, expected %d assemblys", len(assemblyList), assemblysNum)
 // 		}
 // 		time.Sleep(100 * time.Millisecond)
-// 		podList, err = informerFactory.Core().V1().Pods().Lister().List(labels.Everything())
+// 		assemblyList, err = informerFactory.Core().V1().Assemblys().Lister().List(labels.Everything())
 // 		i++
 // 	}
 //
 // 	// Create the controller
 // 	adcObj, err := NewDeploymentService(
 // 		fakeKubeClient,
-// 		informerFactory.Core().V1().Pods(),
+// 		informerFactory.Core().V1().Assemblys(),
 // 		informerFactory.Core().V1().Nodes(),
-// 		informerFactory.Core().V1().PersistentVolumeClaims(),
-// 		informerFactory.Core().V1().PersistentVolumes(),
+// 		informerFactory.Core().V1().PersistentInstanceClaims(),
+// 		informerFactory.Core().V1().PersistentInstances(),
 // 		nil, /* cloud */
 // 		plugins,
 // 		false,
@@ -229,14 +229,14 @@ package deployment
 // 		t.Fatalf("Run failed with error. Expected: <no error> Actual: <%v>", err)
 // 	}
 //
-// 	for _, newPod := range extraPods1 {
-// 		// Add a new pod between ASW and DSW ppoulators
-// 		_, err = adc.kubeClient.Core().Pods(newPod.ObjectMeta.Namespace).Create(newPod)
+// 	for _, newAssembly := range extraAssemblys1 {
+// 		// Add a new assembly between ASW and DSW ppoulators
+// 		_, err = adc.aranClient.Core().Assemblys(newAssembly.ObjectMeta.Namespace).Create(newAssembly)
 // 		if err != nil {
-// 			t.Fatalf("Run failed with error. Failed to create a new pod: <%v>", err)
+// 			t.Fatalf("Run failed with error. Failed to create a new assembly: <%v>", err)
 // 		}
-// 		extraPodsNum++
-// 		podInformer.GetIndexer().Add(newPod)
+// 		extraAssemblysNum++
+// 		assemblyInformer.GetIndexer().Add(newAssembly)
 //
 // 	}
 //
@@ -246,14 +246,14 @@ package deployment
 // 		t.Fatalf("Run failed with error. Expected: <no error> Actual: %v", err)
 // 	}
 //
-// 	for _, newPod := range extraPods2 {
-// 		// Add a new pod between DSW ppoulator and reconciler run
-// 		_, err = adc.kubeClient.Core().Pods(newPod.ObjectMeta.Namespace).Create(newPod)
+// 	for _, newAssembly := range extraAssemblys2 {
+// 		// Add a new assembly between DSW ppoulator and reconciler run
+// 		_, err = adc.aranClient.Core().Assemblys(newAssembly.ObjectMeta.Namespace).Create(newAssembly)
 // 		if err != nil {
-// 			t.Fatalf("Run failed with error. Failed to create a new pod: <%v>", err)
+// 			t.Fatalf("Run failed with error. Failed to create a new assembly: <%v>", err)
 // 		}
-// 		extraPodsNum++
-// 		podInformer.GetIndexer().Add(newPod)
+// 		extraAssemblysNum++
+// 		assemblyInformer.GetIndexer().Add(newAssembly)
 // 	}
 //
 // 	go adc.reconciler.Run(stopCh)
@@ -262,32 +262,32 @@ package deployment
 //
 // 	time.Sleep(time.Second * 1) // Wait so the reconciler calls sync at least once
 //
-// 	testPlugin := plugins[0].(*controllervolumetesting.TestPlugin)
+// 	testPlugin := plugins[0].(*controllerinstancetesting.TestPlugin)
 // 	for i = 0; i <= 10; i++ {
-// 		var attachedVolumesNum int = 0
-// 		var detachedVolumesNum int = 0
+// 		var deployedInstancesNum int = 0
+// 		var detachedInstancesNum int = 0
 //
 // 		time.Sleep(time.Second * 1) // Wait for a second
-// 		for _, volumeList := range testPlugin.GetAttachedVolumes() {
-// 			attachedVolumesNum += len(volumeList)
+// 		for _, instanceList := range testPlugin.GetDeployedInstances() {
+// 			deployedInstancesNum += len(instanceList)
 // 		}
-// 		for _, volumeList := range testPlugin.GetDetachedVolumes() {
-// 			detachedVolumesNum += len(volumeList)
+// 		for _, instanceList := range testPlugin.GetDetachedInstances() {
+// 			detachedInstancesNum += len(instanceList)
 // 		}
 //
-// 		// All the "extra pods" should result in volume to be attached, the pods all share one volume
-// 		// which should be attached (+1), the volumes found only in the nodes status should be detached
-// 		if attachedVolumesNum == 1+extraPodsNum && detachedVolumesNum == nodesNum {
+// 		// All the "extra assemblys" should result in instance to be deployed, the assemblys all share one instance
+// 		// which should be deployed (+1), the instances found only in the nodes status should be detached
+// 		if deployedInstancesNum == 1+extraAssemblysNum && detachedInstancesNum == nodesNum {
 // 			break
 // 		}
 // 		if i == 10 { // 10 seconds time out
-// 			t.Fatalf("Waiting for the volumes to attach/detach timed out: attached %d (expected %d); detached %d (%d)",
-// 				attachedVolumesNum, 1+extraPodsNum, detachedVolumesNum, nodesNum)
+// 			t.Fatalf("Waiting for the instances to deploy/detach timed out: deployed %d (expected %d); detached %d (%d)",
+// 				deployedInstancesNum, 1+extraAssemblysNum, detachedInstancesNum, nodesNum)
 // 		}
 // 	}
 //
 // 	if testPlugin.GetErrorEncountered() {
-// 		t.Fatalf("Fatal error encountered in the testing volume plugin")
+// 		t.Fatalf("Fatal error encountered in the testing instance plugin")
 // 	}
 //
 // }

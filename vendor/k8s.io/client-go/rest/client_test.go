@@ -35,7 +35,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/diff"
-	"k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/client-go/rioos/scheme"
 	utiltesting "k8s.io/client-go/util/testing"
 )
 

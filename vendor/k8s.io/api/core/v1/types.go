@@ -362,6 +362,13 @@ type 	AssemblyFactoryCondition struct {
 	Message string
 }
 
+const (
+	// NamespaceDefault means the object is in the default namespace which is applied when not specified by clients
+	SSD_HOURLY_COST string = "ssd_cost_hour"
+	// NamespaceAll is the default argument to specify on a context when you want to list or filter resources across all namespaces
+	HDD_HOURLY_COST string = "hdd_cost_hour"
+)
+
 
 
 type Plan struct {
@@ -414,8 +421,8 @@ type Flavor struct {
 	Categories []string
 	CPU        string
 	Disk       string
-	RAM        string
-	Price      JsonPairs
+	Memory     string
+	Prices     JsonPairs
 	Properties JsonPairs
 	Regions    []string
 	Status     string
@@ -478,13 +485,12 @@ type DeployedInstance struct {
 }
 
 
-type NetworkType string
 
 const (
-	PRIVATE_IPV4 NetworkType = "private_ipv4"
-	PRIVATE_IPV6 NetworkType = "private_ipv6"
-	PUBLIC_IPV4  NetworkType = "public_ipv4"
-	PUBLIC_IPV6  NetworkType = "public_ipv6"
+	PRIVATE_IPV4 string = "private_ipv4"
+	PRIVATE_IPV6 string = "private_ipv6"
+	PUBLIC_IPV4  string = "public_ipv4"
+	PUBLIC_IPV6  string = "public_ipv6"
 )
 
 // Represents a one instance resource in Opennebula.
@@ -500,9 +506,21 @@ type OneInstanceSource struct {
 
 	ToscaType string
 
-	Networks map[NetworkType]int
+	CPU string
 
-	IPs map[NetworkType][]string
+	Memory string
+
+	Disk string
+
+	CpuCost string
+
+	MemoryCost string
+
+	StorageCost string
+
+	Networks map[string]string
+
+	IPs map[string][]string
 
 	Labels map[string]string
 
