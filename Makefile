@@ -18,6 +18,9 @@
 
 GOPATH  := $(GOPATH):$(shell pwd)/../../../../
 
+MKDIR_P := mkdir -p
+
+OUT_DIR := "_outputs"
 
 define HG_ERROR
 
@@ -41,7 +44,7 @@ endef
 
 .PHONY: all check-path get hg git bzr get-code test
 
-all: check-path get test
+all: check-path  get _out_dir test
 
 build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
@@ -81,25 +84,25 @@ _go_test:
 
 
 _rio_beedi:
-	rm -f rio-executor
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-executor ./cmd/rio-executor
+	rm -f _outputs/rio-executor
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-executor ./cmd/rio-executor
 
 _rio_magudi:
-	rm -f rio-controller-manager
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-controller-manager ./cmd/rio-controller-manager
+	rm -f _outputs/rio-controller-manager
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-controller-manager ./cmd/rio-controller-manager
 
 _rio_scheduler:
-	rm -f rio-scheduler
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-scheduler ./cmd/rio-scheduler
+	rm -f _outputs/rio-scheduler
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-scheduler ./cmd/rio-scheduler
 
 _rio_beedi_start:
-	./rio-executor -h
+	./_outputs/rio-executor -h
 
 _rio_magudi_start:
-	./rio-controller-manager -h
+	./_outputs/rio-controller-manager -h
 
 _rio_scheduler_start:
-	./rio-scheduler -h
+	./_outputs/rio-scheduler -h
 
 test: _go_test _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
 

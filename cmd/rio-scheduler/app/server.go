@@ -26,6 +26,9 @@ import (
 	goruntime "runtime"
 	"strconv"
 
+	// "k8s.io/api/core/v1"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 	"k8s.io/apiserver/pkg/server/healthz"
 
 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
@@ -65,20 +68,21 @@ through the API as necessary.`,
 
 // Run runs the specified SchedulerServer.  This should never exit.
 func Run(s *options.SchedulerServer) error {
-	kubecli, err := createClient(s)
+	arancli, err := createClient(s)
 	if err != nil {
 		return fmt.Errorf("unable to create kube client: %v", err)
 	}
 
-	recorder := createRecorder(kubecli, s)
+	recorder := createRecorder(arancli, s)
 
-	informerFactory := informers.NewSharedInformerFactory(kubecli, 0)
+	informerFactory := informers.NewSharedInformerFactory(arancli, 0)
 	// cache only non-terminal pods
-	podInformer := factory.NewPodInformer(kubecli, 0)
+
+	podInformer := factory.NewPodInformer(arancli, 0)
 
 	sched, err := CreateScheduler(
 		s,
-		kubecli,
+		arancli,
 		informerFactory.Core().V1().Nodes(),
 		podInformer,
 		informerFactory.Core().V1().PersistentVolumes(),
@@ -102,7 +106,6 @@ func Run(s *options.SchedulerServer) error {
 	// Waiting for all cache to sync before scheduling.
 	informerFactory.WaitForCacheSync(stop)
 	controller.WaitForCacheSync("scheduler", stop, podInformer.Informer().HasSynced)
-
 	run := func(_ <-chan struct{}) {
 		sched.Run()
 		select {}
@@ -121,7 +124,7 @@ func Run(s *options.SchedulerServer) error {
 	rl, err := resourcelock.New(s.LeaderElection.ResourceLock,
 		s.LockObjectNamespace,
 		s.LockObjectName,
-		kubecli,
+		arancli,
 		resourcelock.ResourceLockConfig{
 			Identity:      id,
 			EventRecorder: recorder,
