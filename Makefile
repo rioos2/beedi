@@ -20,7 +20,9 @@ GOPATH  := $(GOPATH):$(shell pwd)/../../../../
 
 MKDIR_P := mkdir -p
 
-OUT_DIR := "_outputs"
+RM_DIR := rm -r
+
+OUT_DIR := _outputs
 
 define HG_ERROR
 
@@ -42,11 +44,14 @@ FATAL: you need bazaar (bzr) to download vertice dependencies.
        Check README.md for details
 endef
 
-.PHONY: all check-path get hg git bzr get-code test
+.PHONY: all check-path hg git bzr  test  #  get-code get
 
-all: check-path  get _out_dir test
+all: check-path _out_dir test
 
-build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
+# build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
+
+build: check-path _out_dir _rio_beedi _rio_magudi _rio_scheduler
+
 
 # It does not support GOPATH with multiple paths.
 check-path:
@@ -82,6 +87,11 @@ _go_test:
 	go test $(GO_EXTRAFLAGS) ./...
 
 
+_out_dir:
+	$(MKDIR_P) $(OUT_DIR)
+
+_out_dir_clean:
+	$(RM_DIR) $(OUT_DIR)
 
 _rio_beedi:
 	rm -f _outputs/rio-executor
@@ -104,13 +114,13 @@ _rio_magudi_start:
 _rio_scheduler_start:
 	./_outputs/rio-scheduler -h
 
-test: _go_test _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
+test: _go_test _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
 
-testb: _go_test _rio_beedi _rio_beedi_start
+testb: _go_test _out_dir _rio_beedi _rio_beedi_start
 
-testm: _go_test _rio_magudi _rio_magudi_start
+testm: _go_test _out_dir _rio_magudi _rio_magudi_start
 
-tests: _go_test _rio_scheduler _rio_scheduler_start
+tests: _go_test _out_dir _rio_scheduler _rio_scheduler_start
 
 
 _install_deadcode: git
