@@ -1,18 +1,4 @@
-/*
-Copyright 2017 The Kubernetes Authors.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+// Copyright (c) 2017 RioCorp Inc.
 
 package fake
 
@@ -32,8 +18,8 @@ import (
 	fakeauthorizationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1beta1/fake"
 //	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
 //	fakeautoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1/fake"
-	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2"
-	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v2/fake"
+	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
+	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1/fake"
 	batchv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v1"
 	fakebatchv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v1/fake"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v2"

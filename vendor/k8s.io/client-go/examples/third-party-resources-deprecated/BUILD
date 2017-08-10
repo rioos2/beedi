@@ -19,7 +19,7 @@ go_library(
         "//vendor/k8s.io/client-go/examples/third-party-resources-deprecated/apis/tpr/v1:go_default_library",
         "//vendor/k8s.io/client-go/examples/third-party-resources-deprecated/client:go_default_library",
         "//vendor/k8s.io/client-go/examples/third-party-resources-deprecated/controller:go_default_library",
-        "//vendor/k8s.io/client-go/kubernetes:go_default_library",
+        "//vendor/k8s.io/client-go/rioos:go_default_library",
         "//vendor/k8s.io/client-go/rest:go_default_library",
         "//vendor/k8s.io/client-go/tools/clientcmd:go_default_library",
     ],

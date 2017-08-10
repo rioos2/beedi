@@ -1,20 +1,6 @@
 // +build linux
 
-/*
-Copyright 2015 The Kubernetes Authors.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+// Copyright (c) 2017 RioCorp Inc.
 
 package bandwidth
 
@@ -28,17 +14,17 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
-var tcClassOutput = `class htb 1:1 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b 
-class htb 1:2 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b 
-class htb 1:3 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b 
-class htb 1:4 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b 
+var tcClassOutput = `class htb 1:1 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b
+class htb 1:2 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b
+class htb 1:3 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b
+class htb 1:4 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b
 `
 
-var tcClassOutput2 = `class htb 1:1 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b 
-class htb 1:2 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b 
-class htb 1:3 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b 
-class htb 1:4 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b 
-class htb 1:5 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b 
+var tcClassOutput2 = `class htb 1:1 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b
+class htb 1:2 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b
+class htb 1:3 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b
+class htb 1:4 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b
+class htb 1:5 root prio 0 rate 10000bit ceil 10000bit burst 1600b cburst 1600b
 `
 
 func TestNextClassID(t *testing.T) {
@@ -204,11 +190,11 @@ func TestAsciiCIDR(t *testing.T) {
 	}
 }
 
-var tcFilterOutput = `filter parent 1: protocol ip pref 1 u32 
-filter parent 1: protocol ip pref 1 u32 fh 800: ht divisor 1 
-filter parent 1: protocol ip pref 1 u32 fh 800::800 order 2048 key ht 800 bkt 0 flowid 1:1 
+var tcFilterOutput = `filter parent 1: protocol ip pref 1 u32
+filter parent 1: protocol ip pref 1 u32 fh 800: ht divisor 1
+filter parent 1: protocol ip pref 1 u32 fh 800::800 order 2048 key ht 800 bkt 0 flowid 1:1
   match ac110002/ffffffff at 16
-filter parent 1: protocol ip pref 1 u32 fh 800::801 order 2049 key ht 800 bkt 0 flowid 1:2 
+filter parent 1: protocol ip pref 1 u32 fh 800::801 order 2049 key ht 800 bkt 0 flowid 1:2
   match 01020000/ffff0000 at 16
 `
 
