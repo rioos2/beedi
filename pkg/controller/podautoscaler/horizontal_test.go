@@ -26,7 +26,7 @@ package podautoscaler
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/watch"
-	clientfake "k8s.io/client-go/kubernetes/fake"
+	clientfake "k8s.io/client-go/rioos/fake"
 	core "k8s.io/client-go/testing"
 	metricsfake "k8s.io/metrics/pkg/client/clientset_generated/clientset/fake"
 	cmfake "k8s.io/metrics/pkg/client/custom_metrics/fake"

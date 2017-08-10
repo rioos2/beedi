@@ -64,51 +64,11 @@ type Deployer interface {
 	// the given timeout period, an error will be returned.
 	WaitForDeploy(spec *Spec, devicePath string, timeout time.Duration) (string, error)
 
-	// GetDeviceMountPath returns a path where the device should
-	// be mounted after it is attached. This is a global mount
-	// point which should be bind mounted for individual volumes.
-	// GetDeviceResources(spec *Spec) (string, error)
-
-	// MountDevice mounts the disk to a global path which
-	// individual pods can then bind mount
-	//AllocatResources(spec *Spec, devicePath string, deviceMountPath string) error
 }
 
-// type BulkVolumeVerifier interface {
-// 	// BulkVerifyVolumes checks whether the list of volumes still attached to the
-// 	// the clusters in the node. It returns a map which maps from the volume spec to the checking result.
-// 	// If an error occurs during check - error should be returned and volume on nodes
-// 	// should be assumed as still attached.
-// 	BulkVerifyVolumes(volumesByNode map[types.NodeName][]*Spec) (map[types.NodeName]map[*Spec]bool, error)
-// }
 
 // Detacher can detach a volume from a node.
 type Destroyer interface {
 	// Detach the given device from the node with the given Name.
 	Destroy(deviceName string, nodeName types.NodeName) error
 }
-
-// // NewDeletedVolumeInUseError returns a new instance of DeletedVolumeInUseError
-// // error.
-// func NewDeletedVolumeInUseError(message string) error {
-// 	return deletedVolumeInUseError(message)
-// }
-
-// type deletedVolumeInUseError string
-//
-// var _ error = deletedVolumeInUseError("")
-//
-// // IsDeletedVolumeInUse returns true if an error returned from Delete() is
-// // deletedVolumeInUseError
-// func IsDeletedVolumeInUse(err error) bool {
-// 	switch err.(type) {
-// 	case deletedVolumeInUseError:
-// 		return true
-// 	default:
-// 		return false
-// 	}
-// }
-//
-// func (err deletedVolumeInUseError) Error() string {
-// 	return string(err)
-// }

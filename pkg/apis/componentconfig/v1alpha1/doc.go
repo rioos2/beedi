@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 // +k8s:deepcopy-gen=package,register
-// +k8s:conversion-gen=k8s.io/kubernetes/pkg/apis/componentconfig
+// +k8s:conversion-gen=gitlab.com/rioos/beedi/pkg/apis/componentconfig
 // +k8s:openapi-gen=true
 // +k8s:defaulter-gen=TypeMeta
 

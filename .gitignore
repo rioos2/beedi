@@ -3,7 +3,9 @@
 *.dll
 *.so
 *.dylib
-
+*.o
+*.a
+*.so
 
 # Test binary, build with `go test -c`
 *.test
@@ -14,5 +16,31 @@
 # Project-local glide cache, RE: https://github.com/Masterminds/glide/issues/736
 .glide/
 
-rio-controller-manager
-rio-executor
+
+# Unignore all dirs
+!*/rio
+
+# Folders
+_obj
+_test
+_outputs/
+Godeps/_workspace
+
+# Architecture specific extensions/prefixes
+*.[568vq]
+[568vq].out
+
+*.cgo1.go
+*.cgo2.c
+_cgo_defun.c
+_cgo_gotypes.go
+_cgo_export.*
+
+_testmain.go
+
+*.exe
+*.test
+*.prof
+*.deb
+*.*~
+

@@ -36,7 +36,7 @@ func init() {
 // of clientsets, like in:
 //
 //   import (
-//     "k8s.io/client-go/kubernetes"
+//     "k8s.io/client-go/rioos"
 //     clientsetscheme "k8s.io/client-go/kuberentes/scheme"
 //     aggregatorclientsetscheme "k8s.io/kube-aggregator/pkg/client/clientset_generated/clientset/scheme"
 //   )

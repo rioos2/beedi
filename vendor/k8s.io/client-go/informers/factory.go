@@ -34,7 +34,7 @@ import (
 	rbac "k8s.io/client-go/informers/rbac"
 	settings "k8s.io/client-go/informers/settings"
 	storage "k8s.io/client-go/informers/storage"
-	kubernetes "k8s.io/client-go/kubernetes"
+	kubernetes "k8s.io/client-go/rioos"
 	cache "k8s.io/client-go/tools/cache"
 	reflect "reflect"
 	sync "sync"

@@ -96,28 +96,6 @@ type CloudPlugin interface {
 	// SupportsBulkInstanceVerification() bool
 }
 
-// // PersistentCloudPlugin is an extended interface of CloudPlugin and is used
-// // by volumes that want to provide long term persistence of data
-// type VirtualMachineInstancePlugin interface {
-// 	CloudPlugin
-// 	// GetAccessModes describes the ways a given volume can be accessed/mounted.
-// 	GetAccessModes() []v1.InstanceAccessMode
-// }
-
-// // RecyclableCloudPlugin is an extended interface of CloudPlugin and is used
-// // by persistent volumes that want to be recycled before being made available
-// // again to new claims
-// type RecyclableInstancePlugin interface {
-// 	CloudPlugin
-//
-// 	// Recycle knows how to reclaim this
-// 	// resource after the volume's release from a PersistentVolumeClaim.
-// 	// Recycle will use the provided recorder to write any events that might be
-// 	// interesting to user. It's expected that caller will pass these events to
-// 	// the PV being recycled.
-// 	Recycle(pvName string, spec *Spec, eventRecorder RecycleEventRecorder) error
-// }
-
 // DeletableCloudPlugin is an extended interface of CloudPlugin and is used
 // by persistent volumes that want to be deleted from the cluster after their
 // release from a PersistentVolumeClaim.
@@ -137,15 +115,6 @@ const (
 	ProvisionedVolumeName = "placeholder-for-provisioning"
 )
 
-// // ProvisionableCloudPlugin is an extended interface of CloudPlugin and is
-// // used to create volumes for the cluster.
-// type ProvisionableCloudPlugin interface {
-// 	CloudPlugin
-// 	// NewProvisioner creates a new volume.Provisioner which knows how to
-// 	// create PersistentVolumes in accordance with the plugin's underlying
-// 	// storage provider
-// 	NewProvisioner(options VolumeOptions) (Provisioner, error)
-// }
 
 // DeployableInstancePlugin is an extended interface of CloudPlugin and is used for volumes that require attachment
 // to a node before mounting.
@@ -341,99 +310,7 @@ func (pm *CloudPluginMgr) FindPluginByName(name string) (CloudPlugin, error) {
 }
 
 
-//
-// // FindPersistentPluginBySpec looks for a persistent volume plugin that can
-// // support a given volume specification.  If no plugin is found, return an
-// // error
-// func (pm *CloudPluginMgr) FindPersistentPluginBySpec(spec *Spec) (PersistentCloudPlugin, error) {
-// 	volumePlugin, err := pm.FindPluginBySpec(spec)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("Could not find volume plugin for spec: %#v", spec)
-// 	}
-// 	if persistentCloudPlugin, ok := volumePlugin.(PersistentCloudPlugin); ok {
-// 		return persistentCloudPlugin, nil
-// 	}
-// 	return nil, fmt.Errorf("no persistent volume plugin matched")
-// }
-//
-// // FindPersistentPluginByName fetches a persistent volume plugin by name.  If
-// // no plugin is found, returns error.
-// func (pm *CloudPluginMgr) FindPersistentPluginByName(name string) (PersistentCloudPlugin, error) {
-// 	volumePlugin, err := pm.FindPluginByName(name)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	if persistentCloudPlugin, ok := volumePlugin.(PersistentCloudPlugin); ok {
-// 		return persistentCloudPlugin, nil
-// 	}
-// 	return nil, fmt.Errorf("no persistent volume plugin matched")
-// }
-//
-// // FindRecyclablePluginByName fetches a persistent volume plugin by name.  If
-// // no plugin is found, returns error.
-// func (pm *CloudPluginMgr) FindRecyclablePluginBySpec(spec *Spec) (RecyclableCloudPlugin, error) {
-// 	volumePlugin, err := pm.FindPluginBySpec(spec)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	if recyclableCloudPlugin, ok := volumePlugin.(RecyclableCloudPlugin); ok {
-// 		return recyclableCloudPlugin, nil
-// 	}
-// 	return nil, fmt.Errorf("no recyclable volume plugin matched")
-// }
-//
-// // FindProvisionablePluginByName fetches  a persistent volume plugin by name.  If
-// // no plugin is found, returns error.
-// func (pm *CloudPluginMgr) FindProvisionablePluginByName(name string) (ProvisionableCloudPlugin, error) {
-// 	volumePlugin, err := pm.FindPluginByName(name)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	if provisionableCloudPlugin, ok := volumePlugin.(ProvisionableCloudPlugin); ok {
-// 		return provisionableCloudPlugin, nil
-// 	}
-// 	return nil, fmt.Errorf("no provisionable volume plugin matched")
-// }
-//
-// // FindDeletablePluginBySppec fetches a persistent volume plugin by spec.  If
-// // no plugin is found, returns error.
-// func (pm *CloudPluginMgr) FindDeletablePluginBySpec(spec *Spec) (DeletableCloudPlugin, error) {
-// 	volumePlugin, err := pm.FindPluginBySpec(spec)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	if deletableCloudPlugin, ok := volumePlugin.(DeletableCloudPlugin); ok {
-// 		return deletableCloudPlugin, nil
-// 	}
-// 	return nil, fmt.Errorf("no deletable volume plugin matched")
-// }
-//
-// // FindDeletablePluginByName fetches a persistent volume plugin by name.  If
-// // no plugin is found, returns error.
-// func (pm *CloudPluginMgr) FindDeletablePluginByName(name string) (DeletableCloudPlugin, error) {
-// 	volumePlugin, err := pm.FindPluginByName(name)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	if deletableCloudPlugin, ok := volumePlugin.(DeletableCloudPlugin); ok {
-// 		return deletableCloudPlugin, nil
-// 	}
-// 	return nil, fmt.Errorf("no deletable volume plugin matched")
-// }
-//
-// // FindCreatablePluginBySpec fetches a persistent volume plugin by name.  If
-// // no plugin is found, returns error.
-// func (pm *CloudPluginMgr) FindCreatablePluginBySpec(spec *Spec) (ProvisionableCloudPlugin, error) {
-// 	volumePlugin, err := pm.FindPluginBySpec(spec)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	if provisionableCloudPlugin, ok := volumePlugin.(ProvisionableCloudPlugin); ok {
-// 		return provisionableCloudPlugin, nil
-// 	}
-// 	return nil, fmt.Errorf("no creatable volume plugin matched")
-// }
-//
+
 // FindDeployablePluginBySpec fetches a persistent volume plugin by name.
 // Unlike the other "FindPlugin" methods, this does not return error if no
 // plugin is found.  All volumes require a mounter and unmounter, but not
@@ -463,67 +340,3 @@ func (pm *CloudPluginMgr) FindDeployablePluginByName(name string) (DeployableIns
 	}
 	return nil, nil
 }
-
-// // NewPersistentVolumeRecyclerPodTemplate creates a template for a recycler
-// // pod.  By default, a recycler pod simply runs "rm -rf" on a volume and tests
-// // for emptiness.  Most attributes of the template will be correct for most
-// // plugin implementations.  The following attributes can be overridden per
-// // plugin via configuration:
-// //
-// // 1.  pod.Spec.Volumes[0].VolumeSource must be overridden.  Recycler
-// //     implementations without a valid VolumeSource will fail.
-// // 2.  pod.GenerateName helps distinguish recycler pods by name.  Recommended.
-// //     Default is "pv-recycler-".
-// // 3.  pod.Spec.ActiveDeadlineSeconds gives the recycler pod a maximum timeout
-// //     before failing.  Recommended.  Default is 60 seconds.
-// //
-// // See HostPath and NFS for working recycler examples
-// func NewPersistentVolumeRecyclerPodTemplate() *v1.Pod {
-// 	timeout := int64(60)
-// 	pod := &v1.Pod{
-// 		ObjectMeta: metav1.ObjectMeta{
-// 			GenerateName: "pv-recycler-",
-// 			Namespace:    metav1.NamespaceDefault,
-// 		},
-// 		Spec: v1.PodSpec{
-// 			ActiveDeadlineSeconds: &timeout,
-// 			RestartPolicy:         v1.RestartPolicyNever,
-// 			Volumes: []v1.Instance{
-// 				{
-// 					Name: "vol",
-// 					// IMPORTANT!  All plugins using this template MUST
-// 					// override pod.Spec.Volumes[0].VolumeSource Recycler
-// 					// implementations without a valid VolumeSource will fail.
-// 					VolumeSource: v1.InstanceSource{},
-// 				},
-// 			},
-// 			Containers: []v1.Container{
-// 				{
-// 					Name:    "pv-recycler",
-// 					Image:   "gcr.io/google_containers/busybox",
-// 					Command: []string{"/bin/sh"},
-// 					Args:    []string{"-c", "test -e /scrub && rm -rf /scrub/..?* /scrub/.[!.]* /scrub/*  && test -z \"$(ls -A /scrub)\" || exit 1"},
-// 					VolumeMounts: []v1.InstanceMount{
-// 						{
-// 							Name:      "vol",
-// 							MountPath: "/scrub",
-// 						},
-// 					},
-// 				},
-// 			},
-// 		},
-// 	}
-// 	return pod
-// }
-//
-// // Check validity of recycle pod template
-// // List of checks:
-// // - at least one volume is defined in the recycle pod template
-// // If successful, returns nil
-// // if unsuccessful, returns an error.
-// func ValidateRecyclerPodTemplate(pod *v1.Pod) error {
-// 	if len(pod.Spec.Volumes) < 1 {
-// 		return fmt.Errorf("does not contain any volume(s)")
-// 	}
-// 	return nil
-// }

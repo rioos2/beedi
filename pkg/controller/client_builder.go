@@ -18,7 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
 	apiserverserviceaccount "k8s.io/apiserver/pkg/authentication/serviceaccount"
-	clientgoclientset "k8s.io/client-go/kubernetes"
+	clientgoclientset "k8s.io/client-go/rioos"
 	restclient "k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/cache"
 

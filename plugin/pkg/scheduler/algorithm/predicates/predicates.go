@@ -15,7 +15,6 @@ import (
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/features"
 	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
-	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
@@ -1355,12 +1354,12 @@ func (c *VolumeNodeChecker) predicate(pod *v1.Pod, meta interface{}, nodeInfo *s
 			return false, nil, fmt.Errorf("PersistentVolume not found: %q", pvName)
 		}
 
-		err = volumeutil.CheckNodeAffinity(pv, node.Labels)
-		if err != nil {
-			glog.V(2).Infof("Won't schedule pod %q onto node %q due to volume %q node mismatch: %v", pod.Name, node.Name, pvName, err.Error())
-			return false, []algorithm.PredicateFailureReason{ErrVolumeNodeConflict}, nil
-		}
-		glog.V(4).Infof("VolumeNode predicate allows node %q for pod %q due to volume %q", node.Name, pod.Name, pvName)
+		// err = volumeutil.CheckNodeAffinity(pv, node.Labels)
+		// if err != nil {
+		// 	glog.V(2).Infof("Won't schedule pod %q onto node %q due to volume %q node mismatch: %v", pod.Name, node.Name, pvName, err.Error())
+		// 	return false, []algorithm.PredicateFailureReason{ErrVolumeNodeConflict}, nil
+		// }
+		// glog.V(4).Infof("VolumeNode predicate allows node %q for pod %q due to volume %q", node.Name, pod.Name, pvName)
 	}
 	return true, nil, nil
 }

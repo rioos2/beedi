@@ -1,12 +1,12 @@
 #// Copyright (c) 2017 RioCorp Inc.
 #
-#   
-#   
+#
+#
 #   You may obtain a copy of the License at
 #
-#       
 #
-#   
+#
+#
 #   distributed under the License is distributed on an "AS IS" BASIS,
 #   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #   See the License for the specific language governing permissions and
@@ -18,6 +18,11 @@
 
 GOPATH  := $(GOPATH):$(shell pwd)/../../../../
 
+MKDIR_P := mkdir -p
+
+RM_DIR := rm -r
+
+OUT_DIR := _outputs
 
 define HG_ERROR
 
@@ -39,11 +44,14 @@ FATAL: you need bazaar (bzr) to download vertice dependencies.
        Check README.md for details
 endef
 
-.PHONY: all check-path get hg git bzr get-code test
+.PHONY: all check-path hg git bzr  test  #  get-code get
 
-all: check-path get test
+all: check-path _out_dir test
 
-build: check-path get _go_test _verticeb _verticem
+# build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
+
+build: check-path _out_dir _rio_beedi _rio_magudi _rio_scheduler
+
 
 # It does not support GOPATH with multiple paths.
 check-path:
@@ -79,26 +87,42 @@ _go_test:
 	go test $(GO_EXTRAFLAGS) ./...
 
 
+_out_dir:
+	$(MKDIR_P) $(OUT_DIR)
 
-_verticeb:
-	rm -f rio-executor
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-executor ./cmd/rio-executor
+_out_dir_clean:
+	$(RM_DIR) $(OUT_DIR)
 
-_verticem:
-	rm -f rio-controller-manager
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o rio-controller-manager ./cmd/rio-controller-manager
+_rio_beedi:
+	rm -f _outputs/rio-executor
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-executor ./cmd/rio-executor
 
-_verticerb:
-	./rio-executor -h
+_rio_magudi:
+	rm -f _outputs/rio-controller-manager
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-controller-manager ./cmd/rio-controller-manager
 
-_verticerm:
-	./rio-controller-manager -h
+_rio_scheduler:
+	rm -f _outputs/rio-scheduler
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-scheduler ./cmd/rio-scheduler
 
-test: _go_test _verticeb _verticem _verticerb _verticerm
+_rio_beedi_start:
+	./_outputs/rio-executor -h
 
-testb: _go_test _verticeb _verticerb
+_rio_magudi_start:
+	./_outputs/rio-controller-manager -h
 
-testm: _go_test _verticem _verticerm
+_rio_scheduler_start:
+	./_outputs/rio-scheduler -h
+
+#test: _go_test _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
+
+test: _go_test _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
+
+testb: _go_test _out_dir _rio_beedi _rio_beedi_start
+
+testm: _go_test _out_dir _rio_magudi _rio_magudi_start
+
+tests: _go_test _out_dir _rio_scheduler _rio_scheduler_start
 
 
 _install_deadcode: git

@@ -41,6 +41,8 @@ func main() {
 		glog.Errorf("--cloud-provider cannot be empty")
 	}
 
+  // ** RioOS ** have to modify to support multiple cloud settings
+
 	cloud, err := cloudprovider.InitCloudProvider(s.CloudProvider, s.CloudConfigFile)
 	if err != nil {
 		glog.Fatalf("Cloud provider could not be initialized: %v", err)

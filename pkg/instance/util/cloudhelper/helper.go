@@ -117,7 +117,7 @@ func IsAssemblyTerminated(assembly *v1.Assembly, assemblyStatus v1.AssemblyStatu
 // SplitUniqueName splits the unique name to plugin name and instance name strings. It expects the uniqueName to follow
 // the fromat plugin_name/instance_name and the plugin name must be namespaced as descibed by the plugin interface,
 // i.e. namespace/plugin containing exactly one '/'. This means the unique name will always be in the form of
-// plugin_namespace/plugin/instance_name, see k8s.io/kubernetes/pkg/instance/plugins.go CloudPlugin interface
+// plugin_namespace/plugin/instance_name, see gitlab.com/rioos/beedi/pkg/instance/plugins.go CloudPlugin interface
 // description and pkg/cloud/util/cloudhelper/instancehelper.go GetUniqueInstanceNameFromSpec that constructs
 // the unique instance names.
 func SplitUniqueName(uniqueName v1.UniqueInstanceName) (string, string, error) {

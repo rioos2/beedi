@@ -35,7 +35,7 @@ type GroupMetaFactoryArgs struct {
 	VersionPreferenceOrder []string
 	// ImportPrefix is the base go package of the API-Group
 	//
-	// example: 'k8s.io/kubernetes/pkg/apis/autoscaling'
+	// example: 'gitlab.com/rioos/beedi/pkg/apis/autoscaling'
 	ImportPrefix string
 	// RootScopedKinds are resources that are not namespaced.
 	RootScopedKinds sets.String // nil is allowed
