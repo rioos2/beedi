@@ -1,3 +1,5 @@
+// +build !linux,!darwin,!freebsd,!openbsd,!netbsd,!dragonfly
+
 // Copyright (c) 2017 RioCorp Inc.
 
 package flock
