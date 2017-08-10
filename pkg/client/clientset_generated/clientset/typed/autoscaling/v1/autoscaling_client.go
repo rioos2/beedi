@@ -9,22 +9,22 @@ import (
 	rest "k8s.io/client-go/rest"
 )
 
-type Autoscalingv2Interface interface {
+type Autoscalingv1Interface interface {
 	RESTClient() rest.Interface
 	HorizontalPodAutoscalersGetter
 }
 
 // Autoscalingv2Client is used to interact with features provided by the autoscaling group.
-type Autoscalingv2Client struct {
+type Autoscalingv1Client struct {
 	restClient rest.Interface
 }
 
-func (c *Autoscalingv2Client) HorizontalPodAutoscalers(namespace string) HorizontalPodAutoscalerInterface {
+func (c *Autoscalingv1Client) HorizontalPodAutoscalers(namespace string) HorizontalPodAutoscalerInterface {
 	return newHorizontalPodAutoscalers(c, namespace)
 }
 
 // NewForConfig creates a new Autoscalingv2Client for the given config.
-func NewForConfig(c *rest.Config) (*Autoscalingv2Client, error) {
+func NewForConfig(c *rest.Config) (*Autoscalingv1Client, error) {
 	config := *c
 	if err := setConfigDefaults(&config); err != nil {
 		return nil, err
@@ -33,12 +33,12 @@ func NewForConfig(c *rest.Config) (*Autoscalingv2Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Autoscalingv2Client{client}, nil
+	return &Autoscalingv1Client{client}, nil
 }
 
 // NewForConfigOrDie creates a new Autoscalingv2Client for the given config and
 // panics if there is an error in the config.
-func NewForConfigOrDie(c *rest.Config) *Autoscalingv2Client {
+func NewForConfigOrDie(c *rest.Config) *Autoscalingv1Client {
 	client, err := NewForConfig(c)
 	if err != nil {
 		panic(err)
@@ -47,8 +47,8 @@ func NewForConfigOrDie(c *rest.Config) *Autoscalingv2Client {
 }
 
 // New creates a new Autoscalingv2Client for the given RESTClient.
-func New(c rest.Interface) *Autoscalingv2Client {
-	return &Autoscalingv2Client{c}
+func New(c rest.Interface) *Autoscalingv1Client {
+	return &Autoscalingv1Client{c}
 }
 
 func setConfigDefaults(config *rest.Config) error {
@@ -66,7 +66,7 @@ func setConfigDefaults(config *rest.Config) error {
 
 // RESTClient returns a RESTClient that is used to communicate
 // with API server by this client implementation.
-func (c *Autoscalingv2Client) RESTClient() rest.Interface {
+func (c *Autoscalingv1Client) RESTClient() rest.Interface {
 	if c == nil {
 		return nil
 	}

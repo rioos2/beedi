@@ -3,6 +3,7 @@
 package v1
 
 import (
+	"fmt"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v2 "k8s.io/api/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -38,7 +39,7 @@ type horizontalPodAutoscalers struct {
 }
 
 // newHorizontalPodAutoscalers returns a HorizontalPodAutoscalers
-func newHorizontalPodAutoscalers(c *Autoscalingv2Client, namespace string) *horizontalPodAutoscalers {
+func newHorizontalPodAutoscalers(c *Autoscalingv1Client, namespace string) *horizontalPodAutoscalers {
 	return &horizontalPodAutoscalers{
 		client: c.RESTClient(),
 		ns:     namespace,
@@ -123,7 +124,7 @@ func (c *horizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, l
 }*/
 
 func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (*v2.HorizontalPodAutoscaler, error) {
-
+  fmt.Println("==================================pkg file+=========================")
 	return fakeResult(), nil
 }
 
@@ -189,6 +190,7 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 
 // List takes label and field selectors, and returns the list of HorizontalPodAutoscalers that match those selectors.
 func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
+  fmt.Println("000000000000000000000000000000lister dfvndfkvnfvkbvkfvbfkvbkj00000000000000000000")
 	result = &v2.HorizontalPodAutoscalerList{}
 	err = c.client.Get().
 		Namespace(c.ns).
@@ -198,6 +200,8 @@ func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Horizon
 		Into(result)
 	return
 }
+
+
 
 // Watch returns a watch.Interface that watches the requested horizontalPodAutoscalers.
 func (c *horizontalPodAutoscalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
