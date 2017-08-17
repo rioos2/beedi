@@ -42,25 +42,25 @@ const SchedulerPolicyConfigMapKey string = "policy.cfg"
 
 // SchedulerServer has all the context and params needed to run a Scheduler
 type SchedulerServer struct {
-	componentconfig.KubeSchedulerConfiguration
+	componentconfig.RioSchedulerConfiguration
 	// Master is the address of the Kubernetes API server (overrides any
-	// value in kubeconfig).
-	ApiServer       string
-	// Kubeconfig is Path to kubeconfig file with authorization and master
+	// value in rioconfig).
+	AranServer       string
+	// Kubeconfig is Path to rioconfig file with authorization and master
 	// location information.
-	ApiServerconfig string
+	RioConfig string
 	// Dynamic conifguration for scheduler features.
 }
 
 // NewSchedulerServer creates a new SchedulerServer with default parameters
 func NewSchedulerServer() *SchedulerServer {
-	versioned := &v1alpha1.KubeSchedulerConfiguration{}
+	versioned := &v1alpha1.RioSchedulerConfiguration{}
 	api.Scheme.Default(versioned)
-	cfg := componentconfig.KubeSchedulerConfiguration{}
+	cfg := componentconfig.RioSchedulerConfiguration{}
 	api.Scheme.Convert(versioned, &cfg, nil)
 	cfg.LeaderElection.LeaderElect = true
 	s := SchedulerServer{
-		KubeSchedulerConfiguration: cfg,
+		RioSchedulerConfiguration: cfg,
 	}
 	return &s
 }
@@ -70,8 +70,8 @@ func (s *SchedulerServer) AddFlags(fs *pflag.FlagSet) {
 	fs.Int32Var(&s.Port, "port", s.Port, "The port that the scheduler's http service runs on")
 	fs.StringVar(&s.Address, "address", s.Address, "The IP address to serve on (set to 0.0.0.0 for all interfaces)")
 	fs.StringVar(&s.AlgorithmProvider, "algorithm-provider", s.AlgorithmProvider, "The scheduling algorithm provider to use, one of: "+factory.ListAlgorithmProviders())
-  fs.StringVar(&s.ApiServer, "api-server", s.ApiServer, "The address of the RioOS (aran) API server (overrides any value in beedi config)")
-	fs.StringVar(&s.ApiServerconfig, "beediconfig", s.ApiServerconfig, "Path to beedi config file with authorization and master location information.")
+  fs.StringVar(&s.AranServer, "aran-server", s.AranServer, "The address of the RioOS (aran) API server (overrides any value in beedi config)")
+	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to rio scheduler config file with authorization and master location information.")
 
 
 	fs.StringVar(&s.PolicyConfigFile, "policy-config-file", s.PolicyConfigFile, "File with scheduler policy configuration. This file is used if policy ConfigMap is not provided or --use-legacy-policy-config==true")

@@ -39,6 +39,7 @@ import (
 	reflect "reflect"
 	sync "sync"
 	time "time"
+	"fmt"
 )
 
 type sharedInformerFactory struct {
@@ -68,6 +69,10 @@ func (f *sharedInformerFactory) Start(stopCh <-chan struct{}) {
 	defer f.lock.Unlock()
 
 	for informerType, informer := range f.informers {
+		fmt.Println("***************************************")
+		fmt.Println(informerType)
+		fmt.Printf("%#v",informer)
+		fmt.Println("***************************************")
 		if !f.startedInformers[informerType] {
 			go informer.Run(stopCh)
 			f.startedInformers[informerType] = true

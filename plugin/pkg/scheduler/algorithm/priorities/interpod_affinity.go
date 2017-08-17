@@ -1,7 +1,7 @@
 /*
 Copyright 2016 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -21,39 +21,39 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
+	"k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/workqueue"
 	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/util/workqueue"
 )
 
-type InterPodAffinity struct {
+type InterAssemblyAffinity struct {
 	info                  predicates.NodeInfo
 	nodeLister            algorithm.NodeLister
-	podLister             algorithm.PodLister
-	hardPodAffinityWeight int
+	assemblyLister             algorithm.AssemblyLister
+	hardAssemblyAffinityWeight int
 }
 
-func NewInterPodAffinityPriority(
+func NewInterAssemblyAffinityPriority(
 	info predicates.NodeInfo,
 	nodeLister algorithm.NodeLister,
-	podLister algorithm.PodLister,
-	hardPodAffinityWeight int) algorithm.PriorityFunction {
-	interPodAffinity := &InterPodAffinity{
+	assemblyLister algorithm.AssemblyLister,
+	hardAssemblyAffinityWeight int) algorithm.PriorityFunction {
+	interAssemblyAffinity := &InterAssemblyAffinity{
 		info:                  info,
 		nodeLister:            nodeLister,
-		podLister:             podLister,
-		hardPodAffinityWeight: hardPodAffinityWeight,
+		assemblyLister:             assemblyLister,
+		hardAssemblyAffinityWeight: hardAssemblyAffinityWeight,
 	}
-	return interPodAffinity.CalculateInterPodAffinityPriority
+	return interAssemblyAffinity.CalculateInterAssemblyAffinityPriority
 }
 
-type podAffinityPriorityMap struct {
+type assemblyAffinityPriorityMap struct {
 	sync.Mutex
 
 	// nodes contain all nodes that should be considered
@@ -67,15 +67,15 @@ type podAffinityPriorityMap struct {
 	firstError error
 }
 
-func newPodAffinityPriorityMap(nodes []*v1.Node) *podAffinityPriorityMap {
-	return &podAffinityPriorityMap{
+func newAssemblyAffinityPriorityMap(nodes []*v1.Node) *assemblyAffinityPriorityMap {
+	return &assemblyAffinityPriorityMap{
 		nodes:          nodes,
 		counts:         make(map[string]float64, len(nodes)),
 		failureDomains: priorityutil.Topologies{DefaultKeys: strings.Split(kubeletapis.DefaultFailureDomains, ",")},
 	}
 }
 
-func (p *podAffinityPriorityMap) setError(err error) {
+func (p *assemblyAffinityPriorityMap) setError(err error) {
 	p.Lock()
 	defer p.Unlock()
 	if p.firstError == nil {
@@ -83,14 +83,14 @@ func (p *podAffinityPriorityMap) setError(err error) {
 	}
 }
 
-func (p *podAffinityPriorityMap) processTerm(term *v1.PodAffinityTerm, podDefiningAffinityTerm, podToCheck *v1.Pod, fixedNode *v1.Node, weight float64) {
-	namespaces := priorityutil.GetNamespacesFromPodAffinityTerm(podDefiningAffinityTerm, term)
+func (p *assemblyAffinityPriorityMap) processTerm(term *v1.AssemblyAffinityTerm, assemblyDefiningAffinityTerm, assemblyToCheck *v1.Assembly, fixedNode *v1.Node, weight float64) {
+	namespaces := priorityutil.GetNamespacesFromAssemblyAffinityTerm(assemblyDefiningAffinityTerm, term)
 	selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 	if err != nil {
 		p.setError(err)
 		return
 	}
-	match := priorityutil.PodMatchesTermsNamespaceAndSelector(podToCheck, namespaces, selector)
+	match := priorityutil.AssemblyMatchesTermsNamespaceAndSelector(assemblyToCheck, namespaces, selector)
 	if match {
 		func() {
 			p.Lock()
@@ -104,22 +104,22 @@ func (p *podAffinityPriorityMap) processTerm(term *v1.PodAffinityTerm, podDefini
 	}
 }
 
-func (p *podAffinityPriorityMap) processTerms(terms []v1.WeightedPodAffinityTerm, podDefiningAffinityTerm, podToCheck *v1.Pod, fixedNode *v1.Node, multiplier int) {
+func (p *assemblyAffinityPriorityMap) processTerms(terms []v1.WeightedAssemblyAffinityTerm, assemblyDefiningAffinityTerm, assemblyToCheck *v1.Assembly, fixedNode *v1.Node, multiplier int) {
 	for i := range terms {
 		term := &terms[i]
-		p.processTerm(&term.PodAffinityTerm, podDefiningAffinityTerm, podToCheck, fixedNode, float64(term.Weight*int32(multiplier)))
+		p.processTerm(&term.AssemblyAffinityTerm, assemblyDefiningAffinityTerm, assemblyToCheck, fixedNode, float64(term.Weight*int32(multiplier)))
 	}
 }
 
-// compute a sum by iterating through the elements of weightedPodAffinityTerm and adding
-// "weight" to the sum if the corresponding PodAffinityTerm is satisfied for
+// compute a sum by iterating through the elements of weightedAssemblyAffinityTerm and adding
+// "weight" to the sum if the corresponding AssemblyAffinityTerm is satisfied for
 // that node; the node(s) with the highest sum are the most preferred.
-// Symmetry need to be considered for preferredDuringSchedulingIgnoredDuringExecution from podAffinity & podAntiAffinity,
-// symmetry need to be considered for hard requirements from podAffinity
-func (ipa *InterPodAffinity) CalculateInterPodAffinityPriority(pod *v1.Pod, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
-	affinity := pod.Spec.Affinity
-	hasAffinityConstraints := affinity != nil && affinity.PodAffinity != nil
-	hasAntiAffinityConstraints := affinity != nil && affinity.PodAntiAffinity != nil
+// Symmetry need to be considered for preferredDuringSchedulingIgnoredDuringExecution from assemblyAffinity & assemblyAntiAffinity,
+// symmetry need to be considered for hard requirements from assemblyAffinity
+func (ipa *InterAssemblyAffinity) CalculateInterAssemblyAffinityPriority(assembly *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+	affinity := assembly.Spec.Affinity
+	hasAffinityConstraints := affinity != nil && affinity.AssemblyAffinity != nil
+	hasAntiAffinityConstraints := affinity != nil && affinity.AssemblyAntiAffinity != nil
 
 	allNodeNames := make([]string, 0, len(nodeNameToInfo))
 	for name := range nodeNameToInfo {
@@ -131,58 +131,58 @@ func (ipa *InterPodAffinity) CalculateInterPodAffinityPriority(pod *v1.Pod, node
 	var minCount float64
 	// priorityMap stores the mapping from node name to so-far computed score of
 	// the node.
-	pm := newPodAffinityPriorityMap(nodes)
+	pm := newAssemblyAffinityPriorityMap(nodes)
 
-	processPod := func(existingPod *v1.Pod) error {
-		existingPodNode, err := ipa.info.GetNodeInfo(existingPod.Spec.NodeName)
+	processAssembly := func(existingAssembly *v1.Assembly) error {
+		existingAssemblyNode, err := ipa.info.GetNodeInfo(existingAssembly.NodeName)
 		if err != nil {
 			return err
 		}
-		existingPodAffinity := existingPod.Spec.Affinity
-		existingHasAffinityConstraints := existingPodAffinity != nil && existingPodAffinity.PodAffinity != nil
-		existingHasAntiAffinityConstraints := existingPodAffinity != nil && existingPodAffinity.PodAntiAffinity != nil
+		existingAssemblyAffinity := existingAssembly.Spec.Affinity
+		existingHasAffinityConstraints := existingAssemblyAffinity != nil && existingAssemblyAffinity.AssemblyAffinity != nil
+		existingHasAntiAffinityConstraints := existingAssemblyAffinity != nil && existingAssemblyAffinity.AssemblyAntiAffinity != nil
 
 		if hasAffinityConstraints {
-			// For every soft pod affinity term of <pod>, if <existingPod> matches the term,
+			// For every soft assembly affinity term of <assembly>, if <existingAssembly> matches the term,
 			// increment <pm.counts> for every node in the cluster with the same <term.TopologyKey>
-			// value as that of <existingPods>`s node by the term`s weight.
-			terms := affinity.PodAffinity.PreferredDuringSchedulingIgnoredDuringExecution
-			pm.processTerms(terms, pod, existingPod, existingPodNode, 1)
+			// value as that of <existingAssemblys>`s node by the term`s weight.
+			terms := affinity.AssemblyAffinity.PreferredDuringSchedulingIgnoredDuringExecution
+			pm.processTerms(terms, assembly, existingAssembly, existingAssemblyNode, 1)
 		}
 		if hasAntiAffinityConstraints {
-			// For every soft pod anti-affinity term of <pod>, if <existingPod> matches the term,
+			// For every soft assembly anti-affinity term of <assembly>, if <existingAssembly> matches the term,
 			// decrement <pm.counts> for every node in the cluster with the same <term.TopologyKey>
-			// value as that of <existingPod>`s node by the term`s weight.
-			terms := affinity.PodAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution
-			pm.processTerms(terms, pod, existingPod, existingPodNode, -1)
+			// value as that of <existingAssembly>`s node by the term`s weight.
+			terms := affinity.AssemblyAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution
+			pm.processTerms(terms, assembly, existingAssembly, existingAssemblyNode, -1)
 		}
 
 		if existingHasAffinityConstraints {
-			// For every hard pod affinity term of <existingPod>, if <pod> matches the term,
+			// For every hard assembly affinity term of <existingAssembly>, if <assembly> matches the term,
 			// increment <pm.counts> for every node in the cluster with the same <term.TopologyKey>
-			// value as that of <existingPod>'s node by the constant <ipa.hardPodAffinityWeight>
-			if ipa.hardPodAffinityWeight > 0 {
-				terms := existingPodAffinity.PodAffinity.RequiredDuringSchedulingIgnoredDuringExecution
+			// value as that of <existingAssembly>'s node by the constant <ipa.hardAssemblyAffinityWeight>
+			if ipa.hardAssemblyAffinityWeight > 0 {
+				terms := existingAssemblyAffinity.AssemblyAffinity.RequiredDuringSchedulingIgnoredDuringExecution
 				// TODO: Uncomment this block when implement RequiredDuringSchedulingRequiredDuringExecution.
-				//if len(existingPodAffinity.PodAffinity.RequiredDuringSchedulingRequiredDuringExecution) != 0 {
-				//	terms = append(terms, existingPodAffinity.PodAffinity.RequiredDuringSchedulingRequiredDuringExecution...)
+				//if len(existingAssemblyAffinity.AssemblyAffinity.RequiredDuringSchedulingRequiredDuringExecution) != 0 {
+				//	terms = append(terms, existingAssemblyAffinity.AssemblyAffinity.RequiredDuringSchedulingRequiredDuringExecution...)
 				//}
 				for _, term := range terms {
-					pm.processTerm(&term, existingPod, pod, existingPodNode, float64(ipa.hardPodAffinityWeight))
+					pm.processTerm(&term, existingAssembly, assembly, existingAssemblyNode, float64(ipa.hardAssemblyAffinityWeight))
 				}
 			}
-			// For every soft pod affinity term of <existingPod>, if <pod> matches the term,
+			// For every soft assembly affinity term of <existingAssembly>, if <assembly> matches the term,
 			// increment <pm.counts> for every node in the cluster with the same <term.TopologyKey>
-			// value as that of <existingPod>'s node by the term's weight.
-			terms := existingPodAffinity.PodAffinity.PreferredDuringSchedulingIgnoredDuringExecution
-			pm.processTerms(terms, existingPod, pod, existingPodNode, 1)
+			// value as that of <existingAssembly>'s node by the term's weight.
+			terms := existingAssemblyAffinity.AssemblyAffinity.PreferredDuringSchedulingIgnoredDuringExecution
+			pm.processTerms(terms, existingAssembly, assembly, existingAssemblyNode, 1)
 		}
 		if existingHasAntiAffinityConstraints {
-			// For every soft pod anti-affinity term of <existingPod>, if <pod> matches the term,
+			// For every soft assembly anti-affinity term of <existingAssembly>, if <assembly> matches the term,
 			// decrement <pm.counts> for every node in the cluster with the same <term.TopologyKey>
-			// value as that of <existingPod>'s node by the term's weight.
-			terms := existingPodAffinity.PodAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution
-			pm.processTerms(terms, existingPod, pod, existingPodNode, -1)
+			// value as that of <existingAssembly>'s node by the term's weight.
+			terms := existingAssemblyAffinity.AssemblyAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution
+			pm.processTerms(terms, existingAssembly, assembly, existingAssemblyNode, -1)
 		}
 		return nil
 	}
@@ -190,16 +190,16 @@ func (ipa *InterPodAffinity) CalculateInterPodAffinityPriority(pod *v1.Pod, node
 		nodeInfo := nodeNameToInfo[allNodeNames[i]]
 		if hasAffinityConstraints || hasAntiAffinityConstraints {
 			// We need to process all the nodes.
-			for _, existingPod := range nodeInfo.Pods() {
-				if err := processPod(existingPod); err != nil {
+			for _, existingAssembly := range nodeInfo.Assemblys() {
+				if err := processAssembly(existingAssembly); err != nil {
 					pm.setError(err)
 				}
 			}
 		} else {
-			// The pod doesn't have any constraints - we need to check only existing
+			// The assembly doesn't have any constraints - we need to check only existing
 			// ones that have some.
-			for _, existingPod := range nodeInfo.PodsWithAffinity() {
-				if err := processPod(existingPod); err != nil {
+			for _, existingAssembly := range nodeInfo.AssemblysWithAffinity() {
+				if err := processAssembly(existingAssembly); err != nil {
 					pm.setError(err)
 				}
 			}
@@ -230,7 +230,7 @@ func (ipa *InterPodAffinity) CalculateInterPodAffinityPriority(pod *v1.Pod, node
 		if glog.V(10) {
 			// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 			// not logged. There is visible performance gain from it.
-			glog.V(10).Infof("%v -> %v: InterPodAffinityPriority, Score: (%d)", pod.Name, node.Name, int(fScore))
+			glog.V(10).Infof("%v -> %v: InterAssemblyAffinityPriority, Score: (%d)", assembly.Name, node.Name, int(fScore))
 		}
 	}
 	return result, nil

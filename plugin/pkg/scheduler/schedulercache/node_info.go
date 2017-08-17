@@ -1,7 +1,7 @@
 /*
 Copyright 2015 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -21,11 +21,11 @@ import (
 
 	"github.com/golang/glog"
 
-	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-	// priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	clientcache "k8s.io/client-go/tools/cache"
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	// priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 )
 
 var emptyResource = Resource{}
@@ -36,7 +36,7 @@ type NodeInfo struct {
 	node *v1.Node
 
 	assemblys             []*v1.Assembly
-	// assemblysWithAffinity []*v1.Assembly
+	assemblysWithAffinity []*v1.Assembly
 	usedPorts        map[int]bool
 
 	// Total requested resource of all assemblys on this node.
@@ -194,13 +194,13 @@ func (n *NodeInfo) UsedPorts() map[int]bool {
 	return n.usedPorts
 }
 
-// // AssemblysWithAffinity return all assemblys with (anti)affinity constraints on this node.
-// func (n *NodeInfo) AssemblysWithAffinity() []*v1.Assembly {
-// 	if n == nil {
-// 		return nil
-// 	}
-// 	return n.assemblysWithAffinity
-// }
+// AssemblysWithAffinity return all assemblys with (anti)affinity constraints on this node.
+func (n *NodeInfo) AssemblysWithAffinity() []*v1.Assembly {
+	if n == nil {
+		return nil
+	}
+	return n.assemblysWithAffinity
+}
 
 func (n *NodeInfo) AllowedAssemblyNumber() int {
 	if n == nil || n.allocatableResource == nil {
@@ -274,9 +274,9 @@ func (n *NodeInfo) Clone() *NodeInfo {
 			clone.usedPorts[k] = v
 		}
 	}
-	// if len(n.assemblysWithAffinity) > 0 {
-	// 	clone.assemblysWithAffinity = append([]*v1.Assembly(nil), n.assemblysWithAffinity...)
-	// }
+	if len(n.assemblysWithAffinity) > 0 {
+		clone.assemblysWithAffinity = append([]*v1.Assembly(nil), n.assemblysWithAffinity...)
+	}
 	if len(n.taints) > 0 {
 		clone.taints = append([]v1.Taint(nil), n.taints...)
 	}
@@ -294,7 +294,8 @@ func (n *NodeInfo) String() string {
 }
 
 func hasAssemblyAffinityConstraints(assembly *v1.Assembly) bool {
- return false
+	affinity := assembly.Spec.Affinity
+	return affinity != nil && (affinity.AssemblyAffinity != nil || affinity.AssemblyAntiAffinity != nil)
 }
 
 // addAssembly adds assembly information to this NodeInfo.
@@ -314,9 +315,9 @@ func (n *NodeInfo) addAssembly(assembly *v1.Assembly) {
 	n.nonzeroRequest.MilliCPU += non0_cpu
 	n.nonzeroRequest.Memory += non0_mem
 	n.assemblys = append(n.assemblys, assembly)
-	// if hasAssemblyAffinityConstraints(assembly) {
-	// 	n.assemblysWithAffinity = append(n.assemblysWithAffinity, assembly)
-	// }
+	if hasAssemblyAffinityConstraints(assembly) {
+		n.assemblysWithAffinity = append(n.assemblysWithAffinity, assembly)
+	}
 
 	// Consume ports when assemblys added.
 	n.updateUsedPorts(assembly, true)
@@ -331,19 +332,19 @@ func (n *NodeInfo) removeAssembly(assembly *v1.Assembly) error {
 		return err
 	}
 
-	// for i := range n.assemblysWithAffinity {
-	// 	k2, err := getAssemblyKey(n.assemblysWithAffinity[i])
-	// 	if err != nil {
-	// 		glog.Errorf("Cannot get assembly key, err: %v", err)
-	// 		continue
-	// 	}
-	// 	if k1 == k2 {
-	// 		// delete the element
-	// 		n.assemblysWithAffinity[i] = n.assemblysWithAffinity[len(n.assemblysWithAffinity)-1]
-	// 		n.assemblysWithAffinity = n.assemblysWithAffinity[:len(n.assemblysWithAffinity)-1]
-	// 		break
-	// 	}
-	// }
+	for i := range n.assemblysWithAffinity {
+		k2, err := getAssemblyKey(n.assemblysWithAffinity[i])
+		if err != nil {
+			glog.Errorf("Cannot get assembly key, err: %v", err)
+			continue
+		}
+		if k1 == k2 {
+			// delete the element
+			n.assemblysWithAffinity[i] = n.assemblysWithAffinity[len(n.assemblysWithAffinity)-1]
+			n.assemblysWithAffinity = n.assemblysWithAffinity[:len(n.assemblysWithAffinity)-1]
+			break
+		}
+	}
 	for i := range n.assemblys {
 		k2, err := getAssemblyKey(n.assemblys[i])
 		if err != nil {
@@ -390,7 +391,7 @@ func calculateResource(assembly *v1.Assembly) (res Resource, non0_cpu int64, non
 	// 	non0_mem += non0_mem_req
 	// 	// No non-zero resources for GPUs or opaque resources.
 	// }
-
+	//
 	// // Account for storage requested by emptydir volumes
 	// // If the storage medium is memory, should exclude the size
 	// for _, vol := range assembly.Spec.Volumes {
@@ -401,7 +402,7 @@ func calculateResource(assembly *v1.Assembly) (res Resource, non0_cpu int64, non
 
 	return
 }
-// ** RioOS ** have to open
+
 func (n *NodeInfo) updateUsedPorts(assembly *v1.Assembly, used bool) {
 	// for j := range assembly.Spec.Containers {
 	// 	container := &assembly.Spec.Containers[j]

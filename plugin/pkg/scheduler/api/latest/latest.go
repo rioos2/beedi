@@ -1,7 +1,7 @@
 /*
 Copyright 2014 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -17,12 +17,12 @@ limitations under the License.
 package latest
 
 import (
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
-	_ "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/runtime/serializer/json"
 	"k8s.io/apimachinery/pkg/runtime/serializer/versioning"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	_ "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api/v1"
 )
 
 // Version is the string that represents the current external default version.

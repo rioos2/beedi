@@ -1,7 +1,7 @@
 /*
 Copyright 2017 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -32,46 +32,46 @@ func (f *fakeClock) Now() time.Time {
 
 func TestBackoff(t *testing.T) {
 	clock := fakeClock{}
-	backoff := CreatePodBackoffWithClock(1*time.Second, 60*time.Second, &clock)
+	backoff := CreateAssemblyBackoffWithClock(1*time.Second, 60*time.Second, &clock)
 	tests := []struct {
-		podID            ktypes.NamespacedName
+		assemblyID            ktypes.NamespacedName
 		expectedDuration time.Duration
 		advanceClock     time.Duration
 	}{
 		{
-			podID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
+			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
 			expectedDuration: 1 * time.Second,
 		},
 		{
-			podID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
+			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
 			expectedDuration: 2 * time.Second,
 		},
 		{
-			podID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
+			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
 			expectedDuration: 4 * time.Second,
 		},
 		{
-			podID:            ktypes.NamespacedName{Namespace: "default", Name: "bar"},
+			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "bar"},
 			expectedDuration: 1 * time.Second,
 			advanceClock:     120 * time.Second,
 		},
 		// 'foo' should have been gc'd here.
 		{
-			podID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
+			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
 			expectedDuration: 1 * time.Second,
 		},
 	}
 
 	for _, test := range tests {
-		duration := backoff.GetEntry(test.podID).getBackoff(backoff.maxDuration)
+		duration := backoff.GetEntry(test.assemblyID).getBackoff(backoff.maxDuration)
 		if duration != test.expectedDuration {
-			t.Errorf("expected: %s, got %s for %s", test.expectedDuration.String(), duration.String(), test.podID)
+			t.Errorf("expected: %s, got %s for %s", test.expectedDuration.String(), duration.String(), test.assemblyID)
 		}
 		clock.t = clock.t.Add(test.advanceClock)
 		backoff.Gc()
 	}
 	fooID := ktypes.NamespacedName{Namespace: "default", Name: "foo"}
-	backoff.perPodBackoff[fooID].backoff = 60 * time.Second
+	backoff.perAssemblyBackoff[fooID].backoff = 60 * time.Second
 	duration := backoff.GetEntry(fooID).getBackoff(backoff.maxDuration)
 	if duration != 60*time.Second {
 		t.Errorf("expected: 60, got %s", duration.String())

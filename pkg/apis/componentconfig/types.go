@@ -563,7 +563,7 @@ type KubeletAnonymousAuthentication struct {
 	Enabled bool
 }
 
-type KubeSchedulerConfiguration struct {
+type RioSchedulerConfiguration struct {
 	metav1.TypeMeta
 
 	// port is the port that the scheduler's http service runs on.
@@ -587,6 +587,11 @@ type KubeSchedulerConfiguration struct {
 	// schedulerName is name of the scheduler, used to select which pods
 	// will be processed by this scheduler, based on pod's "spec.SchedulerName".
 	SchedulerName string
+	// RequiredDuringScheduling affinity is not symmetric, but there is an implicit PreferredDuringScheduling affinity rule
+	// corresponding to every RequiredDuringScheduling affinity rule.
+	// HardAssemblyAffinitySymmetricWeight represents the weight of implicit PreferredDuringScheduling affinity rule, in the range 0-100.
+	HardAssemblyAffinitySymmetricWeight int
+
 	// RequiredDuringScheduling affinity is not symmetric, but there is an implicit PreferredDuringScheduling affinity rule
 	// corresponding to every RequiredDuringScheduling affinity rule.
 	// HardPodAffinitySymmetricWeight represents the weight of implicit PreferredDuringScheduling affinity rule, in the range 0-100.

@@ -111,7 +111,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 		glog.Errorf("unable to register configz: %s", err)
 	}
 
-	beediconfig, err := clientcmd.BuildConfigFromFlags(s.ApiServer, s.ApiServerconfig)
+	beediconfig, err := clientcmd.BuildConfigFromFlags(s.AranServer, s.RioConfig)
 	if err != nil {
 		return err
 	}
@@ -231,14 +231,14 @@ func StartControllers(s *options.CloudControllerManagerServer, beediconfig *rest
 
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
 
-	_, clusterCIDR, err := net.ParseCIDR(s.ClusterCIDR)
+	// _, clusterCIDR, err := net.ParseCIDR(s.ClusterCIDR)
+	//
+	// fmt.Println("   clusterCIDR   ", clusterCIDR)
+	// if err != nil {
+	// 	glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
+	// }
 
-	fmt.Println("   clusterCIDR   ", clusterCIDR)
-	if err != nil {
-		glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
-	}
-
-	err = startDeploymentService(SchedulerContext{
+	err := startDeploymentService(SchedulerContext{
 		ClientBuilder:   rootClientBuilder,
 		InformerFactory: sharedInformers,
 		Options:         s,

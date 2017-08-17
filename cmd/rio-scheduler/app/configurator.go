@@ -1,7 +1,7 @@
 /*
 Copyright 2017 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -55,17 +55,17 @@ func createRecorder(arancli *clientset.Clientset, s *options.SchedulerServer) re
 }
 
 func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
-	beediconfig, err := clientcmd.BuildConfigFromFlags(s.ApiServer, s.ApiServerconfig)
+	rioconfig, err := clientcmd.BuildConfigFromFlags(s.AranServer, s.RioConfig)
 	if err != nil {
 		return nil, fmt.Errorf("unable to build config from flags: %v", err)
 	}
 
-	beediconfig.ContentType = s.ContentType
-	// Override beediconfig qps/burst settings from flags
-	beediconfig.QPS = s.KubeAPIQPS
-	beediconfig.Burst = int(s.KubeAPIBurst)
+	rioconfig.ContentType = s.ContentType
+	// Override rioconfig qps/burst settings from flags
+	rioconfig.QPS = s.KubeAPIQPS
+	rioconfig.Burst = int(s.KubeAPIBurst)
 
-	cli, err := clientset.NewForConfig(restclient.AddUserAgent(beediconfig, "leader-election"))
+	cli, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "leader-election"))
 	if err != nil {
 		return nil, fmt.Errorf("invalid API configuration: %v", err)
 	}
@@ -78,7 +78,12 @@ func CreateScheduler(
 	arancli *clientset.Clientset,
 	nodeInformer coreinformers.NodeInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
-	asmFactoryInformer coreinformers.AssemblyFactoryInformer,
+	pvInformer coreinformers.PersistentVolumeInformer,
+	pvcInformer coreinformers.PersistentVolumeClaimInformer,
+	replicationControllerInformer coreinformers.ReplicationControllerInformer,
+	replicaSetInformer extensionsinformers.ReplicaSetInformer,
+	statefulSetInformer appsinformers.StatefulSetInformer,
+	serviceInformer coreinformers.ServiceInformer,
 	recorder record.EventRecorder,
 ) (*scheduler.Scheduler, error) {
 	configurator := factory.NewConfigFactory(
@@ -86,7 +91,12 @@ func CreateScheduler(
 		arancli,
 		nodeInformer,
 		assemblyInformer,
-		asmFactoryInformer,
+		pvInformer,
+		pvcInformer,
+		replicationControllerInformer,
+		replicaSetInformer,
+		statefulSetInformer,
+		serviceInformer,
 		s.HardAssemblyAffinitySymmetricWeight,
 	)
 

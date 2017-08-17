@@ -1,7 +1,7 @@
 /*
 Copyright 2015 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -17,30 +17,30 @@ limitations under the License.
 package testing
 
 import (
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
 // FakeCache is used for testing
 type FakeCache struct {
-	AssumeFunc func(*v1.Pod)
+	AssumeFunc func(*v1.Assembly)
 }
 
-func (f *FakeCache) AssumePod(pod *v1.Pod) error {
-	f.AssumeFunc(pod)
+func (f *FakeCache) AssumeAssembly(assembly *v1.Assembly) error {
+	f.AssumeFunc(assembly)
 	return nil
 }
 
-func (f *FakeCache) FinishBinding(pod *v1.Pod) error { return nil }
+func (f *FakeCache) FinishBinding(assembly *v1.Assembly) error { return nil }
 
-func (f *FakeCache) ForgetPod(pod *v1.Pod) error { return nil }
+func (f *FakeCache) ForgetAssembly(assembly *v1.Assembly) error { return nil }
 
-func (f *FakeCache) AddPod(pod *v1.Pod) error { return nil }
+func (f *FakeCache) AddAssembly(assembly *v1.Assembly) error { return nil }
 
-func (f *FakeCache) UpdatePod(oldPod, newPod *v1.Pod) error { return nil }
+func (f *FakeCache) UpdateAssembly(oldAssembly, newAssembly *v1.Assembly) error { return nil }
 
-func (f *FakeCache) RemovePod(pod *v1.Pod) error { return nil }
+func (f *FakeCache) RemoveAssembly(assembly *v1.Assembly) error { return nil }
 
 func (f *FakeCache) AddNode(node *v1.Node) error { return nil }
 
@@ -52,4 +52,4 @@ func (f *FakeCache) UpdateNodeNameToInfoMap(infoMap map[string]*schedulercache.N
 	return nil
 }
 
-func (f *FakeCache) List(s labels.Selector) ([]*v1.Pod, error) { return nil, nil }
+func (f *FakeCache) List(s labels.Selector) ([]*v1.Assembly, error) { return nil, nil }

@@ -1,7 +1,7 @@
 /*
 Copyright 2014 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -35,8 +35,12 @@ import (
 	"k8s.io/client-go/tools/cache"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	appsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/apps/v1beta1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/extensions/v1beta1"
+	appslisters "gitlab.com/rioos/beedi/pkg/client/listers/apps/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
@@ -65,7 +69,17 @@ type ConfigFactory struct {
 	// a means to list all nodes
 	nodeLister corelisters.NodeLister
 	// a means to list all PersistentVolumes
-  asmFactoryLister corelisters.AssemblyFactoryLister
+	pVLister corelisters.PersistentVolumeLister
+	// a means to list all PersistentVolumeClaims
+	pVCLister corelisters.PersistentVolumeClaimLister
+	// a means to list all services
+	serviceLister corelisters.ServiceLister
+	// a means to list all controllers
+	controllerLister corelisters.ReplicationControllerLister
+	// a means to list all replicasets
+	replicaSetLister extensionslisters.ReplicaSetLister
+	// a means to list all statefulsets
+	statefulSetLister appslisters.StatefulSetLister
 
 	// Close this to stop all reflectors
 	StopEverything chan struct{}
@@ -94,7 +108,12 @@ func NewConfigFactory(
 	client clientset.Interface,
 	nodeInformer coreinformers.NodeInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
-	asmFactory coreinformers.AssemblyFactoryInformer,
+	pvInformer coreinformers.PersistentVolumeInformer,
+	pvcInformer coreinformers.PersistentVolumeClaimInformer,
+	replicationControllerInformer coreinformers.ReplicationControllerInformer,
+	replicaSetInformer extensionsinformers.ReplicaSetInformer,
+	statefulSetInformer appsinformers.StatefulSetInformer,
+	serviceInformer coreinformers.ServiceInformer,
 	hardAssemblyAffinitySymmetricWeight int,
 ) scheduler.Configurator {
 	stopEverything := make(chan struct{})
@@ -102,9 +121,14 @@ func NewConfigFactory(
 
 	c := &ConfigFactory{
 		client:                         client,
-	  assemblyLister:                 schedulerCache,
-		assemblyQueue:                  cache.NewFIFO(cache.MetaNamespaceKeyFunc),
-		asmFactoryLister:               asmFactoryInformer.Lister(),
+		assemblyLister:                      schedulerCache,
+		assemblyQueue:                       cache.NewFIFO(cache.MetaNamespaceKeyFunc),
+		pVLister:                       pvInformer.Lister(),
+		pVCLister:                      pvcInformer.Lister(),
+		serviceLister:                  serviceInformer.Lister(),
+		controllerLister:               replicationControllerInformer.Lister(),
+		replicaSetLister:               replicaSetInformer.Lister(),
+		statefulSetLister:              statefulSetInformer.Lister(),
 		schedulerCache:                 schedulerCache,
 		StopEverything:                 stopEverything,
 		schedulerName:                  schedulerName,
@@ -125,7 +149,7 @@ func NewConfigFactory(
 				}
 			},
 			Handler: cache.ResourceEventHandlerFuncs{
-				AddFunc:    c.AddAssemblyToCache,
+				AddFunc:    c.addAssemblyToCache,
 				UpdateFunc: c.updateAssemblyInCache,
 				DeleteFunc: c.deleteAssemblyFromCache,
 			},
@@ -162,7 +186,7 @@ func NewConfigFactory(
 			},
 		},
 	)
-	// scheduledAssemblyLister is something we provide to plug-in functions that
+	// ScheduledAssemblyLister is something we provide to plug-in functions that
 	// they may need to call.
 	c.scheduledAssemblyLister = assignedAssemblyLister{assemblyInformer.Lister()}
 
@@ -200,13 +224,13 @@ func (f *ConfigFactory) GetClient() clientset.Interface {
 	return f.client
 }
 
-// GetscheduledAssemblyListerIndexer provides a assembly lister, mostly internal use, but may also be called by mock-tests.
-func (c *ConfigFactory) GetscheduledAssemblyLister() corelisters.AssemblyLister {
+// GetScheduledAssemblyListerIndexer provides a assembly lister, mostly internal use, but may also be called by mock-tests.
+func (c *ConfigFactory) GetScheduledAssemblyLister() corelisters.AssemblyLister {
 	return c.scheduledAssemblyLister
 }
 
 // TODO(resouer) need to update all the handlers here and below for equivalence cache
-func (c *ConfigFactory) AddAssemblyToCache(obj interface{}) {
+func (c *ConfigFactory) addAssemblyToCache(obj interface{}) {
 	assembly, ok := obj.(*v1.Assembly)
 	if !ok {
 		glog.Errorf("cannot convert to *v1.Assembly: %v", obj)
@@ -466,11 +490,16 @@ func (f *ConfigFactory) GetPredicates(predicateKeys sets.String) (map[string]alg
 
 func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 	return &PluginFactoryArgs{
-		AssemblyLister:         f.assemblyLister,
-		AssemblyFactoryLister:     f.asmFactoryLister,
+		AssemblyLister:    f.assemblyLister,
+		ServiceLister:     f.serviceLister,
+		ControllerLister:  f.controllerLister,
+		ReplicaSetLister:  f.replicaSetLister,
+		StatefulSetLister: f.statefulSetLister,
 		// All fit predicates only need to consider schedulable nodes.
 		NodeLister: &nodePredicateLister{f.nodeLister},
 		NodeInfo:   &predicates.CachedNodeInfo{NodeLister: f.nodeLister},
+		PVInfo:     &predicates.CachedPersistentVolumeInfo{PersistentVolumeLister: f.pVLister},
+		PVCInfo:    &predicates.CachedPersistentVolumeClaimInfo{PersistentVolumeClaimLister: f.pVCLister},
 		HardAssemblyAffinitySymmetricWeight: f.hardAssemblyAffinitySymmetricWeight,
 	}, nil
 }
@@ -486,7 +515,7 @@ func (f *ConfigFactory) getNextAssembly() *v1.Assembly {
 }
 
 func (f *ConfigFactory) ResponsibleForAssembly(assembly *v1.Assembly) bool {
-	return f.schedulerName == assembly.Spec.SchedulerName
+	return false // f.schedulerName == assembly.Spec.SchedulerName
 }
 
 func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
@@ -519,7 +548,7 @@ func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
 
 // unassignedNonTerminatedAssembly selects assemblys that are unassigned and non-terminal.
 func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
-	if len(assembly.Spec.NodeName) != 0 {
+	if len(assembly.NodeName) != 0 {
 		return false
 	}
 	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
@@ -530,7 +559,7 @@ func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
 
 // assignedNonTerminatedAssembly selects assemblys that are assigned and non-terminal (scheduled and running).
 func assignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
-	if len(assembly.Spec.NodeName) == 0 {
+	if len(assembly.NodeName) == 0 {
 		return false
 	}
 	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
@@ -553,7 +582,7 @@ func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, 
 	}
 	filtered := make([]*v1.Assembly, 0, len(list))
 	for _, assembly := range list {
-		if len(assembly.Spec.NodeName) > 0 {
+		if len(assembly.NodeName) > 0 {
 			filtered = append(filtered, assembly)
 		}
 	}
@@ -579,7 +608,7 @@ func (l assignedAssemblyNamespaceLister) List(selector labels.Selector) (ret []*
 	}
 	filtered := make([]*v1.Assembly, 0, len(list))
 	for _, assembly := range list {
-		if len(assembly.Spec.NodeName) > 0 {
+		if len(assembly.NodeName) > 0 {
 			filtered = append(filtered, assembly)
 		}
 	}
@@ -592,7 +621,7 @@ func (l assignedAssemblyNamespaceLister) Get(name string) (*v1.Assembly, error) 
 	if err != nil {
 		return nil, err
 	}
-	if len(assembly.Spec.NodeName) > 0 {
+	if len(assembly.NodeName) > 0 {
 		return assembly, nil
 	}
 	return nil, errors.NewNotFound(schema.GroupResource{Resource: "assemblys"}, name)
@@ -610,8 +639,8 @@ func (i *assemblyInformer) Lister() corelisters.AssemblyLister {
 	return corelisters.NewAssemblyLister(i.informer.GetIndexer())
 }
 
-// NewassemblyInformer creates a shared index informer that returns only non-terminal assemblys.
-func NewassemblyInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.AssemblyInformer {
+// NewAssemblyInformer creates a shared index informer that returns only non-terminal assemblys.
+func NewAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.AssemblyInformer {
 	selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.AssemblySucceeded) + ",status.phase!=" + string(v1.AssemblyFailed))
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "assemblys", metav1.NamespaceAll, selector)
 	return &assemblyInformer{
@@ -647,10 +676,10 @@ func (factory *ConfigFactory) MakeDefaultErrorFunc(backoff *util.AssemblyBackoff
 			}
 			// Get the assembly again; it may have changed/been scheduled already.
 			getBackoff := initialGetBackoff
-			for {
-				assembly, err := factory.client.Core().Assemblys(assemblyID.Namespace).Get(assemblyID.Name, metav1.GetOptions{})
+			for {  //assemblyID.Namespace
+				assembly, err := factory.client.Core().Assemblys().Get(assemblyID.Name, metav1.GetOptions{})
 				if err == nil {
-					if len(assembly.Spec.NodeName) == 0 {
+					if len(assembly.NodeName) == 0 {
 						assemblyQueue.AddIfNotPresent(assembly)
 					}
 					break
@@ -694,7 +723,8 @@ type binder struct {
 // Bind just does a POST binding RPC.
 func (b *binder) Bind(binding *v1.Binding) error {
 	glog.V(3).Infof("Attempting to bind %v to %v", binding.Name, binding.Target.Name)
-	return b.Client.CoreV1().Assemblys(binding.Namespace).Bind(binding)
+	// binding.Namespace
+	return b.Client.CoreV1().Assemblys().Bind(binding)
 }
 
 type assemblyConditionUpdater struct {
@@ -704,7 +734,8 @@ type assemblyConditionUpdater struct {
 func (p *assemblyConditionUpdater) Update(assembly *v1.Assembly, condition *v1.AssemblyCondition) error {
 	glog.V(2).Infof("Updating assembly condition for %s/%s to (%s==%s)", assembly.Namespace, assembly.Name, condition.Type, condition.Status)
 	if assemblyutil.UpdateAssemblyCondition(&assembly.Status, condition) {
-		_, err := p.Client.Core().Assemblys(assembly.Namespace).UpdateStatus(assembly)
+		// assembly.Namespace
+		_, err := p.Client.Core().Assemblys().UpdateStatus(assembly)
 		return err
 	}
 	return nil

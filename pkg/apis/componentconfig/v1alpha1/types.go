@@ -144,7 +144,7 @@ const (
 	ProxyModeIPTables  ProxyMode = "iptables"
 )
 
-type KubeSchedulerConfiguration struct {
+type RioSchedulerConfiguration struct {
 	metav1.TypeMeta `json:",inline"`
 
 	// port is the port that the scheduler's http service runs on.

@@ -61,7 +61,7 @@ func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.De
 	// if assembly == nil || len(assembly.Spec.Instances) <= 0 {
 	// 	return defaultAction
 	// }
-	// nodeName := types.NodeName(assembly.Spec.NodeName)
+	// nodeName := types.NodeName(assembly.NodeName)
 	// keepTerminatedAssemblyInstance := desiredStateOfWorld.GetKeepTerminatedAssemblyInstancesForNode(nodeName)
 	//
 	// if cloudhelper.IsAssemblyTerminated(assembly, assembly.Status) {

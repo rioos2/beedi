@@ -1,7 +1,7 @@
 /*
 Copyright 2016 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -67,7 +67,7 @@ func NodesHaveSameTopologyKey(nodeA, nodeB *v1.Node, topologyKey string) bool {
 		return nodeALabel == nodeBLabel
 	}
 
-	return false	
+	return false
 }
 
 type Topologies struct {

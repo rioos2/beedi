@@ -42,7 +42,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller"
 )
 
-const ProviderName = "openstack"
+const ProviderName = "opennebula"
 
 var ErrNotFound = errors.New("Failed to find object")
 var ErrMultipleResults = errors.New("Multiple results where only one expected")

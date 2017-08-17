@@ -161,7 +161,7 @@ func VisitAssemblySecretNames(assembly *v1.Assembly, visitor Visitor) bool {
 	// 		}
 	// 	}
 	// }
-	return true
+	return false
 }
 
 func visitContainerSecretNames(container *v1.Container, visitor Visitor) bool {

@@ -1,7 +1,7 @@
 /*
 Copyright 2014 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -125,15 +125,15 @@ func defaultPredicates() sets.String {
 				return predicates.NewVolumeZonePredicate(args.PVInfo, args.PVCInfo)
 			},
 		),
-		// Fit is determined by whether or not there would be too many AWS EBS volumes attached to the node
-		factory.RegisterFitPredicateFactory(
-			"MaxEBSVolumeCount",
-			func(args factory.PluginFactoryArgs) algorithm.FitPredicate {
-				// TODO: allow for generically parameterized scheduler predicates, because this is a bit ugly
-				maxVols := getMaxVols(DefaultMaxGCEPDVolumes)
-				return predicates.NewMaxPDVolumeCountPredicate(predicates.EBSVolumeFilter, maxVols, args.PVInfo, args.PVCInfo)
-			},
-		),
+		// // Fit is determined by whether or not there would be too many AWS EBS volumes attached to the node
+		// factory.RegisterFitPredicateFactory(
+		// 	"MaxEBSVolumeCount",
+		// 	func(args factory.PluginFactoryArgs) algorithm.FitPredicate {
+		// 		// TODO: allow for generically parameterized scheduler predicates, because this is a bit ugly
+		// 		maxVols := getMaxVols(aws.DefaultMaxEBSVolumes)
+		// 		return predicates.NewMaxPDVolumeCountPredicate(predicates.EBSVolumeFilter, maxVols, args.PVInfo, args.PVCInfo)
+		// 	},
+		// ),
 		// Fit is determined by whether or not there would be too many GCE PD volumes attached to the node
 		factory.RegisterFitPredicateFactory(
 			"MaxGCEPDVolumeCount",

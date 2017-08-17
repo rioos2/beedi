@@ -1,7 +1,7 @@
 /*
 Copyright 2015 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -17,38 +17,38 @@ limitations under the License.
 package testing
 
 import (
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
-// PodsToCache is used for testing
-type PodsToCache []*v1.Pod
+// AssemblysToCache is used for testing
+type AssemblysToCache []*v1.Assembly
 
-func (p PodsToCache) AssumePod(pod *v1.Pod) error { return nil }
+func (p AssemblysToCache) AssumeAssembly(assembly *v1.Assembly) error { return nil }
 
-func (p PodsToCache) ForgetPod(pod *v1.Pod) error { return nil }
+func (p AssemblysToCache) ForgetAssembly(assembly *v1.Assembly) error { return nil }
 
-func (p PodsToCache) AddPod(pod *v1.Pod) error { return nil }
+func (p AssemblysToCache) AddAssembly(assembly *v1.Assembly) error { return nil }
 
-func (p PodsToCache) UpdatePod(oldPod, newPod *v1.Pod) error { return nil }
+func (p AssemblysToCache) UpdateAssembly(oldAssembly, newAssembly *v1.Assembly) error { return nil }
 
-func (p PodsToCache) RemovePod(pod *v1.Pod) error { return nil }
+func (p AssemblysToCache) RemoveAssembly(assembly *v1.Assembly) error { return nil }
 
-func (p PodsToCache) AddNode(node *v1.Node) error { return nil }
+func (p AssemblysToCache) AddNode(node *v1.Node) error { return nil }
 
-func (p PodsToCache) UpdateNode(oldNode, newNode *v1.Node) error { return nil }
+func (p AssemblysToCache) UpdateNode(oldNode, newNode *v1.Node) error { return nil }
 
-func (p PodsToCache) RemoveNode(node *v1.Node) error { return nil }
+func (p AssemblysToCache) RemoveNode(node *v1.Node) error { return nil }
 
-func (p PodsToCache) UpdateNodeNameToInfoMap(infoMap map[string]*schedulercache.NodeInfo) error {
+func (p AssemblysToCache) UpdateNodeNameToInfoMap(infoMap map[string]*schedulercache.NodeInfo) error {
 	return nil
 }
 
-func (p PodsToCache) List(s labels.Selector) (selected []*v1.Pod, err error) {
-	for _, pod := range p {
-		if s.Matches(labels.Set(pod.Labels)) {
-			selected = append(selected, pod)
+func (p AssemblysToCache) List(s labels.Selector) (selected []*v1.Assembly, err error) {
+	for _, assembly := range p {
+		if s.Matches(labels.Set(assembly.Labels)) {
+			selected = append(selected, assembly)
 		}
 	}
 	return selected, nil

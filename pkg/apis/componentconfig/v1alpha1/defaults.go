@@ -135,7 +135,7 @@ func SetDefaults_KubeProxyConfiguration(obj *KubeProxyConfiguration) {
 	}
 }
 
-func SetDefaults_KubeSchedulerConfiguration(obj *KubeSchedulerConfiguration) {
+func SetDefaults_RioSchedulerConfiguration(obj *RioSchedulerConfiguration) {
 	if obj.Port == 0 {
 		obj.Port = ports.SchedulerPort
 	}

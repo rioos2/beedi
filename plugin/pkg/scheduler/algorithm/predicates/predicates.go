@@ -1,7 +1,7 @@
 /*
 Copyright 2014 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -18,12 +18,19 @@ package predicates
 
 import (
 	"fmt"
-	"math/rand"
-	"strconv"
+	// "math/rand"
+	// "strconv"
 	"sync"
-	"time"
+	// "time"
 
 	"github.com/golang/glog"
+	"k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
+	// utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	"k8s.io/client-go/util/workqueue"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -33,13 +40,6 @@ import (
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
-	"k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/client-go/util/workqueue"
 	"k8s.io/metrics/pkg/client/clientset_generated/clientset"
 )
 
@@ -129,43 +129,43 @@ func isVolumeConflict(volume v1.Volume, assembly *v1.Assembly) bool {
 		return false
 	}
 
-	for _, existingVolume := range assembly.Spec.Volumes {
-		// Same GCE disk mounted by multiple assemblys conflicts unless all assemblys mount it read-only.
-		if volume.GCEPersistentDisk != nil && existingVolume.GCEPersistentDisk != nil {
-			disk, existingDisk := volume.GCEPersistentDisk, existingVolume.GCEPersistentDisk
-			if disk.PDName == existingDisk.PDName && !(disk.ReadOnly && existingDisk.ReadOnly) {
-				return true
-			}
-		}
-
-		if volume.AWSElasticBlockStore != nil && existingVolume.AWSElasticBlockStore != nil {
-			if volume.AWSElasticBlockStore.VolumeID == existingVolume.AWSElasticBlockStore.VolumeID {
-				return true
-			}
-		}
-
-		if volume.ISCSI != nil && existingVolume.ISCSI != nil {
-			iqn := volume.ISCSI.IQN
-			eiqn := existingVolume.ISCSI.IQN
-			// two ISCSI volumes are same, if they share the same iqn. As iscsi volumes are of type
-			// RWO or ROX, we could permit only one RW mount. Same iscsi volume mounted by multiple Assemblys
-			// conflict unless all other assemblys mount as read only.
-			if iqn == eiqn && !(volume.ISCSI.ReadOnly && existingVolume.ISCSI.ReadOnly) {
-				return true
-			}
-		}
-
-		if volume.RBD != nil && existingVolume.RBD != nil {
-			mon, pool, image := volume.RBD.CephMonitors, volume.RBD.RBDPool, volume.RBD.RBDImage
-			emon, epool, eimage := existingVolume.RBD.CephMonitors, existingVolume.RBD.RBDPool, existingVolume.RBD.RBDImage
-			// two RBDs images are the same if they share the same Ceph monitor, are in the same RADOS Pool, and have the same image name
-			// only one read-write mount is permitted for the same RBD image.
-			// same RBD image mounted by multiple Assemblys conflicts unless all Assemblys mount the image read-only
-			if haveSame(mon, emon) && pool == epool && image == eimage && !(volume.RBD.ReadOnly && existingVolume.RBD.ReadOnly) {
-				return true
-			}
-		}
-	}
+	// for _, existingVolume := range assembly.Spec.Volumes {
+	// 	// Same GCE disk mounted by multiple assemblys conflicts unless all assemblys mount it read-only.
+	// 	if volume.GCEPersistentDisk != nil && existingVolume.GCEPersistentDisk != nil {
+	// 		disk, existingDisk := volume.GCEPersistentDisk, existingVolume.GCEPersistentDisk
+	// 		if disk.PDName == existingDisk.PDName && !(disk.ReadOnly && existingDisk.ReadOnly) {
+	// 			return true
+	// 		}
+	// 	}
+	//
+	// 	if volume.AWSElasticBlockStore != nil && existingVolume.AWSElasticBlockStore != nil {
+	// 		if volume.AWSElasticBlockStore.VolumeID == existingVolume.AWSElasticBlockStore.VolumeID {
+	// 			return true
+	// 		}
+	// 	}
+	//
+	// 	if volume.ISCSI != nil && existingVolume.ISCSI != nil {
+	// 		iqn := volume.ISCSI.IQN
+	// 		eiqn := existingVolume.ISCSI.IQN
+	// 		// two ISCSI volumes are same, if they share the same iqn. As iscsi volumes are of type
+	// 		// RWO or ROX, we could permit only one RW mount. Same iscsi volume mounted by multiple Assemblys
+	// 		// conflict unless all other assemblys mount as read only.
+	// 		if iqn == eiqn && !(volume.ISCSI.ReadOnly && existingVolume.ISCSI.ReadOnly) {
+	// 			return true
+	// 		}
+	// 	}
+	//
+	// 	if volume.RBD != nil && existingVolume.RBD != nil {
+	// 		mon, pool, image := volume.RBD.CephMonitors, volume.RBD.RBDPool, volume.RBD.RBDImage
+	// 		emon, epool, eimage := existingVolume.RBD.CephMonitors, existingVolume.RBD.RBDPool, existingVolume.RBD.RBDImage
+	// 		// two RBDs images are the same if they share the same Ceph monitor, are in the same RADOS Pool, and have the same image name
+	// 		// only one read-write mount is permitted for the same RBD image.
+	// 		// same RBD image mounted by multiple Assemblys conflicts unless all Assemblys mount the image read-only
+	// 		if haveSame(mon, emon) && pool == epool && image == eimage && !(volume.RBD.ReadOnly && existingVolume.RBD.ReadOnly) {
+	// 			return true
+	// 		}
+	// 	}
+	// }
 
 	return false
 }
@@ -180,13 +180,13 @@ func isVolumeConflict(volume v1.Volume, assembly *v1.Assembly) bool {
 // - ISCSI forbids if any two assemblys share at least same IQN, LUN and Target
 // TODO: migrate this into some per-volume specific code?
 func NoDiskConflict(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	for _, v := range assembly.Spec.Volumes {
-		for _, ev := range nodeInfo.Assemblys() {
-			if isVolumeConflict(v, ev) {
-				return false, []algorithm.PredicateFailureReason{ErrDiskConflict}, nil
-			}
-		}
-	}
+	// for _, v := range assembly.Spec.Volumes {
+	// 	for _, ev := range nodeInfo.Assemblys() {
+	// 		if isVolumeConflict(v, ev) {
+	// 			return false, []algorithm.PredicateFailureReason{ErrDiskConflict}, nil
+	// 		}
+	// 	}
+	// }
 	return true, nil, nil
 }
 
@@ -223,99 +223,99 @@ func NewMaxPDVolumeCountPredicate(filter VolumeFilter, maxVolumes int, pvInfo Pe
 }
 
 func (c *MaxPDVolumeCountChecker) filterVolumes(volumes []v1.Volume, namespace string, filteredVolumes map[string]bool) error {
-	for i := range volumes {
-		vol := &volumes[i]
-		if id, ok := c.filter.FilterVolume(vol); ok {
-			filteredVolumes[id] = true
-		} else if vol.PersistentVolumeClaim != nil {
-			pvcName := vol.PersistentVolumeClaim.ClaimName
-			if pvcName == "" {
-				return fmt.Errorf("PersistentVolumeClaim had no name")
-			}
-			pvc, err := c.pvcInfo.GetPersistentVolumeClaimInfo(namespace, pvcName)
-			if err != nil {
-				// if the PVC is not found, log the error and count the PV towards the PV limit
-				// generate a random volume ID since its required for de-dup
-				utilruntime.HandleError(fmt.Errorf("Unable to look up PVC info for %s/%s, assuming PVC matches predicate when counting limits: %v", namespace, pvcName, err))
-				source := rand.NewSource(time.Now().UnixNano())
-				generatedID := "missingPVC" + strconv.Itoa(rand.New(source).Intn(1000000))
-				filteredVolumes[generatedID] = true
-				return nil
-			}
-
-			if pvc == nil {
-				return fmt.Errorf("PersistentVolumeClaim not found: %q", pvcName)
-			}
-
-			pvName := pvc.Spec.VolumeName
-			if pvName == "" {
-				return fmt.Errorf("PersistentVolumeClaim is not bound: %q", pvcName)
-			}
-
-			pv, err := c.pvInfo.GetPersistentVolumeInfo(pvName)
-			if err != nil {
-				// if the PV is not found, log the error
-				// and count the PV towards the PV limit
-				// generate a random volume ID since it is required for de-dup
-				utilruntime.HandleError(fmt.Errorf("Unable to look up PV info for %s/%s/%s, assuming PV matches predicate when counting limits: %v", namespace, pvcName, pvName, err))
-				source := rand.NewSource(time.Now().UnixNano())
-				generatedID := "missingPV" + strconv.Itoa(rand.New(source).Intn(1000000))
-				filteredVolumes[generatedID] = true
-				return nil
-			}
-
-			if pv == nil {
-				return fmt.Errorf("PersistentVolume not found: %q", pvName)
-			}
-
-			if id, ok := c.filter.FilterPersistentVolume(pv); ok {
-				filteredVolumes[id] = true
-			}
-		}
-	}
+	// for i := range volumes {
+	// 	vol := &volumes[i]
+	// 	if id, ok := c.filter.FilterVolume(vol); ok {
+	// 		filteredVolumes[id] = true
+	// 	} else if vol.PersistentVolumeClaim != nil {
+	// 		pvcName := vol.PersistentVolumeClaim.ClaimName
+	// 		if pvcName == "" {
+	// 			return fmt.Errorf("PersistentVolumeClaim had no name")
+	// 		}
+	// 		pvc, err := c.pvcInfo.GetPersistentVolumeClaimInfo(namespace, pvcName)
+	// 		if err != nil {
+	// 			// if the PVC is not found, log the error and count the PV towards the PV limit
+	// 			// generate a random volume ID since its required for de-dup
+	// 			utilruntime.HandleError(fmt.Errorf("Unable to look up PVC info for %s/%s, assuming PVC matches predicate when counting limits: %v", namespace, pvcName, err))
+	// 			source := rand.NewSource(time.Now().UnixNano())
+	// 			generatedID := "missingPVC" + strconv.Itoa(rand.New(source).Intn(1000000))
+	// 			filteredVolumes[generatedID] = true
+	// 			return nil
+	// 		}
+	//
+	// 		if pvc == nil {
+	// 			return fmt.Errorf("PersistentVolumeClaim not found: %q", pvcName)
+	// 		}
+	//
+	// 		pvName := pvc.Spec.VolumeName
+	// 		if pvName == "" {
+	// 			return fmt.Errorf("PersistentVolumeClaim is not bound: %q", pvcName)
+	// 		}
+	//
+	// 		pv, err := c.pvInfo.GetPersistentVolumeInfo(pvName)
+	// 		if err != nil {
+	// 			// if the PV is not found, log the error
+	// 			// and count the PV towards the PV limit
+	// 			// generate a random volume ID since it is required for de-dup
+	// 			utilruntime.HandleError(fmt.Errorf("Unable to look up PV info for %s/%s/%s, assuming PV matches predicate when counting limits: %v", namespace, pvcName, pvName, err))
+	// 			source := rand.NewSource(time.Now().UnixNano())
+	// 			generatedID := "missingPV" + strconv.Itoa(rand.New(source).Intn(1000000))
+	// 			filteredVolumes[generatedID] = true
+	// 			return nil
+	// 		}
+	//
+	// 		if pv == nil {
+	// 			return fmt.Errorf("PersistentVolume not found: %q", pvName)
+	// 		}
+	//
+	// 		if id, ok := c.filter.FilterPersistentVolume(pv); ok {
+	// 			filteredVolumes[id] = true
+	// 		}
+	// 	}
+	// }
 
 	return nil
 }
 
 func (c *MaxPDVolumeCountChecker) predicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	// If a assembly doesn't have any volume attached to it, the predicate will always be true.
-	// Thus we make a fast path for it, to avoid unnecessary computations in this case.
-	if len(assembly.Spec.Volumes) == 0 {
-		return true, nil, nil
-	}
-
-	newVolumes := make(map[string]bool)
-	if err := c.filterVolumes(assembly.Spec.Volumes, assembly.Namespace, newVolumes); err != nil {
-		return false, nil, err
-	}
-
-	// quick return
-	if len(newVolumes) == 0 {
-		return true, nil, nil
-	}
-
-	// count unique volumes
-	existingVolumes := make(map[string]bool)
-	for _, existingAssembly := range nodeInfo.Assemblys() {
-		if err := c.filterVolumes(existingAssembly.Spec.Volumes, existingAssembly.Namespace, existingVolumes); err != nil {
-			return false, nil, err
-		}
-	}
-	numExistingVolumes := len(existingVolumes)
-
-	// filter out already-mounted volumes
-	for k := range existingVolumes {
-		if _, ok := newVolumes[k]; ok {
-			delete(newVolumes, k)
-		}
-	}
-
-	numNewVolumes := len(newVolumes)
-
-	if numExistingVolumes+numNewVolumes > c.maxVolumes {
-		// violates MaxEBSVolumeCount or MaxGCEPDVolumeCount
-		return false, []algorithm.PredicateFailureReason{ErrMaxVolumeCountExceeded}, nil
-	}
+	// // If a assembly doesn't have any volume attached to it, the predicate will always be true.
+	// // Thus we make a fast path for it, to avoid unnecessary computations in this case.
+	// if len(assembly.Spec.Volumes) == 0 {
+	// 	return true, nil, nil
+	// }
+	//
+	// newVolumes := make(map[string]bool)
+	// if err := c.filterVolumes(assembly.Spec.Volumes, assembly.Namespace, newVolumes); err != nil {
+	// 	return false, nil, err
+	// }
+	//
+	// // quick return
+	// if len(newVolumes) == 0 {
+	// 	return true, nil, nil
+	// }
+	//
+	// // count unique volumes
+	// existingVolumes := make(map[string]bool)
+	// // for _, existingAssembly := range nodeInfo.Assemblys() {
+	// // 	if err := c.filterVolumes(existingAssembly.Spec.Volumes, existingAssembly.Namespace, existingVolumes); err != nil {
+	// // 		return false, nil, err
+	// // 	}
+	// // }
+	// numExistingVolumes := len(existingVolumes)
+	//
+	// // filter out already-mounted volumes
+	// for k := range existingVolumes {
+	// 	if _, ok := newVolumes[k]; ok {
+	// 		delete(newVolumes, k)
+	// 	}
+	// }
+	//
+	// numNewVolumes := len(newVolumes)
+	//
+	// if numExistingVolumes+numNewVolumes > c.maxVolumes {
+	// 	// violates MaxEBSVolumeCount or MaxGCEPDVolumeCount
+	// 	return false, []algorithm.PredicateFailureReason{ErrMaxVolumeCountExceeded}, nil
+	// }
 
 	return true, nil, nil
 }
@@ -401,9 +401,9 @@ func NewVolumeZonePredicate(pvInfo PersistentVolumeInfo, pvcInfo PersistentVolum
 func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	// If a assembly doesn't have any volume attached to it, the predicate will always be true.
 	// Thus we make a fast path for it, to avoid unnecessary computations in this case.
-	if len(assembly.Spec.Volumes) == 0 {
-		return true, nil, nil
-	}
+	// if len(assembly.Spec.Volumes) == 0 {
+	// 	return true, nil, nil
+	// }
 
 	node := nodeInfo.Node()
 	if node == nil {
@@ -425,50 +425,50 @@ func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 		return true, nil, nil
 	}
 
-	namespace := assembly.Namespace
-	manifest := &(assembly.Spec)
-	for i := range manifest.Volumes {
-		volume := &manifest.Volumes[i]
-		if volume.PersistentVolumeClaim != nil {
-			pvcName := volume.PersistentVolumeClaim.ClaimName
-			if pvcName == "" {
-				return false, nil, fmt.Errorf("PersistentVolumeClaim had no name")
-			}
-			pvc, err := c.pvcInfo.GetPersistentVolumeClaimInfo(namespace, pvcName)
-			if err != nil {
-				return false, nil, err
-			}
-
-			if pvc == nil {
-				return false, nil, fmt.Errorf("PersistentVolumeClaim was not found: %q", pvcName)
-			}
-
-			pvName := pvc.Spec.VolumeName
-			if pvName == "" {
-				return false, nil, fmt.Errorf("PersistentVolumeClaim is not bound: %q", pvcName)
-			}
-
-			pv, err := c.pvInfo.GetPersistentVolumeInfo(pvName)
-			if err != nil {
-				return false, nil, err
-			}
-
-			if pv == nil {
-				return false, nil, fmt.Errorf("PersistentVolume not found: %q", pvName)
-			}
-
-			for k, v := range pv.ObjectMeta.Labels {
-				if k != kubeletapis.LabelZoneFailureDomain && k != kubeletapis.LabelZoneRegion {
-					continue
-				}
-				nodeV, _ := nodeConstraints[k]
-				if v != nodeV {
-					glog.V(10).Infof("Won't schedule assembly %q onto node %q due to volume %q (mismatch on %q)", assembly.Name, node.Name, pvName, k)
-					return false, []algorithm.PredicateFailureReason{ErrVolumeZoneConflict}, nil
-				}
-			}
-		}
-	}
+	// namespace := assembly.Namespace
+	// manifest := &(assembly.Spec)
+	// for i := range manifest.Volumes {
+	// 	volume := &manifest.Volumes[i]
+	// 	if volume.PersistentVolumeClaim != nil {
+	// 		pvcName := volume.PersistentVolumeClaim.ClaimName
+	// 		if pvcName == "" {
+	// 			return false, nil, fmt.Errorf("PersistentVolumeClaim had no name")
+	// 		}
+	// 		pvc, err := c.pvcInfo.GetPersistentVolumeClaimInfo(namespace, pvcName)
+	// 		if err != nil {
+	// 			return false, nil, err
+	// 		}
+	//
+	// 		if pvc == nil {
+	// 			return false, nil, fmt.Errorf("PersistentVolumeClaim was not found: %q", pvcName)
+	// 		}
+	//
+	// 		pvName := pvc.Spec.VolumeName
+	// 		if pvName == "" {
+	// 			return false, nil, fmt.Errorf("PersistentVolumeClaim is not bound: %q", pvcName)
+	// 		}
+	//
+	// 		pv, err := c.pvInfo.GetPersistentVolumeInfo(pvName)
+	// 		if err != nil {
+	// 			return false, nil, err
+	// 		}
+	//
+	// 		if pv == nil {
+	// 			return false, nil, fmt.Errorf("PersistentVolume not found: %q", pvName)
+	// 		}
+	//
+	// 		for k, v := range pv.ObjectMeta.Labels {
+	// 			if k != kubeletapis.LabelZoneFailureDomain && k != kubeletapis.LabelZoneRegion {
+	// 				continue
+	// 			}
+	// 			nodeV, _ := nodeConstraints[k]
+	// 			if v != nodeV {
+	// 				glog.V(10).Infof("Won't schedule assembly %q onto node %q due to volume %q (mismatch on %q)", assembly.Name, node.Name, pvName, k)
+	// 				return false, []algorithm.PredicateFailureReason{ErrVolumeZoneConflict}, nil
+	// 			}
+	// 		}
+	// 	}
+	// }
 
 	return true, nil, nil
 }
@@ -499,48 +499,48 @@ func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 // Result: CPU: 3, Memory: 3G
 func GetResourceRequest(assembly *v1.Assembly) *schedulercache.Resource {
 	result := &schedulercache.Resource{}
-	for _, container := range assembly.Spec.Containers {
-		result.Add(container.Resources.Requests)
-	}
-
-	// Account for storage requested by emptydir volumes
-	// If the storage medium is memory, should exclude the size
-	for _, vol := range assembly.Spec.Volumes {
-		if vol.EmptyDir != nil && vol.EmptyDir.Medium != v1.StorageMediumMemory {
-			result.StorageScratch += vol.EmptyDir.SizeLimit.Value()
-		}
-	}
-
-	// take max_resource(sum_assembly, any_init_container)
-	for _, container := range assembly.Spec.InitContainers {
-		for rName, rQuantity := range container.Resources.Requests {
-			switch rName {
-			case v1.ResourceMemory:
-				if mem := rQuantity.Value(); mem > result.Memory {
-					result.Memory = mem
-				}
-			case v1.ResourceCPU:
-				if cpu := rQuantity.MilliValue(); cpu > result.MilliCPU {
-					result.MilliCPU = cpu
-				}
-			case v1.ResourceNvidiaGPU:
-				if gpu := rQuantity.Value(); gpu > result.NvidiaGPU {
-					result.NvidiaGPU = gpu
-				}
-			case v1.ResourceStorageOverlay:
-				if overlay := rQuantity.Value(); overlay > result.StorageOverlay {
-					result.StorageOverlay = overlay
-				}
-			default:
-				if v1helper.IsOpaqueIntResourceName(rName) {
-					value := rQuantity.Value()
-					if value > result.OpaqueIntResources[rName] {
-						result.SetOpaque(rName, value)
-					}
-				}
-			}
-		}
-	}
+	// for _, container := range assembly.Spec.Containers {
+	// 	result.Add(container.Resources.Requests)
+	// }
+	//
+	// // Account for storage requested by emptydir volumes
+	// // If the storage medium is memory, should exclude the size
+	// for _, vol := range assembly.Spec.Volumes {
+	// 	if vol.EmptyDir != nil && vol.EmptyDir.Medium != v1.StorageMediumMemory {
+	// 		result.StorageScratch += vol.EmptyDir.SizeLimit.Value()
+	// 	}
+	// }
+	//
+	// // take max_resource(sum_assembly, any_init_container)
+	// for _, container := range assembly.Spec.InitContainers {
+	// 	for rName, rQuantity := range container.Resources.Requests {
+	// 		switch rName {
+	// 		case v1.ResourceMemory:
+	// 			if mem := rQuantity.Value(); mem > result.Memory {
+	// 				result.Memory = mem
+	// 			}
+	// 		case v1.ResourceCPU:
+	// 			if cpu := rQuantity.MilliValue(); cpu > result.MilliCPU {
+	// 				result.MilliCPU = cpu
+	// 			}
+	// 		case v1.ResourceNvidiaGPU:
+	// 			if gpu := rQuantity.Value(); gpu > result.NvidiaGPU {
+	// 				result.NvidiaGPU = gpu
+	// 			}
+	// 		case v1.ResourceStorageOverlay:
+	// 			if overlay := rQuantity.Value(); overlay > result.StorageOverlay {
+	// 				result.StorageOverlay = overlay
+	// 			}
+	// 		default:
+	// 			if v1helper.IsOpaqueIntResourceName(rName) {
+	// 				value := rQuantity.Value()
+	// 				if value > result.OpaqueIntResources[rName] {
+	// 					result.SetOpaque(rName, value)
+	// 				}
+	// 			}
+	// 		}
+	// 	}
+	// }
 
 	return result
 }
@@ -695,14 +695,14 @@ func AssemblyMatchNodeSelector(assembly *v1.Assembly, meta interface{}, nodeInfo
 
 // AssemblyFitsHost checks if a assembly spec node name matches the current node.
 func AssemblyFitsHost(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	if len(assembly.Spec.NodeName) == 0 {
+	if len(assembly.NodeName) == 0 {
 		return true, nil, nil
 	}
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
-	if assembly.Spec.NodeName == node.Name {
+	if assembly.NodeName == node.Name {
 		return true, nil, nil
 	}
 	return false, []algorithm.PredicateFailureReason{ErrAssemblyNotMatchHostName}, nil
@@ -767,7 +767,8 @@ func (s *ServiceAffinity) serviceAffinityPrecomputation(pm *predicateMetadata) {
 
 	var errSvc, errList error
 	// Store services which match the assembly.
-	pm.serviceAffinityMatchingAssemblyServices, errSvc = s.serviceLister.GetAssemblyServices(pm.assembly)
+	// ss := make([]*v1.Service, 0)
+  //  pm.serviceAffinityMatchingAssemblyServices, errSvc = ss, nil // s.serviceLister.GetAssemblyServices(pm.assembly)
 	selector := CreateSelectorFromLabels(pm.assembly.Labels)
 	// consider only the assemblys that belong to the same namespace
 	allMatches, errList := s.assemblyLister.List(selector)
@@ -839,7 +840,7 @@ func (s *ServiceAffinity) checkServiceAffinity(assembly *v1.Assembly, meta inter
 	if len(s.labels) > len(affinityLabels) {
 		if len(services) > 0 {
 			if len(assemblys) > 0 {
-				nodeWithAffinityLabels, err := s.nodeInfo.GetNodeInfo(assemblys[0].Spec.NodeName)
+				nodeWithAffinityLabels, err := s.nodeInfo.GetNodeInfo(assemblys[0].NodeName)
 				if err != nil {
 					return false, nil, err
 				}
@@ -1023,7 +1024,7 @@ func (c *AssemblyAffinityChecker) anyAssemblyMatchesAssemblyAffinityTerm(assembl
 		match := priorityutil.AssemblyMatchesTermsNamespaceAndSelector(existingAssembly, namespaces, selector)
 		if match {
 			matchingAssemblyExists = true
-			existingAssemblyNode, err := c.info.GetNodeInfo(existingAssembly.Spec.NodeName)
+			existingAssemblyNode, err := c.info.GetNodeInfo(existingAssembly.NodeName)
 			if err != nil {
 				return false, matchingAssemblyExists, err
 			}
@@ -1121,7 +1122,7 @@ func (c *AssemblyAffinityChecker) getMatchingAntiAffinityTerms(assembly *v1.Asse
 	for _, existingAssembly := range allAssemblys {
 		affinity := existingAssembly.Spec.Affinity
 		if affinity != nil && affinity.AssemblyAntiAffinity != nil {
-			existingAssemblyNode, err := c.info.GetNodeInfo(existingAssembly.Spec.NodeName)
+			existingAssemblyNode, err := c.info.GetNodeInfo(existingAssembly.NodeName)
 			if err != nil {
 				return nil, err
 			}
@@ -1326,54 +1327,54 @@ func (c *VolumeNodeChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 
 	// If a assembly doesn't have any volume attached to it, the predicate will always be true.
 	// Thus we make a fast path for it, to avoid unnecessary computations in this case.
-	if len(assembly.Spec.Volumes) == 0 {
-		return true, nil, nil
-	}
+	// if len(assembly.Spec.Volumes) == 0 {
+	// 	return true, nil, nil
+	// }
 
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
 
-	glog.V(2).Infof("Checking for prebound volumes with node affinity")
-	namespace := assembly.Namespace
-	manifest := &(assembly.Spec)
-	for i := range manifest.Volumes {
-		volume := &manifest.Volumes[i]
-		if volume.PersistentVolumeClaim == nil {
-			continue
-		}
-		pvcName := volume.PersistentVolumeClaim.ClaimName
-		if pvcName == "" {
-			return false, nil, fmt.Errorf("PersistentVolumeClaim had no name")
-		}
-		pvc, err := c.pvcInfo.GetPersistentVolumeClaimInfo(namespace, pvcName)
-		if err != nil {
-			return false, nil, err
-		}
-
-		if pvc == nil {
-			return false, nil, fmt.Errorf("PersistentVolumeClaim was not found: %q", pvcName)
-		}
-		pvName := pvc.Spec.VolumeName
-		if pvName == "" {
-			return false, nil, fmt.Errorf("PersistentVolumeClaim is not bound: %q", pvcName)
-		}
-
-		pv, err := c.pvInfo.GetPersistentVolumeInfo(pvName)
-		if err != nil {
-			return false, nil, err
-		}
-		if pv == nil {
-			return false, nil, fmt.Errorf("PersistentVolume not found: %q", pvName)
-		}
-
-		// err = volumeutil.CheckNodeAffinity(pv, node.Labels)
-		// if err != nil {
-		// 	glog.V(2).Infof("Won't schedule assembly %q onto node %q due to volume %q node mismatch: %v", assembly.Name, node.Name, pvName, err.Error())
-		// 	return false, []algorithm.PredicateFailureReason{ErrVolumeNodeConflict}, nil
-		// }
-		// glog.V(4).Infof("VolumeNode predicate allows node %q for assembly %q due to volume %q", node.Name, assembly.Name, pvName)
-	}
+	// glog.V(2).Infof("Checking for prebound volumes with node affinity")
+	// namespace := assembly.Namespace
+	// manifest := &(assembly.Spec)
+	// for i := range manifest.Volumes {
+	// 	volume := &manifest.Volumes[i]
+	// 	if volume.PersistentVolumeClaim == nil {
+	// 		continue
+	// 	}
+	// 	pvcName := volume.PersistentVolumeClaim.ClaimName
+	// 	if pvcName == "" {
+	// 		return false, nil, fmt.Errorf("PersistentVolumeClaim had no name")
+	// 	}
+	// 	pvc, err := c.pvcInfo.GetPersistentVolumeClaimInfo(namespace, pvcName)
+	// 	if err != nil {
+	// 		return false, nil, err
+	// 	}
+	//
+	// 	if pvc == nil {
+	// 		return false, nil, fmt.Errorf("PersistentVolumeClaim was not found: %q", pvcName)
+	// 	}
+	// 	pvName := pvc.Spec.VolumeName
+	// 	if pvName == "" {
+	// 		return false, nil, fmt.Errorf("PersistentVolumeClaim is not bound: %q", pvcName)
+	// 	}
+	//
+	// 	pv, err := c.pvInfo.GetPersistentVolumeInfo(pvName)
+	// 	if err != nil {
+	// 		return false, nil, err
+	// 	}
+	// 	if pv == nil {
+	// 		return false, nil, fmt.Errorf("PersistentVolume not found: %q", pvName)
+	// 	}
+	//
+	// 	// err = volumeutil.CheckNodeAffinity(pv, node.Labels)
+	// 	// if err != nil {
+	// 	// 	glog.V(2).Infof("Won't schedule assembly %q onto node %q due to volume %q node mismatch: %v", assembly.Name, node.Name, pvName, err.Error())
+	// 	// 	return false, []algorithm.PredicateFailureReason{ErrVolumeNodeConflict}, nil
+	// 	// }
+	// 	glog.V(4).Infof("VolumeNode predicate allows node %q for assembly %q due to volume %q", node.Name, assembly.Name, pvName)
+	// }
 	return true, nil, nil
 }

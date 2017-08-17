@@ -1,7 +1,7 @@
 /*
 Copyright 2015 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -181,13 +181,13 @@ func (cache *schedulerCache) ForgetAssembly(assembly *v1.Assembly) error {
 }
 
 // Assumes that lock is already acquired.
-func (cache *schedulerCache) addAssembly(asm *v1.Assembly) {
-	n, ok := cache.nodes[asm.NodeName]
+func (cache *schedulerCache) addAssembly(assembly *v1.Assembly) {
+	n, ok := cache.nodes[assembly.NodeName]
 	if !ok {
 		n = NewNodeInfo()
-		cache.nodes[asm.NodeName] = n
+		cache.nodes[assembly.NodeName] = n
 	}
-	n.addAssembly(asm)
+	n.addAssembly(assembly)
 }
 
 // Assumes that lock is already acquired.

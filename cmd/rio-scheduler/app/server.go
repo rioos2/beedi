@@ -1,7 +1,7 @@
 /*
 Copyright 2014 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -26,9 +26,6 @@ import (
 	goruntime "runtime"
 	"strconv"
 
-	// "k8s.io/api/core/v1"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	"k8s.io/apiserver/pkg/server/healthz"
 
 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
@@ -51,8 +48,8 @@ func NewSchedulerCommand() *cobra.Command {
 	s := options.NewSchedulerServer()
 	s.AddFlags(pflag.CommandLine)
 	cmd := &cobra.Command{
-		Use: "rio-scheduler",
-		Long: `The RioOS scheduler is a policy-rich, topology-aware,
+		Use: "kube-scheduler",
+		Long: `The Kubernetes scheduler is a policy-rich, topology-aware,
 workload-specific function that significantly impacts availability, performance,
 and capacity. The scheduler needs to take into account individual and collective
 resource requirements, quality of service requirements, hardware/software/policy
@@ -77,7 +74,6 @@ func Run(s *options.SchedulerServer) error {
 
 	informerFactory := informers.NewSharedInformerFactory(arancli, 0)
 	// cache only non-terminal assemblys
-
 	assemblyInformer := factory.NewAssemblyInformer(arancli, 0)
 
 	sched, err := CreateScheduler(
@@ -85,7 +81,12 @@ func Run(s *options.SchedulerServer) error {
 		arancli,
 		informerFactory.Core().V1().Nodes(),
 		assemblyInformer,
-		informerFactory.Core().V1().AssemblyFactorys(),
+		informerFactory.Core().V1().PersistentVolumes(),
+		informerFactory.Core().V1().PersistentVolumeClaims(),
+		informerFactory.Core().V1().ReplicationControllers(),
+		informerFactory.Extensions().V1beta1().ReplicaSets(),
+		informerFactory.Apps().V1beta1().StatefulSets(),
+		informerFactory.Core().V1().Services(),
 		recorder,
 	)
 	if err != nil {
@@ -101,6 +102,7 @@ func Run(s *options.SchedulerServer) error {
 	// Waiting for all cache to sync before scheduling.
 	informerFactory.WaitForCacheSync(stop)
 	controller.WaitForCacheSync("scheduler", stop, assemblyInformer.Informer().HasSynced)
+
 	run := func(_ <-chan struct{}) {
 		sched.Run()
 		select {}
@@ -157,7 +159,7 @@ func startHTTP(s *options.SchedulerServer) {
 		}
 	}
 	if c, err := configz.New("componentconfig"); err == nil {
-		c.Set(s.KubeSchedulerConfiguration)
+		c.Set(s.RioSchedulerConfiguration)
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}

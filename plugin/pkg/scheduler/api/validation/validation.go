@@ -1,7 +1,7 @@
 /*
 Copyright 2015 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -19,8 +19,8 @@ package validation
 import (
 	"fmt"
 
-	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 )
 
 // ValidatePolicy checks for errors in the Config

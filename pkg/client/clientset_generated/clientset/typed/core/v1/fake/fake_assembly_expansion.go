@@ -18,6 +18,7 @@ package fake
 
 import (
 	"k8s.io/api/core/v1"
+	policy "k8s.io/api/policy/v1beta1"
 	core "k8s.io/client-go/testing"
 )
 
@@ -29,4 +30,27 @@ func (c *FakeAssemblys) PatchStatus(assemblyName string, data []byte) (*v1.Assem
 	}
 
 	return obj.(*v1.Assembly), err
+}
+
+
+func (c *FakeAssemblys) Bind(binding *v1.Binding) error {
+	action := core.CreateActionImpl{}
+	action.Verb = "create"
+	action.Resource = podsResource
+	action.Subresource = "bindings"
+	action.Object = binding
+
+	_, err := c.Fake.Invokes(action, binding)
+	return err
+}
+
+func (c *FakeAssemblys) Evict(eviction *policy.Eviction) error {
+	action := core.CreateActionImpl{}
+	action.Verb = "create"
+	action.Resource = podsResource
+	action.Subresource = "eviction"
+	action.Object = eviction
+
+	_, err := c.Fake.Invokes(action, eviction)
+	return err
 }

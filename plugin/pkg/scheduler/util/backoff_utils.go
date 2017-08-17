@@ -1,7 +1,7 @@
 /*
 Copyright 2017 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -74,67 +74,13 @@ func (entry *backoffEntry) getBackoff(maxDuration time.Duration) time.Duration {
 		newDuration = maxDuration
 	}
 	entry.backoff = newDuration
-	glog.V(4).Infof("Backing off %s for pod %+v", duration.String(), entry)
+	glog.V(4).Infof("Backing off %s for assembly %+v", duration.String(), entry)
 	return duration
 }
 
 func (entry *backoffEntry) wait(maxDuration time.Duration) {
 	time.Sleep(entry.getBackoff(maxDuration))
 }
-
-type PodBackoff struct {
-	perPodBackoff   map[ktypes.NamespacedName]*backoffEntry
-	lock            sync.Mutex
-	clock           clock
-	defaultDuration time.Duration
-	maxDuration     time.Duration
-}
-
-func (p *PodBackoff) MaxDuration() time.Duration {
-	return p.maxDuration
-}
-
-func CreateDefaultPodBackoff() *PodBackoff {
-	return CreatePodBackoff(1*time.Second, 60*time.Second)
-}
-
-func CreatePodBackoff(defaultDuration, maxDuration time.Duration) *PodBackoff {
-	return CreatePodBackoffWithClock(defaultDuration, maxDuration, realClock{})
-}
-
-func CreatePodBackoffWithClock(defaultDuration, maxDuration time.Duration, clock clock) *PodBackoff {
-	return &PodBackoff{
-		perPodBackoff:   map[ktypes.NamespacedName]*backoffEntry{},
-		clock:           clock,
-		defaultDuration: defaultDuration,
-		maxDuration:     maxDuration,
-	}
-}
-
-func (p *PodBackoff) GetEntry(podID ktypes.NamespacedName) *backoffEntry {
-	p.lock.Lock()
-	defer p.lock.Unlock()
-	entry, ok := p.perPodBackoff[podID]
-	if !ok {
-		entry = &backoffEntry{backoff: p.defaultDuration}
-		p.perPodBackoff[podID] = entry
-	}
-	entry.lastUpdate = p.clock.Now()
-	return entry
-}
-
-func (p *PodBackoff) Gc() {
-	p.lock.Lock()
-	defer p.lock.Unlock()
-	now := p.clock.Now()
-	for podID, entry := range p.perPodBackoff {
-		if now.Sub(entry.lastUpdate) > p.maxDuration {
-			delete(p.perPodBackoff, podID)
-		}
-	}
-}
-
-
 
 type AssemblyBackoff struct {
 	perAssemblyBackoff   map[ktypes.NamespacedName]*backoffEntry
@@ -165,13 +111,13 @@ func CreateAssemblyBackoffWithClock(defaultDuration, maxDuration time.Duration, 
 	}
 }
 
-func (p *AssemblyBackoff) GetEntry(podID ktypes.NamespacedName) *backoffEntry {
+func (p *AssemblyBackoff) GetEntry(assemblyID ktypes.NamespacedName) *backoffEntry {
 	p.lock.Lock()
 	defer p.lock.Unlock()
-	entry, ok := p.perAssemblyBackoff[podID]
+	entry, ok := p.perAssemblyBackoff[assemblyID]
 	if !ok {
 		entry = &backoffEntry{backoff: p.defaultDuration}
-		p.perAssemblyBackoff[podID] = entry
+		p.perAssemblyBackoff[assemblyID] = entry
 	}
 	entry.lastUpdate = p.clock.Now()
 	return entry
@@ -181,9 +127,9 @@ func (p *AssemblyBackoff) Gc() {
 	p.lock.Lock()
 	defer p.lock.Unlock()
 	now := p.clock.Now()
-	for podID, entry := range p.perAssemblyBackoff {
+	for assemblyID, entry := range p.perAssemblyBackoff {
 		if now.Sub(entry.lastUpdate) > p.maxDuration {
-			delete(p.perAssemblyBackoff, podID)
+			delete(p.perAssemblyBackoff, assemblyID)
 		}
 	}
 }

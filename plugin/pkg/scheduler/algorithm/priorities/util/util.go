@@ -1,7 +1,7 @@
 /*
 Copyright 2016 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -22,14 +22,14 @@ import (
 )
 
 func GetControllerRef(assembly *v1.Assembly) *metav1.OwnerReference {
-	// if len(assembly.OwnerReferences) == 0 {
-	// 	return nil
-	// }
-	// for i := range assembly.OwnerReferences {
-	// 	ref := &assembly.OwnerReferences[i]
-	// 	if ref.Controller != nil && *ref.Controller {
-	// 		return ref
-	// 	}
-	// }
+	if len(assembly.OwnerReferences) == 0 {
+		return nil
+	}
+	for i := range assembly.OwnerReferences {
+		ref := &assembly.OwnerReferences[i]
+		if ref.Controller != nil && *ref.Controller {
+			return ref
+		}
+	}
 	return nil
 }

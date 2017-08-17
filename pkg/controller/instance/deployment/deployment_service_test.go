@@ -116,12 +116,12 @@ package deployment
 // 	}
 // 	for _, assembly := range assemblys {
 // 		uniqueName := fmt.Sprintf("%s/%s", controllerinstancetesting.TestPluginName, assembly.Spec.Instances[0].Name)
-// 		nodeName := types.NodeName(assembly.Spec.NodeName)
+// 		nodeName := types.NodeName(assembly.NodeName)
 // 		found := adc.desiredStateOfWorld.InstanceExists(v1.UniqueInstanceName(uniqueName), nodeName)
 // 		if !found {
 // 			t.Fatalf("Run failed with error. Instance %s, node %s not found in DesiredStateOfWorld",
 // 				assembly.Spec.Instances[0].Name,
-// 				assembly.Spec.NodeName)
+// 				assembly.NodeName)
 // 		}
 // 	}
 // }

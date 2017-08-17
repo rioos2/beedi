@@ -46,7 +46,7 @@ go_library(
         "//vendor/k8s.io/client-go/informers/rbac:go_default_library",
         "//vendor/k8s.io/client-go/informers/settings:go_default_library",
         "//vendor/k8s.io/client-go/informers/storage:go_default_library",
-        "//vendor/k8s.io/client-go/kubernetes:go_default_library",
+        "//vendor/k8s.io/client-go/rioos:go_default_library",
         "//vendor/k8s.io/client-go/tools/cache:go_default_library",
     ],
 )

@@ -1,7 +1,7 @@
 /*
 Copyright 2014 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -33,11 +33,15 @@ import (
 
 // PluginFactoryArgs are passed to all plugin factory functions.
 type PluginFactoryArgs struct {
-	AssemblyLister                 algorithm.AssemblyLister
-	AssemblyFactoryLister          algorithm.AssemblyFactoryLister
+	AssemblyLister                      algorithm.AssemblyLister
+	ServiceLister                  algorithm.ServiceLister
 	ControllerLister               algorithm.ControllerLister
+	ReplicaSetLister               algorithm.ReplicaSetLister
+	StatefulSetLister              algorithm.StatefulSetLister
 	NodeLister                     algorithm.NodeLister
 	NodeInfo                       predicates.NodeInfo
+	PVInfo                         predicates.PersistentVolumeInfo
+	PVCInfo                        predicates.PersistentVolumeClaimInfo
 	HardAssemblyAffinitySymmetricWeight int
 }
 
@@ -119,7 +123,7 @@ func RegisterCustomFitPredicate(policy schedulerapi.PredicatePolicy) string {
 			predicateFactory = func(args PluginFactoryArgs) algorithm.FitPredicate {
 				predicate, precomputationFunction := predicates.NewServiceAffinityPredicate(
 					args.AssemblyLister,
-					args.AssemblyFactoryLister,
+					args.ServiceLister,
 					args.NodeInfo,
 					policy.Argument.ServiceAffinity.Labels,
 				)
@@ -220,7 +224,7 @@ func RegisterCustomPriorityFunction(policy schedulerapi.PriorityPolicy) string {
 				Function: func(args PluginFactoryArgs) algorithm.PriorityFunction {
 					return priorities.NewServiceAntiAffinityPriority(
 						args.AssemblyLister,
-						args.AssemblyFactoryLister,
+						args.ServiceLister,
 						policy.Argument.ServiceAntiAffinity.Label,
 					)
 				},
