@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+
 
 
 you may not use this file except in compliance with the License.
