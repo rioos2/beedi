@@ -27,11 +27,11 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apiserver/pkg/admission"
-	"k8s.io/kubernetes/pkg/api"
-	k8s_api_v1 "k8s.io/kubernetes/pkg/api/v1"
-	"k8s.io/kubernetes/pkg/client/clientset_generated/clientset"
-	"k8s.io/kubernetes/pkg/quota"
-	"k8s.io/kubernetes/pkg/quota/generic"
+	"gitlab.com/rioos/beedi/pkg/api"
+	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/quota"
+	"gitlab.com/rioos/beedi/pkg/quota/generic"
 )
 
 // serviceResources are the set of resources managed by quota associated with services.

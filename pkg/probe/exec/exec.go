@@ -17,8 +17,8 @@ limitations under the License.
 package exec
 
 import (
-	"k8s.io/kubernetes/pkg/probe"
-	"k8s.io/kubernetes/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/probe"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 
 	"github.com/golang/glog"
 )

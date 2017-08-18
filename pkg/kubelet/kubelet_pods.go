@@ -61,8 +61,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-	volumevalidation "gitlab.com/rioos/beedi/pkg/volume/validation"
-	"k8s.io/kubernetes/third_party/forked/golang/expansion"
+//	volumevalidation "gitlab.com/rioos/beedi/pkg/volume/validation"
+	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 )
 
 // Get a list of pods that have data directories.
@@ -143,10 +143,10 @@ func makeMounts(pod *v1.Pod, podDir string, container *v1.Container, hostName, h
 				return nil, fmt.Errorf("error SubPath `%s` must not be an absolute path", mount.SubPath)
 			}
 
-			err = volumevalidation.ValidatePathNoBacksteps(mount.SubPath)
+			/*err = volumevalidation.ValidatePathNoBacksteps(mount.SubPath)
 			if err != nil {
 				return nil, fmt.Errorf("unable to provision SubPath `%s`: %v", mount.SubPath, err)
-			}
+			}*/
 
 			fileinfo, err := os.Lstat(hostPath)
 			if err != nil {

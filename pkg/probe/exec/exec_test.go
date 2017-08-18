@@ -21,7 +21,7 @@ import (
 	"io"
 	"testing"
 
-	"k8s.io/kubernetes/pkg/probe"
+	"gitlab.com/rioos/beedi/pkg/probe"
 )
 
 type FakeCmd struct {

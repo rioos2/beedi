@@ -3,7 +3,7 @@
 package v1
 
 import (
-	"fmt"
+//	"fmt"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v2 "k8s.io/api/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -203,7 +203,7 @@ func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Horizon
 	return fakeListResult(), nil
 }
 
-func fakeListResult() *v2.HorizontalPodAutoscaler {
+func fakeListResult() *v2.HorizontalPodAutoscalerList {
 	minReplicas := int32(1)
 	return &v2.HorizontalPodAutoscalerList{
 		Items: []v2.HorizontalPodAutoscaler{

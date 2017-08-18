@@ -23,8 +23,8 @@ import (
 	"strings"
 
 	"k8s.io/api/core/v1"
-	"k8s.io/kubernetes/pkg/volume"
-	"k8s.io/kubernetes/pkg/volume/util/types"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 )
 
 const (
@@ -116,7 +116,7 @@ func notRunning(statuses []v1.ContainerStatus) bool {
 // SplitUniqueName splits the unique name to plugin name and volume name strings. It expects the uniqueName to follow
 // the fromat plugin_name/volume_name and the plugin name must be namespaced as descibed by the plugin interface,
 // i.e. namespace/plugin containing exactly one '/'. This means the unique name will always be in the form of
-// plugin_namespace/plugin/volume_name, see k8s.io/kubernetes/pkg/volume/plugins.go VolumePlugin interface
+// plugin_namespace/plugin/volume_name, see gitlab.com/rioos/beedi/pkg/volume/plugins.go VolumePlugin interface
 // description and pkg/volume/util/volumehelper/volumehelper.go GetUniqueVolumeNameFromSpec that constructs
 // the unique volume names.
 func SplitUniqueName(uniqueName v1.UniqueVolumeName) (string, string, error) {

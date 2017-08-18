@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package app
-
+/*
 // This file exists to force the desired plugin implementations to be linked.
 import (
 	// Credential providers
@@ -120,4 +120,4 @@ func ProbeNetworkPlugins(pluginDir, cniConfDir, cniBinDir string) []network.Netw
 	allPlugins = append(allPlugins, kubenet.NewPlugin(binDir))
 
 	return allPlugins
-}
+}*/

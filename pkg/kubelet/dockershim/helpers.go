@@ -30,7 +30,7 @@ import (
 	dockernat "github.com/docker/go-connections/nat"
 	"github.com/golang/glog"
 
-	"gitlab.com/rioos/beedi/pkg/credentialprovider"
+//	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/kubelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/kubelet/types"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
@@ -350,8 +350,8 @@ func ensureSandboxImageExistsDockerCfg(client libdocker.Interface, image string,
 
 	// To support images in private registries, try to read docker config
 	authConfig := dockertypes.AuthConfig{}
-	keyring := &credentialprovider.BasicDockerKeyring{}
 	var cfgLoadErr error
+	/*keyring := &credentialprovider.BasicDockerKeyring{}
 	if cfg, err := credentialprovider.ReadDockerConfigJSONFile(dockerCfgSearchPath); err == nil {
 		keyring.Add(cfg)
 	} else if cfg, err := credentialprovider.ReadDockercfgFile(dockerCfgSearchPath); err == nil {
@@ -366,7 +366,7 @@ func ensureSandboxImageExistsDockerCfg(client libdocker.Interface, image string,
 			authConfig.Password = cred.Password
 			break
 		}
-	}
+	}*/
 
 	err = client.PullImage(image, authConfig, dockertypes.ImagePullOptions{})
 	if err != nil {

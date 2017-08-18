@@ -29,10 +29,10 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	utilnet "k8s.io/apimachinery/pkg/util/net"
 	"k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/kubernetes/pkg/api"
-	"k8s.io/kubernetes/pkg/api/helper"
-	"k8s.io/kubernetes/pkg/proxy"
-	"k8s.io/kubernetes/pkg/util/netsh"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/helper"
+	"gitlab.com/rioos/beedi/pkg/proxy"
+	"gitlab.com/rioos/beedi/pkg/util/netsh"
 )
 
 const allAvailableInterfaces string = ""

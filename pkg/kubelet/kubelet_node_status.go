@@ -36,7 +36,7 @@ import (
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+//	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
 	"gitlab.com/rioos/beedi/pkg/kubelet/cadvisor"
@@ -272,7 +272,7 @@ func (kl *Kubelet) initialNode() (*v1.Node, error) {
 	}
 
 	if kl.cloud != nil {
-		instances, ok := kl.cloud.Instances()
+		/*instances, ok := kl.cloud.Instances()
 		if !ok {
 			return nil, fmt.Errorf("failed to get instances from cloud provider")
 		}
@@ -319,7 +319,7 @@ func (kl *Kubelet) initialNode() (*v1.Node, error) {
 				glog.Infof("Adding node label from cloud provider: %s=%s", kubeletapis.LabelZoneRegion, zone.Region)
 				node.ObjectMeta.Labels[kubeletapis.LabelZoneRegion] = zone.Region
 			}
-		}
+		}*/
 	} else {
 		node.Spec.ExternalID = kl.hostname
 		if kl.autoDetectCloudProvider {
@@ -427,6 +427,7 @@ func (kl *Kubelet) setNodeAddress(node *v1.Node) error {
 		// We rely on the external cloud provider to supply the addresses.
 		return nil
 	} else if kl.cloud != nil {
+		/*
 		instances, ok := kl.cloud.Instances()
 		if !ok {
 			return fmt.Errorf("failed to get instances from cloud provider")
@@ -467,7 +468,7 @@ func (kl *Kubelet) setNodeAddress(node *v1.Node) error {
 		} else {
 			glog.V(2).Infof("Using Node Hostname from cloudprovider: %q", addressNodeHostName.Address)
 		}
-		node.Status.Addresses = nodeAddresses
+		node.Status.Addresses = nodeAddresses*/
 	} else {
 		var ipAddr net.IP
 		var err error

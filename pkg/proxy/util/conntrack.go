@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"strings"
 
-	"k8s.io/kubernetes/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 
 	"github.com/golang/glog"
 )

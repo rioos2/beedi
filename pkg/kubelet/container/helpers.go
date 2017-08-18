@@ -37,7 +37,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/kubelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/kubelet/util/ioutils"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
-	"k8s.io/kubernetes/third_party/forked/golang/expansion"
+	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 )
 
 // HandlerRunner runs a lifecycle handler for a container.

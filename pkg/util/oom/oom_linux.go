@@ -27,7 +27,7 @@ import (
 	"strconv"
 	"time"
 
-	cmutil "k8s.io/kubernetes/pkg/kubelet/cm/util"
+	cmutil "gitlab.com/rioos/beedi/pkg/kubelet/cm/util"
 
 	"github.com/golang/glog"
 )

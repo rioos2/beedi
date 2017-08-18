@@ -34,8 +34,8 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
+//	"github.com/spf13/cobra"
+//	"github.com/spf13/pflag"
 
 	certificates "k8s.io/api/certificates/v1beta1"
 	"k8s.io/api/core/v1"
@@ -58,7 +58,7 @@ import (
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	"k8s.io/client-go/tools/record"
 	certutil "k8s.io/client-go/util/cert"
-	"gitlab.com/rioos/beedi/cmd/kubelet/app/options"
+	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
@@ -66,7 +66,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/chaosclient"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	"gitlab.com/rioos/beedi/pkg/credentialprovider"
+//	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/kubelet"
 	"gitlab.com/rioos/beedi/pkg/kubelet/cadvisor"
@@ -96,7 +96,7 @@ const (
 	// Kubelet component name
 	componentKubelet = "kubelet"
 )
-
+/*
 // NewKubeletCommand creates a *cobra.Command object with default parameters
 func NewKubeletCommand() *cobra.Command {
 	s := options.NewKubeletServer()
@@ -128,7 +128,7 @@ HTTP server: The kubelet can also listen for HTTP and respond to a simple API
 
 	return cmd
 }
-
+*/
 // UnsecuredKubeletDeps returns a KubeletDeps suitable for being run, or an error if the server setup
 // is not valid.  It will not start any background processes, and does not include authentication/authorization
 func UnsecuredKubeletDeps(s *options.KubeletServer) (*kubelet.KubeletDeps, error) {
@@ -163,11 +163,11 @@ func UnsecuredKubeletDeps(s *options.KubeletServer) (*kubelet.KubeletDeps, error
 		KubeClient:         nil,
 		ExternalKubeClient: nil,
 		Mounter:            mounter,
-		NetworkPlugins:     ProbeNetworkPlugins(s.NetworkPluginDir, s.CNIConfDir, s.CNIBinDir),
+//		NetworkPlugins:     ProbeNetworkPlugins(s.NetworkPluginDir, s.CNIConfDir, s.CNIBinDir),
 		OOMAdjuster:        oom.NewOOMAdjuster(),
 		OSInterface:        kubecontainer.RealOS{},
 		Writer:             writer,
-		VolumePlugins:      ProbeVolumePlugins(s.VolumePluginDir),
+//		VolumePlugins:      ProbeVolumePlugins(s.VolumePluginDir),
 		TLSOptions:         tlsOptions,
 	}, nil
 }
@@ -193,10 +193,10 @@ func getRemoteKubeletConfig(s *options.KubeletServer, kubeDeps *kubelet.KubeletD
 	}
 
 	configmap, err := func() (*v1.ConfigMap, error) {
-		var nodename types.NodeName
+		//var nodename types.NodeName
 		hostname := nodeutil.GetHostname(s.HostnameOverride)
 
-		if kubeDeps != nil && kubeDeps.Cloud != nil {
+		/*if kubeDeps != nil && kubeDeps.Cloud != nil {
 			instances, ok := kubeDeps.Cloud.Instances()
 			if !ok {
 				err = fmt.Errorf("failed to get instances from cloud provider, can't determine nodename")
@@ -213,7 +213,7 @@ func getRemoteKubeletConfig(s *options.KubeletServer, kubeDeps *kubelet.KubeletD
 				return nil, err
 			}
 			return configmap, nil
-		}
+		}*/
 		// No cloud provider yet, so can't get the nodename via Cloud.Instances().CurrentNodeName(hostname), try just using the hostname
 		configmap, err := kubeClient.CoreV1Client.ConfigMaps("kube-system").Get(fmt.Sprintf("kubelet-%s", hostname), metav1.GetOptions{})
 		if err != nil {
@@ -709,11 +709,11 @@ func initializeClientCertificateManager(certDirectory string, nodeName types.Nod
 // getNodeName returns the node name according to the cloud provider
 // if cloud provider is specified. Otherwise, returns the hostname of the node.
 func getNodeName(cloud cloudprovider.Interface, hostname string) (types.NodeName, error) {
-	if cloud == nil {
+	//if cloud == nil {
 		return types.NodeName(hostname), nil
-	}
+	//}
 
-	instances, ok := cloud.Instances()
+	/*instances, ok := cloud.Instances()
 	if !ok {
 		return "", fmt.Errorf("failed to get instances from cloud provider")
 	}
@@ -725,7 +725,7 @@ func getNodeName(cloud cloudprovider.Interface, hostname string) (types.NodeName
 
 	glog.V(2).Infof("cloud provider determined current node name to be %s", nodeName)
 
-	return nodeName, nil
+	return nodeName, nil*/
 }
 
 // InitializeTLS checks for a configured TLSCertFile and TLSPrivateKeyFile: if unspecified a new self-signed
@@ -908,7 +908,7 @@ func RunKubelet(kubeFlags *options.KubeletFlags, kubeCfg *componentconfig.Kubele
 	}
 	capabilities.Setup(kubeCfg.AllowPrivileged, privilegedSources, 0)
 
-	credentialprovider.SetPreferredDockercfgPath(kubeCfg.RootDirectory)
+//	credentialprovider.SetPreferredDockercfgPath(kubeCfg.RootDirectory)
 	glog.V(2).Infof("Using root directory: %v", kubeCfg.RootDirectory)
 
 	builder := kubeDeps.Builder

@@ -17,10 +17,10 @@ limitations under the License.
 package install
 
 import (
-	"k8s.io/kubernetes/pkg/client/clientset_generated/clientset"
-	informers "k8s.io/kubernetes/pkg/client/informers/informers_generated/externalversions"
-	"k8s.io/kubernetes/pkg/quota"
-	"k8s.io/kubernetes/pkg/quota/evaluator/core"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/quota"
+	"gitlab.com/rioos/beedi/pkg/quota/evaluator/core"
 )
 
 // NewRegistry returns a registry of quota evaluators.

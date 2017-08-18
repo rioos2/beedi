@@ -84,8 +84,9 @@ func (kl *Kubelet) providerRequiresNetworkingConfiguration() bool {
 	if kl.cloud == nil || kl.cloud.ProviderName() != "gce" {
 		return false
 	}
-	_, supported := kl.cloud.Routes()
-	return supported
+	//_, supported := kl.cloud.Routes()
+	//return supported
+	return false
 }
 
 func omitDuplicates(kl *Kubelet, pod *v1.Pod, combinedSearch []string) []string {

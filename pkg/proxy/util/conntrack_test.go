@@ -21,7 +21,7 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/kubernetes/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 func TestExecConntrackTool(t *testing.T) {

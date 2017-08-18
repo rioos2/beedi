@@ -314,7 +314,7 @@ func NewMainKubelet(kubeCfg *componentconfig.KubeletConfiguration, kubeDeps *Kub
 	nodeName := types.NodeName(hostname)
 	cloudIPs := []net.IP{}
 	cloudNames := []string{}
-	if kubeDeps.Cloud != nil {
+	/*if kubeDeps.Cloud != nil {
 		var err error
 		instances, ok := kubeDeps.Cloud.Instances()
 		if !ok {
@@ -346,7 +346,7 @@ func NewMainKubelet(kubeCfg *componentconfig.KubeletConfiguration, kubeDeps *Kub
 			}
 		}
 
-	}
+	}*/
 
 	if kubeDeps.PodConfig == nil {
 		var err error

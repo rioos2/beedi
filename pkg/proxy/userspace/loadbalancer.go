@@ -19,8 +19,8 @@ package userspace
 import (
 	"net"
 
-	"k8s.io/kubernetes/pkg/api"
-	"k8s.io/kubernetes/pkg/proxy"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/proxy"
 )
 
 // LoadBalancer is an interface for distributing incoming requests to service endpoints.

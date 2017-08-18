@@ -30,10 +30,10 @@ import (
 	"github.com/miekg/dns"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/kubernetes/pkg/api"
-	"k8s.io/kubernetes/pkg/proxy"
-	"k8s.io/kubernetes/pkg/util/exec"
-	"k8s.io/kubernetes/pkg/util/ipconfig"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/proxy"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/ipconfig"
 )
 
 const (

@@ -31,8 +31,8 @@ import (
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
 	k8sRuntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/kubernetes/pkg/util/goroutinemap/exponentialbackoff"
-	"k8s.io/kubernetes/pkg/volume/util/types"
+	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
+	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 )
 
 const (

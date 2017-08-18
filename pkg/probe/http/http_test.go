@@ -27,7 +27,7 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/kubernetes/pkg/probe"
+	"gitlab.com/rioos/beedi/pkg/probe"
 )
 
 const FailureCode int = -1

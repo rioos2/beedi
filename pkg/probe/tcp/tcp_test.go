@@ -24,7 +24,7 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/kubernetes/pkg/probe"
+	"gitlab.com/rioos/beedi/pkg/probe"
 )
 
 func TestTcpHealthChecker(t *testing.T) {

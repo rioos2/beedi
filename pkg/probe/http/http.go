@@ -25,8 +25,8 @@ import (
 	"time"
 
 	utilnet "k8s.io/apimachinery/pkg/util/net"
-	"k8s.io/kubernetes/pkg/probe"
-	"k8s.io/kubernetes/pkg/version"
+	"gitlab.com/rioos/beedi/pkg/probe"
+	"gitlab.com/rioos/beedi/pkg/version"
 
 	"github.com/golang/glog"
 )

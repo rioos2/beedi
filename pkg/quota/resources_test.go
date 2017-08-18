@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"k8s.io/apimachinery/pkg/api/resource"
-	"k8s.io/kubernetes/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 func TestEquals(t *testing.T) {
