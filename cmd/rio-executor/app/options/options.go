@@ -21,8 +21,8 @@ import (
 type CloudControllerManagerServer struct {
 	componentconfig.KubeControllerManagerConfiguration
 
-	ApiServer       string
-	ApiServerconfig string
+	AranServer       string
+	RioConfig string
 
 	// NodeStatusUpdateFrequency is the freuency at which the controller updates nodes' status
 	NodeStatusUpdateFrequency metav1.Duration
@@ -55,8 +55,8 @@ func NewCloudControllerManagerServer() *CloudControllerManagerServer {
 func (s *CloudControllerManagerServer) AddFlags(fs *pflag.FlagSet) {
 	//Beedi flags
 
-	fs.StringVar(&s.ApiServer, "api-server", s.ApiServer, "The address of the Rioos API server (overrides any value in beedi config)")
-	fs.StringVar(&s.ApiServerconfig, "beediconfig", s.ApiServerconfig, "Path to beedi config file with authorization and master location information.")
+	fs.StringVar(&s.AranServer, "aran-server", s.AranServer, "The address of the Rioos API server (overrides any value in beedi config)")
+	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to beedi config file with authorization and master location information.")
 
 	// Kube flags
 	fs.Int32Var(&s.Port, "port", s.Port, "The port that the cloud-controller-manager's http service runs on")

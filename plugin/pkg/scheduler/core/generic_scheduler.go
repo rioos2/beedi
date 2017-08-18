@@ -1,7 +1,7 @@
 /*
 Copyright 2014 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -38,15 +38,15 @@ import (
 type FailedPredicateMap map[string][]algorithm.PredicateFailureReason
 
 type FitError struct {
-	Pod              *v1.Pod
+	Assembly              *v1.Assembly
 	FailedPredicates FailedPredicateMap
 }
 
-var ErrNoNodesAvailable = fmt.Errorf("no nodes available to schedule pods")
+var ErrNoNodesAvailable = fmt.Errorf("no nodes available to schedule assemblys")
 
 const NoNodeAvailableMsg = "No nodes are available that match all of the following predicates"
 
-// Error returns detailed information of why the pod failed to fit on each node
+// Error returns detailed information of why the assembly failed to fit on each node
 func (f *FitError) Error() string {
 	reasons := make(map[string]int)
 	for _, predicates := range f.FailedPredicates {
@@ -75,18 +75,18 @@ type genericScheduler struct {
 	predicateMetaProducer algorithm.MetadataProducer
 	prioritizers          []algorithm.PriorityConfig
 	extenders             []algorithm.SchedulerExtender
-	pods                  algorithm.PodLister
+	assemblys                  algorithm.AssemblyLister
 	lastNodeIndexLock     sync.Mutex
 	lastNodeIndex         uint64
 
 	cachedNodeInfoMap map[string]*schedulercache.NodeInfo
 }
 
-// Schedule tries to schedule the given pod to one of node in the node list.
+// Schedule tries to schedule the given assembly to one of node in the node list.
 // If it succeeds, it will return the name of the node.
 // If it fails, it will return a Fiterror error with reasons.
-func (g *genericScheduler) Schedule(pod *v1.Pod, nodeLister algorithm.NodeLister) (string, error) {
-	trace := utiltrace.New(fmt.Sprintf("Scheduling %s/%s", pod.Namespace, pod.Name))
+func (g *genericScheduler) Schedule(assembly *v1.Assembly, nodeLister algorithm.NodeLister) (string, error) {
+	trace := utiltrace.New(fmt.Sprintf("Scheduling %s/%s", assembly.Namespace, assembly.Name))
 	defer trace.LogIfLong(100 * time.Millisecond)
 
 	nodes, err := nodeLister.List()
@@ -104,21 +104,21 @@ func (g *genericScheduler) Schedule(pod *v1.Pod, nodeLister algorithm.NodeLister
 	}
 
 	trace.Step("Computing predicates")
-	filteredNodes, failedPredicateMap, err := findNodesThatFit(pod, g.cachedNodeInfoMap, nodes, g.predicates, g.extenders, g.predicateMetaProducer, g.equivalenceCache)
+	filteredNodes, failedPredicateMap, err := findNodesThatFit(assembly, g.cachedNodeInfoMap, nodes, g.predicates, g.extenders, g.predicateMetaProducer, g.equivalenceCache)
 	if err != nil {
 		return "", err
 	}
 
 	if len(filteredNodes) == 0 {
 		return "", &FitError{
-			Pod:              pod,
+			Assembly:              assembly,
 			FailedPredicates: failedPredicateMap,
 		}
 	}
 
 	trace.Step("Prioritizing")
-	metaPrioritiesInterface := g.priorityMetaProducer(pod, g.cachedNodeInfoMap)
-	priorityList, err := PrioritizeNodes(pod, g.cachedNodeInfoMap, metaPrioritiesInterface, g.prioritizers, filteredNodes, g.extenders)
+	metaPrioritiesInterface := g.priorityMetaProducer(assembly, g.cachedNodeInfoMap)
+	priorityList, err := PrioritizeNodes(assembly, g.cachedNodeInfoMap, metaPrioritiesInterface, g.prioritizers, filteredNodes, g.extenders)
 	if err != nil {
 		return "", err
 	}
@@ -161,7 +161,7 @@ func (g *genericScheduler) selectHost(priorityList schedulerapi.HostPriorityList
 // Filters the nodes to find the ones that fit based on the given predicate functions
 // Each node is passed through the predicate functions to determine if it is a fit
 func findNodesThatFit(
-	pod *v1.Pod,
+	assembly *v1.Assembly,
 	nodeNameToInfo map[string]*schedulercache.NodeInfo,
 	nodes []*v1.Node,
 	predicateFuncs map[string]algorithm.FitPredicate,
@@ -183,10 +183,10 @@ func findNodesThatFit(
 		var filteredLen int32
 
 		// We can use the same metadata producer for all nodes.
-		meta := metadataProducer(pod, nodeNameToInfo)
+		meta := metadataProducer(assembly, nodeNameToInfo)
 		checkNode := func(i int) {
 			nodeName := nodes[i].Name
-			fits, failedPredicates, err := podFitsOnNode(pod, meta, nodeNameToInfo[nodeName], predicateFuncs, ecache)
+			fits, failedPredicates, err := assemblyFitsOnNode(assembly, meta, nodeNameToInfo[nodeName], predicateFuncs, ecache)
 			if err != nil {
 				predicateResultLock.Lock()
 				errs[err.Error()]++
@@ -210,7 +210,7 @@ func findNodesThatFit(
 
 	if len(filtered) > 0 && len(extenders) != 0 {
 		for _, extender := range extenders {
-			filteredList, failedMap, err := extender.Filter(pod, filtered, nodeNameToInfo)
+			filteredList, failedMap, err := extender.Filter(assembly, filtered, nodeNameToInfo)
 			if err != nil {
 				return []*v1.Node{}, FailedPredicateMap{}, err
 			}
@@ -231,7 +231,7 @@ func findNodesThatFit(
 }
 
 // Checks whether node with a given name and NodeInfo satisfies all predicateFuncs.
-func podFitsOnNode(pod *v1.Pod, meta interface{}, info *schedulercache.NodeInfo, predicateFuncs map[string]algorithm.FitPredicate,
+func assemblyFitsOnNode(assembly *v1.Assembly, meta interface{}, info *schedulercache.NodeInfo, predicateFuncs map[string]algorithm.FitPredicate,
 	ecache *EquivalenceCache) (bool, []algorithm.PredicateFailureReason, error) {
 	var (
 		equivalenceHash  uint64
@@ -243,20 +243,20 @@ func podFitsOnNode(pod *v1.Pod, meta interface{}, info *schedulercache.NodeInfo,
 		err              error
 	)
 	if ecache != nil {
-		// getHashEquivalencePod will return immediately if no equivalence pod found
-		equivalenceHash = ecache.getHashEquivalencePod(pod)
+		// getHashEquivalenceAssembly will return immediately if no equivalence assembly found
+		equivalenceHash = ecache.getHashEquivalenceAssembly(assembly)
 		eCacheAvailable = (equivalenceHash != 0)
 	}
 	for predicateKey, predicate := range predicateFuncs {
 		// If equivalenceCache is available
 		if eCacheAvailable {
 			// PredicateWithECache will returns it's cached predicate results
-			fit, reasons, invalid = ecache.PredicateWithECache(pod, info.Node().GetName(), predicateKey, equivalenceHash)
+			fit, reasons, invalid = ecache.PredicateWithECache(assembly, info.Node().GetName(), predicateKey, equivalenceHash)
 		}
 
 		if !eCacheAvailable || invalid {
 			// we need to execute predicate functions since equivalence cache does not work
-			fit, reasons, err = predicate(pod, meta, info)
+			fit, reasons, err = predicate(assembly, meta, info)
 			if err != nil {
 				return false, []algorithm.PredicateFailureReason{}, err
 			}
@@ -264,7 +264,7 @@ func podFitsOnNode(pod *v1.Pod, meta interface{}, info *schedulercache.NodeInfo,
 			if eCacheAvailable {
 				// update equivalence cache with newly computed fit & reasons
 				// TODO(resouer) should we do this in another thread? any race?
-				ecache.UpdateCachedPredicateItem(pod, info.Node().GetName(), predicateKey, fit, reasons, equivalenceHash)
+				ecache.UpdateCachedPredicateItem(assembly, info.Node().GetName(), predicateKey, fit, reasons, equivalenceHash)
 			}
 		}
 
@@ -283,7 +283,7 @@ func podFitsOnNode(pod *v1.Pod, meta interface{}, info *schedulercache.NodeInfo,
 // The node scores returned by the priority function are multiplied by the weights to get weighted scores
 // All scores are finally combined (added) to get the total weighted scores of all nodes
 func PrioritizeNodes(
-	pod *v1.Pod,
+	assembly *v1.Assembly,
 	nodeNameToInfo map[string]*schedulercache.NodeInfo,
 	meta interface{},
 	priorityConfigs []algorithm.PriorityConfig,
@@ -295,7 +295,7 @@ func PrioritizeNodes(
 	if len(priorityConfigs) == 0 && len(extenders) == 0 {
 		result := make(schedulerapi.HostPriorityList, 0, len(nodes))
 		for i := range nodes {
-			hostPriority, err := EqualPriorityMap(pod, meta, nodeNameToInfo[nodes[i].Name])
+			hostPriority, err := EqualPriorityMap(assembly, meta, nodeNameToInfo[nodes[i].Name])
 			if err != nil {
 				return nil, err
 			}
@@ -326,7 +326,7 @@ func PrioritizeNodes(
 			go func(index int, config algorithm.PriorityConfig) {
 				defer wg.Done()
 				var err error
-				results[index], err = config.Function(pod, nodeNameToInfo, nodes)
+				results[index], err = config.Function(assembly, nodeNameToInfo, nodes)
 				if err != nil {
 					appendError(err)
 				}
@@ -342,7 +342,7 @@ func PrioritizeNodes(
 			if priorityConfigs[i].Function != nil {
 				continue
 			}
-			results[i][index], err = priorityConfigs[i].Map(pod, meta, nodeInfo)
+			results[i][index], err = priorityConfigs[i].Map(assembly, meta, nodeInfo)
 			if err != nil {
 				appendError(err)
 				return
@@ -357,7 +357,7 @@ func PrioritizeNodes(
 		wg.Add(1)
 		go func(index int, config algorithm.PriorityConfig) {
 			defer wg.Done()
-			if err := config.Reduce(pod, meta, nodeNameToInfo, results[index]); err != nil {
+			if err := config.Reduce(assembly, meta, nodeNameToInfo, results[index]); err != nil {
 				appendError(err)
 			}
 		}(i, priorityConfig)
@@ -384,7 +384,7 @@ func PrioritizeNodes(
 			wg.Add(1)
 			go func(ext algorithm.SchedulerExtender) {
 				defer wg.Done()
-				prioritizedList, weight, err := ext.Prioritize(pod, nodes)
+				prioritizedList, weight, err := ext.Prioritize(assembly, nodes)
 				if err != nil {
 					// Prioritization errors from extender can be ignored, let k8s/other extenders determine the priorities
 					return
@@ -413,7 +413,7 @@ func PrioritizeNodes(
 }
 
 // EqualPriority is a prioritizer function that gives an equal weight of one to all nodes
-func EqualPriorityMap(_ *v1.Pod, _ interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func EqualPriorityMap(_ *v1.Assembly, _ interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")

@@ -1,4 +1,6 @@
+
 // Copyright (c) 2017 RioCorp Inc.
+
 
 package util
 
@@ -8,27 +10,27 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 )
 
-// GetNamespacesFromPodAffinityTerm returns a set of names
-// according to the namespaces indicated in podAffinityTerm.
-// If namespaces is empty it considers the given pod's namespace.
-func GetNamespacesFromPodAffinityTerm(pod *v1.Pod, podAffinityTerm *v1.PodAffinityTerm) sets.String {
+// GetNamespacesFromAssemblyAffinityTerm returns a set of names
+// according to the namespaces indicated in assemblyAffinityTerm.
+// If namespaces is empty it considers the given assembly's namespace.
+func GetNamespacesFromAssemblyAffinityTerm(assembly *v1.Assembly, assemblyAffinityTerm *v1.AssemblyAffinityTerm) sets.String {
 	names := sets.String{}
-	if len(podAffinityTerm.Namespaces) == 0 {
-		names.Insert(pod.Namespace)
+	if len(assemblyAffinityTerm.Namespaces) == 0 {
+		names.Insert(assembly.Namespace)
 	} else {
-		names.Insert(podAffinityTerm.Namespaces...)
+		names.Insert(assemblyAffinityTerm.Namespaces...)
 	}
 	return names
 }
 
-// PodMatchesTermsNamespaceAndSelector returns true if the given <pod>
-// matches the namespace and selector defined by <affinityPod>`s <term>.
-func PodMatchesTermsNamespaceAndSelector(pod *v1.Pod, namespaces sets.String, selector labels.Selector) bool {
-	if !namespaces.Has(pod.Namespace) {
+// AssemblyMatchesTermsNamespaceAndSelector returns true if the given <assembly>
+// matches the namespace and selector defined by <affinityAssembly>`s <term>.
+func AssemblyMatchesTermsNamespaceAndSelector(assembly *v1.Assembly, namespaces sets.String, selector labels.Selector) bool {
+	if !namespaces.Has(assembly.Namespace) {
 		return false
 	}
 
-	if !selector.Matches(labels.Set(pod.Labels)) {
+	if !selector.Matches(labels.Set(assembly.Labels)) {
 		return false
 	}
 	return true

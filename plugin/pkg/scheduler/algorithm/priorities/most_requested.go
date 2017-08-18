@@ -1,3 +1,4 @@
+
 // Copyright (c) 2017 RioCorp Inc.
 
 package priorities
@@ -5,26 +6,26 @@ package priorities
 import (
 	"fmt"
 
+	"k8s.io/api/core/v1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"k8s.io/api/core/v1"
 
 	"github.com/golang/glog"
 )
 
 // MostRequestedPriority is a priority function that favors nodes with most requested resources.
-// It calculates the percentage of memory and CPU requested by pods scheduled on the node, and prioritizes
+// It calculates the percentage of memory and CPU requested by assemblys scheduled on the node, and prioritizes
 // based on the maximum of the average of the fraction of requested to capacity.
 // Details: (cpu(10 * sum(requested) / capacity) + memory(10 * sum(requested) / capacity)) / 2
-func MostRequestedPriorityMap(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func MostRequestedPriorityMap(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	var nonZeroRequest *schedulercache.Resource
 	if priorityMeta, ok := meta.(*priorityMetadata); ok {
 		nonZeroRequest = priorityMeta.nonZeroRequest
 	} else {
 		// We couldn't parse metadatat - fallback to computing it.
-		nonZeroRequest = getNonZeroRequests(pod)
+		nonZeroRequest = getNonZeroRequests(assembly)
 	}
-	return calculateUsedPriority(pod, nonZeroRequest, nodeInfo)
+	return calculateUsedPriority(assembly, nonZeroRequest, nodeInfo)
 }
 
 // The used capacity is calculated on a scale of 0-10
@@ -39,7 +40,7 @@ func calculateUsedScore(requested int64, capacity int64, node string) int64 {
 		return 0
 	}
 	if requested > capacity {
-		glog.V(10).Infof("Combined requested resources %d from existing pods exceeds capacity %d on node %s",
+		glog.V(10).Infof("Combined requested resources %d from existing assemblys exceeds capacity %d on node %s",
 			requested, capacity, node)
 		return 0
 	}
@@ -47,15 +48,15 @@ func calculateUsedScore(requested int64, capacity int64, node string) int64 {
 }
 
 // Calculate the resource used on a node.  'node' has information about the resources on the node.
-// 'pods' is a list of pods currently scheduled on the node.
-func calculateUsedPriority(pod *v1.Pod, podRequests *schedulercache.Resource, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+// 'assemblys' is a list of assemblys currently scheduled on the node.
+func calculateUsedPriority(assembly *v1.Assembly, assemblyRequests *schedulercache.Resource, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
 	}
 
 	allocatableResources := nodeInfo.AllocatableResource()
-	totalResources := *podRequests
+	totalResources := *assemblyRequests
 	totalResources.MilliCPU += nodeInfo.NonZeroRequest().MilliCPU
 	totalResources.Memory += nodeInfo.NonZeroRequest().Memory
 
@@ -66,7 +67,7 @@ func calculateUsedPriority(pod *v1.Pod, podRequests *schedulercache.Resource, no
 		// not logged. There is visible performance gain from it.
 		glog.V(10).Infof(
 			"%v -> %v: Most Requested Priority, capacity %d millicores %d memory bytes, total request %d millicores %d memory bytes, score %d CPU %d memory",
-			pod.Name, node.Name,
+			assembly.Name, node.Name,
 			allocatableResources.MilliCPU, allocatableResources.Memory,
 			totalResources.MilliCPU, totalResources.Memory,
 			cpuScore, memoryScore,

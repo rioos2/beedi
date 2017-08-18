@@ -1,4 +1,6 @@
+
 // Copyright (c) 2017 RioCorp Inc.
+
 
 package priorities
 
@@ -6,14 +8,14 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
+	"k8s.io/api/core/v1"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/client-go/util/workqueue"
 	utilnode "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/client-go/util/workqueue"
 )
 
 // The maximum priority value to give to a node
@@ -45,50 +47,50 @@ func NewSelectorSpreadPriority(
 	return selectorSpread.CalculateSpreadPriority
 }
 
-// Returns selectors of services, RCs and RSs matching the given pod.
-func getSelectors(pod *v1.Pod, sl algorithm.ServiceLister, cl algorithm.ControllerLister, rsl algorithm.ReplicaSetLister, ssl algorithm.StatefulSetLister) []labels.Selector {
+// Returns selectors of services, RCs and RSs matching the given assembly.
+func getSelectors(assembly *v1.Assembly, sl algorithm.ServiceLister, cl algorithm.ControllerLister, rsl algorithm.ReplicaSetLister, ssl algorithm.StatefulSetLister) []labels.Selector {
 	var selectors []labels.Selector
-	if services, err := sl.GetPodServices(pod); err == nil {
-		for _, service := range services {
-			selectors = append(selectors, labels.SelectorFromSet(service.Spec.Selector))
-		}
-	}
-	if rcs, err := cl.GetPodControllers(pod); err == nil {
-		for _, rc := range rcs {
-			selectors = append(selectors, labels.SelectorFromSet(rc.Spec.Selector))
-		}
-	}
-	if rss, err := rsl.GetPodReplicaSets(pod); err == nil {
-		for _, rs := range rss {
-			if selector, err := metav1.LabelSelectorAsSelector(rs.Spec.Selector); err == nil {
-				selectors = append(selectors, selector)
-			}
-		}
-	}
-	if sss, err := ssl.GetPodStatefulSets(pod); err == nil {
-		for _, ss := range sss {
-			if selector, err := metav1.LabelSelectorAsSelector(ss.Spec.Selector); err == nil {
-				selectors = append(selectors, selector)
-			}
-		}
-	}
+	// if services, err := sl.GetAssemblyServices(assembly); err == nil {
+	// 	for _, service := range services {
+	// 		selectors = append(selectors, labels.SelectorFromSet(service.Spec.Selector))
+	// 	}
+	// }
+	// if rcs, err := cl.GetAssemblyControllers(assembly); err == nil {
+	// 	for _, rc := range rcs {
+	// 		selectors = append(selectors, labels.SelectorFromSet(rc.Spec.Selector))
+	// 	}
+	// }
+	// if rss, err := rsl.GetAssemblyReplicaSets(assembly); err == nil {
+	// 	for _, rs := range rss {
+	// 		if selector, err := metav1.LabelSelectorAsSelector(rs.Spec.Selector); err == nil {
+	// 			selectors = append(selectors, selector)
+	// 		}
+	// 	}
+	// }
+	// if sss, err := ssl.GetAssemblyStatefulSets(assembly); err == nil {
+	// 	for _, ss := range sss {
+	// 		if selector, err := metav1.LabelSelectorAsSelector(ss.Spec.Selector); err == nil {
+	// 			selectors = append(selectors, selector)
+	// 		}
+	// 	}
+	// }
 	return selectors
 }
 
-func (s *SelectorSpread) getSelectors(pod *v1.Pod) []labels.Selector {
-	return getSelectors(pod, s.serviceLister, s.controllerLister, s.replicaSetLister, s.statefulSetLister)
+func (s *SelectorSpread) getSelectors(assembly *v1.Assembly) []labels.Selector {
+	return getSelectors(assembly, s.serviceLister, s.controllerLister, s.replicaSetLister, s.statefulSetLister)
 }
 
-// CalculateSpreadPriority spreads pods across hosts and zones, considering pods belonging to the same service or replication controller.
-// When a pod is scheduled, it looks for services, RCs or RSs that match the pod, then finds existing pods that match those selectors.
-// It favors nodes that have fewer existing matching pods.
+// CalculateSpreadPriority spreads assemblys across hosts and zones, considering assemblys belonging to the same service or replication controller.
+// When a assembly is scheduled, it looks for services, RCs or RSs that match the assembly, then finds existing assemblys that match those selectors.
+// It favors nodes that have fewer existing matching assemblys.
 // i.e. it pushes the scheduler towards a node where there's the smallest number of
-// pods which match the same service, RC or RS selectors as the pod being scheduled.
-// Where zone information is included on the nodes, it favors nodes in zones with fewer existing matching pods.
-func (s *SelectorSpread) CalculateSpreadPriority(pod *v1.Pod, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
-	selectors := s.getSelectors(pod)
+// assemblys which match the same service, RC or RS selectors as the assembly being scheduled.
+// Where zone information is included on the nodes, it favors nodes in zones with fewer existing matching assemblys.
+func (s *SelectorSpread) CalculateSpreadPriority(assembly *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+	selectors := s.getSelectors(assembly)
 
-	// Count similar pods by node
+	// Count similar assemblys by node
 	countsByNodeName := make(map[string]float32, len(nodes))
 	countsByZone := make(map[string]float32, 10)
 	maxCountByNodeName := float32(0)
@@ -98,21 +100,21 @@ func (s *SelectorSpread) CalculateSpreadPriority(pod *v1.Pod, nodeNameToInfo map
 		processNodeFunc := func(i int) {
 			nodeName := nodes[i].Name
 			count := float32(0)
-			for _, nodePod := range nodeNameToInfo[nodeName].Pods() {
-				if pod.Namespace != nodePod.Namespace {
+			for _, nodeAssembly := range nodeNameToInfo[nodeName].Assemblys() {
+				if assembly.Namespace != nodeAssembly.Namespace {
 					continue
 				}
-				// When we are replacing a failed pod, we often see the previous
+				// When we are replacing a failed assembly, we often see the previous
 				// deleted version while scheduling the replacement.
 				// Ignore the previous deleted version for spreading purposes
 				// (it can still be considered for resource restrictions etc.)
-				if nodePod.DeletionTimestamp != nil {
-					glog.V(4).Infof("skipping pending-deleted pod: %s/%s", nodePod.Namespace, nodePod.Name)
+				if nodeAssembly.DeletionTimestamp != nil {
+					glog.V(4).Infof("skipping pending-deleted assembly: %s/%s", nodeAssembly.Namespace, nodeAssembly.Name)
 					continue
 				}
 				matches := false
 				for _, selector := range selectors {
-					if selector.Matches(labels.Set(nodePod.ObjectMeta.Labels)) {
+					if selector.Matches(labels.Set(nodeAssembly.ObjectMeta.Labels)) {
 						matches = true
 						break
 					}
@@ -137,7 +139,7 @@ func (s *SelectorSpread) CalculateSpreadPriority(pod *v1.Pod, nodeNameToInfo map
 	}
 
 	// Aggregate by-zone information
-	// Compute the maximum number of pods hosted in any zone
+	// Compute the maximum number of assemblys hosted in any zone
 	haveZones := len(countsByZone) != 0
 	maxCountByZone := float32(0)
 	for _, count := range countsByZone {
@@ -170,7 +172,7 @@ func (s *SelectorSpread) CalculateSpreadPriority(pod *v1.Pod, nodeNameToInfo map
 			// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 			// not logged. There is visible performance gain from it.
 			glog.V(10).Infof(
-				"%v -> %v: SelectorSpreadPriority, Score: (%d)", pod.Name, node.Name, int(fScore),
+				"%v -> %v: SelectorSpreadPriority, Score: (%d)", assembly.Name, node.Name, int(fScore),
 			)
 		}
 	}
@@ -178,14 +180,14 @@ func (s *SelectorSpread) CalculateSpreadPriority(pod *v1.Pod, nodeNameToInfo map
 }
 
 type ServiceAntiAffinity struct {
-	podLister     algorithm.PodLister
+	assemblyLister     algorithm.AssemblyLister
 	serviceLister algorithm.ServiceLister
 	label         string
 }
 
-func NewServiceAntiAffinityPriority(podLister algorithm.PodLister, serviceLister algorithm.ServiceLister, label string) algorithm.PriorityFunction {
+func NewServiceAntiAffinityPriority(assemblyLister algorithm.AssemblyLister, serviceLister algorithm.ServiceLister, label string) algorithm.PriorityFunction {
 	antiAffinity := &ServiceAntiAffinity{
-		podLister:     podLister,
+		assemblyLister:     assemblyLister,
 		serviceLister: serviceLister,
 		label:         label,
 	}
@@ -207,46 +209,46 @@ func (s *ServiceAntiAffinity) getNodeClassificationByLabels(nodes []*v1.Node) (m
 	return labeledNodes, nonLabeledNodes
 }
 
-// CalculateAntiAffinityPriority spreads pods by minimizing the number of pods belonging to the same service
+// CalculateAntiAffinityPriority spreads assemblys by minimizing the number of assemblys belonging to the same service
 // on machines with the same value for a particular label.
 // The label to be considered is provided to the struct (ServiceAntiAffinity).
-func (s *ServiceAntiAffinity) CalculateAntiAffinityPriority(pod *v1.Pod, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
-	var nsServicePods []*v1.Pod
-	if services, err := s.serviceLister.GetPodServices(pod); err == nil && len(services) > 0 {
-		// just use the first service and get the other pods within the service
-		// TODO: a separate predicate can be created that tries to handle all services for the pod
-		selector := labels.SelectorFromSet(services[0].Spec.Selector)
-		pods, err := s.podLister.List(selector)
-		if err != nil {
-			return nil, err
-		}
-		// consider only the pods that belong to the same namespace
-		for _, nsPod := range pods {
-			if nsPod.Namespace == pod.Namespace {
-				nsServicePods = append(nsServicePods, nsPod)
-			}
-		}
-	}
+func (s *ServiceAntiAffinity) CalculateAntiAffinityPriority(assembly *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+	var nsServiceAssemblys []*v1.Assembly
+	// if services, err := s.serviceLister.GetAssemblyServices(assembly); err == nil && len(services) > 0 {
+	// 	// just use the first service and get the other assemblys within the service
+	// 	// TODO: a separate predicate can be created that tries to handle all services for the assembly
+	// 	selector := labels.SelectorFromSet(services[0].Spec.Selector)
+	// 	assemblys, err := s.assemblyLister.List(selector)
+	// 	if err != nil {
+	// 		return nil, err
+	// 	}
+	// 	// consider only the assemblys that belong to the same namespace
+	// 	for _, nsAssembly := range assemblys {
+	// 		if nsAssembly.Namespace == assembly.Namespace {
+	// 			nsServiceAssemblys = append(nsServiceAssemblys, nsAssembly)
+	// 		}
+	// 	}
+	// }
 
 	// separate out the nodes that have the label from the ones that don't
 	labeledNodes, nonLabeledNodes := s.getNodeClassificationByLabels(nodes)
-	podCounts := map[string]int{}
-	for _, pod := range nsServicePods {
-		label, exists := labeledNodes[pod.Spec.NodeName]
+	assemblyCounts := map[string]int{}
+	for _, assembly := range nsServiceAssemblys {
+		label, exists := labeledNodes[assembly.NodeName]
 		if !exists {
 			continue
 		}
-		podCounts[label]++
+		assemblyCounts[label]++
 	}
-	numServicePods := len(nsServicePods)
+	numServiceAssemblys := len(nsServiceAssemblys)
 	result := []schedulerapi.HostPriority{}
 	//score int - scale of 0-maxPriority
 	// 0 being the lowest priority and maxPriority being the highest
 	for node := range labeledNodes {
 		// initializing to the default/max node score of maxPriority
 		fScore := float32(maxPriority)
-		if numServicePods > 0 {
-			fScore = maxPriority * (float32(numServicePods-podCounts[labeledNodes[node]]) / float32(numServicePods))
+		if numServiceAssemblys > 0 {
+			fScore = maxPriority * (float32(numServiceAssemblys-assemblyCounts[labeledNodes[node]]) / float32(numServiceAssemblys))
 		}
 		result = append(result, schedulerapi.HostPriority{Host: node, Score: int(fScore)})
 	}
