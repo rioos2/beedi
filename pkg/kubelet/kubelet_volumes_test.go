@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package kubelet
-
+/*
 import (
 	"fmt"
 	"testing"
@@ -32,7 +32,7 @@ import (
 )
 
 func TestListVolumesForPod(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 
@@ -80,7 +80,7 @@ func TestListVolumesForPod(t *testing.T) {
 }
 
 func TestPodVolumesExist(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 
@@ -159,7 +159,7 @@ func TestPodVolumesExist(t *testing.T) {
 }
 
 func TestVolumeAttachAndMountControllerDisabled(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 
@@ -195,17 +195,17 @@ func TestVolumeAttachAndMountControllerDisabled(t *testing.T) {
 	}
 	assert.True(t, testKubelet.volumePlugin.GetNewAttacherCallCount() >= 1, "Expected plugin NewAttacher to be called at least once")
 	assert.NoError(t, volumetest.VerifyWaitForAttachCallCount(
-		1 /* expectedWaitForAttachCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifyAttachCallCount(
-		1 /* expectedAttachCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifyMountDeviceCallCount(
-		1 /* expectedMountDeviceCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifySetUpCallCount(
-		1 /* expectedSetUpCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 }
 
 func TestVolumeUnmountAndDetachControllerDisabled(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 
@@ -245,13 +245,13 @@ func TestVolumeUnmountAndDetachControllerDisabled(t *testing.T) {
 
 	assert.True(t, testKubelet.volumePlugin.GetNewAttacherCallCount() >= 1, "Expected plugin NewAttacher to be called at least once")
 	assert.NoError(t, volumetest.VerifyWaitForAttachCallCount(
-		1 /* expectedWaitForAttachCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifyAttachCallCount(
-		1 /* expectedAttachCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifyMountDeviceCallCount(
-		1 /* expectedMountDeviceCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifySetUpCallCount(
-		1 /* expectedSetUpCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 
 	// Remove pod
 	kubelet.podManager.SetPods([]*v1.Pod{})
@@ -266,17 +266,17 @@ func TestVolumeUnmountAndDetachControllerDisabled(t *testing.T) {
 		"Expected volumes to be unmounted and detached. But some volumes are still mounted: %#v", podVolumes)
 
 	assert.NoError(t, volumetest.VerifyTearDownCallCount(
-		1 /* expectedTearDownCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 
 	// Verify volumes detached and no longer reported as in use
 	assert.NoError(t, waitForVolumeDetach(v1.UniqueVolumeName("fake/vol1"), kubelet.volumeManager))
 	assert.True(t, testKubelet.volumePlugin.GetNewAttacherCallCount() >= 1, "Expected plugin NewAttacher to be called at least once")
 	assert.NoError(t, volumetest.VerifyDetachCallCount(
-		1 /* expectedDetachCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 }
 
 func TestVolumeAttachAndMountControllerEnabled(t *testing.T) {
-	testKubelet := newTestKubelet(t, true /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, true )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	kubeClient := testKubelet.fakeKubeClient
@@ -336,16 +336,16 @@ func TestVolumeAttachAndMountControllerEnabled(t *testing.T) {
 	}
 	assert.True(t, testKubelet.volumePlugin.GetNewAttacherCallCount() >= 1, "Expected plugin NewAttacher to be called at least once")
 	assert.NoError(t, volumetest.VerifyWaitForAttachCallCount(
-		1 /* expectedWaitForAttachCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifyZeroAttachCalls(testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifyMountDeviceCallCount(
-		1 /* expectedMountDeviceCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifySetUpCallCount(
-		1 /* expectedSetUpCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 }
 
 func TestVolumeUnmountAndDetachControllerEnabled(t *testing.T) {
-	testKubelet := newTestKubelet(t, true /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, true )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	kubeClient := testKubelet.fakeKubeClient
@@ -408,12 +408,12 @@ func TestVolumeUnmountAndDetachControllerEnabled(t *testing.T) {
 
 	assert.True(t, testKubelet.volumePlugin.GetNewAttacherCallCount() >= 1, "Expected plugin NewAttacher to be called at least once")
 	assert.NoError(t, volumetest.VerifyWaitForAttachCallCount(
-		1 /* expectedWaitForAttachCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifyZeroAttachCalls(testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifyMountDeviceCallCount(
-		1 /* expectedMountDeviceCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 	assert.NoError(t, volumetest.VerifySetUpCallCount(
-		1 /* expectedSetUpCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 
 	// Remove pod
 	kubelet.podManager.SetPods([]*v1.Pod{})
@@ -428,7 +428,7 @@ func TestVolumeUnmountAndDetachControllerEnabled(t *testing.T) {
 		"Expected volumes to be unmounted and detached. But some volumes are still mounted: %#v", podVolumes)
 
 	assert.NoError(t, volumetest.VerifyTearDownCallCount(
-		1 /* expectedTearDownCallCount */, testKubelet.volumePlugin))
+		1 , testKubelet.volumePlugin))
 
 	// Verify volumes detached and no longer reported as in use
 	assert.NoError(t, waitForVolumeDetach(v1.UniqueVolumeName("fake/vol1"), kubelet.volumeManager))
@@ -460,3 +460,4 @@ func (f *stubVolume) SetUp(fsGroup *int64) error {
 func (f *stubVolume) SetUpAt(dir string, fsGroup *int64) error {
 	return nil
 }
+*/

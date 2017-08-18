@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package dockershim
-
+/*
 import (
 	"testing"
 
@@ -264,3 +264,4 @@ func TestCheckLegacyCleanup(t *testing.T) {
 		assert.Equal(t, test.done, ds.legacyCleanup.Done())
 	}
 }
+*/

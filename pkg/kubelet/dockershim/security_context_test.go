@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package dockershim
-
+/*
 import (
 	"fmt"
 	"strconv"
@@ -422,3 +422,4 @@ func fullValidHostConfig() *dockercontainer.HostConfig {
 		},
 	}
 }
+*/

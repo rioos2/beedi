@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package volumemanager
-
+/*
 import (
 	"os"
 	"reflect"
@@ -193,8 +193,8 @@ func newTestVolumeManager(tmpDir string, podManager pod.Manager, kubeClient clie
 		&mount.FakeMounter{},
 		"",
 		fakeRecorder,
-		false, /* experimentalCheckNodeCapabilitiesBeforeMount */
-		false /* keepTerminatedPodVolumes */)
+		false,
+		false )
 
 	return vm
 }
@@ -287,3 +287,4 @@ func runVolumeManager(manager VolumeManager) chan struct{} {
 	go manager.Run(sourcesReady, stopCh)
 	return stopCh
 }
+*/

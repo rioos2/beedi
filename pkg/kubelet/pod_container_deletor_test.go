@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package kubelet
-
+/*
 import (
 	"reflect"
 	"testing"
@@ -201,3 +201,4 @@ func TestGetContainersToDeleteInPodWithNoMatch(t *testing.T) {
 		}
 	}
 }
+*/

@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package dockershim
-
+/*
 import (
 	"encoding/base64"
 	"fmt"
@@ -323,3 +323,4 @@ func TestMakePortsAndBindings(t *testing.T) {
 		assert.Equal(t, test.portmappings, actualPortMappings)
 	}
 }
+*/

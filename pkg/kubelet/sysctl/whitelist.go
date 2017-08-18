@@ -151,10 +151,10 @@ func (w *patternWhitelist) Admit(attrs *lifecycle.PodAdmitAttributes) lifecycle.
 	}
 
 	var hostNet, hostIPC bool
-	if pod.Spec.SecurityContext != nil {
+	/*if pod.Spec.SecurityContext != nil {
 		hostNet = pod.Spec.HostNetwork
 		hostIPC = pod.Spec.HostIPC
-	}
+	}*/
 	for _, s := range sysctls {
 		if err := w.validateSysctl(s.Name, hostNet, hostIPC); err != nil {
 			return lifecycle.PodAdmitResult{

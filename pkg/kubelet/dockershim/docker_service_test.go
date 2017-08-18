@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package dockershim
-
+/*
 import (
 	"errors"
 	"testing"
@@ -135,3 +135,4 @@ func TestAPIVersionWithCache(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, expected, version)
 }
+*/

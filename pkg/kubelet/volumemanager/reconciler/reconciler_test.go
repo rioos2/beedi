@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package reconciler
-
+/*
 import (
 	"fmt"
 	"testing"
@@ -61,10 +61,10 @@ func Test_Run_Positive_DoNothing(t *testing.T) {
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
 	kubeClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false /* checkNodeCapabilitiesBeforeMount */))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
 		kubeClient,
-		false, /* controllerAttachDetachEnabled */
+		false,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,
 		waitForAttachTimeout,
@@ -99,10 +99,10 @@ func Test_Run_Positive_VolumeAttachAndMount(t *testing.T) {
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
 	kubeClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false /* checkNodeCapabilitiesBeforeMount */))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
 		kubeClient,
-		false, /* controllerAttachDetachEnabled */
+		false,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,
 		waitForAttachTimeout,
@@ -136,7 +136,7 @@ func Test_Run_Positive_VolumeAttachAndMount(t *testing.T) {
 	volumeSpec := &volume.Spec{Volume: &pod.Spec.Volumes[0]}
 	podName := volumehelper.GetUniquePodName(pod)
 	generatedVolumeName, err := dsw.AddPodToVolume(
-		podName, pod, volumeSpec, volumeSpec.Name(), "" /* volumeGidValue */)
+		podName, pod, volumeSpec, volumeSpec.Name(), "" )
 
 	// Assert
 	if err != nil {
@@ -148,13 +148,13 @@ func Test_Run_Positive_VolumeAttachAndMount(t *testing.T) {
 	waitForMount(t, fakePlugin, generatedVolumeName, asw)
 	// Assert
 	assert.NoError(t, volumetesting.VerifyAttachCallCount(
-		1 /* expectedAttachCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyWaitForAttachCallCount(
-		1 /* expectedWaitForAttachCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyMountDeviceCallCount(
-		1 /* expectedMountDeviceCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifySetUpCallCount(
-		1 /* expectedSetUpCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyZeroTearDownCallCount(fakePlugin))
 	assert.NoError(t, volumetesting.VerifyZeroDetachCallCount(fakePlugin))
 }
@@ -171,10 +171,10 @@ func Test_Run_Positive_VolumeMountControllerAttachEnabled(t *testing.T) {
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
 	kubeClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false /* checkNodeCapabilitiesBeforeMount */))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
 		kubeClient,
-		true, /* controllerAttachDetachEnabled */
+		true,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,
 		waitForAttachTimeout,
@@ -208,7 +208,7 @@ func Test_Run_Positive_VolumeMountControllerAttachEnabled(t *testing.T) {
 	volumeSpec := &volume.Spec{Volume: &pod.Spec.Volumes[0]}
 	podName := volumehelper.GetUniquePodName(pod)
 	generatedVolumeName, err := dsw.AddPodToVolume(
-		podName, pod, volumeSpec, volumeSpec.Name(), "" /* volumeGidValue */)
+		podName, pod, volumeSpec, volumeSpec.Name(), "" )
 	dsw.MarkVolumesReportedInUse([]v1.UniqueVolumeName{generatedVolumeName})
 
 	// Assert
@@ -223,11 +223,11 @@ func Test_Run_Positive_VolumeMountControllerAttachEnabled(t *testing.T) {
 	// Assert
 	assert.NoError(t, volumetesting.VerifyZeroAttachCalls(fakePlugin))
 	assert.NoError(t, volumetesting.VerifyWaitForAttachCallCount(
-		1 /* expectedWaitForAttachCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyMountDeviceCallCount(
-		1 /* expectedMountDeviceCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifySetUpCallCount(
-		1 /* expectedSetUpCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyZeroTearDownCallCount(fakePlugin))
 	assert.NoError(t, volumetesting.VerifyZeroDetachCallCount(fakePlugin))
 }
@@ -244,10 +244,10 @@ func Test_Run_Positive_VolumeAttachMountUnmountDetach(t *testing.T) {
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
 	kubeClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false /* checkNodeCapabilitiesBeforeMount */))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
 		kubeClient,
-		false, /* controllerAttachDetachEnabled */
+		false,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,
 		waitForAttachTimeout,
@@ -281,7 +281,7 @@ func Test_Run_Positive_VolumeAttachMountUnmountDetach(t *testing.T) {
 	volumeSpec := &volume.Spec{Volume: &pod.Spec.Volumes[0]}
 	podName := volumehelper.GetUniquePodName(pod)
 	generatedVolumeName, err := dsw.AddPodToVolume(
-		podName, pod, volumeSpec, volumeSpec.Name(), "" /* volumeGidValue */)
+		podName, pod, volumeSpec, volumeSpec.Name(), "" )
 
 	// Assert
 	if err != nil {
@@ -293,13 +293,13 @@ func Test_Run_Positive_VolumeAttachMountUnmountDetach(t *testing.T) {
 	waitForMount(t, fakePlugin, generatedVolumeName, asw)
 	// Assert
 	assert.NoError(t, volumetesting.VerifyAttachCallCount(
-		1 /* expectedAttachCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyWaitForAttachCallCount(
-		1 /* expectedWaitForAttachCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyMountDeviceCallCount(
-		1 /* expectedMountDeviceCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifySetUpCallCount(
-		1 /* expectedSetUpCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyZeroTearDownCallCount(fakePlugin))
 	assert.NoError(t, volumetesting.VerifyZeroDetachCallCount(fakePlugin))
 
@@ -309,9 +309,9 @@ func Test_Run_Positive_VolumeAttachMountUnmountDetach(t *testing.T) {
 
 	// Assert
 	assert.NoError(t, volumetesting.VerifyTearDownCallCount(
-		1 /* expectedTearDownCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyDetachCallCount(
-		1 /* expectedDetachCallCount */, fakePlugin))
+		1 , fakePlugin))
 }
 
 // Populates desiredStateOfWorld cache with one volume/pod.
@@ -328,10 +328,10 @@ func Test_Run_Positive_VolumeUnmountControllerAttachEnabled(t *testing.T) {
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
 	kubeClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false /* checkNodeCapabilitiesBeforeMount */))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
 		kubeClient,
-		true, /* controllerAttachDetachEnabled */
+		true,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,
 		waitForAttachTimeout,
@@ -365,7 +365,7 @@ func Test_Run_Positive_VolumeUnmountControllerAttachEnabled(t *testing.T) {
 	volumeSpec := &volume.Spec{Volume: &pod.Spec.Volumes[0]}
 	podName := volumehelper.GetUniquePodName(pod)
 	generatedVolumeName, err := dsw.AddPodToVolume(
-		podName, pod, volumeSpec, volumeSpec.Name(), "" /* volumeGidValue */)
+		podName, pod, volumeSpec, volumeSpec.Name(), "" )
 
 	// Assert
 	if err != nil {
@@ -381,11 +381,11 @@ func Test_Run_Positive_VolumeUnmountControllerAttachEnabled(t *testing.T) {
 	// Assert
 	assert.NoError(t, volumetesting.VerifyZeroAttachCalls(fakePlugin))
 	assert.NoError(t, volumetesting.VerifyWaitForAttachCallCount(
-		1 /* expectedWaitForAttachCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyMountDeviceCallCount(
-		1 /* expectedMountDeviceCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifySetUpCallCount(
-		1 /* expectedSetUpCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyZeroTearDownCallCount(fakePlugin))
 	assert.NoError(t, volumetesting.VerifyZeroDetachCallCount(fakePlugin))
 
@@ -395,7 +395,7 @@ func Test_Run_Positive_VolumeUnmountControllerAttachEnabled(t *testing.T) {
 
 	// Assert
 	assert.NoError(t, volumetesting.VerifyTearDownCallCount(
-		1 /* expectedTearDownCallCount */, fakePlugin))
+		1 , fakePlugin))
 	assert.NoError(t, volumetesting.VerifyZeroDetachCallCount(fakePlugin))
 }
 
@@ -479,3 +479,4 @@ func createTestClient() *fake.Clientset {
 func runReconciler(reconciler Reconciler) {
 	go reconciler.Run(wait.NeverStop)
 }
+*/

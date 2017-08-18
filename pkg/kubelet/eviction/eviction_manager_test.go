@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package eviction
-
+/*
 import (
 	"testing"
 	"time"
@@ -1426,3 +1426,4 @@ func TestAllocatableMemoryPressure(t *testing.T) {
 		}
 	}
 }
+*/

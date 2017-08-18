@@ -151,17 +151,17 @@ type appArmorAdmitHandler struct {
 
 func (a *appArmorAdmitHandler) Admit(attrs *PodAdmitAttributes) PodAdmitResult {
 	// If the pod is already running or terminated, no need to recheck AppArmor.
-	if attrs.Pod.Status.Phase != v1.PodPending {
+	/*if attrs.Pod.Status.Phase != v1.PodPending {
 		return PodAdmitResult{Admit: true}
 	}
 
 	err := a.Validate(attrs.Pod)
 	if err == nil {
 		return PodAdmitResult{Admit: true}
-	}
+	}*/
 	return PodAdmitResult{
 		Admit:   false,
 		Reason:  "AppArmor",
-		Message: fmt.Sprintf("Cannot enforce AppArmor: %v", err),
+	//	Message: fmt.Sprintf("Cannot enforce AppArmor: %v", err),
 	}
 }

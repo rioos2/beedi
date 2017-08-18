@@ -17,7 +17,7 @@ limitations under the License.
 */
 
 package kubelet
-
+/*
 import (
 	"testing"
 
@@ -98,3 +98,4 @@ func TestMakeMountsWindows(t *testing.T) {
 	}
 	assert.Equal(t, expectedMounts, mounts, "mounts of container %+v", container)
 }
+*/

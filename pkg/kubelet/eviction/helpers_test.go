@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package eviction
-
+/*
 import (
 	"fmt"
 	"reflect"
@@ -1670,3 +1670,4 @@ func (s1 thresholdList) Equal(s2 thresholdList) bool {
 	}
 	return true
 }
+*/

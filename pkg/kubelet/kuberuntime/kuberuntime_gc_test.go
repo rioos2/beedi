@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package kuberuntime
-
+/*
 import (
 	"os"
 	"path/filepath"
@@ -393,3 +393,4 @@ func TestPodLogDirectoryGC(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Empty(t, fakeOS.Removes)
 }
+*/

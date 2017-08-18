@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package custommetrics
-
+/*
 import (
 	"testing"
 
@@ -46,3 +46,4 @@ func TestGetCAdvisorCustomMetricsDefinitionPath(t *testing.T) {
 	assert.NotEmpty(t, *path)
 	assert.NoError(t, err)
 }
+*/

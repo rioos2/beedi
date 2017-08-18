@@ -23,6 +23,7 @@ import "k8s.io/api/core/v1"
 type PodAdmitAttributes struct {
 	// the pod to evaluate for admission
 	Pod *v1.Pod
+	//Pod *v1.Assembly
 	// all pods bound to the kubelet excluding the pod being evaluated
 	OtherPods []*v1.Pod
 }

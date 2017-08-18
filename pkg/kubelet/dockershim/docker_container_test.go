@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package dockershim
-
+/*
 import (
 	"fmt"
 	"path/filepath"
@@ -289,3 +289,4 @@ func TestContainerCreationConflict(t *testing.T) {
 		}
 	}
 }
+*/

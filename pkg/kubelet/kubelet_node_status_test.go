@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package kubelet
-
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -130,7 +130,7 @@ func TestUpdateNewNodeStatus(t *testing.T) {
 	// generate one more than maxImagesInNodeStatus in inputImageList
 	inputImageList, expectedImageList := generateTestingImageList(maxImagesInNodeStatus + 1)
 	testKubelet := newTestKubeletWithImageList(
-		t, inputImageList, false /* controllerAttachDetachEnabled */)
+		t, inputImageList, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	kubelet.containerManager = &localCM{
@@ -257,7 +257,7 @@ func TestUpdateNewNodeStatus(t *testing.T) {
 }
 
 func TestUpdateNewNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	kubelet.containerManager = &localCM{
@@ -331,7 +331,7 @@ func TestUpdateNewNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) {
 }
 
 func TestUpdateExistingNodeStatus(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	kubelet.containerManager = &localCM{
@@ -525,7 +525,7 @@ func TestUpdateExistingNodeStatus(t *testing.T) {
 }
 
 func TestUpdateExistingNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	kubelet.containerManager = &localCM{
@@ -686,7 +686,7 @@ func TestUpdateExistingNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) 
 }
 
 func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	kubelet.containerManager = &localCM{
@@ -897,7 +897,7 @@ func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
 }
 
 func TestUpdateNodeStatusError(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	// No matching node for the kubelet
@@ -907,7 +907,7 @@ func TestUpdateNodeStatusError(t *testing.T) {
 }
 
 func TestRegisterWithApiServer(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	kubeClient := testKubelet.fakeKubeClient
@@ -1088,7 +1088,7 @@ func TestTryRegisterWithApiServer(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled is a don't-care for this test */)
+		testKubelet := newTestKubelet(t, false )
 		defer testKubelet.Cleanup()
 		kubelet := testKubelet.kubelet
 		kubeClient := testKubelet.fakeKubeClient
@@ -1146,7 +1146,7 @@ func TestUpdateNewNodeStatusTooLargeReservation(t *testing.T) {
 	// generate one more than maxImagesInNodeStatus in inputImageList
 	inputImageList, _ := generateTestingImageList(maxImagesInNodeStatus + 1)
 	testKubelet := newTestKubeletWithImageList(
-		t, inputImageList, false /* controllerAttachDetachEnabled */)
+		t, inputImageList, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	kubelet.containerManager = &localCM{
@@ -1209,3 +1209,4 @@ func TestUpdateNewNodeStatusTooLargeReservation(t *testing.T) {
 	assert.NoError(t, err)
 	assert.True(t, apiequality.Semantic.DeepEqual(expectedNode.Status.Allocatable, updatedNode.Status.Allocatable), "%s", diff.ObjectDiff(expectedNode.Status.Allocatable, updatedNode.Status.Allocatable))
 }
+*/

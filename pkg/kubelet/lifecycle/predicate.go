@@ -17,14 +17,14 @@ limitations under the License.
 package lifecycle
 
 import (
-	"fmt"
+//	"fmt"
 
-	"github.com/golang/glog"
+//	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
-	"gitlab.com/rioos/beedi/pkg/kubelet/util/format"
+//	"gitlab.com/rioos/beedi/pkg/kubelet/util/format"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+//	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
+//	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
 type getNodeAnyWayFuncType func() (*v1.Node, error)
@@ -50,7 +50,7 @@ func NewPredicateAdmitHandler(getNodeAnyWayFunc getNodeAnyWayFuncType, admission
 }
 
 func (w *predicateAdmitHandler) Admit(attrs *PodAdmitAttributes) PodAdmitResult {
-	node, err := w.getNodeAnyWayFunc()
+	/*node, err := w.getNodeAnyWayFunc()
 	if err != nil {
 		glog.Errorf("Cannot get Node info: %v", err)
 		return PodAdmitResult{
@@ -58,22 +58,22 @@ func (w *predicateAdmitHandler) Admit(attrs *PodAdmitAttributes) PodAdmitResult 
 			Reason:  "InvalidNodeInfo",
 			Message: "Kubelet cannot get node info.",
 		}
-	}
-	pod := attrs.Pod
-	pods := attrs.OtherPods
-	nodeInfo := schedulercache.NewNodeInfo(pods...)
+	}*/
+	//pod := attrs.Pod
+	//pods := attrs.OtherPods
+	/*nodeInfo := schedulercache.NewNodeInfo(pods...)
 	nodeInfo.SetNode(node)
 	fit, reasons, err := predicates.GeneralPredicates(pod, nil, nodeInfo)
 	if err != nil {
 		message := fmt.Sprintf("GeneralPredicates failed due to %v, which is unexpected.", err)
-		glog.Warningf("Failed to admit pod %v - %s", format.Pod(pod), message)
+		//glog.Warningf("Failed to admit pod %v - %s", format.Pod(pod), message)
 		return PodAdmitResult{
 			Admit:   fit,
 			Reason:  "UnexpectedAdmissionError",
 			Message: message,
 		}
-	}
-	if !fit {
+	}*/
+	/*if !fit {
 		fit, reasons, err = w.admissionFailureHandler.HandleAdmissionFailure(pod, reasons)
 		if err != nil {
 			message := fmt.Sprintf("Unexpected error while attempting to recover from admission failure: %v", err)
@@ -84,13 +84,13 @@ func (w *predicateAdmitHandler) Admit(attrs *PodAdmitAttributes) PodAdmitResult 
 				Message: message,
 			}
 		}
-	}
-	if !fit {
+	}*/
+	/*if !fit {
 		var reason string
 		var message string
 		if len(reasons) == 0 {
 			message = fmt.Sprint("GeneralPredicates failed due to unknown reason, which is unexpected.")
-			glog.Warningf("Failed to admit pod %v - %s", format.Pod(pod), message)
+			//glog.Warningf("Failed to admit pod %v - %s", format.Pod(pod), message)
 			return PodAdmitResult{
 				Admit:   fit,
 				Reason:  "UnknownReason",
@@ -103,26 +103,26 @@ func (w *predicateAdmitHandler) Admit(attrs *PodAdmitAttributes) PodAdmitResult 
 		case *predicates.PredicateFailureError:
 			reason = re.PredicateName
 			message = re.Error()
-			glog.V(2).Infof("Predicate failed on Pod: %v, for reason: %v", format.Pod(pod), message)
+			//glog.V(2).Infof("Predicate failed on Pod: %v, for reason: %v", format.Pod(pod), message)
 		case *predicates.InsufficientResourceError:
 			reason = fmt.Sprintf("OutOf%s", re.ResourceName)
 			message = re.Error()
-			glog.V(2).Infof("Predicate failed on Pod: %v, for reason: %v", format.Pod(pod), message)
+			//glog.V(2).Infof("Predicate failed on Pod: %v, for reason: %v", format.Pod(pod), message)
 		case *predicates.FailureReason:
 			reason = re.GetReason()
 			message = fmt.Sprintf("Failure: %s", re.GetReason())
-			glog.V(2).Infof("Predicate failed on Pod: %v, for reason: %v", format.Pod(pod), message)
+			//glog.V(2).Infof("Predicate failed on Pod: %v, for reason: %v", format.Pod(pod), message)
 		default:
 			reason = "UnexpectedPredicateFailureType"
 			message = fmt.Sprintf("GeneralPredicates failed due to %v, which is unexpected.", r)
-			glog.Warningf("Failed to admit pod %v - %s", format.Pod(pod), message)
+			//glog.Warningf("Failed to admit pod %v - %s", format.Pod(pod), message)
 		}
 		return PodAdmitResult{
 			Admit:   fit,
 			Reason:  reason,
 			Message: message,
 		}
-	}
+	} */
 	return PodAdmitResult{
 		Admit: true,
 	}

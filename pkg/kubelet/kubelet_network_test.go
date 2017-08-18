@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package kubelet
-
+/*
 import (
 	"fmt"
 	"net"
@@ -29,7 +29,7 @@ import (
 )
 
 func TestNodeIPParam(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	tests := []struct {
@@ -99,7 +99,7 @@ func TestParseResolvConf(t *testing.T) {
 		{"nameserver 1.2.3.4\nsearch foo\nnameserver 5.6.7.8\nsearch bar", []string{"1.2.3.4", "5.6.7.8"}, []string{"bar"}},
 		{"#comment\nnameserver 1.2.3.4\n#comment\nsearch foo\ncomment", []string{"1.2.3.4"}, []string{"foo"}},
 	}
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 	for i, tc := range testCases {
@@ -111,7 +111,7 @@ func TestParseResolvConf(t *testing.T) {
 }
 
 func TestComposeDNSSearch(t *testing.T) {
-	testKubelet := newTestKubelet(t, false /* controllerAttachDetachEnabled */)
+	testKubelet := newTestKubelet(t, false )
 	defer testKubelet.Cleanup()
 	kubelet := testKubelet.kubelet
 
@@ -202,3 +202,4 @@ func TestGetIPTablesMark(t *testing.T) {
 		assert.Equal(t, tc.expect, res, "input %d", tc.bit)
 	}
 }
+*/

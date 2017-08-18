@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package kubelet
-
+/*
 import (
 	"testing"
 
@@ -109,3 +109,4 @@ func getPod(cpuLimit, memoryLimit string) *v1.Pod {
 		},
 	}
 }
+*/
