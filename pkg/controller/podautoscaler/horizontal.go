@@ -129,6 +129,7 @@ func (a *HorizontalController) Run(stopCh <-chan struct{}) {
 	glog.Infof("Starting HPA controller")
 	defer glog.Infof("Shutting down HPA controller")
 
+
 	if !controller.WaitForCacheSync("HPA", stopCh, a.hpaListerSynced) {
 		return
 	}

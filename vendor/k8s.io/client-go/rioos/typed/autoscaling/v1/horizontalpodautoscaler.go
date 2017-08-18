@@ -17,6 +17,7 @@ limitations under the License.
 package v1
 
 import (
+	"fmt"
 	v2 "k8s.io/api/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
@@ -52,7 +53,7 @@ type horizontalPodAutoscalers struct {
 }
 
 // newHorizontalPodAutoscalers returns a HorizontalPodAutoscalers
-func newHorizontalPodAutoscalers(c *Autoscalingv2Client, namespace string) *horizontalPodAutoscalers {
+func newHorizontalPodAutoscalers(c *Autoscalingv1Client, namespace string) *horizontalPodAutoscalers {
 	return &horizontalPodAutoscalers{
 		client: c.RESTClient(),
 		ns:     namespace,
@@ -124,6 +125,7 @@ func (c *horizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, l
 
 // Get takes name of the horizontalPodAutoscaler, and returns the corresponding horizontalPodAutoscaler object, and an error if there is any.
 func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalPodAutoscaler, err error) {
+  fmt.Println("==================================k8 file=========================")
 	result = &v2.HorizontalPodAutoscaler{}
 	err = c.client.Get().
 		Namespace(c.ns).

@@ -16,10 +16,10 @@ import (
 	fakeauthorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1/fake"
 	authorizationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1beta1"
 	fakeauthorizationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1beta1/fake"
-//	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
-//	fakeautoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1/fake"
-	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
-	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1/fake"
+	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
+	fakeautoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1/fake"
+//	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
+//	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1/fake"
 	batchv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v1"
 	fakebatchv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v1/fake"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v2"
@@ -140,14 +140,14 @@ func (c *Clientset) AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1b
 //}
 
 // Autoscaling retrieves the AutoscalingV1Client
-//func (c *Clientset) Autoscaling() autoscalingv1.AutoscalingV1Interface {
-	//return &fakeautoscalingv1.FakeAutoscalingV1{Fake: &c.Fake}
-//}
+func (c *Clientset) Autoscalingv1() autoscalingv1.Autoscalingv1Interface {
+	return &fakeautoscalingv1.FakeAutoscalingv1{Fake: &c.Fake}
+}
 
 // Autoscalingv2 retrieves the Autoscalingv2Client
-func (c *Clientset) Autoscalingv2() autoscalingv2.Autoscalingv2Interface {
-	return &fakeautoscalingv2.FakeAutoscalingv2{Fake: &c.Fake}
-}
+//func (c *Clientset) Autoscalingv2() autoscalingv2.Autoscalingv2Interface {
+//	return &fakeautoscalingv2.FakeAutoscalingv2{Fake: &c.Fake}
+//}
 
 // BatchV1 retrieves the BatchV1Client
 func (c *Clientset) BatchV1() batchv1.BatchV1Interface {

@@ -46,10 +46,10 @@ func newHorizontalPodAutoscalerInformer(client kubernetes.Interface, resyncPerio
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options v1.ListOptions) (runtime.Object, error) {
-				return client.Autoscalingv2().HorizontalPodAutoscalers(v1.NamespaceAll).List(options)
+				return client.Autoscalingv1().HorizontalPodAutoscalers(v1.NamespaceAll).List(options)
 			},
 			WatchFunc: func(options v1.ListOptions) (watch.Interface, error) {
-				return client.Autoscalingv2().HorizontalPodAutoscalers(v1.NamespaceAll).Watch(options)
+				return client.Autoscalingv1().HorizontalPodAutoscalers(v1.NamespaceAll).Watch(options)
 			},
 		},
 		&autoscaling_v2.HorizontalPodAutoscaler{},
