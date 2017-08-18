@@ -1,3 +1,4 @@
+
 // Copyright (c) 2017 RioCorp Inc.
 
 package validation
@@ -5,8 +6,8 @@ package validation
 import (
 	"fmt"
 
-	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 )
 
 // ValidatePolicy checks for errors in the Config

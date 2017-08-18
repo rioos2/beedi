@@ -1,14 +1,16 @@
+
 // Copyright (c) 2017 RioCorp Inc.
+
 
 package priorities
 
 import (
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
-	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
 func makeNode(node string, milliCPU, memory int64) *v1.Node {
@@ -28,17 +30,17 @@ func makeNode(node string, milliCPU, memory int64) *v1.Node {
 }
 
 func priorityFunction(mapFn algorithm.PriorityMapFunction, reduceFn algorithm.PriorityReduceFunction) algorithm.PriorityFunction {
-	return func(pod *v1.Pod, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+	return func(assembly *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
 		result := make(schedulerapi.HostPriorityList, 0, len(nodes))
 		for i := range nodes {
-			hostResult, err := mapFn(pod, nil, nodeNameToInfo[nodes[i].Name])
+			hostResult, err := mapFn(assembly, nil, nodeNameToInfo[nodes[i].Name])
 			if err != nil {
 				return nil, err
 			}
 			result = append(result, hostResult)
 		}
 		if reduceFn != nil {
-			if err := reduceFn(pod, nil, nodeNameToInfo, result); err != nil {
+			if err := reduceFn(assembly, nil, nodeNameToInfo, result); err != nil {
 				return nil, err
 			}
 		}

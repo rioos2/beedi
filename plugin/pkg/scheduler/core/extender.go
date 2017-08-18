@@ -1,7 +1,7 @@
 /*
 Copyright 2015 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -97,7 +97,7 @@ func NewHTTPExtender(config *schedulerapi.ExtenderConfig) (algorithm.SchedulerEx
 // Filter based on extender implemented predicate functions. The filtered list is
 // expected to be a subset of the supplied list. failedNodesMap optionally contains
 // the list of failed nodes and failure reasons.
-func (h *HTTPExtender) Filter(pod *v1.Pod, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) ([]*v1.Node, schedulerapi.FailedNodesMap, error) {
+func (h *HTTPExtender) Filter(assembly *v1.Assembly, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) ([]*v1.Node, schedulerapi.FailedNodesMap, error) {
 	var (
 		result     schedulerapi.ExtenderFilterResult
 		nodeList   *v1.NodeList
@@ -124,7 +124,7 @@ func (h *HTTPExtender) Filter(pod *v1.Pod, nodes []*v1.Node, nodeNameToInfo map[
 	}
 
 	args = &schedulerapi.ExtenderArgs{
-		Pod:       *pod,
+		Assembly:       *assembly,
 		Nodes:     nodeList,
 		NodeNames: nodeNames,
 	}
@@ -154,7 +154,7 @@ func (h *HTTPExtender) Filter(pod *v1.Pod, nodes []*v1.Node, nodeNameToInfo map[
 // Prioritize based on extender implemented priority functions. Weight*priority is added
 // up for each such priority function. The returned score is added to the score computed
 // by Kubernetes scheduler. The total score is used to do the host selection.
-func (h *HTTPExtender) Prioritize(pod *v1.Pod, nodes []*v1.Node) (*schedulerapi.HostPriorityList, int, error) {
+func (h *HTTPExtender) Prioritize(assembly *v1.Assembly, nodes []*v1.Node) (*schedulerapi.HostPriorityList, int, error) {
 	var (
 		result    schedulerapi.HostPriorityList
 		nodeList  *v1.NodeList
@@ -184,7 +184,7 @@ func (h *HTTPExtender) Prioritize(pod *v1.Pod, nodes []*v1.Node) (*schedulerapi.
 	}
 
 	args = &schedulerapi.ExtenderArgs{
-		Pod:       *pod,
+		Assembly:       *assembly,
 		Nodes:     nodeList,
 		NodeNames: nodeNames,
 	}
@@ -195,7 +195,7 @@ func (h *HTTPExtender) Prioritize(pod *v1.Pod, nodes []*v1.Node) (*schedulerapi.
 	return &result, h.weight, nil
 }
 
-// Bind delegates the action of binding a pod to a node to the extender.
+// Bind delegates the action of binding a assembly to a node to the extender.
 func (h *HTTPExtender) Bind(binding *v1.Binding) error {
 	var result schedulerapi.ExtenderBindingResult
 	if !h.IsBinder() {
@@ -203,9 +203,9 @@ func (h *HTTPExtender) Bind(binding *v1.Binding) error {
 		return fmt.Errorf("Unexpected empty bindVerb in extender")
 	}
 	req := &schedulerapi.ExtenderBindingArgs{
-		PodName:      binding.Name,
-		PodNamespace: binding.Namespace,
-		PodUID:       binding.UID,
+		AssemblyName:      binding.Name,
+		AssemblyNamespace: binding.Namespace,
+		AssemblyUID:       binding.UID,
 		Node:         binding.Target.Name,
 	}
 	if err := h.send(h.bindVerb, &req, &result); err != nil {

@@ -11,15 +11,15 @@ import (
 )
 
 func TestSchedulerDefaults(t *testing.T) {
-	ks1 := &KubeSchedulerConfiguration{}
-	SetDefaults_KubeSchedulerConfiguration(ks1)
-	cm, err := componentconfig.ConvertObjToConfigMap("KubeSchedulerConfiguration", ks1)
+	ks1 := &RioSchedulerConfiguration{}
+	SetDefaults_RioSchedulerConfiguration(ks1)
+	cm, err := componentconfig.ConvertObjToConfigMap("RioSchedulerConfiguration", ks1)
 	if err != nil {
 		t.Errorf("unexpected ConvertObjToConfigMap error %v", err)
 	}
 
-	ks2 := &KubeSchedulerConfiguration{}
-	if err = json.Unmarshal([]byte(cm.Data["KubeSchedulerConfiguration"]), ks2); err != nil {
+	ks2 := &RioSchedulerConfiguration{}
+	if err = json.Unmarshal([]byte(cm.Data["RioSchedulerConfiguration"]), ks2); err != nil {
 		t.Errorf("unexpected error unserializing scheduler config %v", err)
 	}
 

@@ -1,16 +1,18 @@
+
 // Copyright (c) 2017 RioCorp Inc.
+
 
 package util
 
 import "k8s.io/api/core/v1"
 
-// For each of these resources, a pod that doesn't request the resource explicitly
+// For each of these resources, a assembly that doesn't request the resource explicitly
 // will be treated as having requested the amount indicated below, for the purpose
-// of computing priority only. This ensures that when scheduling zero-request pods, such
-// pods will not all be scheduled to the machine with the smallest in-use request,
-// and that when scheduling regular pods, such pods will not see zero-request pods as
+// of computing priority only. This ensures that when scheduling zero-request assemblys, such
+// assemblys will not all be scheduled to the machine with the smallest in-use request,
+// and that when scheduling regular assemblys, such assemblys will not see zero-request assemblys as
 // consuming no resources whatsoever. We chose these values to be similar to the
-// resources that we give to cluster addon pods (#10653). But they are pretty arbitrary.
+// resources that we give to cluster addon assemblys (#10653). But they are pretty arbitrary.
 // As described in #11713, we use request instead of limit to deal with resource requirements.
 const DefaultMilliCpuRequest int64 = 100             // 0.1 core
 const DefaultMemoryRequest int64 = 200 * 1024 * 1024 // 200 MB

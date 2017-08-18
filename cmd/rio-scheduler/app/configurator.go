@@ -1,7 +1,7 @@
 /*
 Copyright 2017 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -47,25 +47,25 @@ import (
 	"github.com/golang/glog"
 )
 
-func createRecorder(kubecli *clientset.Clientset, s *options.SchedulerServer) record.EventRecorder {
+func createRecorder(arancli *clientset.Clientset, s *options.SchedulerServer) record.EventRecorder {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
-	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubecli.Core().RESTClient()).Events("")})
+	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(arancli.Core().RESTClient()).Events("")})
 	return eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: s.SchedulerName})
 }
 
 func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
-	kubeconfig, err := clientcmd.BuildConfigFromFlags(s.ApiServer, s.ApiServerconfig)
+	rioconfig, err := clientcmd.BuildConfigFromFlags(s.AranServer, s.RioConfig)
 	if err != nil {
 		return nil, fmt.Errorf("unable to build config from flags: %v", err)
 	}
 
-	kubeconfig.ContentType = s.ContentType
-	// Override kubeconfig qps/burst settings from flags
-	kubeconfig.QPS = s.KubeAPIQPS
-	kubeconfig.Burst = int(s.KubeAPIBurst)
+	rioconfig.ContentType = s.ContentType
+	// Override rioconfig qps/burst settings from flags
+	rioconfig.QPS = s.KubeAPIQPS
+	rioconfig.Burst = int(s.KubeAPIBurst)
 
-	cli, err := clientset.NewForConfig(restclient.AddUserAgent(kubeconfig, "leader-election"))
+	cli, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "leader-election"))
 	if err != nil {
 		return nil, fmt.Errorf("invalid API configuration: %v", err)
 	}
@@ -75,9 +75,9 @@ func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
 // CreateScheduler encapsulates the entire creation of a runnable scheduler.
 func CreateScheduler(
 	s *options.SchedulerServer,
-	kubecli *clientset.Clientset,
+	arancli *clientset.Clientset,
 	nodeInformer coreinformers.NodeInformer,
-	podInformer coreinformers.PodInformer,
+	assemblyInformer coreinformers.AssemblyInformer,
 	pvInformer coreinformers.PersistentVolumeInformer,
 	pvcInformer coreinformers.PersistentVolumeClaimInformer,
 	replicationControllerInformer coreinformers.ReplicationControllerInformer,
@@ -88,16 +88,16 @@ func CreateScheduler(
 ) (*scheduler.Scheduler, error) {
 	configurator := factory.NewConfigFactory(
 		s.SchedulerName,
-		kubecli,
+		arancli,
 		nodeInformer,
-		podInformer,
+		assemblyInformer,
 		pvInformer,
 		pvcInformer,
 		replicationControllerInformer,
 		replicaSetInformer,
 		statefulSetInformer,
 		serviceInformer,
-		s.HardPodAffinitySymmetricWeight,
+		s.HardAssemblyAffinitySymmetricWeight,
 	)
 
 	// Rebuild the configurator with a default Create(...) method.

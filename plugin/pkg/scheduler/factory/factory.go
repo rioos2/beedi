@@ -1,7 +1,7 @@
 /*
 Copyright 2014 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -33,7 +33,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/client-go/tools/cache"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	appsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/apps/v1beta1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
@@ -60,12 +60,12 @@ const (
 // TODO make this private if possible, so that only its interface is externally used.
 type ConfigFactory struct {
 	client clientset.Interface
-	// queue for pods that need scheduling
-	podQueue *cache.FIFO
-	// a means to list all known scheduled pods.
-	scheduledPodLister corelisters.PodLister
-	// a means to list all known scheduled pods and pods assumed to have been scheduled.
-	podLister algorithm.PodLister
+	// queue for assemblys that need scheduling
+	assemblyQueue *cache.FIFO
+	// a means to list all known scheduled assemblys.
+	scheduledAssemblyLister corelisters.AssemblyLister
+	// a means to list all known scheduled assemblys and assemblys assumed to have been scheduled.
+	assemblyLister algorithm.AssemblyLister
 	// a means to list all nodes
 	nodeLister corelisters.NodeLister
 	// a means to list all PersistentVolumes
@@ -84,21 +84,21 @@ type ConfigFactory struct {
 	// Close this to stop all reflectors
 	StopEverything chan struct{}
 
-	scheduledPodsHasSynced cache.InformerSynced
+	scheduledAssemblysHasSynced cache.InformerSynced
 
 	schedulerCache schedulercache.Cache
 
-	// SchedulerName of a scheduler is used to select which pods will be
-	// processed by this scheduler, based on pods's "spec.SchedulerName".
+	// SchedulerName of a scheduler is used to select which assemblys will be
+	// processed by this scheduler, based on assemblys's "spec.SchedulerName".
 	schedulerName string
 
 	// RequiredDuringScheduling affinity is not symmetric, but there is an implicit PreferredDuringScheduling affinity rule
 	// corresponding to every RequiredDuringScheduling affinity rule.
-	// HardPodAffinitySymmetricWeight represents the weight of implicit PreferredDuringScheduling affinity rule, in the range 0-100.
-	hardPodAffinitySymmetricWeight int
+	// HardAssemblyAffinitySymmetricWeight represents the weight of implicit PreferredDuringScheduling affinity rule, in the range 0-100.
+	hardAssemblyAffinitySymmetricWeight int
 
 	// Equivalence class cache
-	equivalencePodCache *core.EquivalenceCache
+	equivalenceAssemblyCache *core.EquivalenceCache
 }
 
 // NewConfigFactory initializes the default implementation of a Configurator To encourage eventual privatization of the struct type, we only
@@ -107,22 +107,22 @@ func NewConfigFactory(
 	schedulerName string,
 	client clientset.Interface,
 	nodeInformer coreinformers.NodeInformer,
-	podInformer coreinformers.PodInformer,
+	assemblyInformer coreinformers.AssemblyInformer,
 	pvInformer coreinformers.PersistentVolumeInformer,
 	pvcInformer coreinformers.PersistentVolumeClaimInformer,
 	replicationControllerInformer coreinformers.ReplicationControllerInformer,
 	replicaSetInformer extensionsinformers.ReplicaSetInformer,
 	statefulSetInformer appsinformers.StatefulSetInformer,
 	serviceInformer coreinformers.ServiceInformer,
-	hardPodAffinitySymmetricWeight int,
+	hardAssemblyAffinitySymmetricWeight int,
 ) scheduler.Configurator {
 	stopEverything := make(chan struct{})
 	schedulerCache := schedulercache.New(30*time.Second, stopEverything)
 
 	c := &ConfigFactory{
 		client:                         client,
-		podLister:                      schedulerCache,
-		podQueue:                       cache.NewFIFO(cache.MetaNamespaceKeyFunc),
+		assemblyLister:                      schedulerCache,
+		assemblyQueue:                       cache.NewFIFO(cache.MetaNamespaceKeyFunc),
 		pVLister:                       pvInformer.Lister(),
 		pVCLister:                      pvcInformer.Lister(),
 		serviceLister:                  serviceInformer.Lister(),
@@ -132,36 +132,36 @@ func NewConfigFactory(
 		schedulerCache:                 schedulerCache,
 		StopEverything:                 stopEverything,
 		schedulerName:                  schedulerName,
-		hardPodAffinitySymmetricWeight: hardPodAffinitySymmetricWeight,
+		hardAssemblyAffinitySymmetricWeight: hardAssemblyAffinitySymmetricWeight,
 	}
 
-	c.scheduledPodsHasSynced = podInformer.Informer().HasSynced
-	// scheduled pod cache
-	podInformer.Informer().AddEventHandler(
+	c.scheduledAssemblysHasSynced = assemblyInformer.Informer().HasSynced
+	// scheduled assembly cache
+	assemblyInformer.Informer().AddEventHandler(
 		cache.FilteringResourceEventHandler{
 			FilterFunc: func(obj interface{}) bool {
 				switch t := obj.(type) {
-				case *v1.Pod:
-					return assignedNonTerminatedPod(t)
+				case *v1.Assembly:
+					return assignedNonTerminatedAssembly(t)
 				default:
 					runtime.HandleError(fmt.Errorf("unable to handle object in %T: %T", c, obj))
 					return false
 				}
 			},
 			Handler: cache.ResourceEventHandlerFuncs{
-				AddFunc:    c.addPodToCache,
-				UpdateFunc: c.updatePodInCache,
-				DeleteFunc: c.deletePodFromCache,
+				AddFunc:    c.addAssemblyToCache,
+				UpdateFunc: c.updateAssemblyInCache,
+				DeleteFunc: c.deleteAssemblyFromCache,
 			},
 		},
 	)
-	// unscheduled pod queue
-	podInformer.Informer().AddEventHandler(
+	// unscheduled assembly queue
+	assemblyInformer.Informer().AddEventHandler(
 		cache.FilteringResourceEventHandler{
 			FilterFunc: func(obj interface{}) bool {
 				switch t := obj.(type) {
-				case *v1.Pod:
-					return unassignedNonTerminatedPod(t)
+				case *v1.Assembly:
+					return unassignedNonTerminatedAssembly(t)
 				default:
 					runtime.HandleError(fmt.Errorf("unable to handle object in %T: %T", c, obj))
 					return false
@@ -169,26 +169,26 @@ func NewConfigFactory(
 			},
 			Handler: cache.ResourceEventHandlerFuncs{
 				AddFunc: func(obj interface{}) {
-					if err := c.podQueue.Add(obj); err != nil {
+					if err := c.assemblyQueue.Add(obj); err != nil {
 						runtime.HandleError(fmt.Errorf("unable to queue %T: %v", obj, err))
 					}
 				},
 				UpdateFunc: func(oldObj, newObj interface{}) {
-					if err := c.podQueue.Update(newObj); err != nil {
+					if err := c.assemblyQueue.Update(newObj); err != nil {
 						runtime.HandleError(fmt.Errorf("unable to update %T: %v", newObj, err))
 					}
 				},
 				DeleteFunc: func(obj interface{}) {
-					if err := c.podQueue.Delete(obj); err != nil {
+					if err := c.assemblyQueue.Delete(obj); err != nil {
 						runtime.HandleError(fmt.Errorf("unable to dequeue %T: %v", obj, err))
 					}
 				},
 			},
 		},
 	)
-	// ScheduledPodLister is something we provide to plug-in functions that
+	// ScheduledAssemblyLister is something we provide to plug-in functions that
 	// they may need to call.
-	c.scheduledPodLister = assignedPodLister{podInformer.Lister()}
+	c.scheduledAssemblyLister = assignedAssemblyLister{assemblyInformer.Lister()}
 
 	// Only nodes in the "Ready" condition with status == "True" are schedulable
 	nodeInformer.Informer().AddEventHandlerWithResyncPeriod(
@@ -211,8 +211,8 @@ func (c *ConfigFactory) GetNodeLister() corelisters.NodeLister {
 	return c.nodeLister
 }
 
-func (c *ConfigFactory) GetHardPodAffinitySymmetricWeight() int {
-	return c.hardPodAffinitySymmetricWeight
+func (c *ConfigFactory) GetHardAssemblyAffinitySymmetricWeight() int {
+	return c.hardAssemblyAffinitySymmetricWeight
 }
 
 func (f *ConfigFactory) GetSchedulerName() string {
@@ -224,59 +224,59 @@ func (f *ConfigFactory) GetClient() clientset.Interface {
 	return f.client
 }
 
-// GetScheduledPodListerIndexer provides a pod lister, mostly internal use, but may also be called by mock-tests.
-func (c *ConfigFactory) GetScheduledPodLister() corelisters.PodLister {
-	return c.scheduledPodLister
+// GetScheduledAssemblyListerIndexer provides a assembly lister, mostly internal use, but may also be called by mock-tests.
+func (c *ConfigFactory) GetScheduledAssemblyLister() corelisters.AssemblyLister {
+	return c.scheduledAssemblyLister
 }
 
 // TODO(resouer) need to update all the handlers here and below for equivalence cache
-func (c *ConfigFactory) addPodToCache(obj interface{}) {
-	pod, ok := obj.(*v1.Pod)
+func (c *ConfigFactory) addAssemblyToCache(obj interface{}) {
+	assembly, ok := obj.(*v1.Assembly)
 	if !ok {
-		glog.Errorf("cannot convert to *v1.Pod: %v", obj)
+		glog.Errorf("cannot convert to *v1.Assembly: %v", obj)
 		return
 	}
 
-	if err := c.schedulerCache.AddPod(pod); err != nil {
-		glog.Errorf("scheduler cache AddPod failed: %v", err)
+	if err := c.schedulerCache.AddAssembly(assembly); err != nil {
+		glog.Errorf("scheduler cache AddAssembly failed: %v", err)
 	}
 }
 
-func (c *ConfigFactory) updatePodInCache(oldObj, newObj interface{}) {
-	oldPod, ok := oldObj.(*v1.Pod)
+func (c *ConfigFactory) updateAssemblyInCache(oldObj, newObj interface{}) {
+	oldAssembly, ok := oldObj.(*v1.Assembly)
 	if !ok {
-		glog.Errorf("cannot convert oldObj to *v1.Pod: %v", oldObj)
+		glog.Errorf("cannot convert oldObj to *v1.Assembly: %v", oldObj)
 		return
 	}
-	newPod, ok := newObj.(*v1.Pod)
+	newAssembly, ok := newObj.(*v1.Assembly)
 	if !ok {
-		glog.Errorf("cannot convert newObj to *v1.Pod: %v", newObj)
+		glog.Errorf("cannot convert newObj to *v1.Assembly: %v", newObj)
 		return
 	}
 
-	if err := c.schedulerCache.UpdatePod(oldPod, newPod); err != nil {
-		glog.Errorf("scheduler cache UpdatePod failed: %v", err)
+	if err := c.schedulerCache.UpdateAssembly(oldAssembly, newAssembly); err != nil {
+		glog.Errorf("scheduler cache UpdateAssembly failed: %v", err)
 	}
 }
 
-func (c *ConfigFactory) deletePodFromCache(obj interface{}) {
-	var pod *v1.Pod
+func (c *ConfigFactory) deleteAssemblyFromCache(obj interface{}) {
+	var assembly *v1.Assembly
 	switch t := obj.(type) {
-	case *v1.Pod:
-		pod = t
+	case *v1.Assembly:
+		assembly = t
 	case cache.DeletedFinalStateUnknown:
 		var ok bool
-		pod, ok = t.Obj.(*v1.Pod)
+		assembly, ok = t.Obj.(*v1.Assembly)
 		if !ok {
-			glog.Errorf("cannot convert to *v1.Pod: %v", t.Obj)
+			glog.Errorf("cannot convert to *v1.Assembly: %v", t.Obj)
 			return
 		}
 	default:
-		glog.Errorf("cannot convert to *v1.Pod: %v", t)
+		glog.Errorf("cannot convert to *v1.Assembly: %v", t)
 		return
 	}
-	if err := c.schedulerCache.RemovePod(pod); err != nil {
-		glog.Errorf("scheduler cache RemovePod failed: %v", err)
+	if err := c.schedulerCache.RemoveAssembly(assembly); err != nil {
+		glog.Errorf("scheduler cache RemoveAssembly failed: %v", err)
 	}
 }
 
@@ -378,10 +378,10 @@ func (f *ConfigFactory) CreateFromConfig(policy schedulerapi.Policy) (*scheduler
 			}
 		}
 	}
-	// Providing HardPodAffinitySymmetricWeight in the policy config is the new and preferred way of providing the value.
+	// Providing HardAssemblyAffinitySymmetricWeight in the policy config is the new and preferred way of providing the value.
 	// Give it higher precedence than scheduler CLI configuration when it is provided.
-	if policy.HardPodAffinitySymmetricWeight != 0 {
-		f.hardPodAffinitySymmetricWeight = policy.HardPodAffinitySymmetricWeight
+	if policy.HardAssemblyAffinitySymmetricWeight != 0 {
+		f.hardAssemblyAffinitySymmetricWeight = policy.HardAssemblyAffinitySymmetricWeight
 	}
 	return f.CreateFromKeys(predicateKeys, priorityKeys, extenders)
 }
@@ -400,8 +400,8 @@ func (f *ConfigFactory) getBinder(extenders []algorithm.SchedulerExtender) sched
 func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, extenders []algorithm.SchedulerExtender) (*scheduler.Config, error) {
 	glog.V(2).Infof("Creating scheduler with fit predicates '%v' and priority functions '%v", predicateKeys, priorityKeys)
 
-	if f.GetHardPodAffinitySymmetricWeight() < 1 || f.GetHardPodAffinitySymmetricWeight() > 100 {
-		return nil, fmt.Errorf("invalid hardPodAffinitySymmetricWeight: %d, must be in the range 1-100", f.GetHardPodAffinitySymmetricWeight())
+	if f.GetHardAssemblyAffinitySymmetricWeight() < 1 || f.GetHardAssemblyAffinitySymmetricWeight() > 100 {
+		return nil, fmt.Errorf("invalid hardAssemblyAffinitySymmetricWeight: %d, must be in the range 1-100", f.GetHardAssemblyAffinitySymmetricWeight())
 	}
 
 	predicateFuncs, err := f.GetPredicates(predicateKeys)
@@ -426,21 +426,21 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 
 	// TODO(resouer) use equivalence cache instead of nil here when #36238 get merged
 	algo := core.NewGenericScheduler(f.schedulerCache, nil, predicateFuncs, predicateMetaProducer, priorityConfigs, priorityMetaProducer, extenders)
-	podBackoff := util.CreateDefaultPodBackoff()
+	assemblyBackoff := util.CreateDefaultAssemblyBackoff()
 	return &scheduler.Config{
 		SchedulerCache: f.schedulerCache,
 		// The scheduler only needs to consider schedulable nodes.
 		NodeLister:          &nodePredicateLister{f.nodeLister},
 		Algorithm:           algo,
 		Binder:              f.getBinder(extenders),
-		PodConditionUpdater: &podConditionUpdater{f.client},
+		AssemblyConditionUpdater: &assemblyConditionUpdater{f.client},
 		WaitForCacheSync: func() bool {
-			return cache.WaitForCacheSync(f.StopEverything, f.scheduledPodsHasSynced)
+			return cache.WaitForCacheSync(f.StopEverything, f.scheduledAssemblysHasSynced)
 		},
-		NextPod: func() *v1.Pod {
-			return f.getNextPod()
+		NextAssembly: func() *v1.Assembly {
+			return f.getNextAssembly()
 		},
-		Error:          f.MakeDefaultErrorFunc(podBackoff, f.podQueue),
+		Error:          f.MakeDefaultErrorFunc(assemblyBackoff, f.assemblyQueue),
 		StopEverything: f.StopEverything,
 	}, nil
 }
@@ -490,7 +490,7 @@ func (f *ConfigFactory) GetPredicates(predicateKeys sets.String) (map[string]alg
 
 func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 	return &PluginFactoryArgs{
-		PodLister:         f.podLister,
+		AssemblyLister:    f.assemblyLister,
 		ServiceLister:     f.serviceLister,
 		ControllerLister:  f.controllerLister,
 		ReplicaSetLister:  f.replicaSetLister,
@@ -500,22 +500,22 @@ func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 		NodeInfo:   &predicates.CachedNodeInfo{NodeLister: f.nodeLister},
 		PVInfo:     &predicates.CachedPersistentVolumeInfo{PersistentVolumeLister: f.pVLister},
 		PVCInfo:    &predicates.CachedPersistentVolumeClaimInfo{PersistentVolumeClaimLister: f.pVCLister},
-		HardPodAffinitySymmetricWeight: f.hardPodAffinitySymmetricWeight,
+		HardAssemblyAffinitySymmetricWeight: f.hardAssemblyAffinitySymmetricWeight,
 	}, nil
 }
 
-func (f *ConfigFactory) getNextPod() *v1.Pod {
+func (f *ConfigFactory) getNextAssembly() *v1.Assembly {
 	for {
-		pod := cache.Pop(f.podQueue).(*v1.Pod)
-		if f.ResponsibleForPod(pod) {
-			glog.V(4).Infof("About to try and schedule pod %v", pod.Name)
-			return pod
+		assembly := cache.Pop(f.assemblyQueue).(*v1.Assembly)
+		if f.ResponsibleForAssembly(assembly) {
+			glog.V(4).Infof("About to try and schedule assembly %v", assembly.Name)
+			return assembly
 		}
 	}
 }
 
-func (f *ConfigFactory) ResponsibleForPod(pod *v1.Pod) bool {
-	return f.schedulerName == pod.Spec.SchedulerName
+func (f *ConfigFactory) ResponsibleForAssembly(assembly *v1.Assembly) bool {
+	return false // f.schedulerName == assembly.Spec.SchedulerName
 }
 
 func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
@@ -546,117 +546,117 @@ func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
 	}
 }
 
-// unassignedNonTerminatedPod selects pods that are unassigned and non-terminal.
-func unassignedNonTerminatedPod(pod *v1.Pod) bool {
-	if len(pod.Spec.NodeName) != 0 {
+// unassignedNonTerminatedAssembly selects assemblys that are unassigned and non-terminal.
+func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
+	if len(assembly.NodeName) != 0 {
 		return false
 	}
-	if pod.Status.Phase == v1.PodSucceeded || pod.Status.Phase == v1.PodFailed {
-		return false
-	}
-	return true
-}
-
-// assignedNonTerminatedPod selects pods that are assigned and non-terminal (scheduled and running).
-func assignedNonTerminatedPod(pod *v1.Pod) bool {
-	if len(pod.Spec.NodeName) == 0 {
-		return false
-	}
-	if pod.Status.Phase == v1.PodSucceeded || pod.Status.Phase == v1.PodFailed {
+	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
 		return false
 	}
 	return true
 }
 
-// assignedPodLister filters the pods returned from a PodLister to
-// only include those that have a node name set.
-type assignedPodLister struct {
-	corelisters.PodLister
+// assignedNonTerminatedAssembly selects assemblys that are assigned and non-terminal (scheduled and running).
+func assignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
+	if len(assembly.NodeName) == 0 {
+		return false
+	}
+	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
+		return false
+	}
+	return true
 }
 
-// List lists all Pods in the indexer for a given namespace.
-func (l assignedPodLister) List(selector labels.Selector) ([]*v1.Pod, error) {
-	list, err := l.PodLister.List(selector)
+// assignedAssemblyLister filters the assemblys returned from a AssemblyLister to
+// only include those that have a node name set.
+type assignedAssemblyLister struct {
+	corelisters.AssemblyLister
+}
+
+// List lists all Assemblys in the indexer for a given namespace.
+func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, error) {
+	list, err := l.AssemblyLister.List(selector)
 	if err != nil {
 		return nil, err
 	}
-	filtered := make([]*v1.Pod, 0, len(list))
-	for _, pod := range list {
-		if len(pod.Spec.NodeName) > 0 {
-			filtered = append(filtered, pod)
+	filtered := make([]*v1.Assembly, 0, len(list))
+	for _, assembly := range list {
+		if len(assembly.NodeName) > 0 {
+			filtered = append(filtered, assembly)
 		}
 	}
 	return filtered, nil
 }
 
-// List lists all Pods in the indexer for a given namespace.
-func (l assignedPodLister) Pods(namespace string) corelisters.PodNamespaceLister {
-	return assignedPodNamespaceLister{l.PodLister.Pods(namespace)}
+// List lists all Assemblys in the indexer for a given namespace.
+func (l assignedAssemblyLister) Assemblys(namespace string) corelisters.AssemblyNamespaceLister {
+	return assignedAssemblyNamespaceLister{l.AssemblyLister.Assemblys(namespace)}
 }
 
-// assignedPodNamespaceLister filters the pods returned from a PodNamespaceLister to
+// assignedAssemblyNamespaceLister filters the assemblys returned from a AssemblyNamespaceLister to
 // only include those that have a node name set.
-type assignedPodNamespaceLister struct {
-	corelisters.PodNamespaceLister
+type assignedAssemblyNamespaceLister struct {
+	corelisters.AssemblyNamespaceLister
 }
 
-// List lists all Pods in the indexer for a given namespace.
-func (l assignedPodNamespaceLister) List(selector labels.Selector) (ret []*v1.Pod, err error) {
-	list, err := l.PodNamespaceLister.List(selector)
+// List lists all Assemblys in the indexer for a given namespace.
+func (l assignedAssemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
+	list, err := l.AssemblyNamespaceLister.List(selector)
 	if err != nil {
 		return nil, err
 	}
-	filtered := make([]*v1.Pod, 0, len(list))
-	for _, pod := range list {
-		if len(pod.Spec.NodeName) > 0 {
-			filtered = append(filtered, pod)
+	filtered := make([]*v1.Assembly, 0, len(list))
+	for _, assembly := range list {
+		if len(assembly.NodeName) > 0 {
+			filtered = append(filtered, assembly)
 		}
 	}
 	return filtered, nil
 }
 
-// Get retrieves the Pod from the indexer for a given namespace and name.
-func (l assignedPodNamespaceLister) Get(name string) (*v1.Pod, error) {
-	pod, err := l.PodNamespaceLister.Get(name)
+// Get retrieves the Assembly from the indexer for a given namespace and name.
+func (l assignedAssemblyNamespaceLister) Get(name string) (*v1.Assembly, error) {
+	assembly, err := l.AssemblyNamespaceLister.Get(name)
 	if err != nil {
 		return nil, err
 	}
-	if len(pod.Spec.NodeName) > 0 {
-		return pod, nil
+	if len(assembly.NodeName) > 0 {
+		return assembly, nil
 	}
-	return nil, errors.NewNotFound(schema.GroupResource{Resource: "pods"}, name)
+	return nil, errors.NewNotFound(schema.GroupResource{Resource: "assemblys"}, name)
 }
 
-type podInformer struct {
+type assemblyInformer struct {
 	informer cache.SharedIndexInformer
 }
 
-func (i *podInformer) Informer() cache.SharedIndexInformer {
+func (i *assemblyInformer) Informer() cache.SharedIndexInformer {
 	return i.informer
 }
 
-func (i *podInformer) Lister() corelisters.PodLister {
-	return corelisters.NewPodLister(i.informer.GetIndexer())
+func (i *assemblyInformer) Lister() corelisters.AssemblyLister {
+	return corelisters.NewAssemblyLister(i.informer.GetIndexer())
 }
 
-// NewPodInformer creates a shared index informer that returns only non-terminal pods.
-func NewPodInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.PodInformer {
-	selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.PodSucceeded) + ",status.phase!=" + string(v1.PodFailed))
-	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "pods", metav1.NamespaceAll, selector)
-	return &podInformer{
-		informer: cache.NewSharedIndexInformer(lw, &v1.Pod{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
+// NewAssemblyInformer creates a shared index informer that returns only non-terminal assemblys.
+func NewAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.AssemblyInformer {
+	selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.AssemblySucceeded) + ",status.phase!=" + string(v1.AssemblyFailed))
+	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "assemblys", metav1.NamespaceAll, selector)
+	return &assemblyInformer{
+		informer: cache.NewSharedIndexInformer(lw, &v1.Assembly{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
 	}
 }
 
-func (factory *ConfigFactory) MakeDefaultErrorFunc(backoff *util.PodBackoff, podQueue *cache.FIFO) func(pod *v1.Pod, err error) {
-	return func(pod *v1.Pod, err error) {
+func (factory *ConfigFactory) MakeDefaultErrorFunc(backoff *util.AssemblyBackoff, assemblyQueue *cache.FIFO) func(assembly *v1.Assembly, err error) {
+	return func(assembly *v1.Assembly, err error) {
 		if err == core.ErrNoNodesAvailable {
-			glog.V(4).Infof("Unable to schedule %v %v: no nodes are registered to the cluster; waiting", pod.Namespace, pod.Name)
+			glog.V(4).Infof("Unable to schedule %v %v: no nodes are registered to the cluster; waiting", assembly.Namespace, assembly.Name)
 		} else {
 			if _, ok := err.(*core.FitError); ok {
-				glog.V(4).Infof("Unable to schedule %v %v: no fit: %v; waiting", pod.Namespace, pod.Name, err)
+				glog.V(4).Infof("Unable to schedule %v %v: no fit: %v; waiting", assembly.Namespace, assembly.Name, err)
 			} else {
-				glog.Errorf("Error scheduling %v %v: %v; retrying", pod.Namespace, pod.Name, err)
+				glog.Errorf("Error scheduling %v %v: %v; retrying", assembly.Namespace, assembly.Name, err)
 			}
 		}
 		backoff.Gc()
@@ -664,31 +664,31 @@ func (factory *ConfigFactory) MakeDefaultErrorFunc(backoff *util.PodBackoff, pod
 		// Note that this is extremely rudimentary and we need a more real error handling path.
 		go func() {
 			defer runtime.HandleCrash()
-			podID := types.NamespacedName{
-				Namespace: pod.Namespace,
-				Name:      pod.Name,
+			assemblyID := types.NamespacedName{
+				Namespace: assembly.Namespace,
+				Name:      assembly.Name,
 			}
 
-			entry := backoff.GetEntry(podID)
+			entry := backoff.GetEntry(assemblyID)
 			if !entry.TryWait(backoff.MaxDuration()) {
-				glog.Warningf("Request for pod %v already in flight, abandoning", podID)
+				glog.Warningf("Request for assembly %v already in flight, abandoning", assemblyID)
 				return
 			}
-			// Get the pod again; it may have changed/been scheduled already.
+			// Get the assembly again; it may have changed/been scheduled already.
 			getBackoff := initialGetBackoff
-			for {
-				pod, err := factory.client.Core().Pods(podID.Namespace).Get(podID.Name, metav1.GetOptions{})
+			for {  //assemblyID.Namespace
+				assembly, err := factory.client.Core().Assemblys().Get(assemblyID.Name, metav1.GetOptions{})
 				if err == nil {
-					if len(pod.Spec.NodeName) == 0 {
-						podQueue.AddIfNotPresent(pod)
+					if len(assembly.NodeName) == 0 {
+						assemblyQueue.AddIfNotPresent(assembly)
 					}
 					break
 				}
 				if errors.IsNotFound(err) {
-					glog.Warningf("A pod %v no longer exists", podID)
+					glog.Warningf("A assembly %v no longer exists", assemblyID)
 					return
 				}
-				glog.Errorf("Error getting pod %v for retry: %v; retrying...", podID, err)
+				glog.Errorf("Error getting assembly %v for retry: %v; retrying...", assemblyID, err)
 				if getBackoff = getBackoff * 2; getBackoff > maximalGetBackoff {
 					getBackoff = maximalGetBackoff
 				}
@@ -723,17 +723,19 @@ type binder struct {
 // Bind just does a POST binding RPC.
 func (b *binder) Bind(binding *v1.Binding) error {
 	glog.V(3).Infof("Attempting to bind %v to %v", binding.Name, binding.Target.Name)
-	return b.Client.CoreV1().Pods(binding.Namespace).Bind(binding)
+	// binding.Namespace
+	return b.Client.CoreV1().Assemblys().Bind(binding)
 }
 
-type podConditionUpdater struct {
+type assemblyConditionUpdater struct {
 	Client clientset.Interface
 }
 
-func (p *podConditionUpdater) Update(pod *v1.Pod, condition *v1.PodCondition) error {
-	glog.V(2).Infof("Updating pod condition for %s/%s to (%s==%s)", pod.Namespace, pod.Name, condition.Type, condition.Status)
-	if podutil.UpdatePodCondition(&pod.Status, condition) {
-		_, err := p.Client.Core().Pods(pod.Namespace).UpdateStatus(pod)
+func (p *assemblyConditionUpdater) Update(assembly *v1.Assembly, condition *v1.AssemblyCondition) error {
+	glog.V(2).Infof("Updating assembly condition for %s/%s to (%s==%s)", assembly.Namespace, assembly.Name, condition.Type, condition.Status)
+	if assemblyutil.UpdateAssemblyCondition(&assembly.Status, condition) {
+		// assembly.Namespace
+		_, err := p.Client.Core().Assemblys().UpdateStatus(assembly)
 		return err
 	}
 	return nil

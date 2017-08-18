@@ -1,30 +1,32 @@
+
 // Copyright (c) 2017 RioCorp Inc.
+
 
 package priorities
 
 import (
 	"fmt"
 
+	"k8s.io/api/core/v1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"k8s.io/api/core/v1"
 )
 
-// ImageLocalityPriority is a priority function that favors nodes that already have requested pod container's images.
+// ImageLocalityPriority is a priority function that favors nodes that already have requested assembly container's images.
 // It will detect whether the requested images are present on a node, and then calculate a score ranging from 0 to 10
 // based on the total size of those images.
 // - If none of the images are present, this node will be given the lowest priority.
 // - If some of the images are present on a node, the larger their sizes' sum, the higher the node's priority.
-func ImageLocalityPriorityMap(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func ImageLocalityPriorityMap(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
 	}
 
 	var sumSize int64
-	for i := range pod.Spec.Containers {
-		sumSize += checkContainerImageOnNode(node, &pod.Spec.Containers[i])
-	}
+	// for i := range assembly.Spec.Containers {
+	// 	sumSize += checkContainerImageOnNode(node, &assembly.Spec.Containers[i])
+	// }
 	return schedulerapi.HostPriority{
 		Host:  node.Name,
 		Score: calculateScoreFromSize(sumSize),
@@ -38,7 +40,7 @@ func calculateScoreFromSize(sumSize int64) int {
 	var score int
 	switch {
 	case sumSize == 0 || sumSize < minImgSize:
-		// score == 0 means none of the images required by this pod are present on this
+		// score == 0 means none of the images required by this assembly are present on this
 		// node or the total size of the images present is too small to be taken into further consideration.
 		score = 0
 	// If existing images' total size is larger than max, just make it highest priority.

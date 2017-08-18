@@ -34,6 +34,7 @@ type AssemblyInterface interface {
 // assemblys implements AssemblyInterface
 type assemblys struct {
 	client rest.Interface
+	ns     string
 }
 
 // newAssemblys returns a Assemblys
