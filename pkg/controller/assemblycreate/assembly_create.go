@@ -99,7 +99,7 @@ func (acc *AssemblyCreateController) Run(workers int, stopCh <-chan struct{}) {
 	glog.Infof("Starting replica set controller")
 	defer glog.Infof("Shutting down replica set Controller")
 
-	if !controller.WaitForCacheSync("replica set", stopCh, acc.assemblyListerSynced, acc.assemblyFactoryListerSynced) {
+	if !controller.WaitForCacheSync("assembly create", stopCh, acc.assemblyListerSynced, acc.assemblyFactoryListerSynced) {
 		return
 	}
 

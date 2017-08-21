@@ -32,6 +32,8 @@ type assemblyfactoryLister struct {
 // NewAssemblyFactoryLister returns a new AssemblyFactoryLister.
 func NewAssemblyFactoryLister(indexer cache.Indexer) AssemblyFactoryLister {
 	return &assemblyfactoryLister{indexer: indexer}
+	// return &assemblyfactoryLister{}
+	//returning {} assemblyfactorylister todo
 }
 
 // List lists all AssemblyFactorys in the indexer.

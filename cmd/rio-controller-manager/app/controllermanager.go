@@ -31,6 +31,8 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 	certutil "k8s.io/client-go/util/cert"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
@@ -300,7 +302,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	// controllers["horizontalpodautoscaling"] = startHPAController
 	controllers["cronjob"] = startCronJobController
 	controllers["bootstrapsigner"] = startBootstrapSignerController
-	controllers["horizontalpodautoscaling"] = startHPAController
+	// controllers["horizontalpodautoscaling"] = startHPAController
 
 	return controllers
 }
@@ -342,6 +344,9 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 	allResources := map[schema.GroupVersionResource]bool{}
 	for _, apiResourceList := range resourceMap {
 		version, err := schema.ParseGroupVersion(apiResourceList.GroupVersion)
+		// if version.String() == "v1" {
+			// apiResourceList.APIResources = append(apiResourceList.APIResources,metav1.APIResource{Name:"assemblyfactory/v1",Namespaced:true,Kind:"AssemblyFactory"})
+		// }
 		if err != nil {
 			return nil, err
 		}
@@ -349,8 +354,6 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 			allResources[version.WithResource(apiResource.Name)] = true
 		}
 	}
-  fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
-	fmt.Println(allResources)
 	return allResources, nil
 }
 
