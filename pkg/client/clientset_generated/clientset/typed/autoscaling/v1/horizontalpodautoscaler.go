@@ -3,6 +3,7 @@
 package v1
 
 import (
+//	"fmt"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v2 "k8s.io/api/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -38,7 +39,7 @@ type horizontalPodAutoscalers struct {
 }
 
 // newHorizontalPodAutoscalers returns a HorizontalPodAutoscalers
-func newHorizontalPodAutoscalers(c *Autoscalingv2Client, namespace string) *horizontalPodAutoscalers {
+func newHorizontalPodAutoscalers(c *Autoscalingv1Client, namespace string) *horizontalPodAutoscalers {
 	return &horizontalPodAutoscalers{
 		client: c.RESTClient(),
 		ns:     namespace,
@@ -123,72 +124,71 @@ func (c *horizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, l
 }*/
 
 func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (*v2.HorizontalPodAutoscaler, error) {
-
 	return fakeResult(), nil
 }
 
 func fakeResult() *v2.HorizontalPodAutoscaler {
 	minReplicas := int32(1)
-	return &v2.HorizontalPodAutoscaler {
-     Id: "HSA001",
-     Name: "example1",
-     Description: "Horizontal auto scale",
-     ScaleType: "AUTOHS",
-     RepresentationSkew: "ACTIVE",
-     State: "",
-     Spec : v2.HorizontalPodAutoscalerSpec{
-             ScaleTargetRef: "ASM001",
-             MinReplicas: &minReplicas,
-             MaxReplicas: 5,
-						 Metrics: []v2.MetricSpec{
-						 						{
-												   Type: "Resource",
-													 Object: &v2.ObjectMetricSource{},
-													 Resource: &v2.ResourceMetricSource{
-														 Name: "CPU",
-														 MinTargetValue: "40",
-														 MaxTargetValue: "80",
-														 MetricTimeSpec: v2.MetricTimeSpec{
-															 ScaleUpBy: "5m",
-															 ScaleUpWaitTime: "5m",
-															 ScaleDownBy: "5m",
-															 ScaleDownWaitTime: "5m",
-														 },
-													 },
-											  },
-												{
-												   Type: "Resource",
-													 Object: &v2.ObjectMetricSource{},
-													 Resource: &v2.ResourceMetricSource{
-														 Name: "memory",
-														 MinTargetValue: "2",
-														 MaxTargetValue: "4",
-														 MetricTimeSpec: v2.MetricTimeSpec{},
-													 },
-											  },
-												{
-												   Type: "Object",
-													 Object: &v2.ObjectMetricSource{
-														 Target: "hits-per-second",
-														 TargetValue: "1000",
-														 MetricTimeSpec: v2.MetricTimeSpec{},
-													 },
-													 Resource: &v2.ResourceMetricSource{},
-											  },
-               },
-						 },
-     Status: v2.HorizontalPodAutoscalerStatus{
-    											LastScaleTime: "",
-    											CurrentReplicas: 1,
-    											DesiredReplicas: 1,
-     							},
-     CreatedAt: "",
-     UpdatedAt: "",
+	return &v2.HorizontalPodAutoscaler{
+		Id:                 "HSA001",
+		Name:               "example1",
+		Description:        "Horizontal auto scale",
+		ScaleType:          "AUTOHS",
+		RepresentationSkew: "ACTIVE",
+		State:              "",
+		Spec: v2.HorizontalPodAutoscalerSpec{
+			ScaleTargetRef: "ASM001",
+			MinReplicas:    &minReplicas,
+			MaxReplicas:    5,
+			Metrics: []v2.MetricSpec{
+				{
+					Type:   "Resource",
+					Object: &v2.ObjectMetricSource{},
+					Resource: &v2.ResourceMetricSource{
+						Name:           "CPU",
+						MinTargetValue: "40",
+						MaxTargetValue: "80",
+						MetricTimeSpec: v2.MetricTimeSpec{
+							ScaleUpBy:         "5m",
+							ScaleUpWaitTime:   "5m",
+							ScaleDownBy:       "5m",
+							ScaleDownWaitTime: "5m",
+						},
+					},
+				},
+				{
+					Type:   "Resource",
+					Object: &v2.ObjectMetricSource{},
+					Resource: &v2.ResourceMetricSource{
+						Name:           "memory",
+						MinTargetValue: "2",
+						MaxTargetValue: "4",
+						MetricTimeSpec: v2.MetricTimeSpec{},
+					},
+				},
+				{
+					Type: "Object",
+					Object: &v2.ObjectMetricSource{
+						Target:         "hits-per-second",
+						TargetValue:    "1000",
+						MetricTimeSpec: v2.MetricTimeSpec{},
+					},
+					Resource: &v2.ResourceMetricSource{},
+				},
+			},
+		},
+		Status: v2.HorizontalPodAutoscalerStatus{
+			LastScaleTime:   "",
+			CurrentReplicas: 1,
+			DesiredReplicas: 1,
+		},
+		CreatedAt: "",
+		UpdatedAt: "",
 	}
 }
 
 // List takes label and field selectors, and returns the list of HorizontalPodAutoscalers that match those selectors.
-func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
+/*func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
 	result = &v2.HorizontalPodAutoscalerList{}
 	err = c.client.Get().
 		Namespace(c.ns).
@@ -197,6 +197,74 @@ func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Horizon
 		Do().
 		Into(result)
 	return
+}*/
+
+func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
+	return fakeListResult(), nil
+}
+
+func fakeListResult() *v2.HorizontalPodAutoscalerList {
+	minReplicas := int32(1)
+	return &v2.HorizontalPodAutoscalerList{
+		Items: []v2.HorizontalPodAutoscaler{
+			v2.HorizontalPodAutoscaler{
+				Id:                 "HSA001",
+				Name:               "example1",
+				Description:        "Horizontal auto scale",
+				ScaleType:          "AUTOHS",
+				RepresentationSkew: "ACTIVE",
+				State:              "",
+				Spec: v2.HorizontalPodAutoscalerSpec{
+					ScaleTargetRef: "ASM001",
+					MinReplicas:    &minReplicas,
+					MaxReplicas:    5,
+					Metrics: []v2.MetricSpec{
+						{
+							Type:   "Resource",
+							Object: &v2.ObjectMetricSource{},
+							Resource: &v2.ResourceMetricSource{
+								Name:           "CPU",
+								MinTargetValue: "40",
+								MaxTargetValue: "80",
+								MetricTimeSpec: v2.MetricTimeSpec{
+									ScaleUpBy:         "5m",
+									ScaleUpWaitTime:   "5m",
+									ScaleDownBy:       "5m",
+									ScaleDownWaitTime: "5m",
+								},
+							},
+						},
+						{
+							Type:   "Resource",
+							Object: &v2.ObjectMetricSource{},
+							Resource: &v2.ResourceMetricSource{
+								Name:           "memory",
+								MinTargetValue: "2",
+								MaxTargetValue: "4",
+								MetricTimeSpec: v2.MetricTimeSpec{},
+							},
+						},
+						{
+							Type: "Object",
+							Object: &v2.ObjectMetricSource{
+								Target:         "hits-per-second",
+								TargetValue:    "1000",
+								MetricTimeSpec: v2.MetricTimeSpec{},
+							},
+							Resource: &v2.ResourceMetricSource{},
+						},
+					},
+				},
+				Status: v2.HorizontalPodAutoscalerStatus{
+					LastScaleTime:   "",
+					CurrentReplicas: 1,
+					DesiredReplicas: 1,
+				},
+				CreatedAt: "",
+				UpdatedAt: "",
+			},
+		},
+	}
 }
 
 // Watch returns a watch.Interface that watches the requested horizontalPodAutoscalers.
