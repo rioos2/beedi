@@ -1,3 +1,4 @@
+
 // Copyright (c) 2017 RioCorp Inc.
 
 package predicates
@@ -14,10 +15,10 @@ var (
 	ErrDiskConflict              = newPredicateFailureError("NoDiskConflict")
 	ErrVolumeZoneConflict        = newPredicateFailureError("NoVolumeZoneConflict")
 	ErrNodeSelectorNotMatch      = newPredicateFailureError("MatchNodeSelector")
-	ErrPodAffinityNotMatch       = newPredicateFailureError("MatchInterPodAffinity")
-	ErrTaintsTolerationsNotMatch = newPredicateFailureError("PodToleratesNodeTaints")
-	ErrPodNotMatchHostName       = newPredicateFailureError("HostName")
-	ErrPodNotFitsHostPorts       = newPredicateFailureError("PodFitsHostPorts")
+	ErrAssemblyAffinityNotMatch       = newPredicateFailureError("MatchInterAssemblyAffinity")
+	ErrTaintsTolerationsNotMatch = newPredicateFailureError("AssemblyToleratesNodeTaints")
+	ErrAssemblyNotMatchHostName       = newPredicateFailureError("HostName")
+	ErrAssemblyNotFitsHostPorts       = newPredicateFailureError("AssemblyFitsHostPorts")
 	ErrNodeLabelPresenceViolated = newPredicateFailureError("CheckNodeLabelPresence")
 	ErrServiceAffinityViolated   = newPredicateFailureError("CheckServiceAffinity")
 	ErrMaxVolumeCountExceeded    = newPredicateFailureError("MaxVolumeCount")

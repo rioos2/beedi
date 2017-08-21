@@ -28,7 +28,7 @@ import (
 
 // FakeHorizontalPodAutoscalers implements HorizontalPodAutoscalerInterface
 type FakeHorizontalPodAutoscalers struct {
-	Fake *FakeAutoscalingv2
+	Fake *FakeAutoscalingv1
 	ns   string
 }
 

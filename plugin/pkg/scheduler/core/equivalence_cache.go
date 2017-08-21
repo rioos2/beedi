@@ -1,7 +1,7 @@
 /*
-Copyright 2016 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -54,19 +54,19 @@ func newAlgorithmCache() AlgorithmCache {
 // Store a map of predicate cache with maxsize
 type EquivalenceCache struct {
 	sync.RWMutex
-	getEquivalencePod algorithm.GetEquivalencePodFunc
+	getEquivalenceAssembly algorithm.GetEquivalenceAssemblyFunc
 	algorithmCache    map[string]AlgorithmCache
 }
 
-func NewEquivalenceCache(getEquivalencePodFunc algorithm.GetEquivalencePodFunc) *EquivalenceCache {
+func NewEquivalenceCache(getEquivalenceAssemblyFunc algorithm.GetEquivalenceAssemblyFunc) *EquivalenceCache {
 	return &EquivalenceCache{
-		getEquivalencePod: getEquivalencePodFunc,
+		getEquivalenceAssembly: getEquivalenceAssemblyFunc,
 		algorithmCache:    make(map[string]AlgorithmCache),
 	}
 }
 
-// UpdateCachedPredicateItem updates pod predicate for equivalence class
-func (ec *EquivalenceCache) UpdateCachedPredicateItem(pod *v1.Pod, nodeName, predicateKey string, fit bool, reasons []algorithm.PredicateFailureReason, equivalenceHash uint64) {
+// UpdateCachedPredicateItem updates assembly predicate for equivalence class
+func (ec *EquivalenceCache) UpdateCachedPredicateItem(assembly *v1.Assembly, nodeName, predicateKey string, fit bool, reasons []algorithm.PredicateFailureReason, equivalenceHash uint64) {
 	ec.Lock()
 	defer ec.Unlock()
 	if _, exist := ec.algorithmCache[nodeName]; !exist {
@@ -87,7 +87,7 @@ func (ec *EquivalenceCache) UpdateCachedPredicateItem(pod *v1.Pod, nodeName, pre
 				equivalenceHash: predicateItem,
 			})
 	}
-	glog.V(5).Infof("Updated cached predicate: %v for pod: %v on node: %s, with item %v", predicateKey, pod.GetName(), nodeName, predicateItem)
+	glog.V(5).Infof("Updated cached predicate: %v for assembly: %v on node: %s, with item %v", predicateKey, assembly.GetName(), nodeName, predicateItem)
 }
 
 // PredicateWithECache returns:
@@ -95,10 +95,10 @@ func (ec *EquivalenceCache) UpdateCachedPredicateItem(pod *v1.Pod, nodeName, pre
 // 2. reasons if not fit
 // 3. if this cache is invalid
 // based on cached predicate results
-func (ec *EquivalenceCache) PredicateWithECache(pod *v1.Pod, nodeName, predicateKey string, equivalenceHash uint64) (bool, []algorithm.PredicateFailureReason, bool) {
+func (ec *EquivalenceCache) PredicateWithECache(assembly *v1.Assembly, nodeName, predicateKey string, equivalenceHash uint64) (bool, []algorithm.PredicateFailureReason, bool) {
 	ec.RLock()
 	defer ec.RUnlock()
-	glog.V(5).Infof("Begin to calculate predicate: %v for pod: %s on node: %s based on equivalence cache", predicateKey, pod.GetName(), nodeName)
+	glog.V(5).Infof("Begin to calculate predicate: %v for assembly: %s on node: %s based on equivalence cache", predicateKey, assembly.GetName(), nodeName)
 	if algorithmCache, exist := ec.algorithmCache[nodeName]; exist {
 		if cachePredicate, exist := algorithmCache.predicatesCache.Get(predicateKey); exist {
 			predicateMap := cachePredicate.(PredicateMap)
@@ -118,7 +118,7 @@ func (ec *EquivalenceCache) PredicateWithECache(pod *v1.Pod, nodeName, predicate
 	return false, []algorithm.PredicateFailureReason{}, true
 }
 
-// InvalidateCachedPredicateItem marks all items of given predicateKeys, of all pods, on the given node as invalid
+// InvalidateCachedPredicateItem marks all items of given predicateKeys, of all assemblys, on the given node as invalid
 func (ec *EquivalenceCache) InvalidateCachedPredicateItem(nodeName string, predicateKeys sets.String) {
 	if len(predicateKeys) == 0 {
 		return
@@ -133,7 +133,7 @@ func (ec *EquivalenceCache) InvalidateCachedPredicateItem(nodeName string, predi
 	glog.V(5).Infof("Done invalidating cached predicates: %v on node: %s", predicateKeys, nodeName)
 }
 
-// InvalidateCachedPredicateItemOfAllNodes marks all items of given predicateKeys, of all pods, on all node as invalid
+// InvalidateCachedPredicateItemOfAllNodes marks all items of given predicateKeys, of all assemblys, on all node as invalid
 func (ec *EquivalenceCache) InvalidateCachedPredicateItemOfAllNodes(predicateKeys sets.String) {
 	if len(predicateKeys) == 0 {
 		return
@@ -158,14 +158,14 @@ func (ec *EquivalenceCache) InvalidateAllCachedPredicateItemOfNode(nodeName stri
 	glog.V(5).Infof("Done invalidating all cached predicates on node: %s", nodeName)
 }
 
-// InvalidateCachedPredicateItemForPod marks item of given predicateKeys, of given pod, on the given node as invalid
-func (ec *EquivalenceCache) InvalidateCachedPredicateItemForPod(nodeName string, predicateKeys sets.String, pod *v1.Pod) {
+// InvalidateCachedPredicateItemForAssembly marks item of given predicateKeys, of given assembly, on the given node as invalid
+func (ec *EquivalenceCache) InvalidateCachedPredicateItemForAssembly(nodeName string, predicateKeys sets.String, assembly *v1.Assembly) {
 	if len(predicateKeys) == 0 {
 		return
 	}
-	equivalenceHash := ec.getHashEquivalencePod(pod)
+	equivalenceHash := ec.getHashEquivalenceAssembly(assembly)
 	if equivalenceHash == 0 {
-		// no equivalence pod found, just return
+		// no equivalence assembly found, just return
 		return
 	}
 	ec.Lock()
@@ -173,42 +173,42 @@ func (ec *EquivalenceCache) InvalidateCachedPredicateItemForPod(nodeName string,
 	if algorithmCache, exist := ec.algorithmCache[nodeName]; exist {
 		for predicateKey := range predicateKeys {
 			if cachePredicate, exist := algorithmCache.predicatesCache.Get(predicateKey); exist {
-				// got the cached item of by predicateKey & pod
+				// got the cached item of by predicateKey & assembly
 				predicateMap := cachePredicate.(PredicateMap)
 				delete(predicateMap, equivalenceHash)
 			}
 		}
 	}
-	glog.V(5).Infof("Done invalidating cached predicates %v on node %s, for pod %v", predicateKeys, nodeName, pod.GetName())
+	glog.V(5).Infof("Done invalidating cached predicates %v on node %s, for assembly %v", predicateKeys, nodeName, assembly.GetName())
 }
 
-// InvalidateCachedPredicateItemForPodAdd is a wrapper of InvalidateCachedPredicateItem for pod add case
-func (ec *EquivalenceCache) InvalidateCachedPredicateItemForPodAdd(pod *v1.Pod, nodeName string) {
-	// MatchInterPodAffinity: we assume scheduler can make sure newly binded pod
-	// will not break the existing inter pod affinity. So we does not need to invalidate
-	// MatchInterPodAffinity when pod added.
+// InvalidateCachedPredicateItemForAssemblyAdd is a wrapper of InvalidateCachedPredicateItem for assembly add case
+func (ec *EquivalenceCache) InvalidateCachedPredicateItemForAssemblyAdd(assembly *v1.Assembly, nodeName string) {
+	// MatchInterAssemblyAffinity: we assume scheduler can make sure newly binded assembly
+	// will not break the existing inter assembly affinity. So we does not need to invalidate
+	// MatchInterAssemblyAffinity when assembly added.
 	//
-	// But when a pod is deleted, existing inter pod affinity may become invalid.
-	// (e.g. this pod was preferred by some else, or vice versa)
+	// But when a assembly is deleted, existing inter assembly affinity may become invalid.
+	// (e.g. this assembly was preferred by some else, or vice versa)
 	//
 	// NOTE: assumptions above will not stand when we implemented features like
 	// RequiredDuringSchedulingRequiredDuringExecution.
 
-	// NoDiskConflict: the newly scheduled pod fits to existing pods on this node,
-	// it will also fits to equivalence class of existing pods
+	// NoDiskConflict: the newly scheduled assembly fits to existing assemblys on this node,
+	// it will also fits to equivalence class of existing assemblys
 
-	// GeneralPredicates: will always be affected by adding a new pod
+	// GeneralPredicates: will always be affected by adding a new assembly
 	invalidPredicates := sets.NewString("GeneralPredicates")
 	ec.InvalidateCachedPredicateItem(nodeName, invalidPredicates)
 }
 
-// getHashEquivalencePod returns the hash of equivalence pod.
-// if no equivalence pod found, return 0
-func (ec *EquivalenceCache) getHashEquivalencePod(pod *v1.Pod) uint64 {
-	equivalencePod := ec.getEquivalencePod(pod)
-	if equivalencePod != nil {
+// getHashEquivalenceAssembly returns the hash of equivalence assembly.
+// if no equivalence assembly found, return 0
+func (ec *EquivalenceCache) getHashEquivalenceAssembly(assembly *v1.Assembly) uint64 {
+	equivalenceAssembly := ec.getEquivalenceAssembly(assembly)
+	if equivalenceAssembly != nil {
 		hash := fnv.New32a()
-		hashutil.DeepHashObject(hash, equivalencePod)
+		hashutil.DeepHashObject(hash, equivalenceAssembly)
 		return uint64(hash.Sum32())
 	}
 	return 0

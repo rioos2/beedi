@@ -1,7 +1,7 @@
 /*
 Copyright 2014 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -45,13 +45,13 @@ type Binder interface {
 	Bind(binding *v1.Binding) error
 }
 
-// PodConditionUpdater updates the condition of a pod based on the passed
-// PodCondition
-type PodConditionUpdater interface {
-	Update(pod *v1.Pod, podCondition *v1.PodCondition) error
+// AssemblyConditionUpdater updates the condition of a assembly based on the passed
+// AssemblyCondition
+type AssemblyConditionUpdater interface {
+	Update(assembly *v1.Assembly, assemblyCondition *v1.AssemblyCondition) error
 }
 
-// Scheduler watches for new unscheduled pods. It attempts to find
+// Scheduler watches for new unscheduled assemblys. It attempts to find
 // nodes that they fit on and writes bindings back to the api server.
 type Scheduler struct {
 	config *Config
@@ -71,17 +71,17 @@ type Configurator interface {
 	GetPriorityMetadataProducer() (algorithm.MetadataProducer, error)
 	GetPredicateMetadataProducer() (algorithm.MetadataProducer, error)
 	GetPredicates(predicateKeys sets.String) (map[string]algorithm.FitPredicate, error)
-	GetHardPodAffinitySymmetricWeight() int
+	GetHardAssemblyAffinitySymmetricWeight() int
 	GetSchedulerName() string
-	MakeDefaultErrorFunc(backoff *util.PodBackoff, podQueue *cache.FIFO) func(pod *v1.Pod, err error)
+	MakeDefaultErrorFunc(backoff *util.AssemblyBackoff, assemblyQueue *cache.FIFO) func(assembly *v1.Assembly, err error)
 
 	// Probably doesn't need to be public.  But exposed for now in case.
-	ResponsibleForPod(pod *v1.Pod) bool
+	ResponsibleForAssembly(assembly *v1.Assembly) bool
 
 	// Needs to be exposed for things like integration tests where we want to make fake nodes.
 	GetNodeLister() corelisters.NodeLister
 	GetClient() clientset.Interface
-	GetScheduledPodLister() corelisters.PodLister
+	GetScheduledAssemblyLister() corelisters.AssemblyLister
 
 	Create() (*Config, error)
 	CreateFromProvider(providerName string) (*Config, error)
@@ -96,29 +96,29 @@ type Config struct {
 	// by NodeLister and Algorithm.
 	SchedulerCache schedulercache.Cache
 	// Ecache is used for optimistically invalid affected cache items after
-	// successfully binding a pod
+	// successfully binding a assembly
 	Ecache     *core.EquivalenceCache
 	NodeLister algorithm.NodeLister
 	Algorithm  algorithm.ScheduleAlgorithm
 	Binder     Binder
-	// PodConditionUpdater is used only in case of scheduling errors. If we succeed
-	// with scheduling, PodScheduled condition will be updated in apiserver in /bind
-	// handler so that binding and setting PodCondition it is atomic.
-	PodConditionUpdater PodConditionUpdater
+	// AssemblyConditionUpdater is used only in case of scheduling errors. If we succeed
+	// with scheduling, AssemblyScheduled condition will be updated in apiserver in /bind
+	// handler so that binding and setting AssemblyCondition it is atomic.
+	AssemblyConditionUpdater AssemblyConditionUpdater
 
-	// NextPod should be a function that blocks until the next pod
+	// NextAssembly should be a function that blocks until the next assembly
 	// is available. We don't use a channel for this, because scheduling
-	// a pod may take some amount of time and we don't want pods to get
+	// a assembly may take some amount of time and we don't want assemblys to get
 	// stale while they sit in a channel.
-	NextPod func() *v1.Pod
+	NextAssembly func() *v1.Assembly
 
 	// WaitForCacheSync waits for scheduler cache to populate.
 	// It returns true if it was successful, false if the controller should shutdown.
 	WaitForCacheSync func() bool
 
-	// Error is called if there is an error. It is passed the pod in
+	// Error is called if there is an error. It is passed the assembly in
 	// question, and the error
-	Error func(*v1.Pod, error)
+	Error func(*v1.Assembly, error)
 
 	// Recorder is the EventRecorder to use
 	Recorder record.EventRecorder
@@ -161,22 +161,22 @@ func (sched *Scheduler) Config() *Config {
 }
 
 // schedule implements the scheduling algorithm and returns the suggested host.
-func (sched *Scheduler) schedule(pod *v1.Pod) (string, error) {
-	host, err := sched.config.Algorithm.Schedule(pod, sched.config.NodeLister)
+func (sched *Scheduler) schedule(assembly *v1.Assembly) (string, error) {
+	host, err := sched.config.Algorithm.Schedule(assembly, sched.config.NodeLister)
 	if err != nil {
-		glog.V(1).Infof("Failed to schedule pod: %v/%v", pod.Namespace, pod.Name)
-		copied, cerr := api.Scheme.Copy(pod)
+		glog.V(1).Infof("Failed to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
+		copied, cerr := api.Scheme.Copy(assembly)
 		if cerr != nil {
 			runtime.HandleError(err)
 			return "", err
 		}
-		pod = copied.(*v1.Pod)
-		sched.config.Error(pod, err)
-		sched.config.Recorder.Eventf(pod, v1.EventTypeWarning, "FailedScheduling", "%v", err)
-		sched.config.PodConditionUpdater.Update(pod, &v1.PodCondition{
-			Type:    v1.PodScheduled,
+		assembly = copied.(*v1.Assembly)
+		sched.config.Error(assembly, err)
+		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "%v", err)
+		sched.config.AssemblyConditionUpdater.Update(assembly, &v1.AssemblyCondition{
+			Type:    v1.AssemblyScheduled,
 			Status:  v1.ConditionFalse,
-			Reason:  v1.PodReasonUnschedulable,
+			Reason:  v1.AssemblyReasonUnschedulable,
 			Message: err.Error(),
 		})
 		return "", err
@@ -184,17 +184,17 @@ func (sched *Scheduler) schedule(pod *v1.Pod) (string, error) {
 	return host, err
 }
 
-// assume signals to the cache that a pod is already in the cache, so that binding can be asnychronous.
-func (sched *Scheduler) assume(pod *v1.Pod, host string) error {
+// assume signals to the cache that a assembly is already in the cache, so that binding can be asnychronous.
+func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	// Optimistically assume that the binding will succeed and send it to apiserver
 	// in the background.
-	// If the binding fails, scheduler will release resources allocated to assumed pod
+	// If the binding fails, scheduler will release resources allocated to assumed assembly
 	// immediately.
-	assumed := *pod
-	assumed.Spec.NodeName = host
-	if err := sched.config.SchedulerCache.AssumePod(&assumed); err != nil {
-		glog.Errorf("scheduler cache AssumePod failed: %v", err)
-		// TODO: This means that a given pod is already in cache (which means it
+	assumed := *assembly
+	assumed.NodeName = host
+	if err := sched.config.SchedulerCache.AssumeAssembly(&assumed); err != nil {
+		glog.Errorf("scheduler cache AssumeAssembly failed: %v", err)
+		// TODO: This means that a given assembly is already in cache (which means it
 		// is either assumed or already added). This is most probably result of a
 		// BUG in retrying logic. As a temporary workaround (which doesn't fully
 		// fix the problem, but should reduce its impact), we simply return here,
@@ -207,30 +207,30 @@ func (sched *Scheduler) assume(pod *v1.Pod, host string) error {
 	// predicates in equivalence cache.
 	// If the binding fails, these invalidated item will not break anything.
 	if sched.config.Ecache != nil {
-		sched.config.Ecache.InvalidateCachedPredicateItemForPodAdd(pod, host)
+		sched.config.Ecache.InvalidateCachedPredicateItemForAssemblyAdd(assembly, host)
 	}
 	return nil
 }
 
-// bind binds a pod to a given node defined in a binding object.  We expect this to run asynchronously, so we
+// bind binds a assembly to a given node defined in a binding object.  We expect this to run asynchronously, so we
 // handle binding metrics internally.
-func (sched *Scheduler) bind(assumed *v1.Pod, b *v1.Binding) error {
+func (sched *Scheduler) bind(assumed *v1.Assembly, b *v1.Binding) error {
 	bindingStart := time.Now()
-	// If binding succeeded then PodScheduled condition will be updated in apiserver so that
+	// If binding succeeded then AssemblyScheduled condition will be updated in apiserver so that
 	// it's atomic with setting host.
 	err := sched.config.Binder.Bind(b)
 	if err := sched.config.SchedulerCache.FinishBinding(assumed); err != nil {
 		return fmt.Errorf("scheduler cache FinishBinding failed: %v", err)
 	}
 	if err != nil {
-		glog.V(1).Infof("Failed to bind pod: %v/%v", assumed.Namespace, assumed.Name)
-		if err := sched.config.SchedulerCache.ForgetPod(assumed); err != nil {
-			return fmt.Errorf("scheduler cache ForgetPod failed: %v", err)
+		glog.V(1).Infof("Failed to bind assembly: %v/%v", assumed.Namespace, assumed.Name)
+		if err := sched.config.SchedulerCache.ForgetAssembly(assumed); err != nil {
+			return fmt.Errorf("scheduler cache ForgetAssembly failed: %v", err)
 		}
 		sched.config.Error(assumed, err)
 		sched.config.Recorder.Eventf(assumed, v1.EventTypeWarning, "FailedScheduling", "Binding rejected: %v", err)
-		sched.config.PodConditionUpdater.Update(assumed, &v1.PodCondition{
-			Type:   v1.PodScheduled,
+		sched.config.AssemblyConditionUpdater.Update(assumed, &v1.AssemblyCondition{
+			Type:   v1.AssemblyScheduled,
 			Status: v1.ConditionFalse,
 			Reason: "BindingRejected",
 		})
@@ -241,36 +241,36 @@ func (sched *Scheduler) bind(assumed *v1.Pod, b *v1.Binding) error {
 	return nil
 }
 
-// scheduleOne does the entire scheduling workflow for a single pod.  It is serialized on the scheduling algorithm's host fitting.
+// scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleOne() {
-	pod := sched.config.NextPod()
-	if pod.DeletionTimestamp != nil {
-		sched.config.Recorder.Eventf(pod, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting pod: %v/%v", pod.Namespace, pod.Name)
-		glog.V(3).Infof("Skip schedule deleting pod: %v/%v", pod.Namespace, pod.Name)
+	assembly := sched.config.NextAssembly()
+	if assembly.DeletionTimestamp != nil {
+		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
+		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		return
 	}
 
-	glog.V(3).Infof("Attempting to schedule pod: %v/%v", pod.Namespace, pod.Name)
+	glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
 
-	// Synchronously attempt to find a fit for the pod.
+	// Synchronously attempt to find a fit for the assembly.
 	start := time.Now()
-	suggestedHost, err := sched.schedule(pod)
+	suggestedHost, err := sched.schedule(assembly)
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
 		return
 	}
 
-	// Tell the cache to assume that a pod now is running on a given node, even though it hasn't been bound yet.
+	// Tell the cache to assume that a assembly now is running on a given node, even though it hasn't been bound yet.
 	// This allows us to keep scheduling without waiting on binding to occur.
-	err = sched.assume(pod, suggestedHost)
+	err = sched.assume(assembly, suggestedHost)
 	if err != nil {
 		return
 	}
 
-	// bind the pod to its host asynchronously (we can do this b/c of the assumption step above).
+	// bind the assembly to its host asynchronously (we can do this b/c of the assumption step above).
 	go func() {
-		err := sched.bind(pod, &v1.Binding{
-			ObjectMeta: metav1.ObjectMeta{Namespace: pod.Namespace, Name: pod.Name, UID: pod.UID},
+		err := sched.bind(assembly, &v1.Binding{
+			ObjectMeta: metav1.ObjectMeta{Namespace: assembly.Namespace, Name: assembly.Name, UID: assembly.UID},
 			Target: v1.ObjectReference{
 				Kind: "Node",
 				Name: suggestedHost,
@@ -278,7 +278,7 @@ func (sched *Scheduler) scheduleOne() {
 		})
 		metrics.E2eSchedulingLatency.Observe(metrics.SinceInMicroseconds(start))
 		if err != nil {
-			glog.Errorf("Internal error binding pod: (%v)", err)
+			glog.Errorf("Internal error binding assembly: (%v)", err)
 		}
 	}()
 }

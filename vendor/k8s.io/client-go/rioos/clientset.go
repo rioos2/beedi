@@ -25,7 +25,7 @@ import (
 	authenticationv1beta1 "k8s.io/client-go/rioos/typed/authentication/v1beta1"
 	authorizationv1 "k8s.io/client-go/rioos/typed/authorization/v1"
 	authorizationv1beta1 "k8s.io/client-go/rioos/typed/authorization/v1beta1"
-	autoscalingv2 "k8s.io/client-go/rioos/typed/autoscaling/v1"
+	autoscalingv1 "k8s.io/client-go/rioos/typed/autoscaling/v1"
 	batchv1 "k8s.io/client-go/rioos/typed/batch/v1"
 	batchv2 "k8s.io/client-go/rioos/typed/batch/v2"
 	certificatesv1beta1 "k8s.io/client-go/rioos/typed/certificates/v1beta1"
@@ -59,7 +59,7 @@ type Interface interface {
 	Authorization() authorizationv1.AuthorizationV1Interface
 	AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1beta1Interface
 	// Deprecated: please explicitly pick a version if possible.
-	Autoscalingv2() autoscalingv2.Autoscalingv2Interface
+	Autoscalingv1() autoscalingv1.Autoscalingv1Interface
 	BatchV1() batchv1.BatchV1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Batch() batchv1.BatchV1Interface
@@ -102,7 +102,7 @@ type Clientset struct {
 	*authenticationv1beta1.AuthenticationV1beta1Client
 	*authorizationv1.AuthorizationV1Client
 	*authorizationv1beta1.AuthorizationV1beta1Client
-	*autoscalingv2.Autoscalingv2Client
+	*autoscalingv1.Autoscalingv1Client
 	*batchv1.BatchV1Client
 	*batchv2.Batchv2Client
 	*certificatesv1beta1.CertificatesV1beta1Client
@@ -202,11 +202,11 @@ func (c *Clientset) AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1b
 }
 
 // Autoscalingv2 retrieves the Autoscalingv2Client
-func (c *Clientset) Autoscalingv2() autoscalingv2.Autoscalingv2Interface {
+func (c *Clientset) Autoscalingv1() autoscalingv1.Autoscalingv1Interface {
 	if c == nil {
 		return nil
 	}
-	return c.Autoscalingv2Client
+	return c.Autoscalingv1Client
 }
 
 // BatchV1 retrieves the BatchV1Client
@@ -426,7 +426,7 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.Autoscalingv2Client, err = autoscalingv2.NewForConfig(&configShallowCopy)
+	cs.Autoscalingv1Client, err = autoscalingv1.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
 	}
@@ -497,7 +497,7 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.AuthenticationV1beta1Client = authenticationv1beta1.NewForConfigOrDie(c)
 	cs.AuthorizationV1Client = authorizationv1.NewForConfigOrDie(c)
 	cs.AuthorizationV1beta1Client = authorizationv1beta1.NewForConfigOrDie(c)
-	cs.Autoscalingv2Client = autoscalingv2.NewForConfigOrDie(c)
+	cs.Autoscalingv1Client = autoscalingv1.NewForConfigOrDie(c)
 	cs.BatchV1Client = batchv1.NewForConfigOrDie(c)
 	cs.Batchv2Client = batchv2.NewForConfigOrDie(c)
 	cs.CertificatesV1beta1Client = certificatesv1beta1.NewForConfigOrDie(c)
@@ -524,7 +524,7 @@ func New(c rest.Interface) *Clientset {
 	cs.AuthenticationV1beta1Client = authenticationv1beta1.New(c)
 	cs.AuthorizationV1Client = authorizationv1.New(c)
 	cs.AuthorizationV1beta1Client = authorizationv1beta1.New(c)
-	cs.Autoscalingv2Client = autoscalingv2.New(c)
+	cs.Autoscalingv1Client = autoscalingv1.New(c)
 	cs.BatchV1Client = batchv1.New(c)
 	cs.Batchv2Client = batchv2.New(c)
 	cs.CertificatesV1beta1Client = certificatesv1beta1.New(c)

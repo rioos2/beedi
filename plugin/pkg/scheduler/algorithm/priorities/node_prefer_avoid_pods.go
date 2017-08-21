@@ -1,3 +1,4 @@
+
 // Copyright (c) 2017 RioCorp Inc.
 
 package priorities
@@ -5,22 +6,22 @@ package priorities
 import (
 	"fmt"
 
+	"k8s.io/api/core/v1"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"k8s.io/api/core/v1"
 )
 
-func CalculateNodePreferAvoidPodsPriorityMap(pod *v1.Pod, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func CalculateNodePreferAvoidAssemblysPriorityMap(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
 	}
 
-	controllerRef := priorityutil.GetControllerRef(pod)
+	controllerRef := priorityutil.GetControllerRef(assembly)
 	if controllerRef != nil {
-		// Ignore pods that are owned by other controller than ReplicationController
+		// Ignore assemblys that are owned by other controller than ReplicationController
 		// or ReplicaSet.
 		if controllerRef.Kind != "ReplicationController" && controllerRef.Kind != "ReplicaSet" {
 			controllerRef = nil
@@ -30,14 +31,14 @@ func CalculateNodePreferAvoidPodsPriorityMap(pod *v1.Pod, meta interface{}, node
 		return schedulerapi.HostPriority{Host: node.Name, Score: 10}, nil
 	}
 
-	avoids, err := v1helper.GetAvoidPodsFromNodeAnnotations(node.Annotations)
+	avoids, err := v1helper.GetAvoidAssemblysFromNodeAnnotations(node.Annotations)
 	if err != nil {
 		// If we cannot get annotation, assume it's schedulable there.
 		return schedulerapi.HostPriority{Host: node.Name, Score: 10}, nil
 	}
-	for i := range avoids.PreferAvoidPods {
-		avoid := &avoids.PreferAvoidPods[i]
-		if avoid.PodSignature.PodController.Kind == controllerRef.Kind && avoid.PodSignature.PodController.UID == controllerRef.UID {
+	for i := range avoids.PreferAvoidAssemblys {
+		avoid := &avoids.PreferAvoidAssemblys[i]
+		if avoid.AssemblySignature.AssemblyController.Kind == controllerRef.Kind && avoid.AssemblySignature.AssemblyController.UID == controllerRef.UID {
 			return schedulerapi.HostPriority{Host: node.Name, Score: 0}, nil
 		}
 	}

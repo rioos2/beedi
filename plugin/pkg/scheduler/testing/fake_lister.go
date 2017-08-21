@@ -1,16 +1,18 @@
+
 // Copyright (c) 2017 RioCorp Inc.
+
 
 package testing
 
 import (
 	"fmt"
 
-	. "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	apps "k8s.io/api/apps/v1beta1"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
+	. "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
 
 var _ NodeLister = &FakeNodeLister{}
@@ -23,16 +25,16 @@ func (f FakeNodeLister) List() ([]*v1.Node, error) {
 	return f, nil
 }
 
-var _ PodLister = &FakePodLister{}
+var _ AssemblyLister = &FakeAssemblyLister{}
 
-// FakePodLister implements PodLister on an []v1.Pods for test purposes.
-type FakePodLister []*v1.Pod
+// FakeAssemblyLister implements AssemblyLister on an []v1.Assemblys for test purposes.
+type FakeAssemblyLister []*v1.Assembly
 
-// List returns []*v1.Pod matching a query.
-func (f FakePodLister) List(s labels.Selector) (selected []*v1.Pod, err error) {
-	for _, pod := range f {
-		if s.Matches(labels.Set(pod.Labels)) {
-			selected = append(selected, pod)
+// List returns []*v1.Assembly matching a query.
+func (f FakeAssemblyLister) List(s labels.Selector) (selected []*v1.Assembly, err error) {
+	for _, assembly := range f {
+		if s.Matches(labels.Set(assembly.Labels)) {
+			selected = append(selected, assembly)
 		}
 	}
 	return selected, nil
@@ -48,23 +50,23 @@ func (f FakeServiceLister) List(labels.Selector) ([]*v1.Service, error) {
 	return f, nil
 }
 
-// GetPodServices gets the services that have the selector that match the labels on the given pod.
-func (f FakeServiceLister) GetPodServices(pod *v1.Pod) (services []*v1.Service, err error) {
-	var selector labels.Selector
-
-	for i := range f {
-		service := f[i]
-		// consider only services that are in the same namespace as the pod
-		if service.Namespace != pod.Namespace {
-			continue
-		}
-		selector = labels.Set(service.Spec.Selector).AsSelectorPreValidated()
-		if selector.Matches(labels.Set(pod.Labels)) {
-			services = append(services, service)
-		}
-	}
-	return
-}
+// // GetAssemblyServices gets the services that have the selector that match the labels on the given assembly.
+// func (f FakeServiceLister) GetAssemblyServices(assembly *v1.Assembly) (services []*v1.Service, err error) {
+// 	var selector labels.Selector
+//
+// 	for i := range f {
+// 		service := f[i]
+// 		// consider only services that are in the same namespace as the assembly
+// 		if service.Namespace != assembly.Namespace {
+// 			continue
+// 		}
+// 		selector = labels.Set(service.Spec.Selector).AsSelectorPreValidated()
+// 		if selector.Matches(labels.Set(assembly.Labels)) {
+// 			services = append(services, service)
+// 		}
+// 	}
+// 	return
+// }
 
 var _ ControllerLister = &FakeControllerLister{}
 
@@ -76,38 +78,38 @@ func (f FakeControllerLister) List(labels.Selector) ([]*v1.ReplicationController
 	return f, nil
 }
 
-// GetPodControllers gets the ReplicationControllers that have the selector that match the labels on the given pod
-func (f FakeControllerLister) GetPodControllers(pod *v1.Pod) (controllers []*v1.ReplicationController, err error) {
-	var selector labels.Selector
-
-	for i := range f {
-		controller := f[i]
-		if controller.Namespace != pod.Namespace {
-			continue
-		}
-		selector = labels.Set(controller.Spec.Selector).AsSelectorPreValidated()
-		if selector.Matches(labels.Set(pod.Labels)) {
-			controllers = append(controllers, controller)
-		}
-	}
-	if len(controllers) == 0 {
-		err = fmt.Errorf("Could not find Replication Controller for pod %s in namespace %s with labels: %v", pod.Name, pod.Namespace, pod.Labels)
-	}
-
-	return
-}
+// // GetAssemblyControllers gets the ReplicationControllers that have the selector that match the labels on the given assembly
+// func (f FakeControllerLister) GetAssemblyControllers(assembly *v1.Assembly) (controllers []*v1.ReplicationController, err error) {
+// 	var selector labels.Selector
+//
+// 	for i := range f {
+// 		controller := f[i]
+// 		if controller.Namespace != assembly.Namespace {
+// 			continue
+// 		}
+// 		selector = labels.Set(controller.Spec.Selector).AsSelectorPreValidated()
+// 		if selector.Matches(labels.Set(assembly.Labels)) {
+// 			controllers = append(controllers, controller)
+// 		}
+// 	}
+// 	if len(controllers) == 0 {
+// 		err = fmt.Errorf("Could not find Replication Controller for assembly %s in namespace %s with labels: %v", assembly.Name, assembly.Namespace, assembly.Labels)
+// 	}
+//
+// 	return
+// }
 
 var _ ReplicaSetLister = &FakeReplicaSetLister{}
 
 // FakeReplicaSetLister implements ControllerLister on []extensions.ReplicaSet for test purposes.
 type FakeReplicaSetLister []*extensions.ReplicaSet
 
-// GetPodReplicaSets gets the ReplicaSets that have the selector that match the labels on the given pod
-func (f FakeReplicaSetLister) GetPodReplicaSets(pod *v1.Pod) (rss []*extensions.ReplicaSet, err error) {
+// GetAssemblyReplicaSets gets the ReplicaSets that have the selector that match the labels on the given assembly
+func (f FakeReplicaSetLister) GetAssemblyReplicaSets(assembly *v1.Assembly) (rss []*extensions.ReplicaSet, err error) {
 	var selector labels.Selector
 
 	for _, rs := range f {
-		if rs.Namespace != pod.Namespace {
+		if rs.Namespace != assembly.Namespace {
 			continue
 		}
 		selector, err = metav1.LabelSelectorAsSelector(rs.Spec.Selector)
@@ -115,12 +117,12 @@ func (f FakeReplicaSetLister) GetPodReplicaSets(pod *v1.Pod) (rss []*extensions.
 			return
 		}
 
-		if selector.Matches(labels.Set(pod.Labels)) {
+		if selector.Matches(labels.Set(assembly.Labels)) {
 			rss = append(rss, rs)
 		}
 	}
 	if len(rss) == 0 {
-		err = fmt.Errorf("Could not find ReplicaSet for pod %s in namespace %s with labels: %v", pod.Name, pod.Namespace, pod.Labels)
+		err = fmt.Errorf("Could not find ReplicaSet for assembly %s in namespace %s with labels: %v", assembly.Name, assembly.Namespace, assembly.Labels)
 	}
 
 	return
@@ -131,24 +133,24 @@ var _ StatefulSetLister = &FakeStatefulSetLister{}
 // FakeStatefulSetLister implements ControllerLister on []apps.StatefulSet for testing purposes.
 type FakeStatefulSetLister []*apps.StatefulSet
 
-// GetPodStatefulSets gets the StatefulSets that have the selector that match the labels on the given pod.
-func (f FakeStatefulSetLister) GetPodStatefulSets(pod *v1.Pod) (sss []*apps.StatefulSet, err error) {
+// GetAssemblyStatefulSets gets the StatefulSets that have the selector that match the labels on the given assembly.
+func (f FakeStatefulSetLister) GetAssemblyStatefulSets(assembly *v1.Assembly) (sss []*apps.StatefulSet, err error) {
 	var selector labels.Selector
 
 	for _, ss := range f {
-		if ss.Namespace != pod.Namespace {
+		if ss.Namespace != assembly.Namespace {
 			continue
 		}
 		selector, err = metav1.LabelSelectorAsSelector(ss.Spec.Selector)
 		if err != nil {
 			return
 		}
-		if selector.Matches(labels.Set(pod.Labels)) {
+		if selector.Matches(labels.Set(assembly.Labels)) {
 			sss = append(sss, ss)
 		}
 	}
 	if len(sss) == 0 {
-		err = fmt.Errorf("Could not find StatefulSet for pod %s in namespace %s with labels: %v", pod.Name, pod.Namespace, pod.Labels)
+		err = fmt.Errorf("Could not find StatefulSet for assembly %s in namespace %s with labels: %v", assembly.Name, assembly.Namespace, assembly.Labels)
 	}
 	return
 }

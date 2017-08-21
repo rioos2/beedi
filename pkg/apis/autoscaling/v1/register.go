@@ -3,7 +3,7 @@
 package v1
 
 import (
-	autoscalingv2 "k8s.io/api/autoscaling/v1"
+	autoscalingv1 "k8s.io/api/autoscaling/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
@@ -11,7 +11,7 @@ import (
 const GroupName = "autoscaling"
 
 // SchemeGroupVersion is group version used to register these objects
-var SchemeGroupVersion = schema.GroupVersion{Group: GroupName, Version: "v2"}
+var SchemeGroupVersion = schema.GroupVersion{Group: GroupName, Version: "v1"}
 
 // Resource takes an unqualified resource and returns a Group qualified GroupResource
 func Resource(resource string) schema.GroupResource {
@@ -19,7 +19,7 @@ func Resource(resource string) schema.GroupResource {
 }
 
 var (
-	localSchemeBuilder = &autoscalingv2.SchemeBuilder
+	localSchemeBuilder = &autoscalingv1.SchemeBuilder
 	AddToScheme        = localSchemeBuilder.AddToScheme
 )
 

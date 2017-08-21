@@ -105,6 +105,10 @@ _rio_scheduler:
 	rm -f _outputs/rio-scheduler
 	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-scheduler ./cmd/rio-scheduler
 
+_rio_nodelet:
+	rm -f _outputs/rio-nodelet
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-nodelet ./cmd/rio-nodelet
+
 _rio_beedi_start:
 	./_outputs/rio-executor -h
 
@@ -114,15 +118,20 @@ _rio_magudi_start:
 _rio_scheduler_start:
 	./_outputs/rio-scheduler -h
 
+_rio_nodelet_start:
+	./_outputs/rio-nodelet -h
+
 #test: _go_test _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
 
-test: _go_test _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
+test: _go_test _rio_beedi _rio_magudi _rio_scheduler _rio_nodelet _rio_beedi_start _rio_magudi_start _rio_scheduler_start _rio_nodelet_start
 
 testb: _go_test _out_dir _rio_beedi _rio_beedi_start
 
 testm: _go_test _out_dir _rio_magudi _rio_magudi_start
 
 tests: _go_test _out_dir _rio_scheduler _rio_scheduler_start
+
+testn: _go_test _out_dir _rio_nodelet _rio_nodelet_start
 
 
 _install_deadcode: git

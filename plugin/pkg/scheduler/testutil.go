@@ -1,7 +1,7 @@
 /*
 Copyright 2017 The Kubernetes Authors.
 
-Licensed under the Apache License, Version 2.0 (the "License");
+
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
@@ -54,8 +54,8 @@ func (fc *FakeConfigurator) GetPredicates(predicateKeys sets.String) (map[string
 	return nil, fmt.Errorf("not implemented")
 }
 
-// GetHardPodAffinitySymmetricWeight is not implemented yet.
-func (fc *FakeConfigurator) GetHardPodAffinitySymmetricWeight() int {
+// GetHardAssemblyAffinitySymmetricWeight is not implemented yet.
+func (fc *FakeConfigurator) GetHardAssemblyAffinitySymmetricWeight() int {
 	panic("not implemented")
 }
 
@@ -65,12 +65,12 @@ func (fc *FakeConfigurator) GetSchedulerName() string {
 }
 
 // MakeDefaultErrorFunc is not implemented yet.
-func (fc *FakeConfigurator) MakeDefaultErrorFunc(backoff *util.PodBackoff, podQueue *cache.FIFO) func(pod *v1.Pod, err error) {
+func (fc *FakeConfigurator) MakeDefaultErrorFunc(backoff *util.AssemblyBackoff, assemblyQueue *cache.FIFO) func(assembly *v1.Assembly, err error) {
 	return nil
 }
 
-// ResponsibleForPod is not implemented yet.
-func (fc *FakeConfigurator) ResponsibleForPod(pod *v1.Pod) bool {
+// ResponsibleForAssembly is not implemented yet.
+func (fc *FakeConfigurator) ResponsibleForAssembly(assembly *v1.Assembly) bool {
 	panic("not implemented")
 }
 
@@ -84,8 +84,8 @@ func (fc *FakeConfigurator) GetClient() clientset.Interface {
 	return nil
 }
 
-// GetScheduledPodLister is not implemented yet.
-func (fc *FakeConfigurator) GetScheduledPodLister() corelisters.PodLister {
+// GetScheduledAssemblyLister is not implemented yet.
+func (fc *FakeConfigurator) GetScheduledAssemblyLister() corelisters.AssemblyLister {
 	return nil
 }
 
