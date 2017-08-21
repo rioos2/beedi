@@ -77,6 +77,12 @@ type ServiceLister interface {
   // GetAssemblyServices(*v1.Assembly) ([]*v1.Service, error)
 }
 
+// StatefulSetLister interface represents anything that can produce a list of StatefulSet; the list is consumed by a scheduler.
+type StatefulSetLister interface {
+	// Gets the StatefulSet for the given assembly.
+	//GetAssemblyStatefulSets(*v1.Assembly) ([]*apps.StatefulSet, error)
+}
+
 // ControllerLister interface represents anything that can produce a list of ReplicationController; the list is consumed by a scheduler.
 type ControllerLister interface {
 	// Lists all the replication controllers
@@ -116,11 +122,7 @@ type EmptyReplicaSetLister struct{}
 // 	return nil, nil
 // }
 
-// StatefulSetLister interface represents anything that can produce a list of StatefulSet; the list is consumed by a scheduler.
-type StatefulSetLister interface {
-	// Gets the StatefulSet for the given assembly.
-	//GetAssemblyStatefulSets(*v1.Assembly) ([]*apps.StatefulSet, error)
-}
+
 //
 var _ StatefulSetLister = &EmptyStatefulSetLister{}
 

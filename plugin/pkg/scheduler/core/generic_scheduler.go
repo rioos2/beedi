@@ -86,10 +86,12 @@ type genericScheduler struct {
 // If it succeeds, it will return the name of the node.
 // If it fails, it will return a Fiterror error with reasons.
 func (g *genericScheduler) Schedule(assembly *v1.Assembly, nodeLister algorithm.NodeLister) (string, error) {
+	fmt.Println("*********************genericScheduler****************",g)
 	trace := utiltrace.New(fmt.Sprintf("Scheduling %s/%s", assembly.Namespace, assembly.Name))
 	defer trace.LogIfLong(100 * time.Millisecond)
 
 	nodes, err := nodeLister.List()
+	fmt.Println("*********************nodeLister****************",nodes)
 	if err != nil {
 		return "", err
 	}
