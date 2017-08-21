@@ -14,6 +14,7 @@ import (
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
+	"fmt"
 )
 
 // AssemblyFactoryInformer provides access to a shared informer and lister for
@@ -21,6 +22,7 @@ import (
 type AssemblyFactoryInformer interface {
 	Informer() cache.SharedIndexInformer
 	Lister() v1.AssemblyFactoryLister
+	// Lister() core_v1.AssemblyFactoryList
 }
 
 type assemblyfactoryInformer struct {
@@ -50,5 +52,11 @@ func (f *assemblyfactoryInformer) Informer() cache.SharedIndexInformer {
 }
 
 func (f *assemblyfactoryInformer) Lister() v1.AssemblyFactoryLister {
+// func (f *assemblyfactoryInformer) Lister() core_v1.AssemblyFactoryList {
+	fmt.Println("00000000000000000000000000000000000000000000000000000000000000000000000000okay")
 	return v1.NewAssemblyFactoryLister(f.Informer().GetIndexer())
+	// assembly := core_v1.AssemblyFactoryList{}
+	// return assembly
+	// return core_v1.AssemblyFactoryList{}
+	// return v1.AssemblyFactoryLister{}
 }

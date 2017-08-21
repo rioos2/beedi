@@ -106,10 +106,10 @@ func (rsc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer rsc.queue.ShutDown()
 
-	glog.Infof("Starting replica set controller")
-	defer glog.Infof("Shutting down replica set Controller")
+	glog.Infof("Starting assembly factory controller")
+	defer glog.Infof("Shutting down assembly factory Controller")
 
-	if !controller.WaitForCacheSync("replica set", stopCh, rsc.assemblyListerSynced, rsc.assemblyFactoryListerSynced) {
+	if !controller.WaitForCacheSync("assembly factory", stopCh, rsc.assemblyListerSynced, rsc.assemblyFactoryListerSynced) {
 		return
 	}
 
