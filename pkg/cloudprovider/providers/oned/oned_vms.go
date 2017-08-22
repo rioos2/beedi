@@ -130,7 +130,7 @@ func (on *Opennebula) OperationPending(vmName string) (bool, string, error) {
 	return true, "volumeStatus", nil
 }
 
-// Deployes given cinder volume to the compute running kubelet
+// Deployes given cinder volume to the compute running nodelet
 func (on *Opennebula) DeployVm(vm *compute.VirtualMachine) (string, error) {
 	// volume, err := on.getInstance(instanceID)
 	// if err != nil {
@@ -173,7 +173,7 @@ func (on *Opennebula) DeployVm(vm *compute.VirtualMachine) (string, error) {
 	return "volume.ID", nil
 }
 
-// DestroyVm detaches given cinder volume from the compute running kubelet
+// DestroyVm detaches given cinder volume from the compute running nodelet
 func (on *Opennebula) DestroyVm(nodeID, instanceID string) error {
 	// volume, err := on.getInstance(instanceID)
 	// if err != nil {
@@ -194,7 +194,7 @@ func (on *Opennebula) DestroyVm(nodeID, instanceID string) error {
 	// 	return errors.New(errMsg)
 	// } else {
 	// 	startTime := time.Now()
-	// 	// This is a blocking call and effects kubelet's performance directly.
+	// 	// This is a blocking call and effects nodelet's performance directly.
 	// 	// We should consider kicking it out into a separate routine, if it is bad.
 	// 	err = volumedeploy.Delete(cClient, nodeID, volume.ID).ExtractErr()
 	// 	timeTaken := time.Since(startTime).Seconds()
@@ -299,7 +299,7 @@ func (on *Opennebula) DeleteInstance(instanceID string) error {
 
 }
 
-// Get device path of deployed volume to the compute running kubelet, as known by cinder
+// Get device path of deployed volume to the compute running nodelet, as known by cinder
 func (on *Opennebula) GetDeploymentVmPath(nodeID, instanceID string) (string, error) {
 	// // See issue #33128 - Cinder does not always tell you the right device path, as such
 	// // we must only use this value as a last resort.

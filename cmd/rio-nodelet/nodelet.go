@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-// The kubelet binary is responsible for maintaining a set of containers on a particular host VM.
+// The nodelet binary is responsible for maintaining a set of containers on a particular host VM.
 // It syncs data from both configuration file(s) as well as from a quorum of etcd servers.
 // It then queries Docker to see what is currently running.  It synchronizes the configuration data,
 // with the running set of containers by starting or stopping Docker containers.
@@ -22,7 +22,7 @@ import (
 )
 
 func main() {
-	s := options.NewKubeletServer()
+	s := options.NewNodeletServer()
 	s.AddFlags(pflag.CommandLine)
 
 	flag.InitFlags()
@@ -32,7 +32,7 @@ func main() {
 	verflag.PrintAndExitIfRequested()
 
 	if s.ExperimentalDockershim {
-		if err := app.RunDockershim(&s.KubeletConfiguration, &s.ContainerRuntimeOptions); err != nil {
+		if err := app.RunDockershim(&s.NodeletConfiguration, &s.ContainerRuntimeOptions); err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			os.Exit(1)
 		}

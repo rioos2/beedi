@@ -26,7 +26,7 @@ import (
 // which specifies the directory to search for additional third party instance
 // plugins.
 // The list of plugins is manually compiled. This code and the plugin
-// initialization code for kubelet really, really need a through refactor.
+// initialization code for nodelet really, really need a through refactor.
 func ProbeDeploymentPlugins(config componentconfig.InstanceConfiguration) []instance.CloudPlugin {
 	allPlugins := []instance.CloudPlugin{}
 	allPlugins = append(allPlugins, one.ProbeInstancePlugins()...)

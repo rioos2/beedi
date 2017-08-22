@@ -31,11 +31,11 @@ import (
 	authorizationclient "k8s.io/client-go/rioos/typed/authorization/v1beta1"
 
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	"gitlab.com/rioos/beedi/pkg/kubelet/server"
+	"gitlab.com/rioos/beedi/pkg/nodelet/server"
 )
 
-// BuildAuth creates an authenticator, an authorizer, and a matching authorizer attributes getter compatible with the kubelet's needs
-func BuildAuth(nodeName types.NodeName, client clientset.Interface, config componentconfig.KubeletConfiguration) (server.AuthInterface, error) {
+// BuildAuth creates an authenticator, an authorizer, and a matching authorizer attributes getter compatible with the nodelet's needs
+func BuildAuth(nodeName types.NodeName, client clientset.Interface, config componentconfig.NodeletConfiguration) (server.AuthInterface, error) {
 	// Get clients, if provided
 	var (
 		tokenClient authenticationclient.TokenReviewInterface
@@ -58,11 +58,11 @@ func BuildAuth(nodeName types.NodeName, client clientset.Interface, config compo
 		return nil, err
 	}
 
-	return server.NewKubeletAuth(authenticator, attributes, authorizer), nil
+	return server.NewNodeletAuth(authenticator, attributes, authorizer), nil
 }
 
-// BuildAuthn creates an authenticator compatible with the kubelet's needs
-func BuildAuthn(client authenticationclient.TokenReviewInterface, authn componentconfig.KubeletAuthentication) (authenticator.Request, error) {
+// BuildAuthn creates an authenticator compatible with the nodelet's needs
+func BuildAuthn(client authenticationclient.TokenReviewInterface, authn componentconfig.NodeletAuthentication) (authenticator.Request, error) {
 	authenticatorConfig := authenticatorfactory.DelegatingAuthenticatorConfig{
 		Anonymous:    authn.Anonymous.Enabled,
 		CacheTTL:     authn.Webhook.CacheTTL.Duration,
@@ -80,13 +80,13 @@ func BuildAuthn(client authenticationclient.TokenReviewInterface, authn componen
 	return authenticator, err
 }
 
-// BuildAuthz creates an authorizer compatible with the kubelet's needs
-func BuildAuthz(client authorizationclient.SubjectAccessReviewInterface, authz componentconfig.KubeletAuthorization) (authorizer.Authorizer, error) {
+// BuildAuthz creates an authorizer compatible with the nodelet's needs
+func BuildAuthz(client authorizationclient.SubjectAccessReviewInterface, authz componentconfig.NodeletAuthorization) (authorizer.Authorizer, error) {
 	switch authz.Mode {
-	case componentconfig.KubeletAuthorizationModeAlwaysAllow:
+	case componentconfig.NodeletAuthorizationModeAlwaysAllow:
 		return authorizerfactory.NewAlwaysAllowAuthorizer(), nil
 
-	case componentconfig.KubeletAuthorizationModeWebhook:
+	case componentconfig.NodeletAuthorizationModeWebhook:
 		if client == nil {
 			return nil, errors.New("no client provided, cannot use webhook authorization")
 		}

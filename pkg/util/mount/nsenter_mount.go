@@ -13,7 +13,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
-// NsenterMounter is part of experimental support for running the kubelet
+// NsenterMounter is part of experimental support for running the nodelet
 // in a container.  Currently, all docker containers receive their own mount
 // namespaces.  NsenterMounter works by executing nsenter to run commands in
 // the host's mount namespace.
@@ -21,17 +21,17 @@ import (
 // NsenterMounter requires:
 //
 // 1.  Docker >= 1.6 due to the dependency on the slave propagation mode
-//     of the bind-mount of the kubelet root directory in the container.
+//     of the bind-mount of the nodelet root directory in the container.
 //     Docker 1.5 used a private propagation mode for bind-mounts, so mounts
 //     performed in the host's mount namespace do not propagate out to the
 //     bind-mount in this docker version.
 // 2.  The host's root filesystem must be available at /rootfs
-// 3.  The nsenter binary must be on the Kubelet process' PATH in the container's
+// 3.  The nsenter binary must be on the Nodelet process' PATH in the container's
 //     filesystem.
-// 4.  The Kubelet process must have CAP_SYS_ADMIN (required by nsenter); at
-//     the present, this effectively means that the kubelet is running in a
+// 4.  The Nodelet process must have CAP_SYS_ADMIN (required by nsenter); at
+//     the present, this effectively means that the nodelet is running in a
 //     privileged container.
-// 5.  The volume path used by the Kubelet must be the same inside and outside
+// 5.  The volume path used by the Nodelet must be the same inside and outside
 //     the container and be writable by the container (to initialize volume)
 //     contents. TODO: remove this requirement.
 // 6.  The host image must have mount, findmnt, and umount binaries in /bin,
@@ -64,7 +64,7 @@ func NewNsenterMounter() *NsenterMounter {
 			m.paths[binary] = binPath
 			break
 		}
-		// TODO: error, so that the kubelet can stop if the mounts don't exist
+		// TODO: error, so that the nodelet can stop if the mounts don't exist
 	}
 	return m
 }

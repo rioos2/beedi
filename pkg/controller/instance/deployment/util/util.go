@@ -51,7 +51,7 @@ func DetermineInstanceAction(assembly *v1.Assembly, desiredStateOfWorld cache.De
 	// keepTerminatedAssemblyInstance := desiredStateOfWorld.GetKeepTerminatedAssemblyInstancesForNode(nodeName)
 	//
 	// if cloudhelper.IsAssemblyTerminated(assembly, assembly.Status) {
-	// 	// if assembly is terminate we let kubelet policy dictate if instance
+	// 	// if assembly is terminate we let nodelet policy dictate if instance
 	// 	// should be detached or not
 	// 	return keepTerminatedAssemblyInstance
 	// }

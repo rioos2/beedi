@@ -15,7 +15,7 @@ const (
 	// and removed when node becomes reachable (NodeReady status ConditionTrue).
 	TaintNodeUnreachable = "node.alpha.kubernetes.io/unreachable"
 
-	// When kubelet is started with the "external" cloud provider, then
+	// When nodelet is started with the "external" cloud provider, then
 	// it sets this taint on a node to mark it as unusable, until a controller
 	// from the cloud-controller-manager intitializes this node, and then removes
 	// the taint

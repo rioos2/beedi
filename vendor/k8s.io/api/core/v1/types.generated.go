@@ -48834,7 +48834,7 @@ func (x *NodeDaemonEndpoints) CodecEncodeSelf(e *codec1978.Encoder) {
 			if yyr2 || yy2arr2 {
 				z.EncSendContainerState(codecSelfer_containerArrayElem1234)
 				if yyq2[0] {
-					yy4 := &x.KubeletEndpoint
+					yy4 := &x.NodeletEndpoint
 					yy4.CodecEncodeSelf(e)
 				} else {
 					r.EncodeNil()
@@ -48842,9 +48842,9 @@ func (x *NodeDaemonEndpoints) CodecEncodeSelf(e *codec1978.Encoder) {
 			} else {
 				if yyq2[0] {
 					z.EncSendContainerState(codecSelfer_containerMapKey1234)
-					r.EncodeString(codecSelferC_UTF81234, string("kubeletEndpoint"))
+					r.EncodeString(codecSelferC_UTF81234, string("nodeletEndpoint"))
 					z.EncSendContainerState(codecSelfer_containerMapValue1234)
-					yy6 := &x.KubeletEndpoint
+					yy6 := &x.NodeletEndpoint
 					yy6.CodecEncodeSelf(e)
 				}
 			}
@@ -48909,11 +48909,11 @@ func (x *NodeDaemonEndpoints) codecDecodeSelfFromMap(l int, d *codec1978.Decoder
 		yys3 := string(yys3Slc)
 		z.DecSendContainerState(codecSelfer_containerMapValue1234)
 		switch yys3 {
-		case "kubeletEndpoint":
+		case "nodeletEndpoint":
 			if r.TryDecodeAsNil() {
-				x.KubeletEndpoint = DaemonEndpoint{}
+				x.NodeletEndpoint = DaemonEndpoint{}
 			} else {
-				yyv4 := &x.KubeletEndpoint
+				yyv4 := &x.NodeletEndpoint
 				yyv4.CodecDecodeSelf(d)
 			}
 		default:
@@ -48942,9 +48942,9 @@ func (x *NodeDaemonEndpoints) codecDecodeSelfFromArray(l int, d *codec1978.Decod
 	}
 	z.DecSendContainerState(codecSelfer_containerArrayElem1234)
 	if r.TryDecodeAsNil() {
-		x.KubeletEndpoint = DaemonEndpoint{}
+		x.NodeletEndpoint = DaemonEndpoint{}
 	} else {
-		yyv6 := &x.KubeletEndpoint
+		yyv6 := &x.NodeletEndpoint
 		yyv6.CodecDecodeSelf(d)
 	}
 	for {
@@ -49113,17 +49113,17 @@ func (x *NodeSystemInfo) CodecEncodeSelf(e *codec1978.Encoder) {
 				_ = yym22
 				if false {
 				} else {
-					r.EncodeString(codecSelferC_UTF81234, string(x.KubeletVersion))
+					r.EncodeString(codecSelferC_UTF81234, string(x.NodeletVersion))
 				}
 			} else {
 				z.EncSendContainerState(codecSelfer_containerMapKey1234)
-				r.EncodeString(codecSelferC_UTF81234, string("kubeletVersion"))
+				r.EncodeString(codecSelferC_UTF81234, string("nodeletVersion"))
 				z.EncSendContainerState(codecSelfer_containerMapValue1234)
 				yym23 := z.EncBinary()
 				_ = yym23
 				if false {
 				} else {
-					r.EncodeString(codecSelferC_UTF81234, string(x.KubeletVersion))
+					r.EncodeString(codecSelferC_UTF81234, string(x.NodeletVersion))
 				}
 			}
 			if yyr2 || yy2arr2 {
@@ -49316,11 +49316,11 @@ func (x *NodeSystemInfo) codecDecodeSelfFromMap(l int, d *codec1978.Decoder) {
 					*((*string)(yyv14)) = r.DecodeString()
 				}
 			}
-		case "kubeletVersion":
+		case "nodeletVersion":
 			if r.TryDecodeAsNil() {
-				x.KubeletVersion = ""
+				x.NodeletVersion = ""
 			} else {
-				yyv16 := &x.KubeletVersion
+				yyv16 := &x.NodeletVersion
 				yym17 := z.DecBinary()
 				_ = yym17
 				if false {
@@ -49522,9 +49522,9 @@ func (x *NodeSystemInfo) codecDecodeSelfFromArray(l int, d *codec1978.Decoder) {
 	}
 	z.DecSendContainerState(codecSelfer_containerArrayElem1234)
 	if r.TryDecodeAsNil() {
-		x.KubeletVersion = ""
+		x.NodeletVersion = ""
 	} else {
-		yyv37 := &x.KubeletVersion
+		yyv37 := &x.NodeletVersion
 		yym38 := z.DecBinary()
 		_ = yym38
 		if false {

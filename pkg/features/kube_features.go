@@ -28,13 +28,13 @@ const (
 
 	// owner: @mtaufen
 	// alpha: v1.4
-	DynamicKubeletConfig utilfeature.Feature = "DynamicKubeletConfig"
+	DynamicNodeletConfig utilfeature.Feature = "DynamicNodeletConfig"
 
 	// owner: timstclair
 	// alpha: v1.5
 	//
 	// StreamingProxyRedirects controls whether the apiserver should intercept (and follow)
-	// redirects from the backend (Kubelet) for streaming requests (exec/attach/port-forward).
+	// redirects from the backend (Nodelet) for streaming requests (exec/attach/port-forward).
 	StreamingProxyRedirects utilfeature.Feature = genericfeatures.StreamingProxyRedirects
 
 	// owner: @pweil-
@@ -71,17 +71,17 @@ const (
 	// owner: @jcbsmpsn
 	// alpha: v1.7
 	//
-	// Gets a server certificate for the kubelet from the Certificate Signing
+	// Gets a server certificate for the nodelet from the Certificate Signing
 	// Request API instead of generating one self signed and auto rotates the
 	// certificate as expiration approaches.
-	RotateKubeletServerCertificate utilfeature.Feature = "RotateKubeletServerCertificate"
+	RotateNodeletServerCertificate utilfeature.Feature = "RotateNodeletServerCertificate"
 
 	// owner: @jcbsmpsn
 	// alpha: v1.7
 	//
 	// Automatically renews the client certificate used for communicating with
 	// the API server as the certificate approaches expiration.
-	RotateKubeletClientCertificate utilfeature.Feature = "RotateKubeletClientCertificate"
+	RotateNodeletClientCertificate utilfeature.Feature = "RotateNodeletClientCertificate"
 
 	// owner: @msau
 	// alpha: v1.7
@@ -118,14 +118,14 @@ func init() {
 var defaultKubernetesFeatureGates = map[utilfeature.Feature]utilfeature.FeatureSpec{
 	ExternalTrafficLocalOnly:                    {Default: true, PreRelease: utilfeature.GA},
 	AppArmor:                                    {Default: true, PreRelease: utilfeature.Beta},
-	DynamicKubeletConfig:                        {Default: false, PreRelease: utilfeature.Alpha},
+	DynamicNodeletConfig:                        {Default: false, PreRelease: utilfeature.Alpha},
 	DynamicVolumeProvisioning:                   {Default: true, PreRelease: utilfeature.Alpha},
 	ExperimentalHostUserNamespaceDefaultingGate: {Default: false, PreRelease: utilfeature.Beta},
 	ExperimentalCriticalPodAnnotation:           {Default: false, PreRelease: utilfeature.Alpha},
 	Accelerators:                                {Default: false, PreRelease: utilfeature.Alpha},
 	TaintBasedEvictions:                         {Default: false, PreRelease: utilfeature.Alpha},
-	RotateKubeletServerCertificate:              {Default: false, PreRelease: utilfeature.Alpha},
-	RotateKubeletClientCertificate:              {Default: false, PreRelease: utilfeature.Alpha},
+	RotateNodeletServerCertificate:              {Default: false, PreRelease: utilfeature.Alpha},
+	RotateNodeletClientCertificate:              {Default: false, PreRelease: utilfeature.Alpha},
 	PersistentLocalVolumes:                      {Default: false, PreRelease: utilfeature.Alpha},
 	LocalStorageCapacityIsolation:               {Default: false, PreRelease: utilfeature.Alpha},
 	DebugContainers:                             {Default: false, PreRelease: utilfeature.Alpha},

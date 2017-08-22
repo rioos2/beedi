@@ -45,7 +45,7 @@ type TimerConfig struct {
 	// ReconcilerMaxWaitForUnmountDuration is the maximum amount of time the
 	// deploy detach controller will wait for a instance to be safely unmounted
 	// from its node. Once this time has expired, the controller will assume the
-	// node or kubelet are unresponsive and will detach the instance anyway.
+	// node or nodelet are unresponsive and will detach the instance anyway.
 	ReconcilerMaxWaitForRollbackDuration time.Duration
 
 	// DesiredStateOfWorldPopulatorLoopSleepPeriod is the amount of time the
@@ -511,7 +511,7 @@ func (adc *deploymentService) assemblyDelete(obj interface{}) {
 
 // InstanceHost implementation
 // This is an unfortunate requirement of the current factoring of instance plugin
-// initializing code. It requires kubelet specific methods used by the mounting
+// initializing code. It requires nodelet specific methods used by the mounting
 // code to be implemented by all initializers even if the initializer does not
 // do mounting (like this deploy/detach controller).
 // Issue kubernetes/kubernetes/issues/14217 to fix this.

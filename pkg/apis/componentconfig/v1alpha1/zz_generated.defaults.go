@@ -14,7 +14,7 @@ import (
 func RegisterDefaults(scheme *runtime.Scheme) error {
 	scheme.AddTypeDefaultingFunc(&KubeProxyConfiguration{}, func(obj interface{}) { SetObjectDefaults_KubeProxyConfiguration(obj.(*KubeProxyConfiguration)) })
 	scheme.AddTypeDefaultingFunc(&RioSchedulerConfiguration{}, func(obj interface{}) { SetObjectDefaults_RioSchedulerConfiguration(obj.(*RioSchedulerConfiguration)) })
-	scheme.AddTypeDefaultingFunc(&KubeletConfiguration{}, func(obj interface{}) { SetObjectDefaults_KubeletConfiguration(obj.(*KubeletConfiguration)) })
+	scheme.AddTypeDefaultingFunc(&NodeletConfiguration{}, func(obj interface{}) { SetObjectDefaults_NodeletConfiguration(obj.(*NodeletConfiguration)) })
 	return nil
 }
 
@@ -27,6 +27,6 @@ func SetObjectDefaults_RioSchedulerConfiguration(in *RioSchedulerConfiguration) 
 	SetDefaults_LeaderElectionConfiguration(&in.LeaderElection)
 }
 
-func SetObjectDefaults_KubeletConfiguration(in *KubeletConfiguration) {
-	SetDefaults_KubeletConfiguration(in)
+func SetObjectDefaults_NodeletConfiguration(in *NodeletConfiguration) {
+	SetDefaults_NodeletConfiguration(in)
 }

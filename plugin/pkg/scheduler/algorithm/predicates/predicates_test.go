@@ -25,7 +25,7 @@ package predicates
 // 	"k8s.io/apimachinery/pkg/api/resource"
 // 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 // 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-// 	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+// 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 // 	schedulertesting "gitlab.com/rioos/beedi/plugin/pkg/scheduler/testing"
@@ -3547,13 +3547,13 @@ package predicates
 // func TestVolumeZonePredicate(t *testing.T) {
 // 	pvInfo := FakePersistentVolumeInfo{
 // 		{
-// 			ObjectMeta: metav1.ObjectMeta{Name: "Vol_1", Labels: map[string]string{kubeletapis.LabelZoneFailureDomain: "zone_1"}},
+// 			ObjectMeta: metav1.ObjectMeta{Name: "Vol_1", Labels: map[string]string{nodeletapis.LabelZoneFailureDomain: "zone_1"}},
 // 		},
 // 		{
-// 			ObjectMeta: metav1.ObjectMeta{Name: "Vol_2", Labels: map[string]string{kubeletapis.LabelZoneRegion: "zone_2", "uselessLabel": "none"}},
+// 			ObjectMeta: metav1.ObjectMeta{Name: "Vol_2", Labels: map[string]string{nodeletapis.LabelZoneRegion: "zone_2", "uselessLabel": "none"}},
 // 		},
 // 		{
-// 			ObjectMeta: metav1.ObjectMeta{Name: "Vol_3", Labels: map[string]string{kubeletapis.LabelZoneRegion: "zone_3"}},
+// 			ObjectMeta: metav1.ObjectMeta{Name: "Vol_3", Labels: map[string]string{nodeletapis.LabelZoneRegion: "zone_3"}},
 // 		},
 // 	}
 //
@@ -3590,7 +3590,7 @@ package predicates
 // 			Node: &v1.Node{
 // 				ObjectMeta: metav1.ObjectMeta{
 // 					Name:   "host1",
-// 					Labels: map[string]string{kubeletapis.LabelZoneFailureDomain: "zone_1"},
+// 					Labels: map[string]string{nodeletapis.LabelZoneFailureDomain: "zone_1"},
 // 				},
 // 			},
 // 			Fits: true,
@@ -3611,7 +3611,7 @@ package predicates
 // 			Node: &v1.Node{
 // 				ObjectMeta: metav1.ObjectMeta{
 // 					Name:   "host1",
-// 					Labels: map[string]string{kubeletapis.LabelZoneFailureDomain: "zone_1", "uselessLabel": "none"},
+// 					Labels: map[string]string{nodeletapis.LabelZoneFailureDomain: "zone_1", "uselessLabel": "none"},
 // 				},
 // 			},
 // 			Fits: true,
@@ -3622,7 +3622,7 @@ package predicates
 // 			Node: &v1.Node{
 // 				ObjectMeta: metav1.ObjectMeta{
 // 					Name:   "host1",
-// 					Labels: map[string]string{kubeletapis.LabelZoneRegion: "zone_2", "uselessLabel": "none"},
+// 					Labels: map[string]string{nodeletapis.LabelZoneRegion: "zone_2", "uselessLabel": "none"},
 // 				},
 // 			},
 // 			Fits: true,
@@ -3633,7 +3633,7 @@ package predicates
 // 			Node: &v1.Node{
 // 				ObjectMeta: metav1.ObjectMeta{
 // 					Name:   "host1",
-// 					Labels: map[string]string{kubeletapis.LabelZoneRegion: "no_zone_2", "uselessLabel": "none"},
+// 					Labels: map[string]string{nodeletapis.LabelZoneRegion: "no_zone_2", "uselessLabel": "none"},
 // 				},
 // 			},
 // 			Fits: false,
@@ -3644,7 +3644,7 @@ package predicates
 // 			Node: &v1.Node{
 // 				ObjectMeta: metav1.ObjectMeta{
 // 					Name:   "host1",
-// 					Labels: map[string]string{kubeletapis.LabelZoneFailureDomain: "no_zone_1", "uselessLabel": "none"},
+// 					Labels: map[string]string{nodeletapis.LabelZoneFailureDomain: "no_zone_1", "uselessLabel": "none"},
 // 				},
 // 			},
 // 			Fits: false,

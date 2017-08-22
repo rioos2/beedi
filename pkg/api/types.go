@@ -369,7 +369,7 @@ const (
 
 // Represents a one instance resource in Opennebula.
 // A Cinder volume must exist before mounting to a container.
-// The volume must also be in the same region as the kubelet.
+// The volume must also be in the same region as the nodelet.
 // One instances support ownership management and SELinux relabeling.
 type OneInstanceSource struct {
 	// instance id used to identify the instance in opennebula
@@ -745,11 +745,11 @@ type VolumeSource struct {
 	// +optional
 	EmptyDir *EmptyDirVolumeSource
 	// GCEPersistentDisk represents a GCE Disk resource that is attached to a
-	// kubelet's host machine and then exposed to the pod.
+	// nodelet's host machine and then exposed to the pod.
 	// +optional
 	GCEPersistentDisk *GCEPersistentDiskVolumeSource
 	// AWSElasticBlockStore represents an AWS EBS disk that is attached to a
-	// kubelet's host machine and then exposed to the pod.
+	// nodelet's host machine and then exposed to the pod.
 	// +optional
 	AWSElasticBlockStore *AWSElasticBlockStoreVolumeSource
 	// GitRepo represents a git repository at a particular revision.
@@ -762,7 +762,7 @@ type VolumeSource struct {
 	// +optional
 	NFS *NFSVolumeSource
 	// ISCSIVolumeSource represents an ISCSI Disk resource that is attached to a
-	// kubelet's host machine and then exposed to the pod.
+	// nodelet's host machine and then exposed to the pod.
 	// +optional
 	ISCSI *ISCSIVolumeSource
 	// Glusterfs represents a Glusterfs mount on the host that shares a pod's lifetime
@@ -784,7 +784,7 @@ type VolumeSource struct {
 	// +optional
 	FlexVolume *FlexVolumeSource
 
-	// Cinder represents a cinder volume attached and mounted on kubelets host machine
+	// Cinder represents a cinder volume attached and mounted on nodelets host machine
 	// +optional
 	Cinder *CinderVolumeSource
 
@@ -792,14 +792,14 @@ type VolumeSource struct {
 	// +optional
 	CephFS *CephFSVolumeSource
 
-	// Flocker represents a Flocker volume attached to a kubelet's host machine. This depends on the Flocker control service being running
+	// Flocker represents a Flocker volume attached to a nodelet's host machine. This depends on the Flocker control service being running
 	// +optional
 	Flocker *FlockerVolumeSource
 
 	// DownwardAPI represents metadata about the pod that should populate this volume
 	// +optional
 	DownwardAPI *DownwardAPIVolumeSource
-	// FC represents a Fibre Channel resource that is attached to a kubelet's host machine and then exposed to the pod.
+	// FC represents a Fibre Channel resource that is attached to a nodelet's host machine and then exposed to the pod.
 	// +optional
 	FC *FCVolumeSource
 	// AzureFile represents an Azure File Service mount on the host and bind mount to the pod.
@@ -808,23 +808,23 @@ type VolumeSource struct {
 	// ConfigMap represents a configMap that should populate this volume
 	// +optional
 	ConfigMap *ConfigMapVolumeSource
-	// VsphereVolume represents a vSphere volume attached and mounted on kubelets host machine
+	// VsphereVolume represents a vSphere volume attached and mounted on nodelets host machine
 	// +optional
 	VsphereVolume *VsphereVirtualDiskVolumeSource
 	// AzureDisk represents an Azure Data Disk mount on the host and bind mount to the pod.
 	// +optional
 	AzureDisk *AzureDiskVolumeSource
-	// PhotonPersistentDisk represents a Photon Controller persistent disk attached and mounted on kubelets host machine
+	// PhotonPersistentDisk represents a Photon Controller persistent disk attached and mounted on nodelets host machine
 	PhotonPersistentDisk *PhotonPersistentDiskVolumeSource
 	// Items for all in one resources secrets, configmaps, and downward API
 	Projected *ProjectedVolumeSource
-	// PortworxVolume represents a portworx volume attached and mounted on kubelets host machine
+	// PortworxVolume represents a portworx volume attached and mounted on nodelets host machine
 	// +optional
 	PortworxVolume *PortworxVolumeSource
 	// ScaleIO represents a ScaleIO persistent volume attached and mounted on Kubernetes nodes.
 	// +optional
 	ScaleIO *ScaleIOVolumeSource
-	// StorageOS represents a StorageOS volume that is attached to the kubelet's host machine and mounted into the pod
+	// StorageOS represents a StorageOS volume that is attached to the nodelet's host machine and mounted into the pod
 	// +optional
 	StorageOS *StorageOSVolumeSource
 }
@@ -833,11 +833,11 @@ type VolumeSource struct {
 // Exactly one of its members must be set.
 type PersistentVolumeSource struct {
 	// GCEPersistentDisk represents a GCE Disk resource that is attached to a
-	// kubelet's host machine and then exposed to the pod.
+	// nodelet's host machine and then exposed to the pod.
 	// +optional
 	GCEPersistentDisk *GCEPersistentDiskVolumeSource
 	// AWSElasticBlockStore represents an AWS EBS disk that is attached to a
-	// kubelet's host machine and then exposed to the pod.
+	// nodelet's host machine and then exposed to the pod.
 	// +optional
 	AWSElasticBlockStore *AWSElasticBlockStoreVolumeSource
 	// HostPath represents a directory on the host.
@@ -859,37 +859,37 @@ type PersistentVolumeSource struct {
 	// +optional
 	Quobyte *QuobyteVolumeSource
 	// ISCSIVolumeSource represents an ISCSI resource that is attached to a
-	// kubelet's host machine and then exposed to the pod.
+	// nodelet's host machine and then exposed to the pod.
 	// +optional
 	ISCSI *ISCSIVolumeSource
 	// FlexVolume represents a generic volume resource that is
 	// provisioned/attached using an exec based plugin. This is an alpha feature and may change in future.
 	// +optional
 	FlexVolume *FlexVolumeSource
-	// Cinder represents a cinder volume attached and mounted on kubelets host machine
+	// Cinder represents a cinder volume attached and mounted on nodelets host machine
 	// +optional
 	Cinder *CinderVolumeSource
 	// CephFS represents a Ceph FS mount on the host that shares a pod's lifetime
 	// +optional
 	CephFS *CephFSVolumeSource
-	// FC represents a Fibre Channel resource that is attached to a kubelet's host machine and then exposed to the pod.
+	// FC represents a Fibre Channel resource that is attached to a nodelet's host machine and then exposed to the pod.
 	// +optional
 	FC *FCVolumeSource
-	// Flocker represents a Flocker volume attached to a kubelet's host machine. This depends on the Flocker control service being running
+	// Flocker represents a Flocker volume attached to a nodelet's host machine. This depends on the Flocker control service being running
 	// +optional
 	Flocker *FlockerVolumeSource
 	// AzureFile represents an Azure File Service mount on the host and bind mount to the pod.
 	// +optional
 	AzureFile *AzureFileVolumeSource
-	// VsphereVolume represents a vSphere volume attached and mounted on kubelets host machine
+	// VsphereVolume represents a vSphere volume attached and mounted on nodelets host machine
 	// +optional
 	VsphereVolume *VsphereVirtualDiskVolumeSource
 	// AzureDisk represents an Azure Data Disk mount on the host and bind mount to the pod.
 	// +optional
 	AzureDisk *AzureDiskVolumeSource
-	// PhotonPersistentDisk represents a Photon Controller persistent disk attached and mounted on kubelets host machine
+	// PhotonPersistentDisk represents a Photon Controller persistent disk attached and mounted on nodelets host machine
 	PhotonPersistentDisk *PhotonPersistentDiskVolumeSource
-	// PortworxVolume represents a portworx volume attached and mounted on kubelets host machine
+	// PortworxVolume represents a portworx volume attached and mounted on nodelets host machine
 	// +optional
 	PortworxVolume *PortworxVolumeSource
 	// ScaleIO represents a ScaleIO persistent volume attached and mounted on Kubernetes nodes.
@@ -898,7 +898,7 @@ type PersistentVolumeSource struct {
 	// Local represents directly-attached storage with node affinity
 	// +optional
 	Local *LocalVolumeSource
-	// StorageOS represents a StorageOS volume that is attached to the kubelet's host machine and mounted into the pod
+	// StorageOS represents a StorageOS volume that is attached to the nodelet's host machine and mounted into the pod
 	// More info: https://releases.k8s.io/HEAD/examples/volumes/storageos/README.md
 	// +optional
 	StorageOS *StorageOSPersistentVolumeSource
@@ -1150,7 +1150,7 @@ const (
 // Represents a Persistent Disk resource in Google Compute Engine.
 //
 // A GCE PD must exist before mounting to a container. The disk must
-// also be in the same GCE project and zone as the kubelet. A GCE PD
+// also be in the same GCE project and zone as the nodelet. A GCE PD
 // can only be mounted as read/write once or read-only many times. GCE
 // PDs support ownership management and SELinux relabeling.
 type GCEPersistentDiskVolumeSource struct {
@@ -1163,7 +1163,7 @@ type GCEPersistentDiskVolumeSource struct {
 	// +optional
 	FSType string
 	// Optional: Partition on the disk to mount.
-	// If omitted, kubelet will attempt to mount the device name.
+	// If omitted, nodelet will attempt to mount the device name.
 	// Ex. For /dev/sda1, this field is "1", for /dev/sda, this field is 0 or empty.
 	// +optional
 	Partition int32
@@ -1265,7 +1265,7 @@ type FlexVolumeSource struct {
 // Represents a Persistent Disk resource in AWS.
 //
 // An AWS EBS disk must exist before mounting to a container. The disk
-// must also be in the same AWS zone as the kubelet. An AWS EBS disk
+// must also be in the same AWS zone as the nodelet. An AWS EBS disk
 // can only be mounted as read/write once. AWS EBS volumes support
 // ownership management and SELinux relabeling.
 type AWSElasticBlockStoreVolumeSource struct {
@@ -1278,7 +1278,7 @@ type AWSElasticBlockStoreVolumeSource struct {
 	// +optional
 	FSType string
 	// Optional: Partition on the disk to mount.
-	// If omitted, kubelet will attempt to mount the device name.
+	// If omitted, nodelet will attempt to mount the device name.
 	// Ex. For /dev/sda1, this field is "1", for /dev/sda, this field is 0 or empty.
 	// +optional
 	Partition int32
@@ -1448,7 +1448,7 @@ type RBDVolumeSource struct {
 
 // Represents a cinder volume resource in Openstack. A Cinder volume
 // must exist before mounting to a container. The volume must also be
-// in the same region as the kubelet. Cinder volumes support ownership
+// in the same region as the nodelet. Cinder volumes support ownership
 // management and SELinux relabeling.
 type CinderVolumeSource struct {
 	// Unique id of the volume used to identify the cinder volume
@@ -2067,11 +2067,11 @@ type Probe struct {
 type PullPolicy string
 
 const (
-	// PullAlways means that kubelet always attempts to pull the latest image.  Container will fail If the pull fails.
+	// PullAlways means that nodelet always attempts to pull the latest image.  Container will fail If the pull fails.
 	PullAlways PullPolicy = "Always"
-	// PullNever means that kubelet never pulls an image, but only uses a local image.  Container will fail if the image isn't present
+	// PullNever means that nodelet never pulls an image, but only uses a local image.  Container will fail if the image isn't present
 	PullNever PullPolicy = "Never"
-	// PullIfNotPresent means that kubelet pulls if the image isn't present on disk. Container will fail if the image isn't present and the pull fails.
+	// PullIfNotPresent means that nodelet pulls if the image isn't present on disk. Container will fail if the image isn't present and the pull fails.
 	PullIfNotPresent PullPolicy = "IfNotPresent"
 )
 
@@ -2351,16 +2351,16 @@ type DNSPolicy string
 const (
 	// DNSClusterFirstWithHostNet indicates that the pod should use cluster DNS
 	// first, if it is available, then fall back on the default
-	// (as determined by kubelet) DNS settings.
+	// (as determined by nodelet) DNS settings.
 	DNSClusterFirstWithHostNet DNSPolicy = "ClusterFirstWithHostNet"
 
 	// DNSClusterFirst indicates that the pod should use cluster DNS
 	// first unless hostNetwork is true, if it is available, then
-	// fall back on the default (as determined by kubelet) DNS settings.
+	// fall back on the default (as determined by nodelet) DNS settings.
 	DNSClusterFirst DNSPolicy = "ClusterFirst"
 
 	// DNSDefault indicates that the pod should use the default (as
-	// determined by kubelet) DNS settings.
+	// determined by nodelet) DNS settings.
 	DNSDefault DNSPolicy = "Default"
 )
 
@@ -2593,7 +2593,7 @@ type TaintEffect string
 
 const (
 	// Do not allow new pods to schedule onto the node unless they tolerate the taint,
-	// but allow all pods submitted to Kubelet without going through the scheduler
+	// but allow all pods submitted to Nodelet without going through the scheduler
 	// to start, and allow all already-running pods to continue running.
 	// Enforced by the scheduler.
 	TaintEffectNoSchedule TaintEffect = "NoSchedule"
@@ -2603,8 +2603,8 @@ const (
 	TaintEffectPreferNoSchedule TaintEffect = "PreferNoSchedule"
 	// NOT YET IMPLEMENTED. TODO: Uncomment field once it is implemented.
 	// Like TaintEffectNoSchedule, but additionally do not allow pods submitted to
-	// Kubelet without going through the scheduler to start.
-	// Enforced by Kubelet and the scheduler.
+	// Nodelet without going through the scheduler to start.
+	// Enforced by Nodelet and the scheduler.
 	// TaintEffectNoScheduleNoAdmit TaintEffect = "NoScheduleNoAdmit"
 	// Evict any already-running pods that do not tolerate the taint.
 	// Currently enforced by NodeController.
@@ -2785,7 +2785,7 @@ type PodSecurityContext struct {
 	// +optional
 	RunAsUser *int64
 	// Indicates that the container must run as a non-root user.
-	// If true, the Kubelet will validate the image at runtime to ensure that it
+	// If true, the Nodelet will validate the image at runtime to ensure that it
 	// does not run as UID 0 (root) and fail to start the container if it does.
 	// If unset or false, no such validation will be performed.
 	// May also be set in SecurityContext.  If set in both SecurityContext and
@@ -2798,14 +2798,14 @@ type PodSecurityContext struct {
 	// +optional
 	SupplementalGroups []int64
 	// A special supplemental group that applies to all containers in a pod.
-	// Some volume types allow the Kubelet to change the ownership of that volume
+	// Some volume types allow the Nodelet to change the ownership of that volume
 	// to be owned by the pod:
 	//
 	// 1. The owning GID will be the FSGroup
 	// 2. The setgid bit is set (new files created in the volume will be owned by FSGroup)
 	// 3. The permission bits are OR'd with rw-rw----
 	//
-	// If unset, the Kubelet will not modify the ownership and permissions of any volume.
+	// If unset, the Nodelet will not modify the ownership and permissions of any volume.
 	// +optional
 	FSGroup *int64
 }
@@ -2841,8 +2841,8 @@ type PodStatus struct {
 	// +optional
 	PodIP string
 
-	// Date and time at which the object was acknowledged by the Kubelet.
-	// This is before the Kubelet pulled the container image(s) for the pod.
+	// Date and time at which the object was acknowledged by the Nodelet.
+	// This is before the Nodelet pulled the container image(s) for the pod.
 	// +optional
 	StartTime *metav1.Time
 	// +optional
@@ -2862,7 +2862,7 @@ type PodStatus struct {
 	ContainerStatuses []ContainerStatus
 }
 
-// PodStatusResult is a wrapper for PodStatus returned by kubelet that can be encode/decoded
+// PodStatusResult is a wrapper for PodStatus returned by nodelet that can be encode/decoded
 type PodStatusResult struct {
 	metav1.TypeMeta
 	// +optional
@@ -2986,7 +2986,7 @@ type ReplicationControllerConditionType string
 const (
 	// ReplicationControllerReplicaFailure is added in a replication controller when one of its pods
 	// fails to be created due to insufficient quota, limit ranges, pod security policy, node selectors,
-	// etc. or deleted due to kubelet being down or finalizers are failing.
+	// etc. or deleted due to nodelet being down or finalizers are failing.
 	ReplicationControllerReplicaFailure ReplicationControllerConditionType = "ReplicaFailure"
 )
 
@@ -3272,7 +3272,7 @@ type ServiceAccount struct {
 
 	// ImagePullSecrets is a list of references to secrets in the same namespace to use for pulling any images
 	// in pods that reference this ServiceAccount.  ImagePullSecrets are distinct from Secrets because Secrets
-	// can be mounted in the pod, but ImagePullSecrets are only accessed by the kubelet.
+	// can be mounted in the pod, but ImagePullSecrets are only accessed by the nodelet.
 	// +optional
 	ImagePullSecrets []LocalObjectReference
 
@@ -3409,9 +3409,9 @@ type DaemonEndpoint struct {
 
 // NodeDaemonEndpoints lists ports opened by daemons running on the Node.
 type NodeDaemonEndpoints struct {
-	// Endpoint on which Kubelet is listening.
+	// Endpoint on which Nodelet is listening.
 	// +optional
-	KubeletEndpoint DaemonEndpoint
+	NodeletEndpoint DaemonEndpoint
 }
 
 // NodeSystemInfo is a set of ids/uuids to uniquely identify the node.
@@ -3432,8 +3432,8 @@ type NodeSystemInfo struct {
 	OSImage string
 	// ContainerRuntime Version reported by the node.
 	ContainerRuntimeVersion string
-	// Kubelet Version reported by the node.
-	KubeletVersion string
+	// Nodelet Version reported by the node.
+	NodeletVersion string
 	// KubeProxy Version reported by the node.
 	KubeProxyVersion string
 	// The Operating System reported by the node
@@ -3547,14 +3547,14 @@ type NodeConditionType string
 // node condition. In the future, we will add more. The proposed set of conditions are:
 // NodeReady, NodeReachable
 const (
-	// NodeReady means kubelet is healthy and ready to accept pods.
+	// NodeReady means nodelet is healthy and ready to accept pods.
 	NodeReady NodeConditionType = "Ready"
-	// NodeOutOfDisk means the kubelet will not accept new pods due to insufficient free disk
+	// NodeOutOfDisk means the nodelet will not accept new pods due to insufficient free disk
 	// space on the node.
 	NodeOutOfDisk NodeConditionType = "OutOfDisk"
-	// NodeMemoryPressure means the kubelet is under pressure due to insufficient available memory.
+	// NodeMemoryPressure means the nodelet is under pressure due to insufficient available memory.
 	NodeMemoryPressure NodeConditionType = "MemoryPressure"
-	// NodeDiskPressure means the kubelet is under pressure due to insufficient available disk.
+	// NodeDiskPressure means the nodelet is under pressure due to insufficient available disk.
 	NodeDiskPressure NodeConditionType = "DiskPressure"
 	// NodeNetworkUnavailable means that network for the node is not correctly configured.
 	NodeNetworkUnavailable NodeConditionType = "NetworkUnavailable"
@@ -4446,7 +4446,7 @@ type SecurityContext struct {
 	// +optional
 	RunAsUser *int64
 	// Indicates that the container must run as a non-root user.
-	// If true, the Kubelet will validate the image at runtime to ensure that it
+	// If true, the Nodelet will validate the image at runtime to ensure that it
 	// does not run as UID 0 (root) and fail to start the container if it does.
 	// If unset or false, no such validation will be performed.
 	// May also be set in PodSecurityContext.  If set in both SecurityContext and

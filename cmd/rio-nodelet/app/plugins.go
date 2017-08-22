@@ -24,9 +24,9 @@ import (
 	_ "gitlab.com/rioos/beedi/pkg/credentialprovider/gcp"
 	_ "gitlab.com/rioos/beedi/pkg/credentialprovider/rancher"
 	// Network plugins
-	"gitlab.com/rioos/beedi/pkg/kubelet/network"
-	"gitlab.com/rioos/beedi/pkg/kubelet/network/cni"
-	"gitlab.com/rioos/beedi/pkg/kubelet/network/kubenet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/network"
+	"gitlab.com/rioos/beedi/pkg/nodelet/network/cni"
+	"gitlab.com/rioos/beedi/pkg/nodelet/network/kubenet"
 	// Volume plugins
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/aws_ebs"
@@ -66,11 +66,11 @@ import (
 func ProbeVolumePlugins(pluginDir string) []volume.VolumePlugin {
 	allPlugins := []volume.VolumePlugin{}
 
-	// The list of plugins to probe is decided by the kubelet binary, not
+	// The list of plugins to probe is decided by the nodelet binary, not
 	// by dynamic linking or other "magic".  Plugins will be analyzed and
 	// initialized later.
 	//
-	// Kubelet does not currently need to configure volume plugins.
+	// Nodelet does not currently need to configure volume plugins.
 	// If/when it does, see kube-controller-manager/app/plugins.go for example of using volume.VolumeConfig
 	allPlugins = append(allPlugins, aws_ebs.ProbeVolumePlugins()...)
 	allPlugins = append(allPlugins, empty_dir.ProbeVolumePlugins()...)

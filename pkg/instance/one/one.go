@@ -176,9 +176,9 @@ func getStorageCost(price v1.JsonPairs, stype string) string {
 //
 // // Abstract interface to PD operations.
 // type onedManager interface {
-// 	// // Attaches the disk to the kubelet's host machine.
+// 	// // Attaches the disk to the nodelet's host machine.
 // 	DeployVm(deployer *oneInstanceDeployer, globalPDPath string) error
-// 	// Detaches the disk from the kubelet's host machine.
+// 	// Detaches the disk from the nodelet's host machine.
 // 	DestroyVm(destroy *oneInstanceDeployer) error
 // 	// Creates a instance
 // 	// CreateInstance(provisioner *oneInstanceProvisioner) (instanceID string, instanceSizeGB int, labels map[string]string, err error)
@@ -196,7 +196,7 @@ func getStorageCost(price v1.JsonPairs, stype string) string {
 //
 //
 // // cinderPersistentDisk instances are disk resources provided by C3
-// // that are attached to the kubelet's host machine and exposed to the pod.
+// // that are attached to the nodelet's host machine and exposed to the pod.
 // type oneInstance struct {
 // 	insName string
 // 	assemblyUID  types.UID
@@ -230,7 +230,7 @@ func getStorageCost(price v1.JsonPairs, stype string) string {
 // }
 //
 // // Unmounts the bind mount, and detaches the disk only if the PD
-// // resource was the last reference to that disk on the kubelet.
+// // resource was the last reference to that disk on the nodelet.
 // func (c *oneInstanceDestroyer) TearDownAt(dir string) error {
 // 	return nil
 // }

@@ -30,15 +30,15 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	certutil "k8s.io/client-go/util/cert"
-	"gitlab.com/rioos/beedi/pkg/kubelet/util/csr"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/csr"
 )
 
 const (
-	defaultKubeletClientCertificateFile = "kubelet-client.crt"
-	defaultKubeletClientKeyFile         = "kubelet-client.key"
+	defaultNodeletClientCertificateFile = "nodelet-client.crt"
+	defaultNodeletClientKeyFile         = "nodelet-client.key"
 )
 
-// bootstrapClientCert requests a client cert for kubelet if the kubeconfigPath file does not exist.
+// bootstrapClientCert requests a client cert for nodelet if the kubeconfigPath file does not exist.
 // The kubeconfig at bootstrapPath is used to request a client certificate from the API server.
 // On success, a kubeconfig file referencing the generated key and obtained certificate is written to kubeconfigPath.
 // The certificate and key file are stored in certDir.
@@ -69,7 +69,7 @@ func bootstrapClientCert(kubeconfigPath string, bootstrapPath string, certDir st
 	success := false
 
 	// Get the private key.
-	keyPath, err := filepath.Abs(filepath.Join(certDir, defaultKubeletClientKeyFile))
+	keyPath, err := filepath.Abs(filepath.Join(certDir, defaultNodeletClientKeyFile))
 	if err != nil {
 		return fmt.Errorf("unable to build bootstrap key path: %v", err)
 	}
@@ -79,7 +79,7 @@ func bootstrapClientCert(kubeconfigPath string, bootstrapPath string, certDir st
 	}
 
 	// Get the cert.
-	certPath, err := filepath.Abs(filepath.Join(certDir, defaultKubeletClientCertificateFile))
+	certPath, err := filepath.Abs(filepath.Join(certDir, defaultNodeletClientCertificateFile))
 	if err != nil {
 		return fmt.Errorf("unable to build bootstrap client cert path: %v", err)
 	}
