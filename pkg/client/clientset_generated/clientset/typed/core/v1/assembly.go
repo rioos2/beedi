@@ -9,10 +9,8 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	"fmt"
 )
 
-var count int = 0
 // AssemblysGetter has a method to return a AssemblyInterface.
 // A group's client should implement this interface.
 type AssemblysGetter interface {
@@ -118,39 +116,12 @@ func (c *assemblys) Get(name string, options metav1.GetOptions) (result *v1.Asse
 
 // List takes label and field selectors, and returns the list of Assemblys that match those selectors.
 func (c *assemblys) List(opts metav1.ListOptions) (result *v1.AssemblyList, err error) {
-	fmt.Println("*******assemblys***************List***********************")
-	// result = &v1.AssemblyList{}
-	// err = c.client.Get().
-	// 	Resource("assemblys").
-	// 	VersionedParams(&opts, scheme.ParameterCodec).
-	// 	Do().
-	// 	Into(result)
-
-    err = nil
-		result = &v1.AssemblyList{
-			TypeMeta: metav1.TypeMeta{
-				Kind: "default",
-				APIVersion: "v1",
-			},
-			ListMeta: metav1.ListMeta{
-				SelfLink: "/api/v1/assemblys",
-				ResourceVersion: "0",
-			},
-			Items: []v1.Assembly{
-				v1.Assembly{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      fmt.Sprintf("ASM001-%d", count),
-						Namespace: "default",
-					},
-          ParentId: "AMS002",
-					Status: v1.AssemblyStatus{
-             InstanceID: "sdfghjklasdfghjk",
-						 Phase: v1.AssemblyPending,
-					},
-				},
-			},
-		}
-		count++
+	result = &v1.AssemblyList{}
+	err = c.client.Get().
+		Resource("assemblys").
+		VersionedParams(&opts, scheme.ParameterCodec).
+		Do().
+		Into(result)
 	return
 }
 
