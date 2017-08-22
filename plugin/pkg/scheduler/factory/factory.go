@@ -515,7 +515,7 @@ func (f *ConfigFactory) getNextAssembly() *v1.Assembly {
 }
 
 func (f *ConfigFactory) ResponsibleForAssembly(assembly *v1.Assembly) bool {
-	return false // f.schedulerName == assembly.Spec.SchedulerName
+	return assembly != nil  // f.schedulerName == assembly.Spec.SchedulerName
 }
 
 func getNodeConditionPredicate() corelisters.NodeConditionPredicate {

@@ -5,7 +5,7 @@ package v1
 import (
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v1 "k8s.io/api/core/v1"
-	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
@@ -22,11 +22,11 @@ type AssemblyInterface interface {
 	Create(*v1.Assembly) (*v1.Assembly, error)
 	Update(*v1.Assembly) (*v1.Assembly, error)
 	UpdateStatus(*v1.Assembly) (*v1.Assembly, error)
-	Delete(name string, options *meta_v1.DeleteOptions) error
-	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
-	Get(name string, options meta_v1.GetOptions) (*v1.Assembly, error)
-	List(opts meta_v1.ListOptions) (*v1.AssemblyList, error)
-	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
+	Delete(name string, options *metav1.DeleteOptions) error
+	DeleteCollection(options *metav1.DeleteOptions, listOptions metav1.ListOptions) error
+	Get(name string, options metav1.GetOptions) (*v1.Assembly, error)
+	List(opts metav1.ListOptions) (*v1.AssemblyList, error)
+	Watch(opts metav1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Assembly, err error)
 	AssemblyExpansion
 }
@@ -83,7 +83,7 @@ func (c *assemblys) UpdateStatus(assembly *v1.Assembly) (result *v1.Assembly, er
 }
 
 // Delete takes name of the assembly and deletes it. Returns an error if one occurs.
-func (c *assemblys) Delete(name string, options *meta_v1.DeleteOptions) error {
+func (c *assemblys) Delete(name string, options *metav1.DeleteOptions) error {
 	return c.client.Delete().
 		Resource("assemblys").
 		Name(name).
@@ -93,7 +93,7 @@ func (c *assemblys) Delete(name string, options *meta_v1.DeleteOptions) error {
 }
 
 // DeleteCollection deletes a collection of objects.
-func (c *assemblys) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
+func (c *assemblys) DeleteCollection(options *metav1.DeleteOptions, listOptions metav1.ListOptions) error {
 	return c.client.Delete().
 		Resource("assemblys").
 		VersionedParams(&listOptions, scheme.ParameterCodec).
@@ -103,7 +103,7 @@ func (c *assemblys) DeleteCollection(options *meta_v1.DeleteOptions, listOptions
 }
 
 // Get takes name of the assembly, and returns the corresponding assembly object, and an error if there is any.
-func (c *assemblys) Get(name string, options meta_v1.GetOptions) (result *v1.Assembly, err error) {
+func (c *assemblys) Get(name string, options metav1.GetOptions) (result *v1.Assembly, err error) {
 	result = &v1.Assembly{}
 	err = c.client.Get().
 		Resource("assemblys").
@@ -115,7 +115,7 @@ func (c *assemblys) Get(name string, options meta_v1.GetOptions) (result *v1.Ass
 }
 
 // List takes label and field selectors, and returns the list of Assemblys that match those selectors.
-func (c *assemblys) List(opts meta_v1.ListOptions) (result *v1.AssemblyList, err error) {
+func (c *assemblys) List(opts metav1.ListOptions) (result *v1.AssemblyList, err error) {
 	result = &v1.AssemblyList{}
 	err = c.client.Get().
 		Resource("assemblys").
@@ -126,7 +126,7 @@ func (c *assemblys) List(opts meta_v1.ListOptions) (result *v1.AssemblyList, err
 }
 
 // Watch returns a watch.Interface that watches the requested assemblys.
-func (c *assemblys) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
+func (c *assemblys) Watch(opts metav1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
 	return c.client.Get().
 		Resource("assemblys").

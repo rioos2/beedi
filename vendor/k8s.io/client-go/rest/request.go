@@ -5,7 +5,7 @@ Copyright 2014 The Kubernetes Authors.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -126,16 +126,14 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		backoff = &NoBackoff{}
 	}
 
- // fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
-
-
- //	fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
-
 	pathPrefix := "/"
 	if baseURL != nil {
 		pathPrefix = path.Join(pathPrefix, baseURL.Path)
 	}
-	//fmt.Printf(" pathPrefix   %v",pathPrefix)
+
+	// fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
+	//
+	// fmt.Printf("\n pathPrefix   %v",pathPrefix)
 
 	r := &Request{
 		client:      client,
@@ -672,6 +670,8 @@ func (r *Request) Watch() (watch.Interface, error) {
 	if client == nil {
 		client = http.DefaultClient
 	}
+	fmt.Println("\n\n  [",r.verb,"]   baseURL   +=======>  ",r.URL())
+
 	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 	resp, err := client.Do(req)
 	updateURLMetrics(r, resp, err)
