@@ -34,6 +34,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
+
 const (
 	// Realistic value of the burstReplica field for the replica set manager based off
 	// performance requirements for kubernetes 1.0.
@@ -109,7 +110,7 @@ func (rsc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
 	glog.Infof("Starting assembly factory controller")
 	defer glog.Infof("Shutting down assembly factory Controller")
 
-	if !controller.WaitForCacheSync("assembly factory", stopCh, rsc.assemblyListerSynced, rsc.assemblyFactoryListerSynced) {
+	if !controller.WaitForCacheSync("assemblyfactory", stopCh, rsc.assemblyListerSynced, rsc.assemblyFactoryListerSynced) {
 		return
 	}
 

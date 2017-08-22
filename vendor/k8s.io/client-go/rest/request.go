@@ -5,7 +5,7 @@ Copyright 2014 The Kubernetes Authors.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -119,6 +119,7 @@ type Request struct {
 	throttle   flowcontrol.RateLimiter
 }
 
+
 // NewRequest creates a new request helper object for accessing runtime.Objects on a server.
 func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPath string, content ContentConfig, serializers Serializers, backoff BackoffManager, throttle flowcontrol.RateLimiter) *Request {
 	if backoff == nil {
@@ -126,10 +127,10 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		backoff = &NoBackoff{}
 	}
 
- // fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
+  fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
 
 
- //	fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
+ 	fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
 
 	pathPrefix := "/"
 	if baseURL != nil {
@@ -153,6 +154,8 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
+	fmt.Println("-00000000000000000000000000000000000request=============================")
+	fmt.Println(r)
 	return r
 }
 
@@ -698,6 +701,7 @@ func (r *Request) Watch() (watch.Interface, error) {
 		return nil, fmt.Errorf("for request '%+v', got status: %v", url, resp.StatusCode)
 	}
 	framer := r.serializers.Framer.NewFrameReader(resp.Body)
+
 	decoder := streaming.NewDecoder(framer, r.serializers.StreamingSerializer)
 	return watch.NewStreamWatcher(restclientwatch.NewDecoder(decoder, r.serializers.Decoder)), nil
 }
@@ -901,8 +905,12 @@ func (r *Request) Do() Result {
 
 	var result Result
 	err := r.request(func(req *http.Request, resp *http.Response) {
+		fmt.Println("=======================response================")
+		fmt.Println("%v",resp)
 		result = r.transformResponse(resp, req)
 	})
+	fmt.Println("=======================result================")
+	fmt.Println("%v",result)
 	if err != nil {
 		return Result{err: err}
 	}
@@ -935,12 +943,15 @@ func (r *Request) transformResponse(resp *http.Response, req *http.Request) Resu
 			body = data
 		}
 	}
-
+  fmt.Println("-----------------body 1------------------")
+	fmt.Println(body)
 	glogBody("Response Body", body)
 
 	// verify the content type is accurate
 	contentType := resp.Header.Get("Content-Type")
 	decoder := r.serializers.Decoder
+	fmt.Println("---------------decoder---------------------")
+	fmt.Println(decoder)
 	if len(contentType) > 0 && (decoder == nil || (len(r.content.ContentType) > 0 && contentType != r.content.ContentType)) {
 		mediaType, params, err := mime.ParseMediaType(contentType)
 		if err != nil {
@@ -1163,7 +1174,11 @@ func (r Result) Into(obj runtime.Object) error {
 	if len(r.body) == 0 {
 		return fmt.Errorf("0-length response")
 	}
-
+  fmt.Println("-------------------object------------------------")
+	fmt.Println(obj)
+	fmt.Println("--------------------------r.body-----------------------")
+	fmt.Println(r.body)
+	fmt.Println(reflect.TypeOf(r.body))
 	out, _, err := r.decoder.Decode(r.body, nil, obj)
 	if err != nil || out == obj {
 		return err

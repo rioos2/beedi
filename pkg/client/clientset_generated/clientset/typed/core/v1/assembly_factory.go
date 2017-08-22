@@ -9,6 +9,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
+	"fmt"
 )
 
 // AssemblyFactorysGetter has a method to return a AssemblyFactoryInterface.
@@ -116,17 +117,19 @@ func (c *assemblyfactorys) Get(name string, options meta_v1.GetOptions) (result 
 // List takes label and field selectors, and returns the list of AssemblyFactorys that match those selectors.
 func (c *assemblyfactorys) List(opts meta_v1.ListOptions) (result *v1.AssemblyFactoryList, err error) {
 	result = &v1.AssemblyFactoryList{}
+	fmt.Println("--------------------factory list-----------------------------")
 	err = c.client.Get().
 		Resource("assemblyfactorys").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
-		Into(result)
+		Into(result)		
 	return
 }
 
 // Watch returns a watch.Interface that watches the requested assemblyfactorys.
 func (c *assemblyfactorys) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
+	fmt.Println("--------------------factory watch-----------------------------")
 	return c.client.Get().
 		Resource("assemblyfactorys").
 		VersionedParams(&opts, scheme.ParameterCodec).

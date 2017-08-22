@@ -110,7 +110,7 @@ func (c *horizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, l
 }
 
 // Get takes name of the horizontalPodAutoscaler, and returns the corresponding horizontalPodAutoscaler object, and an error if there is any.
-/*func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalPodAutoscaler, err error) {
+func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalPodAutoscaler, err error) {
 	result = &v2.HorizontalPodAutoscaler{}
 	err = c.client.Get().
 		Namespace(c.ns).
@@ -121,8 +121,8 @@ func (c *horizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, l
 		Into(result)
 
 	return
-}*/
-
+}
+/*
 func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (*v2.HorizontalPodAutoscaler, error) {
 	return fakeResult(), nil
 }
@@ -185,10 +185,10 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 		CreatedAt: "",
 		UpdatedAt: "",
 	}
-}
+}*/
 
 // List takes label and field selectors, and returns the list of HorizontalPodAutoscalers that match those selectors.
-/*func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
+func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
 	result = &v2.HorizontalPodAutoscalerList{}
 	err = c.client.Get().
 		Namespace(c.ns).
@@ -197,8 +197,8 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 		Do().
 		Into(result)
 	return
-}*/
-
+}
+/*
 func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
 	return fakeListResult(), nil
 }
@@ -265,7 +265,7 @@ func fakeListResult() *v2.HorizontalPodAutoscalerList {
 			},
 		},
 	}
-}
+}*/
 
 // Watch returns a watch.Interface that watches the requested horizontalPodAutoscalers.
 func (c *horizontalPodAutoscalers) Watch(opts v1.ListOptions) (watch.Interface, error) {

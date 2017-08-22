@@ -35,8 +35,10 @@ func Encode(e Encoder, obj Object) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+
 // Decode is a convenience wrapper for decoding data into an Object.
 func Decode(d Decoder, data []byte) (Object, error) {
+	fmt.Println("11111111111111111111111111codec decode11111111111111111111111111111111111111")
 	obj, _, err := d.Decode(data, nil, nil)
 	return obj, err
 }

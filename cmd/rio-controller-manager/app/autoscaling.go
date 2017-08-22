@@ -7,20 +7,18 @@
 package app
 
 import (
-	"fmt"
+//	"fmt"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
-	"k8s.io/apimachinery/pkg/runtime/schema"
+//	"k8s.io/apimachinery/pkg/runtime/schema"
 	resourceclient "k8s.io/metrics/pkg/client/clientset_generated/clientset/typed/metrics/v1alpha1"
 	"k8s.io/metrics/pkg/client/custom_metrics"
 )
 
 func startHPAController(ctx ControllerContext) (bool, error) {
-	fmt.Println("++++++++++++++++++++start____________________________")
-	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
+	/*if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
 		return false, nil
-	}
-	fmt.Println("000000000000000000000000000000000000000000000000000")
+	}*/
 	// use the new-style clients if support for custom metrics is enabled
 	return startHPAControllerWithRESTClient(ctx)
 }

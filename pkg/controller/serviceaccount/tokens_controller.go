@@ -213,8 +213,6 @@ func (e *TokensController) syncServiceAccount() {
 	if quit {
 		return
 	}
-	fmt.Println("++++++++++++++++++++++key+++++++++++++++++++++++++++++++++++")
-	fmt.Println(key)
 	defer e.syncServiceAccountQueue.Done(key)
 
 	retry := false
@@ -227,8 +225,7 @@ func (e *TokensController) syncServiceAccount() {
 		glog.Error(err)
 		return
 	}
-	fmt.Println("+++++++++++++++++++++++++saInfo++++++++++++++++++++++++++++++++")
-	fmt.Println(saInfo)
+	
 	sa, err := e.getServiceAccount(saInfo.namespace, saInfo.name, saInfo.uid, false)
 	switch {
 	case err != nil:

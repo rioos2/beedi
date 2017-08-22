@@ -11,10 +11,9 @@ import (
 	core_v1 "k8s.io/api/core/v1"
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	watch "k8s.io/apimachinery/pkg/watch"
+//	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
-	"fmt"
 )
 
 // AssemblyFactoryInformer provides access to a shared informer and lister for
@@ -29,15 +28,16 @@ type assemblyfactoryInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
+
 func newAssemblyFactoryInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
 				return client.CoreV1().AssemblyFactorys().List(options)
 			},
-			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
-				return client.CoreV1().AssemblyFactorys().Watch(options)
-			},
+		//	WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
+		//		return client.CoreV1().AssemblyFactorys().Watch(options)
+		//	},
 		},
 		&core_v1.AssemblyFactory{},
 		resyncPeriod,
@@ -52,11 +52,5 @@ func (f *assemblyfactoryInformer) Informer() cache.SharedIndexInformer {
 }
 
 func (f *assemblyfactoryInformer) Lister() v1.AssemblyFactoryLister {
-// func (f *assemblyfactoryInformer) Lister() core_v1.AssemblyFactoryList {
-	fmt.Println("00000000000000000000000000000000000000000000000000000000000000000000000000okay")
 	return v1.NewAssemblyFactoryLister(f.Informer().GetIndexer())
-	// assembly := core_v1.AssemblyFactoryList{}
-	// return assembly
-	// return core_v1.AssemblyFactoryList{}
-	// return v1.AssemblyFactoryLister{}
 }

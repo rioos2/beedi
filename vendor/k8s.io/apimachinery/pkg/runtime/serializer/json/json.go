@@ -5,7 +5,7 @@ package json
 import (
 	"encoding/json"
 	"io"
-
+  "fmt"
 	"github.com/ghodss/yaml"
 	"github.com/ugorji/go/codec"
 
@@ -58,6 +58,10 @@ var _ recognizer.RecognizingDecoder = &Serializer{}
 // normal JSON/YAML unmarshalling. If into is provided and the original data is not fully qualified with kind/version/group, the type of
 // the into will be used to alter the returned gvk. On success or most errors, the method will return the calculated schema kind.
 func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
+  fmt.Println("11111111111111111111111111json decode11111111111111111111111111111111111111")
+	fmt.Println(originalData)
+	fmt.Println(gvk)
+	fmt.Println(into)
 	if versioned, ok := into.(*runtime.VersionedObjects); ok {
 		into = versioned.Last()
 		obj, actual, err := s.Decode(originalData, gvk, into)
@@ -67,7 +71,7 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		versioned.Objects = []runtime.Object{obj}
 		return versioned, actual, nil
 	}
-
+ fmt.Println("---------------------after version ok--------------------------")
 	data := originalData
 	if s.yaml {
 		altered, err := yaml.YAMLToJSON(data)
@@ -76,12 +80,13 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		}
 		data = altered
 	}
-
+  fmt.Println("---------------------after yaml --------------------------")
 	actual, err := s.meta.Interpret(data)
 	if err != nil {
 		return nil, nil, err
 	}
-
+  fmt.Println("---------------------before apply actual data--------------------------")
+	fmt.Println(actual)
 	if gvk != nil {
 		// apply kind and version defaulting from provided default
 		if len(actual.Kind) == 0 {
@@ -95,16 +100,19 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 			actual.Version = gvk.Version
 		}
 	}
-
+	fmt.Println("---------------------after apply actual data--------------------------")
+	fmt.Println(actual)
 	if unk, ok := into.(*runtime.Unknown); ok && unk != nil {
 		unk.Raw = originalData
 		unk.ContentType = runtime.ContentTypeJSON
 		unk.GetObjectKind().SetGroupVersionKind(*actual)
 		return unk, actual, nil
 	}
-
+	fmt.Println("---------------------after unk check--------------------------")
 	if into != nil {
 		types, _, err := s.typer.ObjectKinds(into)
+		fmt.Println("---------------------types--------------------------")
+		fmt.Println(types)
 		switch {
 		case runtime.IsNotRegisteredError(err):
 			if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(into); err != nil {
@@ -127,7 +135,8 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 			}
 		}
 	}
-
+	fmt.Println("---------------------after types apply actual data--------------------------")
+	fmt.Println(actual)
 	if len(actual.Kind) == 0 {
 		return nil, actual, runtime.NewMissingKindErr(string(originalData))
 	}
@@ -140,7 +149,8 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 	if err != nil {
 		return nil, actual, err
 	}
-
+	fmt.Println("---------------------after create obj--------------------------")
+	fmt.Println(obj)
 	if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(obj); err != nil {
 		return nil, actual, err
 	}
