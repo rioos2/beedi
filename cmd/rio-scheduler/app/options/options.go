@@ -56,11 +56,12 @@ type SchedulerServer struct {
 func NewSchedulerServer() *SchedulerServer {
 	versioned := &v1alpha1.RioSchedulerConfiguration{}
 	api.Scheme.Default(versioned)
-	cfg := componentconfig.RioSchedulerConfiguration{}
+	cfg := componentconfig.RioSchedulerConfiguration{HardAssemblyAffinitySymmetricWeight: api.DefaultHardAssemblyAffinitySymmetricWeight}
 	api.Scheme.Convert(versioned, &cfg, nil)
 	cfg.LeaderElection.LeaderElect = true
 	s := SchedulerServer{
 		RioSchedulerConfiguration: cfg,
+
 	}
 	return &s
 }

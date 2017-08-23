@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+// Copyright (c) 2017 RioCorp Inc.
 
 // Package app implements a Server object for running the scheduler.
 package app
@@ -72,37 +58,38 @@ func Run(s *options.SchedulerServer) error {
 
 	recorder := createRecorder(arancli, s)
 
-	informerFactory := informers.NewSharedInformerFactory(arancli, 0)
+	dummyinformerFactory := informers.NewSharedInformerFactory(arancli, 0)
+	informerFactorynode := informers.NewSharedInformerFactory(arancli, 0)
 	// cache only non-terminal assemblys
 	assemblyInformer := factory.NewAssemblyInformer(arancli, 0)
 
 	sched, err := CreateScheduler(
 		s,
 		arancli,
-		informerFactory.Core().V1().Nodes(),
+		informerFactorynode.Core().V1().Nodes(),
 		assemblyInformer,
-		informerFactory.Core().V1().PersistentVolumes(),
-		informerFactory.Core().V1().PersistentVolumeClaims(),
-		informerFactory.Core().V1().ReplicationControllers(),
-		informerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactory.Apps().V1beta1().StatefulSets(),
-		informerFactory.Core().V1().Services(),
+		dummyinformerFactory.Core().V1().PersistentVolumes(),
+		dummyinformerFactory.Core().V1().PersistentVolumeClaims(),
+		dummyinformerFactory.Core().V1().ReplicationControllers(),
+		dummyinformerFactory.Extensions().V1beta1().ReplicaSets(),
+		dummyinformerFactory.Apps().V1beta1().StatefulSets(),
+		dummyinformerFactory.Core().V1().Services(),
 		recorder,
 	)
 	if err != nil {
 		return fmt.Errorf("error creating scheduler: %v", err)
 	}
-
 	go startHTTP(s)
 
 	stop := make(chan struct{})
 	defer close(stop)
 	go assemblyInformer.Informer().Run(stop)
-	informerFactory.Start(stop)
+	informerFactorynode.Start(stop)
+	// we dont need these informers to start
+	// informerFactory.Start(stop)
 	// Waiting for all cache to sync before scheduling.
-	informerFactory.WaitForCacheSync(stop)
+	dummyinformerFactory.WaitForCacheSync(stop)
 	controller.WaitForCacheSync("scheduler", stop, assemblyInformer.Informer().HasSynced)
-
 	run := func(_ <-chan struct{}) {
 		sched.Run()
 		select {}

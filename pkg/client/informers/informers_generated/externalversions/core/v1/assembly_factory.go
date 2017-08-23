@@ -11,7 +11,7 @@ import (
 	core_v1 "k8s.io/api/core/v1"
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-//	watch "k8s.io/apimachinery/pkg/watch"
+	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
 )
@@ -35,9 +35,9 @@ func newAssemblyFactoryInformer(client clientset.Interface, resyncPeriod time.Du
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
 				return client.CoreV1().AssemblyFactorys().List(options)
 			},
-		//	WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
-		//		return client.CoreV1().AssemblyFactorys().Watch(options)
-		//	},
+			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
+				return client.CoreV1().AssemblyFactorys().Watch(options)
+			},
 		},
 		&core_v1.AssemblyFactory{},
 		resyncPeriod,

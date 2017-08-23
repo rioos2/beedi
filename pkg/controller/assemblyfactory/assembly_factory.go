@@ -78,7 +78,7 @@ type AssemblyFactoryController struct {
 // NewAssemblyFactoryController configures a replica set controller with the specified event recorder
 func NewAssemblyFactoryController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface, burstReplicas int) *AssemblyFactoryController {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
-		metrics.RegisterMetricAndTrackRateLimiterUsage("replicaset_controller", aranClient.Core().RESTClient().GetRateLimiter())
+		metrics.RegisterMetricAndTrackRateLimiterUsage("assemblyfactory_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
@@ -88,7 +88,7 @@ func NewAssemblyFactoryController(assemblyfactoryInformer coreinformers.Assembly
 		aranClient: aranClient,
 		burstReplicas: burstReplicas,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "replicaset"),
+		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyfactory"),
 	}
 
 	assemblyfactoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -197,7 +197,7 @@ func (rsc *AssemblyFactoryController) processNextWorkItem() bool {
 func (rsc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	startTime := time.Now()
 	defer func() {
-		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
+		glog.V(4).Infof("Finished syncing Assembly Factory %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
 	namespace, name, err := cache.SplitMetaNamespaceKey(key)

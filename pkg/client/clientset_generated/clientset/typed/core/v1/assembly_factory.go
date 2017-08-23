@@ -122,7 +122,9 @@ func (c *assemblyfactorys) List(opts meta_v1.ListOptions) (result *v1.AssemblyFa
 		Resource("assemblyfactorys").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
-		Into(result)		
+		Into(result)
+		fmt.Println("---------------------------resulllltttl-------------------------------------")
+		fmt.Println(result)
 	return
 }
 

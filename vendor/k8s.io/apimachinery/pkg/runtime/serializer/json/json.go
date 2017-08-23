@@ -8,7 +8,7 @@ import (
   "fmt"
 	"github.com/ghodss/yaml"
 	"github.com/ugorji/go/codec"
-
+  "reflect"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/runtime/serializer/recognizer"
@@ -58,10 +58,7 @@ var _ recognizer.RecognizingDecoder = &Serializer{}
 // normal JSON/YAML unmarshalling. If into is provided and the original data is not fully qualified with kind/version/group, the type of
 // the into will be used to alter the returned gvk. On success or most errors, the method will return the calculated schema kind.
 func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
-  fmt.Println("11111111111111111111111111json decode11111111111111111111111111111111111111")
-	fmt.Println(originalData)
-	fmt.Println(gvk)
-	fmt.Println(into)
+
 	if versioned, ok := into.(*runtime.VersionedObjects); ok {
 		into = versioned.Last()
 		obj, actual, err := s.Decode(originalData, gvk, into)
@@ -71,7 +68,6 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		versioned.Objects = []runtime.Object{obj}
 		return versioned, actual, nil
 	}
- fmt.Println("---------------------after version ok--------------------------")
 	data := originalData
 	if s.yaml {
 		altered, err := yaml.YAMLToJSON(data)
@@ -80,13 +76,11 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		}
 		data = altered
 	}
-  fmt.Println("---------------------after yaml --------------------------")
 	actual, err := s.meta.Interpret(data)
 	if err != nil {
 		return nil, nil, err
 	}
-  fmt.Println("---------------------before apply actual data--------------------------")
-	fmt.Println(actual)
+
 	if gvk != nil {
 		// apply kind and version defaulting from provided default
 		if len(actual.Kind) == 0 {
@@ -100,28 +94,31 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 			actual.Version = gvk.Version
 		}
 	}
-	fmt.Println("---------------------after apply actual data--------------------------")
-	fmt.Println(actual)
+
 	if unk, ok := into.(*runtime.Unknown); ok && unk != nil {
 		unk.Raw = originalData
 		unk.ContentType = runtime.ContentTypeJSON
 		unk.GetObjectKind().SetGroupVersionKind(*actual)
 		return unk, actual, nil
 	}
-	fmt.Println("---------------------after unk check--------------------------")
 	if into != nil {
 		types, _, err := s.typer.ObjectKinds(into)
-		fmt.Println("---------------------types--------------------------")
+    fmt.Println("======================types=====================")
 		fmt.Println(types)
+		fmt.Println("%v", err)
 		switch {
 		case runtime.IsNotRegisteredError(err):
+			fmt.Println("----------------------case 1 -------------------")
 			if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(into); err != nil {
 				return nil, actual, err
 			}
+
 			return into, actual, nil
 		case err != nil:
+			fmt.Println("----------------------case 2 -------------------")
 			return nil, actual, err
 		default:
+			fmt.Println("----------------------default -------------------")
 			typed := types[0]
 			if len(actual.Kind) == 0 {
 				actual.Kind = typed.Kind
@@ -135,25 +132,43 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 			}
 		}
 	}
-	fmt.Println("---------------------after types apply actual data--------------------------")
+  fmt.Println("--------------------------after apply autual-----------")
 	fmt.Println(actual)
 	if len(actual.Kind) == 0 {
+		fmt.Println("--------------------------error kind-----------")
 		return nil, actual, runtime.NewMissingKindErr(string(originalData))
 	}
 	if len(actual.Version) == 0 {
+		fmt.Println("-------------------------error actual-----------")
 		return nil, actual, runtime.NewMissingVersionErr(string(originalData))
 	}
-
+ fmt.Println("------------------after error check-----------------------")
 	// use the target if necessary
 	obj, err := runtime.UseOrCreateObject(s.typer, s.creater, *actual, into)
+
+	fmt.Println("----------------------obj create--------------")
+	fmt.Println(reflect.TypeOf(obj))
+	fmt.Println("%v", err)
 	if err != nil {
 		return nil, actual, err
 	}
-	fmt.Println("---------------------after create obj--------------------------")
-	fmt.Println(obj)
-	if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(obj); err != nil {
-		return nil, actual, err
-	}
+  fmt.Println(string(data))
+	data1 := []byte(`{"typemeta": {"kind":"AssemblyFactoryList","apiVersion":"v1"},"metadata":{"selfLink":"","resourceVersion":""},"items":[{"id":"789625502036926464","name":"ubuntu","uri":"/v1/assemblys/assembly_factorys","description":"ubuntuinstallation","tags":["ubuntu"],"replicas":2,"properties":{"domain":"megambox.com","cloudsetting":"/clouds/one","region":"chennai","storage_type":"ssd"},"plan":{},"external_management_resource":["safsf"],"component_collection":{"flavor":"/url","network":"/url"},"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":"","conditionType":""}]},"opssettings":{"nodeselector":"","priority":" ","nodename":" ","restartpolicy":" "}}]}`)
+	//if err := codec.NewDecoderBytes(data1, new(codec.JsonHandle)).Decode(obj); err != nil {
+	//	fmt.Println("---------------------codec error----------------------")
+	//	return nil, actual, err
+	//}
+	fmt.Println("--------------------after codec check-------------------")
+	fmt.Printf(string(data1))
+	 if err := json.Unmarshal(data1, obj); err != nil {
+			fmt.Println("---------------------codec error----------------------")
+  		fmt.Println("error:", err)
+  	}
+
+	fmt.Println("--------------------after codec check-------------------")
+	fmt.Printf("%#v", actual)
+	fmt.Println("---------------------------------------------------")
+	fmt.Printf("%#v", obj)
 	return obj, actual, nil
 }
 

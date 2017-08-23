@@ -136,7 +136,10 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	if baseURL != nil {
 		pathPrefix = path.Join(pathPrefix, baseURL.Path)
 	}
-	//fmt.Printf(" pathPrefix   %v",pathPrefix)
+
+	// fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
+	//
+	// fmt.Printf("\n pathPrefix   %v",pathPrefix)
 
 	r := &Request{
 		client:      client,
@@ -154,8 +157,7 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
-	fmt.Println("-00000000000000000000000000000000000request=============================")
-	fmt.Println(r)
+
 	return r
 }
 
@@ -675,6 +677,8 @@ func (r *Request) Watch() (watch.Interface, error) {
 	if client == nil {
 		client = http.DefaultClient
 	}
+	fmt.Println("\n\n  [",r.verb,"]   baseURL   +=======>  ",r.URL())
+
 	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 	resp, err := client.Do(req)
 	updateURLMetrics(r, resp, err)
@@ -905,12 +909,8 @@ func (r *Request) Do() Result {
 
 	var result Result
 	err := r.request(func(req *http.Request, resp *http.Response) {
-		fmt.Println("=======================response================")
-		fmt.Println("%v",resp)
 		result = r.transformResponse(resp, req)
 	})
-	fmt.Println("=======================result================")
-	fmt.Println("%v",result)
 	if err != nil {
 		return Result{err: err}
 	}
@@ -943,15 +943,12 @@ func (r *Request) transformResponse(resp *http.Response, req *http.Request) Resu
 			body = data
 		}
 	}
-  fmt.Println("-----------------body 1------------------")
-	fmt.Println(body)
+
 	glogBody("Response Body", body)
 
 	// verify the content type is accurate
 	contentType := resp.Header.Get("Content-Type")
 	decoder := r.serializers.Decoder
-	fmt.Println("---------------decoder---------------------")
-	fmt.Println(decoder)
 	if len(contentType) > 0 && (decoder == nil || (len(r.content.ContentType) > 0 && contentType != r.content.ContentType)) {
 		mediaType, params, err := mime.ParseMediaType(contentType)
 		if err != nil {
@@ -1174,24 +1171,34 @@ func (r Result) Into(obj runtime.Object) error {
 	if len(r.body) == 0 {
 		return fmt.Errorf("0-length response")
 	}
-  fmt.Println("-------------------object------------------------")
-	fmt.Println(obj)
-	fmt.Println("--------------------------r.body-----------------------")
-	fmt.Println(r.body)
-	fmt.Println(reflect.TypeOf(r.body))
+
 	out, _, err := r.decoder.Decode(r.body, nil, obj)
-	if err != nil || out == obj {
+	fmt.Println("000000000000000000000000000000000000000000000000000")
+	fmt.Println("%v", out)
+	//if err != nil || out == obj {
+	if err != nil {
+		fmt.Println("111111111111111111111111111111111111111111")
+		fmt.Println(err)
+		fmt.Println(reflect.TypeOf(out))
+		fmt.Println(reflect.TypeOf(obj))
 		return err
 	}
+	fmt.Println("------------------after out check=---------------------")
+	fmt.Printf("%v", out)
 	// if a different object is returned, see if it is Status and avoid double decoding
 	// the object.
 	switch t := out.(type) {
 	case *metav1.Status:
 		// any status besides StatusSuccess is considered an error.
+		fmt.Println("8888888888888888888888888888888888888888888888888")
+		fmt.Printf("%v", t)
 		if t.Status != metav1.StatusSuccess {
+			fmt.Println("-----------------------status error---------------")
+			fmt.Println("%v", t)
 			return errors.FromObject(t)
 		}
 	}
+	fmt.Println("6666666666666666666666666")
 	return nil
 }
 

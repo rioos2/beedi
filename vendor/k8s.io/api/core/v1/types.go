@@ -276,8 +276,6 @@ type JsonPairs []*JsonPair
 type AssemblySpec struct {
 	AssemblyFactory *AssemblyFactory
 
-  NodeName string
-
 	Affinity *Affinity `json:"affinity,omitempty"`
 
 	Tolerations []Toleration `json:"tolerations,omitempty"`

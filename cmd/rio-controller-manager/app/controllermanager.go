@@ -296,12 +296,12 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
 	//controllers["namespace"] = startNamespaceController
 	// controllers["deployment"] = startDeploymentController
-	//controllers["assemblyfactory"] = startAssemblyFactoryController
+	controllers["assemblyfactory"] = startAssemblyFactoryController
 	//controllers["assemblycreate"] = startAssemblyCreateController
 
 	//controllers["cronjob"] = startCronJobController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
-	controllers["horizontalpodautoscaling"] = startHPAController
+	//controllers["horizontalpodautoscaling"] = startHPAController
 
 	return controllers
 }
@@ -359,12 +359,17 @@ func NewControllerInitializers() map[string]InitFunc {
 func serverResources() []*metav1.APIResourceList {
 	return []*metav1.APIResourceList{
 		{
-			GroupVersion: "api/v1",
+			GroupVersion: "v1",
 			APIResources: []metav1.APIResource{
 				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
+				{Name: "assemblycreate", Namespaced: true, Kind: "AssemblyCreate", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
+			},
+		},
+		{
+			GroupVersion: "autoscaling/v1",
+			APIResources: []metav1.APIResource{
 				{Name: "horizontalpodautoscalers", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
 				{Name: "horizontalpodautoscalers/status", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"get", "patch", "update"}},
-				{Name: "assemblycreate", Namespaced: true, Kind: "AssemblyCreate", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 			},
 		},
 	}
