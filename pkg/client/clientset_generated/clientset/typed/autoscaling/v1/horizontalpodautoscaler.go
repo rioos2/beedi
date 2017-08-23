@@ -3,13 +3,15 @@
 package v1
 
 import (
-//	"fmt"
+	//	"fmt"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v2 "k8s.io/api/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 )
 
 // HorizontalPodAutoscalersGetter has a method to return a HorizontalPodAutoscalerInterface.
@@ -130,6 +132,10 @@ func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (*v2.
 func fakeResult() *v2.HorizontalPodAutoscaler {
 	minReplicas := int32(1)
 	return &v2.HorizontalPodAutoscaler{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "HorizontalPodAutoscaler",
+			APIVersion: "v1",
+		},
 		Id:                 "HSA001",
 		Name:               "example1",
 		Description:        "Horizontal auto scale",
@@ -137,7 +143,12 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 		RepresentationSkew: "ACTIVE",
 		State:              "",
 		Spec: v2.HorizontalPodAutoscalerSpec{
-			ScaleTargetRef: "ASM001",
+			// ScaleTargetRef: "ASM001",
+			ScaleTargetRef: v2.CrossVersionObjectReference{
+				Kind:       "ReplicationController",
+				Name:       "myapp",
+				// APIVersion: tc.resource.apiVersion,
+			},
 			MinReplicas:    &minReplicas,
 			MaxReplicas:    5,
 			Metrics: []v2.MetricSpec{
@@ -206,6 +217,14 @@ func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Horizon
 func fakeListResult() *v2.HorizontalPodAutoscalerList {
 	minReplicas := int32(1)
 	return &v2.HorizontalPodAutoscalerList{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "HorizontalPodAutoscaler",
+			APIVersion: "v1",
+		},
+		ListMeta: metav1.ListMeta{
+			SelfLink:        "abc",
+			ResourceVersion: "xyz",
+		},
 		Items: []v2.HorizontalPodAutoscaler{
 			v2.HorizontalPodAutoscaler{
 				Id:                 "HSA001",
@@ -215,7 +234,12 @@ func fakeListResult() *v2.HorizontalPodAutoscalerList {
 				RepresentationSkew: "ACTIVE",
 				State:              "",
 				Spec: v2.HorizontalPodAutoscalerSpec{
-					ScaleTargetRef: "ASM001",
+					// ScaleTargetRef: "ASM001",
+					ScaleTargetRef: v2.CrossVersionObjectReference{
+						Kind:       "ReplicationController",
+						Name:       "myapp",
+						// APIVersion: tc.resource.apiVersion,
+					},
 					MinReplicas:    &minReplicas,
 					MaxReplicas:    5,
 					Metrics: []v2.MetricSpec{

@@ -202,7 +202,8 @@ func (a *HorizontalController) processNextWorkItem() bool {
 /*func (a *HorizontalController) computeReplicasForMetrics(hpa *autoscalingv2.HorizontalPodAutoscaler, scale *extensions.Scale,
 	metricSpecs []autoscalingv2.MetricSpec) (replicas int32, metric string, statuses []autoscalingv2.MetricStatus, timestamp time.Time, err error) {
 
-	currentReplicas := scale.Status.Replicas
+		// currentReplicas := scale.Status.Replicas
+	currentReplicas := Status.CurrentReplicas
 
 	statuses = make([]autoscalingv2.MetricStatus, len(metricSpecs))
 
@@ -348,41 +349,42 @@ func (a *HorizontalController) reconcileKey(key string) error {
 
 func (a *HorizontalController) reconcileAutoscaler(hpav1Shared *autoscalingv2.HorizontalPodAutoscaler) error {
 	// make a copy so that we never mutate the shared informer cache (conversion can mutate the object)
-	hpav1Raw, err := api.Scheme.DeepCopy(hpav1Shared)
+	hpa, err := api.Scheme.DeepCopy(hpav1Shared)
 	if err != nil {
 		a.eventRecorder.Event(hpav1Shared, v1.EventTypeWarning, "FailedConvertHPA", err.Error())
 		return fmt.Errorf("failed to deep-copy the HPA: %v", err)
 	}
-
-	// then, convert to autoscaling/v2, which makes our lives easier when calculating metrics
-	hpav1 := hpav1Raw.(*autoscalingv2.HorizontalPodAutoscaler)
-	hpaRaw, err := UnsafeConvertToVersionVia(hpav1, autoscalingv2.SchemeGroupVersion)
-	if err != nil {
-		a.eventRecorder.Event(hpav1, v1.EventTypeWarning, "FailedConvertHPA", err.Error())
-		return fmt.Errorf("failed to convert the given HPA to %s: %v", autoscalingv2.SchemeGroupVersion.String(), err)
-	}
-	hpa := hpaRaw.(*autoscalingv2.HorizontalPodAutoscaler)
-	fmt.Println("---------------------------------------------------")
+	//
+	// // then, convert to autoscaling/v2, which makes our lives easier when calculating metrics
+	// hpav1 := hpav1Raw.(*autoscalingv2.HorizontalPodAutoscaler)
+	// hpaRaw, err := UnsafeConvertToVersionVia(hpav1, autoscalingv2.SchemeGroupVersion)
+	// if err != nil {
+	// 	a.eventRecorder.Event(hpav1, v1.EventTypeWarning, "FailedConvertHPA", err.Error())
+	// 	return fmt.Errorf("failed to convert the given HPA to %s: %v", autoscalingv2.SchemeGroupVersion.String(), err)
+	// }
+	// hpa := hpaRaw.(*autoscalingv2.HorizontalPodAutoscaler)
+	fmt.Println("---------------------------------------------------hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh")
 	fmt.Println(hpa)
-	/*hpaStatusOriginalRaw, err := api.Scheme.DeepCopy(&hpa.Status)
+	/*// hpaStatusOriginalRaw, err := api.Scheme.DeepCopy(&hpa.Status)
+	hpaStatusOriginal, err := api.Scheme.DeepCopy(&hpa.Status)
 	if err != nil {
 		a.eventRecorder.Event(hpav1Shared, v1.EventTypeWarning, "FailedConvertHPA", err.Error())
 		return fmt.Errorf("failed to deep-copy the HPA status: %v", err)
 	}
-	hpaStatusOriginal := hpaStatusOriginalRaw.(*autoscalingv2.HorizontalPodAutoscalerStatus)
+	// hpaStatusOriginal := hpaStatusOriginalRaw.(*autoscalingv2.HorizontalPodAutoscalerStatus)
 
 	reference := fmt.Sprintf("%s/%s/%s", hpa.Spec.ScaleTargetRef.Kind, hpa.Namespace, hpa.Spec.ScaleTargetRef.Name)
 
 	scale, err := a.scaleNamespacer.Scales(hpa.Namespace).Get(hpa.Spec.ScaleTargetRef.Kind, hpa.Spec.ScaleTargetRef.Name)
-	if err != nil {
+	////////here it showing vendor/k8s.io/api/extensions/v1beta1/types.go scale struct with help of beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1/scale.go
+if err != nil {
 		a.eventRecorder.Event(hpa, v1.EventTypeWarning, "FailedGetScale", err.Error())
 		setCondition(hpa, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedGetScale", "the HPA controller was unable to get the target's current scale: %v", err)
 		a.updateStatusIfNeeded(hpaStatusOriginal, hpa)
 		return fmt.Errorf("failed to query scale subresource for %s: %v", reference, err)
 	}
 	setCondition(hpa, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededGetScale", "the HPA controller was able to get the target's current scale")
-	currentReplicas := scale.Status.Replicas
-
+ currentReplicas := hpa.Status.CurrentReplicas
 	var metricStatuses []autoscalingv2.MetricStatus
 	metricDesiredReplicas := int32(0)
 	metricName := ""
@@ -394,7 +396,7 @@ func (a *HorizontalController) reconcileAutoscaler(hpav1Shared *autoscalingv2.Ho
 
 	rescale := true
 
-	if scale.Spec.Replicas == 0 {
+	if hpa.Status.DesiredReplicas == 0 {
 		// Autoscaling is disabled for this resource
 		desiredReplicas = 0
 		rescale = false
