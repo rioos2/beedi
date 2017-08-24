@@ -7,8 +7,9 @@
 package app
 
 import (
-	"fmt"
+	// "fmt"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler"
+	assemblyautoscaler "gitlab.com/rioos/beedi/pkg/controller/assemblyautoscaler"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	resourceclient "k8s.io/metrics/pkg/client/clientset_generated/clientset/typed/metrics/v1alpha1"
@@ -16,11 +17,9 @@ import (
 )
 
 func startHPAController(ctx ControllerContext) (bool, error) {
-	fmt.Println("++++++++++++++++++++start____________________________")
 	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
 		return false, nil
 	}
-	fmt.Println("000000000000000000000000000000000000000000000000000")
 	// use the new-style clients if support for custom metrics is enabled
 	return startHPAControllerWithRESTClient(ctx)
 }
@@ -42,6 +41,24 @@ func startHPAControllerWithMetricsClient(ctx ControllerContext, metricsClient me
 		hpaClient.Extensions(),
 		hpaClient.Autoscalingv1(),
 		replicaCalc,
+		ctx.InformerFactory.Autoscaling().V1().HorizontalPodAutoscalers(),
+		ctx.Options.HorizontalPodAutoscalerSyncPeriod.Duration,
+		ctx.Options.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration,
+		ctx.Options.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration,
+	).Run(ctx.Stop)
+	return true, nil
+}
+
+func startHAAController(ctx ControllerContext) (bool, error) {
+	if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
+		return false, nil
+	}
+
+	haaClient := ctx.ClientBuilder.ClientOrDie("horizontal-assembly-autoscaler")
+	go assemblyautoscaler.NewHorizontalController(
+		ctx.ClientBuilder.ClientGoClientOrDie("horizontal-assembly-autoscaler").Core(),
+		haaClient.Extensions(),
+		haaClient.Autoscalingv1(),
 		ctx.InformerFactory.Autoscaling().V1().HorizontalPodAutoscalers(),
 		ctx.Options.HorizontalPodAutoscalerSyncPeriod.Duration,
 		ctx.Options.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration,
