@@ -129,7 +129,7 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 
   fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
 
-
+  versionedAPIPath = "api/v1"
  	fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
 
 	pathPrefix := "/"
@@ -869,6 +869,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 				if resp.ContentLength <= maxBodySlurpSize {
 					io.Copy(ioutil.Discard, &io.LimitedReader{R: resp.Body, N: maxBodySlurpSize})
 				}
+				fmt.Println("***************************defer close*************************************")
 				resp.Body.Close()
 			}()
 

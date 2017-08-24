@@ -5,7 +5,7 @@ package watch
 import (
 	"io"
 	"sync"
-
+  "fmt"
 	"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/net"
@@ -75,6 +75,8 @@ func (sw *StreamWatcher) receive() {
 	defer close(sw.result)
 	defer sw.Stop()
 	defer utilruntime.HandleCrash()
+	fmt.Println("00000000000000000000000000000000000000000000000000000000000000")
+	fmt.Printf("%v", sw)
 	for {
 		action, obj, err := sw.source.Decode()
 		if err != nil {

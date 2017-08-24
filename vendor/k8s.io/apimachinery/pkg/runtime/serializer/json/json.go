@@ -153,11 +153,12 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		return nil, actual, err
 	}
   fmt.Println(string(data))
-	data1 := []byte(`{"typemeta": {"kind":"AssemblyFactoryList","apiVersion":"v1"},"metadata":{"selfLink":"","resourceVersion":""},"items":[{"id":"789625502036926464","name":"ubuntu","uri":"/v1/assemblys/assembly_factorys","description":"ubuntuinstallation","tags":["ubuntu"],"replicas":2,"properties":{"domain":"megambox.com","cloudsetting":"/clouds/one","region":"chennai","storage_type":"ssd"},"plan":{},"external_management_resource":["safsf"],"component_collection":{"flavor":"/url","network":"/url"},"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":"","conditionType":""}]},"opssettings":{"nodeselector":"","priority":" ","nodename":" ","restartpolicy":" "}}]}`)
-	//if err := codec.NewDecoderBytes(data1, new(codec.JsonHandle)).Decode(obj); err != nil {
-	//	fmt.Println("---------------------codec error----------------------")
-	//	return nil, actual, err
-	//}
+	//data1 := []byte(`{"typemeta": {"kind":"AssemblyFactoryList","apiVersion":"v1"},"metadata":{"selfLink":"","resourceVersion":""},"items":[{"id":"789625502036926464","name":"ubuntu","uri":"/v1/assemblys/assembly_factorys","description":"ubuntuinstallation","tags":["ubuntu"],"replicas":2,"properties":{"domain":"megambox.com","cloudsetting":"/clouds/one","region":"chennai","storage_type":"ssd"},"plan":{},"external_management_resource":["safsf"],"component_collection":{"flavor":"/url","network":"/url"},"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":"","conditionType":""}]},"opssettings":{"nodeselector":"","priority":" ","nodename":" ","restartpolicy":" "}}]}`)
+  data1 := []byte(`{"typemeta": {"kind":"HorizontalPodAutoscalerList","apiVersion":"v1"},"metadata":{"selfLink":"","resourceVersion":""},"items": [{"id":"790217244922617856","name":"example1","description":"Horizontal auto scale","tags":["horizontal scale","loadbalancer"],"scale_type":"AUTOHS","representation_skew":"ACTIVE","state":"data","metadata":[],"spec":{"scale_target_ref":"ASM001","min_replicas":4,"max_replicas":5,"metrics":[{"metric_type":"Resource","object":{"target":"hits_as_per_second","target_value":1000,"metric_time_spec":{"scale_up_by":"5m","scale_up_wait_time":"5m","scale_down_by":"5m","scale_down_wait_time":"5m"}},"resource":{"name":"memory","min_target_value":"2","max_target_value":"4","metric_time_spec":{"scale_up_by":"5m","scale_up_wait_time":"5m","scale_down_by":"5m","scale_down_wait_time":"5m"}}}]},"status":{"last_scale_time":"","current_replicas":1,"desired_replicas":1},"created_at":"2017-08-23T05:50:27.268978+00:00"}]}`)
+	/*if err := codec.NewDecoderBytes(data1, new(codec.JsonHandle)).Decode(obj); err != nil {
+		fmt.Println("---------------------codec error----------------------")
+		return nil, actual, err
+	}*/
 	fmt.Println("--------------------after codec check-------------------")
 	fmt.Printf(string(data1))
 	 if err := json.Unmarshal(data1, obj); err != nil {

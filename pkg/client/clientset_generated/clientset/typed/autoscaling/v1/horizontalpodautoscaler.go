@@ -192,7 +192,7 @@ func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Horizon
 	result = &v2.HorizontalPodAutoscalerList{}
 	err = c.client.Get().
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
+		Resource("horizontalscaling").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
 		Into(result)
@@ -274,7 +274,7 @@ func (c *horizontalPodAutoscalers) Watch(opts v1.ListOptions) (watch.Interface, 
 	opts.Watch = true
 	return c.client.Get().
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
+		Resource("horizontalscaling").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()
 }
