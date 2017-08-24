@@ -171,7 +171,7 @@ type Config struct {
 	// The port on PublicAddress where a read-write server will be installed.
 	// Defaults to 6443 if not set.
 	ReadWritePort int
-	// PublicAddress is the IP address where members of the cluster (kubelet,
+	// PublicAddress is the IP address where members of the cluster (nodelet,
 	// kube-proxy, services, etc.) can reach the GenericAPIServer.
 	// If nil or 0.0.0.0, the host's default interface will be used.
 	PublicAddress net.IP

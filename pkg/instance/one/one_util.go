@@ -17,14 +17,14 @@ import (
 	// "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	//"gitlab.com/rioos/beedi/pkg/instance"
 )
 
 type OneVmUtil struct{}
 
-// Deployes a vm specified by a instance.CinderPersistenVm to the current kubelet.
+// Deployes a vm specified by a instance.CinderPersistenVm to the current nodelet.
 // Mounts the vm to its global path.
 func (util *OneVmUtil) DeployVm() error {
 	// options := []string{}
@@ -85,7 +85,7 @@ func (util *OneVmUtil) DeployVm() error {
 	return nil
 }
 
-// Unmounts the device and destroyes the vm from the kubelet's host machine.
+// Unmounts the device and destroyes the vm from the nodelet's host machine.
 func (util *OneVmUtil) DestroyVm( ) error {
 	// globalPDPath := makeGlobalPDName(cd.plugin.host, cd.pdName)
 	// if err := cd.mounter.Unmount(globalPDPath); err != nil {
@@ -137,7 +137,7 @@ func getZonesFromNodes(kubeClient clientset.Interface) (sets.String, error) {
 		return zones, err
 	}
 	for _, node := range nodes.Items {
-		if zone, ok := node.Labels[kubeletapis.LabelZoneFailureDomain]; ok {
+		if zone, ok := node.Labels[nodeletapis.LabelZoneFailureDomain]; ok {
 			zones.Insert(zone)
 		}
 	}
@@ -198,7 +198,7 @@ func getZonesFromNodes(kubeClient clientset.Interface) (sets.String, error) {
 //
 // 	// these are needed that pod is spawning to same AZ
 // 	volumeLabels = make(map[string]string)
-// 	volumeLabels[kubeletapis.LabelZoneFailureDomain] = volumeAZ
+// 	volumeLabels[nodeletapis.LabelZoneFailureDomain] = volumeAZ
 //
 // 	return volumeID, volSizeGB, volumeLabels, nil
 // }

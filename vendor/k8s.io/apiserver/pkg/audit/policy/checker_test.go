@@ -59,7 +59,7 @@ func TestChecker(t *testing.T) {
 			User:            tim,
 			Verb:            "get",
 			ResourceRequest: false,
-			Path:            "/logs/kubelet.log",
+			Path:            "/logs/nodelet.log",
 		},
 	}
 

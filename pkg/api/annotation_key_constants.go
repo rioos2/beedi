@@ -12,7 +12,7 @@ const (
 	// PodPresetOptOutAnnotationKey represents the annotation key for a pod to exempt itself from pod preset manipulation
 	PodPresetOptOutAnnotationKey string = "podpreset.admission.kubernetes.io/exclude"
 
-	// MirrorAnnotationKey represents the annotation key set by kubelets when creating mirror pods
+	// MirrorAnnotationKey represents the annotation key set by nodelets when creating mirror pods
 	MirrorPodAnnotationKey string = "kubernetes.io/config.mirror"
 
 	// TolerationsAnnotationKey represents the key of tolerations data (json serialized)
@@ -42,18 +42,18 @@ const (
 	// SysctlsPodAnnotationKey represents the key of sysctls which are set for the infrastructure
 	// container of a pod. The annotation value is a comma separated list of sysctl_name=value
 	// key-value pairs. Only a limited set of whitelisted and isolated sysctls is supported by
-	// the kubelet. Pods with other sysctls will fail to launch.
+	// the nodelet. Pods with other sysctls will fail to launch.
 	SysctlsPodAnnotationKey string = "security.alpha.kubernetes.io/sysctls"
 
 	// UnsafeSysctlsPodAnnotationKey represents the key of sysctls which are set for the infrastructure
 	// container of a pod. The annotation value is a comma separated list of sysctl_name=value
-	// key-value pairs. Unsafe sysctls must be explicitly enabled for a kubelet. They are properly
+	// key-value pairs. Unsafe sysctls must be explicitly enabled for a nodelet. They are properly
 	// namespaced to a pod or a container, but their isolation is usually unclear or weak. Their use
-	// is at-your-own-risk. Pods that attempt to set an unsafe sysctl that is not enabled for a kubelet
+	// is at-your-own-risk. Pods that attempt to set an unsafe sysctl that is not enabled for a nodelet
 	// will fail to launch.
 	UnsafeSysctlsPodAnnotationKey string = "security.alpha.kubernetes.io/unsafe-sysctls"
 
-	// ObjectTTLAnnotations represents a suggestion for kubelet for how long it can cache
+	// ObjectTTLAnnotations represents a suggestion for nodelet for how long it can cache
 	// an object (e.g. secret, config map) before fetching it again from apiserver.
 	// This annotation can be attached to node.
 	ObjectTTLAnnotationKey string = "node.alpha.kubernetes.io/ttl"

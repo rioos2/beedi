@@ -403,7 +403,7 @@ type MountedVolume struct {
 	// volume was referenced through a persistent volume claims, this contains
 	// the name of the bound persistent volume object.
 	// It is the name that plugins use in their pod mount path, i.e.
-	// /var/lib/kubelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{innerVolumeSpecName}/
+	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{innerVolumeSpecName}/
 	// PVC example,
 	//   apiVersion: v1
 	//   kind: PersistentVolume
@@ -479,16 +479,16 @@ type MountedVolume struct {
 	// mount and unmount this volume. It can be used to fetch the volume plugin
 	// to unmount with, on demand. It is also the name that plugins use, though
 	// escaped, in their pod mount path, i.e.
-	// /var/lib/kubelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{outerVolumeSpecName}/
+	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{outerVolumeSpecName}/
 	PluginName string
 
 	// PodUID is the UID of the pod mounted to. It is also the string used by
 	// plugins in their pod mount path, i.e.
-	// /var/lib/kubelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{outerVolumeSpecName}/
+	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{outerVolumeSpecName}/
 	PodUID types.UID
 
 	// Mounter is the volume mounter used to mount this volume. It is required
-	// by kubelet to create container.VolumeMap.
+	// by nodelet to create container.VolumeMap.
 	Mounter volume.Mounter
 
 	// VolumeGidValue contains the value of the GID annotation, if present.

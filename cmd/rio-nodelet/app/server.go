@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package app makes it easy to create a kubelet server for various contexts.
+// Package app makes it easy to create a nodelet server for various contexts.
 package app
 
 import (
@@ -68,20 +68,20 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 //	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
-	"gitlab.com/rioos/beedi/pkg/kubelet"
-	"gitlab.com/rioos/beedi/pkg/kubelet/cadvisor"
-	"gitlab.com/rioos/beedi/pkg/kubelet/certificate"
-	"gitlab.com/rioos/beedi/pkg/kubelet/cm"
-	"gitlab.com/rioos/beedi/pkg/kubelet/config"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/kubelet/container"
-	"gitlab.com/rioos/beedi/pkg/kubelet/dockershim"
-	"gitlab.com/rioos/beedi/pkg/kubelet/dockershim/libdocker"
-	dockerremote "gitlab.com/rioos/beedi/pkg/kubelet/dockershim/remote"
-	"gitlab.com/rioos/beedi/pkg/kubelet/eviction"
-	evictionapi "gitlab.com/rioos/beedi/pkg/kubelet/eviction/api"
-	"gitlab.com/rioos/beedi/pkg/kubelet/server"
-	"gitlab.com/rioos/beedi/pkg/kubelet/server/streaming"
-	kubetypes "gitlab.com/rioos/beedi/pkg/kubelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
+	"gitlab.com/rioos/beedi/pkg/nodelet/cm"
+	"gitlab.com/rioos/beedi/pkg/nodelet/config"
+	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
+	"gitlab.com/rioos/beedi/pkg/nodelet/dockershim"
+	"gitlab.com/rioos/beedi/pkg/nodelet/dockershim/libdocker"
+	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/dockershim/remote"
+	"gitlab.com/rioos/beedi/pkg/nodelet/eviction"
+	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/eviction/api"
+	"gitlab.com/rioos/beedi/pkg/nodelet/server"
+	"gitlab.com/rioos/beedi/pkg/nodelet/server/streaming"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/util/flock"
 	kubeio "gitlab.com/rioos/beedi/pkg/util/io"
@@ -93,25 +93,25 @@ import (
 )
 
 const (
-	// Kubelet component name
-	componentKubelet = "kubelet"
+	// Nodelet component name
+	componentNodelet = "nodelet"
 )
 /*
-// NewKubeletCommand creates a *cobra.Command object with default parameters
-func NewKubeletCommand() *cobra.Command {
-	s := options.NewKubeletServer()
+// NewNodeletCommand creates a *cobra.Command object with default parameters
+func NewNodeletCommand() *cobra.Command {
+	s := options.NewNodeletServer()
 	s.AddFlags(pflag.CommandLine)
 	cmd := &cobra.Command{
-		Use: componentKubelet,
-		Long: `The kubelet is the primary "node agent" that runs on each
-node. The kubelet works in terms of a PodSpec. A PodSpec is a YAML or JSON object
-that describes a pod. The kubelet takes a set of PodSpecs that are provided through
+		Use: componentNodelet,
+		Long: `The nodelet is the primary "node agent" that runs on each
+node. The nodelet works in terms of a PodSpec. A PodSpec is a YAML or JSON object
+that describes a pod. The nodelet takes a set of PodSpecs that are provided through
 various mechanisms (primarily through the apiserver) and ensures that the containers
-described in those PodSpecs are running and healthy. The kubelet doesn't manage
+described in those PodSpecs are running and healthy. The nodelet doesn't manage
 containers which were not created by Kubernetes.
 
 Other than from an PodSpec from the apiserver, there are three ways that a container
-manifest can be provided to the Kubelet.
+manifest can be provided to the Nodelet.
 
 File: Path passed as a flag on the command line. Files under this path will be monitored
 periodically for updates. The monitoring period is 20s by default and is configurable
@@ -120,7 +120,7 @@ via a flag.
 HTTP endpoint: HTTP endpoint passed as a parameter on the command line. This endpoint
 is checked every 20 seconds (also configurable with a flag).
 
-HTTP server: The kubelet can also listen for HTTP and respond to a simple API
+HTTP server: The nodelet can also listen for HTTP and respond to a simple API
 (underspec'd currently) to submit a new manifest.`,
 		Run: func(cmd *cobra.Command, args []string) {
 		},
@@ -129,11 +129,11 @@ HTTP server: The kubelet can also listen for HTTP and respond to a simple API
 	return cmd
 }
 */
-// UnsecuredKubeletDeps returns a KubeletDeps suitable for being run, or an error if the server setup
+// UnsecuredNodeletDeps returns a NodeletDeps suitable for being run, or an error if the server setup
 // is not valid.  It will not start any background processes, and does not include authentication/authorization
-func UnsecuredKubeletDeps(s *options.KubeletServer) (*kubelet.KubeletDeps, error) {
+func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error) {
 	// Initialize the TLS Options
-	tlsOptions, err := InitializeTLS(&s.KubeletFlags, &s.KubeletConfiguration)
+	tlsOptions, err := InitializeTLS(&s.NodeletFlags, &s.NodeletConfiguration)
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +141,7 @@ func UnsecuredKubeletDeps(s *options.KubeletServer) (*kubelet.KubeletDeps, error
 	mounter := mount.New(s.ExperimentalMounterPath)
 	var writer kubeio.Writer = &kubeio.StdWriter{}
 	if s.Containerized {
-		glog.V(2).Info("Running kubelet in containerized mode (experimental)")
+		glog.V(2).Info("Running nodelet in containerized mode (experimental)")
 		mounter = mount.NewNsenterMounter()
 		writer = &kubeio.NsenterWriter{}
 	}
@@ -154,7 +154,7 @@ func UnsecuredKubeletDeps(s *options.KubeletServer) (*kubelet.KubeletDeps, error
 		dockerClient = nil
 	}
 
-	return &kubelet.KubeletDeps{
+	return &nodelet.NodeletDeps{
 		Auth:               nil, // default does not enforce auth[nz]
 		CAdvisorInterface:  nil, // cadvisor.New launches background processes (bg http.ListenAndServe, and some bg cleaners), not set here
 		Cloud:              nil, // cloud provider might start background processes
@@ -172,7 +172,7 @@ func UnsecuredKubeletDeps(s *options.KubeletServer) (*kubelet.KubeletDeps, error
 	}, nil
 }
 
-func getKubeClient(s *options.KubeletServer) (*clientset.Clientset, error) {
+func getKubeClient(s *options.NodeletServer) (*clientset.Clientset, error) {
 	clientConfig, err := CreateAPIServerClientConfig(s)
 	if err == nil {
 		kubeClient, err := clientset.NewForConfig(clientConfig)
@@ -184,8 +184,8 @@ func getKubeClient(s *options.KubeletServer) (*clientset.Clientset, error) {
 	return nil, err
 }
 
-// Tries to download the kubelet-<node-name> configmap from "kube-system" namespace via the API server and returns a JSON string or error
-func getRemoteKubeletConfig(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (string, error) {
+// Tries to download the nodelet-<node-name> configmap from "kube-system" namespace via the API server and returns a JSON string or error
+func getRemoteNodeletConfig(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (string, error) {
 	// TODO(mtaufen): should probably cache clientset and pass into this function rather than regenerate on every request
 	kubeClient, err := getKubeClient(s)
 	if err != nil {
@@ -207,15 +207,15 @@ func getRemoteKubeletConfig(s *options.KubeletServer, kubeDeps *kubelet.KubeletD
 				err = fmt.Errorf("error fetching current instance name from cloud provider: %v", err)
 				return nil, err
 			}
-			// look for kubelet-<node-name> configmap from "kube-system"
-			configmap, err := kubeClient.CoreV1Client.ConfigMaps("kube-system").Get(fmt.Sprintf("kubelet-%s", nodename), metav1.GetOptions{})
+			// look for nodelet-<node-name> configmap from "kube-system"
+			configmap, err := kubeClient.CoreV1Client.ConfigMaps("kube-system").Get(fmt.Sprintf("nodelet-%s", nodename), metav1.GetOptions{})
 			if err != nil {
 				return nil, err
 			}
 			return configmap, nil
 		}*/
 		// No cloud provider yet, so can't get the nodename via Cloud.Instances().CurrentNodeName(hostname), try just using the hostname
-		configmap, err := kubeClient.CoreV1Client.ConfigMaps("kube-system").Get(fmt.Sprintf("kubelet-%s", hostname), metav1.GetOptions{})
+		configmap, err := kubeClient.CoreV1Client.ConfigMaps("kube-system").Get(fmt.Sprintf("nodelet-%s", hostname), metav1.GetOptions{})
 		if err != nil {
 			return nil, fmt.Errorf("cloud provider was nil, and attempt to use hostname to find config resulted in: %v", err)
 		}
@@ -225,30 +225,30 @@ func getRemoteKubeletConfig(s *options.KubeletServer, kubeDeps *kubelet.KubeletD
 		return "", err
 	}
 
-	// When we create the KubeletConfiguration configmap, we put a json string
-	// representation of the config in a `kubelet.config` key.
-	jsonstr, ok := configmap.Data["kubelet.config"]
+	// When we create the NodeletConfiguration configmap, we put a json string
+	// representation of the config in a `nodelet.config` key.
+	jsonstr, ok := configmap.Data["nodelet.config"]
 	if !ok {
-		return "", fmt.Errorf("KubeletConfiguration configmap did not contain a value with key `kubelet.config`")
+		return "", fmt.Errorf("NodeletConfiguration configmap did not contain a value with key `nodelet.config`")
 	}
 
 	return jsonstr, nil
 }
 
-func startKubeletConfigSyncLoop(s *options.KubeletServer, currentKC string) {
-	glog.Infof("Starting Kubelet configuration sync loop")
+func startNodeletConfigSyncLoop(s *options.NodeletServer, currentKC string) {
+	glog.Infof("Starting Nodelet configuration sync loop")
 	go func() {
 		wait.PollInfinite(30*time.Second, func() (bool, error) {
-			glog.Infof("Checking API server for new Kubelet configuration.")
-			remoteKC, err := getRemoteKubeletConfig(s, nil)
+			glog.Infof("Checking API server for new Nodelet configuration.")
+			remoteKC, err := getRemoteNodeletConfig(s, nil)
 			if err == nil {
 				// Detect new config by comparing with the last JSON string we extracted.
 				if remoteKC != currentKC {
-					glog.Info("Found new Kubelet configuration via API server, restarting!")
+					glog.Info("Found new Nodelet configuration via API server, restarting!")
 					os.Exit(0)
 				}
 			} else {
-				glog.Infof("Did not find a configuration for this Kubelet via API server: %v", err)
+				glog.Infof("Did not find a configuration for this Nodelet via API server: %v", err)
 			}
 			return false, nil // Always return (false, nil) so we poll forever.
 		})
@@ -257,20 +257,20 @@ func startKubeletConfigSyncLoop(s *options.KubeletServer, currentKC string) {
 
 // Try to check for config on the API server, return that config if we get it, and start
 // a background thread that checks for updates to configs.
-func initKubeletConfigSync(s *options.KubeletServer) (*componentconfig.KubeletConfiguration, error) {
-	jsonstr, err := getRemoteKubeletConfig(s, nil)
+func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletConfiguration, error) {
+	jsonstr, err := getRemoteNodeletConfig(s, nil)
 	if err == nil {
 		// We will compare future API server config against the config we just got (jsonstr):
-		startKubeletConfigSyncLoop(s, jsonstr)
+		startNodeletConfigSyncLoop(s, jsonstr)
 
 		// Convert json from API server to external type struct, and convert that to internal type struct
-		extKC := componentconfigv1alpha1.KubeletConfiguration{}
+		extKC := componentconfigv1alpha1.NodeletConfiguration{}
 		err := runtime.DecodeInto(api.Codecs.UniversalDecoder(), []byte(jsonstr), &extKC)
 		if err != nil {
 			return nil, err
 		}
 		api.Scheme.Default(&extKC)
-		kc := componentconfig.KubeletConfiguration{}
+		kc := componentconfig.NodeletConfiguration{}
 		err = api.Scheme.Convert(&extKC, &kc, nil)
 		if err != nil {
 			return nil, err
@@ -279,38 +279,38 @@ func initKubeletConfigSync(s *options.KubeletServer) (*componentconfig.KubeletCo
 	} else {
 		// Couldn't get a configuration from the API server yet.
 		// Restart as soon as anything comes back from the API server.
-		startKubeletConfigSyncLoop(s, "")
+		startNodeletConfigSyncLoop(s, "")
 		return nil, err
 	}
 }
 
-// Run runs the specified KubeletServer with the given KubeletDeps.  This should never exit.
-// The kubeDeps argument may be nil - if so, it is initialized from the settings on KubeletServer.
-// Otherwise, the caller is assumed to have set up the KubeletDeps object and a default one will
+// Run runs the specified NodeletServer with the given NodeletDeps.  This should never exit.
+// The kubeDeps argument may be nil - if so, it is initialized from the settings on NodeletServer.
+// Otherwise, the caller is assumed to have set up the NodeletDeps object and a default one will
 // not be generated.
-func Run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) error {
+func Run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) error {
 	if err := run(s, kubeDeps); err != nil {
-		return fmt.Errorf("failed to run Kubelet: %v", err)
+		return fmt.Errorf("failed to run Nodelet: %v", err)
 	}
 	return nil
 }
 
 func checkPermissions() error {
 	if uid := os.Getuid(); uid != 0 {
-		return fmt.Errorf("Kubelet needs to run as uid `0`. It is being run as %d", uid)
+		return fmt.Errorf("Nodelet needs to run as uid `0`. It is being run as %d", uid)
 	}
-	// TODO: Check if kubelet is running in the `initial` user namespace.
+	// TODO: Check if nodelet is running in the `initial` user namespace.
 	// http://man7.org/linux/man-pages/man7/user_namespaces.7.html
 	return nil
 }
 
-func setConfigz(cz *configz.Config, kc *componentconfig.KubeletConfiguration) {
-	tmp := componentconfigv1alpha1.KubeletConfiguration{}
+func setConfigz(cz *configz.Config, kc *componentconfig.NodeletConfiguration) {
+	tmp := componentconfigv1alpha1.NodeletConfiguration{}
 	api.Scheme.Convert(kc, &tmp, nil)
 	cz.Set(tmp)
 }
 
-func initConfigz(kc *componentconfig.KubeletConfiguration) (*configz.Config, error) {
+func initConfigz(kc *componentconfig.NodeletConfiguration) (*configz.Config, error) {
 	cz, err := configz.New("componentconfig")
 	if err == nil {
 		setConfigz(cz, kc)
@@ -320,8 +320,8 @@ func initConfigz(kc *componentconfig.KubeletConfiguration) (*configz.Config, err
 	return cz, err
 }
 
-// validateConfig validates configuration of Kubelet and returns an error if the input configuration is invalid.
-func validateConfig(s *options.KubeletServer) error {
+// validateConfig validates configuration of Nodelet and returns an error if the input configuration is invalid.
+func validateConfig(s *options.NodeletServer) error {
 	if !s.CgroupsPerQOS && len(s.EnforceNodeAllocatable) > 0 {
 		return fmt.Errorf("Node Allocatable enforcement is not supported unless Cgroups Per QOS feature is turned on")
 	}
@@ -342,12 +342,12 @@ func validateConfig(s *options.KubeletServer) error {
 }
 
 // makeEventRecorder sets up kubeDeps.Recorder if its nil. Its a no-op otherwise.
-func makeEventRecorder(s *componentconfig.KubeletConfiguration, kubeDeps *kubelet.KubeletDeps, nodeName types.NodeName) {
+func makeEventRecorder(s *componentconfig.NodeletConfiguration, kubeDeps *nodelet.NodeletDeps, nodeName types.NodeName) {
 	if kubeDeps.Recorder != nil {
 		return
 	}
 	eventBroadcaster := record.NewBroadcaster()
-	kubeDeps.Recorder = eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: componentKubelet, Host: string(nodeName)})
+	kubeDeps.Recorder = eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: componentNodelet, Host: string(nodeName)})
 	eventBroadcaster.StartLogging(glog.V(3).Infof)
 	if kubeDeps.EventClient != nil {
 		glog.V(4).Infof("Sending events to api server.")
@@ -357,9 +357,9 @@ func makeEventRecorder(s *componentconfig.KubeletConfiguration, kubeDeps *kubele
 	}
 }
 
-func run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (err error) {
+func run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (err error) {
 	// TODO: this should be replaced by a --standalone flag
-	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireKubeConfig)
+	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
 
 	if s.ExitOnLockContention && s.LockFilePath == "" {
 		return errors.New("cannot exit on lock file contention: no lock file specified")
@@ -379,37 +379,37 @@ func run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (err error) {
 		}
 	}
 
-	// Set feature gates based on the value in KubeletConfiguration
-	err = utilfeature.DefaultFeatureGate.Set(s.KubeletConfiguration.FeatureGates)
+	// Set feature gates based on the value in NodeletConfiguration
+	err = utilfeature.DefaultFeatureGate.Set(s.NodeletConfiguration.FeatureGates)
 	if err != nil {
 		return err
 	}
 
 	// Register current configuration with /configz endpoint
-	cfgz, cfgzErr := initConfigz(&s.KubeletConfiguration)
-	if utilfeature.DefaultFeatureGate.Enabled(features.DynamicKubeletConfig) {
-		// Look for config on the API server. If it exists, replace s.KubeletConfiguration
-		// with it and continue. initKubeletConfigSync also starts the background thread that checks for new config.
+	cfgz, cfgzErr := initConfigz(&s.NodeletConfiguration)
+	if utilfeature.DefaultFeatureGate.Enabled(features.DynamicNodeletConfig) {
+		// Look for config on the API server. If it exists, replace s.NodeletConfiguration
+		// with it and continue. initNodeletConfigSync also starts the background thread that checks for new config.
 
-		// Don't do dynamic Kubelet configuration in runonce mode
+		// Don't do dynamic Nodelet configuration in runonce mode
 		if s.RunOnce == false {
-			remoteKC, err := initKubeletConfigSync(s)
+			remoteKC, err := initNodeletConfigSync(s)
 			if err == nil {
-				// Update s (KubeletServer) with new config from API server
-				s.KubeletConfiguration = *remoteKC
+				// Update s (NodeletServer) with new config from API server
+				s.NodeletConfiguration = *remoteKC
 				// Ensure that /configz is up to date with the new config
 				if cfgzErr != nil {
 					glog.Errorf("was unable to register configz before due to %s, will not be able to set now", cfgzErr)
 				} else {
-					setConfigz(cfgz, &s.KubeletConfiguration)
+					setConfigz(cfgz, &s.NodeletConfiguration)
 				}
 				// Update feature gates from the new config
-				err = utilfeature.DefaultFeatureGate.Set(s.KubeletConfiguration.FeatureGates)
+				err = utilfeature.DefaultFeatureGate.Set(s.NodeletConfiguration.FeatureGates)
 				if err != nil {
 					return err
 				}
 			} else {
-				glog.Errorf("failed to init dynamic Kubelet configuration sync: %v", err)
+				glog.Errorf("failed to init dynamic Nodelet configuration sync: %v", err)
 			}
 		}
 	}
@@ -442,8 +442,8 @@ func run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (err error) {
 			return err
 		}
 
-		if s.BootstrapKubeconfig != "" {
-			if err := bootstrapClientCert(s.KubeConfig.Value(), s.BootstrapKubeconfig, s.CertDirectory, nodeName); err != nil {
+		if s.BootstrapRioconfig != "" {
+			if err := bootstrapClientCert(s.RioConfig.Value(), s.BootstrapRioconfig, s.CertDirectory, nodeName); err != nil {
 				return err
 			}
 		}
@@ -452,7 +452,7 @@ func run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (err error) {
 
 		var clientCertificateManager certificate.Manager
 		if err == nil {
-			if utilfeature.DefaultFeatureGate.Enabled(features.RotateKubeletClientCertificate) {
+			if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletClientCertificate) {
 				nodeName, err := getNodeName(cloud, nodeutil.GetHostname(s.HostnameOverride))
 				if err != nil {
 					return err
@@ -487,17 +487,17 @@ func run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (err error) {
 				glog.Warningf("Failed to create API Server client: %v", err)
 			}
 		} else {
-			if s.RequireKubeConfig {
-				return fmt.Errorf("invalid kubeconfig: %v", err)
-			} else if s.KubeConfig.Provided() && !standaloneMode {
-				glog.Warningf("Invalid kubeconfig: %v", err)
+			if s.RequireRioConfig {
+				return fmt.Errorf("invalid rioconfig: %v", err)
+			} else if s.RioConfig.Provided() && !standaloneMode {
+				glog.Warningf("Invalid rioconfig: %v", err)
 			}
 			if standaloneMode {
 				glog.Warningf("No API client: %v", err)
 			}
 		}
 
-		kubeDeps, err = UnsecuredKubeletDeps(s)
+		kubeDeps, err = UnsecuredNodeletDeps(s)
 		if err != nil {
 			return err
 		}
@@ -514,7 +514,7 @@ func run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (err error) {
 	}
 
 	if kubeDeps.Auth == nil {
-		auth, err := BuildAuth(nodeName, kubeDeps.ExternalKubeClient, s.KubeletConfiguration)
+		auth, err := BuildAuth(nodeName, kubeDeps.ExternalKubeClient, s.NodeletConfiguration)
 		if err != nil {
 			return err
 		}
@@ -529,7 +529,7 @@ func run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (err error) {
 	}
 
 	// Setup event recorder if required.
-	makeEventRecorder(&s.KubeletConfiguration, kubeDeps, nodeName)
+	makeEventRecorder(&s.NodeletConfiguration, kubeDeps, nodeName)
 
 	if kubeDeps.ContainerManager == nil {
 		if s.CgroupsPerQOS && s.CgroupRoot == "" {
@@ -562,7 +562,7 @@ func run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (err error) {
 			cm.NodeConfig{
 				RuntimeCgroupsName:    s.RuntimeCgroups,
 				SystemCgroupsName:     s.SystemCgroups,
-				KubeletCgroupsName:    s.KubeletCgroups,
+				NodeletCgroupsName:    s.NodeletCgroups,
 				ContainerRuntime:      s.ContainerRuntime,
 				CgroupsPerQOS:         s.CgroupsPerQOS,
 				CgroupRoot:            s.CgroupRoot,
@@ -600,7 +600,7 @@ func run(s *options.KubeletServer, kubeDeps *kubelet.KubeletDeps) (err error) {
 		glog.Warning(err)
 	}
 
-	if err := RunKubelet(&s.KubeletFlags, &s.KubeletConfiguration, kubeDeps, s.RunOnce, standaloneMode); err != nil {
+	if err := RunNodelet(&s.NodeletFlags, &s.NodeletConfiguration, kubeDeps, s.RunOnce, standaloneMode); err != nil {
 		return err
 	}
 
@@ -666,7 +666,7 @@ func updateTransport(clientConfig *restclient.Config, clientCertificateManager c
 // may begin rotating/renewing the client cert
 func initializeClientCertificateManager(certDirectory string, nodeName types.NodeName, certData []byte, keyData []byte, certFile string, keyFile string) (certificate.Manager, error) {
 	certificateStore, err := certificate.NewFileStore(
-		"kubelet-client",
+		"nodelet-client",
 		certDirectory,
 		certDirectory,
 		certFile,
@@ -730,10 +730,10 @@ func getNodeName(cloud cloudprovider.Interface, hostname string) (types.NodeName
 
 // InitializeTLS checks for a configured TLSCertFile and TLSPrivateKeyFile: if unspecified a new self-signed
 // certificate and key file are generated. Returns a configured server.TLSOptions object.
-func InitializeTLS(kf *options.KubeletFlags, kc *componentconfig.KubeletConfiguration) (*server.TLSOptions, error) {
-	if !utilfeature.DefaultFeatureGate.Enabled(features.RotateKubeletServerCertificate) && kc.TLSCertFile == "" && kc.TLSPrivateKeyFile == "" {
-		kc.TLSCertFile = path.Join(kc.CertDirectory, "kubelet.crt")
-		kc.TLSPrivateKeyFile = path.Join(kc.CertDirectory, "kubelet.key")
+func InitializeTLS(kf *options.NodeletFlags, kc *componentconfig.NodeletConfiguration) (*server.TLSOptions, error) {
+	if !utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && kc.TLSCertFile == "" && kc.TLSPrivateKeyFile == "" {
+		kc.TLSCertFile = path.Join(kc.CertDirectory, "nodelet.crt")
+		kc.TLSPrivateKeyFile = path.Join(kc.CertDirectory, "nodelet.key")
 
 		canReadCertAndKey, err := certutil.CanReadCertAndKey(kc.TLSCertFile, kc.TLSPrivateKeyFile)
 		if err != nil {
@@ -781,31 +781,31 @@ func InitializeTLS(kf *options.KubeletFlags, kc *componentconfig.KubeletConfigur
 	return tlsOptions, nil
 }
 
-func kubeconfigClientConfig(s *options.KubeletServer) (*restclient.Config, error) {
-	if s.RequireKubeConfig {
+func rioconfigClientConfig(s *options.NodeletServer) (*restclient.Config, error) {
+	if s.RequireRioConfig {
 		// Ignores the values of s.APIServerList
 		return clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
-			&clientcmd.ClientConfigLoadingRules{ExplicitPath: s.KubeConfig.Value()},
+			&clientcmd.ClientConfigLoadingRules{ExplicitPath: s.RioConfig.Value()},
 			&clientcmd.ConfigOverrides{},
 		).ClientConfig()
 	}
 	return clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
-		&clientcmd.ClientConfigLoadingRules{ExplicitPath: s.KubeConfig.Value()},
+		&clientcmd.ClientConfigLoadingRules{ExplicitPath: s.RioConfig.Value()},
 		&clientcmd.ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: s.APIServerList[0]}},
 	).ClientConfig()
 }
 
 // createClientConfig creates a client configuration from the command line
-// arguments. If --kubeconfig is explicitly set, it will be used. If it is
-// not set, we attempt to load the default kubeconfig file, and if we cannot,
+// arguments. If --rioconfig is explicitly set, it will be used. If it is
+// not set, we attempt to load the default rioconfig file, and if we cannot,
 // we fall back to the default client with no auth - this fallback does not, in
 // and of itself, constitute an error.
-func createClientConfig(s *options.KubeletServer) (*restclient.Config, error) {
-	if s.RequireKubeConfig {
-		return kubeconfigClientConfig(s)
+func createClientConfig(s *options.NodeletServer) (*restclient.Config, error) {
+	if s.RequireRioConfig {
+		return rioconfigClientConfig(s)
 	}
 
-	// TODO: handle a new --standalone flag that bypasses kubeconfig loading and returns no error.
+	// TODO: handle a new --standalone flag that bypasses rioconfig loading and returns no error.
 	// DEPRECATED: all subsequent code is deprecated
 	if len(s.APIServerList) == 0 {
 		return nil, fmt.Errorf("no api servers specified")
@@ -815,14 +815,14 @@ func createClientConfig(s *options.KubeletServer) (*restclient.Config, error) {
 		glog.Infof("Multiple api servers specified.  Picking first one")
 	}
 
-	if s.KubeConfig.Provided() {
-		return kubeconfigClientConfig(s)
+	if s.RioConfig.Provided() {
+		return rioconfigClientConfig(s)
 	}
-	// If KubeConfig was not provided, try to load the default file, then fall back
+	// If RioConfig was not provided, try to load the default file, then fall back
 	// to a default auth config.
-	clientConfig, err := kubeconfigClientConfig(s)
+	clientConfig, err := rioconfigClientConfig(s)
 	if err != nil {
-		glog.Warningf("Could not load kubeconfig file %s: %v. Using default client config instead.", s.KubeConfig, err)
+		glog.Warningf("Could not load rioconfig file %s: %v. Using default client config instead.", s.RioConfig, err)
 
 		authInfo := &clientauth.Info{}
 		authConfig, err := authInfo.MergeWithConfig(restclient.Config{})
@@ -838,15 +838,15 @@ func createClientConfig(s *options.KubeletServer) (*restclient.Config, error) {
 // CreateAPIServerClientConfig generates a client.Config from command line flags,
 // including api-server-list, via createClientConfig and then injects chaos into
 // the configuration via addChaosToClientConfig. This func is exported to support
-// integration with third party kubelet extensions (e.g. kubernetes-mesos).
-func CreateAPIServerClientConfig(s *options.KubeletServer) (*restclient.Config, error) {
+// integration with third party nodelet extensions (e.g. kubernetes-mesos).
+func CreateAPIServerClientConfig(s *options.NodeletServer) (*restclient.Config, error) {
 	clientConfig, err := createClientConfig(s)
 	if err != nil {
 		return nil, err
 	}
 
 	clientConfig.ContentType = s.ContentType
-	// Override kubeconfig qps/burst settings from flags
+	// Override rioconfig qps/burst settings from flags
 	clientConfig.QPS = float32(s.KubeAPIQPS)
 	clientConfig.Burst = int(s.KubeAPIBurst)
 
@@ -855,7 +855,7 @@ func CreateAPIServerClientConfig(s *options.KubeletServer) (*restclient.Config, 
 }
 
 // addChaosToClientConfig injects random errors into client connections if configured.
-func addChaosToClientConfig(s *options.KubeletServer, config *restclient.Config) {
+func addChaosToClientConfig(s *options.NodeletServer, config *restclient.Config) {
 	if s.ChaosChance != 0.0 {
 		config.WrapTransport = func(rt http.RoundTripper) http.RoundTripper {
 			seed := chaosclient.NewSeed(1)
@@ -866,12 +866,12 @@ func addChaosToClientConfig(s *options.KubeletServer, config *restclient.Config)
 	}
 }
 
-// RunKubelet is responsible for setting up and running a kubelet.  It is used in three different applications:
+// RunNodelet is responsible for setting up and running a nodelet.  It is used in three different applications:
 //   1 Integration tests
-//   2 Kubelet binary
+//   2 Nodelet binary
 //   3 Standalone 'kubernetes' binary
 // Eventually, #2 will be replaced with instances of #3
-func RunKubelet(kubeFlags *options.KubeletFlags, kubeCfg *componentconfig.KubeletConfiguration, kubeDeps *kubelet.KubeletDeps, runOnce bool, standaloneMode bool) error {
+func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool) error {
 	hostname := nodeutil.GetHostname(kubeFlags.HostnameOverride)
 	// Query the cloud provider for our node name, default to hostname if kcfg.Cloud == nil
 	nodeName, err := getNodeName(kubeDeps.Cloud, hostname)
@@ -881,11 +881,11 @@ func RunKubelet(kubeFlags *options.KubeletFlags, kubeCfg *componentconfig.Kubele
 	// Setup event recorder if required.
 	makeEventRecorder(kubeCfg, kubeDeps, nodeName)
 
-	// TODO(mtaufen): I moved the validation of these fields here, from UnsecuredKubeletConfig,
-	//                so that I could remove the associated fields from KubeletConfig. I would
+	// TODO(mtaufen): I moved the validation of these fields here, from UnsecuredNodeletConfig,
+	//                so that I could remove the associated fields from NodeletConfig. I would
 	//                prefer this to be done as part of an independent validation step on the
-	//                KubeletConfiguration. But as far as I can tell, we don't have an explicit
-	//                place for validation of the KubeletConfiguration yet.
+	//                NodeletConfiguration. But as far as I can tell, we don't have an explicit
+	//                place for validation of the NodeletConfiguration yet.
 	hostNetworkSources, err := kubetypes.GetValidatedSources(kubeCfg.HostNetworkSources)
 	if err != nil {
 		return err
@@ -913,20 +913,20 @@ func RunKubelet(kubeFlags *options.KubeletFlags, kubeCfg *componentconfig.Kubele
 
 	builder := kubeDeps.Builder
 	if builder == nil {
-		builder = CreateAndInitKubelet
+		builder = CreateAndInitNodelet
 	}
 	if kubeDeps.OSInterface == nil {
 		kubeDeps.OSInterface = kubecontainer.RealOS{}
 	}
 	k, err := builder(kubeCfg, kubeDeps, &kubeFlags.ContainerRuntimeOptions, standaloneMode, kubeFlags.HostnameOverride, kubeFlags.NodeIP, kubeFlags.ProviderID)
 	if err != nil {
-		return fmt.Errorf("failed to create kubelet: %v", err)
+		return fmt.Errorf("failed to create nodelet: %v", err)
 	}
 
-	// NewMainKubelet should have set up a pod source config if one didn't exist
+	// NewMainNodelet should have set up a pod source config if one didn't exist
 	// when the builder was run. This is just a precaution.
 	if kubeDeps.PodConfig == nil {
-		return fmt.Errorf("failed to create kubelet, pod source config was nil")
+		return fmt.Errorf("failed to create nodelet, pod source config was nil")
 	}
 	podCfg := kubeDeps.PodConfig
 
@@ -937,19 +937,19 @@ func RunKubelet(kubeFlags *options.KubeletFlags, kubeCfg *componentconfig.Kubele
 		if _, err := k.RunOnce(podCfg.Updates()); err != nil {
 			return fmt.Errorf("runonce failed: %v", err)
 		}
-		glog.Infof("Started kubelet %s as runonce", version.Get().String())
+		glog.Infof("Started nodelet %s as runonce", version.Get().String())
 	} else {
-		startKubelet(k, podCfg, kubeCfg, kubeDeps)
-		glog.Infof("Started kubelet %s", version.Get().String())
+		startNodelet(k, podCfg, kubeCfg, kubeDeps)
+		glog.Infof("Started nodelet %s", version.Get().String())
 	}
 	return nil
 }
 
-func startKubelet(k kubelet.KubeletBootstrap, podCfg *config.PodConfig, kubeCfg *componentconfig.KubeletConfiguration, kubeDeps *kubelet.KubeletDeps) {
-	// start the kubelet
+func startNodelet(k nodelet.NodeletBootstrap, podCfg *config.PodConfig, kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *nodelet.NodeletDeps) {
+	// start the nodelet
 	go wait.Until(func() { k.Run(podCfg.Updates()) }, 0, wait.NeverStop)
 
-	// start the kubelet server
+	// start the nodelet server
 	if kubeCfg.EnableServer {
 		go wait.Until(func() {
 			k.ListenAndServe(net.ParseIP(kubeCfg.Address), uint(kubeCfg.Port), kubeDeps.TLSOptions, kubeDeps.Auth, kubeCfg.EnableDebuggingHandlers, kubeCfg.EnableContentionProfiling)
@@ -962,11 +962,11 @@ func startKubelet(k kubelet.KubeletBootstrap, podCfg *config.PodConfig, kubeCfg 
 	}
 }
 
-func CreateAndInitKubelet(kubeCfg *componentconfig.KubeletConfiguration, kubeDeps *kubelet.KubeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k kubelet.KubeletBootstrap, err error) {
+func CreateAndInitNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k nodelet.NodeletBootstrap, err error) {
 	// TODO: block until all sources have delivered at least one update to the channel, or break the sync loop
 	// up into "per source" synchronizations
 
-	k, err = kubelet.NewMainKubelet(kubeCfg, kubeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
+	k, err = nodelet.NewMainNodelet(kubeCfg, kubeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
 	if err != nil {
 		return nil, err
 	}
@@ -1006,7 +1006,7 @@ func parseResourceList(m componentconfig.ConfigurationMap) (v1.ResourceList, err
 
 // RunDockershim only starts the dockershim in current process. This is only used for cri validate testing purpose
 // TODO(random-liu): Move this to a separate binary.
-func RunDockershim(c *componentconfig.KubeletConfiguration, r *options.ContainerRuntimeOptions) error {
+func RunDockershim(c *componentconfig.NodeletConfiguration, r *options.ContainerRuntimeOptions) error {
 	// Create docker client.
 	dockerClient := libdocker.ConnectToDockerOrDie(r.DockerEndpoint, c.RuntimeRequestTimeout.Duration,
 		r.ImagePullProgressDeadline.Duration)
@@ -1016,7 +1016,7 @@ func RunDockershim(c *componentconfig.KubeletConfiguration, r *options.Container
 	if binDir == "" {
 		binDir = r.NetworkPluginDir
 	}
-	nh := &kubelet.NoOpLegacyHost{}
+	nh := &nodelet.NoOpLegacyHost{}
 	pluginSettings := dockershim.NetworkPluginSettings{
 		HairpinMode:       componentconfig.HairpinMode(c.HairpinMode),
 		NonMasqueradeCIDR: c.NonMasqueradeCIDR,

@@ -29,7 +29,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/features"
-	kevents "gitlab.com/rioos/beedi/pkg/kubelet/events"
+	kevents "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
@@ -639,7 +639,7 @@ func (og *operationGenerator) GenerateVerifyControllerAttachedVolumeFunc(
 			// If the given volume has not yet been added to the list of
 			// VolumesInUse in the node's volume status, do not proceed, return
 			// error. Caller will log and retry. The node status is updated
-			// periodically by kubelet, so it may take as much as 10 seconds
+			// periodically by nodelet, so it may take as much as 10 seconds
 			// before this clears.
 			// Issue #28141 to enable on demand status updates.
 			return volumeToMount.GenerateErrorDetailed("Volume has not been added to the list of VolumesInUse in the node's volume status", nil)

@@ -21,7 +21,7 @@ type InitSystem interface {
 	// ServiceIsEnabled ensures the service is enabled to start on each boot.
 	ServiceIsEnabled(service string) bool
 
-	// ServiceIsActive ensures the service is running, or attempting to run. (crash looping in the case of kubelet)
+	// ServiceIsActive ensures the service is running, or attempting to run. (crash looping in the case of nodelet)
 	ServiceIsActive(service string) bool
 }
 
@@ -59,7 +59,7 @@ func (sysd SystemdInitSystem) ServiceIsEnabled(service string) bool {
 }
 
 // ServiceIsActive will check is the service is "active". In the case of
-// crash looping services (kubelet in our case) status will return as
+// crash looping services (nodelet in our case) status will return as
 // "activating", so we will consider this active as well.
 func (sysd SystemdInitSystem) ServiceIsActive(service string) bool {
 	args := []string{"is-active", service}

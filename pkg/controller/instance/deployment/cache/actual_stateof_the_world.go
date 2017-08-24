@@ -25,7 +25,7 @@ import (
 // the attach/detach controller's actual state of the world cache.
 // This cache contains instances->nodes i.e. a set of all instances and the nodes
 // the attach/detach controller believes are successfully deployed.
-// Note: This is distinct from the ActualStateOfWorld implemented by the kubelet
+// Note: This is distinct from the ActualStateOfWorld implemented by the nodelet
 // instance manager. They both keep track of different objects. This contains
 // attach/detach controller specific state.
 type ActualStateOfWorld interface {

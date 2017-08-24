@@ -435,7 +435,7 @@ func (a *HorizontalController) reconcileAutoscaler(hpav1Shared *autoscalingv2.Ho
 		}
 
 		// Do not upscale too much to prevent incorrect rapid increase of the number of master replicas caused by
-		// bogus CPU usage report from heapster/kubelet (like in issue #32304).
+		// bogus CPU usage report from heapster/nodelet (like in issue #32304).
 		scaleUpLimit := calculateScaleUpLimit(currentReplicas)
 
 		switch {

@@ -27,7 +27,7 @@ func (s *nonRoot) Generate(pod *api.Pod, container *api.Container) (*int64, erro
 // Validate ensures that the specified values fall within the range of the strategy.  Validation
 // of this will pass if either the UID is not set, assuming that the image will provided the UID
 // or if the UID is set it is not root.  Validation will fail if RunAsNonRoot is set to false.
-// In order to work properly this assumes that the kubelet performs a final check on runAsUser
+// In order to work properly this assumes that the nodelet performs a final check on runAsUser
 // or the image UID when runAsUser is nil.
 func (s *nonRoot) Validate(pod *api.Pod, container *api.Container) field.ErrorList {
 	allErrs := field.ErrorList{}

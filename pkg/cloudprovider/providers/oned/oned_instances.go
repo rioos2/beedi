@@ -106,7 +106,7 @@ func (i *Nodes) ExternalID(name types.NodeName) (string, error) {
 	return "srv.ID", nil
 }
 
-// InstanceID returns the kubelet's cloud provider ID.
+// InstanceID returns the nodelet's cloud provider ID.
 func (on *Opennebula) NodeServerID() (string, error) {
 	return "", nil
 }

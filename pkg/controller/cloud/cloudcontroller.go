@@ -24,7 +24,7 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
 	//clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-//	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+//	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	//nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	// "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
@@ -43,7 +43,7 @@ type CloudDeploymentController struct {
 	cloud cloudprovider.Interface
 
 	// Value controlling NodeController monitoring period, i.e. how often does NodeController
-	// check node status posted from kubelet. This value should be lower than nodeMonitorGracePeriod
+	// check node status posted from nodelet. This value should be lower than nodeMonitorGracePeriod
 	// set in controller-manager
 	asmMonitorPeriod time.Duration
 
@@ -97,7 +97,7 @@ func NewCloudDeploymentController(
 func (cdc *CloudDeploymentController) AddCloudNode(obj interface{}) {
 
 }
-// This controller deletes a node if kubelet is not reporting
+// This controller deletes a node if nodelet is not reporting
 // and the node is gone from the cloud provider.
 func (cdc *CloudDeploymentController) Run() {
 	defer utilruntime.HandleCrash()
@@ -161,7 +161,7 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 	// 	var currentReadyCondition *v1.NodeCondition
 	// 	node := &assemblys.Items[i]
 	// 	// Try to get the current node status
-	// 	// If node status is empty, then kubelet has not posted ready status yet. In this case, process next node
+	// 	// If node status is empty, then nodelet has not posted ready status yet. In this case, process next node
 	// 	for rep := 0; rep < nodeStatusUpdateRetry; rep++ {
 	// 		_, currentReadyCondition = nodeutilv1.GetNodeCondition(&node.Status, v1.NodeReady)
 	// 		if currentReadyCondition != nil {
@@ -251,8 +251,8 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 // 			glog.Errorf("%v", err)
 // 			return err
 // 		} else if instanceType != "" {
-// 			glog.Infof("Adding node label from cloud provider: %s=%s", kubeletapis.LabelInstanceType, instanceType)
-// 			curNode.ObjectMeta.Labels[kubeletapis.LabelInstanceType] = instanceType
+// 			glog.Infof("Adding node label from cloud provider: %s=%s", nodeletapis.LabelInstanceType, instanceType)
+// 			curNode.ObjectMeta.Labels[nodeletapis.LabelInstanceType] = instanceType
 // 		}
 //
 // 		// TODO(wlan0): Move this logic to the route controller using the node taint instead of condition
@@ -274,12 +274,12 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 // 				return fmt.Errorf("failed to get zone from cloud provider: %v", err)
 // 			}
 // 			if zone.FailureDomain != "" {
-// 				glog.Infof("Adding node label from cloud provider: %s=%s", kubeletapis.LabelZoneFailureDomain, zone.FailureDomain)
-// 				curNode.ObjectMeta.Labels[kubeletapis.LabelZoneFailureDomain] = zone.FailureDomain
+// 				glog.Infof("Adding node label from cloud provider: %s=%s", nodeletapis.LabelZoneFailureDomain, zone.FailureDomain)
+// 				curNode.ObjectMeta.Labels[nodeletapis.LabelZoneFailureDomain] = zone.FailureDomain
 // 			}
 // 			if zone.Region != "" {
-// 				glog.Infof("Adding node label from cloud provider: %s=%s", kubeletapis.LabelZoneRegion, zone.Region)
-// 				curNode.ObjectMeta.Labels[kubeletapis.LabelZoneRegion] = zone.Region
+// 				glog.Infof("Adding node label from cloud provider: %s=%s", nodeletapis.LabelZoneRegion, zone.Region)
+// 				curNode.ObjectMeta.Labels[nodeletapis.LabelZoneRegion] = zone.Region
 // 			}
 // 		}
 //
@@ -355,7 +355,7 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 // func ensureNodeProvidedIPExists(node *v1.Node, nodeAddresses []v1.NodeAddress) (*v1.NodeAddress, bool) {
 // 	var nodeIP *v1.NodeAddress
 // 	nodeIPExists := false
-// 	if providedIP, ok := node.ObjectMeta.Annotations[kubeletapis.AnnotationProvidedIPAddr]; ok {
+// 	if providedIP, ok := node.ObjectMeta.Annotations[nodeletapis.AnnotationProvidedIPAddr]; ok {
 // 		nodeIPExists = true
 // 		for i := range nodeAddresses {
 // 			if nodeAddresses[i].Address == providedIP {

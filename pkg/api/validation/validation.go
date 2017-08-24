@@ -2789,7 +2789,7 @@ func ValidateService(service *api.Service) field.ErrorList {
 			// understand containers better.
 			if port.Port == 10250 {
 				portPath := specPath.Child("ports").Index(ix)
-				allErrs = append(allErrs, field.Invalid(portPath, port.Port, "may not expose port 10250 externally since it is used by kubelet"))
+				allErrs = append(allErrs, field.Invalid(portPath, port.Port, "may not expose port 10250 externally since it is used by nodelet"))
 			}
 		}
 		if service.Spec.ClusterIP == "None" {
