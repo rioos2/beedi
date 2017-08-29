@@ -119,6 +119,7 @@ type Request struct {
 	throttle   flowcontrol.RateLimiter
 }
 
+
 // NewRequest creates a new request helper object for accessing runtime.Objects on a server.
 func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPath string, content ContentConfig, serializers Serializers, backoff BackoffManager, throttle flowcontrol.RateLimiter) *Request {
 	if backoff == nil {
@@ -126,14 +127,14 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		backoff = &NoBackoff{}
 	}
 
+  fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
+
+  versionedAPIPath = "api/v1"
+
 	pathPrefix := "/"
 	if baseURL != nil {
 		pathPrefix = path.Join(pathPrefix, baseURL.Path)
 	}
-
-	// fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
-	//
-	// fmt.Printf("\n pathPrefix   %v",pathPrefix)
 
 	r := &Request{
 		client:      client,
@@ -151,6 +152,7 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
+
 	return r
 }
 
@@ -655,6 +657,8 @@ func (r *Request) Watch() (watch.Interface, error) {
 	}
 
 	url := r.URL().String()
+	//url = "http://localhost:9636/api/v1/assemblyfactorys?timeoutSeconds=627&watch=true"
+
 	req, err := http.NewRequest(r.verb, url, r.body)
 	if err != nil {
 		return nil, err
@@ -667,7 +671,7 @@ func (r *Request) Watch() (watch.Interface, error) {
 	if client == nil {
 		client = http.DefaultClient
 	}
-	fmt.Println("\n\n  [",r.verb,"]   baseURL   +=======>  ",r.URL())
+	fmt.Println("\n\n  [",r.verb,"]   baseURL   +=======>  ",url)
 
 	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 	resp, err := client.Do(req)
@@ -807,6 +811,8 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	retries := 0
 	for {
 		url := r.URL().String()
+		//url = "http://localhost:9636/api/v1/assemblyfactorys?resourceVersion=0"
+
 		req, err := http.NewRequest(r.verb, url, r.body)
 		if err != nil {
 			return err
@@ -1171,18 +1177,32 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	out, _, err := r.decoder.Decode(r.body, nil, obj)
-	if err != nil || out == obj {
+	fmt.Println("000000000000000000000000000000000000000000000000000")
+	fmt.Println("%v", out)
+	//if err != nil || out == obj {
+	if err != nil {
+		fmt.Println("111111111111111111111111111111111111111111")
+		fmt.Println(err)
+		fmt.Println(reflect.TypeOf(out))
+		fmt.Println(reflect.TypeOf(obj))
 		return err
 	}
+	fmt.Println("------------------after out check=---------------------")
+	fmt.Printf("%v", out)
 	// if a different object is returned, see if it is Status and avoid double decoding
 	// the object.
 	switch t := out.(type) {
 	case *metav1.Status:
 		// any status besides StatusSuccess is considered an error.
+		fmt.Println("8888888888888888888888888888888888888888888888888")
+		fmt.Printf("%v", t)
 		if t.Status != metav1.StatusSuccess {
+			fmt.Println("-----------------------status error---------------")
+			fmt.Println("%v", t)
 			return errors.FromObject(t)
 		}
 	}
+	fmt.Println("6666666666666666666666666")
 	return nil
 }
 

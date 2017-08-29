@@ -37,6 +37,8 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 		&PodStatusResult{},
 		&PodTemplate{},
 		&PodTemplateList{},
+		&AssemblyFactory{},
+		&AssemblyFactoryList{},
 		&ReplicationController{},
 		&ReplicationControllerList{},
 		&Service{},

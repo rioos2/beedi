@@ -26,13 +26,13 @@ import (
 
 	clientv1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/discovery"
-	v1core "k8s.io/client-go/rioos/typed/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	restclient "k8s.io/client-go/rest"
+	v1core "k8s.io/client-go/rioos/typed/core/v1"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 	certutil "k8s.io/client-go/util/cert"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
@@ -296,13 +296,13 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
 	//controllers["namespace"] = startNamespaceController
 	// controllers["deployment"] = startDeploymentController
-	// controllers["assemblyfactory"] = startAssemblyFactoryController
-	// controllers["assemblycreate"] = startAssemblyCreateController
+	//controllers["assemblyfactory"] = startAssemblyFactoryController
+	//controllers["replicationcontroller"] = startReplicationController
+	//controllers["assemblycreate"] = startAssemblyCreateController
 
-  controllers["horizontalpodautoscaling"] = startHPAController
-	controllers["cronjob"] = startCronJobController
-	controllers["bootstrapsigner"] = startBootstrapSignerController
-	// controllers["horizontalpodautoscaling"] = startHPAController
+	//controllers["cronjob"] = startCronJobController
+	//controllers["bootstrapsigner"] = startBootstrapSignerController
+	controllers["horizontalpodautoscaling"] = startHPAController
 
 	return controllers
 }
@@ -310,7 +310,7 @@ func NewControllerInitializers() map[string]InitFunc {
 // TODO: In general, any controller checking this needs to be dynamic so
 //  users don't have to restart their controller manager if they change the apiserver.
 // Until we get there, the structure here needs to be exposed for the construction of a proper ControllerContext.
-func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
+/*func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
 	var discoveryClient discovery.DiscoveryInterface
 
 	// If apiserver is not running we should wait for some time and fail only then. This is particularly
@@ -347,6 +347,66 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 		// if version.String() == "v1" {
 			// apiResourceList.APIResources = append(apiResourceList.APIResources,metav1.APIResource{Name:"assemblyfactory/v1",Namespaced:true,Kind:"AssemblyFactory"})
 		// }
+		if err != nil {
+			return nil, err
+		}
+		for _, apiResource := range apiResourceList.APIResources {
+			allResources[version.WithResource(apiResource.Name)] = true
+		}
+	}
+	return allResources, nil
+}*/
+
+func serverResources() []*metav1.APIResourceList {
+	return []*metav1.APIResourceList{
+		{
+			GroupVersion: "v1",
+			APIResources: []metav1.APIResource{
+				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
+				{Name: "assemblycreate", Namespaced: true, Kind: "AssemblyCreate", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
+				{Name: "replicationcontrollers", Namespaced: true, Kind: "ReplicationController", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, ShortNames: []string{"rc"}, Categories: []string{"all"}},
+			},
+		},
+		{
+			GroupVersion: "autoscaling/v1",
+			APIResources: []metav1.APIResource{
+				{Name: "horizontalpodautoscalers", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
+				{Name: "horizontalpodautoscalers/status", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"get", "patch", "update"}},
+			},
+		},
+	}
+}
+
+func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
+	resourceMap := serverResources()
+	allResources := map[schema.GroupVersionResource]bool{}
+	var discoveryClient discovery.DiscoveryInterface
+
+	// If apiserver is not running we should wait for some time and fail only then. This is particularly
+	// important when we start apiserver and controller manager at the same time.
+	err := wait.PollImmediate(time.Second, 10*time.Second, func() (bool, error) {
+		client, err := clientBuilder.Client("controller-discovery")
+		if err != nil {
+			glog.Errorf("Failed to get api versions from server: %v", err)
+			return false, nil
+		}
+
+		healthStatus := 0
+		client.Discovery().RESTClient().Get().AbsPath("/api/v1/healthz").Do().StatusCode(&healthStatus)
+		if healthStatus != http.StatusOK {
+			glog.Errorf("Server isn't healthy yet.  Waiting a little while.")
+			return false, nil
+		}
+
+		discoveryClient = client.Discovery()
+		return true, nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to get api versions from server: %v", err)
+	}
+
+	for _, apiResourceList := range resourceMap {
+		version, err := schema.ParseGroupVersion(apiResourceList.GroupVersion)
 		if err != nil {
 			return nil, err
 		}

@@ -48,6 +48,7 @@ type AssemblyFactoryInterface interface {
 // assemblyfactorys implements AssemblyFactoryInterface
 type assemblyfactorys struct {
 	client rest.Interface
+	ns     string
 }
 
 // newAssemblyFactorys returns a AssemblyFactorys

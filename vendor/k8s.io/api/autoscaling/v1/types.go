@@ -8,11 +8,22 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
+// CrossVersionObjectReference contains enough information to let you identify the referred resource.
+type CrossVersionObjectReference struct {
+	// Kind of the referent; More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds"
+	Kind string `json:"kind" protobuf:"bytes,1,opt,name=kind"`
+	// Name of the referent; More info: http://kubernetes.io/docs/user-guide/identifiers#names
+	Name string `json:"name" protobuf:"bytes,2,opt,name=name"`
+	// API version of the referent
+	// +optional
+	APIVersion string `json:"apiVersion,omitempty" protobuf:"bytes,3,opt,name=apiVersion"`
+}
+
 // HorizontalPodAutoscalerSpec describes the desired functionality of the HorizontalPodAutoscaler.
 type HorizontalPodAutoscalerSpec struct {
 	// scaleTargetRef points to the target resource to scale, and is used to the pods for which metrics
 	// should be collected, as well as to actually change the replica count.
-	ScaleTargetRef string `json:"scale_target_ref"`
+	ScaleTargetRef CrossVersionObjectReference `json:"scale_target_ref"`
 
 	// minReplicas is the lower limit for the number of replicas to which the autoscaler can scale down.
 	// It defaults to 1 pod.
@@ -282,6 +293,27 @@ type HorizontalPodAutoscalerJsonPair struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }
+
+type ScaleType string
+
+const (
+	ScaleTypeManualHS ScaleType = "MANUALHS"
+	ScaleTypeAutoHS ScaleType = "AUTOHS"
+)
+
+type RepresentationSkew string
+
+const (
+	RepresentationSkewActive RepresentationSkew = "ACTIVE"
+	RepresentationSkewInactive RepresentationSkew = "INACTIVE"
+)
+
+type HAAState string
+
+const (
+	HAAStateAbleToScale HAAState = "ABLETOSCALE"
+	HAAStateLimitReached HAAState = "LIMITREACHED"
+)
 
 
 // HorizontalPodAutoscaler is a list of horizontal pod autoscaler objects.

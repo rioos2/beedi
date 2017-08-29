@@ -10,6 +10,8 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
+//	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 )
 
 // HorizontalPodAutoscalersGetter has a method to return a HorizontalPodAutoscalerInterface.
@@ -110,7 +112,7 @@ func (c *horizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, l
 }
 
 // Get takes name of the horizontalPodAutoscaler, and returns the corresponding horizontalPodAutoscaler object, and an error if there is any.
-/*func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalPodAutoscaler, err error) {
+func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalPodAutoscaler, err error) {
 	result = &v2.HorizontalPodAutoscaler{}
 	err = c.client.Get().
 		Namespace(c.ns).
@@ -121,8 +123,8 @@ func (c *horizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, l
 		Into(result)
 
 	return
-}*/
-
+}
+/*
 func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (*v2.HorizontalPodAutoscaler, error) {
 	return fakeResult(), nil
 }
@@ -130,6 +132,10 @@ func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (*v2.
 func fakeResult() *v2.HorizontalPodAutoscaler {
 	minReplicas := int32(1)
 	return &v2.HorizontalPodAutoscaler{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "HorizontalPodAutoscaler",
+			APIVersion: "v1",
+		},
 		Id:                 "HSA001",
 		Name:               "example1",
 		Description:        "Horizontal auto scale",
@@ -137,7 +143,12 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 		RepresentationSkew: "ACTIVE",
 		State:              "",
 		Spec: v2.HorizontalPodAutoscalerSpec{
-			ScaleTargetRef: "ASM001",
+			// ScaleTargetRef: "ASM001",
+			ScaleTargetRef: v2.CrossVersionObjectReference{
+				Kind:       "ReplicationController",
+				Name:       "myapp",
+				// APIVersion: tc.resource.apiVersion,
+			},
 			MinReplicas:    &minReplicas,
 			MaxReplicas:    5,
 			Metrics: []v2.MetricSpec{
@@ -185,20 +196,20 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 		CreatedAt: "",
 		UpdatedAt: "",
 	}
-}
+}*/
 
 // List takes label and field selectors, and returns the list of HorizontalPodAutoscalers that match those selectors.
-/*func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
+func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
 	result = &v2.HorizontalPodAutoscalerList{}
 	err = c.client.Get().
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
+		Resource("horizontalscaling").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
 		Into(result)
 	return
-}*/
-
+}
+/*
 func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
 	return fakeListResult(), nil
 }
@@ -206,6 +217,14 @@ func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Horizon
 func fakeListResult() *v2.HorizontalPodAutoscalerList {
 	minReplicas := int32(1)
 	return &v2.HorizontalPodAutoscalerList{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "HorizontalPodAutoscaler",
+			APIVersion: "v1",
+		},
+		ListMeta: metav1.ListMeta{
+			SelfLink:        "abc",
+			ResourceVersion: "xyz",
+		},
 		Items: []v2.HorizontalPodAutoscaler{
 			v2.HorizontalPodAutoscaler{
 				Id:                 "HSA001",
@@ -215,7 +234,12 @@ func fakeListResult() *v2.HorizontalPodAutoscalerList {
 				RepresentationSkew: "ACTIVE",
 				State:              "",
 				Spec: v2.HorizontalPodAutoscalerSpec{
-					ScaleTargetRef: "ASM001",
+					// ScaleTargetRef: "ASM001",
+					ScaleTargetRef: v2.CrossVersionObjectReference{
+						Kind:       "ReplicationController",
+						Name:       "myapp",
+						// APIVersion: tc.resource.apiVersion,
+					},
 					MinReplicas:    &minReplicas,
 					MaxReplicas:    5,
 					Metrics: []v2.MetricSpec{
@@ -265,14 +289,14 @@ func fakeListResult() *v2.HorizontalPodAutoscalerList {
 			},
 		},
 	}
-}
+}*/
 
 // Watch returns a watch.Interface that watches the requested horizontalPodAutoscalers.
 func (c *horizontalPodAutoscalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
 	return c.client.Get().
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
+		Resource("horizontalscaling").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()
 }
