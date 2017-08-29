@@ -13,7 +13,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	// The reason and message set on a pod when its state cannot be confirmed as kubelet is unresponsive
+	// The reason and message set on a pod when its state cannot be confirmed as nodelet is unresponsive
 	// on the node it is (was) running.
 	NodeUnreachablePodReason  = "NodeLost"
 	NodeUnreachablePodMessage = "Node %v which was running pod %v is unresponsive"
@@ -51,8 +51,8 @@ func GetPreferredNodeAddress(node *v1.Node, preferredAddressTypes []v1.NodeAddre
 		}
 		// If hostname was requested and no Hostname address was registered...
 		if addressType == v1.NodeHostName {
-			// ...fall back to the kubernetes.io/hostname label for compatibility with kubelets before 1.5
-			if hostname, ok := node.Labels[kubeletapis.LabelHostname]; ok && len(hostname) > 0 {
+			// ...fall back to the kubernetes.io/hostname label for compatibility with nodelets before 1.5
+			if hostname, ok := node.Labels[nodeletapis.LabelHostname]; ok && len(hostname) > 0 {
 				return hostname, nil
 			}
 		}
@@ -104,8 +104,8 @@ func GetZoneKey(node *v1.Node) string {
 		return ""
 	}
 
-	region, _ := labels[kubeletapis.LabelZoneRegion]
-	failureDomain, _ := labels[kubeletapis.LabelZoneFailureDomain]
+	region, _ := labels[nodeletapis.LabelZoneRegion]
+	failureDomain, _ := labels[nodeletapis.LabelZoneFailureDomain]
 
 	if region == "" && failureDomain == "" {
 		return ""

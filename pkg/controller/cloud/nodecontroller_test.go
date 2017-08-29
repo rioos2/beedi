@@ -17,7 +17,7 @@ import (
 	fakecloud "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/node/testutil"
-	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	clientv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -26,7 +26,7 @@ import (
 	"k8s.io/client-go/tools/record"
 )
 
-// This test checks that the node is deleted when kubelet stops reporting
+// This test checks that the node is deleted when nodelet stops reporting
 // and cloud provider says node is gone
 func TestNodeDeleted(t *testing.T) {
 	pod0 := &v1.Pod{
@@ -434,11 +434,11 @@ func TestZoneInitialized(t *testing.T) {
 		t.Errorf("Node label for Region and Zone were not set")
 	}
 
-	if fnh.UpdatedNodes[0].ObjectMeta.Labels[kubeletapis.LabelZoneRegion] != "us-west" {
+	if fnh.UpdatedNodes[0].ObjectMeta.Labels[nodeletapis.LabelZoneRegion] != "us-west" {
 		t.Errorf("Node Region not correctly updated")
 	}
 
-	if fnh.UpdatedNodes[0].ObjectMeta.Labels[kubeletapis.LabelZoneFailureDomain] != "us-west-1a" {
+	if fnh.UpdatedNodes[0].ObjectMeta.Labels[nodeletapis.LabelZoneFailureDomain] != "us-west-1a" {
 		t.Errorf("Node FailureDomain not correctly updated")
 	}
 }
@@ -564,7 +564,7 @@ func TestNodeProvidedIPAddresses(t *testing.T) {
 					CreationTimestamp: metav1.Date(2012, 1, 1, 0, 0, 0, 0, time.UTC),
 					Labels:            map[string]string{},
 					Annotations: map[string]string{
-						kubeletapis.AnnotationProvidedIPAddr: "10.0.0.1",
+						nodeletapis.AnnotationProvidedIPAddr: "10.0.0.1",
 					},
 				},
 				Status: v1.NodeStatus{

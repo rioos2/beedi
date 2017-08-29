@@ -22,9 +22,9 @@ import (
 
 // Reconciler runs a periodic loop to reconcile the desired state of the world with
 // the actual state of the world by triggering attach detach operations.
-// Note: This is distinct from the Reconciler implemented by the kubelet instance
+// Note: This is distinct from the Reconciler implemented by the nodelet instance
 // manager. This reconciles state for the attach/detach controller. That
-// reconciles state for the kubelet instance manager.
+// reconciles state for the nodelet instance manager.
 type Reconciler interface {
 	// Starts running the reconciliation loop which executes periodically, checks
 	// if instances that should be attached are attached and instances that should

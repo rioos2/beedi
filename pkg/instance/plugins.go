@@ -131,7 +131,7 @@ type CloudHost interface {
 	// GetAranClient returns a client interface
 	GetAranClient() clientset.Interface
 
-	// Get cloud provider from kubelet.
+	// Get cloud provider from nodelet.
 	GetCloudProvider() cloudprovider.Interface
 
 	// Returns host IP or nil in the case of error.

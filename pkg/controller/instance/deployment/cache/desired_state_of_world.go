@@ -26,7 +26,7 @@ import (
 // should be attached to the specified node, and assemblys are the assemblys that
 // reference the volume and are scheduled to that node.
 // Note: This is distinct from the DesiredStateOfWorld implemented by the
-// kubelet volume manager. The both keep track of different objects. This
+// nodelet volume manager. The both keep track of different objects. This
 // contains attach/destroy controller specific state.
 type DesiredStateOfWorld interface {
 	// 	// AddNode adds the given node to the list of nodes managed by the attach/

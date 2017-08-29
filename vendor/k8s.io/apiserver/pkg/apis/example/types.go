@@ -62,8 +62,8 @@ type PodStatus struct {
 	// +optional
 	PodIP string
 
-	// Date and time at which the object was acknowledged by the Kubelet.
-	// This is before the Kubelet pulled the container image(s) for the pod.
+	// Date and time at which the object was acknowledged by the Nodelet.
+	// This is before the Nodelet pulled the container image(s) for the pod.
 	// +optional
 	StartTime *metav1.Time
 }

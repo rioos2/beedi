@@ -26,7 +26,7 @@ package app
 // which specifies the directory to search for additional third party volume
 // plugins.
 // The list of plugins is manually compiled. This code and the plugin
-// initialization code for kubelet really, really need a through refactor.
+// initialization code for nodelet really, really need a through refactor.
 // func ProbeAttachableVolumePlugins(config componentconfig.VolumeConfiguration) []volume.VolumePlugin {
 // 	allPlugins := []volume.VolumePlugin{}
 // 	allPlugins = append(allPlugins, one.ProbeVolumePlugins()...)

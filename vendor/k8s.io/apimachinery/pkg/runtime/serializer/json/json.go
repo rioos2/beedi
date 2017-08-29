@@ -102,23 +102,17 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		return unk, actual, nil
 	}
 	if into != nil {
-		types, _, err := s.typer.ObjectKinds(into)
-    fmt.Println("======================types=====================")
-		fmt.Println(types)
-		fmt.Println("%v", err)
+		types, _, err := s.typer.ObjectKinds(into)    
 		switch {
 		case runtime.IsNotRegisteredError(err):
-			fmt.Println("----------------------case 1 -------------------")
 			if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(into); err != nil {
 				return nil, actual, err
 			}
 
 			return into, actual, nil
 		case err != nil:
-			fmt.Println("----------------------case 2 -------------------")
 			return nil, actual, err
 		default:
-			fmt.Println("----------------------default -------------------")
 			typed := types[0]
 			if len(actual.Kind) == 0 {
 				actual.Kind = typed.Kind
@@ -132,23 +126,16 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 			}
 		}
 	}
-  fmt.Println("--------------------------after apply autual-----------")
-	fmt.Println(actual)
+
 	if len(actual.Kind) == 0 {
-		fmt.Println("--------------------------error kind-----------")
 		return nil, actual, runtime.NewMissingKindErr(string(originalData))
 	}
 	if len(actual.Version) == 0 {
-		fmt.Println("-------------------------error actual-----------")
 		return nil, actual, runtime.NewMissingVersionErr(string(originalData))
 	}
- fmt.Println("------------------after error check-----------------------")
 	// use the target if necessary
 	obj, err := runtime.UseOrCreateObject(s.typer, s.creater, *actual, into)
 
-	fmt.Println("----------------------obj create--------------")
-	fmt.Println(reflect.TypeOf(obj))
-	fmt.Println("%v", err)
 	if err != nil {
 		return nil, actual, err
 	}
@@ -159,17 +146,11 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		fmt.Println("---------------------codec error----------------------")
 		return nil, actual, err
 	}*/
-	fmt.Println("--------------------after codec check-------------------")
-	fmt.Printf(string(data1))
+
 	 if err := json.Unmarshal(data1, obj); err != nil {
-			fmt.Println("---------------------codec error----------------------")
   		fmt.Println("error:", err)
   	}
 
-	fmt.Println("--------------------after codec check-------------------")
-	fmt.Printf("%#v", actual)
-	fmt.Println("---------------------------------------------------")
-	fmt.Printf("%#v", obj)
 	return obj, actual, nil
 }
 

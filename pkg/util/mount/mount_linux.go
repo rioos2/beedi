@@ -38,7 +38,7 @@ const (
 
 // Mounter provides the default implementation of mount.Interface
 // for the linux platform.  This implementation assumes that the
-// kubelet is running in the host's root mount namespace.
+// nodelet is running in the host's root mount namespace.
 type Mounter struct {
 	mounterPath string
 }

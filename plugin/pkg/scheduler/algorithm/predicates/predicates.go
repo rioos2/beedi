@@ -22,7 +22,7 @@ import (
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/features"
-	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
@@ -399,7 +399,7 @@ func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 
 	nodeConstraints := make(map[string]string)
 	for k, v := range node.ObjectMeta.Labels {
-		if k != kubeletapis.LabelZoneFailureDomain && k != kubeletapis.LabelZoneRegion {
+		if k != nodeletapis.LabelZoneFailureDomain && k != nodeletapis.LabelZoneRegion {
 			continue
 		}
 		nodeConstraints[k] = v
@@ -445,7 +445,7 @@ func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 	// 		}
 	//
 	// 		for k, v := range pv.ObjectMeta.Labels {
-	// 			if k != kubeletapis.LabelZoneFailureDomain && k != kubeletapis.LabelZoneRegion {
+	// 			if k != nodeletapis.LabelZoneFailureDomain && k != nodeletapis.LabelZoneRegion {
 	// 				continue
 	// 			}
 	// 			nodeV, _ := nodeConstraints[k]
@@ -930,7 +930,7 @@ func EssentialPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *sche
 		predicateFails = append(predicateFails, reasons...)
 	}
 
-	// TODO: AssemblyFitsHostPorts is essential for now, but kubelet should ideally
+	// TODO: AssemblyFitsHostPorts is essential for now, but nodelet should ideally
 	//       preempt assemblys to free up host ports too
 	fit, reasons, err = AssemblyFitsHostPorts(assembly, meta, nodeInfo)
 	if err != nil {

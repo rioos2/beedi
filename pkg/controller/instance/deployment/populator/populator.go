@@ -34,7 +34,7 @@ type DesiredStateOfWorldPopulator interface {
 // NewDesiredStateOfWorldPopulator returns a new instance of DesiredStateOfWorldPopulator.
 // loopSleepDuration - the amount of time the populator loop sleeps between
 //     successive executions
-// podManager - the kubelet podManager that is the source of truth for the pods
+// podManager - the nodelet podManager that is the source of truth for the pods
 //     that exist on this host
 // desiredStateOfWorld - the cache to populate
 func NewDesiredStateOfWorldPopulator(

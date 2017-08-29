@@ -297,6 +297,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	//controllers["namespace"] = startNamespaceController
 	// controllers["deployment"] = startDeploymentController
 	//controllers["assemblyfactory"] = startAssemblyFactoryController
+	//controllers["replicationcontroller"] = startReplicationController
 	//controllers["assemblycreate"] = startAssemblyCreateController
 
 	//controllers["cronjob"] = startCronJobController
@@ -363,6 +364,7 @@ func serverResources() []*metav1.APIResourceList {
 			APIResources: []metav1.APIResource{
 				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
 				{Name: "assemblycreate", Namespaced: true, Kind: "AssemblyCreate", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
+				{Name: "replicationcontrollers", Namespaced: true, Kind: "ReplicationController", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, ShortNames: []string{"rc"}, Categories: []string{"all"}},
 			},
 		},
 		{

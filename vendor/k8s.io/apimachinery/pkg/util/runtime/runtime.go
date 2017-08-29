@@ -27,7 +27,7 @@ var PanicHandlers = []func(interface{}){logPanic}
 // handlers and logging the panic message.
 //
 // TODO: remove this function. We are switching to a world where it's safe for
-// apiserver to panic, since it will be restarted by kubelet. At the beginning
+// apiserver to panic, since it will be restarted by nodelet. At the beginning
 // of the Kubernetes project, nothing was going to restart apiserver and so
 // catching panics was important. But it's actually much simpler for montoring
 // software if we just exit when an unexpected panic happens.

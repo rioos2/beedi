@@ -32,7 +32,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/runtime"
 )
 
-// TODO move to API machinery and re-unify with kubelet/server/portfoward
+// TODO move to API machinery and re-unify with nodelet/server/portfoward
 // The subprotocol "portforward.k8s.io" is used for port forwarding.
 const PortForwardProtocolV1Name = "portforward.k8s.io"
 

@@ -6416,7 +6416,7 @@ func TestValidateService(t *testing.T) {
 			name: "invalid port type=LoadBalancer",
 			tweakSvc: func(s *api.Service) {
 				s.Spec.Type = api.ServiceTypeLoadBalancer
-				s.Spec.Ports = append(s.Spec.Ports, api.ServicePort{Name: "kubelet", Port: 10250, Protocol: "TCP", TargetPort: intstr.FromInt(12345)})
+				s.Spec.Ports = append(s.Spec.Ports, api.ServicePort{Name: "nodelet", Port: 10250, Protocol: "TCP", TargetPort: intstr.FromInt(12345)})
 			},
 			numErrs: 1,
 		},

@@ -5,6 +5,7 @@ package app
 import (
  "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
  "gitlab.com/rioos/beedi/pkg/controller/assemblycreate"
+ replicationcontroller "gitlab.com/rioos/beedi/pkg/controller/replication"
 //	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
@@ -35,5 +36,15 @@ func startAssemblyCreateController(ctx ControllerContext) (bool, error) {
 		ctx.ClientBuilder.ClientOrDie("assemblycreate-controller"),
 		assemblycreate.BurstReplicas,
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+	return true, nil
+}
+
+func startReplicationController(ctx ControllerContext) (bool, error) {
+	go replicationcontroller.NewReplicationManager(
+		ctx.InformerFactory.Core().V1().Pods(),
+		ctx.InformerFactory.Core().V1().ReplicationControllers(),
+		ctx.ClientBuilder.ClientOrDie("replication-controller"),
+		replicationcontroller.BurstReplicas,
+	).Run(int(ctx.Options.ConcurrentRCSyncs), ctx.Stop)
 	return true, nil
 }

@@ -2408,7 +2408,7 @@ func Convert_api_NodeCondition_To_v1_NodeCondition(in *api.NodeCondition, out *v
 }
 
 func autoConvert_v1_NodeDaemonEndpoints_To_api_NodeDaemonEndpoints(in *v1.NodeDaemonEndpoints, out *api.NodeDaemonEndpoints, s conversion.Scope) error {
-	if err := Convert_v1_DaemonEndpoint_To_api_DaemonEndpoint(&in.KubeletEndpoint, &out.KubeletEndpoint, s); err != nil {
+	if err := Convert_v1_DaemonEndpoint_To_api_DaemonEndpoint(&in.NodeletEndpoint, &out.NodeletEndpoint, s); err != nil {
 		return err
 	}
 	return nil
@@ -2420,7 +2420,7 @@ func Convert_v1_NodeDaemonEndpoints_To_api_NodeDaemonEndpoints(in *v1.NodeDaemon
 }
 
 func autoConvert_api_NodeDaemonEndpoints_To_v1_NodeDaemonEndpoints(in *api.NodeDaemonEndpoints, out *v1.NodeDaemonEndpoints, s conversion.Scope) error {
-	if err := Convert_api_DaemonEndpoint_To_v1_DaemonEndpoint(&in.KubeletEndpoint, &out.KubeletEndpoint, s); err != nil {
+	if err := Convert_api_DaemonEndpoint_To_v1_DaemonEndpoint(&in.NodeletEndpoint, &out.NodeletEndpoint, s); err != nil {
 		return err
 	}
 	return nil
@@ -2650,7 +2650,7 @@ func autoConvert_v1_NodeSystemInfo_To_api_NodeSystemInfo(in *v1.NodeSystemInfo, 
 	out.KernelVersion = in.KernelVersion
 	out.OSImage = in.OSImage
 	out.ContainerRuntimeVersion = in.ContainerRuntimeVersion
-	out.KubeletVersion = in.KubeletVersion
+	out.NodeletVersion = in.NodeletVersion
 	out.KubeProxyVersion = in.KubeProxyVersion
 	out.OperatingSystem = in.OperatingSystem
 	out.Architecture = in.Architecture
@@ -2669,7 +2669,7 @@ func autoConvert_api_NodeSystemInfo_To_v1_NodeSystemInfo(in *api.NodeSystemInfo,
 	out.KernelVersion = in.KernelVersion
 	out.OSImage = in.OSImage
 	out.ContainerRuntimeVersion = in.ContainerRuntimeVersion
-	out.KubeletVersion = in.KubeletVersion
+	out.NodeletVersion = in.NodeletVersion
 	out.KubeProxyVersion = in.KubeProxyVersion
 	out.OperatingSystem = in.OperatingSystem
 	out.Architecture = in.Architecture

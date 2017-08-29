@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
-	"gitlab.com/rioos/beedi/pkg/kubelet/qos"
-	kubetypes "gitlab.com/rioos/beedi/pkg/kubelet/types"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
+	"gitlab.com/rioos/beedi/pkg/nodelet/qos"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/master/ports"
 	"gitlab.com/rioos/beedi/pkg/util"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	defaultRootDir = "/var/lib/kubelet"
+	defaultRootDir = "/var/lib/nodelet"
 
 	AutoDetectCloudProvider = "auto-detect"
 
@@ -147,7 +147,7 @@ func SetDefaults_RioSchedulerConfiguration(obj *RioSchedulerConfiguration) {
 		obj.HardPodAffinitySymmetricWeight = api.DefaultHardPodAffinitySymmetricWeight
 	}
 	if obj.FailureDomains == "" {
-		obj.FailureDomains = kubeletapis.DefaultFailureDomains
+		obj.FailureDomains = nodeletapis.DefaultFailureDomains
 	}
 	if obj.LockObjectNamespace == "" {
 		obj.LockObjectNamespace = SchedulerDefaultLockObjectNamespace
@@ -177,7 +177,7 @@ func SetDefaults_LeaderElectionConfiguration(obj *LeaderElectionConfiguration) {
 	}
 }
 
-func SetDefaults_KubeletConfiguration(obj *KubeletConfiguration) {
+func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	if obj.Authentication.Anonymous.Enabled == nil {
 		obj.Authentication.Anonymous.Enabled = boolVar(true)
 	}
@@ -188,7 +188,7 @@ func SetDefaults_KubeletConfiguration(obj *KubeletConfiguration) {
 		obj.Authentication.Webhook.CacheTTL = metav1.Duration{Duration: 2 * time.Minute}
 	}
 	if obj.Authorization.Mode == "" {
-		obj.Authorization.Mode = KubeletAuthorizationModeAlwaysAllow
+		obj.Authorization.Mode = NodeletAuthorizationModeAlwaysAllow
 	}
 	if obj.Authorization.Webhook.CacheAuthorizedTTL == zeroDuration {
 		obj.Authorization.Webhook.CacheAuthorizedTTL = metav1.Duration{Duration: 5 * time.Minute}
@@ -293,20 +293,20 @@ func SetDefaults_KubeletConfiguration(obj *KubeletConfiguration) {
 		obj.NonMasqueradeCIDR = "10.0.0.0/8"
 	}
 	if obj.VolumePluginDir == "" {
-		obj.VolumePluginDir = "/usr/libexec/kubernetes/kubelet-plugins/volume/exec/"
+		obj.VolumePluginDir = "/usr/libexec/kubernetes/nodelet-plugins/volume/exec/"
 	}
 	if obj.NodeStatusUpdateFrequency == zeroDuration {
 		obj.NodeStatusUpdateFrequency = metav1.Duration{Duration: 10 * time.Second}
 	}
 	if obj.OOMScoreAdj == nil {
-		temp := int32(qos.KubeletOOMScoreAdj)
+		temp := int32(qos.NodeletOOMScoreAdj)
 		obj.OOMScoreAdj = &temp
 	}
 	if obj.Port == 0 {
-		obj.Port = ports.KubeletPort
+		obj.Port = ports.NodeletPort
 	}
 	if obj.ReadOnlyPort == 0 {
-		obj.ReadOnlyPort = ports.KubeletReadOnlyPort
+		obj.ReadOnlyPort = ports.NodeletReadOnlyPort
 	}
 	if obj.RegisterNode == nil {
 		obj.RegisterNode = boolVar(true)
@@ -409,5 +409,5 @@ func boolVar(b bool) *bool {
 }
 
 var (
-	defaultCfg = KubeletConfiguration{}
+	defaultCfg = NodeletConfiguration{}
 )

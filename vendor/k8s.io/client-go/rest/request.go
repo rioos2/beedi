@@ -665,6 +665,8 @@ func (r *Request) Watch() (watch.Interface, error) {
 	}
 
 	url := r.URL().String()
+	//url = "http://localhost:9636/api/v1/assemblyfactorys?timeoutSeconds=627&watch=true"
+
 	req, err := http.NewRequest(r.verb, url, r.body)
 	if err != nil {
 		return nil, err
@@ -677,7 +679,7 @@ func (r *Request) Watch() (watch.Interface, error) {
 	if client == nil {
 		client = http.DefaultClient
 	}
-	fmt.Println("\n\n  [",r.verb,"]   baseURL   +=======>  ",r.URL())
+	fmt.Println("\n\n  [",r.verb,"]   baseURL   +=======>  ",url)
 
 	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 	resp, err := client.Do(req)
@@ -705,7 +707,6 @@ func (r *Request) Watch() (watch.Interface, error) {
 		return nil, fmt.Errorf("for request '%+v', got status: %v", url, resp.StatusCode)
 	}
 	framer := r.serializers.Framer.NewFrameReader(resp.Body)
-
 	decoder := streaming.NewDecoder(framer, r.serializers.StreamingSerializer)
 	return watch.NewStreamWatcher(restclientwatch.NewDecoder(decoder, r.serializers.Decoder)), nil
 }
@@ -818,6 +819,8 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	retries := 0
 	for {
 		url := r.URL().String()
+		//url = "http://localhost:9636/api/v1/assemblyfactorys?resourceVersion=0"
+
 		req, err := http.NewRequest(r.verb, url, r.body)
 		if err != nil {
 			return err
@@ -869,7 +872,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 				if resp.ContentLength <= maxBodySlurpSize {
 					io.Copy(ioutil.Discard, &io.LimitedReader{R: resp.Body, N: maxBodySlurpSize})
 				}
-				fmt.Println("***************************defer close*************************************")
 				resp.Body.Close()
 			}()
 

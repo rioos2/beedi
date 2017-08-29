@@ -61,7 +61,7 @@ type VolumeOptions struct {
 }
 
 // VolumePlugin is an interface to volume plugins that can be used on a
-// kubernetes node (e.g. by kubelet) to instantiate and manage volumes.
+// kubernetes node (e.g. by nodelet) to instantiate and manage volumes.
 type VolumePlugin interface {
 	// Init initializes the plugin.  This will be called exactly once
 	// before any New* calls are made - implementations of plugins may
@@ -178,7 +178,7 @@ type AttachableVolumePlugin interface {
 	GetDeviceMountRefs(deviceMountPath string) ([]string, error)
 }
 
-// VolumeHost is an interface that plugins can use to access the kubelet.
+// VolumeHost is an interface that plugins can use to access the nodelet.
 type VolumeHost interface {
 	// GetPluginDir returns the absolute path to a directory under which
 	// a given plugin may store data.  This directory might not actually
@@ -212,7 +212,7 @@ type VolumeHost interface {
 	// context.
 	NewWrapperUnmounter(volName string, spec Spec, podUID types.UID) (Unmounter, error)
 
-	// Get cloud provider from kubelet.
+	// Get cloud provider from nodelet.
 	GetCloudProvider() cloudprovider.Interface
 
 	// Get mounter interface.
@@ -221,7 +221,7 @@ type VolumeHost interface {
 	// Get writer interface for writing data to disk.
 	GetWriter() io.Writer
 
-	// Returns the hostname of the host kubelet is running on
+	// Returns the hostname of the host nodelet is running on
 	GetHostName() string
 
 	// Returns host IP or nil in the case of error.

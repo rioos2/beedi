@@ -14,7 +14,7 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
 	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	kubeletapis "gitlab.com/rioos/beedi/pkg/kubelet/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"k8s.io/api/core/v1"
@@ -43,7 +43,7 @@ type CloudNodeController struct {
 	cloud cloudprovider.Interface
 
 	// Value controlling NodeController monitoring period, i.e. how often does NodeController
-	// check node status posted from kubelet. This value should be lower than nodeMonitorGracePeriod
+	// check node status posted from nodelet. This value should be lower than nodeMonitorGracePeriod
 	// set in controller-manager
 	nodeMonitorPeriod time.Duration
 
@@ -94,7 +94,7 @@ func NewCloudNodeController(
 	return cnc
 }
 
-// This controller deletes a node if kubelet is not reporting
+// This controller deletes a node if nodelet is not reporting
 // and the node is gone from the cloud provider.
 func (cnc *CloudNodeController) Run() {
 	defer utilruntime.HandleCrash()
@@ -151,7 +151,7 @@ func (cnc *CloudNodeController) updateNodeAddress(node *v1.Node, instances cloud
 		}
 	}
 	// If hostname was not present in cloud provided addresses, use the hostname
-	// from the existing node (populated by kubelet)
+	// from the existing node (populated by nodelet)
 	if !hostnameExists {
 		for _, addr := range node.Status.Addresses {
 			if addr.Type == v1.NodeHostName {
@@ -160,7 +160,7 @@ func (cnc *CloudNodeController) updateNodeAddress(node *v1.Node, instances cloud
 		}
 	}
 	// If nodeIP was suggested by user, ensure that
-	// it can be found in the cloud as well (consistent with the behaviour in kubelet)
+	// it can be found in the cloud as well (consistent with the behaviour in nodelet)
 	if nodeIP, ok := ensureNodeProvidedIPExists(node, nodeAddresses); ok {
 		if nodeIP == nil {
 			glog.Errorf("Specified Node IP not found in cloudprovider")
@@ -203,7 +203,7 @@ func (cnc *CloudNodeController) MonitorNode() {
 		var currentReadyCondition *v1.NodeCondition
 		node := &nodes.Items[i]
 		// Try to get the current node status
-		// If node status is empty, then kubelet has not posted ready status yet. In this case, process next node
+		// If node status is empty, then nodelet has not posted ready status yet. In this case, process next node
 		for rep := 0; rep < nodeStatusUpdateRetry; rep++ {
 			_, currentReadyCondition = nodeutilv1.GetNodeCondition(&node.Status, v1.NodeReady)
 			if currentReadyCondition != nil {
@@ -293,8 +293,8 @@ func (cnc *CloudNodeController) AddCloudNode(obj interface{}) {
 			glog.Errorf("%v", err)
 			return err
 		} else if instanceType != "" {
-			glog.Infof("Adding node label from cloud provider: %s=%s", kubeletapis.LabelInstanceType, instanceType)
-			curNode.ObjectMeta.Labels[kubeletapis.LabelInstanceType] = instanceType
+			glog.Infof("Adding node label from cloud provider: %s=%s", nodeletapis.LabelInstanceType, instanceType)
+			curNode.ObjectMeta.Labels[nodeletapis.LabelInstanceType] = instanceType
 		}
 
 		// TODO(wlan0): Move this logic to the route controller using the node taint instead of condition
@@ -316,12 +316,12 @@ func (cnc *CloudNodeController) AddCloudNode(obj interface{}) {
 				return fmt.Errorf("failed to get zone from cloud provider: %v", err)
 			}
 			if zone.FailureDomain != "" {
-				glog.Infof("Adding node label from cloud provider: %s=%s", kubeletapis.LabelZoneFailureDomain, zone.FailureDomain)
-				curNode.ObjectMeta.Labels[kubeletapis.LabelZoneFailureDomain] = zone.FailureDomain
+				glog.Infof("Adding node label from cloud provider: %s=%s", nodeletapis.LabelZoneFailureDomain, zone.FailureDomain)
+				curNode.ObjectMeta.Labels[nodeletapis.LabelZoneFailureDomain] = zone.FailureDomain
 			}
 			if zone.Region != "" {
-				glog.Infof("Adding node label from cloud provider: %s=%s", kubeletapis.LabelZoneRegion, zone.Region)
-				curNode.ObjectMeta.Labels[kubeletapis.LabelZoneRegion] = zone.Region
+				glog.Infof("Adding node label from cloud provider: %s=%s", nodeletapis.LabelZoneRegion, zone.Region)
+				curNode.ObjectMeta.Labels[nodeletapis.LabelZoneRegion] = zone.Region
 			}
 		}
 
@@ -397,7 +397,7 @@ func nodeAddressesChangeDetected(addressSet1, addressSet2 []v1.NodeAddress) bool
 func ensureNodeProvidedIPExists(node *v1.Node, nodeAddresses []v1.NodeAddress) (*v1.NodeAddress, bool) {
 	var nodeIP *v1.NodeAddress
 	nodeIPExists := false
-	if providedIP, ok := node.ObjectMeta.Annotations[kubeletapis.AnnotationProvidedIPAddr]; ok {
+	if providedIP, ok := node.ObjectMeta.Annotations[nodeletapis.AnnotationProvidedIPAddr]; ok {
 		nodeIPExists = true
 		for i := range nodeAddresses {
 			if nodeAddresses[i].Address == providedIP {

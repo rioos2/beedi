@@ -113,7 +113,7 @@ func compressUsername(username string) string {
 	case username == "admin" ||
 		username == "client" ||
 		username == "kube_proxy" ||
-		username == "kubelet" ||
+		username == "nodelet" ||
 		username == "system:serviceaccount:kube-system:default":
 		return username
 	// Probably an email address.

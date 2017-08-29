@@ -15,7 +15,7 @@ package types
 // * Hostname is the hostname of the local machine (from uname -n).
 //   However, some components allow the user to pass in a --hostname-override flag,
 //   which will override this in most places. In the absence of anything more meaningful,
-//   kubelet will use Hostname as the Node.Name when it creates the Node.
+//   nodelet will use Hostname as the Node.Name when it creates the Node.
 //
 // * The cloudproviders have the own names: GCE has InstanceName, AWS has InstanceId.
 //

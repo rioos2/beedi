@@ -34,8 +34,8 @@ func verifyContainerName(procCgroupText, expectedName string, expectedErr bool, 
 }
 
 func TestContainerNameFromProcCgroup(t *testing.T) {
-	procCgroupValid := "2:devices:docker/kubelet"
-	verifyContainerName(procCgroupValid, "docker/kubelet", false, t)
+	procCgroupValid := "2:devices:docker/nodelet"
+	verifyContainerName(procCgroupValid, "docker/nodelet", false, t)
 
 	procCgroupEmpty := ""
 	verifyContainerName(procCgroupEmpty, "", true, t)
@@ -46,10 +46,10 @@ func TestContainerNameFromProcCgroup(t *testing.T) {
 	}
 	verifyContainerName(string(content), "/user/1000.user/c1.session", false, t)
 
-	procCgroupNoDevice := "2:freezer:docker/kubelet\n5:cpuacct:pkg/kubectl"
+	procCgroupNoDevice := "2:freezer:docker/nodelet\n5:cpuacct:pkg/kubectl"
 	verifyContainerName(procCgroupNoDevice, "", true, t)
 
-	procCgroupInvalid := "devices:docker/kubelet\ncpuacct:pkg/kubectl"
+	procCgroupInvalid := "devices:docker/nodelet\ncpuacct:pkg/kubectl"
 	verifyContainerName(procCgroupInvalid, "", true, t)
 }
 

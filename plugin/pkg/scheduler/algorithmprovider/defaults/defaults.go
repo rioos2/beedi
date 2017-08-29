@@ -44,7 +44,7 @@ const (
 	ClusterAutoscalerProvider = "ClusterAutoscalerProvider"
 	// StatefulSetKind defines the name of 'StatefulSet' kind
 	StatefulSetKind = "StatefulSet"
-	// KubeMaxPDVols defines the maximum number of PD Volumes per kubelet
+	// KubeMaxPDVols defines the maximum number of PD Volumes per nodelet
 	KubeMaxPDVols = "KUBE_MAX_PD_VOLS"
 )
 
@@ -164,7 +164,7 @@ func defaultPredicates() sets.String {
 		factory.RegisterFitPredicate("NoDiskConflict", predicates.NoDiskConflict),
 
 		// GeneralPredicates are the predicates that are enforced by all Kubernetes components
-		// (e.g. kubelet and all schedulers)
+		// (e.g. nodelet and all schedulers)
 		factory.RegisterFitPredicate("GeneralPredicates", predicates.GeneralPredicates),
 
 		// Fit is determined based on whether a assembly can tolerate all of the node's taints

@@ -4488,8 +4488,8 @@ func (m *NodeDaemonEndpoints) MarshalTo(dAtA []byte) (int, error) {
 	_ = l
 	dAtA[i] = 0xa
 	i++
-	i = encodeVarintGenerated(dAtA, i, uint64(m.KubeletEndpoint.Size()))
-	n75, err := m.KubeletEndpoint.MarshalTo(dAtA[i:])
+	i = encodeVarintGenerated(dAtA, i, uint64(m.NodeletEndpoint.Size()))
+	n75, err := m.NodeletEndpoint.MarshalTo(dAtA[i:])
 	if err != nil {
 		return 0, err
 	}
@@ -4961,8 +4961,8 @@ func (m *NodeSystemInfo) MarshalTo(dAtA []byte) (int, error) {
 	i += copy(dAtA[i:], m.ContainerRuntimeVersion)
 	dAtA[i] = 0x3a
 	i++
-	i = encodeVarintGenerated(dAtA, i, uint64(len(m.KubeletVersion)))
-	i += copy(dAtA[i:], m.KubeletVersion)
+	i = encodeVarintGenerated(dAtA, i, uint64(len(m.NodeletVersion)))
+	i += copy(dAtA[i:], m.NodeletVersion)
 	dAtA[i] = 0x42
 	i++
 	i = encodeVarintGenerated(dAtA, i, uint64(len(m.KubeProxyVersion)))
@@ -10714,7 +10714,7 @@ func (m *NodeCondition) Size() (n int) {
 func (m *NodeDaemonEndpoints) Size() (n int) {
 	var l int
 	_ = l
-	l = m.KubeletEndpoint.Size()
+	l = m.NodeletEndpoint.Size()
 	n += 1 + l + sovGenerated(uint64(l))
 	return n
 }
@@ -10890,7 +10890,7 @@ func (m *NodeSystemInfo) Size() (n int) {
 	n += 1 + l + sovGenerated(uint64(l))
 	l = len(m.ContainerRuntimeVersion)
 	n += 1 + l + sovGenerated(uint64(l))
-	l = len(m.KubeletVersion)
+	l = len(m.NodeletVersion)
 	n += 1 + l + sovGenerated(uint64(l))
 	l = len(m.KubeProxyVersion)
 	n += 1 + l + sovGenerated(uint64(l))
@@ -13562,7 +13562,7 @@ func (this *NodeDaemonEndpoints) String() string {
 		return "nil"
 	}
 	s := strings.Join([]string{`&NodeDaemonEndpoints{`,
-		`KubeletEndpoint:` + strings.Replace(strings.Replace(this.KubeletEndpoint.String(), "DaemonEndpoint", "DaemonEndpoint", 1), `&`, ``, 1) + `,`,
+		`NodeletEndpoint:` + strings.Replace(strings.Replace(this.NodeletEndpoint.String(), "DaemonEndpoint", "DaemonEndpoint", 1), `&`, ``, 1) + `,`,
 		`}`,
 	}, "")
 	return s
@@ -13704,7 +13704,7 @@ func (this *NodeSystemInfo) String() string {
 		`KernelVersion:` + fmt.Sprintf("%v", this.KernelVersion) + `,`,
 		`OSImage:` + fmt.Sprintf("%v", this.OSImage) + `,`,
 		`ContainerRuntimeVersion:` + fmt.Sprintf("%v", this.ContainerRuntimeVersion) + `,`,
-		`KubeletVersion:` + fmt.Sprintf("%v", this.KubeletVersion) + `,`,
+		`NodeletVersion:` + fmt.Sprintf("%v", this.NodeletVersion) + `,`,
 		`KubeProxyVersion:` + fmt.Sprintf("%v", this.KubeProxyVersion) + `,`,
 		`OperatingSystem:` + fmt.Sprintf("%v", this.OperatingSystem) + `,`,
 		`Architecture:` + fmt.Sprintf("%v", this.Architecture) + `,`,
@@ -26667,7 +26667,7 @@ func (m *NodeDaemonEndpoints) Unmarshal(dAtA []byte) error {
 		switch fieldNum {
 		case 1:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field KubeletEndpoint", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field NodeletEndpoint", wireType)
 			}
 			var msglen int
 			for shift := uint(0); ; shift += 7 {
@@ -26691,7 +26691,7 @@ func (m *NodeDaemonEndpoints) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if err := m.KubeletEndpoint.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+			if err := m.NodeletEndpoint.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
@@ -28303,7 +28303,7 @@ func (m *NodeSystemInfo) Unmarshal(dAtA []byte) error {
 			iNdEx = postIndex
 		case 7:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field KubeletVersion", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field NodeletVersion", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -28328,7 +28328,7 @@ func (m *NodeSystemInfo) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.KubeletVersion = string(dAtA[iNdEx:postIndex])
+			m.NodeletVersion = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 8:
 			if wireType != 2 {

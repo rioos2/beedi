@@ -17,7 +17,7 @@ import (
 	"k8s.io/apiserver/pkg/authorization/authorizer"
 )
 
-// NodeAuthorizer authorizes requests from kubelets, with the following logic:
+// NodeAuthorizer authorizes requests from nodelets, with the following logic:
 // 1. If a request is not from a node (IdentifyNode() returns isNode=false), reject
 // 2. If a specific node cannot be identified (IdentifyNode() returns nodeName=""), reject
 // 3. If a request is for a secret, configmap, persistent volume or persistent volume claim, reject unless the verb is get, and the requested object is related to the requesting node:

@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 // Package volumehelper contains consts and helper methods used by various
-// volume components (attach/detach controller, kubelet, etc.).
+// volume components (attach/detach controller, nodelet, etc.).
 package volumehelper
 
 import (

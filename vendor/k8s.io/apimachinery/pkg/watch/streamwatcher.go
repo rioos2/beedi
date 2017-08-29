@@ -75,8 +75,6 @@ func (sw *StreamWatcher) receive() {
 	defer close(sw.result)
 	defer sw.Stop()
 	defer utilruntime.HandleCrash()
-	fmt.Println("00000000000000000000000000000000000000000000000000000000000000")
-	fmt.Printf("%v", sw)
 	for {
 		action, obj, err := sw.source.Decode()
 		if err != nil {

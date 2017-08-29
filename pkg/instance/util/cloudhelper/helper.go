@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 // Package instancehelper contains consts and helper methods used by various
-// instance components (attach/detach controller, kubelet, etc.).
+// instance components (attach/detach controller, nodelet, etc.).
 package cloudhelper
 
 import (

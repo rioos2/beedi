@@ -33,7 +33,7 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&KubeProxyConfiguration{},
 		&RioSchedulerConfiguration{},
-		&KubeletConfiguration{},
+		&NodeletConfiguration{},
 	)
 	return nil
 }
