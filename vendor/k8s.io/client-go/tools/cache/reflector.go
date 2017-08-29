@@ -34,7 +34,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	apierrs "k8s.io/apimachinery/pkg/api/errors"
+//	apierrs "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -251,13 +251,14 @@ func (r *Reflector) ListAndWatch(stopCh <-chan struct{}) error {
 		return fmt.Errorf("%s: Unable to understand list result %#v: %v", r.name, list, err)
 	}
 	resourceVersion = listMetaInterface.GetResourceVersion()
-	items, err := meta.ExtractList(list)
+	/* MEGAM */
+	/*items, err := meta.ExtractList(list)
 	if err != nil {
 		return fmt.Errorf("%s: Unable to understand list result %#v (%v)", r.name, list, err)
 	}
 	if err := r.syncWith(items, resourceVersion); err != nil {
 		return fmt.Errorf("%s: Unable to sync list result: %v", r.name, err)
-	}
+	}*/
 	r.setLastSyncResourceVersion(resourceVersion)
 
 	resyncerrc := make(chan error, 1)
@@ -338,11 +339,13 @@ func (r *Reflector) syncWith(items []runtime.Object, resourceVersion string) err
 
 // watchHandler watches w and keeps *resourceVersion up to date.
 func (r *Reflector) watchHandler(w watch.Interface, resourceVersion *string, errc chan error, stopCh <-chan struct{}) error {
-	start := r.clock.Now()
+  /* MEGAM */
+	/*start := r.clock.Now()
 	eventCount := 0
 
 	// Stopping the watcher should be idempotent and if we return from this function there's no way
 	// we're coming back in with the same watch interface.
+
 	defer w.Stop()
 
 loop:
@@ -403,6 +406,7 @@ loop:
 		return errors.New("very short watch")
 	}
 	glog.V(4).Infof("%s: Watch close - %v total %v items received", r.name, r.expectedType, eventCount)
+	*/
 	return nil
 }
 
