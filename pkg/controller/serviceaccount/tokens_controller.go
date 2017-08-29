@@ -146,6 +146,7 @@ type TokensController struct {
 	maxRetries int
 }
 
+
 // Runs controller blocks until stopCh is closed
 func (e *TokensController) Run(workers int, stopCh <-chan struct{}) {
 	// Shut down queues
@@ -224,7 +225,7 @@ func (e *TokensController) syncServiceAccount() {
 		glog.Error(err)
 		return
 	}
-
+	
 	sa, err := e.getServiceAccount(saInfo.namespace, saInfo.name, saInfo.uid, false)
 	switch {
 	case err != nil:

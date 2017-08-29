@@ -147,62 +147,71 @@ type AssemblyList struct {
 // metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 type AssemblyFactory struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:",inline,omitempty"`
 
-	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ObjectMeta `json:"metadata,omitempty"`
 
-	Id string
+	Id string `json:"id,omitempty"`
 
-	URI string
+	URI string `json:"uri,omitempty"`
 
-	Name string
+	Name string `json:"name,omitempty"`
 
-	Description string
+	Description string `json:"description,omitempty"`
 
-	Tags []string
+	Tags []string `json:"tags,omitempty"`
 
-	Replicas  int
+	Replicas  int `json:"replicas,omitempty"`
 
-	Properties Properties
+	Properties Properties `json:"properties,omitempty"`
 
-	ExternalManagementResource []string
+	ExternalManagementResource []string `json:"external_management_resource,omitempty"`
 
-	ComponentCollection ComponentCollection
+	ComponentCollection ComponentCollection `json:"component_collection,omitempty"`
 
-	Plan Plan
+	Plan Plan `json:"plan,omitempty"`
 
-	Status AssemblyFactoryStatus
+	Status AssemblyFactoryStatus `json:"status,omitempty"`
 
-	OperationSettings OperationSettings
+	OperationSettings OperationSettings `json:"opssettings,omitempty"`
 
-	UpdatedAt metav1.Time
+	//UpdatedAt metav1.Time `json:"updated_at,omitempty"`
 
-	CreatedAt metav1.Time
+	//CreatedAt metav1.Time `json:"created_at,omitempty"`
+
+	UpdatedAt string `json:"updated_at,omitempty"`
+
+	CreatedAt string `json:"created_at,omitempty"`
 }
 
 type AssemblyFactoryStatus struct {
-	Phase   AssemblyFactoryPhase
-	Message    string
-	Reason string
-  Conditions []AssemblyFactoryCondition
+	Phase   AssemblyFactoryPhase `json:"phase,omitempty"`
+	Message    string `json:"message,omitempty"`
+	Reason string `json:"reason,omitempty"`
+  Conditions []AssemblyFactoryCondition `json:"conditions,omitempty"`
 }
 
 type 	AssemblyFactoryCondition struct {
-	Type AssemblyFactoryConditionType
+	Type AssemblyFactoryConditionType  `json:"conditionType,omitempty"`
 
-	ReadyReplicas int32
+	//ReadyReplicas int32                `json:"phase,omitempty"`
 
-	AvailableReplicas int32
+	//AvailableReplicas int32       `json:"phase,omitempty"`
 
-	Status ConditionStatus
+	Status ConditionStatus   `json:"status,omitempty"`
 	// +optional
-	LastProbeTime metav1.Time
+	//LastProbeTime metav1.Time  `json:"phase,omitempty"`
 	// +optional
-	LastTransitionTime metav1.Time
+	//LastTransitionTime metav1.Time  `json:"lastTransitionTime,omitempty"`
+
 	// +optional
-	Reason string
+	LastProbeTime string  `json:"lastProbeTime,omitempty"`
 	// +optional
-	Message string
+	LastTransitionTime string  `json:"lastTransitionTime,omitempty"`
+	// +optional
+	Reason string  `json:"reason,omitempty"`
+	// +optional
+	Message string  `json:"message,omitempty"`
 }
 
 const (
@@ -215,12 +224,12 @@ const (
 
 
 type Plan struct {
-	Name        string
-	Description string
-	Tags        []string
-	Origin      string
-	Artifacts   Artifacts
-	Services    []PlanService
+	Name        string         `json:"name"`
+	Description string				 `json:"description"`
+	Tags        []string       `json:"tags"`
+	Origin      string         `json:"origin"`
+	Artifacts   Artifacts      `json:"artifacts"`
+	Services    []PlanService  `json:"services"`
 }
 
 type Artifacts struct {
@@ -228,15 +237,15 @@ type Artifacts struct {
 }
 
 type PlanService struct {
-	Name            string
-	Description     string
-	Href            string
-	Characteristics []Characteristic
+	Name            string            `json:"name"`
+	Description     string            `json:"description"`
+	Href            string            `json:"href"`
+	Characteristics []Characteristic  `json:"characteristics"`
 }
 
 type Characteristic struct {
-	Type CharacteristicType
-	Value string
+	Type CharacteristicType   `json:"type"`
+	Value string              `json:"value"`
 }
 
 type CharacteristicType string
@@ -247,8 +256,8 @@ const (
 )
 
 type ComponentCollection struct {
-	Flavor   Flavor
-	Networks Networks
+	Flavor   Flavor  `json:"flavor"`
+	Networks Networks `json:"network"`
 }
 
 type Networks struct {
@@ -274,17 +283,17 @@ type Flavor struct {
 }
 
 type OperationSettings struct {
-	NodeSelector  map[string]string
-	Priority      int32
-	NodeName      string
-	RestartPolicy bool
+	NodeSelector  map[string]string  `json:"nodeselector,omitempty"`
+	Priority      int32              `json:"priority,omitempty"`
+	NodeName      string             `json:"nodename,omitempty"`
+	RestartPolicy bool               `json:"restartpolicy,omitempty"`
 }
 
 type Properties struct {
-	Domain       string
-	CloudSetting string
-	StorageType  string
-	Region       string
+	Domain       string `json:"domain,omitempty"`
+	CloudSetting string `json:"cloudsetting,omitempty"`
+	StorageType  string `json:"storage_type,omitempty"`
+	Region       string `json:"region,omitempty"`
 }
 
 type AssemblyStatus struct {
@@ -297,11 +306,11 @@ type AssemblyStatus struct {
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
 type AssemblyFactoryList struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:"typemeta,omitempty"`
 
-	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ListMeta `json:"metadata,omitempty"`
 
-	Items []AssemblyFactory
+	Items []AssemblyFactory `json:"items,omitempty"`
 }
 
 type Instance struct {
