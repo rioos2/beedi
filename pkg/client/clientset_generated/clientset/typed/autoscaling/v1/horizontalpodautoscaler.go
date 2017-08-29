@@ -3,7 +3,7 @@
 package v1
 
 import (
-	"fmt"
+//	"fmt"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v2 "k8s.io/api/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -206,7 +206,7 @@ func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Horizon
 		Resource("horizontalscaling").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
-		Into(result)		
+		Into(result)
 	return
 }
 /*

@@ -130,16 +130,11 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
   fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
 
   versionedAPIPath = "api/v1"
- 	fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
 
 	pathPrefix := "/"
 	if baseURL != nil {
 		pathPrefix = path.Join(pathPrefix, baseURL.Path)
 	}
-
-	// fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
-	//
-	// fmt.Printf("\n pathPrefix   %v",pathPrefix)
 
 	r := &Request{
 		client:      client,

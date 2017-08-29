@@ -5,7 +5,7 @@ package watch
 import (
 	"io"
 	"sync"
-  "fmt"
+//  "fmt"
 	"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/net"
