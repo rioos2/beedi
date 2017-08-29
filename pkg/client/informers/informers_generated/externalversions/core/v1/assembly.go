@@ -14,6 +14,7 @@ import (
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
+	"fmt"
 )
 
 // AssemblyInformer provides access to a shared informer and lister for
@@ -31,9 +32,11 @@ func newAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration)
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
+				fmt.Println("*******newAssemblyInformer***ListFunc***************")
 				return client.CoreV1().Assemblys().List(options)
 			},
 			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
+				fmt.Println("*******newAssemblyInformer***WatchFunc***************")
 				return client.CoreV1().Assemblys().Watch(options)
 			},
 		},
@@ -50,5 +53,6 @@ func (f *assemblyInformer) Informer() cache.SharedIndexInformer {
 }
 
 func (f *assemblyInformer) Lister() v1.AssemblyLister {
+  fmt.Printf("\n\n**********pkg/client*********assemblyInformer***************%#v",f.factory)
 	return v1.NewAssemblyLister(f.Informer().GetIndexer())
 }

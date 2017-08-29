@@ -3627,6 +3627,12 @@ const (
 	ResourceOpaqueIntPrefix = "pod.alpha.kubernetes.io/opaque-int-resource-"
 )
 
+// type ResourceList struct {
+// 	CPU resource.Quantity
+// 	Memory resource.Quantity
+// 	Storage resource.Quantity
+// }
+
 // ResourceList is a set of (resource name, quantity) pairs.
 type ResourceList map[ResourceName]resource.Quantity
 

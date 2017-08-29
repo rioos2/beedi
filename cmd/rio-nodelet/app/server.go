@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc.  */
 
 // Package app makes it easy to create a nodelet server for various contexts.
 package app
@@ -34,8 +20,8 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-//	"github.com/spf13/cobra"
-//	"github.com/spf13/pflag"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	certificates "k8s.io/api/certificates/v1beta1"
 	"k8s.io/api/core/v1"
@@ -96,7 +82,7 @@ const (
 	// Nodelet component name
 	componentNodelet = "nodelet"
 )
-/*
+
 // NewNodeletCommand creates a *cobra.Command object with default parameters
 func NewNodeletCommand() *cobra.Command {
 	s := options.NewNodeletServer()
@@ -104,13 +90,13 @@ func NewNodeletCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use: componentNodelet,
 		Long: `The nodelet is the primary "node agent" that runs on each
-node. The nodelet works in terms of a PodSpec. A PodSpec is a YAML or JSON object
-that describes a pod. The nodelet takes a set of PodSpecs that are provided through
+node. The nodelet works in terms of a AssemblySpec. A AssemblySpec is a YAML or JSON object
+that describes a pod. The nodelet takes a set of AssemblySpecs that are provided through
 various mechanisms (primarily through the apiserver) and ensures that the containers
-described in those PodSpecs are running and healthy. The nodelet doesn't manage
+described in those AssemblySpecs are running and healthy. The nodelet doesn't manage
 containers which were not created by Kubernetes.
 
-Other than from an PodSpec from the apiserver, there are three ways that a container
+Other than from an AssemblySpec from the apiserver, there are three ways that a container
 manifest can be provided to the Nodelet.
 
 File: Path passed as a flag on the command line. Files under this path will be monitored
@@ -128,7 +114,7 @@ HTTP server: The nodelet can also listen for HTTP and respond to a simple API
 
 	return cmd
 }
-*/
+
 // UnsecuredNodeletDeps returns a NodeletDeps suitable for being run, or an error if the server setup
 // is not valid.  It will not start any background processes, and does not include authentication/authorization
 func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error) {
@@ -172,22 +158,22 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 	}, nil
 }
 
-func getKubeClient(s *options.NodeletServer) (*clientset.Clientset, error) {
+func getAranClient(s *options.NodeletServer) (*clientset.Clientset, error) {
 	clientConfig, err := CreateAPIServerClientConfig(s)
 	if err == nil {
-		kubeClient, err := clientset.NewForConfig(clientConfig)
+		aranClient, err := clientset.NewForConfig(clientConfig)
 		if err != nil {
 			return nil, err
 		}
-		return kubeClient, nil
+		return aranClient, nil
 	}
 	return nil, err
 }
 
-// Tries to download the nodelet-<node-name> configmap from "kube-system" namespace via the API server and returns a JSON string or error
-func getRemoteNodeletConfig(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (string, error) {
+// Tries to download the nodelet-<node-name> configmap from "rio-system" namespace via the API server and returns a JSON string or error
+func getRemoteNodeletConfig(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (string, error) {
 	// TODO(mtaufen): should probably cache clientset and pass into this function rather than regenerate on every request
-	kubeClient, err := getKubeClient(s)
+	aranClient, err := getAranClient(s)
 	if err != nil {
 		return "", err
 	}
@@ -196,8 +182,8 @@ func getRemoteNodeletConfig(s *options.NodeletServer, kubeDeps *nodelet.NodeletD
 		//var nodename types.NodeName
 		hostname := nodeutil.GetHostname(s.HostnameOverride)
 
-		/*if kubeDeps != nil && kubeDeps.Cloud != nil {
-			instances, ok := kubeDeps.Cloud.Instances()
+		/*if nodeDeps != nil && nodeDeps.Cloud != nil {
+			instances, ok := nodeDeps.Cloud.Instances()
 			if !ok {
 				err = fmt.Errorf("failed to get instances from cloud provider, can't determine nodename")
 				return nil, err
@@ -207,15 +193,15 @@ func getRemoteNodeletConfig(s *options.NodeletServer, kubeDeps *nodelet.NodeletD
 				err = fmt.Errorf("error fetching current instance name from cloud provider: %v", err)
 				return nil, err
 			}
-			// look for nodelet-<node-name> configmap from "kube-system"
-			configmap, err := kubeClient.CoreV1Client.ConfigMaps("kube-system").Get(fmt.Sprintf("nodelet-%s", nodename), metav1.GetOptions{})
+			// look for nodelet-<node-name> configmap from "rio-system"
+			configmap, err := aranClient.CoreV1Client.ConfigMaps("rio-system").Get(fmt.Sprintf("nodelet-%s", nodename), metav1.GetOptions{})
 			if err != nil {
 				return nil, err
 			}
 			return configmap, nil
 		}*/
 		// No cloud provider yet, so can't get the nodename via Cloud.Instances().CurrentNodeName(hostname), try just using the hostname
-		configmap, err := kubeClient.CoreV1Client.ConfigMaps("kube-system").Get(fmt.Sprintf("nodelet-%s", hostname), metav1.GetOptions{})
+		configmap, err := aranClient.CoreV1Client.ConfigMaps("rio-system").Get(fmt.Sprintf("nodelet-%s", hostname), metav1.GetOptions{})
 		if err != nil {
 			return nil, fmt.Errorf("cloud provider was nil, and attempt to use hostname to find config resulted in: %v", err)
 		}
@@ -285,11 +271,11 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 }
 
 // Run runs the specified NodeletServer with the given NodeletDeps.  This should never exit.
-// The kubeDeps argument may be nil - if so, it is initialized from the settings on NodeletServer.
+// The nodeDeps argument may be nil - if so, it is initialized from the settings on NodeletServer.
 // Otherwise, the caller is assumed to have set up the NodeletDeps object and a default one will
 // not be generated.
-func Run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) error {
-	if err := run(s, kubeDeps); err != nil {
+func Run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
+	if err := run(s, nodeDeps); err != nil {
 		return fmt.Errorf("failed to run Nodelet: %v", err)
 	}
 	return nil
@@ -310,10 +296,10 @@ func setConfigz(cz *configz.Config, kc *componentconfig.NodeletConfiguration) {
 	cz.Set(tmp)
 }
 
-func initConfigz(kc *componentconfig.NodeletConfiguration) (*configz.Config, error) {
+func initConfigz(nc *componentconfig.NodeletConfiguration) (*configz.Config, error) {
 	cz, err := configz.New("componentconfig")
 	if err == nil {
-		setConfigz(cz, kc)
+		setConfigz(cz, nc)
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}
@@ -341,23 +327,23 @@ func validateConfig(s *options.NodeletServer) error {
 	return nil
 }
 
-// makeEventRecorder sets up kubeDeps.Recorder if its nil. Its a no-op otherwise.
-func makeEventRecorder(s *componentconfig.NodeletConfiguration, kubeDeps *nodelet.NodeletDeps, nodeName types.NodeName) {
-	if kubeDeps.Recorder != nil {
+// makeEventRecorder sets up nodeDeps.Recorder if its nil. Its a no-op otherwise.
+func makeEventRecorder(s *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, nodeName types.NodeName) {
+	if nodeDeps.Recorder != nil {
 		return
 	}
 	eventBroadcaster := record.NewBroadcaster()
-	kubeDeps.Recorder = eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: componentNodelet, Host: string(nodeName)})
+	nodeDeps.Recorder = eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: componentNodelet, Host: string(nodeName)})
 	eventBroadcaster.StartLogging(glog.V(3).Infof)
-	if kubeDeps.EventClient != nil {
+	if nodeDeps.EventClient != nil {
 		glog.V(4).Infof("Sending events to api server.")
-		eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: kubeDeps.EventClient.Events("")})
+		eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: nodeDeps.EventClient.Events("")})
 	} else {
 		glog.Warning("No api server defined - no events will be sent to API server.")
 	}
 }
 
-func run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (err error) {
+func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	// TODO: this should be replaced by a --standalone flag
 	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
 
@@ -419,8 +405,8 @@ func run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (err error) {
 		return err
 	}
 
-	if kubeDeps == nil {
-		var kubeClient clientset.Interface
+	if nodeDeps == nil {
+		var aranClient clientset.Interface
 		var eventClient v1core.EventsGetter
 		var externalKubeClient clientgoclientset.Interface
 		var cloud cloudprovider.Interface
@@ -466,17 +452,17 @@ func run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (err error) {
 				}
 			}
 
-			kubeClient, err = clientset.NewForConfig(clientConfig)
+			aranClient, err = clientset.NewForConfig(clientConfig)
 			if err != nil {
-				glog.Warningf("New kubeClient from clientConfig error: %v", err)
-			} else if kubeClient.Certificates() != nil && clientCertificateManager != nil {
+				glog.Warningf("New aranClient from clientConfig error: %v", err)
+			} else if aranClient.Certificates() != nil && clientCertificateManager != nil {
 				glog.V(2).Info("Starting client certificate rotation.")
-				clientCertificateManager.SetCertificateSigningRequestClient(kubeClient.Certificates().CertificateSigningRequests())
+				clientCertificateManager.SetCertificateSigningRequestClient(aranClient.Certificates().CertificateSigningRequests())
 				clientCertificateManager.Start()
 			}
 			externalKubeClient, err = clientgoclientset.NewForConfig(clientConfig)
 			if err != nil {
-				glog.Warningf("New kubeClient from clientConfig error: %v", err)
+				glog.Warningf("New aranClient from clientConfig error: %v", err)
 			}
 			// make a separate client for events
 			eventClientConfig := *clientConfig
@@ -497,41 +483,41 @@ func run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (err error) {
 			}
 		}
 
-		kubeDeps, err = UnsecuredNodeletDeps(s)
+		nodeDeps, err = UnsecuredNodeletDeps(s)
 		if err != nil {
 			return err
 		}
 
-		kubeDeps.Cloud = cloud
-		kubeDeps.KubeClient = kubeClient
-		kubeDeps.ExternalKubeClient = externalKubeClient
-		kubeDeps.EventClient = eventClient
+		nodeDeps.Cloud = cloud
+		nodeDeps.KubeClient = aranClient
+		nodeDeps.ExternalKubeClient = externalKubeClient
+		nodeDeps.EventClient = eventClient
 	}
 
-	nodeName, err := getNodeName(kubeDeps.Cloud, nodeutil.GetHostname(s.HostnameOverride))
+	nodeName, err := getNodeName(nodeDeps.Cloud, nodeutil.GetHostname(s.HostnameOverride))
 	if err != nil {
 		return err
 	}
 
-	if kubeDeps.Auth == nil {
-		auth, err := BuildAuth(nodeName, kubeDeps.ExternalKubeClient, s.NodeletConfiguration)
+	if nodeDeps.Auth == nil {
+		auth, err := BuildAuth(nodeName, nodeDeps.ExternalKubeClient, s.NodeletConfiguration)
 		if err != nil {
 			return err
 		}
-		kubeDeps.Auth = auth
+		nodeDeps.Auth = auth
 	}
 
-	if kubeDeps.CAdvisorInterface == nil {
-		kubeDeps.CAdvisorInterface, err = cadvisor.New(s.Address, uint(s.CAdvisorPort), s.ContainerRuntime, s.RootDirectory)
+	if nodeDeps.CAdvisorInterface == nil {
+		nodeDeps.CAdvisorInterface, err = cadvisor.New(s.Address, uint(s.CAdvisorPort), s.ContainerRuntime, s.RootDirectory)
 		if err != nil {
 			return err
 		}
 	}
 
 	// Setup event recorder if required.
-	makeEventRecorder(&s.NodeletConfiguration, kubeDeps, nodeName)
+	makeEventRecorder(&s.NodeletConfiguration, nodeDeps, nodeName)
 
-	if kubeDeps.ContainerManager == nil {
+	if nodeDeps.ContainerManager == nil {
 		if s.CgroupsPerQOS && s.CgroupRoot == "" {
 			glog.Infof("--cgroups-per-qos enabled, but --cgroup-root was not specified.  defaulting to /")
 			s.CgroupRoot = "/"
@@ -556,9 +542,9 @@ func run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (err error) {
 		if err != nil {
 			return err
 		}
-		kubeDeps.ContainerManager, err = cm.NewContainerManager(
-			kubeDeps.Mounter,
-			kubeDeps.CAdvisorInterface,
+		nodeDeps.ContainerManager, err = cm.NewContainerManager(
+			nodeDeps.Mounter,
+			nodeDeps.CAdvisorInterface,
 			cm.NodeConfig{
 				RuntimeCgroupsName:    s.RuntimeCgroups,
 				SystemCgroupsName:     s.SystemCgroups,
@@ -579,7 +565,7 @@ func run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (err error) {
 				ExperimentalQOSReserved: *experimentalQOSReserved,
 			},
 			s.ExperimentalFailSwapOn,
-			kubeDeps.Recorder)
+			nodeDeps.Recorder)
 
 		if err != nil {
 			return err
@@ -595,12 +581,12 @@ func run(s *options.NodeletServer, kubeDeps *nodelet.NodeletDeps) (err error) {
 	rand.Seed(time.Now().UTC().UnixNano())
 
 	// TODO(vmarmol): Do this through container config.
-	oomAdjuster := kubeDeps.OOMAdjuster
+	oomAdjuster := nodeDeps.OOMAdjuster
 	if err := oomAdjuster.ApplyOOMScoreAdj(0, int(s.OOMScoreAdj)); err != nil {
 		glog.Warning(err)
 	}
 
-	if err := RunNodelet(&s.NodeletFlags, &s.NodeletConfiguration, kubeDeps, s.RunOnce, standaloneMode); err != nil {
+	if err := RunNodelet(&s.NodeletFlags, &s.NodeletConfiguration, nodeDeps, s.RunOnce, standaloneMode); err != nil {
 		return err
 	}
 
@@ -871,15 +857,15 @@ func addChaosToClientConfig(s *options.NodeletServer, config *restclient.Config)
 //   2 Nodelet binary
 //   3 Standalone 'kubernetes' binary
 // Eventually, #2 will be replaced with instances of #3
-func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool) error {
+func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool) error {
 	hostname := nodeutil.GetHostname(kubeFlags.HostnameOverride)
 	// Query the cloud provider for our node name, default to hostname if kcfg.Cloud == nil
-	nodeName, err := getNodeName(kubeDeps.Cloud, hostname)
+	nodeName, err := getNodeName(nodeDeps.Cloud, hostname)
 	if err != nil {
 		return err
 	}
 	// Setup event recorder if required.
-	makeEventRecorder(kubeCfg, kubeDeps, nodeName)
+	makeEventRecorder(kubeCfg, nodeDeps, nodeName)
 
 	// TODO(mtaufen): I moved the validation of these fields here, from UnsecuredNodeletConfig,
 	//                so that I could remove the associated fields from NodeletConfig. I would
@@ -911,24 +897,24 @@ func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.Nodele
 //	credentialprovider.SetPreferredDockercfgPath(kubeCfg.RootDirectory)
 	glog.V(2).Infof("Using root directory: %v", kubeCfg.RootDirectory)
 
-	builder := kubeDeps.Builder
+	builder := nodeDeps.Builder
 	if builder == nil {
 		builder = CreateAndInitNodelet
 	}
-	if kubeDeps.OSInterface == nil {
-		kubeDeps.OSInterface = kubecontainer.RealOS{}
+	if nodeDeps.OSInterface == nil {
+		nodeDeps.OSInterface = kubecontainer.RealOS{}
 	}
-	k, err := builder(kubeCfg, kubeDeps, &kubeFlags.ContainerRuntimeOptions, standaloneMode, kubeFlags.HostnameOverride, kubeFlags.NodeIP, kubeFlags.ProviderID)
+	k, err := builder(kubeCfg, nodeDeps, &kubeFlags.ContainerRuntimeOptions, standaloneMode, kubeFlags.HostnameOverride, kubeFlags.NodeIP, kubeFlags.ProviderID)
 	if err != nil {
 		return fmt.Errorf("failed to create nodelet: %v", err)
 	}
 
 	// NewMainNodelet should have set up a pod source config if one didn't exist
 	// when the builder was run. This is just a precaution.
-	if kubeDeps.PodConfig == nil {
+	if nodeDeps.PodConfig == nil {
 		return fmt.Errorf("failed to create nodelet, pod source config was nil")
 	}
-	podCfg := kubeDeps.PodConfig
+	podCfg := nodeDeps.PodConfig
 
 	rlimit.RlimitNumFiles(uint64(kubeCfg.MaxOpenFiles))
 
@@ -939,20 +925,20 @@ func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.Nodele
 		}
 		glog.Infof("Started nodelet %s as runonce", version.Get().String())
 	} else {
-		startNodelet(k, podCfg, kubeCfg, kubeDeps)
+		startNodelet(k, podCfg, kubeCfg, nodeDeps)
 		glog.Infof("Started nodelet %s", version.Get().String())
 	}
 	return nil
 }
 
-func startNodelet(k nodelet.NodeletBootstrap, podCfg *config.PodConfig, kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *nodelet.NodeletDeps) {
+func startNodelet(k nodelet.NodeletBootstrap, podCfg *config.PodConfig, kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
 	// start the nodelet
 	go wait.Until(func() { k.Run(podCfg.Updates()) }, 0, wait.NeverStop)
 
 	// start the nodelet server
 	if kubeCfg.EnableServer {
 		go wait.Until(func() {
-			k.ListenAndServe(net.ParseIP(kubeCfg.Address), uint(kubeCfg.Port), kubeDeps.TLSOptions, kubeDeps.Auth, kubeCfg.EnableDebuggingHandlers, kubeCfg.EnableContentionProfiling)
+			k.ListenAndServe(net.ParseIP(kubeCfg.Address), uint(kubeCfg.Port), nodeDeps.TLSOptions, nodeDeps.Auth, kubeCfg.EnableDebuggingHandlers, kubeCfg.EnableContentionProfiling)
 		}, 0, wait.NeverStop)
 	}
 	if kubeCfg.ReadOnlyPort > 0 {
@@ -962,11 +948,11 @@ func startNodelet(k nodelet.NodeletBootstrap, podCfg *config.PodConfig, kubeCfg 
 	}
 }
 
-func CreateAndInitNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k nodelet.NodeletBootstrap, err error) {
+func CreateAndInitNodelet(kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k nodelet.NodeletBootstrap, err error) {
 	// TODO: block until all sources have delivered at least one update to the channel, or break the sync loop
 	// up into "per source" synchronizations
 
-	k, err = nodelet.NewMainNodelet(kubeCfg, kubeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
+	k, err = nodelet.NewMainNodelet(kubeCfg, nodeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
 	if err != nil {
 		return nil, err
 	}

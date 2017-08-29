@@ -194,7 +194,7 @@ type NodeletBootstrap interface {
 }
 
 // create and initialize a Nodelet instance
-type NodeletBuilder func(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
+type NodeletBuilder func(kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
 
 // NodeletDeps is a bin for things we might consider "injected dependencies" -- objects constructed
 // at runtime that are necessary for running the Nodelet. This is a temporary solution for grouping
@@ -244,7 +244,7 @@ type NodeletDeps struct {
 
 // makePodSourceConfig creates a config.PodConfig from the given
 // NodeletConfiguration or returns an error.
-func makePodSourceConfig(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *NodeletDeps, nodeName types.NodeName) (*config.PodConfig, error) {
+func makePodSourceConfig(kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, nodeName types.NodeName) (*config.PodConfig, error) {
 	manifestURLHeader := make(http.Header)
 	if kubeCfg.ManifestURLHeader != "" {
 		pieces := strings.Split(kubeCfg.ManifestURLHeader, ":")
@@ -255,7 +255,7 @@ func makePodSourceConfig(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps
 	}
 
 	// source of all configuration
-	cfg := config.NewPodConfig(config.PodConfigNotificationIncremental, kubeDeps.Recorder)
+	cfg := config.NewPodConfig(config.PodConfigNotificationIncremental, nodeDeps.Recorder)
 
 	// define file config source
 	if kubeCfg.PodManifestPath != "" {
@@ -268,9 +268,9 @@ func makePodSourceConfig(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps
 		glog.Infof("Adding manifest url %q with HTTP header %v", kubeCfg.ManifestURL, manifestURLHeader)
 		config.NewSourceURL(kubeCfg.ManifestURL, manifestURLHeader, nodeName, kubeCfg.HTTPCheckFrequency.Duration, cfg.Channel(kubetypes.HTTPSource))
 	}
-	if kubeDeps.KubeClient != nil {
+	if nodeDeps.KubeClient != nil {
 		glog.Infof("Watching apiserver")
-		config.NewSourceApiserver(kubeDeps.KubeClient, nodeName, cfg.Channel(kubetypes.ApiserverSource))
+		config.NewSourceApiserver(nodeDeps.KubeClient, nodeName, cfg.Channel(kubetypes.ApiserverSource))
 	}
 	return cfg, nil
 }
@@ -289,7 +289,7 @@ func getRuntimeAndImageServices(config *componentconfig.NodeletConfiguration) (i
 
 // NewMainNodelet instantiates a new Nodelet object along with all the required internal modules.
 // No initialization of Nodelet and its modules should happen here.
-func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (*Nodelet, error) {
+func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (*Nodelet, error) {
 	if kubeCfg.RootDirectory == "" {
 		return nil, fmt.Errorf("invalid root directory %q", kubeCfg.RootDirectory)
 	}
@@ -314,9 +314,9 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 	nodeName := types.NodeName(hostname)
 	cloudIPs := []net.IP{}
 	cloudNames := []string{}
-	/*if kubeDeps.Cloud != nil {
+	/*if nodeDeps.Cloud != nil {
 		var err error
-		instances, ok := kubeDeps.Cloud.Instances()
+		instances, ok := nodeDeps.Cloud.Instances()
 		if !ok {
 			return nil, fmt.Errorf("failed to get instances from cloud provider")
 		}
@@ -348,9 +348,9 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 
 	}*/
 
-	if kubeDeps.PodConfig == nil {
+	if nodeDeps.PodConfig == nil {
 		var err error
-		kubeDeps.PodConfig, err = makePodSourceConfig(kubeCfg, kubeDeps, nodeName)
+		nodeDeps.PodConfig, err = makePodSourceConfig(kubeCfg, nodeDeps, nodeName)
 		if err != nil {
 			return nil, err
 		}
@@ -394,16 +394,16 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 	}
 
 	serviceIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
-	if kubeDeps.KubeClient != nil {
-		serviceLW := cache.NewListWatchFromClient(kubeDeps.KubeClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
+	if nodeDeps.KubeClient != nil {
+		serviceLW := cache.NewListWatchFromClient(nodeDeps.KubeClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
 		cache.NewReflector(serviceLW, &v1.Service{}, serviceIndexer, 0).Run()
 	}
 	serviceLister := corelisters.NewServiceLister(serviceIndexer)
 
 	nodeIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{})
-	if kubeDeps.KubeClient != nil {
+	if nodeDeps.KubeClient != nil {
 		fieldSelector := fields.Set{api.ObjectNameField: string(nodeName)}.AsSelector()
-		nodeLW := cache.NewListWatchFromClient(kubeDeps.KubeClient.Core().RESTClient(), "nodes", metav1.NamespaceAll, fieldSelector)
+		nodeLW := cache.NewListWatchFromClient(nodeDeps.KubeClient.Core().RESTClient(), "nodes", metav1.NamespaceAll, fieldSelector)
 		cache.NewReflector(nodeLW, &v1.Node{}, nodeIndexer, 0).Run()
 	}
 	nodeInfo := &predicates.CachedNodeInfo{NodeLister: corelisters.NewNodeLister(nodeIndexer)}
@@ -418,13 +418,13 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		Namespace: "",
 	}
 
-	diskSpaceManager, err := newDiskSpaceManager(kubeDeps.CAdvisorInterface, diskSpacePolicy)
+	diskSpaceManager, err := newDiskSpaceManager(nodeDeps.CAdvisorInterface, diskSpacePolicy)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize disk manager: %v", err)
 	}
 	containerRefManager := kubecontainer.NewRefManager()
 
-	oomWatcher := NewOOMWatcher(kubeDeps.CAdvisorInterface, kubeDeps.Recorder)
+	oomWatcher := NewOOMWatcher(nodeDeps.CAdvisorInterface, nodeDeps.Recorder)
 
 	clusterDNS := make([]net.IP, 0, len(kubeCfg.ClusterDNS))
 	for _, ipEntry := range kubeCfg.ClusterDNS {
@@ -437,13 +437,13 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 	}
 	httpClient := &http.Client{}
 
-	klet := &Nodelet{
+	nlet := &Nodelet{
 		hostname:                       hostname,
 		nodeName:                       nodeName,
-		kubeClient:                     kubeDeps.KubeClient,
+		kubeClient:                     nodeDeps.KubeClient,
 		rootDirectory:                  kubeCfg.RootDirectory,
 		resyncInterval:                 kubeCfg.SyncFrequency.Duration,
-		sourcesReady:                   config.NewSourcesReady(kubeDeps.PodConfig.SeenAllSources),
+		sourcesReady:                   config.NewSourcesReady(nodeDeps.PodConfig.SeenAllSources),
 		registerNode:                   kubeCfg.RegisterNode,
 		registerSchedulable:            kubeCfg.RegisterSchedulable,
 		standaloneMode:                 standaloneMode,
@@ -453,28 +453,28 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		nodeInfo:                       nodeInfo,
 		masterServiceNamespace:         kubeCfg.MasterServiceNamespace,
 		streamingConnectionIdleTimeout: kubeCfg.StreamingConnectionIdleTimeout.Duration,
-		recorder:                       kubeDeps.Recorder,
-		cadvisor:                       kubeDeps.CAdvisorInterface,
+		recorder:                       nodeDeps.Recorder,
+		cadvisor:                       nodeDeps.CAdvisorInterface,
 		diskSpaceManager:               diskSpaceManager,
-		cloud:                          kubeDeps.Cloud,
+		cloud:                          nodeDeps.Cloud,
 		autoDetectCloudProvider:   (componentconfigv1alpha1.AutoDetectCloudProvider == kubeCfg.CloudProvider),
 		externalCloudProvider:     cloudprovider.IsExternal(kubeCfg.CloudProvider),
 		providerID:                providerID,
 		nodeRef:                   nodeRef,
 		nodeLabels:                kubeCfg.NodeLabels,
 		nodeStatusUpdateFrequency: kubeCfg.NodeStatusUpdateFrequency.Duration,
-		os:               kubeDeps.OSInterface,
+		os:               nodeDeps.OSInterface,
 		oomWatcher:       oomWatcher,
 		cgroupsPerQOS:    kubeCfg.CgroupsPerQOS,
 		cgroupRoot:       kubeCfg.CgroupRoot,
-		mounter:          kubeDeps.Mounter,
-		writer:           kubeDeps.Writer,
+		mounter:          nodeDeps.Mounter,
+		writer:           nodeDeps.Writer,
 		maxPods:          int(kubeCfg.MaxPods),
 		podsPerCore:      int(kubeCfg.PodsPerCore),
 		syncLoopMonitor:  atomic.Value{},
 		resolverConfig:   kubeCfg.ResolverConfig,
 		daemonEndpoints:  daemonEndpoints,
-		containerManager: kubeDeps.ContainerManager,
+		containerManager: nodeDeps.ContainerManager,
 		nodeIP:           net.ParseIP(nodeIP),
 		clock:            clock.RealClock{},
 		outOfDiskTransitionFrequency:            kubeCfg.OutOfDiskTransitionFrequency.Duration,
@@ -487,14 +487,14 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 	}
 
 	secretManager := secret.NewCachingSecretManager(
-		kubeDeps.KubeClient, secret.GetObjectTTLFromNodeFunc(klet.GetNode))
-	klet.secretManager = secretManager
+		nodeDeps.KubeClient, secret.GetObjectTTLFromNodeFunc(nlet.GetNode))
+	nlet.secretManager = secretManager
 
 	configMapManager := configmap.NewCachingConfigMapManager(
-		kubeDeps.KubeClient, configmap.GetObjectTTLFromNodeFunc(klet.GetNode))
-	klet.configMapManager = configMapManager
+		nodeDeps.KubeClient, configmap.GetObjectTTLFromNodeFunc(nlet.GetNode))
+	nlet.configMapManager = configMapManager
 
-	if klet.experimentalHostUserNamespaceDefaulting {
+	if nlet.experimentalHostUserNamespaceDefaulting {
 		glog.Infof("Experimental host user namespace defaulting is enabled.")
 	}
 
@@ -516,24 +516,24 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		glog.Warningf("Failed to close iptables lock file: %v", err)
 	}
 
-	if plug, err := network.InitNetworkPlugin(kubeDeps.NetworkPlugins, crOptions.NetworkPluginName, &criNetworkHost{&networkHost{klet}, &network.NoopPortMappingGetter{}}, hairpinMode, kubeCfg.NonMasqueradeCIDR, int(crOptions.NetworkPluginMTU)); err != nil {
+	if plug, err := network.InitNetworkPlugin(nodeDeps.NetworkPlugins, crOptions.NetworkPluginName, &criNetworkHost{&networkHost{nlet}, &network.NoopPortMappingGetter{}}, hairpinMode, kubeCfg.NonMasqueradeCIDR, int(crOptions.NetworkPluginMTU)); err != nil {
 		return nil, err
 	} else {
-		klet.networkPlugin = plug
+		nlet.networkPlugin = plug
 	}
 
-	machineInfo, err := klet.GetCachedMachineInfo()
+	machineInfo, err := nlet.GetCachedMachineInfo()
 	if err != nil {
 		return nil, err
 	}
 
 	imageBackOff := flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
 
-	klet.livenessManager = proberesults.NewManager()
+	nlet.livenessManager = proberesults.NewManager()
 
-	klet.podCache = kubecontainer.NewCache()
+	nlet.podCache = kubecontainer.NewCache()
 	// podManager is also responsible for keeping secretManager and configMapManager contents up-to-date.
-	klet.podManager = kubepod.NewBasicPodManager(kubepod.NewBasicMirrorClient(klet.kubeClient), secretManager, configMapManager)
+	nlet.podManager = kubepod.NewBasicPodManager(kubepod.NewBasicMirrorClient(nlet.kubeClient), secretManager, configMapManager)
 
 	if kubeCfg.RemoteRuntimeEndpoint != "" {
 		// kubeCfg.RemoteImageEndpoint is same as kubeCfg.RemoteRuntimeEndpoint if not explicitly specified
@@ -568,13 +568,13 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		// this to nil will prevent it from trying to invoke the plugin.
 		// It's easier to always probe and initialize plugins till cri
 		// becomes the default.
-		klet.networkPlugin = nil
+		nlet.networkPlugin = nil
 
 		switch kubeCfg.ContainerRuntime {
 		case kubetypes.DockerContainerRuntime:
 			// Create and start the CRI shim running as a grpc server.
-			streamingConfig := getStreamingConfig(kubeCfg, kubeDeps)
-			ds, err := dockershim.NewDockerService(kubeDeps.DockerClient, kubeCfg.SeccompProfileRoot, crOptions.PodSandboxImage,
+			streamingConfig := getStreamingConfig(kubeCfg, nodeDeps)
+			ds, err := dockershim.NewDockerService(nodeDeps.DockerClient, kubeCfg.SeccompProfileRoot, crOptions.PodSandboxImage,
 				streamingConfig, &pluginSettings, kubeCfg.RuntimeCgroups, kubeCfg.CgroupDriver, crOptions.DockerExecHandlerName,
 				crOptions.DockershimRootDirectory, crOptions.DockerDisableSharedPID)
 			if err != nil {
@@ -585,7 +585,7 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 			}
 			// For now, the CRI shim redirects the streaming requests to the
 			// nodelet, which handles the requests using DockerService..
-			klet.criHandler = ds
+			nlet.criHandler = ds
 
 			// The unix socket for nodelet <-> dockershim communication.
 			glog.V(5).Infof("RemoteRuntimeEndpoint: %q, RemoteImageEndpoint: %q",
@@ -598,12 +598,12 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 			}
 
 			// Create dockerLegacyService when the logging driver is not supported.
-			supported, err := dockershim.IsCRISupportedLogDriver(kubeDeps.DockerClient)
+			supported, err := dockershim.IsCRISupportedLogDriver(nodeDeps.DockerClient)
 			if err != nil {
 				return nil, err
 			}
 			if !supported {
-				klet.dockerLegacyService = dockershim.NewDockerLegacyService(kubeDeps.DockerClient)
+				nlet.dockerLegacyService = dockershim.NewDockerLegacyService(nodeDeps.DockerClient)
 			}
 		case kubetypes.RemoteContainerRuntime:
 			// No-op.
@@ -616,13 +616,13 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 			return nil, err
 		}
 		runtime, err := kuberuntime.NewKubeGenericRuntimeManager(
-			kubecontainer.FilterEventRecorder(kubeDeps.Recorder),
-			klet.livenessManager,
+			kubecontainer.FilterEventRecorder(nodeDeps.Recorder),
+			nlet.livenessManager,
 			containerRefManager,
 			machineInfo,
-			klet.podManager,
-			kubeDeps.OSInterface,
-			klet,
+			nlet.podManager,
+			nodeDeps.OSInterface,
+			nlet,
 			httpClient,
 			imageBackOff,
 			kubeCfg.SerializeImagePulls,
@@ -635,8 +635,8 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		if err != nil {
 			return nil, err
 		}
-		klet.containerRuntime = runtime
-		klet.runner = runtime
+		nlet.containerRuntime = runtime
+		nlet.runner = runtime
 	} else {
 		// rkt uses the legacy, non-CRI, integration. Configure it the old way.
 		// TODO: Include hairpin mode settings in rkt?
@@ -648,13 +648,13 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		runtime, err := rkt.New(
 			crOptions.RktAPIEndpoint,
 			conf,
-			klet,
-			kubeDeps.Recorder,
+			nlet,
+			nodeDeps.Recorder,
 			containerRefManager,
-			klet.podManager,
-			klet.livenessManager,
+			nlet.podManager,
+			nlet.livenessManager,
 			httpClient,
-			klet.networkPlugin,
+			nlet.networkPlugin,
 			hairpinMode == componentconfig.HairpinVeth,
 			utilexec.New(),
 			kubecontainer.RealOS{},
@@ -667,36 +667,36 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		if err != nil {
 			return nil, err
 		}
-		klet.containerRuntime = runtime
-		klet.runner = kubecontainer.DirectStreamingRunner(runtime)
+		nlet.containerRuntime = runtime
+		nlet.runner = kubecontainer.DirectStreamingRunner(runtime)
 	}
 
 	// TODO: Factor out "StatsProvider" from Nodelet so we don't have a cyclic dependency
-	klet.resourceAnalyzer = stats.NewResourceAnalyzer(klet, kubeCfg.VolumeStatsAggPeriod.Duration, klet.containerRuntime)
+	nlet.resourceAnalyzer = stats.NewResourceAnalyzer(nlet, kubeCfg.VolumeStatsAggPeriod.Duration, nlet.containerRuntime)
 
-	klet.pleg = pleg.NewGenericPLEG(klet.containerRuntime, plegChannelCapacity, plegRelistPeriod, klet.podCache, clock.RealClock{})
-	klet.runtimeState = newRuntimeState(maxWaitForContainerRuntime)
-	klet.runtimeState.addHealthCheck("PLEG", klet.pleg.Healthy)
-	klet.updatePodCIDR(kubeCfg.PodCIDR)
+	nlet.pleg = pleg.NewGenericPLEG(nlet.containerRuntime, plegChannelCapacity, plegRelistPeriod, nlet.podCache, clock.RealClock{})
+	nlet.runtimeState = newRuntimeState(maxWaitForContainerRuntime)
+	nlet.runtimeState.addHealthCheck("PLEG", nlet.pleg.Healthy)
+	nlet.updatePodCIDR(kubeCfg.PodCIDR)
 
 	// setup containerGC
-	containerGC, err := kubecontainer.NewContainerGC(klet.containerRuntime, containerGCPolicy, klet.sourcesReady)
+	containerGC, err := kubecontainer.NewContainerGC(nlet.containerRuntime, containerGCPolicy, nlet.sourcesReady)
 	if err != nil {
 		return nil, err
 	}
-	klet.containerGC = containerGC
-	klet.containerDeletor = newPodContainerDeletor(klet.containerRuntime, integer.IntMax(containerGCPolicy.MaxPerPodContainer, minDeadContainerInPod))
+	nlet.containerGC = containerGC
+	nlet.containerDeletor = newPodContainerDeletor(nlet.containerRuntime, integer.IntMax(containerGCPolicy.MaxPerPodContainer, minDeadContainerInPod))
 
 	// setup imageManager
-	imageManager, err := images.NewImageGCManager(klet.containerRuntime, kubeDeps.CAdvisorInterface, kubeDeps.Recorder, nodeRef, imageGCPolicy)
+	imageManager, err := images.NewImageGCManager(nlet.containerRuntime, nodeDeps.CAdvisorInterface, nodeDeps.Recorder, nodeRef, imageGCPolicy)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize image manager: %v", err)
 	}
-	klet.imageManager = imageManager
+	nlet.imageManager = imageManager
 
-	klet.statusManager = status.NewManager(klet.kubeClient, klet.podManager, klet)
+	nlet.statusManager = status.NewManager(nlet.kubeClient, nlet.podManager, nlet)
 
-	if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && kubeDeps.TLSOptions != nil {
+	if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && nodeDeps.TLSOptions != nil {
 		var ips []net.IP
 		cfgAddress := net.ParseIP(kubeCfg.Address)
 		if cfgAddress == nil || cfgAddress.IsUnspecified() {
@@ -709,13 +709,13 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 			ips = []net.IP{cfgAddress}
 		}
 		ips = append(ips, cloudIPs...)
-		names := append([]string{klet.GetHostname(), hostnameOverride}, cloudNames...)
-		klet.serverCertificateManager, err = initializeServerCertificateManager(klet.kubeClient, kubeCfg, klet.nodeName, ips, names)
+		names := append([]string{nlet.GetHostname(), hostnameOverride}, cloudNames...)
+		nlet.serverCertificateManager, err = initializeServerCertificateManager(nlet.kubeClient, kubeCfg, nlet.nodeName, ips, names)
 		if err != nil {
 			return nil, fmt.Errorf("failed to initialize certificate manager: %v", err)
 		}
-		kubeDeps.TLSOptions.Config.GetCertificate = func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
-			cert := klet.serverCertificateManager.Current()
+		nodeDeps.TLSOptions.Config.GetCertificate = func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+			cert := nlet.serverCertificateManager.Current()
 			if cert == nil {
 				return nil, fmt.Errorf("no certificate available")
 			}
@@ -723,15 +723,15 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		}
 	}
 
-	klet.probeManager = prober.NewManager(
-		klet.statusManager,
-		klet.livenessManager,
-		klet.runner,
+	nlet.probeManager = prober.NewManager(
+		nlet.statusManager,
+		nlet.livenessManager,
+		nlet.runner,
 		containerRefManager,
-		kubeDeps.Recorder)
+		nodeDeps.Recorder)
 
-	klet.volumePluginMgr, err =
-		NewInitializedVolumePluginMgr(klet, secretManager, configMapManager, kubeDeps.VolumePlugins)
+	nlet.volumePluginMgr, err =
+		NewInitializedVolumePluginMgr(nlet, secretManager, configMapManager, nodeDeps.VolumePlugins)
 	if err != nil {
 		return nil, err
 	}
@@ -742,41 +742,41 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		kubeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount = false
 	}
 	// setup volumeManager
-	klet.volumeManager = volumemanager.NewVolumeManager(
+	nlet.volumeManager = volumemanager.NewVolumeManager(
 		kubeCfg.EnableControllerAttachDetach,
 		nodeName,
-		klet.podManager,
-		klet.statusManager,
-		klet.kubeClient,
-		klet.volumePluginMgr,
-		klet.containerRuntime,
-		kubeDeps.Mounter,
-		klet.getPodsDir(),
-		kubeDeps.Recorder,
+		nlet.podManager,
+		nlet.statusManager,
+		nlet.kubeClient,
+		nlet.volumePluginMgr,
+		nlet.containerRuntime,
+		nodeDeps.Mounter,
+		nlet.getPodsDir(),
+		nodeDeps.Recorder,
 		kubeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount,
 		kubeCfg.KeepTerminatedPodVolumes)
 
-	runtimeCache, err := kubecontainer.NewRuntimeCache(klet.containerRuntime)
+	runtimeCache, err := kubecontainer.NewRuntimeCache(nlet.containerRuntime)
 	if err != nil {
 		return nil, err
 	}
-	klet.runtimeCache = runtimeCache
-	klet.reasonCache = NewReasonCache()
-	klet.workQueue = queue.NewBasicWorkQueue(klet.clock)
-	klet.podWorkers = newPodWorkers(klet.syncPod, kubeDeps.Recorder, klet.workQueue, klet.resyncInterval, backOffPeriod, klet.podCache)
+	nlet.runtimeCache = runtimeCache
+	nlet.reasonCache = NewReasonCache()
+	nlet.workQueue = queue.NewBasicWorkQueue(nlet.clock)
+	nlet.podWorkers = newPodWorkers(nlet.syncPod, nodeDeps.Recorder, nlet.workQueue, nlet.resyncInterval, backOffPeriod, nlet.podCache)
 
-	klet.backOff = flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
-	klet.podKillingCh = make(chan *kubecontainer.PodPair, podKillingChannelCapacity)
-	klet.setNodeStatusFuncs = klet.defaultNodeStatusFuncs()
+	nlet.backOff = flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
+	nlet.podKillingCh = make(chan *kubecontainer.PodPair, podKillingChannelCapacity)
+	nlet.setNodeStatusFuncs = nlet.defaultNodeStatusFuncs()
 
 	// setup eviction manager
-	evictionManager, evictionAdmitHandler := eviction.NewManager(klet.resourceAnalyzer, evictionConfig, killPodNow(klet.podWorkers, kubeDeps.Recorder), klet.imageManager, klet.containerGC, kubeDeps.Recorder, nodeRef, klet.clock)
+	evictionManager, evictionAdmitHandler := eviction.NewManager(nlet.resourceAnalyzer, evictionConfig, killPodNow(nlet.podWorkers, nodeDeps.Recorder), nlet.imageManager, nlet.containerGC, nodeDeps.Recorder, nodeRef, nlet.clock)
 
-	klet.evictionManager = evictionManager
-	klet.admitHandlers.AddPodAdmitHandler(evictionAdmitHandler)
+	nlet.evictionManager = evictionManager
+	nlet.admitHandlers.AddPodAdmitHandler(evictionAdmitHandler)
 
 	// add sysctl admission
-	runtimeSupport, err := sysctl.NewRuntimeAdmitHandler(klet.containerRuntime)
+	runtimeSupport, err := sysctl.NewRuntimeAdmitHandler(nlet.containerRuntime)
 	if err != nil {
 		return nil, err
 	}
@@ -791,30 +791,30 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 	if err != nil {
 		return nil, err
 	}
-	klet.admitHandlers.AddPodAdmitHandler(runtimeSupport)
-	klet.admitHandlers.AddPodAdmitHandler(safeWhitelist)
-	klet.admitHandlers.AddPodAdmitHandler(unsafeWhitelist)
+	nlet.admitHandlers.AddPodAdmitHandler(runtimeSupport)
+	nlet.admitHandlers.AddPodAdmitHandler(safeWhitelist)
+	nlet.admitHandlers.AddPodAdmitHandler(unsafeWhitelist)
 
 	// enable active deadline handler
-	activeDeadlineHandler, err := newActiveDeadlineHandler(klet.statusManager, kubeDeps.Recorder, klet.clock)
+	activeDeadlineHandler, err := newActiveDeadlineHandler(nlet.statusManager, nodeDeps.Recorder, nlet.clock)
 	if err != nil {
 		return nil, err
 	}
-	klet.AddPodSyncLoopHandler(activeDeadlineHandler)
-	klet.AddPodSyncHandler(activeDeadlineHandler)
+	nlet.AddPodSyncLoopHandler(activeDeadlineHandler)
+	nlet.AddPodSyncHandler(activeDeadlineHandler)
 
-	criticalPodAdmissionHandler := preemption.NewCriticalPodAdmissionHandler(klet.GetActivePods, killPodNow(klet.podWorkers, kubeDeps.Recorder), kubeDeps.Recorder)
-	klet.admitHandlers.AddPodAdmitHandler(lifecycle.NewPredicateAdmitHandler(klet.getNodeAnyWay, criticalPodAdmissionHandler))
+	criticalPodAdmissionHandler := preemption.NewCriticalPodAdmissionHandler(nlet.GetActivePods, killPodNow(nlet.podWorkers, nodeDeps.Recorder), nodeDeps.Recorder)
+	nlet.admitHandlers.AddPodAdmitHandler(lifecycle.NewPredicateAdmitHandler(nlet.getNodeAnyWay, criticalPodAdmissionHandler))
 	// apply functional Option's
-	for _, opt := range kubeDeps.Options {
-		opt(klet)
+	for _, opt := range nodeDeps.Options {
+		opt(nlet)
 	}
 
-	klet.appArmorValidator = apparmor.NewValidator(kubeCfg.ContainerRuntime)
-	klet.softAdmitHandlers.AddPodAdmitHandler(lifecycle.NewAppArmorAdmitHandler(klet.appArmorValidator))
+	nlet.appArmorValidator = apparmor.NewValidator(kubeCfg.ContainerRuntime)
+	nlet.softAdmitHandlers.AddPodAdmitHandler(lifecycle.NewAppArmorAdmitHandler(nlet.appArmorValidator))
 	if utilfeature.DefaultFeatureGate.Enabled(features.Accelerators) {
 		if kubeCfg.ContainerRuntime == kubetypes.DockerContainerRuntime {
-			if klet.gpuManager, err = nvidia.NewNvidiaGPUManager(klet, kubeDeps.DockerClient); err != nil {
+			if nlet.gpuManager, err = nvidia.NewNvidiaGPUManager(nlet, nodeDeps.DockerClient); err != nil {
 				return nil, err
 			}
 		} else {
@@ -822,13 +822,13 @@ func NewMainNodelet(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *Nod
 		}
 	}
 	// Set GPU manager to a stub implementation if it is not enabled or cannot be supported.
-	if klet.gpuManager == nil {
-		klet.gpuManager = gpu.NewGPUManagerStub()
+	if nlet.gpuManager == nil {
+		nlet.gpuManager = gpu.NewGPUManagerStub()
 	}
 	// Finally, put the most recent version of the config on the Nodelet, so
 	// people can see how it was configured.
-	klet.nodeletConfiguration = *kubeCfg
-	return klet, nil
+	nlet.nodeletConfiguration = *kubeCfg
+	return nlet, nil
 }
 
 type serviceLister interface {
@@ -2190,7 +2190,7 @@ func isSyncPodWorthy(event *pleg.PodLifecycleEvent) bool {
 }
 
 // Gets the streaming server configuration to use with in-process CRI shims.
-func getStreamingConfig(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps *NodeletDeps) *streaming.Config {
+func getStreamingConfig(kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps) *streaming.Config {
 	config := &streaming.Config{
 		// Use a relative redirect (no scheme or host).
 		BaseURL: &url.URL{
@@ -2201,8 +2201,8 @@ func getStreamingConfig(kubeCfg *componentconfig.NodeletConfiguration, kubeDeps 
 		SupportedRemoteCommandProtocols: streaming.DefaultConfig.SupportedRemoteCommandProtocols,
 		SupportedPortForwardProtocols:   streaming.DefaultConfig.SupportedPortForwardProtocols,
 	}
-	if kubeDeps.TLSOptions != nil {
-		config.TLSConfig = kubeDeps.TLSOptions.Config
+	if nodeDeps.TLSOptions != nil {
+		config.TLSConfig = nodeDeps.TLSOptions.Config
 	}
 	return config
 }

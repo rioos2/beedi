@@ -3,14 +3,14 @@
 package apis
 
 const (
-	LabelHostname          = "kubernetes.io/hostname"
-	LabelZoneFailureDomain = "failure-domain.beta.kubernetes.io/zone"
-	LabelZoneRegion        = "failure-domain.beta.kubernetes.io/region"
+	LabelHostname          = "rioos.io/hostname"
+	LabelZoneFailureDomain = "failure-domain.beta.rioos.io/zone"
+	LabelZoneRegion        = "failure-domain.beta.rioos.io/region"
 
-	LabelInstanceType = "beta.kubernetes.io/instance-type"
+	LabelInstanceType = "beta.rioos.io/instance-type"
 
-	LabelOS   = "beta.kubernetes.io/os"
-	LabelArch = "beta.kubernetes.io/arch"
+	LabelOS   = "beta.rioos.io/os"
+	LabelArch = "beta.rioos.io/arch"
 )
 
 // When the --failure-domains scheduler flag is not specified,

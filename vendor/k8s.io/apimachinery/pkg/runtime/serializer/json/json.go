@@ -102,9 +102,10 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		unk.GetObjectKind().SetGroupVersionKind(*actual)
 		return unk, actual, nil
 	}
-
+  // fmt.Println(string(data),"****************Json Decode************************",into)
 	if into != nil {
 		types, _, err := s.typer.ObjectKinds(into)
+		// fmt.Println(types,"*****types**********error*********",err)
 		switch {
 		case runtime.IsNotRegisteredError(err):
 			if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(into); err != nil {
@@ -134,16 +135,24 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 	if len(actual.Version) == 0 {
 		return nil, actual, runtime.NewMissingVersionErr(string(originalData))
 	}
-
+	// fmt.Println("**********before***UseOrCreateObject*************")
+	// fmt.Printf("\n\n into :       %#v",into)
+	// fmt.Printf("\n\n actual :       %#v",actual)
 	// use the target if necessary
 	obj, err := runtime.UseOrCreateObject(s.typer, s.creater, *actual, into)
 	if err != nil {
 		return nil, actual, err
 	}
+  // fmt.Println("**********before*****NewDecoderBytes***********",string(data))
+	// fmt.Printf("\n\n%#v\n\n",obj)
+	// if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(obj); err != nil {
+	// 	return nil, actual, err
+	// }
 
-	if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(obj); err != nil {
+	if err := json.Unmarshal(data, obj); err != nil {
 		return nil, actual, err
 	}
+		// fmt.Printf("\n\n after convert   : %#v\n\n",obj)
 	return obj, actual, nil
 }
 

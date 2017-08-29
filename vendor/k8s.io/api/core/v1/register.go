@@ -46,6 +46,8 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 		&EndpointsList{},
 		&Node{},
 		&NodeList{},
+		&Assembly{},
+		&AssemblyList{},
 		&NodeProxyOptions{},
 		&Binding{},
 		&Event{},

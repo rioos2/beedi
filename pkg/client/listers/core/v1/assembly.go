@@ -10,6 +10,7 @@ import (
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
+	"fmt"
 )
 
 // AssemblyLister helps list Assemblies.
@@ -36,6 +37,7 @@ func NewAssemblyLister(indexer cache.Indexer) AssemblyLister {
 
 // List lists all Assemblys in the indexer.
 func (s *assemblyLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
+	fmt.Printf("\n\n**************pkg/client/core/v1/lister***********assemblyLister******indexer*******%#v",s.indexer)
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
 		ret = append(ret, m.(*v1.Assembly))
 	})
@@ -78,6 +80,7 @@ type assemblyNamespaceLister struct {
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (s assemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
+		fmt.Printf("\n\n**************pkg/client/core/v1/lister***********assemblyNamespaceLister******indexer*******%#v",s.indexer)
 	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
 		ret = append(ret, m.(*v1.Assembly))
 	})

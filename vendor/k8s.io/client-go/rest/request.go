@@ -393,15 +393,10 @@ var fieldMappings = versionToResourceToFieldMapping{
 
 // FieldsSelectorParam adds the given selector as a query parameter with the name paramName.
 func (r *Request) FieldsSelectorParam(s fields.Selector) *Request {
-	if r.err != nil {
+	if r.err != nil || s == nil  || s.Empty()  {
 		return r
 	}
-	if s == nil {
-		return r
-	}
-	if s.Empty() {
-		return r
-	}
+
 	s2, err := s.Transform(func(field, value string) (newField, newValue string, err error) {
 		return fieldMappings.filterField(r.content.GroupVersion, r.resource, field, value)
 	})
@@ -580,12 +575,14 @@ func (r *Request) Context(ctx context.Context) *Request {
 // URL returns the current working URL.
 func (r *Request) URL() *url.URL {
 	p := r.pathPrefix
+	//fmt.Printf("***********URL********************%#v",r.resource)
 	if r.namespaceSet && len(r.namespace) > 0 {
 		p = path.Join(p, "namespaces", r.namespace)
 	}
 	if len(r.resource) != 0 {
 		p = path.Join(p, strings.ToLower(r.resource))
 	}
+
 	// Join trims trailing slashes, so preserve r.pathPrefix's trailing slash for backwards compatibility if nothing was changed
 	if len(r.resourceName) != 0 || len(r.subpath) != 0 || len(r.subresource) != 0 {
 		p = path.Join(p, r.resourceName, r.subresource, r.subpath)
@@ -819,7 +816,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		}
 		req.Header = r.headers
     // ** RioOS ** final api server request url
-		// fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
+		fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
 
 		r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 		if retries > 0 {
@@ -828,6 +825,8 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			// This request should also be throttled with the client-internal throttler.
 			r.tryThrottle()
 		}
+		// req.Header.Set("Email", "info@megam.io")
+		// req.Header.Set("Authendication", "Bearer ")
 		resp, err := client.Do(req)
 		updateURLMetrics(r, resp, err)
 		if err != nil {
@@ -906,6 +905,9 @@ func (r *Request) Do() Result {
 	if err != nil {
 		return Result{err: err}
 	}
+	// if r.resource == "assemblys" {
+	// 	result.body = []byte(`{"kind":"AssemblyList","apiVersion":"v1","Items":[{"kind":"Assembly","apiVersion":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}},{"kind":"Assembly","apiVersion":"v1","id":"789720603266400256","name":"ubuntu","uri":"/v1/assemblys","description":"centosinstallation","parent_id":"78090000000001","tags":["centos"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ", "conditionType":""}]}}]}`)
+	// }
 	return result
 }
 
@@ -979,6 +981,8 @@ func (r *Request) transformResponse(resp *http.Response, req *http.Request) Resu
 			err:         err,
 		}
 	}
+
+  fmt.Println("**************transformResponse**************")
 
 	return Result{
 		body:        body,
@@ -1153,10 +1157,12 @@ func (r Result) StatusCode(statusCode *int) Result {
 // If the returned object is of type Status and has .Status != StatusSuccess, the
 // additional information in Status will be used to enrich the error.
 func (r Result) Into(obj runtime.Object) error {
+		fmt.Println("*********Decoder***********",r.err)
 	if r.err != nil {
 		// Check whether the result has a Status object in the body and prefer that.
 		return r.Error()
 	}
+	fmt.Println("*********Decoder***********")
 	if r.decoder == nil {
 		return fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
