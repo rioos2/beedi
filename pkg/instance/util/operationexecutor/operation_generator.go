@@ -16,7 +16,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	//	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/instance"
-	kevents "gitlab.com/rioos/beedi/pkg/nodelet/container/events"
+	kevents "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	// "gitlab.com/rioos/beedi/pkg/instance/util"
 	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )

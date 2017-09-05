@@ -31,7 +31,7 @@ import (
 	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/stats/v1alpha1"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 // mockPodKiller is used to testing which pod is killed

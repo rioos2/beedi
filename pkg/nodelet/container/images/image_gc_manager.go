@@ -30,10 +30,10 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/events"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 )
 
 // Manages lifecycle of all images.

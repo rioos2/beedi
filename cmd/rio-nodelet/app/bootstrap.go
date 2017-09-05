@@ -16,7 +16,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	certutil "k8s.io/client-go/util/cert"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/csr"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/csr"
 )
 
 const (

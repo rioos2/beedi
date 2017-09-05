@@ -38,10 +38,10 @@ import (
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/container/pod"
+	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
-	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
+	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 const (

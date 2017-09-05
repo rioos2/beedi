@@ -31,7 +31,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 )
 

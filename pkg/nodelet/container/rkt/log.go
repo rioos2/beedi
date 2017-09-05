@@ -29,7 +29,7 @@ import (
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 const (

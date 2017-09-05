@@ -33,9 +33,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/record"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/events"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/ioutils"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/ioutils"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 )

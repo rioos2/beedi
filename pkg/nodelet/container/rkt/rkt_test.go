@@ -45,7 +45,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/kubenet"
 	nettest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	"strings"
 )

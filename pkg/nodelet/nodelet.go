@@ -51,16 +51,17 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/cadvisor"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/certificate"
+	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/config"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/configmap"
+	"gitlab.com/rioos/beedi/pkg/nodelet/config"
+	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	nodecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/events"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu/nvidia"
@@ -70,22 +71,22 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/pleg"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/container/pod"
+	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/preemption"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/remote"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/rkt"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/secret"
+	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/sysctl"
-	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/queue"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/sliceutils"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	utildbus "gitlab.com/rioos/beedi/pkg/util/dbus"
@@ -153,7 +154,17 @@ const (
 
 	// Minimum number of dead containers to keep in a pod
 	minDeadContainerInPod = 1
+
+
+	DockerContainerRuntime  = "dockercontainer"
+
+	RocketContainerRuntime = "rktcontainer"
+
+	MachineRuntime  = "machine"
+
+	DefaultRuntime  = "dockercontainer"
 )
+
 
 // SyncHandler is an interface implemented by Nodelet, for testability
 type SyncHandler interface {
@@ -948,6 +959,8 @@ type Nodelet struct {
 	// Container runtime.
 	containerRuntime nodecontainer.Runtime
 
+
+  runtime map[string]nodecontainer.Runtime
 	// reasonCache caches the failure reason of the last creation of all containers, which is
 	// used for generating ContainerStatus.
 	reasonCache *ReasonCache
@@ -2193,3 +2206,10 @@ func getStreamingConfig(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps 
 	}
 	return config
 }
+
+// func (kl *Nodelet) getRuntime(provision string)  noderuntime.Runtime {
+//    if provision != "" {
+//       return kl.runtime[provision]
+// 	 }
+// 	 return kl.runtime[DefaultRuntime]
+// }

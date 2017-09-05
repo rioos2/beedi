@@ -25,7 +25,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/flowcontrol"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/events"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/util/parsers"
 )
 

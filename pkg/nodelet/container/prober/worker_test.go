@@ -28,7 +28,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/container/pod"
+	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"

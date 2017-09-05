@@ -15,8 +15,8 @@ import (
 	"k8s.io/client-go/tools/record"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/queue"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 )
 
 // fakePodWorkers runs sync pod function in serial, so we can have

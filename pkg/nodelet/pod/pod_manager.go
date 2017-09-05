@@ -7,9 +7,10 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/configmap"
+	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
+	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/secret"
+	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 )
 
 // Manager stores and manages access to pods, maintaining the mappings

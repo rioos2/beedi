@@ -42,7 +42,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/kubenet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/cache"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 )

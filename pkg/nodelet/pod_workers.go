@@ -14,11 +14,11 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/events"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/queue"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 )
 
 // OnCompleteFunc is a function that is invoked when an operation completes.

@@ -28,8 +28,8 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 )
 

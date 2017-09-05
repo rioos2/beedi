@@ -26,7 +26,7 @@ import (
 	storageetcd "k8s.io/apiserver/pkg/storage/etcd"
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

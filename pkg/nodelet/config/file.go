@@ -33,7 +33,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/pkg/api"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 type sourceFile struct {

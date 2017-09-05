@@ -24,7 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 func TestConvertLegacyNameAndLabels(t *testing.T) {

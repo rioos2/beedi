@@ -24,7 +24,7 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
 	stats "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/stats/v1alpha1"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/volume"
 
 	"github.com/golang/glog"

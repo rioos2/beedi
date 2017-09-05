@@ -33,7 +33,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 func TestURLErrorNotExistNoUpdate(t *testing.T) {

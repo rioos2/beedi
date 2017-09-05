@@ -39,7 +39,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	cmutil "gitlab.com/rioos/beedi/pkg/nodelet/container/cm/util"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	"gitlab.com/rioos/beedi/pkg/util"

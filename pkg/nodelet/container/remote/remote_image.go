@@ -26,7 +26,7 @@ import (
 
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 )
 
 // RemoteImageService is a gRPC implementation of internalapi.ImageManagerService.

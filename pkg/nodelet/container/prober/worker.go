@@ -26,7 +26,7 @@ import (
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 // worker handles the periodic probing of its assigned container. Each worker has a go-routine

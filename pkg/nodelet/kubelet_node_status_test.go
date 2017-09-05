@@ -31,7 +31,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/sliceutils"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )

@@ -29,7 +29,7 @@ import (
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 // A helper to create a basic config.

@@ -25,7 +25,7 @@ import (
 
 	nodeletapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/ioutils"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/ioutils"
 )
 
 const (

@@ -36,13 +36,13 @@ import (
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	kubeconfigmap "gitlab.com/rioos/beedi/pkg/nodelet/container/configmap"
+	kubeconfigmap "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/container/pod"
-	podtest "gitlab.com/rioos/beedi/pkg/nodelet/container/pod/testing"
-	kubesecret "gitlab.com/rioos/beedi/pkg/nodelet/container/secret"
+	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
+	kubesecret "gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 // Generate new instance of test pod with the same initial value.

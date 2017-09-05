@@ -32,7 +32,7 @@ import (
 
 //	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"

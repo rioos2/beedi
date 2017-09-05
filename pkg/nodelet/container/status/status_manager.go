@@ -34,9 +34,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/container/pod"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
+	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 // A wrapper around v1.PodStatus that includes a version to enforce that stale pod statuses are

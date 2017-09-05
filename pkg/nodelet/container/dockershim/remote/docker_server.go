@@ -24,7 +24,7 @@ import (
 
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 	"gitlab.com/rioos/beedi/pkg/util/interrupt"
 )
 

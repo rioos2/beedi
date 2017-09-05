@@ -9,10 +9,10 @@ import (
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/configmap"
-	podtest "gitlab.com/rioos/beedi/pkg/nodelet/container/pod/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/secret"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
+	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
+	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 // Stub out mirror client for testing purpose.
@@ -33,8 +33,8 @@ func TestGetSetPods(t *testing.T) {
 			Name:      "bar",
 			Namespace: "default",
 			Annotations: map[string]string{
-				kubetypes.ConfigSourceAnnotationKey: "api",
-				kubetypes.ConfigMirrorAnnotationKey: "mirror",
+				nodetypes.ConfigSourceAnnotationKey: "api",
+				nodetypes.ConfigMirrorAnnotationKey: "mirror",
 			},
 		},
 	}
@@ -43,7 +43,7 @@ func TestGetSetPods(t *testing.T) {
 			UID:         "123456789",
 			Name:        "bar",
 			Namespace:   "default",
-			Annotations: map[string]string{kubetypes.ConfigSourceAnnotationKey: "file"},
+			Annotations: map[string]string{nodetypes.ConfigSourceAnnotationKey: "file"},
 		},
 	}
 
@@ -53,7 +53,7 @@ func TestGetSetPods(t *testing.T) {
 				UID:         "999999999",
 				Name:        "taco",
 				Namespace:   "default",
-				Annotations: map[string]string{kubetypes.ConfigSourceAnnotationKey: "api"},
+				Annotations: map[string]string{nodetypes.ConfigSourceAnnotationKey: "api"},
 			},
 		},
 		staticPod,
@@ -108,8 +108,8 @@ func TestDeletePods(t *testing.T) {
 			Name:      "mirror-static-pod-name",
 			Namespace: metav1.NamespaceDefault,
 			Annotations: map[string]string{
-				kubetypes.ConfigSourceAnnotationKey: "api",
-				kubetypes.ConfigMirrorAnnotationKey: "mirror",
+				nodetypes.ConfigSourceAnnotationKey: "api",
+				nodetypes.ConfigMirrorAnnotationKey: "mirror",
 			},
 		},
 	}
@@ -118,7 +118,7 @@ func TestDeletePods(t *testing.T) {
 			UID:         types.UID("static-pod-uid"),
 			Name:        "mirror-static-pod-name",
 			Namespace:   metav1.NamespaceDefault,
-			Annotations: map[string]string{kubetypes.ConfigSourceAnnotationKey: "file"},
+			Annotations: map[string]string{nodetypes.ConfigSourceAnnotationKey: "file"},
 		},
 	}
 
@@ -128,7 +128,7 @@ func TestDeletePods(t *testing.T) {
 				UID:         types.UID("extra-pod-uid"),
 				Name:        "extra-pod-name",
 				Namespace:   metav1.NamespaceDefault,
-				Annotations: map[string]string{kubetypes.ConfigSourceAnnotationKey: "api"},
+				Annotations: map[string]string{nodetypes.ConfigSourceAnnotationKey: "api"},
 			},
 		},
 		staticPod,

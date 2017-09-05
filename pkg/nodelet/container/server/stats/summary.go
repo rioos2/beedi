@@ -29,7 +29,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 
 	"github.com/golang/glog"
 

@@ -21,7 +21,7 @@ import (
 
 //	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
-//	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
+//	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 //	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 //	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"

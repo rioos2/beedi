@@ -8,8 +8,9 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 // MirrorClient knows how to create/delete a mirror pod in the API server.
@@ -48,11 +49,11 @@ func (mc *basicMirrorClient) CreateMirrorPod(pod *v1.Pod) error {
 		copyPod.Annotations[k] = v
 	}
 	hash := getPodHash(pod)
-	copyPod.Annotations[kubetypes.ConfigMirrorAnnotationKey] = hash
+	copyPod.Annotations[nodetypes.ConfigMirrorAnnotationKey] = hash
 	apiPod, err := mc.apiserverClient.Core().Pods(copyPod.Namespace).Create(&copyPod)
 	if err != nil && errors.IsAlreadyExists(err) {
 		// Check if the existing pod is the same as the pod we want to create.
-		if h, ok := apiPod.Annotations[kubetypes.ConfigMirrorAnnotationKey]; ok && h == hash {
+		if h, ok := apiPod.Annotations[nodetypes.ConfigMirrorAnnotationKey]; ok && h == hash {
 			return nil
 		}
 	}
@@ -77,21 +78,21 @@ func (mc *basicMirrorClient) DeleteMirrorPod(podFullName string) error {
 }
 
 func IsStaticPod(pod *v1.Pod) bool {
-	source, err := kubetypes.GetPodSource(pod)
-	return err == nil && source != kubetypes.ApiserverSource
+	source, err := nodetypes.GetPodSource(pod)
+	return err == nil && source != nodetypes.ApiserverSource
 }
 
 func IsMirrorPod(pod *v1.Pod) bool {
-	_, ok := pod.Annotations[kubetypes.ConfigMirrorAnnotationKey]
+	_, ok := pod.Annotations[nodetypes.ConfigMirrorAnnotationKey]
 	return ok
 }
 
 func getHashFromMirrorPod(pod *v1.Pod) (string, bool) {
-	hash, ok := pod.Annotations[kubetypes.ConfigMirrorAnnotationKey]
+	hash, ok := pod.Annotations[nodetypes.ConfigMirrorAnnotationKey]
 	return hash, ok
 }
 
 func getPodHash(pod *v1.Pod) string {
 	// The annotation exists for all static pods.
-	return pod.Annotations[kubetypes.ConfigHashAnnotationKey]
+	return pod.Annotations[nodetypes.ConfigHashAnnotationKey]
 }

@@ -9,7 +9,7 @@ import (
 
 	"github.com/golang/glog"
 	cadvisorapi "github.com/google/cadvisor/info/v2"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 )
 
 // Manages policy for diskspace management for disks holding docker images and root fs.

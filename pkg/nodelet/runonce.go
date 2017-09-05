@@ -24,8 +24,8 @@ import (
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 const (

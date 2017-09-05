@@ -33,7 +33,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	nettest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/cache"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
 )
 
 // newTestNetworkPlugin returns a mock plugin that implements network.NetworkPlugin
