@@ -10,9 +10,9 @@ import (
 	_ "gitlab.com/rioos/beedi/pkg/credentialprovider/gcp"
 	_ "gitlab.com/rioos/beedi/pkg/credentialprovider/rancher"
 	// Network plugins
-	"gitlab.com/rioos/beedi/pkg/nodelet/network"
-	"gitlab.com/rioos/beedi/pkg/nodelet/network/cni"
-	"gitlab.com/rioos/beedi/pkg/nodelet/network/kubenet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/kubenet"
 	// Volume plugins
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/aws_ebs"

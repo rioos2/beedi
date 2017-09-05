@@ -29,7 +29,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/features"
-	kevents "gitlab.com/rioos/beedi/pkg/nodelet/events"
+	kevents "gitlab.com/rioos/beedi/pkg/nodelet/container/events"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"

@@ -22,7 +22,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 )
 

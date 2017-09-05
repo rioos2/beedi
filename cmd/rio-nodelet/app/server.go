@@ -55,19 +55,19 @@ import (
 //	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
-	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cm"
-	"gitlab.com/rioos/beedi/pkg/nodelet/config"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
-	"gitlab.com/rioos/beedi/pkg/nodelet/dockershim"
-	"gitlab.com/rioos/beedi/pkg/nodelet/dockershim/libdocker"
-	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/dockershim/remote"
-	"gitlab.com/rioos/beedi/pkg/nodelet/eviction"
-	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/eviction/api"
-	"gitlab.com/rioos/beedi/pkg/nodelet/server"
-	"gitlab.com/rioos/beedi/pkg/nodelet/server/streaming"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/certificate"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/config"
+	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
+	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
+	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/util/flock"
 	kubeio "gitlab.com/rioos/beedi/pkg/util/io"
@@ -857,7 +857,7 @@ func addChaosToClientConfig(s *options.NodeletServer, config *restclient.Config)
 //   2 Nodelet binary
 //   3 Standalone 'kubernetes' binary
 // Eventually, #2 will be replaced with instances of #3
-func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool) error {
+func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool) error {
 	hostname := nodeutil.GetHostname(kubeFlags.HostnameOverride)
 	// Query the cloud provider for our node name, default to hostname if kcfg.Cloud == nil
 	nodeName, err := getNodeName(nodeDeps.Cloud, hostname)
@@ -865,24 +865,24 @@ func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.Nodele
 		return err
 	}
 	// Setup event recorder if required.
-	makeEventRecorder(kubeCfg, nodeDeps, nodeName)
+	makeEventRecorder(nodeCfg, nodeDeps, nodeName)
 
 	// TODO(mtaufen): I moved the validation of these fields here, from UnsecuredNodeletConfig,
 	//                so that I could remove the associated fields from NodeletConfig. I would
 	//                prefer this to be done as part of an independent validation step on the
 	//                NodeletConfiguration. But as far as I can tell, we don't have an explicit
 	//                place for validation of the NodeletConfiguration yet.
-	hostNetworkSources, err := kubetypes.GetValidatedSources(kubeCfg.HostNetworkSources)
+	hostNetworkSources, err := kubetypes.GetValidatedSources(nodeCfg.HostNetworkSources)
 	if err != nil {
 		return err
 	}
 
-	hostPIDSources, err := kubetypes.GetValidatedSources(kubeCfg.HostPIDSources)
+	hostPIDSources, err := kubetypes.GetValidatedSources(nodeCfg.HostPIDSources)
 	if err != nil {
 		return err
 	}
 
-	hostIPCSources, err := kubetypes.GetValidatedSources(kubeCfg.HostIPCSources)
+	hostIPCSources, err := kubetypes.GetValidatedSources(nodeCfg.HostIPCSources)
 	if err != nil {
 		return err
 	}
@@ -892,10 +892,10 @@ func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.Nodele
 		HostPIDSources:     hostPIDSources,
 		HostIPCSources:     hostIPCSources,
 	}
-	capabilities.Setup(kubeCfg.AllowPrivileged, privilegedSources, 0)
+	capabilities.Setup(nodeCfg.AllowPrivileged, privilegedSources, 0)
 
-//	credentialprovider.SetPreferredDockercfgPath(kubeCfg.RootDirectory)
-	glog.V(2).Infof("Using root directory: %v", kubeCfg.RootDirectory)
+//	credentialprovider.SetPreferredDockercfgPath(nodeCfg.RootDirectory)
+	glog.V(2).Infof("Using root directory: %v", nodeCfg.RootDirectory)
 
 	builder := nodeDeps.Builder
 	if builder == nil {
@@ -904,7 +904,7 @@ func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.Nodele
 	if nodeDeps.OSInterface == nil {
 		nodeDeps.OSInterface = kubecontainer.RealOS{}
 	}
-	k, err := builder(kubeCfg, nodeDeps, &kubeFlags.ContainerRuntimeOptions, standaloneMode, kubeFlags.HostnameOverride, kubeFlags.NodeIP, kubeFlags.ProviderID)
+	k, err := builder(nodeCfg, nodeDeps, &kubeFlags.ContainerRuntimeOptions, standaloneMode, kubeFlags.HostnameOverride, kubeFlags.NodeIP, kubeFlags.ProviderID)
 	if err != nil {
 		return fmt.Errorf("failed to create nodelet: %v", err)
 	}
@@ -916,7 +916,7 @@ func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.Nodele
 	}
 	podCfg := nodeDeps.PodConfig
 
-	rlimit.RlimitNumFiles(uint64(kubeCfg.MaxOpenFiles))
+	rlimit.RlimitNumFiles(uint64(nodeCfg.MaxOpenFiles))
 
 	// process pods and exit.
 	if runOnce {
@@ -925,34 +925,34 @@ func RunNodelet(kubeFlags *options.NodeletFlags, kubeCfg *componentconfig.Nodele
 		}
 		glog.Infof("Started nodelet %s as runonce", version.Get().String())
 	} else {
-		startNodelet(k, podCfg, kubeCfg, nodeDeps)
+		startNodelet(k, podCfg, nodeCfg, nodeDeps)
 		glog.Infof("Started nodelet %s", version.Get().String())
 	}
 	return nil
 }
 
-func startNodelet(k nodelet.NodeletBootstrap, podCfg *config.PodConfig, kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
+func startNodelet(k nodelet.NodeletBootstrap, podCfg *config.PodConfig, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
 	// start the nodelet
 	go wait.Until(func() { k.Run(podCfg.Updates()) }, 0, wait.NeverStop)
 
 	// start the nodelet server
-	if kubeCfg.EnableServer {
+	if nodeCfg.EnableServer {
 		go wait.Until(func() {
-			k.ListenAndServe(net.ParseIP(kubeCfg.Address), uint(kubeCfg.Port), nodeDeps.TLSOptions, nodeDeps.Auth, kubeCfg.EnableDebuggingHandlers, kubeCfg.EnableContentionProfiling)
+			k.ListenAndServe(net.ParseIP(nodeCfg.Address), uint(nodeCfg.Port), nodeDeps.TLSOptions, nodeDeps.Auth, nodeCfg.EnableDebuggingHandlers, nodeCfg.EnableContentionProfiling)
 		}, 0, wait.NeverStop)
 	}
-	if kubeCfg.ReadOnlyPort > 0 {
+	if nodeCfg.ReadOnlyPort > 0 {
 		go wait.Until(func() {
-			k.ListenAndServeReadOnly(net.ParseIP(kubeCfg.Address), uint(kubeCfg.ReadOnlyPort))
+			k.ListenAndServeReadOnly(net.ParseIP(nodeCfg.Address), uint(nodeCfg.ReadOnlyPort))
 		}, 0, wait.NeverStop)
 	}
 }
 
-func CreateAndInitNodelet(kubeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k nodelet.NodeletBootstrap, err error) {
+func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k nodelet.NodeletBootstrap, err error) {
 	// TODO: block until all sources have delivered at least one update to the channel, or break the sync loop
 	// up into "per source" synchronizations
 
-	k, err = nodelet.NewMainNodelet(kubeCfg, nodeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
+	k, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
 	if err != nil {
 		return nil, err
 	}

@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 The RioCorp. */
 
 package nodelet
 
@@ -49,15 +35,15 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/v1/resource"
 	"gitlab.com/rioos/beedi/pkg/api/v1/validation"
 	"gitlab.com/rioos/beedi/pkg/fieldpath"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cm"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
-	"gitlab.com/rioos/beedi/pkg/nodelet/envvars"
-	"gitlab.com/rioos/beedi/pkg/nodelet/images"
-	"gitlab.com/rioos/beedi/pkg/nodelet/server/portforward"
-	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/server/remotecommand"
-	"gitlab.com/rioos/beedi/pkg/nodelet/status"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
+	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/envvars"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
+	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/util/format"
 	"gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"

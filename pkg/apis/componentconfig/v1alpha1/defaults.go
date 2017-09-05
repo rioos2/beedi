@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
-	"gitlab.com/rioos/beedi/pkg/nodelet/qos"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
+	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/container/types"
 	"gitlab.com/rioos/beedi/pkg/master/ports"
 	"gitlab.com/rioos/beedi/pkg/util"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

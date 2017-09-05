@@ -25,7 +25,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
-	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
 
 	// add the kubernetes feature gates

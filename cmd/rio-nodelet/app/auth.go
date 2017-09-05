@@ -17,7 +17,7 @@ import (
 	authorizationclient "k8s.io/client-go/rioos/typed/authorization/v1beta1"
 
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	"gitlab.com/rioos/beedi/pkg/nodelet/server"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 )
 
 // BuildAuth creates an authenticator, an authorizer, and a matching authorizer attributes getter compatible with the nodelet's needs
