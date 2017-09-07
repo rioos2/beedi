@@ -60,13 +60,15 @@ type Getter interface {
 func NewListWatchFromClient(c Getter, resource string, namespace string, fieldSelector fields.Selector) *ListWatch {
 	listFunc := func(options metav1.ListOptions) (runtime.Object, error) {
 		fmt.Println("**************catch*****NewListWatchFromClient*****listFunc*******")
-		return c.Get().
+		obj, err := c.Get().
 			Namespace(namespace).
 			Resource(resource).
 			VersionedParams(&options, metav1.ParameterCodec).
 			FieldsSelectorParam(fieldSelector).
 			Do().
 			Get()
+			fmt.Println(obj,"**********listFunc****obj**err********",err)
+			return obj, err
 	}
 	watchFunc := func(options metav1.ListOptions) (watch.Interface, error) {
 		fmt.Println("**************catch*****NewListWatchFromClient****watchFunc********")

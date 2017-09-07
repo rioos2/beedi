@@ -390,12 +390,12 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		KernelMemcgNotification:  nodeCfg.ExperimentalKernelMemcgNotification,
 	}
 
-	serviceIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
-	if nodeDeps.KubeClient != nil {
-		serviceLW := cache.NewListWatchFromClient(nodeDeps.KubeClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
-		cache.NewReflector(serviceLW, &v1.Service{}, serviceIndexer, 0).Run()
-	}
-	serviceLister := corelisters.NewServiceLister(serviceIndexer)
+	// serviceIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
+	// if nodeDeps.KubeClient != nil {
+	// 	serviceLW := cache.NewListWatchFromClient(nodeDeps.KubeClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
+	// 	cache.NewReflector(serviceLW, &v1.Service{}, serviceIndexer, 0).Run()
+	// }
+	// serviceLister := corelisters.NewServiceLister(serviceIndexer)
 
 	nodeIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{})
 	if nodeDeps.KubeClient != nil {
@@ -446,7 +446,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		standaloneMode:                 standaloneMode,
 		clusterDomain:                  nodeCfg.ClusterDomain,
 		clusterDNS:                     clusterDNS,
-		serviceLister:                  serviceLister,
+		// serviceLister:                  serviceLister,
 		nodeInfo:                       nodeInfo,
 		masterServiceNamespace:         nodeCfg.MasterServiceNamespace,
 		streamingConnectionIdleTimeout: nodeCfg.StreamingConnectionIdleTimeout.Duration,
@@ -1341,10 +1341,18 @@ func (kl *Nodelet) Run(updates <-chan nodetypes.PodUpdate) {
 	kl.statusManager.Start()
 	kl.probeManager.Start()
 
+	// go wait.Until(func() { kl.dummyDump(updates) }, 3*time.Second, wait.NeverStop)
+
 	// Start the pod lifecycle event generator.
 	kl.pleg.Start()
 	kl.syncLoop(updates, kl)
 }
+
+// func (kl *Nodelet) dummyDump(updates <-chan nodetypes.PodUpdate) {
+// 	fmt.Println("*************dummyDump***********")
+// 	pods := []*v1.Pod{}
+// 	updates <- &nodetypes.PodUpdate{Op: nodetypes.ADD, Pods: pods, Source: nodetypes.ApiserverSource}
+// }
 
 // GetKubeClient returns the Kubernetes client.
 // TODO: This is currently only required by network plugins. Replace
@@ -1783,6 +1791,8 @@ func (kl *Nodelet) syncLoop(updates <-chan nodetypes.PodUpdate, handler SyncHand
 	// The resyncTicker wakes up nodelet to checks if there are any pod workers
 	// that need to be sync'd. A one-second period is sufficient because the
 	// sync interval is defaulted to 10s.
+
+	fmt.Println("******************Starting nodelet main sync loop.******************")
 	syncTicker := time.NewTicker(time.Second)
 	defer syncTicker.Stop()
 	housekeepingTicker := time.NewTicker(housekeepingPeriod)
@@ -1791,17 +1801,20 @@ func (kl *Nodelet) syncLoop(updates <-chan nodetypes.PodUpdate, handler SyncHand
 	for {
 		if rs := kl.runtimeState.runtimeErrors(); len(rs) != 0 {
 			glog.Infof("skipping pod synchronization - %v", rs)
+				fmt.Println("******************skipping pod synchronization.******************",rs)
 			time.Sleep(5 * time.Second)
 			continue
 		}
 
 		kl.syncLoopMonitor.Store(kl.clock.Now())
+		fmt.Println("******************syncLoopIteration.******************")
 		if !kl.syncLoopIteration(updates, handler, syncTicker.C, housekeepingTicker.C, plegCh) {
 			break
 		}
 		kl.syncLoopMonitor.Store(kl.clock.Now())
 	}
 }
+
 
 // syncLoopIteration reads from various channels and dispatches pods to the
 // given handler.
@@ -1841,6 +1854,7 @@ func (kl *Nodelet) syncLoopIteration(configCh <-chan nodetypes.PodUpdate, handle
 	case u, open := <-configCh:
 		// Update from a config source; dispatch it to the right handler
 		// callback.
+		fmt.Println("************Update channel***************")
 		if !open {
 			glog.Errorf("Update channel is closed. Exiting the sync loop.")
 			return false
@@ -1848,26 +1862,61 @@ func (kl *Nodelet) syncLoopIteration(configCh <-chan nodetypes.PodUpdate, handle
 
 		switch u.Op {
 		case nodetypes.ADD:
+			fmt.Println("***************SyncLoop***ADD***************")
 			glog.V(2).Infof("SyncLoop (ADD, %q): %q", u.Source, format.Pods(u.Pods))
 			// After restarting, nodelet will get all existing pods through
 			// ADD as if they are new pods. These pods will then go through the
 			// admission process and *may* be rejected. This can be resolved
 			// once we have checkpointing.
-			handler.HandlePodAdditions(u.Pods)
+			dummmy := []*v1.Pod{&v1.Pod{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:"Pod-test-1",
+					Namespace: "default",
+				},
+				TypeMeta: metav1.TypeMeta{
+					Kind:"Pod",
+					APIVersion: "v1",
+				},
+				Spec: v1.PodSpec{
+					NodeName: "vijaywk",
+					Containers: []v1.Container{v1.Container{Name: "test-busy", Image: "gcr.io/google_containers/busybox"}},
+				},
+			},
+				&v1.Pod{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:"Pod-test-2",
+						Namespace: "default",
+					},
+					TypeMeta: metav1.TypeMeta{
+						Kind:"Pod",
+						APIVersion: "v1",
+					},
+					Spec: v1.PodSpec{
+						NodeName: "vijaywk",
+						Containers: []v1.Container{v1.Container{Name: "test-busy", Image: "gcr.io/google_containers/busybox"}},
+					},
+				},
+				}
+			handler.HandlePodAdditions(dummmy)// u.Pods)
 		case nodetypes.UPDATE:
+			fmt.Println("***************SyncLoop***UPDATE***************")
 			glog.V(2).Infof("SyncLoop (UPDATE, %q): %q", u.Source, format.PodsWithDeletiontimestamps(u.Pods))
 			handler.HandlePodUpdates(u.Pods)
 		case nodetypes.REMOVE:
+			fmt.Println("***************SyncLoop***REMOVE***************")
 			glog.V(2).Infof("SyncLoop (REMOVE, %q): %q", u.Source, format.Pods(u.Pods))
 			handler.HandlePodRemoves(u.Pods)
 		case nodetypes.RECONCILE:
+			fmt.Println("***************SyncLoop***RECONCILE***************")
 			glog.V(4).Infof("SyncLoop (RECONCILE, %q): %q", u.Source, format.Pods(u.Pods))
 			handler.HandlePodReconcile(u.Pods)
 		case nodetypes.DELETE:
+			fmt.Println("***************SyncLoop***DELETE***************")
 			glog.V(2).Infof("SyncLoop (DELETE, %q): %q", u.Source, format.Pods(u.Pods))
 			// DELETE is treated as a UPDATE because of graceful deletion.
 			handler.HandlePodUpdates(u.Pods)
 		case nodetypes.SET:
+			fmt.Println("***************SyncLoop***SET******does not support snapshot*********")
 			// TODO: Do we want to support this?
 			glog.Errorf("Nodelet does not support snapshot update")
 		}
@@ -1879,6 +1928,7 @@ func (kl *Nodelet) syncLoopIteration(configCh <-chan nodetypes.PodUpdate, handle
 		// the update to ensure the internal pod cache is up-to-date.
 		kl.sourcesReady.AddSource(u.Source)
 	case e := <-plegCh:
+		fmt.Println("***************SyncLoop (PLEG)**************")
 		if isSyncPodWorthy(e) {
 			// PLEG event for a pod; sync it.
 			if pod, ok := kl.podManager.GetPodByUID(e.ID); ok {
@@ -1896,14 +1946,17 @@ func (kl *Nodelet) syncLoopIteration(configCh <-chan nodetypes.PodUpdate, handle
 			}
 		}
 	case <-syncCh:
+		fmt.Println("***************SyncLoop (SYNC):**************")
 		// Sync pods waiting for sync
 		podsToSync := kl.getPodsToSync()
 		if len(podsToSync) == 0 {
+			fmt.Println("**********no pods to sync*****************")
 			break
 		}
 		glog.V(4).Infof("SyncLoop (SYNC): %d pods; %s", len(podsToSync), format.Pods(podsToSync))
 		kl.HandlePodSyncs(podsToSync)
 	case update := <-kl.livenessManager.Updates():
+				fmt.Println("***************SyncLoop (SYNC):**************")
 		if update.Result == proberesults.Failure {
 			// The liveness manager detected a failure; sync the pod.
 
@@ -1919,6 +1972,7 @@ func (kl *Nodelet) syncLoopIteration(configCh <-chan nodetypes.PodUpdate, handle
 			handler.HandlePodSyncs([]*v1.Pod{pod})
 		}
 	case <-housekeepingCh:
+		fmt.Println("***************SyncLoop (housekeeping, skipped):**************")
 		if !kl.sourcesReady.AllReady() {
 			// If the sources aren't ready or volume manager has not yet synced the states,
 			// skip housekeeping, as we may accidentally delete pods from unready sources.

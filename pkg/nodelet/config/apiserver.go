@@ -25,23 +25,28 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"fmt"
 )
 
 // NewSourceApiserver creates a config source that watches and pulls from the apiserver.
 func NewSourceApiserver(c clientset.Interface, nodeName types.NodeName, updates chan<- interface{}) {
-	lw := cache.NewListWatchFromClient(c.Core().RESTClient(), "pods", metav1.NamespaceAll, fields.OneTermEqualSelector(api.PodHostField, string(nodeName)))
+	fmt.Println("***************getPods of this node***************",nodeName)
+	lw := cache.NewListWatchFromClient(c.Core().RESTClient(), "assemblys", metav1.NamespaceAll, fields.OneTermEqualSelector(api.PodHostField, string(nodeName)))
 	newSourceApiserverFromLW(lw, updates)
 }
 
 // newSourceApiserverFromLW holds creates a config source that watches and pulls from the apiserver.
 func newSourceApiserverFromLW(lw cache.ListerWatcher, updates chan<- interface{}) {
 	send := func(objs []interface{}) {
-		var pods []*v1.Pod
+		fmt.Println("*************send*****New Assembly*********no. of object****",len(objs))
+		var assemblys []*v1.Assembly
 		for _, o := range objs {
-			pods = append(pods, o.(*v1.Pod))
+			asm := o.(*v1.Assembly)
+			fmt.Println("*************send***assembly to channel******",len(objs))
+			assemblys = append(assemblys, asm)
 		}
-		updates <- kubetypes.PodUpdate{Pods: pods, Op: kubetypes.SET, Source: kubetypes.ApiserverSource}
+		updates <- nodetypes.PodUpdate{Assemblys: assemblys, Op: nodetypes.SET, Source: nodetypes.ApiserverSource}
 	}
-	cache.NewReflector(lw, &v1.Pod{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run()
+	cache.NewReflector(lw, &v1.Assembly{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run()
 }

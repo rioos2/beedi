@@ -16,6 +16,10 @@ limitations under the License.
 
 package cache
 
+import (
+	"fmt"
+)
+
 // UndeltaStore listens to incremental updates and sends complete state on every change.
 // It implements the Store interface so that it can receive a stream of mirrored objects
 // from Reflector.  Whenever it receives any complete (Store.Replace) or incremental change
@@ -67,6 +71,7 @@ func (u *UndeltaStore) Delete(obj interface{}) error {
 }
 
 func (u *UndeltaStore) Replace(list []interface{}, resourceVersion string) error {
+	fmt.Println("*****************UndeltaStore) Replace****************")
 	if err := u.Store.Replace(list, resourceVersion); err != nil {
 		return err
 	}

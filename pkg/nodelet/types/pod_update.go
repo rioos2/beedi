@@ -59,9 +59,10 @@ const (
 // functionally similar, this helps our unit tests properly check that the correct PodUpdates
 // are generated.
 type PodUpdate struct {
-	Pods   []*v1.Pod
-	Op     PodOperation
-	Source string
+	Pods      []*v1.Pod
+	Assemblys []*v1.Assembly
+	Op        PodOperation
+	Source    string
 }
 
 // Gets all validated sources from the specified sources.

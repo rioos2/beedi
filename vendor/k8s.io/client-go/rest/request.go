@@ -127,8 +127,6 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		backoff = &NoBackoff{}
 	}
 
-  fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
-
   versionedAPIPath = "api/v1"
 
 	pathPrefix := "/"
@@ -558,6 +556,7 @@ func (r *Request) Body(obj interface{}) *Request {
 			r.err = err
 			return r
 		}
+		// fmt.Println("************Body*****************",string(data))
 		glogBody("Request Body", data)
 		r.body = bytes.NewReader(data)
 		r.SetHeader("Content-Type", r.content.ContentType)
@@ -671,7 +670,6 @@ func (r *Request) Watch() (watch.Interface, error) {
 	if client == nil {
 		client = http.DefaultClient
 	}
-	fmt.Println("\n\n  [",r.verb,"]   baseURL   +=======>  ",url)
 
 	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 	resp, err := client.Do(req)
@@ -812,7 +810,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	for {
 		url := r.URL().String()
 		//url = "http://localhost:9636/api/v1/assemblyfactorys?resourceVersion=0"
-
 		req, err := http.NewRequest(r.verb, url, r.body)
 		if err != nil {
 			return err
@@ -820,6 +817,10 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		if r.ctx != nil {
 			req = req.WithContext(r.ctx)
 		}
+
+	 r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
+   r.SetHeader("Authorization", "Bearer Gr36eIhdt4gEZIGfag")
+
 		req.Header = r.headers
     // ** RioOS ** final api server request url
 		fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
@@ -911,9 +912,12 @@ func (r *Request) Do() Result {
 	if err != nil {
 		return Result{err: err}
 	}
-	// if r.resource == "assemblys" {
-	// 	result.body = []byte(`{"kind":"AssemblyList","apiVersion":"v1","Items":[{"kind":"Assembly","apiVersion":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}},{"kind":"Assembly","apiVersion":"v1","id":"789720603266400256","name":"ubuntu","uri":"/v1/assemblys","description":"centosinstallation","parent_id":"78090000000001","tags":["centos"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ", "conditionType":""}]}}]}`)
-	// }
+	if r.resource == "assemblys" {
+
+  //  result.body = []byte(`{"kind":"Assembly","apiVersion":"v1","api_version":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}}`)
+
+		 result.body = []byte(`{"kind":"AssemblyList","apiVersion":"v1","items":[{"kind":"Assembly","apiVersion":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}},{"kind":"Assembly","apiVersion":"v1","id":"789720603266400256","name":"ubuntu","uri":"/v1/assemblys","description":"centosinstallation","parent_id":"78090000000001","tags":["centos"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ", "conditionType":""}]}}]}`)
+	}
 	return result
 }
 
@@ -1135,6 +1139,7 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
+  fmt.Println("*****************Get()********************",string(r.body))
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {

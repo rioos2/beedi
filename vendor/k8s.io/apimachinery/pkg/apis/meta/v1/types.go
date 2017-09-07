@@ -37,7 +37,7 @@ type TypeMeta struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#resources
 	// +optional
 	//APIVersion string `json:"apiVersion,omitempty" protobuf:"bytes,2,opt,name=apiVersion"`
-	APIVersion string `json:"apiVersion,omitempty"`
+	APIVersion string `json:"api_version,omitempty"`
 }
 
 // ListMeta describes metadata that synthetic resources must have, including lists and
