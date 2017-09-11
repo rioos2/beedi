@@ -5,7 +5,7 @@ package pod
 import (
 	"testing"
 
-	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 

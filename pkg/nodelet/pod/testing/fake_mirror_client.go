@@ -21,7 +21,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/sets"
-	// nodecontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// nodecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
@@ -45,7 +45,7 @@ func NewFakeMirrorClient() *FakeMirrorClient {
 func (fmc *FakeMirrorClient) CreateMirrorPod(pod *v1.Pod) error {
 	fmc.mirrorPodLock.Lock()
 	defer fmc.mirrorPodLock.Unlock()
-	podFullName := noderuntime.GetPodFullName(pod)
+	podFullName := kubecontainer.GetPodFullName(pod)
 	fmc.mirrorPods.Insert(podFullName)
 	fmc.createCounts[podFullName]++
 	return nil

@@ -57,7 +57,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	nodecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
@@ -98,6 +98,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/oom"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
+
+	vm "gitlab.com/rioos/beedi/pkg/nodelet/virtualmachine"
 )
 
 const (
@@ -174,6 +176,8 @@ type SyncHandler interface {
 	HandlePodReconcile(pods []*v1.Pod)
 	HandlePodSyncs(pods []*v1.Pod)
 	HandlePodCleanups() error
+
+	HandleAssemblyAdditions(assemblys []*v1.Assembly)
 }
 
 // Option is a functional option type for Nodelet
@@ -529,6 +533,8 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nlet.livenessManager = proberesults.NewManager()
 
 	nlet.podCache = nodecontainer.NewCache()
+
+	nlet.assemblyCache = virtruntime.NewCache()
 	// podManager is also responsible for keeping secretManager and configMapManager contents up-to-date.
 	nlet.podManager = kubepod.NewBasicPodManager(kubepod.NewBasicMirrorClient(nlet.kubeClient), secretManager, configMapManager)
 
@@ -634,6 +640,18 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
+    mruntime, err := vm.NewRioVirtRuntimeManager(
+			  nodecontainer.FilterEventRecorder(nodeDeps.Recorder),
+				nlet.podManager,
+				nlet.livenessManager,
+				machineInfo,
+				httpClient,
+		)
+		if err != nil {
+			return nil, err
+		}
+		nlet.machineRuntime = mruntime
+
 	} else {
 		// rkt uses the legacy, non-CRI, integration. Configure it the old way.
 		// TODO: Include hairpin mode settings in rkt?
@@ -762,6 +780,8 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nlet.workQueue = queue.NewBasicWorkQueue(nlet.clock)
 	nlet.podWorkers = newPodWorkers(nlet.syncPod, nodeDeps.Recorder, nlet.workQueue, nlet.resyncInterval, backOffPeriod, nlet.podCache)
 
+	nlet.assemblyWorkers = newAssemblyWorkers(nlet.syncAssembly, nodeDeps.Recorder, nlet.workQueue, nlet.resyncInterval, backOffPeriod, nlet.assemblyCache)
+
 	nlet.backOff = flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
 	nlet.podKillingCh = make(chan *nodecontainer.PodPair, podKillingChannelCapacity)
 	nlet.setNodeStatusFuncs = nlet.defaultNodeStatusFuncs()
@@ -846,6 +866,8 @@ type Nodelet struct {
 	// podWorkers handle syncing Pods in response to events.
 	podWorkers PodWorkers
 
+	// assemblyWorkers handle syncing Assemblys in response to events.
+  assemblyWorkers AssemblyWorkers
 	// resyncInterval is the interval between periodic full reconciliations of
 	// pods on this node.
 	resyncInterval time.Duration
@@ -959,6 +981,7 @@ type Nodelet struct {
 	// Container runtime.
 	containerRuntime nodecontainer.Runtime
 
+  machineRuntime virtruntime.LibvirtRuntime
 
   runtime map[string]nodecontainer.Runtime
 	// reasonCache caches the failure reason of the last creation of all containers, which is
@@ -983,6 +1006,9 @@ type Nodelet struct {
 
 	// Store nodecontainer.PodStatus for all pods.
 	podCache nodecontainer.Cache
+
+	// Store vritruntime.AssemblyStatus for all assemblys.
+	assemblyCache virtruntime.Cache
 
 	// os is a facade for various syscalls that need to be mocked during testing.
 	os nodecontainer.OSInterface
@@ -1444,6 +1470,8 @@ func (kl *Nodelet) GetClusterDNS(pod *v1.Pod) ([]string, []string, bool, error) 
 // on the next syncPod call.
 func (kl *Nodelet) syncPod(o syncPodOptions) error {
 	// pull out the required options
+	// assembly := o.assembly
+
 	pod := o.pod
 	mirrorPod := o.mirrorPod
 	podStatus := o.podStatus
@@ -1629,7 +1657,9 @@ func (kl *Nodelet) syncPod(o syncPodOptions) error {
 
 	// Call the container runtime's SyncPod callback
 	result := kl.containerRuntime.SyncPod(pod, apiPodStatus, podStatus, pullSecrets, kl.backOff)
-
+	// Call the container runtime's SyncPod callback
+	// // resultVm := kl.machineRuntime.SyncAssembly(assembly, v1.AssemblyStatus{}, &virtruntime.AssemblyStatus{}, pullSecrets, kl.backOff)
+  // fmt.Println("****",resultVm)
 	kl.reasonCache.Update(pod.UID, result)
 	if err := result.Error(); err != nil {
 		return err
@@ -1637,6 +1667,228 @@ func (kl *Nodelet) syncPod(o syncPodOptions) error {
 
 	return nil
 }
+
+
+// syncAssembly is the transaction script for the sync of a single assembly.
+//
+// Arguments:
+//
+// o - the SyncAssemblyOptions for this invocation
+//
+// The workflow is:
+// * If the assembly is being created, record assembly worker start latency
+// * Call generateAPIAssemblyStatus to prepare an v1.AssemblyStatus for the assembly
+// * If the assembly is being seen as running for the first time, record assembly
+//   start latency
+// * Update the status of the assembly in the status manager
+// * Kill the assembly if it should not be running
+// * Create a mirror assembly if the assembly is a static assembly, and does not
+//   already have a mirror assembly
+// * Create the data directories for the assembly if they do not exist
+// * Wait for volumes to attach/mount
+// * Fetch the pull secrets for the assembly
+// * Call the container runtime's SyncAssembly callback
+// * Update the traffic shaping for the assembly's ingress and egress limits
+//
+// If any step of this workflow errors, the error is returned, and is repeated
+// on the next syncAssembly call.
+func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
+	fmt.Println("********syncAssembly********")
+	// pull out the required options
+	assembly := o.assembly
+	assemblyStatus := o.assemblyStatus
+	updateType := o.updateType
+	fmt.Println("********syncAssembly********",assemblyStatus)
+	// if we want to kill a assembly, do it now!
+	if updateType == nodetypes.SyncAssemblyKill {
+		killAssemblyOptions := o.killAssemblyOptions
+		if killAssemblyOptions == nil || killAssemblyOptions.AssemblyStatusFunc == nil {
+			return fmt.Errorf("kill assembly options are required if update type is kill")
+		}
+		apiAssemblyStatus := killAssemblyOptions.AssemblyStatusFunc(assembly, assemblyStatus)
+		// kl.statusManager.SetAssemblyStatus(assembly, apiAssemblyStatus)
+		// we kill the assembly with the specified grace period since this is a termination
+		// if err := kl.killAssembly(assembly, nil, assemblyStatus, killAssemblyOptions.AssemblyTerminationGracePeriodSecondsOverride); err != nil {
+		// 	// there was an error killing the assembly, so we return that error directly
+		// 	utilruntime.HandleError(err)
+		// 	return err
+		// }
+		fmt.Println("****************",apiAssemblyStatus)
+		return nil
+	}
+
+	// // Latency measurements for the main workflow are relative to the
+	// // first time the assembly was seen by the API server.
+	// var firstSeenTime time.Time
+	// if firstSeenTimeStr, ok := assembly.Annotations[nodetypes.ConfigFirstSeenAnnotationKey]; ok {
+	// 	firstSeenTime = nodetypes.ConvertToTimestamp(firstSeenTimeStr).Get()
+	// }
+
+	// // Record assembly worker start latency if being created
+	// // TODO: make assembly workers record their own latencies
+	// if updateType == nodetypes.SyncAssemblyCreate {
+	// 	if !firstSeenTime.IsZero() {
+	// 		// This is the first time we are syncing the assembly. Record the latency
+	// 		// since nodelet first saw the assembly if firstSeenTime is set.
+	// 		metrics.AssemblyWorkerStartLatency.Observe(metrics.SinceInMicroseconds(firstSeenTime))
+	// 	} else {
+	// 		glog.V(3).Infof("First seen time not recorded for assembly %q", assembly.UID)
+	// 	}
+	// }
+
+	// Generate final API assembly status with assembly and status manager status
+	apiAssemblyStatus := kl.generateAPIAssemblyStatus(assembly, assemblyStatus)
+	// The assembly IP may be changed in generateAPIAssemblyStatus if the assembly is using host network. (See #24576)
+	// TODO(random-liu): After writing assembly spec into container labels, check whether assembly is using host network, and
+	// set assembly IP to hostIP directly in runtime.GetAssemblyStatus
+	// assemblyStatus.IP = apiAssemblyStatus.AssemblyIP
+
+	// // Record the time it takes for the assembly to become running.
+	// existingStatus, ok := kl.statusManager.GetAssemblyStatus(assembly.UID)
+	// if !ok || existingStatus.Phase == v1.AssemblyPending && apiAssemblyStatus.Phase == v1.AssemblyRunning &&
+	// 	!firstSeenTime.IsZero() {
+	// 	metrics.AssemblyStartLatency.Observe(metrics.SinceInMicroseconds(firstSeenTime))
+	// }
+
+	// runnable := kl.canRunAssembly(assembly)
+	// if !runnable.Admit {
+	// 	// Assembly is not runnable; update the Assembly and Container statuses to why.
+	// 	apiAssemblyStatus.Reason = runnable.Reason
+	// 	apiAssemblyStatus.Message = runnable.Message
+	// 	// Waiting containers are not creating.
+	// 	const waitingReason = "Blocked"
+	// 	for _, cs := range apiAssemblyStatus.InitContainerStatuses {
+	// 		if cs.State.Waiting != nil {
+	// 			cs.State.Waiting.Reason = waitingReason
+	// 		}
+	// 	}
+	// 	for _, cs := range apiAssemblyStatus.ContainerStatuses {
+	// 		if cs.State.Waiting != nil {
+	// 			cs.State.Waiting.Reason = waitingReason
+	// 		}
+	// 	}
+	// }
+
+	// // Update status in the status manager
+	// kl.statusManager.SetAssemblyStatus(assembly, apiAssemblyStatus)
+
+	// // Kill assembly if it should not be running
+	// if /*!runnable.Admit ||*/ assembly.DeletionTimestamp != nil || apiAssemblyStatus.Phase == v1.AssemblyFailed {
+	// 	var syncErr error
+	// 	if err := kl.killAssembly(assembly, nil, assemblyStatus, nil); err != nil {
+	// 		syncErr = fmt.Errorf("error killing assembly: %v", err)
+	// 		utilruntime.HandleError(syncErr)
+	// 	} // else {
+	// 		// if !runnable.Admit {
+	// 		// 	// There was no error killing the assembly, but the assembly cannot be run.
+	// 		// 	// Return an error to signal that the sync loop should back off.
+	// 		// 	syncErr = fmt.Errorf("assembly cannot be run: %s", runnable.Message)
+	// 		// }
+	// 	  // }
+	// 	return syncErr
+	// }
+
+	// // If the network plugin is not ready, only start the assembly if it uses the host network
+	// if rs := kl.runtimeState.networkErrors(); len(rs) != 0 && !virtruntime.IsHostNetworkAssembly(assembly) {
+	// 	return fmt.Errorf("network is not ready: %v", rs)
+	// }
+
+	// // Create Cgroups for the assembly and apply resource parameters
+	// // to them if cgroups-per-qos flag is enabled.
+	// pcm := kl.containerManager.NewAssemblyContainerManager()
+	// // If assembly has already been terminated then we need not create
+	// // or update the assembly's cgroup
+	// if !kl.assemblyIsTerminated(assembly) {
+	// 	// When the nodelet is restarted with the cgroups-per-qos
+	// 	// flag enabled, all the assembly's running containers
+	// 	// should be killed intermittently and brought back up
+	// 	// under the qos cgroup hierarchy.
+	// 	// Check if this is the assembly's first sync
+	// 	firstSync := true
+	// 	for _, containerStatus := range apiAssemblyStatus.ContainerStatuses {
+	// 		if containerStatus.State.Running != nil {
+	// 			firstSync = false
+	// 			break
+	// 		}
+	// 	}
+	// 	// Don't kill containers in assembly if assembly's cgroups already
+	// 	// exists or the assembly is running for the first time
+	// 	assemblyKilled := false
+	// 	if !pcm.Exists(assembly) && !firstSync {
+	// 		if err := kl.killAssembly(assembly, nil, assemblyStatus, nil); err == nil {
+	// 			assemblyKilled = true
+	// 		}
+	// 	}
+	// 	// Create and Update assembly's Cgroups
+	// 	// Don't create cgroups for run once assembly if it was killed above
+	// 	// The current policy is not to restart the run once assemblys when
+	// 	// the nodelet is restarted with the new flag as run once assemblys are
+	// 	// expected to run only once and if the nodelet is restarted then
+	// 	// they are not expected to run again.
+	// 	// We don't create and apply updates to cgroup if its a run once assembly and was killed above
+	// 	if !(assemblyKilled && assembly.Spec.RestartPolicy == v1.RestartPolicyNever) {
+	// 		if !pcm.Exists(assembly) {
+	// 			if err := kl.containerManager.UpdateQOSCgroups(); err != nil {
+	// 				glog.V(2).Infof("Failed to update QoS cgroups while syncing assembly: %v", err)
+	// 			}
+	// 			if err := pcm.EnsureExists(assembly); err != nil {
+	// 				return fmt.Errorf("failed to ensure that the assembly: %v cgroups exist and are correctly applied: %v", assembly.UID, err)
+	// 			}
+	// 		}
+	// 	}
+	// }
+	//
+	// // Create Mirror Assembly for Static Assembly if it doesn't already exist
+	// if kubeassembly.IsStaticAssembly(assembly) {
+	// 	assemblyFullName := nodecontainer.GetAssemblyFullName(assembly)
+	// 	deleted := false
+	// 	if mirrorAssembly != nil {
+	// 		if mirrorAssembly.DeletionTimestamp != nil || !kl.assemblyManager.IsMirrorAssemblyOf(mirrorAssembly, assembly) {
+	// 			// The mirror assembly is semantically different from the static assembly. Remove
+	// 			// it. The mirror assembly will get recreated later.
+	// 			glog.Warningf("Deleting mirror assembly %q because it is outdated", format.Assembly(mirrorAssembly))
+	// 			if err := kl.assemblyManager.DeleteMirrorAssembly(assemblyFullName); err != nil {
+	// 				glog.Errorf("Failed deleting mirror assembly %q: %v", format.Assembly(mirrorAssembly), err)
+	// 			} else {
+	// 				deleted = true
+	// 			}
+	// 		}
+	// 	}
+	// 	if mirrorAssembly == nil || deleted {
+	// 		glog.V(3).Infof("Creating a mirror assembly for static assembly %q", format.Assembly(assembly))
+	// 		if err := kl.assemblyManager.CreateMirrorAssembly(assembly); err != nil {
+	// 			glog.Errorf("Failed creating a mirror assembly for %q: %v", format.Assembly(assembly), err)
+	// 		}
+	// 	}
+	// }
+	//
+	// // Make data directories for the assembly
+	// if err := kl.makeAssemblyDataDirs(assembly); err != nil {
+	// 	glog.Errorf("Unable to make assembly data directories for assembly %q: %v", format.Assembly(assembly), err)
+	// 	return err
+	// }
+	//
+	// // Wait for volumes to attach/mount
+	// if err := kl.volumeManager.WaitForAttachAndMount(assembly); err != nil {
+	// 	kl.recorder.Eventf(assembly, v1.EventTypeWarning, events.FailedMountVolume, "Unable to mount volumes for assembly %q: %v", format.Assembly(assembly), err)
+	// 	glog.Errorf("Unable to mount volumes for assembly %q: %v; skipping assembly", format.Assembly(assembly), err)
+	// 	return err
+	// }
+	//
+	// // Fetch the pull secrets for the assembly
+	// pullSecrets := kl.getPullSecretsForAssembly(assembly)
+
+	// Call the container runtime's SyncAssembly callback
+	result := kl.machineRuntime.SyncAssembly(assembly, apiAssemblyStatus, assemblyStatus, []v1.Secret{} /*pullSecrets*/, kl.backOff)
+	// kl.reasonCache.Update(assembly.UID, result)
+	// if err := result.Error(); err != nil {
+	// 	return err
+	// }
+  fmt.Println("**********result*********",result)
+	return nil
+}
+
+
 
 // Get pods which should be resynchronized. Currently, the following pod should be resynchronized:
 //   * pod whose work is ready.
@@ -1854,50 +2106,17 @@ func (kl *Nodelet) syncLoopIteration(configCh <-chan nodetypes.PodUpdate, handle
 	case u, open := <-configCh:
 		// Update from a config source; dispatch it to the right handler
 		// callback.
-		fmt.Println("************Update channel***************")
+		fmt.Println(open,"************Update channel***************")
 		if !open {
 			glog.Errorf("Update channel is closed. Exiting the sync loop.")
 			return false
 		}
-
+		fmt.Println("************Update channel******updates*********%#v",u)
 		switch u.Op {
 		case nodetypes.ADD:
-			fmt.Println("***************SyncLoop***ADD***************")
-			glog.V(2).Infof("SyncLoop (ADD, %q): %q", u.Source, format.Pods(u.Pods))
-			// After restarting, nodelet will get all existing pods through
-			// ADD as if they are new pods. These pods will then go through the
-			// admission process and *may* be rejected. This can be resolved
-			// once we have checkpointing.
-			dummmy := []*v1.Pod{&v1.Pod{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:"Pod-test-1",
-					Namespace: "default",
-				},
-				TypeMeta: metav1.TypeMeta{
-					Kind:"Pod",
-					APIVersion: "v1",
-				},
-				Spec: v1.PodSpec{
-					NodeName: "vijaywk",
-					Containers: []v1.Container{v1.Container{Name: "test-busy", Image: "gcr.io/google_containers/busybox"}},
-				},
-			},
-				&v1.Pod{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:"Pod-test-2",
-						Namespace: "default",
-					},
-					TypeMeta: metav1.TypeMeta{
-						Kind:"Pod",
-						APIVersion: "v1",
-					},
-					Spec: v1.PodSpec{
-						NodeName: "vijaywk",
-						Containers: []v1.Container{v1.Container{Name: "test-busy", Image: "gcr.io/google_containers/busybox"}},
-					},
-				},
-				}
-			handler.HandlePodAdditions(dummmy)// u.Pods)
+			fmt.Println(len(u.Assemblys),"***************SyncLoop***ADD***************",u.Assemblys)
+			glog.V(2).Infof("SyncLoop (ADD, %q): %q", u.Source, format.Assemblys(u.Assemblys))
+				handler.HandleAssemblyAdditions(u.Assemblys)
 		case nodetypes.UPDATE:
 			fmt.Println("***************SyncLoop***UPDATE***************")
 			glog.V(2).Infof("SyncLoop (UPDATE, %q): %q", u.Source, format.PodsWithDeletiontimestamps(u.Pods))
@@ -2017,6 +2236,38 @@ func (kl *Nodelet) dispatchWork(pod *v1.Pod, syncType nodetypes.SyncPodType, mir
 	}
 }
 
+// dispatchWork starts the asynchronous sync of the assembly in a assembly worker.
+// If the assembly is terminated, dispatchWork
+func (kl *Nodelet) dispatchAssemblyWork(assembly *v1.Assembly, syncType nodetypes.SyncAssemblyType, /* mirrorAssembly *v1.Assembly, */  start time.Time) {
+	fmt.Println("**********dispatchAssemblyWork**********")
+	// if kl.assemblyIsTerminated(assembly) {
+	// 	if assembly.DeletionTimestamp != nil {
+	// 		// If the assembly is in a terminated state, there is no assembly worker to
+	// 		// handle the work item. Check if the DeletionTimestamp has been
+	// 		// set, and force a status update to trigger a assembly deletion request
+	// 		// to the apiserver.
+	// 		// kl.statusManager.TerminateAssembly(assembly)
+	// 	}
+	// 	return
+	// }
+	// Run the sync in an async worker.
+	kl.assemblyWorkers.UpdateAssembly(&UpdateAssemblyOptions{
+		Assembly:        assembly,
+	// 	MirrorAssembly:  mirrorAssembly,
+		UpdateType: syncType,
+		OnCompleteFunc: func(err error) {
+			if err != nil {
+				fmt.Println("********OnCompleteFunc***********",err)
+			// 	metrics.AssemblyWorkerLatency.WithLabelValues(syncType.String()).Observe(metrics.SinceInMicroseconds(start))
+			}
+		},
+	})
+	// Note the number of containers for new assemblys.
+	if syncType == nodetypes.SyncAssemblyCreate {
+	// 	metrics.ContainersPerAssemblyCount.Observe(float64(len(assembly.Spec.Containers)))
+	}
+}
+
 // TODO: handle mirror pods in a separate component (issue #17251)
 func (kl *Nodelet) handleMirrorPod(mirrorPod *v1.Pod, start time.Time) {
 	// Mirror pod ADD/UPDATE/DELETE operations are considered an UPDATE to the
@@ -2064,6 +2315,48 @@ func (kl *Nodelet) HandlePodAdditions(pods []*v1.Pod) {
 		kl.probeManager.AddPod(pod)
 	}
 }
+
+
+// HandleAssemblyAdditions is the callback in SyncHandler for assemblys being added from
+// a config source.
+func (kl *Nodelet) HandleAssemblyAdditions(assemblys []*v1.Assembly) {
+	start := kl.clock.Now()
+	sort.Sort(sliceutils.AssemblysByCreationTime(assemblys))
+	fmt.Println("*************AssemblysByCreationTime***********", len(assemblys))
+	for _, assembly := range assemblys {
+		existingAssemblys := kl.podManager.GetAssemblys()
+		fmt.Println("**********sdfsdfsdfsdf *******",existingAssemblys)
+		// Always add the assembly to the assembly manager. Nodelet relies on the assembly
+		// manager as the source of truth for the desired state. If a assembly does
+		// not exist in the assembly manager, it means that it has been deleted in
+		// the apiserver and no action (other than cleanup) is required.
+		kl.podManager.AddAssembly(assembly)
+
+		// if kubeassembly.IsMirrorAssembly(assembly) {
+		// 	kl.handleMirrorAssembly(assembly, start)
+		// 	continue
+		// }
+
+		// if !kl.assemblyIsTerminated(assembly) {
+		// 	// Only go through the admission process if the assembly is not
+		// 	// terminated.
+		//
+		// 	// We failed assemblys that we rejected, so activeAssemblys include all admitted
+		// 	// assemblys that are alive.
+		// 	activeAssemblys := kl.filterOutTerminatedAssemblys(existingAssemblys)
+		//
+		// 	// Check if we can admit the assembly; if not, reject it.
+		// 	if ok, reason, message := kl.canAdmitAssembly(activeAssemblys, assembly); !ok {
+		// 		kl.rejectAssembly(assembly, reason, message)
+		// 		continue
+		// 	}
+		// }
+		// mirrorAssembly, _ := kl.assemblyManager.GetMirrorAssemblyByAssembly(assembly)
+		kl.dispatchAssemblyWork(assembly, nodetypes.SyncAssemblyCreate, /* mirrorAssembly,*/ start)
+		// kl.probeManager.AddAssembly(assembly)
+	}
+}
+
 
 // HandlePodUpdates is the callback in the SyncHandler interface for pods
 // being updated from a config source.

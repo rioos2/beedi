@@ -42,11 +42,19 @@ func newSourceApiserverFromLW(lw cache.ListerWatcher, updates chan<- interface{}
 		fmt.Println("*************send*****New Assembly*********no. of object****",len(objs))
 		var assemblys []*v1.Assembly
 		for _, o := range objs {
-			asm := o.(*v1.Assembly)
-			fmt.Println("*************send***assembly to channel******",len(objs))
-			assemblys = append(assemblys, asm)
+			// fmt.Printf("\n  *************each object***************%#v",o.(*v1.Assembly))
+			assemblys = append(assemblys, o.(*v1.Assembly))
 		}
+		fmt.Printf("\n  *************appended object***************%#v",assemblys)
 		updates <- nodetypes.PodUpdate{Assemblys: assemblys, Op: nodetypes.SET, Source: nodetypes.ApiserverSource}
 	}
+	// send := func(objs []interface{}) {
+	// 	var pods []*v1.Pod
+	// 	for _, o := range objs {
+	// 		pods = append(pods, o.(*v1.Pod))
+	// 	}
+	// 	updates <- nodetypes.PodUpdate{Pods: pods, Op: nodetypes.SET, Source: nodetypes.ApiserverSource}
+	// }
+
 	cache.NewReflector(lw, &v1.Assembly{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run()
 }

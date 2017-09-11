@@ -56,3 +56,21 @@ func (a ByImageSize) Less(i, j int) bool {
 }
 func (a ByImageSize) Len() int      { return len(a) }
 func (a ByImageSize) Swap(i, j int) { a[i], a[j] = a[j], a[i] }
+
+
+
+// AssemblysByCreationTime makes an array of pods sortable by their creation
+// timestamps in ascending order.
+type AssemblysByCreationTime []*v1.Assembly
+
+func (s AssemblysByCreationTime) Len() int {
+	return len(s)
+}
+
+func (s AssemblysByCreationTime) Swap(i, j int) {
+	s[i], s[j] = s[j], s[i]
+}
+
+func (s AssemblysByCreationTime) Less(i, j int) bool {
+	return s[i].CreationTimestamp.Before(s[j].CreationTimestamp)
+}

@@ -10,4 +10,6 @@ const (
 	DockerContainerRuntime = "docker"
 	RktContainerRuntime    = "rkt"
 	RemoteContainerRuntime = "remote"
+
+	LibvirtMachineRuntime = "libvirt"
 )

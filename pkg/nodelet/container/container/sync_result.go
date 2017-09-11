@@ -49,7 +49,7 @@ var (
 	ErrTeardownNetwork = errors.New("TeardownNetworkError")
 )
 
-// SyncAction indicates different kind of actions in SyncPod() and KillPod(). Now there are only actions
+// SyncAction indicates different kind of actions in SyncAssembly() and KillAssembly(). Now there are only actions
 // about start/kill container and setup/teardown network.
 type SyncAction string
 
@@ -62,6 +62,10 @@ const (
 	CreatePodSandbox SyncAction = "CreatePodSandbox"
 	ConfigPodSandbox SyncAction = "ConfigPodSandbox"
 	KillPodSandbox   SyncAction = "KillPodSandbox"
+
+	CreateAssemblySandbox SyncAction = "CreateAssemblySandbox"
+	ConfigAssemblySandbox SyncAction = "ConfigAssemblySandbox"
+	KillAssemblySandbox   SyncAction = "KillAssemblySandbox"
 )
 
 // SyncResult is the result of sync action.
@@ -87,6 +91,7 @@ func NewSyncResult(action SyncAction, target interface{}) *SyncResult {
 func (r *SyncResult) Fail(err error, msg string) {
 	r.Error, r.Message = err, msg
 }
+
 
 // PodSyncResult is the summary result of SyncPod() and KillPod()
 type PodSyncResult struct {

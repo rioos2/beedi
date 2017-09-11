@@ -65,7 +65,9 @@ func (m *Mux) Channel(source string) chan interface{} {
 }
 
 func (m *Mux) listen(source string, listenChannel <-chan interface{}) {
+	fmt.Println("********Mux****listen***************")
 	for update := range listenChannel {
+			fmt.Println("********Mux****listen****got update***********")
 		m.merger.Merge(source, update)
 	}
 }
