@@ -73,7 +73,6 @@ func (c *podMetricses) Get(name string, options v1.GetOptions) (result *v1alpha1
 // List takes label and field selectors, and returns the list of PodMetricses that match those selectors.
 func (c *podMetricses) List(opts v1.ListOptions) (result *v1alpha1.PodMetricsList, err error) {
 	// result = &v1alpha1.PodMetricsList{}
-		fmt.Println("111111111111111111111111111111100000000000000000000000000333333333333333333333333333")
 
 	result = &v1alpha1.PodMetricsList{
 
@@ -98,7 +97,6 @@ s, err := getStations([]byte(body))
 
 
 for i := range s.Data.Result {
-	fmt.Println("qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq000000000000000000")
 
         fmt.Println(s.Data.Result[i].Values)
     }
@@ -113,7 +111,6 @@ func getStations(body []byte) (*v1alpha1.Prometheus, error) {
     if(err != nil){
         fmt.Println("whoops:", err)
     }
-				fmt.Println("111111111111111111111111111111100000000000000000000000000333333333333333333333333333")
     return s, err
 }
 

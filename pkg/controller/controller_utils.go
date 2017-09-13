@@ -980,12 +980,10 @@ func WaitForCacheSync(controllerName string, stopCh <-chan struct{}, cacheSyncs 
 	glog.Infof("Waiting for caches to sync for %s controller", controllerName)
 
 	if !cache.WaitForCacheSync(stopCh, cacheSyncs...) {
-		fmt.Println("*************************************waiting for cache syn1")
 
 		utilruntime.HandleError(fmt.Errorf("Unable to sync caches for %s controller", controllerName))
 		return false
 	}
-	fmt.Println("*************************************waiting for cache syn2")
 
 	glog.Infof("Caches are synced for %s controller", controllerName)
 	return true

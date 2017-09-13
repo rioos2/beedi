@@ -9,7 +9,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	"fmt"
+	// "fmt"
 )
 
 // HorizontalPodAutoscalerLister helps list HorizontalPodAutoscalers.
@@ -33,7 +33,6 @@ func NewHorizontalPodAutoscalerLister(indexer cache.Indexer) HorizontalPodAutosc
 
 // List lists all HorizontalPodAutoscalers in the indexer.
 func (s *horizontalPodAutoscalerLister) List(selector labels.Selector) (ret []*autoscaling.HorizontalPodAutoscaler, err error) {
-	fmt.Println("==============================================normal lister===============================")
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
 		ret = append(ret, m.(*autoscaling.HorizontalPodAutoscaler))
 	})
@@ -63,7 +62,6 @@ type horizontalPodAutoscalerNamespaceLister struct {
 
 // List lists all HorizontalPodAutoscalers in the indexer for a given namespace.
 func (s horizontalPodAutoscalerNamespaceLister) List(selector labels.Selector) (ret []*autoscaling.HorizontalPodAutoscaler, err error) {
-	fmt.Println("==============================================namespace lister===============================")
 	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
 		ret = append(ret, m.(*autoscaling.HorizontalPodAutoscaler))
 	})
@@ -72,7 +70,6 @@ func (s horizontalPodAutoscalerNamespaceLister) List(selector labels.Selector) (
 
 // Get retrieves the HorizontalPodAutoscaler from the indexer for a given namespace and name.
 func (s horizontalPodAutoscalerNamespaceLister) Get(name string) (*autoscaling.HorizontalPodAutoscaler, error) {
-  fmt.Println("==============================================djfvrjbfjbfvkjbf===============================")
 	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
 	if err != nil {
 		return nil, err

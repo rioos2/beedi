@@ -84,7 +84,6 @@ func NewSharedInformer(lw ListerWatcher, objType runtime.Object, resyncPeriod ti
 // },
 // NewSharedIndexInformer creates a new instance for the listwatcher.
 func NewSharedIndexInformer(lw ListerWatcher, objType runtime.Object, defaultEventHandlerResyncPeriod time.Duration, indexers Indexers) SharedIndexInformer {
-	fmt.Println("*********************************************************4444444444")
 	fmt.Println(lw)
 	realClock := &clock.RealClock{}
 	sharedIndexInformer := &sharedIndexInformer{
@@ -109,7 +108,6 @@ const syncedPollPeriod = 100 * time.Millisecond
 // WaitForCacheSync waits for caches to populate.  It returns true if it was successful, false
 // if the controller should shutdown
 func WaitForCacheSync(stopCh <-chan struct{}, cacheSyncs ...InformerSynced) bool {
-	fmt.Println("*************************************waiting for cache syn3")
 	err := wait.PollUntil(syncedPollPeriod,
 		func() (bool, error) {
 			for _, syncFunc := range cacheSyncs {
@@ -120,7 +118,6 @@ func WaitForCacheSync(stopCh <-chan struct{}, cacheSyncs ...InformerSynced) bool
 			return true, nil
 		},
 		stopCh)
-	fmt.Println("*************************************waiting for cache syn4")
 
 	if err != nil {
 		glog.V(2).Infof("stop requested")
