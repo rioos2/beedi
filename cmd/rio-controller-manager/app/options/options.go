@@ -111,7 +111,7 @@ func NewCMServer() *CMServer {
 // AddFlags adds flags for a specific CMServer to the specified FlagSet
 func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabledByDefaultControllers []string) {
 
-	fs.StringVar(&s.AranServer, "aran-server", s.AranServer, "The address of the RioOS (aran) API server (overrides any value in kubeconfig)")
+	fs.StringVar(&s.AranServer, "api-server", s.AranServer, "The address of the RioOS API server (overrides any value in kubeconfig)")
 	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to rio controller file with authorization and master location information.")
 
 

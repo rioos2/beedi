@@ -230,7 +230,7 @@ func TestNewPodAddedSnapshot(t *testing.T) {
 	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, TestSource, &pod))
 }
 
-func TestNewPodAddedUpdatedRemoved(t *testing.T) {
+func TestNewPodAddedUpdatedREMOVE_PODd(t *testing.T) {
 	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
 
 	// should register an add
@@ -248,9 +248,9 @@ func TestNewPodAddedUpdatedRemoved(t *testing.T) {
 	channel <- podUpdate
 	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 
-	podUpdate = CreatePodUpdate(nodetypes.REMOVE, TestSource, CreateValidPod("foo", "new"))
+	podUpdate = CreatePodUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidPod("foo", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.REMOVE, TestSource, pod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.REMOVE_POD, TestSource, pod))
 }
 
 func TestNewPodAddedDelete(t *testing.T) {
@@ -283,13 +283,13 @@ func TestNewPodAddedUpdatedSet(t *testing.T) {
 	// should ignore ADDs that are identical
 	expectNoPodUpdate(t, ch)
 
-	// should be converted to an nodetypes.ADD_POD, nodetypes.REMOVE, and nodetypes.UPDATE_POD
+	// should be converted to an nodetypes.ADD_POD, nodetypes.REMOVE_POD, and nodetypes.UPDATE_POD
 	pod := CreateValidPod("foo2", "new")
 	pod.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
 	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, pod, CreateValidPod("foo3", "new"), CreateValidPod("foo4", "new"))
 	channel <- podUpdate
 	expectPodUpdate(t, ch,
-		CreatePodUpdate(nodetypes.REMOVE, TestSource, CreateValidPod("foo", "new")),
+		CreatePodUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidPod("foo", "new")),
 		CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo4", "new")),
 		CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 }

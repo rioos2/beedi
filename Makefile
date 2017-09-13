@@ -44,14 +44,15 @@ FATAL: you need bazaar (bzr) to download vertice dependencies.
        Check README.md for details
 endef
 
-.PHONY: all check-path hg git bzr  test  #  get-code get
+.PHONY: all check-path hg git bzr build #  get-code get
 
-all: check-path _out_dir_clean _out_dir test
+all: check-path _out_dir
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
-build: check-path _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler
+build: check-path  _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_nodelet
 
+clean: _out_dir_clean
 
 # It does not support GOPATH with multiple paths.
 check-path:
@@ -123,7 +124,7 @@ _rio_nodelet_start:
 
 #test: _go_test _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
 
-test: _go_test _rio_beedi _rio_magudi _rio_scheduler _rio_nodelet _rio_beedi_start _rio_magudi_start _rio_scheduler_start _rio_nodelet_start
+test: _go_test _out_dir_clean _rio_beedi _rio_magudi _rio_scheduler _rio_nodelet _rio_beedi_start _rio_magudi_start _rio_scheduler_start _rio_nodelet_start
 
 testb: _go_test _out_dir _rio_beedi _rio_beedi_start
 
