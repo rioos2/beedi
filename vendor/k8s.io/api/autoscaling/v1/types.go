@@ -97,8 +97,11 @@ type ObjectMetricSource struct {
 	// target is the described Kubernetes object.
 	Target string `json:"target"`
 
+	// MetricName is the name of the metric in question.
+	MetricName string
+
 	// targetValue is the target value of the metric (as a quantity).
-	TargetValue string `json:"target_value"`
+	TargetValue resource.Quantity `json:"target_value"`
 
 	MetricTimeSpec MetricTimeSpec `json:"metric_time_spec,omitempty"`
 }
@@ -120,6 +123,10 @@ type ResourceMetricSource struct {
 	MaxTargetValue string `json:"max_target_value"`
 
 	MetricTimeSpec MetricTimeSpec `json:"metric_time_spec,omitempty"`
+
+	TargetAverageValue *resource.Quantity `json:"targetAverageValue,omitempty" protobuf:"bytes,3,opt,name=targetAverageValue"`
+
+	TargetAverageUtilization *int32 `json:"targetAverageUtilization,omitempty" protobuf:"varint,2,opt,name=targetAverageUtilization"`
 }
 
 // HorizontalPodAutoscalerStatus describes the current status of a horizontal pod autoscaler.
@@ -128,7 +135,10 @@ type HorizontalPodAutoscalerStatus struct {
 	// lastScaleTime is the last time the HorizontalPodAutoscaler scaled the number of pods,
 	// used by the autoscaler to control how often the number of pods is changed.
 	// +optional
-	LastScaleTime string `json:"lastScaleTime,omitempty"`
+	// LastScaleTime string `json:"lastScaleTime,omitempty"`
+
+
+	LastScaleTime *metav1.Time `json:"lastScaleTime,omitempty"`
 
 	// currentReplicas is current number of replicas of pods managed by this autoscaler,
 	// as last seen by the autoscaler.
@@ -205,15 +215,25 @@ type MetricStatus struct {
 	Resource *ResourceMetricStatus `json:"resource,omitempty"`
 }
 
-// ObjectMetricStatus indicates the current value of a metric describing a
-// kubernetes object (for example, hits-per-second on an Ingress object).
-type ObjectMetricStatus struct {
-	// target is the described Kubernetes object.
-	//Target CrossVersionObjectReference `json:"target" protobuf:"bytes,1,name=target"`
+// // ObjectMetricStatus indicates the current value of a metric describing a
+// // kubernetes object (for example, hits-per-second on an Ingress object).
+// type ObjectMetricStatus struct {
+// 	// target is the described Kubernetes object.
+// 	//Target CrossVersionObjectReference `json:"target" protobuf:"bytes,1,name=target"`
+//
+// 	// metricName is the name of the metric in question.
+// 	MetricName string `json:"metricName"`
+// 	// currentValue is the current value of the metric (as a quantity).
+// 	CurrentValue resource.Quantity `json:"currentValue"`
+// }
 
-	// metricName is the name of the metric in question.
+type ObjectMetricStatus struct {
+	// Target is the described Kubernetes object.
+	// Target CrossVersionObjectReference
+
+	// MetricName is the name of the metric in question.
 	MetricName string `json:"metricName"`
-	// currentValue is the current value of the metric (as a quantity).
+	// CurrentValue is the current value of the metric (as a quantity).
 	CurrentValue resource.Quantity `json:"currentValue"`
 }
 
@@ -256,6 +276,8 @@ type ResourceMetricStatus struct {
 // implementing the scale subresource based on the metrics specified.
 type HorizontalPodAutoscaler struct {
 	metav1.TypeMeta `json:",inline"`
+
+	Namespace string `json:"namespace,omitempty"`
 
 	Id string `json:"id,omitempty"`
 

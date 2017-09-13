@@ -92,6 +92,7 @@ func ResyncPeriod(s *options.CMServer) func() time.Duration {
 // Run runs the CMServer.  This should never exit.
 func Run(s *options.CMServer) error {
 	// To help debugging, immediately log version
+
 	glog.Infof("Version: %+v", version.Get())
 	if err := s.Validate(KnownControllers(), ControllersDisabledByDefault.List()); err != nil {
 		return err
@@ -116,6 +117,7 @@ func Run(s *options.CMServer) error {
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)
 	}
+
 	leaderElectionClient := clientset.NewForConfigOrDie(restclient.AddUserAgent(rioconfig, "leader-election"))
 
 	go func() {
@@ -130,6 +132,7 @@ func Run(s *options.CMServer) error {
 				goruntime.SetBlockProfileRate(1)
 			}
 		}
+
 		configz.InstallHandler(mux)
 		mux.Handle("/metrics", prometheus.Handler())
 
@@ -137,6 +140,7 @@ func Run(s *options.CMServer) error {
 			Addr:    net.JoinHostPort(s.Address, strconv.Itoa(int(s.Port))),
 			Handler: mux,
 		}
+
 		glog.Fatal(server.ListenAndServe())
 	}()
 
@@ -149,6 +153,7 @@ func Run(s *options.CMServer) error {
 		rootClientBuilder := controller.SimpleControllerClientBuilder{
 			ClientConfig: rioconfig,
 		}
+
 		var clientBuilder controller.ControllerClientBuilder
 		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
 			clientBuilder = controller.SAControllerClientBuilder{
@@ -296,13 +301,14 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
 	//controllers["namespace"] = startNamespaceController
 	// controllers["deployment"] = startDeploymentController
-	//controllers["assemblyfactory"] = startAssemblyFactoryController
+	controllers["assemblyfactory"] = startAssemblyFactoryController
 	//controllers["replicationcontroller"] = startReplicationController
-	//controllers["assemblycreate"] = startAssemblyCreateController
+	controllers["assemblycreate"] = startAssemblyCreateController
 
 	//controllers["cronjob"] = startCronJobController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
 	controllers["horizontalpodautoscaling"] = startHPAController
+	controllers["assemblyautoscaling"] = startHAAController
 
 	return controllers
 }

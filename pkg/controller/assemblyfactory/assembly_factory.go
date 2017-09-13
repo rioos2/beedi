@@ -113,7 +113,6 @@ func (rsc *AssemblyFactoryController) Run(workers int, stopCh <-chan struct{}) {
 	if !controller.WaitForCacheSync("assemblyfactory", stopCh, rsc.assemblyListerSynced, rsc.assemblyFactoryListerSynced) {
 		return
 	}
-
 	for i := 0; i < workers; i++ {
 		go wait.Until(rsc.worker, time.Second, stopCh)
 	}
