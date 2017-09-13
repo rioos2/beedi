@@ -52,7 +52,13 @@ all: check-path _out_dir build
 
 build: check-path  _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_nodelet
 
-clean: _out_dir_clean
+clean: _go_clean _out_dir_clean
+
+nodelet: _rio_nodelet
+
+controller: _rio_magudi
+
+scheduler: _rio_scheduler
 
 # It does not support GOPATH with multiple paths.
 check-path:
@@ -86,6 +92,9 @@ godep:
 _go_test:
 	go clean $(GO_EXTRAFLAGS) ./...
 	go test $(GO_EXTRAFLAGS) ./...
+
+_go_clean:
+	go clean $(GO_EXTRAFLAGS) ./...
 
 _out_dir:
 	$(MKDIR_P) $(OUT_DIR)

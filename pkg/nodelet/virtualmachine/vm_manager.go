@@ -127,7 +127,7 @@ func NewRioVirtRuntimeManager(
 	// imagePullQPS float32,
 	// imagePullBurst int,
 	// cpuCFSQuota bool,
-	 libvirtService riolib.LibvirtRuntimeService, 
+	 libvirtService riolib.LibvirtRuntimeService,
 	// runtimeService internalapi.RuntimeService,
 	// imageService internalapi.ImageManagerService,
 ) (RioVirtRuntime, error) {
@@ -689,7 +689,7 @@ func (m *rioVirtRuntimeManager) GetAssemblys(all bool) ([]*virtruntime.Assembly,
 //  5. Create init containers.
 //  6. Create normal containers.
 func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.AssemblyStatus, assemblyStatus *virtruntime.AssemblyStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result virtruntime.AssemblySyncResult) {
-	fmt.Println("*****************8 i am going to create asssembly***libvirt*****",assembly.Name)
+	fmt.Println("i am going to create asssembly virtualmachine:",assembly.Name)
 	// // Step 1: Compute sandbox and container changes.
 	// assemblyContainerChanges := m.computeAssemblyContainerChanges(assembly, assemblyStatus)
 	// glog.V(3).Infof("computeAssemblyContainerChanges got %+v for assembly %q", assemblyContainerChanges, format.Assembly(assembly))
