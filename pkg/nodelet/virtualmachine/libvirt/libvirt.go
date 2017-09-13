@@ -3,9 +3,9 @@
 package libvirt
 
 import (
-	lib "github.com/libvirt/libvirt-go"
+	// lib "github.com/libvirt/libvirt-go"
 	"k8s.io/api/core/v1"
-  "fmt"
+  // "fmt"
 )
 
 const (
@@ -162,37 +162,37 @@ func (lrs *libvirtRuntimeService) CreateMachine(assembly v1.Assembly) (string, e
 
 	return "", nil
 }
-
-func (lrs *libvirtRuntimeService) defineDomain(xmlDomain string) (*lib.Domain, error) {
-	dom, err := lrs.defineDomain(xmlDomain)
-	if err != nil {
-		return nil, err
-	}
-	return dom, nil
-}
-
-func (lrs *libvirtRuntimeService) createXMLDomain(dom *lib.Domain, conn *lib.Connect) error {
-	defer func() {
-		dom.Free()
-		if res, _ := conn.Close(); res != 0 {
-			fmt.Printf("libvirt connection close got (%d), expected 0", res)
-		}
-	}()
-	if err := dom.Create(); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (lrs *libvirtRuntimeService) copySourceImageToMachine(imagePath, machinePath string) error {
-	return nil
-}
-
-func (lrs *libvirtRuntimeService) genISOdisk(context map[string]string, isoPath string) error {
-
-	return nil
-}
-
+//
+// func (lrs *libvirtRuntimeService) defineDomain(xmlDomain string) (*lib.Domain, error) {
+// 	dom, err := lrs.defineDomain(xmlDomain)
+// 	if err != nil {
+// 		return nil, err
+// 	}
+// 	return dom, nil
+// }
+//
+// func (lrs *libvirtRuntimeService) createXMLDomain(dom *lib.Domain, conn *lib.Connect) error {
+// 	defer func() {
+// 		dom.Free()
+// 		if res, _ := conn.Close(); res != 0 {
+// 			fmt.Printf("libvirt connection close got (%d), expected 0", res)
+// 		}
+// 	}()
+// 	if err := dom.Create(); err != nil {
+// 		return err
+// 	}
+// 	return nil
+// }
+//
+// func (lrs *libvirtRuntimeService) copySourceImageToMachine(imagePath, machinePath string) error {
+// 	return nil
+// }
+//
+// func (lrs *libvirtRuntimeService) genISOdisk(context map[string]string, isoPath string) error {
+//
+// 	return nil
+// }
+//
 func (lrs *libvirtRuntimeService) StopMachine(domainName string) error {
 	return nil
 }
