@@ -914,8 +914,8 @@ func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodele
 	if nodeDeps.PodConfig == nil {
 		return fmt.Errorf("failed to create nodelet, pod source config was nil")
 	}
+	assemblyCfg := nodeDeps.AssemblyConfig
 	podCfg := nodeDeps.PodConfig
-
 	rlimit.RlimitNumFiles(uint64(nodeCfg.MaxOpenFiles))
 
 	// process pods and exit.
@@ -925,15 +925,15 @@ func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodele
 		}
 		glog.Infof("Started nodelet %s as runonce", version.Get().String())
 	} else {
-		startNodelet(k, podCfg, nodeCfg, nodeDeps)
+		startNodelet(k, assemblyCfg, nodeCfg, nodeDeps)
 		glog.Infof("Started nodelet %s", version.Get().String())
 	}
 	return nil
 }
 
-func startNodelet(k nodelet.NodeletBootstrap, podCfg *config.PodConfig, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
+func startNodelet(k nodelet.NodeletBootstrap, assemblyCfg *config.AssemblyConfig, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
 	// start the nodelet
-	go wait.Until(func() { k.Run(podCfg.Updates()) }, 0, wait.NeverStop)
+	go wait.Until(func() { k.Run(assemblyCfg.Updates()) }, 0, wait.NeverStop)
 
 	// start the nodelet server
 	if nodeCfg.EnableServer {

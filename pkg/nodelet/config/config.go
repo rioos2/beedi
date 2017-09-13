@@ -155,11 +155,13 @@ func newPodStorage(updates chan<- nodetypes.PodUpdate, mode PodConfigNotificatio
 func (s *podStorage) Merge(source string, change interface{}) error {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
-
+  fmt.Println("**********podStorage****Merge*****",source)
 	seenBefore := s.sourcesSeen.Has(source)
+	fmt.Println("****seenBefore**** : ",seenBefore)
 	adds, updates, deletes, removes, reconciles := s.merge(source, change)
+	fmt.Println("*******************after merge gets splited pods ********")
 	firstSet := !seenBefore && s.sourcesSeen.Has(source)
-
+  fmt.Println("****firstSet**** : ",firstSet)
 	// deliver update notifications
 	switch s.mode {
 	case PodConfigNotificationIncremental:
@@ -173,12 +175,14 @@ func (s *podStorage) Merge(source string, change interface{}) error {
 			s.updates <- *updates
 		}
 		if len(deletes.Pods) > 0 {
+			fmt.Println("**********************")
 			s.updates <- *deletes
 		}
 		if firstSet && len(adds.Pods) == 0 && len(updates.Pods) == 0 && len(deletes.Pods) == 0 {
 			// Send an empty update when first seeing the source and there are
 			// no ADD or UPDATE or DELETE pods from the source. This signals nodelet that
 			// the source is ready.
+			fmt.Println("************firstSet********all empty*****signals nodelet that the source is ready.******")
 			s.updates <- *adds
 		}
 		// Only add reconcile support here, because nodelet doesn't support Snapshot update now.
@@ -188,7 +192,7 @@ func (s *podStorage) Merge(source string, change interface{}) error {
 
 	case PodConfigNotificationSnapshotAndUpdates:
 		if len(removes.Pods) > 0 || len(adds.Pods) > 0 || firstSet {
-			s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET, Source: source}
+			s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET_POD, Source: source}
 		}
 		if len(updates.Pods) > 0 {
 			s.updates <- *updates
@@ -199,7 +203,7 @@ func (s *podStorage) Merge(source string, change interface{}) error {
 
 	case PodConfigNotificationSnapshot:
 		if len(updates.Pods) > 0 || len(deletes.Pods) > 0 || len(adds.Pods) > 0 || len(removes.Pods) > 0 || firstSet {
-			s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET, Source: source}
+			s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET_POD, Source: source}
 		}
 
 	case PodConfigNotificationUnknown:
@@ -268,17 +272,17 @@ func (s *podStorage) merge(source string, change interface{}) (adds, updates, de
 		}
 	}
 	switch update.Op {
-	case nodetypes.ADD, nodetypes.UPDATE, nodetypes.DELETE:
-		if update.Op == nodetypes.ADD {
+	case nodetypes.ADD_POD, nodetypes.UPDATE_POD, nodetypes.DELETE_POD:
+		if update.Op == nodetypes.ADD_POD {
 			glog.V(4).Infof("Adding new pods from source %s : %v", source, update.Pods)
-		} else if update.Op == nodetypes.DELETE {
+		} else if update.Op == nodetypes.DELETE_POD {
 			glog.V(4).Infof("Graceful deleting pods from source %s : %v", source, update.Pods)
 		} else {
 			glog.V(4).Infof("Updating pods from source %s : %v", source, update.Pods)
 		}
 		updatePodsFunc(update.Pods, pods, pods)
 
-	case nodetypes.REMOVE:
+	case nodetypes.REMOVE_POD:
 		glog.V(4).Infof("Removing pods from source %s : %v", source, update.Pods)
 		for _, value := range update.Pods {
 			if existing, found := pods[value.UID]; found {
@@ -290,7 +294,7 @@ func (s *podStorage) merge(source string, change interface{}) (adds, updates, de
 			// this is a no-op
 		}
 
-	case nodetypes.SET:
+	case nodetypes.SET_POD:
 		glog.V(4).Infof("Setting pods for source %s", source)
 		s.markSourceSet(source)
 		// Clear the old map entries by just creating a new map
@@ -311,11 +315,11 @@ func (s *podStorage) merge(source string, change interface{}) (adds, updates, de
 
 	s.pods[source] = pods
 
-	adds = &nodetypes.PodUpdate{Op: nodetypes.ADD, Pods: copyPods(addPods), Source: source}
-	updates = &nodetypes.PodUpdate{Op: nodetypes.UPDATE, Pods: copyPods(updatePods), Source: source}
-	deletes = &nodetypes.PodUpdate{Op: nodetypes.DELETE, Pods: copyPods(deletePods), Source: source}
-	removes = &nodetypes.PodUpdate{Op: nodetypes.REMOVE, Pods: copyPods(removePods), Source: source}
-	reconciles = &nodetypes.PodUpdate{Op: nodetypes.RECONCILE, Pods: copyPods(reconcilePods), Source: source}
+	adds = &nodetypes.PodUpdate{Op: nodetypes.ADD_POD, Pods: copyPods(addPods), Source: source}
+	updates = &nodetypes.PodUpdate{Op: nodetypes.UPDATE_POD, Pods: copyPods(updatePods), Source: source}
+	deletes = &nodetypes.PodUpdate{Op: nodetypes.DELETE_POD, Pods: copyPods(deletePods), Source: source}
+	removes = &nodetypes.PodUpdate{Op: nodetypes.REMOVE_POD, Pods: copyPods(removePods), Source: source}
+	reconciles = &nodetypes.PodUpdate{Op: nodetypes.RECONCILE_POD, Pods: copyPods(reconcilePods), Source: source}
 
 	return adds, updates, deletes, removes, reconciles
 }
@@ -368,48 +372,48 @@ func filterInvalidPods(pods []*v1.Pod, source string, recorder record.EventRecor
 	return
 }
 
-// Annotations that the nodelet adds to the pod.
-var localAnnotations = []string{
-	nodetypes.ConfigSourceAnnotationKey,
-	nodetypes.ConfigMirrorAnnotationKey,
-	nodetypes.ConfigFirstSeenAnnotationKey,
-}
-
-func isLocalAnnotationKey(key string) bool {
-	for _, localKey := range localAnnotations {
-		if key == localKey {
-			return true
-		}
-	}
-	return false
-}
-
-// isAnnotationMapEqual returns true if the existing annotation Map is equal to candidate except
-// for local annotations.
-func isAnnotationMapEqual(existingMap, candidateMap map[string]string) bool {
-	if candidateMap == nil {
-		candidateMap = make(map[string]string)
-	}
-	for k, v := range candidateMap {
-		if isLocalAnnotationKey(k) {
-			continue
-		}
-		if existingValue, ok := existingMap[k]; ok && existingValue == v {
-			continue
-		}
-		return false
-	}
-	for k := range existingMap {
-		if isLocalAnnotationKey(k) {
-			continue
-		}
-		// stale entry in existing map.
-		if _, exists := candidateMap[k]; !exists {
-			return false
-		}
-	}
-	return true
-}
+// // Annotations that the nodelet adds to the pod.
+// var localAnnotations = []string{
+// 	nodetypes.ConfigSourceAnnotationKey,
+// 	nodetypes.ConfigMirrorAnnotationKey,
+// 	nodetypes.ConfigFirstSeenAnnotationKey,
+// }
+//
+// func isLocalAnnotationKey(key string) bool {
+// 	for _, localKey := range localAnnotations {
+// 		if key == localKey {
+// 			return true
+// 		}
+// 	}
+// 	return false
+// }
+//
+// // isAnnotationMapEqual returns true if the existing annotation Map is equal to candidate except
+// // for local annotations.
+// func isAnnotationMapEqual(existingMap, candidateMap map[string]string) bool {
+// 	if candidateMap == nil {
+// 		candidateMap = make(map[string]string)
+// 	}
+// 	for k, v := range candidateMap {
+// 		if isLocalAnnotationKey(k) {
+// 			continue
+// 		}
+// 		if existingValue, ok := existingMap[k]; ok && existingValue == v {
+// 			continue
+// 		}
+// 		return false
+// 	}
+// 	for k := range existingMap {
+// 		if isLocalAnnotationKey(k) {
+// 			continue
+// 		}
+// 		// stale entry in existing map.
+// 		if _, exists := candidateMap[k]; !exists {
+// 			return false
+// 		}
+// 	}
+// 	return true
+// }
 
 // recordFirstSeenTime records the first seen time of this pod.
 func recordFirstSeenTime(pod *v1.Pod) {
@@ -493,7 +497,7 @@ func checkAndUpdatePod(existing, ref *v1.Pod) (needUpdate, needReconcile, needGr
 func (s *podStorage) Sync() {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
-	s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET, Source: nodetypes.AllSource}
+	s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET_POD, Source: nodetypes.AllSource}
 }
 
 // Object implements config.Accessor

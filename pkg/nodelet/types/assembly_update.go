@@ -5,41 +5,50 @@ package types
 import (
 	"fmt"
 
-	// kubeapi "gitlab.com/rioos/beedi/pkg/api"
+	 kubeapi "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	 metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
+
+const (
+	ConfigSourceAnnotationKey    = "kubernetes.io/config.source"
+	ConfigMirrorAnnotationKey    = v1.MirrorPodAnnotationKey
+	ConfigFirstSeenAnnotationKey = "kubernetes.io/config.seen"
+	ConfigHashAnnotationKey      = "kubernetes.io/config.hash"
+	CriticalPodAnnotationKey     = "scheduler.alpha.kubernetes.io/critical-pod"
+	CriticalAssemblyAnnotationKey     = "scheduler.alpha.rioos.io/critical-assembly"
 )
 
 // AssemblyOperation defines what changes will be made on a assembly configuration.
 type AssemblyOperation int
 
-// const (
-// 	// This is the current assembly configuration
-// 	SET AssemblyOperation = iota
-// 	// Assemblys with the given ids are new to this source
-// 	ADD
-// 	// Assemblys with the given ids are gracefully deleted from this source
-// 	DELETE
-// 	// Assemblys with the given ids have been removed from this source
-// 	REMOVE
-// 	// Assemblys with the given ids have been updated in this source
-// 	UPDATE
-// 	// Assemblys with the given ids have unexpected status in this source,
-// 	// nodelet should reconcile status with this source
-// 	RECONCILE
-//
-// 	// These constants identify the sources of assemblys
-// 	// Updates from a file
-// 	FileSource = "file"
-// 	// Updates from querying a web page
-// 	HTTPSource = "http"
-// 	// Updates from Kubernetes API Server
-// 	ApiserverSource = "api"
-// 	// Updates from all sources
-// 	AllSource = "*"
-//
-// 	NamespaceDefault = metav1.NamespaceDefault
-// )
+const (
+	// This is the current assembly configuration
+	SET AssemblyOperation = iota
+	// Assemblys with the given ids are new to this source
+	ADD
+	// Assemblys with the given ids are gracefully deleted from this source
+	DELETE
+	// Assemblys with the given ids have been removed from this source
+	REMOVE
+	// Assemblys with the given ids have been updated in this source
+	UPDATE
+	// Assemblys with the given ids have unexpected status in this source,
+	// nodelet should reconcile status with this source
+	RECONCILE
+
+	// These constants identify the sources of assemblys
+	// Updates from a file
+	FileSource = "file"
+	// Updates from querying a web page
+	HTTPSource = "http"
+	// Updates from Kubernetes API Server
+	ApiserverSource = "api"
+	// Updates from all sources
+	AllSource = "*"
+
+	NamespaceDefault = metav1.NamespaceDefault
+)
 
 // AssemblyUpdate defines an operation sent on the channel. You can add or remove single services by
 // sending an array of size one and Op == ADD|REMOVE (with REMOVE, only the ID is required).
@@ -115,17 +124,17 @@ func (sp SyncAssemblyType) String() string {
 	}
 }
 
-// // IsCriticalAssembly returns true if the assembly bears the critical assembly annotation
-// // key. Both the rescheduler and the nodelet use this key to make admission
-// // and scheduling decisions.
-// func IsCriticalAssembly(assembly *v1.Assembly) bool {
-// 	// Critical assemblys are restricted to "kube-system" namespace as of now.
-// 	if assembly.Namespace != kubeapi.NamespaceSystem {
-// 		return false
-// 	}
-// 	val, ok := assembly.Annotations[CriticalAssemblyAnnotationKey]
-// 	if ok && val == "" {
-// 		return true
-// 	}
-// 	return false
-// }
+// IsCriticalAssembly returns true if the assembly bears the critical assembly annotation
+// key. Both the rescheduler and the nodelet use this key to make admission
+// and scheduling decisions.
+func IsCriticalAssembly(assembly *v1.Assembly) bool {
+	// Critical assemblys are restricted to "kube-system" namespace as of now.
+	if assembly.Namespace != kubeapi.NamespaceSystem {
+		return false
+	}
+	val, ok := assembly.Annotations[CriticalAssemblyAnnotationKey]
+	if ok && val == "" {
+		return true
+	}
+	return false
+}

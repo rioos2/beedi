@@ -7,15 +7,6 @@ import (
 
 	kubeapi "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-)
-
-const (
-	ConfigSourceAnnotationKey    = "kubernetes.io/config.source"
-	ConfigMirrorAnnotationKey    = v1.MirrorPodAnnotationKey
-	ConfigFirstSeenAnnotationKey = "kubernetes.io/config.seen"
-	ConfigHashAnnotationKey      = "kubernetes.io/config.hash"
-	CriticalPodAnnotationKey     = "scheduler.alpha.kubernetes.io/critical-pod"
 )
 
 // PodOperation defines what changes will be made on a pod configuration.
@@ -23,31 +14,31 @@ type PodOperation int
 
 const (
 	// This is the current pod configuration
-	SET PodOperation = iota
+	SET_POD PodOperation = iota
 	// Pods with the given ids are new to this source
-	ADD
+	ADD_POD
 	// Pods with the given ids are gracefully deleted from this source
-	DELETE
+	DELETE_POD
 	// Pods with the given ids have been removed from this source
-	REMOVE
+	REMOVE_POD
 	// Pods with the given ids have been updated in this source
-	UPDATE
+	UPDATE_POD
 	// Pods with the given ids have unexpected status in this source,
 	// nodelet should reconcile status with this source
-	RECONCILE
+	RECONCILE_POD
 
-	// These constants identify the sources of pods
-	// Updates from a file
-	FileSource = "file"
-	// Updates from querying a web page
-	HTTPSource = "http"
-	// Updates from Kubernetes API Server
-	ApiserverSource = "api"
-	// Updates from all sources
-	AllSource = "*"
-
-	NamespaceDefault = metav1.NamespaceDefault
-)
+// 	// These constants identify the sources of pods
+// 	// Updates from a file
+// 	FileSource = "file"
+// 	// Updates from querying a web page
+// 	HTTPSource = "http"
+// 	// Updates from Kubernetes API Server
+// 	ApiserverSource = "api"
+// 	// Updates from all sources
+// 	AllSource = "*"
+//
+// 	NamespaceDefault = metav1.NamespaceDefault
+ )
 
 // PodUpdate defines an operation sent on the channel. You can add or remove single services by
 // sending an array of size one and Op == ADD|REMOVE (with REMOVE, only the ID is required).

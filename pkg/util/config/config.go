@@ -63,11 +63,9 @@ func (m *Mux) Channel(source string) chan interface{} {
 	go wait.Until(func() { m.listen(source, newChannel) }, 0, wait.NeverStop)
 	return newChannel
 }
-
+/** RioOS listen pod channel and update it **/
 func (m *Mux) listen(source string, listenChannel <-chan interface{}) {
-	fmt.Println("********Mux****listen***************")
 	for update := range listenChannel {
-			fmt.Println("********Mux****listen****got update***********")
 		m.merger.Merge(source, update)
 	}
 }

@@ -19,7 +19,7 @@ package virtruntime
 import (
 	"sync"
 	"time"
-
+   "fmt"
 	"k8s.io/apimachinery/pkg/types"
 )
 
@@ -88,6 +88,7 @@ func (c *cache) Get(id types.UID) (*AssemblyStatus, error) {
 }
 
 func (c *cache) GetNewerThan(id types.UID, minTime time.Time) (*AssemblyStatus, error) {
+	fmt.Println(":::::::::::::::::::::::GetNewerThan::::::::::::::")
 	ch := c.subscribe(id, minTime)
 	d := <-ch
 	return d.status, d.err
@@ -188,6 +189,7 @@ func (c *cache) subscribe(id types.UID, timestamp time.Time) chan *data {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	d := c.getIfNewerThan(id, timestamp)
+	fmt.Println("*******greaterThan******subscribe**********************",timestamp)
 	if d != nil {
 		// If the cache entry is ready, send the data and return immediately.
 		ch <- d

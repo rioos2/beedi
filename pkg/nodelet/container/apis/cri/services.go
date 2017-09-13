@@ -38,6 +38,12 @@ type ContainerManager interface {
 	Attach(req *runtimeapi.AttachRequest) (*runtimeapi.AttachResponse, error)
 }
 
+// type MachineManager interface {
+// 	CreateMachine(assemblyDomainName string, config *runtimeapi.MachineConfig) (string, error)
+// 	StopMachine(machineID string) error
+// 	RemoveMachine(machineID string) error
+// }
+
 // PodSandboxManager contains methods for operating on PodSandboxes. The methods
 // are thread-safe.
 type PodSandboxManager interface {

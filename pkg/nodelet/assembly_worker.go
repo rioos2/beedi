@@ -138,26 +138,32 @@ func newAssemblyWorkers(syncAssemblyFn syncAssemblyFnType, recorder record.Event
 }
 
 func (p *assemblyWorkers) manageAssemblyLoop(assemblyUpdates <-chan UpdateAssemblyOptions) {
+  fmt.Println("*************manageAssemblyLoop**********")
 	var lastSyncTime time.Time
 	for update := range assemblyUpdates {
+    fmt.Println("************assemblyUpdates***********",update)
 		err := func() error {
+      fmt.Println("************assemblyUpdates****3*******",update.Assembly.UID)
 			assemblyUID := update.Assembly.UID
 			// This is a blocking call that would return only if the cache
 			// has an entry for the assembly that is newer than minRuntimeCache
 			// Time. This ensures the worker doesn't start syncing until
 			// after the cache is at least newer than the finished time of
 			// the previous sync.
-			status, err := p.assemblyCache.GetNewerThan(assemblyUID, lastSyncTime)
-			if err != nil {
-				return err
-			}
-			err = p.syncAssemblyFn(syncAssemblyOptions{
+			// status, err := p.assemblyCache.GetNewerThan(assemblyUID, lastSyncTime)
+			// if err != nil {
+      //   fmt.Println("************GetNewerThan**********",err)
+			// 	return err
+			// }
+      fmt.Println("************syncAssemblyFn*******call***",assemblyUID)
+			err := p.syncAssemblyFn(syncAssemblyOptions{
 				// mirrorAssembly:      update.MirrorAssembly,
 				assembly:            update.Assembly,
-				assemblyStatus:      status,
+			//	assemblyStatus:      status,
 				killAssemblyOptions: update.KillAssemblyOptions,
 				updateType:     update.UpdateType,
 			})
+            fmt.Println(lastSyncTime,"************syncAssemblyFn*******call***",err)
 			lastSyncTime = time.Now()
 			return err
 		}()
@@ -191,6 +197,7 @@ func (p *assemblyWorkers) UpdateAssembly(options *UpdateAssemblyOptions) {
 	p.assemblyLock.Lock()
 	defer p.assemblyLock.Unlock()
 	if assemblyUpdates, exists = p.assemblyUpdates[uid]; !exists {
+    fmt.Println("*******************UpdateAssembly*****NEW***********",assembly.UID)
 		// We need to have a buffer here, because checkForUpdates() method that
 		// puts an update into channel is called from the same goroutine where
 		// the channel is consumed. However, it is guaranteed that in such case
@@ -204,13 +211,16 @@ func (p *assemblyWorkers) UpdateAssembly(options *UpdateAssemblyOptions) {
 		// comment in syncAssembly.
 		go func() {
 			defer runtime.HandleCrash()
+      fmt.Println("=============================")
 			p.manageAssemblyLoop(assemblyUpdates)
 		}()
 	}
+  fmt.Println("*********p.isWorking[assembly.UID]***********",p.isWorking[assembly.UID])
 	if !p.isWorking[assembly.UID] {
 		p.isWorking[assembly.UID] = true
 		assemblyUpdates <- *options
 	} else {
+    fmt.Println("**********p.isWorking[assembly.UID]***else*************")
 		// if a request to kill a assembly is pending, we do not let anything overwrite that request.
 		update, found := p.lastUndeliveredWorkUpdate[assembly.UID]
 		if !found || update.UpdateType != nodetypes.SyncAssemblyKill {

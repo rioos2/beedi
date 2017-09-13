@@ -26,12 +26,10 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"fmt"
 )
 
 // NewSourceApiserver creates a config source that watches and pulls from the apiserver.
 func NewSourceApiserver(c clientset.Interface, nodeName types.NodeName, updates chan<- interface{}) {
-	fmt.Println("***************getPods of this node***************",nodeName)
 	lw := cache.NewListWatchFromClient(c.Core().RESTClient(), "assemblys", metav1.NamespaceAll, fields.OneTermEqualSelector(api.PodHostField, string(nodeName)))
 	newSourceApiserverFromLW(lw, updates)
 }
@@ -39,21 +37,18 @@ func NewSourceApiserver(c clientset.Interface, nodeName types.NodeName, updates 
 // newSourceApiserverFromLW holds creates a config source that watches and pulls from the apiserver.
 func newSourceApiserverFromLW(lw cache.ListerWatcher, updates chan<- interface{}) {
 	send := func(objs []interface{}) {
-		fmt.Println("*************send*****New Assembly*********no. of object****",len(objs))
 		var assemblys []*v1.Assembly
 		for _, o := range objs {
-			// fmt.Printf("\n  *************each object***************%#v",o.(*v1.Assembly))
 			assemblys = append(assemblys, o.(*v1.Assembly))
 		}
-		fmt.Printf("\n  *************appended object***************%#v",assemblys)
-		updates <- nodetypes.PodUpdate{Assemblys: assemblys, Op: nodetypes.SET, Source: nodetypes.ApiserverSource}
+		updates <- nodetypes.AssemblyUpdate{Assemblys: assemblys, Op: nodetypes.SET, Source: nodetypes.ApiserverSource}
 	}
 	// send := func(objs []interface{}) {
 	// 	var pods []*v1.Pod
 	// 	for _, o := range objs {
 	// 		pods = append(pods, o.(*v1.Pod))
 	// 	}
-	// 	updates <- nodetypes.PodUpdate{Pods: pods, Op: nodetypes.SET, Source: nodetypes.ApiserverSource}
+	// 	updates <- nodetypes.PodUpdate{Pods: pods, Op: nodetypes.SET_POD, Source: nodetypes.ApiserverSource}
 	// }
 
 	cache.NewReflector(lw, &v1.Assembly{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run()

@@ -47,6 +47,7 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	// utilversion "gitlab.com/rioos/beedi/pkg/util/version"
   "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
+	riolib "gitlab.com/rioos/beedi/pkg/nodelet/virtualmachine/libvirt"
 )
 
 const (
@@ -126,6 +127,7 @@ func NewRioVirtRuntimeManager(
 	// imagePullQPS float32,
 	// imagePullBurst int,
 	// cpuCFSQuota bool,
+	 libvirtService riolib.LibvirtRuntimeService, 
 	// runtimeService internalapi.RuntimeService,
 	// imageService internalapi.ImageManagerService,
 ) (RioVirtRuntime, error) {
@@ -753,7 +755,7 @@ func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.Assembl
 	// if assemblyContainerChanges.CreateSandbox && len(assemblyContainerChanges.ContainersToStart) > 0 {
 	// 	var msg string
 	// 	var err error
-  //
+	//
 	// 	glog.V(4).Infof("Creating sandbox for assembly %q", format.Assembly(assembly))
 	// 	createSandboxResult := virtruntime.NewSyncResult(virtruntime.CreateAssemblySandbox, format.Assembly(assembly))
 	// 	result.AddSyncResult(createSandboxResult)
@@ -764,14 +766,14 @@ func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.Assembl
 	// 		return
 	// 	}
 	// 	glog.V(4).Infof("Created AssemblySandbox %q for assembly %q", assemblySandboxID, format.Assembly(assembly))
-  //
+	//
 	// 	assemblySandboxStatus, err := m.runtimeService.AssemblySandboxStatus(assemblySandboxID)
 	// 	if err != nil {
 	// 		glog.Errorf("Failed to get assembly sandbox status: %v; Skipping assembly %q", err, format.Assembly(assembly))
 	// 		result.Fail(err)
 	// 		return
 	// 	}
-  //
+	//
 	// 	// If we ever allow updating a assembly from non-host-network to
 	// 	// host-network, we may use a stale IP.
 	// 	if !virtruntime.IsHostNetworkAssembly(assembly) {
@@ -780,7 +782,7 @@ func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.Assembl
 	// 		glog.V(4).Infof("Determined the ip %q for assembly %q after sandbox changed", assemblyIP, format.Assembly(assembly))
 	// 	}
 	// }
-  //
+	//
 	// // Get assemblySandboxConfig for containers to start.
 	// configAssemblySandboxResult := virtruntime.NewSyncResult(virtruntime.ConfigAssemblySandbox, assemblySandboxID)
 	// result.AddSyncResult(configAssemblySandboxResult)
@@ -791,8 +793,8 @@ func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.Assembl
 	// 	configAssemblySandboxResult.Fail(virtruntime.ErrConfigAssemblySandbox, message)
 	// 	return
 	// }
-  //
-	// // Step 5: start init containers.
+	//
+	// // // Step 5: start init containers.
 	// status, next, done := findNextInitContainerToRun(assembly, assemblyStatus)
 	// if status != nil && status.ExitCode != 0 {
 	// 	// container initialization has failed, flag the assembly as failed
@@ -810,26 +812,26 @@ func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.Assembl
 	// 		glog.V(4).Infof("No containers to start, stopping at init container %+v in assembly %v", next.Name, format.Assembly(assembly))
 	// 		return
 	// 	}
-  //
+	//
 	// 	// If we need to start the next container, do so now then exit
 	// 	container := next
 	// 	startContainerResult := virtruntime.NewSyncResult(virtruntime.StartContainer, container.Name)
 	// 	result.AddSyncResult(startContainerResult)
-  //
+	//
 	// 	isInBackOff, msg, err := m.doBackOff(assembly, container, assemblyStatus, backOff)
 	// 	if isInBackOff {
 	// 		startContainerResult.Fail(err, msg)
 	// 		glog.V(4).Infof("Backing Off restarting init container %+v in assembly %v", container, format.Assembly(assembly))
 	// 		return
 	// 	}
-  //
+	//
 	// 	glog.V(4).Infof("Creating init container %+v in assembly %v", container, format.Assembly(assembly))
 	// 	if msg, err := m.startContainer(assemblySandboxID, assemblySandboxConfig, container, assembly, assemblyStatus, pullSecrets, assemblyIP); err != nil {
 	// 		startContainerResult.Fail(err, msg)
 	// 		utilruntime.HandleError(fmt.Errorf("init container start failed: %v: %s", err, msg))
 	// 		return
 	// 	}
-  //
+	//
 	// 	// Successfully started the container; clear the entry in the failure
 	// 	glog.V(4).Infof("Completed init container %q for assembly %q", container.Name, format.Assembly(assembly))
 	// 	return
@@ -843,7 +845,7 @@ func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.Assembl
 	// 	glog.V(4).Infof("Not all init containers have succeeded for assembly %v", format.Assembly(assembly))
 	// 	return
 	// }
-  //
+
 	// // Step 6: start containers in assemblyContainerChanges.ContainersToStart.
 	// for idx := range assemblyContainerChanges.ContainersToStart {
 	// 	container := &assembly.Spec.Containers[idx]
