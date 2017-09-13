@@ -830,7 +830,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		}
 		req.Header = r.headers
     // ** RioOS ** final api server request url
-		// fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
+		fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
 
 		r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 		if retries > 0 {

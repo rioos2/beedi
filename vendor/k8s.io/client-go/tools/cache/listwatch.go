@@ -92,7 +92,9 @@ func (lw *ListWatch) List(options metav1.ListOptions) (runtime.Object, error) {
 
 // Watch a set of apiserver resources
 func (lw *ListWatch) Watch(options metav1.ListOptions) (watch.Interface, error) {
-	return lw.WatchFunc(options)
+	//return lw.WatchFunc(options)
+	return nil, nil
+
 }
 
 // TODO: check for watch expired error and retry watch from latest point?  Same issue exists for Until.

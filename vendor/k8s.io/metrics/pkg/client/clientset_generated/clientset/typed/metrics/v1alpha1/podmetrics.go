@@ -17,11 +17,16 @@ limitations under the License.
 package v1alpha1
 
 import (
+	"fmt"
+	// "gitlab.com/rioos/beedi/pkg/credentialprovider"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
 	v1alpha1 "k8s.io/metrics/pkg/apis/metrics/v1alpha1"
 	scheme "k8s.io/metrics/pkg/client/clientset_generated/clientset/scheme"
+	"net/http"
+	"io/ioutil"
+	"encoding/json"
 )
 
 // PodMetricsesGetter has a method to return a PodMetricsInterface.
@@ -67,14 +72,49 @@ func (c *podMetricses) Get(name string, options v1.GetOptions) (result *v1alpha1
 
 // List takes label and field selectors, and returns the list of PodMetricses that match those selectors.
 func (c *podMetricses) List(opts v1.ListOptions) (result *v1alpha1.PodMetricsList, err error) {
-	result = &v1alpha1.PodMetricsList{}
-	err = c.client.Get().
-		Namespace(c.ns).
-		Resource("pods").
-		VersionedParams(&opts, scheme.ParameterCodec).
-		Do().
-		Into(result)
+	// result = &v1alpha1.PodMetricsList{}
+		fmt.Println("111111111111111111111111111111100000000000000000000000000333333333333333333333333333")
+
+	result = &v1alpha1.PodMetricsList{
+
+	}
+
+
+
+
+	res, err := http.Get("http://localhost:9090/api/v1/query_range?query=node_cpu&start=1504168614.97&end=1504172214.97&step=14&_=1504168062729")
+
+// res, err := http.Get("http://localhost:9090/api/v1/query_range?query=node_cpu&start=1504168614.97&end=1504172214.97&step=14&_=1504168062729")
+if err != nil {
+				panic(err.Error())
+}
+
+body, err := ioutil.ReadAll(res.Body)
+if err != nil {
+				panic(err.Error())
+}
+
+s, err := getStations([]byte(body))
+
+
+for i := range s.Data.Result {
+	fmt.Println("qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq000000000000000000")
+
+        fmt.Println(s.Data.Result[i].Values)
+    }
+
 	return
+}
+
+func getStations(body []byte) (*v1alpha1.Prometheus, error) {
+    var s = new(v1alpha1.Prometheus)
+    //err := json.Unmarshal(body.data.result[0].values, &s)
+ err := json.Unmarshal(body, &s)
+    if(err != nil){
+        fmt.Println("whoops:", err)
+    }
+				fmt.Println("111111111111111111111111111111100000000000000000000000000333333333333333333333333333")
+    return s, err
 }
 
 // Watch returns a watch.Interface that watches the requested podMetricses.

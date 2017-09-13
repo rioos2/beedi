@@ -92,21 +92,26 @@ func ResyncPeriod(s *options.CMServer) func() time.Duration {
 // Run runs the CMServer.  This should never exit.
 func Run(s *options.CMServer) error {
 	// To help debugging, immediately log version
+	fmt.Println("wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww2")
+
 	glog.Infof("Version: %+v", version.Get())
 	if err := s.Validate(KnownControllers(), ControllersDisabledByDefault.List()); err != nil {
 		return err
 	}
+	fmt.Println("wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww3")
 
 	if c, err := configz.New("componentconfig"); err == nil {
 		c.Set(s.KubeControllerManagerConfiguration)
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}
+	fmt.Println("wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww4")
 
 	kubeconfig, err := clientcmd.BuildConfigFromFlags(s.Master, s.Kubeconfig)
 	if err != nil {
 		return err
 	}
+	fmt.Println("wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww5")
 
 	kubeconfig.ContentConfig.ContentType = s.ContentType
 	// Override kubeconfig qps/burst settings from flags
@@ -117,6 +122,7 @@ func Run(s *options.CMServer) error {
 		glog.Fatalf("Invalid API configuration: %v", err)
 	}
 	leaderElectionClient := clientset.NewForConfigOrDie(restclient.AddUserAgent(kubeconfig, "leader-election"))
+	fmt.Println("wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww6")
 
 	go func() {
 		mux := http.NewServeMux()
@@ -130,6 +136,8 @@ func Run(s *options.CMServer) error {
 				goruntime.SetBlockProfileRate(1)
 			}
 		}
+		fmt.Println("wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww7")
+
 		configz.InstallHandler(mux)
 		mux.Handle("/metrics", prometheus.Handler())
 
@@ -137,6 +145,8 @@ func Run(s *options.CMServer) error {
 			Addr:    net.JoinHostPort(s.Address, strconv.Itoa(int(s.Port))),
 			Handler: mux,
 		}
+		fmt.Println("wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww8")
+
 		glog.Fatal(server.ListenAndServe())
 	}()
 
@@ -144,11 +154,14 @@ func Run(s *options.CMServer) error {
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubeClient.Core().RESTClient()).Events("")})
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "controller-manager"})
+	fmt.Println("wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww9")
 
 	run := func(stop <-chan struct{}) {
 		rootClientBuilder := controller.SimpleControllerClientBuilder{
 			ClientConfig: kubeconfig,
 		}
+		fmt.Println("wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww10")
+
 		var clientBuilder controller.ControllerClientBuilder
 		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
 			clientBuilder = controller.SAControllerClientBuilder{
@@ -296,13 +309,14 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
 	//controllers["namespace"] = startNamespaceController
 	// controllers["deployment"] = startDeploymentController
-	//controllers["assemblyfactory"] = startAssemblyFactoryController
+	// controllers["assemblyfactory"] = startAssemblyFactoryController
 	//controllers["replicationcontroller"] = startReplicationController
-	//controllers["assemblycreate"] = startAssemblyCreateController
+	// controllers["assemblycreate"] = startAssemblyCreateController
 
 	//controllers["cronjob"] = startCronJobController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
 	controllers["horizontalpodautoscaling"] = startHPAController
+	controllers["assemblyautoscaling"] = startHAAController
 
 	return controllers
 }

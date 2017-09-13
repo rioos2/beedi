@@ -7,7 +7,7 @@
 package app
 
 import (
-//	"fmt"
+	"fmt"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler"
 	assemblyautoscaler "gitlab.com/rioos/beedi/pkg/controller/assemblyautoscaler"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
@@ -21,6 +21,7 @@ func startHPAController(ctx ControllerContext) (bool, error) {
 		return false, nil
 	}*/
 	// use the new-style clients if support for custom metrics is enabled
+	fmt.Println("00000000000000000000000000000000000000000000000000000000000qq")
 	return startHPAControllerWithRESTClient(ctx)
 }
 
@@ -30,10 +31,14 @@ func startHPAControllerWithRESTClient(ctx ControllerContext) (bool, error) {
 		resourceclient.NewForConfigOrDie(clientConfig),
 		custom_metrics.NewForConfigOrDie(clientConfig),
 	)
+	fmt.Println("00000000000000000000000000000000000000000000000000000000000qq0")
+
 	return startHPAControllerWithMetricsClient(ctx, metricsClient)
 }
 
 func startHPAControllerWithMetricsClient(ctx ControllerContext, metricsClient metrics.MetricsClient) (bool, error) {
+	fmt.Println("00000000000000000000000000000000000000000000000000000000000qq1")
+
 	hpaClient := ctx.ClientBuilder.ClientOrDie("horizontal-pod-autoscaler")
 	replicaCalc := podautoscaler.NewReplicaCalculator(metricsClient, hpaClient.Core())
 	go podautoscaler.NewHorizontalController(
@@ -53,6 +58,8 @@ func startHAAController(ctx ControllerContext) (bool, error) {
 	//if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
 	//	return false, nil
 	//}
+	fmt.Println("00000000000000000000000000000000000000000000000000000000000qq2")
+
 
 	haaClient := ctx.ClientBuilder.ClientOrDie("horizontal-assembly-autoscaler")
 	go assemblyautoscaler.NewHorizontalController(

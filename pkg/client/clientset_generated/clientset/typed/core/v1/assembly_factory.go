@@ -9,7 +9,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	"fmt"
+	// "fmt"
 )
 
 // AssemblyFactorysGetter has a method to return a AssemblyFactoryInterface.

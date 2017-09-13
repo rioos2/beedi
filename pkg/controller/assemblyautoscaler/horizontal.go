@@ -90,11 +90,14 @@ func NewHorizontalController(
 }
 
 func (a *HorizontalController) Run(stopCh <-chan struct{}) {
+	fmt.Println("*********************************************assemblyautoscaler***********************************")
 	defer utilruntime.HandleCrash()
 	defer a.queue.ShutDown()
 
 	glog.Infof("Starting HPA controller")
 	defer glog.Infof("Shutting down HPA controller")
+	fmt.Println("*********************************************assemblyautoscaler***********************************")
+	fmt.Println(a.hpaListerSynced)
 
 	if !controller.WaitForCacheSync("HPA", stopCh, a.hpaListerSynced) {
 		return
@@ -108,6 +111,8 @@ func (a *HorizontalController) Run(stopCh <-chan struct{}) {
 
 // obj could be an *v1.HorizontalPodAutoscaler, or a DeletionFinalStateUnknown marker item.
 func (a *HorizontalController) updateHPA(old, cur interface{}) {
+	fmt.Printf("**********************************************%v", a)
+
 	a.enqueueHPA(cur)
 }
 
@@ -187,7 +192,6 @@ func (a *HorizontalController) synAutoscaler(hpav1Shared *autoscalingv2.Horizont
 		return fmt.Errorf("failed to convert the given HPA to %s: %v", autoscalingv2.SchemeGroupVersion.String(), err)
 	}
 	hpa := hpaRaw.(*autoscalingv2.HorizontalPodAutoscaler)
-
 	if hpa.Status.DesiredReplicas == 0 {
 
 		glog.Infof("Replicas is 0 so skip the HPA")

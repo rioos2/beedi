@@ -11,7 +11,7 @@ import (
 	autoscaling_v2 "k8s.io/api/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	watch "k8s.io/apimachinery/pkg/watch"
+	// watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
 )
@@ -33,9 +33,9 @@ func newHorizontalPodAutoscalerInformer(client clientset.Interface, resyncPeriod
 			ListFunc: func(options v1.ListOptions) (runtime.Object, error) {
 				return client.Autoscalingv1().HorizontalPodAutoscalers(v1.NamespaceAll).List(options)
 			},
-			WatchFunc: func(options v1.ListOptions) (watch.Interface, error) {
-				return client.Autoscalingv1().HorizontalPodAutoscalers(v1.NamespaceAll).Watch(options)
-			},
+		//	WatchFunc: func(options v1.ListOptions) (watch.Interface, error) {
+			//	return client.Autoscalingv1().HorizontalPodAutoscalers(v1.NamespaceAll).Watch(options)
+			//},
 		},
 		&autoscaling_v2.HorizontalPodAutoscaler{},
 		resyncPeriod,
