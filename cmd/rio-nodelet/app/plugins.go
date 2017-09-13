@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc.  */
 
 package app
 /*
@@ -24,9 +10,9 @@ import (
 	_ "gitlab.com/rioos/beedi/pkg/credentialprovider/gcp"
 	_ "gitlab.com/rioos/beedi/pkg/credentialprovider/rancher"
 	// Network plugins
-	"gitlab.com/rioos/beedi/pkg/nodelet/network"
-	"gitlab.com/rioos/beedi/pkg/nodelet/network/cni"
-	"gitlab.com/rioos/beedi/pkg/nodelet/network/kubenet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/kubenet"
 	// Volume plugins
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/aws_ebs"

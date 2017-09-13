@@ -21,7 +21,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
+	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"time"
 )
 

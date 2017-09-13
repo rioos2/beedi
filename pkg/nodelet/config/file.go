@@ -59,7 +59,7 @@ func new(path string, nodeName types.NodeName, period time.Duration, updates cha
 		for _, o := range objs {
 			pods = append(pods, o.(*v1.Pod))
 		}
-		updates <- kubetypes.PodUpdate{Pods: pods, Op: kubetypes.SET, Source: kubetypes.FileSource}
+		updates <- kubetypes.PodUpdate{Pods: pods, Op: kubetypes.SET_POD, Source: kubetypes.FileSource}
 	}
 	store := cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc)
 	return &sourceFile{
@@ -89,7 +89,7 @@ func (s *sourceFile) resetStoreFromPath() error {
 			return err
 		}
 		// Emit an update with an empty PodList to allow FileSource to be marked as seen
-		s.updates <- kubetypes.PodUpdate{Pods: []*v1.Pod{}, Op: kubetypes.SET, Source: kubetypes.FileSource}
+		s.updates <- kubetypes.PodUpdate{Pods: []*v1.Pod{}, Op: kubetypes.SET_POD, Source: kubetypes.FileSource}
 		return fmt.Errorf("path does not exist, ignoring")
 	}
 
@@ -101,7 +101,7 @@ func (s *sourceFile) resetStoreFromPath() error {
 		}
 		if len(pods) == 0 {
 			// Emit an update with an empty PodList to allow FileSource to be marked as seen
-			s.updates <- kubetypes.PodUpdate{Pods: pods, Op: kubetypes.SET, Source: kubetypes.FileSource}
+			s.updates <- kubetypes.PodUpdate{Pods: pods, Op: kubetypes.SET_POD, Source: kubetypes.FileSource}
 			return nil
 		}
 		return s.replaceStore(pods...)

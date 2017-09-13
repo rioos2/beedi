@@ -31,9 +31,9 @@ import (
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
+	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util/config"
 )
@@ -63,7 +63,7 @@ type PodConfig struct {
 	mux  *config.Mux
 
 	// the channel of denormalized changes passed to listeners
-	updates chan kubetypes.PodUpdate
+	updates chan nodetypes.PodUpdate
 
 	// contains the list of all configured sources
 	sourcesLock sync.Mutex
@@ -73,7 +73,7 @@ type PodConfig struct {
 // NewPodConfig creates an object that can merge many configuration sources into a stream
 // of normalized updates to a pod configuration.
 func NewPodConfig(mode PodConfigNotificationMode, recorder record.EventRecorder) *PodConfig {
-	updates := make(chan kubetypes.PodUpdate, 50)
+	updates := make(chan nodetypes.PodUpdate, 50)
 	storage := newPodStorage(updates, mode, recorder)
 	podConfig := &PodConfig{
 		pods:    storage,
@@ -104,7 +104,7 @@ func (c *PodConfig) SeenAllSources(seenSources sets.String) bool {
 }
 
 // Updates returns a channel of updates to the configuration, properly denormalized.
-func (c *PodConfig) Updates() <-chan kubetypes.PodUpdate {
+func (c *PodConfig) Updates() <-chan nodetypes.PodUpdate {
 	return c.updates
 }
 
@@ -126,7 +126,7 @@ type podStorage struct {
 	// ensures that updates are delivered in strict order
 	// on the updates channel
 	updateLock sync.Mutex
-	updates    chan<- kubetypes.PodUpdate
+	updates    chan<- nodetypes.PodUpdate
 
 	// contains the set of all sources that have sent at least one SET
 	sourcesSeenLock sync.RWMutex
@@ -139,7 +139,7 @@ type podStorage struct {
 // TODO: PodConfigNotificationMode could be handled by a listener to the updates channel
 // in the future, especially with multiple listeners.
 // TODO: allow initialization of the current state of the store with snapshotted version.
-func newPodStorage(updates chan<- kubetypes.PodUpdate, mode PodConfigNotificationMode, recorder record.EventRecorder) *podStorage {
+func newPodStorage(updates chan<- nodetypes.PodUpdate, mode PodConfigNotificationMode, recorder record.EventRecorder) *podStorage {
 	return &podStorage{
 		pods:        make(map[string]map[types.UID]*v1.Pod),
 		mode:        mode,
@@ -155,11 +155,13 @@ func newPodStorage(updates chan<- kubetypes.PodUpdate, mode PodConfigNotificatio
 func (s *podStorage) Merge(source string, change interface{}) error {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
-
+  fmt.Println("**********podStorage****Merge*****",source)
 	seenBefore := s.sourcesSeen.Has(source)
+	fmt.Println("****seenBefore**** : ",seenBefore)
 	adds, updates, deletes, removes, reconciles := s.merge(source, change)
+	fmt.Println("*******************after merge gets splited pods ********")
 	firstSet := !seenBefore && s.sourcesSeen.Has(source)
-
+  fmt.Println("****firstSet**** : ",firstSet)
 	// deliver update notifications
 	switch s.mode {
 	case PodConfigNotificationIncremental:
@@ -173,12 +175,14 @@ func (s *podStorage) Merge(source string, change interface{}) error {
 			s.updates <- *updates
 		}
 		if len(deletes.Pods) > 0 {
+			fmt.Println("**********************")
 			s.updates <- *deletes
 		}
 		if firstSet && len(adds.Pods) == 0 && len(updates.Pods) == 0 && len(deletes.Pods) == 0 {
 			// Send an empty update when first seeing the source and there are
 			// no ADD or UPDATE or DELETE pods from the source. This signals nodelet that
 			// the source is ready.
+			fmt.Println("************firstSet********all empty*****signals nodelet that the source is ready.******")
 			s.updates <- *adds
 		}
 		// Only add reconcile support here, because nodelet doesn't support Snapshot update now.
@@ -188,7 +192,7 @@ func (s *podStorage) Merge(source string, change interface{}) error {
 
 	case PodConfigNotificationSnapshotAndUpdates:
 		if len(removes.Pods) > 0 || len(adds.Pods) > 0 || firstSet {
-			s.updates <- kubetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: kubetypes.SET, Source: source}
+			s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET_POD, Source: source}
 		}
 		if len(updates.Pods) > 0 {
 			s.updates <- *updates
@@ -199,7 +203,7 @@ func (s *podStorage) Merge(source string, change interface{}) error {
 
 	case PodConfigNotificationSnapshot:
 		if len(updates.Pods) > 0 || len(deletes.Pods) > 0 || len(adds.Pods) > 0 || len(removes.Pods) > 0 || firstSet {
-			s.updates <- kubetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: kubetypes.SET, Source: source}
+			s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET_POD, Source: source}
 		}
 
 	case PodConfigNotificationUnknown:
@@ -211,7 +215,7 @@ func (s *podStorage) Merge(source string, change interface{}) error {
 	return nil
 }
 
-func (s *podStorage) merge(source string, change interface{}) (adds, updates, deletes, removes, reconciles *kubetypes.PodUpdate) {
+func (s *podStorage) merge(source string, change interface{}) (adds, updates, deletes, removes, reconciles *nodetypes.PodUpdate) {
 	s.podLock.Lock()
 	defer s.podLock.Unlock()
 
@@ -236,7 +240,7 @@ func (s *podStorage) merge(source string, change interface{}) (adds, updates, de
 			if ref.Annotations == nil {
 				ref.Annotations = make(map[string]string)
 			}
-			ref.Annotations[kubetypes.ConfigSourceAnnotationKey] = source
+			ref.Annotations[nodetypes.ConfigSourceAnnotationKey] = source
 			if existing, found := oldPods[ref.UID]; found {
 				pods[ref.UID] = existing
 				needUpdate, needReconcile, needGracefulDelete := checkAndUpdatePod(existing, ref)
@@ -255,12 +259,12 @@ func (s *podStorage) merge(source string, change interface{}) (adds, updates, de
 		}
 	}
 
-	update := change.(kubetypes.PodUpdate)
+	update := change.(nodetypes.PodUpdate)
 	// The InitContainers and InitContainerStatuses fields are lost during
 	// serialization and deserialization. They are conveyed via Annotations.
 	// Setting these fields here so that nodelet doesn't have to check for
 	// annotations.
-	if source == kubetypes.ApiserverSource {
+	if source == nodetypes.ApiserverSource {
 		for _, pod := range update.Pods {
 			if err := podutil.SetInitContainersAndStatuses(pod); err != nil {
 				glog.Error(err)
@@ -268,17 +272,17 @@ func (s *podStorage) merge(source string, change interface{}) (adds, updates, de
 		}
 	}
 	switch update.Op {
-	case kubetypes.ADD, kubetypes.UPDATE, kubetypes.DELETE:
-		if update.Op == kubetypes.ADD {
+	case nodetypes.ADD_POD, nodetypes.UPDATE_POD, nodetypes.DELETE_POD:
+		if update.Op == nodetypes.ADD_POD {
 			glog.V(4).Infof("Adding new pods from source %s : %v", source, update.Pods)
-		} else if update.Op == kubetypes.DELETE {
+		} else if update.Op == nodetypes.DELETE_POD {
 			glog.V(4).Infof("Graceful deleting pods from source %s : %v", source, update.Pods)
 		} else {
 			glog.V(4).Infof("Updating pods from source %s : %v", source, update.Pods)
 		}
 		updatePodsFunc(update.Pods, pods, pods)
 
-	case kubetypes.REMOVE:
+	case nodetypes.REMOVE_POD:
 		glog.V(4).Infof("Removing pods from source %s : %v", source, update.Pods)
 		for _, value := range update.Pods {
 			if existing, found := pods[value.UID]; found {
@@ -290,7 +294,7 @@ func (s *podStorage) merge(source string, change interface{}) (adds, updates, de
 			// this is a no-op
 		}
 
-	case kubetypes.SET:
+	case nodetypes.SET_POD:
 		glog.V(4).Infof("Setting pods for source %s", source)
 		s.markSourceSet(source)
 		// Clear the old map entries by just creating a new map
@@ -311,11 +315,11 @@ func (s *podStorage) merge(source string, change interface{}) (adds, updates, de
 
 	s.pods[source] = pods
 
-	adds = &kubetypes.PodUpdate{Op: kubetypes.ADD, Pods: copyPods(addPods), Source: source}
-	updates = &kubetypes.PodUpdate{Op: kubetypes.UPDATE, Pods: copyPods(updatePods), Source: source}
-	deletes = &kubetypes.PodUpdate{Op: kubetypes.DELETE, Pods: copyPods(deletePods), Source: source}
-	removes = &kubetypes.PodUpdate{Op: kubetypes.REMOVE, Pods: copyPods(removePods), Source: source}
-	reconciles = &kubetypes.PodUpdate{Op: kubetypes.RECONCILE, Pods: copyPods(reconcilePods), Source: source}
+	adds = &nodetypes.PodUpdate{Op: nodetypes.ADD_POD, Pods: copyPods(addPods), Source: source}
+	updates = &nodetypes.PodUpdate{Op: nodetypes.UPDATE_POD, Pods: copyPods(updatePods), Source: source}
+	deletes = &nodetypes.PodUpdate{Op: nodetypes.DELETE_POD, Pods: copyPods(deletePods), Source: source}
+	removes = &nodetypes.PodUpdate{Op: nodetypes.REMOVE_POD, Pods: copyPods(removePods), Source: source}
+	reconciles = &nodetypes.PodUpdate{Op: nodetypes.RECONCILE_POD, Pods: copyPods(reconcilePods), Source: source}
 
 	return adds, updates, deletes, removes, reconciles
 }
@@ -368,53 +372,53 @@ func filterInvalidPods(pods []*v1.Pod, source string, recorder record.EventRecor
 	return
 }
 
-// Annotations that the nodelet adds to the pod.
-var localAnnotations = []string{
-	kubetypes.ConfigSourceAnnotationKey,
-	kubetypes.ConfigMirrorAnnotationKey,
-	kubetypes.ConfigFirstSeenAnnotationKey,
-}
-
-func isLocalAnnotationKey(key string) bool {
-	for _, localKey := range localAnnotations {
-		if key == localKey {
-			return true
-		}
-	}
-	return false
-}
-
-// isAnnotationMapEqual returns true if the existing annotation Map is equal to candidate except
-// for local annotations.
-func isAnnotationMapEqual(existingMap, candidateMap map[string]string) bool {
-	if candidateMap == nil {
-		candidateMap = make(map[string]string)
-	}
-	for k, v := range candidateMap {
-		if isLocalAnnotationKey(k) {
-			continue
-		}
-		if existingValue, ok := existingMap[k]; ok && existingValue == v {
-			continue
-		}
-		return false
-	}
-	for k := range existingMap {
-		if isLocalAnnotationKey(k) {
-			continue
-		}
-		// stale entry in existing map.
-		if _, exists := candidateMap[k]; !exists {
-			return false
-		}
-	}
-	return true
-}
+// // Annotations that the nodelet adds to the pod.
+// var localAnnotations = []string{
+// 	nodetypes.ConfigSourceAnnotationKey,
+// 	nodetypes.ConfigMirrorAnnotationKey,
+// 	nodetypes.ConfigFirstSeenAnnotationKey,
+// }
+//
+// func isLocalAnnotationKey(key string) bool {
+// 	for _, localKey := range localAnnotations {
+// 		if key == localKey {
+// 			return true
+// 		}
+// 	}
+// 	return false
+// }
+//
+// // isAnnotationMapEqual returns true if the existing annotation Map is equal to candidate except
+// // for local annotations.
+// func isAnnotationMapEqual(existingMap, candidateMap map[string]string) bool {
+// 	if candidateMap == nil {
+// 		candidateMap = make(map[string]string)
+// 	}
+// 	for k, v := range candidateMap {
+// 		if isLocalAnnotationKey(k) {
+// 			continue
+// 		}
+// 		if existingValue, ok := existingMap[k]; ok && existingValue == v {
+// 			continue
+// 		}
+// 		return false
+// 	}
+// 	for k := range existingMap {
+// 		if isLocalAnnotationKey(k) {
+// 			continue
+// 		}
+// 		// stale entry in existing map.
+// 		if _, exists := candidateMap[k]; !exists {
+// 			return false
+// 		}
+// 	}
+// 	return true
+// }
 
 // recordFirstSeenTime records the first seen time of this pod.
 func recordFirstSeenTime(pod *v1.Pod) {
 	glog.V(4).Infof("Receiving a new pod %q", format.Pod(pod))
-	pod.Annotations[kubetypes.ConfigFirstSeenAnnotationKey] = kubetypes.NewTimestamp().GetString()
+	pod.Annotations[nodetypes.ConfigFirstSeenAnnotationKey] = nodetypes.NewTimestamp().GetString()
 }
 
 // updateAnnotations returns an Annotation map containing the api annotation map plus
@@ -469,7 +473,7 @@ func checkAndUpdatePod(existing, ref *v1.Pod) (needUpdate, needReconcile, needGr
 
 	// Overwrite the first-seen time with the existing one. This is our own
 	// internal annotation, there is no need to update.
-	ref.Annotations[kubetypes.ConfigFirstSeenAnnotationKey] = existing.Annotations[kubetypes.ConfigFirstSeenAnnotationKey]
+	ref.Annotations[nodetypes.ConfigFirstSeenAnnotationKey] = existing.Annotations[nodetypes.ConfigFirstSeenAnnotationKey]
 
 	existing.Spec = ref.Spec
 	existing.Labels = ref.Labels
@@ -493,7 +497,7 @@ func checkAndUpdatePod(existing, ref *v1.Pod) (needUpdate, needReconcile, needGr
 func (s *podStorage) Sync() {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
-	s.updates <- kubetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: kubetypes.SET, Source: kubetypes.AllSource}
+	s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET_POD, Source: nodetypes.AllSource}
 }
 
 // Object implements config.Accessor

@@ -23,6 +23,7 @@ import (
 	watch "k8s.io/apimachinery/pkg/watch"
 	scheme "k8s.io/client-go/rioos/scheme"
 	rest "k8s.io/client-go/rest"
+	"fmt"
 )
 
 // AssemblysGetter has a method to return a AssemblyInterface.
@@ -129,6 +130,7 @@ func (c *assemblys) Get(name string, options meta_v1.GetOptions) (result *v1.Ass
 
 // List takes label and field selectors, and returns the list of Assemblys that match those selectors.
 func (c *assemblys) List(opts meta_v1.ListOptions) (result *v1.AssemblyList, err error) {
+  fmt.Println("************* list*k8s.io/client-go/rioos**assemblys****List*************")
 	result = &v1.AssemblyList{}
 	err = c.client.Get().
 		Resource("assemblys").

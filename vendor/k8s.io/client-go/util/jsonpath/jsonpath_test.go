@@ -220,7 +220,7 @@ func TestKubernetes(t *testing.T) {
 		  "metadata":{
 		    "name":"127.0.0.1",
 			"labels":{
-			  "kubernetes.io/hostname":"127.0.0.1"
+			  "rioos.io/hostname":"127.0.0.1"
 			}
 		  },
 		  "status":{
@@ -234,7 +234,7 @@ func TestKubernetes(t *testing.T) {
 		  "metadata":{
 			"name":"127.0.0.2",
 			"labels":{
-			  "kubernetes.io/hostname":"127.0.0.2"
+			  "rioos.io/hostname":"127.0.0.2"
 			}
 		  },
 		  "status":{

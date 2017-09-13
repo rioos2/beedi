@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 // Package factory can set up a scheduler. This code is here instead of
 // plugin/cmd/scheduler for both testability and reuse.
@@ -26,7 +12,7 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/fields"
+	//"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
@@ -189,7 +175,6 @@ func NewConfigFactory(
 	// ScheduledAssemblyLister is something we provide to plug-in functions that
 	// they may need to call.
 	c.scheduledAssemblyLister = assignedAssemblyLister{assemblyInformer.Lister()}
-
 	// Only nodes in the "Ready" condition with status == "True" are schedulable
 	nodeInformer.Informer().AddEventHandlerWithResyncPeriod(
 		cache.ResourceEventHandlerFuncs{
@@ -574,8 +559,10 @@ type assignedAssemblyLister struct {
 	corelisters.AssemblyLister
 }
 
+
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, error) {
+	fmt.Println("***********assignedAssemblyLister****List*****************")
 	list, err := l.AssemblyLister.List(selector)
 	if err != nil {
 		return nil, err
@@ -591,6 +578,7 @@ func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, 
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyLister) Assemblys(namespace string) corelisters.AssemblyNamespaceLister {
+	fmt.Println("***********assignedAssemblyLister************Assemblys()*********")
 	return assignedAssemblyNamespaceLister{l.AssemblyLister.Assemblys(namespace)}
 }
 
@@ -602,6 +590,7 @@ type assignedAssemblyNamespaceLister struct {
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
+		fmt.Println("***********assignedAssemblyNamespaceLister****List*****************")
 	list, err := l.AssemblyNamespaceLister.List(selector)
 	if err != nil {
 		return nil, err
@@ -636,13 +625,15 @@ func (i *assemblyInformer) Informer() cache.SharedIndexInformer {
 }
 
 func (i *assemblyInformer) Lister() corelisters.AssemblyLister {
+	fmt.Println("****************plugin/scheduler/factory***assemblyInformer************")
 	return corelisters.NewAssemblyLister(i.informer.GetIndexer())
 }
 
 // NewAssemblyInformer creates a shared index informer that returns only non-terminal assemblys.
 func NewAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.AssemblyInformer {
-	selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.AssemblySucceeded) + ",status.phase!=" + string(v1.AssemblyFailed))
-	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "assemblys", metav1.NamespaceAll, selector)
+	// we don't need any selector
+	//selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.AssemblySucceeded) + ",status.phase!=" + string(v1.AssemblyFailed))
+	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "assemblys", metav1.NamespaceAll, nil)
 	return &assemblyInformer{
 		informer: cache.NewSharedIndexInformer(lw, &v1.Assembly{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
 	}

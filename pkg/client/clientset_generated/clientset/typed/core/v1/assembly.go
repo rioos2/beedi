@@ -9,6 +9,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
+	"fmt"
 )
 
 // AssemblysGetter has a method to return a AssemblyInterface.
@@ -116,6 +117,7 @@ func (c *assemblys) Get(name string, options metav1.GetOptions) (result *v1.Asse
 
 // List takes label and field selectors, and returns the list of Assemblys that match those selectors.
 func (c *assemblys) List(opts metav1.ListOptions) (result *v1.AssemblyList, err error) {
+	fmt.Println("****************List Assembly******pkg/client*************")
 	result = &v1.AssemblyList{}
 	err = c.client.Get().
 		Resource("assemblys").

@@ -26,10 +26,10 @@ import (
 
 // CMServer is the main context object for the controller manager.
 type CMServer struct {
-	componentconfig.KubeControllerManagerConfiguration
+	componentconfig.RioControllerManagerConfiguration
 
-	Master     string
-	Kubeconfig string
+	AranServer     string
+	RioConfig string
 }
 
 // NewCMServer creates a new CMServer with a default config.
@@ -40,7 +40,7 @@ func NewCMServer() *CMServer {
 	// }
 
 	s := CMServer{
-		KubeControllerManagerConfiguration: componentconfig.KubeControllerManagerConfiguration{
+		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
 			Controllers:                                     []string{"*"},
 			Port:                                            ports.ControllerManagerPort,
 			Address:                                         "0.0.0.0",
@@ -110,6 +110,11 @@ func NewCMServer() *CMServer {
 
 // AddFlags adds flags for a specific CMServer to the specified FlagSet
 func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabledByDefaultControllers []string) {
+
+	fs.StringVar(&s.AranServer, "aran-server", s.AranServer, "The address of the RioOS (aran) API server (overrides any value in kubeconfig)")
+	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to rio controller file with authorization and master location information.")
+
+
 	fs.StringSliceVar(&s.Controllers, "controllers", s.Controllers, fmt.Sprintf(""+
 		"A list of controllers to enable.  '*' enables all on-by-default controllers, 'foo' enables the controller "+
 		"named 'foo', '-foo' disables the controller named 'foo'.\nAll controllers: %s\nDisabled-by-default controllers: %s",
@@ -194,8 +199,6 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.StringVar(&s.CIDRAllocatorType, "cidr-allocator-type", "RangeAllocator",
 		"Type of CIDR allocator to use")
 	fs.BoolVar(&s.ConfigureCloudRoutes, "configure-cloud-routes", true, "Should CIDRs allocated by allocate-node-cidrs be configured on the cloud provider.")
-	fs.StringVar(&s.Master, "master", s.Master, "The address of the Kubernetes API server (overrides any value in kubeconfig)")
-	fs.StringVar(&s.Kubeconfig, "kubeconfig", s.Kubeconfig, "Path to kubeconfig file with authorization and master location information.")
 	fs.StringVar(&s.RootCAFile, "root-ca-file", s.RootCAFile, "If set, this root certificate authority will be included in service account's token secret. This must be a valid PEM-encoded CA bundle.")
 	fs.StringVar(&s.ContentType, "kube-api-content-type", s.ContentType, "Content type of requests sent to apiserver.")
 	fs.Float32Var(&s.KubeAPIQPS, "kube-api-qps", s.KubeAPIQPS, "QPS to use while talking with kubernetes apiserver")
