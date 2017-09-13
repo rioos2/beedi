@@ -396,7 +396,7 @@ type PlanService struct {
 }
 
 type Characteristic struct {
-	Type  CharacteristicType `json:"type,omitempty"`
+	Type  CharacteristicType `json:"service_type,omitempty"`
 	Value string             `json:"value,omitempty"`
 }
 

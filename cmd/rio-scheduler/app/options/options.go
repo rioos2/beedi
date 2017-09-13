@@ -71,7 +71,7 @@ func (s *SchedulerServer) AddFlags(fs *pflag.FlagSet) {
 	fs.Int32Var(&s.Port, "port", s.Port, "The port that the scheduler's http service runs on")
 	fs.StringVar(&s.Address, "address", s.Address, "The IP address to serve on (set to 0.0.0.0 for all interfaces)")
 	fs.StringVar(&s.AlgorithmProvider, "algorithm-provider", s.AlgorithmProvider, "The scheduling algorithm provider to use, one of: "+factory.ListAlgorithmProviders())
-  fs.StringVar(&s.AranServer, "aran-server", s.AranServer, "The address of the RioOS (aran) API server (overrides any value in beedi config)")
+  fs.StringVar(&s.AranServer, "api-server", s.AranServer, "The address of the RioOS API server (overrides any value in beedi config)")
 	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to rio scheduler config file with authorization and master location information.")
 
 
