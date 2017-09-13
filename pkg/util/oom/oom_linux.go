@@ -27,7 +27,7 @@ import (
 	"strconv"
 	"time"
 
-	cmutil "gitlab.com/rioos/beedi/pkg/nodelet/cm/util"
+	cmutil "gitlab.com/rioos/beedi/pkg/nodelet/container/cm/util"
 
 	"github.com/golang/glog"
 )

@@ -24,3 +24,26 @@ func GetPodUID(labels map[string]string) string {
 func GetPodNamespace(labels map[string]string) string {
 	return labels[KubernetesPodNamespaceLabel]
 }
+
+const (
+	RioOSAssemblyNameLabel       = "io.rioos.assembly.name"
+	RioOSAssemblyNamespaceLabel  = "io.rioos.assembly.namespace"
+	RioOSAssemblyUIDLabel        = "io.rioos.assembly.uid"
+	RioOSInstanceNameLabel = "io.rioos.instance.name"
+)
+
+func GetInstanceName(labels map[string]string) string {
+	return labels[RioOSInstanceNameLabel]
+}
+
+func GetAssemblyName(labels map[string]string) string {
+	return labels[RioOSAssemblyNameLabel]
+}
+
+func GetAssemblyUID(labels map[string]string) string {
+	return labels[RioOSAssemblyUIDLabel]
+}
+
+func GetAssemblyNamespace(labels map[string]string) string {
+	return labels[RioOSAssemblyNamespaceLabel]
+}

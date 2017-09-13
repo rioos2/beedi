@@ -5,7 +5,7 @@ package node
 import (
 	"testing"
 
-	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )

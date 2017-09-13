@@ -25,6 +25,7 @@ import (
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"fmt"
 )
 
 // AppendFunc is used to add a matching item to whatever list the caller is using
@@ -114,6 +115,7 @@ type genericLister struct {
 }
 
 func (s *genericLister) List(selector labels.Selector) (ret []runtime.Object, err error) {
+  fmt.Println("*******k8s/client-go/tools/cache*********genericLister********List**************")
 	err = ListAll(s.indexer, selector, func(m interface{}) {
 		ret = append(ret, m.(runtime.Object))
 	})

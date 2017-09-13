@@ -13,7 +13,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -51,7 +51,7 @@ func GetPreferredNodeAddress(node *v1.Node, preferredAddressTypes []v1.NodeAddre
 		}
 		// If hostname was requested and no Hostname address was registered...
 		if addressType == v1.NodeHostName {
-			// ...fall back to the kubernetes.io/hostname label for compatibility with nodelets before 1.5
+			// ...fall back to the rioos.io/hostname label for compatibility with nodelets before 1.5
 			if hostname, ok := node.Labels[nodeletapis.LabelHostname]; ok && len(hostname) > 0 {
 				return hostname, nil
 			}

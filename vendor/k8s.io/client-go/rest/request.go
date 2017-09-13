@@ -127,19 +127,12 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		backoff = &NoBackoff{}
 	}
 
-  fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
-
   versionedAPIPath = "api/v1"
- 	fmt.Printf(" vertsionedAPIPath   %v",versionedAPIPath)
 
 	pathPrefix := "/"
 	if baseURL != nil {
 		pathPrefix = path.Join(pathPrefix, baseURL.Path)
 	}
-
-	// fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
-	//
-	// fmt.Printf("\n pathPrefix   %v",pathPrefix)
 
 	r := &Request{
 		client:      client,
@@ -400,15 +393,10 @@ var fieldMappings = versionToResourceToFieldMapping{
 
 // FieldsSelectorParam adds the given selector as a query parameter with the name paramName.
 func (r *Request) FieldsSelectorParam(s fields.Selector) *Request {
-	if r.err != nil {
+	if r.err != nil || s == nil  || s.Empty()  {
 		return r
 	}
-	if s == nil {
-		return r
-	}
-	if s.Empty() {
-		return r
-	}
+
 	s2, err := s.Transform(func(field, value string) (newField, newValue string, err error) {
 		return fieldMappings.filterField(r.content.GroupVersion, r.resource, field, value)
 	})
@@ -568,6 +556,7 @@ func (r *Request) Body(obj interface{}) *Request {
 			r.err = err
 			return r
 		}
+		// fmt.Println("************Body*****************",string(data))
 		glogBody("Request Body", data)
 		r.body = bytes.NewReader(data)
 		r.SetHeader("Content-Type", r.content.ContentType)
@@ -587,12 +576,14 @@ func (r *Request) Context(ctx context.Context) *Request {
 // URL returns the current working URL.
 func (r *Request) URL() *url.URL {
 	p := r.pathPrefix
+	//fmt.Printf("***********URL********************%#v",r.resource)
 	if r.namespaceSet && len(r.namespace) > 0 {
 		p = path.Join(p, "namespaces", r.namespace)
 	}
 	if len(r.resource) != 0 {
 		p = path.Join(p, strings.ToLower(r.resource))
 	}
+
 	// Join trims trailing slashes, so preserve r.pathPrefix's trailing slash for backwards compatibility if nothing was changed
 	if len(r.resourceName) != 0 || len(r.subpath) != 0 || len(r.subresource) != 0 {
 		p = path.Join(p, r.resourceName, r.subresource, r.subpath)
@@ -679,7 +670,6 @@ func (r *Request) Watch() (watch.Interface, error) {
 	if client == nil {
 		client = http.DefaultClient
 	}
-	fmt.Println("\n\n  [",r.verb,"]   baseURL   +=======>  ",url)
 
 	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 	resp, err := client.Do(req)
@@ -820,7 +810,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	for {
 		url := r.URL().String()
 		//url = "http://localhost:9636/api/v1/assemblyfactorys?resourceVersion=0"
-
 		req, err := http.NewRequest(r.verb, url, r.body)
 		if err != nil {
 			return err
@@ -828,6 +817,10 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		if r.ctx != nil {
 			req = req.WithContext(r.ctx)
 		}
+
+	 r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
+   r.SetHeader("Authorization", "Bearer JGj9VlgkmGFsz26YS1")
+
 		req.Header = r.headers
     // ** RioOS ** final api server request url
 		fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
@@ -839,6 +832,8 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			// This request should also be throttled with the client-internal throttler.
 			r.tryThrottle()
 		}
+		// req.Header.Set("Email", "info@megam.io")
+		// req.Header.Set("Authendication", "Bearer ")
 		resp, err := client.Do(req)
 		updateURLMetrics(r, resp, err)
 		if err != nil {
@@ -916,6 +911,17 @@ func (r *Request) Do() Result {
 	})
 	if err != nil {
 		return Result{err: err}
+	}
+	if r.resource == "assemblys" {
+
+  //  result.body = []byte(`{"kind":"Assembly","apiVersion":"v1","api_version":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}}`)
+
+		// result.body = []byte(`{"kind":"AssemblyList","apiVersion":"v1","items":[{"kind":"Assembly","apiVersion":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}},{"kind":"Assembly","apiVersion":"v1","id":"789720603266400256","name":"ubuntu","uri":"/v1/assemblys","description":"centosinstallation","parent_id":"78090000000001","tags":["centos"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ", "conditionType":""}]}}]}`)
+
+// 		result.body = []byte(`{"kind":"AssemblyList", "apiVersion":"v1", "items": [{"type_meta":{"kind":"Assembly","apiVersion":"v1"},"object_meta":{"name":"ubuntu-test-1","generateName":"","namespace":"default","selfLink":"/api/v1/assemblys/789720603266400001","uid":"789720603266400001","resourceVersion":"","generation":0,"deletionGracePeriodSeconds":10,"labels":{"testkey":"value1"},"clusterName":""}, "id":"789720603266400001","parentId":"78090000000001","uri":"/v1/assemblys","name":"ubuntu-test-1","description":"centos installation","tags":["centos","centos_7.2"],"nodeName":"vijaywk","ips":[{"key":"ipv4","value":"192.168.1.100"}],"plan":"","urls":[""],"status":{"instanceID":"","phase":"pending","message":"","reason":"","conditions":[{"type":"","status":"","reason":"","message":""}]},"spec":{"assembly_factory":{},"nodeselector":{"virtlet":"vijaywk"
+// }},"updated_at":"","created_at":""},{"type_meta":{"kind":"Assembly","apiVersion":"v1"},"object_meta":{"name":"ubuntu-test-2","generateName":"","namespace":"default","selfLink":"/api/v1/assemblys/789720603266400002","uid":"789720603266400002","resourceVersion":"","generation":0,"deletionGracePeriodSeconds":10,"labels":{"testkey":"value2"},"clusterName":""}, "id":"789720603266400002","parentId":"78090000000002","uri":"/v1/assemblys","name":"ubuntu-test-2","description":"centos installation","tags":["centos","centos_7.2"],"nodeName":"vijaywk","ips":[{"key":"ipv4","value":"192.168.1.100"}],"plan":"","urls":[""],"status":{"instanceID":"","phase":"pending","message":"","reason":"","conditions":[{"type":"","status":" ","reason":"","message":""}]},"spec":{"assembly_factory":{},"nodeselector":{"virtlet":"vijaywk"
+// }},"updated_at":"","created_at":""}]}`)
+
 	}
 	return result
 }
@@ -1136,6 +1142,7 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
+  fmt.Println("*****************Get()********************",string(r.body))
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {
@@ -1164,10 +1171,12 @@ func (r Result) StatusCode(statusCode *int) Result {
 // If the returned object is of type Status and has .Status != StatusSuccess, the
 // additional information in Status will be used to enrich the error.
 func (r Result) Into(obj runtime.Object) error {
+		fmt.Println("*********Decoder***********",r.err)
 	if r.err != nil {
 		// Check whether the result has a Status object in the body and prefer that.
 		return r.Error()
 	}
+	fmt.Println("*********Decoder***********")
 	if r.decoder == nil {
 		return fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}

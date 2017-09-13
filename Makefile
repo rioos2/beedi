@@ -46,11 +46,11 @@ endef
 
 .PHONY: all check-path hg git bzr  test  #  get-code get
 
-all: check-path _out_dir test
+all: check-path _out_dir_clean _out_dir test
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
-build: check-path _out_dir _rio_beedi _rio_magudi _rio_scheduler
+build: check-path _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler
 
 
 # It does not support GOPATH with multiple paths.

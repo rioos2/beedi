@@ -19,7 +19,7 @@ import (
 
 // CloudControllerMangerServer is the main context object for the controller manager.
 type CloudControllerManagerServer struct {
-	componentconfig.KubeControllerManagerConfiguration
+	componentconfig.RioControllerManagerConfiguration
 
 	AranServer       string
 	RioConfig string
@@ -31,7 +31,7 @@ type CloudControllerManagerServer struct {
 // NewCloudControllerManagerServer creates a new ExternalCMServer with a default config.
 func NewCloudControllerManagerServer() *CloudControllerManagerServer {
 	s := CloudControllerManagerServer{
-		KubeControllerManagerConfiguration: componentconfig.KubeControllerManagerConfiguration{
+		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
 			Port:                    ports.CloudControllerManagerPort,
 			Address:                 "0.0.0.0",
 			ConcurrentServiceSyncs:  1,

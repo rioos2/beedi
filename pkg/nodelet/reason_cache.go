@@ -22,7 +22,7 @@ import (
 
 	"github.com/golang/groupcache/lru"
 	"k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
+	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 // ReasonCache stores the failure reason of the latest container start

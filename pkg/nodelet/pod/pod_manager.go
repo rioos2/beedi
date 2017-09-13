@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package pod
 
@@ -22,7 +8,8 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
+	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 )
 
@@ -92,6 +79,53 @@ type Manager interface {
 	IsMirrorPodOf(mirrorPod, pod *v1.Pod) bool
 
 	MirrorClient
+
+	// GetAssemblys returns the regular assemblys bound to the nodelet and their spec.
+	GetAssemblys() []*v1.Assembly
+	// GetAssemblyByName returns the (non-mirror) assembly that matches full name, as well as
+	// whether the assembly was found.
+	GetAssemblyByFullName(assemblyFullName string) (*v1.Assembly, bool)
+	// GetAssemblyByName provides the (non-mirror) assembly that matches namespace and
+	// name, as well as whether the assembly was found.
+	GetAssemblyByName(namespace, name string) (*v1.Assembly, bool)
+	// GetAssemblyByUID provides the (non-mirror) assembly that matches assembly UID, as well as
+	// whether the assembly is found.
+	GetAssemblyByUID(types.UID) (*v1.Assembly, bool)
+	// // GetAssemblyByMirrorAssembly returns the static assembly for the given mirror assembly and
+	// // whether it was known to the assembly manger.
+	// GetAssemblyByMirrorAssembly(*v1.Assembly) (*v1.Assembly, bool)
+	// // GetMirrorAssemblyByAssembly returns the mirror assembly for the given static assembly and
+	// // whether it was known to the assembly manager.
+	// GetMirrorAssemblyByAssembly(*v1.Assembly) (*v1.Assembly, bool)
+	// // GetAssemblysAndMirrorAssemblys returns the both regular and mirror assemblys.
+	// GetAssemblysAndMirrorAssemblys() ([]*v1.Assembly, []*v1.Assembly)
+	// SetAssemblys replaces the internal assemblys with the new assemblys.
+	// It is currently only used for testing.
+	SetAssemblys(assemblys []*v1.Assembly)
+	// AddAssembly adds the given assembly to the manager.
+	AddAssembly(assembly *v1.Assembly)
+	// UpdateAssembly updates the given assembly in the manager.
+	UpdateAssembly(assembly *v1.Assembly)
+	// DeleteAssembly deletes the given assembly from the manager.  For mirror assemblys,
+	// this means deleting the mappings related to mirror assemblys.  For non-
+	// mirror assemblys, this means deleting from indexes for all non-mirror assemblys.
+	DeleteAssembly(assembly *v1.Assembly)
+	// // DeleteOrphanedMirrorAssemblys deletes all mirror assemblys which do not have
+	// // associated static assemblys. This method sends deletion requests to the API
+	// // server, but does NOT modify the internal assembly storage in basicManager.
+	// DeleteOrphanedMirrorAssemblys()
+	// // TranslateAssemblyUID returns the actual UID of a assembly. If the UID belongs to
+	// // a mirror assembly, returns the UID of its static assembly. Otherwise, returns the
+	// // original UID.
+	// //
+	// // All public-facing functions should perform this translation for UIDs
+	// // because user may provide a mirror assembly UID, which is not recognized by
+	// // internal Nodelet functions.
+	// TranslateAssemblyUID(uid types.UID) types.UID
+	// // GetUIDTranslations returns the mappings of static assembly UIDs to mirror assembly
+	// // UIDs and mirror assembly UIDs to static assembly UIDs.
+	// GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[types.UID]types.UID)
+
 }
 
 // basicManager is a functional Manger.
@@ -120,6 +154,10 @@ type basicManager struct {
 
 	// A mirror pod client to create/delete mirror pods.
 	MirrorClient
+
+	assemblyByFullName map[string]*v1.Assembly
+
+	assemblyByUID map[types.UID]*v1.Assembly
 }
 
 // NewBasicPodManager returns a functional Manager.
@@ -129,6 +167,7 @@ func NewBasicPodManager(client MirrorClient, secretManager secret.Manager, confi
 	pm.configMapManager = configMapManager
 	pm.MirrorClient = client
 	pm.SetPods(nil)
+	pm.SetAssemblys(nil)
 	return pm
 }
 

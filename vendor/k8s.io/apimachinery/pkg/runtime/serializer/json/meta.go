@@ -50,5 +50,9 @@ func (SimpleMetaFactory) Interpret(data []byte) (*schema.GroupVersionKind, error
 	return &schema.GroupVersionKind{Group: gv.Group, Version: gv.Version, Kind: findKind.Kind}, nil
 	//return &schema.GroupVersionKind{Group: "", Version: "v1", Kind: "AssemblyFactoryList"}, nil
 	//return &schema.GroupVersionKind{Group: "", Version: "v1", Kind: "ReplicationControllerList"}, nil
+<<<<<<< HEAD
 	// return &schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "HorizontalPodAutoscalerList"}, nil
+=======
+	//return &schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "HorizontalPodAutoscalerList"}, nil
+>>>>>>> origin/master
 }
