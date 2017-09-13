@@ -86,7 +86,7 @@ const (
 type Assembly struct {
 	metav1.TypeMeta `json:",inline"`
 
-	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ObjectMeta `json:"metadata,omitempty"`
 
 	Id string `json:"id"`
 
@@ -112,22 +112,28 @@ type Assembly struct {
 
 	Spec AssemblySpec `json:"spec"`
 
-	UpdatedAt metav1.Time `json:"updated_at"`
+	/*MEGAM*/
+ //	UpdatedAt metav1.Time `json:"updated_at"`
 
-	CreatedAt metav1.Time `json:"created_at"`
+ //	CreatedAt metav1.Time `json:"created_at"`
+
+ 	UpdatedAt string `json:"updated_at"`
+
+ 	CreatedAt string `json:"created_at"`
 }
 
 type JsonPair struct {
-	K string `json:"key" cql:"key"`
-	V string `json:"value" cql:"value"`
+	K string `json:"key"`
+	V string `json:"value"`
 }
 
 type JsonPairs []*JsonPair
 
 type AssemblySpec struct {
-	AssemblyFactory *AssemblyFactory
+	/*MEGAM*/
+//	AssemblyFactory *AssemblyFactory
 
-	Affinity *Affinity `json:"affinity,omitempty"`
+//	Affinity *Affinity `json:"affinity,omitempty"`
 
 	Tolerations []Toleration `json:"tolerations,omitempty"`
 
@@ -297,11 +303,11 @@ type Properties struct {
 }
 
 type AssemblyStatus struct {
-	InstanceID string
-	Phase   AssemblyPhase
-	Message    string
-	Reason string
-	Conditions []AssemblyCondition
+	InstanceID    string								`json:"instance_id,omitempty"`
+	Phase         AssemblyPhase					`json:"phase,omitempty"`
+	Message       string								`json:"message,omitempty"`
+	Reason        string								`json:"reason,omitempty"`
+	Conditions    []AssemblyCondition		`json:"conditions,omitempty"`
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
@@ -563,17 +569,20 @@ const (
 )
 
 type AssemblyCondition struct {
-	Type AssemblyConditionType
+	Type AssemblyConditionType   `json:"conditionType,omitempty"`
 
-	Status ConditionStatus
+	Status ConditionStatus				`json:"status,omitempty"`
+	/*MEGAM*/
 	// +optional
-	LastProbeTime metav1.Time
+	//LastProbeTime metav1.Time
+	LastProbeTime string					`json:"lastProbeTime,omitempty"`
 	// +optional
-	LastTransitionTime metav1.Time
+	//LastTransitionTime metav1.Time
+	LastTransitionTime string			`json:"lastTransitionTime,omitempty"`
 	// +optional
-	Reason string
+	Reason string									`json:"reason,omitempty"`
 	// +optional
-	Message string
+	Message string								`json:"message,omitempty"`
 }
 
 // A node selector represents the union of the results of one or more label queries

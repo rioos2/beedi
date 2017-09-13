@@ -7,7 +7,7 @@ import (
 	"io"
   "fmt"
 	"github.com/ghodss/yaml"
-	"github.com/ugorji/go/codec"
+//	"github.com/ugorji/go/codec"
 //  "reflect"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -58,7 +58,6 @@ var _ recognizer.RecognizingDecoder = &Serializer{}
 // normal JSON/YAML unmarshalling. If into is provided and the original data is not fully qualified with kind/version/group, the type of
 // the into will be used to alter the returned gvk. On success or most errors, the method will return the calculated schema kind.
 func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
-
 	if versioned, ok := into.(*runtime.VersionedObjects); ok {
 		into = versioned.Last()
 		obj, actual, err := s.Decode(originalData, gvk, into)
@@ -80,7 +79,6 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 	if err != nil {
 		return nil, nil, err
 	}
-
 	if gvk != nil {
 		// apply kind and version defaulting from provided default
 		if len(actual.Kind) == 0 {
@@ -94,7 +92,6 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 			actual.Version = gvk.Version
 		}
 	}
-
 	if unk, ok := into.(*runtime.Unknown); ok && unk != nil {
 		unk.Raw = originalData
 		unk.ContentType = runtime.ContentTypeJSON
@@ -105,10 +102,14 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		types, _, err := s.typer.ObjectKinds(into)
 		switch {
 		case runtime.IsNotRegisteredError(err):
-			if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(into); err != nil {
+			/*MEGAM*/
+			/*if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(into); err != nil {
+				fmt.Println("-----------------------first error----------------")
 				return nil, actual, err
-			}
-
+			}*/
+			if err := json.Unmarshal(data, into); err != nil {
+	 			return nil, actual, err
+	   	}
 			return into, actual, nil
 		case err != nil:
 			return nil, actual, err
@@ -126,7 +127,6 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 			}
 		}
 	}
-
 	if len(actual.Kind) == 0 {
 		return nil, actual, runtime.NewMissingKindErr(string(originalData))
 	}
@@ -139,16 +139,16 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 	if err != nil {
 		return nil, actual, err
 	}
-  fmt.Println(string(data))
 	//data1 := []byte(`{"typemeta": {"kind":"AssemblyFactoryList","apiVersion":"v1"},"metadata":{"selfLink":"","resourceVersion":""},"items":[{"id":"789625502036926464","name":"ubuntu","uri":"/v1/assemblys/assembly_factorys","description":"ubuntuinstallation","tags":["ubuntu"],"replicas":2,"properties":{"domain":"megambox.com","cloudsetting":"/clouds/one","region":"chennai","storage_type":"ssd"},"plan":{},"external_management_resource":["safsf"],"component_collection":{"flavor":"/url","network":"/url"},"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":"","conditionType":""}]},"opssettings":{"nodeselector":"","priority":" ","nodename":" ","restartpolicy":" "}}]}`)
-  data1 := []byte(`{"typemeta": {"kind":"HorizontalPodAutoscalerList","apiVersion":"v1"},"metadata":{"selfLink":"","resourceVersion":""},"items": [{"typemeta": {"kind":"HorizontalPodAutoscaler","apiVersion":"v1"},"id":"790217244922617856","name":"example1","description":"Horizontal auto scale","tags":["horizontal scale","loadbalancer"],"scale_type":"AUTOHS","representation_skew":"ACTIVE","state":"data","metadata":[],"spec":{"min_replicas":4,"max_replicas":5,"metrics":[{"metric_type":"Resource","object":{},"resource":{"name":"memory","min_target_value":"2","max_target_value":"4","metric_time_spec":{"scale_up_by":"5m","scale_up_wait_time":"5m","scale_down_by":"5m","scale_down_wait_time":"5m"}}}]},"status":{"last_scale_time":"","current_replicas":1,"desired_replicas":1},"created_at":"2017-08-23T05:50:27.268978+00:00"}]}`)
-	/*if err := codec.NewDecoderBytes(data1, new(codec.JsonHandle)).Decode(obj); err != nil {
+  //data1 := []byte(`{"typemeta": {"kind":"HorizontalPodAutoscalerList","apiVersion":"v1"},"metadata":{"selfLink":"","resourceVersion":""},"items": [{"typemeta": {"kind":"HorizontalPodAutoscaler","apiVersion":"v1"},"id":"790217244922617856","name":"example1","description":"Horizontal auto scale","tags":["horizontal scale","loadbalancer"],"scale_type":"AUTOHS","representation_skew":"ACTIVE","state":"data","metadata":[],"spec":{"min_replicas":4,"max_replicas":5,"metrics":[{"metric_type":"Resource","object":{},"resource":{"name":"memory","min_target_value":"2","max_target_value":"4","metric_time_spec":{"scale_up_by":"5m","scale_up_wait_time":"5m","scale_down_by":"5m","scale_down_wait_time":"5m"}}}]},"status":{"last_scale_time":"","current_replicas":1,"desired_replicas":1},"created_at":"2017-08-23T05:50:27.268978+00:00"}]}`)
+	/*if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(obj); err != nil {
 		fmt.Println("---------------------codec error----------------------")
 		return nil, actual, err
 	}*/
 
-	 if err := json.Unmarshal(data1, obj); err != nil {
+	 if err := json.Unmarshal(data, obj); err != nil {
   		fmt.Println("error:", err)
+			return nil, actual, err
   	}
 
 	return obj, actual, nil
@@ -156,6 +156,7 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 
 // Encode serializes the provided object to the given writer.
 func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
+	fmt.Println("--------json marshal------------------")
 	if s.yaml {
 		json, err := json.Marshal(obj)
 		if err != nil {

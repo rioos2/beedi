@@ -3,25 +3,25 @@
 package assemblyupdate
 
 import (
-//	"fmt"
-//	"strconv"
-//	"time"
+	"fmt"
+	//	"strconv"
+	//	"time"
 
 	"github.com/golang/glog"
-//	clientv1 "k8s.io/api/core/v1"
-//	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-//	"gitlab.com/rioos/beedi/pkg/api"
+	clientv1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/pkg/api"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-//	"k8s.io/apimachinery/pkg/util/wait"
+	//	"k8s.io/apimachinery/pkg/util/wait"
 	v1core "k8s.io/client-go/rioos/typed/core/v1"
-//	"k8s.io/client-go/tools/cache"
-	"k8s.io/client-go/tools/record"
-	"k8s.io/client-go/util/workqueue"
+	//	"k8s.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
-//	"gitlab.com/rioos/beedi/pkg/util/metrics"
+	"k8s.io/client-go/tools/record"
+	"k8s.io/client-go/util/workqueue"
+	//	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 const (
@@ -60,9 +60,9 @@ func NewAssemblyUpdateController(assemblyfactoryInformer coreinformers.AssemblyF
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
 	acc := &AssemblyUpdateController{
-		aranClient:    aranClient,
-		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyupdate"),
+		aranClient:   aranClient,
+		expectations: controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
+		queue:        workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyupdate"),
 	}
 
 	//acc.assemblyLister = assemblyfactoryInformer.Getter()
@@ -81,53 +81,67 @@ func (acc *AssemblyUpdateController) Run() {
 
 }
 
-// callback when RS is updated
-/*func (acc *AssemblyUpdateController) updateAssemblyFactory(old, cur interface{}) {
-	acc.enqueueAssemblyFactory(cur)
-}
-
-// obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (acc *AssemblyUpdateController) enqueueAssemblyFactory(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
-	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
-		return
-	}
-	acc.queue.Add(key)
-}
-
-// obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (acc *AssemblyUpdateController) enqueueAssemblyFactoryAfter(obj interface{}, after time.Duration) {
-	key, err := controller.KeyFunc(obj)
-	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
-		return
-	}
-	acc.queue.AddAfter(key, after)
-}*/
-
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
 func (acc *AssemblyUpdateController) worker() {
-	for acc.processNextWorkItem() {
-	}
+	acc.processNextWorkItem()
 }
 
-func (acc *AssemblyUpdateController) processNextWorkItem() bool {
-	/*key, quit := acc.queue.Get()
-	if quit {
-		return false
-	}
-	defer acc.queue.Done(key)
+func (acc *AssemblyUpdateController) processNextWorkItem() {
+	err := acc.syncAssemblyUpdate("805601974593536000")
+	fmt.Println(err)
+}
 
-	err := acc.syncHandler(key.(string))
-	if err == nil {
-		acc.queue.Forget(key)
-		return true
+func (acc *AssemblyUpdateController) syncAssemblyUpdate(key string) error {
+
+	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	if err != nil {
+		return err
+	}*/
+	//namespace := ""
+	//assembly, err := acc.assemblyLister.Assemblys(namespace).Get(key)
+	assembly, err := acc.aranClient.CoreV1().Assemblys().Get(key, metav1.GetOptions{})
+	fmt.Println("-----------------------assembly----------------------------")
+	fmt.Println(assembly)
+	fmt.Println(err)
+	if err != nil {
+		return err
 	}
 
-	utilruntime.HandleError(fmt.Errorf("Sync %q failed with %v", key, err))
-	acc.queue.AddRateLimited(key)
-*/
-	return true
+	copy, err := api.Scheme.DeepCopy(assembly)
+	if err != nil {
+		return err
+	}
+	af := copy.(*clientv1.Assembly)
+	af.Status.Phase = clientv1.AssemblyUp
+	af, err = acc.aranClient.CoreV1().Assemblys().UpdateStatus(af)
+	if err != nil {
+		return err
+	}
+
+	/*if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryInitializing {
+
+		assembly := acc.makeAssemblyFromAssemblyFactory(assemblyFactory, key)
+
+		for i := 0; i < assemblyFactory.Replicas; i++ {
+			assembly.Name = assembly.Name + strconv.Itoa(i)
+			assembly.Tags = append(assembly.Tags, name)
+			 acc.aranClient.CoreV1().Assemblys().Create(&assembly)
+			if err != nil {
+				return err
+			}
+		}
+		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializied
+		copy, err := api.Scheme.DeepCopy(assemblyFactory)
+		if err != nil {
+			return err
+		}
+		af := copy.(*clientv1.AssemblyFactory)
+		af, err = acc.aranClient.CoreV1().AssemblyFactorys().UpdateStatus(af)
+		if err != nil {
+			return err
+		}
+
+	}*/
+	return nil
 }

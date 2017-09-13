@@ -21,9 +21,9 @@ package runtime
 // +k8s:openapi-gen=true
 type TypeMeta struct {
 	// +optional
-	APIVersion string `json:"apiVersion,omitempty" yaml:"apiVersion,omitempty" protobuf:"bytes,1,opt,name=apiVersion"`
+	APIVersion string `json:"apiVersion,omitempty" yaml:"apiVersion,omitempty"`
 	// +optional
-	Kind string `json:"kind,omitempty" yaml:"kind,omitempty" protobuf:"bytes,2,opt,name=kind"`
+	Kind string `json:"kind,omitempty" yaml:"kind,omitempty"`
 }
 
 const (

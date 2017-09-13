@@ -1287,9 +1287,7 @@ func NewDecoder(r io.Reader, h Handle) *Decoder {
 // from a byte slice with zero copying.
 func NewDecoderBytes(in []byte, h Handle) *Decoder {
 	d := newDecoder(h)
-	fmt.Println("----------------1111111111111---------------------")
 	d.ResetBytes(in)
-	fmt.Println("----------------222222222222--------------------")
 	return d
 }
 
@@ -1402,7 +1400,6 @@ func (d *Decoder) ResetBytes(in []byte) {
 // to its "zero" value (e.g. nil for slice/map, etc).
 //
 func (d *Decoder) Decode(v interface{}) (err error) {
-	fmt.Println("---------------33333333333333333------------------")
 	defer panicToErr(&err)
 	d.decode(v)
 	return
@@ -1494,11 +1491,7 @@ func (d *Decoder) decode(iv interface{}) {
 	// 	ics.CodecDecodeSelf(d)
 	// 	return
 	// }
-  fmt.Println("------------------4444444444444444444-------------")
-	fmt.Println("%v", iv)
-	fmt.Println("%v", reflect.TypeOf(iv))
 	if d.d.TryDecodeAsNil() {
-		fmt.Println("-----------5555555555555----------------")
 		switch v := iv.(type) {
 		case nil:
 		case *string:
@@ -1555,9 +1548,7 @@ func (d *Decoder) decode(iv interface{}) {
 		}
 		return
 	}
- fmt.Println("-----------6666666666666----------------")
- fmt.Println("%v", iv)
- fmt.Println("%v", reflect.TypeOf(iv))
+
 	switch v := iv.(type) {
 	case nil:
 		d.error(cannotDecodeIntoNilErr)
@@ -1615,7 +1606,6 @@ func (d *Decoder) decode(iv interface{}) {
 			d.decodeI(iv, true, false, false, false)
 		}
 	}
-	fmt.Println("-----------777777777777777----------------")
 }
 
 func (d *Decoder) preDecodeValue(rv reflect.Value, tryNil bool) (rv2 reflect.Value, proceed bool) {

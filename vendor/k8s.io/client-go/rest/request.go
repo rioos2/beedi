@@ -152,7 +152,8 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
-
+  r.SetHeader("Authorization", "Bearer D6bcTvtWUNu6FpdWoH")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
 	return r
 }
 
@@ -539,6 +540,7 @@ func (r *Request) Body(obj interface{}) *Request {
 	if r.err != nil {
 		return r
 	}
+	fmt.Println("------------entry----------------")
 	switch t := obj.(type) {
 	case string:
 		data, err := ioutil.ReadFile(t)
@@ -554,11 +556,17 @@ func (r *Request) Body(obj interface{}) *Request {
 	case io.Reader:
 		r.body = t
 	case runtime.Object:
+		fmt.Println("------------fourth entry----------------")
 		// callers may pass typed interface pointers, therefore we must check nil with reflection
 		if reflect.ValueOf(t).IsNil() {
 			return r
 		}
+		fmt.Println("--------------runtime object--------------------")
+		fmt.Printf("%#v",r.serializers.Encoder)
 		data, err := runtime.Encode(r.serializers.Encoder, t)
+		fmt.Println("000000000000000000000000000000000000000000000000")
+		fmt.Println(data)
+		fmt.Println(err)
 		if err != nil {
 			r.err = err
 			return r
@@ -785,6 +793,7 @@ func (r *Request) Stream() (io.ReadCloser, error) {
 // server - the provided function is responsible for handling server errors.
 func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	//Metrics for total request latency
+	fmt.Println("1111111111111111111111111111")
 	start := time.Now()
 	defer func() {
 		metrics.RequestLatency.Observe(r.verb, r.finalURLTemplate(), time.Since(start))
@@ -794,7 +803,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		glog.V(4).Infof("Error in request: %v", r.err)
 		return r.err
 	}
-
+   fmt.Println("222222222222222222222222222222222")
 	// TODO: added to catch programmer errors (invoking operations with an object with an empty namespace)
 	if (r.verb == "GET" || r.verb == "PUT" || r.verb == "DELETE") && r.namespaceSet && len(r.resourceName) > 0 && len(r.namespace) == 0 {
 		return fmt.Errorf("an empty namespace may not be set when a resource name is provided")
@@ -802,7 +811,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	if (r.verb == "POST") && r.namespaceSet && len(r.namespace) == 0 {
 		return fmt.Errorf("an empty namespace may not be set during creation")
 	}
-
+  fmt.Println("33333333333333333333333333333")
 	client := r.client
 	if client == nil {
 		client = http.DefaultClient
@@ -1171,32 +1180,20 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	out, _, err := r.decoder.Decode(r.body, nil, obj)
-	fmt.Println("000000000000000000000000000000000000000000000000000")
-	fmt.Println("%v", out)
 	//if err != nil || out == obj {
 	if err != nil {
-		fmt.Println("111111111111111111111111111111111111111111")
-		fmt.Println(err)
-		fmt.Println(reflect.TypeOf(out))
-		fmt.Println(reflect.TypeOf(obj))
 		return err
 	}
-	fmt.Println("------------------after out check=---------------------")
-	fmt.Printf("%v", out)
+
 	// if a different object is returned, see if it is Status and avoid double decoding
 	// the object.
 	switch t := out.(type) {
 	case *metav1.Status:
 		// any status besides StatusSuccess is considered an error.
-		fmt.Println("8888888888888888888888888888888888888888888888888")
-		fmt.Printf("%v", t)
 		if t.Status != metav1.StatusSuccess {
-			fmt.Println("-----------------------status error---------------")
-			fmt.Println("%v", t)
 			return errors.FromObject(t)
 		}
 	}
-	fmt.Println("6666666666666666666666666")
 	return nil
 }
 
