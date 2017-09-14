@@ -562,7 +562,6 @@ type assignedAssemblyLister struct {
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, error) {
-	fmt.Println("***********assignedAssemblyLister****List*****************")
 	list, err := l.AssemblyLister.List(selector)
 	if err != nil {
 		return nil, err
@@ -578,7 +577,6 @@ func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, 
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyLister) Assemblys(namespace string) corelisters.AssemblyNamespaceLister {
-	fmt.Println("***********assignedAssemblyLister************Assemblys()*********")
 	return assignedAssemblyNamespaceLister{l.AssemblyLister.Assemblys(namespace)}
 }
 
@@ -590,7 +588,6 @@ type assignedAssemblyNamespaceLister struct {
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
-		fmt.Println("***********assignedAssemblyNamespaceLister****List*****************")
 	list, err := l.AssemblyNamespaceLister.List(selector)
 	if err != nil {
 		return nil, err
@@ -625,7 +622,6 @@ func (i *assemblyInformer) Informer() cache.SharedIndexInformer {
 }
 
 func (i *assemblyInformer) Lister() corelisters.AssemblyLister {
-	fmt.Println("****************plugin/scheduler/factory***assemblyInformer************")
 	return corelisters.NewAssemblyLister(i.informer.GetIndexer())
 }
 

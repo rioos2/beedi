@@ -136,7 +136,6 @@ func (cdc *CloudDeploymentController) UpdateNodeStatus() {
 	}
 
 	for i := range assemblys.Items {
-		fmt.Println("******    asm item ",i,"  :",assemblys.Items[i])
 		//cdc.updateNodeAddress(&assemblys.Items[i], instances)
 	}
 }

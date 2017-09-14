@@ -257,9 +257,9 @@ type Assembly struct {
 
 	Urls []string `json:"urls,omitempty"`
 
-	Status AssemblyStatus `json:"status,omitempty"`
+	Status *AssemblyStatus `json:"status,omitempty"`
 
-	Spec AssemblySpec `json:"spec,omitempty"`
+	Spec *AssemblySpec `json:"spec,omitempty"`
 
 	//UpdatedAt metav1.Time `json:"updated_at,omitempty"`
 
@@ -316,19 +316,19 @@ type AssemblyFactory struct {
 
 	Replicas int `json:"replicas,omitempty"`
 
-	Properties Properties `json:"properties,omitempty"`
+	Properties *Properties `json:"properties,omitempty"`
 
 	ExternalManagementResource []string `json:"external_management_resource,omitempty"`
 
-	ComponentCollection ComponentCollection `json:"component_collection,omitempty"`
+	ComponentCollection *ComponentCollection `json:"component_collection,omitempty"`
 
-	Plan Plan `json:"plan,omitempty"`
+	Plan *Plan `json:"plan,omitempty"`
 
 	Affinity *Affinity `json:"affinity,omitempty"`
 
-	Status AssemblyFactoryStatus `json:"status,omitempty"`
+	Status *AssemblyFactoryStatus `json:"status,omitempty"`
 
-	OperationSettings OperationSettings `json:"opssettings,omitempty"`
+	OperationSettings *OperationSettings `json:"opssettings,omitempty"`
 
 	//UpdatedAt metav1.Time `json:"updated_at,omitempty"`
 
@@ -404,12 +404,12 @@ type CharacteristicType string
 
 const (
 	PlanProviderName CharacteristicType = "org.megam.vm::provided_by"
-	PlanOSVersion    CharacteristicType = "org.megam.vm::os_version"
+	PlanVersion    CharacteristicType = "org.megam.vm::version"
 )
 
 type ComponentCollection struct {
-	Flavor   Flavor   `json:"flavor,omitempty"`
-	Networks Networks `json:"network,omitempty"`
+	Flavor   *Flavor   `json:"flavor,omitempty"`
+	Networks *Networks `json:"network,omitempty"`
 }
 
 type Networks struct {
