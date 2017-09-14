@@ -61,6 +61,9 @@ controller: _rio_magudi _rio_magudi_start
 scheduler: _rio_scheduler _rio_scheduler_start
 
 executer: _rio_beedi _rio_beedi_start
+
+gulp: _rio_gulpd _rio_gulpd_start
+
 # It does not support GOPATH with multiple paths.
 check-path:
 ifndef GOPATH
@@ -119,6 +122,10 @@ _rio_nodelet:
 	rm -f _outputs/rioos-nodelet
 	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-nodelet ./cmd/rio-nodelet
 
+_rio_gulpd:
+	rm -f _outputs/rioos-gulpd
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rioos-gulpd ./cmd/rio-gulpd
+
 _rio_beedi_start:
 	./_outputs/rioos-executor -h
 
@@ -131,9 +138,12 @@ _rio_scheduler_start:
 _rio_nodelet_start:
 	./_outputs/rioos-nodelet -h
 
+_rio_gulpd_start:
+	./_outputs/rioos-gulpd -h
+
 #test: _go_test _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
 
-test: _go_test _out_dir_clean  _rio_magudi _rio_scheduler _rio_nodelet _rio_magudi_start _rio_scheduler_start _rio_nodelet_start # _rio_beedi _rio_beedi_start
+test: _go_test _out_dir_clean _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_magudi_start _rio_scheduler_start _rio_nodelet_start _rio_gulpd_start
 
 testb: _go_test _out_dir _rio_beedi _rio_beedi_start
 

@@ -150,7 +150,8 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
-
+  r.SetHeader("Authorization", "Bearer fLJiBtc8ebDUnnrguH")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
 	return r
 }
 
@@ -532,6 +533,7 @@ func (r *Request) Body(obj interface{}) *Request {
 	if r.err != nil {
 		return r
 	}
+
 	switch t := obj.(type) {
 	case string:
 		data, err := ioutil.ReadFile(t)
@@ -551,6 +553,7 @@ func (r *Request) Body(obj interface{}) *Request {
 		if reflect.ValueOf(t).IsNil() {
 			return r
 		}
+
 		data, err := runtime.Encode(r.serializers.Encoder, t)
 		if err != nil {
 			r.err = err
@@ -787,7 +790,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		glog.V(4).Infof("Error in request: %v", r.err)
 		return r.err
 	}
-
 	// TODO: added to catch programmer errors (invoking operations with an object with an empty namespace)
 	if (r.verb == "GET" || r.verb == "PUT" || r.verb == "DELETE") && r.namespaceSet && len(r.resourceName) > 0 && len(r.namespace) == 0 {
 		return fmt.Errorf("an empty namespace may not be set when a resource name is provided")
@@ -795,7 +797,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	if (r.verb == "POST") && r.namespaceSet && len(r.namespace) == 0 {
 		return fmt.Errorf("an empty namespace may not be set during creation")
 	}
-
 	client := r.client
 	if client == nil {
 		client = http.DefaultClient
@@ -909,17 +910,6 @@ func (r *Request) Do() Result {
 	})
 	if err != nil {
 		return Result{err: err}
-	}
-	if r.resource == "assemblys" {
-
-  //  result.body = []byte(`{"kind":"Assembly","apiVersion":"v1","api_version":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}}`)
-
-		// result.body = []byte(`{"kind":"AssemblyList","apiVersion":"v1","items":[{"kind":"Assembly","apiVersion":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}},{"kind":"Assembly","apiVersion":"v1","id":"789720603266400256","name":"ubuntu","uri":"/v1/assemblys","description":"centosinstallation","parent_id":"78090000000001","tags":["centos"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ", "conditionType":""}]}}]}`)
-
-// 		result.body = []byte(`{"kind":"AssemblyList", "apiVersion":"v1", "items": [{"type_meta":{"kind":"Assembly","apiVersion":"v1"},"object_meta":{"name":"ubuntu-test-1","generateName":"","namespace":"default","selfLink":"/api/v1/assemblys/789720603266400001","uid":"789720603266400001","resourceVersion":"","generation":0,"deletionGracePeriodSeconds":10,"labels":{"testkey":"value1"},"clusterName":""}, "id":"789720603266400001","parentId":"78090000000001","uri":"/v1/assemblys","name":"ubuntu-test-1","description":"centos installation","tags":["centos","centos_7.2"],"nodeName":"vijaywk","ips":[{"key":"ipv4","value":"192.168.1.100"}],"plan":"","urls":[""],"status":{"instanceID":"","phase":"pending","message":"","reason":"","conditions":[{"type":"","status":"","reason":"","message":""}]},"spec":{"assembly_factory":{},"nodeselector":{"virtlet":"vijaywk"
-// }},"updated_at":"","created_at":""},{"type_meta":{"kind":"Assembly","apiVersion":"v1"},"object_meta":{"name":"ubuntu-test-2","generateName":"","namespace":"default","selfLink":"/api/v1/assemblys/789720603266400002","uid":"789720603266400002","resourceVersion":"","generation":0,"deletionGracePeriodSeconds":10,"labels":{"testkey":"value2"},"clusterName":""}, "id":"789720603266400002","parentId":"78090000000002","uri":"/v1/assemblys","name":"ubuntu-test-2","description":"centos installation","tags":["centos","centos_7.2"],"nodeName":"vijaywk","ips":[{"key":"ipv4","value":"192.168.1.100"}],"plan":"","urls":[""],"status":{"instanceID":"","phase":"pending","message":"","reason":"","conditions":[{"type":"","status":" ","reason":"","message":""}]},"spec":{"assembly_factory":{},"nodeselector":{"virtlet":"vijaywk"
-// }},"updated_at":"","created_at":""}]}`)
-
 	}
 	return result
 }
@@ -1184,6 +1174,7 @@ func (r Result) Into(obj runtime.Object) error {
 	if err != nil {
 		return err
 	}
+
 	// if a different object is returned, see if it is Status and avoid double decoding
 	// the object.
 	switch t := out.(type) {

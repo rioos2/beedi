@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package cronjob
-
+/*
 import (
 	"strings"
 	"testing"
@@ -374,3 +374,4 @@ func TestGetRecentUnmetScheduleTimes(t *testing.T) {
 		}
 	}
 }
+*/
