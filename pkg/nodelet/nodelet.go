@@ -690,7 +690,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 				nlet.livenessManager,
 				machineInfo,
 				httpClient,
-				riolib.NewLibvirtRuntimeService("qemu+ssh://rajthilak@192.168.1.13/system"),
+				riolib.NewLibvirtRuntimeService(), 
 		)
 		if err != nil {
 			return nil, err
@@ -1741,6 +1741,7 @@ func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
 			return fmt.Errorf("kill assembly options are required if update type is kill")
 		}
 		apiAssemblyStatus := killAssemblyOptions.AssemblyStatusFunc(assembly, assemblyStatus)
+		fmt.Println(apiAssemblyStatus)
 		// kl.statusManager.SetAssemblyStatus(assembly, apiAssemblyStatus)
 		// we kill the assembly with the specified grace period since this is a termination
 		// if err := kl.killAssembly(assembly, nil, assemblyStatus, killAssemblyOptions.AssemblyTerminationGracePeriodSecondsOverride); err != nil {
@@ -1914,6 +1915,7 @@ func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
 
 	// Call the container runtime's SyncAssembly callback
 	result := kl.machineRuntime.SyncAssembly(assembly, apiAssemblyStatus, assemblyStatus, []v1.Secret{} /*pullSecrets*/, kl.backOff)
+	fmt.Println(result)
 	// kl.reasonCache.Update(assembly.UID, result)
 	// if err := result.Error(); err != nil {
 	// 	return err
@@ -2499,6 +2501,7 @@ func (kl *Nodelet) HandleAssemblyAdditions(assemblys []*v1.Assembly) {
 	sort.Sort(sliceutils.AssemblysByCreationTime(assemblys))
 	for _, assembly := range assemblys {
 		existingAssemblys := kl.podManager.GetAssemblys()
+		fmt.Println("existingAssemblys : ",len(existingAssemblys))
 		// Always add the assembly to the assembly manager. Nodelet relies on the assembly
 		// manager as the source of truth for the desired state. If a assembly does
 		// not exist in the assembly manager, it means that it has been deleted in

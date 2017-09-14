@@ -556,7 +556,6 @@ func (r *Request) Body(obj interface{}) *Request {
 			r.err = err
 			return r
 		}
-		// fmt.Println("************Body*****************",string(data))
 		glogBody("Request Body", data)
 		r.body = bytes.NewReader(data)
 		r.SetHeader("Content-Type", r.content.ContentType)
@@ -576,7 +575,6 @@ func (r *Request) Context(ctx context.Context) *Request {
 // URL returns the current working URL.
 func (r *Request) URL() *url.URL {
 	p := r.pathPrefix
-	//fmt.Printf("***********URL********************%#v",r.resource)
 	if r.namespaceSet && len(r.namespace) > 0 {
 		p = path.Join(p, "namespaces", r.namespace)
 	}
@@ -1142,7 +1140,6 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
-  fmt.Println("*****************Get()********************",string(r.body))
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {
