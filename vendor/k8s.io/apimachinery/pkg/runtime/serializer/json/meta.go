@@ -38,17 +38,14 @@ func (SimpleMetaFactory) Interpret(data []byte) (*schema.GroupVersionKind, error
 		// +optional
 		Kind string `json:"kind,omitempty"`
 	}{}
-
 	if err := json.Unmarshal(data, &findKind); err != nil {
 		return nil, fmt.Errorf("couldn't get version/kind; json parse error: %v", err)
 	}
+
 	gv, err := schema.ParseGroupVersion(findKind.APIVersion)
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println(gv)
+
 	return &schema.GroupVersionKind{Group: gv.Group, Version: gv.Version, Kind: findKind.Kind}, nil
-	//return &schema.GroupVersionKind{Group: "", Version: "v1", Kind: "AssemblyFactoryList"}, nil
-	//return &schema.GroupVersionKind{Group: "", Version: "v1", Kind: "ReplicationControllerList"}, nil
-	// return &schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "HorizontalPodAutoscalerList"}, nil
 }

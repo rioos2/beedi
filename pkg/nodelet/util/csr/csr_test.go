@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package csr
-
+/*
 import (
 	"fmt"
 	"testing"
@@ -134,3 +134,4 @@ func (c *fakeClient) generateCSR() *certificates.CertificateSigningRequest {
 	}
 	return &csr
 }
+*/

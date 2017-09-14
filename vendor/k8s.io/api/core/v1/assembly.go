@@ -41,7 +41,7 @@ func (asm *Assembly) GetFullName() string {
 }
 
 func (asm *Assembly) factoryOk() bool {
-  return asm.Spec != nil && asm.Spec.AssemblyFactory != nil
+  return (&asm.Spec != nil && &asm.Spec.AssemblyFactory != nil)
 }
 
 func (asm *Assembly) GetFactory() *AssemblyFactory {

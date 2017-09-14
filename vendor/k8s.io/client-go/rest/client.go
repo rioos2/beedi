@@ -5,7 +5,7 @@ Copyright 2014 The Kubernetes Authors.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -105,6 +105,7 @@ func NewRESTClient(baseURL *url.URL, versionedAPIPath string, config ContentConf
 	if len(config.ContentType) == 0 {
 		config.ContentType = "application/json"
 	}
+
 	serializers, err := createSerializers(config)
 	if err != nil {
 		return nil, err
@@ -220,7 +221,6 @@ func createSerializers(config ContentConfig) (*Serializers, error) {
 //
 func (c *RESTClient) Verb(verb string) *Request {
 	backoff := c.createBackoffMgr()
-
 	if c.Client == nil {
 		return NewRequest(nil, verb, c.base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
 	}
