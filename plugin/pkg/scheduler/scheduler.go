@@ -174,7 +174,7 @@ func (sched *Scheduler) schedule(assembly *v1.Assembly) (string, error) {
 		sched.config.Error(assembly, err)
 		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "%v", err)
 		sched.config.AssemblyConditionUpdater.Update(assembly, &v1.AssemblyCondition{
-			Type:    v1.AssemblyScheduled,
+			ConditionType:    v1.AssemblyScheduled,
 			Status:  v1.ConditionFalse,
 			Reason:  v1.AssemblyReasonUnschedulable,
 			Message: err.Error(),
@@ -230,7 +230,7 @@ func (sched *Scheduler) bind(assumed *v1.Assembly, b *v1.Binding) error {
 		sched.config.Error(assumed, err)
 		sched.config.Recorder.Eventf(assumed, v1.EventTypeWarning, "FailedScheduling", "Binding rejected: %v", err)
 		sched.config.AssemblyConditionUpdater.Update(assumed, &v1.AssemblyCondition{
-			Type:   v1.AssemblyScheduled,
+			ConditionType:   v1.AssemblyScheduled,
 			Status: v1.ConditionFalse,
 			Reason: "BindingRejected",
 		})

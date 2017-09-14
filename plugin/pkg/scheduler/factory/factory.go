@@ -732,7 +732,7 @@ type assemblyConditionUpdater struct {
 }
 
 func (p *assemblyConditionUpdater) Update(assembly *v1.Assembly, condition *v1.AssemblyCondition) error {
-	glog.V(2).Infof("Updating assembly condition for %s/%s to (%s==%s)", assembly.Namespace, assembly.Name, condition.Type, condition.Status)
+	glog.V(2).Infof("Updating assembly condition for %s/%s to (%s==%s)", assembly.Namespace, assembly.Name, condition.ConditionType, condition.Status)
 	if assemblyutil.UpdateAssemblyCondition(&assembly.Status, condition) {
 		// assembly.Namespace
 		_, err := p.Client.Core().Assemblys().UpdateStatus(assembly)

@@ -280,10 +280,10 @@ type JsonPair struct {
 type JsonPairs []*JsonPair
 
 type AssemblySpec struct {
-	/*MEGAM*/
-//	AssemblyFactory *AssemblyFactory
 
-//	Affinity *Affinity `json:"affinity,omitempty"`
+	AssemblyFactory *AssemblyFactory
+/*MEGAM*/
+	Affinity *Affinity `json:"affinity,omitempty"`
 
 	Tolerations []Toleration `json:"tolerations,omitempty"`
 

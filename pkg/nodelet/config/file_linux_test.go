@@ -17,7 +17,7 @@ limitations under the License.
 */
 
 package config
-
+/*
 import (
 	"fmt"
 	"io"
@@ -429,3 +429,4 @@ func changeFileName(dir, from, to string, t *testing.T) {
 		t.Errorf("Fail to change file name: %s", err)
 	}
 }
+*/
