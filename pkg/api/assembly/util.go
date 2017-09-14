@@ -171,15 +171,15 @@ func IsAssemblyReady(assembly *api.Assembly) bool {
 }
 
 // IsAssemblyReadyConditionTrue retruns true if a assembly is ready; false otherwise.
-func IsAssemblyReadyConditionTrue(status api.AssemblyStatus) bool {
+func IsAssemblyReadyConditionTrue(status *api.AssemblyStatus) bool {
 	condition := GetAssemblyReadyCondition(status)
 	return condition != nil && condition.Status == api.ConditionTrue
 }
 
 // GetAssemblyReadyCondition extracts the assembly ready condition from the given status and returns that.
 // Returns nil if the condition is not present.
-func GetAssemblyReadyCondition(status api.AssemblyStatus) *api.AssemblyCondition {
-	_, condition := GetAssemblyCondition(&status, api.AssemblyReady)
+func GetAssemblyReadyCondition(status *api.AssemblyStatus) *api.AssemblyCondition {
+	_, condition := GetAssemblyCondition(status, api.AssemblyReady)
 	return condition
 }
 

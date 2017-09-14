@@ -218,8 +218,6 @@ func StartControllers(s *options.CloudControllerManagerServer, beediconfig *rest
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
 
 	// _, clusterCIDR, err := net.ParseCIDR(s.ClusterCIDR)
-	//
-	// fmt.Println("   clusterCIDR   ", clusterCIDR)
 	// if err != nil {
 	// 	glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", s.ClusterCIDR, err)
 	// }

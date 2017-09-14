@@ -98,7 +98,7 @@ func Run(s *options.CMServer) error {
 	}
 
 	if c, err := configz.New("componentconfig"); err == nil {
-		c.Set(s.KubeControllerManagerConfiguration)
+		c.Set(s.RioControllerManagerConfiguration)
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}

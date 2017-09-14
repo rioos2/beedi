@@ -25,7 +25,6 @@ import (
 	reflect "reflect"
 	sync "sync"
 	time "time"
-	"fmt"
 )
 
 type sharedInformerFactory struct {
@@ -53,12 +52,7 @@ func NewSharedInformerFactory(client clientset.Interface, defaultResync time.Dur
 func (f *sharedInformerFactory) Start(stopCh <-chan struct{}) {
 	f.lock.Lock()
 	defer f.lock.Unlock()
-  fmt.Println("----------------------------informers-------------------------------------")
-	fmt.Println(f.informers)
 	for informerType, informer := range f.informers {
-		fmt.Println("==============================================")
-		fmt.Printf("fkjdsghfgjsdgfjhsghjdgsgjh%#v\n",informerType)
-		fmt.Printf("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%#v\n",informer)
 		if !f.startedInformers[informerType] {
 			go informer.Run(stopCh)
 			f.startedInformers[informerType] = true

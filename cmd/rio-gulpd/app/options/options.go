@@ -40,7 +40,7 @@ func NewCMServer() *CMServer {
 	// }
 
 	s := CMServer{
-		KubeControllerManagerConfiguration: componentconfig.KubeControllerManagerConfiguration{
+		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
 			Controllers:                                     []string{"*"},
 			Port:                                            ports.ControllerManagerPort,
 			Address:                                         "0.0.0.0",

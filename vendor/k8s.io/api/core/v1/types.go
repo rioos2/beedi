@@ -257,9 +257,9 @@ type Assembly struct {
 
 	Urls []string `json:"urls,omitempty"`
 
-	Status AssemblyStatus `json:"status,omitempty"`
+	Status *AssemblyStatus `json:"status,omitempty"`
 
-	Spec AssemblySpec `json:"spec,omitempty"`
+	Spec *AssemblySpec `json:"spec,omitempty"`
 
 	/*MEGAM*/
  //	UpdatedAt metav1.Time `json:"updated_at"`

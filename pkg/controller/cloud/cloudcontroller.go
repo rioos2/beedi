@@ -88,7 +88,6 @@ func NewCloudDeploymentController(
 	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc: cdc.AddCloudNode,
 	})
-	  fmt.Println("Update NodeStatus   call :")
     cdc.UpdateNodeStatus()
 	return cdc
 }
@@ -120,10 +119,8 @@ func (cdc *CloudDeploymentController) UpdateNodeStatus() {
 	// 	utilruntime.HandleError(fmt.Errorf("failed to get instances from cloud provider"))
 	// 	return
 	// }
- fmt.Println("Update NodeStatus start :")
  curNode, err := cdc.kubeClient.CoreV1().Assemblys().Get("myasm", metav1.GetOptions{})
 
- fmt.Println("   ",curNode)
  curasm := &clientv1.Assembly{Id:"asdf"}
      _, err = cdc.kubeClient.CoreV1().Assemblys().Create(curasm)
 
@@ -155,7 +152,6 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 		glog.Errorf("Error monitoring node status: %v", err)
 		return
 	}
-  fmt.Println(instances, "     ", assemblys)
 	// for i := range assemblys.Items {
 	// 	var currentReadyCondition *v1.NodeCondition
 	// 	node := &assemblys.Items[i]

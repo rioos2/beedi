@@ -56,7 +56,7 @@ func AddOrUpdateTolerationInAssemblySpec(spec *v1.AssemblySpec, toleration *v1.T
 // AddOrUpdateTolerationInAssembly tries to add a toleration to the assembly's toleration list.
 // Returns true if something was updated, false otherwise.
 func AddOrUpdateTolerationInAssembly(assembly *v1.Assembly, toleration *v1.Toleration) bool {
-	return AddOrUpdateTolerationInAssemblySpec(&assembly.Spec, toleration)
+	return AddOrUpdateTolerationInAssemblySpec(assembly.Spec, toleration)
 }
 
 func GetAvoidAssemblysFromNodeAnnotations(annotations map[string]string) (v1.AvoidAssemblys, error) {

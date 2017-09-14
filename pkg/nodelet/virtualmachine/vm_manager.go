@@ -18,8 +18,6 @@ package virtualmachine
 
 import (
 	"errors"
-  "fmt"
-	// "os"
 	"time"
 
   "github.com/golang/glog"
@@ -692,7 +690,7 @@ func (m *rioVirtRuntimeManager) GetAssemblys(all bool) ([]*virtruntime.Assembly,
 //  6. Create normal containers.
 func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.AssemblyStatus, assemblyStatus *virtruntime.AssemblyStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result virtruntime.AssemblySyncResult) {
 	randCount := rand.Intn(100)
-	fmt.Println("i am going to create asssembly virtualmachine:",assembly.Name)
+	glog.V(4).Infof("i am going to create asssembly virtualmachine: %s",assembly.Name)
 	// // Step 1: Compute sandbox and container changes.
 	// assemblyContainerChanges := m.computeAssemblyContainerChanges(assembly, assemblyStatus)
 	// glog.V(3).Infof("computeAssemblyContainerChanges got %+v for assembly %q", assemblyContainerChanges, format.Assembly(assembly))
