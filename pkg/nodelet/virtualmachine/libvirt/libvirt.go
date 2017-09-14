@@ -3,6 +3,7 @@
 package libvirt
 
 import (
+		"github.com/golang/glog"
 	 lib "github.com/libvirt/libvirt-go"
 	"k8s.io/api/core/v1"
    "fmt"
@@ -202,7 +203,7 @@ func copy(src, dest string) error {
 	if (err != nil) {
 		 return err
 	}
-	fmt.Println(string(stdout))
+	glog.Infof("%s",string(stdout))
 	return nil
 }
 
