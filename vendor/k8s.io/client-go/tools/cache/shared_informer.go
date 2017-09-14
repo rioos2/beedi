@@ -111,7 +111,10 @@ func WaitForCacheSync(stopCh <-chan struct{}, cacheSyncs ...InformerSynced) bool
 	err := wait.PollUntil(syncedPollPeriod,
 		func() (bool, error) {
 			for _, syncFunc := range cacheSyncs {
+				 glog.V(4).Infof("==> WaitForCacheSync: fn is %#v ", syncFunc())
+
 				if !syncFunc() {
+					glog.V(4).Infof("==> WaitForCacheSync failure.")
 					return false, nil
 				}
 			}

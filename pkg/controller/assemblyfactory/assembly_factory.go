@@ -96,8 +96,13 @@ func NewAssemblyFactoryController(assemblyfactoryInformer coreinformers.Assembly
 		UpdateFunc: rsc.updateAssemblyFactory,
 		DeleteFunc: rsc.enqueueAssemblyFactory,
 	})
+
+	rsc.assemblyLister = assemblyInformer.Lister()
 	rsc.assemblyFactoryLister = assemblyfactoryInformer.Lister()
+
 	rsc.assemblyFactoryListerSynced = assemblyfactoryInformer.Informer().HasSynced
+	rsc.assemblyListerSynced = assemblyInformer.Informer().HasSynced
+
 	rsc.syncHandler = rsc.syncAssemblyFactory
 	return rsc
 }
@@ -151,6 +156,8 @@ func (rsc *AssemblyFactoryController) enqueueAssemblyFactory(obj interface{}) {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
 	}
+	glog.V(4).Infof("==> AssemblyFactory enqueueAssemblyFactory %q (%+v)", key, obj)
+
 	rsc.queue.Add(key)
 }
 
