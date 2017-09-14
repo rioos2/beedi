@@ -1,5 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
+//TO-DO: We will use this when serviceaccount is enabled in api aran server.
+
 package app
 
 import "gitlab.com/rioos/beedi/pkg/controller/bootstrap"

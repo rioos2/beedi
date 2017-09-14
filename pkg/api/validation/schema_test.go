@@ -39,7 +39,6 @@ func readSwaggerApiFile(group testapi.TestGroup) ([]byte, error) {
 	} else {
 		pathToSwaggerSpec = "../../../api/swagger-spec/" + group.GroupVersion().Group + "_" + group.GroupVersion().Version + ".json"
 	}
-  fmt.Println(pathToSwaggerSpec)
 	return ioutil.ReadFile(pathToSwaggerSpec)
 }
 
@@ -142,7 +141,6 @@ func TestLoad(t *testing.T) {
 // 				t.Errorf("unexpected encode error: %v", err)
 // 			}
 //
-// 			//fmt.Println("commented the Swagger api validation ",data)
 // 			err = schema.ValidateBytes(data)
 // 			if err != nil {
 // 				t.Errorf("unexpected validate error: %v", err)

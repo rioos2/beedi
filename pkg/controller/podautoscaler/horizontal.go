@@ -95,11 +95,10 @@ func NewHorizontalController(
 
 ) *HorizontalController {
 
-	fmt.Printf("777777777777777777777777777777777777777777777777777777777%v", hpaInformer)
 	broadcaster := record.NewBroadcaster()
 	// TODO: remove the wrapper when every clients have moved to use the clientset.
 	broadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: evtNamespacer.Events("")})
-	recorder := broadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "horizontal-pod-autoscaler"})
+	recorder := broadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "horizontal-assembly-autoscaler"})
 
 	hpaController := &HorizontalController{
 		replicaCalc:              replicaCalc,
@@ -128,7 +127,7 @@ func NewHorizontalController(
 func (a *HorizontalController) Run(stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer a.queue.ShutDown()
-	glog.Infof("Starting HPA controller000000000000000000000000000000000000000000000000000000000")
+	glog.Infof("Starting HPA controller")
 	//
 	//  a.replicaCalc.GetResourceReplicas(5, 6, "one", "test")
 	// glog.Infof("Starting HPA controller")

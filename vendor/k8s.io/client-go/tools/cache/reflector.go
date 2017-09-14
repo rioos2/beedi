@@ -187,6 +187,7 @@ func (r *Reflector) Run() {
 	glog.V(3).Infof("Starting reflector %v (%s) from %s", r.expectedType, r.resyncPeriod, r.name)
 	go wait.Until(func() {
 		if err := r.ListAndWatch(wait.NeverStop); err != nil {
+			glog.V(4).Infof("==> Error: ListAndWatch %v %s", r.expectedType, r.name)
 			utilruntime.HandleError(err)
 		}
 	}, r.period, wait.NeverStop)
@@ -233,9 +234,11 @@ func (r *Reflector) resyncChan() (<-chan time.Time, func() bool) {
 // and then use the resource version to watch.
 // It returns error if ListAndWatch didn't even try to initialize watch.
 func (r *Reflector) ListAndWatch(stopCh <-chan struct{}) error {
-	glog.V(3).Infof("Listing and watching %v from %s", r.expectedType, r.name)
+	glog.V(3).Infof("Listing and watching %s from %v", r.name, r.expectedType)
+
 	var resourceVersion string
 	resyncCh, cleanup := r.resyncChan()
+
 	defer cleanup()
 
 	// Explicitly set "0" as resource version - it's fine for the List()
@@ -243,10 +246,16 @@ func (r *Reflector) ListAndWatch(stopCh <-chan struct{}) error {
 	// etcd contents. Reflector framework will catch up via Watch() eventually.
 	options := metav1.ListOptions{ResourceVersion: "0"}
 	list, err := r.listerWatcher.List(options)
+	glog.V(4).Infof("==> ListAndWatch list is %s %v ", r.name, list)
+
 	if err != nil {
 		return fmt.Errorf("%s: Failed to list %v: %v", r.name, r.expectedType, err)
 	}
+
 	listMetaInterface, err := meta.ListAccessor(list)
+
+	glog.V(4).Infof("==> ListAndWatch listMetaInterface is %s %v %v ", r.name, listMetaInterface, err)
+
 	if err != nil {
 		return fmt.Errorf("%s: Unable to understand list result %#v: %v", r.name, list, err)
 	}
@@ -257,6 +266,9 @@ func (r *Reflector) ListAndWatch(stopCh <-chan struct{}) error {
 	if err != nil {
 		return fmt.Errorf("%s: Unable to understand list result %#v (%v)", r.name, list, err)
 	}
+
+	glog.V(4).Infof("==> ListAndWatch ExtractList is %s %v %v ", r.name, items, err)
+
 	if err := r.syncWith(items, resourceVersion); err != nil {
 		return fmt.Errorf("%s: Unable to sync list result: %v", r.name, err)
 	}
@@ -323,7 +335,7 @@ func (r *Reflector) ListAndWatch(stopCh <-chan struct{}) error {
 		}
 
 		if err := r.watchHandler(w, &resourceVersion, resyncerrc, stopCh); err != nil {
-			if err != errorStopRequested {
+				if err != errorStopRequested {
 				glog.Warningf("%s: watch of %v ended with: %v", r.name, r.expectedType, err)
 			}
 			return nil

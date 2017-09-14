@@ -171,15 +171,15 @@ func IsAssemblyReady(assembly *api.Assembly) bool {
 }
 
 // IsAssemblyReadyConditionTrue retruns true if a assembly is ready; false otherwise.
-func IsAssemblyReadyConditionTrue(status api.AssemblyStatus) bool {
+func IsAssemblyReadyConditionTrue(status *api.AssemblyStatus) bool {
 	condition := GetAssemblyReadyCondition(status)
 	return condition != nil && condition.Status == api.ConditionTrue
 }
 
 // GetAssemblyReadyCondition extracts the assembly ready condition from the given status and returns that.
 // Returns nil if the condition is not present.
-func GetAssemblyReadyCondition(status api.AssemblyStatus) *api.AssemblyCondition {
-	_, condition := GetAssemblyCondition(&status, api.AssemblyReady)
+func GetAssemblyReadyCondition(status *api.AssemblyStatus) *api.AssemblyCondition {
+	_, condition := GetAssemblyCondition(status, api.AssemblyReady)
 	return condition
 }
 
@@ -190,7 +190,7 @@ func GetAssemblyCondition(status *api.AssemblyStatus, conditionType api.Assembly
 		return -1, nil
 	}
 	for i := range status.Conditions {
-		if status.Conditions[i].Type == conditionType {
+		if status.Conditions[i].ConditionType == conditionType {
 			return i, &status.Conditions[i]
 		}
 	}
@@ -201,9 +201,9 @@ func GetAssemblyCondition(status *api.AssemblyStatus, conditionType api.Assembly
 // status has changed.
 // Returns true if assembly condition has changed or has been added.
 func UpdateAssemblyCondition(status *api.AssemblyStatus, condition *api.AssemblyCondition) bool {
-	condition.LastTransitionTime = metav1.Now()
+	condition.LastTransitionTime = metav1.Now().String()
 	// Try to find this assembly condition.
-	conditionIndex, oldCondition := GetAssemblyCondition(status, condition.Type)
+	conditionIndex, oldCondition := GetAssemblyCondition(status, condition.ConditionType)
 
 	if oldCondition == nil {
 		// We are adding new assembly condition.
@@ -218,8 +218,10 @@ func UpdateAssemblyCondition(status *api.AssemblyStatus, condition *api.Assembly
 	isEqual := condition.Status == oldCondition.Status &&
 		condition.Reason == oldCondition.Reason &&
 		condition.Message == oldCondition.Message &&
-		condition.LastProbeTime.Equal(oldCondition.LastProbeTime) &&
-		condition.LastTransitionTime.Equal(oldCondition.LastTransitionTime)
+		condition.LastProbeTime == oldCondition.LastProbeTime &&
+		condition.LastTransitionTime == oldCondition.LastTransitionTime
+		//condition.LastProbeTime.Equal(oldCondition.LastProbeTime) &&
+		//condition.LastTransitionTime.Equal(oldCondition.LastTransitionTime)
 
 	status.Conditions[conditionIndex] = *condition
 	// Return true if one of the fields have changed.

@@ -235,11 +235,11 @@ type Volume struct {
 type Assembly struct {
 	metav1.TypeMeta `json:type_meta",inline"`
 
-	metav1.ObjectMeta `json:"object_meta,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ObjectMeta `json:"metadata,omitempty"`
 
 	Id string `json:"id,omitempty"`
 
-	ParentId string `json:"parent_id,omitempty"`
+  ParentId string `json:"parent_id,omitempty"`
 
 	URI string `json:"uri,omitempty"`
 
@@ -261,25 +261,27 @@ type Assembly struct {
 
 	Spec *AssemblySpec `json:"spec,omitempty"`
 
-	//UpdatedAt metav1.Time `json:"updated_at,omitempty"`
+	/*MEGAM*/
+ //	UpdatedAt metav1.Time `json:"updated_at"`
 
-	//CreatedAt metav1.Time `json:"created_at,omitempty"`
+ //	CreatedAt metav1.Time `json:"created_at"`
 
-	UpdatedAt string `json:"updated_at,omitempty"`
+ 	UpdatedAt string `json:"updated_at"`
 
-	CreatedAt string `json:"created_at,omitempty"`
+ 	CreatedAt string `json:"created_at"`
 }
 
 type JsonPair struct {
-	K string `json:"key" cql:"key"`
-	V string `json:"value" cql:"value"`
+	K string `json:"key"`
+	V string `json:"value"`
 }
 
 type JsonPairs []*JsonPair
 
 type AssemblySpec struct {
-	AssemblyFactory *AssemblyFactory `json:"assembly_factory,omitempty"`
 
+	AssemblyFactory *AssemblyFactory
+/*MEGAM*/
 	Affinity *Affinity `json:"affinity,omitempty"`
 
 	Tolerations []Toleration `json:"tolerations,omitempty"`
@@ -291,7 +293,7 @@ type AssemblySpec struct {
 type AssemblyList struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
 
-	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ListMeta `json:"metadata,omitempty"`
 
 	Items []Assembly
 }
@@ -470,11 +472,11 @@ const (
 )
 
 type AssemblyStatus struct {
-	InstanceID string              `json:"instanceID,omitempty"`
-	Phase      AssemblyPhase       `json:"phase,omitempty"`
-	Message    string              `json:"message,omitempty"`
-	Reason     string              `json:"reason,omitempty"`
-	Conditions []AssemblyCondition `json:"conditions,omitempty"`
+	InstanceID    string								`json:"instance_id"`
+	Phase         AssemblyPhase					`json:"phase"`
+	Message       string								`json:"message"`
+	Reason        string								`json:"reason"`
+	Conditions    []AssemblyCondition		`json:"conditions"`
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
@@ -489,7 +491,7 @@ type AssemblyFactoryList struct {
 type Instance struct {
 	Name string `json:"name,omitempty"`
 
-	InstanceID string `json:"instanceID" protobuf:"bytes,1,opt,name=instanceID"`
+	InstanceID string `json:"instanceID"`
 
 	InstanceSource `json:"instanceSource,omitempty"`
 
@@ -700,6 +702,8 @@ const (
 	// PodUnknown means that for some reason the state of the pod could not be obtained, typically due
 	// to an error in communicating with the host of the pod.
 	AssemblyUnknown AssemblyPhase = "Unknown"
+
+	AssemblyUp AssemblyPhase = "VM_UP"
 )
 
 type AssemblyConditionType string
@@ -735,21 +739,20 @@ const (
 )
 
 type AssemblyCondition struct {
-	Type AssemblyConditionType `json:"type,omitempty"`
+	ConditionType AssemblyConditionType   `json:"conditionType"`
 
-	Status ConditionStatus `json:"status,omitempty"`
+	Status ConditionStatus				`json:"status"`
+	/*MEGAM*/
 	// +optional
-	LastProbeTime metav1.Time `json:"lastProbeTime,omitempty"`
+	//LastProbeTime metav1.Time
+	LastProbeTime string					`json:"lastProbeTime"`
 	// +optional
-	LastTransitionTime metav1.Time `json:"lastTransitionTime,omitempty"`
-	// // +optional
-	// LastProbeTime string `json:"lastProbeTime,omitempty"`
-	// // +optional
-	// LastTransitionTime string `json:"lastTransitionTime,omitempty"`
+	//LastTransitionTime metav1.Time
+	LastTransitionTime string			`json:"lastTransitionTime"`
 	// +optional
-	Reason string `json:"reason,omitempty"`
+	Reason string									`json:"reason"`
 	// +optional
-	Message string `json:"message,omitempty"`
+	Message string								`json:"message"`
 }
 
 // A node selector represents the union of the results of one or more label queries
@@ -2673,14 +2676,14 @@ const (
 type Affinity struct {
 	// Describes node affinity scheduling rules for the pod.
 	// +optional
-	NodeAffinity *NodeAffinity `json:"nodeAffinity,omitempty" protobuf:"bytes,1,opt,name=nodeAffinity"`
+	NodeAffinity *NodeAffinity `json:"nodeAffinity,omitempty"`
 	// Describes pod affinity scheduling rules (e.g. co-locate this pod in the same node, zone, etc. as some other pod(s)).
 
 	// +optional
-	PodAffinity *PodAffinity `json:"podAffinity,omitempty" protobuf:"bytes,2,opt,name=podAffinity"`
+	PodAffinity *PodAffinity `json:"podAffinity,omitempty"`
 	// Describes pod anti-affinity scheduling rules (e.g. avoid putting this pod in the same node, zone, etc. as some other pod(s)).
 	// +optional
-	PodAntiAffinity *PodAntiAffinity `json:"podAntiAffinity,omitempty" protobuf:"bytes,3,opt,name=podAntiAffinity"`
+	PodAntiAffinity *PodAntiAffinity `json:"podAntiAffinity,omitempty"`
 
 	AssemblyAntiAffinity *AssemblyAntiAffinity `json:"assemblyAffinity,omitempty"`
 
@@ -2979,27 +2982,27 @@ type Toleration struct {
 	// +optional
 	// +patchMergeKey=key
 	// +patchStrategy=merge
-	Key string `json:"key,omitempty" patchStrategy:"merge" patchMergeKey:"key" protobuf:"bytes,1,opt,name=key"`
+	Key string `json:"key,omitempty"`
 	// Operator represents a key's relationship to the value.
 	// Valid operators are Exists and Equal. Defaults to Equal.
 	// Exists is equivalent to wildcard for value, so that a pod can
 	// tolerate all taints of a particular category.
 	// +optional
-	Operator TolerationOperator `json:"operator,omitempty" protobuf:"bytes,2,opt,name=operator,casttype=TolerationOperator"`
+	Operator TolerationOperator `json:"operator,omitempty"`
 	// Value is the taint value the toleration matches to.
 	// If the operator is Exists, the value should be empty, otherwise just a regular string.
 	// +optional
-	Value string `json:"value,omitempty" protobuf:"bytes,3,opt,name=value"`
+	Value string `json:"value,omitempty"`
 	// Effect indicates the taint effect to match. Empty means match all taint effects.
 	// When specified, allowed values are NoSchedule, PreferNoSchedule and NoExecute.
 	// +optional
-	Effect TaintEffect `json:"effect,omitempty" protobuf:"bytes,4,opt,name=effect,casttype=TaintEffect"`
+	Effect TaintEffect `json:"effect,omitempty"`
 	// TolerationSeconds represents the period of time the toleration (which must be
 	// of effect NoExecute, otherwise this field is ignored) tolerates the taint. By default,
 	// it is not set, which means tolerate the taint forever (do not evict). Zero and
 	// negative values will be treated as 0 (evict immediately) by the system.
 	// +optional
-	TolerationSeconds *int64 `json:"tolerationSeconds,omitempty" protobuf:"varint,5,opt,name=tolerationSeconds"`
+	TolerationSeconds *int64 `json:"tolerationSeconds,omitempty"`
 }
 
 // A toleration operator is the set of operators that can be used in a toleration.

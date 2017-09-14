@@ -28,7 +28,6 @@ var (
 )
 
 func main() {
-	fmt.Println("***********************",date, commit)
 	s := options.NewNodeletServer()
 	s.AddFlags(pflag.CommandLine)
 

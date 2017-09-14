@@ -119,7 +119,6 @@ type Request struct {
 	throttle   flowcontrol.RateLimiter
 }
 
-
 // NewRequest creates a new request helper object for accessing runtime.Objects on a server.
 func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPath string, content ContentConfig, serializers Serializers, backoff BackoffManager, throttle flowcontrol.RateLimiter) *Request {
 	if backoff == nil {
@@ -127,7 +126,7 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		backoff = &NoBackoff{}
 	}
 
-  versionedAPIPath = "api/v1"
+	versionedAPIPath = "api/v1"
 
 	pathPrefix := "/"
 	if baseURL != nil {
@@ -150,7 +149,8 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
-
+  r.SetHeader("Authorization", "Bearer fLJiBtc8ebDUnnrguH")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
 	return r
 }
 
@@ -393,7 +393,7 @@ var fieldMappings = versionToResourceToFieldMapping{
 
 // FieldsSelectorParam adds the given selector as a query parameter with the name paramName.
 func (r *Request) FieldsSelectorParam(s fields.Selector) *Request {
-	if r.err != nil || s == nil  || s.Empty()  {
+	if r.err != nil || s == nil || s.Empty() {
 		return r
 	}
 
@@ -532,6 +532,7 @@ func (r *Request) Body(obj interface{}) *Request {
 	if r.err != nil {
 		return r
 	}
+
 	switch t := obj.(type) {
 	case string:
 		data, err := ioutil.ReadFile(t)
@@ -551,6 +552,7 @@ func (r *Request) Body(obj interface{}) *Request {
 		if reflect.ValueOf(t).IsNil() {
 			return r
 		}
+
 		data, err := runtime.Encode(r.serializers.Encoder, t)
 		if err != nil {
 			r.err = err
@@ -687,9 +689,13 @@ func (r *Request) Watch() (watch.Interface, error) {
 		}
 		return nil, err
 	}
+
 	if resp.StatusCode != http.StatusOK {
 		defer resp.Body.Close()
+
 		if result := r.transformResponse(resp, req); result.err != nil {
+			glog.V(4).Infof("==> Error Request: REST %s %s %v", url, resp.StatusCode, result.err)
+
 			return nil, result.err
 		}
 		return nil, fmt.Errorf("for request '%+v', got status: %v", url, resp.StatusCode)
@@ -787,7 +793,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		glog.V(4).Infof("Error in request: %v", r.err)
 		return r.err
 	}
-
 	// TODO: added to catch programmer errors (invoking operations with an object with an empty namespace)
 	if (r.verb == "GET" || r.verb == "PUT" || r.verb == "DELETE") && r.namespaceSet && len(r.resourceName) > 0 && len(r.namespace) == 0 {
 		return fmt.Errorf("an empty namespace may not be set when a resource name is provided")
@@ -795,7 +800,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	if (r.verb == "POST") && r.namespaceSet && len(r.namespace) == 0 {
 		return fmt.Errorf("an empty namespace may not be set during creation")
 	}
-
 	client := r.client
 	if client == nil {
 		client = http.DefaultClient
@@ -807,7 +811,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	retries := 0
 	for {
 		url := r.URL().String()
-		//url = "http://localhost:9636/api/v1/assemblyfactorys?resourceVersion=0"
 		req, err := http.NewRequest(r.verb, url, r.body)
 		if err != nil {
 			return err
@@ -816,12 +819,17 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			req = req.WithContext(r.ctx)
 		}
 
-	 r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
-   r.SetHeader("Authorization", "Bearer JGj9VlgkmGFsz26YS1")
+		r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
+		r.SetHeader("Authorization", "Bearer JGj9VlgkmGFsz26YS1")
 
 		req.Header = r.headers
-    // ** RioOS ** final api server request url
-		fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
+
+		//** RioOS ** api server request url
+		glog.V(4).Infof("<==> (S)Request [ %s ]   +=======>  %s", r.verb, r.URL())
+		for k, v := range req.Header {
+			glog.V(4).Infof("     Header  %s=%s", k, v)
+		}
+		glog.V(4).Infof("<==> ˚∆˚Request [ %s ]   +=======>  %s", r.verb, r.URL())
 
 		r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 		if retries > 0 {
@@ -830,8 +838,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			// This request should also be throttled with the client-internal throttler.
 			r.tryThrottle()
 		}
-		// req.Header.Set("Email", "info@megam.io")
-		// req.Header.Set("Authendication", "Bearer ")
+
 		resp, err := client.Do(req)
 		updateURLMetrics(r, resp, err)
 		if err != nil {
@@ -839,6 +846,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		} else {
 			r.backoffMgr.UpdateBackoff(r.URL(), err, resp.StatusCode)
 		}
+
 		if err != nil {
 			// "Connection reset by peer" is usually a transient error.
 			// Thus in case of "GET" operations, we simply retry it.
@@ -909,17 +917,6 @@ func (r *Request) Do() Result {
 	})
 	if err != nil {
 		return Result{err: err}
-	}
-	if r.resource == "assemblys" {
-
-  //  result.body = []byte(`{"kind":"Assembly","apiVersion":"v1","api_version":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}}`)
-
-		// result.body = []byte(`{"kind":"AssemblyList","apiVersion":"v1","items":[{"kind":"Assembly","apiVersion":"v1","id":"789710140868665344","name":"ubuntu","uri":"/v1/assemblys","description":"ubuntuinstallation","parent_id":"780970728630525952","tags":["ubuntu"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ","conditionType":" "}]}},{"kind":"Assembly","apiVersion":"v1","id":"789720603266400256","name":"ubuntu","uri":"/v1/assemblys","description":"centosinstallation","parent_id":"78090000000001","tags":["centos"],"component_collection":"","urls":[" "],"status":{"phase":"pending","message":"","reason":"","conditions":[{"message":"","reason":"","status":" ", "conditionType":""}]}}]}`)
-
-// 		result.body = []byte(`{"kind":"AssemblyList", "apiVersion":"v1", "items": [{"type_meta":{"kind":"Assembly","apiVersion":"v1"},"object_meta":{"name":"ubuntu-test-1","generateName":"","namespace":"default","selfLink":"/api/v1/assemblys/789720603266400001","uid":"789720603266400001","resourceVersion":"","generation":0,"deletionGracePeriodSeconds":10,"labels":{"testkey":"value1"},"clusterName":""}, "id":"789720603266400001","parentId":"78090000000001","uri":"/v1/assemblys","name":"ubuntu-test-1","description":"centos installation","tags":["centos","centos_7.2"],"nodeName":"vijaywk","ips":[{"key":"ipv4","value":"192.168.1.100"}],"plan":"","urls":[""],"status":{"instanceID":"","phase":"pending","message":"","reason":"","conditions":[{"type":"","status":"","reason":"","message":""}]},"spec":{"assembly_factory":{},"nodeselector":{"virtlet":"vijaywk"
-// }},"updated_at":"","created_at":""},{"type_meta":{"kind":"Assembly","apiVersion":"v1"},"object_meta":{"name":"ubuntu-test-2","generateName":"","namespace":"default","selfLink":"/api/v1/assemblys/789720603266400002","uid":"789720603266400002","resourceVersion":"","generation":0,"deletionGracePeriodSeconds":10,"labels":{"testkey":"value2"},"clusterName":""}, "id":"789720603266400002","parentId":"78090000000002","uri":"/v1/assemblys","name":"ubuntu-test-2","description":"centos installation","tags":["centos","centos_7.2"],"nodeName":"vijaywk","ips":[{"key":"ipv4","value":"192.168.1.100"}],"plan":"","urls":[""],"status":{"instanceID":"","phase":"pending","message":"","reason":"","conditions":[{"type":"","status":" ","reason":"","message":""}]},"spec":{"assembly_factory":{},"nodeselector":{"virtlet":"vijaywk"
-// }},"updated_at":"","created_at":""}]}`)
-
 	}
 	return result
 }
@@ -1136,15 +1133,20 @@ func (r Result) Get() (runtime.Object, error) {
 		// Check whether the result has a Status object in the body and prefer that.
 		return nil, r.Error()
 	}
+	glog.V(4).Infof("==> Result.Get:<START>...")
 	if r.decoder == nil {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
+	glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {
 		return nil, err
 	}
+
+	glog.V(4).Infof("==> Result.Get:Body decoded %v", out)
+
 	switch t := out.(type) {
 	case *metav1.Status:
 		// any status besides StatusSuccess is considered an error.
@@ -1152,6 +1154,9 @@ func (r Result) Get() (runtime.Object, error) {
 			return nil, errors.FromObject(t)
 		}
 	}
+
+	glog.V(4).Infof("==> Result.Get:<DONE> %v %v", out)
+
 	return out, nil
 }
 
@@ -1162,8 +1167,6 @@ func (r Result) StatusCode(statusCode *int) Result {
 	return r
 }
 
-
-
 // Into stores the result into obj, if possible. If obj is nil it is ignored.
 // If the returned object is of type Status and has .Status != StatusSuccess, the
 // additional information in Status will be used to enrich the error.
@@ -1172,6 +1175,9 @@ func (r Result) Into(obj runtime.Object) error {
 		// Check whether the result has a Status object in the body and prefer that.
 		return r.Error()
 	}
+
+	glog.V(4).Infof("==> Result.Into:<START>:Decoding...")
+
 	if r.decoder == nil {
 		return fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
@@ -1180,19 +1186,32 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	out, _, err := r.decoder.Decode(r.body, nil, obj)
+
+	glog.V(4).Infof("==> Result.Into:Decoded... (%+v)", out)
+
 	//if err != nil || out == obj {
 	if err != nil {
+		glog.V(4).Infof("==> Result.Into:Decoded.Error.. %v", err)
+		glog.V(4).Infof("==> Result.Into:Decoded.Error.. %+v", obj)
 		return err
 	}
+
+	glog.V(4).Infof("==> Result.Into:Decoded...Success: (%+v)", out)
+
 	// if a different object is returned, see if it is Status and avoid double decoding
 	// the object.
 	switch t := out.(type) {
 	case *metav1.Status:
 		// any status besides StatusSuccess is considered an error.
+		glog.V(4).Infof("==> Result.Into:metaStatus...: (%v)", t)
+
 		if t.Status != metav1.StatusSuccess {
 			return errors.FromObject(t)
 		}
 	}
+
+	glog.V(4).Infof("==> Result.Into:<DONE>:Decoding...")
+
 	return nil
 }
 

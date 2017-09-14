@@ -32,7 +32,6 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 	certutil "k8s.io/client-go/util/cert"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
@@ -63,15 +62,13 @@ func NewControllerManagerCommand() *cobra.Command {
 	s := options.NewCMServer()
 	s.AddFlags(pflag.CommandLine, KnownControllers(), ControllersDisabledByDefault.List())
 	cmd := &cobra.Command{
-		Use: "kube-controller-manager",
-		Long: `The Kubernetes controller manager is a daemon that embeds
-the core control loops shipped with Kubernetes. In applications of robotics and
+		Use: "rioos-controller-manager",
+		Long: `The Rio/OS controller manager is a daemon that embeds
+the core control loops shipped with Rio/OS. In applications of robotics and
 automation, a control loop is a non-terminating loop that regulates the state of
-the system. In Kubernetes, a controller is a control loop that watches the shared
+the system. In Rio/OS, a controller is a control loop that watches the shared
 state of the cluster through the apiserver and makes changes attempting to move the
-current state towards the desired state. Examples of controllers that ship with
-Kubernetes today are the replication controller, endpoints controller, namespace
-controller, and serviceaccounts controller.`,
+current state towards the desired state.`,
 		Run: func(cmd *cobra.Command, args []string) {
 		},
 	}
@@ -113,7 +110,7 @@ func Run(s *options.CMServer) error {
 	// Override rioconfig qps/burst settings from flags
 	rioconfig.QPS = s.KubeAPIQPS
 	rioconfig.Burst = int(s.KubeAPIBurst)
-	kubeClient, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "controller-manager"))
+	rioosClient, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "controller-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)
 	}
@@ -146,7 +143,7 @@ func Run(s *options.CMServer) error {
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
-	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubeClient.Core().RESTClient()).Events("")})
+	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioosClient.Core().RESTClient()).Events("")})
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "controller-manager"})
 
 	run := func(stop <-chan struct{}) {
@@ -158,8 +155,8 @@ func Run(s *options.CMServer) error {
 		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
 			clientBuilder = controller.SAControllerClientBuilder{
 				ClientConfig:         restclient.AnonymousClientConfig(rioconfig),
-				CoreClient:           kubeClient.Core(),
-				AuthenticationClient: kubeClient.Authentication(),
+				CoreClient:           rioosClient.Core(),
+				AuthenticationClient: rioosClient.Authentication(),
 				Namespace:            "kube-system",
 			}
 		} else {
@@ -302,10 +299,8 @@ func NewControllerInitializers() map[string]InitFunc {
 	//controllers["namespace"] = startNamespaceController
 	// controllers["deployment"] = startDeploymentController
 	controllers["assemblyfactory"] = startAssemblyFactoryController
-	//controllers["replicationcontroller"] = startReplicationController
 	controllers["assemblycreate"] = startAssemblyCreateController
 
-	//controllers["cronjob"] = startCronJobController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
 	// controllers["horizontalpodautoscaling"] = startHPAController
 	// controllers["assemblyautoscaling"] = startHAAController

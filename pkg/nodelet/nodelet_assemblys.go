@@ -66,7 +66,7 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 		s.Conditions = append(s.Conditions, *oldAssemblyScheduled)
 	}
 	assemblyutil.UpdateAssemblyCondition(assembly.Status, &v1.AssemblyCondition{
-		Type:   v1.AssemblyScheduled,
+		ConditionType:   v1.AssemblyScheduled,
 		Status: v1.ConditionTrue,
 	})
 

@@ -67,7 +67,7 @@ type AssemblyCreateController struct {
 // NewAssemblyCreateController configures a replica set controller with the specified event recorder
 func NewAssemblyCreateController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface, burstReplicas int) *AssemblyCreateController {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
-		metrics.RegisterMetricAndTrackRateLimiterUsage("replicaset_controller", aranClient.Core().RESTClient().GetRateLimiter())
+		metrics.RegisterMetricAndTrackRateLimiterUsage("assemblyset_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
@@ -85,8 +85,13 @@ func NewAssemblyCreateController(assemblyfactoryInformer coreinformers.AssemblyF
 		UpdateFunc: acc.updateAssemblyFactory,
 		DeleteFunc: acc.enqueueAssemblyFactory,
 	})
+
+	acc.assemblyLister = assemblyInformer.Lister()
 	acc.assemblyFactoryLister = assemblyfactoryInformer.Lister()
+
+	acc.assemblyListerSynced = assemblyInformer.Informer().HasSynced
 	acc.assemblyFactoryListerSynced = assemblyfactoryInformer.Informer().HasSynced
+
 	acc.syncHandler = acc.syncAssemblyCreate
 	return acc
 }
@@ -96,10 +101,11 @@ func (acc *AssemblyCreateController) Run(workers int, stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer acc.queue.ShutDown()
 
-	glog.Infof("Starting replica set controller")
-	defer glog.Infof("Shutting down replica set Controller")
+	glog.Infof("Starting assemblyset controller")
 
-	if !controller.WaitForCacheSync("assembly create", stopCh, acc.assemblyListerSynced, acc.assemblyFactoryListerSynced) {
+	defer glog.Infof("Shutting down  assemblyset controller")
+
+	if !controller.WaitForCacheSync("assembly set", stopCh, acc.assemblyListerSynced, acc.assemblyFactoryListerSynced) {
 		return
 	}
 
@@ -191,7 +197,7 @@ func (acc *AssemblyCreateController) makeAssemblyFromAssemblyFactory(assemblyFac
 func (acc *AssemblyCreateController) syncAssemblyCreate(key string) error {
 	startTime := time.Now()
 	defer func() {
-		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
+		glog.V(4).Infof("Finished syncing assembly set %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
 	namespace, name, err := cache.SplitMetaNamespaceKey(key)

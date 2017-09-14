@@ -281,8 +281,10 @@ func (n *NodeInfo) String() string {
 }
 
 func hasAssemblyAffinityConstraints(assembly *v1.Assembly) bool {
-	affinity := assembly.Spec.Affinity
-	return affinity != nil && (affinity.AssemblyAffinity != nil || affinity.AssemblyAntiAffinity != nil)
+	/*MEGAM*/
+	//affinity := assembly.Spec.Affinity
+	//return affinity != nil && (affinity.AssemblyAffinity != nil || affinity.AssemblyAntiAffinity != nil)
+	return false
 }
 
 // addAssembly adds assembly information to this NodeInfo.
