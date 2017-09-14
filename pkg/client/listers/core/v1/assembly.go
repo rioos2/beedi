@@ -37,8 +37,7 @@ func NewAssemblyLister(indexer cache.Indexer) AssemblyLister {
 
 // List lists all Assemblys in the indexer.
 func (s *assemblyLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
-	fmt.Printf("\n\n**************pkg/client/core/v1/lister***********assemblyLister******indexer*******%#v",s.indexer)
-	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
+	 err = cache.ListAll(s.indexer, selector, func(m interface{}) {
 		ret = append(ret, m.(*v1.Assembly))
 	})
 	return ret, err
