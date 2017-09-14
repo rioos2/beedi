@@ -31,7 +31,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 )
 
@@ -82,11 +82,11 @@ func CreateValidPod(name, namespace string) *v1.Pod {
 	}
 }
 
-func CreatePodUpdate(op kubetypes.PodOperation, source string, pods ...*v1.Pod) kubetypes.PodUpdate {
-	return kubetypes.PodUpdate{Pods: pods, Op: op, Source: source}
+func CreatePodUpdate(op nodetypes.PodOperation, source string, pods ...*v1.Pod) nodetypes.PodUpdate {
+	return nodetypes.PodUpdate{Pods: pods, Op: op, Source: source}
 }
 
-func createPodConfigTester(mode PodConfigNotificationMode) (chan<- interface{}, <-chan kubetypes.PodUpdate, *PodConfig) {
+func createPodConfigTester(mode PodConfigNotificationMode) (chan<- interface{}, <-chan nodetypes.PodUpdate, *PodConfig) {
 	eventBroadcaster := record.NewBroadcaster()
 	config := NewPodConfig(mode, eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "nodelet"}))
 	channel := config.Channel(TestSource)
@@ -94,7 +94,7 @@ func createPodConfigTester(mode PodConfigNotificationMode) (chan<- interface{}, 
 	return channel, ch, config
 }
 
-func expectPodUpdate(t *testing.T, ch <-chan kubetypes.PodUpdate, expected ...kubetypes.PodUpdate) {
+func expectPodUpdate(t *testing.T, ch <-chan nodetypes.PodUpdate, expected ...nodetypes.PodUpdate) {
 	for i := range expected {
 		update := <-ch
 		sort.Sort(sortedPods(update.Pods))
@@ -121,7 +121,7 @@ func expectPodUpdate(t *testing.T, ch <-chan kubetypes.PodUpdate, expected ...ku
 	expectNoPodUpdate(t, ch)
 }
 
-func expectNoPodUpdate(t *testing.T, ch <-chan kubetypes.PodUpdate) {
+func expectNoPodUpdate(t *testing.T, ch <-chan nodetypes.PodUpdate) {
 	select {
 	case update := <-ch:
 		t.Errorf("Expected no update in channel, Got %#v", update)
@@ -133,63 +133,63 @@ func TestNewPodAdded(t *testing.T) {
 	channel, ch, config := createPodConfigTester(PodConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new"))
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.SET, kubetypes.AllSource, CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "new")))
 }
 
 func TestNewPodAddedInvalidNamespace(t *testing.T) {
 	channel, ch, config := createPodConfigTester(PodConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", ""))
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", ""))
 	channel <- podUpdate
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.SET, kubetypes.AllSource))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource))
 }
 
 func TestNewPodAddedDefaultNamespace(t *testing.T) {
 	channel, ch, config := createPodConfigTester(PodConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "default"))
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "default"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "default")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "default")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.SET, kubetypes.AllSource, CreateValidPod("foo", "default")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "default")))
 }
 
 func TestNewPodAddedDifferentNamespaces(t *testing.T) {
 	channel, ch, config := createPodConfigTester(PodConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "default"))
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "default"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "default")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "default")))
 
 	// see an update in another namespace
-	podUpdate = CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new"))
+	podUpdate = CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.SET, kubetypes.AllSource, CreateValidPod("foo", "default"), CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "default"), CreateValidPod("foo", "new")))
 }
 
 func TestInvalidPodFiltered(t *testing.T) {
 	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new"))
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new")))
 
 	// add an invalid update
-	podUpdate = CreatePodUpdate(kubetypes.UPDATE, TestSource, &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo"}})
+	podUpdate = CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo"}})
 	channel <- podUpdate
 	expectNoPodUpdate(t, ch)
 }
@@ -198,59 +198,59 @@ func TestNewPodAddedSnapshotAndUpdates(t *testing.T) {
 	channel, ch, config := createPodConfigTester(PodConfigNotificationSnapshotAndUpdates)
 
 	// see an set
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new"))
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.SET, TestSource, CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo", "new")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.SET, kubetypes.AllSource, CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "new")))
 
 	// container updates are separated as UPDATE
 	pod := *podUpdate.Pods[0]
 	pod.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	channel <- CreatePodUpdate(kubetypes.ADD, TestSource, &pod)
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.UPDATE, TestSource, &pod))
+	channel <- CreatePodUpdate(nodetypes.ADD_POD, TestSource, &pod)
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, &pod))
 }
 
 func TestNewPodAddedSnapshot(t *testing.T) {
 	channel, ch, config := createPodConfigTester(PodConfigNotificationSnapshot)
 
 	// see an set
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new"))
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.SET, TestSource, CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo", "new")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.SET, kubetypes.AllSource, CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "new")))
 
 	// container updates are separated as UPDATE
 	pod := *podUpdate.Pods[0]
 	pod.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	channel <- CreatePodUpdate(kubetypes.ADD, TestSource, &pod)
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.SET, TestSource, &pod))
+	channel <- CreatePodUpdate(nodetypes.ADD_POD, TestSource, &pod)
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, TestSource, &pod))
 }
 
-func TestNewPodAddedUpdatedRemoved(t *testing.T) {
+func TestNewPodAddedUpdatedREMOVE_PODd(t *testing.T) {
 	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
 
 	// should register an add
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new"))
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new")))
 
 	// should ignore ADDs that are identical
 	expectNoPodUpdate(t, ch)
 
-	// an kubetypes.ADD should be converted to kubetypes.UPDATE
+	// an nodetypes.ADD_POD should be converted to nodetypes.UPDATE_POD
 	pod := CreateValidPod("foo", "new")
 	pod.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	podUpdate = CreatePodUpdate(kubetypes.ADD, TestSource, pod)
+	podUpdate = CreatePodUpdate(nodetypes.ADD_POD, TestSource, pod)
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.UPDATE, TestSource, pod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 
-	podUpdate = CreatePodUpdate(kubetypes.REMOVE, TestSource, CreateValidPod("foo", "new"))
+	podUpdate = CreatePodUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidPod("foo", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.REMOVE, TestSource, pod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.REMOVE_POD, TestSource, pod))
 }
 
 func TestNewPodAddedDelete(t *testing.T) {
@@ -258,40 +258,40 @@ func TestNewPodAddedDelete(t *testing.T) {
 
 	// should register an add
 	addedPod := CreateValidPod("foo", "new")
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, addedPod)
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, addedPod)
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, addedPod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, addedPod))
 
 	// mark this pod as deleted
 	timestamp := metav1.NewTime(time.Now())
 	deletedPod := CreateValidPod("foo", "new")
 	deletedPod.ObjectMeta.DeletionTimestamp = &timestamp
-	podUpdate = CreatePodUpdate(kubetypes.DELETE, TestSource, deletedPod)
+	podUpdate = CreatePodUpdate(nodetypes.DELETE_POD, TestSource, deletedPod)
 	channel <- podUpdate
 	// the existing pod should be gracefully deleted
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.DELETE, TestSource, addedPod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.DELETE_POD, TestSource, addedPod))
 }
 
 func TestNewPodAddedUpdatedSet(t *testing.T) {
 	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
 
 	// should register an add
-	podUpdate := CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new"), CreateValidPod("foo2", "new"), CreateValidPod("foo3", "new"))
+	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"), CreateValidPod("foo2", "new"), CreateValidPod("foo3", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new"), CreateValidPod("foo2", "new"), CreateValidPod("foo3", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"), CreateValidPod("foo2", "new"), CreateValidPod("foo3", "new")))
 
 	// should ignore ADDs that are identical
 	expectNoPodUpdate(t, ch)
 
-	// should be converted to an kubetypes.ADD, kubetypes.REMOVE, and kubetypes.UPDATE
+	// should be converted to an nodetypes.ADD_POD, nodetypes.REMOVE_POD, and nodetypes.UPDATE_POD
 	pod := CreateValidPod("foo2", "new")
 	pod.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	podUpdate = CreatePodUpdate(kubetypes.SET, TestSource, pod, CreateValidPod("foo3", "new"), CreateValidPod("foo4", "new"))
+	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, pod, CreateValidPod("foo3", "new"), CreateValidPod("foo4", "new"))
 	channel <- podUpdate
 	expectPodUpdate(t, ch,
-		CreatePodUpdate(kubetypes.REMOVE, TestSource, CreateValidPod("foo", "new")),
-		CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo4", "new")),
-		CreatePodUpdate(kubetypes.UPDATE, TestSource, pod))
+		CreatePodUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidPod("foo", "new")),
+		CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo4", "new")),
+		CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 }
 
 func TestNewPodAddedSetReconciled(t *testing.T) {
@@ -311,17 +311,17 @@ func TestNewPodAddedSetReconciled(t *testing.T) {
 		}
 		return pods, pods[0]
 	}
-	for _, op := range []kubetypes.PodOperation{
-		kubetypes.ADD,
-		kubetypes.SET,
+	for _, op := range []nodetypes.PodOperation{
+		nodetypes.ADD_POD,
+		nodetypes.SET_POD,
 	} {
 		var podWithStatusChange *v1.Pod
 		pods, _ := newTestPods(false, false)
 		channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
 
 		// Use SET to initialize the config, especially initialize the source set
-		channel <- CreatePodUpdate(kubetypes.SET, TestSource, pods...)
-		expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, pods...))
+		channel <- CreatePodUpdate(nodetypes.SET_POD, TestSource, pods...)
+		expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, pods...))
 
 		// If status is not changed, no reconcile should be triggered
 		channel <- CreatePodUpdate(op, TestSource, pods...)
@@ -330,35 +330,35 @@ func TestNewPodAddedSetReconciled(t *testing.T) {
 		// If the pod status is changed and not updated, a reconcile should be triggered
 		pods, podWithStatusChange = newTestPods(true, false)
 		channel <- CreatePodUpdate(op, TestSource, pods...)
-		expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.RECONCILE, TestSource, podWithStatusChange))
+		expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.RECONCILE_POD, TestSource, podWithStatusChange))
 
 		// If the pod status is changed, but the pod is also updated, no reconcile should be triggered
 		pods, podWithStatusChange = newTestPods(true, true)
 		channel <- CreatePodUpdate(op, TestSource, pods...)
-		expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.UPDATE, TestSource, podWithStatusChange))
+		expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, podWithStatusChange))
 	}
 }
 
 func TestInitialEmptySet(t *testing.T) {
 	for _, test := range []struct {
 		mode PodConfigNotificationMode
-		op   kubetypes.PodOperation
+		op   nodetypes.PodOperation
 	}{
-		{PodConfigNotificationIncremental, kubetypes.ADD},
-		{PodConfigNotificationSnapshot, kubetypes.SET},
-		{PodConfigNotificationSnapshotAndUpdates, kubetypes.SET},
+		{PodConfigNotificationIncremental, nodetypes.ADD_POD},
+		{PodConfigNotificationSnapshot, nodetypes.SET_POD},
+		{PodConfigNotificationSnapshotAndUpdates, nodetypes.SET_POD},
 	} {
 		channel, ch, _ := createPodConfigTester(test.mode)
 
 		// should register an empty PodUpdate operation
-		podUpdate := CreatePodUpdate(kubetypes.SET, TestSource)
+		podUpdate := CreatePodUpdate(nodetypes.SET_POD, TestSource)
 		channel <- podUpdate
 		expectPodUpdate(t, ch, CreatePodUpdate(test.op, TestSource))
 
 		// should ignore following empty sets
-		podUpdate = CreatePodUpdate(kubetypes.SET, TestSource)
+		podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource)
 		channel <- podUpdate
-		podUpdate = CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo", "new"))
+		podUpdate = CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
 		channel <- podUpdate
 		expectPodUpdate(t, ch, CreatePodUpdate(test.op, TestSource, CreateValidPod("foo", "new")))
 	}
@@ -376,24 +376,24 @@ func TestPodUpdateAnnotations(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 
-	podUpdate := CreatePodUpdate(kubetypes.SET, TestSource, CreateValidPod("foo1", "new"), clone.(*v1.Pod), CreateValidPod("foo3", "new"))
+	podUpdate := CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), clone.(*v1.Pod), CreateValidPod("foo3", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new")))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new")))
 
 	pod.Annotations["kubenetes.io/blah"] = "superblah"
-	podUpdate = CreatePodUpdate(kubetypes.SET, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
+	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.UPDATE, TestSource, pod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 
 	pod.Annotations["kubernetes.io/otherblah"] = "doh"
-	podUpdate = CreatePodUpdate(kubetypes.SET, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
+	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.UPDATE, TestSource, pod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 
 	delete(pod.Annotations, "kubernetes.io/blah")
-	podUpdate = CreatePodUpdate(kubetypes.SET, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
+	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.UPDATE, TestSource, pod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 }
 
 func TestPodUpdateLabels(t *testing.T) {
@@ -408,14 +408,14 @@ func TestPodUpdateLabels(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 
-	podUpdate := CreatePodUpdate(kubetypes.SET, TestSource, clone.(*v1.Pod))
+	podUpdate := CreatePodUpdate(nodetypes.SET_POD, TestSource, clone.(*v1.Pod))
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.ADD, TestSource, pod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, pod))
 
 	pod.Labels["key"] = "newValue"
-	podUpdate = CreatePodUpdate(kubetypes.SET, TestSource, pod)
+	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, pod)
 	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(kubetypes.UPDATE, TestSource, pod))
+	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 
 }
 */

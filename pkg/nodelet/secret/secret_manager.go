@@ -22,11 +22,11 @@ import (
 	"sync"
 	"time"
 
-	"k8s.io/api/core/v1"
-	storageetcd "k8s.io/apiserver/pkg/storage/etcd"
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
+	"k8s.io/api/core/v1"
+	storageetcd "k8s.io/apiserver/pkg/storage/etcd"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -51,6 +51,7 @@ type Manager interface {
 	// UnregisterPod unregisters secrets from a given pod that are not
 	// used by any other registered pod.
 	UnregisterPod(pod *v1.Pod)
+
 }
 
 // simpleSecretManager implements SecretManager interfaces with
@@ -246,12 +247,15 @@ type cachingSecretManager struct {
 
 	lock           sync.Mutex
 	registeredPods map[objectKey]*v1.Pod
+
+	registeredAssemblys map[objectKey]*v1.Assembly
 }
 
 func NewCachingSecretManager(kubeClient clientset.Interface, getTTL GetObjectTTLFunc) Manager {
 	csm := &cachingSecretManager{
 		secretStore:    newSecretStore(kubeClient, clock.RealClock{}, getTTL, defaultTTL),
 		registeredPods: make(map[objectKey]*v1.Pod),
+		registeredAssemblys: make(map[objectKey]*v1.Assembly),
 	}
 	return csm
 }

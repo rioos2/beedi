@@ -18,6 +18,7 @@ package cache
 
 import (
 	"time"
+	// "fmt"
 
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -58,13 +59,14 @@ type Getter interface {
 // NewListWatchFromClient creates a new ListWatch from the specified client, resource, namespace and field selector.
 func NewListWatchFromClient(c Getter, resource string, namespace string, fieldSelector fields.Selector) *ListWatch {
 	listFunc := func(options metav1.ListOptions) (runtime.Object, error) {
-		return c.Get().
+		obj, err := c.Get().
 			Namespace(namespace).
 			Resource(resource).
 			VersionedParams(&options, metav1.ParameterCodec).
 			FieldsSelectorParam(fieldSelector).
 			Do().
 			Get()
+			return obj, err
 	}
 	watchFunc := func(options metav1.ListOptions) (watch.Interface, error) {
 		options.Watch = true
@@ -92,8 +94,8 @@ func (lw *ListWatch) List(options metav1.ListOptions) (runtime.Object, error) {
 
 // Watch a set of apiserver resources
 func (lw *ListWatch) Watch(options metav1.ListOptions) (watch.Interface, error) {
-	//return lw.WatchFunc(options)
-	return nil, nil
+	return lw.WatchFunc(options)
+	// return nil, nil
 }
 
 // TODO: check for watch expired error and retry watch from latest point?  Same issue exists for Until.

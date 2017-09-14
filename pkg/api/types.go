@@ -84,33 +84,33 @@ const (
 )
 
 type Assembly struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:type_meta",inline"`
 
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
-	Id string `json:"id"`
+	Id string `json:"id,omitempty"`
 
-  ParentId string `json:"parent_id"`
+  ParentId string `json:"parent_id,omitempty"`
 
-	URI string `json:"uri"`
+	URI string `json:"uri,omitempty"`
 
-	Name string `json:"name"`
+	Name string `json:"name,omitempty"`
 
-	Description string `json:"description"`
+	Description string `json:"description,omitempty"`
 
-	Tags []string `json:"tags"`
+	Tags []string `json:"tags,omitempty"`
 
-	NodeName string `json:"node"`
+	NodeName string `json:"node,omitempty"`
 
-	IPs JsonPairs `json:"ips"`
+	IPs JsonPairs `json:"ips,omitempty"`
 
-	Plan string `json:"plan"`
+	Plan string `json:"plan,omitempty"`
 
-	Urls []string `json:"urls"`
+	Urls []string `json:"urls,omitempty"`
 
-	Status AssemblyStatus `json:"status"`
+	Status AssemblyStatus `json:"status,omitempty"`
 
-	Spec AssemblySpec `json:"spec"`
+	Spec AssemblySpec `json:"spec,omitempty"`
 
 	/*MEGAM*/
  //	UpdatedAt metav1.Time `json:"updated_at"`
@@ -3644,6 +3644,12 @@ const (
 	// Namespace prefix for opaque counted resources (alpha).
 	ResourceOpaqueIntPrefix = "pod.alpha.kubernetes.io/opaque-int-resource-"
 )
+
+// type ResourceList struct {
+// 	CPU resource.Quantity
+// 	Memory resource.Quantity
+// 	Storage resource.Quantity
+// }
 
 // ResourceList is a set of (resource name, quantity) pairs.
 type ResourceList map[ResourceName]resource.Quantity

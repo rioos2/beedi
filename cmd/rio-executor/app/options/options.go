@@ -19,7 +19,7 @@ import (
 
 // CloudControllerMangerServer is the main context object for the controller manager.
 type CloudControllerManagerServer struct {
-	componentconfig.KubeControllerManagerConfiguration
+	componentconfig.RioControllerManagerConfiguration
 
 	AranServer       string
 	RioConfig string
@@ -31,7 +31,7 @@ type CloudControllerManagerServer struct {
 // NewCloudControllerManagerServer creates a new ExternalCMServer with a default config.
 func NewCloudControllerManagerServer() *CloudControllerManagerServer {
 	s := CloudControllerManagerServer{
-		KubeControllerManagerConfiguration: componentconfig.KubeControllerManagerConfiguration{
+		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
 			Port:                    ports.CloudControllerManagerPort,
 			Address:                 "0.0.0.0",
 			ConcurrentServiceSyncs:  1,
@@ -55,7 +55,7 @@ func NewCloudControllerManagerServer() *CloudControllerManagerServer {
 func (s *CloudControllerManagerServer) AddFlags(fs *pflag.FlagSet) {
 	//Beedi flags
 
-	fs.StringVar(&s.AranServer, "aran-server", s.AranServer, "The address of the Rioos API server (overrides any value in beedi config)")
+	fs.StringVar(&s.AranServer, "api-server", s.AranServer, "The address of the Rioos API server (overrides any value in beedi config)")
 	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to beedi config file with authorization and master location information.")
 
 	// Kube flags

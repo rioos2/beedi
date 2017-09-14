@@ -28,6 +28,7 @@ import (
 	v1 "k8s.io/client-go/listers/core/v1"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
+	"fmt"
 )
 
 // AssemblyInformer provides access to a shared informer and lister for
@@ -64,5 +65,6 @@ func (f *assemblyInformer) Informer() cache.SharedIndexInformer {
 }
 
 func (f *assemblyInformer) Lister() v1.AssemblyLister {
+  fmt.Printf("\n\n*************assemblys list*k8s.io/client-go/informer*****assemblyInformer**************%#v",f.factory)
 	return v1.NewAssemblyLister(f.Informer().GetIndexer())
 }

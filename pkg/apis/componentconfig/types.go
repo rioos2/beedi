@@ -641,7 +641,7 @@ type GroupResource struct {
 	Resource string
 }
 
-type KubeControllerManagerConfiguration struct {
+type RioControllerManagerConfiguration struct {
 	metav1.TypeMeta
 
 	// Controllers is the list of controllers to enable or disable

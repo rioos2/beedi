@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package storage
-
+/*
 import (
 	"strconv"
 	"testing"
@@ -365,3 +365,4 @@ func TestReflectorForWatchCache(t *testing.T) {
 		}
 	}
 }
+*/

@@ -98,6 +98,7 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		unk.GetObjectKind().SetGroupVersionKind(*actual)
 		return unk, actual, nil
 	}
+
 	if into != nil {
 		types, _, err := s.typer.ObjectKinds(into)
 		switch {
@@ -132,6 +133,7 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 	if len(actual.Version) == 0 {
 		return nil, actual, runtime.NewMissingVersionErr(string(originalData))
 	}
+
 	// use the target if necessary
 	obj, err := runtime.UseOrCreateObject(s.typer, s.creater, *actual, into)
 

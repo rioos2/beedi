@@ -3,7 +3,7 @@
 package v1
 
 import (
-//	"fmt"
+	// "fmt"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v2 "k8s.io/api/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"

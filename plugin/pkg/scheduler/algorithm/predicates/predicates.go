@@ -22,7 +22,7 @@ import (
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/features"
-	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"

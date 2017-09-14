@@ -92,7 +92,7 @@ func resyncPeriod(s *options.CloudControllerManagerServer) func() time.Duration 
 // Run runs the ExternalCMServer.  This should never exit.
 func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface) error {
 	if c, err := configz.New("componentconfig"); err == nil {
-		c.Set(s.KubeControllerManagerConfiguration)
+		c.Set(s.RioControllerManagerConfiguration)
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}

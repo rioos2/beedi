@@ -59,7 +59,7 @@ func TestUpdateOnNonExistentFile(t *testing.T) {
 	select {
 	case got := <-ch:
 		update := got.(kubetypes.PodUpdate)
-		expected := CreatePodUpdate(kubetypes.SET, kubetypes.FileSource)
+		expected := CreatePodUpdate(kubetypes.SET_POD, kubetypes.FileSource)
 		if !apiequality.Semantic.DeepDerivative(expected, update) {
 			t.Fatalf("expected %#v, Got %#v", expected, update)
 		}
@@ -160,7 +160,7 @@ func TestExtractFromEmptyDir(t *testing.T) {
 	}
 
 	update := (<-ch).(kubetypes.PodUpdate)
-	expected := CreatePodUpdate(kubetypes.SET, kubetypes.FileSource)
+	expected := CreatePodUpdate(kubetypes.SET_POD, kubetypes.FileSource)
 	if !apiequality.Semantic.DeepEqual(expected, update) {
 		t.Fatalf("expected %#v, Got %#v", expected, update)
 	}
@@ -196,7 +196,7 @@ func getTestCases(hostname types.NodeName) []*testCase {
 					Phase: v1.PodPending,
 				},
 			},
-			expected: CreatePodUpdate(kubetypes.SET, kubetypes.FileSource, &v1.Pod{
+			expected: CreatePodUpdate(kubetypes.SET_POD, kubetypes.FileSource, &v1.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:        "test-" + string(hostname),
 					UID:         "12345",

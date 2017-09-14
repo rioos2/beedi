@@ -155,7 +155,7 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 					Phase: v1.PodPending,
 				},
 			},
-			expected: CreatePodUpdate(kubetypes.SET,
+			expected: CreatePodUpdate(kubetypes.SET_POD,
 				kubetypes.HTTPSource,
 				&v1.Pod{
 					ObjectMeta: metav1.ObjectMeta{
@@ -226,7 +226,7 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 					},
 				},
 			},
-			expected: CreatePodUpdate(kubetypes.SET,
+			expected: CreatePodUpdate(kubetypes.SET_POD,
 				kubetypes.HTTPSource,
 				&v1.Pod{
 					ObjectMeta: metav1.ObjectMeta{

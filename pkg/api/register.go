@@ -18,7 +18,7 @@ var GroupFactoryRegistry = make(announced.APIGroupFactoryRegistry)
 
 // Registry is an instance of an API registry.  This is an interim step to start removing the idea of a global
 // API registry.
-var Registry = registered.NewOrDie(os.Getenv("KUBE_API_VERSIONS"))
+var Registry = registered.NewOrDie(os.Getenv("RIO_API_VERSIONS"))
 
 // Scheme is the default instance of runtime.Scheme to which types in the Kubernetes API are already registered.
 // NOTE: If you are copying this file to start a new api group, STOP! Copy the
@@ -72,6 +72,8 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 		&ServiceList{},
 		&Service{},
 		&ServiceProxyOptions{},
+		&Assembly{},
+		&AssemblyList{},
 		&NodeList{},
 		&Node{},
 		&NodeProxyOptions{},

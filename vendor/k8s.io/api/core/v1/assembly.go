@@ -1,0 +1,105 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
+package v1
+
+import (
+  "strings"
+)
+
+const (
+  DefaultImageName = "rioos_2.0"
+  VERSION_TYPE = "org.megam.vm::version"
+)
+
+// Returns the CPU limit if specified.
+func (asm *Assembly) Cpu() string {
+	return "1"
+}
+
+// Returns the Memory limit if specified.
+func (asm *Assembly) Memory() string {
+	return "1048576"
+}
+
+func (asm *Assembly) Storage() string {
+  return ""
+}
+
+func (asm *Assembly) GetImageName() string {
+  af := asm.getFactory()
+  if af != nil {
+   return af.ImageName()
+  }
+	return DefaultImageName
+}
+
+func (asm *Assembly) GetFullName() string {
+  if asm.Name != "" {
+    return asm.Name + asm.Domain()
+  }
+  return ""
+}
+
+func (asm *Assembly) factoryOk() bool {
+  return (&asm.Spec != nil && &asm.Spec.AssemblyFactory != nil)
+}
+
+func (asm *Assembly) GetFactory() *AssemblyFactory {
+  return asm.getFactory()
+}
+func (asm *Assembly) getFactory() *AssemblyFactory {
+  if asm.factoryOk() {
+    return asm.Spec.AssemblyFactory
+  }
+  return nil
+}
+
+func (asm *Assembly) Domain() string {
+  af := asm.getFactory()
+  if af != nil {
+   return af.Domain()
+  }
+  return ""
+}
+
+func (af *AssemblyFactory) Domain() string {
+    if af.Properties != nil && af.Properties.Domain != "" {
+      return "." + af.Properties.Domain
+    }
+  return ""
+}
+
+func (af *AssemblyFactory) ImageName() string {
+   var image,version string
+    if af.Plan != nil && af.Plan.Name != "" {
+       im := strings.Split(af.Plan.Name, "_")
+       image =  im[len(im)-1]
+    }
+    version = af.Version()
+    if image != "" {
+      return image + version
+    }
+  return DefaultImageName
+}
+
+func (af *AssemblyFactory) Version() string {
+   var vers string
+    if af.Plan != nil && len(af.Plan.Services) > 0 {
+       vers = af.Plan.Match(PlanVersion)
+    }
+    if vers != "" {
+      return "_" + vers
+    }
+  return ""
+}
+
+func (p *Plan) Match(key CharacteristicType) string {
+  for _, s := range p.Services {
+    for _, c := range s.Characteristics {
+       if c.Type == key {
+         return c.Value
+       }
+    }
+  }
+  return ""
+}

@@ -127,8 +127,6 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		backoff = &NoBackoff{}
 	}
 
-  fmt.Println("\n\n  [",verb,"]   baseURL   +=======>  ",baseURL)
-
   versionedAPIPath = "api/v1"
 
 	pathPrefix := "/"
@@ -396,15 +394,10 @@ var fieldMappings = versionToResourceToFieldMapping{
 
 // FieldsSelectorParam adds the given selector as a query parameter with the name paramName.
 func (r *Request) FieldsSelectorParam(s fields.Selector) *Request {
-	if r.err != nil {
+	if r.err != nil || s == nil  || s.Empty()  {
 		return r
 	}
-	if s == nil {
-		return r
-	}
-	if s.Empty() {
-		return r
-	}
+
 	s2, err := s.Transform(func(field, value string) (newField, newValue string, err error) {
 		return fieldMappings.filterField(r.content.GroupVersion, r.resource, field, value)
 	})
@@ -591,6 +584,7 @@ func (r *Request) URL() *url.URL {
 	if len(r.resource) != 0 {
 		p = path.Join(p, strings.ToLower(r.resource))
 	}
+
 	// Join trims trailing slashes, so preserve r.pathPrefix's trailing slash for backwards compatibility if nothing was changed
 	if len(r.resourceName) != 0 || len(r.subpath) != 0 || len(r.subresource) != 0 {
 		p = path.Join(p, r.resourceName, r.subresource, r.subpath)
@@ -677,7 +671,6 @@ func (r *Request) Watch() (watch.Interface, error) {
 	if client == nil {
 		client = http.DefaultClient
 	}
-	fmt.Println("\n\n  [",r.verb,"]   baseURL   +=======>  ",url)
 
 	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 	resp, err := client.Do(req)
@@ -816,7 +809,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	for {
 		url := r.URL().String()
 		//url = "http://localhost:9636/api/v1/assemblyfactorys?resourceVersion=0"
-
 		req, err := http.NewRequest(r.verb, url, r.body)
 		if err != nil {
 			return err
@@ -824,9 +816,13 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		if r.ctx != nil {
 			req = req.WithContext(r.ctx)
 		}
+
+	 r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
+   r.SetHeader("Authorization", "Bearer JGj9VlgkmGFsz26YS1")
+
 		req.Header = r.headers
     // ** RioOS ** final api server request url
-		// fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
+		fmt.Println("\n\n  Request [", r.verb, "]   +=======>  ", r.URL())
 
 		r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
 		if retries > 0 {
@@ -835,6 +831,8 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			// This request should also be throttled with the client-internal throttler.
 			r.tryThrottle()
 		}
+		// req.Header.Set("Email", "info@megam.io")
+		// req.Header.Set("Authendication", "Bearer ")
 		resp, err := client.Do(req)
 		updateURLMetrics(r, resp, err)
 		if err != nil {

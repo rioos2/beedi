@@ -26,7 +26,7 @@ import (
 
 // CMServer is the main context object for the controller manager.
 type CMServer struct {
-	componentconfig.KubeControllerManagerConfiguration
+	componentconfig.RioControllerManagerConfiguration
 
 	Master     string
 	Kubeconfig string

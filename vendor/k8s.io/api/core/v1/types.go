@@ -233,43 +233,42 @@ type Volume struct {
 }
 
 type Assembly struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:type_meta",inline"`
 
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
-	Id string `json:"id"`
+	Id string `json:"id,omitempty"`
 
-  ParentId string `json:"parent_id"`
+  ParentId string `json:"parent_id,omitempty"`
 
-	URI string `json:"uri"`
+	URI string `json:"uri,omitempty"`
 
-	Name string `json:"name"`
+	Name string `json:"name,omitempty"`
 
-	Description string `json:"description"`
+	Description string `json:"description,omitempty"`
 
-	Tags []string `json:"tags"`
+	Tags []string `json:"tags,omitempty"`
 
-	NodeName string `json:"node"`
+	NodeName string `json:"node,omitempty"`
 
-	IPs JsonPairs `json:"ips"`
+	IPs JsonPairs `json:"ips,omitempty"`
 
-	Plan string `json:"plan"`
+	Plan string `json:"plan,omitempty"`
 
-  /*MEGAM*/
-	//Urls []string `json:"urls"`
-	Urls  string `json:"urls"`
+	Urls []string `json:"urls,omitempty"`
 
-	Status AssemblyStatus `json:"status"`
+	Status AssemblyStatus `json:"status,omitempty"`
 
-	Spec AssemblySpec `json:"spec"`
- /*MEGAM*/
-//	UpdatedAt metav1.Time `json:"updated_at"`
+	Spec AssemblySpec `json:"spec,omitempty"`
 
-//	CreatedAt metav1.Time `json:"created_at"`
+	/*MEGAM*/
+ //	UpdatedAt metav1.Time `json:"updated_at"`
 
-	UpdatedAt string `json:"updated_at"`
+ //	CreatedAt metav1.Time `json:"created_at"`
 
-	CreatedAt string `json:"created_at"`
+ 	UpdatedAt string `json:"updated_at"`
+
+ 	CreatedAt string `json:"created_at"`
 }
 
 type JsonPair struct {
@@ -292,7 +291,7 @@ type AssemblySpec struct {
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
 type AssemblyList struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:"type_meta,inline"`
 
 	metav1.ListMeta `json:"metadata,omitempty"`
 
@@ -303,64 +302,73 @@ type AssemblyList struct {
 // metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 type AssemblyFactory struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:"type_meta,inline"`
 
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
-	Id string
+	Id string `json:"id,omitempty"`
 
-	URI string
+	URI string `json:"uri,omitempty"`
 
-	Name string
+	Name string `json:"name,omitempty"`
 
-	Description string
+	Description string `json:"description,omitempty"`
 
-	Tags []string
+	Tags []string `json:"tags,omitempty"`
 
-	Replicas  int
+	Replicas int `json:"replicas,omitempty"`
 
-	Properties Properties
+	Properties *Properties `json:"properties,omitempty"`
 
-	ExternalManagementResource []string
+	ExternalManagementResource []string `json:"external_management_resource,omitempty"`
 
-	ComponentCollection ComponentCollection
+	ComponentCollection *ComponentCollection `json:"component_collection,omitempty"`
 
-	Plan Plan
+	Plan *Plan `json:"plan,omitempty"`
 
 	Affinity *Affinity `json:"affinity,omitempty"`
 
-	Status AssemblyFactoryStatus
+	Status *AssemblyFactoryStatus `json:"status,omitempty"`
 
-	OperationSettings OperationSettings
+	OperationSettings *OperationSettings `json:"opssettings,omitempty"`
 
-	UpdatedAt metav1.Time
+	//UpdatedAt metav1.Time `json:"updated_at,omitempty"`
 
-	CreatedAt metav1.Time
+	//CreatedAt metav1.Time `json:"created_at,omitempty"`
+
+	UpdatedAt string `json:"updated_at,omitempty"`
+
+	CreatedAt string `json:"created_at,omitempty"`
 }
 
 type AssemblyFactoryStatus struct {
-	Phase   AssemblyFactoryPhase
-	Message    string
-	Reason string
-  Conditions []AssemblyFactoryCondition
+	Phase      AssemblyFactoryPhase       `json:"phase,omitempty"`
+	Message    string                     `json:"message,omitempty"`
+	Reason     string                     `json:"reason,omitempty"`
+	Conditions []AssemblyFactoryCondition `json:"conditions,omitempty"`
 }
 
-type 	AssemblyFactoryCondition struct {
-	Type AssemblyFactoryConditionType
+type AssemblyFactoryCondition struct {
+	Type AssemblyFactoryConditionType `json:"conditionType,omitempty"`
 
-	ReadyReplicas int32
+	//ReadyReplicas int32                `json:"phase,omitempty"`
 
-	AvailableReplicas int32
+	//AvailableReplicas int32       `json:"phase,omitempty"`
 
-	Status ConditionStatus
+	Status ConditionStatus `json:"status,omitempty"`
 	// +optional
-	LastProbeTime metav1.Time
+	//LastProbeTime metav1.Time  `json:"phase,omitempty"`
 	// +optional
-	LastTransitionTime metav1.Time
+	//LastTransitionTime metav1.Time  `json:"lastTransitionTime,omitempty"`
+
 	// +optional
-	Reason string
+	LastProbeTime string `json:"lastProbeTime,omitempty"`
 	// +optional
-	Message string
+	LastTransitionTime string `json:"lastTransitionTime,omitempty"`
+	// +optional
+	Reason string `json:"reason,omitempty"`
+	// +optional
+	Message string `json:"message,omitempty"`
 }
 
 const (
@@ -370,81 +378,77 @@ const (
 	HDD_HOURLY_COST string = "hdd_cost_hour"
 )
 
-
-
 type Plan struct {
-	Name        string
-	Description string
-	Tags        []string
-	Origin      string
-	Artifacts   Artifacts
-	Services    []PlanService
+	Name        string        `json:"name,omitempty"`
+	Description string        `json:"description,omitempty"`
+	Tags        []string      `json:"tags,omitempty"`
+	Origin      string        `json:"origin,omitempty"`
+	Artifacts   Artifacts     `json:"artifacts,omitempty"`
+	Services    []PlanService `json:"services,omitempty"`
 }
 
 type Artifacts struct {
-
 }
 
 type PlanService struct {
-	Name            string
-	Description     string
-	Href            string
-	Characteristics []Characteristic
+	Name            string           `json:"name,omitempty"`
+	Description     string           `json:"description,omitempty"`
+	Href            string           `json:"href,omitempty"`
+	Characteristics []Characteristic `json:"characteristics,omitempty"`
 }
 
 type Characteristic struct {
-	Type CharacteristicType
-	Value string
+	Type  CharacteristicType `json:"service_type,omitempty"`
+	Value string             `json:"value,omitempty"`
 }
 
 type CharacteristicType string
 
 const (
 	PlanProviderName CharacteristicType = "org.megam.vm::provided_by"
-	PlanOSVersion  CharacteristicType = "org.megam.vm::os_version"
+	PlanVersion    CharacteristicType = "org.megam.vm::version"
 )
 
 type ComponentCollection struct {
-	Flavor   Flavor
-	Networks Networks
+	Flavor   *Flavor   `json:"flavor,omitempty"`
+	Networks *Networks `json:"network,omitempty"`
 }
 
 type Networks struct {
-	PrivateIPV4 string `json:"private_ipv4"`
-	PrivateIPV6 string `json:"private_ipv6"`
-	PublicIPV4 string `json:"public_ipv4"`
-	PublicIPV6 string `json:"public_ipv6"`
+	PrivateIPV4 string `json:"private_ipv4,omitempty"`
+	PrivateIPV6 string `json:"private_ipv6,omitempty"`
+	PublicIPV4  string `json:"public_ipv4,omitempty"`
+	PublicIPV6  string `json:"public_ipv6,omitempty"`
 }
 
 type Flavor struct {
-	Name       string
-	Id         string
-	Categories []string
-	CPU        string
-	Disk       string
-	Memory     string
-	Prices     JsonPairs
-	Properties JsonPairs
-	Regions    []string
-	Status     string
-	CreatedAt  metav1.Time
-	UpdatedAt  metav1.Time
+	Name       string    `json:"name,omitempty"`
+	Id         string    `json:"id,omitempty"`
+	Categories []string  `json:"categories,omitempty"`
+	CPU        string    `json:"cpu,omitempty"`
+	Disk       string    `json:"disk,omitempty"`
+	Memory     string    `json:"memory,omitempty"`
+	Prices     JsonPairs `json:"prices,omitempty"`
+	Properties JsonPairs `json:"properties,omitempty"`
+	Regions    []string  `json:"regions,omitempty"`
+	Status     string    `json:"status,omitempty"`
+	CreatedAt  string    `json:"created_at,omitempty"`
+	UpdatedAt  string    `json:"updated_at,omitempty"`
 }
 
 type OperationSettings struct {
-	NodeSelector  map[string]string
-	Priority      int32
-	NodeName      string
-	RestartPolicy bool
+	NodeSelector  map[string]string `json:"nodeSelector,omitempty"`
+	Priority      int32             `json:"priority,omitempty"`
+	NodeName      string            `json:"nodename,omitempty"`
+	RestartPolicy bool              `json:"restartPolicy,omitempty"`
 }
 
 type Properties struct {
-	Domain       string
-	CloudSetting string
-	StorageType  string
-	Region       string
+	Domain       string `json:"domain,omitempty"`
+	CloudSetting string `json:"cloud_setting,omitempty"`
+	StorageType  string `json:"storage_type,omitempty"`
+	Region       string `json:"region,omitempty"`
 }
-
 
 // AssemblyQOSClass defines the supported qos classes of Assemblys.
 type AssemblyQOSClass string
@@ -472,15 +476,17 @@ type AssemblyFactoryList struct {
 
 	metav1.ListMeta `json:"metadata,omitempty"`
 
-	Items []AssemblyFactory
+	Items []AssemblyFactory `json:"items,omitempty"`
 }
 
 type Instance struct {
-	Name string
+	Name string `json:"name,omitempty"`
 
 	InstanceID string `json:"instanceID"`
 
-	InstanceSource
+	InstanceSource `json:"instanceSource,omitempty"`
+
+	Image string `json:"image,omitempty"`
 }
 
 type InstanceSource struct {
@@ -497,7 +503,6 @@ type DeployedInstance struct {
 	// DevicePath represents the device path where the volume should be available
 	DevicePath string `json:"devicePath"`
 }
-
 
 // AvoidAssemblys describes pods that should avoid this node. This is the value for a
 // Node annotation with key scheduler.alpha.kubernetes.io/preferAvoidAssemblys and
@@ -531,7 +536,6 @@ type AssemblySignature struct {
 	// +optional
 	AssemblyController *metav1.OwnerReference `json:"assemblyController,omitempty"`
 }
-
 
 const (
 	PRIVATE_IPV4 string = "private_ipv4"
@@ -578,7 +582,6 @@ type OneInstanceSource struct {
 	ClusterId string
 	// Region also in the sense Opennebula/Aws zone
 	Region string
-
 }
 
 // The below types are used by kube_client and api_server.
@@ -657,6 +660,7 @@ type InstanceStatus struct {
 
 // PodPhase is a label for the condition of a pod at the current time.
 type AssemblyFactoryPhase string
+
 // These are the valid statuses of pods.
 const (
 	// PodPending means the pod has been accepted by the system, but one or more of the containers
@@ -665,11 +669,8 @@ const (
 	AssemblyFactoryPending AssemblyFactoryPhase = "Pending"
 
 	AssemblyFactoryInitializing AssemblyFactoryPhase = "Initializing"
- AssemblyFactoryInitializied AssemblyFactoryPhase = "Initializied"
-
-
+	AssemblyFactoryInitializied AssemblyFactoryPhase = "Initializied"
 )
-
 
 // PodPhase is a label for the condition of a pod at the current time.
 type AssemblyPhase string
@@ -2781,8 +2782,6 @@ type PodAffinityTerm struct {
 	TopologyKey string `json:"topologyKey,omitempty" protobuf:"bytes,3,opt,name=topologyKey"`
 }
 
-
-
 // Defines a set of pods (namely those matching the labelSelector
 // relative to the given namespace(s)) that this pod should be
 // co-located (affinity) or not co-located (anti-affinity) with,
@@ -2806,7 +2805,6 @@ type AssemblyAffinityTerm struct {
 	// +optional
 	TopologyKey string `json:"topologyKey,omitempty" protobuf:"bytes,3,opt,name=topologyKey"`
 }
-
 
 // Assembly affinity is a group of inter pod affinity scheduling rules.
 type AssemblyAffinity struct {
@@ -2884,8 +2882,6 @@ type WeightedAssemblyAffinityTerm struct {
 	// Required. A pod affinity term, associated with the corresponding weight.
 	AssemblyAffinityTerm AssemblyAffinityTerm `json:"podAffinityTerm" protobuf:"bytes,2,opt,name=podAffinityTerm"`
 }
-
-
 
 // Node affinity is a group of node affinity scheduling rules.
 type NodeAffinity struct {
@@ -4200,6 +4196,12 @@ const (
 	ResourceOpaqueIntPrefix = "pod.alpha.kubernetes.io/opaque-int-resource-"
 )
 
+// type ResourceList struct {
+// 	CPU resource.Quantity
+// 	Memory resource.Quantity
+// 	Storage resource.Quantity
+// }
+
 // ResourceList is a set of (resource name, quantity) pairs.
 type ResourceList map[ResourceName]resource.Quantity
 
@@ -4784,7 +4786,6 @@ type LimitRangeList struct {
 
 // The following identify resource constants for Kubernetes object types
 const (
-
 	ResourceAssemblys ResourceName = "assemblys"
 	// Pods, number
 	ResourcePods ResourceName = "pods"

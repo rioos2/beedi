@@ -24,7 +24,7 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
 	//clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-//	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
+//	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
 	//nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	// "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
@@ -136,7 +136,6 @@ func (cdc *CloudDeploymentController) UpdateNodeStatus() {
 	}
 
 	for i := range assemblys.Items {
-		fmt.Println("******    asm item ",i,"  :",assemblys.Items[i])
 		//cdc.updateNodeAddress(&assemblys.Items[i], instances)
 	}
 }

@@ -96,71 +96,71 @@ func TestListWatchesCanList(t *testing.T) {
 	}
 }
 
-func TestListWatchesCanWatch(t *testing.T) {
-	fieldSelectorQueryParamName := metav1.FieldSelectorQueryParam(api.Registry.GroupOrDie(v1.GroupName).GroupVersion.String())
-	table := []struct {
-		rv            string
-		location      string
-		resource      string
-		namespace     string
-		fieldSelector fields.Selector
-	}{
-		// Node
-		{
-			location: buildLocation(
-				testapi.Default.ResourcePath("nodes", metav1.NamespaceAll, ""),
-				buildQueryValues(url.Values{"watch": []string{"true"}})),
-			rv:            "",
-			resource:      "nodes",
-			namespace:     metav1.NamespaceAll,
-			fieldSelector: parseSelectorOrDie(""),
-		},
-		{
-			location: buildLocation(
-				testapi.Default.ResourcePath("nodes", metav1.NamespaceAll, ""),
-				buildQueryValues(url.Values{"resourceVersion": []string{"42"}, "watch": []string{"true"}})),
-			rv:            "42",
-			resource:      "nodes",
-			namespace:     metav1.NamespaceAll,
-			fieldSelector: parseSelectorOrDie(""),
-		},
-		// pod with "assigned" field selector.
-		{
-			location: buildLocation(
-				testapi.Default.ResourcePath("pods", metav1.NamespaceAll, ""),
-				buildQueryValues(url.Values{fieldSelectorQueryParamName: []string{"spec.host="}, "resourceVersion": []string{"0"}, "watch": []string{"true"}})),
-			rv:            "0",
-			resource:      "pods",
-			namespace:     metav1.NamespaceAll,
-			fieldSelector: fields.Set{"spec.host": ""}.AsSelector(),
-		},
-		// pod with namespace foo and assigned field selector
-		{
-			location: buildLocation(
-				testapi.Default.ResourcePath("pods", "foo", ""),
-				buildQueryValues(url.Values{fieldSelectorQueryParamName: []string{"spec.host="}, "resourceVersion": []string{"0"}, "watch": []string{"true"}})),
-			rv:            "0",
-			resource:      "pods",
-			namespace:     "foo",
-			fieldSelector: fields.Set{"spec.host": ""}.AsSelector(),
-		},
-	}
-
-	for _, item := range table {
-		handler := utiltesting.FakeHandler{
-			StatusCode:   500,
-			ResponseBody: "",
-			T:            t,
-		}
-		server := httptest.NewServer(&handler)
-		defer server.Close()
-		client := clientset.NewForConfigOrDie(&restclient.Config{Host: server.URL, ContentConfig: restclient.ContentConfig{GroupVersion: &api.Registry.GroupOrDie(v1.GroupName).GroupVersion}})
-		lw := NewListWatchFromClient(client.Core().RESTClient(), item.resource, item.namespace, item.fieldSelector)
-		// This test merely tests that the correct request is made.
-		lw.Watch(metav1.ListOptions{ResourceVersion: item.rv})
-		handler.ValidateRequest(t, item.location, "GET", nil)
-	}
-}
+// func TestListWatchesCanWatch(t *testing.T) {
+// 	fieldSelectorQueryParamName := metav1.FieldSelectorQueryParam(api.Registry.GroupOrDie(v1.GroupName).GroupVersion.String())
+// 	table := []struct {
+// 		rv            string
+// 		location      string
+// 		resource      string
+// 		namespace     string
+// 		fieldSelector fields.Selector
+// 	}{
+// 		// Node
+// 		{
+// 			location: buildLocation(
+// 				testapi.Default.ResourcePath("nodes", metav1.NamespaceAll, ""),
+// 				buildQueryValues(url.Values{"watch": []string{"true"}})),
+// 			rv:            "",
+// 			resource:      "nodes",
+// 			namespace:     metav1.NamespaceAll,
+// 			fieldSelector: parseSelectorOrDie(""),
+// 		},
+// 		{
+// 			location: buildLocation(
+// 				testapi.Default.ResourcePath("nodes", metav1.NamespaceAll, ""),
+// 				buildQueryValues(url.Values{"resourceVersion": []string{"42"}, "watch": []string{"true"}})),
+// 			rv:            "42",
+// 			resource:      "nodes",
+// 			namespace:     metav1.NamespaceAll,
+// 			fieldSelector: parseSelectorOrDie(""),
+// 		},
+// 		// pod with "assigned" field selector.
+// 		{
+// 			location: buildLocation(
+// 				testapi.Default.ResourcePath("pods", metav1.NamespaceAll, ""),
+// 				buildQueryValues(url.Values{fieldSelectorQueryParamName: []string{"spec.host="}, "resourceVersion": []string{"0"}, "watch": []string{"true"}})),
+// 			rv:            "0",
+// 			resource:      "pods",
+// 			namespace:     metav1.NamespaceAll,
+// 			fieldSelector: fields.Set{"spec.host": ""}.AsSelector(),
+// 		},
+// 		// pod with namespace foo and assigned field selector
+// 		{
+// 			location: buildLocation(
+// 				testapi.Default.ResourcePath("pods", "foo", ""),
+// 				buildQueryValues(url.Values{fieldSelectorQueryParamName: []string{"spec.host="}, "resourceVersion": []string{"0"}, "watch": []string{"true"}})),
+// 			rv:            "0",
+// 			resource:      "pods",
+// 			namespace:     "foo",
+// 			fieldSelector: fields.Set{"spec.host": ""}.AsSelector(),
+// 		},
+// 	}
+//
+// 	for _, item := range table {
+// 		handler := utiltesting.FakeHandler{
+// 			StatusCode:   500,
+// 			ResponseBody: "",
+// 			T:            t,
+// 		}
+// 		server := httptest.NewServer(&handler)
+// 		defer server.Close()
+// 		client := clientset.NewForConfigOrDie(&restclient.Config{Host: server.URL, ContentConfig: restclient.ContentConfig{GroupVersion: &api.Registry.GroupOrDie(v1.GroupName).GroupVersion}})
+// 		lw := NewListWatchFromClient(client.Core().RESTClient(), item.resource, item.namespace, item.fieldSelector)
+// 		// This test merely tests that the correct request is made.
+// 		lw.Watch(metav1.ListOptions{ResourceVersion: item.rv})
+// 		handler.ValidateRequest(t, item.location, "GET", nil)
+// 	}
+// }
 
 type lw struct {
 	list  runtime.Object

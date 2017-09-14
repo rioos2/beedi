@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 The RioCorp. */
 
 package nodelet
 /*
@@ -44,29 +30,29 @@ import (
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
 	cadvisortest "gitlab.com/rioos/beedi/pkg/nodelet/cadvisor/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cm"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/eviction"
-	"gitlab.com/rioos/beedi/pkg/nodelet/gpu"
-	"gitlab.com/rioos/beedi/pkg/nodelet/images"
-	"gitlab.com/rioos/beedi/pkg/nodelet/lifecycle"
-	"gitlab.com/rioos/beedi/pkg/nodelet/network"
-	nettest "gitlab.com/rioos/beedi/pkg/nodelet/network/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/pleg"
+	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
+	nettest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/pleg"
 	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
-	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/prober/results"
-	probetest "gitlab.com/rioos/beedi/pkg/nodelet/prober/testing"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	probetest "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
-	"gitlab.com/rioos/beedi/pkg/nodelet/server/stats"
-	"gitlab.com/rioos/beedi/pkg/nodelet/status"
-	statustest "gitlab.com/rioos/beedi/pkg/nodelet/status/testing"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
 	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
-	nodeletvolume "gitlab.com/rioos/beedi/pkg/nodelet/volumemanager"
+	nodeletvolume "gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	_ "gitlab.com/rioos/beedi/pkg/volume/host_path"

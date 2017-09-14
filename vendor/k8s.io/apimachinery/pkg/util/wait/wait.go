@@ -239,8 +239,6 @@ func PollImmediateInfinite(interval time.Duration, condition ConditionFunc) erro
 // PolUntil always waits interval before the first run of 'condition'.
 // 'condition' will always be invoked at least once.
 func PollUntil(interval time.Duration, condition ConditionFunc, stopCh <-chan struct{}) error {
-	// fmt.Println(":):):):):):):):):):):):):):):):):):):):):):):):):):):):):)001")
-	// fmt.Println(":):):):):):):):):):):):):):):):):):):):):):):):):):):):):)001%+v\n",interval)
 	return WaitFor(poller(interval, 0), condition, stopCh)
 }
 
@@ -260,10 +258,10 @@ type WaitFunc func(done <-chan struct{}) <-chan struct{}
 // returning true.
 func WaitFor(wait WaitFunc, fn ConditionFunc, done <-chan struct{}) error {
 	c := wait(done)
-	// fmt.Println(":):):):):):):):):):):):):):):):):):):):):):):):):):):):):)001%+v\n",c)
-	// fmt.Println(":):):):):):):):):):):):):):):):):):):):):):):):):):):):):)001%+v\n",stopCh)
 	for {
+
 		_, open := <-c
+
 		ok, err := fn()
 		if err != nil {
 			return err
@@ -275,6 +273,7 @@ func WaitFor(wait WaitFunc, fn ConditionFunc, done <-chan struct{}) error {
 			break
 		}
 	}
+
 	return ErrWaitTimeout
 }
 
