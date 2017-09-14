@@ -7,25 +7,19 @@
 package app
 
 import (
-	// "fmt"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler"
 	assemblyautoscaler "gitlab.com/rioos/beedi/pkg/controller/assemblyautoscaler"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
-//	"k8s.io/apimachinery/pkg/runtime/schema"
 	resourceclient "k8s.io/metrics/pkg/client/clientset_generated/clientset/typed/metrics/v1alpha1"
 	"k8s.io/metrics/pkg/client/custom_metrics"
 )
 
 func startHPAController(ctx ControllerContext) (bool, error) {
-	/*if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
-		return false, nil
-	}*/
-	// use the new-style clients if support for custom metrics is enabled
-	return startHPAControllerWithRESTClient(ctx)
+		return startHPAControllerWithRESTClient(ctx)
 }
 
 func startHPAControllerWithRESTClient(ctx ControllerContext) (bool, error) {
-	clientConfig := ctx.ClientBuilder.ConfigOrDie("horizontal-pod-autoscaler")
+	clientConfig := ctx.ClientBuilder.ConfigOrDie("horizontal-assembly-autoscaler")
 	metricsClient := metrics.NewRESTMetricsClient(
 		resourceclient.NewForConfigOrDie(clientConfig),
 		custom_metrics.NewForConfigOrDie(clientConfig),
@@ -35,11 +29,10 @@ func startHPAControllerWithRESTClient(ctx ControllerContext) (bool, error) {
 }
 
 func startHPAControllerWithMetricsClient(ctx ControllerContext, metricsClient metrics.MetricsClient) (bool, error) {
-
-	hpaClient := ctx.ClientBuilder.ClientOrDie("horizontal-pod-autoscaler")
+	hpaClient := ctx.ClientBuilder.ClientOrDie("horizontal-assembly-autoscaler")
 	replicaCalc := podautoscaler.NewReplicaCalculator(metricsClient, hpaClient.Core())
 	go podautoscaler.NewHorizontalController(
-		ctx.ClientBuilder.ClientGoClientOrDie("horizontal-pod-autoscaler").Core(),
+		ctx.ClientBuilder.ClientGoClientOrDie("horizontal-assembly-autoscaler").Core(),
 		hpaClient.Extensions(),
 		hpaClient.Autoscalingv1(),
 		replicaCalc,
@@ -52,14 +45,9 @@ func startHPAControllerWithMetricsClient(ctx ControllerContext, metricsClient me
 }
 
 func startHAAController(ctx ControllerContext) (bool, error) {
-	//if !ctx.AvailableResources[schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}] {
-	//	return false, nil
-	//}
-
-
-	haaClient := ctx.ClientBuilder.ClientOrDie("horizontal-assembly-autoscaler")
+	haaClient := ctx.ClientBuilder.ClientOrDie("vertical-assembly-autoscaler")
 	go assemblyautoscaler.NewHorizontalController(
-		ctx.ClientBuilder.ClientGoClientOrDie("horizontal-assembly-autoscaler").Core(),
+		ctx.ClientBuilder.ClientGoClientOrDie("vertical-assembly-autoscaler").Core(),
 		haaClient.Extensions(),
 		haaClient.Autoscalingv1(),
 		ctx.InformerFactory.Autoscaling().V1().HorizontalPodAutoscalers(),
