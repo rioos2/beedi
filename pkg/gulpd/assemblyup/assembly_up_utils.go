@@ -2,8 +2,8 @@
 
 // If you make changes to this file, you should also make the corresponding change in ReplicationController.
 
-package assemblyupdate
-
+package assemblyup
+/*
 import (
 	"fmt"
 	"reflect"
@@ -161,3 +161,4 @@ func filterOutCondition(conditions []extensions.ReplicaSetCondition, condType ex
 	}
 	return newConditions
 }
+*/

@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-package assemblyupdate
+package assemblyup
 
 import (
 	"fmt"
@@ -33,9 +33,9 @@ const (
 	statusUpdateRetries = 1
 )
 
-// AssemblyUpdateController is responsible for synchronizing ReplicaSet objects stored
+// AssemblyUpController is responsible for synchronizing ReplicaSet objects stored
 // in the system with actual running pods.
-type AssemblyUpdateController struct {
+type AssemblyUpController struct {
 	aranClient clientset.Interface
 	// podControl controller.PodControlInterface
 
@@ -45,24 +45,24 @@ type AssemblyUpdateController struct {
 	// A TTLCache of pod creates/deletes each rc expects to see.
 	expectations *controller.UIDTrackingControllerExpectations
 
-	// A store of pods, populated by the shared informer passed to NewAssemblyUpdateController
+	// A store of pods, populated by the shared informer passed to NewAssemblyUpController
 	assemblyLister corelisters.AssemblyLister
 
 	// Controllers that need to be synced
 	queue workqueue.RateLimitingInterface
 }
 
-// NewAssemblyUpdateController configures a replica set controller with the specified event recorder
-func NewAssemblyUpdateController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface) *AssemblyUpdateController {
+// NewAssemblyUpController configures a replica set controller with the specified event recorder
+func NewAssemblyUpController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface) *AssemblyUpController {
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
-	acc := &AssemblyUpdateController{
+	acc := &AssemblyUpController{
 		aranClient:   aranClient,
 		expectations: controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		queue:        workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyupdate"),
+		queue:        workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyup"),
 	}
 
 	//acc.assemblyLister = assemblyfactoryInformer.Getter()
@@ -71,7 +71,7 @@ func NewAssemblyUpdateController(assemblyfactoryInformer coreinformers.AssemblyF
 }
 
 // Run begins watching and syncing.
-func (acc *AssemblyUpdateController) Run() {
+func (acc *AssemblyUpController) Run() {
 	defer utilruntime.HandleCrash()
 
 	glog.Infof("Starting Assembly state up controller")
@@ -83,16 +83,17 @@ func (acc *AssemblyUpdateController) Run() {
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
-func (acc *AssemblyUpdateController) worker() {
+func (acc *AssemblyUpController) worker() {
 	acc.processNextWorkItem()
 }
 
-func (acc *AssemblyUpdateController) processNextWorkItem() {
-	err := acc.syncAssemblyUpdate("805601974593536000")
+func (acc *AssemblyUpController) processNextWorkItem() {
+	/*MEGAM*/
+	err := acc.syncAssemblyUp("806223216472236032")
 	fmt.Println(err)
 }
 
-func (acc *AssemblyUpdateController) syncAssemblyUpdate(key string) error {
+func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 
 	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
@@ -101,9 +102,6 @@ func (acc *AssemblyUpdateController) syncAssemblyUpdate(key string) error {
 	//namespace := ""
 	//assembly, err := acc.assemblyLister.Assemblys(namespace).Get(key)
 	assembly, err := acc.aranClient.CoreV1().Assemblys().Get(key, metav1.GetOptions{})
-	fmt.Println("-----------------------assembly----------------------------")
-	fmt.Println(assembly)
-	fmt.Println(err)
 	if err != nil {
 		return err
 	}
@@ -114,34 +112,11 @@ func (acc *AssemblyUpdateController) syncAssemblyUpdate(key string) error {
 	}
 	af := copy.(*clientv1.Assembly)
 	af.Status.Phase = clientv1.AssemblyUp
+
 	af, err = acc.aranClient.CoreV1().Assemblys().UpdateStatus(af)
 	if err != nil {
 		return err
 	}
 
-	/*if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryInitializing {
-
-		assembly := acc.makeAssemblyFromAssemblyFactory(assemblyFactory, key)
-
-		for i := 0; i < assemblyFactory.Replicas; i++ {
-			assembly.Name = assembly.Name + strconv.Itoa(i)
-			assembly.Tags = append(assembly.Tags, name)
-			 acc.aranClient.CoreV1().Assemblys().Create(&assembly)
-			if err != nil {
-				return err
-			}
-		}
-		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializied
-		copy, err := api.Scheme.DeepCopy(assemblyFactory)
-		if err != nil {
-			return err
-		}
-		af := copy.(*clientv1.AssemblyFactory)
-		af, err = acc.aranClient.CoreV1().AssemblyFactorys().UpdateStatus(af)
-		if err != nil {
-			return err
-		}
-
-	}*/
 	return nil
 }

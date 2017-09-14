@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-package assemblyupdate
+package assemblyup
 /*
 import (
 	// "fmt"

@@ -74,7 +74,7 @@ func (c *assemblys) UpdateStatus(assembly *v1.Assembly) (result *v1.Assembly, er
 	result = &v1.Assembly{}
 	err = c.client.Put().
 		Resource("assemblys").
-		Name(assembly.Name).
+		Name(assembly.Id).
 		SubResource("status").
 		Body(assembly).
 		Do().

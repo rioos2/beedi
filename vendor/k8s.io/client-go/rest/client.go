@@ -105,11 +105,8 @@ func NewRESTClient(baseURL *url.URL, versionedAPIPath string, config ContentConf
 	if len(config.ContentType) == 0 {
 		config.ContentType = "application/json"
 	}
-	fmt.Println("--------------config content--------------------")
-	fmt.Printf("%#v",config)
+
 	serializers, err := createSerializers(config)
-	fmt.Println("--------------runtime serializers--------------------")
-	fmt.Printf("%#v",serializers)
 	if err != nil {
 		return nil, err
 	}
@@ -224,8 +221,6 @@ func createSerializers(config ContentConfig) (*Serializers, error) {
 //
 func (c *RESTClient) Verb(verb string) *Request {
 	backoff := c.createBackoffMgr()
-	fmt.Println("--------------runtime object-sdggfgdfgdfg-------------------")
-	fmt.Printf("%#v",c.serializers)
 	if c.Client == nil {
 		return NewRequest(nil, verb, c.base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
 	}

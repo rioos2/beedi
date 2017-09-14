@@ -303,11 +303,11 @@ type Properties struct {
 }
 
 type AssemblyStatus struct {
-	InstanceID    string								`json:"instance_id,omitempty"`
-	Phase         AssemblyPhase					`json:"phase,omitempty"`
-	Message       string								`json:"message,omitempty"`
-	Reason        string								`json:"reason,omitempty"`
-	Conditions    []AssemblyCondition		`json:"conditions,omitempty"`
+	InstanceID    string								`json:"instance_id"`
+	Phase         AssemblyPhase					`json:"phase"`
+	Message       string								`json:"message"`
+	Reason        string								`json:"reason"`
+	Conditions    []AssemblyCondition		`json:"conditions"`
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
@@ -569,20 +569,20 @@ const (
 )
 
 type AssemblyCondition struct {
-	Type AssemblyConditionType   `json:"conditionType,omitempty"`
+	ConditionType AssemblyConditionType   `json:"conditionType"`
 
-	Status ConditionStatus				`json:"status,omitempty"`
+	Status ConditionStatus				`json:"status"`
 	/*MEGAM*/
 	// +optional
 	//LastProbeTime metav1.Time
-	LastProbeTime string					`json:"lastProbeTime,omitempty"`
+	LastProbeTime string					`json:"lastProbeTime"`
 	// +optional
 	//LastTransitionTime metav1.Time
-	LastTransitionTime string			`json:"lastTransitionTime,omitempty"`
+	LastTransitionTime string			`json:"lastTransitionTime"`
 	// +optional
-	Reason string									`json:"reason,omitempty"`
+	Reason string									`json:"reason"`
 	// +optional
-	Message string								`json:"message,omitempty"`
+	Message string								`json:"message"`
 }
 
 // A node selector represents the union of the results of one or more label queries

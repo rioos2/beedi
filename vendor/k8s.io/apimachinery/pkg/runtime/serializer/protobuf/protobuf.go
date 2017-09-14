@@ -155,7 +155,6 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 
 // Encode serializes the provided object to the given writer.
 func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
-	fmt.Println("--------json marshal------------------")
 	prefixSize := uint64(len(s.prefix))
 
 	var unk runtime.Unknown
