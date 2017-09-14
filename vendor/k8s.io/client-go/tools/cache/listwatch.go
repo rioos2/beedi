@@ -18,7 +18,7 @@ package cache
 
 import (
 	"time"
-	"fmt"
+	// "fmt"
 
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -59,7 +59,6 @@ type Getter interface {
 // NewListWatchFromClient creates a new ListWatch from the specified client, resource, namespace and field selector.
 func NewListWatchFromClient(c Getter, resource string, namespace string, fieldSelector fields.Selector) *ListWatch {
 	listFunc := func(options metav1.ListOptions) (runtime.Object, error) {
-		fmt.Println("**************catch*****NewListWatchFromClient*****listFunc*******")
 		obj, err := c.Get().
 			Namespace(namespace).
 			Resource(resource).
@@ -67,11 +66,9 @@ func NewListWatchFromClient(c Getter, resource string, namespace string, fieldSe
 			FieldsSelectorParam(fieldSelector).
 			Do().
 			Get()
-			fmt.Println(obj,"**********listFunc****obj**err********",err)
 			return obj, err
 	}
 	watchFunc := func(options metav1.ListOptions) (watch.Interface, error) {
-		fmt.Println("**************catch*****NewListWatchFromClient****watchFunc********")
 		options.Watch = true
 		return c.Get().
 			Namespace(namespace).

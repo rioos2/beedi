@@ -189,7 +189,6 @@ func (c *cache) subscribe(id types.UID, timestamp time.Time) chan *data {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	d := c.getIfNewerThan(id, timestamp)
-	fmt.Println("*******greaterThan******subscribe**********************",timestamp)
 	if d != nil {
 		// If the cache entry is ready, send the data and return immediately.
 		ch <- d

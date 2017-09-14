@@ -282,15 +282,15 @@ func IsAssemblyReady(assembly *v1.Assembly) bool {
 }
 
 // IsAssemblyReady retruns true if a assembly is ready; false otherwise.
-func IsAssemblyReadyConditionTrue(status v1.AssemblyStatus) bool {
+func IsAssemblyReadyConditionTrue(status *v1.AssemblyStatus) bool {
 	condition := GetAssemblyReadyCondition(status)
 	return condition != nil && condition.Status == v1.ConditionTrue
 }
 
 // Extracts the assembly ready condition from the given status and returns that.
 // Returns nil if the condition is not present.
-func GetAssemblyReadyCondition(status v1.AssemblyStatus) *v1.AssemblyCondition {
-	_, condition := GetAssemblyCondition(&status, v1.AssemblyReady)
+func GetAssemblyReadyCondition(status *v1.AssemblyStatus) *v1.AssemblyCondition {
+	_, condition := GetAssemblyCondition(status, v1.AssemblyReady)
 	return condition
 }
 

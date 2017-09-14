@@ -48,7 +48,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 //	volumevalidation "gitlab.com/rioos/beedi/pkg/volume/validation"
-	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
+	// "gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 )
 
 // Get a list of pods that have data directories.
@@ -515,15 +515,16 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 	//     b.  If a source is defined for an environment variable, resolve the source
 	// 2.  Create the container's environment in the order variables are declared
 	// 3.  Add remaining service environment vars
-	var (
-		mappingFunc = expansion.MappingFuncFor(tmpEnv, serviceEnv)
-	)
+	// var (
+	// 	mappingFunc = expansion.MappingFuncFor(tmpEnv, serviceEnv)
+	// )
 	for _, envVar := range container.Env {
 		runtimeVal := envVar.Value
-		if runtimeVal != "" {
-			// Step 1a: expand variable references
-			runtimeVal = expansion.Expand(runtimeVal, mappingFunc)
-		} else if envVar.ValueFrom != nil {
+		// if runtimeVal != "" {
+		// 	// Step 1a: expand variable references
+		// 	runtimeVal = expansion.Expand(runtimeVal, mappingFunc)
+		// } else
+		if envVar.ValueFrom != nil {
 			// Step 1b: resolve alternate env var sources
 			switch {
 			case envVar.ValueFrom.FieldRef != nil:

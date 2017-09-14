@@ -22,7 +22,7 @@ import (
 	// "os"
 	"time"
 
-	// "github.com/golang/glog"
+  "github.com/golang/glog"
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 
 	"k8s.io/api/core/v1"
@@ -48,6 +48,7 @@ import (
 	// utilversion "gitlab.com/rioos/beedi/pkg/util/version"
   "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	riolib "gitlab.com/rioos/beedi/pkg/nodelet/virtualmachine/libvirt"
+	"math/rand"
 )
 
 const (
@@ -102,6 +103,7 @@ type rioVirtRuntimeManager struct {
   //
 	// gRPC service clients
 	// runtimeService internalapi.RuntimeService
+	 runtimeService riolib.LibvirtRuntimeService
 	// imageService   internalapi.ImageManagerService
 
 	// The version cache of runtime daemon.
@@ -127,7 +129,7 @@ func NewRioVirtRuntimeManager(
 	// imagePullQPS float32,
 	// imagePullBurst int,
 	// cpuCFSQuota bool,
-	 libvirtService riolib.LibvirtRuntimeService, 
+	 libvirtService riolib.LibvirtRuntimeService,
 	// runtimeService internalapi.RuntimeService,
 	// imageService internalapi.ImageManagerService,
 ) (RioVirtRuntime, error) {
@@ -139,7 +141,7 @@ func NewRioVirtRuntimeManager(
 		machineInfo:         machineInfo,
 		// osInterface:         osInterface,
 		// runtimeHelper:       runtimeHelper,
-		// runtimeService:      newInstrumentedRuntimeService(runtimeService),
+	  runtimeService:      libvirtService,
 		// imageService:        newInstrumentedImageManagerService(imageService),
 		// keyring:             credentialprovider.NewDockerKeyring(),
 	}
@@ -689,7 +691,8 @@ func (m *rioVirtRuntimeManager) GetAssemblys(all bool) ([]*virtruntime.Assembly,
 //  5. Create init containers.
 //  6. Create normal containers.
 func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.AssemblyStatus, assemblyStatus *virtruntime.AssemblyStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result virtruntime.AssemblySyncResult) {
-	fmt.Println("*****************8 i am going to create asssembly***libvirt*****",assembly.Name)
+	randCount := rand.Intn(100)
+	fmt.Println("i am going to create asssembly virtualmachine:",assembly.Name)
 	// // Step 1: Compute sandbox and container changes.
 	// assemblyContainerChanges := m.computeAssemblyContainerChanges(assembly, assemblyStatus)
 	// glog.V(3).Infof("computeAssemblyContainerChanges got %+v for assembly %q", assemblyContainerChanges, format.Assembly(assembly))
@@ -867,6 +870,14 @@ func (m *rioVirtRuntimeManager) SyncAssembly(assembly *v1.Assembly, _ v1.Assembl
 	// 	}
 	// }
 
+ glog.V(4).Infof("Creating machine in assembly %v", assembly.Name)
+	if assembly.Status.Phase == v1.AssemblySucceeded {
+		domainName, err := m.runtimeService.CreateMachine(assembly, randCount)
+		if err != nil {
+			glog.V(4).Infof("Creating machine %v in assembly failed (%v) ",  domainName, err)
+			return
+		}
+	}
 	return
 }
 

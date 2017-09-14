@@ -50,10 +50,17 @@ all: check-path _out_dir build
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
-build: check-path  _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_nodelet
+build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet # _rio_beedi
 
-clean: _out_dir_clean
+clean: _go_clean _out_dir_clean
 
+nodelet: _rio_nodelet _rio_nodelet_start
+
+controller: _rio_magudi _rio_magudi_start
+
+scheduler: _rio_scheduler _rio_scheduler_start
+
+executer: _rio_beedi _rio_beedi_start
 # It does not support GOPATH with multiple paths.
 check-path:
 ifndef GOPATH
@@ -87,6 +94,9 @@ _go_test:
 	go clean $(GO_EXTRAFLAGS) ./...
 	go test $(GO_EXTRAFLAGS) ./...
 
+_go_clean:
+	go clean $(GO_EXTRAFLAGS) ./...
+
 _out_dir:
 	$(MKDIR_P) $(OUT_DIR)
 
@@ -94,36 +104,36 @@ _out_dir_clean:
 	$(RM_DIR) $(OUT_DIR)
 
 _rio_beedi:
-	rm -f _outputs/rio-executor
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-executor ./cmd/rio-executor
+	rm -f _outputs/rioos-executor
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rioos-executor ./cmd/rio-executor
 
 _rio_magudi:
-	rm -f _outputs/rio-controller-manager
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-controller-manager ./cmd/rio-controller-manager
+	rm -f _outputs/rioos-controller-manager
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rioos-controller-manager ./cmd/rio-controller-manager
 
 _rio_scheduler:
-	rm -f _outputs/rio-scheduler
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-scheduler ./cmd/rio-scheduler
+	rm -f _outputs/rioos-scheduler
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rioos-scheduler ./cmd/rio-scheduler
 
 _rio_nodelet:
-	rm -f _outputs/rio-nodelet
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rio-nodelet ./cmd/rio-nodelet
+	rm -f _outputs/rioos-nodelet
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-nodelet ./cmd/rio-nodelet
 
 _rio_beedi_start:
-	./_outputs/rio-executor -h
+	./_outputs/rioos-executor -h
 
 _rio_magudi_start:
-	./_outputs/rio-controller-manager -h
+	./_outputs/rioos-controller-manager -h
 
 _rio_scheduler_start:
-	./_outputs/rio-scheduler -h
+	./_outputs/rioos-scheduler -h
 
 _rio_nodelet_start:
-	./_outputs/rio-nodelet -h
+	./_outputs/rioos-nodelet -h
 
 #test: _go_test _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
 
-test: _go_test _out_dir_clean _rio_beedi _rio_magudi _rio_scheduler _rio_nodelet _rio_beedi_start _rio_magudi_start _rio_scheduler_start _rio_nodelet_start
+test: _go_test _out_dir_clean  _rio_magudi _rio_scheduler _rio_nodelet _rio_magudi_start _rio_scheduler_start _rio_nodelet_start # _rio_beedi _rio_beedi_start
 
 testb: _go_test _out_dir _rio_beedi _rio_beedi_start
 

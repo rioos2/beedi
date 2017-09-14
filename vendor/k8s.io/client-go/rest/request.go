@@ -556,7 +556,6 @@ func (r *Request) Body(obj interface{}) *Request {
 			r.err = err
 			return r
 		}
-		// fmt.Println("************Body*****************",string(data))
 		glogBody("Request Body", data)
 		r.body = bytes.NewReader(data)
 		r.SetHeader("Content-Type", r.content.ContentType)
@@ -576,7 +575,6 @@ func (r *Request) Context(ctx context.Context) *Request {
 // URL returns the current working URL.
 func (r *Request) URL() *url.URL {
 	p := r.pathPrefix
-	//fmt.Printf("***********URL********************%#v",r.resource)
 	if r.namespaceSet && len(r.namespace) > 0 {
 		p = path.Join(p, "namespaces", r.namespace)
 	}
@@ -1142,7 +1140,6 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
-  fmt.Println("*****************Get()********************",string(r.body))
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {
@@ -1171,12 +1168,10 @@ func (r Result) StatusCode(statusCode *int) Result {
 // If the returned object is of type Status and has .Status != StatusSuccess, the
 // additional information in Status will be used to enrich the error.
 func (r Result) Into(obj runtime.Object) error {
-		fmt.Println("*********Decoder***********",r.err)
 	if r.err != nil {
 		// Check whether the result has a Status object in the body and prefer that.
 		return r.Error()
 	}
-	fmt.Println("*********Decoder***********")
 	if r.decoder == nil {
 		return fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
@@ -1185,32 +1180,19 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	out, _, err := r.decoder.Decode(r.body, nil, obj)
-	fmt.Println("000000000000000000000000000000000000000000000000000")
-	fmt.Println("%v", out)
 	//if err != nil || out == obj {
 	if err != nil {
-		fmt.Println("111111111111111111111111111111111111111111")
-		fmt.Println(err)
-		fmt.Println(reflect.TypeOf(out))
-		fmt.Println(reflect.TypeOf(obj))
 		return err
 	}
-	fmt.Println("------------------after out check=---------------------")
-	fmt.Printf("%v", out)
 	// if a different object is returned, see if it is Status and avoid double decoding
 	// the object.
 	switch t := out.(type) {
 	case *metav1.Status:
 		// any status besides StatusSuccess is considered an error.
-		fmt.Println("8888888888888888888888888888888888888888888888888")
-		fmt.Printf("%v", t)
 		if t.Status != metav1.StatusSuccess {
-			fmt.Println("-----------------------status error---------------")
-			fmt.Println("%v", t)
 			return errors.FromObject(t)
 		}
 	}
-	fmt.Println("6666666666666666666666666")
 	return nil
 }
 
