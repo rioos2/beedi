@@ -61,6 +61,7 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&Pod{},
 		&PodList{},
+		&Assembly{},
 		&AssemblyFactory{},
 		&AssemblyFactoryList{},
 		&PodStatusResult{},

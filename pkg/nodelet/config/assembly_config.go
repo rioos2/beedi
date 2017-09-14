@@ -156,13 +156,9 @@ func newAssemblyStorage(updates chan<- nodetypes.AssemblyUpdate, mode AssemblyCo
 func (s *assemblyStorage) Merge(source string, change interface{}) error {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
-  fmt.Println("**********assemblyStorage****Merge*****",source)
 	seenBefore := s.sourcesSeen.Has(source)
-	fmt.Println("****seenBefore**** : ",seenBefore)
 	adds, updates, deletes, removes, reconciles := s.merge(source, change)
-	fmt.Println("*******************after merge gets splited assemblys ********")
 	firstSet := !seenBefore && s.sourcesSeen.Has(source)
-  fmt.Println("****firstSet**** : ",firstSet)
 	// deliver update notifications
 	switch s.mode {
 	case AssemblyConfigNotificationIncremental:
@@ -176,14 +172,12 @@ func (s *assemblyStorage) Merge(source string, change interface{}) error {
 			s.updates <- *updates
 		}
 		if len(deletes.Assemblys) > 0 {
-			fmt.Println("**********************")
 			s.updates <- *deletes
 		}
 		if firstSet && len(adds.Assemblys) == 0 && len(updates.Assemblys) == 0 && len(deletes.Assemblys) == 0 {
 			// Send an empty update when first seeing the source and there are
 			// no ADD or UPDATE or DELETE assemblys from the source. This signals nodelet that
 			// the source is ready.
-			fmt.Println("************firstSet********all empty*****signals nodelet that the source is ready.******")
 			s.updates <- *adds
 		}
 		// Only add reconcile support here, because nodelet doesn't support Snapshot update now.

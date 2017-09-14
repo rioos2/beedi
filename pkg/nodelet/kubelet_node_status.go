@@ -64,9 +64,8 @@ func (kl *Nodelet) registerWithApiServer() {
 			glog.Errorf("Unable to construct v1.Node object for nodelet: %v", err)
 			continue
 		}
-		fmt.Println(node.Kind,"**********Attempting to register node**********************",node.Name,)
-    // fmt.Printf("\n************Node**%#v",node)
-		// glog.Infof("Attempting to register node %s", node.Name)
+
+		glog.Infof("Attempting to register node %s", node.Name)
 		registered := kl.tryRegisterWithApiServer(node)
 		if registered {
 			glog.Infof("Successfully registered node %s", node.Name)

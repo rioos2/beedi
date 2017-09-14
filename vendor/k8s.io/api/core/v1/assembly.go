@@ -1,25 +1,28 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
 package v1
-/*
+
 import (
-	"k8s.io/apimachinery/pkg/api/resource"
   "strings"
 )
 
 const (
   DefaultImageName = "rioos_2.0"
-  SERVICE_TYPE = "org.megam.vm::version"
+  VERSION_TYPE = "org.megam.vm::version"
 )
 
 // Returns the CPU limit if specified.
 func (asm *Assembly) Cpu() string {
-	return ""
+	return "1"
 }
 
 // Returns the Memory limit if specified.
 func (asm *Assembly) Memory() string {
-	return ""
+	return "1048576"
+}
+
+func (asm *Assembly) Storage() string {
+  return ""
 }
 
 func (asm *Assembly) GetImageName() string {
@@ -31,14 +34,14 @@ func (asm *Assembly) GetImageName() string {
 }
 
 func (asm *Assembly) GetFullName() string {
-  if assembly.Name != "" {
-    return assembly.Name + asm.Domain()
+  if asm.Name != "" {
+    return asm.Name + asm.Domain()
   }
   return ""
 }
 
 func (asm *Assembly) factoryOk() bool {
-  return asm.Spec != nil && asm.Spec.AsemblyFactory != nil
+  return (&asm.Spec != nil && &asm.Spec.AssemblyFactory != nil)
 }
 
 func (asm *Assembly) GetFactory() *AssemblyFactory {
@@ -61,7 +64,7 @@ func (asm *Assembly) Domain() string {
 
 func (af *AssemblyFactory) Domain() string {
     if af.Properties != nil && af.Properties.Domain != "" {
-      return af.Properties.Domain
+      return "." + af.Properties.Domain
     }
   return ""
 }
@@ -72,23 +75,31 @@ func (af *AssemblyFactory) ImageName() string {
        im := strings.Split(af.Plan.Name, "_")
        image =  im[len(im)-1]
     }
-    // version := af.Version()
+    version = af.Version()
     if image != "" {
       return image + version
     }
   return DefaultImageName
 }
 
-// func (af *AsemblyFactory) Version() string {
-//    var image string
-//     if af.Plan != nil && len(af.Plan.Services) > 0 {
-//        vers := af.Plan.Services.Match(SERVICE_TYPE)
-//        image =  im[len(im)-1]
-//     }
-//     version := af.Version()
-//     if image != "" {
-//       return image + version
-//     }
-//   return ""
-// }
-*/
+func (af *AssemblyFactory) Version() string {
+   var vers string
+    if af.Plan != nil && len(af.Plan.Services) > 0 {
+       vers = af.Plan.Match(PlanVersion)
+    }
+    if vers != "" {
+      return "_" + vers
+    }
+  return ""
+}
+
+func (p *Plan) Match(key CharacteristicType) string {
+  for _, s := range p.Services {
+    for _, c := range s.Characteristics {
+       if c.Type == key {
+         return c.Value
+       }
+    }
+  }
+  return ""
+}

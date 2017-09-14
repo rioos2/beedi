@@ -3,9 +3,11 @@
 package libvirt
 
 import (
-	// lib "github.com/libvirt/libvirt-go"
+		"github.com/golang/glog"
+	 lib "github.com/libvirt/libvirt-go"
 	"k8s.io/api/core/v1"
-  // "fmt"
+   "fmt"
+	 "os/exec"
 )
 
 const (
@@ -135,10 +137,14 @@ const (
  </domain>`
 
 	DefaultImageDir = "/var/run/rioos/imagesstore/"
+	/*"  remote like : qemu+ssh://rajthilak@192.168.1.13/system"
+	remote server should be password less access for that user */
+	DefaultLibvirtSystem =  "qemu:///system"
+	DefaultBridge = "rio"
 )
 
 type LibvirtRuntimeService interface {
-	CreateMachine(assembly v1.Assembly) (string, error)
+	CreateMachine(assembly *v1.Assembly, count int) (domainName string, err error)
 	StopMachine(domainName string) error
 }
 
@@ -146,53 +152,103 @@ type libvirtRuntimeService struct {
 	LibvirtEndpoint string
 }
 
-func NewLibvirtRuntimeService(endpoint string) LibvirtRuntimeService {
-	return &libvirtRuntimeService{LibvirtEndpoint: endpoint}
+func NewLibvirtRuntimeService() LibvirtRuntimeService {
+	return &libvirtRuntimeService{LibvirtEndpoint: DefaultLibvirtSystem}
 }
 
-func (lrs *libvirtRuntimeService) CreateMachine(assembly v1.Assembly) (string, error) {
-	//  var image, version, cpu, ram, imagePath, isoPath string
-  //  image = assembly.GetImageName()
-	//  machinePath := DefaultImageDir + "vms" + "/" + assembly.Name + "_disk_1"
-	//  isoPath = DefaultImageDir + "vms" + "/" + assembly.Name + "_disk_0"
-	//  imagePath = DefaultImageDir + image + "_" + version
-	//  _ = lrs.copySourceImageToMachine(imagePath, machinePath)
-	//  _ = lrs.genISOdisk(map[string]stirng{"ARAN_SERVER": "http://192.168.1.13:9636"}, isoPath)
-	// xmlDomain := fmt.Sprintf(xmlTemp, name, ram, ram, cpu, diskPath, isoPath, bridge, vncPort)
-
-	return "", nil
+func (lrs *libvirtRuntimeService) CreateMachine(assembly *v1.Assembly, count int) (domainName string, err error) {
+	 var image, cpu, ram, imagePath, isoPath string
+   image = assembly.GetImageName()
+	 domainName = assembly.Name + assembly.Domain()
+	 machinePath := DefaultImageDir + "vms" + "/" + assembly.Name + "_disk_1"
+	 isoPath = DefaultImageDir + "vms" + "/" + assembly.Name + "_disk_0"
+	 imagePath = DefaultImageDir + image
+	 bridge := DefaultBridge
+	 vncPort := 5901 + count
+	 err = lrs.copySourceImageToMachine(imagePath, machinePath)
+	 if err != nil {
+		 return
+	 }
+	 err = lrs.genISOdisk(map[string]string{"ARAN_SERVER": "http://192.168.1.6:9636"}, isoPath)
+	 if err != nil {
+		 return
+	 }
+	xmlDomain := fmt.Sprintf(xmlTemp, domainName, ram, ram, cpu, machinePath, isoPath, bridge, vncPort)
+	err = lrs.createMacine(xmlDomain)
+	return
 }
-//
-// func (lrs *libvirtRuntimeService) defineDomain(xmlDomain string) (*lib.Domain, error) {
-// 	dom, err := lrs.defineDomain(xmlDomain)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	return dom, nil
-// }
-//
-// func (lrs *libvirtRuntimeService) createXMLDomain(dom *lib.Domain, conn *lib.Connect) error {
-// 	defer func() {
-// 		dom.Free()
-// 		if res, _ := conn.Close(); res != 0 {
-// 			fmt.Printf("libvirt connection close got (%d), expected 0", res)
-// 		}
-// 	}()
-// 	if err := dom.Create(); err != nil {
-// 		return err
-// 	}
-// 	return nil
-// }
-//
-// func (lrs *libvirtRuntimeService) copySourceImageToMachine(imagePath, machinePath string) error {
-// 	return nil
-// }
-//
-// func (lrs *libvirtRuntimeService) genISOdisk(context map[string]string, isoPath string) error {
-//
-// 	return nil
-// }
-//
+
+func (lrs *libvirtRuntimeService) createMacine(xmlDomain string)  error {
+	conn, err := lrs.buildConnection()
+	if err != nil {
+		return err
+	}
+	dom, err := lrs.defineDomain(xmlDomain, conn)
+	if err != nil {
+		return  err
+	}
+	err = lrs.createXMLDomain(dom, conn)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+
+func copy(src, dest string) error {
+	app := "/bin/cp"
+	cmd := exec.Command(app, src, dest)
+	stdout, err := cmd.Output()
+	if (err != nil) {
+		 return err
+	}
+	glog.Infof("%s",string(stdout))
+	return nil
+}
+
+
+func (lrs *libvirtRuntimeService) buildConnection() (*lib.Connect, error) {
+	conn, err := lib.NewConnect(lrs.LibvirtEndpoint)
+	if err != nil {
+	  return nil, err
+	}
+	return conn, nil
+}
+
+func (lrs *libvirtRuntimeService) defineDomain(xmlDomain string, conn *lib.Connect) (*lib.Domain, error) {
+	dom, err := conn.DomainDefineXML(xmlDomain)
+	if err != nil {
+		return nil, err
+	}
+	return dom, nil
+}
+
+func (lrs *libvirtRuntimeService) createXMLDomain(dom *lib.Domain, conn *lib.Connect) error {
+	defer func() {
+		dom.Free()
+		if res, _ := conn.Close(); res != 0 {
+			fmt.Printf("libvirt connection close got (%d), expected 0", res)
+		}
+	}()
+	if err := dom.Create(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (lrs *libvirtRuntimeService) copySourceImageToMachine(imagePath, machinePath string) error {
+	return copy(imagePath, machinePath)
+}
+
+func (lrs *libvirtRuntimeService) genISOdisk(context map[string]string, isoPath string) error {
+	return copy(DefaultImageDir + "disk0.iso",isoPath)
+}
+
 func (lrs *libvirtRuntimeService) StopMachine(domainName string) error {
+	// if err := dom.Shutdown(); err != nil {
+	// 	return err
+	// }
+
 	return nil
 }

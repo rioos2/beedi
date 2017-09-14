@@ -347,7 +347,7 @@ func (oe *operationExecutor) VerifyInstancesAreDeployed(
 			}
 
 			pluginName := instancePlugin.GetPluginName()
-			fmt.Println("******************************", pluginName)
+			fmt.Println("******", pluginName)
 			// if instancePlugin.SupportsBulkInstanceVerification() {
 			// 	pluginNodes, pluginNodesExist := bulkVerifyPluginsByNode[pluginName]
 			//

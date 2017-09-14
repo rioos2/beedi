@@ -562,7 +562,6 @@ type assignedAssemblyLister struct {
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, error) {
-	fmt.Println("***********assignedAssemblyLister****List*****************")
 	list, err := l.AssemblyLister.List(selector)
 	if err != nil {
 		return nil, err
@@ -578,7 +577,6 @@ func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, 
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyLister) Assemblys(namespace string) corelisters.AssemblyNamespaceLister {
-	fmt.Println("***********assignedAssemblyLister************Assemblys()*********")
 	return assignedAssemblyNamespaceLister{l.AssemblyLister.Assemblys(namespace)}
 }
 
@@ -590,7 +588,6 @@ type assignedAssemblyNamespaceLister struct {
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
-		fmt.Println("***********assignedAssemblyNamespaceLister****List*****************")
 	list, err := l.AssemblyNamespaceLister.List(selector)
 	if err != nil {
 		return nil, err
@@ -625,7 +622,6 @@ func (i *assemblyInformer) Informer() cache.SharedIndexInformer {
 }
 
 func (i *assemblyInformer) Lister() corelisters.AssemblyLister {
-	fmt.Println("****************plugin/scheduler/factory***assemblyInformer************")
 	return corelisters.NewAssemblyLister(i.informer.GetIndexer())
 }
 
@@ -723,8 +719,8 @@ type assemblyConditionUpdater struct {
 }
 
 func (p *assemblyConditionUpdater) Update(assembly *v1.Assembly, condition *v1.AssemblyCondition) error {
-	glog.V(2).Infof("Updating assembly condition for %s/%s to (%s==%s)", assembly.Namespace, assembly.Name, condition.Type, condition.Status)
-	if assemblyutil.UpdateAssemblyCondition(&assembly.Status, condition) {
+	glog.V(2).Infof("Updating assembly condition for %s/%s to (%s==%s)", assembly.Namespace, assembly.Name, condition.ConditionType, condition.Status)
+	if assemblyutil.UpdateAssemblyCondition(assembly.Status, condition) {
 		// assembly.Namespace
 		_, err := p.Client.Core().Assemblys().UpdateStatus(assembly)
 		return err
