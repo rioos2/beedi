@@ -307,8 +307,8 @@ func NewControllerInitializers() map[string]InitFunc {
 
 	//controllers["cronjob"] = startCronJobController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
-	controllers["horizontalpodautoscaling"] = startHPAController
-	controllers["assemblyautoscaling"] = startHAAController
+	// controllers["horizontalpodautoscaling"] = startHPAController
+	// controllers["assemblyautoscaling"] = startHAAController
 
 	return controllers
 }

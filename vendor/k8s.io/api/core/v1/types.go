@@ -322,7 +322,7 @@ type AssemblyFactory struct {
 
 	ComponentCollection ComponentCollection `json:"component_collection,omitempty"`
 
-	Plan Plan `json:"plan,omitempty"`
+	Plan Plan `json:"plan_data,omitempty"`
 
 	Affinity *Affinity `json:"affinity,omitempty"`
 
@@ -408,8 +408,8 @@ const (
 )
 
 type ComponentCollection struct {
-	Flavor   Flavor   `json:"flavor,omitempty"`
-	Networks Networks `json:"network,omitempty"`
+	Flavor   string   `json:"flavor,omitempty"`
+	Networks string `json:"network,omitempty"`
 }
 
 type Networks struct {
@@ -435,10 +435,10 @@ type Flavor struct {
 }
 
 type OperationSettings struct {
-	NodeSelector  map[string]string `json:"nodeSelector,omitempty"`
-	Priority      int32             `json:"priority,omitempty"`
+	NodeSelector  string `json:"nodeSelector,omitempty"`
+	Priority      string             `json:"priority,omitempty"`
 	NodeName      string            `json:"nodename,omitempty"`
-	RestartPolicy bool              `json:"restartPolicy,omitempty"`
+	RestartPolicy string              `json:"restartPolicy,omitempty"`
 }
 
 type Properties struct {
