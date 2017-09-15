@@ -108,9 +108,9 @@ type Assembly struct {
 
 	Urls []string `json:"urls,omitempty"`
 
-	Status AssemblyStatus `json:"status,omitempty"`
+	Status *AssemblyStatus `json:"status,omitempty"`
 
-	Spec AssemblySpec `json:"spec,omitempty"`
+	Spec *AssemblySpec `json:"spec,omitempty"`
 
 	/*MEGAM*/
  //	UpdatedAt metav1.Time `json:"updated_at"`
@@ -169,17 +169,17 @@ type AssemblyFactory struct {
 
 	Replicas  int `json:"replicas,omitempty"`
 
-	Properties Properties `json:"properties,omitempty"`
+	Properties *Properties `json:"properties,omitempty"`
 
 	ExternalManagementResource []string `json:"external_management_resource,omitempty"`
 
-	ComponentCollection ComponentCollection `json:"component_collection,omitempty"`
+	ComponentCollection *ComponentCollection `json:"component_collection,omitempty"`
 
-	Plan Plan `json:"plan,omitempty"`
+	Plan *Plan `json:"plan,omitempty"`
 
-	Status AssemblyFactoryStatus `json:"status,omitempty"`
+	Status *AssemblyFactoryStatus `json:"status,omitempty"`
 
-	OperationSettings OperationSettings `json:"opssettings,omitempty"`
+	OperationSettings *OperationSettings `json:"opssettings,omitempty"`
 
 	//UpdatedAt metav1.Time `json:"updated_at,omitempty"`
 

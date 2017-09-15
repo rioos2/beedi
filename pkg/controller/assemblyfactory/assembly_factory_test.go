@@ -1727,7 +1727,7 @@ import (
 // }
 func TestAssemblyFactorySync(t *testing.T) {
 	assemblyFactory := &clientv1.AssemblyFactory{
-		Status: clientv1.AssemblyFactoryStatus{
+		Status: &clientv1.AssemblyFactoryStatus{
 			Phase: "Pending",
 		},
 	}

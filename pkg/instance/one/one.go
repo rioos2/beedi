@@ -139,7 +139,7 @@ func (plugin *onePlugin) ConstructInstanceSpec(assembly *v1.Assembly) (*instance
 		Name: assembly.Name,
 		InstanceSource: v1.InstanceSource{
 			One: &v1.OneInstanceSource{
-				ImageName: asmFac.Plan.GetImageName(),
+				ImageName: asmFac.ImageName(),
 				Labels: map[string]string{"ASSEMBLY_NAME": assembly.Name},
 				Context: map[string]string{"ASSEMBLY_ID": assembly.Id},
 				StorageType: asmFac.Properties.StorageType,
@@ -157,7 +157,7 @@ func (plugin *onePlugin) ConstructInstanceSpec(assembly *v1.Assembly) (*instance
 	return instance.NewSpecFromInstance(oneInstance), nil
 }
 
-func networkMap(net v1.Networks) map[string]string {
+func networkMap(net *v1.Networks) map[string]string {
 	 return map[string]string{
 		 v1.PRIVATE_IPV4: net.PrivateIPV4,
 		 v1.PRIVATE_IPV6: net.PrivateIPV6,
