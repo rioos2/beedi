@@ -65,6 +65,5 @@ func (f *assemblyInformer) Informer() cache.SharedIndexInformer {
 }
 
 func (f *assemblyInformer) Lister() v1.AssemblyLister {
-  fmt.Printf("\n\n*************assemblys list*k8s.io/client-go/informer*****assemblyInformer**************%#v",f.factory)
 	return v1.NewAssemblyLister(f.Informer().GetIndexer())
 }

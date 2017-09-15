@@ -85,7 +85,7 @@ func NewCMServer() *CMServer {
 			HorizontalPodAutoscalerUseRESTClients: false,
 		},
 	}
-	s.LeaderElection.LeaderElect = true
+	s.LeaderElection.LeaderElect = false
 	return &s
 }
 
