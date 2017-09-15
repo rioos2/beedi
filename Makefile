@@ -54,15 +54,15 @@ build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet # _rio_beedi
 
 clean: _go_clean _out_dir_clean
 
-nodelet: _rio_nodelet _rio_nodelet_start
+nodelet: _rio_nodelet
 
-controller: _rio_magudi _rio_magudi_start
+controller: _rio_magudi
 
-scheduler: _rio_scheduler _rio_scheduler_start
+scheduler: _rio_scheduler
 
-executer: _rio_beedi _rio_beedi_start
+executer: _rio_beedi
 
-gulp: _rio_gulpd _rio_gulpd_start
+gulp: _rio_gulpd 
 
 # It does not support GOPATH with multiple paths.
 check-path:

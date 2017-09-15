@@ -37,7 +37,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/ioutils"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
-	// "gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
+  "gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 )
 
 // HandlerRunner runs a lifecycle handler for a container.
@@ -138,33 +138,31 @@ func V1EnvVarsToMap(envs []v1.EnvVar) map[string]string {
 // container environment definitions. This does *not* include valueFrom substitutions.
 // TODO: callers should use ExpandContainerCommandAndArgs with a fully resolved list of environment.
 func ExpandContainerCommandOnlyStatic(containerCommand []string, envs []v1.EnvVar) (command []string) {
-	// mapping := expansion.MappingFuncFor(V1EnvVarsToMap(envs))
-	// if len(containerCommand) != 0 {
-	// 	for _, cmd := range containerCommand {
-	// 		command = append(command, expansion.Expand(cmd, mapping))
-	// 	}
-	// }
-	// return command
-	return []string{}
+	mapping := expansion.MappingFuncFor(V1EnvVarsToMap(envs))
+	if len(containerCommand) != 0 {
+		for _, cmd := range containerCommand {
+			command = append(command, expansion.Expand(cmd, mapping))
+		}
+	}
+	return command
 }
 
 func ExpandContainerCommandAndArgs(container *v1.Container, envs []EnvVar) (command []string, args []string) {
-	// mapping := expansion.MappingFuncFor(EnvVarsToMap(envs))
-	//
-	// if len(container.Command) != 0 {
-	// 	for _, cmd := range container.Command {
-	// 		command = append(command, expansion.Expand(cmd, mapping))
-	// 	}
-	// }
-	//
-	// if len(container.Args) != 0 {
-	// 	for _, arg := range container.Args {
-	// 		args = append(args, expansion.Expand(arg, mapping))
-	// 	}
-	// }
-	//
-	// return command, args
-	return []string{}, []string{}
+	mapping := expansion.MappingFuncFor(EnvVarsToMap(envs))
+
+	if len(container.Command) != 0 {
+		for _, cmd := range container.Command {
+			command = append(command, expansion.Expand(cmd, mapping))
+		}
+	}
+
+	if len(container.Args) != 0 {
+		for _, arg := range container.Args {
+			args = append(args, expansion.Expand(arg, mapping))
+		}
+	}
+
+	return command, args
 }
 
 // Create an event recorder to record object's event except implicitly required container's, like infra container.

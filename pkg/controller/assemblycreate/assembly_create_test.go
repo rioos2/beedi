@@ -13,7 +13,7 @@ import (
 
 func TestAssemblyCreateSync(t *testing.T) {
 	assemblyFactory := &clientv1.AssemblyFactory{
-		Status: clientv1.AssemblyFactoryStatus{
+		Status: &clientv1.AssemblyFactoryStatus{
 			Phase: "Initializing",
 		},
 		Replicas: 2,
@@ -21,7 +21,9 @@ func TestAssemblyCreateSync(t *testing.T) {
 	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryInitializing {
 
 		// assembly := acc.makeAssemblyFromAssemblyFactory(assemblyFactory, key)
-		assembly := clientv1.Assembly{}
+		assembly := clientv1.Assembly{
+			Status: &clientv1.AssemblyStatus{},
+		}
 		assembly.Name = assemblyFactory.Name
 		// assembly.ParentId = key
 		assembly.Status.Phase = clientv1.AssemblyPending
