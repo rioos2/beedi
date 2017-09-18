@@ -22,8 +22,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	runtimetesting "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/testing"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
+	runtimetesting "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/testing"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 

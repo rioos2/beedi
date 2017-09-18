@@ -31,8 +31,8 @@ import (
 	kubetypes "k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	apitest "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/testing"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
+	apitest "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/testing"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 )

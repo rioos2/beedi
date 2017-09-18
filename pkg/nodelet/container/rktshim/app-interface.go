@@ -19,8 +19,8 @@ package rktshim
 import (
 	"time"
 
-	nodeletapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
+	nodeletapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 )
 
 // Runtime provides an API for lifecycle, inspection and introspection

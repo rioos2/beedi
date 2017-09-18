@@ -15,7 +15,8 @@ import (
 	"k8s.io/client-go/tools/record"
 	// kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-  "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
+  // "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
+	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/format"
@@ -27,7 +28,7 @@ import (
 // type OnCompleteFunc func(err error)
 
 // AssemblyStatusFunc is a function that is invoked to generate a assembly status.
-type AssemblyStatusFunc func(assembly *v1.Assembly, assemblyStatus *virtruntime.AssemblyStatus) v1.AssemblyStatus
+type AssemblyStatusFunc func(assembly *v1.Assembly, assemblyStatus *riovirt.AssemblyStatus) v1.AssemblyStatus
 
 // KillAssemblyOptions are options when performing a assembly update whose update type is kill.
 type KillAssemblyOptions struct {
@@ -71,7 +72,7 @@ type syncAssemblyOptions struct {
 	// the type of update (create, update, sync)
 	updateType nodetypes.SyncAssemblyType
 	// the current status
-	assemblyStatus *virtruntime.AssemblyStatus
+	assemblyStatus *riovirt.AssemblyStatus
 	// if update type is kill, use the specified options to kill the assembly.
 	killAssemblyOptions *KillAssemblyOptions
 }
@@ -119,11 +120,11 @@ type assemblyWorkers struct {
 	resyncInterval time.Duration
 
 	// assemblyCache stores kubecontainer.AssemblyStatus for all assemblys.
-	assemblyCache virtruntime.Cache
+	assemblyCache riovirt.Cache
 }
 
 func newAssemblyWorkers(syncAssemblyFn syncAssemblyFnType, recorder record.EventRecorder, workQueue queue.WorkQueue,
-	resyncInterval, backOffPeriod time.Duration, assemblyCache virtruntime.Cache) *assemblyWorkers {
+	resyncInterval, backOffPeriod time.Duration, assemblyCache riovirt.Cache) *assemblyWorkers {
 	return &assemblyWorkers{
 		assemblyUpdates:                map[types.UID]chan UpdateAssemblyOptions{},
 		isWorking:                 map[types.UID]bool{},
@@ -304,7 +305,7 @@ func (p *assemblyWorkers) checkForUpdates(uid types.UID) {
 // 				ch <- response{err: err}
 // 			},
 // 			KillAssemblyOptions: &KillAssemblyOptions{
-// 				AssemblyStatusFunc: func(p *v1.Assembly, assemblyStatus *virtruntime.AssemblyStatus) v1.AssemblyStatus {
+// 				AssemblyStatusFunc: func(p *v1.Assembly, assemblyStatus *riovirt.AssemblyStatus) v1.AssemblyStatus {
 // 					return status
 // 				},
 // 				AssemblyTerminationGracePeriodSecondsOverride: gracePeriodOverride,

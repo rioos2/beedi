@@ -25,8 +25,8 @@ import (
 
 	"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/types"
-	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
+	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
