@@ -117,7 +117,7 @@ func Run(s *options.CMServer) error {
 		glog.Fatalf("Invalid API configuration: %v", err)
 	}
 	leaderElectionClient := clientset.NewForConfigOrDie(restclient.AddUserAgent(kubeconfig, "leader-election"))
-
+  
 	go func() {
 		mux := http.NewServeMux()
 		healthz.InstallHandler(mux)
@@ -213,6 +213,8 @@ func Run(s *options.CMServer) error {
 }
 
 type ControllerContext struct {
+	Config restclient.Config
+
 	// ClientBuilder will provide a client for this controller to use
 	ClientBuilder controller.ControllerClientBuilder
 
@@ -371,6 +373,7 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	}
 
 	ctx := ControllerContext{
+		Config:             rootClientBuilder.GetConfig(),
 		ClientBuilder:      clientBuilder,
 		InformerFactory:    sharedInformers,
 		Options:            *s,

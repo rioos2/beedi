@@ -67,6 +67,10 @@ func (d *decoder) RecognizesData(peek io.Reader) (bool, bool, error) {
 	return false, anyUnknown, lastErr
 }
 
+func (d *decoder) NewDecode(data []byte, gvk *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
+	return nil, nil, fmt.Errorf("decoding is not allowed for this codec")
+}
+
 func (d *decoder) Decode(data []byte, gvk *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
 	var (
 		lastErr error

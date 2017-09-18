@@ -33,12 +33,17 @@ type ControllerClientBuilder interface {
 	ClientOrDie(name string) clientset.Interface
 	ClientGoClient(name string) (clientgoclientset.Interface, error)
 	ClientGoClientOrDie(name string) clientgoclientset.Interface
+	GetConfig() restclient.Config
 }
 
 // SimpleControllerClientBuilder returns a fixed client with different user agents
 type SimpleControllerClientBuilder struct {
 	// ClientConfig is a skeleton config to clone and use as the basis for each controller client
 	ClientConfig *restclient.Config
+}
+
+func (b SimpleControllerClientBuilder) GetConfig() restclient.Config {
+	return *b.ClientConfig
 }
 
 func (b SimpleControllerClientBuilder) Config(name string) (*restclient.Config, error) {
@@ -103,6 +108,10 @@ type SAControllerClientBuilder struct {
 	// Namespace is the namespace used to host the service accounts that will back the
 	// controllers.  It must be highly privileged namespace which normal users cannot inspect.
 	Namespace string
+}
+
+func (b SAControllerClientBuilder) GetConfig() restclient.Config {
+	return *b.ClientConfig
 }
 
 // config returns a complete clientConfig for constructing clients.  This is separate in anticipation of composition

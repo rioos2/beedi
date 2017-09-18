@@ -106,7 +106,8 @@ type Assembly struct {
 
 	Plan string `json:"plan,omitempty"`
 
-	Urls []string `json:"urls,omitempty"`
+	//Urls []string `json:"urls,omitempty"`
+	Urls string `json:"urls,omitempty"`
 
 	Status *AssemblyStatus `json:"status,omitempty"`
 

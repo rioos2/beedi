@@ -50,7 +50,7 @@ func getDefaultServer() string {
 	if server := os.Getenv("KUBERNETES_MASTER"); len(server) > 0 {
 		return server
 	}
-	return "http://localhost:8080"
+	return "http://localhost:9636"
 }
 
 // ClientConfig is used to make it easy to get an api server client
@@ -152,6 +152,9 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 			Extra:    configAuthInfo.ImpersonateUserExtra,
 		}
 	}
+
+	//Add assembly id to config object
+	clientConfig.AssemblyId = config.config.AssemblyId
 
 	// only try to read the auth information if we are secure
 	if restclient.IsConfigTransportTLS(*clientConfig) {
