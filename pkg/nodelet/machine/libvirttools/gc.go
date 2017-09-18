@@ -31,18 +31,18 @@ const (
 // passes it to all GC submodules, collecting from them list of
 // possible errors, which is returned to outer scope
 func (v *VirtualizationTool) GarbageCollect() (allErrors []error) {
-	ids, fatal, errors := v.retrieveListOfContainerIDs()
-	if errors != nil {
-		allErrors = append(allErrors, errors...)
-	}
-	if fatal {
-		return
-	}
+	// ids, fatal, errors := v.retrieveListOfContainerIDs()
+	// if errors != nil {
+	// 	allErrors = append(allErrors, errors...)
+	// }
+	// if fatal {
+	// 	return
+	// }
 
-	allErrors = append(allErrors, v.removeOrphanDomains(ids)...)
-	allErrors = append(allErrors, v.removeOrphanRootVolumes(ids)...)
-	allErrors = append(allErrors, v.removeOrphanQcow2Volumes(ids)...)
-	allErrors = append(allErrors, v.removeOrphanNoCloudImages(ids, nocloudIsoDir)...)
+	// allErrors = append(allErrors, v.removeOrphanDomains(ids)...)
+	// allErrors = append(allErrors, v.removeOrphanRootVolumes(ids)...)
+	// allErrors = append(allErrors, v.removeOrphanQcow2Volumes(ids)...)
+	// allErrors = append(allErrors, v.removeOrphanNoCloudImages(ids, nocloudIsoDir)...)
 
 	return
 }

@@ -48,6 +48,7 @@ const (
 // to call multiple times, but not concurrently (kl.registrationCompleted is
 // not locked).
 func (kl *Nodelet) registerWithApiServer() {
+	fmt.Println("********************registerWithApiServer***************",kl.registrationCompleted)
 	if kl.registrationCompleted {
 		return
 	}
@@ -62,9 +63,11 @@ func (kl *Nodelet) registerWithApiServer() {
 
 		node, err := kl.initialNode()
 		if err != nil {
+			fmt.Println("********initialNode******err***********",err)
 			glog.Errorf("Unable to construct v1.Node object for nodelet: %v", err)
 			continue
 		}
+		fmt.Println("**************node***json******************",node)
     nodejson, err := json.Marshal(node)
 		if err != nil {
 			glog.V(4).Infof("Marshaling node json node err %s", err.Error())
@@ -331,10 +334,12 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 // It synchronizes node status to master, registering the nodelet first if
 // necessary.
 func (kl *Nodelet) syncNodeStatus() {
+	fmt.Println("***********************syncNodeStatus*********************")
 	if kl.kubeClient == nil {
 		return
 	}
 	if kl.registerNode {
+		fmt.Println("***********************syncNodeStatus*********************")
 		// This will exit immediately if it doesn't need to do anything.
 		kl.registerWithApiServer()
 	}

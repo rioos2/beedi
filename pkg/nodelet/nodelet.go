@@ -60,13 +60,13 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
-	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
+	// dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu/nvidia"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/kuberuntime"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/container/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
@@ -588,7 +588,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	if err != nil {
 		return nil, err
 	}
-
+	glog.V(4).Infof("machineInfo   %v",machineInfo)
 	imageBackOff := flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
 
 	nlet.livenessManager = proberesults.NewManager()
@@ -636,81 +636,91 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 
 		switch nodeCfg.ContainerRuntime {
 		case nodetypes.DockerContainerRuntime:
-			// Create and start the CRI shim running as a grpc server.
-			streamingConfig := getStreamingConfig(nodeCfg, nodeDeps)
-			ds, err := dockershim.NewDockerService(nodeDeps.DockerClient, nodeCfg.SeccompProfileRoot, crOptions.PodSandboxImage,
-				streamingConfig, &pluginSettings, nodeCfg.RuntimeCgroups, nodeCfg.CgroupDriver, crOptions.DockerExecHandlerName,
-				crOptions.DockershimRootDirectory, crOptions.DockerDisableSharedPID)
-			if err != nil {
-				return nil, err
-			}
-			if err := ds.Start(); err != nil {
-				return nil, err
-			}
-			// For now, the CRI shim redirects the streaming requests to the
-			// nodelet, which handles the requests using DockerService..
-			nlet.criHandler = ds
+			// // Create and start the CRI shim running as a grpc server.
+			// streamingConfig := getStreamingConfig(nodeCfg, nodeDeps)
+			// ds, err := dockershim.NewDockerService(nodeDeps.DockerClient, nodeCfg.SeccompProfileRoot, crOptions.PodSandboxImage,
+			// 	streamingConfig, &pluginSettings, nodeCfg.RuntimeCgroups, nodeCfg.CgroupDriver, crOptions.DockerExecHandlerName,
+			// 	crOptions.DockershimRootDirectory, crOptions.DockerDisableSharedPID)
+			// if err != nil {
+			// 	return nil, err
+			// }
+			// if err := ds.Start(); err != nil {
+			// 	glog.V(4).Infof("DockerService start Error : %v",err)
+			// 	return nil, err
+			//
+			// }
+			// // For now, the CRI shim redirects the streaming requests to the
+			// // nodelet, which handles the requests using DockerService..
+			// nlet.criHandler = ds
 
-			// The unix socket for nodelet <-> dockershim communication.
-			glog.V(5).Infof("RemoteRuntimeEndpoint: %q, RemoteImageEndpoint: %q",
-				nodeCfg.RemoteRuntimeEndpoint,
-				nodeCfg.RemoteImageEndpoint)
-			glog.V(2).Infof("Starting the GRPC server for the docker CRI shim.")
-			server := dockerremote.NewDockerServer(nodeCfg.RemoteRuntimeEndpoint, ds)
-			if err := server.Start(); err != nil {
-				return nil, err
-			}
+			// // The unix socket for nodelet <-> dockershim communication.
+			// glog.V(5).Infof("RemoteRuntimeEndpoint: %q, RemoteImageEndpoint: %q",
+			// 	nodeCfg.RemoteRuntimeEndpoint,
+			// 	nodeCfg.RemoteImageEndpoint)
+			// glog.V(2).Infof("Starting the GRPC server for the docker CRI shim.")
+			// server := dockerremote.NewDockerServer(nodeCfg.RemoteRuntimeEndpoint, ds)
+			// if err := server.Start(); err != nil {
+			// 	glog.V(4).Infof("Remote Docker Service Start Error : %v",err)
+			// 	return nil, err
+			// }
 
-			// Create dockerLegacyService when the logging driver is not supported.
-			supported, err := dockershim.IsCRISupportedLogDriver(nodeDeps.DockerClient)
-			if err != nil {
-				return nil, err
-			}
-			if !supported {
-				nlet.dockerLegacyService = dockershim.NewDockerLegacyService(nodeDeps.DockerClient)
-			}
+			// // Create dockerLegacyService when the logging driver is not supported.
+			// supported, err := dockershim.IsCRISupportedLogDriver(nodeDeps.DockerClient)
+			// if err != nil {
+			// 	glog.V(4).Infof("IsCRISupportedLogDriver Error : %v",err)
+			// 	return nil, err
+			// }
+			// if !supported {
+			// 	nlet.dockerLegacyService = dockershim.NewDockerLegacyService(nodeDeps.DockerClient)
+			// }
 		case nodetypes.RemoteContainerRuntime:
 			// No-op.
 			break
 		default:
 			return nil, fmt.Errorf("unsupported CRI runtime: %q", nodeCfg.ContainerRuntime)
 		}
-		runtimeService, imageService, err := getRuntimeAndImageServices(nodeCfg)
-		if err != nil {
-			return nil, err
-		}
-		runtime, err := kuberuntime.NewKubeGenericRuntimeManager(
-			nodecontainer.FilterEventRecorder(nodeDeps.Recorder),
-			nlet.livenessManager,
-			containerRefManager,
-			machineInfo,
-			nlet.podManager,
-			nodeDeps.OSInterface,
-			nlet,
-			httpClient,
-			imageBackOff,
-			nodeCfg.SerializeImagePulls,
-			float32(nodeCfg.RegistryPullQPS),
-			int(nodeCfg.RegistryBurst),
-			nodeCfg.CPUCFSQuota,
-			runtimeService,
-			imageService,
-		)
-		if err != nil {
-			return nil, err
-		}
-		nlet.containerRuntime = runtime
-		nlet.runner = runtime
+
+
+		// runtimeService, imageService, err := getRuntimeAndImageServices(nodeCfg)
+		// if err != nil {
+		// 	return nil, err
+		// }
+		//
+
+		// runtime, err := kuberuntime.NewKubeGenericRuntimeManager(
+		// 	nodecontainer.FilterEventRecorder(nodeDeps.Recorder),
+		// 	nlet.livenessManager,
+		// 	containerRefManager,
+		// 	machineInfo,
+		// 	nlet.podManager,
+		// 	nodeDeps.OSInterface,
+		// 	nlet,
+		// 	httpClient,
+		// 	imageBackOff,
+		// 	nodeCfg.SerializeImagePulls,
+		// 	float32(nodeCfg.RegistryPullQPS),
+		// 	int(nodeCfg.RegistryBurst),
+		// 	nodeCfg.CPUCFSQuota,
+		// 	runtimeService,
+		// 	imageService,
+		// )
+		// if err != nil {
+		// 	return nil, err
+		// }
+		// nlet.containerRuntime = runtime
+		// nlet.runner = runtime
 
 		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices)
 		if err != nil {
 			glog.Errorf("Initializing server failed: %v", err)
-			os.Exit(1)
+			// os.Exit(1)
+			return nil, err
 		}
 		glog.V(1).Infof("Starting server on socket %s", listen)
 		if err = server.Serve(listen); err != nil {
 			glog.Errorf("Serving failed: %v", err)
-			os.Exit(1)
+			// os.Exit(1)
+			return nil, err
 		}
 
 		nlet.machineRuntime = server
