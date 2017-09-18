@@ -23,8 +23,8 @@ import (
 	"math/rand"
 	"time"
 
-	nodeletapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
+	nodeletapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/ioutils"
 )
 

@@ -1,0 +1,49 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
+package libvirttools
+
+import (
+	"fmt"
+	"os"
+
+	libvirtxml "github.com/libvirt/libvirt-go-xml"
+
+	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
+)
+
+var supportedStoragePools = map[string]string{
+	"default": "/var/lib/libvirt/images",
+	"volumes": "/var/lib/virtlet/volumes",
+}
+
+func ensureStoragePool(conn virt.VirtStorageConnection, name string) (virt.VirtStoragePool, error) {
+	poolDir, found := supportedStoragePools[name]
+	if !found {
+		return nil, fmt.Errorf("pool with name '%s' is unknown", name)
+	}
+
+	pool, err := conn.LookupStoragePoolByName(name)
+	if err == nil {
+		return pool, nil
+	}
+	return conn.CreateStoragePool(&libvirtxml.StoragePool{
+		Type:   "dir",
+		Name:   name,
+		Target: &libvirtxml.StoragePoolTarget{Path: poolDir},
+	})
+}
+
+func verifyRawDeviceAccess(path string) error {
+	// TODO: verify access rights for qemu process to this path
+	pathInfo, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+
+	// is this device and not char device?
+	if pathInfo.Mode()&os.ModeDevice != 0 && pathInfo.Mode()&os.ModeCharDevice == 0 {
+		return nil
+	}
+
+	return fmt.Errorf("path '%s' points to something other than block device", path)
+}

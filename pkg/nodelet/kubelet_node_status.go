@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+  "encoding/json"
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -23,7 +24,7 @@ import (
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 //	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
-	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
@@ -63,6 +64,12 @@ func (kl *Nodelet) registerWithApiServer() {
 		if err != nil {
 			glog.Errorf("Unable to construct v1.Node object for nodelet: %v", err)
 			continue
+		}
+    nodejson, err := json.Marshal(node)
+		if err != nil {
+			glog.V(4).Infof("Marshaling node json node err %s", err.Error())
+		} else {
+			glog.V(4).Infof("Marshaling node to json to register node  %s", string(nodejson))
 		}
 
 		glog.Infof("Attempting to register node %s", node.Name)
