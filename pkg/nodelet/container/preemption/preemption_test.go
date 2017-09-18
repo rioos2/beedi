@@ -1,7 +1,7 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
 package preemption
-
+/*
 import (
 	"fmt"
 	"testing"
@@ -464,3 +464,4 @@ func podListEqual(list1 []*v1.Pod, list2 []*v1.Pod) bool {
 	}
 	return true
 }
+*/
