@@ -19,7 +19,7 @@ package clientcmd
 import (
 	"io"
 	"sync"
-
+//  "fmt"
 	"github.com/golang/glog"
 
 	"k8s.io/api/core/v1"
@@ -64,7 +64,6 @@ func (config *DeferredLoadingClientConfig) createClientConfig() (ClientConfig, e
 	if config.clientConfig == nil {
 		config.loadingLock.Lock()
 		defer config.loadingLock.Unlock()
-
 		if config.clientConfig == nil {
 			mergedConfig, err := config.loader.Load()
 			if err != nil {
@@ -104,6 +103,7 @@ func (config *DeferredLoadingClientConfig) ClientConfig() (*restclient.Config, e
 	// load the configuration and return on non-empty errors and if the
 	// content differs from the default config
 	mergedConfig, err := mergedClientConfig.ClientConfig()
+
 	switch {
 	case err != nil:
 		if !IsEmptyConfig(err) {
