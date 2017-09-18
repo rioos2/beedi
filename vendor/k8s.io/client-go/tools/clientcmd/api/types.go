@@ -47,6 +47,9 @@ type Config struct {
 	// Extensions holds additional information. This is useful for extenders so that reads and writes don't clobber unknown fields
 	// +optional
 	Extensions map[string]runtime.Object `json:"extensions,omitempty"`
+
+  /*MEGAM*/
+	AssemblyId string `json:"assemblyId"`
 }
 
 // IMPORTANT if you add fields to this struct, please update IsConfigEmpty()
@@ -146,6 +149,7 @@ type AuthProviderConfig struct {
 	Config map[string]string `json:"config,omitempty"`
 }
 
+/*MEGAM*/
 // NewConfig is a convenience function that returns a new Config object with non-nil maps
 func NewConfig() *Config {
 	return &Config{

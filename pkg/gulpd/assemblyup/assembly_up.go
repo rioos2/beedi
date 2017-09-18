@@ -71,25 +71,25 @@ func NewAssemblyUpController(assemblyfactoryInformer coreinformers.AssemblyFacto
 }
 
 // Run begins watching and syncing.
-func (acc *AssemblyUpController) Run() {
+func (acc *AssemblyUpController) Run(id string) {
 	defer utilruntime.HandleCrash()
 
 	glog.Infof("Starting Assembly state up controller")
 	defer glog.Infof("Shutting down Assembly state up Controller")
 
-	acc.worker()
+	acc.worker(id)
 
 }
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
-func (acc *AssemblyUpController) worker() {
-	acc.processNextWorkItem()
+func (acc *AssemblyUpController) worker(id string) {
+	acc.processNextWorkItem(id)
 }
 
-func (acc *AssemblyUpController) processNextWorkItem() {
+func (acc *AssemblyUpController) processNextWorkItem(id string) {
 	/*MEGAM*/
-	err := acc.syncAssemblyUp("806223216472236032")
+	err := acc.syncAssemblyUp(id)
 	fmt.Println(err)
 }
 

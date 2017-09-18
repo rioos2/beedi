@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package goroutinemap
-
+/*
 import (
 	"fmt"
 	"testing"
@@ -29,7 +29,7 @@ const (
 
 func Test_NewGoRoutineMap_Positive_SingleOp(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(false /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(false )
 	operationName := "operation-name"
 	operation := func() error { return nil }
 
@@ -44,7 +44,7 @@ func Test_NewGoRoutineMap_Positive_SingleOp(t *testing.T) {
 
 func Test_NewGoRoutineMap_Positive_TwoOps(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(false /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(false )
 	operation1Name := "operation1-name"
 	operation2Name := "operation2-name"
 	operation := func() error { return nil }
@@ -65,7 +65,7 @@ func Test_NewGoRoutineMap_Positive_TwoOps(t *testing.T) {
 
 func Test_NewGoRoutineMap_Positive_SingleOpWithExpBackoff(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(true /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(true )
 	operationName := "operation-name"
 	operation := func() error { return nil }
 
@@ -80,9 +80,9 @@ func Test_NewGoRoutineMap_Positive_SingleOpWithExpBackoff(t *testing.T) {
 
 func Test_NewGoRoutineMap_Positive_SecondOpAfterFirstCompletes(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(false /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(false )
 	operationName := "operation-name"
-	operation1DoneCh := make(chan interface{}, 0 /* bufferSize */)
+	operation1DoneCh := make(chan interface{}, 0 )
 	operation1 := generateCallbackFunc(operation1DoneCh)
 	err1 := grm.Run(operationName, operation1)
 	if err1 != nil {
@@ -112,9 +112,9 @@ func Test_NewGoRoutineMap_Positive_SecondOpAfterFirstCompletes(t *testing.T) {
 
 func Test_NewGoRoutineMap_Positive_SecondOpAfterFirstCompletesWithExpBackoff(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(true /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(true )
 	operationName := "operation-name"
-	operation1DoneCh := make(chan interface{}, 0 /* bufferSize */)
+	operation1DoneCh := make(chan interface{}, 0 )
 	operation1 := generateCallbackFunc(operation1DoneCh)
 	err1 := grm.Run(operationName, operation1)
 	if err1 != nil {
@@ -144,7 +144,7 @@ func Test_NewGoRoutineMap_Positive_SecondOpAfterFirstCompletesWithExpBackoff(t *
 
 func Test_NewGoRoutineMap_Positive_SecondOpAfterFirstPanics(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(false /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(false )
 	operationName := "operation-name"
 	operation1 := generatePanicFunc()
 	err1 := grm.Run(operationName, operation1)
@@ -174,7 +174,7 @@ func Test_NewGoRoutineMap_Positive_SecondOpAfterFirstPanics(t *testing.T) {
 
 func Test_NewGoRoutineMap_Positive_SecondOpAfterFirstPanicsWithExpBackoff(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(true /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(true )
 	operationName := "operation-name"
 	operation1 := generatePanicFunc()
 	err1 := grm.Run(operationName, operation1)
@@ -204,9 +204,9 @@ func Test_NewGoRoutineMap_Positive_SecondOpAfterFirstPanicsWithExpBackoff(t *tes
 
 func Test_NewGoRoutineMap_Negative_SecondOpBeforeFirstCompletes(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(false /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(false )
 	operationName := "operation-name"
-	operation1DoneCh := make(chan interface{}, 0 /* bufferSize */)
+	operation1DoneCh := make(chan interface{}, 0 )
 	operation1 := generateWaitFunc(operation1DoneCh)
 	err1 := grm.Run(operationName, operation1)
 	if err1 != nil {
@@ -228,9 +228,9 @@ func Test_NewGoRoutineMap_Negative_SecondOpBeforeFirstCompletes(t *testing.T) {
 
 func Test_NewGoRoutineMap_Negative_SecondOpBeforeFirstCompletesWithExpBackoff(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(true /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(true )
 	operationName := "operation-name"
-	operation1DoneCh := make(chan interface{}, 0 /* bufferSize */)
+	operation1DoneCh := make(chan interface{}, 0 )
 	operation1 := generateWaitFunc(operation1DoneCh)
 	err1 := grm.Run(operationName, operation1)
 	if err1 != nil {
@@ -252,9 +252,9 @@ func Test_NewGoRoutineMap_Negative_SecondOpBeforeFirstCompletesWithExpBackoff(t 
 
 func Test_NewGoRoutineMap_Positive_ThirdOpAfterFirstCompletes(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(false /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(false )
 	operationName := "operation-name"
-	operation1DoneCh := make(chan interface{}, 0 /* bufferSize */)
+	operation1DoneCh := make(chan interface{}, 0 )
 	operation1 := generateWaitFunc(operation1DoneCh)
 	err1 := grm.Run(operationName, operation1)
 	if err1 != nil {
@@ -296,9 +296,9 @@ func Test_NewGoRoutineMap_Positive_ThirdOpAfterFirstCompletes(t *testing.T) {
 
 func Test_NewGoRoutineMap_Positive_ThirdOpAfterFirstCompletesWithExpBackoff(t *testing.T) {
 	// Arrange
-	grm := NewGoRoutineMap(true /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(true )
 	operationName := "operation-name"
-	operation1DoneCh := make(chan interface{}, 0 /* bufferSize */)
+	operation1DoneCh := make(chan interface{}, 0 )
 	operation1 := generateWaitFunc(operation1DoneCh)
 	err1 := grm.Run(operationName, operation1)
 	if err1 != nil {
@@ -341,7 +341,7 @@ func Test_NewGoRoutineMap_Positive_ThirdOpAfterFirstCompletesWithExpBackoff(t *t
 func Test_NewGoRoutineMap_Positive_WaitEmpty(t *testing.T) {
 	// Test than Wait() on empty GoRoutineMap always succeeds without blocking
 	// Arrange
-	grm := NewGoRoutineMap(false /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(false )
 
 	// Act
 	waitDoneCh := make(chan interface{}, 1)
@@ -360,7 +360,7 @@ func Test_NewGoRoutineMap_Positive_WaitEmpty(t *testing.T) {
 func Test_NewGoRoutineMap_Positive_WaitEmptyWithExpBackoff(t *testing.T) {
 	// Test than Wait() on empty GoRoutineMap always succeeds without blocking
 	// Arrange
-	grm := NewGoRoutineMap(true /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(true )
 
 	// Act
 	waitDoneCh := make(chan interface{}, 1)
@@ -379,9 +379,9 @@ func Test_NewGoRoutineMap_Positive_WaitEmptyWithExpBackoff(t *testing.T) {
 func Test_NewGoRoutineMap_Positive_Wait(t *testing.T) {
 	// Test that Wait() really blocks until the last operation succeeds
 	// Arrange
-	grm := NewGoRoutineMap(false /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(false )
 	operationName := "operation-name"
-	operation1DoneCh := make(chan interface{}, 0 /* bufferSize */)
+	operation1DoneCh := make(chan interface{}, 0 )
 	operation1 := generateWaitFunc(operation1DoneCh)
 	err := grm.Run(operationName, operation1)
 	if err != nil {
@@ -408,9 +408,9 @@ func Test_NewGoRoutineMap_Positive_Wait(t *testing.T) {
 func Test_NewGoRoutineMap_Positive_WaitWithExpBackoff(t *testing.T) {
 	// Test that Wait() really blocks until the last operation succeeds
 	// Arrange
-	grm := NewGoRoutineMap(true /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(true )
 	operationName := "operation-name"
-	operation1DoneCh := make(chan interface{}, 0 /* bufferSize */)
+	operation1DoneCh := make(chan interface{}, 0 )
 	operation1 := generateWaitFunc(operation1DoneCh)
 	err := grm.Run(operationName, operation1)
 	if err != nil {
@@ -435,10 +435,10 @@ func Test_NewGoRoutineMap_Positive_WaitWithExpBackoff(t *testing.T) {
 }
 
 func Test_NewGoRoutineMap_WaitForCompletionWithExpBackoff(t *testing.T) {
-	grm := NewGoRoutineMap(true /* exponentialBackOffOnError */)
+	grm := NewGoRoutineMap(true )
 	operationName := "operation-err"
 
-	operation1DoneCh := make(chan interface{}, 0 /* bufferSize */)
+	operation1DoneCh := make(chan interface{}, 0 )
 	operation1 := generateErrorFunc(operation1DoneCh)
 	err := grm.Run(operationName, operation1)
 	if err != nil {
@@ -515,3 +515,4 @@ func waitChannelWithTimeout(ch <-chan interface{}, timeout time.Duration) error 
 		return fmt.Errorf("timeout after %v", timeout)
 	}
 }
+*/
