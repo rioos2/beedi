@@ -46,6 +46,9 @@ type Config struct {
 	// Extensions holds additional information. This is useful for extenders so that reads and writes don't clobber unknown fields
 	// +optional
 	Extensions []NamedExtension `json:"extensions,omitempty"`
+
+	/*MEGAM*/
+	AssemblyId string `json:"assemblyId"`
 }
 
 type Preferences struct {

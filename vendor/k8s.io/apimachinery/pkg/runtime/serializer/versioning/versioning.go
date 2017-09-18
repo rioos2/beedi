@@ -4,7 +4,7 @@ package versioning
 
 import (
 	"io"
-
+//  "fmt"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
@@ -74,6 +74,14 @@ type codec struct {
 
 	encodeVersion runtime.GroupVersioner
 	decodeVersion runtime.GroupVersioner
+}
+
+func (c *codec) NewDecode(data []byte, defaultGVK *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
+	obj, gvk, err := c.decoder.NewDecode(data, defaultGVK, into)
+	if err != nil {
+		return nil, gvk, err
+	}
+	return obj, gvk, nil
 }
 
 // Decode attempts a decode of the object, then tries to convert it to the internal version. If into is provided and the decoding is
@@ -162,6 +170,19 @@ func (c *codec) Decode(data []byte, defaultGVK *schema.GroupVersionKind, into ru
 	}
 	return out, gvk, nil
 }
+
+/*func cloneValue(source interface{}, destin interface{}) {
+    x := reflect.ValueOf(source)
+    if x.Kind() == reflect.Ptr {
+        starX := x.Elem()
+        y := reflect.New(starX.Type())
+        starY := y.Elem()
+        starY.Set(starX)
+        reflect.ValueOf(destin).Elem().Set(y.Elem())
+    } else {
+        destin = x.Interface()
+    }
+}*/
 
 // Encode ensures the provided object is output in the appropriate group and version, invoking
 // conversion if necessary. Unversioned objects (according to the ObjectTyper) are output as is.
