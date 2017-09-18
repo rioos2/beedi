@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package storage
-
+/*
 import (
 	"testing"
 
@@ -124,3 +124,4 @@ func TestWatch(t *testing.T) {
 		},
 	)
 }
+*/

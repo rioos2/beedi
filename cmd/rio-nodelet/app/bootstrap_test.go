@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package app
-
+/*
 import (
 	"io/ioutil"
 	"os"
@@ -69,3 +69,4 @@ users:
 		t.Errorf("Unexpected config: %s", diff.ObjectDiff(config, expectedConfig))
 	}
 }
+*/
