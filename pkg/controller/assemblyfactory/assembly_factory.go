@@ -156,7 +156,6 @@ func (rsc *AssemblyFactoryController) enqueueAssemblyFactory(obj interface{}) {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
 	}
-	glog.V(4).Infof("==> AssemblyFactory enqueueAssemblyFactory %q (%+v)", key, obj)
 
 	rsc.queue.Add(key)
 }
@@ -193,7 +192,6 @@ func (rsc *AssemblyFactoryController) processNextWorkItem() bool {
 
 	utilruntime.HandleError(fmt.Errorf("Sync %q failed with %v", key, err))
 	rsc.queue.AddRateLimited(key)
-
 	return true
 }
 
@@ -205,7 +203,6 @@ func (rsc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	defer func() {
 		glog.V(4).Infof("Finished syncing Assembly Factory %q (%v)", key, time.Now().Sub(startTime))
 	}()
-
 	namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err
@@ -217,7 +214,6 @@ func (rsc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 
 	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryPending {
 		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializing
-
 		copy, err := api.Scheme.DeepCopy(assemblyFactory)
 		if err != nil {
 			return err

@@ -5,7 +5,7 @@ package controller
 import (
 	"hash/fnv"
 	"sync"
-
+"github.com/golang/glog"
 	"github.com/golang/groupcache/lru"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -19,6 +19,16 @@ type objectWithMeta interface {
 // Since we match objects by namespace and Labels/Selector, so if two objects have the same namespace and labels,
 // they will have the same key.
 func keyFunc(obj objectWithMeta) uint64 {
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>")
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>")
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>")
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>")
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>")
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>")
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>")
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>")
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>")
+	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<obj>>>>>>>>>>>>>>>>>>>>>>>>(%#v)",obj)
 	hash := fnv.New32a()
 	hashutil.DeepHashObject(hash, &equivalenceLabelObj{
 		namespace: obj.GetNamespace(),

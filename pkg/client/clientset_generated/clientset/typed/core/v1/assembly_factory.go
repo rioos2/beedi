@@ -9,7 +9,9 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	// "fmt"
+	"fmt"
+	"github.com/golang/glog"
+
 )
 
 // AssemblyFactorysGetter has a method to return a AssemblyFactoryInterface.
@@ -71,10 +73,13 @@ func (c *assemblyfactorys) Update(assemblyfactory *v1.AssemblyFactory) (result *
 // Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
 
 func (c *assemblyfactorys) UpdateStatus(assemblyfactory *v1.AssemblyFactory) (result *v1.AssemblyFactory, err error) {
+	glog.V(4).Infof(">>>>>>>>>>>>>>UpdateStatus.UpdateStatus.UpdateStatus %s >>>>>>>>>>>>>>>>>>",assemblyfactory.Status)
+	glog.V(4).Infof(">>>>>>>>>>>>>>UpdateStatus.UpdateStatus.UpdateStatus %s >>>>>>>>>>>>>>>>>>",assemblyfactory.Id)
+fmt.Printf("%+v\n", assemblyfactory.Status.Phase)
 	result = &v1.AssemblyFactory{}
 	err = c.client.Put().
 		Resource("assemblyfactorys").
-		Name(assemblyfactory.Name).
+		Name(assemblyfactory.Id).
 		SubResource("status").
 		Body(assemblyfactory).
 		Do().

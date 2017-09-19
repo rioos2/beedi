@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package v1beta1_test
-
+/*
 import (
 	"reflect"
 	"testing"
@@ -520,3 +520,4 @@ func newInt32(val int32) *int32 {
 	*p = val
 	return p
 }
+*/
