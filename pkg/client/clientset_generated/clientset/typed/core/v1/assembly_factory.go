@@ -9,7 +9,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "k8s.io/client-go/rest"
-	// "fmt"
+
 )
 
 // AssemblyFactorysGetter has a method to return a AssemblyFactoryInterface.
@@ -74,7 +74,7 @@ func (c *assemblyfactorys) UpdateStatus(assemblyfactory *v1.AssemblyFactory) (re
 	result = &v1.AssemblyFactory{}
 	err = c.client.Put().
 		Resource("assemblyfactorys").
-		Name(assemblyfactory.Name).
+		Name(assemblyfactory.Id).
 		SubResource("status").
 		Body(assemblyfactory).
 		Do().

@@ -14,9 +14,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	// kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 	"k8s.io/api/core/v1"
-	"k8s.io/api/extensions/v1beta1"
+	// "k8s.io/api/extensions/v1beta1"
 	// apitesting "k8s.io/apimachinery/pkg/api/testing"
-	"k8s.io/apimachinery/pkg/runtime"
+	// "k8s.io/apimachinery/pkg/runtime"
 	k8syaml "k8s.io/apimachinery/pkg/util/yaml"
 
 	"github.com/ghodss/yaml"
@@ -149,41 +149,41 @@ func TestLoad(t *testing.T) {
 // 	}
 // }
 
-func TestValidateDifferentApiVersions(t *testing.T) {
-	schema, err := loadSchemaForTest()
-	if err != nil {
-		t.Fatalf("Failed to load: %v", err)
-	}
-
-	pod := &v1.Pod{}
-	pod.APIVersion = "v1"
-	pod.Kind = "Pod"
-
-	deployment := &v1beta1.Deployment{}
-	deployment.APIVersion = "extensions/v1beta1"
-	deployment.Kind = "Deployment"
-
-	list := &v1.List{}
-	list.APIVersion = "v1"
-	list.Kind = "List"
-	list.Items = []runtime.RawExtension{{Object: pod}, {Object: deployment}}
-	bytes, err := json.Marshal(list)
-	if err != nil {
-		t.Error(err)
-	}
-	err = schema.ValidateBytes(bytes)
-	if err == nil {
-		t.Error(fmt.Errorf("Expected error when validating different api version and no delegate exists."))
-	}
-	f, err := NewFactory()
-	if err != nil {
-		t.Error(fmt.Errorf("Failed to create Schema factory %v.", err))
-	}
-	err = f.ValidateBytes(bytes)
-	if err != nil {
-		t.Error(fmt.Errorf("Failed to validate object with multiple ApiGroups: %v.", err))
-	}
-}
+// func TestValidateDifferentApiVersions(t *testing.T) {
+// 	schema, err := loadSchemaForTest()
+// 	if err != nil {
+// 		t.Fatalf("Failed to load: %v", err)
+// 	}
+//
+// 	pod := &v1.Pod{}
+// 	pod.APIVersion = "v1"
+// 	pod.Kind = "Pod"
+//
+// 	deployment := &v1beta1.Deployment{}
+// 	deployment.APIVersion = "extensions/v1beta1"
+// 	deployment.Kind = "Deployment"
+//
+// 	list := &v1.List{}
+// 	list.APIVersion = "v1"
+// 	list.Kind = "List"
+// 	list.Items = []runtime.RawExtension{{Object: pod}, {Object: deployment}}
+// 	bytes, err := json.Marshal(list)
+// 	if err != nil {
+// 		t.Error(err)
+// 	}
+// 	err = schema.ValidateBytes(bytes)
+// 	if err == nil {
+// 		t.Error(fmt.Errorf("Expected error when validating different api version and no delegate exists."))
+// 	}
+// 	f, err := NewFactory()
+// 	if err != nil {
+// 		t.Error(fmt.Errorf("Failed to create Schema factory %v.", err))
+// 	}
+// 	err = f.ValidateBytes(bytes)
+// 	if err != nil {
+// 		t.Error(fmt.Errorf("Failed to validate object with multiple ApiGroups: %v.", err))
+// 	}
+// }
 
 func TestInvalid(t *testing.T) {
 	schema, err := loadSchemaForTest()

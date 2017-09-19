@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package v2_test
-
+/*
 import (
 	"reflect"
 	"testing"
@@ -88,3 +88,4 @@ func newBool(val bool) *bool {
 	*p = val
 	return p
 }
+*/

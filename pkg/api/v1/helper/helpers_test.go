@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package helper
-
+/*
 import (
 	"reflect"
 	"testing"
@@ -515,3 +515,4 @@ func TestGetNodeAffinityFromAnnotations(t *testing.T) {
 		}
 	}
 }
+*/
