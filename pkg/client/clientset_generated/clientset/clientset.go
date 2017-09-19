@@ -6,9 +6,7 @@ import (
 	glog "github.com/golang/glog"
 	admissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/admissionregistration/v1alpha1"
 	authenticationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
-	authenticationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1beta1"
 	authorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1"
-	authorizationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1beta1"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
 	batchv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v1"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/batch/v2"
@@ -36,11 +34,11 @@ type Interface interface {
 	AuthenticationV1() authenticationv1.AuthenticationV1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Authentication() authenticationv1.AuthenticationV1Interface
-	AuthenticationV1beta1() authenticationv1beta1.AuthenticationV1beta1Interface
+
 	AuthorizationV1() authorizationv1.AuthorizationV1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Authorization() authorizationv1.AuthorizationV1Interface
-	AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1beta1Interface
+
 	// Deprecated: please explicitly pick a version if possible.
 	Autoscalingv1() autoscalingv1.Autoscalingv1Interface
 	BatchV1() batchv1.BatchV1Interface
@@ -81,9 +79,7 @@ type Clientset struct {
 	*discovery.DiscoveryClient
 	*admissionregistrationv1alpha1.AdmissionregistrationV1alpha1Client
 	*authenticationv1.AuthenticationV1Client
-	*authenticationv1beta1.AuthenticationV1beta1Client
 	*authorizationv1.AuthorizationV1Client
-	*authorizationv1beta1.AuthorizationV1beta1Client
 	*autoscalingv1.Autoscalingv1Client
 	*batchv1.BatchV1Client
 	*batchv2.Batchv2Client
@@ -133,14 +129,6 @@ func (c *Clientset) Authentication() authenticationv1.AuthenticationV1Interface 
 	return c.AuthenticationV1Client
 }
 
-// AuthenticationV1beta1 retrieves the AuthenticationV1beta1Client
-func (c *Clientset) AuthenticationV1beta1() authenticationv1beta1.AuthenticationV1beta1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.AuthenticationV1beta1Client
-}
-
 // AuthorizationV1 retrieves the AuthorizationV1Client
 func (c *Clientset) AuthorizationV1() authorizationv1.AuthorizationV1Interface {
 	if c == nil {
@@ -156,14 +144,6 @@ func (c *Clientset) Authorization() authorizationv1.AuthorizationV1Interface {
 		return nil
 	}
 	return c.AuthorizationV1Client
-}
-
-// AuthorizationV1beta1 retrieves the AuthorizationV1beta1Client
-func (c *Clientset) AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1beta1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.AuthorizationV1beta1Client
 }
 
 // Autoscalingv2 retrieves the Autoscalingv2Client
@@ -375,18 +355,12 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.AuthenticationV1beta1Client, err = authenticationv1beta1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
+
 	cs.AuthorizationV1Client, err = authorizationv1.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
 	}
-	cs.AuthorizationV1beta1Client, err = authorizationv1beta1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
+
 	cs.Autoscalingv1Client, err = autoscalingv1.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
@@ -454,9 +428,7 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	var cs Clientset
 	cs.AdmissionregistrationV1alpha1Client = admissionregistrationv1alpha1.NewForConfigOrDie(c)
 	cs.AuthenticationV1Client = authenticationv1.NewForConfigOrDie(c)
-	cs.AuthenticationV1beta1Client = authenticationv1beta1.NewForConfigOrDie(c)
 	cs.AuthorizationV1Client = authorizationv1.NewForConfigOrDie(c)
-	cs.AuthorizationV1beta1Client = authorizationv1beta1.NewForConfigOrDie(c)
 	cs.Autoscalingv1Client = autoscalingv1.NewForConfigOrDie(c)
 	cs.BatchV1Client = batchv1.NewForConfigOrDie(c)
 	cs.Batchv2Client = batchv2.NewForConfigOrDie(c)
@@ -480,9 +452,7 @@ func New(c rest.Interface) *Clientset {
 	var cs Clientset
 	cs.AdmissionregistrationV1alpha1Client = admissionregistrationv1alpha1.New(c)
 	cs.AuthenticationV1Client = authenticationv1.New(c)
-	cs.AuthenticationV1beta1Client = authenticationv1beta1.New(c)
 	cs.AuthorizationV1Client = authorizationv1.New(c)
-	cs.AuthorizationV1beta1Client = authorizationv1beta1.New(c)
 	cs.Autoscalingv1Client = autoscalingv1.New(c)
 	cs.BatchV1Client = batchv1.New(c)
 	cs.Batchv2Client = batchv2.New(c)

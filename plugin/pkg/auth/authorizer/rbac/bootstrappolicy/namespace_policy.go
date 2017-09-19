@@ -65,21 +65,21 @@ func init() {
 		},
 	})
 	addNamespaceRole(metav1.NamespaceSystem, rbac.Role{
-		// role for the bootstrap signer to be able to inspect kube-system secrets
+		// role for the bootstrap signer to be able to inspect rioos-system secrets
 		ObjectMeta: metav1.ObjectMeta{Name: saRolePrefix + "bootstrap-signer"},
 		Rules: []rbac.PolicyRule{
 			rbac.NewRule("get", "list", "watch").Groups(legacyGroup).Resources("secrets").RuleOrDie(),
 		},
 	})
 	addNamespaceRole(metav1.NamespaceSystem, rbac.Role{
-		// role for the cloud providers to access/create kube-system configmaps
+		// role for the cloud providers to access/create rioos-system configmaps
 		ObjectMeta: metav1.ObjectMeta{Name: saRolePrefix + "cloud-provider"},
 		Rules: []rbac.PolicyRule{
 			rbac.NewRule("create", "get", "list", "watch").Groups(legacyGroup).Resources("configmaps").RuleOrDie(),
 		},
 	})
 	addNamespaceRole(metav1.NamespaceSystem, rbac.Role{
-		// role for the token-cleaner to be able to remove secrets, but only in kube-system
+		// role for the token-cleaner to be able to remove secrets, but only in rioos-system
 		ObjectMeta: metav1.ObjectMeta{Name: saRolePrefix + "token-cleaner"},
 		Rules: []rbac.PolicyRule{
 			rbac.NewRule("get", "list", "watch", "delete").Groups(legacyGroup).Resources("secrets").RuleOrDie(),

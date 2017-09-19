@@ -133,7 +133,7 @@ func Run(s *options.CMServer) error {
 				ClientConfig:         restclient.AnonymousClientConfig(kubeconfig),
 				CoreClient:           kubeClient.Core(),
 				AuthenticationClient: kubeClient.Authentication(),
-				Namespace:            "kube-system",
+				Namespace:            "rioos-system",
 			}
 		} else {
 			clientBuilder = rootClientBuilder
@@ -192,7 +192,7 @@ func Run(s *options.CMServer) error {
 	}
 
 	rl, err := resourcelock.New(s.LeaderElection.ResourceLock,
-		"kube-system",
+		"rioos-system",
 		"kube-controller-manager",
 		leaderElectionClient,
 		resourcelock.ResourceLockConfig{
