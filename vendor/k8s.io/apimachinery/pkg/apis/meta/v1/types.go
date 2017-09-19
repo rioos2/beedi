@@ -29,7 +29,7 @@ type TypeMeta struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds
 	// +optional
 	//Kind string `json:"kind,omitempty" protobuf:"bytes,1,opt,name=kind"`
-	Kind string `json:"kind,omitempty"`
+	Kind string `json:"kind"`
 
 	// APIVersion defines the versioned schema of this representation of an object.
 	// Servers should convert recognized schemas to the latest internal value, and
@@ -37,7 +37,7 @@ type TypeMeta struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#resources
 	// +optional
 	//APIVersion string `json:"apiVersion,omitempty" protobuf:"bytes,2,opt,name=apiVersion"`
-	APIVersion string `json:"api_version,omitempty"`
+	APIVersion string `json:"api_version"`
 }
 
 // ListMeta describes metadata that synthetic resources must have, including lists and
