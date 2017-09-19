@@ -42,7 +42,7 @@ var _ = ctxhttp.Do
 
 const apiId = "compute:beta"
 const apiName = "compute"
-const apiVersion = "beta"
+const api_version = "beta"
 const basePath = "https://www.googleapis.com/compute/beta/projects/"
 
 // OAuth2 scopes used by this API.

@@ -16,7 +16,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	core "k8s.io/client-go/testing"
 
 	heapster "k8s.io/heapster/metrics/api/v1/types"

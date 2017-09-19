@@ -32,7 +32,7 @@ const (
 
 	correctConfigWithIdentityFirst = `
 kind: EncryptionConfig
-apiVersion: v1
+api_version: v1
 resources:
   - resources:
     - secrets
@@ -59,7 +59,7 @@ resources:
 
 	correctConfigWithAesGcmFirst = `
 kind: EncryptionConfig
-apiVersion: v1
+api_version: v1
 resources:
   - resources:
     - secrets
@@ -85,7 +85,7 @@ resources:
 
 	correctConfigWithAesCbcFirst = `
 kind: EncryptionConfig
-apiVersion: v1
+api_version: v1
 resources:
   - resources:
     - secrets
@@ -111,7 +111,7 @@ resources:
 
 	correctConfigWithSecretboxFirst = `
 kind: EncryptionConfig
-apiVersion: v1
+api_version: v1
 resources:
   - resources:
     - secrets
@@ -137,7 +137,7 @@ resources:
 
 	incorrectConfigNoSecretForKey = `
 kind: EncryptionConfig
-apiVersion: v1
+api_version: v1
 resources:
   - resources:
     - namespaces
@@ -150,7 +150,7 @@ resources:
 
 	incorrectConfigInvalidKey = `
 kind: EncryptionConfig
-apiVersion: v1
+api_version: v1
 resources:
   - resources:
     - namespaces

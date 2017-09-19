@@ -29,7 +29,7 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/version"
 	"k8s.io/client-go/discovery"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // memCacheClient can Invalidate() to stay up-to-date with discovery

@@ -52,7 +52,7 @@ func tokenErrorf(s *api.Secret, format string, i ...interface{}) {
 //
 // All secrets must be of type "bootstrap.kubernetes.io/token". An example secret:
 //
-//     apiVersion: v1
+//     api_version: v1
 //     kind: Secret
 //     metadata:
 //       # Name MUST be of form "bootstrap-token-( token id )".

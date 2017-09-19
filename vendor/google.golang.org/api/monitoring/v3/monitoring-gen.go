@@ -42,7 +42,7 @@ var _ = ctxhttp.Do
 
 const apiId = "monitoring:v3"
 const apiName = "monitoring"
-const apiVersion = "v3"
+const api_version = "v3"
 const basePath = "https://monitoring.googleapis.com/"
 
 // OAuth2 scopes used by this API.

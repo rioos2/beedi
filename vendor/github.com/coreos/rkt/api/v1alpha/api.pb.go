@@ -816,7 +816,7 @@ type Info struct {
 	// Version of appc, required, in the form of Semantic Versioning 2.0.0 (http://semver.org/).
 	AppcVersion string `protobuf:"bytes,2,opt,name=appc_version,json=appcVersion" json:"appc_version,omitempty"`
 	// Latest version of the api that's supported by the service, required, in the form of Semantic Versioning 2.0.0 (http://semver.org/).
-	ApiVersion string `protobuf:"bytes,3,opt,name=api_version,json=apiVersion" json:"api_version,omitempty"`
+	ApiVersion string `protobuf:"bytes,3,opt,name=api_version,json=api_version" json:"api_version,omitempty"`
 	// The global flags that passed to the rkt api service when it's launched.
 	GlobalFlags *GlobalFlags `protobuf:"bytes,4,opt,name=global_flags,json=globalFlags" json:"global_flags,omitempty"`
 }

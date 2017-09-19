@@ -5,7 +5,7 @@ Copyright (c) 2017 RioCorp Inc.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,7 +22,6 @@ import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	admissionregistration "k8s.io/client-go/informers/admissionregistration"
-	apps "k8s.io/client-go/informers/apps"
 	autoscaling "k8s.io/client-go/informers/autoscaling"
 	batch "k8s.io/client-go/informers/batch"
 	certificates "k8s.io/client-go/informers/certificates"
@@ -122,7 +121,6 @@ type SharedInformerFactory interface {
 	WaitForCacheSync(stopCh <-chan struct{}) map[reflect.Type]bool
 
 	Admissionregistration() admissionregistration.Interface
-	Apps() apps.Interface
 	Autoscaling() autoscaling.Interface
 	Batch() batch.Interface
 	Certificates() certificates.Interface
@@ -137,10 +135,6 @@ type SharedInformerFactory interface {
 
 func (f *sharedInformerFactory) Admissionregistration() admissionregistration.Interface {
 	return admissionregistration.New(f)
-}
-
-func (f *sharedInformerFactory) Apps() apps.Interface {
-	return apps.New(f)
 }
 
 func (f *sharedInformerFactory) Autoscaling() autoscaling.Interface {

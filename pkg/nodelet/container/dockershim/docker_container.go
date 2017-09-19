@@ -93,11 +93,11 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 	// Write the sandbox ID in the labels.
 	labels[sandboxIDLabelKey] = podSandboxID
 
-	apiVersion, err := ds.getDockerAPIVersion()
+	api_version, err := ds.getDockerAPIVersion()
 	if err != nil {
 		return "", fmt.Errorf("unable to get the docker API version: %v", err)
 	}
-	securityOptSep := getSecurityOptSeparator(apiVersion)
+	securityOptSep := getSecurityOptSeparator(api_version)
 
 	image := ""
 	if iSpec := config.GetImage(); iSpec != nil {
@@ -124,7 +124,7 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 	}
 
 	hc := createConfig.HostConfig
-	ds.updateCreateConfig(&createConfig, config, sandboxConfig, podSandboxID, securityOptSep, apiVersion)
+	ds.updateCreateConfig(&createConfig, config, sandboxConfig, podSandboxID, securityOptSep, api_version)
 	// Set devices for container.
 	devices := make([]dockercontainer.DeviceMapping, len(config.Devices))
 	for i, device := range config.Devices {

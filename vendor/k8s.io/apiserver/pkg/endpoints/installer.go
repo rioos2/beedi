@@ -413,14 +413,14 @@ func (a *APIInstaller) registerResourceHandlers(path string, storage rest.Storag
 		}
 
 		// Handler for standard REST verbs (GET, PUT, POST and DELETE).
-		// Add actions at the resource path: /api/apiVersion/resource
+		// Add actions at the resource path: /api/api_version/resource
 		actions = appendIf(actions, action{"LIST", resourcePath, resourceParams, namer, false}, isLister)
 		actions = appendIf(actions, action{"POST", resourcePath, resourceParams, namer, false}, isCreater)
 		actions = appendIf(actions, action{"DELETECOLLECTION", resourcePath, resourceParams, namer, false}, isCollectionDeleter)
 		// DEPRECATED
 		actions = appendIf(actions, action{"WATCHLIST", "watch/" + resourcePath, resourceParams, namer, false}, allowWatchList)
 
-		// Add actions at the item path: /api/apiVersion/resource/{name}
+		// Add actions at the item path: /api/api_version/resource/{name}
 		actions = appendIf(actions, action{"GET", itemPath, nameParams, namer, false}, isGetter)
 		if getSubpath {
 			actions = appendIf(actions, action{"GET", itemPath + "/{path:*}", proxyParams, namer, false}, isGetter)
@@ -491,7 +491,7 @@ func (a *APIInstaller) registerResourceHandlers(path string, storage rest.Storag
 		actions = appendIf(actions, action{"CONNECT", itemPath + "/{path:*}", proxyParams, namer, false}, isConnecter && connectSubpath)
 
 		// list or post across namespace.
-		// For ex: LIST all pods in all namespaces by sending a LIST request at /api/apiVersion/pods.
+		// For ex: LIST all pods in all namespaces by sending a LIST request at /api/api_version/pods.
 		// TODO: more strongly type whether a resource allows these actions on "all namespaces" (bulk delete)
 		if !hasSubresource {
 			actions = appendIf(actions, action{"LIST", resource, params, namer, true}, isLister)

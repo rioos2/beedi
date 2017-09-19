@@ -23,7 +23,7 @@ package priorities
 // 							        {
 // 							            "assemblySignature": {
 // 							                "assemblyController": {
-// 							                    "apiVersion": "v1",
+// 							                    "api_version": "v1",
 // 							                    "kind": "ReplicationController",
 // 							                    "name": "foo",
 // 							                    "uid": "abcdef123456",
@@ -43,7 +43,7 @@ package priorities
 // 							        {
 // 							            "assemblySignature": {
 // 							                "assemblyController": {
-// 							                    "apiVersion": "v1",
+// 							                    "api_version": "v1",
 // 							                    "kind": "ReplicaSet",
 // 							                    "name": "foo",
 // 							                    "uid": "qwert12345",

@@ -63,7 +63,7 @@ func TestDecode(t *testing.T) {
 
 		// version without group is not defaulted
 		{
-			data:           []byte(`{"apiVersion":"blah"}`),
+			data:           []byte(`{"api_version":"blah"}`),
 			defaultGVK:     &schema.GroupVersionKind{Kind: "Test", Group: "other", Version: "blah"},
 			creater:        &mockCreater{obj: &testDecodable{}},
 			expectedObject: &testDecodable{},
@@ -71,7 +71,7 @@ func TestDecode(t *testing.T) {
 		},
 		// group without version is defaulted
 		{
-			data:           []byte(`{"apiVersion":"other/"}`),
+			data:           []byte(`{"api_version":"other/"}`),
 			defaultGVK:     &schema.GroupVersionKind{Kind: "Test", Group: "other", Version: "blah"},
 			creater:        &mockCreater{obj: &testDecodable{}},
 			expectedObject: &testDecodable{},
@@ -113,7 +113,7 @@ func TestDecode(t *testing.T) {
 
 		// unregistered objects can be decoded into directly
 		{
-			data:        []byte(`{"kind":"Test","apiVersion":"other/blah","value":1,"Other":"test"}`),
+			data:        []byte(`{"kind":"Test","api_version":"other/blah","value":1,"Other":"test"}`),
 			into:        &testDecodable{},
 			typer:       &mockTyper{err: runtime.NewNotRegisteredErrForKind(schema.GroupVersionKind{Kind: "Test", Group: "other", Version: "blah"})},
 			expectedGVK: &schema.GroupVersionKind{Kind: "Test", Group: "other", Version: "blah"},
@@ -139,7 +139,7 @@ func TestDecode(t *testing.T) {
 			into:        &testDecodable{},
 			typer:       &mockTyper{gvk: &schema.GroupVersionKind{Kind: "Test", Group: "other", Version: ""}},
 			expectedGVK: &schema.GroupVersionKind{Kind: "Test", Group: "other", Version: ""},
-			errFn:       func(err error) bool { return strings.Contains(err.Error(), "Object 'apiVersion' is missing in") },
+			errFn:       func(err error) bool { return strings.Contains(err.Error(), "Object 'api_version' is missing in") },
 			expectedObject: &testDecodable{
 				Other: "test",
 				Value: 1,
@@ -222,14 +222,14 @@ func TestDecode(t *testing.T) {
 }
 
 type mockCreater struct {
-	apiVersion string
+	api_version string
 	kind       string
 	err        error
 	obj        runtime.Object
 }
 
 func (c *mockCreater) New(kind schema.GroupVersionKind) (runtime.Object, error) {
-	c.apiVersion, c.kind = kind.GroupVersion().String(), kind.Kind
+	c.api_version, c.kind = kind.GroupVersion().String(), kind.Kind
 	return c.obj, c.err
 }
 

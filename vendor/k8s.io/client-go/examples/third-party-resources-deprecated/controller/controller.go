@@ -23,7 +23,7 @@ import (
 	apiv1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/client-go/rest"
+	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/cache"
 
 	tprv1 "k8s.io/client-go/examples/third-party-resources-deprecated/apis/tpr/v1"

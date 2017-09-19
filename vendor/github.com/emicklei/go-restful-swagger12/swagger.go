@@ -30,7 +30,7 @@ type Item struct {
 type ResourceListing struct {
 	SwaggerVersion string          `json:"swaggerVersion"` // e.g 1.2
 	Apis           []Resource      `json:"apis"`
-	ApiVersion     string          `json:"apiVersion"`
+	ApiVersion     string          `json:"api_version"`
 	Info           Info            `json:"info"`
 	Authorizations []Authorization `json:"authorizations,omitempty"`
 }
@@ -115,7 +115,7 @@ type TokenEndpoint struct {
 // 5.2 API Declaration
 type ApiDeclaration struct {
 	SwaggerVersion string          `json:"swaggerVersion"`
-	ApiVersion     string          `json:"apiVersion"`
+	ApiVersion     string          `json:"api_version"`
 	BasePath       string          `json:"basePath"`
 	ResourcePath   string          `json:"resourcePath"` // must start with /
 	Info           Info            `json:"info"`

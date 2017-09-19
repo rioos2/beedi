@@ -26,7 +26,7 @@ import (
 	// 	"k8s.io/apimachinery/pkg/util/uuid"
 	// 	"k8s.io/apimachinery/pkg/util/wait"
 	// 	"k8s.io/apimachinery/pkg/watch"
-	// 	restclient "k8s.io/client-go/rest"
+	// 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	// 	core "k8s.io/client-go/testing"
 	// 	"k8s.io/client-go/tools/cache"
 	// 	utiltesting "k8s.io/client-go/util/testing"

@@ -35,7 +35,7 @@ import (
 	utilflag "k8s.io/apiserver/pkg/util/flag"
 	"k8s.io/client-go/informers"
 	"k8s.io/client-go/rioos"
-	"k8s.io/client-go/rest"
+	"gitlab.com/rioos/beedi/pkg/client/rest"
 	certutil "k8s.io/client-go/util/cert"
 )
 

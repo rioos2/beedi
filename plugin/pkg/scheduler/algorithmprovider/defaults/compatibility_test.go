@@ -12,7 +12,7 @@ package defaults
 // 	"k8s.io/api/core/v1"
 // 	"k8s.io/apimachinery/pkg/runtime"
 // 	"k8s.io/apimachinery/pkg/util/sets"
-// 	restclient "k8s.io/client-go/rest"
+// 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 // 	utiltesting "k8s.io/client-go/util/testing"
 // 	"gitlab.com/rioos/beedi/pkg/api"
 // 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
@@ -33,7 +33,7 @@ package defaults
 // 		"1.0": {
 // 			JSON: `{
 //   "kind": "Policy",
-//   "apiVersion": "v1",
+//   "api_version": "v1",
 //   "predicates": [
 //     {"name": "MatchNodeSelector"},
 //     {"name": "AssemblyFitsResources"},
@@ -71,7 +71,7 @@ package defaults
 // 		"1.1": {
 // 			JSON: `{
 // 		  "kind": "Policy",
-// 		  "apiVersion": "v1",
+// 		  "api_version": "v1",
 // 		  "predicates": [
 // 			{"name": "MatchNodeSelector"},
 // 			{"name": "AssemblyFitsHostPorts"},
@@ -115,7 +115,7 @@ package defaults
 // 		"1.2": {
 // 			JSON: `{
 // 		  "kind": "Policy",
-// 		  "apiVersion": "v1",
+// 		  "api_version": "v1",
 // 		  "predicates": [
 // 			{"name": "MatchNodeSelector"},
 // 			{"name": "AssemblyFitsResources"},
@@ -171,7 +171,7 @@ package defaults
 // 		"1.3": {
 // 			JSON: `{
 // 		  "kind": "Policy",
-// 		  "apiVersion": "v1",
+// 		  "api_version": "v1",
 // 		  "predicates": [
 // 			{"name": "MatchNodeSelector"},
 // 			{"name": "AssemblyFitsResources"},
@@ -235,7 +235,7 @@ package defaults
 // 		"1.4": {
 // 			JSON: `{
 // 		  "kind": "Policy",
-// 		  "apiVersion": "v1",
+// 		  "api_version": "v1",
 // 		  "predicates": [
 // 			{"name": "MatchNodeSelector"},
 // 			{"name": "AssemblyFitsResources"},
@@ -304,7 +304,7 @@ package defaults
 // 		"1.7": {
 // 			JSON: `{
 // 		  "kind": "Policy",
-// 		  "apiVersion": "v1",
+// 		  "api_version": "v1",
 // 		  "predicates": [
 // 			{"name": "MatchNodeSelector"},
 // 			{"name": "AssemblyFitsResources"},

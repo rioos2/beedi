@@ -24,7 +24,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/admission"
 	"gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
-	"gitlab.com/rioos/beedi/pkg/apis/apps"
 	"gitlab.com/rioos/beedi/pkg/apis/authorization"
 	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	"gitlab.com/rioos/beedi/pkg/apis/batch"
@@ -41,7 +40,6 @@ import (
 	_ "gitlab.com/rioos/beedi/pkg/api/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/admission/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/apps/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/authentication/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/authorization/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/autoscaling/install"
@@ -64,7 +62,6 @@ var (
 	Autoscaling   TestGroup
 	Batch         TestGroup
 	Extensions    TestGroup
-	Apps          TestGroup
 	Policy        TestGroup
 	Federation    TestGroup
 	Rbac          TestGroup
@@ -191,15 +188,6 @@ func init() {
 			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
 		}
 	}
-	if _, ok := Groups[apps.GroupName]; !ok {
-		externalGroupVersion := schema.GroupVersion{Group: apps.GroupName, Version: api.Registry.GroupOrDie(apps.GroupName).GroupVersion.Version}
-		Groups[apps.GroupName] = TestGroup{
-			externalGroupVersion: externalGroupVersion,
-			internalGroupVersion: apps.SchemeGroupVersion,
-			internalTypes:        api.Scheme.KnownTypes(apps.SchemeGroupVersion),
-			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
-		}
-	}
 	if _, ok := Groups[policy.GroupName]; !ok {
 		externalGroupVersion := schema.GroupVersion{Group: policy.GroupName, Version: api.Registry.GroupOrDie(policy.GroupName).GroupVersion.Version}
 		Groups[policy.GroupName] = TestGroup{
@@ -306,7 +294,6 @@ func init() {
 	Default = Groups[api.GroupName]
 	Autoscaling = Groups[autoscaling.GroupName]
 	Batch = Groups[batch.GroupName]
-	Apps = Groups[apps.GroupName]
 	Policy = Groups[policy.GroupName]
 	Certificates = Groups[certificates.GroupName]
 	Extensions = Groups[extensions.GroupName]

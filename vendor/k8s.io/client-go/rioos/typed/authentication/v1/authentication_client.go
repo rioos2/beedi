@@ -20,7 +20,7 @@ import (
 	v1 "k8s.io/api/authentication/v1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/client-go/rioos/scheme"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 type AuthenticationV1Interface interface {

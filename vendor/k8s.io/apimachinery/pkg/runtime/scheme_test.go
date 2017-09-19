@@ -207,7 +207,7 @@ func TestExternalToInternalMapping(t *testing.T) {
 	}{
 		{
 			&InternalOptionalExtensionType{Extension: nil},
-			`{"kind":"OptionalExtensionType","apiVersion":"` + externalGV.String() + `"}`,
+			`{"kind":"OptionalExtensionType","api_version":"` + externalGV.String() + `"}`,
 		},
 	}
 
@@ -251,30 +251,30 @@ func TestExtensionMapping(t *testing.T) {
 			},
 			&InternalExtensionType{
 				Extension: &runtime.Unknown{
-					Raw:         []byte(`{"apiVersion":"test.group/testExternal","kind":"A","testString":"foo"}`),
+					Raw:         []byte(`{"api_version":"test.group/testExternal","kind":"A","testString":"foo"}`),
 					ContentType: runtime.ContentTypeJSON,
 				},
 			},
-			// apiVersion is set in the serialized object for easier consumption by clients
-			`{"apiVersion":"` + externalGV.String() + `","kind":"ExtensionType","extension":{"apiVersion":"test.group/testExternal","kind":"A","testString":"foo"}}
+			// api_version is set in the serialized object for easier consumption by clients
+			`{"api_version":"` + externalGV.String() + `","kind":"ExtensionType","extension":{"api_version":"test.group/testExternal","kind":"A","testString":"foo"}}
 `,
 		}, {
 			&InternalExtensionType{Extension: runtime.NewEncodable(codec, &ExtensionB{TestString: "bar"})},
 			&InternalExtensionType{
 				Extension: &runtime.Unknown{
-					Raw:         []byte(`{"apiVersion":"test.group/testExternal","kind":"B","testString":"bar"}`),
+					Raw:         []byte(`{"api_version":"test.group/testExternal","kind":"B","testString":"bar"}`),
 					ContentType: runtime.ContentTypeJSON,
 				},
 			},
-			// apiVersion is set in the serialized object for easier consumption by clients
-			`{"apiVersion":"` + externalGV.String() + `","kind":"ExtensionType","extension":{"apiVersion":"test.group/testExternal","kind":"B","testString":"bar"}}
+			// api_version is set in the serialized object for easier consumption by clients
+			`{"api_version":"` + externalGV.String() + `","kind":"ExtensionType","extension":{"api_version":"test.group/testExternal","kind":"B","testString":"bar"}}
 `,
 		}, {
 			&InternalExtensionType{Extension: nil},
 			&InternalExtensionType{
 				Extension: nil,
 			},
-			`{"apiVersion":"` + externalGV.String() + `","kind":"ExtensionType","extension":null}
+			`{"api_version":"` + externalGV.String() + `","kind":"ExtensionType","extension":null}
 `,
 		},
 	}
@@ -381,7 +381,7 @@ func TestUnversionedTypes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(data) != `{"apiVersion":"test.group/testExternal","kind":"InternalSimple","testString":"I'm the same"}`+"\n" {
+	if string(data) != `{"api_version":"test.group/testExternal","kind":"InternalSimple","testString":"I'm the same"}`+"\n" {
 		t.Errorf("unexpected data: %s", data)
 	}
 }
@@ -954,12 +954,12 @@ func TestMetaValues(t *testing.T) {
 
 func TestMetaValuesUnregisteredConvert(t *testing.T) {
 	type InternalSimple struct {
-		Version    string `json:"apiVersion,omitempty"`
+		Version    string `json:"api_version,omitempty"`
 		Kind       string `json:"kind,omitempty"`
 		TestString string `json:"testString"`
 	}
 	type ExternalSimple struct {
-		Version    string `json:"apiVersion,omitempty"`
+		Version    string `json:"api_version,omitempty"`
 		Kind       string `json:"kind,omitempty"`
 		TestString string `json:"testString"`
 	}

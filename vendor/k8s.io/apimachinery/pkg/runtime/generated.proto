@@ -39,7 +39,7 @@ option go_package = "runtime";
 // // On the wire, the JSON will look something like this:
 // {
 // 	"kind":"MyAPIObject",
-// 	"apiVersion":"v1",
+// 	"api_version":"v1",
 // 	"myPlugin": {
 // 		"kind":"PluginA",
 // 		"aOption":"foo",
@@ -80,7 +80,7 @@ message RawExtension {
 // +k8s:openapi-gen=true
 message TypeMeta {
   // +optional
-  optional string apiVersion = 1;
+  optional string api_version = 1;
 
   // +optional
   optional string kind = 2;

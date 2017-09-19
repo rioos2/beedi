@@ -5,7 +5,6 @@ package clientset
 import (
 	glog "github.com/golang/glog"
 	admissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/admissionregistration/v1alpha1"
-	appsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/apps/v1beta1"
 	authenticationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
 	authorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
@@ -22,7 +21,7 @@ import (
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1"
 	storagev1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1beta1"
 	discovery "k8s.io/client-go/discovery"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	flowcontrol "k8s.io/client-go/util/flowcontrol"
 )
 
@@ -31,9 +30,7 @@ type Interface interface {
 	AdmissionregistrationV1alpha1() admissionregistrationv1alpha1.AdmissionregistrationV1alpha1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Admissionregistration() admissionregistrationv1alpha1.AdmissionregistrationV1alpha1Interface
-	AppsV1beta1() appsv1beta1.AppsV1beta1Interface
-	// Deprecated: please explicitly pick a version if possible.
-	Apps() appsv1beta1.AppsV1beta1Interface
+
 	AuthenticationV1() authenticationv1.AuthenticationV1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Authentication() authenticationv1.AuthenticationV1Interface
@@ -81,7 +78,6 @@ type Interface interface {
 type Clientset struct {
 	*discovery.DiscoveryClient
 	*admissionregistrationv1alpha1.AdmissionregistrationV1alpha1Client
-	*appsv1beta1.AppsV1beta1Client
 	*authenticationv1.AuthenticationV1Client
 	*authorizationv1.AuthorizationV1Client
 	*autoscalingv1.Autoscalingv1Client
@@ -114,23 +110,6 @@ func (c *Clientset) Admissionregistration() admissionregistrationv1alpha1.Admiss
 		return nil
 	}
 	return c.AdmissionregistrationV1alpha1Client
-}
-
-// AppsV1beta1 retrieves the AppsV1beta1Client
-func (c *Clientset) AppsV1beta1() appsv1beta1.AppsV1beta1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.AppsV1beta1Client
-}
-
-// Deprecated: Apps retrieves the default version of AppsClient.
-// Please explicitly pick a version.
-func (c *Clientset) Apps() appsv1beta1.AppsV1beta1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.AppsV1beta1Client
 }
 
 // AuthenticationV1 retrieves the AuthenticationV1Client
@@ -372,10 +351,6 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.AppsV1beta1Client, err = appsv1beta1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
 	cs.AuthenticationV1Client, err = authenticationv1.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
@@ -452,7 +427,6 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 func NewForConfigOrDie(c *rest.Config) *Clientset {
 	var cs Clientset
 	cs.AdmissionregistrationV1alpha1Client = admissionregistrationv1alpha1.NewForConfigOrDie(c)
-	cs.AppsV1beta1Client = appsv1beta1.NewForConfigOrDie(c)
 	cs.AuthenticationV1Client = authenticationv1.NewForConfigOrDie(c)
 	cs.AuthorizationV1Client = authorizationv1.NewForConfigOrDie(c)
 	cs.Autoscalingv1Client = autoscalingv1.NewForConfigOrDie(c)
@@ -477,7 +451,6 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 func New(c rest.Interface) *Clientset {
 	var cs Clientset
 	cs.AdmissionregistrationV1alpha1Client = admissionregistrationv1alpha1.New(c)
-	cs.AppsV1beta1Client = appsv1beta1.New(c)
 	cs.AuthenticationV1Client = authenticationv1.New(c)
 	cs.AuthorizationV1Client = authorizationv1.New(c)
 	cs.Autoscalingv1Client = autoscalingv1.New(c)

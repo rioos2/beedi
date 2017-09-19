@@ -6,8 +6,6 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	admissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/admissionregistration/v1alpha1"
 	fakeadmissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/admissionregistration/v1alpha1/fake"
-	appsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/apps/v1beta1"
-	fakeappsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/apps/v1beta1/fake"
 	authenticationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
 	fakeauthenticationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1/fake"
 	authorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1"
@@ -88,16 +86,6 @@ func (c *Clientset) AdmissionregistrationV1alpha1() admissionregistrationv1alpha
 // Admissionregistration retrieves the AdmissionregistrationV1alpha1Client
 func (c *Clientset) Admissionregistration() admissionregistrationv1alpha1.AdmissionregistrationV1alpha1Interface {
 	return &fakeadmissionregistrationv1alpha1.FakeAdmissionregistrationV1alpha1{Fake: &c.Fake}
-}
-
-// AppsV1beta1 retrieves the AppsV1beta1Client
-func (c *Clientset) AppsV1beta1() appsv1beta1.AppsV1beta1Interface {
-	return &fakeappsv1beta1.FakeAppsV1beta1{Fake: &c.Fake}
-}
-
-// Apps retrieves the AppsV1beta1Client
-func (c *Clientset) Apps() appsv1beta1.AppsV1beta1Interface {
-	return &fakeappsv1beta1.FakeAppsV1beta1{Fake: &c.Fake}
 }
 
 // AuthenticationV1 retrieves the AuthenticationV1Client

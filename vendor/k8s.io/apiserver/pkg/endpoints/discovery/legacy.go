@@ -37,11 +37,11 @@ type legacyRootAPIHandler struct {
 	addresses     Addresses
 	apiPrefix     string
 	serializer    runtime.NegotiatedSerializer
-	apiVersions   []string
+	api_versions   []string
 	contextMapper request.RequestContextMapper
 }
 
-func NewLegacyRootAPIHandler(addresses Addresses, serializer runtime.NegotiatedSerializer, apiPrefix string, apiVersions []string, contextMapper request.RequestContextMapper) *legacyRootAPIHandler {
+func NewLegacyRootAPIHandler(addresses Addresses, serializer runtime.NegotiatedSerializer, apiPrefix string, api_versions []string, contextMapper request.RequestContextMapper) *legacyRootAPIHandler {
 	// Because in release 1.1, /apis returns response with empty APIVersion, we
 	// use stripVersionNegotiatedSerializer to keep the response backwards
 	// compatible.
@@ -51,7 +51,7 @@ func NewLegacyRootAPIHandler(addresses Addresses, serializer runtime.NegotiatedS
 		addresses:     addresses,
 		apiPrefix:     apiPrefix,
 		serializer:    serializer,
-		apiVersions:   apiVersions,
+		api_versions:   api_versions,
 		contextMapper: contextMapper,
 	}
 }
@@ -79,10 +79,10 @@ func (s *legacyRootAPIHandler) handle(req *restful.Request, resp *restful.Respon
 	}
 
 	clientIP := utilnet.GetClientIP(req.Request)
-	apiVersions := &metav1.APIVersions{
+	api_versions := &metav1.APIVersions{
 		ServerAddressByClientCIDRs: s.addresses.ServerAddressByClientCIDRs(clientIP),
-		Versions:                   s.apiVersions,
+		Versions:                   s.api_versions,
 	}
 
-	responsewriters.WriteObjectNegotiated(ctx, s.serializer, schema.GroupVersion{}, resp.ResponseWriter, req.Request, http.StatusOK, apiVersions)
+	responsewriters.WriteObjectNegotiated(ctx, s.serializer, schema.GroupVersion{}, resp.ResponseWriter, req.Request, http.StatusOK, api_versions)
 }

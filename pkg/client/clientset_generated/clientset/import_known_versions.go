@@ -8,7 +8,6 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	_ "gitlab.com/rioos/beedi/pkg/api/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/apps/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/authentication/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/authorization/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/autoscaling/install"

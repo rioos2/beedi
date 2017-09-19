@@ -27,7 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
 	clientfake "k8s.io/client-go/rioos/fake"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	core "k8s.io/client-go/testing"
 
 	heapster "k8s.io/heapster/metrics/api/v1/types"
@@ -123,7 +123,7 @@ func (tc *legacyTestCase) prepareTestClient(t *testing.T) *fake.Clientset {
 	if tc.resource == nil {
 		tc.resource = &fakeResource{
 			name:       "test-rc",
-			apiVersion: "extensions/v1beta1",
+			api_version: "extensions/v1beta1",
 			kind:       "replicationcontrollers",
 		}
 	}
@@ -146,7 +146,7 @@ func (tc *legacyTestCase) prepareTestClient(t *testing.T) *fake.Clientset {
 						ScaleTargetRef: autoscalingv2.CrossVersionObjectReference{
 							Kind:       tc.resource.kind,
 							Name:       tc.resource.name,
-							APIVersion: tc.resource.apiVersion,
+							APIVersion: tc.resource.api_version,
 						},
 						MinReplicas: &tc.minReplicas,
 						MaxReplicas: tc.maxReplicas,
@@ -569,7 +569,7 @@ func LegacyTestScaleUpDeployment(t *testing.T) {
 		useMetricsApi:       true,
 		resource: &fakeResource{
 			name:       "test-dep",
-			apiVersion: "extensions/v1beta1",
+			api_version: "extensions/v1beta1",
 			kind:       "deployments",
 		},
 	}
@@ -589,7 +589,7 @@ func LegacyTestScaleUpReplicaSet(t *testing.T) {
 		useMetricsApi:       true,
 		resource: &fakeResource{
 			name:       "test-replicaset",
-			apiVersion: "extensions/v1beta1",
+			api_version: "extensions/v1beta1",
 			kind:       "replicasets",
 		},
 	}

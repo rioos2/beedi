@@ -308,7 +308,7 @@ func TestGetAvoidPodsFromNode(t *testing.T) {
 							        {
 							            "podSignature": {
 							                "podController": {
-						                            "apiVersion": "v1",
+						                            "api_version": "v1",
 						                            "kind": "ReplicationController",
 						                            "name": "foo",
 						                            "uid": "abcdef123456",
@@ -354,7 +354,7 @@ func TestGetAvoidPodsFromNode(t *testing.T) {
 							            "podSignature": {
 							                "podController": {
 							                    "kind": "ReplicationController",
-							                    "apiVersion": "v1"
+							                    "api_version": "v1"
 							            "reason": "some reason",
 							            "message": "some message"
 							        }

@@ -1428,7 +1428,7 @@ message LoadBalancerStatus {
 message LocalObjectReference {
   // Name of the referent.
   // More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-  // TODO: Add other useful fields. apiVersion, kind, uid?
+  // TODO: Add other useful fields. api_version, kind, uid?
   // +optional
   optional string name = 1;
 }
@@ -1773,7 +1773,7 @@ message NodeSystemInfo {
 message ObjectFieldSelector {
   // Version of the schema the FieldPath is written in terms of, defaults to "v1".
   // +optional
-  optional string apiVersion = 1;
+  optional string api_version = 1;
 
   // Path of the field to select in the specified API version.
   optional string fieldPath = 2;
@@ -1967,7 +1967,7 @@ message ObjectReference {
 
   // API version of the referent.
   // +optional
-  optional string apiVersion = 5;
+  optional string api_version = 5;
 
   // Specific resourceVersion to which this reference is made, if any.
   // More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#concurrency-control-and-consistency

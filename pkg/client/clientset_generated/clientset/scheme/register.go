@@ -4,7 +4,6 @@ package scheme
 
 import (
 	admissionregistrationv1alpha1 "k8s.io/api/admissionregistration/v1alpha1"
-	appsv1beta1 "k8s.io/api/apps/v1beta1"
 	authenticationv1 "k8s.io/api/authentication/v1"
 	authorizationv1 "k8s.io/api/authorization/v1"
 	autoscalingv2 "k8s.io/api/autoscaling/v1"
@@ -51,7 +50,6 @@ func init() {
 // correctly.
 func AddToScheme(scheme *runtime.Scheme) {
 	admissionregistrationv1alpha1.AddToScheme(scheme)
-	appsv1beta1.AddToScheme(scheme)
 	authenticationv1.AddToScheme(scheme)
 	authorizationv1.AddToScheme(scheme)
 	autoscalingv2.AddToScheme(scheme)

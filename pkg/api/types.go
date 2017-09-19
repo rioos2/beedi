@@ -3981,7 +3981,7 @@ type ObjectReference struct {
 
 // LocalObjectReference contains enough information to let you locate the referenced object inside the same namespace.
 type LocalObjectReference struct {
-	//TODO: Add other useful fields.  apiVersion, kind, uid?
+	//TODO: Add other useful fields.  api_version, kind, uid?
 	Name string
 }
 
