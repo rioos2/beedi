@@ -186,20 +186,32 @@ func (acc *AssemblyCreateController) processNextWorkItem() bool {
 	return true
 }
 
-func (acc *AssemblyCreateController) makeAssemblyFromAssemblyFactory(assemblyFactory *clientv1.AssemblyFactory, key string) clientv1.Assembly {
-	assembly := clientv1.Assembly{}
-	assembly.Name = assemblyFactory.Name
-	assembly.ParentId = key
-	assembly.Status.Phase = clientv1.AssemblyPending
+func (acc *AssemblyCreateController) makeAssemblyFromAssemblyFactory(assemblyFactory *clientv1.AssemblyFactory) *clientv1.Assembly {
+	BlockOwnerDeletion := true
+	assembly := &clientv1.Assembly{
+	 ObjectMeta : metav1.ObjectMeta{
+		OwnerReferences : []metav1.OwnerReference{{
+                APIVersion: "v1",
+                BlockOwnerDeletion: &BlockOwnerDeletion,
+                Kind: "Node",
+                Name: "ddd",
+                UID: "",
+															},
+            },
+												Annotations: map[string]string{"key1": "","key2": ""},
+		Labels: map[string]string{"group": "development","key2": "value2"},
+	},
+		Name : assemblyFactory.Name,
+		ParentId : assemblyFactory.Id,
+		Status: &clientv1.AssemblyStatus{
+		Conditions: []clientv1.AssemblyCondition{},
+		Phase: clientv1.AssemblyPending,
+	},
+	}
 	return assembly
 }
 
 func (acc *AssemblyCreateController) syncAssemblyCreate(key string) error {
-	startTime := time.Now()
-	defer func() {
-		glog.V(4).Infof("Finished syncing assembly set %q (%v)", key, time.Now().Sub(startTime))
-	}()
-
 	namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err
@@ -211,12 +223,12 @@ func (acc *AssemblyCreateController) syncAssemblyCreate(key string) error {
 
 	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryInitializing {
 
-		assembly := acc.makeAssemblyFromAssemblyFactory(assemblyFactory, key)
+		assembly := acc.makeAssemblyFromAssemblyFactory(assemblyFactory)
 
 		for i := 0; i < assemblyFactory.Replicas; i++ {
 			assembly.Name = assembly.Name + strconv.Itoa(i)
 			assembly.Tags = append(assembly.Tags, name)
-			 acc.aranClient.CoreV1().Assemblys().Create(&assembly)
+			 acc.aranClient.CoreV1().Assemblys().Create(assembly)
 			if err != nil {
 				return err
 			}

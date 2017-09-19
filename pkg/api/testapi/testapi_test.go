@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package testapi
-
+/*
 import (
 	"encoding/json"
 	"reflect"
@@ -121,3 +121,4 @@ func TestBatchEncodeDecodeStatus(t *testing.T) {
 func TestExperimentalEncodeDecodeStatus(t *testing.T) {
 	testEncodeDecodeStatus(t, Extensions.Codec())
 }
+*/

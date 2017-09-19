@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package bootstrappolicy_test
-
+/*
 import (
 	"io/ioutil"
 	"os"
@@ -321,3 +321,4 @@ func TestClusterRoleLabel(t *testing.T) {
 		}
 	}
 }
+*/

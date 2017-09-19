@@ -6,183 +6,183 @@ import (
 	"reflect"
 	"testing"
 
-	batchv1 "k8s.io/api/batch/v1"
+	// batchv1 "k8s.io/api/batch/v1"
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	_ "gitlab.com/rioos/beedi/pkg/api/install"
 	_ "gitlab.com/rioos/beedi/pkg/apis/batch/install"
 	. "gitlab.com/rioos/beedi/pkg/apis/batch/v1"
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// "k8s.io/api/core/v1"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-func TestSetDefaultJob(t *testing.T) {
-	defaultLabels := map[string]string{"default": "default"}
-	tests := map[string]struct {
-		original     *batchv1.Job
-		expected     *batchv1.Job
-		expectLabels bool
-	}{
-		"both unspecified -> sets both to 1": {
-			original: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Template: v1.PodTemplateSpec{
-						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
-					},
-				},
-			},
-			expected: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Completions: newInt32(1),
-					Parallelism: newInt32(1),
-				},
-			},
-			expectLabels: true,
-		},
-		"both unspecified -> sets both to 1 and no default labels": {
-			original: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{
-					Labels: map[string]string{"mylabel": "myvalue"},
-				},
-				Spec: batchv1.JobSpec{
-					Template: v1.PodTemplateSpec{
-						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
-					},
-				},
-			},
-			expected: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Completions: newInt32(1),
-					Parallelism: newInt32(1),
-				},
-			},
-		},
-		"WQ: Parallelism explicitly 0 and completions unset -> no change": {
-			original: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Parallelism: newInt32(0),
-					Template: v1.PodTemplateSpec{
-						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
-					},
-				},
-			},
-			expected: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Parallelism: newInt32(0),
-				},
-			},
-			expectLabels: true,
-		},
-		"WQ: Parallelism explicitly 2 and completions unset -> no change": {
-			original: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Parallelism: newInt32(2),
-					Template: v1.PodTemplateSpec{
-						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
-					},
-				},
-			},
-			expected: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Parallelism: newInt32(2),
-				},
-			},
-			expectLabels: true,
-		},
-		"Completions explicitly 2 and parallelism unset -> parallelism is defaulted": {
-			original: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Completions: newInt32(2),
-					Template: v1.PodTemplateSpec{
-						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
-					},
-				},
-			},
-			expected: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Completions: newInt32(2),
-					Parallelism: newInt32(1),
-				},
-			},
-			expectLabels: true,
-		},
-		"Both set -> no change": {
-			original: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Completions: newInt32(10),
-					Parallelism: newInt32(11),
-					Template: v1.PodTemplateSpec{
-						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
-					},
-				},
-			},
-			expected: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Completions: newInt32(10),
-					Parallelism: newInt32(11),
-					Template: v1.PodTemplateSpec{
-						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
-					},
-				},
-			},
-			expectLabels: true,
-		},
-		"Both set, flipped -> no change": {
-			original: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Completions: newInt32(11),
-					Parallelism: newInt32(10),
-					Template: v1.PodTemplateSpec{
-						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
-					},
-				},
-			},
-			expected: &batchv1.Job{
-				Spec: batchv1.JobSpec{
-					Completions: newInt32(11),
-					Parallelism: newInt32(10),
-				},
-			},
-			expectLabels: true,
-		},
-	}
-
-	for name, test := range tests {
-		original := test.original
-		expected := test.expected
-		obj2 := roundTrip(t, runtime.Object(original))
-		actual, ok := obj2.(*batchv1.Job)
-		if !ok {
-			t.Errorf("%s: unexpected object: %v", name, actual)
-			t.FailNow()
-		}
-		if (actual.Spec.Completions == nil) != (expected.Spec.Completions == nil) {
-			t.Errorf("%s: got different *completions than expected: %v %v", name, actual.Spec.Completions, expected.Spec.Completions)
-		}
-		if actual.Spec.Completions != nil && expected.Spec.Completions != nil {
-			if *actual.Spec.Completions != *expected.Spec.Completions {
-				t.Errorf("%s: got different completions than expected: %d %d", name, *actual.Spec.Completions, *expected.Spec.Completions)
-			}
-		}
-		if (actual.Spec.Parallelism == nil) != (expected.Spec.Parallelism == nil) {
-			t.Errorf("%s: got different *Parallelism than expected: %v %v", name, actual.Spec.Parallelism, expected.Spec.Parallelism)
-		}
-		if actual.Spec.Parallelism != nil && expected.Spec.Parallelism != nil {
-			if *actual.Spec.Parallelism != *expected.Spec.Parallelism {
-				t.Errorf("%s: got different parallelism than expected: %d %d", name, *actual.Spec.Parallelism, *expected.Spec.Parallelism)
-			}
-		}
-		if test.expectLabels != reflect.DeepEqual(actual.Labels, actual.Spec.Template.Labels) {
-			if test.expectLabels {
-				t.Errorf("%s: expected: %v, got: %v", name, actual.Spec.Template.Labels, actual.Labels)
-			} else {
-				t.Errorf("%s: unexpected equality: %v", name, actual.Labels)
-			}
-		}
-
-	}
-}
+// func TestSetDefaultJob(t *testing.T) {
+// 	defaultLabels := map[string]string{"default": "default"}
+// 	tests := map[string]struct {
+// 		original     *batchv1.Job
+// 		expected     *batchv1.Job
+// 		expectLabels bool
+// 	}{
+// 		"both unspecified -> sets both to 1": {
+// 			original: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Template: v1.PodTemplateSpec{
+// 						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
+// 					},
+// 				},
+// 			},
+// 			expected: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Completions: newInt32(1),
+// 					Parallelism: newInt32(1),
+// 				},
+// 			},
+// 			expectLabels: true,
+// 		},
+// 		"both unspecified -> sets both to 1 and no default labels": {
+// 			original: &batchv1.Job{
+// 				ObjectMeta: metav1.ObjectMeta{
+// 					Labels: map[string]string{"mylabel": "myvalue"},
+// 				},
+// 				Spec: batchv1.JobSpec{
+// 					Template: v1.PodTemplateSpec{
+// 						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
+// 					},
+// 				},
+// 			},
+// 			expected: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Completions: newInt32(1),
+// 					Parallelism: newInt32(1),
+// 				},
+// 			},
+// 		},
+// 		"WQ: Parallelism explicitly 0 and completions unset -> no change": {
+// 			original: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Parallelism: newInt32(0),
+// 					Template: v1.PodTemplateSpec{
+// 						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
+// 					},
+// 				},
+// 			},
+// 			expected: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Parallelism: newInt32(0),
+// 				},
+// 			},
+// 			expectLabels: true,
+// 		},
+// 		"WQ: Parallelism explicitly 2 and completions unset -> no change": {
+// 			original: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Parallelism: newInt32(2),
+// 					Template: v1.PodTemplateSpec{
+// 						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
+// 					},
+// 				},
+// 			},
+// 			expected: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Parallelism: newInt32(2),
+// 				},
+// 			},
+// 			expectLabels: true,
+// 		},
+// 		"Completions explicitly 2 and parallelism unset -> parallelism is defaulted": {
+// 			original: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Completions: newInt32(2),
+// 					Template: v1.PodTemplateSpec{
+// 						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
+// 					},
+// 				},
+// 			},
+// 			expected: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Completions: newInt32(2),
+// 					Parallelism: newInt32(1),
+// 				},
+// 			},
+// 			expectLabels: true,
+// 		},
+// 		"Both set -> no change": {
+// 			original: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Completions: newInt32(10),
+// 					Parallelism: newInt32(11),
+// 					Template: v1.PodTemplateSpec{
+// 						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
+// 					},
+// 				},
+// 			},
+// 			expected: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Completions: newInt32(10),
+// 					Parallelism: newInt32(11),
+// 					Template: v1.PodTemplateSpec{
+// 						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
+// 					},
+// 				},
+// 			},
+// 			expectLabels: true,
+// 		},
+// 		"Both set, flipped -> no change": {
+// 			original: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Completions: newInt32(11),
+// 					Parallelism: newInt32(10),
+// 					Template: v1.PodTemplateSpec{
+// 						ObjectMeta: metav1.ObjectMeta{Labels: defaultLabels},
+// 					},
+// 				},
+// 			},
+// 			expected: &batchv1.Job{
+// 				Spec: batchv1.JobSpec{
+// 					Completions: newInt32(11),
+// 					Parallelism: newInt32(10),
+// 				},
+// 			},
+// 			expectLabels: true,
+// 		},
+// 	}
+//
+// 	for name, test := range tests {
+// 		original := test.original
+// 		expected := test.expected
+// 		obj2 := roundTrip(t, runtime.Object(original))
+// 		actual, ok := obj2.(*batchv1.Job)
+// 		if !ok {
+// 			t.Errorf("%s: unexpected object: %v", name, actual)
+// 			t.FailNow()
+// 		}
+// 		if (actual.Spec.Completions == nil) != (expected.Spec.Completions == nil) {
+// 			t.Errorf("%s: got different *completions than expected: %v %v", name, actual.Spec.Completions, expected.Spec.Completions)
+// 		}
+// 		if actual.Spec.Completions != nil && expected.Spec.Completions != nil {
+// 			if *actual.Spec.Completions != *expected.Spec.Completions {
+// 				t.Errorf("%s: got different completions than expected: %d %d", name, *actual.Spec.Completions, *expected.Spec.Completions)
+// 			}
+// 		}
+// 		if (actual.Spec.Parallelism == nil) != (expected.Spec.Parallelism == nil) {
+// 			t.Errorf("%s: got different *Parallelism than expected: %v %v", name, actual.Spec.Parallelism, expected.Spec.Parallelism)
+// 		}
+// 		if actual.Spec.Parallelism != nil && expected.Spec.Parallelism != nil {
+// 			if *actual.Spec.Parallelism != *expected.Spec.Parallelism {
+// 				t.Errorf("%s: got different parallelism than expected: %d %d", name, *actual.Spec.Parallelism, *expected.Spec.Parallelism)
+// 			}
+// 		}
+// 		if test.expectLabels != reflect.DeepEqual(actual.Labels, actual.Spec.Template.Labels) {
+// 			if test.expectLabels {
+// 				t.Errorf("%s: expected: %v, got: %v", name, actual.Spec.Template.Labels, actual.Labels)
+// 			} else {
+// 				t.Errorf("%s: unexpected equality: %v", name, actual.Labels)
+// 			}
+// 		}
+//
+// 	}
+// }
 
 func roundTrip(t *testing.T, obj runtime.Object) runtime.Object {
 	data, err := runtime.Encode(api.Codecs.LegacyCodec(SchemeGroupVersion), obj)

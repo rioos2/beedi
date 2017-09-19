@@ -302,8 +302,8 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers["assemblycreate"] = startAssemblyCreateController
 
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
-	controllers["horizontalpodautoscaling"] = startHPAController
-	controllers["assemblyautoscaling"] = startHAAController
+	// controllers["horizontalpodautoscaling"] = startHPAController
+	// controllers["assemblyautoscaling"] = startHAAController
 
 	return controllers
 }

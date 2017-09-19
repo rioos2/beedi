@@ -5,7 +5,6 @@ package controller
 import (
 	"hash/fnv"
 	"sync"
-
 	"github.com/golang/groupcache/lru"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

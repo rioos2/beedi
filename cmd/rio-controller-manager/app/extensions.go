@@ -14,7 +14,7 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.ClientBuilder.ClientOrDie("assemblyfactory-controller"),
 		assemblyfactory.BurstReplicas,
-	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+	).Run(5, ctx.Stop)
 	return true, nil
 }
 
@@ -25,6 +25,7 @@ func startAssemblyCreateController(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.ClientBuilder.ClientOrDie("assemblycreate-controller"),
 		assemblycreate.BurstReplicas,
-	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+  ).Run(5, ctx.Stop)
+	// ).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }
