@@ -809,7 +809,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	// TODO: Change to a timeout based approach.
 	maxRetries := 10
 	retries := 0
-	glog.V(4).Infof(">>>>>>>>>>>>>>bodyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy %s >>>>>>>>>>>>>>>>>>",r.body)
 
 	for {
 		url := r.URL().String()
