@@ -19,7 +19,6 @@ package cache
 import (
 	"fmt"
 	"strings"
-"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/api/meta"
 )
 
@@ -74,27 +73,16 @@ type ExplicitKey string
 // TODO: replace key-as-string with a key-as-struct so that this
 // packing/unpacking won't be necessary.
 func MetaNamespaceKeyFunc(obj interface{}) (string, error) {
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<MetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>")
-
 	if key, ok := obj.(ExplicitKey); ok {
-		glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<MetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>1")
-
 		return string(key), nil
 	}
 	meta, err := meta.Accessor(obj)
 	if err != nil {
-		glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<MetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>2")
-
 		return "", fmt.Errorf("object has no meta: %v", err)
 	}
 	if len(meta.GetNamespace()) > 0 {
-		glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<MetaNamespaceKeyFunc  (%#v)>>>>>>>>>>>>>>>>>>>>>>>>",meta.GetNamespace())
-		glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<MetaNamespaceKeyFunc  (%#v)>>>>>>>>>>>>>>>>>>>>>>>>",meta.GetName())
-
 		return meta.GetNamespace() + "/" + meta.GetName(), nil
 	}
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<MetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>4")
-		glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<MetaNamespaceKeyFunc  (%#v)>>>>>>>>>>>>>>>>>>>>>>>>",obj)
 return meta.GetName(), nil
 	// return "assemblyfactorys/807133761224466432", nil
 }
@@ -214,11 +202,7 @@ func (c *cache) Get(obj interface{}) (item interface{}, exists bool, err error) 
 // GetByKey returns the request item, or exists=false.
 // GetByKey is completely threadsafe as long as you treat all items as immutable.
 func (c *cache) GetByKey(key string) (item interface{}, exists bool, err error) {
-	fmt.Println("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<GetByKey>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
-	fmt.Println("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<GetByKey key %s>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>",key)
 	item, exists = c.cacheStorage.Get(key)
-	fmt.Println(item)
-	fmt.Println(exists)
 	return item, exists, nil
 }
 

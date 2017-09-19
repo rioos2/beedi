@@ -19,7 +19,6 @@ package cache
 import (
 	"sync"
 	"time"
-"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/clock"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
@@ -252,20 +251,9 @@ func (r FilteringResourceEventHandler) OnDelete(obj interface{}) {
 // DeletedFinalStateUnknown objects before calling
 // MetaNamespaceKeyFunc.
 func DeletionHandlingMetaNamespaceKeyFunc(obj interface{}) (string, error) {
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<DeletionHandlingMetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>")
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<DeletionHandlingMetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>")
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<DeletionHandlingMetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>")
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<DeletionHandlingMetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>")
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<DeletionHandlingMetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>")
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<DeletionHandlingMetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>")
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<DeletionHandlingMetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>")
-		glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<DeletionHandlingMetaNamespaceKeyFuncobj>>>>>>>>>>>>>>>>>>>>>>>>(%#v)",obj)
 	if d, ok := obj.(DeletedFinalStateUnknown); ok {
 		return d.Key, nil
 	}
-	glog.Infof("<<<<<<<<<<<<<<<<<<<<<<<DeletionHandlingMetaNamespaceKeyFunc>>>>>>>>>>>>>>>>>>>>>>>>if passed")
-
-	// return "assemblyfactorys/806898463571828736",nil
 	return MetaNamespaceKeyFunc(obj)
 }
 

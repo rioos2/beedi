@@ -10,7 +10,6 @@ import (
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	"fmt"
 )
 
 // AssemblyFactoryLister helps list Assemblies.
@@ -81,7 +80,6 @@ type assemblyfactoryNamespaceLister struct {
 
 // List lists all AssemblyFactorys in the indexer for a given namespace.
 func (s assemblyfactoryNamespaceLister) List(selector labels.Selector) (ret []*v1.AssemblyFactory, err error) {
-	fmt.Println("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<LIST assembly factory<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<\n")
 	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
 		ret = append(ret, m.(*v1.AssemblyFactory))
 	})
@@ -90,14 +88,7 @@ func (s assemblyfactoryNamespaceLister) List(selector labels.Selector) (ret []*v
 
 // Get retrieves the AssemblyFactory from the indexer for a given namespace and name.
 func (s assemblyfactoryNamespaceLister) Get(name string) (*v1.AssemblyFactory, error) {
-	// fmt.Println("GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG001\n")
-	//
-	// fmt.Println(name)
-	// fmt.Println(s.namespace)
-
 	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
-fmt.Println("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<GET assembly factory<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<\n")
-fmt.Println(obj)
 	if err != nil {
 		return nil, err
 	}
