@@ -26,7 +26,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri"
+	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"

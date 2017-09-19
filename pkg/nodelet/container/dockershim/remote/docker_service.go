@@ -22,8 +22,8 @@ import (
 
 	"golang.org/x/net/context"
 
-	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
+	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 )

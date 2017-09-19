@@ -17,7 +17,7 @@ import (
 	// "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	//"gitlab.com/rioos/beedi/pkg/instance"
 )

@@ -17,7 +17,7 @@ import (
 	fakecloud "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/node/testutil"
-	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
+	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	clientv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
