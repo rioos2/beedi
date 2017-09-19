@@ -6,8 +6,6 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset"
 	admissionregistrationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/admissionregistration/internalversion"
 	fakeadmissionregistrationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/admissionregistration/internalversion/fake"
-	appsinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/apps/internalversion"
-	fakeappsinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/apps/internalversion/fake"
 	authenticationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/authentication/internalversion"
 	fakeauthenticationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/authentication/internalversion/fake"
 	authorizationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/authorization/internalversion"
@@ -80,11 +78,6 @@ func (c *Clientset) Admissionregistration() admissionregistrationinternalversion
 // Core retrieves the CoreClient
 func (c *Clientset) Core() coreinternalversion.CoreInterface {
 	return &fakecoreinternalversion.FakeCore{Fake: &c.Fake}
-}
-
-// Apps retrieves the AppsClient
-func (c *Clientset) Apps() appsinternalversion.AppsInterface {
-	return &fakeappsinternalversion.FakeApps{Fake: &c.Fake}
 }
 
 // Authentication retrieves the AuthenticationClient

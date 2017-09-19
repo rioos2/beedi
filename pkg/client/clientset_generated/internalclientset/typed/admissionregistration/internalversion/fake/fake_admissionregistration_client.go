@@ -4,7 +4,7 @@ package fake
 
 import (
 	internalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/admissionregistration/internalversion"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	testing "k8s.io/client-go/testing"
 )
 

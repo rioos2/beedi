@@ -59,7 +59,7 @@ import (
 	"k8s.io/apiserver/pkg/server/routes"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	"k8s.io/client-go/informers"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	certutil "k8s.io/client-go/util/cert"
 
 	_ "k8s.io/apiserver/pkg/apis/apiserver/install"

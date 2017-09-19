@@ -12,7 +12,7 @@ package defaults
 // 	"k8s.io/api/core/v1"
 // 	"k8s.io/apimachinery/pkg/runtime"
 // 	"k8s.io/apimachinery/pkg/util/sets"
-// 	restclient "k8s.io/client-go/rest"
+// 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 // 	utiltesting "k8s.io/client-go/util/testing"
 // 	"gitlab.com/rioos/beedi/pkg/api"
 // 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"

@@ -21,10 +21,8 @@ import (
 	"k8s.io/client-go/tools/cache"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	appsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/apps/v1beta1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
 	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/extensions/v1beta1"
-	appslisters "gitlab.com/rioos/beedi/pkg/client/listers/apps/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler"
@@ -64,8 +62,6 @@ type ConfigFactory struct {
 	controllerLister corelisters.ReplicationControllerLister
 	// a means to list all replicasets
 	replicaSetLister extensionslisters.ReplicaSetLister
-	// a means to list all statefulsets
-	statefulSetLister appslisters.StatefulSetLister
 
 	// Close this to stop all reflectors
 	StopEverything chan struct{}
@@ -98,7 +94,6 @@ func NewConfigFactory(
 	pvcInformer coreinformers.PersistentVolumeClaimInformer,
 	replicationControllerInformer coreinformers.ReplicationControllerInformer,
 	replicaSetInformer extensionsinformers.ReplicaSetInformer,
-	statefulSetInformer appsinformers.StatefulSetInformer,
 	serviceInformer coreinformers.ServiceInformer,
 	hardAssemblyAffinitySymmetricWeight int,
 ) scheduler.Configurator {
@@ -114,7 +109,6 @@ func NewConfigFactory(
 		serviceLister:                  serviceInformer.Lister(),
 		controllerLister:               replicationControllerInformer.Lister(),
 		replicaSetLister:               replicaSetInformer.Lister(),
-		statefulSetLister:              statefulSetInformer.Lister(),
 		schedulerCache:                 schedulerCache,
 		StopEverything:                 stopEverything,
 		schedulerName:                  schedulerName,
@@ -479,7 +473,6 @@ func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 		ServiceLister:     f.serviceLister,
 		ControllerLister:  f.controllerLister,
 		ReplicaSetLister:  f.replicaSetLister,
-		StatefulSetLister: f.statefulSetLister,
 		// All fit predicates only need to consider schedulable nodes.
 		NodeLister: &nodePredicateLister{f.nodeLister},
 		NodeInfo:   &predicates.CachedNodeInfo{NodeLister: f.nodeLister},

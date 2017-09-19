@@ -16,7 +16,7 @@ limitations under the License.
 
 // Note: the example only works with the code within the same release/branch.
 package main
-
+/*
 import (
 	"bufio"
 	"flag"
@@ -163,3 +163,4 @@ func prompt() {
 }
 
 func int32Ptr(i int32) *int32 { return &i }
+*/

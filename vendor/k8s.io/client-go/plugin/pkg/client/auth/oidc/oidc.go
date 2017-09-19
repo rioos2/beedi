@@ -30,7 +30,7 @@ import (
 
 	"github.com/golang/glog"
 	"golang.org/x/oauth2"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 const (

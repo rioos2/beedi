@@ -18,7 +18,7 @@ package fake
 
 import (
 	v2 "k8s.io/client-go/rioos/typed/batch/v2"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	testing "k8s.io/client-go/testing"
 )
 

@@ -32,8 +32,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/serializer/streaming"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/watch"
-	restclient "k8s.io/client-go/rest"
-	restclientwatch "k8s.io/client-go/rest/watch"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 )
 
 func getJSON(version, kind, name string) []byte {

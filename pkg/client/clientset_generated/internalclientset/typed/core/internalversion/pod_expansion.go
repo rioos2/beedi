@@ -4,7 +4,7 @@ package internalversion
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // The PodExpansion interface allows manually adding extra methods to the PodInterface.
