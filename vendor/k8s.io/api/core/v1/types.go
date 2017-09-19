@@ -715,6 +715,8 @@ const (
 	AssemblyUnknown AssemblyPhase = "Unknown"
 
 	AssemblyUp AssemblyPhase = "VM_UP"
+
+	AssemblyBootstrapped AssemblyPhase = "Bootstrapped"
 )
 
 type AssemblyConditionType string
