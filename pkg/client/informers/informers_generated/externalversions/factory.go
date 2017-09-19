@@ -6,7 +6,6 @@ package externalversions
 import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	admissionregistration "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/admissionregistration"
-	apps "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/apps"
 	autoscaling "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/autoscaling"
 	batch "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/batch"
 	certificates "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/certificates"
@@ -105,7 +104,6 @@ type SharedInformerFactory interface {
 	ForResource(resource schema.GroupVersionResource) (GenericInformer, error)
 	WaitForCacheSync(stopCh <-chan struct{}) map[reflect.Type]bool
 	Admissionregistration() admissionregistration.Interface
-	Apps() apps.Interface
 	Autoscaling() autoscaling.Interface
 	Batch() batch.Interface
 	Certificates() certificates.Interface
@@ -120,10 +118,6 @@ type SharedInformerFactory interface {
 
 func (f *sharedInformerFactory) Admissionregistration() admissionregistration.Interface {
 	return admissionregistration.New(f)
-}
-
-func (f *sharedInformerFactory) Apps() apps.Interface {
-	return apps.New(f)
 }
 
 func (f *sharedInformerFactory) Autoscaling() autoscaling.Interface {

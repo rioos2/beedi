@@ -3,7 +3,7 @@
 package fake
 
 import (
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	core "k8s.io/client-go/testing"
 )
 

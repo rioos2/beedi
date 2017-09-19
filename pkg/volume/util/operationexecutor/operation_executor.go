@@ -405,7 +405,7 @@ type MountedVolume struct {
 	// It is the name that plugins use in their pod mount path, i.e.
 	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{innerVolumeSpecName}/
 	// PVC example,
-	//   apiVersion: v1
+	//   api_version: v1
 	//   kind: PersistentVolume
 	//   metadata:
 	//     name: pv0003				<- InnerVolumeSpecName
@@ -419,7 +419,7 @@ type MountedVolume struct {
 	//       path: /tmp
 	//       server: 172.17.0.2
 	// Non-PVC example:
-	//   apiVersion: v1
+	//   api_version: v1
 	//   kind: Pod
 	//   metadata:
 	//     name: test-pd
@@ -442,7 +442,7 @@ type MountedVolume struct {
 	// the podSpec.Volume[x].Name of the persistent volume claim.
 	// PVC example:
 	//   kind: Pod
-	//   apiVersion: v1
+	//   api_version: v1
 	//   metadata:
 	//     name: mypod
 	//   spec:
@@ -457,7 +457,7 @@ type MountedVolume struct {
 	//         persistentVolumeClaim:
 	//           claimName: myclaim
 	// Non-PVC example:
-	//   apiVersion: v1
+	//   api_version: v1
 	//   kind: Pod
 	//   metadata:
 	//     name: test-pd

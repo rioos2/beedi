@@ -6,7 +6,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	"k8s.io/api/core/v1"
 	policy "k8s.io/api/policy/v1beta1"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // The PodExpansion interface allows manually adding extra methods to the PodInterface.

@@ -129,7 +129,7 @@ func (x *InitializerConfiguration) CodecEncodeSelf(e *codec1978.Encoder) {
 			} else {
 				if yyq2[1] {
 					z.EncSendContainerState(codecSelfer_containerMapKey1234)
-					r.EncodeString(codecSelferC_UTF81234, string("apiVersion"))
+					r.EncodeString(codecSelferC_UTF81234, string("api_version"))
 					z.EncSendContainerState(codecSelfer_containerMapValue1234)
 					yym8 := z.EncBinary()
 					_ = yym8
@@ -274,7 +274,7 @@ func (x *InitializerConfiguration) codecDecodeSelfFromMap(l int, d *codec1978.De
 					*((*string)(yyv4)) = r.DecodeString()
 				}
 			}
-		case "apiVersion":
+		case "api_version":
 			if r.TryDecodeAsNil() {
 				x.APIVersion = ""
 			} else {
@@ -503,7 +503,7 @@ func (x *InitializerConfigurationList) CodecEncodeSelf(e *codec1978.Encoder) {
 			} else {
 				if yyq2[1] {
 					z.EncSendContainerState(codecSelfer_containerMapKey1234)
-					r.EncodeString(codecSelferC_UTF81234, string("apiVersion"))
+					r.EncodeString(codecSelferC_UTF81234, string("api_version"))
 					z.EncSendContainerState(codecSelfer_containerMapValue1234)
 					yym8 := z.EncBinary()
 					_ = yym8
@@ -642,7 +642,7 @@ func (x *InitializerConfigurationList) codecDecodeSelfFromMap(l int, d *codec197
 					*((*string)(yyv4)) = r.DecodeString()
 				}
 			}
-		case "apiVersion":
+		case "api_version":
 			if r.TryDecodeAsNil() {
 				x.APIVersion = ""
 			} else {
@@ -1183,7 +1183,7 @@ func (x *Rule) CodecEncodeSelf(e *codec1978.Encoder) {
 			} else {
 				if yyq2[1] {
 					z.EncSendContainerState(codecSelfer_containerMapKey1234)
-					r.EncodeString(codecSelferC_UTF81234, string("apiVersions"))
+					r.EncodeString(codecSelferC_UTF81234, string("api_versions"))
 					z.EncSendContainerState(codecSelfer_containerMapValue1234)
 					if x.APIVersions == nil {
 						r.EncodeNil()
@@ -1303,7 +1303,7 @@ func (x *Rule) codecDecodeSelfFromMap(l int, d *codec1978.Decoder) {
 					z.F.DecSliceStringX(yyv4, false, d)
 				}
 			}
-		case "apiVersions":
+		case "api_versions":
 			if r.TryDecodeAsNil() {
 				x.APIVersions = nil
 			} else {
@@ -1523,7 +1523,7 @@ func (x *ExternalAdmissionHookConfiguration) CodecEncodeSelf(e *codec1978.Encode
 			} else {
 				if yyq2[1] {
 					z.EncSendContainerState(codecSelfer_containerMapKey1234)
-					r.EncodeString(codecSelferC_UTF81234, string("apiVersion"))
+					r.EncodeString(codecSelferC_UTF81234, string("api_version"))
 					z.EncSendContainerState(codecSelfer_containerMapValue1234)
 					yym8 := z.EncBinary()
 					_ = yym8
@@ -1668,7 +1668,7 @@ func (x *ExternalAdmissionHookConfiguration) codecDecodeSelfFromMap(l int, d *co
 					*((*string)(yyv4)) = r.DecodeString()
 				}
 			}
-		case "apiVersion":
+		case "api_version":
 			if r.TryDecodeAsNil() {
 				x.APIVersion = ""
 			} else {
@@ -1897,7 +1897,7 @@ func (x *ExternalAdmissionHookConfigurationList) CodecEncodeSelf(e *codec1978.En
 			} else {
 				if yyq2[1] {
 					z.EncSendContainerState(codecSelfer_containerMapKey1234)
-					r.EncodeString(codecSelferC_UTF81234, string("apiVersion"))
+					r.EncodeString(codecSelferC_UTF81234, string("api_version"))
 					z.EncSendContainerState(codecSelfer_containerMapValue1234)
 					yym8 := z.EncBinary()
 					_ = yym8
@@ -2036,7 +2036,7 @@ func (x *ExternalAdmissionHookConfigurationList) codecDecodeSelfFromMap(l int, d
 					*((*string)(yyv4)) = r.DecodeString()
 				}
 			}
-		case "apiVersion":
+		case "api_version":
 			if r.TryDecodeAsNil() {
 				x.APIVersion = ""
 			} else {
@@ -2646,7 +2646,7 @@ func (x *RuleWithOperations) CodecEncodeSelf(e *codec1978.Encoder) {
 			} else {
 				if yyq2[2] {
 					z.EncSendContainerState(codecSelfer_containerMapKey1234)
-					r.EncodeString(codecSelferC_UTF81234, string("apiVersions"))
+					r.EncodeString(codecSelferC_UTF81234, string("api_versions"))
 					z.EncSendContainerState(codecSelfer_containerMapValue1234)
 					if x.APIVersions == nil {
 						r.EncodeNil()
@@ -2778,7 +2778,7 @@ func (x *RuleWithOperations) codecDecodeSelfFromMap(l int, d *codec1978.Decoder)
 					z.F.DecSliceStringX(yyv6, false, d)
 				}
 			}
-		case "apiVersions":
+		case "api_versions":
 			if r.TryDecodeAsNil() {
 				x.APIVersions = nil
 			} else {

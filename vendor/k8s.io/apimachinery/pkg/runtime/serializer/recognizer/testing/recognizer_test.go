@@ -24,7 +24,7 @@ func TestRecognizer(t *testing.T) {
 	)
 	out, _, err := d.Decode([]byte(`
 kind: A
-apiVersion: v1
+api_version: v1
 `), nil, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +34,7 @@ apiVersion: v1
 	out, _, err = d.Decode([]byte(`
 {
   "kind":"A",
-  "apiVersion":"v1"
+  "api_version":"v1"
 }
 `), nil, nil)
 	if err != nil {

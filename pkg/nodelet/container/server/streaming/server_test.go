@@ -31,7 +31,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	remotecommandconsts "k8s.io/apimachinery/pkg/util/remotecommand"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/remotecommand"
 	"gitlab.com/rioos/beedi/pkg/api"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"

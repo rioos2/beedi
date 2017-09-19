@@ -256,7 +256,7 @@ func TestCheckVersion(t *testing.T) {
 		}
 		if err == nil {
 			assert.Equal(t, fr.info.RktVersion, r.versions.binVersion.String(), testCaseHint)
-			assert.Equal(t, fr.info.ApiVersion, r.versions.apiVersion.String(), testCaseHint)
+			assert.Equal(t, fr.info.ApiVersion, r.versions.api_version.String(), testCaseHint)
 		}
 		fr.CleanCalls()
 		fs.CleanCalls()

@@ -6,7 +6,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v1alpha1 "k8s.io/api/admissionregistration/v1alpha1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 type AdmissionregistrationV1alpha1Interface interface {

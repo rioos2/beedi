@@ -23,7 +23,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	"gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
-	"gitlab.com/rioos/beedi/pkg/apis/apps"
 	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	"gitlab.com/rioos/beedi/pkg/apis/batch"
 	"gitlab.com/rioos/beedi/pkg/apis/certificates"
@@ -42,7 +41,7 @@ func overrideGenericFuncs(t apitesting.TestingCommon, codecs runtimeserializer.C
 			if true { //c.RandBool() {
 				*j = &runtime.Unknown{
 					// We do not set TypeMeta here because it is not carried through a round trip
-					Raw:         []byte(`{"apiVersion":"unknown.group/unknown","kind":"Something","someKey":"someValue"}`),
+					Raw:         []byte(`{"api_version":"unknown.group/unknown","kind":"Something","someKey":"someValue"}`),
 					ContentType: runtime.ContentTypeJSON,
 				}
 			} else {
@@ -700,25 +699,6 @@ func rbacFuncs(t apitesting.TestingCommon) []interface{} {
 	}
 }
 
-func appsFuncs(t apitesting.TestingCommon) []interface{} {
-	return []interface{}{
-		func(s *apps.StatefulSet, c fuzz.Continue) {
-			c.FuzzNoCustom(s) // fuzz self without calling this function again
-
-			// match defaulter
-			if len(s.Spec.PodManagementPolicy) == 0 {
-				s.Spec.PodManagementPolicy = apps.OrderedReadyPodManagement
-			}
-			if len(s.Spec.UpdateStrategy.Type) == 0 {
-				s.Spec.UpdateStrategy.Type = apps.RollingUpdateStatefulSetStrategyType
-			}
-			if s.Spec.RevisionHistoryLimit == nil {
-				s.Spec.RevisionHistoryLimit = new(int32)
-				*s.Spec.RevisionHistoryLimit = 10
-			}
-		},
-	}
-}
 func policyFuncs(t apitesting.TestingCommon) []interface{} {
 	return []interface{}{
 		func(s *policy.PodDisruptionBudgetStatus, c fuzz.Continue) {
@@ -758,7 +738,6 @@ func FuzzerFuncs(t apitesting.TestingCommon, codecs runtimeserializer.CodecFacto
 		overrideGenericFuncs(t, codecs),
 		coreFuncs(t),
 		extensionFuncs(t),
-		appsFuncs(t),
 		batchFuncs(t),
 		autoscalingFuncs(t),
 		rbacFuncs(t),

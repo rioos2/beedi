@@ -3,7 +3,7 @@
 package internalversion
 
 import (
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // EvictionsGetter has a method to return a EvictionInterface.

@@ -1787,7 +1787,7 @@ func (r *Runtime) Version() (kubecontainer.Version, error) {
 func (r *Runtime) APIVersion() (kubecontainer.Version, error) {
 	r.versions.RLock()
 	defer r.versions.RUnlock()
-	return r.versions.apiVersion, nil
+	return r.versions.api_version, nil
 }
 
 // Status returns error if rkt is unhealthy, nil otherwise.

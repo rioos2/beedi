@@ -7,7 +7,6 @@ package testing
 import (
 	"fmt"
 
-	apps "k8s.io/api/apps/v1beta1"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -125,32 +124,5 @@ func (f FakeReplicaSetLister) GetAssemblyReplicaSets(assembly *v1.Assembly) (rss
 		err = fmt.Errorf("Could not find ReplicaSet for assembly %s in namespace %s with labels: %v", assembly.Name, assembly.Namespace, assembly.Labels)
 	}
 
-	return
-}
-
-var _ StatefulSetLister = &FakeStatefulSetLister{}
-
-// FakeStatefulSetLister implements ControllerLister on []apps.StatefulSet for testing purposes.
-type FakeStatefulSetLister []*apps.StatefulSet
-
-// GetAssemblyStatefulSets gets the StatefulSets that have the selector that match the labels on the given assembly.
-func (f FakeStatefulSetLister) GetAssemblyStatefulSets(assembly *v1.Assembly) (sss []*apps.StatefulSet, err error) {
-	var selector labels.Selector
-
-	for _, ss := range f {
-		if ss.Namespace != assembly.Namespace {
-			continue
-		}
-		selector, err = metav1.LabelSelectorAsSelector(ss.Spec.Selector)
-		if err != nil {
-			return
-		}
-		if selector.Matches(labels.Set(assembly.Labels)) {
-			sss = append(sss, ss)
-		}
-	}
-	if len(sss) == 0 {
-		err = fmt.Errorf("Could not find StatefulSet for assembly %s in namespace %s with labels: %v", assembly.Name, assembly.Namespace, assembly.Labels)
-	}
 	return
 }

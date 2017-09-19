@@ -43,12 +43,12 @@ func NewRemoteRuntimeService(endpoint string, connectionTimout time.Duration) (i
 }
 
 // Version returns the runtime name, runtime version and runtime API version.
-func (r *RemoteRuntimeService) Version(apiVersion string) (*runtimeapi.VersionResponse, error) {
+func (r *RemoteRuntimeService) Version(api_version string) (*runtimeapi.VersionResponse, error) {
 	ctx, cancel := getContextWithTimeout(r.timeout)
 	defer cancel()
 
 	typedVersion, err := r.runtimeClient.Version(ctx, &runtimeapi.VersionRequest{
-		Version: apiVersion,
+		Version: api_version,
 	})
 	if err != nil {
 		glog.Errorf("Version from runtime service failed: %v", err)

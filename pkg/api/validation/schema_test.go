@@ -67,7 +67,7 @@ func (f *Factory) ValidateBytes(data []byte) error {
 		return fmt.Errorf("error in unmarshaling data %s", string(data))
 	}
 	// Note: This only supports the 2 api versions we expect from the test it is currently supporting.
-	groupVersion := fields["apiVersion"]
+	groupVersion := fields["api_version"]
 	switch groupVersion {
 	case "v1":
 		return f.defaultSchema.ValidateBytes(data)

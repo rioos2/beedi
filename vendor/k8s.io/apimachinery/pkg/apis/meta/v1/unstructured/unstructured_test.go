@@ -6,9 +6,9 @@ import "testing"
 
 func TestUnstructuredList(t *testing.T) {
 	list := &UnstructuredList{
-		Object: map[string]interface{}{"kind": "List", "apiVersion": "v1"},
+		Object: map[string]interface{}{"kind": "List", "api_version": "v1"},
 		Items: []Unstructured{
-			{Object: map[string]interface{}{"kind": "Pod", "apiVersion": "v1", "metadata": map[string]interface{}{"name": "test"}}},
+			{Object: map[string]interface{}{"kind": "Pod", "api_version": "v1", "metadata": map[string]interface{}{"name": "test"}}},
 		},
 	}
 	content := list.UnstructuredContent()

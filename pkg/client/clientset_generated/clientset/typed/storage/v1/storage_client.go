@@ -6,7 +6,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	v1 "k8s.io/api/storage/v1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 type StorageV1Interface interface {

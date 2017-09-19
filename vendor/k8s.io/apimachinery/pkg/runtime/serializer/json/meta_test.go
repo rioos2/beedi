@@ -6,7 +6,7 @@ import "testing"
 
 func TestSimpleMetaFactoryInterpret(t *testing.T) {
 	factory := SimpleMetaFactory{}
-	gvk, err := factory.Interpret([]byte(`{"apiVersion":"1","kind":"object"}`))
+	gvk, err := factory.Interpret([]byte(`{"api_version":"1","kind":"object"}`))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

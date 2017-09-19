@@ -412,7 +412,7 @@ func (ds *dockerService) GenerateExpectedCgroupParent(cgroupParent string) (stri
 
 // checkVersionCompatibility verifies whether docker is in a compatible version.
 func (ds *dockerService) checkVersionCompatibility() error {
-	apiVersion, err := ds.getDockerAPIVersion()
+	api_version, err := ds.getDockerAPIVersion()
 	if err != nil {
 		return err
 	}
@@ -423,7 +423,7 @@ func (ds *dockerService) checkVersionCompatibility() error {
 	}
 
 	// Verify the docker version.
-	result := apiVersion.Compare(minAPIVersion)
+	result := api_version.Compare(minAPIVersion)
 	if result < 0 {
 		return fmt.Errorf("docker API version is older than %s", libdocker.MinimumDockerAPIVersion)
 	}
@@ -444,11 +444,11 @@ func (ds *dockerService) getDockerAPIVersion() (*semver.Version, error) {
 		return nil, err
 	}
 
-	apiVersion, err := semver.Parse(dv.APIVersion)
+	api_version, err := semver.Parse(dv.APIVersion)
 	if err != nil {
 		return nil, err
 	}
-	return &apiVersion, nil
+	return &api_version, nil
 }
 
 func (ds *dockerService) getDockerVersionFromCache() (*dockertypes.Version, error) {

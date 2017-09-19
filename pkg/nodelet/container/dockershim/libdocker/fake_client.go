@@ -105,10 +105,10 @@ func (f *FakeDockerClient) WithClock(c clock.Clock) *FakeDockerClient {
 	return f
 }
 
-func (f *FakeDockerClient) WithVersion(version, apiVersion string) *FakeDockerClient {
+func (f *FakeDockerClient) WithVersion(version, api_version string) *FakeDockerClient {
 	f.Lock()
 	defer f.Unlock()
-	f.VersionInfo = dockertypes.Version{Version: version, APIVersion: apiVersion}
+	f.VersionInfo = dockertypes.Version{Version: version, APIVersion: api_version}
 	return f
 }
 

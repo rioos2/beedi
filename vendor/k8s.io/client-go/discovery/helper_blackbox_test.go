@@ -34,8 +34,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/rioos/scheme"
-	restclient "k8s.io/client-go/rest"
-	"k8s.io/client-go/rest/fake"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	"gitlab.com/rioos/beedi/pkg/client/rest/fake"
 )
 
 func objBody(object interface{}) io.ReadCloser {

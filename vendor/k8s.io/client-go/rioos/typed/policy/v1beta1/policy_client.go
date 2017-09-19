@@ -20,7 +20,7 @@ import (
 	v1beta1 "k8s.io/api/policy/v1beta1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/client-go/rioos/scheme"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 type PolicyV1beta1Interface interface {

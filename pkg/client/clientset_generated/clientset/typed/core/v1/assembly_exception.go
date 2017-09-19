@@ -7,7 +7,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	policy "k8s.io/api/policy/v1beta1"
-	// restclient "k8s.io/client-go/rest"
+	// restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // The AssemblyExpansion interface allows manually adding extra methods to the AssemblyInterface.

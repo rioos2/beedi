@@ -105,7 +105,7 @@ func (ds *dockerService) updateCreateConfig(
 	createConfig *dockertypes.ContainerCreateConfig,
 	config *runtimeapi.ContainerConfig,
 	sandboxConfig *runtimeapi.PodSandboxConfig,
-	podSandboxID string, securityOptSep rune, apiVersion *semver.Version) error {
+	podSandboxID string, securityOptSep rune, api_version *semver.Version) error {
 	// Apply Linux-specific options if applicable.
 	if lc := config.GetLinux(); lc != nil {
 		// TODO: Check if the units are correct.
@@ -127,7 +127,7 @@ func (ds *dockerService) updateCreateConfig(
 		if err := applyContainerSecurityContext(lc, podSandboxID, createConfig.Config, createConfig.HostConfig, securityOptSep); err != nil {
 			return fmt.Errorf("failed to apply container security context for container %q: %v", config.Metadata.Name, err)
 		}
-		modifyPIDNamespaceOverrides(ds.disableSharedPID, apiVersion, createConfig.HostConfig)
+		modifyPIDNamespaceOverrides(ds.disableSharedPID, api_version, createConfig.HostConfig)
 	}
 
 	// Apply cgroupsParent derived from the sandbox config.

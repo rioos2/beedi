@@ -18,7 +18,7 @@ const (
 	EventInvolvedNamespaceField       = "involvedObject.namespace"
 	EventInvolvedNameField            = "involvedObject.name"
 	EventInvolvedUIDField             = "involvedObject.uid"
-	EventInvolvedAPIVersionField      = "involvedObject.apiVersion"
+	EventInvolvedAPIVersionField      = "involvedObject.api_version"
 	EventInvolvedResourceVersionField = "involvedObject.resourceVersion"
 	EventInvolvedFieldPathField       = "involvedObject.fieldPath"
 )

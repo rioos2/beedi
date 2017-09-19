@@ -516,7 +516,7 @@ message ObjectMeta {
 // is no namespace field.
 message OwnerReference {
   // API version of the referent.
-  optional string apiVersion = 5;
+  optional string api_version = 5;
 
   // Kind of the referent.
   // More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds
@@ -721,7 +721,7 @@ message TypeMeta {
   // may reject unrecognized values.
   // More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#resources
   // +optional
-  optional string apiVersion = 2;
+  optional string api_version = 2;
 }
 
 // Verbs masks the value so protobuf can generate

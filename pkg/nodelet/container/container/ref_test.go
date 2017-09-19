@@ -194,7 +194,7 @@ func TestGenerateContainerRef(t *testing.T) {
 			t.Errorf("%v: kind: expected %v, got %v", tc.name, e, a)
 		}
 		if e, a := tc.expected.APIVersion, actual.APIVersion; e != a {
-			t.Errorf("%v: apiVersion: expected %v, got %v", tc.name, e, a)
+			t.Errorf("%v: api_version: expected %v, got %v", tc.name, e, a)
 		}
 		if e, a := tc.expected.Name, actual.Name; e != a {
 			t.Errorf("%v: name: expected %v, got %v", tc.name, e, a)

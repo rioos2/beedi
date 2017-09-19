@@ -932,7 +932,7 @@ func TestUnimplementedRESTStorage(t *testing.T) {
 	defer server.Close()
 	client := http.Client{}
 	for k, v := range cases {
-		request, err := http.NewRequest(v.Method, server.URL+v.Path, bytes.NewReader([]byte(`{"kind":"Simple","apiVersion":"version"}`)))
+		request, err := http.NewRequest(v.Method, server.URL+v.Path, bytes.NewReader([]byte(`{"kind":"Simple","api_version":"version"}`)))
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -3846,7 +3846,7 @@ func TestCreateChecksAPIVersion(t *testing.T) {
 	client := http.Client{}
 
 	simple := &genericapitesting.Simple{}
-	//using newCodec and send the request to testVersion URL shall cause a discrepancy in apiVersion
+	//using newCodec and send the request to testVersion URL shall cause a discrepancy in api_version
 	data, err := runtime.Encode(newCodec, simple)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
@@ -3886,7 +3886,7 @@ func TestCreateDefaultsAPIVersion(t *testing.T) {
 	if err := json.Unmarshal(data, &m); err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
-	delete(m, "apiVersion")
+	delete(m, "api_version")
 	data, err = json.Marshal(m)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)

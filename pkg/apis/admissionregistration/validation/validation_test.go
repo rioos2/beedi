@@ -92,7 +92,7 @@ func TestValidateInitializerConfiguration(t *testing.T) {
 						},
 					},
 				}),
-			expectedError: `initializers[0].rules[0].apiVersions: Required value, initializers[0].rules[1].apiVersions: Required value`,
+			expectedError: `initializers[0].rules[0].api_versions: Required value, initializers[0].rules[1].api_versions: Required value`,
 		},
 		{
 			name: "Resources must not be empty or nil",
@@ -147,7 +147,7 @@ func TestValidateInitializerConfiguration(t *testing.T) {
 						},
 					},
 				}),
-			expectedError: "apiVersions[1]: Required value",
+			expectedError: "api_versions[1]: Required value",
 		},
 		{
 			name: "\"\" is NOT a valid Resource",
@@ -181,7 +181,7 @@ func TestValidateInitializerConfiguration(t *testing.T) {
 						},
 					},
 				}),
-			expectedError: `[initializers[0].rules[0].apiGroups: Invalid value: []string{"a", "*"}: if '*' is present, must not specify other API groups, initializers[0].rules[0].apiVersions: Invalid value: []string{"a", "*"}: if '*' is present, must not specify other API versions, initializers[0].rules[0].resources: Invalid value: []string{"a", "*"}: if '*' is present, must not specify other resources]`,
+			expectedError: `[initializers[0].rules[0].apiGroups: Invalid value: []string{"a", "*"}: if '*' is present, must not specify other API groups, initializers[0].rules[0].api_versions: Invalid value: []string{"a", "*"}: if '*' is present, must not specify other API versions, initializers[0].rules[0].resources: Invalid value: []string{"a", "*"}: if '*' is present, must not specify other resources]`,
 		},
 		{
 			name: "Subresource not allowed",

@@ -420,7 +420,7 @@ func Example_noMergingOnExplicitPaths() {
 
 	fmt.Printf("%v", string(output))
 	// Output:
-	// apiVersion: v1
+	// api_version: v1
 	// clusters:
 	// - cluster:
 	//     server: http://cow.org:8080
@@ -466,7 +466,7 @@ func Example_mergingSomeWithConflict() {
 
 	fmt.Printf("%v", string(output))
 	// Output:
-	// apiVersion: v1
+	// api_version: v1
 	// clusters:
 	// - cluster:
 	//     server: http://cow.org:8080
@@ -525,7 +525,7 @@ func Example_mergingEverythingNoConflicts() {
 
 	fmt.Printf("%v", string(output))
 	// Output:
-	// 	apiVersion: v1
+	// 	api_version: v1
 	// clusters:
 	// - cluster:
 	//     server: http://chicken.org:8080
