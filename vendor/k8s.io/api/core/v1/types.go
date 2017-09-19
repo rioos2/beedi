@@ -263,7 +263,7 @@ type Assembly struct {
 
 	Spec *AssemblySpec `json:"spec,omitempty"`
 
-	ComponentCollection *ComponentCollection `json:"component_collection,omitempty"`
+	ComponentCollection *ComponentCollection `json:"componentCollection,omitempty"`
 
 	Component string `json:"component_collection"`
 	/*MEGAM*/
