@@ -8017,28 +8017,28 @@ func (m *Secret) MarshalTo(dAtA []byte) (int, error) {
 			i++
 			v := m.Data[string(k)]
 			byteSize := 0
-			if v != nil {
+			/*if v != nil {
 				byteSize = 1 + len(v) + sovGenerated(uint64(len(v)))
-			}
+			}*/
 			mapSize := 1 + len(k) + sovGenerated(uint64(len(k))) + byteSize
 			i = encodeVarintGenerated(dAtA, i, uint64(mapSize))
 			dAtA[i] = 0xa
 			i++
 			i = encodeVarintGenerated(dAtA, i, uint64(len(k)))
 			i += copy(dAtA[i:], k)
-			if v != nil {
+			/*if v != nil {
 				dAtA[i] = 0x12
 				i++
 				i = encodeVarintGenerated(dAtA, i, uint64(len(v)))
 				i += copy(dAtA[i:], v)
-			}
+			}*/
 		}
 	}
 	dAtA[i] = 0x1a
 	i++
-	i = encodeVarintGenerated(dAtA, i, uint64(len(m.Type)))
-	i += copy(dAtA[i:], m.Type)
-	if len(m.StringData) > 0 {
+	//i = encodeVarintGenerated(dAtA, i, uint64(len(m.Type)))
+	//i += copy(dAtA[i:], m.Type)
+	/*if len(m.StringData) > 0 {
 		keysForStringData := make([]string, 0, len(m.StringData))
 		for k := range m.StringData {
 			keysForStringData = append(keysForStringData, string(k))
@@ -8059,7 +8059,7 @@ func (m *Secret) MarshalTo(dAtA []byte) (int, error) {
 			i = encodeVarintGenerated(dAtA, i, uint64(len(v)))
 			i += copy(dAtA[i:], v)
 		}
-	}
+	}*/
 	return i, nil
 }
 
@@ -11990,14 +11990,14 @@ func (m *Secret) Size() (n int) {
 			_ = k
 			_ = v
 			l = 0
-			if v != nil {
+			/*if v != nil {
 				l = 1 + len(v) + sovGenerated(uint64(len(v)))
-			}
+			}*/
 			mapEntrySize := 1 + len(k) + sovGenerated(uint64(len(k))) + l
 			n += mapEntrySize + 1 + sovGenerated(uint64(mapEntrySize))
 		}
 	}
-	l = len(m.Type)
+	/*l = len(m.Type)
 	n += 1 + l + sovGenerated(uint64(l))
 	if len(m.StringData) > 0 {
 		for k, v := range m.StringData {
@@ -12006,7 +12006,7 @@ func (m *Secret) Size() (n int) {
 			mapEntrySize := 1 + len(k) + sovGenerated(uint64(len(k))) + 1 + len(v) + sovGenerated(uint64(len(v)))
 			n += mapEntrySize + 1 + sovGenerated(uint64(mapEntrySize))
 		}
-	}
+	}*/
 	return n
 }
 

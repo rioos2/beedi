@@ -3117,7 +3117,7 @@ func DeepCopy_api_Secret(in interface{}, out interface{}, c *conversion.Cloner) 
 		} else {
 			out.ObjectMeta = *newVal.(*v1.ObjectMeta)
 		}
-		if in.Data != nil {
+		/*if in.Data != nil {
 			in, out := &in.Data, &out.Data
 			*out = make(map[string][]byte)
 			for key, val := range *in {
@@ -3127,7 +3127,7 @@ func DeepCopy_api_Secret(in interface{}, out interface{}, c *conversion.Cloner) 
 					(*out)[key] = *newVal.(*[]byte)
 				}
 			}
-		}
+		}*/
 		return nil
 	}
 }

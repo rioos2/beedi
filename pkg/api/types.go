@@ -4234,20 +4234,18 @@ type ResourceQuotaList struct {
 // Secret holds secret data of a certain type.  The total bytes of the values in
 // the Data field must be less than MaxSecretSize bytes.
 type Secret struct {
-	metav1.TypeMeta
-	// +optional
-	metav1.ObjectMeta
+	metav1.TypeMeta `json:"type_meta"`
+
+	metav1.ObjectMeta `json:"object_meta"`
 
 	// Data contains the secret data. Each key must consist of alphanumeric
 	// characters, '-', '_' or '.'. The serialized form of the secret data is a
 	// base64 encoded string, representing the arbitrary (possibly non-string)
-	// data value here.
+	// data value here. Described in https://tools.ietf.org/html/rfc4648#section-4
 	// +optional
-	Data map[string][]byte
+	Data map[string]string `json:"data,omitempty"`
 
-	// Used to facilitate programmatic handling of secret data.
-	// +optional
-	Type SecretType
+	CreatedAt string `json:"created_at,omitempty"`
 }
 
 const MaxSecretSize = 1 * 1024 * 1024

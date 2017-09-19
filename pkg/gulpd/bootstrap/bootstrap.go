@@ -72,6 +72,11 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	}
 	af := copy.(*clientv1.Assembly)
 
+	secret, err := boot.aranClient.CoreV1().Secrets().Get("8683265875", metav1.GetOptions{})
+	if err != nil {
+		return err
+	}
+	
 
 	af.Status.Phase = clientv1.AssemblyBootstrapped
 
