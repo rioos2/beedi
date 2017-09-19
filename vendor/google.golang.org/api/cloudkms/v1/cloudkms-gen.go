@@ -42,7 +42,7 @@ var _ = ctxhttp.Do
 
 const apiId = "cloudkms:v1"
 const apiName = "cloudkms"
-const apiVersion = "v1"
+const api_version = "v1"
 const basePath = "https://cloudkms.googleapis.com/"
 
 // OAuth2 scopes used by this API.

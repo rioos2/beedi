@@ -152,7 +152,7 @@ func TestLoadPodFromFile(t *testing.T) {
 		{
 			"yaml",
 			`
-apiVersion: v1
+api_version: v1
 kind: Pod
 metadata:
   name: testpod
@@ -167,7 +167,7 @@ spec:
 			"json",
 			`
 {
-  "apiVersion": "v1",
+  "api_version": "v1",
   "kind": "Pod",
   "metadata": {
     "name": "testpod"
@@ -186,7 +186,7 @@ spec:
 		{
 			"invalid pod",
 			`
-apiVersion: v1
+api_version: v1
 kind: Pod
 metadata:
   name: testpod

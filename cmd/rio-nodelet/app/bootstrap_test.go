@@ -14,7 +14,7 @@ import (
 
 func TestLoadRESTClientConfig(t *testing.T) {
 	testData := []byte(`
-apiVersion: v1
+api_version: v1
 kind: Config
 clusters:
 - cluster:

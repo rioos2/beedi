@@ -109,7 +109,7 @@ func AsPartialObjectMetadata(m metav1.Object) *metav1alpha1.PartialObjectMetadat
 // TypeAccessor returns an interface that allows retrieving and modifying the APIVersion
 // and Kind of an in-memory internal object.
 // TODO: this interface is used to test code that does not have ObjectMeta or ListMeta
-// in round tripping (objects which can use apiVersion/kind, but do not fit the Kube
+// in round tripping (objects which can use api_version/kind, but do not fit the Kube
 // api conventions).
 func TypeAccessor(obj interface{}) (Type, error) {
 	if typed, ok := obj.(runtime.Object); ok {
@@ -396,7 +396,7 @@ type genericAccessor struct {
 	name              *string
 	generateName      *string
 	uid               *types.UID
-	apiVersion        *string
+	api_version        *string
 	kind              *string
 	resourceVersion   *string
 	selfLink          *string
@@ -465,11 +465,11 @@ func (a genericAccessor) SetUID(uid types.UID) {
 }
 
 func (a genericAccessor) GetAPIVersion() string {
-	return *a.apiVersion
+	return *a.api_version
 }
 
 func (a genericAccessor) SetAPIVersion(version string) {
-	*a.apiVersion = version
+	*a.api_version = version
 }
 
 func (a genericAccessor) GetKind() string {
@@ -586,7 +586,7 @@ func (a genericAccessor) SetOwnerReferences(references []metav1.OwnerReference) 
 
 // extractFromTypeMeta extracts pointers to version and kind fields from an object
 func extractFromTypeMeta(v reflect.Value, a *genericAccessor) error {
-	if err := runtime.FieldPtr(v, "APIVersion", &a.apiVersion); err != nil {
+	if err := runtime.FieldPtr(v, "APIVersion", &a.api_version); err != nil {
 		return err
 	}
 	if err := runtime.FieldPtr(v, "Kind", &a.kind); err != nil {

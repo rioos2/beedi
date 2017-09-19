@@ -48,7 +48,7 @@ func TestReadAdmissionConfiguration(t *testing.T) {
 	}{
 		"v1Alpha1 configuration - path fixup": {
 			ConfigBody: `{
-"apiVersion": "apiserver.k8s.io/v1alpha1",
+"api_version": "apiserver.k8s.io/v1alpha1",
 "kind": "AdmissionConfiguration",
 "plugins": [
   {"name": "ImagePolicyWebhook", "path": "image-policy-webhook.json"},
@@ -69,7 +69,7 @@ func TestReadAdmissionConfiguration(t *testing.T) {
 		},
 		"v1Alpha1 configuration - abspath": {
 			ConfigBody: `{
-"apiVersion": "apiserver.k8s.io/v1alpha1",
+"api_version": "apiserver.k8s.io/v1alpha1",
 "kind": "AdmissionConfiguration",
 "plugins": [
   {"name": "ImagePolicyWebhook", "path": "/tmp/image-policy-webhook.json"},

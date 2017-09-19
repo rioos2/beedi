@@ -147,7 +147,7 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 			ScaleTargetRef: v2.CrossVersionObjectReference{
 				Kind:       "ReplicationController",
 				Name:       "myapp",
-				// APIVersion: tc.resource.apiVersion,
+				// APIVersion: tc.resource.api_version,
 			},
 			MinReplicas:    &minReplicas,
 			MaxReplicas:    5,
@@ -238,7 +238,7 @@ func fakeListResult() *v2.HorizontalPodAutoscalerList {
 					ScaleTargetRef: v2.CrossVersionObjectReference{
 						Kind:       "ReplicationController",
 						Name:       "myapp",
-						// APIVersion: tc.resource.apiVersion,
+						// APIVersion: tc.resource.api_version,
 					},
 					MinReplicas:    &minReplicas,
 					MaxReplicas:    5,

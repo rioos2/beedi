@@ -151,18 +151,18 @@ func (s *SwaggerSchema) validateItems(items interface{}) []error {
 			allErrs = append(allErrs, fmt.Errorf("items[%d] isn't a map[string]interface{}", i))
 			continue
 		}
-		groupVersion := fields["apiVersion"]
+		groupVersion := fields["api_version"]
 		if groupVersion == nil {
-			allErrs = append(allErrs, fmt.Errorf("items[%d].apiVersion not set", i))
+			allErrs = append(allErrs, fmt.Errorf("items[%d].api_version not set", i))
 			continue
 		}
 		itemVersion, ok := groupVersion.(string)
 		if !ok {
-			allErrs = append(allErrs, fmt.Errorf("items[%d].apiVersion isn't string type", i))
+			allErrs = append(allErrs, fmt.Errorf("items[%d].api_version isn't string type", i))
 			continue
 		}
 		if len(itemVersion) == 0 {
-			allErrs = append(allErrs, fmt.Errorf("items[%d].apiVersion is empty", i))
+			allErrs = append(allErrs, fmt.Errorf("items[%d].api_version is empty", i))
 		}
 		kind := fields["kind"]
 		if kind == nil {
@@ -201,12 +201,12 @@ func (s *SwaggerSchema) ValidateBytes(data []byte) error {
 	if !ok {
 		return fmt.Errorf("error in unmarshaling data %s", string(data))
 	}
-	groupVersion := fields["apiVersion"]
+	groupVersion := fields["api_version"]
 	if groupVersion == nil {
-		return fmt.Errorf("apiVersion not set")
+		return fmt.Errorf("api_version not set")
 	}
 	if _, ok := groupVersion.(string); !ok {
-		return fmt.Errorf("apiVersion isn't string type")
+		return fmt.Errorf("api_version isn't string type")
 	}
 	kind := fields["kind"]
 	if kind == nil {
@@ -362,7 +362,7 @@ func (s *SwaggerSchema) validateField(value interface{}, fieldName, fieldType st
 	// name, otherwise we couldn't handle identically named types in different
 	// groups correctly.
 	if versionRegexp.MatchString(fieldType) {
-		// if strings.HasPrefix(fieldType, apiVersion) {
+		// if strings.HasPrefix(fieldType, api_version) {
 		return s.ValidateObject(value, fieldName, fieldType)
 	}
 	switch fieldType {

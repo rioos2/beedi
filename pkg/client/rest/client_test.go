@@ -5,7 +5,7 @@ Copyright 2014 The Kubernetes Authors.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -63,7 +63,7 @@ func TestSerializer(t *testing.T) {
 		t.Fatal(err)
 	}
 	// bytes based on actual return from API server when encoding an "unversioned" object
-	obj, err := runtime.Decode(serializer.Decoder, []byte(`{"kind":"Status","apiVersion":"v1","metadata":{},"status":"Success"}`))
+	obj, err := runtime.Decode(serializer.Decoder, []byte(`{"kind":"Status","api_version":"v1","metadata":{},"status":"Success"}`))
 	t.Log(obj)
 	if err != nil {
 		t.Fatal(err)
@@ -246,8 +246,7 @@ func validate(testParam TestParam, t *testing.T, body []byte, fakeHandler *utilt
 			t.Errorf("Unexpected mis-match. Expected %#v.  Saw %#v", testParam.expStatus, statusOut)
 		}
 	}
-	fakeHandler.ValidateRequest(t, "/"+v1.SchemeGroupVersion.String()+"/test", "GET", nil)
-
+	fakeHandler.ValidateRequest(t, "/api/"+v1.SchemeGroupVersion.String()+"/test", "GET", nil)
 }
 
 func TestHttpMethods(t *testing.T) {

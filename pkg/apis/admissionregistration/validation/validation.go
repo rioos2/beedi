@@ -139,14 +139,14 @@ func validateRule(rule *admissionregistration.Rule, fldPath *field.Path, allowSu
 	}
 	// Note: group could be empty, e.g., the legacy "v1" API
 	if len(rule.APIVersions) == 0 {
-		allErrors = append(allErrors, field.Required(fldPath.Child("apiVersions"), ""))
+		allErrors = append(allErrors, field.Required(fldPath.Child("api_versions"), ""))
 	}
 	if len(rule.APIVersions) > 1 && hasWildcard(rule.APIVersions) {
-		allErrors = append(allErrors, field.Invalid(fldPath.Child("apiVersions"), rule.APIVersions, "if '*' is present, must not specify other API versions"))
+		allErrors = append(allErrors, field.Invalid(fldPath.Child("api_versions"), rule.APIVersions, "if '*' is present, must not specify other API versions"))
 	}
 	for i, version := range rule.APIVersions {
 		if version == "" {
-			allErrors = append(allErrors, field.Required(fldPath.Child("apiVersions").Index(i), ""))
+			allErrors = append(allErrors, field.Required(fldPath.Child("api_versions").Index(i), ""))
 		}
 	}
 	if allowSubResource {

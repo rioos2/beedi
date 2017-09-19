@@ -37,11 +37,11 @@ import (
 )
 
 func getJSON(version, kind, name string) []byte {
-	return []byte(fmt.Sprintf(`{"apiVersion": %q, "kind": %q, "metadata": {"name": %q}}`, version, kind, name))
+	return []byte(fmt.Sprintf(`{"api_version": %q, "kind": %q, "metadata": {"name": %q}}`, version, kind, name))
 }
 
 func getListJSON(version, kind string, items ...[]byte) []byte {
-	json := fmt.Sprintf(`{"apiVersion": %q, "kind": %q, "items": [%s]}`,
+	json := fmt.Sprintf(`{"api_version": %q, "kind": %q, "items": [%s]}`,
 		version, kind, bytes.Join(items, []byte(",")))
 	return []byte(json)
 }
@@ -49,7 +49,7 @@ func getListJSON(version, kind string, items ...[]byte) []byte {
 func getObject(version, kind, name string) *unstructured.Unstructured {
 	return &unstructured.Unstructured{
 		Object: map[string]interface{}{
-			"apiVersion": version,
+			"api_version": version,
 			"kind":       kind,
 			"metadata": map[string]interface{}{
 				"name": name,
@@ -87,7 +87,7 @@ func TestList(t *testing.T) {
 				getJSON("vTest", "rTest", "item2")),
 			want: &unstructured.UnstructuredList{
 				Object: map[string]interface{}{
-					"apiVersion": "vTest",
+					"api_version": "vTest",
 					"kind":       "rTestList",
 				},
 				Items: []unstructured.Unstructured{
@@ -105,7 +105,7 @@ func TestList(t *testing.T) {
 				getJSON("vTest", "rTest", "item2")),
 			want: &unstructured.UnstructuredList{
 				Object: map[string]interface{}{
-					"apiVersion": "vTest",
+					"api_version": "vTest",
 					"kind":       "rTestList",
 				},
 				Items: []unstructured.Unstructured{

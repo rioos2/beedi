@@ -262,7 +262,7 @@ func NewTestServer(s Service, cert, key, caCert []byte) (*httptest.Server, error
 			EvaluationError string `json:"evaluationError"`
 		}
 		resp := struct {
-			APIVersion string `json:"apiVersion"`
+			APIVersion string `json:"api_version"`
 			Status     status `json:"status"`
 		}{
 			APIVersion: v1beta1.SchemeGroupVersion.String(),

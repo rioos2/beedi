@@ -18,12 +18,12 @@ type MetaFactory interface {
 }
 
 // DefaultMetaFactory is a default factory for versioning objects in JSON. The object
-// in memory and in the default JSON serialization will use the "kind" and "apiVersion"
+// in memory and in the default JSON serialization will use the "kind" and "api_version"
 // fields.
 var DefaultMetaFactory = SimpleMetaFactory{}
 
 // SimpleMetaFactory provides default methods for retrieving the type and version of objects
-// that are identified with an "apiVersion" and "kind" fields in their JSON
+// that are identified with an "api_version" and "kind" fields in their JSON
 // serialization. It may be parameterized with the names of the fields in memory, or an
 // optional list of base structs to search for those fields in memory.
 type SimpleMetaFactory struct {
@@ -34,7 +34,7 @@ type SimpleMetaFactory struct {
 func (SimpleMetaFactory) Interpret(data []byte) (*schema.GroupVersionKind, error) {
 	findKind := struct {
 		// +optional
-		APIVersion string `json:"apiVersion,omitempty"`
+		APIVersion string `json:"api_version,omitempty"`
 		// +optional
 		Kind string `json:"kind,omitempty"`
 	}{}

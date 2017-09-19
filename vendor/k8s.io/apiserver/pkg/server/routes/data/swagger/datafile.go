@@ -11089,8 +11089,8 @@ var cookies = {};
 var models = {};
 
 SwaggerClient.prototype.buildFrom1_2Spec = function (response) {
-  if (response.apiVersion != null) {
-    this.apiVersion = response.apiVersion;
+  if (response.api_version != null) {
+    this.api_version = response.api_version;
   }
   this.apis = {};
   this.apisArray = [];
@@ -11141,8 +11141,8 @@ SwaggerClient.prototype.buildFrom1_2Spec = function (response) {
 
 SwaggerClient.prototype.buildFrom1_1Spec = function (response) {
   log('This API is using a deprecated version of Swagger!  Please see http://github.com/wordnik/swagger-core/wiki for more info');
-  if (response.apiVersion != null)
-    this.apiVersion = response.apiVersion;
+  if (response.api_version != null)
+    this.api_version = response.api_version;
   this.apis = {};
   this.apisArray = [];
   this.produces = response.produces;
@@ -12978,8 +12978,8 @@ var _third_partySwaggerUiLibSwaggerJs = []byte(`// swagger.js
   };
 
   SwaggerApi.prototype.buildFromSpec = function (response) {
-    if (response.apiVersion != null) {
-      this.apiVersion = response.apiVersion;
+    if (response.api_version != null) {
+      this.api_version = response.api_version;
     }
     this.apis = {};
     this.apisArray = [];
@@ -13032,8 +13032,8 @@ var _third_partySwaggerUiLibSwaggerJs = []byte(`// swagger.js
 
   SwaggerApi.prototype.buildFrom1_1Spec = function (response) {
     log("This API is using a deprecated version of Swagger!  Please see http://github.com/wordnik/swagger-core/wiki for more info");
-    if (response.apiVersion != null)
-      this.apiVersion = response.apiVersion;
+    if (response.api_version != null)
+      this.api_version = response.api_version;
     this.apis = {};
     this.apisArray = [];
     this.produces = response.produces;

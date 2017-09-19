@@ -21,7 +21,7 @@ package runtime
 // +k8s:openapi-gen=true
 type TypeMeta struct {
 	// +optional
-	APIVersion string `json:"apiVersion,omitempty" yaml:"apiVersion,omitempty"`
+	APIVersion string `json:"api_version,omitempty" yaml:"api_version,omitempty"`
 	// +optional
 	Kind string `json:"kind,omitempty" yaml:"kind,omitempty"`
 }
@@ -57,7 +57,7 @@ const (
 // // On the wire, the JSON will look something like this:
 // {
 //	"kind":"MyAPIObject",
-//	"apiVersion":"v1",
+//	"api_version":"v1",
 //	"myPlugin": {
 //		"kind":"PluginA",
 //		"aOption":"foo",

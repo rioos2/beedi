@@ -87,7 +87,7 @@ func NewMissingVersionErr(data string) error {
 }
 
 func (k *missingVersionErr) Error() string {
-	return fmt.Sprintf("Object 'apiVersion' is missing in '%s'", k.data)
+	return fmt.Sprintf("Object 'api_version' is missing in '%s'", k.data)
 }
 
 func IsMissingVersion(err error) bool {

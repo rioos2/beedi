@@ -313,7 +313,7 @@ const (
 	eventInvolvedNamespace       = "involvedObject.namespace"
 	eventInvolvedName            = "involvedObject.name"
 	eventInvolvedUID             = "involvedObject.uid"
-	eventInvolvedAPIVersion      = "involvedObject.apiVersion"
+	eventInvolvedAPIVersion      = "involvedObject.api_version"
 	eventInvolvedResourceVersion = "involvedObject.resourceVersion"
 	eventInvolvedFieldPath       = "involvedObject.fieldPath"
 )

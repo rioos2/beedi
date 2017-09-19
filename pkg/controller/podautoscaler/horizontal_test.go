@@ -71,7 +71,7 @@ func alwaysReady() bool { return true }
 
 type fakeResource struct {
 	name       string
-	apiVersion string
+	api_version string
 	kind       string
 }
 
@@ -154,7 +154,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 	if tc.resource == nil {
 		tc.resource = &fakeResource{
 			name:       "test-rc",
-			apiVersion: "extensions/v1beta1",
+			api_version: "extensions/v1beta1",
 			kind:       "replicationcontrollers",
 		}
 	}
@@ -177,7 +177,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 						ScaleTargetRef: autoscalingv2.CrossVersionObjectReference{
 							Kind:       tc.resource.kind,
 							Name:       tc.resource.name,
-							APIVersion: tc.resource.apiVersion,
+							APIVersion: tc.resource.api_version,
 						},
 						MinReplicas: &tc.minReplicas,
 						MaxReplicas: tc.maxReplicas,
@@ -678,7 +678,7 @@ func TestScaleUpDeployment(t *testing.T) {
 		useMetricsApi:       true,
 		resource: &fakeResource{
 			name:       "test-dep",
-			apiVersion: "extensions/v1beta1",
+			api_version: "extensions/v1beta1",
 			kind:       "deployments",
 		},
 	}
@@ -698,7 +698,7 @@ func TestScaleUpReplicaSet(t *testing.T) {
 		useMetricsApi:       true,
 		resource: &fakeResource{
 			name:       "test-replicaset",
-			apiVersion: "extensions/v1beta1",
+			api_version: "extensions/v1beta1",
 			kind:       "replicasets",
 		},
 	}

@@ -86,7 +86,7 @@ func (gv GroupVersion) Empty() bool {
 // String puts "group" and "version" into a single "group/version" string. For the legacy v1
 // it returns "v1".
 func (gv GroupVersion) String() string {
-	// special case the internal apiVersion for the legacy kube types
+	// special case the internal api_version for the legacy kube types
 	if gv.Empty() {
 		return ""
 	}

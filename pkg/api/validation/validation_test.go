@@ -2801,7 +2801,7 @@ func TestValidateEnv(t *testing.T) {
 					},
 				},
 			}},
-			expectedError: `[0].valueFrom.fieldRef.apiVersion: Required value`,
+			expectedError: `[0].valueFrom.fieldRef.api_version: Required value`,
 		},
 		{
 			name: "invalid fieldPath",
@@ -7366,7 +7366,7 @@ func TestValidateNode(t *testing.T) {
 							        {
 							            "podSignature": {
 							                "podController": {
-							                    "apiVersion": "v1",
+							                    "api_version": "v1",
 							                    "kind": "ReplicationController",
 							                    "name": "foo",
 							                    "uid": "abcdef123456",
@@ -7570,7 +7570,7 @@ func TestValidateNode(t *testing.T) {
 							        {
 							            "podSignature": {
 							                "podController": {
-							                    "apiVersion": "v1",
+							                    "api_version": "v1",
 							                    "kind": "ReplicationController",
 							                    "name": "foo",
                                                                            "uid": "abcdef123456",
@@ -7836,7 +7836,7 @@ func TestValidateNodeUpdate(t *testing.T) {
 							        {
 							            "podSignature": {
 							                "podController": {
-							                    "apiVersion": "v1",
+							                    "api_version": "v1",
 							                    "kind": "ReplicationController",
 							                    "name": "foo",
                                                                            "uid": "abcdef123456",
@@ -7888,7 +7888,7 @@ func TestValidateNodeUpdate(t *testing.T) {
 							        {
 							            "podSignature": {
 							                "podController": {
-							                    "apiVersion": "v1",
+							                    "api_version": "v1",
 							                    "kind": "ReplicationController",
 							                    "name": "foo",
 							                    "uid": "abcdef123456",

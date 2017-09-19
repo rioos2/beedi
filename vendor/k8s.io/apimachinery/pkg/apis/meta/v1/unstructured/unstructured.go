@@ -265,7 +265,7 @@ func extractOwnerReference(src interface{}) metav1.OwnerReference {
 	return metav1.OwnerReference{
 		Kind:               getNestedString(v, "kind"),
 		Name:               getNestedString(v, "name"),
-		APIVersion:         getNestedString(v, "apiVersion"),
+		APIVersion:         getNestedString(v, "api_version"),
 		UID:                (types.UID)(getNestedString(v, "uid")),
 		Controller:         controllerPtr,
 		BlockOwnerDeletion: blockOwnerDeletionPtr,
@@ -276,7 +276,7 @@ func setOwnerReference(src metav1.OwnerReference) map[string]interface{} {
 	ret := make(map[string]interface{})
 	setNestedField(ret, src.Kind, "kind")
 	setNestedField(ret, src.Name, "name")
-	setNestedField(ret, src.APIVersion, "apiVersion")
+	setNestedField(ret, src.APIVersion, "api_version")
 	setNestedField(ret, string(src.UID), "uid")
 	// json.Unmarshal() extracts boolean json fields as bool, not as *bool and hence extractOwnerReference()
 	// expects bool or a missing field, not *bool. So if pointer is nil, fields are omitted from the ret object.
@@ -337,11 +337,11 @@ func (u *Unstructured) SetOwnerReferences(references []metav1.OwnerReference) {
 }
 
 func (u *Unstructured) GetAPIVersion() string {
-	return getNestedString(u.Object, "apiVersion")
+	return getNestedString(u.Object, "api_version")
 }
 
 func (u *Unstructured) SetAPIVersion(version string) {
-	u.setNestedField(version, "apiVersion")
+	u.setNestedField(version, "api_version")
 }
 
 func (u *Unstructured) GetKind() string {
@@ -557,11 +557,11 @@ func (u *UnstructuredList) setNestedField(value interface{}, fields ...string) {
 }
 
 func (u *UnstructuredList) GetAPIVersion() string {
-	return getNestedString(u.Object, "apiVersion")
+	return getNestedString(u.Object, "api_version")
 }
 
 func (u *UnstructuredList) SetAPIVersion(version string) {
-	u.setNestedField(version, "apiVersion")
+	u.setNestedField(version, "api_version")
 }
 
 func (u *UnstructuredList) GetKind() string {

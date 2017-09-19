@@ -42,7 +42,7 @@ var _ = ctxhttp.Do
 
 const apiId = "container:v1"
 const apiName = "container"
-const apiVersion = "v1"
+const api_version = "v1"
 const basePath = "https://container.googleapis.com/"
 
 // OAuth2 scopes used by this API.

@@ -41,9 +41,9 @@ const (
 )
 
 func RegisterHandlers(mux httpmux.Mux, m manager.Manager) error {
-	apiVersions := getApiVersions()
-	supportedApiVersions := make(map[string]ApiVersion, len(apiVersions))
-	for _, v := range apiVersions {
+	api_versions := getApiVersions()
+	supportedApiVersions := make(map[string]ApiVersion, len(api_versions))
+	for _, v := range api_versions {
 		supportedApiVersions[v.Version()] = v
 	}
 
@@ -60,7 +60,7 @@ func RegisterHandlers(mux httpmux.Mux, m manager.Manager) error {
 var apiRegexp = regexp.MustCompile(`/api/([^/]+)/?([^/]+)?(.*)`)
 
 const (
-	apiVersion = iota + 1
+	api_version = iota + 1
 	apiRequestType
 	apiRequestArgs
 )
@@ -95,7 +95,7 @@ func handleRequest(supportedApiVersions map[string]ApiVersion, m manager.Manager
 	if len(requestElements) == 0 {
 		return fmt.Errorf("malformed request %q", request)
 	}
-	version := requestElements[apiVersion]
+	version := requestElements[api_version]
 	requestType := requestElements[apiRequestType]
 	requestArgs := strings.Split(requestElements[apiRequestArgs], "/")
 

@@ -90,7 +90,7 @@ package factory
 //
 // 	configData = []byte(`{
 // 		"kind" : "Policy",
-// 		"apiVersion" : "v1",
+// 		"api_version" : "v1",
 // 		"predicates" : [
 // 			{"name" : "TestZoneAffinity", "argument" : {"serviceAffinity" : {"labels" : ["zone"]}}},
 // 			{"name" : "TestRequireZone", "argument" : {"labelsPresence" : {"labels" : ["zone"], "presence" : true}}},
@@ -148,7 +148,7 @@ package factory
 //
 // 	configData = []byte(`{
 // 		"kind" : "Policy",
-// 		"apiVersion" : "v1",
+// 		"api_version" : "v1",
 // 		"predicates" : [
 // 			{"name" : "TestZoneAffinity", "argument" : {"serviceAffinity" : {"labels" : ["zone"]}}},
 // 			{"name" : "TestRequireZone", "argument" : {"labelsPresence" : {"labels" : ["zone"], "presence" : true}}},

@@ -59,11 +59,11 @@ func recordError(operation string, err error) {
 	}
 }
 
-func (in instrumentedRuntimeService) Version(apiVersion string) (*runtimeapi.VersionResponse, error) {
+func (in instrumentedRuntimeService) Version(api_version string) (*runtimeapi.VersionResponse, error) {
 	const operation = "version"
 	defer recordOperation(operation, time.Now())
 
-	out, err := in.service.Version(apiVersion)
+	out, err := in.service.Version(api_version)
 	recordError(operation, err)
 	return out, err
 }

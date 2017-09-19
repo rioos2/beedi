@@ -722,7 +722,7 @@ func AddFieldLabelConversionsForEvent(scheme *runtime.Scheme) error {
 				"involvedObject.namespace",
 				"involvedObject.name",
 				"involvedObject.uid",
-				"involvedObject.apiVersion",
+				"involvedObject.api_version",
 				"involvedObject.resourceVersion",
 				"involvedObject.fieldPath",
 				"reason",

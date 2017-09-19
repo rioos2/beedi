@@ -36,7 +36,7 @@ type TypeMeta struct {
 	// may reject unrecognized values.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#resources
 	// +optional
-	//APIVersion string `json:"apiVersion,omitempty" protobuf:"bytes,2,opt,name=apiVersion"`
+	//APIVersion string `json:"api_version,omitempty" protobuf:"bytes,2,opt,name=api_version"`
 	APIVersion string `json:"api_version"`
 }
 
@@ -776,12 +776,12 @@ func FieldSelectorQueryParam(version string) string {
 }
 
 // String returns available api versions as a human-friendly version string.
-func (apiVersions APIVersions) String() string {
-	return strings.Join(apiVersions.Versions, ",")
+func (api_versions APIVersions) String() string {
+	return strings.Join(api_versions.Versions, ",")
 }
 
-func (apiVersions APIVersions) GoString() string {
-	return apiVersions.String()
+func (api_versions APIVersions) GoString() string {
+	return api_versions.String()
 }
 
 // Patch is provided to give a concrete name and type to the Kubernetes PATCH request body.

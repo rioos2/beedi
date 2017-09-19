@@ -42,7 +42,7 @@ var _ = ctxhttp.Do
 
 const apiId = "cloudmonitoring:v2beta2"
 const apiName = "cloudmonitoring"
-const apiVersion = "v2beta2"
+const api_version = "v2beta2"
 const basePath = "https://www.googleapis.com/cloudmonitoring/v2beta2/projects/"
 
 // OAuth2 scopes used by this API.
