@@ -60,13 +60,13 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
-	// dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
+	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu/nvidia"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/container/kuberuntime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
@@ -343,6 +343,7 @@ func getRuntimeAndImageServices(config *componentconfig.NodeletConfiguration) (i
 // NewMainNodelet instantiates a new Nodelet object along with all the required internal modules.
 // No initialization of Nodelet and its modules should happen here.
 func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (*Nodelet, error) {
+
 	if nodeCfg.RootDirectory == "" {
 		return nil, fmt.Errorf("invalid root directory %q", nodeCfg.RootDirectory)
 	}
@@ -448,6 +449,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	if err != nil {
 		return nil, err
 	}
+
 	evictionConfig := eviction.Config{
 		PressureTransitionPeriod: nodeCfg.EvictionPressureTransitionPeriod.Duration,
 		MaxPodGracePeriodSeconds: int64(nodeCfg.EvictionMaxPodGracePeriod),
@@ -468,6 +470,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		nodeLW := cache.NewListWatchFromClient(nodeDeps.KubeClient.Core().RESTClient(), "nodes", metav1.NamespaceAll, fieldSelector)
 		cache.NewReflector(nodeLW, &v1.Node{}, nodeIndexer, 0).Run()
 	}
+
 	nodeInfo := &predicates.CachedNodeInfo{NodeLister: corelisters.NewNodeLister(nodeIndexer)}
 
 	// TODO: get the real node object of ourself,
@@ -497,6 +500,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 			clusterDNS = append(clusterDNS, ip)
 		}
 	}
+
 	httpClient := &http.Client{}
 
 	nlet := &Nodelet{
@@ -636,43 +640,43 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 
 		switch nodeCfg.ContainerRuntime {
 		case nodetypes.DockerContainerRuntime:
-			// // Create and start the CRI shim running as a grpc server.
-			// streamingConfig := getStreamingConfig(nodeCfg, nodeDeps)
-			// ds, err := dockershim.NewDockerService(nodeDeps.DockerClient, nodeCfg.SeccompProfileRoot, crOptions.PodSandboxImage,
-			// 	streamingConfig, &pluginSettings, nodeCfg.RuntimeCgroups, nodeCfg.CgroupDriver, crOptions.DockerExecHandlerName,
-			// 	crOptions.DockershimRootDirectory, crOptions.DockerDisableSharedPID)
-			// if err != nil {
-			// 	return nil, err
-			// }
-			// if err := ds.Start(); err != nil {
-			// 	glog.V(4).Infof("DockerService start Error : %v",err)
-			// 	return nil, err
-			//
-			// }
-			// // For now, the CRI shim redirects the streaming requests to the
-			// // nodelet, which handles the requests using DockerService..
-			// nlet.criHandler = ds
+			// Create and start the CRI shim running as a grpc server.
+			streamingConfig := getStreamingConfig(nodeCfg, nodeDeps)
+			ds, err := dockershim.NewDockerService(nodeDeps.DockerClient, nodeCfg.SeccompProfileRoot, crOptions.PodSandboxImage,
+				streamingConfig, &pluginSettings, nodeCfg.RuntimeCgroups, nodeCfg.CgroupDriver, crOptions.DockerExecHandlerName,
+				crOptions.DockershimRootDirectory, crOptions.DockerDisableSharedPID)
+			if err != nil {
+				return nil, err
+			}
+			if err := ds.Start(); err != nil {
+				glog.V(4).Infof("DockerService start Error : %v",err)
+				return nil, err
 
-			// // The unix socket for nodelet <-> dockershim communication.
-			// glog.V(5).Infof("RemoteRuntimeEndpoint: %q, RemoteImageEndpoint: %q",
-			// 	nodeCfg.RemoteRuntimeEndpoint,
-			// 	nodeCfg.RemoteImageEndpoint)
-			// glog.V(2).Infof("Starting the GRPC server for the docker CRI shim.")
-			// server := dockerremote.NewDockerServer(nodeCfg.RemoteRuntimeEndpoint, ds)
-			// if err := server.Start(); err != nil {
-			// 	glog.V(4).Infof("Remote Docker Service Start Error : %v",err)
-			// 	return nil, err
-			// }
+			}
+			// For now, the CRI shim redirects the streaming requests to the
+			// nodelet, which handles the requests using DockerService..
+			nlet.criHandler = ds
 
-			// // Create dockerLegacyService when the logging driver is not supported.
-			// supported, err := dockershim.IsCRISupportedLogDriver(nodeDeps.DockerClient)
-			// if err != nil {
-			// 	glog.V(4).Infof("IsCRISupportedLogDriver Error : %v",err)
-			// 	return nil, err
-			// }
-			// if !supported {
-			// 	nlet.dockerLegacyService = dockershim.NewDockerLegacyService(nodeDeps.DockerClient)
-			// }
+			// The unix socket for nodelet <-> dockershim communication.
+			glog.V(5).Infof("RemoteRuntimeEndpoint: %q, RemoteImageEndpoint: %q",
+				nodeCfg.RemoteRuntimeEndpoint,
+				nodeCfg.RemoteImageEndpoint)
+			glog.V(2).Infof("Starting the GRPC server for the docker CRI shim.")
+			server := dockerremote.NewDockerServer(nodeCfg.RemoteRuntimeEndpoint, ds)
+			if err := server.Start(); err != nil {
+				glog.V(4).Infof("Remote Docker Service Start Error : %v",err)
+				return nil, err
+			}
+
+			// Create dockerLegacyService when the logging driver is not supported.
+			supported, err := dockershim.IsCRISupportedLogDriver(nodeDeps.DockerClient)
+			if err != nil {
+				glog.V(4).Infof("IsCRISupportedLogDriver Error : %v",err)
+				return nil, err
+			}
+			if !supported {
+				nlet.dockerLegacyService = dockershim.NewDockerLegacyService(nodeDeps.DockerClient)
+			}
 		case nodetypes.RemoteContainerRuntime:
 			// No-op.
 			break
@@ -681,48 +685,46 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 
 
-		// runtimeService, imageService, err := getRuntimeAndImageServices(nodeCfg)
-		// if err != nil {
-		// 	return nil, err
-		// }
-		//
+		runtimeService, imageService, err := getRuntimeAndImageServices(nodeCfg)
+		if err != nil {
+			return nil, err
+		}
 
-		// runtime, err := kuberuntime.NewKubeGenericRuntimeManager(
-		// 	nodecontainer.FilterEventRecorder(nodeDeps.Recorder),
-		// 	nlet.livenessManager,
-		// 	containerRefManager,
-		// 	machineInfo,
-		// 	nlet.podManager,
-		// 	nodeDeps.OSInterface,
-		// 	nlet,
-		// 	httpClient,
-		// 	imageBackOff,
-		// 	nodeCfg.SerializeImagePulls,
-		// 	float32(nodeCfg.RegistryPullQPS),
-		// 	int(nodeCfg.RegistryBurst),
-		// 	nodeCfg.CPUCFSQuota,
-		// 	runtimeService,
-		// 	imageService,
-		// )
-		// if err != nil {
-		// 	return nil, err
-		// }
-		// nlet.containerRuntime = runtime
-		// nlet.runner = runtime
 
+		runtime, err := kuberuntime.NewKubeGenericRuntimeManager(
+			nodecontainer.FilterEventRecorder(nodeDeps.Recorder),
+			nlet.livenessManager,
+			containerRefManager,
+			machineInfo,
+			nlet.podManager,
+			nodeDeps.OSInterface,
+			nlet,
+			httpClient,
+			imageBackOff,
+			nodeCfg.SerializeImagePulls,
+			float32(nodeCfg.RegistryPullQPS),
+			int(nodeCfg.RegistryBurst),
+			nodeCfg.CPUCFSQuota,
+			runtimeService,
+			imageService,
+		)
+		if err != nil {
+			return nil, err
+		}
+		nlet.containerRuntime = runtime
+		nlet.runner = runtime
 		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices)
 		if err != nil {
 			glog.Errorf("Initializing server failed: %v", err)
-			// os.Exit(1)
-			return nil, err
+			os.Exit(1)
+			// return nil, err
 		}
 		glog.V(1).Infof("Starting server on socket %s", listen)
 		if err = server.Serve(listen); err != nil {
 			glog.Errorf("Serving failed: %v", err)
-			// os.Exit(1)
-			return nil, err
+			os.Exit(1)
+			// return nil, err
 		}
-
 		nlet.machineRuntime = server
 
 	} else {
@@ -758,7 +760,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		nlet.containerRuntime = runtime
 		nlet.runner = nodecontainer.DirectStreamingRunner(runtime)
 	}
-
 	// TODO: Factor out "StatsProvider" from Nodelet so we don't have a cyclic dependency
 	nlet.resourceAnalyzer = stats.NewResourceAnalyzer(nlet, nodeCfg.VolumeStatsAggPeriod.Duration, nlet.containerRuntime)
 
@@ -766,7 +767,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nlet.runtimeState = newRuntimeState(maxWaitForContainerRuntime)
 	nlet.runtimeState.addHealthCheck("PLEG", nlet.pleg.Healthy)
 	nlet.updatePodCIDR(nodeCfg.PodCIDR)
-
 	// setup containerGC
 	containerGC, err := nodecontainer.NewContainerGC(nlet.containerRuntime, containerGCPolicy, nlet.sourcesReady)
 	if err != nil {
@@ -774,7 +774,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	}
 	nlet.containerGC = containerGC
 	nlet.containerDeletor = newPodContainerDeletor(nlet.containerRuntime, integer.IntMax(containerGCPolicy.MaxPerPodContainer, minDeadContainerInPod))
-
 	// setup imageManager
 	imageManager, err := images.NewImageGCManager(nlet.containerRuntime, nodeDeps.CAdvisorInterface, nodeDeps.Recorder, nodeRef, imageGCPolicy)
 	if err != nil {
@@ -783,7 +782,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nlet.imageManager = imageManager
 
 	nlet.statusManager = status.NewManager(nlet.kubeClient, nlet.podManager, nlet)
-
 	if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && nodeDeps.TLSOptions != nil {
 		var ips []net.IP
 		cfgAddress := net.ParseIP(nodeCfg.Address)
@@ -810,7 +808,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 			return cert, nil
 		}
 	}
-
 	nlet.probeManager = prober.NewManager(
 		nlet.statusManager,
 		nlet.livenessManager,
@@ -823,7 +820,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	if err != nil {
 		return nil, err
 	}
-
 	// If the experimentalMounterPathFlag is set, we do not want to
 	// check node capabilities since the mount path is not the default
 	if len(nodeCfg.ExperimentalMounterPath) != 0 {
@@ -843,7 +839,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		nodeDeps.Recorder,
 		nodeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount,
 		nodeCfg.KeepTerminatedPodVolumes)
-
 	runtimeCache, err := nodecontainer.NewRuntimeCache(nlet.containerRuntime)
 	if err != nil {
 		return nil, err
@@ -870,10 +865,12 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	if err != nil {
 		return nil, err
 	}
+
 	safeWhitelist, err := sysctl.NewWhitelist(sysctl.SafeSysctlWhitelist(), v1.SysctlsPodAnnotationKey)
 	if err != nil {
 		return nil, err
 	}
+
 	// Safe, whitelisted sysctls can always be used as unsafe sysctls in the spec
 	// Hence, we concatenate those two lists.
 	safeAndUnsafeSysctls := append(sysctl.SafeSysctlWhitelist(), nodeCfg.AllowedUnsafeSysctls...)
@@ -911,10 +908,12 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 			glog.Errorf("Accelerators feature is supported with docker runtime only. Disabling this feature internally.")
 		}
 	}
+
 	// Set GPU manager to a stub implementation if it is not enabled or cannot be supported.
 	if nlet.gpuManager == nil {
 		nlet.gpuManager = gpu.NewGPUManagerStub()
 	}
+
 	// Finally, put the most recent version of the config on the Nodelet, so
 	// people can see how it was configured.
 	nlet.nodeletConfiguration = *nodeCfg
@@ -1399,6 +1398,7 @@ func (kl *Nodelet) initializeRuntimeDependentModules() {
 
 // Run starts the nodelet reacting to config updates
 func (kl *Nodelet) Run(updates <-chan nodetypes.AssemblyUpdate) {
+			fmt.Println("***********nodelet.Run****************",kl.kubeClient)
 	if kl.logServer == nil {
 		kl.logServer = http.StripPrefix("/logs/", http.FileServer(http.Dir("/var/log/")))
 	}
@@ -1414,8 +1414,9 @@ func (kl *Nodelet) Run(updates <-chan nodetypes.AssemblyUpdate) {
 
 	// Start volume manager
 	go kl.volumeManager.Run(kl.sourcesReady, wait.NeverStop)
-
+		fmt.Println("***********nodelet.Run****************",kl.kubeClient)
 	if kl.kubeClient != nil {
+		fmt.Println("***********kl.kubeClient****************",kl.kubeClient)
 		// Start syncing node status immediately, this may set up things the runtime needs to run.
 		go wait.Until(kl.syncNodeStatus, kl.nodeStatusUpdateFrequency, wait.NeverStop)
 	}

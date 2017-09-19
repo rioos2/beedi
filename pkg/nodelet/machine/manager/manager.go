@@ -159,7 +159,15 @@ func (v *VirtletManager) Serve(addr string) error {
 		return err
 	}
 	defer ln.Close()
-	return v.server.Serve(ln)
+	go func() {
+		if err := v.server.Serve(ln); err != nil {
+			glog.Errorf("failed to start grpc serve: %v", err)
+			// os.Exit(1)
+			return
+		}
+	}()
+
+	return nil
 }
 
 func (v *VirtletManager) Stop() {
