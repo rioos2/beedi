@@ -117,28 +117,6 @@ func Run(s *options.CMServer) error {
 		glog.Fatalf("Invalid API configuration: %v", err)
 	}
 	leaderElectionClient := clientset.NewForConfigOrDie(restclient.AddUserAgent(kubeconfig, "leader-election"))
-  
-	go func() {
-		mux := http.NewServeMux()
-		healthz.InstallHandler(mux)
-		if s.EnableProfiling {
-			mux.HandleFunc("/debug/pprof/", pprof.Index)
-			mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
-			mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
-			mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
-			if s.EnableContentionProfiling {
-				goruntime.SetBlockProfileRate(1)
-			}
-		}
-		configz.InstallHandler(mux)
-		//mux.Handle("/metrics", prometheus.Handler())
-
-		server := &http.Server{
-			Addr:    net.JoinHostPort(s.Address, strconv.Itoa(int(s.Port))),
-			Handler: mux,
-		}
-		glog.Fatal(server.ListenAndServe())
-	}()
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
@@ -171,6 +149,34 @@ func Run(s *options.CMServer) error {
 		}
 
 		ctx.InformerFactory.Start(ctx.Stop)
+
+		go func() {
+			mux := http.NewServeMux()
+			healthz.InstallHandler(mux)
+			if s.EnableProfiling {
+				mux.HandleFunc("/debug/pprof/", pprof.Index)
+				mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+				mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+				mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+				if s.EnableContentionProfiling {
+					goruntime.SetBlockProfileRate(1)
+				}
+			}
+			configz.InstallHandler(mux)
+
+			/*MEGAM*/
+			/* asssembly bootstrap */
+			/* update/create secret into assembly */
+			assemblyBootstrap(mux, kubeconfig.AssemblyId, ctx)
+			//mux.Handle("/metrics", prometheus.Handler())
+			glog.Infof("Controller Server Address: %+v\n", s.Address)
+			glog.Infof("Controller Server Port: %+v\n", s.Port)
+			server := &http.Server{
+				Addr:    net.JoinHostPort(s.Address, strconv.Itoa(int(s.Port))),
+				Handler: mux,
+			}
+			glog.Fatal(server.ListenAndServe())
+		}()
 
 		select {}
 	}
