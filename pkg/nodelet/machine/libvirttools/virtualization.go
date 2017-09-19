@@ -915,11 +915,10 @@ func (v *VirtualizationTool) ListContainers(filter *kubeapi.ContainerFilter) ([]
 }
 
 func (v *VirtualizationTool) ContainerStatus(containerId string) (*kubeapi.ContainerStatus, error) {
-	domain, err := v.domainConn.LookupDomainByUUIDString(containerId)
+	_, err := v.domainConn.LookupDomainByUUIDString(containerId)
 	if err != nil {
 		return nil, err
 	}
-	glog.V(4).Infof("*****************************************888%v",domain)
 
 	// containerInfo, err := v.getContainerInfo(domain, containerId)
 	// if err != nil {
