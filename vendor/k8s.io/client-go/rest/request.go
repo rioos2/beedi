@@ -149,8 +149,8 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
-  r.SetHeader("Authorization", "Bearer lW9ItMOBxPX74VDa11")
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
+  r.SetHeader("Authorization", "Bearer TwSAC3ZgfzBZd6biz7")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "rathishvbr@megam.io")
 	return r
 }
 
@@ -809,6 +809,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	// TODO: Change to a timeout based approach.
 	maxRetries := 10
 	retries := 0
+
 	for {
 		url := r.URL().String()
 		req, err := http.NewRequest(r.verb, url, r.body)
@@ -819,8 +820,10 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			req = req.WithContext(r.ctx)
 		}
 
-		r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
-		r.SetHeader("Authorization", "Bearer JGj9VlgkmGFsz26YS1")
+		// r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
+		// r.SetHeader("Authorization", "Bearer JGj9VlgkmGFsz26YS1")
+		r.SetHeader("Authorization", "Bearer TwSAC3ZgfzBZd6biz7")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "rathishvbr@megam.io")
 
 		req.Header = r.headers
 

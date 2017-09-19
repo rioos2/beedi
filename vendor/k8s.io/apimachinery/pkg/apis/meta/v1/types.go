@@ -37,7 +37,7 @@ type TypeMeta struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#resources
 	// +optional
 	//APIVersion string `json:"apiVersion,omitempty" protobuf:"bytes,2,opt,name=apiVersion"`
-	APIVersion string `json:"apiVersion,omitempty"`
+	APIVersion string `json:"api_version,omitempty"`
 }
 
 // ListMeta describes metadata that synthetic resources must have, including lists and
@@ -77,7 +77,7 @@ type ObjectMeta struct {
 	// Cannot be updated.
 	// More info: http://kubernetes.io/docs/user-guide/identifiers#names
 	// +optional
-	Name string `json:"name,omitempty"`
+	Name string `json:"name"`
 
 	// GenerateName is an optional prefix, used by the server, to generate a unique
 	// name ONLY IF the Name field has not been provided.
@@ -106,7 +106,7 @@ type ObjectMeta struct {
 	// Cannot be updated.
 	// More info: http://kubernetes.io/docs/user-guide/namespaces
 	// +optional
-	Namespace string `json:"namespace,omitempty"`
+	Namespace string `json:"namespace"`
 
 	// SelfLink is a URL representing this object.
 	// Populated by the system.
@@ -122,7 +122,7 @@ type ObjectMeta struct {
 	// Read-only.
 	// More info: http://kubernetes.io/docs/user-guide/identifiers#uids
 	// +optional
-	UID types.UID `json:"uid,omitempty"`
+	UID types.UID `json:"uid"`
 
 	// An opaque value that represents the internal version of this object that can
 	// be used by clients to determine when objects have changed. May be used for optimistic
@@ -185,14 +185,14 @@ type ObjectMeta struct {
 	// and services.
 	// More info: http://kubernetes.io/docs/user-guide/labels
 	// +optional
-	Labels map[string]string `json:"labels,omitempty"`
+	Labels map[string]string `json:"labels"`
 
 	// Annotations is an unstructured key value map stored with a resource that may be
 	// set by external tools to store and retrieve arbitrary metadata. They are not
 	// queryable and should be preserved when modifying objects.
 	// More info: http://kubernetes.io/docs/user-guide/annotations
 	// +optional
-	Annotations map[string]string `json:"annotations,omitempty"`
+	Annotations map[string]string `json:"annotations"`
 
 	// List of objects depended by this object. If ALL objects in the list have
 	// been deleted, this object will be garbage collected. If this object is managed by a controller,
@@ -201,7 +201,7 @@ type ObjectMeta struct {
 	// +optional
 	// +patchMergeKey=uid
 	// +patchStrategy=merge
-	OwnerReferences []OwnerReference `json:"ownerReferences,omitempty"`
+	OwnerReferences []OwnerReference `json:"owner_references"`
 
 	// An initializer is a controller which enforces some system invariant at object creation time.
 	// This field is a list of initializers that have not yet acted on this object. If nil or empty,
@@ -226,7 +226,10 @@ type ObjectMeta struct {
 	// This is used to distinguish resources with same name and namespace in different clusters.
 	// This field is not set anywhere right now and apiserver is going to ignore it if set in create or update request.
 	// +optional
-	ClusterName string `json:"clusterName,omitempty"`
+	ClusterName string `json:"cluster_name"`
+
+
+	CreatedAt string `json:"created_at"`
 }
 
 // Initializers tracks the progress of initialization.
@@ -265,7 +268,7 @@ const (
 // is no namespace field.
 type OwnerReference struct {
 	// API version of the referent.
-	APIVersion string `json:"apiVersion"`
+	APIVersion string `json:"api_version"`
 	// Kind of the referent.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds
 	Kind string `json:"kind"`
@@ -285,7 +288,7 @@ type OwnerReference struct {
 	// To set this field, a user needs "delete" permission of the owner,
 	// otherwise 422 (Unprocessable Entity) will be returned.
 	// +optional
-	BlockOwnerDeletion *bool `json:"blockOwnerDeletion,omitempty"`
+	BlockOwnerDeletion *bool `json:"block_owner_deletion"`
 }
 
 // ListOptions is the query options to a standard REST list call.

@@ -19,7 +19,6 @@ package cache
 import (
 	"fmt"
 	"strings"
-
 	"k8s.io/apimachinery/pkg/api/meta"
 )
 
@@ -84,7 +83,8 @@ func MetaNamespaceKeyFunc(obj interface{}) (string, error) {
 	if len(meta.GetNamespace()) > 0 {
 		return meta.GetNamespace() + "/" + meta.GetName(), nil
 	}
-	return meta.GetName(), nil
+return meta.GetName(), nil
+	// return "assemblyfactorys/807133761224466432", nil
 }
 
 // SplitMetaNamespaceKey returns the namespace and name that
