@@ -31,7 +31,7 @@ import (
 	dockertypes "github.com/docker/engine-api/types"
 	dockercontainer "github.com/docker/engine-api/types/container"
 	"k8s.io/api/core/v1"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 )
 
 func DefaultMemorySwap() int64 {

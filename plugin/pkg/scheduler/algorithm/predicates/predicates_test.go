@@ -25,7 +25,7 @@ package predicates
 // 	"k8s.io/apimachinery/pkg/api/resource"
 // 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 // 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-// 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/container/apis"
+// 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 // 	schedulertesting "gitlab.com/rioos/beedi/plugin/pkg/scheduler/testing"

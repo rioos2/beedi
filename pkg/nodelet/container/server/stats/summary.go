@@ -24,7 +24,7 @@ import (
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kubetypes "k8s.io/apimachinery/pkg/types"
-	stats "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/stats/v1alpha1"
+	stats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"

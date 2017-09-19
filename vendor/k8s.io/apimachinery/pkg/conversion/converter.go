@@ -500,6 +500,7 @@ func (c *Converter) doConversion(src, dest interface{}, flags FieldMatchingFlags
 	// Leave something on the stack, so that calls to struct tag getters never fail.
 	s.srcStack.push(scopeStackElem{})
 	s.destStack.push(scopeStackElem{})
+
 	return f(sv, dv, s)
 }
 

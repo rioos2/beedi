@@ -28,7 +28,7 @@ import (
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	"k8s.io/client-go/tools/record"
 	kubeapi "gitlab.com/rioos/beedi/pkg/api"
-	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/stats/v1alpha1"
+	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"

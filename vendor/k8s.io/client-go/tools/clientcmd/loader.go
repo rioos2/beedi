@@ -168,7 +168,6 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 	if err := rules.Migrate(); err != nil {
 		return nil, err
 	}
-
 	errlist := []error{}
 
 	kubeConfigFiles := []string{}
@@ -191,7 +190,6 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 			// no work to do
 			continue
 		}
-
 		config, err := LoadFromFile(filename)
 		if os.IsNotExist(err) {
 			// skip missing files
@@ -379,7 +377,8 @@ func LoadFromFile(filename string) (*clientcmdapi.Config, error) {
 	if config.Contexts == nil {
 		config.Contexts = map[string]*clientcmdapi.Context{}
 	}
-
+  /*MEGAM*/
+	//config.AssemblyId =
 	return config, nil
 }
 
@@ -391,10 +390,12 @@ func Load(data []byte) (*clientcmdapi.Config, error) {
 	if len(data) == 0 {
 		return config, nil
 	}
-	decoded, _, err := clientcmdlatest.Codec.Decode(data, &schema.GroupVersionKind{Version: clientcmdlatest.Version, Kind: "Config"}, config)
+
+	decoded, _, err := clientcmdlatest.Codec.NewDecode(data, &schema.GroupVersionKind{Version: clientcmdlatest.Version, Kind: "Config"}, config)
 	if err != nil {
 		return nil, err
 	}
+
 	return decoded.(*clientcmdapi.Config), nil
 }
 

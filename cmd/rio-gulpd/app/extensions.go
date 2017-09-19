@@ -4,6 +4,7 @@ package app
 
 import (
  "gitlab.com/rioos/beedi/pkg/gulpd/assemblyup"
+// "fmt"
 //	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
@@ -16,6 +17,6 @@ func assemblyUP(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.ClientBuilder.ClientOrDie("assemblyup-controller"),
 	//).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
-  ).Run()
+  ).Run(ctx.Config.AssemblyId)
 	return true, nil
 }

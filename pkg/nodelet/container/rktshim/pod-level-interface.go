@@ -17,8 +17,8 @@ limitations under the License.
 package rktshim
 
 import (
-	nodeletapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/container/apis/cri/v1alpha1/runtime"
+	nodeletapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 )
 
 // PodSandboxManager provides basic operations to create/delete and examine

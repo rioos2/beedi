@@ -8,35 +8,36 @@ import (
   	"github.com/golang/glog"
     	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
   assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
-  	"gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
+  	// "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
+    riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
 
-// One of the following arguments must be non-nil: runningAssembly, status.
-// TODO: Modify containerRuntime.KillAssembly() to accept the right arguments.
-func (kl *Nodelet) killAssembly(assembly *v1.Assembly, runningAssembly *virtruntime.Assembly, status *virtruntime.AssemblyStatus, gracePeriodOverride *int64) error {
-	var p virtruntime.Assembly
-	if runningAssembly != nil {
-		p = *runningAssembly
-	} else if status != nil {
-		// p = virtruntime.ConvertAssemblyStatusToRunningAssembly(kl.GetRuntime().Type(), status)
-	} else {
-		return fmt.Errorf("one of the two arguments must be non-nil: runningAssembly, status")
-	}
-
-	// Call the container runtime KillAssembly method which stops all running containers of the assembly
-	if err := kl.machineRuntime.KillAssembly(assembly, p, gracePeriodOverride); err != nil {
-		return err
-	}
-	// if err := kl.containerManager.UpdateQOSCgroups(); err != nil {
-	// 	glog.V(2).Infof("Failed to update QoS cgroups while killing assembly: %v", err)
-	// }
-	return nil
-}
+// // One of the following arguments must be non-nil: runningAssembly, status.
+// // TODO: Modify containerRuntime.KillAssembly() to accept the right arguments.
+// func (kl *Nodelet) killAssembly(assembly *v1.Assembly, runningAssembly *riovirt.Assembly, status *riovirt.AssemblyStatus, gracePeriodOverride *int64) error {
+// 	var p riovirt.Assembly
+// 	if runningAssembly != nil {
+// 		p = *runningAssembly
+// 	} else if status != nil {
+// 		// p = riovirt.ConvertAssemblyStatusToRunningAssembly(kl.GetRuntime().Type(), status)
+// 	} else {
+// 		return fmt.Errorf("one of the two arguments must be non-nil: runningAssembly, status")
+// 	}
+//
+// 	// Call the container runtime KillAssembly method which stops all running containers of the assembly
+// 	if err := kl.machineRuntime.KillAssembly(assembly, p, gracePeriodOverride); err != nil {
+// 		return err
+// 	}
+// 	// if err := kl.containerManager.UpdateQOSCgroups(); err != nil {
+// 	// 	glog.V(2).Infof("Failed to update QoS cgroups while killing assembly: %v", err)
+// 	// }
+// 	return nil
+// }
 
 
 // generateAPIAssemblyStatus creates the final API assembly status for a assembly, given the
 // internal assembly status.
-func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStatus *virtruntime.AssemblyStatus) v1.AssemblyStatus {
+func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStatus *riovirt.AssemblyStatus) v1.AssemblyStatus {
 	glog.V(3).Infof("Generating status for %q", format.Assembly(assembly))
 
 	// // check if an internal module has requested the assembly is evicted.
@@ -77,7 +78,7 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 		} else {
       fmt.Println("Host IP :",hostIP.String())
 		//	s.HostIP = hostIP.String()
-			if virtruntime.IsHostNetworkAssembly(assembly) && len(assembly.IPs) == 0 {
+			if riovirt.IsHostNetworkAssembly(assembly) && len(assembly.IPs) == 0 {
 				// s.AssemblyIP = hostIP.String()
 			}
 		}
@@ -89,7 +90,7 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 // convertStatusToAPIAssemblyStatus creates an api AssemblyStatus for the given assembly from
 // the given internal assembly status.  It is purely transformative and does not
 // alter the nodelet state at all.
-func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assemblyStatus *virtruntime.AssemblyStatus) *v1.AssemblyStatus {
+func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assemblyStatus *riovirt.AssemblyStatus) *v1.AssemblyStatus {
 	var apiAssemblyStatus v1.AssemblyStatus
 	// apiAssemblyStatus.AssemblyIP = assemblyStatus.IP
 	// // set status for Assemblys created on versions of kube older than 1.6
