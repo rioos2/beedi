@@ -205,9 +205,9 @@ func TestAppliesTo(t *testing.T) {
 			subjects: []rbac.Subject{
 				{Kind: rbac.UserKind, Name: "barfoo"},
 				{Kind: rbac.GroupKind, Name: "foobar"},
-				{Kind: rbac.ServiceAccountKind, Namespace: "kube-system", Name: "default"},
+				{Kind: rbac.ServiceAccountKind, Namespace: "rioos-system", Name: "default"},
 			},
-			user:      &user.DefaultInfo{Name: "system:serviceaccount:kube-system:default"},
+			user:      &user.DefaultInfo{Name: "system:serviceaccount:rioos-system:default"},
 			namespace: "default",
 			appliesTo: true,
 			testCase:  "multiple subjects with a service account that matches",

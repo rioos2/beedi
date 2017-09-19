@@ -35,7 +35,7 @@ func addControllerRole(role rbac.ClusterRole) {
 	addClusterRoleLabel(controllerRoles)
 
 	controllerRoleBindings = append(controllerRoleBindings,
-		rbac.NewClusterBinding(role.Name).SAs("kube-system", role.Name[len(saRolePrefix):]).BindingOrDie())
+		rbac.NewClusterBinding(role.Name).SAs("rioos-system", role.Name[len(saRolePrefix):]).BindingOrDie())
 	addClusterRoleBindingLabel(controllerRoleBindings)
 }
 
