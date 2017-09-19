@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package resttest
-
+/*
 import (
 	"fmt"
 	"reflect"
@@ -1363,3 +1363,4 @@ func (t *Tester) testWatchLabels(obj runtime.Object, emitFn EmitFunc, labelsPass
 		}
 	}
 }
+*/
