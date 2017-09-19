@@ -344,6 +344,7 @@ func makeEventRecorder(s *componentconfig.NodeletConfiguration, nodeDeps *nodele
 }
 
 func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
+		glog.V(4).Infof("********run(****1***********")
 	// TODO: this should be replaced by a --standalone flag
 	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
 
@@ -399,18 +400,18 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 			}
 		}
 	}
-
+		glog.V(4).Infof("**********app.run()***1**********")
 	// Validate configuration.
 	if err := validateConfig(s); err != nil {
 		return err
 	}
-
+	glog.V(4).Infof("**********app.run()***2**********")
 	if nodeDeps == nil {
 		var aranClient clientset.Interface
 		var eventClient v1core.EventsGetter
 		var externalKubeClient clientgoclientset.Interface
 		var cloud cloudprovider.Interface
-
+	glog.V(4).Infof("**********app.run()***3**********")
 		if !cloudprovider.IsExternal(s.CloudProvider) && s.CloudProvider != componentconfigv1alpha1.AutoDetectCloudProvider {
 			cloud, err = cloudprovider.InitCloudProvider(s.CloudProvider, s.CloudConfigFile)
 			if err != nil {
@@ -422,7 +423,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 				glog.V(2).Infof("Successfully initialized cloud provider: %q from the config file: %q\n", s.CloudProvider, s.CloudConfigFile)
 			}
 		}
-
+	glog.V(4).Infof("**********app.run()***4**********")
 		nodeName, err := getNodeName(cloud, nodeutil.GetHostname(s.HostnameOverride))
 		if err != nil {
 			return err
@@ -433,11 +434,12 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 				return err
 			}
 		}
-
+	glog.V(4).Infof("**********app.run()***5**********")
 		clientConfig, err := CreateAPIServerClientConfig(s)
 
 		var clientCertificateManager certificate.Manager
 		if err == nil {
+				glog.V(4).Infof("**********app.run()***6**********")
 			if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletClientCertificate) {
 				nodeName, err := getNodeName(cloud, nodeutil.GetHostname(s.HostnameOverride))
 				if err != nil {
@@ -451,7 +453,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 					return err
 				}
 			}
-
+	glog.V(4).Infof("**********app.run()*********7****")
 			aranClient, err = clientset.NewForConfig(clientConfig)
 			if err != nil {
 				glog.Warningf("New aranClient from clientConfig error: %v", err)
@@ -460,10 +462,12 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 				clientCertificateManager.SetCertificateSigningRequestClient(aranClient.Certificates().CertificateSigningRequests())
 				clientCertificateManager.Start()
 			}
+				glog.V(4).Infof("**********app.run()***8**********")
 			externalKubeClient, err = clientgoclientset.NewForConfig(clientConfig)
 			if err != nil {
 				glog.Warningf("New aranClient from clientConfig error: %v", err)
 			}
+				glog.V(4).Infof("**********app.run()***9**********")
 			// make a separate client for events
 			eventClientConfig := *clientConfig
 			eventClientConfig.QPS = float32(s.EventRecordQPS)
@@ -482,7 +486,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 				glog.Warningf("No API client: %v", err)
 			}
 		}
-
+	glog.V(4).Infof("**********app.run()***10**********")
 		nodeDeps, err = UnsecuredNodeletDeps(s)
 		if err != nil {
 			return err
@@ -493,7 +497,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 		nodeDeps.ExternalKubeClient = externalKubeClient
 		nodeDeps.EventClient = eventClient
 	}
-
+	glog.V(4).Infof("**********app.run()***11**********")
 	nodeName, err := getNodeName(nodeDeps.Cloud, nodeutil.GetHostname(s.HostnameOverride))
 	if err != nil {
 		return err
@@ -506,7 +510,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 		}
 		nodeDeps.Auth = auth
 	}
-
+	glog.V(4).Infof("**********app.run()***12**********")
 	if nodeDeps.CAdvisorInterface == nil {
 		nodeDeps.CAdvisorInterface, err = cadvisor.New(s.Address, uint(s.CAdvisorPort), s.ContainerRuntime, s.RootDirectory)
 		if err != nil {
@@ -542,6 +546,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 		if err != nil {
 			return err
 		}
+			glog.V(4).Infof("**********app.run()***13**********")
 		nodeDeps.ContainerManager, err = cm.NewContainerManager(
 			nodeDeps.Mounter,
 			nodeDeps.CAdvisorInterface,
@@ -575,7 +580,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	if err := checkPermissions(); err != nil {
 		glog.Error(err)
 	}
-
+	glog.V(4).Infof("**********app.run()***14**********")
 	utilruntime.ReallyCrash = s.ReallyCrashForTesting
 
 	rand.Seed(time.Now().UTC().UnixNano())
@@ -585,13 +590,15 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	if err := oomAdjuster.ApplyOOMScoreAdj(0, int(s.OOMScoreAdj)); err != nil {
 		glog.Warning(err)
 	}
-
+	glog.V(4).Infof("**********app.run()***15**********")
 	if err := RunNodelet(&s.NodeletFlags, &s.NodeletConfiguration, nodeDeps, s.RunOnce, standaloneMode); err != nil {
 		return err
 	}
-
+	glog.V(4).Infof("**********app.run()***16**********")
 	if s.HealthzPort > 0 {
+			glog.V(4).Infof("**********app.run()***17**********")
 		healthz.DefaultHealthz()
+			glog.V(4).Infof("**********app.run()***18**********")
 		go wait.Until(func() {
 			err := http.ListenAndServe(net.JoinHostPort(s.HealthzBindAddress, strconv.Itoa(int(s.HealthzPort))), nil)
 			if err != nil {
@@ -599,7 +606,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 			}
 		}, 5*time.Second, wait.NeverStop)
 	}
-
+	glog.V(4).Infof("**********app.run()***19**********")
 	if s.RunOnce {
 		return nil
 	}
@@ -858,6 +865,7 @@ func addChaosToClientConfig(s *options.NodeletServer, config *restclient.Config)
 //   3 Standalone 'kubernetes' binary
 // Eventually, #2 will be replaced with instances of #3
 func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool) error {
+		glog.V(4).Infof("****RunNodelet********0***********")
 	hostname := nodeutil.GetHostname(kubeFlags.HostnameOverride)
 	// Query the cloud provider for our node name, default to hostname if kcfg.Cloud == nil
 	nodeName, err := getNodeName(nodeDeps.Cloud, hostname)
@@ -894,6 +902,7 @@ func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodele
 	}
 	capabilities.Setup(nodeCfg.AllowPrivileged, privilegedSources, 0)
 
+	glog.V(4).Infof("************1***********")
 //	credentialprovider.SetPreferredDockercfgPath(nodeCfg.RootDirectory)
 	glog.V(2).Infof("Using root directory: %v", nodeCfg.RootDirectory)
 
@@ -904,27 +913,31 @@ func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodele
 	if nodeDeps.OSInterface == nil {
 		nodeDeps.OSInterface = kubecontainer.RealOS{}
 	}
+		glog.V(4).Infof("************2***********")
 	k, err := builder(nodeCfg, nodeDeps, &kubeFlags.ContainerRuntimeOptions, standaloneMode, kubeFlags.HostnameOverride, kubeFlags.NodeIP, kubeFlags.ProviderID)
 	if err != nil {
 		return fmt.Errorf("failed to create nodelet: %v", err)
 	}
-
+	glog.V(4).Infof("**********3*************")
 	// NewMainNodelet should have set up a pod source config if one didn't exist
 	// when the builder was run. This is just a precaution.
 	if nodeDeps.PodConfig == nil {
 		return fmt.Errorf("failed to create nodelet, pod source config was nil")
 	}
+		glog.V(4).Infof("***********4************")
 	assemblyCfg := nodeDeps.AssemblyConfig
 	podCfg := nodeDeps.PodConfig
 	rlimit.RlimitNumFiles(uint64(nodeCfg.MaxOpenFiles))
-
+	glog.V(4).Infof("********5***************")
 	// process pods and exit.
 	if runOnce {
+			glog.V(4).Infof("*********6**************")
 		if _, err := k.RunOnce(podCfg.Updates()); err != nil {
 			return fmt.Errorf("runonce failed: %v", err)
 		}
 		glog.Infof("Started nodelet %s as runonce", version.Get().String())
 	} else {
+			glog.V(4).Infof("**********7*************")
 		startNodelet(k, assemblyCfg, nodeCfg, nodeDeps)
 		glog.Infof("Started nodelet %s", version.Get().String())
 	}
@@ -933,6 +946,7 @@ func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodele
 
 func startNodelet(k nodelet.NodeletBootstrap, assemblyCfg *config.AssemblyConfig, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
 	// start the nodelet
+		glog.V(4).Infof("*****startNodelet****8**************")
 	go wait.Until(func() { k.Run(assemblyCfg.Updates()) }, 0, wait.NeverStop)
 
 	// start the nodelet server
@@ -951,9 +965,10 @@ func startNodelet(k nodelet.NodeletBootstrap, assemblyCfg *config.AssemblyConfig
 func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k nodelet.NodeletBootstrap, err error) {
 	// TODO: block until all sources have delivered at least one update to the channel, or break the sync loop
 	// up into "per source" synchronizations
-
+	glog.V(4).Infof("********CreateAndInitNodelet****2***********")
 	k, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
 	if err != nil {
+			glog.V(4).Infof("********CreateAndInitNodelet****2*********** %v",err)
 		return nil, err
 	}
 
