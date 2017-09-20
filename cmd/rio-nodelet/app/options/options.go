@@ -79,7 +79,9 @@ type NodeletServer struct {
 func NewNodeletServer() *NodeletServer {
 	versioned := &v1alpha1.NodeletConfiguration{}
 	api.Scheme.Default(versioned)
-	config := componentconfig.NodeletConfiguration{}
+	config := componentconfig.NodeletConfiguration{
+		ContentType:   "application/json",
+	}
 	api.Scheme.Convert(versioned, &config, nil)
 	return &NodeletServer{
 		NodeletFlags: NodeletFlags{

@@ -219,9 +219,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 
 		nodeTaints = append(nodeTaints, taint)
 	}
-	if len(nodeTaints) > 0 {
-		node.Spec.Taints = nodeTaints
-	}
+
 	// Initially, set NodeNetworkUnavailable to true.
 	if kl.providerRequiresNetworkingConfiguration() {
 		node.Status.Conditions = append(node.Status.Conditions, v1.NodeCondition{
@@ -323,8 +321,37 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 			}
 		}
 	}
-	kl.setNodeStatus(node)
 
+
+
+  glog.V(4).Infof("************nodeset status**************")
+	// update nodeinfo and status
+	kl.setNodeStatus(node)
+	glog.V(4).Infof("************nodeset status*****e*********")
+	// TODO: only taints added for node register on aran apiserver, have to remove
+	// owner_references, capacity, allocatable
+	// nodeTaints := make([]v1.Taint, 0)
+	ownerReferences := make([]metav1.OwnerReference, 0)
+	taint := v1.Taint{
+		Key:    "",
+		Value:  "",
+		Effect: v1.TaintEffect(""),
+		TimeAdded: metav1.Now(),
+	}
+		var trueVar = false
+	owner_ref := metav1.OwnerReference{
+		Kind: "",
+		APIVersion: "",
+		BlockOwnerDeletion: &trueVar,
+	}
+	nodeTaints = append(nodeTaints, taint)
+	ownerReferences = append(ownerReferences, owner_ref)
+	node.Status.Capacity[v1.ResourceStorage] = 	resource.MustParse("0Gi")
+	node.Status.Allocatable[v1.ResourceStorage] = 	resource.MustParse("0Gi")
+  node.ObjectMeta.OwnerReferences = ownerReferences
+	if len(nodeTaints) > 0 {
+		node.Spec.Taints = nodeTaints
+	}
 	return node, nil
 }
 

@@ -11,13 +11,19 @@ import (
 	"os"
 
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app"
-	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"	
+	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
 	"k8s.io/apiserver/pkg/server/healthz"
 	"k8s.io/apiserver/pkg/util/flag"
 	"k8s.io/apiserver/pkg/util/logs"
 
 	"github.com/spf13/pflag"
+)
+
+var (
+	version string = "2.0"
+	date    string
+	commit  string
 )
 
 func init() {

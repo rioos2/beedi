@@ -54,7 +54,9 @@ type SchedulerServer struct {
 
 // NewSchedulerServer creates a new SchedulerServer with default parameters
 func NewSchedulerServer() *SchedulerServer {
-	versioned := &v1alpha1.RioSchedulerConfiguration{}
+	versioned := &v1alpha1.RioSchedulerConfiguration{
+		ContentType:   "application/json",
+	}
 	api.Scheme.Default(versioned)
 	cfg := componentconfig.RioSchedulerConfiguration{HardAssemblyAffinitySymmetricWeight: api.DefaultHardAssemblyAffinitySymmetricWeight}
 	api.Scheme.Convert(versioned, &cfg, nil)

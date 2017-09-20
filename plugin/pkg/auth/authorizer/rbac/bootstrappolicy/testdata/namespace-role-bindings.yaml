@@ -9,7 +9,7 @@ items:
     labels:
       kubernetes.io/bootstrapping: rbac-defaults
     name: system:controller:bootstrap-signer
-    namespace: kube-public
+    namespace: rioos-public
   roleRef:
     apiGroup: rbac.authorization.k8s.io
     kind: Role
@@ -17,7 +17,7 @@ items:
   subjects:
   - kind: ServiceAccount
     name: bootstrap-signer
-    namespace: kube-system
+    namespace: rioos-system
 - api_version: rbac.authorization.k8s.io/v1beta1
   kind: RoleBinding
   metadata:

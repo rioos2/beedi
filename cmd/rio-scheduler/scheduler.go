@@ -13,6 +13,12 @@ import (
 	"github.com/spf13/pflag"
 )
 
+var (
+	version string = "2.0"
+	date    string
+	commit  string
+)
+
 func main() {
 	s := options.NewSchedulerServer()
 	s.AddFlags(pflag.CommandLine)
