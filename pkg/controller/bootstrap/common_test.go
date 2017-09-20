@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package bootstrap
-
+/*
 import (
 	"testing"
 
@@ -21,11 +21,11 @@ func newTokenSecret(tokenID, tokenSecret string) *v1.Secret {
 			Name:            bootstrapapi.BootstrapTokenSecretPrefix + tokenID,
 			ResourceVersion: "1",
 		},
-		/*Type: bootstrapapi.SecretTypeBootstrapToken,
+		Type: bootstrapapi.SecretTypeBootstrapToken,
 		Data: map[string][]byte{
 			bootstrapapi.BootstrapTokenIDKey:     []byte(tokenID),
 			bootstrapapi.BootstrapTokenSecretKey: []byte(tokenSecret),
-		},*/
+		},
 	}
 }
 
@@ -58,3 +58,4 @@ func verifyActions(t *testing.T, expected, actual []core.Action) {
 		}
 	}
 }
+*/

@@ -149,8 +149,8 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
-  r.SetHeader("Authorization", "Bearer TwSAC3ZgfzBZd6biz7")
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "rathishvbr@megam.io")
+  r.SetHeader("Authorization", "Bearer Gtn5qT7WxSzJD8jz0X")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
 	return r
 }
 
@@ -820,10 +820,8 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			req = req.WithContext(r.ctx)
 		}
 
-		// r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
-		// r.SetHeader("Authorization", "Bearer JGj9VlgkmGFsz26YS1")
-		r.SetHeader("Authorization", "Bearer TwSAC3ZgfzBZd6biz7")
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "rathishvbr@megam.io")
+		r.SetHeader("Authorization", "Bearer Gtn5qT7WxSzJD8jz0X")
+	  r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
 
 		req.Header = r.headers
 

@@ -61,6 +61,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	}*/
 	//namespace := ""
 	//assembly, err := acc.assemblyLister.Assemblys(namespace).Get(key)
+	fmt.Println("--------------------bootstrap--------------------------")
 	assembly, err := boot.aranClient.CoreV1().Assemblys().Get(boot.assemblyId, metav1.GetOptions{})
 	if err != nil {
 		return err

@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package qos
-
+/*
 import (
 	"testing"
 
@@ -172,3 +172,4 @@ func newPod(name string, containers []v1.Container) *v1.Pod {
 		},
 	}
 }
+*/

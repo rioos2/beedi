@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package v1beta1_test
-
+/*
 import (
 	"reflect"
 	"testing"
@@ -48,3 +48,4 @@ func TestV1Beta1Conversion(t *testing.T) {
 		}
 	}
 }
+*/

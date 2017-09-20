@@ -251,19 +251,19 @@ type Assembly struct {
 
 	NodeName string `json:"node"`
 
-	IPs JsonPairs `json:"ips,omitempty"`
+	IPs JsonPairs `json:"ips"`
 
 	IP string `json:"ip"`
 
-	Plan string `json:"plan,omitempty"`
+	Plan string `json:"plan"`
 
 	Urls string `json:"urls"`
 
 	Status *AssemblyStatus `json:"status"`
 
-	Spec *AssemblySpec `json:"spec,omitempty"`
+	Spec *AssemblySpec `json:"spec"`
 
-	ComponentCollection *ComponentCollection `json:"componentCollection,omitempty"`
+	ComponentCollection *ComponentCollection `json:"componentCollection"`
 
 	Component string `json:"component_collection"`
 	/*MEGAM*/
@@ -271,9 +271,9 @@ type Assembly struct {
 
  //	CreatedAt metav1.Time `json:"created_at"`
 
- 	UpdatedAt string `json:"updated_at,omitempty"`
+ 	UpdatedAt string `json:"updated_at"`
 
- 	CreatedAt string `json:"created_at,omitempty"`
+ 	CreatedAt string `json:"created_at"`
 }
 
 
