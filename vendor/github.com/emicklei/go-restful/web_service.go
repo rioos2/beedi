@@ -23,7 +23,7 @@ type WebService struct {
 	pathParameters []*Parameter
 	filters        []FilterFunction
 	documentation  string
-	apiVersion     string
+	api_version     string
 
 	typeNameHandleFunc TypeNameHandleFunction
 
@@ -67,13 +67,13 @@ func (w *WebService) compilePathExpression() {
 }
 
 // ApiVersion sets the API version for documentation purposes.
-func (w *WebService) ApiVersion(apiVersion string) *WebService {
-	w.apiVersion = apiVersion
+func (w *WebService) ApiVersion(api_version string) *WebService {
+	w.api_version = api_version
 	return w
 }
 
 // Version returns the API version for documentation purposes.
-func (w *WebService) Version() string { return w.apiVersion }
+func (w *WebService) Version() string { return w.api_version }
 
 // Path specifies the root URL template path of the WebService.
 // All Routes will be relative to this path.

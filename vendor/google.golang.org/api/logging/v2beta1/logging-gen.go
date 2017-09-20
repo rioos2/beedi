@@ -42,7 +42,7 @@ var _ = ctxhttp.Do
 
 const apiId = "logging:v2beta1"
 const apiName = "logging"
-const apiVersion = "v2beta1"
+const api_version = "v2beta1"
 const basePath = "https://logging.googleapis.com/"
 
 // OAuth2 scopes used by this API.

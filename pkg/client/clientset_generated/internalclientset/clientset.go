@@ -5,7 +5,6 @@ package internalclientset
 import (
 	glog "github.com/golang/glog"
 	admissionregistrationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/admissionregistration/internalversion"
-	appsinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/apps/internalversion"
 	authenticationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/authentication/internalversion"
 	authorizationinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/authorization/internalversion"
 	autoscalinginternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/autoscaling/internalversion"
@@ -19,7 +18,7 @@ import (
 	settingsinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/settings/internalversion"
 	storageinternalversion "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/storage/internalversion"
 	discovery "k8s.io/client-go/discovery"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	flowcontrol "k8s.io/client-go/util/flowcontrol"
 )
 
@@ -27,7 +26,6 @@ type Interface interface {
 	Discovery() discovery.DiscoveryInterface
 	Admissionregistration() admissionregistrationinternalversion.AdmissionregistrationInterface
 	Core() coreinternalversion.CoreInterface
-	Apps() appsinternalversion.AppsInterface
 	Authentication() authenticationinternalversion.AuthenticationInterface
 	Authorization() authorizationinternalversion.AuthorizationInterface
 	Autoscaling() autoscalinginternalversion.AutoscalingInterface
@@ -47,7 +45,6 @@ type Clientset struct {
 	*discovery.DiscoveryClient
 	*admissionregistrationinternalversion.AdmissionregistrationClient
 	*coreinternalversion.CoreClient
-	*appsinternalversion.AppsClient
 	*authenticationinternalversion.AuthenticationClient
 	*authorizationinternalversion.AuthorizationClient
 	*autoscalinginternalversion.AutoscalingClient
@@ -75,14 +72,6 @@ func (c *Clientset) Core() coreinternalversion.CoreInterface {
 		return nil
 	}
 	return c.CoreClient
-}
-
-// Apps retrieves the AppsClient
-func (c *Clientset) Apps() appsinternalversion.AppsInterface {
-	if c == nil {
-		return nil
-	}
-	return c.AppsClient
 }
 
 // Authentication retrieves the AuthenticationClient
@@ -197,10 +186,6 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.AppsClient, err = appsinternalversion.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
 	cs.AuthenticationClient, err = authenticationinternalversion.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
@@ -260,7 +245,6 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	var cs Clientset
 	cs.AdmissionregistrationClient = admissionregistrationinternalversion.NewForConfigOrDie(c)
 	cs.CoreClient = coreinternalversion.NewForConfigOrDie(c)
-	cs.AppsClient = appsinternalversion.NewForConfigOrDie(c)
 	cs.AuthenticationClient = authenticationinternalversion.NewForConfigOrDie(c)
 	cs.AuthorizationClient = authorizationinternalversion.NewForConfigOrDie(c)
 	cs.AutoscalingClient = autoscalinginternalversion.NewForConfigOrDie(c)
@@ -282,7 +266,6 @@ func New(c rest.Interface) *Clientset {
 	var cs Clientset
 	cs.AdmissionregistrationClient = admissionregistrationinternalversion.New(c)
 	cs.CoreClient = coreinternalversion.New(c)
-	cs.AppsClient = appsinternalversion.New(c)
 	cs.AuthenticationClient = authenticationinternalversion.New(c)
 	cs.AuthorizationClient = authorizationinternalversion.New(c)
 	cs.AutoscalingClient = autoscalinginternalversion.New(c)

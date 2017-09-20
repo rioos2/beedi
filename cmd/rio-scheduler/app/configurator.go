@@ -21,7 +21,6 @@ import (
 	"io/ioutil"
 	"os"
 
-	appsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/apps/v1beta1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
 	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/cmd/rio-scheduler/app/options"
@@ -30,7 +29,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	v1core "k8s.io/client-go/rioos/typed/core/v1"
 
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
@@ -82,7 +81,6 @@ func CreateScheduler(
 	pvcInformer coreinformers.PersistentVolumeClaimInformer,
 	replicationControllerInformer coreinformers.ReplicationControllerInformer,
 	replicaSetInformer extensionsinformers.ReplicaSetInformer,
-	statefulSetInformer appsinformers.StatefulSetInformer,
 	serviceInformer coreinformers.ServiceInformer,
 	recorder record.EventRecorder,
 ) (*scheduler.Scheduler, error) {
@@ -95,7 +93,6 @@ func CreateScheduler(
 		pvcInformer,
 		replicationControllerInformer,
 		replicaSetInformer,
-		statefulSetInformer,
 		serviceInformer,
 		s.HardAssemblyAffinitySymmetricWeight,
 	)

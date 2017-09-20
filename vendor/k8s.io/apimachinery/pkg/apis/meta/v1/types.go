@@ -29,15 +29,15 @@ type TypeMeta struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds
 	// +optional
 	//Kind string `json:"kind,omitempty" protobuf:"bytes,1,opt,name=kind"`
-	Kind string `json:"kind,omitempty"`
+	Kind string `json:"kind"`
 
 	// APIVersion defines the versioned schema of this representation of an object.
 	// Servers should convert recognized schemas to the latest internal value, and
 	// may reject unrecognized values.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#resources
 	// +optional
-	//APIVersion string `json:"apiVersion,omitempty" protobuf:"bytes,2,opt,name=apiVersion"`
-	APIVersion string `json:"api_version,omitempty"`
+	//APIVersion string `json:"api_version,omitempty" protobuf:"bytes,2,opt,name=api_version"`
+	APIVersion string `json:"api_version"`
 }
 
 // ListMeta describes metadata that synthetic resources must have, including lists and
@@ -258,7 +258,7 @@ const (
 	// NamespaceNone is the argument for a context when there is no namespace.
 	NamespaceNone string = ""
 	// NamespaceSystem is the system namespace where we place system components.
-	NamespaceSystem string = "kube-system"
+	NamespaceSystem string = "rioos-system"
 	// NamespacePublic is the namespace where we place public info (ConfigMaps)
 	NamespacePublic string = "kube-public"
 )
@@ -776,12 +776,12 @@ func FieldSelectorQueryParam(version string) string {
 }
 
 // String returns available api versions as a human-friendly version string.
-func (apiVersions APIVersions) String() string {
-	return strings.Join(apiVersions.Versions, ",")
+func (api_versions APIVersions) String() string {
+	return strings.Join(api_versions.Versions, ",")
 }
 
-func (apiVersions APIVersions) GoString() string {
-	return apiVersions.String()
+func (api_versions APIVersions) GoString() string {
+	return api_versions.String()
 }
 
 // Patch is provided to give a concrete name and type to the Kubernetes PATCH request body.

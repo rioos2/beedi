@@ -12,7 +12,7 @@ package factory
 // 	"k8s.io/api/core/v1"
 // 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 // 	"k8s.io/apimachinery/pkg/runtime"
-// 	restclient "k8s.io/client-go/rest"
+// 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 // 	"k8s.io/client-go/tools/cache"
 // 	utiltesting "k8s.io/client-go/util/testing"
 // 	"gitlab.com/rioos/beedi/pkg/api"
@@ -90,7 +90,7 @@ package factory
 //
 // 	configData = []byte(`{
 // 		"kind" : "Policy",
-// 		"apiVersion" : "v1",
+// 		"api_version" : "v1",
 // 		"predicates" : [
 // 			{"name" : "TestZoneAffinity", "argument" : {"serviceAffinity" : {"labels" : ["zone"]}}},
 // 			{"name" : "TestRequireZone", "argument" : {"labelsPresence" : {"labels" : ["zone"], "presence" : true}}},
@@ -148,7 +148,7 @@ package factory
 //
 // 	configData = []byte(`{
 // 		"kind" : "Policy",
-// 		"apiVersion" : "v1",
+// 		"api_version" : "v1",
 // 		"predicates" : [
 // 			{"name" : "TestZoneAffinity", "argument" : {"serviceAffinity" : {"labels" : ["zone"]}}},
 // 			{"name" : "TestRequireZone", "argument" : {"labelsPresence" : {"labels" : ["zone"], "presence" : true}}},

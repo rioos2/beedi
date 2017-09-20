@@ -150,7 +150,7 @@
     "description": "get information of a group"
    }
   ],
-  "apiVersion": "",
+  "api_version": "",
   "info": {
    "title": "",
    "description": ""

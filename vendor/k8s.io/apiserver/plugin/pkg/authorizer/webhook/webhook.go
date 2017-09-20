@@ -100,7 +100,7 @@ func newWithBackoff(subjectAccessReview authorizationclient.SubjectAccessReviewI
 // provided bellow.
 //
 //     {
-//       "apiVersion": "authorization.k8s.io/v1beta1",
+//       "api_version": "authorization.k8s.io/v1beta1",
 //       "kind": "SubjectAccessReview",
 //       "spec": {
 //         "resourceAttributes": {
@@ -121,7 +121,7 @@ func newWithBackoff(subjectAccessReview authorizationclient.SubjectAccessReviewI
 // disallow access. A permissive response would return:
 //
 //     {
-//       "apiVersion": "authorization.k8s.io/v1beta1",
+//       "api_version": "authorization.k8s.io/v1beta1",
 //       "kind": "SubjectAccessReview",
 //       "status": {
 //         "allowed": true
@@ -131,7 +131,7 @@ func newWithBackoff(subjectAccessReview authorizationclient.SubjectAccessReviewI
 // To disallow access, the remote service would return:
 //
 //     {
-//       "apiVersion": "authorization.k8s.io/v1beta1",
+//       "api_version": "authorization.k8s.io/v1beta1",
 //       "kind": "SubjectAccessReview",
 //       "status": {
 //         "allowed": false,

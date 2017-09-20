@@ -60,7 +60,7 @@ type TableRow struct {
 	// This field contains the requested additional information about each object based on the includeObject
 	// policy when requesting the Table. If "None", this field is empty, if "Object" this will be the
 	// default serialization of the object for the current API version, and if "Metadata" (the default) will
-	// contain the object metadata. Check the returned kind and apiVersion of the object before parsing.
+	// contain the object metadata. Check the returned kind and api_version of the object before parsing.
 	// +optional
 	Object runtime.RawExtension `json:"object,omitempty"`
 }

@@ -672,7 +672,7 @@ func printUnstructured(unstructured runtime.Unstructured, w io.Writer, additiona
 			kind = str
 		}
 	}
-	if objAPIVersion, ok := content["apiVersion"]; ok {
+	if objAPIVersion, ok := content["api_version"]; ok {
 		if str, ok := objAPIVersion.(string); ok {
 			version, err := schema.ParseGroupVersion(str)
 			if err != nil {

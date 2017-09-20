@@ -55,7 +55,7 @@ func RelaxedJSONPathExpression(pathExpression string) (string, error) {
 }
 
 // NewCustomColumnsPrinterFromSpec creates a custom columns printer from a comma separated list of <header>:<jsonpath-field-spec> pairs.
-// e.g. NAME:metadata.name,API_VERSION:apiVersion creates a printer that prints:
+// e.g. NAME:metadata.name,API_VERSION:api_version creates a printer that prints:
 //
 //      NAME               API_VERSION
 //      foo                bar
@@ -93,7 +93,7 @@ func splitOnWhitespace(line string) []string {
 // to consist of two lines, whitespace separated.  The first line is the header line, the second line is the jsonpath field spec
 // For example, the template below:
 // NAME               API_VERSION
-// {metadata.name}    {apiVersion}
+// {metadata.name}    {api_version}
 func NewCustomColumnsPrinterFromTemplate(templateReader io.Reader, decoder runtime.Decoder) (*CustomColumnsPrinter, error) {
 	scanner := bufio.NewScanner(templateReader)
 	if !scanner.Scan() {

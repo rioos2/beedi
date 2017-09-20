@@ -7,10 +7,8 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/pod"
-	"gitlab.com/rioos/beedi/pkg/apis/apps"
 	"gitlab.com/rioos/beedi/pkg/apis/batch"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions"
-	appsclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/apps/internalversion"
 	batchclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/batch/internalversion"
 	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/core/internalversion"
 	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/extensions/internalversion"
@@ -65,25 +63,25 @@ func ReplicaSetHasDesiredReplicas(rsClient extensionsclient.ReplicaSetsGetter, r
 	}
 }
 
-// StatefulSetHasDesiredReplicas returns a condition that checks the number of StatefulSet replicas
-func StatefulSetHasDesiredReplicas(ssClient appsclient.StatefulSetsGetter, ss *apps.StatefulSet) wait.ConditionFunc {
-	// If we're given a StatefulSet where the status lags the spec, it either means that the
-	// StatefulSet is stale, or that the StatefulSet manager hasn't noticed the update yet.
-	// Polling status.Replicas is not safe in the latter case.
-	desiredGeneration := ss.Generation
-	return func() (bool, error) {
-		ss, err := ssClient.StatefulSets(ss.Namespace).Get(ss.Name, metav1.GetOptions{})
-		if err != nil {
-			return false, err
-		}
-		// There's a chance a concurrent update modifies the Spec.Replicas causing this check to
-		// pass, or, after this check has passed, a modification causes the StatefulSet manager to
-		// create more pods. This will not be an issue once we've implemented graceful delete for
-		// StatefulSet, but till then concurrent stop operations on the same StatefulSet might have
-		// unintended side effects.
-		return ss.Status.ObservedGeneration != nil && *ss.Status.ObservedGeneration >= desiredGeneration && ss.Status.Replicas == ss.Spec.Replicas, nil
-	}
-}
+// // StatefulSetHasDesiredReplicas returns a condition that checks the number of StatefulSet replicas
+// func StatefulSetHasDesiredReplicas(ssClient appsclient.StatefulSetsGetter, ss *apps.StatefulSet) wait.ConditionFunc {
+// 	// If we're given a StatefulSet where the status lags the spec, it either means that the
+// 	// StatefulSet is stale, or that the StatefulSet manager hasn't noticed the update yet.
+// 	// Polling status.Replicas is not safe in the latter case.
+// 	desiredGeneration := ss.Generation
+// 	return func() (bool, error) {
+// 		ss, err := ssClient.StatefulSets(ss.Namespace).Get(ss.Name, metav1.GetOptions{})
+// 		if err != nil {
+// 			return false, err
+// 		}
+// 		// There's a chance a concurrent update modifies the Spec.Replicas causing this check to
+// 		// pass, or, after this check has passed, a modification causes the StatefulSet manager to
+// 		// create more pods. This will not be an issue once we've implemented graceful delete for
+// 		// StatefulSet, but till then concurrent stop operations on the same StatefulSet might have
+// 		// unintended side effects.
+// 		return ss.Status.ObservedGeneration != nil && *ss.Status.ObservedGeneration >= desiredGeneration && ss.Status.Replicas == ss.Spec.Replicas, nil
+// 	}
+// }
 
 // JobHasDesiredParallelism returns a condition that will be true if the desired parallelism count
 // for a job equals the current active counts or is less by an appropriate successful/unsuccessful count.

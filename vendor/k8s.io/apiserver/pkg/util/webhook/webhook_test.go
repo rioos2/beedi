@@ -35,7 +35,7 @@ import (
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/rioos/scheme"
-	"k8s.io/client-go/rest"
+	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/clientcmd/api/v1"
 )
 

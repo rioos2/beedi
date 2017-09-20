@@ -9,12 +9,12 @@ import (
 	"testing"
 
 	"k8s.io/apimachinery/pkg/util/diff"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 func TestLoadRESTClientConfig(t *testing.T) {
 	testData := []byte(`
-apiVersion: v1
+api_version: v1
 kind: Config
 clusters:
 - cluster:

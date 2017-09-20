@@ -114,7 +114,7 @@ func NewTestServer(s Service, cert, key, caCert []byte) (*httptest.Server, error
 
 		resp := struct {
 			Kind       string `json:"kind"`
-			APIVersion string `json:"apiVersion"`
+			APIVersion string `json:"api_version"`
 			Status     status `json:"status"`
 		}{
 			Kind:       "TokenReview",

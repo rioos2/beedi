@@ -119,7 +119,7 @@ func (sp SyncPodType) String() string {
 // key. Both the rescheduler and the nodelet use this key to make admission
 // and scheduling decisions.
 func IsCriticalPod(pod *v1.Pod) bool {
-	// Critical pods are restricted to "kube-system" namespace as of now.
+	// Critical pods are restricted to "rioos-system" namespace as of now.
 	if pod.Namespace != kubeapi.NamespaceSystem {
 		return false
 	}

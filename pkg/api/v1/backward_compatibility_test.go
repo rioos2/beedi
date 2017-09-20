@@ -27,7 +27,7 @@ func TestCompatibility_v1_PodSecurityContext(t *testing.T) {
 			input: `
 {
 	"kind":"Pod",
-	"apiVersion":"v1",
+	"api_version":"v1",
 	"metadata":{"name":"my-pod-name", "namespace":"my-pod-namespace"},
 	"spec": {
 		"hostNetwork": true,
@@ -47,7 +47,7 @@ func TestCompatibility_v1_PodSecurityContext(t *testing.T) {
 			input: `
 {
 	"kind":"Pod",
-	"apiVersion":"v1",
+	"api_version":"v1",
 	"metadata":{"name":"my-pod-name", "namespace":"my-pod-namespace"},
 	"spec": {
 		"hostNetwork": false,
@@ -67,7 +67,7 @@ func TestCompatibility_v1_PodSecurityContext(t *testing.T) {
 			input: `
 {
 	"kind":"Pod",
-	"apiVersion":"v1",
+	"api_version":"v1",
 	"metadata":{"name":"my-pod-name", "namespace":"my-pod-namespace"},
 	"spec": {
 		"hostIPC": true,
@@ -87,7 +87,7 @@ func TestCompatibility_v1_PodSecurityContext(t *testing.T) {
 			input: `
 {
 	"kind":"Pod",
-	"apiVersion":"v1",
+	"api_version":"v1",
 	"metadata":{"name":"my-pod-name", "namespace":"my-pod-namespace"},
 	"spec": {
 		"hostIPC": false,
@@ -107,7 +107,7 @@ func TestCompatibility_v1_PodSecurityContext(t *testing.T) {
 			input: `
 {
 	"kind":"Pod",
-	"apiVersion":"v1",
+	"api_version":"v1",
 	"metadata":{"name":"my-pod-name", "namespace":"my-pod-namespace"},
 	"spec": {
 		"hostPID": true,
@@ -127,7 +127,7 @@ func TestCompatibility_v1_PodSecurityContext(t *testing.T) {
 			input: `
 {
 	"kind":"Pod",
-	"apiVersion":"v1",
+	"api_version":"v1",
 	"metadata":{"name":"my-pod-name", "namespace":"my-pod-namespace"},
 	"spec": {
 		"hostPID": false,

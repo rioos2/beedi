@@ -339,20 +339,20 @@ func (on *Opennebula) GetZone() (cloudprovider.Zone, error) {
 // // Implementation of sort interface for blockstorage version probing
 // type APIVersionsByID []apiversions_v1.APIVersion
 //
-// func (apiVersions APIVersionsByID) Len() int {
-// 	return len(apiVersions)
+// func (api_versions APIVersionsByID) Len() int {
+// 	return len(api_versions)
 // }
 //
-// func (apiVersions APIVersionsByID) Swap(i, j int) {
-// 	apiVersions[i], apiVersions[j] = apiVersions[j], apiVersions[i]
+// func (api_versions APIVersionsByID) Swap(i, j int) {
+// 	api_versions[i], api_versions[j] = api_versions[j], api_versions[i]
 // }
 //
-// func (apiVersions APIVersionsByID) Less(i, j int) bool {
-// 	return apiVersions[i].ID > apiVersions[j].ID
+// func (api_versions APIVersionsByID) Less(i, j int) bool {
+// 	return api_versions[i].ID > api_versions[j].ID
 // }
 //
-// func autoVersionSelector(apiVersion *apiversions_v1.APIVersion) string {
-// 	switch strings.ToLower(apiVersion.ID) {
+// func autoVersionSelector(api_version *apiversions_v1.APIVersion) string {
+// 	switch strings.ToLower(api_version.ID) {
 // 	case "v2.0":
 // 		return "v2"
 // 	case "v1.0":

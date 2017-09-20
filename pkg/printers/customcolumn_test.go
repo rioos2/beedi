@@ -78,7 +78,7 @@ func TestNewColumnPrinterFromSpec(t *testing.T) {
 			name:      "invalid3",
 		},
 		{
-			spec: "NAME:metadata.name,API_VERSION:apiVersion",
+			spec: "NAME:metadata.name,API_VERSION:api_version",
 			name: "ok",
 			expectedColumns: []printers.Column{
 				{
@@ -87,12 +87,12 @@ func TestNewColumnPrinterFromSpec(t *testing.T) {
 				},
 				{
 					Header:    "API_VERSION",
-					FieldSpec: "{.apiVersion}",
+					FieldSpec: "{.api_version}",
 				},
 			},
 		},
 		{
-			spec:      "API_VERSION:apiVersion",
+			spec:      "API_VERSION:api_version",
 			name:      "no-headers",
 			noHeaders: true,
 		},
@@ -138,10 +138,10 @@ func contains(arr []string, s string) bool {
 }
 
 const exampleTemplateOne = `NAME               API_VERSION
-{metadata.name}    {apiVersion}`
+{metadata.name}    {api_version}`
 
 const exampleTemplateTwo = `NAME               		API_VERSION
-							{metadata.name}    {apiVersion}`
+							{metadata.name}    {api_version}`
 
 func TestNewColumnPrinterFromTemplate(t *testing.T) {
 	tests := []struct {
@@ -180,7 +180,7 @@ func TestNewColumnPrinterFromTemplate(t *testing.T) {
 				},
 				{
 					Header:    "API_VERSION",
-					FieldSpec: "{.apiVersion}",
+					FieldSpec: "{.api_version}",
 				},
 			},
 		},
@@ -194,7 +194,7 @@ func TestNewColumnPrinterFromTemplate(t *testing.T) {
 				},
 				{
 					Header:    "API_VERSION",
-					FieldSpec: "{.apiVersion}",
+					FieldSpec: "{.api_version}",
 				},
 			},
 		},
@@ -264,7 +264,7 @@ bar
 				},
 				{
 					Header:    "API_VERSION",
-					FieldSpec: "{.apiVersion}",
+					FieldSpec: "{.api_version}",
 				},
 			},
 			obj: &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, TypeMeta: metav1.TypeMeta{APIVersion: "baz"}},

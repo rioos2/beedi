@@ -26,7 +26,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apiserver/pkg/server/healthz"
 	v1core "k8s.io/client-go/rioos/typed/core/v1"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 	// routecontroller "gitlab.com/rioos/beedi/pkg/controller/route"
@@ -151,7 +151,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 				ClientConfig:         restclient.AnonymousClientConfig(beediconfig),
 				CoreClient:           kubeClient.Core(),
 				AuthenticationClient: kubeClient.Authentication(),
-				Namespace:            "kube-system",
+				Namespace:            "rioos-system",
 			}
 		} else {
 			clientBuilder = rootClientBuilder
@@ -175,7 +175,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 	// Lock required for leader election
 	rl := resourcelock.EndpointsLock{
 		EndpointsMeta: metav1.ObjectMeta{
-			Namespace: "kube-system",
+			Namespace: "rioos-system",
 			Name:      "cloud-controller-manager",
 		},
 		Client: leaderElectionClient,

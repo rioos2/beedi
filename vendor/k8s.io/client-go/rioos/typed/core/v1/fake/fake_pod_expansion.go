@@ -19,7 +19,7 @@ package fake
 import (
 	"k8s.io/api/core/v1"
 	policy "k8s.io/api/policy/v1beta1"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	core "k8s.io/client-go/testing"
 )
 

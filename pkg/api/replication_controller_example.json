@@ -1,6 +1,6 @@
 {
     "kind": "ReplicationController",
-    "apiVersion": "v1",
+    "api_version": "v1",
     "metadata": {
         "name": "elasticsearch-logging-controller",
         "namespace": "default",

@@ -30,7 +30,7 @@ import (
 	"k8s.io/apiserver/pkg/server/healthz"
 	"k8s.io/client-go/informers"
 	"k8s.io/client-go/rioos/fake"
-	"k8s.io/client-go/rest"
+	"gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 func TestNewWithDelegate(t *testing.T) {

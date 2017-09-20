@@ -4,7 +4,7 @@ package fake
 
 import (
 	v1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1beta1"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	testing "k8s.io/client-go/testing"
 )
 

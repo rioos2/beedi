@@ -42,7 +42,7 @@ var _ = ctxhttp.Do
 
 const apiId = "dns:v1"
 const apiName = "dns"
-const apiVersion = "v1"
+const api_version = "v1"
 const basePath = "https://www.googleapis.com/dns/v1/projects/"
 
 // OAuth2 scopes used by this API.

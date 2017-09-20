@@ -20,8 +20,8 @@ package encryptionconfig
 type EncryptionConfig struct {
 	// kind is the type of configuration file.
 	Kind string `json:"kind"`
-	// apiVersion is the API version this file has to be parsed as.
-	APIVersion string `json:"apiVersion"`
+	// api_version is the API version this file has to be parsed as.
+	APIVersion string `json:"api_version"`
 	// resources is a list containing resources, and their corresponding encryption providers.
 	Resources []ResourceConfig `json:"resources"`
 }

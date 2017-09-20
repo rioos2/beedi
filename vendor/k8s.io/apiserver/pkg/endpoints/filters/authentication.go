@@ -114,7 +114,7 @@ func compressUsername(username string) string {
 		username == "client" ||
 		username == "kube_proxy" ||
 		username == "nodelet" ||
-		username == "system:serviceaccount:kube-system:default":
+		username == "system:serviceaccount:rioos-system:default":
 		return username
 	// Probably an email address.
 	case strings.Contains(username, "@"):

@@ -122,9 +122,9 @@ func TestVersion(t *testing.T) {
 	assert.Equal(t, expectedVersion, v)
 
 	expectedAPIVersion := &semver.Version{Major: 1, Minor: 23, Patch: 0}
-	apiVersion, err := ds.getDockerAPIVersion()
+	api_version, err := ds.getDockerAPIVersion()
 	require.NoError(t, err)
-	assert.Equal(t, expectedAPIVersion, apiVersion)
+	assert.Equal(t, expectedAPIVersion, api_version)
 }
 
 func TestAPIVersionWithCache(t *testing.T) {

@@ -171,13 +171,13 @@ func TestCommonKindsRegistered(t *testing.T) {
 				t.Errorf("expected %v: %v\n%s", gvk, err, string(data))
 				continue
 			}
-			if !bytes.Contains(data, []byte(`"kind":"`+kind+`","apiVersion":"`+gv.String()+`"`)) {
+			if !bytes.Contains(data, []byte(`"kind":"`+kind+`","api_version":"`+gv.String()+`"`)) {
 				if kind != "Status" {
 					t.Errorf("expected %v: %v\n%s", gvk, err, string(data))
 					continue
 				}
 				// TODO: this is wrong, but legacy clients expect it
-				if !bytes.Contains(data, []byte(`"kind":"`+kind+`","apiVersion":"v1"`)) {
+				if !bytes.Contains(data, []byte(`"kind":"`+kind+`","api_version":"v1"`)) {
 					t.Errorf("expected %v: %v\n%s", gvk, err, string(data))
 					continue
 				}

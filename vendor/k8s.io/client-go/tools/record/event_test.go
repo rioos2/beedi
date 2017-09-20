@@ -33,7 +33,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/strategicpatch"
 	"k8s.io/client-go/rioos/scheme"
 	"k8s.io/client-go/pkg/api/v1/ref"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 type testEventSink struct {

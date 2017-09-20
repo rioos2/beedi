@@ -5,7 +5,6 @@ package fake
 import (
 	coreinternalversion "gitlab.com/rioos/beedi/pkg/api"
 	admissionregistrationinternalversion "gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
-	appsinternalversion "gitlab.com/rioos/beedi/pkg/apis/apps"
 	authenticationinternalversion "gitlab.com/rioos/beedi/pkg/apis/authentication"
 	authorizationinternalversion "gitlab.com/rioos/beedi/pkg/apis/authorization"
 	autoscalinginternalversion "gitlab.com/rioos/beedi/pkg/apis/autoscaling"
@@ -49,7 +48,6 @@ func init() {
 func AddToScheme(scheme *runtime.Scheme) {
 	admissionregistrationinternalversion.AddToScheme(scheme)
 	coreinternalversion.AddToScheme(scheme)
-	appsinternalversion.AddToScheme(scheme)
 	authenticationinternalversion.AddToScheme(scheme)
 	authorizationinternalversion.AddToScheme(scheme)
 	autoscalinginternalversion.AddToScheme(scheme)

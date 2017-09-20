@@ -26,7 +26,7 @@ import (
 	"k8s.io/apimachinery/pkg/version"
 	"k8s.io/apimachinery/pkg/watch"
 	kubeversion "k8s.io/client-go/pkg/version"
-	restclient "k8s.io/client-go/rest"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // Fake implements client.Interface. Meant to be embedded into a struct to get

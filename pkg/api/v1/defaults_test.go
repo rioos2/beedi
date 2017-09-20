@@ -388,7 +388,7 @@ func TestSetDefaultReplicationControllerInitContainers(t *testing.T) {
                                         "name": "MY_POD_IP",
                                         "valueFrom": {
                                           "fieldRef": {
-                                            "apiVersion": "",
+                                            "api_version": "",
                                             "fieldPath": "status.podIP"
                                           }
                                         }
@@ -1055,9 +1055,9 @@ func TestSetDefaultObjectFieldSelectorAPIVersion(t *testing.T) {
 	pod2 := obj2.(*v1.Pod)
 	s2 := pod2.Spec
 
-	apiVersion := s2.Containers[0].Env[0].ValueFrom.FieldRef.APIVersion
-	if apiVersion != "v1" {
-		t.Errorf("Expected default APIVersion v1, got: %v", apiVersion)
+	api_version := s2.Containers[0].Env[0].ValueFrom.FieldRef.APIVersion
+	if api_version != "v1" {
+		t.Errorf("Expected default APIVersion v1, got: %v", api_version)
 	}
 }
 

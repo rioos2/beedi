@@ -4,7 +4,7 @@ package internalversion
 
 import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/scheme"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 type PolicyInterface interface {

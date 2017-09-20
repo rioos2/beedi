@@ -8,7 +8,6 @@ import (
 	"fmt"
 	api "gitlab.com/rioos/beedi/pkg/api"
 	admissionregistration "gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
-	apps "gitlab.com/rioos/beedi/pkg/apis/apps"
 	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	batch "gitlab.com/rioos/beedi/pkg/apis/batch"
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates"
@@ -53,13 +52,6 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Admissionregistration().InternalVersion().ExternalAdmissionHookConfigurations().Informer()}, nil
 	case admissionregistration.SchemeGroupVersion.WithResource("initializerconfigurations"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Admissionregistration().InternalVersion().InitializerConfigurations().Informer()}, nil
-
-		// Group=Apps, Version=InternalVersion
-	case apps.SchemeGroupVersion.WithResource("controllerrevisions"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Apps().InternalVersion().ControllerRevisions().Informer()}, nil
-	case apps.SchemeGroupVersion.WithResource("statefulsets"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Apps().InternalVersion().StatefulSets().Informer()}, nil
-
 		// Group=Autoscaling, Version=InternalVersion
 	case autoscaling.SchemeGroupVersion.WithResource("horizontalpodautoscalers"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().InternalVersion().HorizontalPodAutoscalers().Informer()}, nil

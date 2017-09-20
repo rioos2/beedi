@@ -128,7 +128,7 @@ func (sp SyncAssemblyType) String() string {
 // key. Both the rescheduler and the nodelet use this key to make admission
 // and scheduling decisions.
 func IsCriticalAssembly(assembly *v1.Assembly) bool {
-	// Critical assemblys are restricted to "kube-system" namespace as of now.
+	// Critical assemblys are restricted to "rioos-system" namespace as of now.
 	if assembly.Namespace != kubeapi.NamespaceSystem {
 		return false
 	}

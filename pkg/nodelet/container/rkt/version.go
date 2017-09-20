@@ -29,7 +29,7 @@ import (
 type versions struct {
 	sync.RWMutex
 	binVersion     *utilversion.Version
-	apiVersion     *utilversion.Version
+	api_version     *utilversion.Version
 	systemdVersion systemdVersion
 }
 
@@ -64,7 +64,7 @@ func (r *Runtime) getVersions() error {
 	}
 
 	// Get rkt API version.
-	r.versions.apiVersion, err = newRktVersion(resp.Info.ApiVersion)
+	r.versions.api_version, err = newRktVersion(resp.Info.ApiVersion)
 	if err != nil {
 		return err
 	}
@@ -100,12 +100,12 @@ func (r *Runtime) checkVersion(minimumRktBinVersion, minimumRktApiVersion, minim
 	}
 
 	// Check rkt API version.
-	result, err = r.versions.apiVersion.Compare(minimumRktApiVersion)
+	result, err = r.versions.api_version.Compare(minimumRktApiVersion)
 	if err != nil {
 		return err
 	}
 	if result < 0 {
-		return fmt.Errorf("rkt: API version is too old(%v), requires at least %v", r.versions.apiVersion, minimumRktApiVersion)
+		return fmt.Errorf("rkt: API version is too old(%v), requires at least %v", r.versions.api_version, minimumRktApiVersion)
 	}
 	return nil
 }

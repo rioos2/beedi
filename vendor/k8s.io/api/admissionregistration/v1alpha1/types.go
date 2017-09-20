@@ -75,7 +75,7 @@ type Rule struct {
 	// APIVersions is the API versions the resources belong to. '*' is all versions.
 	// If '*' is present, the length of the slice must be one.
 	// Required.
-	APIVersions []string `json:"apiVersions,omitempty" protobuf:"bytes,2,rep,name=apiVersions"`
+	APIVersions []string `json:"api_versions,omitempty" protobuf:"bytes,2,rep,name=api_versions"`
 
 	// Resources is a list of resources this rule applies to.
 	//

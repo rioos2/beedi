@@ -9,7 +9,7 @@ import (
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
-	rest "k8s.io/client-go/rest"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 //	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 )
@@ -147,7 +147,7 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 			ScaleTargetRef: v2.CrossVersionObjectReference{
 				Kind:       "ReplicationController",
 				Name:       "myapp",
-				// APIVersion: tc.resource.apiVersion,
+				// APIVersion: tc.resource.api_version,
 			},
 			MinReplicas:    &minReplicas,
 			MaxReplicas:    5,
@@ -238,7 +238,7 @@ func fakeListResult() *v2.HorizontalPodAutoscalerList {
 					ScaleTargetRef: v2.CrossVersionObjectReference{
 						Kind:       "ReplicationController",
 						Name:       "myapp",
-						// APIVersion: tc.resource.apiVersion,
+						// APIVersion: tc.resource.api_version,
 					},
 					MinReplicas:    &minReplicas,
 					MaxReplicas:    5,

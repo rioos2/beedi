@@ -127,7 +127,7 @@ message ObjectReference {
   optional string uid = 4;
 
   // +optional
-  optional string apiVersion = 5;
+  optional string api_version = 5;
 
   // +optional
   optional string resourceVersion = 6;

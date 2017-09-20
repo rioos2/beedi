@@ -5,7 +5,6 @@ package scheme
 import (
 	core "gitlab.com/rioos/beedi/pkg/api/install"
 	admissionregistration "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/install"
-	apps "gitlab.com/rioos/beedi/pkg/apis/apps/install"
 	authentication "gitlab.com/rioos/beedi/pkg/apis/authentication/install"
 	authorization "gitlab.com/rioos/beedi/pkg/apis/authorization/install"
 	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling/install"
@@ -42,7 +41,6 @@ func init() {
 func Install(groupFactoryRegistry announced.APIGroupFactoryRegistry, registry *registered.APIRegistrationManager, scheme *runtime.Scheme) {
 	admissionregistration.Install(groupFactoryRegistry, registry, scheme)
 	core.Install(groupFactoryRegistry, registry, scheme)
-	apps.Install(groupFactoryRegistry, registry, scheme)
 	authentication.Install(groupFactoryRegistry, registry, scheme)
 	authorization.Install(groupFactoryRegistry, registry, scheme)
 	autoscaling.Install(groupFactoryRegistry, registry, scheme)

@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	DefaultHeapsterNamespace = "kube-system"
+	DefaultHeapsterNamespace = "rioos-system"
 	DefaultHeapsterScheme    = "http"
 	DefaultHeapsterService   = "heapster"
 	DefaultHeapsterPort      = "" // use the first exposed port on the service

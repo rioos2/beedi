@@ -160,7 +160,7 @@ func NewKubeGenericRuntimeManager(
 	}
 
 	kubeRuntimeManager.runtimeName = typedVersion.RuntimeName
-	glog.Infof("Container runtime %s initialized, version: %s, apiVersion: %s",
+	glog.Infof("Container runtime %s initialized, version: %s, api_version: %s",
 		typedVersion.RuntimeName,
 		typedVersion.RuntimeVersion,
 		typedVersion.RuntimeApiVersion)

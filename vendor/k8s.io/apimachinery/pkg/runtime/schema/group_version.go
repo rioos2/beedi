@@ -139,7 +139,7 @@ func (gv GroupVersion) Empty() bool {
 // String puts "group" and "version" into a single "group/version" string. For the legacy v1
 // it returns "v1".
 func (gv GroupVersion) String() string {
-	// special case the internal apiVersion for the legacy kube types
+	// special case the internal api_version for the legacy kube types
 	if gv.Empty() {
 		return ""
 	}
@@ -255,8 +255,8 @@ func (gvk *GroupVersionKind) ToAPIVersionAndKind() (string, string) {
 // do not use TypeMeta. This method exists to support test types and legacy serializations
 // that have a distinct group and kind.
 // TODO: further reduce usage of this method.
-func FromAPIVersionAndKind(apiVersion, kind string) GroupVersionKind {
-	if gv, err := ParseGroupVersion(apiVersion); err == nil {
+func FromAPIVersionAndKind(api_version, kind string) GroupVersionKind {
+	if gv, err := ParseGroupVersion(api_version); err == nil {
 		return GroupVersionKind{Group: gv.Group, Version: gv.Version, Kind: kind}
 	}
 	return GroupVersionKind{Kind: kind}

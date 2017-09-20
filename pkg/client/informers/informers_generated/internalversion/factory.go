@@ -7,7 +7,6 @@ package internalversion
 import (
 	internalclientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset"
 	admissionregistration "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/admissionregistration"
-	apps "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/apps"
 	autoscaling "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/autoscaling"
 	batch "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/batch"
 	certificates "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/certificates"
@@ -108,7 +107,6 @@ type SharedInformerFactory interface {
 	WaitForCacheSync(stopCh <-chan struct{}) map[reflect.Type]bool
 
 	Admissionregistration() admissionregistration.Interface
-	Apps() apps.Interface
 	Autoscaling() autoscaling.Interface
 	Batch() batch.Interface
 	Certificates() certificates.Interface
@@ -123,10 +121,6 @@ type SharedInformerFactory interface {
 
 func (f *sharedInformerFactory) Admissionregistration() admissionregistration.Interface {
 	return admissionregistration.New(f)
-}
-
-func (f *sharedInformerFactory) Apps() apps.Interface {
-	return apps.New(f)
 }
 
 func (f *sharedInformerFactory) Autoscaling() autoscaling.Interface {
