@@ -20,8 +20,8 @@ var (
 )
 
 func addNamespaceRole(namespace string, role rbac.Role) {
-	if !strings.HasPrefix(namespace, "kube-") {
-		glog.Fatalf(`roles can only be bootstrapped into reserved namespaces starting with "kube-", not %q`, namespace)
+	if !strings.HasPrefix(namespace, "rioos-") {
+		glog.Fatalf(`roles can only be bootstrapped into reserved namespaces starting with "rioos-", not %q`, namespace)
 	}
 
 	existingRoles := namespaceRoles[namespace]
@@ -38,8 +38,8 @@ func addNamespaceRole(namespace string, role rbac.Role) {
 }
 
 func addNamespaceRoleBinding(namespace string, roleBinding rbac.RoleBinding) {
-	if !strings.HasPrefix(namespace, "kube-") {
-		glog.Fatalf(`roles can only be bootstrapped into reserved namespaces starting with "kube-", not %q`, namespace)
+	if !strings.HasPrefix(namespace, "rioos-") {
+		glog.Fatalf(`roles can only be bootstrapped into reserved namespaces starting with "rioos-", not %q`, namespace)
 	}
 
 	existingRoleBindings := namespaceRoleBindings[namespace]

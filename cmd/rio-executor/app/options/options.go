@@ -39,7 +39,7 @@ func NewCloudControllerManagerServer() *CloudControllerManagerServer {
 			NodeMonitorPeriod:       metav1.Duration{Duration: 5 * time.Second},
 			ClusterName:             "rioos",
 			ConfigureCloudRoutes:    true,
-			ContentType:             "application/vnd.kubernetes.protobuf",
+			ContentType:             "application/json",
 			KubeAPIQPS:              20.0,
 			KubeAPIBurst:            30,
 			LeaderElection:          leaderelection.DefaultLeaderElectionConfiguration(),

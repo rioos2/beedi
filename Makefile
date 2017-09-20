@@ -50,7 +50,7 @@ all: check-path _out_dir build
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
-build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet # _rio_beedi
+build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd # _rio_beedi
 
 clean: _go_clean _out_dir_clean
 
@@ -62,7 +62,7 @@ scheduler: _rio_scheduler
 
 executer: _rio_beedi
 
-gulp: _rio_gulpd 
+gulp: _rio_gulpd
 
 # It does not support GOPATH with multiple paths.
 check-path:
@@ -108,15 +108,15 @@ _out_dir_clean:
 
 _rio_beedi:
 	rm -f _outputs/rioos-executor
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rioos-executor ./cmd/rio-executor
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-executor ./cmd/rio-executor
 
 _rio_magudi:
 	rm -f _outputs/rioos-controller-manager
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rioos-controller-manager ./cmd/rio-controller-manager
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-controller-manager ./cmd/rio-controller-manager
 
 _rio_scheduler:
 	rm -f _outputs/rioos-scheduler
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rioos-scheduler ./cmd/rio-scheduler
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-scheduler ./cmd/rio-scheduler
 
 _rio_nodelet:
 	rm -f _outputs/rioos-nodelet
@@ -124,7 +124,7 @@ _rio_nodelet:
 
 _rio_gulpd:
 	rm -f _outputs/rioos-gulpd
-	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rioos-gulpd ./cmd/rio-gulpd
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-gulpd ./cmd/rio-gulpd
 
 _rio_beedi_start:
 	./_outputs/rioos-executor -h
