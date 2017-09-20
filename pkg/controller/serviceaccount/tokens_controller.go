@@ -3,7 +3,7 @@
 package serviceaccount
 
 import (
-	"bytes"
+//	"bytes"
 	"fmt"
 	"time"
 
@@ -93,9 +93,13 @@ func NewTokensController(serviceAccounts informers.ServiceAccountInformer, secre
 	secrets.Informer().AddEventHandlerWithResyncPeriod(
 		cache.FilteringResourceEventHandler{
 			FilterFunc: func(obj interface{}) bool {
-				switch t := obj.(type) {
+         /*MEGAM*/
+				 //switch t := obj.(type) {
+				switch obj.(type) {
 				case *v1.Secret:
-					return t.Type == v1.SecretTypeServiceAccountToken
+					/*MEGAM*/
+					//return t.Type == v1.SecretTypeServiceAccountToken
+					return false
 				default:
 					utilruntime.HandleError(fmt.Errorf("object passed to %T that is not expected: %T", e, obj))
 					return false
@@ -225,7 +229,7 @@ func (e *TokensController) syncServiceAccount() {
 		glog.Error(err)
 		return
 	}
-	
+
 	sa, err := e.getServiceAccount(saInfo.namespace, saInfo.name, saInfo.uid, false)
 	switch {
 	case err != nil:
@@ -375,20 +379,21 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 				v1.ServiceAccountUIDKey:  string(serviceAccount.UID),
 			},
 		},
-		Type: v1.SecretTypeServiceAccountToken,
-		Data: map[string][]byte{},
+		/*MEGAM*/
+		//Type: v1.SecretTypeServiceAccountToken,
+		//Data: map[string][]byte{},
 	}
 
 	// Generate the token
-	token, err := e.token.GenerateToken(*serviceAccount, *secret)
+	/*token, err := e.token.GenerateToken(*serviceAccount, *secret)
 	if err != nil {
 		// retriable error
 		return true, err
-	}
-	secret.Data[v1.ServiceAccountTokenKey] = []byte(token)
-	secret.Data[v1.ServiceAccountNamespaceKey] = []byte(serviceAccount.Namespace)
+	}*/
+	//secret.Data[v1.ServiceAccountTokenKey] = []byte(token)
+	//secret.Data[v1.ServiceAccountNamespaceKey] = []byte(serviceAccount.Namespace)
 	if e.rootCA != nil && len(e.rootCA) > 0 {
-		secret.Data[v1.ServiceAccountRootCAKey] = e.rootCA
+		//secret.Data[v1.ServiceAccountRootCAKey] = e.rootCA
 	}
 
 	// Save the secret
@@ -480,15 +485,16 @@ func (e *TokensController) hasReferencedToken(serviceAccount *v1.ServiceAccount)
 }
 
 func (e *TokensController) secretUpdateNeeded(secret *v1.Secret) (bool, bool, bool) {
-	caData := secret.Data[v1.ServiceAccountRootCAKey]
-	needsCA := len(e.rootCA) > 0 && bytes.Compare(caData, e.rootCA) != 0
+	//caData := secret.Data[v1.ServiceAccountRootCAKey]
+	//needsCA := len(e.rootCA) > 0 && bytes.Compare(caData, e.rootCA) != 0
 
-	needsNamespace := len(secret.Data[v1.ServiceAccountNamespaceKey]) == 0
+	//needsNamespace := len(secret.Data[v1.ServiceAccountNamespaceKey]) == 0
 
-	tokenData := secret.Data[v1.ServiceAccountTokenKey]
-	needsToken := len(tokenData) == 0
+	//tokenData := secret.Data[v1.ServiceAccountTokenKey]
+	//needsToken := len(tokenData) == 0
 
-	return needsCA, needsNamespace, needsToken
+	//return needsCA, needsNamespace, needsToken
+	return false, false, false
 }
 
 // generateTokenIfNeeded populates the token data for the given Secret if not already set
@@ -522,25 +528,25 @@ func (e *TokensController) generateTokenIfNeeded(serviceAccount *v1.ServiceAccou
 		liveSecret.Annotations = map[string]string{}
 	}
 	if liveSecret.Data == nil {
-		liveSecret.Data = map[string][]byte{}
+		//liveSecret.Data = map[string][]byte{}
 	}
 
 	// Set the CA
 	if needsCA {
-		liveSecret.Data[v1.ServiceAccountRootCAKey] = e.rootCA
+		//liveSecret.Data[v1.ServiceAccountRootCAKey] = e.rootCA
 	}
 	// Set the namespace
 	if needsNamespace {
-		liveSecret.Data[v1.ServiceAccountNamespaceKey] = []byte(liveSecret.Namespace)
+	//	liveSecret.Data[v1.ServiceAccountNamespaceKey] = []byte(liveSecret.Namespace)
 	}
 
 	// Generate the token
 	if needsToken {
-		token, err := e.token.GenerateToken(*serviceAccount, *liveSecret)
+		/*token, err := e.token.GenerateToken(*serviceAccount, *liveSecret)
 		if err != nil {
 			return false, err
-		}
-		liveSecret.Data[v1.ServiceAccountTokenKey] = []byte(token)
+		}*/
+	//	liveSecret.Data[v1.ServiceAccountTokenKey] = []byte(token)
 	}
 
 	// Set annotations
@@ -691,9 +697,9 @@ func (e *TokensController) listTokenSecrets(serviceAccount *v1.ServiceAccount) (
 // Returns "","" if the secret is not a ServiceAccountToken secret
 // If the name or uid annotation is missing, "" is returned instead
 func serviceAccountNameAndUID(secret *v1.Secret) (string, string) {
-	if secret.Type != v1.SecretTypeServiceAccountToken {
+	/*if secret.Type != v1.SecretTypeServiceAccountToken {
 		return "", ""
-	}
+	}*/
 	return secret.Annotations[v1.ServiceAccountNameKey], secret.Annotations[v1.ServiceAccountUIDKey]
 }
 

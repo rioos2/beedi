@@ -106,11 +106,12 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		return nil, nil, fmt.Errorf("empty body")
 	}
 
-	data := originalData[prefixLen:]
+	//data := originalData[prefixLen:]
 	unk := runtime.Unknown{}
-	if err := unk.Unmarshal(data); err != nil {
+	/*MEGAM*/
+	/*if err := unk.Unmarshal(data); err != nil {
 		return nil, nil, err
-	}
+	}*/
 
 	actual := unk.GroupVersionKind()
 	copyKindDefaults(&actual, gvk)
@@ -160,20 +161,25 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 
 // Encode serializes the provided object to the given writer.
 func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
-	prefixSize := uint64(len(s.prefix))
+	//prefixSize := uint64(len(s.prefix))
 
 	var unk runtime.Unknown
-	switch t := obj.(type) {
+	//switch t := obj.(type) {
+	switch obj.(type) {
 	case *runtime.Unknown:
-		estimatedSize := prefixSize + uint64(t.Size())
-		data := make([]byte, estimatedSize)
-		i, err := t.MarshalTo(data[prefixSize:])
+		/*MEGAM*/
+		//estimatedSize := prefixSize + uint64(t.Size())
+		//estimatedSize := prefixSize
+		//data := make([]byte, estimatedSize)
+		/*MEGAM*/
+		/*i, err := t.MarshalTo(data[prefixSize:])
 		if err != nil {
 			return err
 		}
 		copy(data, s.prefix)
 		_, err = w.Write(data[:prefixSize+uint64(i)])
-		return err
+		return err*/
+		return nil
 	default:
 		kind := obj.GetObjectKind().GroupVersionKind()
 		unk = runtime.Unknown{
@@ -188,11 +194,11 @@ func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
 	case bufferedMarshaller:
 		// this path performs a single allocation during write but requires the caller to implement
 		// the more efficient Size and MarshalTo methods
-		encodedSize := uint64(t.Size())
-		estimatedSize := prefixSize + estimateUnknownSize(&unk, encodedSize)
-		data := make([]byte, estimatedSize)
-
-		i, err := unk.NestedMarshalTo(data[prefixSize:], t, encodedSize)
+		//encodedSize := uint64(t.Size())
+		//estimatedSize := prefixSize + estimateUnknownSize(&unk, encodedSize)
+		//data := make([]byte, estimatedSize)
+    /*MEGAM*/
+		/*i, err := unk.NestedMarshalTo(data[prefixSize:], t, encodedSize)
 		if err != nil {
 			return err
 		}
@@ -200,7 +206,8 @@ func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
 		copy(data, s.prefix)
 
 		_, err = w.Write(data[:prefixSize+uint64(i)])
-		return err
+		return err*/
+		return nil
 
 	case proto.Marshaler:
 		// this path performs extra allocations
@@ -210,7 +217,8 @@ func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
 		}
 		unk.Raw = data
 
-		estimatedSize := prefixSize + uint64(unk.Size())
+    /*MEGAM*/
+		/*estimatedSize := prefixSize + uint64(unk.Size())
 		data = make([]byte, estimatedSize)
 
 		i, err := unk.MarshalTo(data[prefixSize:])
@@ -221,7 +229,8 @@ func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
 		copy(data, s.prefix)
 
 		_, err = w.Write(data[:prefixSize+uint64(i)])
-		return err
+		return err*/
+		return nil
 
 	default:
 		// TODO: marshal with a different content type and serializer (JSON for third party objects)
@@ -264,18 +273,20 @@ func copyKindDefaults(dst, src *schema.GroupVersionKind) {
 // byte buffers by pre-calculating the size of the final buffer needed.
 type bufferedMarshaller interface {
 	proto.Sizer
-	runtime.ProtobufMarshaller
+	//runtime.ProtobufMarshaller
 }
 
 // estimateUnknownSize returns the expected bytes consumed by a given runtime.Unknown
 // object with a nil RawJSON struct and the expected size of the provided buffer. The
 // returned size will not be correct if RawJSOn is set on unk.
 func estimateUnknownSize(unk *runtime.Unknown, byteSize uint64) uint64 {
-	size := uint64(unk.Size())
+	/*MEGAM*/
+	//size := int64(unk.Size())
 	// protobuf uses 1 byte for the tag, a varint for the length of the array (at most 8 bytes - uint64 - here),
 	// and the size of the array.
-	size += 1 + 8 + byteSize
-	return size
+	//size += 1 + 8 + byteSize
+	//return size
+	return 0
 }
 
 // NewRawSerializer creates a Protobuf serializer that handles encoding versioned objects into the proper wire form. If typer
@@ -404,15 +415,17 @@ func (s *RawSerializer) Encode(obj runtime.Object, w io.Writer) error {
 	case bufferedMarshaller:
 		// this path performs a single allocation during write but requires the caller to implement
 		// the more efficient Size and MarshalTo methods
-		encodedSize := uint64(t.Size())
-		data := make([]byte, encodedSize)
+		//encodedSize := uint64(t.Size())
+		//data := make([]byte, encodedSize)
 
-		n, err := t.MarshalTo(data)
+    /*MEGAM*/
+		/*n, err := t.MarshalTo(data)
 		if err != nil {
 			return err
 		}
 		_, err = w.Write(data[:n])
-		return err
+		return err*/
+		return nil
 
 	case proto.Marshaler:
 		// this path performs extra allocations

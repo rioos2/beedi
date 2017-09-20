@@ -21,20 +21,20 @@ func newTokenSecret(tokenID, tokenSecret string) *v1.Secret {
 			Name:            bootstrapapi.BootstrapTokenSecretPrefix + tokenID,
 			ResourceVersion: "1",
 		},
-		Type: bootstrapapi.SecretTypeBootstrapToken,
+		/*Type: bootstrapapi.SecretTypeBootstrapToken,
 		Data: map[string][]byte{
 			bootstrapapi.BootstrapTokenIDKey:     []byte(tokenID),
 			bootstrapapi.BootstrapTokenSecretKey: []byte(tokenSecret),
-		},
+		},*/
 	}
 }
 
 func addSecretExpiration(s *v1.Secret, expiration string) {
-	s.Data[bootstrapapi.BootstrapTokenExpirationKey] = []byte(expiration)
+	//s.Data[bootstrapapi.BootstrapTokenExpirationKey] = []byte(expiration)
 }
 
 func addSecretSigningUsage(s *v1.Secret, value string) {
-	s.Data[bootstrapapi.BootstrapTokenUsageSigningKey] = []byte(value)
+	//s.Data[bootstrapapi.BootstrapTokenUsageSigningKey] = []byte(value)
 }
 
 func verifyActions(t *testing.T, expected, actual []core.Action) {

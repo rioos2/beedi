@@ -20,9 +20,10 @@ func UserInfo(namespace, name, uid string) user.Info {
 
 // IsServiceAccountToken returns true if the secret is a valid api token for the service account
 func IsServiceAccountToken(secret *v1.Secret, sa *v1.ServiceAccount) bool {
-	if secret.Type != v1.SecretTypeServiceAccountToken {
+   /*MEGAM*/
+	/*if secret.Type != v1.SecretTypeServiceAccountToken {
 		return false
-	}
+	}*/
 
 	name := secret.Annotations[v1.ServiceAccountNameKey]
 	uid := secret.Annotations[v1.ServiceAccountUIDKey]
@@ -41,9 +42,10 @@ func IsServiceAccountToken(secret *v1.Secret, sa *v1.ServiceAccount) bool {
 // TODO: remove the duplicate code
 // InternalIsServiceAccountToken returns true if the secret is a valid api token for the service account
 func InternalIsServiceAccountToken(secret *api.Secret, sa *api.ServiceAccount) bool {
-	if secret.Type != api.SecretTypeServiceAccountToken {
+  /*MEGAM*/
+	/*if secret.Type != api.SecretTypeServiceAccountToken {
 		return false
-	}
+	}*/
 
 	name := secret.Annotations[api.ServiceAccountNameKey]
 	uid := secret.Annotations[api.ServiceAccountUIDKey]

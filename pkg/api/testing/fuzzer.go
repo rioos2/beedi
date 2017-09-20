@@ -382,7 +382,8 @@ func coreFuncs(t apitesting.TestingCommon) []interface{} {
 		},
 		func(s *api.Secret, c fuzz.Continue) {
 			c.FuzzNoCustom(s) // fuzz self without calling this function again
-			s.Type = api.SecretTypeOpaque
+			/*MEGAMSECRET*/
+			//s.Type = api.SecretTypeOpaque
 		},
 		func(r *api.RBDVolumeSource, c fuzz.Continue) {
 			r.RBDPool = c.RandString()

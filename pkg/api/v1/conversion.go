@@ -34,7 +34,8 @@ func addFastPathConversionFuncs(scheme *runtime.Scheme) error {
 				return true, Convert_api_Pod_To_v1_Pod(a, b, s)
 			}
 
-		case *v1.Event:
+	   /*MEGAM*/
+		/*case *v1.Event:
 			switch b := objB.(type) {
 			case *api.Event:
 				return true, Convert_v1_Event_To_api_Event(a, b, s)
@@ -98,7 +99,7 @@ func addFastPathConversionFuncs(scheme *runtime.Scheme) error {
 			switch b := objB.(type) {
 			case *v1.Endpoints:
 				return true, Convert_api_Endpoints_To_v1_Endpoints(a, b, s)
-			}
+			}*/
 
 		case *metav1.WatchEvent:
 			switch b := objB.(type) {
@@ -122,12 +123,12 @@ func addConversionFuncs(scheme *runtime.Scheme) error {
 		Convert_api_Pod_To_v1_Pod,
 		Convert_api_PodSpec_To_v1_PodSpec,
 		Convert_api_ReplicationControllerSpec_To_v1_ReplicationControllerSpec,
-		Convert_api_ServiceSpec_To_v1_ServiceSpec,
+		//Convert_api_ServiceSpec_To_v1_ServiceSpec,
 		Convert_v1_Pod_To_api_Pod,
 		Convert_v1_PodSpec_To_api_PodSpec,
 		Convert_v1_ReplicationControllerSpec_To_api_ReplicationControllerSpec,
 		Convert_v1_Secret_To_api_Secret,
-		Convert_v1_ServiceSpec_To_api_ServiceSpec,
+		//Convert_v1_ServiceSpec_To_api_ServiceSpec,
 		Convert_v1_ResourceList_To_api_ResourceList,
 		Convert_v1_ReplicationController_to_extensions_ReplicaSet,
 		Convert_v1_ReplicationControllerSpec_to_extensions_ReplicaSetSpec,
@@ -355,9 +356,10 @@ func Convert_v1_ReplicationControllerSpec_To_api_ReplicationControllerSpec(in *v
 }
 
 func Convert_api_PodStatusResult_To_v1_PodStatusResult(in *api.PodStatusResult, out *v1.PodStatusResult, s conversion.Scope) error {
-	if err := autoConvert_api_PodStatusResult_To_v1_PodStatusResult(in, out, s); err != nil {
+  /*MEGAM*/
+	/*if err := autoConvert_api_PodStatusResult_To_v1_PodStatusResult(in, out, s); err != nil {
 		return err
-	}
+	}*/
 
 	if old := out.Annotations; old != nil {
 		out.Annotations = make(map[string]string, len(old))
@@ -404,9 +406,10 @@ func Convert_v1_PodStatusResult_To_api_PodStatusResult(in *v1.PodStatusResult, o
 		in.Status.InitContainerStatuses = values
 	}
 
-	if err := autoConvert_v1_PodStatusResult_To_api_PodStatusResult(in, out, s); err != nil {
+ /*MEGAM*/
+	/*if err := autoConvert_v1_PodStatusResult_To_api_PodStatusResult(in, out, s); err != nil {
 		return err
-	}
+	}*/
 	if len(out.Annotations) > 0 {
 		old := out.Annotations
 		out.Annotations = make(map[string]string, len(old))
@@ -420,9 +423,10 @@ func Convert_v1_PodStatusResult_To_api_PodStatusResult(in *v1.PodStatusResult, o
 }
 
 func Convert_api_PodTemplateSpec_To_v1_PodTemplateSpec(in *api.PodTemplateSpec, out *v1.PodTemplateSpec, s conversion.Scope) error {
-	if err := autoConvert_api_PodTemplateSpec_To_v1_PodTemplateSpec(in, out, s); err != nil {
+  /*MEGAM*/
+	/*if err := autoConvert_api_PodTemplateSpec_To_v1_PodTemplateSpec(in, out, s); err != nil {
 		return err
-	}
+	}*/
 
 	// TODO: sometime after we move init container to stable, remove these conversions.
 	if old := out.Annotations; old != nil {
@@ -478,13 +482,14 @@ func Convert_v1_PodTemplateSpec_To_api_PodTemplateSpec(in *v1.PodTemplateSpec, o
 				},
 			},
 		}
-		SetObjectDefaults_PodTemplate(tmpPodTemp)
+		/*MEGAM*/
+		//SetObjectDefaults_PodTemplate(tmpPodTemp)
 		in.Spec.InitContainers = tmpPodTemp.Template.Spec.InitContainers
 	}
 
-	if err := autoConvert_v1_PodTemplateSpec_To_api_PodTemplateSpec(in, out, s); err != nil {
+	/*if err := autoConvert_v1_PodTemplateSpec_To_api_PodTemplateSpec(in, out, s); err != nil {
 		return err
-	}
+	}*/
 	if len(out.Annotations) > 0 {
 		old := out.Annotations
 		out.Annotations = make(map[string]string, len(old))
@@ -500,9 +505,9 @@ func Convert_v1_PodTemplateSpec_To_api_PodTemplateSpec(in *v1.PodTemplateSpec, o
 // The following two v1.PodSpec conversions are done here to support v1.ServiceAccount
 // as an alias for ServiceAccountName.
 func Convert_api_PodSpec_To_v1_PodSpec(in *api.PodSpec, out *v1.PodSpec, s conversion.Scope) error {
-	if err := autoConvert_api_PodSpec_To_v1_PodSpec(in, out, s); err != nil {
+	/*if err := autoConvert_api_PodSpec_To_v1_PodSpec(in, out, s); err != nil {
 		return err
-	}
+	}*/
 
 	// DeprecatedServiceAccount is an alias for ServiceAccountName.
 	out.DeprecatedServiceAccount = in.ServiceAccountName
@@ -519,9 +524,9 @@ func Convert_api_PodSpec_To_v1_PodSpec(in *api.PodSpec, out *v1.PodSpec, s conve
 }
 
 func Convert_v1_PodSpec_To_api_PodSpec(in *v1.PodSpec, out *api.PodSpec, s conversion.Scope) error {
-	if err := autoConvert_v1_PodSpec_To_api_PodSpec(in, out, s); err != nil {
+	/*if err := autoConvert_v1_PodSpec_To_api_PodSpec(in, out, s); err != nil {
 		return err
-	}
+	}*/
 
 	// We support DeprecatedServiceAccount as an alias for ServiceAccountName.
 	// If both are specified, ServiceAccountName (the new field) wins.
@@ -542,9 +547,9 @@ func Convert_v1_PodSpec_To_api_PodSpec(in *v1.PodSpec, out *api.PodSpec, s conve
 }
 
 func Convert_api_Pod_To_v1_Pod(in *api.Pod, out *v1.Pod, s conversion.Scope) error {
-	if err := autoConvert_api_Pod_To_v1_Pod(in, out, s); err != nil {
+	/*if err := autoConvert_api_Pod_To_v1_Pod(in, out, s); err != nil {
 		return err
-	}
+	}*/
 
 	// TODO: sometime after we move init container to stable, remove these conversions
 	if len(out.Spec.InitContainers) > 0 || len(out.Status.InitContainerStatuses) > 0 {
@@ -605,7 +610,7 @@ func Convert_v1_Pod_To_api_Pod(in *v1.Pod, out *api.Pod, s conversion.Scope) err
 				InitContainers: values,
 			},
 		}
-		SetObjectDefaults_Pod(tmpPod)
+		//SetObjectDefaults_Pod(tmpPod)
 		in.Spec.InitContainers = tmpPod.Spec.InitContainers
 	}
 	// If there is a beta annotation, copy to alpha key.
@@ -627,9 +632,9 @@ func Convert_v1_Pod_To_api_Pod(in *v1.Pod, out *api.Pod, s conversion.Scope) err
 		in.Status.InitContainerStatuses = values
 	}
 
-	if err := autoConvert_v1_Pod_To_api_Pod(in, out, s); err != nil {
+	/*if err := autoConvert_v1_Pod_To_api_Pod(in, out, s); err != nil {
 		return err
-	}
+	}*/
 	if len(out.Annotations) > 0 {
 		old := out.Annotations
 		out.Annotations = make(map[string]string, len(old))
@@ -645,19 +650,20 @@ func Convert_v1_Pod_To_api_Pod(in *v1.Pod, out *api.Pod, s conversion.Scope) err
 }
 
 func Convert_v1_Secret_To_api_Secret(in *v1.Secret, out *api.Secret, s conversion.Scope) error {
-	if err := autoConvert_v1_Secret_To_api_Secret(in, out, s); err != nil {
+	/*if err := autoConvert_v1_Secret_To_api_Secret(in, out, s); err != nil {
 		return err
-	}
+	}*/
 
 	// StringData overwrites Data
-	if len(in.StringData) > 0 {
+	/*MEGAM*/
+	/*if len(in.StringData) > 0 {
 		if out.Data == nil {
 			out.Data = map[string][]byte{}
 		}
 		for k, v := range in.StringData {
 			out.Data[k] = []byte(v)
 		}
-	}
+	}*/
 
 	return nil
 }
@@ -666,9 +672,9 @@ func Convert_api_PodSecurityContext_To_v1_PodSecurityContext(in *api.PodSecurity
 	out.SupplementalGroups = in.SupplementalGroups
 	if in.SELinuxOptions != nil {
 		out.SELinuxOptions = new(v1.SELinuxOptions)
-		if err := Convert_api_SELinuxOptions_To_v1_SELinuxOptions(in.SELinuxOptions, out.SELinuxOptions, s); err != nil {
+		/*if err := Convert_api_SELinuxOptions_To_v1_SELinuxOptions(in.SELinuxOptions, out.SELinuxOptions, s); err != nil {
 			return err
-		}
+		}*/
 	} else {
 		out.SELinuxOptions = nil
 	}
@@ -682,9 +688,9 @@ func Convert_v1_PodSecurityContext_To_api_PodSecurityContext(in *v1.PodSecurityC
 	out.SupplementalGroups = in.SupplementalGroups
 	if in.SELinuxOptions != nil {
 		out.SELinuxOptions = new(api.SELinuxOptions)
-		if err := Convert_v1_SELinuxOptions_To_api_SELinuxOptions(in.SELinuxOptions, out.SELinuxOptions, s); err != nil {
+		/*if err := Convert_v1_SELinuxOptions_To_api_SELinuxOptions(in.SELinuxOptions, out.SELinuxOptions, s); err != nil {
 			return err
-		}
+		}*/
 	} else {
 		out.SELinuxOptions = nil
 	}

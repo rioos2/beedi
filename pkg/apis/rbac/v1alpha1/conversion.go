@@ -14,9 +14,6 @@ import (
 const allAuthenticated = "system:authenticated"
 
 func Convert_v1alpha1_Subject_To_rbac_Subject(in *rbacv1alpha1.Subject, out *api.Subject, s conversion.Scope) error {
-	if err := autoConvert_v1alpha1_Subject_To_rbac_Subject(in, out, s); err != nil {
-		return err
-	}
 
 	// specifically set the APIGroup for the three subjects recognized in v1alpha1
 	switch {
@@ -45,10 +42,7 @@ func Convert_v1alpha1_Subject_To_rbac_Subject(in *rbacv1alpha1.Subject, out *api
 }
 
 func Convert_rbac_Subject_To_v1alpha1_Subject(in *api.Subject, out *rbacv1alpha1.Subject, s conversion.Scope) error {
-	if err := autoConvert_rbac_Subject_To_v1alpha1_Subject(in, out, s); err != nil {
-		return err
-	}
-
+	
 	switch {
 	case in.Kind == rbacv1alpha1.ServiceAccountKind && in.APIGroup == "":
 		// Make service accounts v1
