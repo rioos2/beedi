@@ -26,7 +26,7 @@ import (
 
 // NewTokenAuthenticator initializes a bootstrap token authenticator.
 //
-// Lister is expected to be for the "kube-system" namespace.
+// Lister is expected to be for the "rioos-system" namespace.
 func NewTokenAuthenticator(lister internalversion.SecretNamespaceLister) *TokenAuthenticator {
 	return &TokenAuthenticator{lister}
 }
@@ -57,7 +57,7 @@ func tokenErrorf(s *api.Secret, format string, i ...interface{}) {
 //     metadata:
 //       # Name MUST be of form "bootstrap-token-( token id )".
 //       name: bootstrap-token-( token id )
-//       namespace: kube-system
+//       namespace: rioos-system
 //     # Only secrets of this type will be evaluated.
 //     type: bootstrap.kubernetes.io/token
 //     data:

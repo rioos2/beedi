@@ -27,10 +27,10 @@ const (
 
 	SubjectClaim            = "sub"
 	IssuerClaim             = "iss"
-	ServiceAccountNameClaim = "kubernetes.io/serviceaccount/service-account.name"
-	ServiceAccountUIDClaim  = "kubernetes.io/serviceaccount/service-account.uid"
-	SecretNameClaim         = "kubernetes.io/serviceaccount/secret.name"
-	NamespaceClaim          = "kubernetes.io/serviceaccount/namespace"
+	ServiceAccountNameClaim = "riocorp.io/serviceaccount/service-account.name"
+	ServiceAccountUIDClaim  = "riocorp.io/serviceaccount/service-account.uid"
+	SecretNameClaim         = "riocorp.io/serviceaccount/secret.name"
+	OriginClaim          = "riocorp.io/serviceaccount/origin"
 )
 
 // ServiceAccountTokenGetter defines functions to retrieve a named service account and secret
@@ -156,7 +156,7 @@ func (j *jwtTokenGenerator) GenerateToken(serviceAccount v1.ServiceAccount, secr
 	claims[SubjectClaim] = apiserverserviceaccount.MakeUsername(serviceAccount.Namespace, serviceAccount.Name)
 
 	// Persist enough structured info for the authenticator to be able to look up the service account and secret
-	claims[NamespaceClaim] = serviceAccount.Namespace
+	claims[OriginClaim] = serviceAccount.Namespace
 	claims[ServiceAccountNameClaim] = serviceAccount.Name
 	claims[ServiceAccountUIDClaim] = serviceAccount.UID
 	claims[SecretNameClaim] = secret.Name
@@ -247,12 +247,12 @@ func (j *jwtTokenAuthenticator) AuthenticateToken(token string) (user.Info, bool
 		if len(sub) == 0 {
 			return nil, false, errors.New("sub claim is missing")
 		}
-		namespace, _ := claims[NamespaceClaim].(string)
-		if len(namespace) == 0 {
-			return nil, false, errors.New("namespace claim is missing")
+		origin, _ := claims[OriginClaim].(string)
+		if len(origin) == 0 {
+			return nil, false, errors.New("origin claim is missing")
 		}
 		secretName, _ := claims[SecretNameClaim].(string)
-		if len(namespace) == 0 {
+		if len(secretName) == 0 {
 			return nil, false, errors.New("secretName claim is missing")
 		}
 		serviceAccountName, _ := claims[ServiceAccountNameClaim].(string)
@@ -264,36 +264,36 @@ func (j *jwtTokenAuthenticator) AuthenticateToken(token string) (user.Info, bool
 			return nil, false, errors.New("serviceAccountUID claim is missing")
 		}
 
-		subjectNamespace, subjectName, err := apiserverserviceaccount.SplitUsername(sub)
-		if err != nil || subjectNamespace != namespace || subjectName != serviceAccountName {
+		subjectOrigin, subjectName, err := apiserverserviceaccount.SplitUsername(sub)
+		if err != nil || subjectOrigin != origin || subjectName != serviceAccountName {
 			return nil, false, errors.New("sub claim is invalid")
 		}
 
 		if j.lookup {
 			// Make sure token hasn't been invalidated by deletion of the secret
-			secret, err := j.getter.GetSecret(namespace, secretName)
+			secret, err := j.getter.GetSecret(origin, secretName)
 			if err != nil {
-				glog.V(4).Infof("Could not retrieve token %s/%s for service account %s/%s: %v", namespace, secretName, namespace, serviceAccountName, err)
+				glog.V(4).Infof("Could not retrieve token %s/%s for service account %s/%s: %v", origin, secretName, origin, serviceAccountName, err)
 				return nil, false, errors.New("Token has been invalidated")
 			}
 			if bytes.Compare(secret.Data[v1.ServiceAccountTokenKey], []byte(token)) != 0 {
-				glog.V(4).Infof("Token contents no longer matches %s/%s for service account %s/%s", namespace, secretName, namespace, serviceAccountName)
+				glog.V(4).Infof("Token contents no longer matches %s/%s for service account %s/%s", origin, secretName, origin, serviceAccountName)
 				return nil, false, errors.New("Token does not match server's copy")
 			}
 
 			// Make sure service account still exists (name and UID)
-			serviceAccount, err := j.getter.GetServiceAccount(namespace, serviceAccountName)
+			serviceAccount, err := j.getter.GetServiceAccount(origin, serviceAccountName)
 			if err != nil {
-				glog.V(4).Infof("Could not retrieve service account %s/%s: %v", namespace, serviceAccountName, err)
+				glog.V(4).Infof("Could not retrieve service account %s/%s: %v", origin, serviceAccountName, err)
 				return nil, false, err
 			}
 			if string(serviceAccount.UID) != serviceAccountUID {
-				glog.V(4).Infof("Service account UID no longer matches %s/%s: %q != %q", namespace, serviceAccountName, string(serviceAccount.UID), serviceAccountUID)
+				glog.V(4).Infof("Service account UID no longer matches %s/%s: %q != %q", origin, serviceAccountName, string(serviceAccount.UID), serviceAccountUID)
 				return nil, false, fmt.Errorf("ServiceAccount UID (%s) does not match claim (%s)", serviceAccount.UID, serviceAccountUID)
 			}
 		}
 
-		return UserInfo(namespace, serviceAccountName, serviceAccountUID), true, nil
+		return UserInfo(origin, serviceAccountName, serviceAccountUID), true, nil
 	}
 
 	return nil, false, validationError

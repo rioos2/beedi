@@ -598,7 +598,7 @@ type RioSchedulerConfiguration struct {
 	// exist in PolicyConfigMapNamespace before scheduler initialization.
 	PolicyConfigMapName string
 	// PolicyConfigMapNamespace is the namespace where the above policy config map
-	// is located. If none is provided default system namespace ("kube-system")
+	// is located. If none is provided default system namespace ("rioos-system")
 	// will be used.
 	PolicyConfigMapNamespace string
 	// UseLegacyPolicyConfig tells the scheduler to ignore Policy ConfigMap and
@@ -967,8 +967,8 @@ func (*ConfigurationMap) Type() string {
 }
 
 const (
-	// "kube-system" is the default scheduler lock object namespace
-	SchedulerDefaultLockObjectNamespace string = "kube-system"
+	// "rioos-system" is the default scheduler lock object namespace
+	SchedulerDefaultLockObjectNamespace string = "rioos-system"
 
 	// "kube-scheduler" is the default scheduler lock object name
 	SchedulerDefaultLockObjectName = "kube-scheduler"

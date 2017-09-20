@@ -43,7 +43,7 @@ rules:
       - group: ""
       - group: "rbac.authorization.k8s.io"
         resources: ["clusterroles", "clusterrolebindings"]
-    namespaces: ["default", "kube-system"]
+    namespaces: ["default", "rioos-system"]
   - level: Metadata
 `
 
@@ -60,7 +60,7 @@ var expectedPolicy = &audit.Policy{
 			Group:     "rbac.authorization.k8s.io",
 			Resources: []string{"clusterroles", "clusterrolebindings"},
 		}},
-		Namespaces: []string{"default", "kube-system"},
+		Namespaces: []string{"default", "rioos-system"},
 	}, {
 		Level: audit.LevelMetadata,
 	}},

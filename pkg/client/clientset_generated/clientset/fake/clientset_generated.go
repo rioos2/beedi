@@ -8,12 +8,8 @@ import (
 	fakeadmissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/admissionregistration/v1alpha1/fake"
 	authenticationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
 	fakeauthenticationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1/fake"
-	authenticationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1beta1"
-	fakeauthenticationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1beta1/fake"
 	authorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1"
 	fakeauthorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1/fake"
-	authorizationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1beta1"
-	fakeauthorizationv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authorization/v1beta1/fake"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
 	fakeautoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1/fake"
 //	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
@@ -102,10 +98,6 @@ func (c *Clientset) Authentication() authenticationv1.AuthenticationV1Interface 
 	return &fakeauthenticationv1.FakeAuthenticationV1{Fake: &c.Fake}
 }
 
-// AuthenticationV1beta1 retrieves the AuthenticationV1beta1Client
-func (c *Clientset) AuthenticationV1beta1() authenticationv1beta1.AuthenticationV1beta1Interface {
-	return &fakeauthenticationv1beta1.FakeAuthenticationV1beta1{Fake: &c.Fake}
-}
 
 // AuthorizationV1 retrieves the AuthorizationV1Client
 func (c *Clientset) AuthorizationV1() authorizationv1.AuthorizationV1Interface {
@@ -115,11 +107,6 @@ func (c *Clientset) AuthorizationV1() authorizationv1.AuthorizationV1Interface {
 // Authorization retrieves the AuthorizationV1Client
 func (c *Clientset) Authorization() authorizationv1.AuthorizationV1Interface {
 	return &fakeauthorizationv1.FakeAuthorizationV1{Fake: &c.Fake}
-}
-
-// AuthorizationV1beta1 retrieves the AuthorizationV1beta1Client
-func (c *Clientset) AuthorizationV1beta1() authorizationv1beta1.AuthorizationV1beta1Interface {
-	return &fakeauthorizationv1beta1.FakeAuthorizationV1beta1{Fake: &c.Fake}
 }
 
 // AutoscalingV1 retrieves the AutoscalingV1Client

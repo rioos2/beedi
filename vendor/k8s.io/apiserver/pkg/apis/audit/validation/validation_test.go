@@ -33,7 +33,7 @@ func TestValidatePolicy(t *testing.T) {
 			Level:      audit.LevelRequestResponse,
 			Verbs:      []string{"get"},
 			Resources:  []audit.GroupResources{{Group: "rbac.authorization.k8s.io", Resources: []string{"roles", "rolebindings"}}},
-			Namespaces: []string{"kube-system"},
+			Namespaces: []string{"rioos-system"},
 		}, { // Some non-resource URLs
 			Level:      audit.LevelMetadata,
 			UserGroups: []string{"developers"},
@@ -63,7 +63,7 @@ func TestValidatePolicy(t *testing.T) {
 		{ // Missing level
 			Verbs:      []string{"get"},
 			Resources:  []audit.GroupResources{{Resources: []string{"secrets"}}},
-			Namespaces: []string{"kube-system"},
+			Namespaces: []string{"rioos-system"},
 		}, { // Invalid Level
 			Level: "FooBar",
 		}, { // NonResourceURLs + Namespaces
