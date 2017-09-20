@@ -9,7 +9,7 @@ items:
     labels:
       kubernetes.io/bootstrapping: rbac-defaults
     name: system:controller:bootstrap-signer
-    namespace: kube-public
+    namespace: rioos-public
   rules:
   - apiGroups:
     - ""

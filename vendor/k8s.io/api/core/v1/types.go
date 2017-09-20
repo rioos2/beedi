@@ -364,7 +364,7 @@ type AssemblyFactoryStatus struct {
 }
 
 type AssemblyFactoryCondition struct {
-	Type AssemblyFactoryConditionType `json:"conditionType"`
+	Type AssemblyFactoryConditionType `json:"condition_type"`
 
 	//ReadyReplicas int32                `json:"phase,omitempty"`
 
@@ -377,9 +377,9 @@ type AssemblyFactoryCondition struct {
 	//LastTransitionTime metav1.Time  `json:"lastTransitionTime,omitempty"`
 
 	// +optional
-	LastProbeTime string `json:"lastProbeTime"`
+	LastProbeTime string `json:"last_probe_time"`
 	// +optional
-	LastTransitionTime string `json:"lastTransitionTime"`
+	LastTransitionTime string `json:"last_transition_time"`
 	// +optional
 	Reason string `json:"reason"`
 	// +optional
@@ -752,16 +752,16 @@ const (
 )
 
 type AssemblyCondition struct {
-	ConditionType AssemblyConditionType   `json:"conditionType"`
+	ConditionType AssemblyConditionType   `json:"condition_type"`
 
 	Status ConditionStatus				`json:"status"`
 	/*MEGAM*/
 	// +optional
 	//LastProbeTime metav1.Time
-	LastProbeTime string					`json:"lastProbeTime"`
+	LastProbeTime string					`json:"last_probe_time"`
 	// +optional
 	//LastTransitionTime metav1.Time
-	LastTransitionTime string			`json:"lastTransitionTime"`
+	LastTransitionTime string			`json:"last_transition_time"`
 	// +optional
 	Reason string									`json:"reason"`
 	// +optional
@@ -2954,7 +2954,7 @@ type Taint struct {
 	Key string `json:"key" patchStrategy:"merge" patchMergeKey:"key" protobuf:"bytes,1,opt,name=key"`
 	// Required. The taint value corresponding to the taint key.
 	// +optional
-	Value string `json:"value,omitempty" protobuf:"bytes,2,opt,name=value"`
+	Value string `json:"value" protobuf:"bytes,2,opt,name=value"`
 	// Required. The effect of the taint on pods
 	// that do not tolerate the taint.
 	// Valid effects are NoSchedule, PreferNoSchedule and NoExecute.
@@ -2962,7 +2962,7 @@ type Taint struct {
 	// TimeAdded represents the time at which the taint was added.
 	// It is only written for NoExecute taints.
 	// +optional
-	TimeAdded metav1.Time `json:"timeAdded,omitempty" protobuf:"bytes,4,opt,name=timeAdded"`
+	TimeAdded metav1.Time `json:"time_added" protobuf:"bytes,4,opt,name=timeAdded"`
 }
 
 type TaintEffect string
@@ -3953,14 +3953,14 @@ type NodeSpec struct {
 	// +optional
 	PodCIDR string `json:"podCIDR,omitempty" protobuf:"bytes,1,opt,name=podCIDR"`
 
-	AssemblyCIDR string `json:"assemblyCIDR"`
+	AssemblyCIDR string `json:"assembly_cidr"`
 	// External ID of the node assigned by some machine database (e.g. a cloud provider).
 	// Deprecated.
 	// +optional
-	ExternalID string `json:"externalID"`
+	ExternalID string `json:"external_id"`
 	// ID of the node assigned by the cloud provider in the format: <ProviderName>://<ProviderSpecificNodeID>
 	// +optional
-	ProviderID string `json:"providerID"`
+	ProviderID string `json:"provider_id"`
 	// Unschedulable controls node schedulability of new pods. By default, node is schedulable.
 	// More info: https://kubernetes.io/docs/concepts/nodes/node/#manual-node-administration
 	// +optional
@@ -3994,17 +3994,17 @@ type NodeSystemInfo struct {
 	// MachineID reported by the node. For unique machine identification
 	// in the cluster this field is preferred. Learn more from man(5)
 	// machine-id: http://man7.org/linux/man-pages/man5/machine-id.5.html
-	MachineID string `json:"machineID" protobuf:"bytes,1,opt,name=machineID"`
+	MachineID string `json:"machine_id" protobuf:"bytes,1,opt,name=machineID"`
 	// SystemUUID reported by the node. For unique machine identification
 	// MachineID is preferred. This field is specific to Red Hat hosts
 	// https://access.redhat.com/documentation/en-US/Red_Hat_Subscription_Management/1/html/RHSM/getting-system-uuid.html
-	SystemUUID string `json:"systemUUID" protobuf:"bytes,2,opt,name=systemUUID"`
+	SystemUUID string `json:"system_uuid" protobuf:"bytes,2,opt,name=systemUUID"`
 	// Boot ID reported by the node.
-	BootID string `json:"bootID" protobuf:"bytes,3,opt,name=bootID"`
+	BootID string `json:"boot_id" protobuf:"bytes,3,opt,name=bootID"`
 	// Kernel Version reported by the node from 'uname -r' (e.g. 3.16.0-0.bpo.4-amd64).
-	KernelVersion string `json:"kernelVersion" protobuf:"bytes,4,opt,name=kernelVersion"`
+	KernelVersion string `json:"kernel_version" protobuf:"bytes,4,opt,name=kernelVersion"`
 	// OS Image reported by the node from /etc/os-release (e.g. Debian GNU/Linux 7 (wheezy)).
-	OSImage string `json:"osImage" protobuf:"bytes,5,opt,name=osImage"`
+	OSImage string `json:"os_image" protobuf:"bytes,5,opt,name=osImage"`
 	// ContainerRuntime Version reported by the node through runtime remote API (e.g. docker://1.5.0).
 	ContainerRuntimeVersion string `json:"containerRuntimeVersion" protobuf:"bytes,6,opt,name=containerRuntimeVersion"`
 	// Nodelet Version reported by the node.
@@ -4012,7 +4012,7 @@ type NodeSystemInfo struct {
 	// KubeProxy Version reported by the node.
 	KubeProxyVersion string `json:"kubeProxyVersion" protobuf:"bytes,8,opt,name=kubeProxyVersion"`
 	// The Operating System reported by the node
-	OperatingSystem string `json:"operatingSystem" protobuf:"bytes,9,opt,name=operatingSystem"`
+	OperatingSystem string `json:"operating_system" protobuf:"bytes,9,opt,name=operatingSystem"`
 	// The Architecture reported by the node
 	Architecture string `json:"architecture" protobuf:"bytes,10,opt,name=architecture"`
 }
@@ -4051,7 +4051,7 @@ type NodeStatus struct {
 	// Set of ids/uuids to uniquely identify the node.
 	// More info: https://kubernetes.io/docs/concepts/nodes/node/#info
 	// +optional
-	NodeInfo NodeSystemInfo `json:"nodeInfo"`
+	NodeInfo NodeSystemInfo `json:"node_info"`
 	// List of container images on this node
 	// +optional
 	Images []ContainerImage `json:"images,omitempty" protobuf:"bytes,8,rep,name=images"`
@@ -4153,15 +4153,15 @@ const (
 // NodeCondition contains condition information for a node.
 type NodeCondition struct {
 	// Type of node condition.
-	Type NodeConditionType `json:"type" protobuf:"bytes,1,opt,name=type,casttype=NodeConditionType"`
+	Type NodeConditionType `json:"condition_type" protobuf:"bytes,1,opt,name=type,casttype=NodeConditionType"`
 	// Status of the condition, one of True, False, Unknown.
 	Status ConditionStatus `json:"status" protobuf:"bytes,2,opt,name=status,casttype=ConditionStatus"`
 	// Last time we got an update on a given condition.
 	// +optional
-	LastHeartbeatTime metav1.Time `json:"lastHeartbeatTime,omitempty" protobuf:"bytes,3,opt,name=lastHeartbeatTime"`
+	LastHeartbeatTime metav1.Time `json:"last_heartbeat_time,omitempty" protobuf:"bytes,3,opt,name=lastHeartbeatTime"`
 	// Last time the condition transit from one status to another.
 	// +optional
-	LastTransitionTime metav1.Time `json:"lastTransitionTime,omitempty" protobuf:"bytes,4,opt,name=lastTransitionTime"`
+	LastTransitionTime metav1.Time `json:"last_transition_time,omitempty" protobuf:"bytes,4,opt,name=lastTransitionTime"`
 	// (brief) reason for the condition's last transition.
 	// +optional
 	Reason string `json:"reason,omitempty" protobuf:"bytes,5,opt,name=reason"`
@@ -4184,9 +4184,9 @@ const (
 // NodeAddress contains information for the node's address.
 type NodeAddress struct {
 	// Node address type, one of Hostname, ExternalIP or InternalIP.
-	Type NodeAddressType `json:"type" protobuf:"bytes,1,opt,name=type,casttype=NodeAddressType"`
+	Type NodeAddressType `json:"node_type" protobuf:"bytes,1,opt,name=type,casttype=NodeAddressType"`
 	// The node address.
-	Address string `json:"address" protobuf:"bytes,2,opt,name=address"`
+	Address string `json:"addresses" protobuf:"bytes,2,opt,name=address"`
 }
 
 // ResourceName is the name identifying various resources in a ResourceList.
@@ -4252,6 +4252,9 @@ type Node struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status
 	// +optional
 	Status NodeStatus `json:"status"`
+
+  Id string `json:"id"`
+	CreatedAt string `json:"created_at"`
 }
 
 // NodeList is the whole list of all Nodes which have been registered with master.

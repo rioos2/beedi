@@ -533,6 +533,7 @@ func (r *Request) Body(obj interface{}) *Request {
 		return r
 	}
 
+		glog.V(4).Infof("==> Request.Create:<START>...")
 	switch t := obj.(type) {
 	case string:
 		data, err := ioutil.ReadFile(t)
@@ -552,7 +553,6 @@ func (r *Request) Body(obj interface{}) *Request {
 		if reflect.ValueOf(t).IsNil() {
 			return r
 		}
-
 		data, err := runtime.Encode(r.serializers.Encoder, t)
 		if err != nil {
 			r.err = err

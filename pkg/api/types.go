@@ -78,7 +78,7 @@ const (
 	// NamespaceSystem is the system namespace where we place system components.
 	NamespaceSystem string = "rioos-system"
 	// NamespacePublic is the namespace where we place public info (ConfigMaps)
-	NamespacePublic string = "kube-public"
+	NamespacePublic string = "rioos-public"
 	// TerminationMessagePathDefault means the default path to capture the application termination message running in a container
 	TerminationMessagePathDefault string = "/dev/termination-log"
 )

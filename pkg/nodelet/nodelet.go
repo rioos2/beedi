@@ -1414,9 +1414,9 @@ func (kl *Nodelet) Run(updates <-chan nodetypes.AssemblyUpdate) {
 
 	// Start volume manager
 	go kl.volumeManager.Run(kl.sourcesReady, wait.NeverStop)
-		fmt.Println("***********nodelet.Run****************",kl.kubeClient)
+		fmt.Println("***********nodelet.Run****2************",kl.kubeClient)
 	if kl.kubeClient != nil {
-		fmt.Println("***********kl.kubeClient****************",kl.kubeClient)
+		fmt.Println("***********kl.kubeClient*****3***********",kl.kubeClient)
 		// Start syncing node status immediately, this may set up things the runtime needs to run.
 		go wait.Until(kl.syncNodeStatus, kl.nodeStatusUpdateFrequency, wait.NeverStop)
 	}
