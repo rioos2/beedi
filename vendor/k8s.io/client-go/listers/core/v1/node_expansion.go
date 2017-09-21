@@ -19,6 +19,7 @@ package v1
 import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/labels"
+	"github.com/golang/glog"
 )
 
 // NodeConditionPredicate is a function that indicates whether the given node's conditions meet
@@ -32,6 +33,7 @@ type NodeListerExpansion interface {
 }
 
 func (l *nodeLister) ListWithPredicate(predicate NodeConditionPredicate) ([]*v1.Node, error) {
+	glog.V(4).Infof("*************k8s.io*nodeLister******ListWithPredicate************")
 	nodes, err := l.List(labels.Everything())
 	if err != nil {
 		return nil, err

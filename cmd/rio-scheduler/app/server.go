@@ -83,7 +83,7 @@ func Run(s *options.SchedulerServer) error {
 	stop := make(chan struct{})
 	defer close(stop)
 	go assemblyInformer.Informer().Run(stop)
-  // informerFactorynode.Start(stop)
+  informerFactorynode.Start(stop)
 	// we dont need these informers to start
 	// informerFactory.Start(stop)
 	// Waiting for all cache to sync before scheduling.

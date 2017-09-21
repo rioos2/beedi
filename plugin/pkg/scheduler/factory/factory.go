@@ -421,6 +421,8 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 		},
 		Error:          f.MakeDefaultErrorFunc(assemblyBackoff, f.assemblyQueue),
 		StopEverything: f.StopEverything,
+		ApiClient: f.GetClient(),
+
 	}, nil
 }
 

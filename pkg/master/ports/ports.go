@@ -27,4 +27,8 @@ const (
 	// ProxyHealthzPort is the default port for the proxy healthz server.
 	// May be overridden by a flag at startup.
 	ProxyHealthzPort = 10256
+	// GulpdPort is the default port for the controller manager status server.
+	// May be overridden by a flag at startup.
+	GulpdPort = 10257
+
 )

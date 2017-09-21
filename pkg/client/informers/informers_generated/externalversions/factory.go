@@ -23,6 +23,7 @@ import (
 	reflect "reflect"
 	sync "sync"
 	time "time"
+	"github.com/golang/glog"
 )
 
 type sharedInformerFactory struct {
@@ -53,6 +54,7 @@ func (f *sharedInformerFactory) Start(stopCh <-chan struct{}) {
 	for informerType, informer := range f.informers {
 		if !f.startedInformers[informerType] {
 			go informer.Run(stopCh)
+			glog.V(4).Infof("********sharedInformerFactory**Start***************************** %v  --  ----- %v ",informerType, informer)
 			f.startedInformers[informerType] = true
 		}
 	}

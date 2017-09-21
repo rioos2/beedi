@@ -48,6 +48,8 @@ import (
 	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"k8s.io/client-go/tools/metrics"
 	"k8s.io/client-go/util/flowcontrol"
+
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 )
 
 var (
@@ -149,8 +151,9 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
-  r.SetHeader("Authorization", "Bearer TwSAC3ZgfzBZd6biz7")
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "rathishvbr@megam.io")
+  r.SetHeader("Authorization", "Bearer kmKPcCfkpTbUATNBLv")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
+
 	return r
 }
 
@@ -533,7 +536,7 @@ func (r *Request) Body(obj interface{}) *Request {
 		return r
 	}
 
-		glog.V(4).Infof("==> Request.Create:<START>...")
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("==> Request.Create:<START>..."), "white", "", "bold"))
 	switch t := obj.(type) {
 	case string:
 		data, err := ioutil.ReadFile(t)
@@ -556,9 +559,11 @@ func (r *Request) Body(obj interface{}) *Request {
 		data, err := runtime.Encode(r.serializers.Encoder, t)
 		if err != nil {
 			r.err = err
+			glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("==> Request.Create:<ENCODER_ERROR>... %s (%s)",err.Error(), r.content.ContentType), "red", "", "bold"))
 			return r
 		}
 		glogBody("Request Body", data)
+		glog.V(4).Infof("************************************** %s", string(data))
 		r.body = bytes.NewReader(data)
 		r.SetHeader("Content-Type", r.content.ContentType)
 	default:
@@ -639,7 +644,7 @@ func (r *Request) tryThrottle() {
 		r.throttle.Accept()
 	}
 	if latency := time.Since(now); latency > longThrottleLatency {
-		glog.V(4).Infof("Throttling request took %v, request: %s:%s", latency, r.verb, r.URL().String())
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Throttling request took %v, request: %s:%s", latency, r.verb, r.URL().String()), "green", "", "bold"))
 	}
 }
 
@@ -820,15 +825,12 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			req = req.WithContext(r.ctx)
 		}
 
-		// r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
-		// r.SetHeader("Authorization", "Bearer JGj9VlgkmGFsz26YS1")
-		r.SetHeader("Authorization", "Bearer TwSAC3ZgfzBZd6biz7")
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "rathishvbr@megam.io")
 
 		req.Header = r.headers
 
 		//** RioOS ** api server request url
-		glog.V(4).Infof("<==> (S)Request [ %s ]   +=======>  %s", r.verb, r.URL())
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("<==> (S)Request [ %s ]   +=======>  %s", r.verb, r.URL()), "green", "", "bold"))
+
 		for k, v := range req.Header {
 			glog.V(4).Infof("     Header  %s=%s", k, v)
 		}
@@ -919,8 +921,10 @@ func (r *Request) Do() Result {
 		result = r.transformResponse(resp, req)
 	})
 	if err != nil {
+		glog.V(4).Infof("%s  :  Error :  %s   ",pp.Colorfy(fmt.Sprintf(" *********************do [%s] request (%s)  : ", r.verb, r.URL()), "green", "", "bold"), err.Error())
 		return Result{err: err}
 	}
+
 	return result
 }
 
@@ -1214,6 +1218,7 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	glog.V(4).Infof("==> Result.Into:<DONE>:Decoding...")
+	glog.V(4).Infof("==> ***********************Decoding **DONE********** ...%#v",out)
 
 	return nil
 }

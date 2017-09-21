@@ -239,7 +239,7 @@ type Assembly struct {
 
 	Id string `json:"id,omitempty"`
 
- ParentId string `json:"parent_id"`
+ 	ParentId string `json:"parent_id"`
 
 	URI string `json:"uri"`
 
@@ -4186,7 +4186,7 @@ type NodeAddress struct {
 	// Node address type, one of Hostname, ExternalIP or InternalIP.
 	Type NodeAddressType `json:"node_type" protobuf:"bytes,1,opt,name=type,casttype=NodeAddressType"`
 	// The node address.
-	Address string `json:"addresses" protobuf:"bytes,2,opt,name=address"`
+	Address string `json:"address" protobuf:"bytes,2,opt,name=address"`
 }
 
 // ResourceName is the name identifying various resources in a ResourceList.
