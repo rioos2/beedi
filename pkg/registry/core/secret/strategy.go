@@ -7,7 +7,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	"k8s.io/apimachinery/pkg/api/errors"
+//	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -63,22 +63,22 @@ func (strategy) AllowUnconditionalUpdate() bool {
 }
 
 func (s strategy) Export(ctx genericapirequest.Context, obj runtime.Object, exact bool) error {
-	t, ok := obj.(*api.Secret)
+	/*t, ok := obj.(*api.Secret)
 	if !ok {
 		// unexpected programmer error
 		return fmt.Errorf("unexpected object: %v", obj)
-	}
+	}*/
 	s.PrepareForCreate(ctx, obj)
 	if exact {
 		return nil
 	}
 	// secrets that are tied to the UID of a service account cannot be exported anyway
-	if t.Type == api.SecretTypeServiceAccountToken || len(t.Annotations[api.ServiceAccountUIDKey]) > 0 {
+	/*if t.Type == api.SecretTypeServiceAccountToken || len(t.Annotations[api.ServiceAccountUIDKey]) > 0 {
 		errs := []*field.Error{
 			field.Invalid(field.NewPath("type"), t, "can not export service account secrets"),
 		}
 		return errors.NewInvalid(api.Kind("Secret"), t.Name, errs)
-	}
+	}*/
 	return nil
 }
 
@@ -104,7 +104,7 @@ func Matcher(label labels.Selector, field fields.Selector) apistorage.SelectionP
 func SelectableFields(obj *api.Secret) fields.Set {
 	objectMetaFieldsSet := generic.ObjectMetaFieldsSet(&obj.ObjectMeta, true)
 	secretSpecificFieldsSet := fields.Set{
-		"type": string(obj.Type),
+		//"type": string(obj.Type),
 	}
 	return generic.MergeFieldsSets(objectMetaFieldsSet, secretSpecificFieldsSet)
 }

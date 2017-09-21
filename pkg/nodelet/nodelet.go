@@ -44,7 +44,7 @@ import (
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
+//	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	clientcertificates "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/certificates/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -523,7 +523,8 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		cadvisor:                       nodeDeps.CAdvisorInterface,
 		diskSpaceManager:               diskSpaceManager,
 		cloud:                          nodeDeps.Cloud,
-		autoDetectCloudProvider:   (componentconfigv1alpha1.AutoDetectCloudProvider == nodeCfg.CloudProvider),
+		/*MEGAM*/
+	//	autoDetectCloudProvider:   (componentconfigv1alpha1.AutoDetectCloudProvider == nodeCfg.CloudProvider),
 		externalCloudProvider:     cloudprovider.IsExternal(nodeCfg.CloudProvider),
 		providerID:                providerID,
 		nodeRef:                   nodeRef,

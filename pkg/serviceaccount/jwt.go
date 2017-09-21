@@ -3,7 +3,7 @@
 package serviceaccount
 
 import (
-	"bytes"
+//	"bytes"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rsa"
@@ -271,15 +271,15 @@ func (j *jwtTokenAuthenticator) AuthenticateToken(token string) (user.Info, bool
 
 		if j.lookup {
 			// Make sure token hasn't been invalidated by deletion of the secret
-			secret, err := j.getter.GetSecret(origin, secretName)
+			/*secret, err := j.getter.GetSecret(origin, secretName)
 			if err != nil {
 				glog.V(4).Infof("Could not retrieve token %s/%s for service account %s/%s: %v", origin, secretName, origin, serviceAccountName, err)
 				return nil, false, errors.New("Token has been invalidated")
-			}
-			if bytes.Compare(secret.Data[v1.ServiceAccountTokenKey], []byte(token)) != 0 {
+			}*/
+			/*if bytes.Compare(secret.Data[v1.ServiceAccountTokenKey], []byte(token)) != 0 {
 				glog.V(4).Infof("Token contents no longer matches %s/%s for service account %s/%s", origin, secretName, origin, serviceAccountName)
 				return nil, false, errors.New("Token does not match server's copy")
-			}
+			}*/
 
 			// Make sure service account still exists (name and UID)
 			serviceAccount, err := j.getter.GetServiceAccount(origin, serviceAccountName)

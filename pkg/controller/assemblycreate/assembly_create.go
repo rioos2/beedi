@@ -8,20 +8,20 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	clientv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/api"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	v1core "k8s.io/client-go/rioos/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 const (
@@ -142,22 +142,36 @@ func (acc *AssemblyCreateController) updateAssemblyFactory(old, cur interface{})
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (acc *AssemblyCreateController) enqueueAssemblyFactory(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
+	}*/
+
+	if asm, ok := obj.(*clientv1.AssemblyFactory); ok {
+		acc.queue.Add(asm.Id)
+	} else {
+		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v", obj))
+		return
 	}
-	acc.queue.Add(key)
+
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (acc *AssemblyCreateController) enqueueAssemblyFactoryAfter(obj interface{}, after time.Duration) {
-	key, err := controller.KeyFunc(obj)
+	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
 	}
-	acc.queue.AddAfter(key, after)
+	acc.queue.AddAfter(key, after)*/
+
+	if asm, ok := obj.(*clientv1.AssemblyFactory); ok {
+		acc.queue.AddAfter(asm.Id, after)
+	} else {
+		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, ok))
+		return
+	}
 }
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
@@ -189,56 +203,63 @@ func (acc *AssemblyCreateController) processNextWorkItem() bool {
 func (acc *AssemblyCreateController) makeAssemblyFromAssemblyFactory(assemblyFactory *clientv1.AssemblyFactory) *clientv1.Assembly {
 	BlockOwnerDeletion := true
 	assembly := &clientv1.Assembly{
-	 ObjectMeta : metav1.ObjectMeta{
-		OwnerReferences : []metav1.OwnerReference{{
-                APIVersion: "v1",
-                BlockOwnerDeletion: &BlockOwnerDeletion,
-                Kind: "Node",
-                Name: "ddd",
-                UID: "",
-															},
-            },
-												Annotations: map[string]string{"key1": "","key2": ""},
-		Labels: map[string]string{"group": "development","key2": "value2"},
-	},
-		Name : assemblyFactory.Name,
-		ParentId : assemblyFactory.Id,
+		ObjectMeta: metav1.ObjectMeta{
+			OwnerReferences: []metav1.OwnerReference{{
+				APIVersion:         "v1",
+				BlockOwnerDeletion: &BlockOwnerDeletion,
+				Kind:               "Assembly",
+				Name:               "ddd",
+				UID:                "",
+			},
+			},
+			Annotations: map[string]string{"key1": "", "key2": ""},
+			Labels:      map[string]string{"group": "development", "key2": "value2"},
+		},
+		Name:     assemblyFactory.Name,
+		ParentId: assemblyFactory.Id,
 		Status: &clientv1.AssemblyStatus{
-		Conditions: []clientv1.AssemblyCondition{},
-		Phase: clientv1.AssemblyPending,
-	},
+			Conditions: []clientv1.AssemblyCondition{},
+			Phase:      clientv1.AssemblyPending,
+		},
 	}
 	return assembly
 }
 
 func (acc *AssemblyCreateController) syncAssemblyCreate(key string) error {
-	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err
-	}
-	assemblyFactory, err := acc.assemblyFactoryLister.AssemblyFactorys(namespace).Get(name)
+	}*/
+
+
+	/*MEGAM*/
+	/* when we get assemblies filter by namespace then using following lister*/
+	//assemblyFactory, err := acc.assemblyFactoryLister.AssemblyFactorys(namespace).Get(name)
+	assemblyFactory, err := acc.assemblyFactoryLister.Get(key)
 	if err != nil {
 		return err
 	}
 
 	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryInitializing {
-
-		assembly := acc.makeAssemblyFromAssemblyFactory(assemblyFactory)
-
-		for i := 0; i < assemblyFactory.Replicas; i++ {
-			assembly.Name = assembly.Name + strconv.Itoa(i)
-			assembly.Tags = append(assembly.Tags, name)
-			 acc.aranClient.CoreV1().Assemblys().Create(assembly)
-			if err != nil {
-				return err
-			}
-		}
-		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializied
 		copy, err := api.Scheme.DeepCopy(assemblyFactory)
 		if err != nil {
 			return err
 		}
+
 		af := copy.(*clientv1.AssemblyFactory)
+
+		assembly := acc.makeAssemblyFromAssemblyFactory(af)
+
+		for i := 0; i < af.Replicas; i++ {
+			assembly.Name = assembly.Name + strconv.Itoa(i)
+			assembly.Tags = append(assembly.Tags, key)
+			acc.aranClient.CoreV1().Assemblys().Create(assembly)
+			if err != nil {
+				return err
+			}
+		}
+
+		af.Status.Phase = clientv1.AssemblyFactoryInitializied
 		af, err = acc.aranClient.CoreV1().AssemblyFactorys().UpdateStatus(af)
 		if err != nil {
 			return err

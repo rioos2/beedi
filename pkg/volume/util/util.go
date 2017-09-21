@@ -144,9 +144,10 @@ func GetSecretForPV(secretNamespace, secretName, volumePluginName string, kubeCl
 	if err != nil {
 		return secret, err
 	}
-	if secrets.Type != v1.SecretType(volumePluginName) {
+	/*MEGAM*/
+	/*if secrets.Type != v1.SecretType(volumePluginName) {
 		return secret, fmt.Errorf("Cannot get secret of type %s", volumePluginName)
-	}
+	}*/
 	for name, data := range secrets.Data {
 		secret[name] = string(data)
 	}
