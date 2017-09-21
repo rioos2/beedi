@@ -408,10 +408,10 @@ func (g TestGroup) SelfLink(resource, name string) string {
 	}
 }
 
-// Returns the appropriate path for the given prefix (watch, proxy, redirect, etc), resource, namespace and name.
+// Returns the appropriate path for the given prefix (watch, proxy, redirect, etc), resource, origin and name.
 // For ex, this is of the form:
-// /api/v1/watch/namespaces/foo/pods/pod0 for v1.
-func (g TestGroup) ResourcePathWithPrefix(prefix, resource, namespace, name string) string {
+// /api/v1/watch/origins/foo/pods/pod0 for v1.
+func (g TestGroup) ResourcePathWithPrefix(prefix, resource, origin, name string) string {
 	var path string
 	if g.externalGroupVersion.Group == api.GroupName {
 		path = "/api/" + g.externalGroupVersion.Version
@@ -424,8 +424,8 @@ func (g TestGroup) ResourcePathWithPrefix(prefix, resource, namespace, name stri
 	if prefix != "" {
 		path = path + "/" + prefix
 	}
-	if namespace != "" {
-		path = path + "/namespaces/" + namespace
+	if origin != "" {
+		path = path + "/origins/" + origin
 	}
 	// Resource names are lower case.
 	resource = strings.ToLower(resource)
@@ -438,17 +438,17 @@ func (g TestGroup) ResourcePathWithPrefix(prefix, resource, namespace, name stri
 	return path
 }
 
-// Returns the appropriate path for the given resource, namespace and name.
+// Returns the appropriate path for the given resource, origin and name.
 // For example, this is of the form:
-// /api/v1/namespaces/foo/pods/pod0 for v1.
-func (g TestGroup) ResourcePath(resource, namespace, name string) string {
-	return g.ResourcePathWithPrefix("", resource, namespace, name)
+// /api/v1/origins/foo/pods/pod0 for v1.
+func (g TestGroup) ResourcePath(resource, origin, name string) string {
+	return g.ResourcePathWithPrefix("", resource, origin, name)
 }
 
-// SubResourcePath returns the appropriate path for the given resource, namespace,
+// SubResourcePath returns the appropriate path for the given resource, origin,
 // name and subresource.
-func (g TestGroup) SubResourcePath(resource, namespace, name, sub string) string {
-	path := g.ResourcePathWithPrefix("", resource, namespace, name)
+func (g TestGroup) SubResourcePath(resource, origin, name, sub string) string {
+	path := g.ResourcePathWithPrefix("", resource, origin, name)
 	if sub != "" {
 		path = path + "/" + sub
 	}

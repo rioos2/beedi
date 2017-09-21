@@ -151,23 +151,35 @@ func (rsc *AssemblyFactoryController) updateAssemblyFactory(old, cur interface{}
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (rsc *AssemblyFactoryController) enqueueAssemblyFactory(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
+	}*/
+
+	if asm, ok := obj.(*clientv1.AssemblyFactory); ok {
+		rsc.queue.Add(asm.Id)
+	} else {
+		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, ok))
+		return
 	}
 
-	rsc.queue.Add(key)
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (rsc *AssemblyFactoryController) enqueueAssemblyFactoryAfter(obj interface{}, after time.Duration) {
-	key, err := controller.KeyFunc(obj)
+	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
+	}*/
+
+	if asm, ok := obj.(*clientv1.AssemblyFactory); ok {
+		rsc.queue.AddAfter(asm.Id, after)
+	} else {
+		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, ok))
+		return
 	}
-	rsc.queue.AddAfter(key, after)
 }
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
@@ -203,22 +215,27 @@ func (rsc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	defer func() {
 		glog.V(4).Infof("Finished syncing Assembly Factory %q (%v)", key, time.Now().Sub(startTime))
 	}()
-	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+
+	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err
-	}
-	assemblyFactory, err := rsc.assemblyFactoryLister.AssemblyFactorys(namespace).Get(name)
+	}*/
+
+  /*MEGAM*/
+	/* when we get assemblies filter by namespace then using following lister*/
+	//assemblyFactory, err := rsc.assemblyFactoryLister.AssemblyFactorys(namespace).Get(name)
+	assemblyFactory, err := rsc.assemblyFactoryLister.Get(key)
 	if err != nil {
 		return err
 	}
 
-	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryPending {
-		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializing
+	if (assemblyFactory.Status.Phase == clientv1.AssemblyFactoryPending) {
 		copy, err := api.Scheme.DeepCopy(assemblyFactory)
 		if err != nil {
 			return err
 		}
 		af := copy.(*clientv1.AssemblyFactory)
+		af.Status.Phase = clientv1.AssemblyFactoryInitializing
 		af, err = rsc.aranClient.CoreV1().AssemblyFactorys().UpdateStatus(af)
 		if err != nil {
 			return err

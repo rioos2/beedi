@@ -21,7 +21,7 @@ type VolumeOwner interface {
 	DomainConnection() virt.VirtDomainConnection
 	ImageManager() ImageManager
 	RawDevices() []string
-	KubeletRootDir() string
+	NodeletRootDir() string
 }
 
 // VMVolumeSource is a function that provides `VMVolume`s for VMs

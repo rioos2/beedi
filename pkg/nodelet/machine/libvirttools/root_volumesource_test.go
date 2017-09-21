@@ -108,5 +108,5 @@ func (vo fakeVolumeOwner) ImageManager() ImageManager {
 
 func (vo fakeVolumeOwner) RawDevices() []string { return nil }
 
-func (vo fakeVolumeOwner) KubeletRootDir() string { return "" }
+func (vo fakeVolumeOwner) NodeletRootDir() string { return "" }
 */

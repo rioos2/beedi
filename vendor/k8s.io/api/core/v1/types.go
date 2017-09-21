@@ -237,9 +237,9 @@ type Assembly struct {
 
 	metav1.ObjectMeta `json:"object_meta"`
 
-	Id string `json:"id,omitempty"`
+	Id string `json:"id"`
 
- ParentId string `json:"parent_id"`
+	ParentId string `json:"parent_id"`
 
 	URI string `json:"uri"`
 
@@ -263,19 +263,18 @@ type Assembly struct {
 
 	Spec *AssemblySpec `json:"spec"`
 
-	ComponentCollection *ComponentCollection `json:"componentCollection"`
+	//ComponentCollection *ComponentCollection `json:"componentCollection"`
 
-	Component string `json:"component_collection"`
+	//Component string `json:"component_collection"`
 	/*MEGAM*/
- //	UpdatedAt metav1.Time `json:"updated_at"`
+	//	UpdatedAt metav1.Time `json:"updated_at"`
 
- //	CreatedAt metav1.Time `json:"created_at"`
+	//	CreatedAt metav1.Time `json:"created_at"`
 
- 	UpdatedAt string `json:"updated_at"`
+	UpdatedAt string `json:"updated_at"`
 
- 	CreatedAt string `json:"created_at"`
+	CreatedAt string `json:"created_at"`
 }
-
 
 type JsonPair struct {
 	K string `json:"key"`
@@ -285,9 +284,8 @@ type JsonPair struct {
 type JsonPairs []*JsonPair
 
 type AssemblySpec struct {
-
 	AssemblyFactory *AssemblyFactory
-/*MEGAM*/
+	/*MEGAM*/
 	Affinity *Affinity `json:"affinity,omitempty"`
 
 	Tolerations []Toleration `json:"tolerations,omitempty"`
@@ -308,7 +306,7 @@ type AssemblyList struct {
 // metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 type AssemblyFactory struct {
-	metav1.TypeMeta `json:"type_meta,inline"`
+	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
 
@@ -333,13 +331,11 @@ type AssemblyFactory struct {
 
 	ComponentCollectionAssemblyFactory *ComponentCollectionAssemblyFactory `json:"component_collection"`
 
+//	Plan *Plan `json:"plan_data"`
 
-	Plan *Plan `json:"plan_data"`
-
-	PlanUri  string `json:"plan"`
+	PlanUri string `json:"plan"`
 
 	// Plan *Plan `json:"plan,omitempty"`
-
 
 	Affinity *Affinity `json:"affinity"`
 
@@ -421,7 +417,7 @@ type CharacteristicType string
 
 const (
 	PlanProviderName CharacteristicType = "org.megam.vm::provided_by"
-	PlanVersion    CharacteristicType = "org.megam.vm::version"
+	PlanVersion      CharacteristicType = "org.megam.vm::version"
 )
 
 type ComponentCollection struct {
@@ -430,7 +426,7 @@ type ComponentCollection struct {
 }
 
 type ComponentCollectionAssemblyFactory struct {
-	Flavor   string   `json:"flavor"`
+	Flavor   string `json:"flavor"`
 	Networks string `json:"network"`
 }
 
@@ -458,16 +454,16 @@ type Flavor struct {
 
 type OperationSettings struct {
 	NodeSelector  string `json:"nodeSelector,omitempty"`
-	Priority      string             `json:"priority,omitempty"`
-	NodeName      string            `json:"nodename,omitempty"`
-	RestartPolicy string              `json:"restartPolicy,omitempty"`
+	Priority      string `json:"priority,omitempty"`
+	NodeName      string `json:"nodename,omitempty"`
+	RestartPolicy string `json:"restartPolicy,omitempty"`
 }
 
 type Properties struct {
-	Domain       string `json:"domain,omitempty"`
-	CloudSetting string `json:"cloud_setting,omitempty"`
-	StorageType  string `json:"storage_type,omitempty"`
-	Region       string `json:"region,omitempty"`
+	Domain       string `json:"domain"`
+	CloudSetting string `json:"cloudsetting"`
+	StorageType  string `json:"storage_type"`
+	Region       string `json:"region"`
 }
 
 // AssemblyQOSClass defines the supported qos classes of Assemblys.
@@ -483,11 +479,11 @@ const (
 )
 
 type AssemblyStatus struct {
-	InstanceID    string								`json:"instance_id,omitempty"`
-	Phase         AssemblyPhase					`json:"phase"`
-	Message       string								`json:"message"`
-	Reason        string								`json:"reason"`
-	Conditions    []AssemblyCondition		`json:"conditions"`
+	InstanceID string              `json:"instance_id,omitempty"`
+	Phase      AssemblyPhase       `json:"phase"`
+	Message    string              `json:"message"`
+	Reason     string              `json:"reason"`
+	Conditions []AssemblyCondition `json:"conditions"`
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
@@ -686,10 +682,10 @@ const (
 	// PodPending means the pod has been accepted by the system, but one or more of the containers
 	// has not been started. This includes time before being bound to a node, as well as time spent
 	// pulling images onto the host.
-	AssemblyFactoryPending AssemblyFactoryPhase = "pendings"
+	AssemblyFactoryPending AssemblyFactoryPhase = "pending"
 
-	AssemblyFactoryInitializing AssemblyFactoryPhase = "Initializing"
-	AssemblyFactoryInitializied AssemblyFactoryPhase = "Initializied"
+	AssemblyFactoryInitializing AssemblyFactoryPhase = "initializing"
+	AssemblyFactoryInitializied AssemblyFactoryPhase = "initializied"
 )
 
 // PodPhase is a label for the condition of a pod at the current time.
@@ -752,20 +748,20 @@ const (
 )
 
 type AssemblyCondition struct {
-	ConditionType AssemblyConditionType   `json:"condition_type"`
+	ConditionType AssemblyConditionType `json:"condition_type"`
 
-	Status ConditionStatus				`json:"status"`
+	Status ConditionStatus `json:"status"`
 	/*MEGAM*/
 	// +optional
 	//LastProbeTime metav1.Time
-	LastProbeTime string					`json:"last_probe_time"`
+	LastProbeTime string `json:"last_probe_time"`
 	// +optional
 	//LastTransitionTime metav1.Time
-	LastTransitionTime string			`json:"last_transition_time"`
+	LastTransitionTime string `json:"last_transition_time"`
 	// +optional
-	Reason string									`json:"reason"`
+	Reason string `json:"reason"`
 	// +optional
-	Message string								`json:"message"`
+	Message string `json:"message"`
 }
 
 // A node selector represents the union of the results of one or more label queries
@@ -4253,7 +4249,7 @@ type Node struct {
 	// +optional
 	Status NodeStatus `json:"status"`
 
-  Id string `json:"id"`
+	Id        string `json:"id"`
 	CreatedAt string `json:"created_at"`
 }
 

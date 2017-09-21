@@ -505,10 +505,10 @@ const (
 	// PodPending means the pod has been accepted by the system, but one or more of the containers
 	// has not been started. This includes time before being bound to a node, as well as time spent
 	// pulling images onto the host.
-	AssemblyFactoryPending AssemblyFactoryPhase = "Pending"
+	AssemblyFactoryPending AssemblyFactoryPhase = "pending"
 
-	AssemblyFactoryInitializing AssemblyFactoryPhase = "Initializing"
- AssemblyFactoryInitializied AssemblyFactoryPhase = "Initializied"
+	AssemblyFactoryInitializing AssemblyFactoryPhase = "initializing"
+ AssemblyFactoryInitializied AssemblyFactoryPhase = "initializied"
 
 
 )

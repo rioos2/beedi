@@ -99,9 +99,7 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 	if err != nil {
 		return err
 	}*/
-	//namespace := ""
-	//assembly, err := acc.assemblyLister.Assemblys(namespace).Get(key)
-	fmt.Println("--------------------assembly up--------------------------")
+	
 	assembly, err := acc.aranClient.CoreV1().Assemblys().Get(key, metav1.GetOptions{})
 	if err != nil {
 		return err

@@ -55,7 +55,9 @@ func (s *assemblyfactoryLister) List(selector labels.Selector) (ret []*v1.Assemb
 
 // Get retrieves the AssemblyFactory from the index for a given name.
 func (s *assemblyfactoryLister) Get(name string) (*v1.AssemblyFactory, error) {
-	key := &v1.AssemblyFactory{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
+	//key := &v1.AssemblyFactory{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
+	key := &v1.AssemblyFactory{Id: name}	
+
 	obj, exists, err := s.indexer.Get(key)
 	if err != nil {
 		return nil, err

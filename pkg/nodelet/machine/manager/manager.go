@@ -222,8 +222,8 @@ func (v *VirtletManager) RunPodSandbox(ctx context.Context, in *kubeapi.RunPodSa
 	// 	PodNs:   podNs,
 	// 	PodName: podName,
 	// }
-	// Mimic kubelet's method of handling nameservers.
-	// As of k8s 1.5.2, kubelet doesn't use any nameserver information from CNI.
+	// Mimic nodelet's method of handling nameservers.
+	// As of k8s 1.5.2, nodelet doesn't use any nameserver information from CNI.
 	// (TODO: recheck this for 1.6)
 	// CNI is used just to configure the network namespace and CNI DNS
 	// info is ignored. Instead of this, DnsConfig from PodSandboxConfig
@@ -237,7 +237,7 @@ func (v *VirtletManager) RunPodSandbox(ctx context.Context, in *kubeapi.RunPodSa
 	}
 	// netConfigBytes, err := v.fdManager.AddFD(podId, pnd)
 	// if err != nil {
-	// 	// this will cause kubelet to delete the pod sandbox and then retry
+	// 	// this will cause nodelet to delete the pod sandbox and then retry
 	// 	// its creation
 	// 	state = kubeapi.PodSandboxState_SANDBOX_NOTREADY
 	// 	glog.Errorf("Error when adding pod %s (%s) to CNI network: %v", podName, podId, err)
@@ -259,7 +259,7 @@ func (v *VirtletManager) RunPodSandbox(ctx context.Context, in *kubeapi.RunPodSa
 	// 	return nil, storeErr
 	// }
 
-	// If we don't return PodSandboxId upon RunPodSandbox, kubelet will not retry
+	// If we don't return PodSandboxId upon RunPodSandbox, nodelet will not retry
 	// RunPodSandbox for this pod after CNI failure
 	return &kubeapi.RunPodSandboxResponse{
 		PodSandboxId: podId,
