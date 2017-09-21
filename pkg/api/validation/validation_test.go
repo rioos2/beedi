@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package validation
-
+/*
 import (
 	"math"
 	"reflect"
@@ -5192,7 +5192,7 @@ func TestValidatePodWithAffinity(t *testing.T) {
 			}),
 		},
 		{
-		/* TODO: Re-enable if/when topologykey is required.
+		 TODO: Re-enable if/when topologykey is required.
 		ObjectMeta: metav1.ObjectMeta{Name: "123", Namespace: "ns"},
 		Spec: validPodSpec(&api.Affinity{
 			PodAntiAffinity: &api.PodAntiAffinity{
@@ -5215,7 +5215,7 @@ func TestValidatePodWithAffinity(t *testing.T) {
 					},
 				},
 			},
-		}),*/
+		}),
 		},
 	}
 
@@ -10210,3 +10210,4 @@ func TestValidateFlexVolumeSource(t *testing.T) {
 		}
 	}
 }
+*/

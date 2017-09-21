@@ -29,7 +29,7 @@ import (
 	"k8s.io/apiserver/pkg/admission"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
-	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
 	"gitlab.com/rioos/beedi/pkg/quota"
@@ -210,9 +210,9 @@ func toInternalPersistentVolumeClaimOrError(obj runtime.Object) (*api.Persistent
 	pvc := &api.PersistentVolumeClaim{}
 	switch t := obj.(type) {
 	case *v1.PersistentVolumeClaim:
-		if err := k8s_api_v1.Convert_v1_PersistentVolumeClaim_To_api_PersistentVolumeClaim(t, pvc, nil); err != nil {
+		/*if err := k8s_api_v1.Convert_v1_PersistentVolumeClaim_To_api_PersistentVolumeClaim(t, pvc, nil); err != nil {
 			return nil, err
-		}
+		}*/
 	case *api.PersistentVolumeClaim:
 		pvc = t
 	default:

@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package secret
-
+/*
 import (
 	"reflect"
 	"testing"
@@ -95,3 +95,4 @@ func TestSelectableFieldLabelConversions(t *testing.T) {
 		nil,
 	)
 }
+*/

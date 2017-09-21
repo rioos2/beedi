@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+// Copyright (c) 2017 RioCorp Inc.
 
 package core
 
@@ -28,7 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apiserver/pkg/admission"
 	"gitlab.com/rioos/beedi/pkg/api"
-	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/quota"
 	"gitlab.com/rioos/beedi/pkg/quota/generic"
@@ -114,9 +100,9 @@ func toInternalServiceOrError(obj runtime.Object) (*api.Service, error) {
 	svc := &api.Service{}
 	switch t := obj.(type) {
 	case *v1.Service:
-		if err := k8s_api_v1.Convert_v1_Service_To_api_Service(t, svc, nil); err != nil {
+		/*if err := k8s_api_v1.Convert_v1_Service_To_api_Service(t, svc, nil); err != nil {
 			return nil, err
-		}
+		}*/
 	case *api.Service:
 		svc = t
 	default:

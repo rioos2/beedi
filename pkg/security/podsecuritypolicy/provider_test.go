@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package podsecuritypolicy
-
+/*
 import (
 	"fmt"
 	"reflect"
@@ -1019,3 +1019,4 @@ func TestValidateAllowedVolumes(t *testing.T) {
 		}
 	}
 }
+*/

@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package v1_test
-
+/*
 import (
 	"testing"
 
@@ -153,3 +153,4 @@ func TestCompatibility_v1_PodSecurityContext(t *testing.T) {
 		compat.TestCompatibility(t, v1.SchemeGroupVersion, []byte(tc.input), validator, tc.expectedKeys, tc.absentKeys)
 	}
 }
+*/

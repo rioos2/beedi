@@ -3,7 +3,7 @@
 package v1
 
 import (
-  "strings"
+  //"strings"
 )
 
 const (
@@ -70,7 +70,8 @@ func (af *AssemblyFactory) Domain() string {
 }
 
 func (af *AssemblyFactory) ImageName() string {
-   var image,version string
+  /*MEGAM*/
+   /*var image,version string
     if af.Plan != nil && af.Plan.Name != "" {
        im := strings.Split(af.Plan.Name, "_")
        image =  im[len(im)-1]
@@ -78,18 +79,19 @@ func (af *AssemblyFactory) ImageName() string {
     version = af.Version()
     if image != "" {
       return image + version
-    }
+    }*/
   return DefaultImageName
 }
 
 func (af *AssemblyFactory) Version() string {
-   var vers string
+  /*MEGAM*/
+   /*var vers string
     if af.Plan != nil && len(af.Plan.Services) > 0 {
        vers = af.Plan.Match(PlanVersion)
     }
     if vers != "" {
       return "_" + vers
-    }
+    }*/
   return ""
 }
 

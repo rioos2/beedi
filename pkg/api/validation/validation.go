@@ -3,7 +3,7 @@
 package validation
 
 import (
-	"encoding/json"
+//	"encoding/json"
 	"fmt"
 	"net"
 	"path"
@@ -20,8 +20,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
-	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+//	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
@@ -2361,16 +2361,16 @@ func ValidateNodeSelector(nodeSelector *api.NodeSelector, fldPath *field.Path) f
 func ValidateAvoidPodsInNodeAnnotations(annotations map[string]string, fldPath *field.Path) field.ErrorList {
 	allErrs := field.ErrorList{}
 
-	v1Avoids, err := v1helper.GetAvoidPodsFromNodeAnnotations(annotations)
-	if err != nil {
+	//v1Avoids, err := v1helper.GetAvoidPodsFromNodeAnnotations(annotations)
+	/*if err != nil {
 		allErrs = append(allErrs, field.Invalid(fldPath.Child("AvoidPods"), api.PreferAvoidPodsAnnotationKey, err.Error()))
 		return allErrs
-	}
+	}*/
 	var avoids api.AvoidPods
-	if err := k8s_api_v1.Convert_v1_AvoidPods_To_api_AvoidPods(&v1Avoids, &avoids, nil); err != nil {
+	/*if err := k8s_api_v1.Convert_v1_AvoidPods_To_api_AvoidPods(&v1Avoids, &avoids, nil); err != nil {
 		allErrs = append(allErrs, field.Invalid(fldPath.Child("AvoidPods"), api.PreferAvoidPodsAnnotationKey, err.Error()))
 		return allErrs
-	}
+	}*/
 
 	if len(avoids.PreferAvoidPods) != 0 {
 		for i, pa := range avoids.PreferAvoidPods {
@@ -3604,7 +3604,8 @@ func ValidateSecret(secret *api.Secret) field.ErrorList {
 		allErrs = append(allErrs, field.TooLong(dataPath, "", api.MaxSecretSize))
 	}
 
-	switch secret.Type {
+  /*MEGAM*/
+	/*switch secret.Type {
 	case api.SecretTypeServiceAccountToken:
 		// Only require Annotations[kubernetes.io/service-account.name]
 		// Additional fields (like Annotations[kubernetes.io/service-account.uid] and Data[token]) might be contributed later by a controller loop
@@ -3661,7 +3662,7 @@ func ValidateSecret(secret *api.Secret) field.ErrorList {
 	// TODO: Verify that the key matches the cert.
 	default:
 		// no-op
-	}
+	}*/
 
 	return allErrs
 }
@@ -3670,13 +3671,13 @@ func ValidateSecret(secret *api.Secret) field.ErrorList {
 func ValidateSecretUpdate(newSecret, oldSecret *api.Secret) field.ErrorList {
 	allErrs := ValidateObjectMetaUpdate(&newSecret.ObjectMeta, &oldSecret.ObjectMeta, field.NewPath("metadata"))
 
-	if len(newSecret.Type) == 0 {
+	/*if len(newSecret.Type) == 0 {
 		newSecret.Type = oldSecret.Type
 	}
 
 	allErrs = append(allErrs, ValidateImmutableField(newSecret.Type, oldSecret.Type, field.NewPath("type"))...)
 
-	allErrs = append(allErrs, ValidateSecret(newSecret)...)
+	allErrs = append(allErrs, ValidateSecret(newSecret)...)*/
 	return allErrs
 }
 

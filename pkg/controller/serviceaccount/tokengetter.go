@@ -5,10 +5,10 @@ package serviceaccount
 import (
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
+//	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 	"k8s.io/apiserver/pkg/registry/generic"
 	"k8s.io/apiserver/pkg/storage/storagebackend"
-	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/registry/core/secret"
 	secretstore "gitlab.com/rioos/beedi/pkg/registry/core/secret/storage"
@@ -48,26 +48,27 @@ func NewGetterFromRegistries(serviceAccounts serviceaccountregistry.Registry, se
 	return &registryGetter{serviceAccounts, secrets}
 }
 func (r *registryGetter) GetServiceAccount(namespace, name string) (*v1.ServiceAccount, error) {
-	ctx := genericapirequest.WithNamespace(genericapirequest.NewContext(), namespace)
-	internalServiceAccount, err := r.serviceAccounts.GetServiceAccount(ctx, name, &metav1.GetOptions{})
+	//ctx := genericapirequest.WithNamespace(genericapirequest.NewContext(), namespace)
+	/*internalServiceAccount, err := r.serviceAccounts.GetServiceAccount(ctx, name, &metav1.GetOptions{})
 	if err != nil {
 		return nil, err
-	}
+	}*/
 	v1ServiceAccount := v1.ServiceAccount{}
-	err = k8s_api_v1.Convert_api_ServiceAccount_To_v1_ServiceAccount(internalServiceAccount, &v1ServiceAccount, nil)
-	return &v1ServiceAccount, err
+	//err = k8s_api_v1.Convert_api_ServiceAccount_To_v1_ServiceAccount(internalServiceAccount, &v1ServiceAccount, nil)
+	//return &v1ServiceAccount, err
+	return &v1ServiceAccount, nil
 
 }
 func (r *registryGetter) GetSecret(namespace, name string) (*v1.Secret, error) {
-	ctx := genericapirequest.WithNamespace(genericapirequest.NewContext(), namespace)
-	internalSecret, err := r.secrets.GetSecret(ctx, name, &metav1.GetOptions{})
+	//ctx := genericapirequest.WithNamespace(genericapirequest.NewContext(), namespace)
+	/*internalSecret, err := r.secrets.GetSecret(ctx, name, &metav1.GetOptions{})
 	if err != nil {
 		return nil, err
-	}
+	}*/
 	v1Secret := v1.Secret{}
-	err = k8s_api_v1.Convert_api_Secret_To_v1_Secret(internalSecret, &v1Secret, nil)
-	return &v1Secret, err
-
+	//err = k8s_api_v1.Convert_api_Secret_To_v1_Secret(internalSecret, &v1Secret, nil)
+	//return &v1Secret, err
+  return &v1Secret, nil
 }
 
 // NewGetterFromStorageInterface returns a ServiceAccountTokenGetter that

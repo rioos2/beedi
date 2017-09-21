@@ -7,7 +7,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/ref"
-	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
@@ -141,11 +141,11 @@ type EventSinkImpl struct {
 
 func (e *EventSinkImpl) Create(event *v1.Event) (*v1.Event, error) {
 	internalEvent := &api.Event{}
-	err := k8s_api_v1.Convert_v1_Event_To_api_Event(event, internalEvent, nil)
+	/*err := k8s_api_v1.Convert_v1_Event_To_api_Event(event, internalEvent, nil)
 	if err != nil {
 		return nil, err
-	}
-	_, err = e.Interface.CreateWithEventNamespace(internalEvent)
+	}*/
+	_, err := e.Interface.CreateWithEventNamespace(internalEvent)
 	if err != nil {
 		return nil, err
 	}
@@ -154,11 +154,11 @@ func (e *EventSinkImpl) Create(event *v1.Event) (*v1.Event, error) {
 
 func (e *EventSinkImpl) Update(event *v1.Event) (*v1.Event, error) {
 	internalEvent := &api.Event{}
-	err := k8s_api_v1.Convert_v1_Event_To_api_Event(event, internalEvent, nil)
+	/*err := k8s_api_v1.Convert_v1_Event_To_api_Event(event, internalEvent, nil)
 	if err != nil {
 		return nil, err
-	}
-	_, err = e.Interface.UpdateWithEventNamespace(internalEvent)
+	}*/
+	_, err := e.Interface.UpdateWithEventNamespace(internalEvent)
 	if err != nil {
 		return nil, err
 	}
@@ -167,19 +167,19 @@ func (e *EventSinkImpl) Update(event *v1.Event) (*v1.Event, error) {
 
 func (e *EventSinkImpl) Patch(event *v1.Event, data []byte) (*v1.Event, error) {
 	internalEvent := &api.Event{}
-	err := k8s_api_v1.Convert_v1_Event_To_api_Event(event, internalEvent, nil)
+	/*err := k8s_api_v1.Convert_v1_Event_To_api_Event(event, internalEvent, nil)
 	if err != nil {
 		return nil, err
-	}
-	internalEvent, err = e.Interface.PatchWithEventNamespace(internalEvent, data)
+	}*/
+	internalEvent, err := e.Interface.PatchWithEventNamespace(internalEvent, data)
 	if err != nil {
 		return nil, err
 	}
 	externalEvent := &v1.Event{}
-	err = k8s_api_v1.Convert_api_Event_To_v1_Event(internalEvent, externalEvent, nil)
+	/*err = k8s_api_v1.Convert_api_Event_To_v1_Event(internalEvent, externalEvent, nil)
 	if err != nil {
 		// Patch succeeded, no need to report the failed conversion
 		return event, nil
-	}
+	}*/
 	return externalEvent, nil
 }

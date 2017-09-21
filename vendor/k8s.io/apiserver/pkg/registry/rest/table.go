@@ -38,7 +38,7 @@ func NewDefaultTableConvertor(resource schema.GroupResource) TableConvertor {
 	return defaultTableConvertor{qualifiedResource: resource}
 }
 
-var swaggerMetadataDescriptions = metav1.ObjectMeta{}.SwaggerDoc()
+//var swaggerMetadataDescriptions = metav1.ObjectMeta{}.SwaggerDoc()
 
 func (c defaultTableConvertor) ConvertToTable(ctx genericapirequest.Context, object runtime.Object, tableOptions runtime.Object) (*metav1alpha1.Table, error) {
 	var table metav1alpha1.Table
@@ -63,10 +63,10 @@ func (c defaultTableConvertor) ConvertToTable(ctx genericapirequest.Context, obj
 			return nil, err
 		}
 	}
-	table.ColumnDefinitions = []metav1alpha1.TableColumnDefinition{
+	/*table.ColumnDefinitions = []metav1alpha1.TableColumnDefinition{
 		{Name: "Name", Type: "string", Description: swaggerMetadataDescriptions["name"]},
 		{Name: "Created At", Type: "date", Description: swaggerMetadataDescriptions["creationTimestamp"]},
-	}
+	}*/
 	return &table, nil
 }
 
