@@ -37,7 +37,7 @@ type containerTester struct {
 	t              *testing.T
 	clock          clockwork.FakeClock
 	tmpDir         string
-	kubeletRootDir string
+	nodeletRootDir string
 	virtTool       *VirtualizationTool
 	rec            *fake.TopLevelRecorder
 	domainConn     *fake.FakeDomainConnection
@@ -85,8 +85,8 @@ func newContainerTester(t *testing.T, rec *fake.TopLevelRecorder) *containerTest
 	ct.virtTool.SetClock(ct.clock)
 	// avoid unneeded difs in the golden master data
 	ct.virtTool.SetForceKVM(true)
-	ct.kubeletRootDir = filepath.Join(ct.tmpDir, "kubelet-root")
-	ct.virtTool.SetKubeletRootDir(ct.kubeletRootDir)
+	ct.nodeletRootDir = filepath.Join(ct.tmpDir, "nodelet-root")
+	ct.virtTool.SetNodeletRootDir(ct.nodeletRootDir)
 
 	// TODO: move image metadata store & name conversion to ImageTool
 	// (i.e. methods like RemoveImage should accept image name)
@@ -427,7 +427,7 @@ func TestDomainDefinitions(t *testing.T) {
 			ct.setPodSandbox(sandbox)
 
 			for name, def := range tc.flexVolumes {
-				targetDir := filepath.Join(ct.kubeletRootDir, sandbox.Metadata.Uid, "volumes/virtlet~flexvolume_driver", name)
+				targetDir := filepath.Join(ct.nodeletRootDir, sandbox.Metadata.Uid, "volumes/virtlet~flexvolume_driver", name)
 				resultStr := flexVolumeDriver.Run([]string{"mount", targetDir, utils.MapToJson(def)})
 				var r map[string]interface{}
 				if err := json.Unmarshal([]byte(resultStr), &r); err != nil {
@@ -442,7 +442,7 @@ func TestDomainDefinitions(t *testing.T) {
 			var mounts []*kubeapi.Mount
 			for _, m := range tc.mounts {
 				mounts = append(mounts, &kubeapi.Mount{
-					HostPath:      filepath.Join(ct.kubeletRootDir, sandbox.Metadata.Uid, "volumes/virtlet~flexvolume_driver", m.name),
+					HostPath:      filepath.Join(ct.nodeletRootDir, sandbox.Metadata.Uid, "volumes/virtlet~flexvolume_driver", m.name),
 					ContainerPath: m.containerPath,
 				})
 			}

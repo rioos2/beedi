@@ -101,8 +101,8 @@ type Request struct {
 	headers    http.Header
 
 	// structural elements of the request that are part of the Kubernetes API conventions
-	namespace    string
-	namespaceSet bool
+	origin    string
+	originSet bool
 	resource     string
 	resourceName string
 	subresource  string
@@ -175,7 +175,7 @@ func (r *Request) Suffix(segments ...string) *Request {
 	return r
 }
 
-// Resource sets the resource to access (<resource>/[ns/<namespace>/]<name>)
+// Resource sets the resource to access (<resource>/[ns/<origin>/]<name>)
 func (r *Request) Resource(resource string) *Request {
 	if r.err != nil {
 		return r
@@ -213,7 +213,7 @@ func (r *Request) SubResource(subresources ...string) *Request {
 	return r
 }
 
-// Name sets the name of a resource to access (<resource>/[ns/<namespace>/]<name>)
+// Name sets the name of a resource to access (<resource>/[ns/<origin>/]<name>)
 func (r *Request) Name(resourceName string) *Request {
 	if r.err != nil {
 		return r
@@ -234,28 +234,28 @@ func (r *Request) Name(resourceName string) *Request {
 	return r
 }
 
-// Namespace applies the namespace scope to a request (<resource>/[ns/<namespace>/]<name>)
-func (r *Request) Namespace(namespace string) *Request {
+// Namespace applies the origin scope to a request (<resource>/[ns/<origin>/]<name>)
+func (r *Request) Namespace(origin string) *Request {
 	if r.err != nil {
 		return r
 	}
-	if r.namespaceSet {
-		r.err = fmt.Errorf("namespace already set to %q, cannot change to %q", r.namespace, namespace)
+	if r.originSet {
+		r.err = fmt.Errorf("origin already set to %q, cannot change to %q", r.origin, origin)
 		return r
 	}
-	if msgs := IsValidPathSegmentName(namespace); len(msgs) != 0 {
-		r.err = fmt.Errorf("invalid namespace %q: %v", namespace, msgs)
+	if msgs := IsValidPathSegmentName(origin); len(msgs) != 0 {
+		r.err = fmt.Errorf("invalid origin %q: %v", origin, msgs)
 		return r
 	}
-	r.namespaceSet = true
-	r.namespace = namespace
+	r.originSet = true
+	r.origin = origin
 	return r
 }
 
-// NamespaceIfScoped is a convenience function to set a namespace if scoped is true
-func (r *Request) NamespaceIfScoped(namespace string, scoped bool) *Request {
+// NamespaceIfScoped is a convenience function to set a origin if scoped is true
+func (r *Request) NamespaceIfScoped(origin string, scoped bool) *Request {
 	if scoped {
-		return r.Namespace(namespace)
+		return r.Namespace(origin)
 	}
 	return r
 }
@@ -310,7 +310,7 @@ const (
 	eventSource                  = "source"
 	eventType                    = "type"
 	eventInvolvedKind            = "involvedObject.kind"
-	eventInvolvedNamespace       = "involvedObject.namespace"
+	eventInvolvedNamespace       = "involvedObject.origin"
 	eventInvolvedName            = "involvedObject.name"
 	eventInvolvedUID             = "involvedObject.uid"
 	eventInvolvedAPIVersion      = "involvedObject.api_version"
@@ -577,8 +577,8 @@ func (r *Request) Context(ctx context.Context) *Request {
 // URL returns the current working URL.
 func (r *Request) URL() *url.URL {
 	p := r.pathPrefix
-	if r.namespaceSet && len(r.namespace) > 0 {
-		p = path.Join(p, "namespaces", r.namespace)
+	if r.originSet && len(r.origin) > 0 {
+		p = path.Join(p, "origins", r.origin)
 	}
 	if len(r.resource) != 0 {
 		p = path.Join(p, strings.ToLower(r.resource))
@@ -611,7 +611,7 @@ func (r *Request) URL() *url.URL {
 }
 
 // finalURLTemplate is similar to URL(), but will make all specific parameter values equal
-// - instead of name or namespace, "{name}" and "{namespace}" will be used, and all query
+// - instead of name or origin, "{name}" and "{origin}" will be used, and all query
 // parameters will be reset. This creates a copy of the request so as not to change the
 // underyling object.  This means some useful request info (like the types of field
 // selectors in use) will be lost.
@@ -620,8 +620,8 @@ func (r Request) finalURLTemplate() url.URL {
 	if len(r.resourceName) != 0 {
 		r.resourceName = "{name}"
 	}
-	if r.namespaceSet && len(r.namespace) != 0 {
-		r.namespace = "{namespace}"
+	if r.originSet && len(r.origin) != 0 {
+		r.origin = "{origin}"
 	}
 	newParams := url.Values{}
 	v := []string{"{value}"}
@@ -793,12 +793,12 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		glog.V(4).Infof("Error in request: %v", r.err)
 		return r.err
 	}
-	// TODO: added to catch programmer errors (invoking operations with an object with an empty namespace)
-	if (r.verb == "GET" || r.verb == "PUT" || r.verb == "DELETE") && r.namespaceSet && len(r.resourceName) > 0 && len(r.namespace) == 0 {
-		return fmt.Errorf("an empty namespace may not be set when a resource name is provided")
+	// TODO: added to catch programmer errors (invoking operations with an object with an empty origin)
+	if (r.verb == "GET" || r.verb == "PUT" || r.verb == "DELETE") && r.originSet && len(r.resourceName) > 0 && len(r.origin) == 0 {
+		return fmt.Errorf("an empty origin may not be set when a resource name is provided")
 	}
-	if (r.verb == "POST") && r.namespaceSet && len(r.namespace) == 0 {
-		return fmt.Errorf("an empty namespace may not be set during creation")
+	if (r.verb == "POST") && r.originSet && len(r.origin) == 0 {
+		return fmt.Errorf("an empty origin may not be set during creation")
 	}
 	client := r.client
 	if client == nil {

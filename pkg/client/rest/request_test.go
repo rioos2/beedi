@@ -150,12 +150,12 @@ func TestRequestSetsNamespace(t *testing.T) {
 			Path: "/",
 		},
 	}).Namespace("foo")
-	if r.namespace == "" {
-		t.Errorf("namespace should be set: %#v", r)
+	if r.origin == "" {
+		t.Errorf("origin should be set: %#v", r)
 	}
 
-	if s := r.URL().String(); s != "namespaces/foo" {
-		t.Errorf("namespace should be in path: %s", s)
+	if s := r.URL().String(); s != "origins/foo" {
+		t.Errorf("origin should be in path: %s", s)
 	}
 }
 
@@ -164,8 +164,8 @@ func TestRequestOrdersNamespaceInPath(t *testing.T) {
 		baseURL:    &url.URL{},
 		pathPrefix: "/test/",
 	}).Name("bar").Resource("baz").Namespace("foo")
-	if s := r.URL().String(); s != "/test/namespaces/foo/baz/bar" {
-		t.Errorf("namespace should be in order in path: %s", s)
+	if s := r.URL().String(); s != "/test/origins/foo/baz/bar" {
+		t.Errorf("origin should be in order in path: %s", s)
 	}
 }
 
@@ -174,8 +174,8 @@ func TestRequestOrdersSubResource(t *testing.T) {
 		baseURL:    &url.URL{},
 		pathPrefix: "/test/",
 	}).Name("bar").Resource("baz").Namespace("foo").Suffix("test").SubResource("a", "b")
-	if s := r.URL().String(); s != "/test/namespaces/foo/baz/bar/a/b/test" {
-		t.Errorf("namespace should be in order in path: %s", s)
+	if s := r.URL().String(); s != "/test/origins/foo/baz/bar/a/b/test" {
+		t.Errorf("origin should be in order in path: %s", s)
 	}
 }
 
@@ -184,7 +184,7 @@ func TestRequestSetTwiceError(t *testing.T) {
 		t.Errorf("setting name twice should result in error")
 	}
 	if (&Request{}).Namespace("bar").Namespace("baz").err == nil {
-		t.Errorf("setting namespace twice should result in error")
+		t.Errorf("setting origin twice should result in error")
 	}
 	if (&Request{}).Resource("bar").Resource("baz").err == nil {
 		t.Errorf("setting resource twice should result in error")
@@ -197,7 +197,7 @@ func TestRequestSetTwiceError(t *testing.T) {
 func TestInvalidSegments(t *testing.T) {
 	invalidSegments := []string{".", "..", "test/segment", "test%2bsegment"}
 	setters := map[string]func(string, *Request){
-		"namespace":   func(s string, r *Request) { r.Namespace(s) },
+		"origin":   func(s string, r *Request) { r.Namespace(s) },
 		"resource":    func(s string, r *Request) { r.Resource(s) },
 		"name":        func(s string, r *Request) { r.Name(s) },
 		"subresource": func(s string, r *Request) { r.SubResource(s) },
@@ -344,12 +344,12 @@ func TestResultIntoWithNoBodyReturnsErr(t *testing.T) {
 // 	r := NewRequest(nil, "POST", uri, "", ContentConfig{GroupVersion: &schema.GroupVersion{Group: "test"}}, Serializers{}, nil, nil)
 // 	r.Prefix("pre1").Resource("r1").Namespace("ns").Name("nm").Param("p0", "v0")
 // 	full := r.URL()
-// 	if full.String() != "http://localhost/pre1/namespaces/ns/r1/nm?p0=v0" {
+// 	if full.String() != "http://localhost/pre1/origins/ns/r1/nm?p0=v0" {
 // 		t.Errorf("unexpected initial URL: %s", full)
 // 	}
 // 	actualURL := r.finalURLTemplate()
 // 	actual := actualURL.String()
-// 	expected := "http://localhost/pre1/namespaces/%7Bnamespace%7D/r1/%7Bname%7D?p0=%7Bvalue%7D"
+// 	expected := "http://localhost/pre1/origins/%7Borigin%7D/r1/%7Bname%7D?p0=%7Bvalue%7D"
 // 	if actual != expected {
 // 		t.Errorf("unexpected URL template: %s %s", actual, expected)
 // 	}
@@ -1720,15 +1720,15 @@ func TestDoContext(t *testing.T) {
 	}
 }
 
-func defaultResourcePathWithPrefix(prefix, resource, namespace, name string) string {
+func defaultResourcePathWithPrefix(prefix, resource, origin, name string) string {
 	var path string
 	path = "/api/" + v1.SchemeGroupVersion.Version
 
 	if prefix != "" {
 		path = path + "/" + prefix
 	}
-	if namespace != "" {
-		path = path + "/namespaces/" + namespace
+	if origin != "" {
+		path = path + "/origins/" + origin
 	}
 	// Resource names are lower case.
 	resource = strings.ToLower(resource)

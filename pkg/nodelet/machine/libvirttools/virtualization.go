@@ -37,7 +37,7 @@ const (
 	domainDestroyTimeout          = 5 * time.Second
 
 	ContainerNsUuid       = "67b7fb47-7735-4b64-86d2-6d062d121966"
-	defaultKubeletRootDir = "/var/lib/kubelet/pods"
+	defaultNodeletRootDir = "/var/lib/nodelet/assemblys"
 	vmLogLocationPty      = "pty"
 )
 
@@ -158,7 +158,7 @@ type VirtualizationTool struct {
 	// metadataStore  metadata.MetadataStore
 	clock          clockwork.Clock
 	forceKVM       bool
-	kubeletRootDir string
+	nodeletRootDir string
 	rawDevices     []string
 	volumeSource   VMVolumeSource
 }
@@ -177,11 +177,11 @@ func NewVirtualizationTool(domainConn virt.VirtDomainConnection, storageConn vir
 		// volumePool:    volumePool,
 		imageManager:  imageManager,
 		clock:         clockwork.NewRealClock(),
-		// FIXME: kubelet's --root-dir may be something other than /var/lib/kubelet
+		// FIXME: nodelet's --root-dir may be something other than /var/lib/nodelet
 		// Need to remove it from daemonset mounts (both dev and non-dev)
 		// Use 'nsenter -t 1 -m -- tar ...' or something to grab the path
 		// from root namespace
-		kubeletRootDir: defaultKubeletRootDir,
+		nodeletRootDir: defaultNodeletRootDir,
 		rawDevices:     strings.Split(rawDevices, ","),
 		volumeSource:   volumeSource,
 	}, nil
@@ -195,8 +195,8 @@ func (v *VirtualizationTool) SetClock(clock clockwork.Clock) {
 	v.clock = clock
 }
 
-func (v *VirtualizationTool) SetKubeletRootDir(kubeletRootDir string) {
-	v.kubeletRootDir = kubeletRootDir
+func (v *VirtualizationTool) SetNodeletRootDir(nodeletRootDir string) {
+	v.nodeletRootDir = nodeletRootDir
 }
 
 func (v *VirtualizationTool) getVMVolumes(config *VMConfig) ([]VMVolume, error) {
@@ -471,7 +471,7 @@ func (v *VirtualizationTool) startContainer(containerId string) error {
 
 func (v *VirtualizationTool) StartContainer(containerId string) error {
 	if err := v.startContainer(containerId); err != nil {
-		// FIXME: we do this here because kubelet may attempt new `CreateContainer()`
+		// FIXME: we do this here because nodelet may attempt new `CreateContainer()`
 		// calls for this VM after failed `StartContainer()` without first removing it.
 		// Better solution is perhaps moving domain setup logic to `StartContainer()`
 		// and cleaning it all up upon failure, but for now we just remove the VM
@@ -546,7 +546,7 @@ func (v *VirtualizationTool) StopContainer(containerId string, timeout time.Dura
 	if err == nil {
 		// Note: volume cleanup is done right after domain has been stopped
 		// due to by the time the ContainerRemove request all flexvolume
-		// data is already removed by kubelet's VolumeManager
+		// data is already removed by nodelet's VolumeManager
 		return v.cleanupVolumes(containerId)
 	}
 
@@ -953,4 +953,4 @@ func (v *VirtualizationTool) StoragePool() virt.VirtStoragePool           { retu
 func (v *VirtualizationTool) DomainConnection() virt.VirtDomainConnection { return v.domainConn }
 func (v *VirtualizationTool) ImageManager() ImageManager                  { return v.imageManager }
 func (v *VirtualizationTool) RawDevices() []string                        { return v.rawDevices }
-func (v *VirtualizationTool) KubeletRootDir() string                      { return v.kubeletRootDir }
+func (v *VirtualizationTool) NodeletRootDir() string                      { return v.nodeletRootDir }

@@ -43,3 +43,16 @@ var (
 
 	buildDate string = "1970-01-01T00:00:00Z" // build date in ISO8601 format, output of $(date -u +'%Y-%m-%dT%H:%M:%SZ')
 )
+
+
+func SetVersion(version, pkg string) {
+	if pkg != "" {
+			gitVersion = version + "  (" + pkg +")"
+	} else {
+			gitVersion = version
+	}
+}
+
+func SetGitCommit(commit string) {
+  gitCommit = commit
+}

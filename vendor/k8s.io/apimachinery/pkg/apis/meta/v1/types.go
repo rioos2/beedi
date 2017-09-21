@@ -106,7 +106,7 @@ type ObjectMeta struct {
 	// Cannot be updated.
 	// More info: http://kubernetes.io/docs/user-guide/namespaces
 	// +optional
-	Namespace string `json:"namespace"`
+	Namespace string `json:"origin"`
 
 	// SelfLink is a URL representing this object.
 	// Populated by the system.
