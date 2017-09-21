@@ -350,8 +350,8 @@ func scanDirectory(dirPath string, callback func(string) error) error {
 				glog.V(3).Info("... which points to directory, going deeper ...")
 
 				// NOTE: this does not need to be protected against loops
-				// because it's prepared by kubelet in safe manner (if it's not
-				// it's bug on kubelet side
+				// because it's prepared by nodelet in safe manner (if it's not
+				// it's bug on nodelet side
 				if err := scanDirectory(fullPath, callback); err != nil {
 					return err
 				}

@@ -26,7 +26,7 @@ service RuntimeService {
     // If there are any running containers in the sandbox, they must be forcibly
     // terminated.
     // This call is idempotent, and must not return an error if all relevant
-    // resources have already been reclaimed. kubelet will call StopPodSandbox
+    // resources have already been reclaimed. nodelet will call StopPodSandbox
     // at least once before calling RemovePodSandbox. It will also attempt to
     // reclaim resources eagerly, as soon as a sandbox is not needed. Hence,
     // multiple StopPodSandbox calls are expected.
@@ -103,12 +103,12 @@ service ImageService {
 }
 
 message VersionRequest {
-    // Version of the kubelet runtime API.
+    // Version of the nodelet runtime API.
     string version = 1;
 }
 
 message VersionResponse {
-    // Version of the kubelet runtime API.
+    // Version of the nodelet runtime API.
     string version = 1;
     // Name of the container runtime.
     string runtime_name = 2;
@@ -251,7 +251,7 @@ message PodSandboxConfig {
     //     PodSandboxConfig.LogDirectory = `/var/log/pods/<podUID>/`
     //     ContainerConfig.LogPath = `containerName_Instance#.log`
     //
-    // WARNING: Log management and how kubelet should interface with the
+    // WARNING: Log management and how nodelet should interface with the
     // container logs are under active discussion in
     // https://issues.k8s.io/24677. There *may* be future change of direction
     // for logging as the discussion carries on.
@@ -262,7 +262,7 @@ message PodSandboxConfig {
     repeated PortMapping port_mappings = 5;
     // Key-value pairs that may be used to scope and select individual resources.
     map<string, string> labels = 6;
-    // Unstructured key-value map that may be set by the kubelet to store and
+    // Unstructured key-value map that may be set by the nodelet to store and
     // retrieve arbitrary metadata. This will include any annotations set on a
     // pod through the Kubernetes API.
     //
@@ -271,7 +271,7 @@ message PodSandboxConfig {
     // this PodSandboxConfig creates.
     //
     // In general, in order to preserve a well-defined interface between the
-    // kubelet and the container runtime, annotations SHOULD NOT influence
+    // nodelet and the container runtime, annotations SHOULD NOT influence
     // runtime behaviour. For legacy reasons, there are some annotations which
     // currently explicitly break this rule, listed below; in future versions
     // of the interface these will be promoted to typed features.
@@ -296,7 +296,7 @@ message PodSandboxConfig {
     //      * unconfined: unconfined profile, ie, no seccomp sandboxing
     //      * localhost/<profile-name>: the profile installed to the node's
     //        local seccomp profile root. Note that profile root is set in
-    //        kubelet, and it is not passed in CRI yet, see https://issues.k8s.io/36997.
+    //        nodelet, and it is not passed in CRI yet, see https://issues.k8s.io/36997.
     //
     map<string, string> annotations = 7;
     // Optional configurations specific to Linux hosts.
@@ -587,7 +587,7 @@ message ContainerConfig {
     //     prefix ::= DNS_SUBDOMAIN
     //     name ::= DNS_LABEL
     map<string, string> labels = 9;
-    // Unstructured key-value map that may be used by the kubelet to store and
+    // Unstructured key-value map that may be used by the nodelet to store and
     // retrieve arbitrary metadata.
     //
     // Annotations MUST NOT be altered by the runtime; the annotations stored
@@ -595,7 +595,7 @@ message ContainerConfig {
     // this ContainerConfig creates.
     //
     // In general, in order to preserve a well-defined interface between the
-    // kubelet and the container runtime, annotations SHOULD NOT influence
+    // nodelet and the container runtime, annotations SHOULD NOT influence
     // runtime behaviour.
     map<string, string> annotations = 10;
     // Path relative to PodSandboxConfig.LogDirectory for container to store
@@ -604,7 +604,7 @@ message ContainerConfig {
     //     PodSandboxConfig.LogDirectory = `/var/log/pods/<podUID>/`
     //     ContainerConfig.LogPath = `containerName_Instance#.log`
     //
-    // WARNING: Log management and how kubelet should interface with the
+    // WARNING: Log management and how nodelet should interface with the
     // container logs are under active discussion in
     // https://issues.k8s.io/24677. There *may* be future change of direction
     // for logging as the discussion carries on.
@@ -934,14 +934,14 @@ message UpdateRuntimeConfigResponse {}
 
 // RuntimeCondition contains condition information for the runtime.
 // There are 2 kinds of runtime conditions:
-// 1. Required conditions: Conditions are required for kubelet to work
+// 1. Required conditions: Conditions are required for nodelet to work
 // properly. If any required condition is unmet, the node will be not ready.
 // The required conditions include:
 //   * RuntimeReady: RuntimeReady means the runtime is up and ready to accept
 //   basic containers e.g. container only needs host network.
 //   * NetworkReady: NetworkReady means the runtime network is up and ready to
 //   accept containers which require container network.
-// 2. Optional conditions: Conditions are informative to the user, but kubelet
+// 2. Optional conditions: Conditions are informative to the user, but nodelet
 // will not rely on. Since condition type is an arbitrary string, all conditions
 // not required are optional. These conditions will be exposed to users to help
 // them understand the status of the system.
