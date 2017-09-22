@@ -96,12 +96,12 @@ func (af *AssemblyFactory) Version() string {
 }
 
 func (p *Plan) Match(key CharacteristicType) string {
-  for _, s := range p.Services {
+  /*for _, s := range p.Services {
     for _, c := range s.Characteristics {
        if c.Type == key {
          return c.Value
        }
     }
-  }
+  }*/
   return ""
 }
