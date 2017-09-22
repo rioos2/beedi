@@ -82,7 +82,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 
 	secretId := af.Spec.ComponentCollection["secret"]
 
-	secret, err := boot.aranClient.CoreV1().SecretWithoutNamespace().Get(secretId, metav1.GetOptions{})	
+	secret, err := boot.aranClient.CoreV1().SecretWithoutNamespace().Get(secretId, metav1.GetOptions{})
 	if err != nil {
 		return boot.setStatus(clientv1.AssemblySecretGetFailed, af, err)
 	}
@@ -92,7 +92,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		return boot.setStatus(clientv1.AssemblySecretGetFailed, af, err)
 	}
 
-	err = MakeSSHKeyPubKey("/home/rajthilak/.ssh/authorized_keys", secretPubKey)
+	err = MakeSSHKeyPubKey("/root/.ssh/authorized_keys", secretPubKey)
 	if err != nil {
 		return boot.setStatus(clientv1.AssemblyUpgradeFailed, af, err)
 	}
