@@ -15,6 +15,7 @@ import (
 // A group's client should implement this interface.
 type SecretsGetter interface {
 	Secrets(namespace string) SecretInterface
+	SecretWithoutNamespace() SecretInterface
 }
 
 // SecretInterface has methods to work with Secret resources.
@@ -41,6 +42,12 @@ func newSecrets(c *CoreV1Client, namespace string) *secrets {
 	return &secrets{
 		client: c.RESTClient(),
 		ns:     namespace,
+	}
+}
+
+func newSecretsWithoutNamespace(c *CoreV1Client) *secrets {
+	return &secrets{
+		client: c.RESTClient(),
 	}
 }
 
@@ -95,7 +102,7 @@ func (c *secrets) DeleteCollection(options *meta_v1.DeleteOptions, listOptions m
 func (c *secrets) Get(name string, options meta_v1.GetOptions) (result *v1.Secret, err error) {
 	result = &v1.Secret{}
 	err = c.client.Get().
-		Namespace(c.ns).
+	//	Namespace(c.ns).
 		Resource("secrets").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).

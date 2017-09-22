@@ -174,20 +174,17 @@ func (a *HorizontalController) deleteHPA(obj interface{}) {
 }
 
 func (a *HorizontalController) worker() {
-	fmt.Println("------------------start worker---------------------")
 	for a.processNextWorkItem() {
 	}
 	glog.Infof("horizontal pod autoscaler controller worker shutting down")
 }
 
 func (a *HorizontalController) processNextWorkItem() bool {
-	fmt.Println("-----------------process next item--------------")
 	key, quit := a.queue.Get()
 	if quit {
 		return false
 	}
-	fmt.Println("===============key====================")
-	fmt.Println(key)
+	
 	defer a.queue.Done(key)
 
 	err := a.reconcileKey(key.(string))

@@ -76,6 +76,10 @@ func (c *FakeCoreV1) Secrets(namespace string) v1.SecretInterface {
 	return &FakeSecrets{c, namespace}
 }
 
+func (c *FakeCoreV1) SecretWithoutNamespace() v1.SecretInterface {
+	return &FakeSecrets{c, ""}
+}
+
 func (c *FakeCoreV1) Services(namespace string) v1.ServiceInterface {
 	return &FakeServices{c, namespace}
 }
