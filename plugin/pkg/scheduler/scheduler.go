@@ -236,11 +236,15 @@ func (sched *Scheduler) bind(assumed *v1.Assembly, b *v1.Binding) error {
 
 // scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleOne() {
-	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "red", "", "bold"))
 	assembly := sched.config.NextAssembly()
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "red", "", "bold"))
 	if assembly.DeletionTimestamp != nil {
 		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
+		return
+	}
+	if assembly.Status.Phase != v1.AssemblyPending {
+		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
 		return
 	}
 glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "green", "", "bold"))
@@ -261,9 +265,18 @@ glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, as
 		return
 	}
   bindingStart := time.Now()
+	assembly.NodeName = suggestedHost
+
   _, err = sched.config.ApiClient.Core().Assemblys().Update(assembly)
 	if err != nil {
 		glog.V(1).Infof("Failed to update assembly suggested Host : %v/%v", assembly.Name, suggestedHost)
+	}
+	assembly.Status.Phase = v1.AssemblySucceeded
+	assembly.Status.Reason = "assembly binded to [%s] host"
+	assembly.Status.Message = "assembly successfully binded to [%s] host"
+	_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
+	if err != nil {
+		glog.V(1).Infof("Failed to update assembly stauts update : %v/%v", assembly.Name, assembly.Status.Phase)
 	}
 
 	if err := sched.config.SchedulerCache.FinishBinding(assembly); err != nil {

@@ -280,6 +280,8 @@ func validatePodSandboxConfig(config *runtimeapi.PodSandboxConfig) error {
 }
 
 func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
+//	glog.V(4).Infof("***********SyncAssembly  assemblyfactory*************spec************** %#v",assembly.Spec)
+//	glog.V(4).Infof("***********SyncAssembly  assemblyfactory************e*************** %#v",assembly.Spec.AssemblyFacory)
 	glog.V(4).Infof("sync assembly (%s) Virtlet ",assembly.Name)
 	// randCount := rand.Intn(100)
 	in := &runtimeapi.CreateContainerRequest{
@@ -329,15 +331,18 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	// }
 
  var vmId string
-	glog.V(4).Infof("i am going to create asssembly virtualmachine: %s",assembly.Name)
-	glog.V(4).Infof("Creating machine in assembly %v", assembly.Name)
 	if assembly.Status.Phase == v1.AssemblySucceeded {
+		glog.V(4).Infof("i am going to create asssembly virtualmachine: %s",assembly.Name)
+		glog.V(4).Infof("Creating machine in assembly %v", assembly.Name)
 		createRes, err := m.CreateContainer(context.Background(), in)
 		if err != nil {
 			glog.V(4).Infof("Creating machine %v in assembly failed (%v) ",  assembly.Name, err)
 			return
 		}
 		vmId = createRes.ContainerId
+	} else {
+		glog.V(4).Infof("skip assembly machine %v for assembly state (%v) ",  assembly.Name, assembly.Status.Phase)
+		return
 	}
   //  vmId = "test-ubuntu-vk"
   glog.V(4).Infof("*******Creating machine *succcess******response*****ContainerId*********** %v", vmId)

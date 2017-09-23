@@ -73,6 +73,8 @@ func (c *assemblys) Update(assembly *v1.Assembly) (result *v1.Assembly, err erro
 // Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
 
 func (c *assemblys) UpdateStatus(assembly *v1.Assembly) (result *v1.Assembly, err error) {
+	glog.V(4).Infof("######################assembly Update status###+++++++++++++++############ %s  %s  %v",assembly.Id, assembly.Name, assembly.Status.Phase)
+
 	result = &v1.Assembly{}
 	err = c.client.Put().
 		Resource("assemblys").
