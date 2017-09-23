@@ -30,6 +30,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/flowcontrol"
+	"github.com/golang/glog"
 )
 
 const (
@@ -234,6 +235,7 @@ func (c *RESTClient) Post() *Request {
 
 // Put begins a PUT request. Short for c.Verb("PUT").
 func (c *RESTClient) Put() *Request {
+	glog.V(4).Infof("*****************+++++++++++++PUT++++++++++++++++++++++++++++*** ")
 	return c.Verb("PUT")
 }
 

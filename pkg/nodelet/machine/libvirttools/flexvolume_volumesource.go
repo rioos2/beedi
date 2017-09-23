@@ -17,8 +17,8 @@ limitations under the License.
 package libvirttools
 
 import (
-	"encoding/json"
-	"fmt"
+	// "encoding/json"
+	// "fmt"
 	"io/ioutil"
 	"os"
 	"path/filepath"
@@ -36,12 +36,15 @@ type FlexvolumeSource func(volumeName, configPath string, config *VMConfig, owne
 var flexvolumeTypeMap = map[string]FlexvolumeSource{}
 
 func AddFlexvolumeSource(fvType string, source FlexvolumeSource) {
+	glog.V(4).Infof("***********AddFlexvolumeSource********************** %s   source %v",fvType ,source)
 	flexvolumeTypeMap[fvType] = source
 }
 
 func ScanFlexvolumes(config *VMConfig, owner VolumeOwner) ([]VMVolume, error) {
 	dir := filepath.Join(owner.NodeletRootDir(), config.PodSandboxId, flexvolumeSubdir)
+	dataFilePath := filepath.Join(dir,"<volDirItem.Name()>" ,flexvolumeDataFile)
 	if _, err := os.Stat(dir); os.IsNotExist(err) {
+		glog.V(4).Infof("*******************************8 dir ,%s   : vm path %s",dir,dataFilePath)
 		glog.V(2).Infof("No flexvolumes to process for %q with uuid %q", config.Name, config.DomainUUID)
 		return nil, nil
 	} else if err != nil {
@@ -56,33 +59,46 @@ func ScanFlexvolumes(config *VMConfig, owner VolumeOwner) ([]VMVolume, error) {
 
 	glog.V(2).Infof("Found flexvolumes definitions at %s:\n%#v", dir, volDirItems)
 	var vols []VMVolume
-	for _, fi := range volDirItems {
-		if !fi.IsDir() {
-			continue
-		}
-		dataFilePath := filepath.Join(dir, fi.Name(), flexvolumeDataFile)
-		content, err := ioutil.ReadFile(dataFilePath)
-		if err != nil {
-			return nil, fmt.Errorf("error reading flexvolume config %q: %v", dataFilePath, err)
-		}
-		var msi map[string]interface{}
-		if err = json.Unmarshal(content, &msi); err != nil {
-			return nil, fmt.Errorf("error reading flexvolume config %q: %v", dataFilePath, err)
-		}
-		fvType, _ := msi["type"].(string)
-		if fvType == "" {
-			return nil, fmt.Errorf("flexvolume config %q: need to specify 'type' (a string)", dataFilePath)
-		}
-		fvSource, found := flexvolumeTypeMap[fvType]
-		if !found {
-			return nil, fmt.Errorf("bad flexvolume config %q: bad type %q", dataFilePath, fvType)
-		}
-		vol, err := fvSource(fi.Name(), dataFilePath, config, owner)
-		if err != nil {
-			return nil, err
-		}
-		glog.V(3).Infof("Found flexvolume: %s", string(content))
-		vols = append(vols, vol)
-	}
+	// for _, fi := range volDirItems {
+	// 	if !fi.IsDir() {
+	// 		continue
+	// 	}
+	// 	dataFilePath := filepath.Join(dir, fi.Name(), flexvolumeDataFile)
+	// 	content, err := ioutil.ReadFile(dataFilePath)
+	// 	if err != nil {
+	// 		return nil, fmt.Errorf("error reading flexvolume config %q: %v", dataFilePath, err)
+	// 	}
+	// 	var msi map[string]interface{}
+	// 	if err = json.Unmarshal(content, &msi); err != nil {
+	// 		return nil, fmt.Errorf("error reading flexvolume config %q: %v", dataFilePath, err)
+	// 	}
+	// 	fvType, _ := msi["type"].(string)
+	// 	if fvType == "" {
+	// 		return nil, fmt.Errorf("flexvolume config %q: need to specify 'type' (a string)", dataFilePath)
+	// 	}
+	// 	fvType := "local_filesystem"
+	// 	fvSource, found := flexvolumeTypeMap[fvType]
+	// 	if !found {
+	// 		return nil, fmt.Errorf("bad flexvolume config %q: bad type %q", dataFilePath, fvType)
+	// 	}
+	// 	vol, err := fvSource(fi.Name(), dataFilePath, config, owner)
+	// 	if err != nil {
+	// 		return nil, err
+	// 	}
+	// 	glog.V(3).Infof("Found flexvolume: %s", fvType)
+	// 	vols = append(vols, vol)
+	// }
+	// fvType := "local_filesystem"
+	// fvSource, found := flexvolumeTypeMap[fvType]
+	// if !found {
+	// 	return nil, fmt.Errorf("bad flexvolume config %q: bad type %q", dataFilePath, fvType)
+	// }
+	// vol, err := fvSource("fs", dataFilePath, config, owner)
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// glog.V(3).Infof("Found flexvolume: %s", fvType)
+	// vols = append(vols, vol)
+
 	return vols, nil
 }

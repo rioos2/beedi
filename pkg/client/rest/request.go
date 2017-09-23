@@ -48,6 +48,8 @@ import (
 	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"k8s.io/client-go/tools/metrics"
 	"k8s.io/client-go/util/flowcontrol"
+
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 )
 
 var (
@@ -149,8 +151,9 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
-  r.SetHeader("Authorization", "Bearer 4JGafUiav3sQzwmrs0")
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
+  r.SetHeader("Authorization", "Bearer kmKPcCfkpTbUATNBLv")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
+
 	return r
 }
 
@@ -529,11 +532,12 @@ func (r *Request) Timeout(d time.Duration) *Request {
 // If obj is a runtime.Object and nil, do nothing.
 // Otherwise, set an error.
 func (r *Request) Body(obj interface{}) *Request {
+	glog.V(4).Infof("*********************request Body***************** %v", r)
 	if r.err != nil {
 		return r
 	}
 
-		glog.V(4).Infof("==> Request.Create:<START>...")
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("==> Request.Create:<START>..."), "white", "", "bold"))
 	switch t := obj.(type) {
 	case string:
 		data, err := ioutil.ReadFile(t)
@@ -542,9 +546,11 @@ func (r *Request) Body(obj interface{}) *Request {
 			return r
 		}
 		glogBody("Request Body", data)
+		glog.V(4).Infof("*********************string***************** %s", string(data))
 		r.body = bytes.NewReader(data)
 	case []byte:
 		glogBody("Request Body", t)
+				glog.V(4).Infof("*********************byte***************** %s", string(t))
 		r.body = bytes.NewReader(t)
 	case io.Reader:
 		r.body = t
@@ -556,14 +562,18 @@ func (r *Request) Body(obj interface{}) *Request {
 		data, err := runtime.Encode(r.serializers.Encoder, t)
 		if err != nil {
 			r.err = err
+			glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("==> Request.Create:<ENCODER_ERROR>... %s (%s)",err.Error(), r.content.ContentType), "red", "", "bold"))
 			return r
 		}
 		glogBody("Request Body", data)
+		glog.V(4).Infof("*********************runtime.Object***************** %s", string(data))
 		r.body = bytes.NewReader(data)
 		r.SetHeader("Content-Type", r.content.ContentType)
 	default:
+				glog.V(4).Infof("*********************unknown***************** ")
 		r.err = fmt.Errorf("unknown type used for body: %+v", obj)
 	}
+
 	return r
 }
 
@@ -639,7 +649,7 @@ func (r *Request) tryThrottle() {
 		r.throttle.Accept()
 	}
 	if latency := time.Since(now); latency > longThrottleLatency {
-		glog.V(4).Infof("Throttling request took %v, request: %s:%s", latency, r.verb, r.URL().String())
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Throttling request took %v, request: %s:%s", latency, r.verb, r.URL().String()), "green", "", "bold"))
 	}
 }
 
@@ -820,13 +830,11 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			req = req.WithContext(r.ctx)
 		}
 
-		r.SetHeader("Authorization", "Bearer 4JGafUiav3sQzwmrs0")
-	  r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
-
 		req.Header = r.headers
 
 		//** RioOS ** api server request url
-		glog.V(4).Infof("<==> (S)Request [ %s ]   +=======>  %s", r.verb, r.URL())
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("<==> (S)Request [ %s ]   +=======>  %s", r.verb, r.URL()), "green", "", "bold"))
+
 		for k, v := range req.Header {
 			glog.V(4).Infof("     Header  %s=%s", k, v)
 		}
@@ -917,8 +925,10 @@ func (r *Request) Do() Result {
 		result = r.transformResponse(resp, req)
 	})
 	if err != nil {
+		glog.V(4).Infof("%s  :  Error :  %s   ",pp.Colorfy(fmt.Sprintf(" *********************do [%s] request (%s)  : ", r.verb, r.URL()), "green", "", "bold"), err.Error())
 		return Result{err: err}
 	}
+
 	return result
 }
 
@@ -1139,14 +1149,14 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
-	glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
+	// glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	glog.V(4).Infof("==> Result.Get:Body decoded %v", out)
+	// glog.V(4).Infof("==> Result.Get:Body decoded %v", out)
 
 	switch t := out.(type) {
 	case *metav1.Status:
@@ -1156,7 +1166,7 @@ func (r Result) Get() (runtime.Object, error) {
 		}
 	}
 
-	glog.V(4).Infof("==> Result.Get:<DONE> %v %v", out)
+	// glog.V(4).Infof("==> Result.Get:<DONE> %v %v", out)
 
 	return out, nil
 }
@@ -1188,23 +1198,23 @@ func (r Result) Into(obj runtime.Object) error {
 
 	out, _, err := r.decoder.Decode(r.body, nil, obj)
 
-	glog.V(4).Infof("==> Result.Into:Decoded... (%+v)", out)
+	// glog.V(4).Infof("==> Result.Into:Decoded... (%+v)", out)
 
 	//if err != nil || out == obj {
 	if err != nil {
-		glog.V(4).Infof("==> Result.Into:Decoded.Error.. %v", err)
-		glog.V(4).Infof("==> Result.Into:Decoded.Error.. %+v", obj)
+		// glog.V(4).Infof("==> Result.Into:Decoded.Error.. %v", err)
+		// glog.V(4).Infof("==> Result.Into:Decoded.Error.. %+v", obj)
 		return err
 	}
 
-	glog.V(4).Infof("==> Result.Into:Decoded...Success: (%+v)", out)
+	// glog.V(4).Infof("==> Result.Into:Decoded...Success: (%+v)", out)
 
 	// if a different object is returned, see if it is Status and avoid double decoding
 	// the object.
 	switch t := out.(type) {
 	case *metav1.Status:
 		// any status besides StatusSuccess is considered an error.
-		glog.V(4).Infof("==> Result.Into:metaStatus...: (%v)", t)
+		// glog.V(4).Infof("==> Result.Into:metaStatus...: (%v)", t)
 
 		if t.Status != metav1.StatusSuccess {
 			return errors.FromObject(t)
@@ -1212,6 +1222,7 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	glog.V(4).Infof("==> Result.Into:<DONE>:Decoding...")
+	glog.V(4).Infof("==> ***********************Decoding **DONE********** ...%#v",out)
 
 	return nil
 }

@@ -62,7 +62,6 @@ func BuildAuthn(client authenticationclient.TokenReviewInterface, authn componen
 		}
 		authenticatorConfig.TokenAccessReviewClient = client
 	}
-
 	authenticator, _, err := authenticatorConfig.New()
 	return authenticator, err
 }

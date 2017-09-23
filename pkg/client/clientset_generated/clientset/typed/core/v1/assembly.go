@@ -9,6 +9,7 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
+	"github.com/golang/glog"
 )
 
 // AssemblysGetter has a method to return a AssemblyInterface.
@@ -57,10 +58,11 @@ func (c *assemblys) Create(assembly *v1.Assembly) (result *v1.Assembly, err erro
 
 // Update takes the representation of a assembly and updates it. Returns the server's representation of the assembly, and an error, if there is any.
 func (c *assemblys) Update(assembly *v1.Assembly) (result *v1.Assembly, err error) {
+	glog.V(4).Infof("######################assembly Update####################################### %s  %s",assembly.Id, assembly.Name)
 	result = &v1.Assembly{}
 	err = c.client.Put().
 		Resource("assemblys").
-		Name(assembly.Name).
+		Name(assembly.Id).
 		Body(assembly).
 		Do().
 		Into(result)
@@ -71,6 +73,8 @@ func (c *assemblys) Update(assembly *v1.Assembly) (result *v1.Assembly, err erro
 // Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
 
 func (c *assemblys) UpdateStatus(assembly *v1.Assembly) (result *v1.Assembly, err error) {
+	glog.V(4).Infof("######################assembly Update status###+++++++++++++++############ %s  %s  %v",assembly.Id, assembly.Name, assembly.Status.Phase)
+
 	result = &v1.Assembly{}
 	err = c.client.Put().
 		Resource("assemblys").
