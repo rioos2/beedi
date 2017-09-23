@@ -284,7 +284,7 @@ type JsonPair struct {
 type JsonPairs []*JsonPair
 
 type AssemblySpec struct {
-	AssemblyFactory *AssemblyFactory
+	*AssemblyFactory
 	/*MEGAM*/
 	Affinity *Affinity `json:"affinity,omitempty"`
 
@@ -327,11 +327,11 @@ type AssemblyFactory struct {
 	ExternalManagementResource []string `json:"external_management_resource"`
 
 	// ComponentCollection *ComponentCollection `json:"component_collection"`
-	ComponentCollection *ComponentCollection `json:"componentCollection,omitempty"`
+	ComponentCollection map[string]string `json:"component_collection,omitempty"`
 
-	ComponentCollectionAssemblyFactory *ComponentCollectionAssemblyFactory `json:"component_collection"`
+	//ComponentCollectionAssemblyFactory *ComponentCollectionAssemblyFactory `json:"component_collection"`
 
-//	Plan *Plan `json:"plan_data"`
+	Plan *Plan `json:"plan_data,omitempty"`
 
 	PlanUri string `json:"plan"`
 
@@ -405,7 +405,7 @@ type PlanService struct {
 	Name            string           `json:"name,omitempty"`
 	Description     string           `json:"description,omitempty"`
 	Href            string           `json:"href,omitempty"`
-	Characteristics []Characteristic `json:"characteristics,omitempty"`
+	Characteristics map[string]string `json:"characteristics,omitempty"`
 }
 
 type Characteristic struct {
@@ -713,6 +713,11 @@ const (
 	AssemblyUp AssemblyPhase = "VM_UP"
 
 	AssemblyBootstrapped AssemblyPhase = "Bootstrapped"
+
+  AssemblyUpgradeFailed AssemblyPhase = "AssemblyUpgradeFailed"
+
+	AssemblySecretGetFailed AssemblyPhase = "AssemblySecretGetFailed"
+
 )
 
 type AssemblyConditionType string

@@ -830,7 +830,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 			req = req.WithContext(r.ctx)
 		}
 
-
 		req.Header = r.headers
 
 		//** RioOS ** api server request url

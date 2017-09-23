@@ -100,6 +100,10 @@ func (c *CoreV1Client) Secrets(namespace string) SecretInterface {
 	return newSecrets(c, namespace)
 }
 
+func (c *CoreV1Client) SecretWithoutNamespace() SecretInterface {
+	return newSecretsWithoutNamespace(c)
+}
+
 func (c *CoreV1Client) Services(namespace string) ServiceInterface {
 	return newServices(c, namespace)
 }
