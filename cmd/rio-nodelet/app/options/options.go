@@ -80,12 +80,12 @@ func NewNodeletServer() *NodeletServer {
 	versioned := &v1alpha1.NodeletConfiguration{}
 	api.Scheme.Default(versioned)
 	config := componentconfig.NodeletConfiguration{
-		ContentType:   "application/json",
+		ContentType:  "application/json",
 	}
 	api.Scheme.Convert(versioned, &config, nil)
 	return &NodeletServer{
 		NodeletFlags: NodeletFlags{
-			RioConfig:              flag.NewStringFlag("/var/lib/nodelet/rioconfig"),
+			RioConfig:              flag.NewStringFlag("/var/lib/kubelet/kubeconfig.conf"),
 			RequireRioConfig:       false,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
 		},

@@ -5,9 +5,9 @@ package v1
 import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	// "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/scheme"
 	policy "k8s.io/api/policy/v1beta1"
-	// restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	"github.com/golang/glog"
+
 )
 
 // The AssemblyExpansion interface allows manually adding extra methods to the AssemblyInterface.
@@ -36,6 +36,7 @@ func (c *assemblys) PatchStatus(assemblyName string, data []byte) (*v1.Assembly,
 
 // Bind applies the provided binding to the named assembly in the current namespace (binding.Namespace is ignored).
 func (c *assemblys) Bind(binding *v1.Binding) error {
+	glog.V(4).Infof("********************clientset/assembly***assemblys*******Bind*****************")
 	return c.client.Post().Namespace(c.ns).Resource("assemblys").Name(binding.Name).SubResource("binding").Body(binding).Do().Error()
 }
 

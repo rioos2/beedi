@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
@@ -24,6 +24,7 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
 
 	"github.com/golang/glog"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 )
 
 // Binder knows how to write a binding.
@@ -87,6 +88,8 @@ type Config struct {
 	NodeLister algorithm.NodeLister
 	Algorithm  algorithm.ScheduleAlgorithm
 	Binder     Binder
+
+	ApiClient clientset.Interface
 	// AssemblyConditionUpdater is used only in case of scheduling errors. If we succeed
 	// with scheduling, AssemblyScheduled condition will be updated in apiserver in /bind
 	// handler so that binding and setting AssemblyCondition it is atomic.
@@ -178,6 +181,7 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	// immediately.
 	assumed := *assembly
 	assumed.NodeName = host
+	assumed.Status.Phase = v1.AssemblySucceeded
 	if err := sched.config.SchedulerCache.AssumeAssembly(&assumed); err != nil {
 		glog.Errorf("scheduler cache AssumeAssembly failed: %v", err)
 		// TODO: This means that a given assembly is already in cache (which means it
@@ -195,16 +199,19 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	if sched.config.Ecache != nil {
 		sched.config.Ecache.InvalidateCachedPredicateItemForAssemblyAdd(assembly, host)
 	}
+
 	return nil
 }
 
 // bind binds a assembly to a given node defined in a binding object.  We expect this to run asynchronously, so we
 // handle binding metrics internally.
 func (sched *Scheduler) bind(assumed *v1.Assembly, b *v1.Binding) error {
+	glog.V(4).Infof("***********bind****************************asm name****%v", assumed.Name)
 	bindingStart := time.Now()
 	// If binding succeeded then AssemblyScheduled condition will be updated in apiserver so that
 	// it's atomic with setting host.
 	err := sched.config.Binder.Bind(b)
+
 	if err := sched.config.SchedulerCache.FinishBinding(assumed); err != nil {
 		return fmt.Errorf("scheduler cache FinishBinding failed: %v", err)
 	}
@@ -230,13 +237,18 @@ func (sched *Scheduler) bind(assumed *v1.Assembly, b *v1.Binding) error {
 // scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleOne() {
 	assembly := sched.config.NextAssembly()
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "red", "", "bold"))
 	if assembly.DeletionTimestamp != nil {
 		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		return
 	}
-
-	glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
+	if assembly.Status.Phase != v1.AssemblyPending {
+		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
+		return
+	}
+glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "green", "", "bold"))
+glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
 
 	// Synchronously attempt to find a fit for the assembly.
 	start := time.Now()
@@ -245,26 +257,47 @@ func (sched *Scheduler) scheduleOne() {
 	if err != nil {
 		return
 	}
-
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))
 	// Tell the cache to assume that a assembly now is running on a given node, even though it hasn't been bound yet.
 	// This allows us to keep scheduling without waiting on binding to occur.
 	err = sched.assume(assembly, suggestedHost)
 	if err != nil {
 		return
 	}
+  bindingStart := time.Now()
+	assembly.NodeName = suggestedHost
 
-	// bind the assembly to its host asynchronously (we can do this b/c of the assumption step above).
-	go func() {
-		err := sched.bind(assembly, &v1.Binding{
-			ObjectMeta: metav1.ObjectMeta{Namespace: assembly.Namespace, Name: assembly.Name, UID: assembly.UID},
-			Target: v1.ObjectReference{
-				Kind: "Node",
-				Name: suggestedHost,
-			},
-		})
-		metrics.E2eSchedulingLatency.Observe(metrics.SinceInMicroseconds(start))
-		if err != nil {
-			glog.Errorf("Internal error binding assembly: (%v)", err)
-		}
-	}()
+  _, err = sched.config.ApiClient.Core().Assemblys().Update(assembly)
+	if err != nil {
+		glog.V(1).Infof("Failed to update assembly suggested Host : %v/%v", assembly.Name, suggestedHost)
+	}
+	assembly.Status.Phase = v1.AssemblySucceeded
+	assembly.Status.Reason = "assembly binded to [%s] host"
+	assembly.Status.Message = "assembly successfully binded to [%s] host"
+	_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
+	if err != nil {
+		glog.V(1).Infof("Failed to update assembly stauts update : %v/%v", assembly.Name, assembly.Status.Phase)
+	}
+
+	if err := sched.config.SchedulerCache.FinishBinding(assembly); err != nil {
+		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
+	}
+	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
+	sched.config.Recorder.Eventf(assembly, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", assembly.Name, suggestedHost)
+	return
+
+	// // bind the assembly to its host asynchronously (we can do this b/c of the assumption step above).
+	// go func() {
+	// 	err := sched.bind(assembly, &v1.Binding{
+	// 		ObjectMeta: metav1.ObjectMeta{Namespace: assembly.Namespace, Name: assembly.Name, UID: assembly.UID},
+	// 		Target: v1.ObjectReference{
+	// 			Kind: "Node",
+	// 			Name: suggestedHost,
+	// 		},
+	// 	})
+	// 	metrics.E2eSchedulingLatency.Observe(metrics.SinceInMicroseconds(start))
+	// 	if err != nil {
+	// 		glog.Errorf("Internal error binding assembly: (%v)", err)
+	// 	}
+	// }()
 }

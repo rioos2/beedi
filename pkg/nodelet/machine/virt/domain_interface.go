@@ -41,7 +41,7 @@ var ErrSecretNotFound = errors.New("secret not found")
 // VirtDomainConnection provides operations on domains that correspond to VMs
 type VirtDomainConnection interface {
 	// Define creates and returns a new domain based on the specified definition
-	DefineDomain(def *libvirtxml.Domain) (VirtDomain, error)
+	DefineDomain(def *libvirtxml.Domain, xml string) (VirtDomain, error)
 	// ListAll lists all the domains available on the system
 	ListDomains() ([]VirtDomain, error)
 	// LookupByName tries to locate the domain by name. In case if the

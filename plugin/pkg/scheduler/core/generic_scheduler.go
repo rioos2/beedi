@@ -19,6 +19,8 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 )
 
 type FailedPredicateMap map[string][]algorithm.PredicateFailureReason
@@ -79,6 +81,9 @@ func (g *genericScheduler) Schedule(assembly *v1.Assembly, nodeLister algorithm.
 	if err != nil {
 		return "", err
 	}
+
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("Nodes %v", nodes), "green", "", "bold"))
+
 	if len(nodes) == 0 {
 		return "", ErrNoNodesAvailable
 	}
@@ -94,7 +99,7 @@ func (g *genericScheduler) Schedule(assembly *v1.Assembly, nodeLister algorithm.
 	if err != nil {
 		return "", err
 	}
-
+ glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("filteredNodes %v", filteredNodes), "green", "", "bold"))
 	if len(filteredNodes) == 0 {
 		return "", &FitError{
 			Assembly:              assembly,
@@ -108,7 +113,7 @@ func (g *genericScheduler) Schedule(assembly *v1.Assembly, nodeLister algorithm.
 	if err != nil {
 		return "", err
 	}
-
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf(" step Selecting host  priorityList %#v ",priorityList), "green", "", "bold"))
 	trace.Step("Selecting host")
 	return g.selectHost(priorityList)
 }
