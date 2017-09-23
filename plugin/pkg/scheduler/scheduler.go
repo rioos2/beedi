@@ -236,14 +236,15 @@ func (sched *Scheduler) bind(assumed *v1.Assembly, b *v1.Binding) error {
 
 // scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleOne() {
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "red", "", "bold"))
 	assembly := sched.config.NextAssembly()
 	if assembly.DeletionTimestamp != nil {
 		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		return
 	}
-
-	glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
+glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "green", "", "bold"))
+glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
 
 	// Synchronously attempt to find a fit for the assembly.
 	start := time.Now()
@@ -260,7 +261,7 @@ func (sched *Scheduler) scheduleOne() {
 		return
 	}
   bindingStart := time.Now()
-  _, err = sched.config.ApiClient.Core().Assemblys().Create(assembly)
+  _, err = sched.config.ApiClient.Core().Assemblys().Update(assembly)
 	if err != nil {
 		glog.V(1).Infof("Failed to update assembly suggested Host : %v/%v", assembly.Name, suggestedHost)
 	}

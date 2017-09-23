@@ -22,16 +22,18 @@ func newLibvirtDomainConnection(conn *libvirt.Connect) *LibvirtDomainConnection 
 	return &LibvirtDomainConnection{conn: conn}
 }
 
-func (dc *LibvirtDomainConnection) DefineDomain(def *libvirtxml.Domain) (virt.VirtDomain, error) {
-	xml, err := def.Marshal()
-	if err != nil {
-		return nil, err
-	}
+func (dc *LibvirtDomainConnection) DefineDomain(def *libvirtxml.Domain, xml string) (virt.VirtDomain, error) {
+	// xml, err := def.Marshal()
+	// if err != nil {
+	// 	return nil, err
+	// }
 	glog.V(2).Infof("Defining domain:\n%s", xml)
 	d, err := dc.conn.DomainDefineXML(xml)
 	if err != nil {
+		glog.V(4).Infof(" ******** Defining domain  error :\n%s", err.Error())
 		return nil, err
 	}
+
 	return &LibvirtDomain{d}, nil
 }
 

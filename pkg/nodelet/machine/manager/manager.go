@@ -9,6 +9,7 @@ import (
 	"os"
 	"syscall"
 	"time"
+	"encoding/json"
  	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/api/core/v1"
 	// cnitypes "github.com/containernetworking/cni/pkg/types"
@@ -17,8 +18,8 @@ import (
 	// "github.com/jonboulle/clockwork"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
-	kubeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+  clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/cni"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/libvirttools"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
@@ -44,6 +45,8 @@ type VirtletManager struct {
 	// metadata
 	// metadataStore metadata.MetadataStore
 	// fdManager     tapmanager.FDManager
+	apiclient clientset.Interface
+
 }
 
 
@@ -95,7 +98,7 @@ type AssemblyStatus struct {
 
 
 
-func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices string) (VirtletRuntime, error) {
+func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices string, apiclient clientset.Interface) (VirtletRuntime, error) {
 	if downloadProtocol == "" {
 		downloadProtocol = defaultDownloadProtocol
 	}
@@ -142,10 +145,11 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices string
 		libvirtVirtualizationTool: libvirtVirtualizationTool,
 		// //metadataStore:             metadataStore,
 		// fdManager:                 fdManager,
+		apiclient: apiclient,
 	}
 
-	kubeapi.RegisterRuntimeServiceServer(virtletManager.server, virtletManager)
-	kubeapi.RegisterImageServiceServer(virtletManager.server, virtletManager)
+	runtimeapi.RegisterRuntimeServiceServer(virtletManager.server, virtletManager)
+	runtimeapi.RegisterImageServiceServer(virtletManager.server, virtletManager)
 
 	return virtletManager, nil
 }
@@ -174,11 +178,11 @@ func (v *VirtletManager) Stop() {
 	v.server.Stop()
 }
 
-func (v *VirtletManager) Version(ctx context.Context, in *kubeapi.VersionRequest) (*kubeapi.VersionResponse, error) {
+func (v *VirtletManager) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*runtimeapi.VersionResponse, error) {
 	vRuntimeAPIVersion := runtimeAPIVersion
 	vRuntimeName := runtimeName
 	vRuntimeVersion := runtimeVersion
-	return &kubeapi.VersionResponse{
+	return &runtimeapi.VersionResponse{
 		Version:           vRuntimeAPIVersion,
 		RuntimeName:       vRuntimeName,
 		RuntimeVersion:    vRuntimeVersion,
@@ -190,7 +194,7 @@ func (v *VirtletManager) Version(ctx context.Context, in *kubeapi.VersionRequest
 // Sandboxes
 //
 
-func (v *VirtletManager) RunPodSandbox(ctx context.Context, in *kubeapi.RunPodSandboxRequest) (*kubeapi.RunPodSandboxResponse, error) {
+func (v *VirtletManager) RunPodSandbox(ctx context.Context, in *runtimeapi.RunPodSandboxRequest) (*runtimeapi.RunPodSandboxResponse, error) {
 	config := in.GetConfig()
 	if config == nil {
 		glog.Errorf("No pod sandbox config passed to RunPodSandbox")
@@ -216,7 +220,7 @@ func (v *VirtletManager) RunPodSandbox(ctx context.Context, in *kubeapi.RunPodSa
 		return nil, err
 	}
 
-	// state := kubeapi.PodSandboxState_SANDBOX_READY
+	// state := runtimeapi.PodSandboxState_SANDBOX_READY
 	// pnd := &tapmanager.PodNetworkDesc{
 	// 	PodId:   podId,
 	// 	PodNs:   podNs,
@@ -239,7 +243,7 @@ func (v *VirtletManager) RunPodSandbox(ctx context.Context, in *kubeapi.RunPodSa
 	// if err != nil {
 	// 	// this will cause nodelet to delete the pod sandbox and then retry
 	// 	// its creation
-	// 	state = kubeapi.PodSandboxState_SANDBOX_NOTREADY
+	// 	state = runtimeapi.PodSandboxState_SANDBOX_NOTREADY
 	// 	glog.Errorf("Error when adding pod %s (%s) to CNI network: %v", podName, podId, err)
 	// }
 
@@ -261,12 +265,12 @@ func (v *VirtletManager) RunPodSandbox(ctx context.Context, in *kubeapi.RunPodSa
 
 	// If we don't return PodSandboxId upon RunPodSandbox, nodelet will not retry
 	// RunPodSandbox for this pod after CNI failure
-	return &kubeapi.RunPodSandboxResponse{
+	return &runtimeapi.RunPodSandboxResponse{
 		PodSandboxId: podId,
 	}, nil //err
 }
 
-func validatePodSandboxConfig(config *kubeapi.PodSandboxConfig) error {
+func validatePodSandboxConfig(config *runtimeapi.PodSandboxConfig) error {
 	metadata := config.GetMetadata()
 	if metadata == nil {
 		return fmt.Errorf("sandbox config is missing Metadata attribute: %s", spew.Sdump(config))
@@ -276,20 +280,30 @@ func validatePodSandboxConfig(config *kubeapi.PodSandboxConfig) error {
 }
 
 func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
+	glog.V(4).Infof("sync assembly (%s) Virtlet ",assembly.Name)
 	// randCount := rand.Intn(100)
-	in := &kubeapi.CreateContainerRequest{
-		Config: &kubeapi.ContainerConfig{
-			Image: &kubeapi.ImageSpec{assembly.GetImageName()},
-			Metadata: &kubeapi.ContainerMetadata{
+	in := &runtimeapi.CreateContainerRequest{
+		PodSandboxId: assembly.Id,
+		Config: &runtimeapi.ContainerConfig{
+			Image: &runtimeapi.ImageSpec{assembly.GetImageName()},
+			Metadata: &runtimeapi.ContainerMetadata{
 				Name: assembly.Name + assembly.Domain(),
 			},
-			Linux: &kubeapi.LinuxContainerConfig{
-				Resources: &kubeapi.LinuxContainerResources{
-					MemoryLimitInBytes: int64(1024000),
-					CpuShares: int64(1000),
-					CpuPeriod: int64(1000),
-					CpuQuota: int64(10),
+			Linux: &runtimeapi.LinuxContainerConfig{
+				Resources: &runtimeapi.LinuxContainerResources{
+					MemoryLimitInBytes: int64(1073741824),
+					CpuShares: int64(1),
+					CpuPeriod: int64(1),
+					CpuQuota: int64(1),
 				},
+			},
+		},
+		SandboxConfig: &runtimeapi.PodSandboxConfig{
+			Metadata: &runtimeapi.PodSandboxMetadata{
+				Name: assembly.Name,
+				Uid: assembly.Id,
+				Namespace: assembly.Namespace,
+				Attempt: 2,
 			},
 		},
 	}
@@ -314,56 +328,50 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	// 	})
 	// }
 
-
+ var vmId string
 	glog.V(4).Infof("i am going to create asssembly virtualmachine: %s",assembly.Name)
 	glog.V(4).Infof("Creating machine in assembly %v", assembly.Name)
 	if assembly.Status.Phase == v1.AssemblySucceeded {
-		domainName, err := m.CreateContainer(context.Background(), in)
+		createRes, err := m.CreateContainer(context.Background(), in)
 		if err != nil {
-			glog.V(4).Infof("Creating machine %v in assembly failed (%v) ",  domainName, err)
+			glog.V(4).Infof("Creating machine %v in assembly failed (%v) ",  assembly.Name, err)
 			return
 		}
+		vmId = createRes.ContainerId
+	}
+  //  vmId = "test-ubuntu-vk"
+  glog.V(4).Infof("*******Creating machine *succcess******response*****ContainerId*********** %v", vmId)
+
+	_, err :=  m.StartContainer(context.Background(), &runtimeapi.StartContainerRequest{ContainerId: vmId})
+	if err != nil {
+		glog.V(4).Infof("starting machine %v in assembly failed (%v) vm id (%v) ",  assembly.Name, vmId, err)
+		return
+	}
+glog.V(4).Infof("*******Creating machine started *succcess************ %v", vmId)
+	assembly.Status.Phase = v1.AssemblyRunning
+  data, err := json.Marshal(assembly)
+	if err != nil {
+		glog.V(4).Infof("*******asssembly Marshal error************ %v", err)
+	}
+		glog.V(4).Infof("*******asssembly Marshal json************ %v",string(data))
+	_, err = m.apiclient.Core().Assemblys().Update(assembly)
+	if err != nil {
+		glog.V(4).Infof("*******&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&************ %v", err)
+		glog.V(4).Infof("updating assembly record %s in assembly failed (%v) ",  assembly.Name, err)
+		return
 	}
 	return
 }
 
-func (v *VirtletManager) StopPodSandbox(ctx context.Context, in *kubeapi.StopPodSandboxRequest) (*kubeapi.StopPodSandboxResponse, error) {
+func (v *VirtletManager) StopPodSandbox(ctx context.Context, in *runtimeapi.StopPodSandboxRequest) (*runtimeapi.StopPodSandboxResponse, error) {
 	glog.V(2).Infof("StopPodSandbox called for pod %s", in.PodSandboxId)
 	glog.V(3).Infof("StopPodSandbox: %s", spew.Sdump(in))
-	// sandbox := v.metadataStore.PodSandbox(in.PodSandboxId)
-	// sandboxInfo, err := sandbox.Retrieve()
-	// if err != nil {
-	// 	glog.Errorf("Error retrieving pod sandbox status for pod %q while stopping it: %v", in.PodSandboxId, err)
-	// 	return nil, err
-	// }
-	// if sandboxInfo == nil {
-	// 	glog.Errorf("Sandbox %q doesn't exist", in.PodSandboxId)
-	// 	return nil, err
-	// }
-	// status := sandboxInfo.AsPodSandboxStatus()
-	//
-	// // check if the sandbox is already stopped
-	// if status.State != kubeapi.PodSandboxState_SANDBOX_NOTREADY {
-	// 	if err := sandbox.Save(
-	// 		func(c *metadata.PodSandboxInfo) (*metadata.PodSandboxInfo, error) {
-	// 			c.State = kubeapi.PodSandboxState_SANDBOX_NOTREADY
-	// 			return c, nil
-	// 		},
-	// 	); err != nil {
-	// 		glog.Errorf("Error updating pod sandbox status for pod %q while stopping it: %v", in.PodSandboxId, err)
-	// 		return nil, err
-	// 	}
-	//
-	// 	// if err := v.fdManager.ReleaseFD(in.PodSandboxId); err != nil {
-	// 	// 	glog.Errorf("Error releasing tap fd for the pod %q: %v", in.PodSandboxId, err)
-	// 	// }
-	// }
 
-	response := &kubeapi.StopPodSandboxResponse{}
+	response := &runtimeapi.StopPodSandboxResponse{}
 	return response, nil
 }
 
-func (v *VirtletManager) RemovePodSandbox(ctx context.Context, in *kubeapi.RemovePodSandboxRequest) (*kubeapi.RemovePodSandboxResponse, error) {
+func (v *VirtletManager) RemovePodSandbox(ctx context.Context, in *runtimeapi.RemovePodSandboxRequest) (*runtimeapi.RemovePodSandboxResponse, error) {
 	podSandboxId := in.PodSandboxId
 	glog.V(2).Infof("RemovePodSandbox called for pod %s", podSandboxId)
 	glog.V(3).Infof("RemovePodSandbox: %s", spew.Sdump(in))
@@ -382,12 +390,12 @@ func (v *VirtletManager) RemovePodSandbox(ctx context.Context, in *kubeapi.Remov
 		return nil, err
 	}
 
-	response := &kubeapi.RemovePodSandboxResponse{}
+	response := &runtimeapi.RemovePodSandboxResponse{}
 	glog.V(3).Infof("RemovePodSandbox response: %s", spew.Sdump(response))
 	return response, nil
 }
 
-func (v *VirtletManager) PodSandboxStatus(ctx context.Context, in *kubeapi.PodSandboxStatusRequest) (*kubeapi.PodSandboxStatusResponse, error) {
+func (v *VirtletManager) PodSandboxStatus(ctx context.Context, in *runtimeapi.PodSandboxStatusRequest) (*runtimeapi.PodSandboxStatusResponse, error) {
 	glog.V(3).Infof("PodSandboxStatusStatus: %s (%s)", in.PodSandboxId, spew.Sdump(in))
 	// podSandboxId := in.PodSandboxId
 
@@ -407,15 +415,15 @@ func (v *VirtletManager) PodSandboxStatus(ctx context.Context, in *kubeapi.PodSa
 	//
 	// ip := cni.GetPodIP(netResult)
 	// if ip != "" {
-	// 	status.Network = &kubeapi.PodSandboxNetworkStatus{Ip: ip}
+	// 	status.Network = &runtimeapi.PodSandboxNetworkStatus{Ip: ip}
 	// }
 
-	response := &kubeapi.PodSandboxStatusResponse{Status: &kubeapi.PodSandboxStatus{}}
+	response := &runtimeapi.PodSandboxStatusResponse{Status: &runtimeapi.PodSandboxStatus{}}
 	glog.V(3).Infof("PodSandboxStatus response: %s", spew.Sdump(response))
 	return response, nil
 }
 
-func (v *VirtletManager) ListPodSandbox(ctx context.Context, in *kubeapi.ListPodSandboxRequest) (*kubeapi.ListPodSandboxResponse, error) {
+func (v *VirtletManager) ListPodSandbox(ctx context.Context, in *runtimeapi.ListPodSandboxRequest) (*runtimeapi.ListPodSandboxResponse, error) {
 	// filter := in.GetFilter()
 	// glog.V(3).Infof("Listing sandboxes with filter: %s", spew.Sdump(filter))
 	// sandboxes, err := v.metadataStore.ListPodSandboxes(filter)
@@ -423,7 +431,7 @@ func (v *VirtletManager) ListPodSandbox(ctx context.Context, in *kubeapi.ListPod
 	// 	glog.Errorf("Error when listing (with filter: %s) pod sandboxes: %v", spew.Sdump(filter), err)
 	// 	return nil, err
 	// }
-	var podSandboxList []*kubeapi.PodSandbox
+	var podSandboxList []*runtimeapi.PodSandbox
 	// for _, sandbox := range sandboxes {
 	// 	sandboxInfo, err := sandbox.Retrieve()
 	// 	if err != nil {
@@ -433,7 +441,7 @@ func (v *VirtletManager) ListPodSandbox(ctx context.Context, in *kubeapi.ListPod
 	// 		podSandboxList = append(podSandboxList, sandboxInfo.AsPodSandbox())
 	// 	}
 	// }
-	response := &kubeapi.ListPodSandboxResponse{Items: podSandboxList}
+	response := &runtimeapi.ListPodSandboxResponse{Items: podSandboxList}
 	glog.V(3).Infof("ListPodSandbox response: %s", spew.Sdump(response))
 	return response, nil
 }
@@ -442,7 +450,7 @@ func (v *VirtletManager) ListPodSandbox(ctx context.Context, in *kubeapi.ListPod
 // Containers
 //
 
-func (v *VirtletManager) CreateContainer(ctx context.Context, in *kubeapi.CreateContainerRequest) (*kubeapi.CreateContainerResponse, error) {
+func (v *VirtletManager) CreateContainer(ctx context.Context, in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error) {
 	config := in.GetConfig()
 	// podSandboxId := in.PodSandboxId
 	name := config.GetMetadata().Name
@@ -490,12 +498,12 @@ func (v *VirtletManager) CreateContainer(ctx context.Context, in *kubeapi.Create
 		return nil, err
 	}
 
-	response := &kubeapi.CreateContainerResponse{ContainerId: uuid}
+	response := &runtimeapi.CreateContainerResponse{ContainerId: uuid}
 	glog.V(3).Infof("CreateContainer response: %s", spew.Sdump(response))
 	return response, nil
 }
 
-func (v *VirtletManager) StartContainer(ctx context.Context, in *kubeapi.StartContainerRequest) (*kubeapi.StartContainerResponse, error) {
+func (v *VirtletManager) StartContainer(ctx context.Context, in *runtimeapi.StartContainerRequest) (*runtimeapi.StartContainerResponse, error) {
 	glog.V(2).Infof("StartContainer called for containerID: %s", in.ContainerId)
 	glog.V(3).Infof("StartContainer: %s", spew.Sdump(in))
 
@@ -503,11 +511,11 @@ func (v *VirtletManager) StartContainer(ctx context.Context, in *kubeapi.StartCo
 		glog.Errorf("Error when starting container %s: %v", in.ContainerId, err)
 		return nil, err
 	}
-	response := &kubeapi.StartContainerResponse{}
+	response := &runtimeapi.StartContainerResponse{}
 	return response, nil
 }
 
-func (v *VirtletManager) StopContainer(ctx context.Context, in *kubeapi.StopContainerRequest) (*kubeapi.StopContainerResponse, error) {
+func (v *VirtletManager) StopContainer(ctx context.Context, in *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error) {
 	glog.V(2).Infof("StopContainer called for containerID: %s", in.ContainerId)
 	glog.V(3).Infof("StopContainer: %s", spew.Sdump(in))
 
@@ -515,12 +523,12 @@ func (v *VirtletManager) StopContainer(ctx context.Context, in *kubeapi.StopCont
 		glog.Errorf("Error when stopping container %s: %v", in.ContainerId, err)
 		return nil, err
 	}
-	response := &kubeapi.StopContainerResponse{}
+	response := &runtimeapi.StopContainerResponse{}
 	glog.V(2).Info("Sending stop response for containerID: %s", in.ContainerId)
 	return response, nil
 }
 
-func (v *VirtletManager) RemoveContainer(ctx context.Context, in *kubeapi.RemoveContainerRequest) (*kubeapi.RemoveContainerResponse, error) {
+func (v *VirtletManager) RemoveContainer(ctx context.Context, in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
 	glog.V(2).Infof("RemoveContainer called for containerID: %s", in.ContainerId)
 	glog.V(3).Infof("RemoveContainer: %s", spew.Sdump(in))
 
@@ -529,11 +537,11 @@ func (v *VirtletManager) RemoveContainer(ctx context.Context, in *kubeapi.Remove
 		return nil, err
 	}
 
-	response := &kubeapi.RemoveContainerResponse{}
+	response := &runtimeapi.RemoveContainerResponse{}
 	return response, nil
 }
 
-func (v *VirtletManager) ListContainers(ctx context.Context, in *kubeapi.ListContainersRequest) (*kubeapi.ListContainersResponse, error) {
+func (v *VirtletManager) ListContainers(ctx context.Context, in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
 	filter := in.GetFilter()
 	glog.V(3).Infof("Listing containers with filter: %s", spew.Sdump(filter))
 	glog.V(3).Infof("ListContainers: %s", spew.Sdump(in))
@@ -542,12 +550,12 @@ func (v *VirtletManager) ListContainers(ctx context.Context, in *kubeapi.ListCon
 		glog.Errorf("Error when listing containers with filter %s: %v", spew.Sdump(filter), err)
 		return nil, err
 	}
-	response := &kubeapi.ListContainersResponse{Containers: containers}
+	response := &runtimeapi.ListContainersResponse{Containers: containers}
 	glog.V(3).Infof("ListContainers response:\n%s\n", spew.Sdump(response))
 	return response, nil
 }
 
-func (v *VirtletManager) ContainerStatus(ctx context.Context, in *kubeapi.ContainerStatusRequest) (*kubeapi.ContainerStatusResponse, error) {
+func (v *VirtletManager) ContainerStatus(ctx context.Context, in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
 	glog.V(3).Infof("ContainerStatus: %s", spew.Sdump(in))
 	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
 	if err != nil {
@@ -555,43 +563,43 @@ func (v *VirtletManager) ContainerStatus(ctx context.Context, in *kubeapi.Contai
 		return nil, err
 	}
 
-	response := &kubeapi.ContainerStatusResponse{Status: status}
+	response := &runtimeapi.ContainerStatusResponse{Status: status}
 	glog.V(3).Infof("ContainerStatus response: %s", spew.Sdump(response))
 	return response, nil
 }
 
-func (v *VirtletManager) ExecSync(context.Context, *kubeapi.ExecSyncRequest) (*kubeapi.ExecSyncResponse, error) {
+func (v *VirtletManager) ExecSync(context.Context, *runtimeapi.ExecSyncRequest) (*runtimeapi.ExecSyncResponse, error) {
 	glog.Errorf("ExecSync() not implemented")
 	return nil, errors.New("not implemented")
 }
 
-func (v *VirtletManager) Exec(context.Context, *kubeapi.ExecRequest) (*kubeapi.ExecResponse, error) {
+func (v *VirtletManager) Exec(context.Context, *runtimeapi.ExecRequest) (*runtimeapi.ExecResponse, error) {
 	glog.Errorf("Exec() not implemented")
 	return nil, errors.New("not implemented")
 }
 
-func (v *VirtletManager) Attach(context.Context, *kubeapi.AttachRequest) (*kubeapi.AttachResponse, error) {
+func (v *VirtletManager) Attach(context.Context, *runtimeapi.AttachRequest) (*runtimeapi.AttachResponse, error) {
 	glog.Errorf("Attach() not implemented")
 	return nil, errors.New("not implemented")
 }
 
-func (v *VirtletManager) PortForward(context.Context, *kubeapi.PortForwardRequest) (*kubeapi.PortForwardResponse, error) {
+func (v *VirtletManager) PortForward(context.Context, *runtimeapi.PortForwardRequest) (*runtimeapi.PortForwardResponse, error) {
 	glog.Errorf("PortForward() not implemented")
 	return nil, errors.New("not implemented")
 }
 
-func (v *VirtletManager) UpdateRuntimeConfig(context.Context, *kubeapi.UpdateRuntimeConfigRequest) (*kubeapi.UpdateRuntimeConfigResponse, error) {
+func (v *VirtletManager) UpdateRuntimeConfig(context.Context, *runtimeapi.UpdateRuntimeConfigRequest) (*runtimeapi.UpdateRuntimeConfigResponse, error) {
 	// we don't need to do anything here for now
-	return &kubeapi.UpdateRuntimeConfigResponse{}, nil
+	return &runtimeapi.UpdateRuntimeConfigResponse{}, nil
 }
 
-func (v *VirtletManager) Status(context.Context, *kubeapi.StatusRequest) (*kubeapi.StatusResponse, error) {
+func (v *VirtletManager) Status(context.Context, *runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
 	ready := true
-	runtimeReadyStr := kubeapi.RuntimeReady
-	networkReadyStr := kubeapi.NetworkReady
-	return &kubeapi.StatusResponse{
-		Status: &kubeapi.RuntimeStatus{
-			Conditions: []*kubeapi.RuntimeCondition{
+	runtimeReadyStr := runtimeapi.RuntimeReady
+	networkReadyStr := runtimeapi.NetworkReady
+	return &runtimeapi.StatusResponse{
+		Status: &runtimeapi.RuntimeStatus{
+			Conditions: []*runtimeapi.RuntimeCondition{
 				{
 					Type:   runtimeReadyStr,
 					Status: ready,
@@ -605,12 +613,12 @@ func (v *VirtletManager) Status(context.Context, *kubeapi.StatusRequest) (*kubea
 	}, nil
 }
 
-func (v *VirtletManager) ContainerStats(ctx context.Context, in *kubeapi.ContainerStatsRequest) (*kubeapi.ContainerStatsResponse, error) {
+func (v *VirtletManager) ContainerStats(ctx context.Context, in *runtimeapi.ContainerStatsRequest) (*runtimeapi.ContainerStatsResponse, error) {
 	glog.V(2).Infof("ContainerStats: %s", spew.Sdump(in))
 	return nil, errors.New("ContainerStats() not implemented")
 }
 
-func (v *VirtletManager) ListContainerStats(ctx context.Context, in *kubeapi.ListContainerStatsRequest) (*kubeapi.ListContainerStatsResponse, error) {
+func (v *VirtletManager) ListContainerStats(ctx context.Context, in *runtimeapi.ListContainerStatsRequest) (*runtimeapi.ListContainerStatsResponse, error) {
 	glog.V(2).Infof("ListContainerStats: %s", spew.Sdump(in))
 	return nil, errors.New("ListContainerStats() not implemented")
 }
@@ -619,7 +627,7 @@ func (v *VirtletManager) ListContainerStats(ctx context.Context, in *kubeapi.Lis
 // Images
 //
 
-func (v *VirtletManager) imageFromVolume(virtVolume virt.VirtStorageVolume) (*kubeapi.Image, error) {
+func (v *VirtletManager) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeapi.Image, error) {
 	// imageName, err := v.metadataStore.GetImageName(virtVolume.Name())
 	// if err != nil {
 	// 	glog.Errorf("Error when checking for existing image with volume %q: %v", virtVolume.Name(), err)
@@ -636,21 +644,21 @@ func (v *VirtletManager) imageFromVolume(virtVolume virt.VirtStorageVolume) (*ku
 		return nil, err
 	}
 
-	return &kubeapi.Image{
+	return &runtimeapi.Image{
 	//	Id:       imageName,
 	//	RepoTags: []string{imageName},
 	 Size_:    size,
 	}, nil
 }
 
-func (v *VirtletManager) ListImages(ctx context.Context, in *kubeapi.ListImagesRequest) (*kubeapi.ListImagesResponse, error) {
+func (v *VirtletManager) ListImages(ctx context.Context, in *runtimeapi.ListImagesRequest) (*runtimeapi.ListImagesResponse, error) {
 	virtVolumes, err := v.libvirtImageTool.ListVolumes()
 	if err != nil {
 		glog.Errorf("Error when listing images: %v", err)
 		return nil, err
 	}
 
-	images := make([]*kubeapi.Image, 0, len(virtVolumes))
+	images := make([]*runtimeapi.Image, 0, len(virtVolumes))
 	for _, virtVolume := range virtVolumes {
 		image, err := v.imageFromVolume(virtVolume)
 		if err != nil {
@@ -669,12 +677,12 @@ func (v *VirtletManager) ListImages(ctx context.Context, in *kubeapi.ListImagesR
 		images = append(images, image)
 	}
 
-	response := &kubeapi.ListImagesResponse{Images: images}
+	response := &runtimeapi.ListImagesResponse{Images: images}
 	glog.V(3).Infof("ListImages response: %s", spew.Sdump(response))
 	return response, err
 }
 
-func (v *VirtletManager) ImageStatus(ctx context.Context, in *kubeapi.ImageStatusRequest) (*kubeapi.ImageStatusResponse, error) {
+func (v *VirtletManager) ImageStatus(ctx context.Context, in *runtimeapi.ImageStatusRequest) (*runtimeapi.ImageStatusResponse, error) {
 	imageName := in.GetImage().Image
 	volumeName, err := libvirttools.ImageNameToVolumeName(imageName)
 	if err != nil {
@@ -695,7 +703,7 @@ func (v *VirtletManager) ImageStatus(ctx context.Context, in *kubeapi.ImageStatu
 	//
 	// if existingImageName == "" {
 	// 	glog.V(3).Infof("ImageStatus: image %q not found in db, returning empty response", imageName)
-	// 	return &kubeapi.ImageStatusResponse{}, nil
+	// 	return &runtimeapi.ImageStatusResponse{}, nil
 	// }
 
 	volume, err := v.libvirtImageTool.ImageAsVolume(volumeName)
@@ -712,12 +720,12 @@ func (v *VirtletManager) ImageStatus(ctx context.Context, in *kubeapi.ImageStatu
 
 	// Note that after the change described in FIXME comment above
 	// the image can be nil here if it's not in virtlet db, but that's ok
-	response := &kubeapi.ImageStatusResponse{Image: image}
+	response := &runtimeapi.ImageStatusResponse{Image: image}
 	glog.V(3).Infof("ImageStatus response: %s", spew.Sdump(response))
 	return response, err
 }
 
-func (v *VirtletManager) PullImage(ctx context.Context, in *kubeapi.PullImageRequest) (*kubeapi.PullImageResponse, error) {
+func (v *VirtletManager) PullImage(ctx context.Context, in *runtimeapi.PullImageRequest) (*runtimeapi.PullImageResponse, error) {
 	imageName := in.GetImage().Image
 	glog.V(2).Infof("PullImage called for: %s", imageName)
 
@@ -738,11 +746,11 @@ func (v *VirtletManager) PullImage(ctx context.Context, in *kubeapi.PullImageReq
 	// 	return nil, err
 	// }
 
-	response := &kubeapi.PullImageResponse{ImageRef: imageName}
+	response := &runtimeapi.PullImageResponse{ImageRef: imageName}
 	return response, nil
 }
 
-func (v *VirtletManager) RemoveImage(ctx context.Context, in *kubeapi.RemoveImageRequest) (*kubeapi.RemoveImageResponse, error) {
+func (v *VirtletManager) RemoveImage(ctx context.Context, in *runtimeapi.RemoveImageRequest) (*runtimeapi.RemoveImageResponse, error) {
 	imageName := in.GetImage().Image
 	glog.V(2).Infof("RemoveImage called for: %s", imageName)
 
@@ -762,11 +770,11 @@ func (v *VirtletManager) RemoveImage(ctx context.Context, in *kubeapi.RemoveImag
 	// 	return nil, err
 	// }
 
-	response := &kubeapi.RemoveImageResponse{}
+	response := &runtimeapi.RemoveImageResponse{}
 	return response, nil
 }
 
-func (v *VirtletManager) ImageFsInfo(ctx context.Context, in *kubeapi.ImageFsInfoRequest) (*kubeapi.ImageFsInfoResponse, error) {
+func (v *VirtletManager) ImageFsInfo(ctx context.Context, in *runtimeapi.ImageFsInfoRequest) (*runtimeapi.ImageFsInfoResponse, error) {
 	glog.V(2).Infof("ImageFsInfo: %s", spew.Sdump(in))
 	return nil, errors.New("ImageFsInfo() not implemented")
 }

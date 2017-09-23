@@ -532,6 +532,7 @@ func (r *Request) Timeout(d time.Duration) *Request {
 // If obj is a runtime.Object and nil, do nothing.
 // Otherwise, set an error.
 func (r *Request) Body(obj interface{}) *Request {
+	glog.V(4).Infof("*********************request Body***************** %v", r)
 	if r.err != nil {
 		return r
 	}
@@ -545,9 +546,11 @@ func (r *Request) Body(obj interface{}) *Request {
 			return r
 		}
 		glogBody("Request Body", data)
+		glog.V(4).Infof("*********************string***************** %s", string(data))
 		r.body = bytes.NewReader(data)
 	case []byte:
 		glogBody("Request Body", t)
+				glog.V(4).Infof("*********************byte***************** %s", string(t))
 		r.body = bytes.NewReader(t)
 	case io.Reader:
 		r.body = t
@@ -563,12 +566,14 @@ func (r *Request) Body(obj interface{}) *Request {
 			return r
 		}
 		glogBody("Request Body", data)
-		glog.V(4).Infof("************************************** %s", string(data))
+		glog.V(4).Infof("*********************runtime.Object***************** %s", string(data))
 		r.body = bytes.NewReader(data)
 		r.SetHeader("Content-Type", r.content.ContentType)
 	default:
+				glog.V(4).Infof("*********************unknown***************** ")
 		r.err = fmt.Errorf("unknown type used for body: %+v", obj)
 	}
+
 	return r
 }
 
@@ -1145,14 +1150,14 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
-	glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
+	// glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	glog.V(4).Infof("==> Result.Get:Body decoded %v", out)
+	// glog.V(4).Infof("==> Result.Get:Body decoded %v", out)
 
 	switch t := out.(type) {
 	case *metav1.Status:
@@ -1162,7 +1167,7 @@ func (r Result) Get() (runtime.Object, error) {
 		}
 	}
 
-	glog.V(4).Infof("==> Result.Get:<DONE> %v %v", out)
+	// glog.V(4).Infof("==> Result.Get:<DONE> %v %v", out)
 
 	return out, nil
 }
@@ -1194,23 +1199,23 @@ func (r Result) Into(obj runtime.Object) error {
 
 	out, _, err := r.decoder.Decode(r.body, nil, obj)
 
-	glog.V(4).Infof("==> Result.Into:Decoded... (%+v)", out)
+	// glog.V(4).Infof("==> Result.Into:Decoded... (%+v)", out)
 
 	//if err != nil || out == obj {
 	if err != nil {
-		glog.V(4).Infof("==> Result.Into:Decoded.Error.. %v", err)
-		glog.V(4).Infof("==> Result.Into:Decoded.Error.. %+v", obj)
+		// glog.V(4).Infof("==> Result.Into:Decoded.Error.. %v", err)
+		// glog.V(4).Infof("==> Result.Into:Decoded.Error.. %+v", obj)
 		return err
 	}
 
-	glog.V(4).Infof("==> Result.Into:Decoded...Success: (%+v)", out)
+	// glog.V(4).Infof("==> Result.Into:Decoded...Success: (%+v)", out)
 
 	// if a different object is returned, see if it is Status and avoid double decoding
 	// the object.
 	switch t := out.(type) {
 	case *metav1.Status:
 		// any status besides StatusSuccess is considered an error.
-		glog.V(4).Infof("==> Result.Into:metaStatus...: (%v)", t)
+		// glog.V(4).Infof("==> Result.Into:metaStatus...: (%v)", t)
 
 		if t.Status != metav1.StatusSuccess {
 			return errors.FromObject(t)

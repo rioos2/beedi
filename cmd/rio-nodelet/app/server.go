@@ -492,6 +492,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	}
 
 	if nodeDeps.Auth == nil {
+		// ** RioOS ** for testing 
 		auth, err := BuildAuth(nodeName, nodeDeps.ExternalKubeClient, s.NodeletConfiguration)
 		if err != nil {
 			return err

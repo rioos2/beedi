@@ -85,7 +85,7 @@ func NewNodeletServer() *NodeletServer {
 	api.Scheme.Convert(versioned, &config, nil)
 	return &NodeletServer{
 		NodeletFlags: NodeletFlags{
-			RioConfig:              flag.NewStringFlag("/var/lib/nodelet/rioconfig"),
+			RioConfig:              flag.NewStringFlag("/var/lib/kubelet/kubeconfig.conf"),
 			RequireRioConfig:       false,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
 		},

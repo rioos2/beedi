@@ -714,7 +714,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
-		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices)
+		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nodeDeps.KubeClient)
 		if err != nil {
 			glog.Errorf("Initializing server failed: %v", err)
 			os.Exit(1)

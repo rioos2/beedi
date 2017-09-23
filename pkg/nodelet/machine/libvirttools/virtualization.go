@@ -1,20 +1,20 @@
-/* Copyright (c) 2017 RioCorp Inc. */
-
 package libvirttools
+
+/* Copyright (c) 2017 RioCorp Inc. */
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
-	"time"
-
 	"github.com/golang/glog"
 	"github.com/jonboulle/clockwork"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-	"k8s.io/apimachinery/pkg/fields"
 	kubeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"k8s.io/apimachinery/pkg/fields"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
 
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
@@ -152,9 +152,9 @@ func canUseKvm() bool {
 }
 
 type VirtualizationTool struct {
-	domainConn     virt.VirtDomainConnection
-	volumePool     virt.VirtStoragePool
-	imageManager   ImageManager
+	domainConn   virt.VirtDomainConnection
+	volumePool   virt.VirtStoragePool
+	imageManager ImageManager
 	// metadataStore  metadata.MetadataStore
 	clock          clockwork.Clock
 	forceKVM       bool
@@ -173,10 +173,10 @@ func NewVirtualizationTool(domainConn virt.VirtDomainConnection, storageConn vir
 	// 	return nil, err
 	// }
 	return &VirtualizationTool{
-		domainConn:    domainConn,
+		domainConn: domainConn,
 		// volumePool:    volumePool,
-		imageManager:  imageManager,
-		clock:         clockwork.NewRealClock(),
+		imageManager: imageManager,
+		clock:        clockwork.NewRealClock(),
 		// FIXME: nodelet's --root-dir may be something other than /var/lib/nodelet
 		// Need to remove it from daemonset mounts (both dev and non-dev)
 		// Use 'nsenter -t 1 -m -- tar ...' or something to grab the path
@@ -208,15 +208,19 @@ func (v *VirtualizationTool) setupVolumes(config *VMConfig, domainDef *libvirtxm
 	if err != nil {
 		return err
 	}
-	diskDriverFactory, err := getDiskDriverFactory(config.ParsedAnnotations.DiskDriver)
+	glog.V(4).Infof("************setup Volumes******************")
+	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
 	if err != nil {
+		glog.V(4).Infof("************getDiskDriverFactory******err************ %s", err.Error())
 		return err
 	}
+	glog.V(4).Infof("************getDiskDriverFactory***done***************")
 	volumeMap := make(map[string]string)
 	var diskDrivers []diskDriver
 	for n, vmVol := range vmVols {
 		driver, err := diskDriverFactory(n)
 		if err != nil {
+			glog.V(4).Infof("************diskDriverFactory***err*************** %s", err.Error())
 			return err
 		}
 		diskDrivers = append(diskDrivers, driver)
@@ -225,21 +229,29 @@ func (v *VirtualizationTool) setupVolumes(config *VMConfig, domainDef *libvirtxm
 			volumeMap[uuid] = driver.devPath()
 		}
 	}
+	glog.V(4).Infof("************diskDriverFactory***done*************** %#v", vmVols)
 	for n, vmVol := range vmVols {
+		glog.V(4).Infof("************Setup******************%#v   %v ", vmVol, n)
 		diskDef, err := vmVol.Setup(volumeMap)
 		if err != nil {
 			// try to tear down volumes that were already set up
 			for _, vmVol := range vmVols[:n] {
 				if err := vmVol.Teardown(); err != nil {
+					glog.V(4).Infof("************vmVol.Setup************err******%s", err.Error())
 					glog.Warningf("Failed to tear down a volume on error: %v", err)
 				}
 			}
+
+			glog.V(4).Infof("*******after tear*****Setup*************err*****  %s ", err.Error())
+
 			return err
 		}
+		glog.V(4).Infof("******target*      diskDef*****  %v ", diskDef)
 		diskDef.Target = diskDrivers[n].target()
 		diskDef.Address = diskDrivers[n].address()
 		domainDef.Devices.Disks = append(domainDef.Devices.Disks, *diskDef)
 	}
+	glog.V(4).Infof("************vmVol.Setup***done***************")
 	return nil
 }
 
@@ -323,6 +335,79 @@ func (v *VirtualizationTool) addSerialDevicesToDomain(sandboxId, containerName s
 	return nil
 }
 
+func (v *VirtualizationTool) cpContext(vmDir, assemblyId string) error {
+	src := "/var/lib/rioos/context/context.sh"
+	dest := vmDir + "/context.sh"
+	err := v.clone(src, dest)
+	if err != nil {
+		return err
+	}
+	cmd := fmt.Sprintf(`sed -i "s/^[ \t]*ASSEMBLY_ID.*/ ASSEMBLY_ID=\"%s\"/" %s`, assemblyId, dest)
+	glog.V(4).Infof("*********cpContext******cmd******************** %s", cmd)
+	_, err = exec.Command("/bin/sh", "-c", cmd).Output()
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (v *VirtualizationTool) mkdir(path string) error {
+	app := "mkdir"
+	arg0 := "-p"
+	arg1 := path
+	cmd := exec.Command(app, arg0, arg1)
+	glog.V(4).Infof("************mkdir**exec***command******* %s %s %s", app, arg0, arg1)
+	_, err := cmd.Output()
+	if err != nil {
+		glog.V(4).Infof("************cpContext**exec***err******* %s", err.Error())
+		return err
+	}
+	return nil
+}
+
+func (v *VirtualizationTool) createISO(vmdir, assemblyID string) (string, error) {
+	err := v.cpContext(vmdir, assemblyID)
+	if err != nil {
+		glog.V(4).Infof("************cpContext*****err******* %s", err.Error())
+		return "", err
+	}
+	outPath := vmdir + "/context.iso"
+	contextPath := vmdir + "/context.sh"
+	initPath := "/var/lib/rioos/context/init.sh"
+	gulpd := "/var/lib/rioos/context/gulpd"
+	versionPath := "/var/lib/rioos/context/VERSION"
+	// genisoimage -V CONTEXT -o iso_outputname -r context.sh init.sh gulpd VERSION
+	app := "genisoimage"
+	arg0 := "-V"
+	arg0a := "CONTEXT"
+	arg1 := "-o"
+	arg1a := outPath
+	arg2 := "-r"
+	fmt.Printf("************iso**exec***command*******\n %s",fmt.Sprintf("%s %s %s %s %s %s %s %s",app, arg0, arg1, arg2, initPath, gulpd, contextPath, versionPath))
+	cmd := exec.Command(app, arg0, arg0a, arg1, arg1a, arg2, contextPath, initPath, gulpd, versionPath)
+	out, err := cmd.Output()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err.Error())
+		fmt.Printf("************createISO**exec***err******* %s", err.Error())
+		fmt.Fprintln(os.Stderr, err.Error())
+		return "", err
+	}
+	fmt.Println(string(out))
+	return outPath, nil
+}
+
+func (v *VirtualizationTool) clone(src, dest string) error {
+	// genisoimage -V CONTEXT -o iso_outputname -r context.sh init.sh gulpd VERSION
+	app := "cp"
+	cmd := exec.Command(app, src, dest)
+	_, err := cmd.Output()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err.Error())
+		return err
+	}
+	return nil
+}
+
 func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) (string, error) {
 	if err := config.LoadAnnotations(); err != nil {
 		return "", err
@@ -335,7 +420,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 		domainUUID: domainUUID,
 		// Note: using only first 13 characters because libvirt has an issue with handling
 		// long path names for qemu monitor socket
-		domainName:    "virtlet-" + domainUUID[:13] + "-" + config.Name,
+		domainName:    "nodelet-" + domainUUID[:13] + "-" + config.Name,
 		netFdKey:      netFdKey,
 		vmLogLocation: vmLogLocation(),
 	}
@@ -356,23 +441,88 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 
 	settings.useKvm = v.forceKVM || canUseKvm()
 	domainConf := settings.createDomain()
-
-	if err := v.setupVolumes(config, domainConf); err != nil {
+	//
+	// if err := v.setupVolumes(config, domainConf); err != nil {
+	// 	return "", err
+	// }
+	vmdir := "/var/lib/rioos/vms/" + config.PodSandboxId
+	err := v.mkdir(vmdir)
+	if err != nil {
+		return "", err
+	}
+	isoPath, err := v.createISO(vmdir, config.PodSandboxId)
+	if err != nil {
+		glog.V(4).Infof("************createISO*****err******* %s", err.Error())
 		return "", err
 	}
 
-	ok := false
-	defer func() {
-		if ok {
-			return
-		}
-		if err := v.removeDomain(settings.domainUUID, config, kubeapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
-			glog.Warningf("Failed to remove domain %q: %v", settings.domainUUID, err)
-		}
-	}()
+	// glog.V(4).Infof("************createISO*****done******* ")
+	//
+	// imagepath, err := v.cloneImage("/var/lib/rioos/vms/" + config.PodSandboxId + "/" + vmname)
+	// if err != nil {
+	// 	glog.V(4).Infof("************cloneImage*****err******* %s",err.Error())
+	// 	return "", err
+	// }
+	//
+	// glog.V(4).Infof("************cloneImage*****done******* ")
+
+	// isoPath := "/var/lib/virtlet/nocloud/nocloud-ebe34812-990e-5143-5339-807901eb4803.iso"
+	imagePath := "/var/lib/rioos/nodelet/images/rioos_2.0"
+
+	diskDef := &libvirtxml.DomainDisk{
+		Type:   "file",
+		Device: "disk",
+		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
+		Source: &libvirtxml.DomainDiskSource{File: imagePath},
+	}
+
+	isoDef := &libvirtxml.DomainDisk{
+		Type:   "file",
+		Device: "cdrom",
+		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "iso"},
+		Source: &libvirtxml.DomainDiskSource{File: isoPath},
+	}
+
+	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
+	if err != nil {
+		glog.V(4).Infof("************getDiskDriverFactory******err************ %s", err.Error())
+		return "", err
+	}
+	driver, err := diskDriverFactory(0)
+	if err != nil {
+		glog.V(4).Infof("************diskDriverFactory***err*************** %s", err.Error())
+		return "", err
+	}
+
+	diskDef.Target = driver.target()
+	diskDef.Address = driver.address()
+	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
+	driver, err = diskDriverFactory(1)
+	if err != nil {
+		glog.V(4).Infof("************diskDriverFactory***err***3************ %s", err.Error())
+		return "", err
+	}
+
+	isoDef.Target = driver.target()
+	isoDef.Address = driver.address()
+	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *isoDef)
+
+	glog.V(4).Infof("**********setup Volumes****dong**************")
+
+	// ok := false
+	// defer func() {
+	// 	if ok {
+	// 		return
+	// 	}
+	// 	  glog.V(4).Infof("**********defer func()*removeDomain*****************")
+	// 	if err := v.removeDomain(settings.domainUUID, config, kubeapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
+	// 		glog.Warningf("Failed to remove domain %q: %v", settings.domainUUID, err)
+	// 	}
+	// }()
 
 	containerAttempt := config.Attempt
 	if err := v.addSerialDevicesToDomain(config.PodSandboxId, config.Name, containerAttempt, domainConf, settings); err != nil {
+		glog.V(4).Infof("**********addSerial DevicesToDomain****error**************", err.Error())
 		return "", err
 	}
 
@@ -385,16 +535,26 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	labels[kubetypes.KubernetesPodUIDLabel] = config.PodSandboxId
 	labels[kubetypes.KubernetesContainerNameLabel] = config.Name
 
-	if _, err := v.domainConn.DefineDomain(domainConf); err != nil {
+	bridge := "virbr0"
+	vncPort := 5902
+	ram := "10240"
+	cpu := "1"
+	xml := fmt.Sprintf(defaultXML, settings.domainName, settings.domainUUID, ram, ram, cpu, imagePath, isoPath, bridge, vncPort)
+	if _, err := v.domainConn.DefineDomain(domainConf, xml); err != nil {
+		glog.V(4).Infof("**********DefineDomain****error**************", err.Error())
 		return "", err
 	}
 
 	domain, err := v.domainConn.LookupDomainByUUIDString(settings.domainUUID)
 	if err == nil {
+		glog.V(4).Infof("**********LookupDomainByUUIDString****nil**************%v", err)
 		// FIXME: do we really need this?
 		// (this causes an GetInfo() call on the domain in case of libvirt)
-		_, err = domain.State()
+		res, err := domain.State()
+		glog.V(4).Infof("**********LookupDomain StateState****error************** %v  %v", res, err)
 	}
+	glog.V(4).Infof(" ******** Defining successfully  :")
+	glog.V(4).Infof("**********domain**************************%#v", domain)
 
 	// if err == nil {
 	// 	// FIXME: store VMConfig + VMStatus (to be added)
@@ -414,31 +574,36 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	// 		})
 	// }
 	if err != nil {
+		glog.V(4).Infof("**********Domain defined error**************", err.Error())
 		return "", err
 	}
-
-	ok = true
+	glog.V(4).Infof("**********Domain defined successfully**************")
+	// ok := true
 	return settings.domainUUID, nil
 }
 
 func (v *VirtualizationTool) startContainer(containerId string) error {
+	glog.V(4).Infof("**********startContainer*********containerId*****", containerId)
 	domain, err := v.domainConn.LookupDomainByUUIDString(containerId)
 	if err != nil {
+		glog.V(4).Infof("**********LookupDomainByUUIDString****err********** %s", err.Error())
 		return fmt.Errorf("failed to look up domain %q: %v", containerId, err)
 	}
 
 	state, err := domain.State()
 	if err != nil {
+		glog.V(4).Infof("**********domain state****err********** %s", err.Error())
 		return fmt.Errorf("failed to get state of the domain %q: %v", containerId, err)
 	}
 	if state != virt.DOMAIN_SHUTOFF {
 		return fmt.Errorf("domain %q: bad state %v upon StartContainer()", containerId, state)
 	}
-
+	glog.V(4).Infof("**********create****err********** ")
 	if err = domain.Create(); err != nil {
+		glog.V(4).Infof("**********domain state**create**err********** %s", err.Error())
 		return fmt.Errorf("failed to create domain %q: %v", containerId, err)
 	}
-
+	glog.V(4).Infof("**********domain**create**successfully**********")
 	// // XXX: maybe we don't really have to wait here but I couldn't
 	// // find it in libvirt docs.
 	// if err = utils.WaitLoop(func() (bool, error) {
@@ -580,8 +745,8 @@ func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*VMCon
 		// PodSandboxId:         containerInfo.SandboxID,
 		// Name:                 containerInfo.Name,
 		// Image:                containerInfo.Image,
-		DomainUUID:           containerId,
-		PodAnnotations:       podAnnotations,
+		DomainUUID:     containerId,
+		PodAnnotations: podAnnotations,
 		// ContainerAnnotations: containerInfo.Annotations,
 		// ContainerLabels:      containerInfo.Labels,
 	}
@@ -590,7 +755,7 @@ func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*VMCon
 	// 	glog.Errorf("Error when parsing annotations for domain %q : %v", containerId, err)
 	// 	return nil, containerInfo.State, err
 	// }
-  cs :=  kubeapi.ContainerState_CONTAINER_CREATED
+	cs := kubeapi.ContainerState_CONTAINER_CREATED
 	return config, cs, nil
 }
 
@@ -796,8 +961,8 @@ func (v *VirtualizationTool) getContainer(domain virt.VirtDomain) (*kubeapi.Cont
 	podSandboxId := "" //containerInfo.SandboxID
 
 	metadata := &kubeapi.ContainerMetadata{
-		// Name:    containerInfo.Name,
-		// Attempt: containerInfo.Attempt,
+	// Name:    containerInfo.Name,
+	// Attempt: containerInfo.Attempt,
 	}
 
 	image := &kubeapi.ImageSpec{Image: "containerInfo.Image"}
@@ -932,12 +1097,12 @@ func (v *VirtualizationTool) ContainerStatus(containerId string) (*kubeapi.Conta
 	image := &kubeapi.ImageSpec{Image: "containerInfo.Image"}
 
 	return &kubeapi.ContainerStatus{
-		Id: containerId,
+		Id:       containerId,
 		Metadata: &kubeapi.ContainerMetadata{
-			// Name:    containerInfo.Name,
-			// Attempt: containerInfo.Attempt,
+		// Name:    containerInfo.Name,
+		// Attempt: containerInfo.Attempt,
 		},
-		Image:       image,
+		Image: image,
 		// ImageRef:    containerInfo.Image,
 		// State:       containerInfo.State,
 		// CreatedAt:   containerInfo.CreatedAt,
