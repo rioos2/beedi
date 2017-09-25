@@ -310,7 +310,7 @@ package factory
 // 				Name:      "foo",
 // 			},
 // 			Target: v1.ObjectReference{
-// 				Name: "foohost.kubernetes.mydomain.com",
+// 				Name: "foohost.rioos.mydomain.com",
 // 			},
 // 		}},
 // 	}

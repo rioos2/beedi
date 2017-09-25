@@ -60,7 +60,7 @@ func doDBusTest(t *testing.T, dbus Interface, real bool) {
 	}
 	busObj = bus.BusObject()
 
-	name := fmt.Sprintf("io.kubernetes.dbus_test_%d", os.Getpid())
+	name := fmt.Sprintf("io.rioos.dbus_test_%d", os.Getpid())
 	owner := ""
 	err = busObj.Call("org.freedesktop.DBus.GetNameOwner", 0, name).Store(&owner)
 	if err == nil {

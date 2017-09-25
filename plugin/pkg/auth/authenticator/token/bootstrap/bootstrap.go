@@ -50,7 +50,7 @@ func tokenErrorf(s *api.Secret, format string, i ...interface{}) {
 // in a given namespace. If found, it authenticates the token in the
 // "system:bootstrappers" group and with the "system:bootstrap:(token-id)" username.
 //
-// All secrets must be of type "bootstrap.kubernetes.io/token". An example secret:
+// All secrets must be of type "bootstrap.rioos.io/token". An example secret:
 //
 //     api_version: v1
 //     kind: Secret
@@ -59,7 +59,7 @@ func tokenErrorf(s *api.Secret, format string, i ...interface{}) {
 //       name: bootstrap-token-( token id )
 //       namespace: rioos-system
 //     # Only secrets of this type will be evaluated.
-//     type: bootstrap.kubernetes.io/token
+//     type: bootstrap.rioos.io/token
 //     data:
 //       token-secret: ( private part of token )
 //       token-id: ( token id )
@@ -149,7 +149,7 @@ func isSecretExpired(secret *api.Secret) bool {
 	return false
 }
 
-// Copied from kubernetes/cmd/kubeadm/app/util/token
+// Copied from rioos/cmd/rioadm/app/util/token
 
 var (
 	tokenRegexpString = "^([a-z0-9]{6})\\.([a-z0-9]{16})$"

@@ -11,8 +11,8 @@ import (
 
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	"k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubecontainertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 )
 
 func TestGetContainerInfo(t *testing.T) {
@@ -24,7 +24,7 @@ func TestGetContainerInfo(t *testing.T) {
 		containerPath             string
 		cadvisorContainerInfo     cadvisorapi.ContainerInfo
 		runtimeError              error
-		podList                   []*kubecontainertest.FakePod
+		podList                   []*riocontainertest.FakePod
 		requestedPodFullName      string
 		requestedPodUid           types.UID
 		requestedContainerName    string
@@ -43,16 +43,16 @@ func TestGetContainerInfo(t *testing.T) {
 				},
 			},
 			runtimeError: nil,
-			podList: []*kubecontainertest.FakePod{
+			podList: []*riocontainertest.FakePod{
 				{
-					Pod: &kubecontainer.Pod{
+					Pod: &riocontainer.Pod{
 						ID:        "12345678",
 						Name:      "qux",
 						Namespace: "ns",
-						Containers: []*kubecontainer.Container{
+						Containers: []*riocontainer.Container{
 							{
 								Name: "foo",
-								ID:   kubecontainer.ContainerID{Type: "test", ID: "ab2cdf"},
+								ID:   riocontainer.ContainerID{Type: "test", ID: "ab2cdf"},
 							},
 						},
 					},
@@ -72,16 +72,16 @@ func TestGetContainerInfo(t *testing.T) {
 			containerPath:         "/docker/ab2cdf",
 			cadvisorContainerInfo: cadvisorapi.ContainerInfo{},
 			runtimeError:          nil,
-			podList: []*kubecontainertest.FakePod{
+			podList: []*riocontainertest.FakePod{
 				{
-					Pod: &kubecontainer.Pod{
+					Pod: &riocontainer.Pod{
 						ID:        "uuid",
 						Name:      "qux",
 						Namespace: "ns",
-						Containers: []*kubecontainer.Container{
+						Containers: []*riocontainer.Container{
 							{
 								Name: "foo",
-								ID:   kubecontainer.ContainerID{Type: "test", ID: "ab2cdf"},
+								ID:   riocontainer.ContainerID{Type: "test", ID: "ab2cdf"},
 							},
 						},
 					},
@@ -101,13 +101,13 @@ func TestGetContainerInfo(t *testing.T) {
 			containerPath:             "",
 			cadvisorContainerInfo:     cadvisorapi.ContainerInfo{},
 			runtimeError:              nil,
-			podList:                   []*kubecontainertest.FakePod{},
+			podList:                   []*riocontainertest.FakePod{},
 			requestedPodFullName:      "qux",
 			requestedPodUid:           "",
 			requestedContainerName:    "foo",
 			expectDockerContainerCall: false,
 			mockError:                 nil,
-			expectedError:             kubecontainer.ErrContainerNotFound,
+			expectedError:             riocontainer.ErrContainerNotFound,
 			expectStats:               false,
 		},
 		{
@@ -116,7 +116,7 @@ func TestGetContainerInfo(t *testing.T) {
 			containerPath:          "",
 			cadvisorContainerInfo:  cadvisorapi.ContainerInfo{},
 			runtimeError:           runtimeError,
-			podList:                []*kubecontainertest.FakePod{},
+			podList:                []*riocontainertest.FakePod{},
 			requestedPodFullName:   "qux",
 			requestedPodUid:        "",
 			requestedContainerName: "foo",
@@ -130,12 +130,12 @@ func TestGetContainerInfo(t *testing.T) {
 			containerPath:          "",
 			cadvisorContainerInfo:  cadvisorapi.ContainerInfo{},
 			runtimeError:           nil,
-			podList:                []*kubecontainertest.FakePod{},
+			podList:                []*riocontainertest.FakePod{},
 			requestedPodFullName:   "qux_ns",
 			requestedPodUid:        "",
 			requestedContainerName: "foo",
 			mockError:              nil,
-			expectedError:          kubecontainer.ErrContainerNotFound,
+			expectedError:          riocontainer.ErrContainerNotFound,
 			expectStats:            false,
 		},
 		{
@@ -144,16 +144,16 @@ func TestGetContainerInfo(t *testing.T) {
 			containerPath:         "",
 			cadvisorContainerInfo: cadvisorapi.ContainerInfo{},
 			runtimeError:          nil,
-			podList: []*kubecontainertest.FakePod{
+			podList: []*riocontainertest.FakePod{
 				{
-					Pod: &kubecontainer.Pod{
+					Pod: &riocontainer.Pod{
 						ID:        "12345678",
 						Name:      "qux",
 						Namespace: "ns",
-						Containers: []*kubecontainer.Container{
+						Containers: []*riocontainer.Container{
 							{
 								Name: "bar",
-								ID:   kubecontainer.ContainerID{Type: "test", ID: "fakeID"},
+								ID:   riocontainer.ContainerID{Type: "test", ID: "fakeID"},
 							},
 						},
 					},
@@ -163,7 +163,7 @@ func TestGetContainerInfo(t *testing.T) {
 			requestedPodUid:        "",
 			requestedContainerName: "foo",
 			mockError:              nil,
-			expectedError:          kubecontainer.ErrContainerNotFound,
+			expectedError:          riocontainer.ErrContainerNotFound,
 			expectStats:            false,
 		},
 	}

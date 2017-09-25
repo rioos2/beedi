@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -47,7 +47,7 @@ func NewForConfig(c *rest.Config) (CustomMetricsClient, error) {
 	}
 	configShallowCopy.APIPath = "/apis"
 	if configShallowCopy.UserAgent == "" {
-		configShallowCopy.UserAgent = rest.DefaultKubernetesUserAgent()
+		configShallowCopy.UserAgent = rest.DefaultRioosUserAgent()
 	}
 	configShallowCopy.GroupVersion = &v1alpha1.SchemeGroupVersion
 	configShallowCopy.NegotiatedSerializer = serializer.DirectCodecFactory{CodecFactory: scheme.Codecs}

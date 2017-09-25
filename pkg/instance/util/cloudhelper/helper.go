@@ -18,19 +18,19 @@ const (
 	// ControllerManagedAttachAnnotation is the key of the annotation on Node
 	// objects that indicates attach/detach operations for the node should be
 	// managed by the attach/detach controller
-	ControllerManagedAttachAnnotation string = "instances.kubernetes.io/controller-managed-attach-detach"
+	ControllerManagedAttachAnnotation string = "instances.rioos.io/controller-managed-attach-detach"
 
 	// KeepTerminatedAssemblyInstancesAnnotation is the key of the annotation on Node
 	// that decides if assembly instances are unmounted when assembly is terminated
-	KeepTerminatedAssemblyInstancesAnnotation string = "instances.kubernetes.io/keep-terminated-assembly-instances"
+	KeepTerminatedAssemblyInstancesAnnotation string = "instances.rioos.io/keep-terminated-assembly-instances"
 
 	// InstanceGidAnnotationKey is the of the annotation on the PersistentInstance
 	// object that specifies a supplemental GID.
-	InstanceGidAnnotationKey = "pv.beta.kubernetes.io/gid"
+	InstanceGidAnnotationKey = "pv.beta.rioos.io/gid"
 
 	// InstanceDynamicallyCreatedByKey is the key of the annotation on PersistentInstance
 	// object created dynamically
-	InstanceDynamicallyCreatedByKey = "kubernetes.io/createdby"
+	InstanceDynamicallyCreatedByKey = "rioos.io/createdby"
 
 
 )

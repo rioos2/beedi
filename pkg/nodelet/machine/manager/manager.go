@@ -91,7 +91,7 @@ type AssemblyStatus struct {
 	// Status of Instances in the assembly.
 	// InstanceStatuses []*InstanceStatus
 	// Status of the assembly sandbox.
-	// // Only for kuberuntime now, other runtime may keep it nil.
+	// // Only for rioruntime now, other runtime may keep it nil.
 	// SandboxStatuses []*runtimeapi.AssemblySandboxStatus
 }
 

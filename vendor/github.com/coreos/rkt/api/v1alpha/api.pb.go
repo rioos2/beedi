@@ -664,7 +664,7 @@ type ImageFilter struct {
 	// however 'k8s.io/etcd-backup' will not be returned.
 	BaseNames []string `protobuf:"bytes,3,rep,name=base_names,json=baseNames" json:"base_names,omitempty"`
 	// If not empty, the images that have any of the keywords in the name will be returned.
-	// For example, both 'kubernetes-etcd', 'etcd:latest' will be returned if 'etcd' is included,
+	// For example, both 'rioos-etcd', 'etcd:latest' will be returned if 'etcd' is included,
 	Keywords []string `protobuf:"bytes,4,rep,name=keywords" json:"keywords,omitempty"`
 	// If not empty, the images that have all of the labels will be returned.
 	Labels []*KeyValue `protobuf:"bytes,5,rep,name=labels" json:"labels,omitempty"`

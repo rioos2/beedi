@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -141,13 +141,13 @@ func writeLine(buf *bytes.Buffer, words ...string) {
 
 //hostportChainName takes containerPort for a pod and returns associated iptables chain.
 // This is computed by hashing (sha256)
-// then encoding to base32 and truncating with the prefix "KUBE-SVC-".  We do
+// then encoding to base32 and truncating with the prefix "RIO-SVC-".  We do
 // this because IPTables Chain Names must be <= 28 chars long, and the longer
 // they are the harder they are to read.
 func hostportChainName(pm *PortMapping, podFullName string) utiliptables.Chain {
 	hash := sha256.Sum256([]byte(string(pm.HostPort) + string(pm.Protocol) + podFullName))
 	encoded := base32.StdEncoding.EncodeToString(hash[:])
-	return utiliptables.Chain(kubeHostportChainPrefix + encoded[:16])
+	return utiliptables.Chain(rioHostportChainPrefix + encoded[:16])
 }
 
 // OpenPodHostportsAndSync opens hostports for a new PodPortMapping, gathers all hostports on
@@ -186,8 +186,8 @@ func (h *hostportSyncer) SyncHostports(natInterfaceName string, activePodPortMap
 		return err
 	}
 
-	// Ensure KUBE-HOSTPORTS chains
-	ensureKubeHostportChains(h.iptables, natInterfaceName)
+	// Ensure RIO-HOSTPORTS chains
+	ensureRioHostportChains(h.iptables, natInterfaceName)
 
 	// Get iptables-save output so we can check for existing chains and rules.
 	// This will be a map of chain name to chain with rules as stored in iptables-save/iptables-restore
@@ -205,10 +205,10 @@ func (h *hostportSyncer) SyncHostports(natInterfaceName string, activePodPortMap
 	writeLine(natChains, "*nat")
 	// Make sure we keep stats for the top-level chains, if they existed
 	// (which most should have because we created them above).
-	if chain, ok := existingNATChains[kubeHostportsChain]; ok {
+	if chain, ok := existingNATChains[rioHostportsChain]; ok {
 		writeLine(natChains, chain)
 	} else {
-		writeLine(natChains, utiliptables.MakeChainLine(kubeHostportsChain))
+		writeLine(natChains, utiliptables.MakeChainLine(rioHostportsChain))
 	}
 
 	// Accumulate NAT chains to keep.
@@ -227,7 +227,7 @@ func (h *hostportSyncer) SyncHostports(natInterfaceName string, activePodPortMap
 
 		// Redirect to hostport chain
 		args := []string{
-			"-A", string(kubeHostportsChain),
+			"-A", string(rioHostportsChain),
 			"-m", "comment", "--comment", fmt.Sprintf(`"%s hostport %d"`, target.podFullName, port.HostPort),
 			"-m", protocol, "-p", protocol,
 			"--dport", fmt.Sprintf("%d", port.HostPort),
@@ -235,12 +235,12 @@ func (h *hostportSyncer) SyncHostports(natInterfaceName string, activePodPortMap
 		}
 		writeLine(natRules, args...)
 
-		// Assuming nodelet is syncing iptables KUBE-MARK-MASQ chain
+		// Assuming nodelet is syncing iptables RIO-MARK-MASQ chain
 		// If the request comes from the pod that is serving the hostport, then SNAT
 		args = []string{
 			"-A", string(hostportChain),
 			"-m", "comment", "--comment", fmt.Sprintf(`"%s hostport %d"`, target.podFullName, port.HostPort),
-			"-s", target.podIP, "-j", string(iptablesproxy.KubeMarkMasqChain),
+			"-s", target.podIP, "-j", string(iptablesproxy.RioMarkMasqChain),
 		}
 		writeLine(natRules, args...)
 
@@ -259,7 +259,7 @@ func (h *hostportSyncer) SyncHostports(natInterfaceName string, activePodPortMap
 	for chain := range existingNATChains {
 		if !activeNATChains[chain] {
 			chainString := string(chain)
-			if !strings.HasPrefix(chainString, kubeHostportChainPrefix) {
+			if !strings.HasPrefix(chainString, rioHostportChainPrefix) {
 				// Ignore chains that aren't ours.
 				continue
 			}

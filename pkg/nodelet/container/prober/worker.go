@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -24,7 +24,7 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
@@ -57,7 +57,7 @@ type worker struct {
 	probeManager   *manager
 
 	// The last known container ID for this worker.
-	containerID kubecontainer.ContainerID
+	containerID riocontainer.ContainerID
 	// The last probe result for this worker.
 	lastResult results.Result
 	// How many times in a row the probe has returned the same result.
@@ -168,7 +168,7 @@ func (w *worker) doProbe() (keepGoing bool) {
 		if !w.containerID.IsEmpty() {
 			w.resultsManager.Remove(w.containerID)
 		}
-		w.containerID = kubecontainer.ParseContainerID(c.ContainerID)
+		w.containerID = riocontainer.ParseContainerID(c.ContainerID)
 		w.resultsManager.Set(w.containerID, w.initialValue, w.pod)
 		// We've got a new container; resume probing.
 		w.onHold = false

@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"k8s.io/api/core/v1"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 func TestMakeMountsWindows(t *testing.T) {
@@ -38,10 +38,10 @@ func TestMakeMountsWindows(t *testing.T) {
 		},
 	}
 
-	podVolumes := kubecontainer.VolumeMap{
-		"disk":  kubecontainer.VolumeInfo{Mounter: &stubVolume{path: "c:/mnt/disk"}},
-		"disk4": kubecontainer.VolumeInfo{Mounter: &stubVolume{path: "c:/mnt/host"}},
-		"disk5": kubecontainer.VolumeInfo{Mounter: &stubVolume{path: "c:/var/lib/nodelet/podID/volumes/empty/disk5"}},
+	podVolumes := riocontainer.VolumeMap{
+		"disk":  riocontainer.VolumeInfo{Mounter: &stubVolume{path: "c:/mnt/disk"}},
+		"disk4": riocontainer.VolumeInfo{Mounter: &stubVolume{path: "c:/mnt/host"}},
+		"disk5": riocontainer.VolumeInfo{Mounter: &stubVolume{path: "c:/var/lib/nodelet/podID/volumes/empty/disk5"}},
 	}
 
 	pod := v1.Pod{
@@ -52,7 +52,7 @@ func TestMakeMountsWindows(t *testing.T) {
 
 	mounts, _ := makeMounts(&pod, "/pod", &container, "fakepodname", "", "", podVolumes)
 
-	expectedMounts := []kubecontainer.Mount{
+	expectedMounts := []riocontainer.Mount{
 		{
 			Name:           "disk",
 			ContainerPath:  "c:/etc/hosts",

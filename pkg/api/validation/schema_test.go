@@ -258,7 +258,7 @@ func TestVersionRegex(t *testing.T) {
 }
 
 // Tests that validation works fine when spec contains "type": "any" instead of "type": "object"
-// Ref: https://github.com/kubernetes/kubernetes/issues/24309
+// Ref: https://github.com/rioos/rioos/issues/24309
 func TestTypeAny(t *testing.T) {
 	data, err := readSwaggerFile()
 	if err != nil {

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -59,11 +59,11 @@ func Test_Run_Positive_DoNothing(t *testing.T) {
 	volumePluginMgr, fakePlugin := volumetesting.GetTestVolumePluginMgr(t)
 	dsw := cache.NewDesiredStateOfWorld(volumePluginMgr)
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
-	kubeClient := createTestClient()
+	rioClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(rioClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
-		kubeClient,
+		rioClient,
 		false,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,
@@ -97,11 +97,11 @@ func Test_Run_Positive_VolumeAttachAndMount(t *testing.T) {
 	volumePluginMgr, fakePlugin := volumetesting.GetTestVolumePluginMgr(t)
 	dsw := cache.NewDesiredStateOfWorld(volumePluginMgr)
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
-	kubeClient := createTestClient()
+	rioClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(rioClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
-		kubeClient,
+		rioClient,
 		false,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,
@@ -169,11 +169,11 @@ func Test_Run_Positive_VolumeMountControllerAttachEnabled(t *testing.T) {
 	volumePluginMgr, fakePlugin := volumetesting.GetTestVolumePluginMgr(t)
 	dsw := cache.NewDesiredStateOfWorld(volumePluginMgr)
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
-	kubeClient := createTestClient()
+	rioClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(rioClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
-		kubeClient,
+		rioClient,
 		true,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,
@@ -242,11 +242,11 @@ func Test_Run_Positive_VolumeAttachMountUnmountDetach(t *testing.T) {
 	volumePluginMgr, fakePlugin := volumetesting.GetTestVolumePluginMgr(t)
 	dsw := cache.NewDesiredStateOfWorld(volumePluginMgr)
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
-	kubeClient := createTestClient()
+	rioClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(rioClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
-		kubeClient,
+		rioClient,
 		false,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,
@@ -326,11 +326,11 @@ func Test_Run_Positive_VolumeUnmountControllerAttachEnabled(t *testing.T) {
 	volumePluginMgr, fakePlugin := volumetesting.GetTestVolumePluginMgr(t)
 	dsw := cache.NewDesiredStateOfWorld(volumePluginMgr)
 	asw := cache.NewActualStateOfWorld(nodeName, volumePluginMgr)
-	kubeClient := createTestClient()
+	rioClient := createTestClient()
 	fakeRecorder := &record.FakeRecorder{}
-	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(kubeClient, volumePluginMgr, fakeRecorder, false ))
+	oex := operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(rioClient, volumePluginMgr, fakeRecorder, false ))
 	reconciler := NewReconciler(
-		kubeClient,
+		rioClient,
 		true,
 		reconcilerLoopSleepDuration,
 		reconcilerSyncStatesSleepPeriod,

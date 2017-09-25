@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package kuberuntime
+package rioruntime
 
 import (
 	"encoding/json"
@@ -22,23 +22,23 @@ import (
 
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
-	kubetypes "k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riotypes "k8s.io/apimachinery/pkg/types"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 const (
-	// TODO: change those label names to follow kubernetes's format
-	podDeletionGracePeriodLabel    = "io.kubernetes.pod.deletionGracePeriod"
-	podTerminationGracePeriodLabel = "io.kubernetes.pod.terminationGracePeriod"
+	// TODO: change those label names to follow rioos's format
+	podDeletionGracePeriodLabel    = "io.rioos.pod.deletionGracePeriod"
+	podTerminationGracePeriodLabel = "io.rioos.pod.terminationGracePeriod"
 
-	containerHashLabel                     = "io.kubernetes.container.hash"
-	containerRestartCountLabel             = "io.kubernetes.container.restartCount"
-	containerTerminationMessagePathLabel   = "io.kubernetes.container.terminationMessagePath"
-	containerTerminationMessagePolicyLabel = "io.kubernetes.container.terminationMessagePolicy"
-	containerPreStopHandlerLabel           = "io.kubernetes.container.preStopHandler"
-	containerPortsLabel                    = "io.kubernetes.container.ports"
+	containerHashLabel                     = "io.rioos.container.hash"
+	containerRestartCountLabel             = "io.rioos.container.restartCount"
+	containerTerminationMessagePathLabel   = "io.rioos.container.terminationMessagePath"
+	containerTerminationMessagePolicyLabel = "io.rioos.container.terminationMessagePolicy"
+	containerPreStopHandlerLabel           = "io.rioos.container.preStopHandler"
+	containerPortsLabel                    = "io.rioos.container.ports"
 )
 
 type labeledPodSandboxInfo struct {
@@ -46,7 +46,7 @@ type labeledPodSandboxInfo struct {
 	Labels       map[string]string
 	PodName      string
 	PodNamespace string
-	PodUID       kubetypes.UID
+	PodUID       riotypes.UID
 }
 
 type annotatedPodSandboxInfo struct {
@@ -58,7 +58,7 @@ type labeledContainerInfo struct {
 	ContainerName string
 	PodName       string
 	PodNamespace  string
-	PodUID        kubetypes.UID
+	PodUID        riotypes.UID
 }
 
 type annotatedContainerInfo struct {
@@ -81,9 +81,9 @@ func newPodLabels(pod *v1.Pod) map[string]string {
 		labels[k] = v
 	}
 
-	labels[types.KubernetesPodNameLabel] = pod.Name
-	labels[types.KubernetesPodNamespaceLabel] = pod.Namespace
-	labels[types.KubernetesPodUIDLabel] = string(pod.UID)
+	labels[types.RioosPodNameLabel] = pod.Name
+	labels[types.RioosPodNamespaceLabel] = pod.Namespace
+	labels[types.RioosPodUIDLabel] = string(pod.UID)
 
 	return labels
 }
@@ -96,10 +96,10 @@ func newPodAnnotations(pod *v1.Pod) map[string]string {
 // newContainerLabels creates container labels from v1.Container and v1.Pod.
 func newContainerLabels(container *v1.Container, pod *v1.Pod) map[string]string {
 	labels := map[string]string{}
-	labels[types.KubernetesPodNameLabel] = pod.Name
-	labels[types.KubernetesPodNamespaceLabel] = pod.Namespace
-	labels[types.KubernetesPodUIDLabel] = string(pod.UID)
-	labels[types.KubernetesContainerNameLabel] = container.Name
+	labels[types.RioosPodNameLabel] = pod.Name
+	labels[types.RioosPodNamespaceLabel] = pod.Namespace
+	labels[types.RioosPodUIDLabel] = string(pod.UID)
+	labels[types.RioosContainerNameLabel] = container.Name
 
 	return labels
 }
@@ -107,7 +107,7 @@ func newContainerLabels(container *v1.Container, pod *v1.Pod) map[string]string 
 // newContainerAnnotations creates container annotations from v1.Container and v1.Pod.
 func newContainerAnnotations(container *v1.Container, pod *v1.Pod, restartCount int) map[string]string {
 	annotations := map[string]string{}
-	annotations[containerHashLabel] = strconv.FormatUint(kubecontainer.HashContainer(container), 16)
+	annotations[containerHashLabel] = strconv.FormatUint(riocontainer.HashContainer(container), 16)
 	annotations[containerRestartCountLabel] = strconv.Itoa(restartCount)
 	annotations[containerTerminationMessagePathLabel] = container.TerminationMessagePath
 	annotations[containerTerminationMessagePolicyLabel] = string(container.TerminationMessagePolicy)
@@ -145,14 +145,14 @@ func newContainerAnnotations(container *v1.Container, pod *v1.Pod, restartCount 
 func getPodSandboxInfoFromLabels(labels map[string]string) *labeledPodSandboxInfo {
 	podSandboxInfo := &labeledPodSandboxInfo{
 		Labels:       make(map[string]string),
-		PodName:      getStringValueFromLabel(labels, types.KubernetesPodNameLabel),
-		PodNamespace: getStringValueFromLabel(labels, types.KubernetesPodNamespaceLabel),
-		PodUID:       kubetypes.UID(getStringValueFromLabel(labels, types.KubernetesPodUIDLabel)),
+		PodName:      getStringValueFromLabel(labels, types.RioosPodNameLabel),
+		PodNamespace: getStringValueFromLabel(labels, types.RioosPodNamespaceLabel),
+		PodUID:       riotypes.UID(getStringValueFromLabel(labels, types.RioosPodUIDLabel)),
 	}
 
 	// Remain only labels from v1.Pod
 	for k, v := range labels {
-		if k != types.KubernetesPodNameLabel && k != types.KubernetesPodNamespaceLabel && k != types.KubernetesPodUIDLabel {
+		if k != types.RioosPodNameLabel && k != types.RioosPodNamespaceLabel && k != types.RioosPodUIDLabel {
 			podSandboxInfo.Labels[k] = v
 		}
 	}
@@ -170,10 +170,10 @@ func getPodSandboxInfoFromAnnotations(annotations map[string]string) *annotatedP
 // getContainerInfoFromLabels gets labeledContainerInfo from labels.
 func getContainerInfoFromLabels(labels map[string]string) *labeledContainerInfo {
 	return &labeledContainerInfo{
-		PodName:       getStringValueFromLabel(labels, types.KubernetesPodNameLabel),
-		PodNamespace:  getStringValueFromLabel(labels, types.KubernetesPodNamespaceLabel),
-		PodUID:        kubetypes.UID(getStringValueFromLabel(labels, types.KubernetesPodUIDLabel)),
-		ContainerName: getStringValueFromLabel(labels, types.KubernetesContainerNameLabel),
+		PodName:       getStringValueFromLabel(labels, types.RioosPodNameLabel),
+		PodNamespace:  getStringValueFromLabel(labels, types.RioosPodNamespaceLabel),
+		PodUID:        riotypes.UID(getStringValueFromLabel(labels, types.RioosPodUIDLabel)),
+		ContainerName: getStringValueFromLabel(labels, types.RioosContainerNameLabel),
 	}
 }
 

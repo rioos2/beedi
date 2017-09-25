@@ -10,7 +10,7 @@ import (
 )
 
 // Minimal validation of names for roles and bindings. Identical to the validation for Openshift. See:
-// * https://github.com/kubernetes/kubernetes/blob/60db50/pkg/api/validation/name.go
+// * https://github.com/rioos/rioos/blob/60db50/pkg/api/validation/name.go
 // * https://github.com/openshift/origin/blob/388478/pkg/api/helpers.go
 func minimalNameRequirements(name string, prefix bool) []string {
 	return path.IsValidPathSegmentName(name)

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package kuberuntime
+package rioruntime
 /*
 import (
 	"reflect"
@@ -28,12 +28,12 @@ import (
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	kubetypes "k8s.io/apimachinery/pkg/types"
+	riotypes "k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	apitest "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/testing"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 )
 
@@ -41,11 +41,11 @@ var (
 	fakeCreatedAt int64 = 1
 )
 
-func createTestRuntimeManager() (*apitest.FakeRuntimeService, *apitest.FakeImageService, *kubeGenericRuntimeManager, error) {
+func createTestRuntimeManager() (*apitest.FakeRuntimeService, *apitest.FakeImageService, *rioGenericRuntimeManager, error) {
 	return customTestRuntimeManager(&credentialprovider.BasicDockerKeyring{})
 }
 
-func customTestRuntimeManager(keyring *credentialprovider.BasicDockerKeyring) (*apitest.FakeRuntimeService, *apitest.FakeImageService, *kubeGenericRuntimeManager, error) {
+func customTestRuntimeManager(keyring *credentialprovider.BasicDockerKeyring) (*apitest.FakeRuntimeService, *apitest.FakeImageService, *rioGenericRuntimeManager, error) {
 	fakeRuntimeService := apitest.NewFakeRuntimeService()
 	fakeImageService := apitest.NewFakeImageService()
 	// Only an empty machineInfo is needed here, because in unit test all containers are besteffort,
@@ -53,7 +53,7 @@ func customTestRuntimeManager(keyring *credentialprovider.BasicDockerKeyring) (*
 	// we may want to set memory capacity.
 	machineInfo := &cadvisorapi.MachineInfo{}
 	osInterface := &containertest.FakeOS{}
-	manager, err := NewFakeKubeRuntimeManager(fakeRuntimeService, fakeImageService, machineInfo, osInterface, &containertest.FakeRuntimeHelper{}, keyring)
+	manager, err := NewFakeRioRuntimeManager(fakeRuntimeService, fakeImageService, machineInfo, osInterface, &containertest.FakeRuntimeHelper{}, keyring)
 	return fakeRuntimeService, fakeImageService, manager, err
 }
 
@@ -77,7 +77,7 @@ type containerTemplate struct {
 
 // makeAndSetFakePod is a helper function to create and set one fake sandbox for a pod and
 // one fake container for each of its container.
-func makeAndSetFakePod(t *testing.T, m *kubeGenericRuntimeManager, fakeRuntime *apitest.FakeRuntimeService,
+func makeAndSetFakePod(t *testing.T, m *rioGenericRuntimeManager, fakeRuntime *apitest.FakeRuntimeService,
 	pod *v1.Pod) (*apitest.FakePodSandbox, []*apitest.FakeContainer) {
 	sandbox := makeFakePodSandbox(t, m, sandboxTemplate{
 		pod:       pod,
@@ -107,7 +107,7 @@ func makeAndSetFakePod(t *testing.T, m *kubeGenericRuntimeManager, fakeRuntime *
 }
 
 // makeFakePodSandbox creates a fake pod sandbox based on a sandbox template.
-func makeFakePodSandbox(t *testing.T, m *kubeGenericRuntimeManager, template sandboxTemplate) *apitest.FakePodSandbox {
+func makeFakePodSandbox(t *testing.T, m *rioGenericRuntimeManager, template sandboxTemplate) *apitest.FakePodSandbox {
 	config, err := m.generatePodSandboxConfig(template.pod, template.attempt)
 	assert.NoError(t, err, "generatePodSandboxConfig for sandbox template %+v", template)
 
@@ -128,7 +128,7 @@ func makeFakePodSandbox(t *testing.T, m *kubeGenericRuntimeManager, template san
 
 // makeFakePodSandboxes creates a group of fake pod sandboxes based on the sandbox templates.
 // The function guarantees the order of the fake pod sandboxes is the same with the templates.
-func makeFakePodSandboxes(t *testing.T, m *kubeGenericRuntimeManager, templates []sandboxTemplate) []*apitest.FakePodSandbox {
+func makeFakePodSandboxes(t *testing.T, m *rioGenericRuntimeManager, templates []sandboxTemplate) []*apitest.FakePodSandbox {
 	var fakePodSandboxes []*apitest.FakePodSandbox
 	for _, template := range templates {
 		fakePodSandboxes = append(fakePodSandboxes, makeFakePodSandbox(t, m, template))
@@ -137,7 +137,7 @@ func makeFakePodSandboxes(t *testing.T, m *kubeGenericRuntimeManager, templates 
 }
 
 // makeFakeContainer creates a fake container based on a container template.
-func makeFakeContainer(t *testing.T, m *kubeGenericRuntimeManager, template containerTemplate) *apitest.FakeContainer {
+func makeFakeContainer(t *testing.T, m *rioGenericRuntimeManager, template containerTemplate) *apitest.FakeContainer {
 	sandboxConfig, err := m.generatePodSandboxConfig(template.pod, template.sandboxAttempt)
 	assert.NoError(t, err, "generatePodSandboxConfig for container template %+v", template)
 
@@ -164,7 +164,7 @@ func makeFakeContainer(t *testing.T, m *kubeGenericRuntimeManager, template cont
 
 // makeFakeContainers creates a group of fake containers based on the container templates.
 // The function guarantees the order of the fake containers is the same with the templates.
-func makeFakeContainers(t *testing.T, m *kubeGenericRuntimeManager, templates []containerTemplate) []*apitest.FakeContainer {
+func makeFakeContainers(t *testing.T, m *rioGenericRuntimeManager, templates []containerTemplate) []*apitest.FakeContainer {
 	var fakeContainers []*apitest.FakeContainer
 	for _, template := range templates {
 		fakeContainers = append(fakeContainers, makeFakeContainer(t, m, template))
@@ -195,7 +195,7 @@ func makeTestPod(podName, podNamespace, podUID string, containers []v1.Container
 }
 
 // verifyPods returns true if the two pod slices are equal.
-func verifyPods(a, b []*kubecontainer.Pod) bool {
+func verifyPods(a, b []*riocontainer.Pod) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -226,7 +226,7 @@ func verifyFakeContainerList(fakeRuntime *apitest.FakeRuntimeService, expected [
 	return actual, reflect.DeepEqual(expected, actual)
 }
 
-func TestNewKubeRuntimeManager(t *testing.T) {
+func TestNewRioRuntimeManager(t *testing.T) {
 	_, _, _, err := createTestRuntimeManager()
 	assert.NoError(t, err)
 }
@@ -237,7 +237,7 @@ func TestVersion(t *testing.T) {
 
 	version, err := m.Version()
 	assert.NoError(t, err)
-	assert.Equal(t, kubeRuntimeAPIVersion, version.String())
+	assert.Equal(t, rioRuntimeAPIVersion, version.String())
 }
 
 func TestContainerRuntimeType(t *testing.T) {
@@ -313,11 +313,11 @@ func TestGetPods(t *testing.T) {
 	// Set fake sandbox and fake containers to fakeRuntime.
 	fakeSandbox, fakeContainers := makeAndSetFakePod(t, m, fakeRuntime, pod)
 
-	// Convert the fakeContainers to kubecontainer.Container
-	containers := make([]*kubecontainer.Container, len(fakeContainers))
+	// Convert the fakeContainers to riocontainer.Container
+	containers := make([]*riocontainer.Container, len(fakeContainers))
 	for i := range containers {
 		fakeContainer := fakeContainers[i]
-		c, err := m.toKubeContainer(&runtimeapi.Container{
+		c, err := m.toRioContainer(&runtimeapi.Container{
 			Id:          fakeContainer.Id,
 			Metadata:    fakeContainer.Metadata,
 			State:       fakeContainer.State,
@@ -331,8 +331,8 @@ func TestGetPods(t *testing.T) {
 		}
 		containers[i] = c
 	}
-	// Convert fakeSandbox to kubecontainer.Container
-	sandbox, err := m.sandboxToKubeContainer(&runtimeapi.PodSandbox{
+	// Convert fakeSandbox to riocontainer.Container
+	sandbox, err := m.sandboxToRioContainer(&runtimeapi.PodSandbox{
 		Id:          fakeSandbox.Id,
 		Metadata:    fakeSandbox.Metadata,
 		State:       fakeSandbox.State,
@@ -344,13 +344,13 @@ func TestGetPods(t *testing.T) {
 		t.Fatalf("unexpected error %v", err)
 	}
 
-	expected := []*kubecontainer.Pod{
+	expected := []*riocontainer.Pod{
 		{
-			ID:         kubetypes.UID("12345678"),
+			ID:         riotypes.UID("12345678"),
 			Name:       "foo",
 			Namespace:  "new",
-			Containers: []*kubecontainer.Container{containers[0], containers[1]},
-			Sandboxes:  []*kubecontainer.Container{sandbox},
+			Containers: []*riocontainer.Container{containers[0], containers[1]},
+			Sandboxes:  []*riocontainer.Container{sandbox},
 		},
 	}
 
@@ -388,8 +388,8 @@ func TestGetPodContainerID(t *testing.T) {
 	// Set fake sandbox and fake containers to fakeRuntime.
 	fakeSandbox, _ := makeAndSetFakePod(t, m, fakeRuntime, pod)
 
-	// Convert fakeSandbox to kubecontainer.Container
-	sandbox, err := m.sandboxToKubeContainer(&runtimeapi.PodSandbox{
+	// Convert fakeSandbox to riocontainer.Container
+	sandbox, err := m.sandboxToRioContainer(&runtimeapi.PodSandbox{
 		Id:        fakeSandbox.Id,
 		Metadata:  fakeSandbox.Metadata,
 		State:     fakeSandbox.State,
@@ -398,12 +398,12 @@ func TestGetPodContainerID(t *testing.T) {
 	})
 	assert.NoError(t, err)
 
-	expectedPod := &kubecontainer.Pod{
+	expectedPod := &riocontainer.Pod{
 		ID:         pod.UID,
 		Name:       pod.Name,
 		Namespace:  pod.Namespace,
-		Containers: []*kubecontainer.Container{},
-		Sandboxes:  []*kubecontainer.Container{sandbox},
+		Containers: []*riocontainer.Container{},
+		Sandboxes:  []*riocontainer.Container{sandbox},
 	}
 	actual, err := m.GetPodContainerID(expectedPod)
 	assert.Equal(t, fakeSandbox.Id, actual.ID)
@@ -436,7 +436,7 @@ func TestGetNetNS(t *testing.T) {
 	// Set fake sandbox and fake containers to fakeRuntime.
 	sandbox, _ := makeAndSetFakePod(t, m, fakeRuntime, pod)
 
-	actual, err := m.GetNetNS(kubecontainer.ContainerID{ID: sandbox.Id})
+	actual, err := m.GetNetNS(riocontainer.ContainerID{ID: sandbox.Id})
 	assert.Equal(t, "", actual)
 	assert.Equal(t, "not supported", err.Error())
 }
@@ -468,11 +468,11 @@ func TestKillPod(t *testing.T) {
 	// Set fake sandbox and fake containers to fakeRuntime.
 	fakeSandbox, fakeContainers := makeAndSetFakePod(t, m, fakeRuntime, pod)
 
-	// Convert the fakeContainers to kubecontainer.Container
-	containers := make([]*kubecontainer.Container, len(fakeContainers))
+	// Convert the fakeContainers to riocontainer.Container
+	containers := make([]*riocontainer.Container, len(fakeContainers))
 	for i := range containers {
 		fakeContainer := fakeContainers[i]
-		c, err := m.toKubeContainer(&runtimeapi.Container{
+		c, err := m.toRioContainer(&runtimeapi.Container{
 			Id:       fakeContainer.Id,
 			Metadata: fakeContainer.Metadata,
 			State:    fakeContainer.State,
@@ -485,14 +485,14 @@ func TestKillPod(t *testing.T) {
 		}
 		containers[i] = c
 	}
-	runningPod := kubecontainer.Pod{
+	runningPod := riocontainer.Pod{
 		ID:         pod.UID,
 		Name:       pod.Name,
 		Namespace:  pod.Namespace,
-		Containers: []*kubecontainer.Container{containers[0], containers[1]},
-		Sandboxes: []*kubecontainer.Container{
+		Containers: []*riocontainer.Container{containers[0], containers[1]},
+		Sandboxes: []*riocontainer.Container{
 			{
-				ID: kubecontainer.ContainerID{
+				ID: riocontainer.ContainerID{
 					ID:   fakeSandbox.Id,
 					Type: apitest.FakeRuntimeName,
 				},
@@ -540,7 +540,7 @@ func TestSyncPod(t *testing.T) {
 	}
 
 	backOff := flowcontrol.NewBackOff(time.Second, time.Minute)
-	result := m.SyncPod(pod, v1.PodStatus{}, &kubecontainer.PodStatus{}, []v1.Secret{}, backOff)
+	result := m.SyncPod(pod, v1.PodStatus{}, &riocontainer.PodStatus{}, []v1.Secret{}, backOff)
 	assert.NoError(t, result.Error())
 	assert.Equal(t, 2, len(fakeRuntime.Containers))
 	assert.Equal(t, 2, len(fakeImage.Images))
@@ -582,7 +582,7 @@ func TestPruneInitContainers(t *testing.T) {
 	podStatus, err := m.GetPodStatus(pod.UID, pod.Name, pod.Namespace)
 	assert.NoError(t, err)
 
-	keep := map[kubecontainer.ContainerID]int{}
+	keep := map[riocontainer.ContainerID]int{}
 	m.pruneInitContainersBeforeStart(pod, podStatus, keep)
 	expectedContainers := []string{fakes[0].Id, fakes[2].Id}
 	if actual, ok := verifyFakeContainerList(fakeRuntime, expectedContainers); !ok {

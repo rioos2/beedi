@@ -155,7 +155,7 @@ func (v *validator) getLoadedProfiles() (map[string]bool, error) {
 //   namespace://profile-name (mode)
 //   profile-name (mode)
 // Where mode is {enforce, complain, kill}. The "namespace://" is only included for namespaced
-// profiles. For the purposes of Kubernetes, we consider the namespace part of the profile name.
+// profiles. For the purposes of Rioos, we consider the namespace part of the profile name.
 func parseProfileName(profileLine string) string {
 	modeIndex := strings.IndexRune(profileLine, '(')
 	if modeIndex < 0 {

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -33,7 +33,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/pkg/api"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 type sourceFile struct {
@@ -59,7 +59,7 @@ func new(path string, nodeName types.NodeName, period time.Duration, updates cha
 		for _, o := range objs {
 			pods = append(pods, o.(*v1.Pod))
 		}
-		updates <- kubetypes.PodUpdate{Pods: pods, Op: kubetypes.SET_POD, Source: kubetypes.FileSource}
+		updates <- riotypes.PodUpdate{Pods: pods, Op: riotypes.SET_POD, Source: riotypes.FileSource}
 	}
 	store := cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc)
 	return &sourceFile{
@@ -89,7 +89,7 @@ func (s *sourceFile) resetStoreFromPath() error {
 			return err
 		}
 		// Emit an update with an empty PodList to allow FileSource to be marked as seen
-		s.updates <- kubetypes.PodUpdate{Pods: []*v1.Pod{}, Op: kubetypes.SET_POD, Source: kubetypes.FileSource}
+		s.updates <- riotypes.PodUpdate{Pods: []*v1.Pod{}, Op: riotypes.SET_POD, Source: riotypes.FileSource}
 		return fmt.Errorf("path does not exist, ignoring")
 	}
 
@@ -101,7 +101,7 @@ func (s *sourceFile) resetStoreFromPath() error {
 		}
 		if len(pods) == 0 {
 			// Emit an update with an empty PodList to allow FileSource to be marked as seen
-			s.updates <- kubetypes.PodUpdate{Pods: pods, Op: kubetypes.SET_POD, Source: kubetypes.FileSource}
+			s.updates <- riotypes.PodUpdate{Pods: pods, Op: riotypes.SET_POD, Source: riotypes.FileSource}
 			return nil
 		}
 		return s.replaceStore(pods...)

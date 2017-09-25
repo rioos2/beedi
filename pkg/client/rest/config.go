@@ -44,7 +44,7 @@ const (
 	DefaultBurst int     = 10
 )
 
-// Config holds the common attributes that can be passed to a Kubernetes client on
+// Config holds the common attributes that can be passed to a Rioos client on
 // initialization.
 type Config struct {
 	// Host must be a host string, a host:port pair, or a URL to the base of the apiserver.
@@ -176,7 +176,7 @@ type ContentConfig struct {
 // RESTClientFor returns a RESTClient that satisfies the requested attributes on a client Config
 // object. Note that a RESTClient may require fields that are optional when initializing a Client.
 // A RESTClient created by this method is generic - it expects to operate on an API that follows
-// the Kubernetes conventions, but may not be the Kubernetes API.
+// the Rioos conventions, but may not be the Rioos API.
 func RESTClientFor(config *Config) (*RESTClient, error) {
 	if config.GroupVersion == nil {
 		return nil, fmt.Errorf("GroupVersion is required when initializing a RESTClient")
@@ -248,11 +248,11 @@ func UnversionedRESTClientFor(config *Config) (*RESTClient, error) {
 	return NewRESTClient(baseURL, versionedAPIPath, versionConfig, config.QPS, config.Burst, config.RateLimiter, httpClient)
 }
 
-// SetKubernetesDefaults sets default values on the provided client config for accessing the
-// Kubernetes API or returns an error if any of the defaults are impossible or invalid.
-func SetKubernetesDefaults(config *Config) error {
+// SetRioosDefaults sets default values on the provided client config for accessing the
+// Rioos API or returns an error if any of the defaults are impossible or invalid.
+func SetRioosDefaults(config *Config) error {
 	if len(config.UserAgent) == 0 {
-		config.UserAgent = DefaultKubernetesUserAgent()
+		config.UserAgent = DefaultRioosUserAgent()
 	}
 	return nil
 }
@@ -291,11 +291,11 @@ func adjustCommand(p string) string {
 // buildUserAgent builds a User-Agent string from given args.
 func buildUserAgent(command, version, os, arch, commit string) string {
 	return fmt.Sprintf(
-		"%s/%s (%s/%s) kubernetes/%s", command, version, os, arch, commit)
+		"%s/%s (%s/%s) rioos/%s", command, version, os, arch, commit)
 }
 
-// DefaultKubernetesUserAgent returns a User-Agent string built from static global vars.
-func DefaultKubernetesUserAgent() string {
+// DefaultRioosUserAgent returns a User-Agent string built from static global vars.
+func DefaultRioosUserAgent() string {
 	return buildUserAgent(
 		adjustCommand(os.Args[0]),
 		adjustVersion(version.Get().GitVersion),
@@ -305,21 +305,21 @@ func DefaultKubernetesUserAgent() string {
 }
 
 // InClusterConfig returns a config object which uses the service account
-// kubernetes gives to pods. It's intended for clients that expect to be
-// running inside a pod running on kubernetes. It will return an error if
-// called from a process not running in a kubernetes environment.
+// rioos gives to pods. It's intended for clients that expect to be
+// running inside a pod running on rioos. It will return an error if
+// called from a process not running in a rioos environment.
 func InClusterConfig() (*Config, error) {
 	host, port := os.Getenv("RIOOS_SERVICE_HOST"), os.Getenv("RIOOS_SERVICE_PORT")
 	if len(host) == 0 || len(port) == 0 {
 		return nil, fmt.Errorf("unable to load in-cluster configuration, RIOOS_SERVICE_HOST and RIOOS_SERVICE_PORT must be defined")
 	}
 
-	token, err := ioutil.ReadFile("/var/run/secrets/kubernetes.io/serviceaccount/" + v1.ServiceAccountTokenKey)
+	token, err := ioutil.ReadFile("/var/run/secrets/rioos.io/serviceaccount/" + v1.ServiceAccountTokenKey)
 	if err != nil {
 		return nil, err
 	}
 	tlsClientConfig := TLSClientConfig{}
-	rootCAFile := "/var/run/secrets/kubernetes.io/serviceaccount/" + v1.ServiceAccountRootCAKey
+	rootCAFile := "/var/run/secrets/rioos.io/serviceaccount/" + v1.ServiceAccountRootCAKey
 	if _, err := certutil.NewPool(rootCAFile); err != nil {
 		glog.Errorf("Expected to load root CA config from %s, but got err: %v", rootCAFile, err)
 	} else {
@@ -388,7 +388,7 @@ func dataFromSliceOrFile(data []byte, file string) ([]byte, error) {
 }
 
 func AddUserAgent(config *Config, userAgent string) *Config {
-	fullUserAgent := DefaultKubernetesUserAgent() + "/" + userAgent
+	fullUserAgent := DefaultRioosUserAgent() + "/" + userAgent
 	config.UserAgent = fullUserAgent
 	return config
 }

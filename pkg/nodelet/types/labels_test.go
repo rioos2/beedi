@@ -15,13 +15,13 @@ func TestGetContainerName(t *testing.T) {
 	}{
 		{
 			labels: map[string]string{
-				"io.kubernetes.container.name": "c1",
+				"io.rioos.container.name": "c1",
 			},
 			containerName: "c1",
 		},
 		{
 			labels: map[string]string{
-				"io.kubernetes.container.name": "c2",
+				"io.rioos.container.name": "c2",
 			},
 			containerName: "c2",
 		},
@@ -39,13 +39,13 @@ func TestGetPodName(t *testing.T) {
 	}{
 		{
 			labels: map[string]string{
-				"io.kubernetes.pod.name": "p1",
+				"io.rioos.pod.name": "p1",
 			},
 			podName: "p1",
 		},
 		{
 			labels: map[string]string{
-				"io.kubernetes.pod.name": "p2",
+				"io.rioos.pod.name": "p2",
 			},
 			podName: "p2",
 		},
@@ -63,13 +63,13 @@ func TestGetPodUID(t *testing.T) {
 	}{
 		{
 			labels: map[string]string{
-				"io.kubernetes.pod.uid": "uid1",
+				"io.rioos.pod.uid": "uid1",
 			},
 			podUID: "uid1",
 		},
 		{
 			labels: map[string]string{
-				"io.kubernetes.pod.uid": "uid2",
+				"io.rioos.pod.uid": "uid2",
 			},
 			podUID: "uid2",
 		},
@@ -87,13 +87,13 @@ func TestGetPodNamespace(t *testing.T) {
 	}{
 		{
 			labels: map[string]string{
-				"io.kubernetes.pod.namespace": "ns1",
+				"io.rioos.pod.namespace": "ns1",
 			},
 			podNamespace: "ns1",
 		},
 		{
 			labels: map[string]string{
-				"io.kubernetes.pod.namespace": "ns2",
+				"io.rioos.pod.namespace": "ns2",
 			},
 			podNamespace: "ns2",
 		},

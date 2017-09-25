@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 
@@ -59,7 +59,7 @@ var (
 		},
 		[]string{"verb", "resource", "subresource"},
 	)
-	kubectlExeRegexp = regexp.MustCompile(`^.*((?i:kubectl\.exe))`)
+	rioctlExeRegexp = regexp.MustCompile(`^.*((?i:rioctl\.exe))`)
 )
 
 // Register all metrics.
@@ -116,8 +116,8 @@ func cleanUserAgent(ua string) string {
 	if strings.HasPrefix(ua, "Mozilla/") {
 		return "Browser"
 	}
-	// If an old "kubectl.exe" has passed us its full path, we discard the path portion.
-	ua = kubectlExeRegexp.ReplaceAllString(ua, "$1")
+	// If an old "rioctl.exe" has passed us its full path, we discard the path portion.
+	ua = rioctlExeRegexp.ReplaceAllString(ua, "$1")
 	return ua
 }
 

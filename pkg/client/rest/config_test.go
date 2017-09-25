@@ -76,7 +76,7 @@ func TestIsConfigTransportTLS(t *testing.T) {
 		},
 	}
 	for _, testCase := range testCases {
-		if err := SetKubernetesDefaults(testCase.Config); err != nil {
+		if err := SetRioosDefaults(testCase.Config); err != nil {
 			t.Errorf("setting defaults failed for %#v: %v", testCase.Config, err)
 			continue
 		}
@@ -87,12 +87,12 @@ func TestIsConfigTransportTLS(t *testing.T) {
 	}
 }
 
-func TestSetKubernetesDefaultsUserAgent(t *testing.T) {
+func TestSetRioosDefaultsUserAgent(t *testing.T) {
 	config := &Config{}
-	if err := SetKubernetesDefaults(config); err != nil {
+	if err := SetRioosDefaults(config); err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
-	if !strings.Contains(config.UserAgent, "kubernetes/") {
+	if !strings.Contains(config.UserAgent, "rioos/") {
 		t.Errorf("no user agent set: %#v", config)
 	}
 }
@@ -122,15 +122,15 @@ func TestAdjustCommand(t *testing.T) {
 
 func TestBuildUserAgent(t *testing.T) {
 	assert.New(t).Equal(
-		"lynx/nicest (beos/itanium) kubernetes/baaaaaaaaad",
+		"lynx/nicest (beos/itanium) rioos/baaaaaaaaad",
 		buildUserAgent(
 			"lynx", "nicest",
 			"beos", "itanium", "baaaaaaaaad"))
 }
 
 // This function untestable since it doesn't accept arguments.
-func TestDefaultKubernetesUserAgent(t *testing.T) {
-	assert.New(t).Contains(DefaultKubernetesUserAgent(), "kubernetes")
+func TestDefaultRioosUserAgent(t *testing.T) {
+	assert.New(t).Contains(DefaultRioosUserAgent(), "rioos")
 }
 
 func TestRESTClientRequires(t *testing.T) {

@@ -140,7 +140,7 @@ func (self *rawContainerWatcher) watchDirectory(dir string, containerName string
 				glog.Errorf("Failed to watch directory %q: %v", entryPath, err)
 				if os.IsNotExist(err) {
 					// The directory may have been removed before watching. Try to watch the other
-					// subdirectories. (https://github.com/kubernetes/kubernetes/issues/28997)
+					// subdirectories. (https://github.com/rioos/rioos/issues/28997)
 					continue
 				}
 				return alreadyWatching, err

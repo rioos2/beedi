@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -102,7 +102,7 @@ type Request struct {
 	params     url.Values
 	headers    http.Header
 
-	// structural elements of the request that are part of the Kubernetes API conventions
+	// structural elements of the request that are part of the Rioos API conventions
 	origin    string
 	originSet bool
 	resource     string

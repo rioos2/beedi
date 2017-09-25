@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -35,7 +35,7 @@ import (
 	"golang.org/x/net/context"
 	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/util/parsers"
 )
 
@@ -45,7 +45,7 @@ import (
 //
 // http://issue.k8s.io/7203
 //
-func (r *Runtime) PullImage(image kubecontainer.ImageSpec, pullSecrets []v1.Secret) (string, error) {
+func (r *Runtime) PullImage(image riocontainer.ImageSpec, pullSecrets []v1.Secret) (string, error) {
 	img := image.Image
 	// TODO(yifan): The credential operation is a copy from dockertools package,
 	// Need to resolve the code duplication.
@@ -87,7 +87,7 @@ func (r *Runtime) PullImage(image kubecontainer.ImageSpec, pullSecrets []v1.Secr
 	return r.getImageID(img)
 }
 
-func (r *Runtime) GetImageRef(image kubecontainer.ImageSpec) (string, error) {
+func (r *Runtime) GetImageRef(image riocontainer.ImageSpec) (string, error) {
 	images, err := r.listImages(image.Image, false)
 	if err != nil {
 		return "", err
@@ -99,7 +99,7 @@ func (r *Runtime) GetImageRef(image kubecontainer.ImageSpec) (string, error) {
 }
 
 // ListImages lists all the available appc images on the machine by invoking 'rkt image list'.
-func (r *Runtime) ListImages() ([]kubecontainer.Image, error) {
+func (r *Runtime) ListImages() ([]riocontainer.Image, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), r.requestTimeout)
 	defer cancel()
 	listResp, err := r.apisvc.ListImages(ctx, &rktapi.ListImagesRequest{})
@@ -107,9 +107,9 @@ func (r *Runtime) ListImages() ([]kubecontainer.Image, error) {
 		return nil, fmt.Errorf("couldn't list images: %v", err)
 	}
 
-	images := make([]kubecontainer.Image, len(listResp.Images))
+	images := make([]riocontainer.Image, len(listResp.Images))
 	for i, image := range listResp.Images {
-		images[i] = kubecontainer.Image{
+		images[i] = riocontainer.Image{
 			ID:       image.Id,
 			RepoTags: []string{buildImageName(image)},
 			Size:     image.Size,
@@ -119,7 +119,7 @@ func (r *Runtime) ListImages() ([]kubecontainer.Image, error) {
 }
 
 // RemoveImage removes an on-disk image using 'rkt image rm'.
-func (r *Runtime) RemoveImage(image kubecontainer.ImageSpec) error {
+func (r *Runtime) RemoveImage(image riocontainer.ImageSpec) error {
 	imageID, err := r.getImageID(image.Image)
 	if err != nil {
 		return err
@@ -130,7 +130,7 @@ func (r *Runtime) RemoveImage(image kubecontainer.ImageSpec) error {
 	return nil
 }
 
-// buildImageName constructs the image name for kubecontainer.Image.
+// buildImageName constructs the image name for riocontainer.Image.
 // If the annotations contain the docker2aci metadata for this image, those are
 // used instead as they may be more accurate in some cases, namely if a
 // non-appc valid character is present
@@ -276,8 +276,8 @@ func (r *Runtime) writeDockerAuthConfig(image string, credsSlice []credentialpro
 }
 
 // ImageStats returns the image stat (total storage bytes).
-func (r *Runtime) ImageStats() (*kubecontainer.ImageStats, error) {
-	var imageStat kubecontainer.ImageStats
+func (r *Runtime) ImageStats() (*riocontainer.ImageStats, error) {
+	var imageStat riocontainer.ImageStats
 	ctx, cancel := context.WithTimeout(context.Background(), r.requestTimeout)
 	defer cancel()
 	listResp, err := r.apisvc.ListImages(ctx, &rktapi.ListImagesRequest{})

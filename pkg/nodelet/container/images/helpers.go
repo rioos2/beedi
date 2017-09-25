@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -21,13 +21,13 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/client-go/util/flowcontrol"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
-// throttleImagePulling wraps kubecontainer.ImageService to throttle image
+// throttleImagePulling wraps riocontainer.ImageService to throttle image
 // pulling based on the given QPS and burst limits. If QPS is zero, defaults
 // to no throttling.
-func throttleImagePulling(imageService kubecontainer.ImageService, qps float32, burst int) kubecontainer.ImageService {
+func throttleImagePulling(imageService riocontainer.ImageService, qps float32, burst int) riocontainer.ImageService {
 	if qps == 0.0 {
 		return imageService
 	}
@@ -38,11 +38,11 @@ func throttleImagePulling(imageService kubecontainer.ImageService, qps float32, 
 }
 
 type throttledImageService struct {
-	kubecontainer.ImageService
+	riocontainer.ImageService
 	limiter flowcontrol.RateLimiter
 }
 
-func (ts throttledImageService) PullImage(image kubecontainer.ImageSpec, secrets []v1.Secret) (string, error) {
+func (ts throttledImageService) PullImage(image riocontainer.ImageSpec, secrets []v1.Secret) (string, error) {
 	if ts.limiter.TryAccept() {
 		return ts.ImageService.PullImage(image, secrets)
 	}

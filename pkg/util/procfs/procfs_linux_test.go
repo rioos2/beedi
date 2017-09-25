@@ -46,10 +46,10 @@ func TestContainerNameFromProcCgroup(t *testing.T) {
 	}
 	verifyContainerName(string(content), "/user/1000.user/c1.session", false, t)
 
-	procCgroupNoDevice := "2:freezer:docker/nodelet\n5:cpuacct:pkg/kubectl"
+	procCgroupNoDevice := "2:freezer:docker/nodelet\n5:cpuacct:pkg/rioctl"
 	verifyContainerName(procCgroupNoDevice, "", true, t)
 
-	procCgroupInvalid := "devices:docker/nodelet\ncpuacct:pkg/kubectl"
+	procCgroupInvalid := "devices:docker/nodelet\ncpuacct:pkg/rioctl"
 	verifyContainerName(procCgroupInvalid, "", true, t)
 }
 

@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -47,9 +47,9 @@ type ConfigAccess interface {
 type PathOptions struct {
 	// GlobalFile is the full path to the file to load as the global (final) option
 	GlobalFile string
-	// EnvVar is the env var name that points to the list of kubeconfig files to load
+	// EnvVar is the env var name that points to the list of rioconfig files to load
 	EnvVar string
-	// ExplicitFileFlag is the name of the flag to use for prompting for the kubeconfig file
+	// ExplicitFileFlag is the name of the flag to use for prompting for the rioconfig file
 	ExplicitFileFlag string
 
 	// GlobalFileSubpath is an optional value used for displaying help
@@ -150,12 +150,12 @@ func NewDefaultPathOptions() *PathOptions {
 // ModifyConfig takes a Config object, iterates through Clusters, AuthInfos, and Contexts, uses the LocationOfOrigin if specified or
 // uses the default destination file to write the results into.  This results in multiple file reads, but it's very easy to follow.
 // Preferences and CurrentContext should always be set in the default destination file.  Since we can't distinguish between empty and missing values
-// (no nil strings), we're forced have separate handling for them.  In the kubeconfig cases, newConfig should have at most one difference,
+// (no nil strings), we're forced have separate handling for them.  In the rioconfig cases, newConfig should have at most one difference,
 // that means that this code will only write into a single file.  If you want to relativizePaths, you must provide a fully qualified path in any
 // modified element.
 func ModifyConfig(configAccess ConfigAccess, newConfig clientcmdapi.Config, relativizePaths bool) error {
 	possibleSources := configAccess.GetLoadingPrecedence()
-	// sort the possible kubeconfig files so we always "lock" in the same order
+	// sort the possible rioconfig files so we always "lock" in the same order
 	// to avoid deadlock (note: this can fail w/ symlinks, but... come on).
 	sort.Strings(possibleSources)
 	for _, filename := range possibleSources {
@@ -449,7 +449,7 @@ func writePreferences(configAccess ConfigAccess, newPrefs clientcmdapi.Preferenc
 	return errors.New("no config found to write preferences")
 }
 
-// getConfigFromFile tries to read a kubeconfig file and if it can't, returns an error.  One exception, missing files result in empty configs, not an error.
+// getConfigFromFile tries to read a rioconfig file and if it can't, returns an error.  One exception, missing files result in empty configs, not an error.
 func getConfigFromFile(filename string) (*clientcmdapi.Config, error) {
 	config, err := LoadFromFile(filename)
 	if err != nil && !os.IsNotExist(err) {
@@ -461,7 +461,7 @@ func getConfigFromFile(filename string) (*clientcmdapi.Config, error) {
 	return config, nil
 }
 
-// GetConfigFromFileOrDie tries to read a kubeconfig file and if it can't, it calls exit.  One exception, missing files result in empty configs, not an exit
+// GetConfigFromFileOrDie tries to read a rioconfig file and if it can't, it calls exit.  One exception, missing files result in empty configs, not an exit
 func GetConfigFromFileOrDie(filename string) *clientcmdapi.Config {
 	config, err := getConfigFromFile(filename)
 	if err != nil {

@@ -89,24 +89,24 @@ func init() {
 	// TODO: Create util on Role+Binding for leader locking if more cases evolve.
 	addNamespaceRole(metav1.NamespaceSystem, rbac.Role{
 		// role for the leader locking on supplied configmap
-		ObjectMeta: metav1.ObjectMeta{Name: "system::leader-locking-kube-controller-manager"},
+		ObjectMeta: metav1.ObjectMeta{Name: "system::leader-locking-rio-controller-manager"},
 		Rules: []rbac.PolicyRule{
 			rbac.NewRule("watch").Groups(legacyGroup).Resources("configmaps").RuleOrDie(),
-			rbac.NewRule("get", "update").Groups(legacyGroup).Resources("configmaps").Names("kube-controller-manager").RuleOrDie(),
+			rbac.NewRule("get", "update").Groups(legacyGroup).Resources("configmaps").Names("rio-controller-manager").RuleOrDie(),
 		},
 	})
 	addNamespaceRole(metav1.NamespaceSystem, rbac.Role{
 		// role for the leader locking on supplied configmap
-		ObjectMeta: metav1.ObjectMeta{Name: "system::leader-locking-kube-scheduler"},
+		ObjectMeta: metav1.ObjectMeta{Name: "system::leader-locking-rio-scheduler"},
 		Rules: []rbac.PolicyRule{
 			rbac.NewRule("watch").Groups(legacyGroup).Resources("configmaps").RuleOrDie(),
-			rbac.NewRule("get", "update").Groups(legacyGroup).Resources("configmaps").Names("kube-scheduler").RuleOrDie(),
+			rbac.NewRule("get", "update").Groups(legacyGroup).Resources("configmaps").Names("rio-scheduler").RuleOrDie(),
 		},
 	})
 	addNamespaceRoleBinding(metav1.NamespaceSystem,
-		rbac.NewRoleBinding("system::leader-locking-kube-controller-manager", metav1.NamespaceSystem).SAs(metav1.NamespaceSystem, "kube-controller-manager").BindingOrDie())
+		rbac.NewRoleBinding("system::leader-locking-rio-controller-manager", metav1.NamespaceSystem).SAs(metav1.NamespaceSystem, "rio-controller-manager").BindingOrDie())
 	addNamespaceRoleBinding(metav1.NamespaceSystem,
-		rbac.NewRoleBinding("system::leader-locking-kube-scheduler", metav1.NamespaceSystem).SAs(metav1.NamespaceSystem, "kube-scheduler").BindingOrDie())
+		rbac.NewRoleBinding("system::leader-locking-rio-scheduler", metav1.NamespaceSystem).SAs(metav1.NamespaceSystem, "rio-scheduler").BindingOrDie())
 	addNamespaceRoleBinding(metav1.NamespaceSystem,
 		rbac.NewRoleBinding(saRolePrefix+"bootstrap-signer", metav1.NamespaceSystem).SAs(metav1.NamespaceSystem, "bootstrap-signer").BindingOrDie())
 	addNamespaceRoleBinding(metav1.NamespaceSystem,

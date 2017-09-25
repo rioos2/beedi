@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -30,7 +30,7 @@ import (
 )
 
 // RESTCreateStrategy defines the minimum validation, accepted input, and
-// name generation behavior to create an object that follows Kubernetes
+// name generation behavior to create an object that follows Rioos
 // API conventions.
 type RESTCreateStrategy interface {
 	runtime.ObjectTyper

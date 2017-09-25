@@ -28,7 +28,7 @@ import (
 func TestMakeCSR(t *testing.T) {
 	keyFile := "testdata/dontUseThisKey.pem"
 	subject := &pkix.Name{
-		CommonName: "kube-worker",
+		CommonName: "rio-worker",
 	}
 	dnsSANs := []string{"localhost"}
 	ipSANs := []net.IP{net.ParseIP("127.0.0.1")}

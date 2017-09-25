@@ -1,7 +1,7 @@
 // +build linux
 
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -29,7 +29,7 @@ import (
 	"github.com/opencontainers/runc/libcontainer/cgroups/fs"
 	"github.com/opencontainers/runc/libcontainer/configs"
 	"k8s.io/apimachinery/pkg/util/wait"
-	kubecm "gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
+	riocm "gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 
@@ -38,10 +38,10 @@ import (
 
 const (
 	// The percent of the machine memory capacity.
-	dockerMemoryLimitThresholdPercent = kubecm.DockerMemoryLimitThresholdPercent
+	dockerMemoryLimitThresholdPercent = riocm.DockerMemoryLimitThresholdPercent
 
 	// The minimum memory limit allocated to docker container.
-	minDockerMemoryLimit = kubecm.MinDockerMemoryLimit
+	minDockerMemoryLimit = riocm.MinDockerMemoryLimit
 
 	// The Docker OOM score adjustment.
 	dockerOOMScoreAdj = qos.DockerOOMScoreAdj
@@ -94,7 +94,7 @@ func (m *containerManager) doWork() {
 	// EnsureDockerInConatiner does two things.
 	//   1. Ensure processes run in the cgroups if m.cgroupsManager is not nil.
 	//   2. Ensure processes have the OOM score applied.
-	if err := kubecm.EnsureDockerInContainer(version, dockerOOMScoreAdj, m.cgroupsManager); err != nil {
+	if err := riocm.EnsureDockerInContainer(version, dockerOOMScoreAdj, m.cgroupsManager); err != nil {
 		glog.Errorf("Unable to ensure the docker processes run in the desired containers")
 	}
 }

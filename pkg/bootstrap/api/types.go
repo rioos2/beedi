@@ -14,9 +14,9 @@ const (
 	BootstrapTokenSecretPrefix = "bootstrap-token-"
 
 	// SecretTypeBootstrapToken is used during the automated bootstrap process (first
-	// implemented by kubeadm). It stores tokens that are used to sign well known
+	// implemented by rioadm). It stores tokens that are used to sign well known
 	// ConfigMaps. They may also eventually be used for authentication.
-	SecretTypeBootstrapToken v1.SecretType = "bootstrap.kubernetes.io/token"
+	SecretTypeBootstrapToken v1.SecretType = "bootstrap.rioos.io/token"
 
 	// BootstrapTokenIDKey is the id of this token. This can be transmitted in the
 	// clear and encoded in the name of the secret. It must be a random 6 character
@@ -47,7 +47,7 @@ const (
 	BootstrapTokenUsageSigningKey = "usage-bootstrap-signing"
 
 	// BootstrapTokenUsageAuthentication signals that this token should be used
-	// as a bearer token to authenticate against the Kubernetes API. The bearer
+	// as a bearer token to authenticate against the Rioos API. The bearer
 	// token takes the form "<token-id>.<token-secret>" and authenticates as the
 	// user "system:bootstrap:<token-id>" in the group "system:bootstrappers".
 	// Value must be "true". Any other value is assumed to be false. Optional.
@@ -56,11 +56,11 @@ const (
 	// ConfigMapClusterInfo defines the name for the ConfigMap where the information how to connect and trust the cluster exist
 	ConfigMapClusterInfo = "cluster-info"
 
-	// KubeConfigKey defines at which key in the Data object of the ConfigMap the KubeConfig object is stored
-	KubeConfigKey = "kubeconfig"
+	// RioConfigKey defines at which key in the Data object of the ConfigMap the RioConfig object is stored
+	RioConfigKey = "rioconfig"
 
 	// JWSSignatureKeyPrefix defines what key prefix the JWS-signed tokens have
-	JWSSignatureKeyPrefix = "jws-kubeconfig-"
+	JWSSignatureKeyPrefix = "jws-rioconfig-"
 
 	// BootstrapUserPrefix is the username prefix bootstrapping bearer tokens
 	// authenticate as. The full username given is "system:bootstrap:<token-id>".

@@ -25,7 +25,7 @@ func (obj *ExtensionAPIObject) GetObjectKind() schema.ObjectKind { return &obj.T
 
 func TestGetReference(t *testing.T) {
 
-	// when vendoring kube, if you don't force the set of registered versions (like make test does)
+	// when vendoring rioos, if you don't force the set of registered versions (like make test does)
 	// then you run into trouble because the types aren't registered in the scheme by anything.  This does the
 	// register manually to allow unit test execution
 	if _, _, err := api.Scheme.ObjectKinds(&api.Pod{}); err != nil {

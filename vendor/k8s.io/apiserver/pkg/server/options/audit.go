@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -194,7 +194,7 @@ func (o *AuditLogOptions) legacyApplyTo(c *server.Config) error {
 
 func (o *AuditWebhookOptions) AddFlags(fs *pflag.FlagSet) {
 	fs.StringVar(&o.ConfigFile, "audit-webhook-config-file", o.ConfigFile,
-		"Path to a kubeconfig formatted file that defines the audit webhook configuration."+
+		"Path to a rioconfig formatted file that defines the audit webhook configuration."+
 			" Requires the 'AdvancedAuditing' feature gate.")
 	fs.StringVar(&o.Mode, "audit-webhook-mode", o.Mode,
 		"Strategy for sending audit events. Blocking indicates sending events should block"+

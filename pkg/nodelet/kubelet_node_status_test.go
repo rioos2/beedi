@@ -30,7 +30,7 @@ import (
 	core "k8s.io/client-go/testing"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
@@ -41,11 +41,11 @@ const (
 )
 
 // generateTestingImageList generate randomly generated image list and corresponding expectedImageList.
-func generateTestingImageList(count int) ([]kubecontainer.Image, []v1.ContainerImage) {
+func generateTestingImageList(count int) ([]riocontainer.Image, []v1.ContainerImage) {
 	// imageList is randomly generated image list
-	var imageList []kubecontainer.Image
+	var imageList []riocontainer.Image
 	for ; count > 0; count-- {
-		imageItem := kubecontainer.Image{
+		imageItem := riocontainer.Image{
 			ID:       string(uuid.NewUUID()),
 			RepoTags: generateImageTags(),
 			Size:     rand.Int63nRange(minImgSize, maxImgSize+1),
@@ -58,10 +58,10 @@ func generateTestingImageList(count int) ([]kubecontainer.Image, []v1.ContainerI
 	sort.Sort(sliceutils.ByImageSize(imageList))
 	// 2. convert sorted imageList to v1.ContainerImage list
 	var expectedImageList []v1.ContainerImage
-	for _, kubeImage := range imageList {
+	for _, rioImage := range imageList {
 		apiImage := v1.ContainerImage{
-			Names:     kubeImage.RepoTags[0:maxNamesPerImageInNodeStatus],
-			SizeBytes: kubeImage.Size,
+			Names:     rioImage.RepoTags[0:maxNamesPerImageInNodeStatus],
+			SizeBytes: rioImage.Size,
 		}
 
 		expectedImageList = append(expectedImageList, apiImage)
@@ -130,9 +130,9 @@ func TestUpdateNewNodeStatus(t *testing.T) {
 			v1.ResourceMemory: *resource.NewQuantity(10E9, resource.BinarySI),
 		},
 	}
-	kubeClient := testNodelet.fakeKubeClient
+	rioClient := testNodelet.fakeRioClient
 	existingNode := v1.Node{ObjectMeta: metav1.ObjectMeta{Name: testNodeletHostname}}
-	kubeClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
+	rioClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
 	machineInfo := &cadvisorapi.MachineInfo{
 		MachineID:      "123",
 		SystemUUID:     "abc",
@@ -200,7 +200,7 @@ func TestUpdateNewNodeStatus(t *testing.T) {
 				Architecture:            goruntime.GOARCH,
 				ContainerRuntimeVersion: "test://1.5.0",
 				NodeletVersion:          version.Get().String(),
-				KubeProxyVersion:        version.Get().String(),
+				RioProxyVersion:        version.Get().String(),
 			},
 			Capacity: v1.ResourceList{
 				v1.ResourceCPU:    *resource.NewMilliQuantity(2000, resource.DecimalSI),
@@ -222,7 +222,7 @@ func TestUpdateNewNodeStatus(t *testing.T) {
 
 	nodelet.updateRuntimeUp()
 	assert.NoError(t, nodelet.updateNodeStatus())
-	actions := kubeClient.Actions()
+	actions := rioClient.Actions()
 	require.Len(t, actions, 2)
 	require.True(t, actions[1].Matches("patch", "nodes"))
 	require.Equal(t, actions[1].GetSubresource(), "status")
@@ -236,7 +236,7 @@ func TestUpdateNewNodeStatus(t *testing.T) {
 		updatedNode.Status.Conditions[i].LastTransitionTime = metav1.Time{}
 	}
 
-	// Version skew workaround. See: https://github.com/kubernetes/kubernetes/issues/16961
+	// Version skew workaround. See: https://github.com/rioos/rioos/issues/16961
 	assert.Equal(t, v1.NodeReady, updatedNode.Status.Conditions[len(updatedNode.Status.Conditions)-1].Type, "NotReady should be last")
 	assert.Len(t, updatedNode.Status.Images, maxImagesInNodeStatus)
 	assert.True(t, apiequality.Semantic.DeepEqual(expectedNode, updatedNode), "%s", diff.ObjectDiff(expectedNode, updatedNode))
@@ -258,9 +258,9 @@ func TestUpdateNewNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) {
 		},
 	}
 
-	kubeClient := testNodelet.fakeKubeClient
+	rioClient := testNodelet.fakeRioClient
 	existingNode := v1.Node{ObjectMeta: metav1.ObjectMeta{Name: testNodeletHostname}}
-	kubeClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
+	rioClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
 	machineInfo := &cadvisorapi.MachineInfo{
 		MachineID:      "123",
 		SystemUUID:     "abc",
@@ -295,7 +295,7 @@ func TestUpdateNewNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) {
 	nodelet.updateRuntimeUp()
 	assert.NoError(t, nodelet.updateNodeStatus())
 
-	actions := kubeClient.Actions()
+	actions := rioClient.Actions()
 	require.Len(t, actions, 2)
 	require.True(t, actions[1].Matches("patch", "nodes"))
 	require.Equal(t, "status", actions[1].GetSubresource())
@@ -332,7 +332,7 @@ func TestUpdateExistingNodeStatus(t *testing.T) {
 		},
 	}
 
-	kubeClient := testNodelet.fakeKubeClient
+	rioClient := testNodelet.fakeRioClient
 	existingNode := v1.Node{
 		ObjectMeta: metav1.ObjectMeta{Name: testNodeletHostname},
 		Spec:       v1.NodeSpec{},
@@ -383,7 +383,7 @@ func TestUpdateExistingNodeStatus(t *testing.T) {
 			},
 		},
 	}
-	kubeClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
+	rioClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
 	mockCadvisor := testNodelet.fakeCadvisor
 	mockCadvisor.On("Start").Return(nil)
 	machineInfo := &cadvisorapi.MachineInfo{
@@ -452,7 +452,7 @@ func TestUpdateExistingNodeStatus(t *testing.T) {
 				Architecture:            goruntime.GOARCH,
 				ContainerRuntimeVersion: "test://1.5.0",
 				NodeletVersion:          version.Get().String(),
-				KubeProxyVersion:        version.Get().String(),
+				RioProxyVersion:        version.Get().String(),
 			},
 			Capacity: v1.ResourceList{
 				v1.ResourceCPU:    *resource.NewMilliQuantity(2000, resource.DecimalSI),
@@ -485,7 +485,7 @@ func TestUpdateExistingNodeStatus(t *testing.T) {
 	nodelet.updateRuntimeUp()
 	assert.NoError(t, nodelet.updateNodeStatus())
 
-	actions := kubeClient.Actions()
+	actions := rioClient.Actions()
 	assert.Len(t, actions, 2)
 
 	assert.IsType(t, core.PatchActionImpl{}, actions[1])
@@ -504,7 +504,7 @@ func TestUpdateExistingNodeStatus(t *testing.T) {
 		updatedNode.Status.Conditions[i].LastTransitionTime = metav1.Time{}
 	}
 
-	// Version skew workaround. See: https://github.com/kubernetes/kubernetes/issues/16961
+	// Version skew workaround. See: https://github.com/rioos/rioos/issues/16961
 	assert.Equal(t, v1.NodeReady, updatedNode.Status.Conditions[len(updatedNode.Status.Conditions)-1].Type,
 		"NodeReady should be the last condition")
 	assert.True(t, apiequality.Semantic.DeepEqual(expectedNode, updatedNode), "%s", diff.ObjectDiff(expectedNode, updatedNode))
@@ -530,7 +530,7 @@ func TestUpdateExistingNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) 
 	// Do not set nano second, because apiserver function doesn't support nano second. (Only support
 	// RFC3339).
 	clock.SetTime(time.Unix(123456, 0))
-	kubeClient := testNodelet.fakeKubeClient
+	rioClient := testNodelet.fakeRioClient
 	existingNode := v1.Node{
 		ObjectMeta: metav1.ObjectMeta{Name: testNodeletHostname},
 		Spec:       v1.NodeSpec{},
@@ -555,7 +555,7 @@ func TestUpdateExistingNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) 
 			},
 		},
 	}
-	kubeClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
+	rioClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
 	mockCadvisor := testNodelet.fakeCadvisor
 	machineInfo := &cadvisorapi.MachineInfo{
 		MachineID:      "123",
@@ -651,7 +651,7 @@ func TestUpdateExistingNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) 
 		require.NoError(t, err, "can't update disk space manager")
 		assert.NoError(t, nodelet.updateNodeStatus())
 
-		actions := kubeClient.Actions()
+		actions := rioClient.Actions()
 		assert.Len(t, actions, 2, "test [%d]", tcIdx)
 
 		assert.IsType(t, core.PatchActionImpl{}, actions[1])
@@ -659,7 +659,7 @@ func TestUpdateExistingNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) 
 
 		updatedNode, err := applyNodeStatusPatch(&existingNode, patchAction.GetPatch())
 		require.NoError(t, err, "can't apply node status patch")
-		kubeClient.ClearActions()
+		rioClient.ClearActions()
 
 		var oodCondition v1.NodeCondition
 		for i, cond := range updatedNode.Status.Conditions {
@@ -688,9 +688,9 @@ func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
 	}
 
 	clock := testNodelet.fakeClock
-	kubeClient := testNodelet.fakeKubeClient
+	rioClient := testNodelet.fakeRioClient
 	existingNode := v1.Node{ObjectMeta: metav1.ObjectMeta{Name: testNodeletHostname}}
-	kubeClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
+	rioClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
 	mockCadvisor := testNodelet.fakeCadvisor
 	mockCadvisor.On("Start").Return(nil)
 	machineInfo := &cadvisorapi.MachineInfo{
@@ -751,7 +751,7 @@ func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
 				Architecture:            goruntime.GOARCH,
 				ContainerRuntimeVersion: "test://1.5.0",
 				NodeletVersion:          version.Get().String(),
-				KubeProxyVersion:        version.Get().String(),
+				RioProxyVersion:        version.Get().String(),
 			},
 			Capacity: v1.ResourceList{
 				v1.ResourceCPU:    *resource.NewMilliQuantity(2000, resource.DecimalSI),
@@ -781,9 +781,9 @@ func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
 	}
 
 	checkNodeStatus := func(status v1.ConditionStatus, reason string) {
-		kubeClient.ClearActions()
+		rioClient.ClearActions()
 		assert.NoError(t, nodelet.updateNodeStatus())
-		actions := kubeClient.Actions()
+		actions := rioClient.Actions()
 		require.Len(t, actions, 2)
 		require.True(t, actions[1].Matches("patch", "nodes"))
 		require.Equal(t, actions[1].GetSubresource(), "status")
@@ -798,7 +798,7 @@ func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
 			updatedNode.Status.Conditions[i].LastTransitionTime = metav1.Time{}
 		}
 
-		// Version skew workaround. See: https://github.com/kubernetes/kubernetes/issues/16961
+		// Version skew workaround. See: https://github.com/rioos/rioos/issues/16961
 		lastIndex := len(updatedNode.Status.Conditions) - 1
 
 		assert.Equal(t, v1.NodeReady, updatedNode.Status.Conditions[lastIndex].Type, "NodeReady should be the last condition")
@@ -847,35 +847,35 @@ func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
 	checkNodeStatus(v1.ConditionFalse, "NodeletNotReady")
 
 	// Should report node not ready if runtime status is empty.
-	fakeRuntime.RuntimeStatus = &kubecontainer.RuntimeStatus{}
+	fakeRuntime.RuntimeStatus = &riocontainer.RuntimeStatus{}
 	nodelet.updateRuntimeUp()
 	checkNodeStatus(v1.ConditionFalse, "NodeletNotReady")
 
 	// Should report node not ready if RuntimeReady is false.
-	fakeRuntime.RuntimeStatus = &kubecontainer.RuntimeStatus{
-		Conditions: []kubecontainer.RuntimeCondition{
-			{Type: kubecontainer.RuntimeReady, Status: false},
-			{Type: kubecontainer.NetworkReady, Status: true},
+	fakeRuntime.RuntimeStatus = &riocontainer.RuntimeStatus{
+		Conditions: []riocontainer.RuntimeCondition{
+			{Type: riocontainer.RuntimeReady, Status: false},
+			{Type: riocontainer.NetworkReady, Status: true},
 		},
 	}
 	nodelet.updateRuntimeUp()
 	checkNodeStatus(v1.ConditionFalse, "NodeletNotReady")
 
 	// Should report node ready if RuntimeReady is true.
-	fakeRuntime.RuntimeStatus = &kubecontainer.RuntimeStatus{
-		Conditions: []kubecontainer.RuntimeCondition{
-			{Type: kubecontainer.RuntimeReady, Status: true},
-			{Type: kubecontainer.NetworkReady, Status: true},
+	fakeRuntime.RuntimeStatus = &riocontainer.RuntimeStatus{
+		Conditions: []riocontainer.RuntimeCondition{
+			{Type: riocontainer.RuntimeReady, Status: true},
+			{Type: riocontainer.NetworkReady, Status: true},
 		},
 	}
 	nodelet.updateRuntimeUp()
 	checkNodeStatus(v1.ConditionTrue, "NodeletReady")
 
 	// Should report node not ready if NetworkReady is false.
-	fakeRuntime.RuntimeStatus = &kubecontainer.RuntimeStatus{
-		Conditions: []kubecontainer.RuntimeCondition{
-			{Type: kubecontainer.RuntimeReady, Status: true},
-			{Type: kubecontainer.NetworkReady, Status: false},
+	fakeRuntime.RuntimeStatus = &riocontainer.RuntimeStatus{
+		Conditions: []riocontainer.RuntimeCondition{
+			{Type: riocontainer.RuntimeReady, Status: true},
+			{Type: riocontainer.NetworkReady, Status: false},
 		},
 	}
 	nodelet.updateRuntimeUp()
@@ -887,30 +887,30 @@ func TestUpdateNodeStatusError(t *testing.T) {
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
 	// No matching node for the nodelet
-	testNodelet.fakeKubeClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{}}).ReactionChain
+	testNodelet.fakeRioClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{}}).ReactionChain
 	assert.Error(t, nodelet.updateNodeStatus())
-	assert.Len(t, testNodelet.fakeKubeClient.Actions(), nodeStatusUpdateRetry)
+	assert.Len(t, testNodelet.fakeRioClient.Actions(), nodeStatusUpdateRetry)
 }
 
 func TestRegisterWithApiServer(t *testing.T) {
 	testNodelet := newTestNodelet(t, false )
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
-	kubeClient := testNodelet.fakeKubeClient
-	kubeClient.AddReactor("create", "nodes", func(action core.Action) (bool, runtime.Object, error) {
+	rioClient := testNodelet.fakeRioClient
+	rioClient.AddReactor("create", "nodes", func(action core.Action) (bool, runtime.Object, error) {
 		// Return an error on create.
 		return true, &v1.Node{}, &apierrors.StatusError{
 			ErrStatus: metav1.Status{Reason: metav1.StatusReasonAlreadyExists},
 		}
 	})
-	kubeClient.AddReactor("get", "nodes", func(action core.Action) (bool, runtime.Object, error) {
+	rioClient.AddReactor("get", "nodes", func(action core.Action) (bool, runtime.Object, error) {
 		// Return an existing (matching) node on get.
 		return true, &v1.Node{
 			ObjectMeta: metav1.ObjectMeta{Name: testNodeletHostname},
 			Spec:       v1.NodeSpec{ExternalID: testNodeletHostname},
 		}, nil
 	})
-	kubeClient.AddReactor("*", "*", func(action core.Action) (bool, runtime.Object, error) {
+	rioClient.AddReactor("*", "*", func(action core.Action) (bool, runtime.Object, error) {
 		return true, nil, fmt.Errorf("no reaction implemented for %s", action)
 	})
 	machineInfo := &cadvisorapi.MachineInfo{
@@ -1077,32 +1077,32 @@ func TestTryRegisterWithApiServer(t *testing.T) {
 		testNodelet := newTestNodelet(t, false )
 		defer testNodelet.Cleanup()
 		nodelet := testNodelet.nodelet
-		kubeClient := testNodelet.fakeKubeClient
+		rioClient := testNodelet.fakeRioClient
 
-		kubeClient.AddReactor("create", "nodes", func(action core.Action) (bool, runtime.Object, error) {
+		rioClient.AddReactor("create", "nodes", func(action core.Action) (bool, runtime.Object, error) {
 			return true, nil, tc.createError
 		})
-		kubeClient.AddReactor("get", "nodes", func(action core.Action) (bool, runtime.Object, error) {
+		rioClient.AddReactor("get", "nodes", func(action core.Action) (bool, runtime.Object, error) {
 			// Return an existing (matching) node on get.
 			return true, tc.existingNode, tc.getError
 		})
-		kubeClient.AddReactor("patch", "nodes", func(action core.Action) (bool, runtime.Object, error) {
+		rioClient.AddReactor("patch", "nodes", func(action core.Action) (bool, runtime.Object, error) {
 			if action.GetSubresource() == "status" {
 				return true, nil, tc.patchError
 			}
 			return notImplemented(action)
 		})
-		kubeClient.AddReactor("delete", "nodes", func(action core.Action) (bool, runtime.Object, error) {
+		rioClient.AddReactor("delete", "nodes", func(action core.Action) (bool, runtime.Object, error) {
 			return true, nil, tc.deleteError
 		})
-		kubeClient.AddReactor("*", "*", func(action core.Action) (bool, runtime.Object, error) {
+		rioClient.AddReactor("*", "*", func(action core.Action) (bool, runtime.Object, error) {
 			return notImplemented(action)
 		})
 
 		result := nodelet.tryRegisterWithApiServer(tc.newNode)
 		require.Equal(t, tc.expectedResult, result, "test [%s]", tc.name)
 
-		actions := kubeClient.Actions()
+		actions := rioClient.Actions()
 		assert.Len(t, actions, tc.expectedActions, "test [%s]", tc.name)
 
 		if tc.testSavedNode {
@@ -1145,9 +1145,9 @@ func TestUpdateNewNodeStatusTooLargeReservation(t *testing.T) {
 			v1.ResourceMemory: *resource.NewQuantity(10E9, resource.BinarySI),
 		},
 	}
-	kubeClient := testNodelet.fakeKubeClient
+	rioClient := testNodelet.fakeRioClient
 	existingNode := v1.Node{ObjectMeta: metav1.ObjectMeta{Name: testNodeletHostname}}
-	kubeClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
+	rioClient.ReactionChain = fake.NewSimpleClientset(&v1.NodeList{Items: []v1.Node{existingNode}}).ReactionChain
 	machineInfo := &cadvisorapi.MachineInfo{
 		MachineID:      "123",
 		SystemUUID:     "abc",
@@ -1186,7 +1186,7 @@ func TestUpdateNewNodeStatusTooLargeReservation(t *testing.T) {
 
 	nodelet.updateRuntimeUp()
 	assert.NoError(t, nodelet.updateNodeStatus())
-	actions := kubeClient.Actions()
+	actions := rioClient.Actions()
 	require.Len(t, actions, 2)
 	require.True(t, actions[1].Matches("patch", "nodes"))
 	require.Equal(t, actions[1].GetSubresource(), "status")

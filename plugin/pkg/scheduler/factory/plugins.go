@@ -420,7 +420,7 @@ func ListRegisteredPriorityFunctions() []string {
 	return names
 }
 
-// ListAlgorithmProviders is called when listing all available algorithm providers in `kube-scheduler --help`
+// ListAlgorithmProviders is called when listing all available algorithm providers in `rio-scheduler --help`
 func ListAlgorithmProviders() string {
 	var availableAlgorithmProviders []string
 	for name := range algorithmProviderMap {

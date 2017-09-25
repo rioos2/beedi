@@ -111,7 +111,7 @@ func getRecentUnmetScheduleTimes(sj batchv2.CronJob, now time.Time) ([]time.Time
 	} else {
 		// If none found, then this is either a recently created scheduledJob,
 		// or the active/completed info was somehow lost (contract for status
-		// in kubernetes says it may need to be recreated), or that we have
+		// in rioos says it may need to be recreated), or that we have
 		// started a job, but have not noticed it yet (distributed systems can
 		// have arbitrary delays).  In any case, use the creation time of the
 		// CronJob as last known start time.

@@ -1,7 +1,7 @@
 // +build linux
 
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -37,7 +37,7 @@ import (
 	utiltesting "k8s.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni/testing"
@@ -117,14 +117,14 @@ func tearDownPlugin(tmpDir string) {
 
 type fakeNetworkHost struct {
 	networktest.FakePortMappingGetter
-	kubeClient clientset.Interface
-	runtime    kubecontainer.Runtime
+	rioClient clientset.Interface
+	runtime    riocontainer.Runtime
 }
 
-func NewFakeHost(kubeClient clientset.Interface, pods []*containertest.FakePod, ports map[string][]*hostport.PortMapping) *fakeNetworkHost {
+func NewFakeHost(rioClient clientset.Interface, pods []*containertest.FakePod, ports map[string][]*hostport.PortMapping) *fakeNetworkHost {
 	host := &fakeNetworkHost{
 		networktest.FakePortMappingGetter{PortMaps: ports},
-		kubeClient,
+		rioClient,
 		&containertest.FakeRuntime{
 			AllPodList: pods,
 		},
@@ -136,16 +136,16 @@ func (fnh *fakeNetworkHost) GetPodByName(name, namespace string) (*v1.Pod, bool)
 	return nil, false
 }
 
-func (fnh *fakeNetworkHost) GetKubeClient() clientset.Interface {
-	return fnh.kubeClient
+func (fnh *fakeNetworkHost) GetRioClient() clientset.Interface {
+	return fnh.rioClient
 }
 
-func (fnh *fakeNetworkHost) GetRuntime() kubecontainer.Runtime {
+func (fnh *fakeNetworkHost) GetRuntime() riocontainer.Runtime {
 	return fnh.runtime
 }
 
 func (fnh *fakeNetworkHost) GetNetNS(containerID string) (string, error) {
-	return fnh.GetRuntime().GetNetNS(kubecontainer.ContainerID{Type: "test", ID: containerID})
+	return fnh.GetRuntime().GetNetNS(riocontainer.ContainerID{Type: "test", ID: containerID})
 }
 
 func (fnh *fakeNetworkHost) SupportsLegacyFeatures() bool {
@@ -187,10 +187,10 @@ func TestCNIPlugin(t *testing.T) {
 	defer tearDownPlugin(tmpDir)
 	installPluginUnderTest(t, testVendorCNIDirPrefix, testNetworkConfigPath, vendorName, pluginName)
 
-	containerID := kubecontainer.ContainerID{Type: "test", ID: "test_infra_container"}
+	containerID := riocontainer.ContainerID{Type: "test", ID: "test_infra_container"}
 	pods := []*containertest.FakePod{{
-		Pod: &kubecontainer.Pod{
-			Containers: []*kubecontainer.Container{
+		Pod: &riocontainer.Pod{
+			Containers: []*riocontainer.Container{
 				{ID: containerID},
 			},
 		},

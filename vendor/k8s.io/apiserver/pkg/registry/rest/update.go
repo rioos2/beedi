@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -30,7 +30,7 @@ import (
 )
 
 // RESTUpdateStrategy defines the minimum validation, accepted input, and
-// name generation behavior to update an object that follows Kubernetes
+// name generation behavior to update an object that follows Rioos
 // API conventions. A resource may have many UpdateStrategies, depending on
 // the call pattern in use.
 type RESTUpdateStrategy interface {

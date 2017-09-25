@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -47,7 +47,7 @@ var (
 // getDefaultServer returns a default setting for DefaultClientConfig
 // DEPRECATED
 func getDefaultServer() string {
-	if server := os.Getenv("KUBERNETES_MASTER"); len(server) > 0 {
+	if server := os.Getenv("rioos_MASTER"); len(server) > 0 {
 		return server
 	}
 	return "http://localhost:9636"
@@ -187,13 +187,13 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 // clientauth.Info object contain both user identification and server identification.  We want different precedence orders for
 // both, so we have to split the objects and merge them separately
 // we want this order of precedence for the server identification
-// 1.  configClusterInfo (the final result of command line flags and merged .kubeconfig files)
+// 1.  configClusterInfo (the final result of command line flags and merged .rioconfig files)
 // 2.  configAuthInfo.auth-path (this file can contain information that conflicts with #1, and we want #1 to win the priority)
-// 3.  load the ~/.kubernetes_auth file as a default
+// 3.  load the ~/.rioos_auth file as a default
 func getServerIdentificationPartialConfig(configAuthInfo clientcmdapi.AuthInfo, configClusterInfo clientcmdapi.Cluster) (*restclient.Config, error) {
 	mergedConfig := &restclient.Config{}
 
-	// configClusterInfo holds the information identify the server provided by .kubeconfig
+	// configClusterInfo holds the information identify the server provided by .rioconfig
 	configClientConfig := &restclient.Config{}
 	configClientConfig.CAFile = configClusterInfo.CertificateAuthority
 	configClientConfig.CAData = configClusterInfo.CertificateAuthorityData
@@ -206,9 +206,9 @@ func getServerIdentificationPartialConfig(configAuthInfo clientcmdapi.AuthInfo, 
 // clientauth.Info object contain both user identification and server identification.  We want different precedence orders for
 // both, so we have to split the objects and merge them separately
 // we want this order of precedence for user identifcation
-// 1.  configAuthInfo minus auth-path (the final result of command line flags and merged .kubeconfig files)
+// 1.  configAuthInfo minus auth-path (the final result of command line flags and merged .rioconfig files)
 // 2.  configAuthInfo.auth-path (this file can contain information that conflicts with #1, and we want #1 to win the priority)
-// 3.  if there is not enough information to identify the user, load try the ~/.kubernetes_auth file
+// 3.  if there is not enough information to identify the user, load try the ~/.rioos_auth file
 // 4.  if there is not enough information to identify the user, prompt if possible
 func (config *DirectClientConfig) getUserIdentificationPartialConfig(configAuthInfo clientcmdapi.AuthInfo, fallbackReader io.Reader, persistAuthConfig restclient.AuthProviderConfigPersister) (*restclient.Config, error) {
 	mergedConfig := &restclient.Config{}
@@ -302,7 +302,7 @@ func (config *DirectClientConfig) Namespace() (string, bool, error) {
 	if config.overrides != nil && config.overrides.Context.Namespace != "" {
 		// In the event we have an empty config but we do have a namespace override, we should return
 		// the namespace override instead of having config.ConfirmUsable() return an error. This allows
-		// things like in-cluster clients to execute `kubectl get pods --namespace=foo` and have the
+		// things like in-cluster clients to execute `rioctl get pods --namespace=foo` and have the
 		// --namespace flag honored instead of being ignored.
 		return config.overrides.Context.Namespace, true, nil
 	}
@@ -442,7 +442,7 @@ func (config *DirectClientConfig) getCluster() (clientcmdapi.Cluster, error) {
 	}
 	mergo.Merge(mergedClusterInfo, config.overrides.ClusterInfo)
 	// An override of --insecure-skip-tls-verify=true and no accompanying CA/CA data should clear already-set CA/CA data
-	// otherwise, a kubeconfig containing a CA reference would return an error that "CA and insecure-skip-tls-verify couldn't both be set"
+	// otherwise, a rioconfig containing a CA reference would return an error that "CA and insecure-skip-tls-verify couldn't both be set"
 	caLen := len(config.overrides.ClusterInfo.CertificateAuthority)
 	caDataLen := len(config.overrides.ClusterInfo.CertificateAuthorityData)
 	if config.overrides.ClusterInfo.InsecureSkipTLSVerify && caLen == 0 && caDataLen == 0 {
@@ -453,7 +453,7 @@ func (config *DirectClientConfig) getCluster() (clientcmdapi.Cluster, error) {
 	return *mergedClusterInfo, nil
 }
 
-// inClusterClientConfig makes a config that will work from within a kubernetes cluster container environment.
+// inClusterClientConfig makes a config that will work from within a rioos cluster container environment.
 // Can take options overrides for flags explicitly provided to the command inside the cluster container.
 type inClusterClientConfig struct {
 	overrides               *ConfigOverrides
@@ -501,7 +501,7 @@ func (config *inClusterClientConfig) Namespace() (string, bool, error) {
 	}
 
 	// Fall back to the namespace associated with the service account token, if available
-	if data, err := ioutil.ReadFile("/var/run/secrets/kubernetes.io/serviceaccount/namespace"); err == nil {
+	if data, err := ioutil.ReadFile("/var/run/secrets/rioos.io/serviceaccount/namespace"); err == nil {
 		if ns := strings.TrimSpace(string(data)); len(ns) > 0 {
 			return ns, false, nil
 		}
@@ -514,39 +514,39 @@ func (config *inClusterClientConfig) ConfigAccess() ConfigAccess {
 	return NewDefaultClientConfigLoadingRules()
 }
 
-// Possible returns true if loading an inside-kubernetes-cluster is possible.
+// Possible returns true if loading an inside-rioos-cluster is possible.
 func (config *inClusterClientConfig) Possible() bool {
-	fi, err := os.Stat("/var/run/secrets/kubernetes.io/serviceaccount/token")
-	return os.Getenv("KUBERNETES_SERVICE_HOST") != "" &&
-		os.Getenv("KUBERNETES_SERVICE_PORT") != "" &&
+	fi, err := os.Stat("/var/run/secrets/rioos.io/serviceaccount/token")
+	return os.Getenv("rioos_SERVICE_HOST") != "" &&
+		os.Getenv("rioos_SERVICE_PORT") != "" &&
 		err == nil && !fi.IsDir()
 }
 
 // BuildConfigFromFlags is a helper function that builds configs from a master
-// url or a kubeconfig filepath. These are passed in as command line flags for cluster
-// components. Warnings should reflect this usage. If neither masterUrl or kubeconfigPath
+// url or a rioconfig filepath. These are passed in as command line flags for cluster
+// components. Warnings should reflect this usage. If neither masterUrl or rioconfigPath
 // are passed in we fallback to inClusterConfig. If inClusterConfig fails, we fallback
 // to the default config.
-func BuildConfigFromFlags(masterUrl, kubeconfigPath string) (*restclient.Config, error) {
-	if kubeconfigPath == "" && masterUrl == "" {
+func BuildConfigFromFlags(masterUrl, rioconfigPath string) (*restclient.Config, error) {
+	if rioconfigPath == "" && masterUrl == "" {
 		glog.Warningf("Neither --rioconfig nor --aran-server was specified.  Using the inClusterConfig.  This might not work.")
-		kubeconfig, err := restclient.InClusterConfig()
+		rioconfig, err := restclient.InClusterConfig()
 		if err == nil {
-			return kubeconfig, nil
+			return rioconfig, nil
 		}
 		glog.Warning("error creating inClusterConfig, falling back to default config: ", err)
 	}
 	return NewNonInteractiveDeferredLoadingClientConfig(
-		&ClientConfigLoadingRules{ExplicitPath: kubeconfigPath},
+		&ClientConfigLoadingRules{ExplicitPath: rioconfigPath},
 		&ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: masterUrl}}).ClientConfig()
 }
 
-// BuildConfigFromKubeconfigGetter is a helper function that builds configs from a master
-// url and a kubeconfigGetter.
-func BuildConfigFromKubeconfigGetter(masterUrl string, kubeconfigGetter KubeconfigGetter) (*restclient.Config, error) {
+// BuildConfigFromRioconfigGetter is a helper function that builds configs from a master
+// url and a rioconfigGetter.
+func BuildConfigFromRioconfigGetter(masterUrl string, rioconfigGetter RioconfigGetter) (*restclient.Config, error) {
 	// TODO: We do not need a DeferredLoader here. Refactor code and see if we can use DirectClientConfig here.
 	cc := NewNonInteractiveDeferredLoadingClientConfig(
-		&ClientConfigGetter{kubeconfigGetter: kubeconfigGetter},
+		&ClientConfigGetter{rioconfigGetter: rioconfigGetter},
 		&ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: masterUrl}})
 	return cc.ClientConfig()
 }

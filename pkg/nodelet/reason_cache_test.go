@@ -6,22 +6,22 @@ import (
 	"testing"
 
 	"k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 func TestReasonCache(t *testing.T) {
 	// Create test sync result
-	syncResult := kubecontainer.PodSyncResult{}
-	results := []*kubecontainer.SyncResult{
+	syncResult := riocontainer.PodSyncResult{}
+	results := []*riocontainer.SyncResult{
 		// reason cache should be set for SyncResult with StartContainer action and error
-		kubecontainer.NewSyncResult(kubecontainer.StartContainer, "container_1"),
+		riocontainer.NewSyncResult(riocontainer.StartContainer, "container_1"),
 		// reason cache should not be set for SyncResult with StartContainer action but without error
-		kubecontainer.NewSyncResult(kubecontainer.StartContainer, "container_2"),
+		riocontainer.NewSyncResult(riocontainer.StartContainer, "container_2"),
 		// reason cache should not be set for SyncResult with other actions
-		kubecontainer.NewSyncResult(kubecontainer.KillContainer, "container_3"),
+		riocontainer.NewSyncResult(riocontainer.KillContainer, "container_3"),
 	}
-	results[0].Fail(kubecontainer.ErrRunContainer, "message_1")
-	results[2].Fail(kubecontainer.ErrKillContainer, "message_3")
+	results[0].Fail(riocontainer.ErrRunContainer, "message_1")
+	results[2].Fail(riocontainer.ErrKillContainer, "message_3")
 	syncResult.AddSyncResult(results...)
 	uid := types.UID("pod_1")
 
@@ -35,7 +35,7 @@ func TestReasonCache(t *testing.T) {
 	assertReasonInfo(t, reasonCache, uid, results[0], false)
 }
 
-func assertReasonInfo(t *testing.T, cache *ReasonCache, uid types.UID, result *kubecontainer.SyncResult, found bool) {
+func assertReasonInfo(t *testing.T, cache *ReasonCache, uid types.UID, result *riocontainer.SyncResult, found bool) {
 	name := result.Target.(string)
 	actualReason, actualMessage, ok := cache.Get(uid, name)
 	if ok && !found {

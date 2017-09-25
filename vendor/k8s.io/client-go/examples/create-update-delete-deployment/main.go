@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -34,16 +34,16 @@ import (
 )
 
 func main() {
-	kubeconfig := flag.String("kubeconfig", "", "absolute path to the kubeconfig file")
+	rioconfig := flag.String("rioconfig", "", "absolute path to the rioconfig file")
 	flag.Parse()
-	if *kubeconfig == "" {
-		panic("-kubeconfig not specified")
+	if *rioconfig == "" {
+		panic("-rioconfig not specified")
 	}
-	config, err := clientcmd.BuildConfigFromFlags("", *kubeconfig)
+	config, err := clientcmd.BuildConfigFromFlags("", *rioconfig)
 	if err != nil {
 		panic(err)
 	}
-	clientset, err := kubernetes.NewForConfig(config)
+	clientset, err := rioos.NewForConfig(config)
 	if err != nil {
 		panic(err)
 	}
@@ -95,7 +95,7 @@ func main() {
 	//    You have two options to Update() this Deployment:
 	//
 	//    1. Modify the "deployment" variable and call: Update(deployment).
-	//       This works like the "kubectl replace" command and it overwrites/loses changes
+	//       This works like the "rioctl replace" command and it overwrites/loses changes
 	//       made by other clients between you Create() and Update() the object.
 	//    2. Modify the "result" returned by Create()/Get() and retry Update(result) until
 	//       you no longer get a conflict error. This way, you can preserve changes made

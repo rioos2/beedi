@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -36,13 +36,13 @@ import (
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	kubeconfigmap "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	rioconfigmap "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
-	kubesecret "gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	riosecret "gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 // Generate new instance of test pod with the same initial value.
@@ -74,10 +74,10 @@ func (m *manager) testSyncBatch() {
 	m.syncBatch()
 }
 
-func newTestManager(kubeClient clientset.Interface) *manager {
-	podManager := kubepod.NewBasicPodManager(podtest.NewFakeMirrorClient(), kubesecret.NewFakeManager(), kubeconfigmap.NewFakeManager())
+func newTestManager(rioClient clientset.Interface) *manager {
+	podManager := riopod.NewBasicPodManager(podtest.NewFakeMirrorClient(), riosecret.NewFakeManager(), rioconfigmap.NewFakeManager())
 	podManager.AddPod(getTestPod())
-	return NewManager(kubeClient, podManager, &statustest.FakePodDeletionSafetyProvider{}).(*manager)
+	return NewManager(rioClient, podManager, &statustest.FakePodDeletionSafetyProvider{}).(*manager)
 }
 
 func generateRandomMessage() string {
@@ -92,8 +92,8 @@ func getRandomPodStatus() v1.PodStatus {
 
 func verifyActions(t *testing.T, manager *manager, expectedActions []core.Action) {
 	manager.consumeUpdates()
-	actions := manager.kubeClient.(*fake.Clientset).Actions()
-	defer manager.kubeClient.(*fake.Clientset).ClearActions()
+	actions := manager.rioClient.(*fake.Clientset).Actions()
+	defer manager.rioClient.(*fake.Clientset).ClearActions()
 	if len(actions) != len(expectedActions) {
 		t.Fatalf("unexpected actions, got: %+v expected: %+v", actions, expectedActions)
 		return
@@ -301,7 +301,7 @@ func TestSyncPodIgnoresNotFound(t *testing.T) {
 func TestSyncPod(t *testing.T) {
 	syncer := newTestManager(&fake.Clientset{})
 	testPod := getTestPod()
-	syncer.kubeClient = fake.NewSimpleClientset(testPod)
+	syncer.rioClient = fake.NewSimpleClientset(testPod)
 	syncer.SetPodStatus(testPod, getRandomPodStatus())
 	verifyActions(t, syncer, []core.Action{getAction(), updateAction()})
 }
@@ -314,7 +314,7 @@ func TestSyncPodChecksMismatchedUID(t *testing.T) {
 	differentPod := getTestPod()
 	differentPod.UID = "second"
 	syncer.podManager.AddPod(differentPod)
-	syncer.kubeClient = fake.NewSimpleClientset(pod)
+	syncer.rioClient = fake.NewSimpleClientset(pod)
 	syncer.SetPodStatus(differentPod, getRandomPodStatus())
 	verifyActions(t, syncer, []core.Action{getAction()})
 }
@@ -477,26 +477,26 @@ func TestStatusNormalizationEnforcesMaxBytes(t *testing.T) {
 		}
 		count += l
 	}
-	if count > kubecontainer.MaxPodTerminationMessageLogLength {
+	if count > riocontainer.MaxPodTerminationMessageLogLength {
 		t.Errorf("message length not truncated")
 	}
 }
 
 func TestStaticPod(t *testing.T) {
 	staticPod := getTestPod()
-	staticPod.Annotations = map[string]string{kubetypes.ConfigSourceAnnotationKey: "file"}
+	staticPod.Annotations = map[string]string{riotypes.ConfigSourceAnnotationKey: "file"}
 	mirrorPod := getTestPod()
 	mirrorPod.UID = "mirror-12345678"
 	mirrorPod.Annotations = map[string]string{
-		kubetypes.ConfigSourceAnnotationKey: "api",
-		kubetypes.ConfigMirrorAnnotationKey: "mirror",
+		riotypes.ConfigSourceAnnotationKey: "api",
+		riotypes.ConfigMirrorAnnotationKey: "mirror",
 	}
 	client := fake.NewSimpleClientset(mirrorPod)
 	m := newTestManager(client)
 
 	t.Logf("Create the static pod")
 	m.podManager.AddPod(staticPod)
-	assert.True(t, kubepod.IsStaticPod(staticPod), "SetUp error: staticPod")
+	assert.True(t, riopod.IsStaticPod(staticPod), "SetUp error: staticPod")
 
 	status := getRandomPodStatus()
 	now := metav1.Now()
@@ -510,11 +510,11 @@ func TestStaticPod(t *testing.T) {
 
 	t.Logf("Should not sync pod in syncBatch because there is no corresponding mirror pod for the static pod.")
 	m.syncBatch()
-	assert.Equal(t, len(m.kubeClient.(*fake.Clientset).Actions()), 0, "Expected no updates after syncBatch, got %+v", m.kubeClient.(*fake.Clientset).Actions())
+	assert.Equal(t, len(m.rioClient.(*fake.Clientset).Actions()), 0, "Expected no updates after syncBatch, got %+v", m.rioClient.(*fake.Clientset).Actions())
 
 	t.Logf("Create the mirror pod")
 	m.podManager.AddPod(mirrorPod)
-	assert.True(t, kubepod.IsMirrorPod(mirrorPod), "SetUp error: mirrorPod")
+	assert.True(t, riopod.IsMirrorPod(mirrorPod), "SetUp error: mirrorPod")
 	assert.Equal(t, m.podManager.TranslatePodUID(mirrorPod.UID), staticPod.UID)
 
 	t.Logf("Should be able to get the mirror pod status from status manager")
@@ -568,8 +568,8 @@ func TestTerminatePod(t *testing.T) {
 }
 
 func TestSetContainerReadiness(t *testing.T) {
-	cID1 := kubecontainer.ContainerID{Type: "test", ID: "1"}
-	cID2 := kubecontainer.ContainerID{Type: "test", ID: "2"}
+	cID1 := riocontainer.ContainerID{Type: "test", ID: "1"}
+	cID2 := riocontainer.ContainerID{Type: "test", ID: "2"}
 	containerStatuses := []v1.ContainerStatus{
 		{
 			Name:        "c1",
@@ -650,7 +650,7 @@ func TestSetContainerReadiness(t *testing.T) {
 	verifyReadiness("all ready", &status, true, true, true)
 
 	t.Log("Setting non-existent container readiness should fail.")
-	m.SetContainerReadiness(pod.UID, kubecontainer.ContainerID{Type: "test", ID: "foo"}, true)
+	m.SetContainerReadiness(pod.UID, riocontainer.ContainerID{Type: "test", ID: "foo"}, true)
 	verifyUpdates(t, m, 0)
 	status = expectPodStatus(t, m, pod)
 	verifyReadiness("ignore non-existent", &status, true, true, true)
@@ -663,8 +663,8 @@ func TestSyncBatchCleanupVersions(t *testing.T) {
 	mirrorPod.UID = "mirror-uid"
 	mirrorPod.Name = "mirror_pod"
 	mirrorPod.Annotations = map[string]string{
-		kubetypes.ConfigSourceAnnotationKey: "api",
-		kubetypes.ConfigMirrorAnnotationKey: "mirror",
+		riotypes.ConfigSourceAnnotationKey: "api",
+		riotypes.ConfigMirrorAnnotationKey: "mirror",
 	}
 
 	t.Logf("Orphaned pods should be removed.")
@@ -683,7 +683,7 @@ func TestSyncBatchCleanupVersions(t *testing.T) {
 	m.podManager.AddPod(mirrorPod)
 	staticPod := mirrorPod
 	staticPod.UID = "static-uid"
-	staticPod.Annotations = map[string]string{kubetypes.ConfigSourceAnnotationKey: "file"}
+	staticPod.Annotations = map[string]string{riotypes.ConfigSourceAnnotationKey: "file"}
 	m.podManager.AddPod(staticPod)
 	m.apiStatusVersions[testPod.UID] = 100
 	m.apiStatusVersions[mirrorPod.UID] = 200
@@ -770,12 +770,12 @@ func TestDeletePods(t *testing.T) {
 
 func TestDoNotDeleteMirrorPods(t *testing.T) {
 	staticPod := getTestPod()
-	staticPod.Annotations = map[string]string{kubetypes.ConfigSourceAnnotationKey: "file"}
+	staticPod.Annotations = map[string]string{riotypes.ConfigSourceAnnotationKey: "file"}
 	mirrorPod := getTestPod()
 	mirrorPod.UID = "mirror-12345678"
 	mirrorPod.Annotations = map[string]string{
-		kubetypes.ConfigSourceAnnotationKey: "api",
-		kubetypes.ConfigMirrorAnnotationKey: "mirror",
+		riotypes.ConfigSourceAnnotationKey: "api",
+		riotypes.ConfigMirrorAnnotationKey: "mirror",
 	}
 	t.Logf("Set the deletion timestamp.")
 	mirrorPod.DeletionTimestamp = new(metav1.Time)
@@ -784,8 +784,8 @@ func TestDoNotDeleteMirrorPods(t *testing.T) {
 	m.podManager.AddPod(staticPod)
 	m.podManager.AddPod(mirrorPod)
 	t.Logf("Verify setup.")
-	assert.True(t, kubepod.IsStaticPod(staticPod), "SetUp error: staticPod")
-	assert.True(t, kubepod.IsMirrorPod(mirrorPod), "SetUp error: mirrorPod")
+	assert.True(t, riopod.IsStaticPod(staticPod), "SetUp error: staticPod")
+	assert.True(t, riopod.IsMirrorPod(mirrorPod), "SetUp error: mirrorPod")
 	assert.Equal(t, m.podManager.TranslatePodUID(mirrorPod.UID), staticPod.UID)
 
 	status := getRandomPodStatus()

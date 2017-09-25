@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -56,15 +56,15 @@ type Manager interface {
 // simpleConfigMapManager implements ConfigMap Manager interface with
 // simple operations to apiserver.
 type simpleConfigMapManager struct {
-	kubeClient clientset.Interface
+	rioClient clientset.Interface
 }
 
-func NewSimpleConfigMapManager(kubeClient clientset.Interface) Manager {
-	return &simpleConfigMapManager{kubeClient: kubeClient}
+func NewSimpleConfigMapManager(rioClient clientset.Interface) Manager {
+	return &simpleConfigMapManager{rioClient: rioClient}
 }
 
 func (s *simpleConfigMapManager) GetConfigMap(namespace, name string) (*v1.ConfigMap, error) {
-	return s.kubeClient.Core().ConfigMaps(namespace).Get(name, metav1.GetOptions{})
+	return s.rioClient.Core().ConfigMaps(namespace).Get(name, metav1.GetOptions{})
 }
 
 func (s *simpleConfigMapManager) RegisterPod(pod *v1.Pod) {
@@ -96,7 +96,7 @@ type configMapData struct {
 
 // configMapStore is a local cache of configmaps.
 type configMapStore struct {
-	kubeClient clientset.Interface
+	rioClient clientset.Interface
 	clock      clock.Clock
 
 	lock  sync.Mutex
@@ -106,9 +106,9 @@ type configMapStore struct {
 	getTTL     GetObjectTTLFunc
 }
 
-func newConfigMapStore(kubeClient clientset.Interface, clock clock.Clock, getTTL GetObjectTTLFunc, ttl time.Duration) *configMapStore {
+func newConfigMapStore(rioClient clientset.Interface, clock clock.Clock, getTTL GetObjectTTLFunc, ttl time.Duration) *configMapStore {
 	return &configMapStore{
-		kubeClient: kubeClient,
+		rioClient: rioClient,
 		clock:      clock,
 		items:      make(map[objectKey]*configMapStoreItem),
 		defaultTTL: ttl,
@@ -216,7 +216,7 @@ func (s *configMapStore) Get(namespace, name string) (*v1.ConfigMap, error) {
 			// etcd and apiserver (the cache is eventually consistent).
 			util.FromApiserverCache(&opts)
 		}
-		configMap, err := s.kubeClient.Core().ConfigMaps(namespace).Get(name, opts)
+		configMap, err := s.rioClient.Core().ConfigMaps(namespace).Get(name, opts)
 		if err != nil && !apierrors.IsNotFound(err) && data.configMap == nil && data.err == nil {
 			// Couldn't fetch the latest configmap, but there is no cached data to return.
 			// Return the fetch result instead.
@@ -248,9 +248,9 @@ type cachingConfigMapManager struct {
 	registeredPods map[objectKey]*v1.Pod
 }
 
-func NewCachingConfigMapManager(kubeClient clientset.Interface, getTTL GetObjectTTLFunc) Manager {
+func NewCachingConfigMapManager(rioClient clientset.Interface, getTTL GetObjectTTLFunc) Manager {
 	csm := &cachingConfigMapManager{
-		configMapStore: newConfigMapStore(kubeClient, clock.RealClock{}, getTTL, defaultTTL),
+		configMapStore: newConfigMapStore(rioClient, clock.RealClock{}, getTTL, defaultTTL),
 		registeredPods: make(map[objectKey]*v1.Pod),
 	}
 	return csm

@@ -9,7 +9,7 @@ import (
 )
 
 // Group is the API group for abac
-const GroupName = "abac.authorization.kubernetes.io"
+const GroupName = "abac.authorization.rioos.io"
 
 var SchemeGroupVersion = schema.GroupVersion{Group: GroupName, Version: runtime.APIVersionInternal}
 

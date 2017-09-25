@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -85,7 +85,7 @@ func WithAuthentication(handler http.Handler, mapper genericapirequest.RequestCo
 func Unauthorized(requestContextMapper request.RequestContextMapper, s runtime.NegotiatedSerializer, supportsBasicAuth bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if supportsBasicAuth {
-			w.Header().Set("WWW-Authenticate", `Basic realm="kubernetes-master"`)
+			w.Header().Set("WWW-Authenticate", `Basic realm="rioos-master"`)
 		}
 		ctx, ok := requestContextMapper.Get(req)
 		if !ok {
@@ -112,7 +112,7 @@ func compressUsername(username string) string {
 	// Known internal identities.
 	case username == "admin" ||
 		username == "client" ||
-		username == "kube_proxy" ||
+		username == "rio_proxy" ||
 		username == "nodelet" ||
 		username == "system:serviceaccount:rioos-system:default":
 		return username

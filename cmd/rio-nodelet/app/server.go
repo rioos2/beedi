@@ -59,7 +59,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
@@ -67,10 +67,10 @@ import (
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/util/flock"
-	kubeio "gitlab.com/rioos/beedi/pkg/util/io"
+	rioio "gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/pkg/util/oom"
@@ -94,7 +94,7 @@ node. The nodelet works in terms of a AssemblySpec. A AssemblySpec is a YAML or 
 that describes a pod. The nodelet takes a set of AssemblySpecs that are provided through
 various mechanisms (primarily through the apiserver) and ensures that the containers
 described in those AssemblySpecs are running and healthy. The nodelet doesn't manage
-containers which were not created by Kubernetes.
+containers which were not created by rioos.
 
 Other than from an AssemblySpec from the apiserver, there are three ways that a container
 manifest can be provided to the Nodelet.
@@ -125,15 +125,15 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 	}
 
 	mounter := mount.New(s.ExperimentalMounterPath)
-	var writer kubeio.Writer = &kubeio.StdWriter{}
+	var writer rioio.Writer = &rioio.StdWriter{}
 	if s.Containerized {
 		glog.V(2).Info("Running nodelet in containerized mode (experimental)")
 		mounter = mount.NewNsenterMounter()
-		writer = &kubeio.NsenterWriter{}
+		writer = &rioio.NsenterWriter{}
 	}
 
 	var dockerClient libdocker.Interface
-	if s.ContainerRuntime == kubetypes.DockerContainerRuntime {
+	if s.ContainerRuntime == riotypes.DockerContainerRuntime {
 		dockerClient = libdocker.ConnectToDockerOrDie(s.DockerEndpoint, s.RuntimeRequestTimeout.Duration,
 			s.ImagePullProgressDeadline.Duration)
 	} else {
@@ -146,12 +146,12 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 		Cloud:              nil, // cloud provider might start background processes
 		ContainerManager:   nil,
 		DockerClient:       dockerClient,
-		KubeClient:         nil,
-		ExternalKubeClient: nil,
+		RioClient:         nil,
+		ExternalRioClient: nil,
 		Mounter:            mounter,
 //		NetworkPlugins:     ProbeNetworkPlugins(s.NetworkPluginDir, s.CNIConfDir, s.CNIBinDir),
 		OOMAdjuster:        oom.NewOOMAdjuster(),
-		OSInterface:        kubecontainer.RealOS{},
+		OSInterface:        riocontainer.RealOS{},
 		Writer:             writer,
 //		VolumePlugins:      ProbeVolumePlugins(s.VolumePluginDir),
 		TLSOptions:         tlsOptions,
@@ -318,10 +318,10 @@ func validateConfig(s *options.NodeletServer) error {
 		switch val {
 		case cm.NodeAllocatableEnforcementKey:
 		case cm.SystemReservedEnforcementKey:
-		case cm.KubeReservedEnforcementKey:
+		case cm.RioReservedEnforcementKey:
 			continue
 		default:
-			return fmt.Errorf("invalid option %q specified for EnforceNodeAllocatable setting. Valid options are %q, %q or %q", val, cm.NodeAllocatableEnforcementKey, cm.SystemReservedEnforcementKey, cm.KubeReservedEnforcementKey)
+			return fmt.Errorf("invalid option %q specified for EnforceNodeAllocatable setting. Valid options are %q, %q or %q", val, cm.NodeAllocatableEnforcementKey, cm.SystemReservedEnforcementKey, cm.RioReservedEnforcementKey)
 		}
 	}
 	return nil
@@ -406,7 +406,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	if nodeDeps == nil {
 		var aranClient clientset.Interface
 		var eventClient v1core.EventsGetter
-		var externalKubeClient clientgoclientset.Interface
+		var externalRioClient clientgoclientset.Interface
 		var cloud cloudprovider.Interface
 		if !cloudprovider.IsExternal(s.CloudProvider) && s.CloudProvider != componentconfigv1alpha1.AutoDetectCloudProvider {
 			cloud, err = cloudprovider.InitCloudProvider(s.CloudProvider, s.CloudConfigFile)
@@ -454,7 +454,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 				clientCertificateManager.SetCertificateSigningRequestClient(aranClient.Certificates().CertificateSigningRequests())
 				clientCertificateManager.Start()
 			}
-			externalKubeClient, err = clientgoclientset.NewForConfig(clientConfig)
+			externalRioClient, err = clientgoclientset.NewForConfig(clientConfig)
 			if err != nil {
 				glog.Warningf("New aranClient from clientConfig error: %v", err)
 			}
@@ -482,8 +482,8 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 		}
 
 		nodeDeps.Cloud = cloud
-		nodeDeps.KubeClient = aranClient
-		nodeDeps.ExternalKubeClient = externalKubeClient
+		nodeDeps.RioClient = aranClient
+		nodeDeps.ExternalRioClient = externalRioClient
 		nodeDeps.EventClient = eventClient
 	}
 	nodeName, err := getNodeName(nodeDeps.Cloud, nodeutil.GetHostname(s.HostnameOverride))
@@ -492,8 +492,8 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	}
 
 	if nodeDeps.Auth == nil {
-		// ** RioOS ** for testing 
-		auth, err := BuildAuth(nodeName, nodeDeps.ExternalKubeClient, s.NodeletConfiguration)
+		// ** RioOS ** for testing
+		auth, err := BuildAuth(nodeName, nodeDeps.ExternalRioClient, s.NodeletConfiguration)
 		if err != nil {
 			return err
 		}
@@ -514,7 +514,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 			glog.Infof("--cgroups-per-qos enabled, but --cgroup-root was not specified.  defaulting to /")
 			s.CgroupRoot = "/"
 		}
-		kubeReserved, err := parseResourceList(s.KubeReserved)
+		rioReserved, err := parseResourceList(s.RioReserved)
 		if err != nil {
 			return err
 		}
@@ -547,10 +547,10 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 				CgroupDriver:          s.CgroupDriver,
 				ProtectKernelDefaults: s.ProtectKernelDefaults,
 				NodeAllocatableConfig: cm.NodeAllocatableConfig{
-					KubeReservedCgroupName:   s.KubeReservedCgroup,
+					RioReservedCgroupName:   s.RioReservedCgroup,
 					SystemReservedCgroupName: s.SystemReservedCgroup,
 					EnforceNodeAllocatable:   sets.NewString(s.EnforceNodeAllocatable...),
-					KubeReserved:             kubeReserved,
+					RioReserved:             rioReserved,
 					SystemReserved:           systemReserved,
 					HardEvictionThresholds:   hardEvictionThresholds,
 				},
@@ -784,7 +784,7 @@ func createClientConfig(s *options.NodeletServer) (*restclient.Config, error) {
 	if len(s.APIServerList) == 0 {
 		return nil, fmt.Errorf("no api servers specified")
 	}
-	// TODO: adapt Kube client to support LB over several servers
+	// TODO: adapt rioos client to support LB over several servers
 	if len(s.APIServerList) > 1 {
 		glog.Infof("Multiple api servers specified.  Picking first one")
 	}
@@ -812,7 +812,7 @@ func createClientConfig(s *options.NodeletServer) (*restclient.Config, error) {
 // CreateAPIServerClientConfig generates a client.Config from command line flags,
 // including api-server-list, via createClientConfig and then injects chaos into
 // the configuration via addChaosToClientConfig. This func is exported to support
-// integration with third party nodelet extensions (e.g. kubernetes-mesos).
+// integration with third party nodelet extensions (e.g. rioos-mesos).
 func CreateAPIServerClientConfig(s *options.NodeletServer) (*restclient.Config, error) {
 	clientConfig, err := createClientConfig(s)
 	if err != nil {
@@ -821,8 +821,8 @@ func CreateAPIServerClientConfig(s *options.NodeletServer) (*restclient.Config, 
 
 	clientConfig.ContentType = s.ContentType
 	// Override rioconfig qps/burst settings from flags
-	clientConfig.QPS = float32(s.KubeAPIQPS)
-	clientConfig.Burst = int(s.KubeAPIBurst)
+	clientConfig.QPS = float32(s.RioosAPIQPS)
+	clientConfig.Burst = int(s.RioosAPIBurst)
 
 	addChaosToClientConfig(s, clientConfig)
 	return clientConfig, nil
@@ -843,10 +843,10 @@ func addChaosToClientConfig(s *options.NodeletServer, config *restclient.Config)
 // RunNodelet is responsible for setting up and running a nodelet.  It is used in three different applications:
 //   1 Integration tests
 //   2 Nodelet binary
-//   3 Standalone 'kubernetes' binary
+//   3 Standalone 'rioos' binary
 // Eventually, #2 will be replaced with instances of #3
-func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool) error {
-	hostname := nodeutil.GetHostname(kubeFlags.HostnameOverride)
+func RunNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool) error {
+	hostname := nodeutil.GetHostname(rioFlags.HostnameOverride)
 	// Query the cloud provider for our node name, default to hostname if kcfg.Cloud == nil
 	nodeName, err := getNodeName(nodeDeps.Cloud, hostname)
 	if err != nil {
@@ -860,17 +860,17 @@ func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodele
 	//                prefer this to be done as part of an independent validation step on the
 	//                NodeletConfiguration. But as far as I can tell, we don't have an explicit
 	//                place for validation of the NodeletConfiguration yet.
-	hostNetworkSources, err := kubetypes.GetValidatedSources(nodeCfg.HostNetworkSources)
+	hostNetworkSources, err := riotypes.GetValidatedSources(nodeCfg.HostNetworkSources)
 	if err != nil {
 		return err
 	}
 
-	hostPIDSources, err := kubetypes.GetValidatedSources(nodeCfg.HostPIDSources)
+	hostPIDSources, err := riotypes.GetValidatedSources(nodeCfg.HostPIDSources)
 	if err != nil {
 		return err
 	}
 
-	hostIPCSources, err := kubetypes.GetValidatedSources(nodeCfg.HostIPCSources)
+	hostIPCSources, err := riotypes.GetValidatedSources(nodeCfg.HostIPCSources)
 	if err != nil {
 		return err
 	}
@@ -890,9 +890,9 @@ func RunNodelet(kubeFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodele
 		builder = CreateAndInitNodelet
 	}
 	if nodeDeps.OSInterface == nil {
-		nodeDeps.OSInterface = kubecontainer.RealOS{}
+		nodeDeps.OSInterface = riocontainer.RealOS{}
 	}
-	k, err := builder(nodeCfg, nodeDeps, &kubeFlags.ContainerRuntimeOptions, standaloneMode, kubeFlags.HostnameOverride, kubeFlags.NodeIP, kubeFlags.ProviderID)
+	k, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID)
 	if err != nil {
 		return fmt.Errorf("failed to create nodelet: %v", err)
 	}

@@ -13,8 +13,8 @@ import (
 
 	"github.com/jonboulle/clockwork"
 	"github.com/libvirt/libvirt-go-xml"
-	kubeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/flexvolume"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
@@ -102,8 +102,8 @@ func newContainerTester(t *testing.T, rec *fake.TopLevelRecorder) *containerTest
 	return ct
 }
 
-func (ct *containerTester) setPodSandbox(config *kubeapi.PodSandboxConfig) {
-	psi, _ := metadata.NewPodSandboxInfo(config, fakeCNIConfig, kubeapi.PodSandboxState_SANDBOX_READY, ct.clock)
+func (ct *containerTester) setPodSandbox(config *rioapi.PodSandboxConfig) {
+	psi, _ := metadata.NewPodSandboxInfo(config, fakeCNIConfig, rioapi.PodSandboxState_SANDBOX_READY, ct.clock)
 	sandbox := ct.metadataStore.PodSandbox(config.Metadata.Uid)
 	err := sandbox.Save(
 		func(c *metadata.PodSandboxInfo) (*metadata.PodSandboxInfo, error) {
@@ -119,15 +119,15 @@ func (ct *containerTester) teardown() {
 	os.RemoveAll(ct.tmpDir)
 }
 
-func (ct *containerTester) createContainer(sandbox *kubeapi.PodSandboxConfig, mounts []*kubeapi.Mount) string {
-	req := &kubeapi.CreateContainerRequest{
+func (ct *containerTester) createContainer(sandbox *rioapi.PodSandboxConfig, mounts []*rioapi.Mount) string {
+	req := &rioapi.CreateContainerRequest{
 		PodSandboxId: sandbox.Metadata.Uid,
-		Config: &kubeapi.ContainerConfig{
-			Metadata: &kubeapi.ContainerMetadata{
+		Config: &rioapi.ContainerConfig{
+			Metadata: &rioapi.ContainerMetadata{
 				Name:    fakeContainerName,
 				Attempt: fakeContainerAttempt,
 			},
-			Image: &kubeapi.ImageSpec{
+			Image: &rioapi.ImageSpec{
 				Image: fakeImageName,
 			},
 			Mounts:      mounts,
@@ -146,7 +146,7 @@ func (ct *containerTester) createContainer(sandbox *kubeapi.PodSandboxConfig, mo
 	return containerId
 }
 
-func (ct *containerTester) listContainers(filter *kubeapi.ContainerFilter) []*kubeapi.Container {
+func (ct *containerTester) listContainers(filter *rioapi.ContainerFilter) []*rioapi.Container {
 	containers, err := ct.virtTool.ListContainers(nil)
 	if err != nil {
 		ct.t.Fatalf("ListContainers() failed: %v", err)
@@ -154,7 +154,7 @@ func (ct *containerTester) listContainers(filter *kubeapi.ContainerFilter) []*ku
 	return containers
 }
 
-func (ct *containerTester) containerStatus(containerId string) *kubeapi.ContainerStatus {
+func (ct *containerTester) containerStatus(containerId string) *rioapi.ContainerStatus {
 	status, err := ct.virtTool.ContainerStatus(containerId)
 	if err != nil {
 		ct.t.Errorf("ContainerStatus(): %v", err)
@@ -180,7 +180,7 @@ func (ct *containerTester) removeContainer(containerId string) {
 	}
 }
 
-func (ct *containerTester) verifyContainerRootfsExists(container *kubeapi.Container) bool {
+func (ct *containerTester) verifyContainerRootfsExists(container *rioapi.Container) bool {
 	storagePool, err := ct.storageConn.LookupStoragePoolByName("volumes")
 	if err != nil {
 		ct.t.Fatal("Expected to found 'volumes' storage pool but failed with: %v", err)
@@ -214,8 +214,8 @@ func TestContainerLifecycle(t *testing.T) {
 	if container.Id != containerId {
 		t.Errorf("Bad container id in response: %q instead of %q", containers[0].Id, containerId)
 	}
-	if container.State != kubeapi.ContainerState_CONTAINER_CREATED {
-		t.Errorf("Bad container state: %v instead of %v", containers[0].State, kubeapi.ContainerState_CONTAINER_CREATED)
+	if container.State != rioapi.ContainerState_CONTAINER_CREATED {
+		t.Errorf("Bad container state: %v instead of %v", containers[0].State, rioapi.ContainerState_CONTAINER_CREATED)
 	}
 	if container.Metadata.Name != fakeContainerName {
 		t.Errorf("Bad container name: %q instead of %q", containers[0].Metadata.Name, fakeContainerName)
@@ -223,8 +223,8 @@ func TestContainerLifecycle(t *testing.T) {
 	if container.Metadata.Attempt != fakeContainerAttempt {
 		t.Errorf("Bad container attempt: %d instead of %d", containers[0].Metadata.Attempt, fakeContainerAttempt)
 	}
-	if container.Labels[kubetypes.KubernetesContainerNameLabel] != fakeContainerName {
-		t.Errorf("Bad container name label: %q instead of %q", containers[0].Labels[kubetypes.KubernetesContainerNameLabel], fakeContainerName)
+	if container.Labels[riotypes.RioosContainerNameLabel] != fakeContainerName {
+		t.Errorf("Bad container name label: %q instead of %q", containers[0].Labels[riotypes.RioosContainerNameLabel], fakeContainerName)
 	}
 	if container.Annotations["foo"] != "bar" {
 		t.Errorf("Bad container annotation value: %q instead of %q", containers[0].Annotations["foo"], "bar")
@@ -235,16 +235,16 @@ func TestContainerLifecycle(t *testing.T) {
 	ct.startContainer(containerId)
 
 	status := ct.containerStatus(containerId)
-	if status.State != kubeapi.ContainerState_CONTAINER_RUNNING {
-		t.Errorf("Bad container state: %v instead of %v", status.State, kubeapi.ContainerState_CONTAINER_RUNNING)
+	if status.State != rioapi.ContainerState_CONTAINER_RUNNING {
+		t.Errorf("Bad container state: %v instead of %v", status.State, rioapi.ContainerState_CONTAINER_RUNNING)
 	}
 	ct.rec.Rec("container status after the container is started", status)
 
 	ct.stopContainer(containerId)
 
 	status = ct.containerStatus(containerId)
-	if status.State != kubeapi.ContainerState_CONTAINER_EXITED {
-		t.Errorf("Bad container state: %v instead of %v", status.State, kubeapi.ContainerState_CONTAINER_EXITED)
+	if status.State != rioapi.ContainerState_CONTAINER_EXITED {
+		t.Errorf("Bad container state: %v instead of %v", status.State, rioapi.ContainerState_CONTAINER_EXITED)
 	}
 	if status.Metadata.Name != fakeContainerName {
 		t.Errorf("Bad container name: %q instead of %q", status.Metadata.Name, fakeContainerName)
@@ -252,8 +252,8 @@ func TestContainerLifecycle(t *testing.T) {
 	if status.Metadata.Attempt != fakeContainerAttempt {
 		t.Errorf("Bad container attempt: %d instead of %d", status.Metadata.Attempt, fakeContainerAttempt)
 	}
-	if status.Labels[kubetypes.KubernetesContainerNameLabel] != fakeContainerName {
-		t.Errorf("Bad container name label: %q instead of %q", containers[0].Labels[kubetypes.KubernetesContainerNameLabel], fakeContainerName)
+	if status.Labels[riotypes.RioosContainerNameLabel] != fakeContainerName {
+		t.Errorf("Bad container name label: %q instead of %q", containers[0].Labels[riotypes.RioosContainerNameLabel], fakeContainerName)
 	}
 	if status.Annotations["foo"] != "bar" {
 		t.Errorf("Bad container annotation value: %q instead of %q", status.Annotations["foo"], "bar")
@@ -299,8 +299,8 @@ func TestDomainForcedShutdown(t *testing.T) {
 	ct.rec.Rec("invoking StopContainer()", nil)
 	ct.stopContainer(containerId)
 	status := ct.containerStatus(containerId)
-	if status.State != kubeapi.ContainerState_CONTAINER_EXITED {
-		t.Errorf("Bad container state: %v instead of %v", status.State, kubeapi.ContainerState_CONTAINER_EXITED)
+	if status.State != rioapi.ContainerState_CONTAINER_EXITED {
+		t.Errorf("Bad container state: %v instead of %v", status.State, rioapi.ContainerState_CONTAINER_EXITED)
 	}
 	ct.rec.Rec("container status after the container is stopped", status)
 
@@ -439,9 +439,9 @@ func TestDomainDefinitions(t *testing.T) {
 				}
 			}
 
-			var mounts []*kubeapi.Mount
+			var mounts []*rioapi.Mount
 			for _, m := range tc.mounts {
-				mounts = append(mounts, &kubeapi.Mount{
+				mounts = append(mounts, &rioapi.Mount{
 					HostPath:      filepath.Join(ct.nodeletRootDir, sandbox.Metadata.Uid, "volumes/virtlet~flexvolume_driver", m.name),
 					ContainerPath: m.containerPath,
 				})
@@ -469,18 +469,18 @@ func TestDomainResourceConstraints(t *testing.T) {
 		"VirtletVCPUCount": strconv.Itoa(cpuCount),
 	}
 	ct.setPodSandbox(sandbox)
-	req := &kubeapi.CreateContainerRequest{
+	req := &rioapi.CreateContainerRequest{
 		PodSandboxId: sandbox.Metadata.Uid,
-		Config: &kubeapi.ContainerConfig{
-			Metadata: &kubeapi.ContainerMetadata{
+		Config: &rioapi.ContainerConfig{
+			Metadata: &rioapi.ContainerMetadata{
 				Name:    fakeContainerName,
 				Attempt: fakeContainerAttempt,
 			},
-			Image: &kubeapi.ImageSpec{
+			Image: &rioapi.ImageSpec{
 				Image: fakeImageName,
 			},
-			Linux: &kubeapi.LinuxContainerConfig{
-				Resources: &kubeapi.LinuxContainerResources{
+			Linux: &rioapi.LinuxContainerConfig{
+				Resources: &rioapi.LinuxContainerResources{
 					CpuQuota:           int64(cpuQuota),
 					CpuPeriod:          int64(cpuPeriod),
 					CpuShares:          int64(cpuShares),

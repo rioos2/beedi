@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -21,18 +21,18 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 // Manager provides a probe results cache and channel of updates.
 type Manager interface {
 	// Get returns the cached result for the container with the given ID.
-	Get(kubecontainer.ContainerID) (Result, bool)
+	Get(riocontainer.ContainerID) (Result, bool)
 	// Set sets the cached result for the container with the given ID.
 	// The pod is only included to be sent with the update.
-	Set(kubecontainer.ContainerID, Result, *v1.Pod)
+	Set(riocontainer.ContainerID, Result, *v1.Pod)
 	// Remove clears the cached result for the container with the given ID.
-	Remove(kubecontainer.ContainerID)
+	Remove(riocontainer.ContainerID)
 	// Updates creates a channel that receives an Update whenever its result changes (but not
 	// removed).
 	// NOTE: The current implementation only supports a single updates channel.
@@ -60,7 +60,7 @@ func (r Result) String() string {
 
 // Update is an enum of the types of updates sent over the Updates channel.
 type Update struct {
-	ContainerID kubecontainer.ContainerID
+	ContainerID riocontainer.ContainerID
 	Result      Result
 	PodUID      types.UID
 }
@@ -70,7 +70,7 @@ type manager struct {
 	// guards the cache
 	sync.RWMutex
 	// map of container ID -> probe Result
-	cache map[kubecontainer.ContainerID]Result
+	cache map[riocontainer.ContainerID]Result
 	// channel of updates
 	updates chan Update
 }
@@ -80,26 +80,26 @@ var _ Manager = &manager{}
 // NewManager creates ane returns an empty results manager.
 func NewManager() Manager {
 	return &manager{
-		cache:   make(map[kubecontainer.ContainerID]Result),
+		cache:   make(map[riocontainer.ContainerID]Result),
 		updates: make(chan Update, 20),
 	}
 }
 
-func (m *manager) Get(id kubecontainer.ContainerID) (Result, bool) {
+func (m *manager) Get(id riocontainer.ContainerID) (Result, bool) {
 	m.RLock()
 	defer m.RUnlock()
 	result, found := m.cache[id]
 	return result, found
 }
 
-func (m *manager) Set(id kubecontainer.ContainerID, result Result, pod *v1.Pod) {
+func (m *manager) Set(id riocontainer.ContainerID, result Result, pod *v1.Pod) {
 	if m.setInternal(id, result) {
 		m.updates <- Update{id, result, pod.UID}
 	}
 }
 
 // Internal helper for locked portion of set. Returns whether an update should be sent.
-func (m *manager) setInternal(id kubecontainer.ContainerID, result Result) bool {
+func (m *manager) setInternal(id riocontainer.ContainerID, result Result) bool {
 	m.Lock()
 	defer m.Unlock()
 	prev, exists := m.cache[id]
@@ -110,7 +110,7 @@ func (m *manager) setInternal(id kubecontainer.ContainerID, result Result) bool 
 	return false
 }
 
-func (m *manager) Remove(id kubecontainer.ContainerID) {
+func (m *manager) Remove(id riocontainer.ContainerID) {
 	m.Lock()
 	defer m.Unlock()
 	delete(m.cache, id)

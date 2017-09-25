@@ -7,41 +7,41 @@ import (
 	"testing"
 	"time"
 
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 func TestGetContainersToDeleteInPodWithFilter(t *testing.T) {
-	pod := kubecontainer.PodStatus{
-		ContainerStatuses: []*kubecontainer.ContainerStatus{
+	pod := riocontainer.PodStatus{
+		ContainerStatuses: []*riocontainer.ContainerStatus{
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "1"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "1"},
 				Name:      "foo",
 				CreatedAt: time.Now(),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "2"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "2"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(time.Second),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "3"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "3"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(2 * time.Second),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "4"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "4"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(3 * time.Second),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "5"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "5"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(4 * time.Second),
-				State:     kubecontainer.ContainerStateRunning,
+				State:     riocontainer.ContainerStateRunning,
 			},
 		},
 	}
@@ -52,15 +52,15 @@ func TestGetContainersToDeleteInPodWithFilter(t *testing.T) {
 	}{
 		{
 			0,
-			[]*kubecontainer.ContainerStatus{pod.ContainerStatuses[3], pod.ContainerStatuses[2], pod.ContainerStatuses[1]},
+			[]*riocontainer.ContainerStatus{pod.ContainerStatuses[3], pod.ContainerStatuses[2], pod.ContainerStatuses[1]},
 		},
 		{
 			1,
-			[]*kubecontainer.ContainerStatus{pod.ContainerStatuses[2], pod.ContainerStatuses[1]},
+			[]*riocontainer.ContainerStatus{pod.ContainerStatuses[2], pod.ContainerStatuses[1]},
 		},
 		{
 			2,
-			[]*kubecontainer.ContainerStatus{pod.ContainerStatuses[1]},
+			[]*riocontainer.ContainerStatus{pod.ContainerStatuses[1]},
 		},
 	}
 
@@ -73,37 +73,37 @@ func TestGetContainersToDeleteInPodWithFilter(t *testing.T) {
 }
 
 func TestGetContainersToDeleteInPod(t *testing.T) {
-	pod := kubecontainer.PodStatus{
-		ContainerStatuses: []*kubecontainer.ContainerStatus{
+	pod := riocontainer.PodStatus{
+		ContainerStatuses: []*riocontainer.ContainerStatus{
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "1"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "1"},
 				Name:      "foo",
 				CreatedAt: time.Now(),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "2"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "2"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(time.Second),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "3"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "3"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(2 * time.Second),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "4"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "4"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(3 * time.Second),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "5"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "5"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(4 * time.Second),
-				State:     kubecontainer.ContainerStateRunning,
+				State:     riocontainer.ContainerStateRunning,
 			},
 		},
 	}
@@ -114,15 +114,15 @@ func TestGetContainersToDeleteInPod(t *testing.T) {
 	}{
 		{
 			0,
-			[]*kubecontainer.ContainerStatus{pod.ContainerStatuses[3], pod.ContainerStatuses[2], pod.ContainerStatuses[1], pod.ContainerStatuses[0]},
+			[]*riocontainer.ContainerStatus{pod.ContainerStatuses[3], pod.ContainerStatuses[2], pod.ContainerStatuses[1], pod.ContainerStatuses[0]},
 		},
 		{
 			1,
-			[]*kubecontainer.ContainerStatus{pod.ContainerStatuses[2], pod.ContainerStatuses[1], pod.ContainerStatuses[0]},
+			[]*riocontainer.ContainerStatus{pod.ContainerStatuses[2], pod.ContainerStatuses[1], pod.ContainerStatuses[0]},
 		},
 		{
 			2,
-			[]*kubecontainer.ContainerStatus{pod.ContainerStatuses[1], pod.ContainerStatuses[0]},
+			[]*riocontainer.ContainerStatus{pod.ContainerStatuses[1], pod.ContainerStatuses[0]},
 		},
 	}
 
@@ -135,37 +135,37 @@ func TestGetContainersToDeleteInPod(t *testing.T) {
 }
 
 func TestGetContainersToDeleteInPodWithNoMatch(t *testing.T) {
-	pod := kubecontainer.PodStatus{
-		ContainerStatuses: []*kubecontainer.ContainerStatus{
+	pod := riocontainer.PodStatus{
+		ContainerStatuses: []*riocontainer.ContainerStatus{
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "1"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "1"},
 				Name:      "foo",
 				CreatedAt: time.Now(),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "2"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "2"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(time.Second),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "3"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "3"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(2 * time.Second),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "4"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "4"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(3 * time.Second),
-				State:     kubecontainer.ContainerStateExited,
+				State:     riocontainer.ContainerStateExited,
 			},
 			{
-				ID:        kubecontainer.ContainerID{Type: "test", ID: "5"},
+				ID:        riocontainer.ContainerID{Type: "test", ID: "5"},
 				Name:      "bar",
 				CreatedAt: time.Now().Add(4 * time.Second),
-				State:     kubecontainer.ContainerStateRunning,
+				State:     riocontainer.ContainerStateRunning,
 			},
 		},
 	}
@@ -176,7 +176,7 @@ func TestGetContainersToDeleteInPodWithNoMatch(t *testing.T) {
 	}{
 		{
 			"abc",
-			[]*kubecontainer.ContainerStatus{},
+			[]*riocontainer.ContainerStatus{},
 		},
 	}
 

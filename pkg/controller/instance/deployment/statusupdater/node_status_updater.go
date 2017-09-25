@@ -49,7 +49,7 @@ type nodeStatusUpdater struct {
 //
 func (nsu *nodeStatusUpdater) UpdateNodeStatuses() error {
 	// 	// TODO: investigate right behavior if nodeName is empty
-	// 	// kubernetes/kubernetes/issues/37777
+	// 	// rioos/rioos/issues/37777
 	// 	nodesToUpdate := nsu.actualStateOfWorld.GetVolumesToReportAttached()
 	// 	for nodeName, deployedInstances := range nodesToUpdate {
 	// 		nodeObj, err := nsu.nodeLister.Get(string(nodeName))

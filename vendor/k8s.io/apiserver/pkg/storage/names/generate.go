@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -35,7 +35,7 @@ type NameGenerator interface {
 type simpleNameGenerator struct{}
 
 // SimpleNameGenerator is a generator that returns the name plus a random suffix of five alphanumerics
-// when a name is requested. The string is guaranteed to not exceed the length of a standard Kubernetes
+// when a name is requested. The string is guaranteed to not exceed the length of a standard Rioos
 // name (63 characters)
 var SimpleNameGenerator NameGenerator = simpleNameGenerator{}
 

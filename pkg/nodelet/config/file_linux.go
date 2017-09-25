@@ -1,7 +1,7 @@
 // +build linux
 
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -29,7 +29,7 @@ import (
 	"golang.org/x/exp/inotify"
 
 	"k8s.io/api/core/v1"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 type podEventType int
@@ -47,7 +47,7 @@ func (s *sourceFile) watch() error {
 			return err
 		}
 		// Emit an update with an empty PodList to allow FileSource to be marked as seen
-		s.updates <- kubetypes.PodUpdate{Pods: []*v1.Pod{}, Op: kubetypes.SET_POD, Source: kubetypes.FileSource}
+		s.updates <- riotypes.PodUpdate{Pods: []*v1.Pod{}, Op: riotypes.SET_POD, Source: riotypes.FileSource}
 		return fmt.Errorf("path does not exist, ignoring")
 	}
 

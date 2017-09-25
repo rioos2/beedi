@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/probe"
 )
@@ -255,9 +255,9 @@ func TestUpdatePodStatus(t *testing.T) {
 		{testPodUID, probedUnready.Name, readiness}: {},
 		{testPodUID, terminated.Name, readiness}:    {},
 	}
-	m.readinessManager.Set(kubecontainer.ParseContainerID(probedReady.ContainerID), results.Success, &v1.Pod{})
-	m.readinessManager.Set(kubecontainer.ParseContainerID(probedUnready.ContainerID), results.Failure, &v1.Pod{})
-	m.readinessManager.Set(kubecontainer.ParseContainerID(terminated.ContainerID), results.Success, &v1.Pod{})
+	m.readinessManager.Set(riocontainer.ParseContainerID(probedReady.ContainerID), results.Success, &v1.Pod{})
+	m.readinessManager.Set(riocontainer.ParseContainerID(probedUnready.ContainerID), results.Failure, &v1.Pod{})
+	m.readinessManager.Set(riocontainer.ParseContainerID(terminated.ContainerID), results.Success, &v1.Pod{})
 
 	m.UpdatePodStatus(testPodUID, &podStatus)
 
@@ -292,7 +292,7 @@ func TestUpdateReadiness(t *testing.T) {
 	defer func() {
 		close(stopCh)
 		// Send an update to exit updateReadiness()
-		m.readinessManager.Set(kubecontainer.ContainerID{}, results.Success, &v1.Pod{})
+		m.readinessManager.Set(riocontainer.ContainerID{}, results.Success, &v1.Pod{})
 	}()
 
 	exec := syncExecProber{}

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -35,7 +35,7 @@ func TestSandboxNameRoundTrip(t *testing.T) {
 }
 
 func TestNonParsableSandboxNames(t *testing.T) {
-	// All names must start with the kubernetes prefix "k8s".
+	// All names must start with the rioos prefix "k8s".
 	_, err := parseSandboxName("owner_POD_foo_bar_iamuid_4")
 	assert.Error(t, err)
 
@@ -68,7 +68,7 @@ func TestContainerNameRoundTrip(t *testing.T) {
 }
 
 func TestNonParsableContainerNames(t *testing.T) {
-	// All names must start with the kubernetes prefix "k8s".
+	// All names must start with the rioos prefix "k8s".
 	_, err := parseContainerName("owner_frontend_foo_bar_iamuid_4")
 	assert.Error(t, err)
 

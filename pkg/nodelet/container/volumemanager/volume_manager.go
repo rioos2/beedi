@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -31,7 +31,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
@@ -140,7 +140,7 @@ type VolumeManager interface {
 // NewVolumeManager returns a new concrete instance implementing the
 // VolumeManager interface.
 //
-// kubeClient - kubeClient is the kube API client used by DesiredStateOfWorldPopulator
+// rioClient - rioClient is the rio API client used by DesiredStateOfWorldPopulator
 //   to communicate with the API server to fetch PV and PVC objects
 // volumePluginMgr - the volume plugin manager used to access volume plugins.
 //   Must be pre-initialized.
@@ -149,9 +149,9 @@ func NewVolumeManager(
 	nodeName k8stypes.NodeName,
 	podManager pod.Manager,
 	podStatusProvider status.PodStatusProvider,
-	kubeClient clientset.Interface,
+	rioClient clientset.Interface,
 	volumePluginMgr *volume.VolumePluginMgr,
-	kubeContainerRuntime kubecontainer.Runtime,
+	rioContainerRuntime riocontainer.Runtime,
 	mounter mount.Interface,
 	nodeletPodsDir string,
 	recorder record.EventRecorder,
@@ -159,12 +159,12 @@ func NewVolumeManager(
 	keepTerminatedPodVolumes bool) VolumeManager {
 
 	vm := &volumeManager{
-		kubeClient:          kubeClient,
+		rioClient:          rioClient,
 		volumePluginMgr:     volumePluginMgr,
 		desiredStateOfWorld: cache.NewDesiredStateOfWorld(volumePluginMgr),
 		actualStateOfWorld:  cache.NewActualStateOfWorld(nodeName, volumePluginMgr),
 		operationExecutor: operationexecutor.NewOperationExecutor(operationexecutor.NewOperationGenerator(
-			kubeClient,
+			rioClient,
 			volumePluginMgr,
 			recorder,
 			checkNodeCapabilitiesBeforeMount),
@@ -172,16 +172,16 @@ func NewVolumeManager(
 	}
 
 	vm.desiredStateOfWorldPopulator = populator.NewDesiredStateOfWorldPopulator(
-		kubeClient,
+		rioClient,
 		desiredStateOfWorldPopulatorLoopSleepPeriod,
 		desiredStateOfWorldPopulatorGetPodStatusRetryDuration,
 		podManager,
 		podStatusProvider,
 		vm.desiredStateOfWorld,
-		kubeContainerRuntime,
+		rioContainerRuntime,
 		keepTerminatedPodVolumes)
 	vm.reconciler = reconciler.NewReconciler(
-		kubeClient,
+		rioClient,
 		controllerAttachDetachEnabled,
 		reconcilerLoopSleepPeriod,
 		reconcilerSyncStatesSleepPeriod,
@@ -200,9 +200,9 @@ func NewVolumeManager(
 
 // volumeManager implements the VolumeManager interface
 type volumeManager struct {
-	// kubeClient is the kube API client used by DesiredStateOfWorldPopulator to
+	// rioClient is the rio API client used by DesiredStateOfWorldPopulator to
 	// communicate with the API server to fetch PV and PVC objects
-	kubeClient clientset.Interface
+	rioClient clientset.Interface
 
 	// volumePluginMgr is the volume plugin manager used to access volume
 	// plugins. It must be pre-initialized.

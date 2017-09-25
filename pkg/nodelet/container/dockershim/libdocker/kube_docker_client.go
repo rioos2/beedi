@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -36,11 +36,11 @@ import (
 	"golang.org/x/net/context"
 )
 
-// kubeDockerClient is a wrapped layer of docker client for nodelet internal use. This layer is added to:
+// rioDockerClient is a wrapped layer of docker client for nodelet internal use. This layer is added to:
 //	1) Redirect stream for exec and attach operations.
 //	2) Wrap the context in this layer to make the Interface cleaner.
 //	3) Stabilize the Interface. The engine-api is still under active development, the interface
-//	is not stabilized yet. However, the Interface is used in many files in Kubernetes, we may
+//	is not stabilized yet. However, the Interface is used in many files in Rioos, we may
 //	not want to change the interface frequently. With this layer, we can port the engine api to the
 //	Interface to avoid changing Interface as much as possible.
 //	(See
@@ -49,7 +49,7 @@ import (
 //	  * https://github.com/docker/engine-api/pull/140)
 // TODO(random-liu): Swith to new docker interface by refactoring the functions in the old Interface
 // one by one.
-type kubeDockerClient struct {
+type rioDockerClient struct {
 	// timeout is the timeout of short running docker operations.
 	timeout time.Duration
 	// If no pulling progress is made before imagePullProgressDeadline, the image pulling will be cancelled.
@@ -59,15 +59,15 @@ type kubeDockerClient struct {
 	client                    *dockerapi.Client
 }
 
-// Make sure that kubeDockerClient implemented the Interface.
-var _ Interface = &kubeDockerClient{}
+// Make sure that rioDockerClient implemented the Interface.
+var _ Interface = &rioDockerClient{}
 
 // There are 2 kinds of docker operations categorized by running time:
 // * Long running operation: The long running operation could run for arbitrary long time, and the running time
 // usually depends on some uncontrollable factors. These operations include: PullImage, Logs, StartExec, AttachToContainer.
 // * Non-long running operation: Given the maximum load of the system, the non-long running operation should finish
 // in expected and usually short time. These include all other operations.
-// kubeDockerClient only applies timeout on non-long running operations.
+// rioDockerClient only applies timeout on non-long running operations.
 const (
 	// defaultTimeout is the default timeout of short running docker operations.
 	// Value is slightly offset from 2 minutes to make timeouts due to this
@@ -81,14 +81,14 @@ const (
 	defaultImagePullingProgressReportInterval = 10 * time.Second
 )
 
-// newKubeDockerClient creates an kubeDockerClient from an existing docker client. If requestTimeout is 0,
+// newRioDockerClient creates an rioDockerClient from an existing docker client. If requestTimeout is 0,
 // defaultTimeout will be applied.
-func newKubeDockerClient(dockerClient *dockerapi.Client, requestTimeout, imagePullProgressDeadline time.Duration) Interface {
+func newRioDockerClient(dockerClient *dockerapi.Client, requestTimeout, imagePullProgressDeadline time.Duration) Interface {
 	if requestTimeout == 0 {
 		requestTimeout = defaultTimeout
 	}
 
-	k := &kubeDockerClient{
+	k := &rioDockerClient{
 		client:                    dockerClient,
 		timeout:                   requestTimeout,
 		imagePullProgressDeadline: imagePullProgressDeadline,
@@ -105,7 +105,7 @@ func newKubeDockerClient(dockerClient *dockerapi.Client, requestTimeout, imagePu
 	return k
 }
 
-func (d *kubeDockerClient) ListContainers(options dockertypes.ContainerListOptions) ([]dockertypes.Container, error) {
+func (d *rioDockerClient) ListContainers(options dockertypes.ContainerListOptions) ([]dockertypes.Container, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	containers, err := d.client.ContainerList(ctx, options)
@@ -118,7 +118,7 @@ func (d *kubeDockerClient) ListContainers(options dockertypes.ContainerListOptio
 	return containers, nil
 }
 
-func (d *kubeDockerClient) InspectContainer(id string) (*dockertypes.ContainerJSON, error) {
+func (d *rioDockerClient) InspectContainer(id string) (*dockertypes.ContainerJSON, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	containerJSON, err := d.client.ContainerInspect(ctx, id)
@@ -131,7 +131,7 @@ func (d *kubeDockerClient) InspectContainer(id string) (*dockertypes.ContainerJS
 	return &containerJSON, nil
 }
 
-func (d *kubeDockerClient) CreateContainer(opts dockertypes.ContainerCreateConfig) (*dockertypes.ContainerCreateResponse, error) {
+func (d *rioDockerClient) CreateContainer(opts dockertypes.ContainerCreateConfig) (*dockertypes.ContainerCreateResponse, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	// we provide an explicit default shm size as to not depend on docker daemon.
@@ -149,7 +149,7 @@ func (d *kubeDockerClient) CreateContainer(opts dockertypes.ContainerCreateConfi
 	return &createResp, nil
 }
 
-func (d *kubeDockerClient) StartContainer(id string) error {
+func (d *rioDockerClient) StartContainer(id string) error {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	err := d.client.ContainerStart(ctx, id)
@@ -160,7 +160,7 @@ func (d *kubeDockerClient) StartContainer(id string) error {
 }
 
 // Stopping an already stopped container will not cause an error in engine-v1.
-func (d *kubeDockerClient) StopContainer(id string, timeout int) error {
+func (d *rioDockerClient) StopContainer(id string, timeout int) error {
 	ctx, cancel := d.getCustomTimeoutContext(time.Duration(timeout) * time.Second)
 	defer cancel()
 	err := d.client.ContainerStop(ctx, id, timeout)
@@ -170,7 +170,7 @@ func (d *kubeDockerClient) StopContainer(id string, timeout int) error {
 	return err
 }
 
-func (d *kubeDockerClient) RemoveContainer(id string, opts dockertypes.ContainerRemoveOptions) error {
+func (d *rioDockerClient) RemoveContainer(id string, opts dockertypes.ContainerRemoveOptions) error {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	err := d.client.ContainerRemove(ctx, id, opts)
@@ -180,7 +180,7 @@ func (d *kubeDockerClient) RemoveContainer(id string, opts dockertypes.Container
 	return err
 }
 
-func (d *kubeDockerClient) inspectImageRaw(ref string) (*dockertypes.ImageInspect, error) {
+func (d *rioDockerClient) inspectImageRaw(ref string) (*dockertypes.ImageInspect, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, _, err := d.client.ImageInspectWithRaw(ctx, ref, true)
@@ -197,7 +197,7 @@ func (d *kubeDockerClient) inspectImageRaw(ref string) (*dockertypes.ImageInspec
 	return &resp, nil
 }
 
-func (d *kubeDockerClient) InspectImageByID(imageID string) (*dockertypes.ImageInspect, error) {
+func (d *rioDockerClient) InspectImageByID(imageID string) (*dockertypes.ImageInspect, error) {
 	resp, err := d.inspectImageRaw(imageID)
 	if err != nil {
 		return nil, err
@@ -209,7 +209,7 @@ func (d *kubeDockerClient) InspectImageByID(imageID string) (*dockertypes.ImageI
 	return resp, nil
 }
 
-func (d *kubeDockerClient) InspectImageByRef(imageRef string) (*dockertypes.ImageInspect, error) {
+func (d *rioDockerClient) InspectImageByRef(imageRef string) (*dockertypes.ImageInspect, error) {
 	resp, err := d.inspectImageRaw(imageRef)
 	if err != nil {
 		return nil, err
@@ -221,7 +221,7 @@ func (d *kubeDockerClient) InspectImageByRef(imageRef string) (*dockertypes.Imag
 	return resp, nil
 }
 
-func (d *kubeDockerClient) ImageHistory(id string) ([]dockertypes.ImageHistory, error) {
+func (d *rioDockerClient) ImageHistory(id string) ([]dockertypes.ImageHistory, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, err := d.client.ImageHistory(ctx, id)
@@ -231,7 +231,7 @@ func (d *kubeDockerClient) ImageHistory(id string) ([]dockertypes.ImageHistory, 
 	return resp, err
 }
 
-func (d *kubeDockerClient) ListImages(opts dockertypes.ImageListOptions) ([]dockertypes.Image, error) {
+func (d *rioDockerClient) ListImages(opts dockertypes.ImageListOptions) ([]dockertypes.Image, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	images, err := d.client.ImageList(ctx, opts)
@@ -340,7 +340,7 @@ func (p *progressReporter) stop() {
 	close(p.stopCh)
 }
 
-func (d *kubeDockerClient) PullImage(image string, auth dockertypes.AuthConfig, opts dockertypes.ImagePullOptions) error {
+func (d *rioDockerClient) PullImage(image string, auth dockertypes.AuthConfig, opts dockertypes.ImagePullOptions) error {
 	// RegistryAuth is the base64 encoded credentials for the registry
 	base64Auth, err := base64EncodeAuth(auth)
 	if err != nil {
@@ -375,7 +375,7 @@ func (d *kubeDockerClient) PullImage(image string, auth dockertypes.AuthConfig, 
 	return nil
 }
 
-func (d *kubeDockerClient) RemoveImage(image string, opts dockertypes.ImageRemoveOptions) ([]dockertypes.ImageDelete, error) {
+func (d *rioDockerClient) RemoveImage(image string, opts dockertypes.ImageRemoveOptions) ([]dockertypes.ImageDelete, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, err := d.client.ImageRemove(ctx, image, opts)
@@ -388,7 +388,7 @@ func (d *kubeDockerClient) RemoveImage(image string, opts dockertypes.ImageRemov
 	return resp, err
 }
 
-func (d *kubeDockerClient) Logs(id string, opts dockertypes.ContainerLogsOptions, sopts StreamOptions) error {
+func (d *rioDockerClient) Logs(id string, opts dockertypes.ContainerLogsOptions, sopts StreamOptions) error {
 	ctx, cancel := d.getCancelableContext()
 	defer cancel()
 	resp, err := d.client.ContainerLogs(ctx, id, opts)
@@ -402,7 +402,7 @@ func (d *kubeDockerClient) Logs(id string, opts dockertypes.ContainerLogsOptions
 	return d.redirectResponseToOutputStream(sopts.RawTerminal, sopts.OutputStream, sopts.ErrorStream, resp)
 }
 
-func (d *kubeDockerClient) Version() (*dockertypes.Version, error) {
+func (d *rioDockerClient) Version() (*dockertypes.Version, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, err := d.client.ServerVersion(ctx)
@@ -415,7 +415,7 @@ func (d *kubeDockerClient) Version() (*dockertypes.Version, error) {
 	return &resp, nil
 }
 
-func (d *kubeDockerClient) Info() (*dockertypes.Info, error) {
+func (d *rioDockerClient) Info() (*dockertypes.Info, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, err := d.client.Info(ctx)
@@ -429,7 +429,7 @@ func (d *kubeDockerClient) Info() (*dockertypes.Info, error) {
 }
 
 // TODO(random-liu): Add unit test for exec and attach functions, just like what go-dockerclient did.
-func (d *kubeDockerClient) CreateExec(id string, opts dockertypes.ExecConfig) (*dockertypes.ContainerExecCreateResponse, error) {
+func (d *rioDockerClient) CreateExec(id string, opts dockertypes.ExecConfig) (*dockertypes.ContainerExecCreateResponse, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, err := d.client.ContainerExecCreate(ctx, id, opts)
@@ -442,7 +442,7 @@ func (d *kubeDockerClient) CreateExec(id string, opts dockertypes.ExecConfig) (*
 	return &resp, nil
 }
 
-func (d *kubeDockerClient) StartExec(startExec string, opts dockertypes.ExecStartCheck, sopts StreamOptions) error {
+func (d *rioDockerClient) StartExec(startExec string, opts dockertypes.ExecStartCheck, sopts StreamOptions) error {
 	ctx, cancel := d.getCancelableContext()
 	defer cancel()
 	if opts.Detach {
@@ -466,7 +466,7 @@ func (d *kubeDockerClient) StartExec(startExec string, opts dockertypes.ExecStar
 	return d.holdHijackedConnection(sopts.RawTerminal || opts.Tty, sopts.InputStream, sopts.OutputStream, sopts.ErrorStream, resp)
 }
 
-func (d *kubeDockerClient) InspectExec(id string) (*dockertypes.ContainerExecInspect, error) {
+func (d *rioDockerClient) InspectExec(id string) (*dockertypes.ContainerExecInspect, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	resp, err := d.client.ContainerExecInspect(ctx, id)
@@ -479,7 +479,7 @@ func (d *kubeDockerClient) InspectExec(id string) (*dockertypes.ContainerExecIns
 	return &resp, nil
 }
 
-func (d *kubeDockerClient) AttachToContainer(id string, opts dockertypes.ContainerAttachOptions, sopts StreamOptions) error {
+func (d *rioDockerClient) AttachToContainer(id string, opts dockertypes.ContainerAttachOptions, sopts StreamOptions) error {
 	ctx, cancel := d.getCancelableContext()
 	defer cancel()
 	resp, err := d.client.ContainerAttach(ctx, id, opts)
@@ -493,7 +493,7 @@ func (d *kubeDockerClient) AttachToContainer(id string, opts dockertypes.Contain
 	return d.holdHijackedConnection(sopts.RawTerminal, sopts.InputStream, sopts.OutputStream, sopts.ErrorStream, resp)
 }
 
-func (d *kubeDockerClient) ResizeExecTTY(id string, height, width int) error {
+func (d *rioDockerClient) ResizeExecTTY(id string, height, width int) error {
 	ctx, cancel := d.getCancelableContext()
 	defer cancel()
 	return d.client.ContainerExecResize(ctx, id, dockertypes.ResizeOptions{
@@ -502,7 +502,7 @@ func (d *kubeDockerClient) ResizeExecTTY(id string, height, width int) error {
 	})
 }
 
-func (d *kubeDockerClient) ResizeContainerTTY(id string, height, width int) error {
+func (d *rioDockerClient) ResizeContainerTTY(id string, height, width int) error {
 	ctx, cancel := d.getCancelableContext()
 	defer cancel()
 	return d.client.ContainerResize(ctx, id, dockertypes.ResizeOptions{
@@ -513,7 +513,7 @@ func (d *kubeDockerClient) ResizeContainerTTY(id string, height, width int) erro
 
 // redirectResponseToOutputStream redirect the response stream to stdout and stderr. When tty is true, all stream will
 // only be redirected to stdout.
-func (d *kubeDockerClient) redirectResponseToOutputStream(tty bool, outputStream, errorStream io.Writer, resp io.Reader) error {
+func (d *rioDockerClient) redirectResponseToOutputStream(tty bool, outputStream, errorStream io.Writer, resp io.Reader) error {
 	if outputStream == nil {
 		outputStream = ioutil.Discard
 	}
@@ -531,7 +531,7 @@ func (d *kubeDockerClient) redirectResponseToOutputStream(tty bool, outputStream
 
 // holdHijackedConnection hold the HijackedResponse, redirect the inputStream to the connection, and redirect the response
 // stream to stdout and stderr. NOTE: If needed, we could also add context in this function.
-func (d *kubeDockerClient) holdHijackedConnection(tty bool, inputStream io.Reader, outputStream, errorStream io.Writer, resp dockertypes.HijackedResponse) error {
+func (d *rioDockerClient) holdHijackedConnection(tty bool, inputStream io.Reader, outputStream, errorStream io.Writer, resp dockertypes.HijackedResponse) error {
 	receiveStdout := make(chan error)
 	if outputStream != nil || errorStream != nil {
 		go func() {
@@ -561,17 +561,17 @@ func (d *kubeDockerClient) holdHijackedConnection(tty bool, inputStream io.Reade
 
 // getCancelableContext returns a new cancelable context. For long running requests without timeout, we use cancelable
 // context to avoid potential resource leak, although the current implementation shouldn't leak resource.
-func (d *kubeDockerClient) getCancelableContext() (context.Context, context.CancelFunc) {
+func (d *rioDockerClient) getCancelableContext() (context.Context, context.CancelFunc) {
 	return context.WithCancel(context.Background())
 }
 
 // getTimeoutContext returns a new context with default request timeout
-func (d *kubeDockerClient) getTimeoutContext() (context.Context, context.CancelFunc) {
+func (d *rioDockerClient) getTimeoutContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), d.timeout)
 }
 
 // getCustomTimeoutContext returns a new context with a specific request timeout
-func (d *kubeDockerClient) getCustomTimeoutContext(timeout time.Duration) (context.Context, context.CancelFunc) {
+func (d *rioDockerClient) getCustomTimeoutContext(timeout time.Duration) (context.Context, context.CancelFunc) {
 	// Pick the larger of the two
 	if d.timeout > timeout {
 		timeout = d.timeout

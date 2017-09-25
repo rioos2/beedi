@@ -15,20 +15,20 @@ func TestValidateStorageClass(t *testing.T) {
 		{
 			// empty parameters
 			ObjectMeta:  metav1.ObjectMeta{Name: "foo"},
-			Provisioner: "kubernetes.io/foo-provisioner",
+			Provisioner: "rioos.io/foo-provisioner",
 			Parameters:  map[string]string{},
 		},
 		{
 			// nil parameters
 			ObjectMeta:  metav1.ObjectMeta{Name: "foo"},
-			Provisioner: "kubernetes.io/foo-provisioner",
+			Provisioner: "rioos.io/foo-provisioner",
 		},
 		{
 			// some parameters
 			ObjectMeta:  metav1.ObjectMeta{Name: "foo"},
-			Provisioner: "kubernetes.io/foo-provisioner",
+			Provisioner: "rioos.io/foo-provisioner",
 			Parameters: map[string]string{
-				"kubernetes.io/foo-parameter": "free/form/string",
+				"rioos.io/foo-parameter": "free/form/string",
 				"foo-parameter":               "free-form-string",
 				"foo-parameter2":              "{\"embedded\": \"json\", \"with\": {\"structures\":\"inside\"}}",
 			},
@@ -55,15 +55,15 @@ func TestValidateStorageClass(t *testing.T) {
 	errorCases := map[string]storage.StorageClass{
 		"namespace is present": {
 			ObjectMeta:  metav1.ObjectMeta{Name: "foo", Namespace: "bar"},
-			Provisioner: "kubernetes.io/foo-provisioner",
+			Provisioner: "rioos.io/foo-provisioner",
 		},
 		"invalid provisioner": {
 			ObjectMeta:  metav1.ObjectMeta{Name: "foo"},
-			Provisioner: "kubernetes.io/invalid/provisioner",
+			Provisioner: "rioos.io/invalid/provisioner",
 		},
 		"invalid empty parameter name": {
 			ObjectMeta:  metav1.ObjectMeta{Name: "foo"},
-			Provisioner: "kubernetes.io/foo",
+			Provisioner: "rioos.io/foo",
 			Parameters: map[string]string{
 				"": "value",
 			},
@@ -74,7 +74,7 @@ func TestValidateStorageClass(t *testing.T) {
 		},
 		"too long parameters": {
 			ObjectMeta:  metav1.ObjectMeta{Name: "foo"},
-			Provisioner: "kubernetes.io/foo",
+			Provisioner: "rioos.io/foo",
 			Parameters:  longParameters,
 		},
 	}

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package kuberuntime
+package rioruntime
 
 import (
 	"errors"
@@ -27,7 +27,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kubetypes "k8s.io/apimachinery/pkg/types"
+	riotypes "k8s.io/apimachinery/pkg/types"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/flowcontrol"
@@ -36,7 +36,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
@@ -49,7 +49,7 @@ import (
 
 const (
 	// The api version of nodelet runtime api
-	kubeRuntimeAPIVersion = "0.1.0"
+	rioRuntimeAPIVersion = "0.1.0"
 	// The root directory for pod logs
 	podLogsRootDirectory = "/var/log/pods"
 	// A minimal shutdown window for avoiding unnecessary SIGKILLs
@@ -66,14 +66,14 @@ var (
 
 // A subset of the pod.Manager interface extracted for garbage collection purposes.
 type podGetter interface {
-	GetPodByUID(kubetypes.UID) (*v1.Pod, bool)
+	GetPodByUID(riotypes.UID) (*v1.Pod, bool)
 }
 
-type kubeGenericRuntimeManager struct {
+type rioGenericRuntimeManager struct {
 	runtimeName         string
 	recorder            record.EventRecorder
-	osInterface         kubecontainer.OSInterface
-	containerRefManager *kubecontainer.RefManager
+	osInterface         riocontainer.OSInterface
+	containerRefManager *riocontainer.RefManager
 
 	// machineInfo contains the machine information.
 	machineInfo *cadvisorapi.MachineInfo
@@ -85,10 +85,10 @@ type kubeGenericRuntimeManager struct {
 	keyring credentialprovider.DockerKeyring
 
 	// Runner of lifecycle events.
-	runner kubecontainer.HandlerRunner
+	runner riocontainer.HandlerRunner
 
 	// RuntimeHelper that wraps nodelet to generate runtime container options.
-	runtimeHelper kubecontainer.RuntimeHelper
+	runtimeHelper riocontainer.RuntimeHelper
 
 	// Health check results.
 	livenessManager proberesults.Manager
@@ -107,21 +107,21 @@ type kubeGenericRuntimeManager struct {
 	versionCache *cache.ObjectCache
 }
 
-type KubeGenericRuntime interface {
-	kubecontainer.Runtime
-	kubecontainer.IndirectStreamingRuntime
-	kubecontainer.ContainerCommandRunner
+type RioGenericRuntime interface {
+	riocontainer.Runtime
+	riocontainer.IndirectStreamingRuntime
+	riocontainer.ContainerCommandRunner
 }
 
-// NewKubeGenericRuntimeManager creates a new kubeGenericRuntimeManager
-func NewKubeGenericRuntimeManager(
+// NewRioGenericRuntimeManager creates a new rioGenericRuntimeManager
+func NewRioGenericRuntimeManager(
 	recorder record.EventRecorder,
 	livenessManager proberesults.Manager,
-	containerRefManager *kubecontainer.RefManager,
+	containerRefManager *riocontainer.RefManager,
 	machineInfo *cadvisorapi.MachineInfo,
 	podGetter podGetter,
-	osInterface kubecontainer.OSInterface,
-	runtimeHelper kubecontainer.RuntimeHelper,
+	osInterface riocontainer.OSInterface,
+	runtimeHelper riocontainer.RuntimeHelper,
 	httpClient types.HttpGetter,
 	imageBackOff *flowcontrol.Backoff,
 	serializeImagePulls bool,
@@ -130,8 +130,8 @@ func NewKubeGenericRuntimeManager(
 	cpuCFSQuota bool,
 	runtimeService internalapi.RuntimeService,
 	imageService internalapi.ImageManagerService,
-) (KubeGenericRuntime, error) {
-	kubeRuntimeManager := &kubeGenericRuntimeManager{
+) (RioGenericRuntime, error) {
+	rioRuntimeManager := &rioGenericRuntimeManager{
 		recorder:            recorder,
 		cpuCFSQuota:         cpuCFSQuota,
 		livenessManager:     livenessManager,
@@ -144,22 +144,22 @@ func NewKubeGenericRuntimeManager(
 		keyring:             credentialprovider.NewDockerKeyring(),
 	}
 
-	typedVersion, err := kubeRuntimeManager.runtimeService.Version(kubeRuntimeAPIVersion)
+	typedVersion, err := rioRuntimeManager.runtimeService.Version(rioRuntimeAPIVersion)
 	if err != nil {
 		glog.Errorf("Get runtime version failed: %v", err)
 		return nil, err
 	}
 
-	// Only matching kubeRuntimeAPIVersion is supported now
-	// TODO: Runtime API machinery is under discussion at https://github.com/kubernetes/kubernetes/issues/28642
-	if typedVersion.Version != kubeRuntimeAPIVersion {
+	// Only matching rioRuntimeAPIVersion is supported now
+	// TODO: Runtime API machinery is under discussion at https://github.com/rioos/rioos/issues/28642
+	if typedVersion.Version != rioRuntimeAPIVersion {
 		glog.Errorf("Runtime api version %s is not supported, only %s is supported now",
 			typedVersion.Version,
-			kubeRuntimeAPIVersion)
+			rioRuntimeAPIVersion)
 		return nil, ErrVersionNotSupported
 	}
 
-	kubeRuntimeManager.runtimeName = typedVersion.RuntimeName
+	rioRuntimeManager.runtimeName = typedVersion.RuntimeName
 	glog.Infof("Container runtime %s initialized, version: %s, api_version: %s",
 		typedVersion.RuntimeName,
 		typedVersion.RuntimeVersion,
@@ -174,28 +174,28 @@ func NewKubeGenericRuntimeManager(
 		}
 	}
 
-	kubeRuntimeManager.imagePuller = images.NewImageManager(
-		kubecontainer.FilterEventRecorder(recorder),
-		kubeRuntimeManager,
+	rioRuntimeManager.imagePuller = images.NewImageManager(
+		riocontainer.FilterEventRecorder(recorder),
+		rioRuntimeManager,
 		imageBackOff,
 		serializeImagePulls,
 		imagePullQPS,
 		imagePullBurst)
-	kubeRuntimeManager.runner = lifecycle.NewHandlerRunner(httpClient, kubeRuntimeManager, kubeRuntimeManager)
-	kubeRuntimeManager.containerGC = NewContainerGC(runtimeService, podGetter, kubeRuntimeManager)
+	rioRuntimeManager.runner = lifecycle.NewHandlerRunner(httpClient, rioRuntimeManager, rioRuntimeManager)
+	rioRuntimeManager.containerGC = NewContainerGC(runtimeService, podGetter, rioRuntimeManager)
 
-	kubeRuntimeManager.versionCache = cache.NewObjectCache(
+	rioRuntimeManager.versionCache = cache.NewObjectCache(
 		func() (interface{}, error) {
-			return kubeRuntimeManager.getTypedVersion()
+			return rioRuntimeManager.getTypedVersion()
 		},
 		versionCacheTTL,
 	)
 
-	return kubeRuntimeManager, nil
+	return rioRuntimeManager, nil
 }
 
 // Type returns the type of the container runtime.
-func (m *kubeGenericRuntimeManager) Type() string {
+func (m *rioGenericRuntimeManager) Type() string {
 	return m.runtimeName
 }
 
@@ -203,8 +203,8 @@ func newRuntimeVersion(version string) (*utilversion.Version, error) {
 	return utilversion.ParseSemantic(version)
 }
 
-func (m *kubeGenericRuntimeManager) getTypedVersion() (*runtimeapi.VersionResponse, error) {
-	typedVersion, err := m.runtimeService.Version(kubeRuntimeAPIVersion)
+func (m *rioGenericRuntimeManager) getTypedVersion() (*runtimeapi.VersionResponse, error) {
+	typedVersion, err := m.runtimeService.Version(rioRuntimeAPIVersion)
 	if err != nil {
 		glog.Errorf("Get remote runtime typed version failed: %v", err)
 		return nil, err
@@ -213,8 +213,8 @@ func (m *kubeGenericRuntimeManager) getTypedVersion() (*runtimeapi.VersionRespon
 }
 
 // Version returns the version information of the container runtime.
-func (m *kubeGenericRuntimeManager) Version() (kubecontainer.Version, error) {
-	typedVersion, err := m.runtimeService.Version(kubeRuntimeAPIVersion)
+func (m *rioGenericRuntimeManager) Version() (riocontainer.Version, error) {
+	typedVersion, err := m.runtimeService.Version(rioRuntimeAPIVersion)
 	if err != nil {
 		glog.Errorf("Get remote runtime version failed: %v", err)
 		return nil, err
@@ -226,7 +226,7 @@ func (m *kubeGenericRuntimeManager) Version() (kubecontainer.Version, error) {
 // APIVersion returns the cached API version information of the container
 // runtime. Implementation is expected to update this cache periodically.
 // This may be different from the runtime engine's version.
-func (m *kubeGenericRuntimeManager) APIVersion() (kubecontainer.Version, error) {
+func (m *rioGenericRuntimeManager) APIVersion() (riocontainer.Version, error) {
 	versionObject, err := m.versionCache.Get(m.machineInfo.MachineID)
 	if err != nil {
 		return nil, err
@@ -238,19 +238,19 @@ func (m *kubeGenericRuntimeManager) APIVersion() (kubecontainer.Version, error) 
 
 // Status returns the status of the runtime. An error is returned if the Status
 // function itself fails, nil otherwise.
-func (m *kubeGenericRuntimeManager) Status() (*kubecontainer.RuntimeStatus, error) {
+func (m *rioGenericRuntimeManager) Status() (*riocontainer.RuntimeStatus, error) {
 	status, err := m.runtimeService.Status()
 	if err != nil {
 		return nil, err
 	}
-	return toKubeRuntimeStatus(status), nil
+	return toRioRuntimeStatus(status), nil
 }
 
 // GetPods returns a list of containers grouped by pods. The boolean parameter
 // specifies whether the runtime returns all containers including those already
 // exited and dead containers (used for garbage collection).
-func (m *kubeGenericRuntimeManager) GetPods(all bool) ([]*kubecontainer.Pod, error) {
-	pods := make(map[kubetypes.UID]*kubecontainer.Pod)
+func (m *rioGenericRuntimeManager) GetPods(all bool) ([]*riocontainer.Pod, error) {
+	pods := make(map[riotypes.UID]*riocontainer.Pod)
 	sandboxes, err := m.getNodeletSandboxes(all)
 	if err != nil {
 		return nil, err
@@ -261,16 +261,16 @@ func (m *kubeGenericRuntimeManager) GetPods(all bool) ([]*kubecontainer.Pod, err
 			glog.V(4).Infof("Sandbox does not have metadata: %+v", s)
 			continue
 		}
-		podUID := kubetypes.UID(s.Metadata.Uid)
+		podUID := riotypes.UID(s.Metadata.Uid)
 		if _, ok := pods[podUID]; !ok {
-			pods[podUID] = &kubecontainer.Pod{
+			pods[podUID] = &riocontainer.Pod{
 				ID:        podUID,
 				Name:      s.Metadata.Name,
 				Namespace: s.Metadata.Namespace,
 			}
 		}
 		p := pods[podUID]
-		converted, err := m.sandboxToKubeContainer(s)
+		converted, err := m.sandboxToRioContainer(s)
 		if err != nil {
 			glog.V(4).Infof("Convert %q sandbox %v of pod %q failed: %v", m.runtimeName, s, podUID, err)
 			continue
@@ -292,7 +292,7 @@ func (m *kubeGenericRuntimeManager) GetPods(all bool) ([]*kubecontainer.Pod, err
 		labelledInfo := getContainerInfoFromLabels(c.Labels)
 		pod, found := pods[labelledInfo.PodUID]
 		if !found {
-			pod = &kubecontainer.Pod{
+			pod = &riocontainer.Pod{
 				ID:        labelledInfo.PodUID,
 				Name:      labelledInfo.PodName,
 				Namespace: labelledInfo.PodNamespace,
@@ -300,7 +300,7 @@ func (m *kubeGenericRuntimeManager) GetPods(all bool) ([]*kubecontainer.Pod, err
 			pods[labelledInfo.PodUID] = pod
 		}
 
-		converted, err := m.toKubeContainer(c)
+		converted, err := m.toRioContainer(c)
 		if err != nil {
 			glog.V(4).Infof("Convert %s container %v of pod %q failed: %v", m.runtimeName, c, labelledInfo.PodUID, err)
 			continue
@@ -310,7 +310,7 @@ func (m *kubeGenericRuntimeManager) GetPods(all bool) ([]*kubecontainer.Pod, err
 	}
 
 	// Convert map to list.
-	var result []*kubecontainer.Pod
+	var result []*riocontainer.Pod
 	for _, pod := range pods {
 		result = append(result, pod)
 	}
@@ -344,23 +344,23 @@ type podContainerSpecChanges struct {
 	// ContainersToKeep keeps a map of containers that need to be kept as is, note that
 	// the key is the container ID of the container, while
 	// the value is index of the container inside pod.Spec.Containers.
-	ContainersToKeep map[kubecontainer.ContainerID]int
+	ContainersToKeep map[riocontainer.ContainerID]int
 	// ContainersToKill keeps a map of containers that need to be killed, note that
 	// the key is the container ID of the container, while
 	// the value contains necessary information to kill a container.
-	ContainersToKill map[kubecontainer.ContainerID]containerToKillInfo
+	ContainersToKill map[riocontainer.ContainerID]containerToKillInfo
 
 	// InitFailed indicates whether init containers are failed.
 	InitFailed bool
 	// InitContainersToKeep keeps a map of init containers that need to be kept as
 	// is, note that the key is the container ID of the container, while
 	// the value is index of the container inside pod.Spec.InitContainers.
-	InitContainersToKeep map[kubecontainer.ContainerID]int
+	InitContainersToKeep map[riocontainer.ContainerID]int
 }
 
 // podSandboxChanged checks whether the spec of the pod is changed and returns
 // (changed, new attempt, original sandboxID if exist).
-func (m *kubeGenericRuntimeManager) podSandboxChanged(pod *v1.Pod, podStatus *kubecontainer.PodStatus) (bool, uint32, string) {
+func (m *rioGenericRuntimeManager) podSandboxChanged(pod *v1.Pod, podStatus *riocontainer.PodStatus) (bool, uint32, string) {
 	if len(podStatus.SandboxStatuses) == 0 {
 		glog.V(2).Infof("No sandbox for pod %q can be found. Need to start a new one", format.Pod(pod))
 		return true, 0, ""
@@ -386,7 +386,7 @@ func (m *kubeGenericRuntimeManager) podSandboxChanged(pod *v1.Pod, podStatus *ku
 
 	// Needs to create a new sandbox when network namespace changed.
 	if sandboxStatus.Linux != nil && sandboxStatus.Linux.Namespaces != nil && sandboxStatus.Linux.Namespaces.Options != nil &&
-		sandboxStatus.Linux.Namespaces.Options.HostNetwork != kubecontainer.IsHostNetworkPod(pod) {
+		sandboxStatus.Linux.Namespaces.Options.HostNetwork != riocontainer.IsHostNetworkPod(pod) {
 		glog.V(2).Infof("Sandbox for pod %q has changed. Need to start a new one", format.Pod(pod))
 		return true, sandboxStatus.Metadata.Attempt + 1, ""
 	}
@@ -396,7 +396,7 @@ func (m *kubeGenericRuntimeManager) podSandboxChanged(pod *v1.Pod, podStatus *ku
 
 // checkAndKeepInitContainers keeps all successfully completed init containers. If there
 // are failing containers, only keep the first failing one.
-func checkAndKeepInitContainers(pod *v1.Pod, podStatus *kubecontainer.PodStatus, initContainersToKeep map[kubecontainer.ContainerID]int) bool {
+func checkAndKeepInitContainers(pod *v1.Pod, podStatus *riocontainer.PodStatus, initContainersToKeep map[riocontainer.ContainerID]int) bool {
 	initFailed := false
 
 	for i, container := range pod.Spec.InitContainers {
@@ -405,12 +405,12 @@ func checkAndKeepInitContainers(pod *v1.Pod, podStatus *kubecontainer.PodStatus,
 			continue
 		}
 
-		if containerStatus.State == kubecontainer.ContainerStateRunning {
+		if containerStatus.State == riocontainer.ContainerStateRunning {
 			initContainersToKeep[containerStatus.ID] = i
 			continue
 		}
 
-		if containerStatus.State == kubecontainer.ContainerStateExited {
+		if containerStatus.State == riocontainer.ContainerStateExited {
 			initContainersToKeep[containerStatus.ID] = i
 		}
 
@@ -424,7 +424,7 @@ func checkAndKeepInitContainers(pod *v1.Pod, podStatus *kubecontainer.PodStatus,
 }
 
 // computePodContainerChanges checks whether the pod spec has changed and returns the changes if true.
-func (m *kubeGenericRuntimeManager) computePodContainerChanges(pod *v1.Pod, podStatus *kubecontainer.PodStatus) podContainerSpecChanges {
+func (m *rioGenericRuntimeManager) computePodContainerChanges(pod *v1.Pod, podStatus *riocontainer.PodStatus) podContainerSpecChanges {
 	glog.V(5).Infof("Syncing Pod %q: %+v", format.Pod(pod), pod)
 
 	sandboxChanged, attempt, sandboxID := m.podSandboxChanged(pod, podStatus)
@@ -433,9 +433,9 @@ func (m *kubeGenericRuntimeManager) computePodContainerChanges(pod *v1.Pod, podS
 		SandboxID:            sandboxID,
 		Attempt:              attempt,
 		ContainersToStart:    make(map[int]string),
-		ContainersToKeep:     make(map[kubecontainer.ContainerID]int),
-		InitContainersToKeep: make(map[kubecontainer.ContainerID]int),
-		ContainersToKill:     make(map[kubecontainer.ContainerID]containerToKillInfo),
+		ContainersToKeep:     make(map[riocontainer.ContainerID]int),
+		InitContainersToKeep: make(map[riocontainer.ContainerID]int),
+		ContainersToKill:     make(map[riocontainer.ContainerID]containerToKillInfo),
 	}
 
 	// check the status of init containers.
@@ -451,8 +451,8 @@ func (m *kubeGenericRuntimeManager) computePodContainerChanges(pod *v1.Pod, podS
 	// check the status of containers.
 	for index, container := range pod.Spec.Containers {
 		containerStatus := podStatus.FindContainerStatusByName(container.Name)
-		if containerStatus == nil || containerStatus.State != kubecontainer.ContainerStateRunning {
-			if kubecontainer.ShouldContainerBeRestarted(&container, pod, podStatus) {
+		if containerStatus == nil || containerStatus.State != riocontainer.ContainerStateRunning {
+			if riocontainer.ShouldContainerBeRestarted(&container, pod, podStatus) {
 				message := fmt.Sprintf("Container %+v is dead, but RestartPolicy says that we should restart it.", container)
 				glog.Info(message)
 				changes.ContainersToStart[index] = message
@@ -480,7 +480,7 @@ func (m *kubeGenericRuntimeManager) computePodContainerChanges(pod *v1.Pod, podS
 			continue
 		}
 
-		expectedHash := kubecontainer.HashContainer(&container)
+		expectedHash := riocontainer.HashContainer(&container)
 		containerChanged := containerStatus.Hash != expectedHash
 		if containerChanged {
 			message := fmt.Sprintf("Pod %q container %q hash changed (%d vs %d), it will be killed and re-created.",
@@ -504,7 +504,7 @@ func (m *kubeGenericRuntimeManager) computePodContainerChanges(pod *v1.Pod, podS
 
 	// Don't keep init containers if they are the only containers to keep.
 	if !sandboxChanged && len(changes.ContainersToStart) == 0 && len(changes.ContainersToKeep) == 0 {
-		changes.InitContainersToKeep = make(map[kubecontainer.ContainerID]int)
+		changes.InitContainersToKeep = make(map[riocontainer.ContainerID]int)
 	}
 
 	// compute containers to be killed
@@ -542,7 +542,7 @@ func (m *kubeGenericRuntimeManager) computePodContainerChanges(pod *v1.Pod, podS
 //  4. Create sandbox if necessary.
 //  5. Create init containers.
 //  6. Create normal containers.
-func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStatus *kubecontainer.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result kubecontainer.PodSyncResult) {
+func (m *rioGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStatus *riocontainer.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.PodSyncResult) {
 	// Step 1: Compute sandbox and container changes.
 	podContainerChanges := m.computePodContainerChanges(pod, podStatus)
 	glog.V(3).Infof("computePodContainerChanges got %+v for pod %q", podContainerChanges, format.Pod(pod))
@@ -566,7 +566,7 @@ func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStat
 			glog.V(4).Infof("Stopping PodSandbox for %q, will start new one", format.Pod(pod))
 		}
 
-		killResult := m.killPodWithSyncResult(pod, kubecontainer.ConvertPodStatusToRunningPod(m.runtimeName, podStatus), nil)
+		killResult := m.killPodWithSyncResult(pod, riocontainer.ConvertPodStatusToRunningPod(m.runtimeName, podStatus), nil)
 		result.AddPodSyncResult(killResult)
 		if killResult.Error() != nil {
 			glog.Errorf("killPodWithSyncResult failed: %v", killResult.Error())
@@ -576,10 +576,10 @@ func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStat
 		// Step 3: kill any running containers in this pod which are not to keep.
 		for containerID, containerInfo := range podContainerChanges.ContainersToKill {
 			glog.V(3).Infof("Killing unwanted container %q(id=%q) for pod %q", containerInfo.name, containerID, format.Pod(pod))
-			killContainerResult := kubecontainer.NewSyncResult(kubecontainer.KillContainer, containerInfo.name)
+			killContainerResult := riocontainer.NewSyncResult(riocontainer.KillContainer, containerInfo.name)
 			result.AddSyncResult(killContainerResult)
 			if err := m.killContainer(pod, containerID, containerInfo.name, containerInfo.message, nil); err != nil {
-				killContainerResult.Fail(kubecontainer.ErrKillContainer, err.Error())
+				killContainerResult.Fail(riocontainer.ErrKillContainer, err.Error())
 				glog.Errorf("killContainer %q(id=%q) for pod %q failed: %v", containerInfo.name, containerID, format.Pod(pod), err)
 				return
 			}
@@ -610,11 +610,11 @@ func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStat
 		var err error
 
 		glog.V(4).Infof("Creating sandbox for pod %q", format.Pod(pod))
-		createSandboxResult := kubecontainer.NewSyncResult(kubecontainer.CreatePodSandbox, format.Pod(pod))
+		createSandboxResult := riocontainer.NewSyncResult(riocontainer.CreatePodSandbox, format.Pod(pod))
 		result.AddSyncResult(createSandboxResult)
 		podSandboxID, msg, err = m.createPodSandbox(pod, podContainerChanges.Attempt)
 		if err != nil {
-			createSandboxResult.Fail(kubecontainer.ErrCreatePodSandbox, msg)
+			createSandboxResult.Fail(riocontainer.ErrCreatePodSandbox, msg)
 			glog.Errorf("createPodSandbox for pod %q failed: %v", format.Pod(pod), err)
 			return
 		}
@@ -629,7 +629,7 @@ func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStat
 
 		// If we ever allow updating a pod from non-host-network to
 		// host-network, we may use a stale IP.
-		if !kubecontainer.IsHostNetworkPod(pod) {
+		if !riocontainer.IsHostNetworkPod(pod) {
 			// Overwrite the podIP passed in the pod status, since we just started the pod sandbox.
 			podIP = m.determinePodSandboxIP(pod.Namespace, pod.Name, podSandboxStatus)
 			glog.V(4).Infof("Determined the ip %q for pod %q after sandbox changed", podIP, format.Pod(pod))
@@ -637,13 +637,13 @@ func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStat
 	}
 
 	// Get podSandboxConfig for containers to start.
-	configPodSandboxResult := kubecontainer.NewSyncResult(kubecontainer.ConfigPodSandbox, podSandboxID)
+	configPodSandboxResult := riocontainer.NewSyncResult(riocontainer.ConfigPodSandbox, podSandboxID)
 	result.AddSyncResult(configPodSandboxResult)
 	podSandboxConfig, err := m.generatePodSandboxConfig(pod, podContainerChanges.Attempt)
 	if err != nil {
 		message := fmt.Sprintf("GeneratePodSandboxConfig for pod %q failed: %v", format.Pod(pod), err)
 		glog.Error(message)
-		configPodSandboxResult.Fail(kubecontainer.ErrConfigPodSandbox, message)
+		configPodSandboxResult.Fail(riocontainer.ErrConfigPodSandbox, message)
 		return
 	}
 
@@ -651,8 +651,8 @@ func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStat
 	status, next, done := findNextInitContainerToRun(pod, podStatus)
 	if status != nil && status.ExitCode != 0 {
 		// container initialization has failed, flag the pod as failed
-		initContainerResult := kubecontainer.NewSyncResult(kubecontainer.InitContainer, status.Name)
-		initContainerResult.Fail(kubecontainer.ErrRunInitContainer, fmt.Sprintf("init container %q exited with %d", status.Name, status.ExitCode))
+		initContainerResult := riocontainer.NewSyncResult(riocontainer.InitContainer, status.Name)
+		initContainerResult.Fail(riocontainer.ErrRunInitContainer, fmt.Sprintf("init container %q exited with %d", status.Name, status.ExitCode))
 		result.AddSyncResult(initContainerResult)
 		if pod.Spec.RestartPolicy == v1.RestartPolicyNever {
 			utilruntime.HandleError(fmt.Errorf("error running pod %q init container %q, restart=Never: %#v", format.Pod(pod), status.Name, status))
@@ -668,7 +668,7 @@ func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStat
 
 		// If we need to start the next container, do so now then exit
 		container := next
-		startContainerResult := kubecontainer.NewSyncResult(kubecontainer.StartContainer, container.Name)
+		startContainerResult := riocontainer.NewSyncResult(riocontainer.StartContainer, container.Name)
 		result.AddSyncResult(startContainerResult)
 
 		isInBackOff, msg, err := m.doBackOff(pod, container, podStatus, backOff)
@@ -702,7 +702,7 @@ func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStat
 	// Step 6: start containers in podContainerChanges.ContainersToStart.
 	for idx := range podContainerChanges.ContainersToStart {
 		container := &pod.Spec.Containers[idx]
-		startContainerResult := kubecontainer.NewSyncResult(kubecontainer.StartContainer, container.Name)
+		startContainerResult := riocontainer.NewSyncResult(riocontainer.StartContainer, container.Name)
 		result.AddSyncResult(startContainerResult)
 
 		isInBackOff, msg, err := m.doBackOff(pod, container, podStatus, backOff)
@@ -725,10 +725,10 @@ func (m *kubeGenericRuntimeManager) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStat
 
 // If a container is still in backoff, the function will return a brief backoff error and
 // a detailed error message.
-func (m *kubeGenericRuntimeManager) doBackOff(pod *v1.Pod, container *v1.Container, podStatus *kubecontainer.PodStatus, backOff *flowcontrol.Backoff) (bool, string, error) {
-	var cStatus *kubecontainer.ContainerStatus
+func (m *rioGenericRuntimeManager) doBackOff(pod *v1.Pod, container *v1.Container, podStatus *riocontainer.PodStatus, backOff *flowcontrol.Backoff) (bool, string, error) {
+	var cStatus *riocontainer.ContainerStatus
 	for _, c := range podStatus.ContainerStatuses {
-		if c.Name == container.Name && c.State == kubecontainer.ContainerStateExited {
+		if c.Name == container.Name && c.State == riocontainer.ContainerStateExited {
 			cStatus = c
 			break
 		}
@@ -744,12 +744,12 @@ func (m *kubeGenericRuntimeManager) doBackOff(pod *v1.Pod, container *v1.Contain
 	// backOff requires a unique key to identify the container.
 	key := getStableKey(pod, container)
 	if backOff.IsInBackOffSince(key, ts) {
-		if ref, err := kubecontainer.GenerateContainerRef(pod, container); err == nil {
+		if ref, err := riocontainer.GenerateContainerRef(pod, container); err == nil {
 			m.recorder.Eventf(ref, v1.EventTypeWarning, events.BackOffStartContainer, "Back-off restarting failed container")
 		}
 		err := fmt.Errorf("Back-off %s restarting failed container=%s pod=%s", backOff.Get(key), container.Name, format.Pod(pod))
 		glog.Infof("%s", err.Error())
-		return true, err.Error(), kubecontainer.ErrCrashLoopBackOff
+		return true, err.Error(), riocontainer.ErrCrashLoopBackOff
 	}
 
 	backOff.Next(key, ts)
@@ -760,26 +760,26 @@ func (m *kubeGenericRuntimeManager) doBackOff(pod *v1.Pod, container *v1.Contain
 // gracePeriodOverride if specified allows the caller to override the pod default grace period.
 // only hard kill paths are allowed to specify a gracePeriodOverride in the nodelet in order to not corrupt user data.
 // it is useful when doing SIGKILL for hard eviction scenarios, or max grace period during soft eviction scenarios.
-func (m *kubeGenericRuntimeManager) KillPod(pod *v1.Pod, runningPod kubecontainer.Pod, gracePeriodOverride *int64) error {
+func (m *rioGenericRuntimeManager) KillPod(pod *v1.Pod, runningPod riocontainer.Pod, gracePeriodOverride *int64) error {
 	err := m.killPodWithSyncResult(pod, runningPod, gracePeriodOverride)
 	return err.Error()
 }
 
 // killPodWithSyncResult kills a runningPod and returns SyncResult.
 // Note: The pod passed in could be *nil* when nodelet restarted.
-func (m *kubeGenericRuntimeManager) killPodWithSyncResult(pod *v1.Pod, runningPod kubecontainer.Pod, gracePeriodOverride *int64) (result kubecontainer.PodSyncResult) {
+func (m *rioGenericRuntimeManager) killPodWithSyncResult(pod *v1.Pod, runningPod riocontainer.Pod, gracePeriodOverride *int64) (result riocontainer.PodSyncResult) {
 	killContainerResults := m.killContainersWithSyncResult(pod, runningPod, gracePeriodOverride)
 	for _, containerResult := range killContainerResults {
 		result.AddSyncResult(containerResult)
 	}
 
 	// stop sandbox, the sandbox will be removed in GarbageCollect
-	killSandboxResult := kubecontainer.NewSyncResult(kubecontainer.KillPodSandbox, runningPod.ID)
+	killSandboxResult := riocontainer.NewSyncResult(riocontainer.KillPodSandbox, runningPod.ID)
 	result.AddSyncResult(killSandboxResult)
 	// Stop all sandboxes belongs to same pod
 	for _, podSandbox := range runningPod.Sandboxes {
 		if err := m.runtimeService.StopPodSandbox(podSandbox.ID.ID); err != nil {
-			killSandboxResult.Fail(kubecontainer.ErrKillPodSandbox, err.Error())
+			killSandboxResult.Fail(riocontainer.ErrKillPodSandbox, err.Error())
 			glog.Errorf("Failed to stop sandbox %q", podSandbox.ID)
 		}
 	}
@@ -788,9 +788,9 @@ func (m *kubeGenericRuntimeManager) killPodWithSyncResult(pod *v1.Pod, runningPo
 }
 
 // isHostNetwork checks whether the pod is running in host-network mode.
-func (m *kubeGenericRuntimeManager) isHostNetwork(podSandBoxID string, pod *v1.Pod) (bool, error) {
+func (m *rioGenericRuntimeManager) isHostNetwork(podSandBoxID string, pod *v1.Pod) (bool, error) {
 	if pod != nil {
-		return kubecontainer.IsHostNetworkPod(pod), nil
+		return riocontainer.IsHostNetworkPod(pod), nil
 	}
 
 	podStatus, err := m.runtimeService.PodSandboxStatus(podSandBoxID)
@@ -807,7 +807,7 @@ func (m *kubeGenericRuntimeManager) isHostNetwork(podSandBoxID string, pod *v1.P
 
 // GetPodStatus retrieves the status of the pod, including the
 // information of all containers in the pod that are visible in Runtime.
-func (m *kubeGenericRuntimeManager) GetPodStatus(uid kubetypes.UID, name, namespace string) (*kubecontainer.PodStatus, error) {
+func (m *rioGenericRuntimeManager) GetPodStatus(uid riotypes.UID, name, namespace string) (*riocontainer.PodStatus, error) {
 	// Now we retain restart count of container as a container label. Each time a container
 	// restarts, pod will read the restart count from the registered dead container, increment
 	// it to get the new restart count, and then add a label with the new restart count on
@@ -858,7 +858,7 @@ func (m *kubeGenericRuntimeManager) GetPodStatus(uid kubetypes.UID, name, namesp
 		return nil, err
 	}
 
-	return &kubecontainer.PodStatus{
+	return &riocontainer.PodStatus{
 		ID:                uid,
 		Name:              name,
 		Namespace:         namespace,
@@ -872,21 +872,21 @@ func (m *kubeGenericRuntimeManager) GetPodStatus(uid kubetypes.UID, name, namesp
 //
 // For CRI, container network is handled by the runtime completely and this
 // function should never be called.
-func (m *kubeGenericRuntimeManager) GetNetNS(_ kubecontainer.ContainerID) (string, error) {
+func (m *rioGenericRuntimeManager) GetNetNS(_ riocontainer.ContainerID) (string, error) {
 	return "", fmt.Errorf("not supported")
 }
 
 // GarbageCollect removes dead containers using the specified container gc policy.
-func (m *kubeGenericRuntimeManager) GarbageCollect(gcPolicy kubecontainer.ContainerGCPolicy, allSourcesReady bool, evictNonDeletedPods bool) error {
+func (m *rioGenericRuntimeManager) GarbageCollect(gcPolicy riocontainer.ContainerGCPolicy, allSourcesReady bool, evictNonDeletedPods bool) error {
 	return m.containerGC.GarbageCollect(gcPolicy, allSourcesReady, evictNonDeletedPods)
 }
 
 // GetPodContainerID gets pod sandbox ID
-func (m *kubeGenericRuntimeManager) GetPodContainerID(pod *kubecontainer.Pod) (kubecontainer.ContainerID, error) {
-	formattedPod := kubecontainer.FormatPod(pod)
+func (m *rioGenericRuntimeManager) GetPodContainerID(pod *riocontainer.Pod) (riocontainer.ContainerID, error) {
+	formattedPod := riocontainer.FormatPod(pod)
 	if len(pod.Sandboxes) == 0 {
 		glog.Errorf("No sandboxes are found for pod %q", formattedPod)
-		return kubecontainer.ContainerID{}, fmt.Errorf("sandboxes for pod %q not found", formattedPod)
+		return riocontainer.ContainerID{}, fmt.Errorf("sandboxes for pod %q not found", formattedPod)
 	}
 
 	// return sandboxID of the first sandbox since it is the latest one
@@ -895,7 +895,7 @@ func (m *kubeGenericRuntimeManager) GetPodContainerID(pod *kubecontainer.Pod) (k
 
 // UpdatePodCIDR is just a passthrough method to update the runtimeConfig of the shim
 // with the podCIDR supplied by the nodelet.
-func (m *kubeGenericRuntimeManager) UpdatePodCIDR(podCIDR string) error {
+func (m *rioGenericRuntimeManager) UpdatePodCIDR(podCIDR string) error {
 	// TODO(#35531): do we really want to write a method on this manager for each
 	// field of the config?
 	glog.Infof("updating runtime config through cri with podcidr %v", podCIDR)

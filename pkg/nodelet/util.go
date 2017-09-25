@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -22,7 +22,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 )
 
@@ -76,7 +76,7 @@ func canRunPod(pod *v1.Pod) error {
 
 // Determined whether the specified pod is allowed to use host networking
 func allowHostNetwork(pod *v1.Pod) (bool, error) {
-	podSource, err := kubetypes.GetPodSource(pod)
+	podSource, err := riotypes.GetPodSource(pod)
 	if err != nil {
 		return false, err
 	}
@@ -90,7 +90,7 @@ func allowHostNetwork(pod *v1.Pod) (bool, error) {
 
 // Determined whether the specified pod is allowed to use host networking
 func allowHostPID(pod *v1.Pod) (bool, error) {
-	podSource, err := kubetypes.GetPodSource(pod)
+	podSource, err := riotypes.GetPodSource(pod)
 	if err != nil {
 		return false, err
 	}
@@ -104,7 +104,7 @@ func allowHostPID(pod *v1.Pod) (bool, error) {
 
 // Determined whether the specified pod is allowed to use host ipc
 func allowHostIPC(pod *v1.Pod) (bool, error) {
-	podSource, err := kubetypes.GetPodSource(pod)
+	podSource, err := riotypes.GetPodSource(pod)
 	if err != nil {
 		return false, err
 	}

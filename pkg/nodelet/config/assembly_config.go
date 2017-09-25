@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -31,7 +31,7 @@ import (
 	// k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	// "gitlab.com/rioos/beedi/pkg/api/validation"
-	// kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	// riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
   // riovirt "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/events"

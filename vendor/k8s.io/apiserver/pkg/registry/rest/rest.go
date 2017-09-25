@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -66,7 +66,7 @@ type KindProvider interface {
 	Kind() string
 }
 
-// ShortNamesProvider is an interface for RESTful storage services. Delivers a list of short names for a resource. The list is used by kubectl to have short names representation of resources.
+// ShortNamesProvider is an interface for RESTful storage services. Delivers a list of short names for a resource. The list is used by rioctl to have short names representation of resources.
 type ShortNamesProvider interface {
 	ShortNames() []string
 }

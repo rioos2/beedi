@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -24,14 +24,14 @@ import (
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 func TestCacheOperations(t *testing.T) {
 	m := NewManager()
 
-	unsetID := kubecontainer.ContainerID{Type: "test", ID: "unset"}
-	setID := kubecontainer.ContainerID{Type: "test", ID: "set"}
+	unsetID := riocontainer.ContainerID{Type: "test", ID: "unset"}
+	setID := riocontainer.ContainerID{Type: "test", ID: "set"}
 
 	_, found := m.Get(unsetID)
 	assert.False(t, found, "unset result found")
@@ -50,8 +50,8 @@ func TestUpdates(t *testing.T) {
 	m := NewManager()
 
 	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "test-pod"}}
-	fooID := kubecontainer.ContainerID{Type: "test", ID: "foo"}
-	barID := kubecontainer.ContainerID{Type: "test", ID: "bar"}
+	fooID := riocontainer.ContainerID{Type: "test", ID: "foo"}
+	barID := riocontainer.ContainerID{Type: "test", ID: "bar"}
 
 	expectUpdate := func(expected Update, msg string) {
 		select {

@@ -139,7 +139,7 @@ func (h *HTTPExtender) Filter(assembly *v1.Assembly, nodes []*v1.Node, nodeNameT
 
 // Prioritize based on extender implemented priority functions. Weight*priority is added
 // up for each such priority function. The returned score is added to the score computed
-// by Kubernetes scheduler. The total score is used to do the host selection.
+// by Rioos scheduler. The total score is used to do the host selection.
 func (h *HTTPExtender) Prioritize(assembly *v1.Assembly, nodes []*v1.Node) (*schedulerapi.HostPriorityList, int, error) {
 	var (
 		result    schedulerapi.HostPriorityList

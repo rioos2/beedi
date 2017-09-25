@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -142,21 +142,21 @@ func (c *Controller) runWorker() {
 }
 
 func main() {
-	var kubeconfig string
+	var rioconfig string
 	var master string
 
-	flag.StringVar(&kubeconfig, "kubeconfig", "", "absolute path to the kubeconfig file")
+	flag.StringVar(&rioconfig, "rioconfig", "", "absolute path to the rioconfig file")
 	flag.StringVar(&master, "master", "", "master url")
 	flag.Parse()
 
 	// creates the connection
-	config, err := clientcmd.BuildConfigFromFlags(master, kubeconfig)
+	config, err := clientcmd.BuildConfigFromFlags(master, rioconfig)
 	if err != nil {
 		glog.Fatal(err)
 	}
 
 	// creates the clientset
-	clientset, err := kubernetes.NewForConfig(config)
+	clientset, err := rioos.NewForConfig(config)
 	if err != nil {
 		glog.Fatal(err)
 	}

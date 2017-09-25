@@ -144,7 +144,7 @@ var _ StorageFactory = &DefaultStorageFactory{}
 
 const AllResources = "*"
 
-// specialDefaultResourcePrefixes are prefixes compiled into Kubernetes.
+// specialDefaultResourcePrefixes are prefixes compiled into Rioos.
 // TODO: move out of this package, it is not generic
 var specialDefaultResourcePrefixes = map[schema.GroupResource]string{
 	{Group: "", Resource: "replicationControllers"}:        "controllers",

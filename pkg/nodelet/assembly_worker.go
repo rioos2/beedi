@@ -13,7 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	// kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	// riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
   // "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
@@ -119,7 +119,7 @@ type assemblyWorkers struct {
 	// resyncInterval is the duration to wait until the next sync.
 	resyncInterval time.Duration
 
-	// assemblyCache stores kubecontainer.AssemblyStatus for all assemblys.
+	// assemblyCache stores riocontainer.AssemblyStatus for all assemblys.
 	assemblyCache riovirt.Cache
 }
 

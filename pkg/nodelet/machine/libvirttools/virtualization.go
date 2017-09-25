@@ -7,8 +7,8 @@ import (
 	"github.com/golang/glog"
 	"github.com/jonboulle/clockwork"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-	kubeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"k8s.io/apimachinery/pkg/fields"
 	"os"
 	"os/exec"
@@ -130,7 +130,7 @@ func (ds *domainSettings) createDomain() *libvirtxml.Domain {
 		// which happens due to mlockall() call somewhere above that.
 		// This could be worked around using setrlimit() but really
 		// swap handling is not needed here because it's incorrect
-		// to have swap enabled on the nodes of a real Kubernetes cluster.
+		// to have swap enabled on the nodes of a real Rioos cluster.
 
 		// MemoryBacking: &libvirtxml.DomainMemoryBacking{Locked: &libvirtxml.DomainMemoryBackingLocked{}},
 
@@ -515,7 +515,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	// 		return
 	// 	}
 	// 	  glog.V(4).Infof("**********defer func()*removeDomain*****************")
-	// 	if err := v.removeDomain(settings.domainUUID, config, kubeapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
+	// 	if err := v.removeDomain(settings.domainUUID, config, rioapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
 	// 		glog.Warningf("Failed to remove domain %q: %v", settings.domainUUID, err)
 	// 	}
 	// }()
@@ -530,10 +530,10 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	for k, v := range config.ContainerLabels {
 		labels[k] = v
 	}
-	labels[kubetypes.KubernetesPodNameLabel] = config.PodName
-	labels[kubetypes.KubernetesPodNamespaceLabel] = config.PodNamespace
-	labels[kubetypes.KubernetesPodUIDLabel] = config.PodSandboxId
-	labels[kubetypes.KubernetesContainerNameLabel] = config.Name
+	labels[riotypes.RioosPodNameLabel] = config.PodName
+	labels[riotypes.RioosPodNamespaceLabel] = config.PodNamespace
+	labels[riotypes.RioosPodUIDLabel] = config.PodSandboxId
+	labels[riotypes.RioosContainerNameLabel] = config.Name
 
 	bridge := "virbr0"
 	vncPort := 5902
@@ -569,7 +569,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	// 				Labels:              labels,
 	// 				Annotations:         config.ContainerAnnotations,
 	// 				Attempt:             config.Attempt,
-	// 				State:               kubeapi.ContainerState_CONTAINER_CREATED,
+	// 				State:               rioapi.ContainerState_CONTAINER_CREATED,
 	// 			}, nil
 	// 		})
 	// }
@@ -626,7 +626,7 @@ func (v *VirtualizationTool) startContainer(containerId string) error {
 	// }
 	// return v.metadataStore.Container(containerId).Save(
 	// 	func(c *metadata.ContainerInfo) (*metadata.ContainerInfo, error) {
-	// 		c.State = kubeapi.ContainerState_CONTAINER_RUNNING
+	// 		c.State = rioapi.ContainerState_CONTAINER_RUNNING
 	// 		c.StartedAt = v.clock.Now().UnixNano()
 	// 		return c, nil
 	// 	})
@@ -703,7 +703,7 @@ func (v *VirtualizationTool) StopContainer(containerId string, timeout time.Dura
 	// if err == nil {
 	// 	err = v.metadataStore.Container(containerId).Save(
 	// 		func(c *metadata.ContainerInfo) (*metadata.ContainerInfo, error) {
-	// 			c.State = kubeapi.ContainerState_CONTAINER_EXITED
+	// 			c.State = rioapi.ContainerState_CONTAINER_EXITED
 	// 			return c, nil
 	// 		})
 	// }
@@ -718,15 +718,15 @@ func (v *VirtualizationTool) StopContainer(containerId string, timeout time.Dura
 	return err
 }
 
-func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*VMConfig, kubeapi.ContainerState, error) {
+func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*VMConfig, rioapi.ContainerState, error) {
 	// containerInfo, err := v.metadataStore.Container(containerId).Retrieve()
 	// if err != nil {
 	// 	glog.Errorf("Error when retrieving domain %q info from metadata store: %v", containerId, err)
-	// 	return nil, kubeapi.ContainerState_CONTAINER_UNKNOWN, err
+	// 	return nil, rioapi.ContainerState_CONTAINER_UNKNOWN, err
 	// }
 	// if containerInfo == nil {
 	// 	// the vm is already removed
-	// 	return nil, kubeapi.ContainerState_CONTAINER_UNKNOWN, nil
+	// 	return nil, rioapi.ContainerState_CONTAINER_UNKNOWN, nil
 	// }
 
 	podAnnotations := map[string]string{}
@@ -734,7 +734,7 @@ func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*VMCon
 	// 	sandbox, err := v.metadataStore.PodSandbox(containerInfo.SandboxID).Retrieve()
 	// 	if err != nil {
 	// 		glog.Errorf("Error when retrieving sandbox %q info from metadata store: %v", containerInfo.SandboxID, err)
-	// 		return nil, kubeapi.ContainerState_CONTAINER_UNKNOWN, nil
+	// 		return nil, rioapi.ContainerState_CONTAINER_UNKNOWN, nil
 	// 	}
 	// 	podAnnotations = sandbox.Annotations
 	// }
@@ -755,7 +755,7 @@ func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*VMCon
 	// 	glog.Errorf("Error when parsing annotations for domain %q : %v", containerId, err)
 	// 	return nil, containerInfo.State, err
 	// }
-	cs := kubeapi.ContainerState_CONTAINER_CREATED
+	cs := rioapi.ContainerState_CONTAINER_CREATED
 	return config, cs, nil
 }
 
@@ -780,7 +780,7 @@ func (v *VirtualizationTool) cleanupVolumes(containerId string) error {
 	return nil
 }
 
-func (v *VirtualizationTool) removeDomain(containerId string, config *VMConfig, state kubeapi.ContainerState, disallowVolumesTeardownFailure bool) error {
+func (v *VirtualizationTool) removeDomain(containerId string, config *VMConfig, state rioapi.ContainerState, disallowVolumesTeardownFailure bool) error {
 	// Give a chance to gracefully stop domain
 	// TODO: handle errors - there could be e.g. lost connection error
 	domain, err := v.domainConn.LookupDomainByUUIDString(containerId)
@@ -789,7 +789,7 @@ func (v *VirtualizationTool) removeDomain(containerId string, config *VMConfig, 
 	}
 
 	if domain != nil {
-		if state == kubeapi.ContainerState_CONTAINER_RUNNING {
+		if state == rioapi.ContainerState_CONTAINER_RUNNING {
 			if err := domain.Destroy(); err != nil {
 				return fmt.Errorf("failed to destroy the domain: %v", err)
 			}
@@ -840,8 +840,8 @@ func (v *VirtualizationTool) RemoveContainer(containerId string) error {
 		return nil
 	}
 
-	if err := v.removeDomain(containerId, config, state, state == kubeapi.ContainerState_CONTAINER_CREATED ||
-		state == kubeapi.ContainerState_CONTAINER_RUNNING); err != nil {
+	if err := v.removeDomain(containerId, config, state, state == rioapi.ContainerState_CONTAINER_CREATED ||
+		state == rioapi.ContainerState_CONTAINER_RUNNING); err != nil {
 		return err
 	}
 
@@ -857,33 +857,33 @@ func (v *VirtualizationTool) RemoveContainer(containerId string) error {
 	return nil
 }
 
-func virtToKubeState(domainState virt.DomainState, lastState kubeapi.ContainerState) kubeapi.ContainerState {
-	var containerState kubeapi.ContainerState
+func virtToRioState(domainState virt.DomainState, lastState rioapi.ContainerState) rioapi.ContainerState {
+	var containerState rioapi.ContainerState
 
 	switch domainState {
 	case virt.DOMAIN_SHUTDOWN:
 		// the domain is being shut down, but is still running
 		fallthrough
 	case virt.DOMAIN_RUNNING:
-		containerState = kubeapi.ContainerState_CONTAINER_RUNNING
+		containerState = rioapi.ContainerState_CONTAINER_RUNNING
 	case virt.DOMAIN_PAUSED:
-		if lastState == kubeapi.ContainerState_CONTAINER_CREATED {
-			containerState = kubeapi.ContainerState_CONTAINER_CREATED
+		if lastState == rioapi.ContainerState_CONTAINER_CREATED {
+			containerState = rioapi.ContainerState_CONTAINER_CREATED
 		} else {
-			containerState = kubeapi.ContainerState_CONTAINER_EXITED
+			containerState = rioapi.ContainerState_CONTAINER_EXITED
 		}
 	case virt.DOMAIN_SHUTOFF:
-		if lastState == kubeapi.ContainerState_CONTAINER_CREATED {
-			containerState = kubeapi.ContainerState_CONTAINER_CREATED
+		if lastState == rioapi.ContainerState_CONTAINER_CREATED {
+			containerState = rioapi.ContainerState_CONTAINER_CREATED
 		} else {
-			containerState = kubeapi.ContainerState_CONTAINER_EXITED
+			containerState = rioapi.ContainerState_CONTAINER_EXITED
 		}
 	case virt.DOMAIN_CRASHED:
-		containerState = kubeapi.ContainerState_CONTAINER_EXITED
+		containerState = rioapi.ContainerState_CONTAINER_EXITED
 	case virt.DOMAIN_PMSUSPENDED:
-		containerState = kubeapi.ContainerState_CONTAINER_EXITED
+		containerState = rioapi.ContainerState_CONTAINER_EXITED
 	default:
-		containerState = kubeapi.ContainerState_CONTAINER_UNKNOWN
+		containerState = rioapi.ContainerState_CONTAINER_UNKNOWN
 	}
 
 	return containerState
@@ -903,7 +903,7 @@ func virtToKubeState(domainState virt.DomainState, lastState kubeapi.ContainerSt
 // 	// 	return nil, err
 // 	// }
 // 	//
-// 	// containerState := virtToKubeState(state, containerInfo.State)
+// 	// containerState := virtToRioState(state, containerInfo.State)
 // 	// if containerInfo.State != containerState {
 // 	// 	if err := v.metadataStore.Container(containerId).Save(
 // 	// 		func(c *metadata.ContainerInfo) (*metadata.ContainerInfo, error) {
@@ -919,7 +919,7 @@ func virtToKubeState(domainState virt.DomainState, lastState kubeapi.ContainerSt
 // 	return nil, nil
 // }
 
-func filterContainer(container *kubeapi.Container, filter *kubeapi.ContainerFilter) bool {
+func filterContainer(container *rioapi.Container, filter *rioapi.ContainerFilter) bool {
 	if filter != nil {
 		if filter.Id != "" && container.Id != filter.Id {
 			return false
@@ -943,7 +943,7 @@ func filterContainer(container *kubeapi.Container, filter *kubeapi.ContainerFilt
 	return true
 }
 
-func (v *VirtualizationTool) getContainer(domain virt.VirtDomain) (*kubeapi.Container, error) {
+func (v *VirtualizationTool) getContainer(domain virt.VirtDomain) (*rioapi.Container, error) {
 	containerId, err := domain.UUIDString()
 	if err != nil {
 		return nil, err
@@ -960,14 +960,14 @@ func (v *VirtualizationTool) getContainer(domain virt.VirtDomain) (*kubeapi.Cont
 
 	podSandboxId := "" //containerInfo.SandboxID
 
-	metadata := &kubeapi.ContainerMetadata{
+	metadata := &rioapi.ContainerMetadata{
 	// Name:    containerInfo.Name,
 	// Attempt: containerInfo.Attempt,
 	}
 
-	image := &kubeapi.ImageSpec{Image: "containerInfo.Image"}
+	image := &rioapi.ImageSpec{Image: "containerInfo.Image"}
 
-	container := &kubeapi.Container{
+	container := &rioapi.Container{
 		Id:           containerId,
 		PodSandboxId: podSandboxId,
 		Metadata:     metadata,
@@ -981,8 +981,8 @@ func (v *VirtualizationTool) getContainer(domain virt.VirtDomain) (*kubeapi.Cont
 	return container, nil
 }
 
-func (v *VirtualizationTool) ListContainers(filter *kubeapi.ContainerFilter) ([]*kubeapi.Container, error) {
-	containers := make([]*kubeapi.Container, 0)
+func (v *VirtualizationTool) ListContainers(filter *rioapi.ContainerFilter) ([]*rioapi.Container, error) {
+	containers := make([]*rioapi.Container, 0)
 
 	if filter != nil {
 		if filter.Id != "" {
@@ -1079,7 +1079,7 @@ func (v *VirtualizationTool) ListContainers(filter *kubeapi.ContainerFilter) ([]
 	return containers, nil
 }
 
-func (v *VirtualizationTool) ContainerStatus(containerId string) (*kubeapi.ContainerStatus, error) {
+func (v *VirtualizationTool) ContainerStatus(containerId string) (*rioapi.ContainerStatus, error) {
 	_, err := v.domainConn.LookupDomainByUUIDString(containerId)
 	if err != nil {
 		return nil, err
@@ -1094,11 +1094,11 @@ func (v *VirtualizationTool) ContainerStatus(containerId string) (*kubeapi.Conta
 	// 	return nil, fmt.Errorf("missing containerInfo for containerId: %s", containerId)
 	// }
 
-	image := &kubeapi.ImageSpec{Image: "containerInfo.Image"}
+	image := &rioapi.ImageSpec{Image: "containerInfo.Image"}
 
-	return &kubeapi.ContainerStatus{
+	return &rioapi.ContainerStatus{
 		Id:       containerId,
-		Metadata: &kubeapi.ContainerMetadata{
+		Metadata: &rioapi.ContainerMetadata{
 		// Name:    containerInfo.Name,
 		// Attempt: containerInfo.Attempt,
 		},

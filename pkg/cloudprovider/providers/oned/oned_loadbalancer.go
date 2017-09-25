@@ -517,7 +517,7 @@ package oned
 // func (lbaas *LbaasV2) createLoadBalancer(service *v1.Service, name string) (*loadbalancers.LoadBalancer, error) {
 // 	createOpts := loadbalancers.CreateOpts{
 // 		Name:        name,
-// 		Description: fmt.Sprintf("Kubernetes external service %s", name),
+// 		Description: fmt.Sprintf("Rioos external service %s", name),
 // 		VipSubnetID: lbaas.opts.SubnetId,
 // 	}
 //
@@ -1317,7 +1317,7 @@ package oned
 //
 // 	createOpts := vips.CreateOpts{
 // 		Name:         name,
-// 		Description:  fmt.Sprintf("Kubernetes external service %s", name),
+// 		Description:  fmt.Sprintf("Rioos external service %s", name),
 // 		Protocol:     "TCP",
 // 		ProtocolPort: int(ports[0].Port), //TODO: need to handle multi-port
 // 		PoolID:       pool.ID,

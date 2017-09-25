@@ -1,20 +1,6 @@
-/*
-Copyright 2015 The Kubernetes Authors.
+// Copyright (c) 2017 RioCorp Inc.
 
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-
-package kubenet
+package rionet
 
 import (
 	"fmt"
@@ -26,7 +12,7 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni/testing"
 	hostporttest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport/testing"
@@ -38,10 +24,10 @@ import (
 )
 
 // test it fulfills the NetworkPlugin interface
-var _ network.NetworkPlugin = &kubenetNetworkPlugin{}
+var _ network.NetworkPlugin = &rionetNetworkPlugin{}
 
-func newFakeKubenetPlugin(initMap map[kubecontainer.ContainerID]string, execer exec.Interface, host network.Host) *kubenetNetworkPlugin {
-	return &kubenetNetworkPlugin{
+func newFakeRionetPlugin(initMap map[riocontainer.ContainerID]string, execer exec.Interface, host network.Host) *rionetNetworkPlugin {
+	return &rionetNetworkPlugin{
 		podIPs: initMap,
 		execer: execer,
 		mtu:    1460,
@@ -50,9 +36,9 @@ func newFakeKubenetPlugin(initMap map[kubecontainer.ContainerID]string, execer e
 }
 
 func TestGetPodNetworkStatus(t *testing.T) {
-	podIPMap := make(map[kubecontainer.ContainerID]string)
-	podIPMap[kubecontainer.ContainerID{ID: "1"}] = "10.245.0.2"
-	podIPMap[kubecontainer.ContainerID{ID: "2"}] = "10.245.0.3"
+	podIPMap := make(map[riocontainer.ContainerID]string)
+	podIPMap[riocontainer.ContainerID{ID: "1"}] = "10.245.0.2"
+	podIPMap[riocontainer.ContainerID{ID: "2"}] = "10.245.0.3"
 
 	testCases := []struct {
 		id          string
@@ -85,7 +71,7 @@ func TestGetPodNetworkStatus(t *testing.T) {
 		fCmd := exec.FakeCmd{
 			CombinedOutputScript: []exec.FakeCombinedOutputAction{
 				func() ([]byte, error) {
-					ip, ok := podIPMap[kubecontainer.ContainerID{ID: t.id}]
+					ip, ok := podIPMap[riocontainer.ContainerID{ID: t.id}]
 					if !ok {
 						return nil, fmt.Errorf("Pod IP %q not found", t.id)
 					}
@@ -105,10 +91,10 @@ func TestGetPodNetworkStatus(t *testing.T) {
 	}
 
 	fhost := nettest.NewFakeHost(nil)
-	fakeKubenet := newFakeKubenetPlugin(podIPMap, &fexec, fhost)
+	fakeRionet := newFakeRionetPlugin(podIPMap, &fexec, fhost)
 
 	for i, tc := range testCases {
-		out, err := fakeKubenet.GetPodNetworkStatus("", "", kubecontainer.ContainerID{ID: tc.id})
+		out, err := fakeRionet.GetPodNetworkStatus("", "", riocontainer.ContainerID{ID: tc.id})
 		if tc.expectError {
 			if err == nil {
 				t.Errorf("Test case %d expects error but got none", i)
@@ -137,22 +123,22 @@ func TestTeardownCallsShaper(t *testing.T) {
 	fhost := nettest.NewFakeHost(nil)
 	fshaper := &bandwidth.FakeShaper{}
 	mockcni := &mock_cni.MockCNI{}
-	kubenet := newFakeKubenetPlugin(map[kubecontainer.ContainerID]string{}, fexec, fhost)
-	kubenet.cniConfig = mockcni
-	kubenet.iptables = ipttest.NewFake()
-	kubenet.bandwidthShaper = fshaper
-	kubenet.hostportSyncer = hostporttest.NewFakeHostportSyncer()
+	rionet := newFakeRionetPlugin(map[riocontainer.ContainerID]string{}, fexec, fhost)
+	rionet.cniConfig = mockcni
+	rionet.iptables = ipttest.NewFake()
+	rionet.bandwidthShaper = fshaper
+	rionet.hostportSyncer = hostporttest.NewFakeHostportSyncer()
 
 	mockcni.On("DelNetwork", mock.AnythingOfType("*libcni.NetworkConfig"), mock.AnythingOfType("*libcni.RuntimeConf")).Return(nil)
 
 	details := make(map[string]interface{})
 	details[network.NET_PLUGIN_EVENT_POD_CIDR_CHANGE_DETAIL_CIDR] = "10.0.0.1/24"
-	kubenet.Event(network.NET_PLUGIN_EVENT_POD_CIDR_CHANGE, details)
+	rionet.Event(network.NET_PLUGIN_EVENT_POD_CIDR_CHANGE, details)
 
-	existingContainerID := kubecontainer.BuildContainerID("docker", "123")
-	kubenet.podIPs[existingContainerID] = "10.0.0.1"
+	existingContainerID := riocontainer.BuildContainerID("docker", "123")
+	rionet.podIPs[existingContainerID] = "10.0.0.1"
 
-	if err := kubenet.TearDownPod("namespace", "name", existingContainerID); err != nil {
+	if err := rionet.TearDownPod("namespace", "name", existingContainerID); err != nil {
 		t.Fatalf("Unexpected error in TearDownPod: %v", err)
 	}
 	assert.Equal(t, []string{"10.0.0.1/32"}, fshaper.ResetCIDRs, "shaper.Reset should have been called")
@@ -185,17 +171,17 @@ func TestInit_MTU(t *testing.T) {
 	}
 
 	fhost := nettest.NewFakeHost(nil)
-	kubenet := newFakeKubenetPlugin(map[kubecontainer.ContainerID]string{}, fexec, fhost)
-	kubenet.iptables = ipttest.NewFake()
+	rionet := newFakeRionetPlugin(map[riocontainer.ContainerID]string{}, fexec, fhost)
+	rionet.iptables = ipttest.NewFake()
 
 	sysctl := sysctltest.NewFake()
 	sysctl.Settings["net/bridge/bridge-nf-call-iptables"] = 0
-	kubenet.sysctl = sysctl
+	rionet.sysctl = sysctl
 
-	if err := kubenet.Init(nettest.NewFakeHost(nil), componentconfig.HairpinNone, "10.0.0.0/8", 1234); err != nil {
+	if err := rionet.Init(nettest.NewFakeHost(nil), componentconfig.HairpinNone, "10.0.0.0/8", 1234); err != nil {
 		t.Fatalf("Unexpected error in Init: %v", err)
 	}
-	assert.Equal(t, 1234, kubenet.mtu, "kubenet.mtu should have been set")
+	assert.Equal(t, 1234, rionet.mtu, "rionet.mtu should have been set")
 	assert.Equal(t, 1, sysctl.Settings["net/bridge/bridge-nf-call-iptables"], "net/bridge/bridge-nf-call-iptables sysctl should have been set")
 }
 
@@ -230,7 +216,7 @@ func TestGenerateMacAddress(t *testing.T) {
 }
 
 // TestInvocationWithoutRuntime invokes the plugin without a runtime.
-// This is how kubenet is invoked from the cri.
+// This is how rionet is invoked from the cri.
 func TestTearDownWithoutRuntime(t *testing.T) {
 	testCases := []struct {
 		podCIDR         string
@@ -261,26 +247,26 @@ func TestTearDownWithoutRuntime(t *testing.T) {
 			},
 		}
 
-		kubenet := newFakeKubenetPlugin(map[kubecontainer.ContainerID]string{}, fexec, fhost)
-		kubenet.cniConfig = mockcni
-		kubenet.iptables = ipttest.NewFake()
+		rionet := newFakeRionetPlugin(map[riocontainer.ContainerID]string{}, fexec, fhost)
+		rionet.cniConfig = mockcni
+		rionet.iptables = ipttest.NewFake()
 
 		details := make(map[string]interface{})
 		details[network.NET_PLUGIN_EVENT_POD_CIDR_CHANGE_DETAIL_CIDR] = tc.podCIDR
-		kubenet.Event(network.NET_PLUGIN_EVENT_POD_CIDR_CHANGE, details)
+		rionet.Event(network.NET_PLUGIN_EVENT_POD_CIDR_CHANGE, details)
 
-		if kubenet.gateway.String() != tc.expectedGateway {
-			t.Errorf("generated gateway: %q, expecting: %q", kubenet.gateway.String(), tc.expectedGateway)
+		if rionet.gateway.String() != tc.expectedGateway {
+			t.Errorf("generated gateway: %q, expecting: %q", rionet.gateway.String(), tc.expectedGateway)
 		}
-		if kubenet.podCidr != tc.podCIDR {
-			t.Errorf("generated podCidr: %q, expecting: %q", kubenet.podCidr, tc.podCIDR)
+		if rionet.podCidr != tc.podCIDR {
+			t.Errorf("generated podCidr: %q, expecting: %q", rionet.podCidr, tc.podCIDR)
 		}
-		existingContainerID := kubecontainer.BuildContainerID("docker", "123")
-		kubenet.podIPs[existingContainerID] = tc.ip
+		existingContainerID := riocontainer.BuildContainerID("docker", "123")
+		rionet.podIPs[existingContainerID] = tc.ip
 
 		mockcni.On("DelNetwork", mock.AnythingOfType("*libcni.NetworkConfig"), mock.AnythingOfType("*libcni.RuntimeConf")).Return(nil)
 
-		if err := kubenet.TearDownPod("namespace", "name", existingContainerID); err != nil {
+		if err := rionet.TearDownPod("namespace", "name", existingContainerID); err != nil {
 			t.Fatalf("Unexpected error in TearDownPod: %v", err)
 		}
 		// Assert that the CNI DelNetwork made it through and we didn't crash

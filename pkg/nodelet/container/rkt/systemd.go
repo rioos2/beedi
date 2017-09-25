@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -24,7 +24,7 @@ import (
 	"github.com/coreos/go-systemd/dbus"
 )
 
-// systemdVersion is a type wraps the int to implement kubecontainer.Version interface.
+// systemdVersion is a type wraps the int to implement riocontainer.Version interface.
 type systemdVersion int
 
 func (s systemdVersion) String() string {

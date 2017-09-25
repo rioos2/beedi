@@ -1,7 +1,7 @@
 // +build linux
 
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -30,20 +30,20 @@ import (
 func TestNodeAllocatableReservationForScheduling(t *testing.T) {
 	memoryEvictionThreshold := resource.MustParse("100Mi")
 	testCases := []struct {
-		kubeReserved   v1.ResourceList
+		rioReserved   v1.ResourceList
 		systemReserved v1.ResourceList
 		expected       v1.ResourceList
 		capacity       v1.ResourceList
 		hardThreshold  evictionapi.ThresholdValue
 	}{
 		{
-			kubeReserved:   getResourceList("100m", "100Mi"),
+			rioReserved:   getResourceList("100m", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 			expected:       getResourceList("150m", "150Mi"),
 		},
 		{
-			kubeReserved:   getResourceList("100m", "100Mi"),
+			rioReserved:   getResourceList("100m", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			hardThreshold: evictionapi.ThresholdValue{
 				Quantity: &memoryEvictionThreshold,
@@ -52,7 +52,7 @@ func TestNodeAllocatableReservationForScheduling(t *testing.T) {
 			expected: getResourceList("150m", "250Mi"),
 		},
 		{
-			kubeReserved:   getResourceList("100m", "100Mi"),
+			rioReserved:   getResourceList("100m", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 			hardThreshold: evictionapi.ThresholdValue{
@@ -62,26 +62,26 @@ func TestNodeAllocatableReservationForScheduling(t *testing.T) {
 		},
 
 		{
-			kubeReserved:   v1.ResourceList{},
+			rioReserved:   v1.ResourceList{},
 			systemReserved: v1.ResourceList{},
 			capacity:       getResourceList("10", "10Gi"),
 			expected:       getResourceList("", ""),
 		},
 		{
-			kubeReserved:   getResourceList("", "100Mi"),
+			rioReserved:   getResourceList("", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 			expected:       getResourceList("50m", "150Mi"),
 		},
 
 		{
-			kubeReserved:   getResourceList("50m", "100Mi"),
+			rioReserved:   getResourceList("50m", "100Mi"),
 			systemReserved: getResourceList("", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 			expected:       getResourceList("50m", "150Mi"),
 		},
 		{
-			kubeReserved:   getResourceList("", "100Mi"),
+			rioReserved:   getResourceList("", "100Mi"),
 			systemReserved: getResourceList("", "50Mi"),
 			capacity:       getResourceList("10", ""),
 			expected:       getResourceList("", "150Mi"),
@@ -90,7 +90,7 @@ func TestNodeAllocatableReservationForScheduling(t *testing.T) {
 	for idx, tc := range testCases {
 		nc := NodeConfig{
 			NodeAllocatableConfig: NodeAllocatableConfig{
-				KubeReserved:   tc.kubeReserved,
+				RioReserved:   tc.rioReserved,
 				SystemReserved: tc.systemReserved,
 				HardEvictionThresholds: []evictionapi.Threshold{
 					{
@@ -116,7 +116,7 @@ func TestNodeAllocatableReservationForScheduling(t *testing.T) {
 func TestNodeAllocatableWithNilHardThreshold(t *testing.T) {
 	nc := NodeConfig{
 		NodeAllocatableConfig: NodeAllocatableConfig{
-			KubeReserved:   getResourceList("100m", "100Mi"),
+			RioReserved:   getResourceList("100m", "100Mi"),
 			SystemReserved: getResourceList("50m", "50Mi"),
 		},
 	}
@@ -135,20 +135,20 @@ func TestNodeAllocatableWithNilHardThreshold(t *testing.T) {
 func TestNodeAllocatableForEnforcement(t *testing.T) {
 	memoryEvictionThreshold := resource.MustParse("100Mi")
 	testCases := []struct {
-		kubeReserved   v1.ResourceList
+		rioReserved   v1.ResourceList
 		systemReserved v1.ResourceList
 		capacity       v1.ResourceList
 		expected       v1.ResourceList
 		hardThreshold  evictionapi.ThresholdValue
 	}{
 		{
-			kubeReserved:   getResourceList("100m", "100Mi"),
+			rioReserved:   getResourceList("100m", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 			expected:       getResourceList("9850m", "10090Mi"),
 		},
 		{
-			kubeReserved:   getResourceList("100m", "100Mi"),
+			rioReserved:   getResourceList("100m", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			hardThreshold: evictionapi.ThresholdValue{
 				Quantity: &memoryEvictionThreshold,
@@ -157,7 +157,7 @@ func TestNodeAllocatableForEnforcement(t *testing.T) {
 			expected: getResourceList("9850m", "10090Mi"),
 		},
 		{
-			kubeReserved:   getResourceList("100m", "100Mi"),
+			rioReserved:   getResourceList("100m", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			hardThreshold: evictionapi.ThresholdValue{
 				Percentage: 0.05,
@@ -167,26 +167,26 @@ func TestNodeAllocatableForEnforcement(t *testing.T) {
 		},
 
 		{
-			kubeReserved:   v1.ResourceList{},
+			rioReserved:   v1.ResourceList{},
 			systemReserved: v1.ResourceList{},
 			capacity:       getResourceList("10", "10Gi"),
 			expected:       getResourceList("10", "10Gi"),
 		},
 		{
-			kubeReserved:   getResourceList("", "100Mi"),
+			rioReserved:   getResourceList("", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 			expected:       getResourceList("9950m", "10090Mi"),
 		},
 
 		{
-			kubeReserved:   getResourceList("50m", "100Mi"),
+			rioReserved:   getResourceList("50m", "100Mi"),
 			systemReserved: getResourceList("", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 			expected:       getResourceList("9950m", "10090Mi"),
 		},
 		{
-			kubeReserved:   getResourceList("", "100Mi"),
+			rioReserved:   getResourceList("", "100Mi"),
 			systemReserved: getResourceList("", "50Mi"),
 			capacity:       getResourceList("10", ""),
 			expected:       getResourceList("10", ""),
@@ -195,7 +195,7 @@ func TestNodeAllocatableForEnforcement(t *testing.T) {
 	for idx, tc := range testCases {
 		nc := NodeConfig{
 			NodeAllocatableConfig: NodeAllocatableConfig{
-				KubeReserved:   tc.kubeReserved,
+				RioReserved:   tc.rioReserved,
 				SystemReserved: tc.systemReserved,
 				HardEvictionThresholds: []evictionapi.Threshold{
 					{
@@ -222,19 +222,19 @@ func TestNodeAllocatableInputValidation(t *testing.T) {
 	memoryEvictionThreshold := resource.MustParse("100Mi")
 	highMemoryEvictionThreshold := resource.MustParse("2Gi")
 	testCases := []struct {
-		kubeReserved         v1.ResourceList
+		rioReserved         v1.ResourceList
 		systemReserved       v1.ResourceList
 		capacity             v1.ResourceList
 		hardThreshold        evictionapi.ThresholdValue
 		invalidConfiguration bool
 	}{
 		{
-			kubeReserved:   getResourceList("100m", "100Mi"),
+			rioReserved:   getResourceList("100m", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 		},
 		{
-			kubeReserved:   getResourceList("100m", "100Mi"),
+			rioReserved:   getResourceList("100m", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			hardThreshold: evictionapi.ThresholdValue{
 				Quantity: &memoryEvictionThreshold,
@@ -242,7 +242,7 @@ func TestNodeAllocatableInputValidation(t *testing.T) {
 			capacity: getResourceList("10", "10Gi"),
 		},
 		{
-			kubeReserved:   getResourceList("100m", "100Mi"),
+			rioReserved:   getResourceList("100m", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			hardThreshold: evictionapi.ThresholdValue{
 				Percentage: 0.05,
@@ -250,27 +250,27 @@ func TestNodeAllocatableInputValidation(t *testing.T) {
 			capacity: getResourceList("10", "10Gi"),
 		},
 		{
-			kubeReserved:   v1.ResourceList{},
+			rioReserved:   v1.ResourceList{},
 			systemReserved: v1.ResourceList{},
 			capacity:       getResourceList("10", "10Gi"),
 		},
 		{
-			kubeReserved:   getResourceList("", "100Mi"),
+			rioReserved:   getResourceList("", "100Mi"),
 			systemReserved: getResourceList("50m", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 		},
 		{
-			kubeReserved:   getResourceList("50m", "100Mi"),
+			rioReserved:   getResourceList("50m", "100Mi"),
 			systemReserved: getResourceList("", "50Mi"),
 			capacity:       getResourceList("10", "10Gi"),
 		},
 		{
-			kubeReserved:   getResourceList("", "100Mi"),
+			rioReserved:   getResourceList("", "100Mi"),
 			systemReserved: getResourceList("", "50Mi"),
 			capacity:       getResourceList("10", ""),
 		},
 		{
-			kubeReserved:   getResourceList("5", "10Gi"),
+			rioReserved:   getResourceList("5", "10Gi"),
 			systemReserved: getResourceList("5", "10Gi"),
 			hardThreshold: evictionapi.ThresholdValue{
 				Quantity: &highMemoryEvictionThreshold,
@@ -282,7 +282,7 @@ func TestNodeAllocatableInputValidation(t *testing.T) {
 	for _, tc := range testCases {
 		nc := NodeConfig{
 			NodeAllocatableConfig: NodeAllocatableConfig{
-				KubeReserved:   tc.kubeReserved,
+				RioReserved:   tc.rioReserved,
 				SystemReserved: tc.systemReserved,
 				HardEvictionThresholds: []evictionapi.Threshold{
 					{

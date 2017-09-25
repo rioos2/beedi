@@ -5,14 +5,14 @@ package libvirttools
 import (
 	"errors"
 
-	kubeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 )
 
 // TODO: this file should be moved to 'pkg/manager' at some point
 // under a different name
 
 // GetVMConfig translates CRI's CreateContainerRequest to a VMConfig
-func GetVMConfig(in *kubeapi.CreateContainerRequest) (*VMConfig, error) {
+func GetVMConfig(in *rioapi.CreateContainerRequest) (*VMConfig, error) {
 	if in.Config == nil || in.Config.Metadata == nil || in.Config.Metadata.Name == "" || in.Config.Image == nil || in.SandboxConfig == nil || in.SandboxConfig.Metadata == nil {
 		return nil, errors.New("invalid input data")
 	}

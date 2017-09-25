@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -21,7 +21,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 type pullResult struct {
@@ -30,20 +30,20 @@ type pullResult struct {
 }
 
 type imagePuller interface {
-	pullImage(kubecontainer.ImageSpec, []v1.Secret, chan<- pullResult)
+	pullImage(riocontainer.ImageSpec, []v1.Secret, chan<- pullResult)
 }
 
 var _, _ imagePuller = &parallelImagePuller{}, &serialImagePuller{}
 
 type parallelImagePuller struct {
-	imageService kubecontainer.ImageService
+	imageService riocontainer.ImageService
 }
 
-func newParallelImagePuller(imageService kubecontainer.ImageService) imagePuller {
+func newParallelImagePuller(imageService riocontainer.ImageService) imagePuller {
 	return &parallelImagePuller{imageService}
 }
 
-func (pip *parallelImagePuller) pullImage(spec kubecontainer.ImageSpec, pullSecrets []v1.Secret, pullChan chan<- pullResult) {
+func (pip *parallelImagePuller) pullImage(spec riocontainer.ImageSpec, pullSecrets []v1.Secret, pullChan chan<- pullResult) {
 	go func() {
 		imageRef, err := pip.imageService.PullImage(spec, pullSecrets)
 		pullChan <- pullResult{
@@ -57,23 +57,23 @@ func (pip *parallelImagePuller) pullImage(spec kubecontainer.ImageSpec, pullSecr
 const maxImagePullRequests = 10
 
 type serialImagePuller struct {
-	imageService kubecontainer.ImageService
+	imageService riocontainer.ImageService
 	pullRequests chan *imagePullRequest
 }
 
-func newSerialImagePuller(imageService kubecontainer.ImageService) imagePuller {
+func newSerialImagePuller(imageService riocontainer.ImageService) imagePuller {
 	imagePuller := &serialImagePuller{imageService, make(chan *imagePullRequest, maxImagePullRequests)}
 	go wait.Until(imagePuller.processImagePullRequests, time.Second, wait.NeverStop)
 	return imagePuller
 }
 
 type imagePullRequest struct {
-	spec        kubecontainer.ImageSpec
+	spec        riocontainer.ImageSpec
 	pullSecrets []v1.Secret
 	pullChan    chan<- pullResult
 }
 
-func (sip *serialImagePuller) pullImage(spec kubecontainer.ImageSpec, pullSecrets []v1.Secret, pullChan chan<- pullResult) {
+func (sip *serialImagePuller) pullImage(spec riocontainer.ImageSpec, pullSecrets []v1.Secret, pullChan chan<- pullResult) {
 	sip.pullRequests <- &imagePullRequest{
 		spec:        spec,
 		pullSecrets: pullSecrets,

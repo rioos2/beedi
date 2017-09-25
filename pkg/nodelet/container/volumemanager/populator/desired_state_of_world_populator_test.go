@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -25,7 +25,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
@@ -42,7 +42,7 @@ func TestFindAndAddNewPods_FindAndRemoveDeletedPods(t *testing.T) {
 
 	fakeSecretManager := secret.NewFakeManager()
 	fakeConfigMapManager := configmap.NewFakeManager()
-	fakePodManager := kubepod.NewBasicPodManager(
+	fakePodManager := riopod.NewBasicPodManager(
 		podtest.NewFakeMirrorClient(), fakeSecretManager, fakeConfigMapManager)
 
 	fakesDSW := cache.NewDesiredStateOfWorld(fakeVolumePluginMgr)
@@ -51,7 +51,7 @@ func TestFindAndAddNewPods_FindAndRemoveDeletedPods(t *testing.T) {
 	fakeStatusManager := status.NewManager(fakeClient, fakePodManager, &statustest.FakePodDeletionSafetyProvider{})
 
 	dswp := &desiredStateOfWorldPopulator{
-		kubeClient:                fakeClient,
+		rioClient:                fakeClient,
 		loopSleepDuration:         100 * time.Millisecond,
 		getPodStatusRetryDuration: 2 * time.Second,
 		podManager:                fakePodManager,
@@ -59,7 +59,7 @@ func TestFindAndAddNewPods_FindAndRemoveDeletedPods(t *testing.T) {
 		desiredStateOfWorld:       fakesDSW,
 		pods: processedPods{
 			processedPods: make(map[types.UniquePodName]bool)},
-		kubeContainerRuntime:     fakeRuntime,
+		rioContainerRuntime:     fakeRuntime,
 		keepTerminatedPodVolumes: false,
 	}
 

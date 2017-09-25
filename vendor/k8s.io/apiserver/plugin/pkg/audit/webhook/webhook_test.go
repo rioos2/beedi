@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -110,7 +110,7 @@ func newWebhook(t *testing.T, endpoint string, mode string) audit.Backend {
 	}()
 
 	// NOTE(ericchiang): Do we need to use a proper serializer?
-	require.NoError(t, stdjson.NewEncoder(f).Encode(config), "writing kubeconfig")
+	require.NoError(t, stdjson.NewEncoder(f).Encode(config), "writing rioconfig")
 
 	backend, err := NewBackend(f.Name(), mode)
 	require.NoError(t, err, "initializing backend")

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -88,7 +88,7 @@ type Reconciler interface {
 // mounter - mounter passed in from nodelet, passed down unmount path
 // volumePluginMrg - volume plugin manager passed from nodelet
 func NewReconciler(
-	kubeClient clientset.Interface,
+	rioClient clientset.Interface,
 	controllerAttachDetachEnabled bool,
 	loopSleepDuration time.Duration,
 	syncDuration time.Duration,
@@ -102,7 +102,7 @@ func NewReconciler(
 	volumePluginMgr *volumepkg.VolumePluginMgr,
 	nodeletPodsDir string) Reconciler {
 	return &reconciler{
-		kubeClient:                    kubeClient,
+		rioClient:                    rioClient,
 		controllerAttachDetachEnabled: controllerAttachDetachEnabled,
 		loopSleepDuration:             loopSleepDuration,
 		syncDuration:                  syncDuration,
@@ -120,7 +120,7 @@ func NewReconciler(
 }
 
 type reconciler struct {
-	kubeClient                    clientset.Interface
+	rioClient                    clientset.Interface
 	controllerAttachDetachEnabled bool
 	loopSleepDuration             time.Duration
 	syncDuration                  time.Duration
@@ -482,7 +482,7 @@ func (rc *reconciler) reconstructVolume(volume podVolume) (*reconstructedVolume,
 
 func (rc *reconciler) updateStates(volumesNeedUpdate map[v1.UniqueVolumeName]*reconstructedVolume) error {
 	// Get the node status to retrieve volume device path information.
-	node, fetchErr := rc.kubeClient.Core().Nodes().Get(string(rc.nodeName), metav1.GetOptions{})
+	node, fetchErr := rc.rioClient.Core().Nodes().Get(string(rc.nodeName), metav1.GetOptions{})
 	if fetchErr != nil {
 		glog.Errorf("updateStates in reconciler: could not get node status with error %v", fetchErr)
 	} else {

@@ -184,7 +184,7 @@ current-context: default
 				return fmt.Errorf("failed to execute test template: %v", err)
 			}
 			// Create a new authorizer
-			sarClient, err := subjectAccessReviewInterfaceFromKubeconfig(p)
+			sarClient, err := subjectAccessReviewInterfaceFromRioconfig(p)
 			if err != nil {
 				return fmt.Errorf("error building sar client: %v", err)
 			}
@@ -299,7 +299,7 @@ func (m *mockService) Allow()              { m.allow = true }
 func (m *mockService) Deny()               { m.allow = false }
 func (m *mockService) HTTPStatusCode() int { return m.statusCode }
 
-// newAuthorizer creates a temporary kubeconfig file from the provided arguments and attempts to load
+// newAuthorizer creates a temporary rioconfig file from the provided arguments and attempts to load
 // a new WebhookAuthorizer from it.
 func newAuthorizer(callbackURL string, clientCert, clientKey, ca []byte, cacheTime time.Duration) (*WebhookAuthorizer, error) {
 	tempfile, err := ioutil.TempFile("", "")
@@ -323,7 +323,7 @@ func newAuthorizer(callbackURL string, clientCert, clientKey, ca []byte, cacheTi
 	if err := json.NewEncoder(tempfile).Encode(config); err != nil {
 		return nil, err
 	}
-	sarClient, err := subjectAccessReviewInterfaceFromKubeconfig(p)
+	sarClient, err := subjectAccessReviewInterfaceFromRioconfig(p)
 	if err != nil {
 		return nil, fmt.Errorf("error building sar client: %v", err)
 	}

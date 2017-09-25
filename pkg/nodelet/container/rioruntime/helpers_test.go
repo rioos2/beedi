@@ -1,20 +1,6 @@
-/*
-Copyright 2016 The Kubernetes Authors.
+// Copyright (c) 2017 RioCorp Inc.
 
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-
-package kuberuntime
+package rioruntime
 /*
 import (
 	"testing"
@@ -24,7 +10,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtimetesting "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/testing"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 func TestStableKey(t *testing.T) {
@@ -90,7 +76,7 @@ func TestGetSystclsFromAnnotations(t *testing.T) {
 	}
 }
 
-func TestToKubeContainer(t *testing.T) {
+func TestToRioContainer(t *testing.T) {
 	c := &runtimeapi.Container{
 		Id: "test-id",
 		Metadata: &runtimeapi.ContainerMetadata{
@@ -104,8 +90,8 @@ func TestToKubeContainer(t *testing.T) {
 			containerHashLabel: "1234",
 		},
 	}
-	expect := &kubecontainer.Container{
-		ID: kubecontainer.ContainerID{
+	expect := &riocontainer.Container{
+		ID: riocontainer.ContainerID{
 			Type: runtimetesting.FakeRuntimeName,
 			ID:   "test-id",
 		},
@@ -113,12 +99,12 @@ func TestToKubeContainer(t *testing.T) {
 		ImageID: "test-image-ref",
 		Image:   "test-image",
 		Hash:    uint64(0x1234),
-		State:   kubecontainer.ContainerStateRunning,
+		State:   riocontainer.ContainerStateRunning,
 	}
 
 	_, _, m, err := createTestRuntimeManager()
 	assert.NoError(t, err)
-	got, err := m.toKubeContainer(c)
+	got, err := m.toRioContainer(c)
 	assert.NoError(t, err)
 	assert.Equal(t, expect, got)
 }

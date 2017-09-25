@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -22,7 +22,7 @@ package testing
 import (
 	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 )
@@ -30,13 +30,13 @@ import (
 type fakeNetworkHost struct {
 	fakeNamespaceGetter
 	FakePortMappingGetter
-	kubeClient clientset.Interface
+	rioClient clientset.Interface
 	Legacy     bool
 	Runtime    *containertest.FakeRuntime
 }
 
-func NewFakeHost(kubeClient clientset.Interface) *fakeNetworkHost {
-	host := &fakeNetworkHost{kubeClient: kubeClient, Legacy: true, Runtime: &containertest.FakeRuntime{}}
+func NewFakeHost(rioClient clientset.Interface) *fakeNetworkHost {
+	host := &fakeNetworkHost{rioClient: rioClient, Legacy: true, Runtime: &containertest.FakeRuntime{}}
 	return host
 }
 
@@ -44,11 +44,11 @@ func (fnh *fakeNetworkHost) GetPodByName(name, namespace string) (*v1.Pod, bool)
 	return nil, false
 }
 
-func (fnh *fakeNetworkHost) GetKubeClient() clientset.Interface {
+func (fnh *fakeNetworkHost) GetRioClient() clientset.Interface {
 	return nil
 }
 
-func (nh *fakeNetworkHost) GetRuntime() kubecontainer.Runtime {
+func (nh *fakeNetworkHost) GetRuntime() riocontainer.Runtime {
 	return nh.Runtime
 }
 

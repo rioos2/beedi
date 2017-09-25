@@ -5,7 +5,7 @@ package nodelet
 import (
 	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 )
 
@@ -13,7 +13,7 @@ import (
 // plugins.
 // TODO(#35457): get rid of this backchannel to the nodelet. The scope of
 // the back channel is restricted to host-ports/testing, and restricted
-// to kubenet. No other network plugin wrapper needs it. Other plugins
+// to rionet. No other network plugin wrapper needs it. Other plugins
 // only require a way to access namespace information, which they can do
 // directly through the methods implemented by criNetworkHost.
 type networkHost struct {
@@ -24,11 +24,11 @@ func (nh *networkHost) GetPodByName(name, namespace string) (*v1.Pod, bool) {
 	return nh.nodelet.GetPodByName(name, namespace)
 }
 
-func (nh *networkHost) GetKubeClient() clientset.Interface {
-	return nh.nodelet.kubeClient
+func (nh *networkHost) GetRioClient() clientset.Interface {
+	return nh.nodelet.rioClient
 }
 
-func (nh *networkHost) GetRuntime() kubecontainer.Runtime {
+func (nh *networkHost) GetRuntime() riocontainer.Runtime {
 	return nh.nodelet.GetRuntime()
 }
 
@@ -52,7 +52,7 @@ type criNetworkHost struct {
 // Any network plugin invoked by a cri must implement NamespaceGetter
 // to talk directly to the runtime instead.
 func (c *criNetworkHost) GetNetNS(containerID string) (string, error) {
-	return c.nodelet.GetRuntime().GetNetNS(kubecontainer.ContainerID{Type: "", ID: containerID})
+	return c.nodelet.GetRuntime().GetNetNS(riocontainer.ContainerID{Type: "", ID: containerID})
 }
 
 // noOpLegacyHost implements the network.LegacyHost interface for the remote
@@ -64,11 +64,11 @@ func (n *NoOpLegacyHost) GetPodByName(namespace, name string) (*v1.Pod, bool) {
 	return nil, true
 }
 
-func (n *NoOpLegacyHost) GetKubeClient() clientset.Interface {
+func (n *NoOpLegacyHost) GetRioClient() clientset.Interface {
 	return nil
 }
 
-func (n *NoOpLegacyHost) GetRuntime() kubecontainer.Runtime {
+func (n *NoOpLegacyHost) GetRuntime() riocontainer.Runtime {
 	return nil
 }
 

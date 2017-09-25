@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -41,7 +41,7 @@ import (
 
 var (
 	groupFactoryRegistry = make(announced.APIGroupFactoryRegistry)
-	registry             = registered.NewOrDie(os.Getenv("KUBE_API_VERSIONS"))
+	registry             = registered.NewOrDie(os.Getenv("RIO_API_VERSIONS"))
 	scheme               = runtime.NewScheme()
 	codecs               = serializer.NewCodecFactory(scheme)
 )

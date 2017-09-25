@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package kuberuntime
+package rioruntime
 /*
 import (
 	"path/filepath"
@@ -26,7 +26,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/testing"
 )
 
@@ -76,7 +76,7 @@ func TestKillContainer(t *testing.T) {
 	tests := []struct {
 		caseName            string
 		pod                 *v1.Pod
-		containerID         kubecontainer.ContainerID
+		containerID         riocontainer.ContainerID
 		containerName       string
 		reason              string
 		gracePeriodOverride int64
@@ -88,7 +88,7 @@ func TestKillContainer(t *testing.T) {
 				ObjectMeta: metav1.ObjectMeta{UID: "pod1_id", Name: "pod1", Namespace: "default"},
 				Spec:       v1.PodSpec{Containers: []v1.Container{{Name: "empty_container"}}},
 			},
-			containerID:         kubecontainer.ContainerID{Type: "docker", ID: "not_exist_container_id"},
+			containerID:         riocontainer.ContainerID{Type: "docker", ID: "not_exist_container_id"},
 			containerName:       "not_exist_container",
 			reason:              "unknown reason",
 			gracePeriodOverride: 0,
@@ -104,11 +104,11 @@ func TestKillContainer(t *testing.T) {
 	}
 }
 
-// TestToKubeContainerStatus tests the converting the CRI container status to
-// the internal type (i.e., toKubeContainerStatus()) for containers in
+// TestToRioContainerStatus tests the converting the CRI container status to
+// the internal type (i.e., toRioContainerStatus()) for containers in
 // different states.
-func TestToKubeContainerStatus(t *testing.T) {
-	cid := &kubecontainer.ContainerID{Type: "testRuntime", ID: "dummyid"}
+func TestToRioContainerStatus(t *testing.T) {
+	cid := &riocontainer.ContainerID{Type: "testRuntime", ID: "dummyid"}
 	meta := &runtimeapi.ContainerMetadata{Name: "cname", Attempt: 3}
 	imageSpec := &runtimeapi.ImageSpec{Image: "fimage"}
 	var (
@@ -119,7 +119,7 @@ func TestToKubeContainerStatus(t *testing.T) {
 
 	for desc, test := range map[string]struct {
 		input    *runtimeapi.ContainerStatus
-		expected *kubecontainer.ContainerStatus
+		expected *riocontainer.ContainerStatus
 	}{
 		"created container": {
 			input: &runtimeapi.ContainerStatus{
@@ -129,10 +129,10 @@ func TestToKubeContainerStatus(t *testing.T) {
 				State:     runtimeapi.ContainerState_CONTAINER_CREATED,
 				CreatedAt: createdAt,
 			},
-			expected: &kubecontainer.ContainerStatus{
+			expected: &riocontainer.ContainerStatus{
 				ID:        *cid,
 				Image:     imageSpec.Image,
-				State:     kubecontainer.ContainerStateCreated,
+				State:     riocontainer.ContainerStateCreated,
 				CreatedAt: time.Unix(0, createdAt),
 			},
 		},
@@ -145,10 +145,10 @@ func TestToKubeContainerStatus(t *testing.T) {
 				CreatedAt: createdAt,
 				StartedAt: startedAt,
 			},
-			expected: &kubecontainer.ContainerStatus{
+			expected: &riocontainer.ContainerStatus{
 				ID:        *cid,
 				Image:     imageSpec.Image,
-				State:     kubecontainer.ContainerStateRunning,
+				State:     riocontainer.ContainerStateRunning,
 				CreatedAt: time.Unix(0, createdAt),
 				StartedAt: time.Unix(0, startedAt),
 			},
@@ -166,10 +166,10 @@ func TestToKubeContainerStatus(t *testing.T) {
 				Reason:     "GotKilled",
 				Message:    "The container was killed",
 			},
-			expected: &kubecontainer.ContainerStatus{
+			expected: &riocontainer.ContainerStatus{
 				ID:         *cid,
 				Image:      imageSpec.Image,
-				State:      kubecontainer.ContainerStateExited,
+				State:      riocontainer.ContainerStateExited,
 				CreatedAt:  time.Unix(0, createdAt),
 				StartedAt:  time.Unix(0, startedAt),
 				FinishedAt: time.Unix(0, finishedAt),
@@ -187,21 +187,21 @@ func TestToKubeContainerStatus(t *testing.T) {
 				CreatedAt: createdAt,
 				StartedAt: startedAt,
 			},
-			expected: &kubecontainer.ContainerStatus{
+			expected: &riocontainer.ContainerStatus{
 				ID:        *cid,
 				Image:     imageSpec.Image,
-				State:     kubecontainer.ContainerStateUnknown,
+				State:     riocontainer.ContainerStateUnknown,
 				CreatedAt: time.Unix(0, createdAt),
 				StartedAt: time.Unix(0, startedAt),
 			},
 		},
 	} {
-		actual := toKubeContainerStatus(test.input, cid.Type)
+		actual := toRioContainerStatus(test.input, cid.Type)
 		assert.Equal(t, test.expected, actual, desc)
 	}
 }
 
-func makeExpetectedConfig(m *kubeGenericRuntimeManager, pod *v1.Pod, containerIndex int) *runtimeapi.ContainerConfig {
+func makeExpetectedConfig(m *rioGenericRuntimeManager, pod *v1.Pod, containerIndex int) *runtimeapi.ContainerConfig {
 	container := &pod.Spec.Containers[containerIndex]
 	podIP := ""
 	restartCount := 0

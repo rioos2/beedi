@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -53,7 +53,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/v1/validation"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
 	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
@@ -76,7 +76,7 @@ type Server struct {
 	host             HostInterface
 	restfulCont      containerInterface
 	resourceAnalyzer stats.ResourceAnalyzer
-	runtime          kubecontainer.Runtime
+	runtime          riocontainer.Runtime
 }
 
 type TLSOptions struct {
@@ -123,7 +123,7 @@ func ListenAndServeNodeletServer(
 	auth AuthInterface,
 	enableDebuggingHandlers,
 	enableContentionProfiling bool,
-	runtime kubecontainer.Runtime,
+	runtime riocontainer.Runtime,
 	criHandler http.Handler) {
 	glog.Infof("Starting to listen on %s:%d", address, port)
 	handler := NewServer(host, resourceAnalyzer, auth, enableDebuggingHandlers, enableContentionProfiling, runtime, criHandler)
@@ -144,7 +144,7 @@ func ListenAndServeNodeletServer(
 }
 
 // ListenAndServeNodeletReadOnlyServer initializes a server to respond to HTTP network requests on the Nodelet.
-func ListenAndServeNodeletReadOnlyServer(host HostInterface, resourceAnalyzer stats.ResourceAnalyzer, address net.IP, port uint, runtime kubecontainer.Runtime) {
+func ListenAndServeNodeletReadOnlyServer(host HostInterface, resourceAnalyzer stats.ResourceAnalyzer, address net.IP, port uint, runtime riocontainer.Runtime) {
 	glog.V(1).Infof("Starting to listen read-only on %s:%d", address, port)
 	s := NewServer(host, resourceAnalyzer, nil, false, false, runtime, nil)
 
@@ -200,7 +200,7 @@ func NewServer(
 	auth AuthInterface,
 	enableDebuggingHandlers,
 	enableContentionProfiling bool,
-	runtime kubecontainer.Runtime,
+	runtime riocontainer.Runtime,
 	criHandler http.Handler) Server {
 	server := Server{
 		host:             host,
@@ -507,14 +507,14 @@ func (s *Server) getContainerLogs(request *restful.Request, response *restful.Re
 		return
 	}
 	fw := flushwriter.Wrap(response.ResponseWriter)
-	// Byte limit logic is already implemented in kuberuntime. However, we still need this for
+	// Byte limit logic is already implemented in rioruntime. However, we still need this for
 	// old runtime integration.
 	// TODO(random-liu): Remove this once we switch to CRI integration.
 	if logOptions.LimitBytes != nil {
 		fw = limitwriter.New(fw, *logOptions.LimitBytes)
 	}
 	response.Header().Set("Transfer-Encoding", "chunked")
-	if err := s.host.GetNodeletContainerLogs(kubecontainer.GetPodFullName(pod), containerName, logOptions, fw, fw); err != nil {
+	if err := s.host.GetNodeletContainerLogs(riocontainer.GetPodFullName(pod), containerName, logOptions, fw, fw); err != nil {
 		if err != limitwriter.ErrMaximumWrite {
 			response.WriteError(http.StatusBadRequest, err)
 		}
@@ -626,7 +626,7 @@ func (s *Server) getAttach(request *restful.Request, response *restful.Response)
 		return
 	}
 
-	podFullName := kubecontainer.GetPodFullName(pod)
+	podFullName := riocontainer.GetPodFullName(pod)
 	redirect, err := s.host.GetAttach(podFullName, params.podUID, params.containerName, *streamOpts)
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)
@@ -664,7 +664,7 @@ func (s *Server) getExec(request *restful.Request, response *restful.Response) {
 		return
 	}
 
-	podFullName := kubecontainer.GetPodFullName(pod)
+	podFullName := riocontainer.GetPodFullName(pod)
 	redirect, err := s.host.GetExec(podFullName, params.podUID, params.containerName, params.cmd, *streamOpts)
 	if err != nil {
 		streaming.WriteError(err, response.ResponseWriter)
@@ -699,7 +699,7 @@ func (s *Server) getRun(request *restful.Request, response *restful.Response) {
 
 	// For legacy reasons, run uses different query param than exec.
 	params.cmd = strings.Split(request.QueryParameter("cmd"), " ")
-	data, err := s.host.RunInContainer(kubecontainer.GetPodFullName(pod), params.podUID, params.containerName, params.cmd)
+	data, err := s.host.RunInContainer(riocontainer.GetPodFullName(pod), params.podUID, params.containerName, params.cmd)
 	if err != nil {
 		response.WriteError(http.StatusInternalServerError, err)
 		return
@@ -755,7 +755,7 @@ func (s *Server) getPortForward(request *restful.Request, response *restful.Resp
 	portforward.ServePortForward(response.ResponseWriter,
 		request.Request,
 		s.host,
-		kubecontainer.GetPodFullName(pod),
+		riocontainer.GetPodFullName(pod),
 		params.podUID,
 		portForwardOptions,
 		s.host.StreamingConnectionIdleTimeout(),
