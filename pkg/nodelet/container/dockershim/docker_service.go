@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -33,14 +33,14 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubecm "gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocm "gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/errors"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/kubenet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/rionet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
 
@@ -49,7 +49,7 @@ import (
 
 const (
 	dockerRuntimeName = "docker"
-	kubeAPIVersion    = "0.1.0"
+	rioAPIVersion    = "0.1.0"
 
 	// String used to detect docker host mode for various namespaces (e.g.
 	// networking). Must match the value returned by docker inspect -f
@@ -64,18 +64,18 @@ const (
 	// or a regular container.
 	// TODO: This is not backward compatible with older containers. We will
 	// need to add filtering based on names.
-	containerTypeLabelKey       = "io.kubernetes.docker.type"
+	containerTypeLabelKey       = "io.rioos.docker.type"
 	containerTypeLabelSandbox   = "podsandbox"
 	containerTypeLabelContainer = "container"
-	containerLogPathLabelKey    = "io.kubernetes.container.logpath"
-	sandboxIDLabelKey           = "io.kubernetes.sandbox.id"
+	containerLogPathLabelKey    = "io.rioos.container.logpath"
+	sandboxIDLabelKey           = "io.rioos.sandbox.id"
 
 	// The expiration time of version cache.
 	versionCacheTTL = 60 * time.Second
 
 	defaultCgroupDriver = "cgroupfs"
 
-	// TODO: https://github.com/kubernetes/kubernetes/pull/31169 provides experimental
+	// TODO: https://github.com/rioos/rioos/pull/31169 provides experimental
 	// defaulting of host user namespace that may be enabled when the docker daemon
 	// is using remapped UIDs.
 	// Dockershim should provide detection support for a remapping environment .
@@ -100,7 +100,7 @@ type NetworkPluginSettings struct {
 	// binaries before-hand.
 	PluginBinDir string
 	// PluginConfDir is the directory in which the admin places a CNI conf.
-	// Depending on the plugin, this may be an optional field, eg: kubenet
+	// Depending on the plugin, this may be an optional field, eg: rionet
 	// generates its own plugin conf.
 	PluginConfDir string
 	// MTU is the desired MTU for network devices created by the plugin.
@@ -147,7 +147,7 @@ var internalLabelKeys []string = []string{containerTypeLabelKey, containerLogPat
 
 // NOTE: Anything passed to DockerService should be eventually handled in another way when we switch to running the shim as a different process.
 func NewDockerService(client libdocker.Interface, seccompProfileRoot string, podSandboxImage string, streamingConfig *streaming.Config,
-	pluginSettings *NetworkPluginSettings, cgroupsName string, kubeCgroupDriver string, execHandlerName, dockershimRootDir string, disableSharedPID bool) (DockerService, error) {
+	pluginSettings *NetworkPluginSettings, cgroupsName string, rioCgroupDriver string, execHandlerName, dockershimRootDir string, disableSharedPID bool) (DockerService, error) {
 	c := libdocker.NewInstrumentedInterface(client)
 	checkpointHandler, err := NewPersistentCheckpointHandler(dockershimRootDir)
 	if err != nil {
@@ -167,7 +167,7 @@ func NewDockerService(client libdocker.Interface, seccompProfileRoot string, pod
 	ds := &dockerService{
 		seccompProfileRoot: seccompProfileRoot,
 		client:             c,
-		os:                 kubecontainer.RealOS{},
+		os:                 riocontainer.RealOS{},
 		podSandboxImage:    podSandboxImage,
 		streamingRuntime: &streamingRuntime{
 			client:      client,
@@ -194,7 +194,7 @@ func NewDockerService(client libdocker.Interface, seccompProfileRoot string, pod
 	}
 	// dockershim currently only supports CNI plugins.
 	cniPlugins := cni.ProbeNetworkPlugins(pluginSettings.PluginConfDir, pluginSettings.PluginBinDir)
-	cniPlugins = append(cniPlugins, kubenet.NewPlugin(pluginSettings.PluginBinDir))
+	cniPlugins = append(cniPlugins, rionet.NewPlugin(pluginSettings.PluginBinDir))
 	netHost := &dockerNetworkHost{
 		pluginSettings.LegacyRuntimeHost,
 		&namespaceGetter{ds},
@@ -219,8 +219,8 @@ func NewDockerService(client libdocker.Interface, seccompProfileRoot string, pod
 	} else {
 		cgroupDriver = dockerInfo.CgroupDriver
 	}
-	if len(kubeCgroupDriver) != 0 && kubeCgroupDriver != cgroupDriver {
-		return nil, fmt.Errorf("misconfiguration: nodelet cgroup driver: %q is different from docker cgroup driver: %q", kubeCgroupDriver, cgroupDriver)
+	if len(rioCgroupDriver) != 0 && rioCgroupDriver != cgroupDriver {
+		return nil, fmt.Errorf("misconfiguration: nodelet cgroup driver: %q is different from docker cgroup driver: %q", rioCgroupDriver, cgroupDriver)
 	}
 	glog.Infof("Setting cgroupDriver to %s", cgroupDriver)
 	ds.cgroupDriver = cgroupDriver
@@ -246,7 +246,7 @@ type DockerService interface {
 type dockerService struct {
 	seccompProfileRoot string
 	client             libdocker.Interface
-	os                 kubecontainer.OSInterface
+	os                 riocontainer.OSInterface
 	podSandboxImage    string
 	streamingRuntime   *streamingRuntime
 	streamingServer    streaming.Server
@@ -281,7 +281,7 @@ func (ds *dockerService) Version(_ string) (*runtimeapi.VersionResponse, error) 
 		return nil, err
 	}
 	return &runtimeapi.VersionResponse{
-		Version:           kubeAPIVersion,
+		Version:           rioAPIVersion,
 		RuntimeName:       dockerRuntimeName,
 		RuntimeVersion:    v.Version,
 		RuntimeApiVersion: v.APIVersion,
@@ -399,7 +399,7 @@ func (ds *dockerService) GenerateExpectedCgroupParent(cgroupParent string) (stri
 		// docker will fail to launch the container because the name we provide will not be a valid slice.
 		// this is a very good thing.
 		if ds.cgroupDriver == "systemd" {
-			systemdCgroupParent, err := kubecm.ConvertCgroupFsNameToSystemd(cgroupParent)
+			systemdCgroupParent, err := riocm.ConvertCgroupFsNameToSystemd(cgroupParent)
 			if err != nil {
 				return "", err
 			}
@@ -479,7 +479,7 @@ func toAPIProtocol(protocol Protocol) v1.Protocol {
 // DockerLegacyService interface embeds some legacy methods for backward compatibility.
 type DockerLegacyService interface {
 	// GetContainerLogs gets logs for a specific container.
-	GetContainerLogs(*v1.Pod, kubecontainer.ContainerID, *v1.PodLogOptions, io.Writer, io.Writer) error
+	GetContainerLogs(*v1.Pod, riocontainer.ContainerID, *v1.PodLogOptions, io.Writer, io.Writer) error
 }
 
 // dockerLegacyService implements the DockerLegacyService. We add this for non json-log driver
@@ -493,7 +493,7 @@ func NewDockerLegacyService(client libdocker.Interface) DockerLegacyService {
 }
 
 // GetContainerLogs get container logs directly from docker daemon.
-func (d *dockerLegacyService) GetContainerLogs(pod *v1.Pod, containerID kubecontainer.ContainerID, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error {
+func (d *dockerLegacyService) GetContainerLogs(pod *v1.Pod, containerID riocontainer.ContainerID, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error {
 	container, err := d.client.InspectContainer(containerID.ID)
 	if err != nil {
 		return err

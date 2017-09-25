@@ -258,17 +258,17 @@ type Cluster struct {
 	// Description: An optional description of this cluster.
 	Description string `json:"description,omitempty"`
 
-	// EnableKubernetesAlpha: Kubernetes alpha features are enabled on this
+	// EnableRioosAlpha: Rioos alpha features are enabled on this
 	// cluster. This includes alpha
 	// API groups (e.g. v1alpha1) and features that may not be production
 	// ready in
-	// the kubernetes version of the master and nodes.
+	// the rioos version of the master and nodes.
 	// The cluster has no SLA for uptime and master/node upgrades are
 	// disabled.
 	// Alpha enabled clusters are automatically deleted thirty days
 	// after
 	// creation.
-	EnableKubernetesAlpha bool `json:"enableKubernetesAlpha,omitempty"`
+	EnableRioosAlpha bool `json:"enableRioosAlpha,omitempty"`
 
 	// Endpoint: [Output only] The IP address of this cluster's master
 	// endpoint.
@@ -287,7 +287,7 @@ type Cluster struct {
 	// format.
 	ExpireTime string `json:"expireTime,omitempty"`
 
-	// InitialClusterVersion: The initial Kubernetes version for this
+	// InitialClusterVersion: The initial Rioos version for this
 	// cluster.  Valid versions are those
 	// found in validMasterVersions returned by getServerConfig.  The
 	// version can
@@ -412,7 +412,7 @@ type Cluster struct {
 	SelfLink string `json:"selfLink,omitempty"`
 
 	// ServicesIpv4Cidr: [Output only] The IP address range of the
-	// Kubernetes services in
+	// Rioos services in
 	// this cluster,
 	// in
 	// [CIDR](http://en.wikipedia.org/wiki/Classless_Inter-Domain_Routing)
@@ -513,7 +513,7 @@ type ClusterUpdate struct {
 	// This list must always include the cluster's primary zone.
 	DesiredLocations []string `json:"desiredLocations,omitempty"`
 
-	// DesiredMasterVersion: The Kubernetes version to change the master to.
+	// DesiredMasterVersion: The Rioos version to change the master to.
 	// The only valid value is the
 	// latest supported version. Use "-" to have the server automatically
 	// select
@@ -544,7 +544,7 @@ type ClusterUpdate struct {
 	// node pool on the cluster.
 	DesiredNodePoolId string `json:"desiredNodePoolId,omitempty"`
 
-	// DesiredNodeVersion: The Kubernetes version to change the nodes to
+	// DesiredNodeVersion: The Rioos version to change the nodes to
 	// (typically an
 	// upgrade). Use `-` to upgrade to the latest version supported by
 	// the server.
@@ -951,18 +951,18 @@ type NodeConfig struct {
 	// the latest version of it will be used.
 	ImageType string `json:"imageType,omitempty"`
 
-	// Labels: The map of Kubernetes labels (key/value pairs) to be applied
+	// Labels: The map of Rioos labels (key/value pairs) to be applied
 	// to each node.
 	// These will added in addition to any default label(s) that
-	// Kubernetes may apply to the node.
+	// Rioos may apply to the node.
 	// In case of conflict in label keys, the applied set may differ
 	// depending on
-	// the Kubernetes version -- it's best to assume the behavior is
+	// the Rioos version -- it's best to assume the behavior is
 	// undefined
 	// and conflicts should be avoided.
 	// For more information, including usage and the valid values,
 	// see:
-	// http://kubernetes.io/v1.1/docs/user-guide/labels.html
+	// http://rioos.io/v1.1/docs/user-guide/labels.html
 	Labels map[string]string `json:"labels,omitempty"`
 
 	// LocalSsdCount: The number of local SSD disks to be attached to the
@@ -997,7 +997,7 @@ type NodeConfig struct {
 	// other
 	// metadata keys for the project or be one of the four reserved
 	// keys:
-	// "instance-template", "kube-env", "startup-script", and
+	// "instance-template", "rio-env", "startup-script", and
 	// "user-data"
 	//
 	// Values are free-form strings, and only have meaning as interpreted
@@ -1094,7 +1094,7 @@ type NodeManagement struct {
 	// enabled for the node
 	// pool. If enabled, node auto-upgrade helps keep the nodes in your node
 	// pool
-	// up to date with the latest release version of Kubernetes.
+	// up to date with the latest release version of Rioos.
 	AutoUpgrade bool `json:"autoUpgrade,omitempty"`
 
 	// UpgradeOptions: Specifies the Auto Upgrade knobs for the node pool.
@@ -1129,7 +1129,7 @@ func (s *NodeManagement) MarshalJSON() ([]byte, error) {
 // configuration and
 // specification, under the control of the cluster master. They may have
 // a set
-// of Kubernetes labels applied to them, which may be used to reference
+// of Rioos labels applied to them, which may be used to reference
 // them
 // during pod scheduling. They may also be resized up or down, to
 // accommodate
@@ -1199,7 +1199,7 @@ type NodePool struct {
 	// node pool instance, if available.
 	StatusMessage string `json:"statusMessage,omitempty"`
 
-	// Version: [Output only] The version of the Kubernetes of this node.
+	// Version: [Output only] The version of the Rioos of this node.
 	Version string `json:"version,omitempty"`
 
 	// ServerResponse contains the HTTP response code and headers from the
@@ -1361,7 +1361,7 @@ type RollbackNodePoolUpgradeRequest struct {
 
 // ServerConfig: Container Engine service configuration.
 type ServerConfig struct {
-	// DefaultClusterVersion: Version of Kubernetes the service deploys by
+	// DefaultClusterVersion: Version of Rioos the service deploys by
 	// default.
 	DefaultClusterVersion string `json:"defaultClusterVersion,omitempty"`
 
@@ -2059,7 +2059,7 @@ type ProjectsZonesClustersDeleteCall struct {
 	header_    http.Header
 }
 
-// Delete: Deletes the cluster, including the Kubernetes endpoint and
+// Delete: Deletes the cluster, including the Rioos endpoint and
 // all worker
 // nodes.
 //
@@ -2162,7 +2162,7 @@ func (c *ProjectsZonesClustersDeleteCall) Do(opts ...googleapi.CallOption) (*Ope
 	}
 	return ret, nil
 	// {
-	//   "description": "Deletes the cluster, including the Kubernetes endpoint and all worker\nnodes.\n\nFirewalls and routes that were configured during cluster creation\nare also deleted.\n\nOther Google Compute Engine resources that might be in use by the cluster\n(e.g. load balancer resources) will not be deleted if they weren't present\nat the initial create time.",
+	//   "description": "Deletes the cluster, including the Rioos endpoint and all worker\nnodes.\n\nFirewalls and routes that were configured during cluster creation\nare also deleted.\n\nOther Google Compute Engine resources that might be in use by the cluster\n(e.g. load balancer resources) will not be deleted if they weren't present\nat the initial create time.",
 	//   "flatPath": "v1/projects/{projectId}/zones/{zone}/clusters/{clusterId}",
 	//   "httpMethod": "DELETE",
 	//   "id": "container.projects.zones.clusters.delete",

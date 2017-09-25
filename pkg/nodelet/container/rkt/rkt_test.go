@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -35,15 +35,15 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kubetypes "k8s.io/apimachinery/pkg/types"
+	riotypes "k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/errors"
 	utiltesting "k8s.io/client-go/util/testing"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertesting "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
-	kubetesting "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	riotesting "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/kubenet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/rionet"
 	nettest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
@@ -89,15 +89,15 @@ func makeRktPod(rktPodState rktapi.PodState,
 				Value: k8sRktNodeletAnnoValue,
 			},
 			appctypes.Annotation{
-				Name:  *appctypes.MustACIdentifier(types.KubernetesPodUIDLabel),
+				Name:  *appctypes.MustACIdentifier(types.RioosPodUIDLabel),
 				Value: podUID,
 			},
 			appctypes.Annotation{
-				Name:  *appctypes.MustACIdentifier(types.KubernetesPodNameLabel),
+				Name:  *appctypes.MustACIdentifier(types.RioosPodNameLabel),
 				Value: podName,
 			},
 			appctypes.Annotation{
-				Name:  *appctypes.MustACIdentifier(types.KubernetesPodNamespaceLabel),
+				Name:  *appctypes.MustACIdentifier(types.RioosPodNamespaceLabel),
 				Value: podNamespace,
 			},
 			appctypes.Annotation{
@@ -270,9 +270,9 @@ func TestListImages(t *testing.T) {
 
 	tests := []struct {
 		images   []*rktapi.Image
-		expected []kubecontainer.Image
+		expected []riocontainer.Image
 	}{
-		{nil, []kubecontainer.Image{}},
+		{nil, []riocontainer.Image{}},
 		{
 			[]*rktapi.Image{
 				{
@@ -281,7 +281,7 @@ func TestListImages(t *testing.T) {
 					Version: "latest",
 				},
 			},
-			[]kubecontainer.Image{
+			[]riocontainer.Image{
 				{
 					ID:       "sha512-a2fb8f390702",
 					RepoTags: []string{"quay.io/coreos/alpine-sh:latest"},
@@ -303,7 +303,7 @@ func TestListImages(t *testing.T) {
 					Size:    400,
 				},
 			},
-			[]kubecontainer.Image{
+			[]riocontainer.Image{
 				{
 					ID:       "sha512-a2fb8f390702",
 					RepoTags: []string{"quay.io/coreos/alpine-sh:latest"},
@@ -335,7 +335,7 @@ func TestListImages(t *testing.T) {
 					Size: 400,
 				},
 			},
-			[]kubecontainer.Image{
+			[]riocontainer.Image{
 				{
 					ID:       "sha512-a2fb8f390702",
 					RepoTags: []string{"quay.io:443/coreos/alpine-sh:latest"},
@@ -370,7 +370,7 @@ func TestGetPods(t *testing.T) {
 
 	tests := []struct {
 		pods   []*rktapi.Pod
-		result []*kubecontainer.Pod
+		result []*riocontainer.Pod
 	}{
 		// No pods.
 		{},
@@ -389,14 +389,14 @@ func TestGetPods(t *testing.T) {
 					nil,
 				),
 			},
-			[]*kubecontainer.Pod{
+			[]*riocontainer.Pod{
 				{
 					ID:        "42",
 					Name:      "guestbook",
 					Namespace: "default",
-					Containers: []*kubecontainer.Container{
+					Containers: []*riocontainer.Container{
 						{
-							ID:      kubecontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
+							ID:      riocontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
 							Name:    "app-1",
 							Image:   "img-name-1:latest",
 							ImageID: "img-id-1",
@@ -404,7 +404,7 @@ func TestGetPods(t *testing.T) {
 							State:   "running",
 						},
 						{
-							ID:      kubecontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
+							ID:      riocontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
 							Name:    "app-2",
 							Image:   "img-name-2:latest",
 							ImageID: "img-id-2",
@@ -452,14 +452,14 @@ func TestGetPods(t *testing.T) {
 					nil,
 				),
 			},
-			[]*kubecontainer.Pod{
+			[]*riocontainer.Pod{
 				{
 					ID:        "42",
 					Name:      "guestbook",
 					Namespace: "default",
-					Containers: []*kubecontainer.Container{
+					Containers: []*riocontainer.Container{
 						{
-							ID:      kubecontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
+							ID:      riocontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
 							Name:    "app-1",
 							Image:   "img-name-1:latest",
 							ImageID: "img-id-1",
@@ -467,7 +467,7 @@ func TestGetPods(t *testing.T) {
 							State:   "running",
 						},
 						{
-							ID:      kubecontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
+							ID:      riocontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
 							Name:    "app-2",
 							Image:   "img-name-2:latest",
 							ImageID: "img-id-2",
@@ -480,9 +480,9 @@ func TestGetPods(t *testing.T) {
 					ID:        "43",
 					Name:      "guestbook",
 					Namespace: "default",
-					Containers: []*kubecontainer.Container{
+					Containers: []*riocontainer.Container{
 						{
-							ID:      kubecontainer.BuildContainerID("rkt", "uuid-4003:app-11"),
+							ID:      riocontainer.BuildContainerID("rkt", "uuid-4003:app-11"),
 							Name:    "app-11",
 							Image:   "img-name-11:latest",
 							ImageID: "img-id-11",
@@ -490,7 +490,7 @@ func TestGetPods(t *testing.T) {
 							State:   "exited",
 						},
 						{
-							ID:      kubecontainer.BuildContainerID("rkt", "uuid-4003:app-22"),
+							ID:      riocontainer.BuildContainerID("rkt", "uuid-4003:app-22"),
 							Name:    "app-22",
 							Image:   "img-name-22:latest",
 							ImageID: "img-id-22",
@@ -498,7 +498,7 @@ func TestGetPods(t *testing.T) {
 							State:   "exited",
 						},
 						{
-							ID:      kubecontainer.BuildContainerID("rkt", "uuid-4004:app-11"),
+							ID:      riocontainer.BuildContainerID("rkt", "uuid-4004:app-11"),
 							Name:    "app-11",
 							Image:   "img-name-11:latest",
 							ImageID: "img-id-11",
@@ -506,7 +506,7 @@ func TestGetPods(t *testing.T) {
 							State:   "running",
 						},
 						{
-							ID:      kubecontainer.BuildContainerID("rkt", "uuid-4004:app-22"),
+							ID:      riocontainer.BuildContainerID("rkt", "uuid-4004:app-22"),
 							Name:    "app-22",
 							Image:   "img-name-22:latest",
 							ImageID: "img-id-22",
@@ -605,17 +605,17 @@ func TestGetPodStatus(t *testing.T) {
 	tests := []struct {
 		networkPluginName string
 		pods              []*rktapi.Pod
-		result            *kubecontainer.PodStatus
+		result            *riocontainer.PodStatus
 	}{
 		// # case 0, No pods.
 		{
-			kubenet.KubenetPluginName,
+			rionet.RionetPluginName,
 			nil,
-			&kubecontainer.PodStatus{ID: "42", Name: "guestbook", Namespace: "default"},
+			&riocontainer.PodStatus{ID: "42", Name: "guestbook", Namespace: "default"},
 		},
 		// # case 1, One pod.
 		{
-			kubenet.KubenetPluginName,
+			rionet.RionetPluginName,
 			[]*rktapi.Pod{
 				makeRktPod(rktapi.PodState_POD_STATE_RUNNING,
 					"uuid-4002", "42", "guestbook", "default",
@@ -629,16 +629,16 @@ func TestGetPodStatus(t *testing.T) {
 					nil,
 				),
 			},
-			&kubecontainer.PodStatus{
+			&riocontainer.PodStatus{
 				ID:        "42",
 				Name:      "guestbook",
 				Namespace: "default",
 				IP:        "10.10.10.42",
-				ContainerStatuses: []*kubecontainer.ContainerStatus{
+				ContainerStatuses: []*riocontainer.ContainerStatus{
 					{
-						ID:           kubecontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
+						ID:           riocontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
 						Name:         "app-1",
-						State:        kubecontainer.ContainerStateRunning,
+						State:        riocontainer.ContainerStateRunning,
 						CreatedAt:    time.Unix(10, 0),
 						StartedAt:    time.Unix(20, 0),
 						FinishedAt:   time.Unix(0, 30),
@@ -648,9 +648,9 @@ func TestGetPodStatus(t *testing.T) {
 						RestartCount: 7,
 					},
 					{
-						ID:           kubecontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
+						ID:           riocontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
 						Name:         "app-2",
-						State:        kubecontainer.ContainerStateExited,
+						State:        riocontainer.ContainerStateExited,
 						CreatedAt:    time.Unix(10, 0),
 						StartedAt:    time.Unix(20, 0),
 						FinishedAt:   time.Unix(0, 30),
@@ -679,16 +679,16 @@ func TestGetPodStatus(t *testing.T) {
 					map[string]string{defaultNetworkName: "10.10.10.22"},
 				),
 			},
-			&kubecontainer.PodStatus{
+			&riocontainer.PodStatus{
 				ID:        "42",
 				Name:      "guestbook",
 				Namespace: "default",
 				IP:        "10.10.10.22",
-				ContainerStatuses: []*kubecontainer.ContainerStatus{
+				ContainerStatuses: []*riocontainer.ContainerStatus{
 					{
-						ID:           kubecontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
+						ID:           riocontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
 						Name:         "app-1",
-						State:        kubecontainer.ContainerStateRunning,
+						State:        riocontainer.ContainerStateRunning,
 						CreatedAt:    time.Unix(10, 0),
 						StartedAt:    time.Unix(20, 0),
 						FinishedAt:   time.Unix(0, 30),
@@ -698,9 +698,9 @@ func TestGetPodStatus(t *testing.T) {
 						RestartCount: 7,
 					},
 					{
-						ID:           kubecontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
+						ID:           riocontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
 						Name:         "app-2",
-						State:        kubecontainer.ContainerStateExited,
+						State:        riocontainer.ContainerStateExited,
 						CreatedAt:    time.Unix(10, 0),
 						StartedAt:    time.Unix(20, 0),
 						FinishedAt:   time.Unix(0, 30),
@@ -715,7 +715,7 @@ func TestGetPodStatus(t *testing.T) {
 		},
 		// # case 3, Multiple pods.
 		{
-			kubenet.KubenetPluginName,
+			rionet.RionetPluginName,
 			[]*rktapi.Pod{
 				makeRktPod(rktapi.PodState_POD_STATE_EXITED,
 					"uuid-4002", "42", "guestbook", "default",
@@ -740,17 +740,17 @@ func TestGetPodStatus(t *testing.T) {
 					nil,
 				),
 			},
-			&kubecontainer.PodStatus{
+			&riocontainer.PodStatus{
 				ID:        "42",
 				Name:      "guestbook",
 				Namespace: "default",
 				IP:        "10.10.10.42",
 				// Result should contain all containers.
-				ContainerStatuses: []*kubecontainer.ContainerStatus{
+				ContainerStatuses: []*riocontainer.ContainerStatus{
 					{
-						ID:           kubecontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
+						ID:           riocontainer.BuildContainerID("rkt", "uuid-4002:app-1"),
 						Name:         "app-1",
-						State:        kubecontainer.ContainerStateRunning,
+						State:        riocontainer.ContainerStateRunning,
 						CreatedAt:    time.Unix(10, 0),
 						StartedAt:    time.Unix(20, 0),
 						FinishedAt:   time.Unix(0, 30),
@@ -760,9 +760,9 @@ func TestGetPodStatus(t *testing.T) {
 						RestartCount: 7,
 					},
 					{
-						ID:           kubecontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
+						ID:           riocontainer.BuildContainerID("rkt", "uuid-4002:app-2"),
 						Name:         "app-2",
-						State:        kubecontainer.ContainerStateExited,
+						State:        riocontainer.ContainerStateExited,
 						CreatedAt:    time.Unix(10, 0),
 						StartedAt:    time.Unix(20, 0),
 						FinishedAt:   time.Unix(0, 30),
@@ -773,9 +773,9 @@ func TestGetPodStatus(t *testing.T) {
 						Reason:       "Completed",
 					},
 					{
-						ID:           kubecontainer.BuildContainerID("rkt", "uuid-4003:app-1"),
+						ID:           riocontainer.BuildContainerID("rkt", "uuid-4003:app-1"),
 						Name:         "app-1",
-						State:        kubecontainer.ContainerStateRunning,
+						State:        riocontainer.ContainerStateRunning,
 						CreatedAt:    time.Unix(10, 0),
 						StartedAt:    time.Unix(20, 0),
 						FinishedAt:   time.Unix(0, 30),
@@ -785,9 +785,9 @@ func TestGetPodStatus(t *testing.T) {
 						RestartCount: 10,
 					},
 					{
-						ID:           kubecontainer.BuildContainerID("rkt", "uuid-4003:app-2"),
+						ID:           riocontainer.BuildContainerID("rkt", "uuid-4003:app-2"),
 						Name:         "app-2",
-						State:        kubecontainer.ContainerStateExited,
+						State:        riocontainer.ContainerStateExited,
 						CreatedAt:    time.Unix(10, 0),
 						StartedAt:    time.Unix(20, 0),
 						FinishedAt:   time.Unix(0, 30),
@@ -828,13 +828,13 @@ func TestGetPodStatus(t *testing.T) {
 			fnp.EXPECT().Name().Return(tt.networkPluginName)
 		}
 
-		if tt.pods != nil && tt.networkPluginName == kubenet.KubenetPluginName {
+		if tt.pods != nil && tt.networkPluginName == rionet.RionetPluginName {
 			fnp.EXPECT().Name().Return(tt.networkPluginName)
 			if tt.result.IP != "" {
-				fnp.EXPECT().GetPodNetworkStatus("default", "guestbook", kubecontainer.ContainerID{ID: "42"}).
+				fnp.EXPECT().GetPodNetworkStatus("default", "guestbook", riocontainer.ContainerID{ID: "42"}).
 					Return(&network.PodNetworkStatus{IP: net.ParseIP(tt.result.IP)}, nil)
 			} else {
-				fnp.EXPECT().GetPodNetworkStatus("default", "guestbook", kubecontainer.ContainerID{ID: "42"}).
+				fnp.EXPECT().GetPodNetworkStatus("default", "guestbook", riocontainer.ContainerID{ID: "42"}).
 					Return(nil, fmt.Errorf("no such network"))
 				// Plugin name only requested again in error case
 				fnp.EXPECT().Name().Return(tt.networkPluginName)
@@ -848,7 +848,7 @@ func TestGetPodStatus(t *testing.T) {
 
 		assert.Equal(t, tt.result, status, testCaseHint)
 		assert.Equal(t, []string{"ListPods"}, fr.called, testCaseHint)
-		fug.networkNamespace = kubecontainer.ContainerID{}
+		fug.networkNamespace = riocontainer.ContainerID{}
 		fr.CleanCalls()
 		ctrl.Finish()
 	}
@@ -993,7 +993,7 @@ func TestSetApp(t *testing.T) {
 		container        *v1.Container
 		mountPoints      []appctypes.MountPoint
 		containerPorts   []appctypes.Port
-		envs             []kubecontainer.EnvVar
+		envs             []riocontainer.EnvVar
 		ctx              *v1.SecurityContext
 		podCtx           *v1.PodSecurityContext
 		supplementalGids []int64
@@ -1005,7 +1005,7 @@ func TestSetApp(t *testing.T) {
 			container:        &v1.Container{},
 			mountPoints:      []appctypes.MountPoint{},
 			containerPorts:   []appctypes.Port{},
-			envs:             []kubecontainer.EnvVar{},
+			envs:             []riocontainer.EnvVar{},
 			ctx:              nil,
 			podCtx:           nil,
 			supplementalGids: nil,
@@ -1018,7 +1018,7 @@ func TestSetApp(t *testing.T) {
 			container:      &v1.Container{},
 			mountPoints:    []appctypes.MountPoint{},
 			containerPorts: []appctypes.Port{},
-			envs:           []kubecontainer.EnvVar{},
+			envs:           []riocontainer.EnvVar{},
 			ctx: &v1.SecurityContext{
 				RunAsNonRoot: &runAsNonRootTrue,
 				RunAsUser:    &rootUser,
@@ -1036,7 +1036,7 @@ func TestSetApp(t *testing.T) {
 			},
 			mountPoints:      []appctypes.MountPoint{},
 			containerPorts:   []appctypes.Port{},
-			envs:             []kubecontainer.EnvVar{},
+			envs:             []riocontainer.EnvVar{},
 			ctx:              nil,
 			podCtx:           nil,
 			supplementalGids: nil,
@@ -1081,7 +1081,7 @@ func TestSetApp(t *testing.T) {
 			containerPorts: []appctypes.Port{
 				{Name: *appctypes.MustACName("port-bar"), Protocol: "TCP", Port: 1234},
 			},
-			envs: []kubecontainer.EnvVar{
+			envs: []riocontainer.EnvVar{
 				{Name: "env-bar", Value: "foo"},
 			},
 			ctx: &v1.SecurityContext{
@@ -1145,7 +1145,7 @@ func TestSetApp(t *testing.T) {
 			containerPorts: []appctypes.Port{
 				{Name: *appctypes.MustACName("port-foo"), Protocol: "TCP", Port: 1234},
 			},
-			envs: []kubecontainer.EnvVar{
+			envs: []riocontainer.EnvVar{
 				{Name: "env-foo", Value: "foo"},
 				{Name: "env-bar", Value: "bar"},
 			},
@@ -1230,7 +1230,7 @@ func TestGenerateRunCommand(t *testing.T) {
 	}{
 		// Case #0, returns error.
 		{
-			kubenet.NewPlugin("/tmp"),
+			rionet.NewPlugin("/tmp"),
 			&v1.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "pod-name-foo",
@@ -1249,7 +1249,7 @@ func TestGenerateRunCommand(t *testing.T) {
 		},
 		// Case #1, returns no dns, with private-net.
 		{
-			kubenet.NewPlugin("/tmp"),
+			rionet.NewPlugin("/tmp"),
 			&v1.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "pod-name-foo",
@@ -1268,7 +1268,7 @@ func TestGenerateRunCommand(t *testing.T) {
 		},
 		// Case #2, returns no dns, with host-net.
 		{
-			kubenet.NewPlugin("/tmp"),
+			rionet.NewPlugin("/tmp"),
 			&v1.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "pod-name-foo",
@@ -1289,7 +1289,7 @@ func TestGenerateRunCommand(t *testing.T) {
 		},
 		// Case #3, returns dns, dns searches, with private-net.
 		{
-			kubenet.NewPlugin("/tmp"),
+			rionet.NewPlugin("/tmp"),
 			&v1.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "pod-name-foo",
@@ -1310,7 +1310,7 @@ func TestGenerateRunCommand(t *testing.T) {
 		},
 		// Case #4, returns no dns, dns searches, with host-network.
 		{
-			kubenet.NewPlugin("/tmp"),
+			rionet.NewPlugin("/tmp"),
 			&v1.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "pod-name-foo",
@@ -1329,7 +1329,7 @@ func TestGenerateRunCommand(t *testing.T) {
 			nil,
 			fmt.Sprintf("/bin/rkt/rkt --insecure-options=image,ondisk --local-config=/var/rkt/local/data --dir=/var/data run-prepared --net=host --hostname=%s rkt-uuid-foo", hostName),
 		},
-		// Case #5, with no-op plugin, returns --net=rkt.kubernetes.io, with dns and dns search.
+		// Case #5, with no-op plugin, returns --net=rkt.rioos.io, with dns and dns search.
 		{
 			&network.NoopNetworkPlugin{},
 			&v1.Pod{
@@ -1346,11 +1346,11 @@ func TestGenerateRunCommand(t *testing.T) {
 			[]string{"."},
 			"pod-hostname-foo",
 			nil,
-			"/bin/rkt/rkt --insecure-options=image,ondisk --local-config=/var/rkt/local/data --dir=/var/data run-prepared --net=rkt.kubernetes.io --dns=127.0.0.1 --dns-search=. --dns-opt=ndots:5 --hostname=pod-hostname-foo rkt-uuid-foo",
+			"/bin/rkt/rkt --insecure-options=image,ondisk --local-config=/var/rkt/local/data --dir=/var/data run-prepared --net=rkt.rioos.io --dns=127.0.0.1 --dns-search=. --dns-opt=ndots:5 --hostname=pod-hostname-foo rkt-uuid-foo",
 		},
 		// Case #6, if all containers are privileged, the result should have 'insecure-options=all-run'
 		{
-			kubenet.NewPlugin("/tmp"),
+			rionet.NewPlugin("/tmp"),
 			&v1.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "pod-name-foo",
@@ -1372,7 +1372,7 @@ func TestGenerateRunCommand(t *testing.T) {
 		},
 		// Case #7, if not all containers are privileged, the result should not have 'insecure-options=all-run'
 		{
-			kubenet.NewPlugin("/tmp"),
+			rionet.NewPlugin("/tmp"),
 			&v1.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "pod-name-foo",
@@ -1396,7 +1396,7 @@ func TestGenerateRunCommand(t *testing.T) {
 
 	rkt := &Runtime{
 		nsenterPath: "/usr/bin/nsenter",
-		os:          &kubetesting.FakeOS{HostName: hostName},
+		os:          &riotesting.FakeOS{HostName: hostName},
 		config: &Config{
 			Path:            "/bin/rkt/rkt",
 			Stage1Image:     "/bin/rkt/stage1-coreos.aci",
@@ -1436,12 +1436,12 @@ func TestLifeCycleHooks(t *testing.T) {
 		runner:              runner,
 		apisvc:              fr,
 		systemd:             fs,
-		containerRefManager: kubecontainer.NewRefManager(),
+		containerRefManager: riocontainer.NewRefManager(),
 	}
 
 	tests := []struct {
 		pod           *v1.Pod
-		runtimePod    *kubecontainer.Pod
+		runtimePod    *riocontainer.Pod
 		postStartRuns []string
 		preStopRuns   []string
 		err           error
@@ -1460,9 +1460,9 @@ func TestLifeCycleHooks(t *testing.T) {
 					},
 				},
 			},
-			&kubecontainer.Pod{
-				Containers: []*kubecontainer.Container{
-					{ID: kubecontainer.BuildContainerID("rkt", "id-1")},
+			&riocontainer.Pod{
+				Containers: []*riocontainer.Container{
+					{ID: riocontainer.BuildContainerID("rkt", "id-1")},
 				},
 			},
 			[]string{},
@@ -1514,22 +1514,22 @@ func TestLifeCycleHooks(t *testing.T) {
 					},
 				},
 			},
-			&kubecontainer.Pod{
-				Containers: []*kubecontainer.Container{
+			&riocontainer.Pod{
+				Containers: []*riocontainer.Container{
 					{
-						ID:   kubecontainer.ParseContainerID("rkt://uuid:container-name-4"),
+						ID:   riocontainer.ParseContainerID("rkt://uuid:container-name-4"),
 						Name: "container-name-4",
 					},
 					{
-						ID:   kubecontainer.ParseContainerID("rkt://uuid:container-name-3"),
+						ID:   riocontainer.ParseContainerID("rkt://uuid:container-name-3"),
 						Name: "container-name-3",
 					},
 					{
-						ID:   kubecontainer.ParseContainerID("rkt://uuid:container-name-2"),
+						ID:   riocontainer.ParseContainerID("rkt://uuid:container-name-2"),
 						Name: "container-name-2",
 					},
 					{
-						ID:   kubecontainer.ParseContainerID("rkt://uuid:container-name-1"),
+						ID:   riocontainer.ParseContainerID("rkt://uuid:container-name-1"),
 						Name: "container-name-1",
 					},
 				},
@@ -1564,10 +1564,10 @@ func TestLifeCycleHooks(t *testing.T) {
 					},
 				},
 			},
-			&kubecontainer.Pod{
-				Containers: []*kubecontainer.Container{
+			&riocontainer.Pod{
+				Containers: []*riocontainer.Container{
 					{
-						ID:   kubecontainer.ParseContainerID("rkt://uuid:container-name-1"),
+						ID:   riocontainer.ParseContainerID("rkt://uuid:container-name-1"),
 						Name: "container-name-1",
 					},
 				},
@@ -1626,14 +1626,14 @@ func TestImageStats(t *testing.T) {
 
 	result, err := rkt.ImageStats()
 	assert.NoError(t, err)
-	assert.Equal(t, result, &kubecontainer.ImageStats{TotalStorageBytes: 600})
+	assert.Equal(t, result, &riocontainer.ImageStats{TotalStorageBytes: 600})
 }
 
 func TestGarbageCollect(t *testing.T) {
 	fr := newFakeRktInterface()
 	fs := newFakeSystemd()
 	cli := newFakeRktCli()
-	fakeOS := kubetesting.NewFakeOS()
+	fakeOS := riotesting.NewFakeOS()
 	getter := newFakePodGetter()
 	fug := newfakeUnitGetter()
 	frh := &containertesting.FakeRuntimeHelper{}
@@ -1644,7 +1644,7 @@ func TestGarbageCollect(t *testing.T) {
 		apisvc:              fr,
 		podGetter:           getter,
 		systemd:             fs,
-		containerRefManager: kubecontainer.NewRefManager(),
+		containerRefManager: riocontainer.NewRefManager(),
 		unitGetter:          fug,
 		runtimeHelper:       frh,
 	}
@@ -1652,7 +1652,7 @@ func TestGarbageCollect(t *testing.T) {
 	fakeApp := &rktapi.App{Name: "app-foo"}
 
 	tests := []struct {
-		gcPolicy             kubecontainer.ContainerGCPolicy
+		gcPolicy             riocontainer.ContainerGCPolicy
 		apiPods              []*v1.Pod
 		pods                 []*rktapi.Pod
 		serviceFilesOnDisk   []string
@@ -1665,7 +1665,7 @@ func TestGarbageCollect(t *testing.T) {
 		// Deleted pods should be gc'd.
 		// Service files without corresponded pods should be removed.
 		{
-			kubecontainer.ContainerGCPolicy{
+			riocontainer.ContainerGCPolicy{
 				MinAge:        0,
 				MaxContainers: 0,
 			},
@@ -1684,7 +1684,7 @@ func TestGarbageCollect(t *testing.T) {
 					Apps:      []*rktapi.App{fakeApp},
 					Annotations: []*rktapi.KeyValue{
 						{
-							Key:   types.KubernetesPodUIDLabel,
+							Key:   types.RioosPodUIDLabel,
 							Value: "pod-uid-0",
 						},
 					},
@@ -1697,7 +1697,7 @@ func TestGarbageCollect(t *testing.T) {
 					Apps:      []*rktapi.App{fakeApp},
 					Annotations: []*rktapi.KeyValue{
 						{
-							Key:   types.KubernetesPodUIDLabel,
+							Key:   types.RioosPodUIDLabel,
 							Value: "pod-uid-1",
 						},
 					},
@@ -1710,7 +1710,7 @@ func TestGarbageCollect(t *testing.T) {
 					Apps:      []*rktapi.App{fakeApp},
 					Annotations: []*rktapi.KeyValue{
 						{
-							Key:   types.KubernetesPodUIDLabel,
+							Key:   types.RioosPodUIDLabel,
 							Value: "pod-uid-2",
 						},
 					},
@@ -1723,7 +1723,7 @@ func TestGarbageCollect(t *testing.T) {
 					Apps:      []*rktapi.App{fakeApp},
 					Annotations: []*rktapi.KeyValue{
 						{
-							Key:   types.KubernetesPodUIDLabel,
+							Key:   types.RioosPodUIDLabel,
 							Value: "pod-uid-3",
 						},
 					},
@@ -1736,7 +1736,7 @@ func TestGarbageCollect(t *testing.T) {
 					Apps:      []*rktapi.App{fakeApp},
 					Annotations: []*rktapi.KeyValue{
 						{
-							Key:   types.KubernetesPodUIDLabel,
+							Key:   types.RioosPodUIDLabel,
 							Value: "pod-uid-4",
 						},
 					},
@@ -1749,7 +1749,7 @@ func TestGarbageCollect(t *testing.T) {
 		// gcPolicy.MaxContainers should be enforced.
 		// Oldest ones are removed first.
 		{
-			kubecontainer.ContainerGCPolicy{
+			riocontainer.ContainerGCPolicy{
 				MinAge:        0,
 				MaxContainers: 1,
 			},
@@ -1767,7 +1767,7 @@ func TestGarbageCollect(t *testing.T) {
 					Apps:      []*rktapi.App{fakeApp},
 					Annotations: []*rktapi.KeyValue{
 						{
-							Key:   types.KubernetesPodUIDLabel,
+							Key:   types.RioosPodUIDLabel,
 							Value: "pod-uid-2",
 						},
 					},
@@ -1780,7 +1780,7 @@ func TestGarbageCollect(t *testing.T) {
 					Apps:      []*rktapi.App{fakeApp},
 					Annotations: []*rktapi.KeyValue{
 						{
-							Key:   types.KubernetesPodUIDLabel,
+							Key:   types.RioosPodUIDLabel,
 							Value: "pod-uid-1",
 						},
 					},
@@ -1793,7 +1793,7 @@ func TestGarbageCollect(t *testing.T) {
 					Apps:      []*rktapi.App{fakeApp},
 					Annotations: []*rktapi.KeyValue{
 						{
-							Key:   types.KubernetesPodUIDLabel,
+							Key:   types.RioosPodUIDLabel,
 							Value: "pod-uid-0",
 						},
 					},
@@ -1849,7 +1849,7 @@ func TestGarbageCollect(t *testing.T) {
 		var expectedService []string
 		for _, f := range tt.expectedDeletedFiles {
 			unit := filepath.Base(f)
-			if strings.HasSuffix(unit, ".service") && strings.HasPrefix(unit, kubernetesUnitPrefix) {
+			if strings.HasSuffix(unit, ".service") && strings.HasPrefix(unit, rioosUnitPrefix) {
 				expectedService = append(expectedService, unit)
 			}
 		}
@@ -1860,7 +1860,7 @@ func TestGarbageCollect(t *testing.T) {
 		ctrl.Finish()
 		fakeOS.Removes = []string{}
 		fs.resetFailedUnits = []string{}
-		getter.pods = make(map[kubetypes.UID]*v1.Pod)
+		getter.pods = make(map[riotypes.UID]*v1.Pod)
 	}
 }
 
@@ -1897,7 +1897,7 @@ func TestMakePodManifestAnnotations(t *testing.T) {
 			out: &appcschema.PodManifest{
 				Annotations: []appctypes.Annotation{
 					{
-						Name:  "io.kubernetes.container.name",
+						Name:  "io.rioos.container.name",
 						Value: "POD",
 					},
 					{
@@ -1905,11 +1905,11 @@ func TestMakePodManifestAnnotations(t *testing.T) {
 						Value: "stage1-override-img",
 					},
 					{
-						Name:  appctypes.ACIdentifier(types.KubernetesPodUIDLabel),
+						Name:  appctypes.ACIdentifier(types.RioosPodUIDLabel),
 						Value: "uid-1",
 					},
 					{
-						Name:  appctypes.ACIdentifier(types.KubernetesPodNameLabel),
+						Name:  appctypes.ACIdentifier(types.RioosPodNameLabel),
 						Value: "name-1",
 					},
 					{
@@ -1917,7 +1917,7 @@ func TestMakePodManifestAnnotations(t *testing.T) {
 						Value: "true",
 					},
 					{
-						Name:  appctypes.ACIdentifier(types.KubernetesPodNamespaceLabel),
+						Name:  appctypes.ACIdentifier(types.RioosPodNamespaceLabel),
 						Value: "namespace-1",
 					},
 					{
@@ -2028,7 +2028,7 @@ func TestConstructSyslogIdentifier(t *testing.T) {
 }
 
 func TestGetPodSystemdServiceFiles(t *testing.T) {
-	fs := kubetesting.NewFakeOS()
+	fs := riotesting.NewFakeOS()
 	r := &Runtime{os: fs}
 
 	testCases := []struct {

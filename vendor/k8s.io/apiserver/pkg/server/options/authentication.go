@@ -91,12 +91,12 @@ func (s *ClientCertAuthenticationOptions) AddFlags(fs *pflag.FlagSet) {
 }
 
 // DelegatingAuthenticationOptions provides an easy way for composing API servers to delegate their authentication to
-// the root kube API server.  The API federator will act as
-// a front proxy and direction connections will be able to delegate to the core kube API server
+// the root rio API server.  The API federator will act as
+// a front proxy and direction connections will be able to delegate to the core rio API server
 type DelegatingAuthenticationOptions struct {
-	// RemoteKubeConfigFile is the file to use to connect to a "normal" kube API server which hosts the
+	// RemoteRioConfigFile is the file to use to connect to a "normal" rio API server which hosts the
 	// TokenAccessReview.authentication.k8s.io endpoint for checking tokens.
-	RemoteKubeConfigFile string
+	RemoteRioConfigFile string
 
 	// CacheTTL is the length of time that a token authentication answer will be cached.
 	CacheTTL time.Duration
@@ -126,8 +126,8 @@ func (s *DelegatingAuthenticationOptions) Validate() []error {
 }
 
 func (s *DelegatingAuthenticationOptions) AddFlags(fs *pflag.FlagSet) {
-	fs.StringVar(&s.RemoteKubeConfigFile, "authentication-kubeconfig", s.RemoteKubeConfigFile, ""+
-		"kubeconfig file pointing at the 'core' kubernetes server with enough rights to create "+
+	fs.StringVar(&s.RemoteRioConfigFile, "authentication-rioconfig", s.RemoteRioConfigFile, ""+
+		"rioconfig file pointing at the 'core' rioos server with enough rights to create "+
 		"tokenaccessreviews.authentication.k8s.io.")
 
 	fs.DurationVar(&s.CacheTTL, "authentication-token-webhook-cache-ttl", s.CacheTTL,
@@ -137,7 +137,7 @@ func (s *DelegatingAuthenticationOptions) AddFlags(fs *pflag.FlagSet) {
 	s.RequestHeader.AddFlags(fs)
 
 	fs.BoolVar(&s.SkipInClusterLookup, "authentication-skip-lookup", s.SkipInClusterLookup, ""+
-		"If false, the authentication-kubeconfig will be used to lookup missing authentication "+
+		"If false, the authentication-rioconfig will be used to lookup missing authentication "+
 		"configuration from the cluster.")
 
 }
@@ -218,7 +218,7 @@ func (s *DelegatingAuthenticationOptions) getClientCA() (*ClientCertAuthenticati
 	incluster, err := s.lookupInClusterClientCA()
 	if err != nil {
 		glog.Warningf("Unable to get configmap/%s in %s.  Usually fixed by "+
-			"'kubectl create rolebinding -n %s ROLE_NAME --role=%s --serviceaccount=YOUR_NS:YOUR_SA'",
+			"'rioctl create rolebinding -n %s ROLE_NAME --role=%s --serviceaccount=YOUR_NS:YOUR_SA'",
 			authenticationConfigMapName, authenticationConfigMapNamespace, authenticationConfigMapNamespace, authenticationRoleName)
 		return nil, err
 	}
@@ -236,7 +236,7 @@ func (s *DelegatingAuthenticationOptions) getRequestHeader() (*RequestHeaderAuth
 	incluster, err := s.lookupInClusterRequestHeader()
 	if err != nil {
 		glog.Warningf("Unable to get configmap/%s in %s.  Usually fixed by "+
-			"'kubectl create rolebinding -n %s ROLE_NAME --role=%s --serviceaccount=YOUR_NS:YOUR_SA'",
+			"'rioctl create rolebinding -n %s ROLE_NAME --role=%s --serviceaccount=YOUR_NS:YOUR_SA'",
 			authenticationConfigMapName, authenticationConfigMapNamespace, authenticationConfigMapNamespace, authenticationRoleName)
 		return nil, err
 	}
@@ -343,14 +343,14 @@ func deserializeStrings(in string) ([]string, error) {
 func (s *DelegatingAuthenticationOptions) getClientConfig() (*rest.Config, error) {
 	var clientConfig *rest.Config
 	var err error
-	if len(s.RemoteKubeConfigFile) > 0 {
-		loadingRules := &clientcmd.ClientConfigLoadingRules{ExplicitPath: s.RemoteKubeConfigFile}
+	if len(s.RemoteRioConfigFile) > 0 {
+		loadingRules := &clientcmd.ClientConfigLoadingRules{ExplicitPath: s.RemoteRioConfigFile}
 		loader := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, &clientcmd.ConfigOverrides{})
 
 		clientConfig, err = loader.ClientConfig()
 
 	} else {
-		// without the remote kubeconfig file, try to use the in-cluster config.  Most addon API servers will
+		// without the remote rioconfig file, try to use the in-cluster config.  Most addon API servers will
 		// use this path
 		clientConfig, err = rest.InClusterConfig()
 	}

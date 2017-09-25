@@ -66,7 +66,7 @@ type ResourceAttributes struct {
 	// "" (empty) is empty for cluster-scoped resources
 	// "" (empty) means "all" for namespace scoped resources from a SubjectAccessReview or SelfSubjectAccessReview
 	Namespace string
-	// Verb is a kubernetes resource API verb, like: get, list, watch, create, update, delete, proxy.  "*" means all.
+	// Verb is a rioos resource API verb, like: get, list, watch, create, update, delete, proxy.  "*" means all.
 	Verb string
 	// Group is the API Group of the Resource.  "*" means all.
 	Group string

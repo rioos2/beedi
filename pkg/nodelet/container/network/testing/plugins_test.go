@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -24,7 +24,7 @@ import (
 
 	utilsets "k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 
 	"github.com/golang/mock/gomock"
@@ -60,7 +60,7 @@ func TestPluginManager(t *testing.T) {
 	// works and the pod map isn't concurrently accessed
 	for i := 0; i < 10; i++ {
 		podName := fmt.Sprintf("pod%d", i)
-		containerID := kubecontainer.ContainerID{ID: podName}
+		containerID := riocontainer.ContainerID{ID: podName}
 
 		fnp.EXPECT().SetUpPod("", podName, containerID).Return(nil).Times(4)
 		fnp.EXPECT().GetPodNetworkStatus("", podName, containerID).Return(&network.PodNetworkStatus{IP: net.ParseIP("1.2.3.4")}, nil).Times(4)
@@ -68,7 +68,7 @@ func TestPluginManager(t *testing.T) {
 
 		for x := 0; x < 4; x++ {
 			allDoneWg.Add(1)
-			go func(name string, id kubecontainer.ContainerID, num int) {
+			go func(name string, id riocontainer.ContainerID, num int) {
 				defer allDoneWg.Done()
 
 				// Block all goroutines from running until all have
@@ -101,7 +101,7 @@ func TestPluginManager(t *testing.T) {
 	allDoneWg.Wait()
 }
 
-type hookableFakeNetworkPluginSetupHook func(namespace, name string, id kubecontainer.ContainerID)
+type hookableFakeNetworkPluginSetupHook func(namespace, name string, id riocontainer.ContainerID)
 
 type hookableFakeNetworkPlugin struct {
 	setupHook hookableFakeNetworkPluginSetupHook
@@ -128,18 +128,18 @@ func (p *hookableFakeNetworkPlugin) Capabilities() utilsets.Int {
 	return utilsets.NewInt()
 }
 
-func (p *hookableFakeNetworkPlugin) SetUpPod(namespace string, name string, id kubecontainer.ContainerID, annotations map[string]string) error {
+func (p *hookableFakeNetworkPlugin) SetUpPod(namespace string, name string, id riocontainer.ContainerID, annotations map[string]string) error {
 	if p.setupHook != nil {
 		p.setupHook(namespace, name, id)
 	}
 	return nil
 }
 
-func (p *hookableFakeNetworkPlugin) TearDownPod(string, string, kubecontainer.ContainerID) error {
+func (p *hookableFakeNetworkPlugin) TearDownPod(string, string, riocontainer.ContainerID) error {
 	return nil
 }
 
-func (p *hookableFakeNetworkPlugin) GetPodNetworkStatus(string, string, kubecontainer.ContainerID) (*network.PodNetworkStatus, error) {
+func (p *hookableFakeNetworkPlugin) GetPodNetworkStatus(string, string, riocontainer.ContainerID) (*network.PodNetworkStatus, error) {
 	return &network.PodNetworkStatus{IP: net.ParseIP("10.1.2.3")}, nil
 }
 
@@ -158,7 +158,7 @@ func TestMultiPodParallelNetworkOps(t *testing.T) {
 	// has its own locks which don't allow the parallel network operation
 	// to proceed.
 	didWait := false
-	fakePlugin := newHookableFakeNetworkPlugin(func(podNamespace, podName string, id kubecontainer.ContainerID) {
+	fakePlugin := newHookableFakeNetworkPlugin(func(podNamespace, podName string, id riocontainer.ContainerID) {
 		if podName == "waiter" {
 			podWg.Wait()
 			didWait = true
@@ -174,7 +174,7 @@ func TestMultiPodParallelNetworkOps(t *testing.T) {
 		defer opsWg.Done()
 
 		podName := "waiter"
-		containerID := kubecontainer.ContainerID{ID: podName}
+		containerID := riocontainer.ContainerID{ID: podName}
 
 		// Setup will block on the runner pod completing.  If network
 		// operations locking isn't correct (eg pod network operations
@@ -197,7 +197,7 @@ func TestMultiPodParallelNetworkOps(t *testing.T) {
 		defer podWg.Done()
 
 		podName := "runner"
-		containerID := kubecontainer.ContainerID{ID: podName}
+		containerID := riocontainer.ContainerID{ID: podName}
 
 		if err := pm.SetUpPod("", podName, containerID, nil); err != nil {
 			t.Errorf("Failed to set up runner pod: %v", err)

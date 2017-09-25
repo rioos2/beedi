@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -128,14 +128,14 @@ func (config *DeferredLoadingClientConfig) ClientConfig() (*restclient.Config, e
 	return mergedConfig, err
 }
 
-// Namespace implements KubeConfig
+// Namespace implements RioConfig
 func (config *DeferredLoadingClientConfig) Namespace() (string, bool, error) {
-	mergedKubeConfig, err := config.createClientConfig()
+	mergedRioConfig, err := config.createClientConfig()
 	if err != nil {
 		return "", false, err
 	}
 
-	ns, overridden, err := mergedKubeConfig.Namespace()
+	ns, overridden, err := mergedRioConfig.Namespace()
 	// if we get an error and it is not empty config, or if the merged config defined an explicit namespace, or
 	// if in-cluster config is not possible, return immediately
 	if (err != nil && !IsEmptyConfig(err)) || overridden || !config.icc.Possible() {
@@ -144,13 +144,13 @@ func (config *DeferredLoadingClientConfig) Namespace() (string, bool, error) {
 	}
 
 	if len(ns) > 0 {
-		// if we got a non-default namespace from the kubeconfig, use it
+		// if we got a non-default namespace from the rioconfig, use it
 		if ns != v1.NamespaceDefault {
 			return ns, false, nil
 		}
 
 		// if we got a default namespace, determine whether it was explicit or implicit
-		if raw, err := mergedKubeConfig.RawConfig(); err == nil {
+		if raw, err := mergedRioConfig.RawConfig(); err == nil {
 			if context := raw.Contexts[raw.CurrentContext]; context != nil && len(context.Namespace) > 0 {
 				return ns, false, nil
 			}

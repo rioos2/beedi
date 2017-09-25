@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"strings"
 
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 // containerID defines the ID of rkt containers, it will
@@ -34,8 +34,8 @@ type containerID struct {
 // buildContainerID constructs the containers's ID using containerID,
 // which consists of the pod uuid and the container name.
 // The result can be used to uniquely identify a container.
-func buildContainerID(c *containerID) kubecontainer.ContainerID {
-	return kubecontainer.ContainerID{
+func buildContainerID(c *containerID) riocontainer.ContainerID {
+	return riocontainer.ContainerID{
 		Type: RktType,
 		ID:   fmt.Sprintf("%s:%s", c.uuid, c.appName),
 	}
@@ -43,7 +43,7 @@ func buildContainerID(c *containerID) kubecontainer.ContainerID {
 
 // parseContainerID parses the containerID into pod uuid and the container name. The
 // results can be used to get more information of the container.
-func parseContainerID(id kubecontainer.ContainerID) (*containerID, error) {
+func parseContainerID(id riocontainer.ContainerID) (*containerID, error) {
 	tuples := strings.Split(id.ID, ":")
 	if len(tuples) != 2 {
 		return nil, fmt.Errorf("rkt: cannot parse container ID for: %q, required format is [UUID:APPNAME]", id)

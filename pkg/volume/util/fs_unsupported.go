@@ -1,7 +1,7 @@
 // +build !linux,!darwin
 
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.

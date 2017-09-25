@@ -278,7 +278,7 @@ func (m *WriteFilesManipulator) AddFileLikeMounts() {
 }
 
 func (m *WriteFilesManipulator) addFilesForVolumeType(suffix, permissions string) {
-	filter := "volumes/kubernetes.io~" + suffix + "/"
+	filter := "volumes/rioos.io~" + suffix + "/"
 
 	m.processMounts(func(path string) bool {
 		return strings.Contains(path, filter)

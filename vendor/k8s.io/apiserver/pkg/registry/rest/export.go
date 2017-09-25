@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 
@@ -21,7 +21,7 @@ import (
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 )
 
-// RESTExportStrategy is the interface that defines how to export a Kubernetes
+// RESTExportStrategy is the interface that defines how to export a Rioos
 // object.  An exported object is stripped of non-user-settable fields and
 // optionally, the identifying information related to the object's identity in
 // the cluster so that it can be loaded into a different namespace or entirely

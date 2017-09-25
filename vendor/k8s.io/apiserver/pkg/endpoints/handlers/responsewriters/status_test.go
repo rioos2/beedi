@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -29,13 +29,13 @@ import (
 
 func TestAPIStatus(t *testing.T) {
 	cases := map[error]metav1.Status{
-		errors.NewNotFound(schema.GroupResource{Group: "legacy.kubernetes.io", Resource: "foos"}, "bar"): {
+		errors.NewNotFound(schema.GroupResource{Group: "legacy.rioos.io", Resource: "foos"}, "bar"): {
 			Status:  metav1.StatusFailure,
 			Code:    http.StatusNotFound,
 			Reason:  metav1.StatusReasonNotFound,
-			Message: "foos.legacy.kubernetes.io \"bar\" not found",
+			Message: "foos.legacy.rioos.io \"bar\" not found",
 			Details: &metav1.StatusDetails{
-				Group: "legacy.kubernetes.io",
+				Group: "legacy.rioos.io",
 				Kind:  "foos",
 				Name:  "bar",
 			},

@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -27,23 +27,23 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 )
 
 type HandlerRunner struct {
-	httpGetter       kubetypes.HttpGetter
-	commandRunner    kubecontainer.ContainerCommandRunner
+	httpGetter       riotypes.HttpGetter
+	commandRunner    riocontainer.ContainerCommandRunner
 	containerManager podStatusProvider
 }
 
 type podStatusProvider interface {
-	GetPodStatus(uid types.UID, name, namespace string) (*kubecontainer.PodStatus, error)
+	GetPodStatus(uid types.UID, name, namespace string) (*riocontainer.PodStatus, error)
 }
 
-func NewHandlerRunner(httpGetter kubetypes.HttpGetter, commandRunner kubecontainer.ContainerCommandRunner, containerManager podStatusProvider) kubecontainer.HandlerRunner {
+func NewHandlerRunner(httpGetter riotypes.HttpGetter, commandRunner riocontainer.ContainerCommandRunner, containerManager podStatusProvider) riocontainer.HandlerRunner {
 	return &HandlerRunner{
 		httpGetter:       httpGetter,
 		commandRunner:    commandRunner,
@@ -51,7 +51,7 @@ func NewHandlerRunner(httpGetter kubetypes.HttpGetter, commandRunner kubecontain
 	}
 }
 
-func (hr *HandlerRunner) Run(containerID kubecontainer.ContainerID, pod *v1.Pod, container *v1.Container, handler *v1.Handler) (string, error) {
+func (hr *HandlerRunner) Run(containerID riocontainer.ContainerID, pod *v1.Pod, container *v1.Container, handler *v1.Handler) (string, error) {
 	switch {
 	case handler.Exec != nil:
 		var msg string

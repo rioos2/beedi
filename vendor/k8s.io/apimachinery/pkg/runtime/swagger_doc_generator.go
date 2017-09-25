@@ -19,8 +19,8 @@ type Pair struct {
 	Name, Doc string
 }
 
-// KubeTypes is an array to represent all available types in a parsed file. [0] is for the type itself
-type KubeTypes []Pair
+// RioTypes is an array to represent all available types in a parsed file. [0] is for the type itself
+type RioTypes []Pair
 
 func astFrom(filePath string) *doc.Package {
 	fset := token.NewFileSet()
@@ -145,9 +145,9 @@ func writeFuncFooter(b *buffer, structName string, indent int) {
 	b.addLine("}\n", indent) // Closes the function definition
 }
 
-func writeMapBody(b *buffer, kubeType []Pair, indent int) {
+func writeMapBody(b *buffer, rioType []Pair, indent int) {
 	format := "\"%s\": \"%s\",\n"
-	for _, pair := range kubeType {
+	for _, pair := range rioType {
 		s := fmt.Sprintf(format, pair.Name, pair.Doc)
 		b.addLine(s, indent+2)
 	}
@@ -157,14 +157,14 @@ func writeMapBody(b *buffer, kubeType []Pair, indent int) {
 // array. Each type is again represented as an array (we have to use arrays as we
 // need to be sure for the order of the fields). This function returns fields and
 // struct definitions that have no documentation as {name, ""}.
-func ParseDocumentationFrom(src string) []KubeTypes {
-	var docForTypes []KubeTypes
+func ParseDocumentationFrom(src string) []RioTypes {
+	var docForTypes []RioTypes
 
 	pkg := astFrom(src)
 
 	for _, kubType := range pkg.Types {
 		if structType, ok := kubType.Decl.Specs[0].(*ast.TypeSpec).Type.(*ast.StructType); ok {
-			var ks KubeTypes
+			var ks RioTypes
 			ks = append(ks, Pair{kubType.Name, fmtRawDoc(kubType.Doc)})
 
 			for _, field := range structType.Fields.List {
@@ -182,14 +182,14 @@ func ParseDocumentationFrom(src string) []KubeTypes {
 
 // WriteSwaggerDocFunc writes a declaration of a function as a string. This function is used in
 // Swagger as a documentation source for structs and theirs fields
-func WriteSwaggerDocFunc(kubeTypes []KubeTypes, w io.Writer) error {
-	for _, kubeType := range kubeTypes {
-		structName := kubeType[0].Name
-		kubeType[0].Name = ""
+func WriteSwaggerDocFunc(rioTypes []RioTypes, w io.Writer) error {
+	for _, rioType := range rioTypes {
+		structName := rioType[0].Name
+		rioType[0].Name = ""
 
 		// Ignore empty documentation
-		docfulTypes := make(KubeTypes, 0, len(kubeType))
-		for _, pair := range kubeType {
+		docfulTypes := make(RioTypes, 0, len(rioType))
+		for _, pair := range rioType {
 			if pair.Doc != "" {
 				docfulTypes = append(docfulTypes, pair)
 			}
@@ -217,21 +217,21 @@ func WriteSwaggerDocFunc(kubeTypes []KubeTypes, w io.Writer) error {
 
 // VerifySwaggerDocsExist writes in a io.Writer a list of structs and fields that
 // are missing of documentation.
-func VerifySwaggerDocsExist(kubeTypes []KubeTypes, w io.Writer) (int, error) {
+func VerifySwaggerDocsExist(rioTypes []RioTypes, w io.Writer) (int, error) {
 	missingDocs := 0
 	buffer := newBuffer()
 
-	for _, kubeType := range kubeTypes {
-		structName := kubeType[0].Name
-		if kubeType[0].Doc == "" {
+	for _, rioType := range rioTypes {
+		structName := rioType[0].Name
+		if rioType[0].Doc == "" {
 			format := "Missing documentation for the struct itself: %s\n"
 			s := fmt.Sprintf(format, structName)
 			buffer.addLine(s, 0)
 			missingDocs++
 		}
-		kubeType = kubeType[1:] // Skip struct definition
+		rioType = rioType[1:] // Skip struct definition
 
-		for _, pair := range kubeType { // Iterate only the fields
+		for _, pair := range rioType { // Iterate only the fields
 			if pair.Doc == "" {
 				format := "In struct: %s, field documentation is missing: %s\n"
 				s := fmt.Sprintf(format, structName, pair.Name)

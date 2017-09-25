@@ -17,12 +17,12 @@ func TestNetworkHostGetsPodNotFound(t *testing.T) {
 	}
 }
 
-func TestNetworkHostGetsKubeClient(t *testing.T) {
+func TestNetworkHostGetsRioClient(t *testing.T) {
 	testNodelet := newTestNodelet(t, true)
 	defer testNodelet.Cleanup()
 	nh := networkHost{testNodelet.nodelet}
 
-	if nh.GetKubeClient() != testNodelet.fakeKubeClient {
+	if nh.GetRioClient() != testNodelet.fakeRioClient {
 		t.Fatalf("NetworkHost client does not match testNodelet's client")
 	}
 }
@@ -55,9 +55,9 @@ func TestNoOpHostGetsName(t *testing.T) {
 	}
 }
 
-func TestNoOpHostGetsKubeClient(t *testing.T) {
+func TestNoOpHostGetsRioClient(t *testing.T) {
 	nh := NoOpLegacyHost{}
-	if nh.GetKubeClient() != nil {
+	if nh.GetRioClient() != nil {
 		t.Fatalf("noOpLegacyHost client expected to be nil")
 	}
 }

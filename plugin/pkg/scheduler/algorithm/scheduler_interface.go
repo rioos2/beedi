@@ -10,8 +10,8 @@ import (
 )
 
 // SchedulerExtender is an interface for external processes to influence scheduling
-// decisions made by Kubernetes. This is typically needed for resources not directly
-// managed by Kubernetes.
+// decisions made by Rioos. This is typically needed for resources not directly
+// managed by Rioos.
 type SchedulerExtender interface {
 	// Filter based on extender-implemented predicate functions. The filtered list is
 	// expected to be a subset of the supplied list. failedNodesMap optionally contains
@@ -20,7 +20,7 @@ type SchedulerExtender interface {
 
 	// Prioritize based on extender-implemented priority functions. The returned scores & weight
 	// are used to compute the weighted score for an extender. The weighted scores are added to
-	// the scores computed  by Kubernetes scheduler. The total scores are used to do the host selection.
+	// the scores computed  by Rioos scheduler. The total scores are used to do the host selection.
 	Prioritize(assembly *v1.Assembly, nodes []*v1.Node) (hostPriorities *schedulerapi.HostPriorityList, weight int, err error)
 
 	// Bind delegates the action of binding a assembly to a node to the extender.

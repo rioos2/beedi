@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ import (
 	rktapi "github.com/coreos/rkt/api/v1alpha"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
@@ -75,7 +75,7 @@ func processLines(lines []string, logOptions *v1.PodLogOptions, stdout, stderr i
 // "100" or "all") to tail the log.
 //
 // TODO(yifan): This doesn't work with lkvm stage1 yet.
-func (r *Runtime) GetContainerLogs(pod *v1.Pod, containerID kubecontainer.ContainerID, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error {
+func (r *Runtime) GetContainerLogs(pod *v1.Pod, containerID riocontainer.ContainerID, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error {
 	id, err := parseContainerID(containerID)
 	if err != nil {
 		return err

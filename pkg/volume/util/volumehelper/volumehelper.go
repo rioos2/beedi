@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -31,19 +31,19 @@ const (
 	// ControllerManagedAttachAnnotation is the key of the annotation on Node
 	// objects that indicates attach/detach operations for the node should be
 	// managed by the attach/detach controller
-	ControllerManagedAttachAnnotation string = "volumes.kubernetes.io/controller-managed-attach-detach"
+	ControllerManagedAttachAnnotation string = "volumes.rioos.io/controller-managed-attach-detach"
 
 	// KeepTerminatedPodVolumesAnnotation is the key of the annotation on Node
 	// that decides if pod volumes are unmounted when pod is terminated
-	KeepTerminatedPodVolumesAnnotation string = "volumes.kubernetes.io/keep-terminated-pod-volumes"
+	KeepTerminatedPodVolumesAnnotation string = "volumes.rioos.io/keep-terminated-pod-volumes"
 
 	// VolumeGidAnnotationKey is the of the annotation on the PersistentVolume
 	// object that specifies a supplemental GID.
-	VolumeGidAnnotationKey = "pv.beta.kubernetes.io/gid"
+	VolumeGidAnnotationKey = "pv.beta.rioos.io/gid"
 
 	// VolumeDynamicallyCreatedByKey is the key of the annotation on PersistentVolume
 	// object created dynamically
-	VolumeDynamicallyCreatedByKey = "kubernetes.io/createdby"
+	VolumeDynamicallyCreatedByKey = "rioos.io/createdby"
 )
 
 // GetUniquePodName returns a unique identifier to reference a pod by

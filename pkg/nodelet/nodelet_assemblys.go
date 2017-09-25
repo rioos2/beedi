@@ -93,7 +93,7 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assemblyStatus *riovirt.AssemblyStatus) *v1.AssemblyStatus {
 	var apiAssemblyStatus v1.AssemblyStatus
 	// apiAssemblyStatus.AssemblyIP = assemblyStatus.IP
-	// // set status for Assemblys created on versions of kube older than 1.6
+	// // set status for Assemblys created on versions of rio older than 1.6
 	// apiAssemblyStatus.QOSClass = v1qos.GetAssemblyQOS(assembly)
   //
 	// apiAssemblyStatus.ContainerStatuses = kl.convertToAPIContainerStatuses(

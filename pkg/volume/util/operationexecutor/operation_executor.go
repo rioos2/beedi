@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -104,7 +104,7 @@ type OperationExecutor interface {
 	UnmountDevice(deviceToDetach AttachedVolume, actualStateOfWorld ActualStateOfWorldMounterUpdater, mounter mount.Interface) error
 
 	// VerifyControllerAttachedVolume checks if the specified volume is present
-	// in the specified nodes AttachedVolumes Status field. It uses kubeClient
+	// in the specified nodes AttachedVolumes Status field. It uses rioClient
 	// to fetch the node object.
 	// If the volume is found, the actual state of the world is updated to mark
 	// the volume as attached.

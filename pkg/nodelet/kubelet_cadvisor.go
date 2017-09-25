@@ -6,7 +6,7 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
 	"k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 // GetContainerInfo returns stats (from Cadvisor) for a container.
@@ -18,10 +18,10 @@ func (kl *Nodelet) GetContainerInfo(podFullName string, podUID types.UID, contai
 	if err != nil {
 		return nil, err
 	}
-	pod := kubecontainer.Pods(pods).FindPod(podFullName, podUID)
+	pod := riocontainer.Pods(pods).FindPod(podFullName, podUID)
 	container := pod.FindContainerByName(containerName)
 	if container == nil {
-		return nil, kubecontainer.ErrContainerNotFound
+		return nil, riocontainer.ErrContainerNotFound
 	}
 
 	ci, err := kl.cadvisor.DockerContainer(container.ID.ID, req)
@@ -47,7 +47,7 @@ func (kl *Nodelet) RootFsInfo() (cadvisorapiv2.FsInfo, error) {
 	return kl.cadvisor.RootFsInfo()
 }
 
-// Returns stats (from Cadvisor) for a non-Kubernetes container.
+// Returns stats (from Cadvisor) for a non-Rioos container.
 func (kl *Nodelet) GetRawContainerInfo(containerName string, req *cadvisorapi.ContainerInfoRequest, subcontainers bool) (map[string]*cadvisorapi.ContainerInfo, error) {
 	if subcontainers {
 		return kl.cadvisor.SubcontainerInfo(containerName, req)

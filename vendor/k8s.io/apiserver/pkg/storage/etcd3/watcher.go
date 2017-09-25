@@ -58,7 +58,7 @@ func testingDeferOnDecodeError() {
 
 func init() {
 	// check to see if we are running in a test environment
-	fatalOnDecodeError, _ = strconv.ParseBool(os.Getenv("KUBE_PANIC_WATCH_DECODE_ERROR"))
+	fatalOnDecodeError, _ = strconv.ParseBool(os.Getenv("RIO_PANIC_WATCH_DECODE_ERROR"))
 }
 
 type watcher struct {

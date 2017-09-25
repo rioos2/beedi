@@ -10,25 +10,25 @@ import (
 
 func TestValueOfAllocatableResources(t *testing.T) {
 	testCases := []struct {
-		rioOSReserved   string
+		rioReserved   string
 		systemReserved string
 		errorExpected  bool
 		name           string
 	}{
 		{
-			rioOSReserved:   "cpu=200m,memory=-150G",
+			rioReserved:   "cpu=200m,memory=-150G",
 			systemReserved: "cpu=200m,memory=15Ki",
 			errorExpected:  true,
 			name:           "negative quantity value",
 		},
 		{
-			rioOSReserved:   "cpu=200m,memory=150Gi",
+			rioReserved:   "cpu=200m,memory=150Gi",
 			systemReserved: "cpu=200m,memory=15Ky",
 			errorExpected:  true,
 			name:           "invalid quantity unit",
 		},
 		{
-			rioOSReserved:   "cpu=200m,memory=15G",
+			rioReserved:   "cpu=200m,memory=15G",
 			systemReserved: "cpu=200m,memory=15Ki",
 			errorExpected:  false,
 			name:           "Valid resource quantity",
@@ -36,13 +36,13 @@ func TestValueOfAllocatableResources(t *testing.T) {
 	}
 
 	for _, test := range testCases {
-		rioOSReservedCM := make(componentconfig.ConfigurationMap)
+		rioReservedCM := make(componentconfig.ConfigurationMap)
 		systemReservedCM := make(componentconfig.ConfigurationMap)
 
-		rioOSReservedCM.Set(test.rioOSReserved)
+		rioReservedCM.Set(test.rioReserved)
 		systemReservedCM.Set(test.systemReserved)
 
-		_, err1 := parseResourceList(rioOSReservedCM)
+		_, err1 := parseResourceList(rioReservedCM)
 		_, err2 := parseResourceList(systemReservedCM)
 		if test.errorExpected {
 			if err1 == nil && err2 == nil {

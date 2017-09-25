@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -27,7 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/clock"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	"k8s.io/client-go/tools/record"
-	kubeapi "gitlab.com/rioos/beedi/pkg/api"
+	rioapi "gitlab.com/rioos/beedi/pkg/api"
 	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
@@ -1147,7 +1147,7 @@ func TestCriticalPodsAreNotEvicted(t *testing.T) {
 		nodelettypes.CriticalPodAnnotationKey:  "",
 		nodelettypes.ConfigSourceAnnotationKey: nodelettypes.FileSource,
 	}
-	pods[0].Namespace = kubeapi.NamespaceSystem
+	pods[0].Namespace = rioapi.NamespaceSystem
 
 	podToEvict := pods[0]
 	activePodsFunc := func() []*v1.Pod {

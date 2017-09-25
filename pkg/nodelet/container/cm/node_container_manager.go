@@ -1,7 +1,7 @@
 // +build linux
 
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -34,7 +34,7 @@ import (
 )
 
 const (
-	defaultNodeAllocatableCgroupName = "kubepods"
+	defaultNodeAllocatableCgroupName = "riopods"
 )
 
 func (cm *containerManagerImpl) createNodeAllocatableCgroups() error {
@@ -99,7 +99,7 @@ func (cm *containerManagerImpl) enforceNodeAllocatableCgroups() error {
 			}
 		}()
 	}
-	// Now apply kube reserved and system reserved limits if required.
+	// Now apply rio reserved and system reserved limits if required.
 	if nc.EnforceNodeAllocatable.Has(SystemReservedEnforcementKey) {
 		glog.V(2).Infof("Enforcing System reserved on cgroup %q with limits: %+v", nc.SystemReservedCgroupName, nc.SystemReserved)
 		if err := enforceExistingCgroup(cm.cgroupManager, nc.SystemReservedCgroupName, nc.SystemReserved); err != nil {
@@ -109,14 +109,14 @@ func (cm *containerManagerImpl) enforceNodeAllocatableCgroups() error {
 		}
 		cm.recorder.Eventf(nodeRef, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on system reserved cgroup %v", nc.SystemReservedCgroupName)
 	}
-	if nc.EnforceNodeAllocatable.Has(RioOSReservedEnforcementKey) {
-		glog.V(2).Infof("Enforcing kube reserved on cgroup %q with limits: %+v", nc.RioOSReservedCgroupName, nc.RioOSReserved)
-		if err := enforceExistingCgroup(cm.cgroupManager, nc.RioOSReservedCgroupName, nc.RioOSReserved); err != nil {
-			message := fmt.Sprintf("Failed to enforce Kube Reserved Cgroup Limits on %q: %v", nc.RioOSReservedCgroupName, err)
+	if nc.EnforceNodeAllocatable.Has(RioReservedEnforcementKey) {
+		glog.V(2).Infof("Enforcing rio reserved on cgroup %q with limits: %+v", nc.RioReservedCgroupName, nc.RioReserved)
+		if err := enforceExistingCgroup(cm.cgroupManager, nc.RioReservedCgroupName, nc.RioReserved); err != nil {
+			message := fmt.Sprintf("Failed to enforce Rio Reserved Cgroup Limits on %q: %v", nc.RioReservedCgroupName, err)
 			cm.recorder.Event(nodeRef, v1.EventTypeWarning, events.FailedNodeAllocatableEnforcement, message)
 			return fmt.Errorf(message)
 		}
-		cm.recorder.Eventf(nodeRef, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on kube reserved cgroup %v", nc.RioOSReservedCgroupName)
+		cm.recorder.Eventf(nodeRef, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on rio reserved cgroup %v", nc.RioReservedCgroupName)
 	}
 	return nil
 }
@@ -167,8 +167,8 @@ func (cm *containerManagerImpl) getNodeAllocatableAbsolute() v1.ResourceList {
 		if cm.NodeConfig.SystemReserved != nil {
 			value.Sub(cm.NodeConfig.SystemReserved[k])
 		}
-		if cm.NodeConfig.RioOSReserved != nil {
-			value.Sub(cm.NodeConfig.RioOSReserved[k])
+		if cm.NodeConfig.RioReserved != nil {
+			value.Sub(cm.NodeConfig.RioReserved[k])
 		}
 		if value.Sign() < 0 {
 			// Negative Allocatable resources don't make sense.
@@ -189,8 +189,8 @@ func (cm *containerManagerImpl) GetNodeAllocatableReservation() v1.ResourceList 
 		if cm.NodeConfig.SystemReserved != nil {
 			value.Add(cm.NodeConfig.SystemReserved[k])
 		}
-		if cm.NodeConfig.RioOSReserved != nil {
-			value.Add(cm.NodeConfig.RioOSReserved[k])
+		if cm.NodeConfig.RioReserved != nil {
+			value.Add(cm.NodeConfig.RioReserved[k])
 		}
 		if evictionReservation != nil {
 			value.Add(evictionReservation[k])

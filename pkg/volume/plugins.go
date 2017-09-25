@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -43,7 +43,7 @@ type VolumeOptions struct {
 	// Reclamation policy for a persistent volume
 	PersistentVolumeReclaimPolicy v1.PersistentVolumeReclaimPolicy
 	// Suggested PV.Name of the PersistentVolume to provision.
-	// This is a generated name guaranteed to be unique in Kubernetes cluster.
+	// This is a generated name guaranteed to be unique in Rioos cluster.
 	// If you choose not to use it as volume name, ensure uniqueness by either
 	// combining it with your value or create unique values of your own.
 	PVName string
@@ -52,7 +52,7 @@ type VolumeOptions struct {
 	// i.e. with required capacity, accessMode, labels matching PVC.Selector and
 	// so on.
 	PVC *v1.PersistentVolumeClaim
-	// Unique name of Kubernetes cluster.
+	// Unique name of Rioos cluster.
 	ClusterName string
 	// Tags to attach to the real volume in the cloud provider - e.g. AWS EBS
 	CloudTags *map[string]string
@@ -61,7 +61,7 @@ type VolumeOptions struct {
 }
 
 // VolumePlugin is an interface to volume plugins that can be used on a
-// kubernetes node (e.g. by nodelet) to instantiate and manage volumes.
+// rioos node (e.g. by nodelet) to instantiate and manage volumes.
 type VolumePlugin interface {
 	// Init initializes the plugin.  This will be called exactly once
 	// before any New* calls are made - implementations of plugins may
@@ -70,8 +70,8 @@ type VolumePlugin interface {
 
 	// Name returns the plugin's name.  Plugins must use namespaced names
 	// such as "example.com/volume" and contain exactly one '/' character.
-	// The "kubernetes.io" namespace is reserved for plugins which are
-	// bundled with kubernetes.
+	// The "rioos.io" namespace is reserved for plugins which are
+	// bundled with rioos.
 	GetPluginName() string
 
 	// GetVolumeName returns the name/ID to uniquely identifying the actual
@@ -155,7 +155,7 @@ type DeletableVolumePlugin interface {
 
 const (
 	// Name of a volume in external cloud that is being provisioned and thus
-	// should be ignored by rest of Kubernetes.
+	// should be ignored by rest of Rioos.
 	ProvisionedVolumeName = "placeholder-for-provisioning"
 )
 
@@ -198,8 +198,8 @@ type VolumeHost interface {
 	// directory might not actually exist on disk yet.
 	GetPodPluginDir(podUID types.UID, pluginName string) string
 
-	// GetKubeClient returns a client interface
-	GetKubeClient() clientset.Interface
+	// GetRioClient returns a client interface
+	GetRioClient() clientset.Interface
 
 	// NewWrapperMounter finds an appropriate plugin with which to handle
 	// the provided spec.  This is used to implement volume plugins which

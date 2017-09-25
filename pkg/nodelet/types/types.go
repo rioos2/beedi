@@ -72,8 +72,8 @@ func SortInitContainerStatuses(p *v1.Pod, statuses []v1.ContainerStatus) {
 
 // Reservation represents reserved resources for non-pod components.
 type Reservation struct {
-	// System represents resources reserved for non-kubernetes components.
+	// System represents resources reserved for non-rioos components.
 	System v1.ResourceList
-	// Kubernetes represents resources reserved for kubernetes system components.
-	Kubernetes v1.ResourceList
+	// Rioos represents resources reserved for rioos system components.
+	Rioos v1.ResourceList
 }

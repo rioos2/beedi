@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 
@@ -210,8 +210,8 @@ func TestJSONInput(t *testing.T) {
 	testJSONPath(pointsTests, false, t)
 }
 
-// TestKubernetes tests some use cases from kubernetes
-func TestKubernetes(t *testing.T) {
+// TestRioos tests some use cases from rioos
+func TestRioos(t *testing.T) {
 	var input = []byte(`{
 	  "kind": "List",
 	  "items":[
@@ -277,8 +277,8 @@ func TestKubernetes(t *testing.T) {
 		{"range nodes capacity", `{range .items[*]}[{.metadata.name}, {.status.capacity}] {end}`, nodesData,
 			"[127.0.0.1, map[cpu:4]] [127.0.0.2, map[cpu:8]] "},
 		{"user password", `{.users[?(@.name=="e2e")].user.password}`, &nodesData, "secret"},
-		{"hostname", `{.items[0].metadata.labels.kubernetes\.io/hostname}`, &nodesData, "127.0.0.1"},
-		{"hostname filter", `{.items[?(@.metadata.labels.kubernetes\.io/hostname=="127.0.0.1")].kind}`, &nodesData, "None"},
+		{"hostname", `{.items[0].metadata.labels.rioos\.io/hostname}`, &nodesData, "127.0.0.1"},
+		{"hostname filter", `{.items[?(@.metadata.labels.rioos\.io/hostname=="127.0.0.1")].kind}`, &nodesData, "None"},
 		{"bool item", `{.items[?(@..ready==true)].metadata.name}`, &nodesData, "127.0.0.1"},
 	}
 	testJSONPath(nodesTests, false, t)

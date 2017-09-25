@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -35,12 +35,12 @@ import (
 	cadvisortest "gitlab.com/rioos/beedi/pkg/nodelet/container/cadvisor/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	nettest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
@@ -65,7 +65,7 @@ func TestRunOnce(t *testing.T) {
 	}, nil)
 	fakeSecretManager := secret.NewFakeManager()
 	fakeConfigMapManager := configmap.NewFakeManager()
-	podManager := kubepod.NewBasicPodManager(
+	podManager := riopod.NewBasicPodManager(
 		podtest.NewFakeMirrorClient(), fakeSecretManager, fakeConfigMapManager)
 	diskSpaceManager, _ := newDiskSpaceManager(cadvisor, DiskSpacePolicy{})
 	fakeRuntime := &containertest.FakeRuntime{}
@@ -86,7 +86,7 @@ func TestRunOnce(t *testing.T) {
 		containerRuntime: fakeRuntime,
 		reasonCache:      NewReasonCache(),
 		clock:            clock.RealClock{},
-		kubeClient:       &fake.Clientset{},
+		rioClient:       &fake.Clientset{},
 		hostname:         testNodeletHostname,
 		nodeName:         testNodeletHostname,
 		runtimeState:     newRuntimeState(time.Second),
@@ -104,7 +104,7 @@ func TestRunOnce(t *testing.T) {
 		kb.nodeName,
 		kb.podManager,
 		kb.statusManager,
-		kb.kubeClient,
+		kb.rioClient,
 		kb.volumePluginMgr,
 		fakeRuntime,
 		kb.mounter,
@@ -153,13 +153,13 @@ func TestRunOnce(t *testing.T) {
 	// the original logic of isPodRunning happens to return true when podstatus is empty, so the test can always pass.
 	// Now the logic in isPodRunning is changed, to let the test pass, we set the podstatus directly in fake runtime.
 	// This is also a meaningless test, because the isPodRunning will also always return true after setting this. However,
-	// because runonce is never used in kubernetes now, we should deprioritize the cleanup work.
+	// because runonce is never used in rioos now, we should deprioritize the cleanup work.
 	// TODO(random-liu) Fix the test, make it meaningful.
-	fakeRuntime.PodStatus = kubecontainer.PodStatus{
-		ContainerStatuses: []*kubecontainer.ContainerStatus{
+	fakeRuntime.PodStatus = riocontainer.PodStatus{
+		ContainerStatuses: []*riocontainer.ContainerStatus{
 			{
 				Name:  "bar",
-				State: kubecontainer.ContainerStateRunning,
+				State: riocontainer.ContainerStateRunning,
 			},
 		},
 	}

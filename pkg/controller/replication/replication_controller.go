@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -49,7 +49,7 @@ import (
 
 const (
 	// Realistic value of the burstReplica field for the replication manager based off
-	// performance requirements for kubernetes 1.0.
+	// performance requirements for rioos 1.0.
 	BurstReplicas = 500
 
 	// The number of times we retry updating a replication controller's status.
@@ -64,7 +64,7 @@ var controllerKind = v1.SchemeGroupVersion.WithKind("ReplicationController")
 // NOTE: using this name to distinguish this type from API object "ReplicationController"; will
 //       not fix it right now. Refer to #41459 for more detail.
 type ReplicationManager struct {
-	kubeClient clientset.Interface
+	rioClient clientset.Interface
 	podControl controller.PodControlInterface
 
 	// An rc is temporarily suspended after creating/deleting these many replicas.
@@ -89,19 +89,19 @@ type ReplicationManager struct {
 }
 
 // NewReplicationManager configures a replication manager with the specified event recorder
-func NewReplicationManager(podInformer coreinformers.PodInformer, rcInformer coreinformers.ReplicationControllerInformer, kubeClient clientset.Interface, burstReplicas int) *ReplicationManager {
-	if kubeClient != nil && kubeClient.Core().RESTClient().GetRateLimiter() != nil {
-		metrics.RegisterMetricAndTrackRateLimiterUsage("replication_controller", kubeClient.Core().RESTClient().GetRateLimiter())
+func NewReplicationManager(podInformer coreinformers.PodInformer, rcInformer coreinformers.ReplicationControllerInformer, rioClient clientset.Interface, burstReplicas int) *ReplicationManager {
+	if rioClient != nil && rioClient.Core().RESTClient().GetRateLimiter() != nil {
+		metrics.RegisterMetricAndTrackRateLimiterUsage("replication_controller", rioClient.Core().RESTClient().GetRateLimiter())
 	}
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
-	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubeClient.Core().RESTClient()).Events("")})
+	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioClient.Core().RESTClient()).Events("")})
 
 	rm := &ReplicationManager{
-		kubeClient: kubeClient,
+		rioClient: rioClient,
 		podControl: controller.RealPodControl{
-			AranClient: kubeClient,
+			AranClient: rioClient,
 			Recorder:   eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "replication-controller"}),
 		},
 		burstReplicas: burstReplicas,
@@ -140,7 +140,7 @@ func NewReplicationManager(podInformer coreinformers.PodInformer, rcInformer cor
 func (rm *ReplicationManager) SetEventRecorder(recorder record.EventRecorder) {
 	// TODO: Hack. We can't cleanly shutdown the event recorder, so benchmarks
 	// need to pass in a fake.
-	rm.podControl = controller.RealPodControl{AranClient: rm.kubeClient, Recorder: recorder}
+	rm.podControl = controller.RealPodControl{AranClient: rm.rioClient, Recorder: recorder}
 }
 
 // Run begins watching and syncing.
@@ -279,9 +279,9 @@ func (rm *ReplicationManager) updatePod(old, cur interface{}) {
 	labelChanged := !reflect.DeepEqual(curPod.Labels, oldPod.Labels)
 	if curPod.DeletionTimestamp != nil {
 		// when a pod is deleted gracefully it's deletion timestamp is first modified to reflect a grace period,
-		// and after such time has passed, the kubelet actually deletes it from the store. We receive an update
+		// and after such time has passed, the riolet actually deletes it from the store. We receive an update
 		// for modification of the deletion timestamp and expect an rc to create more replicas asap, not wait
-		// until the kubelet actually deletes the pod. This is different from the Phase of a pod changing, because
+		// until the riolet actually deletes the pod. This is different from the Phase of a pod changing, because
 		// an rc never initiates a phase change, and so is never asleep waiting for the same.
 		rm.deletePod(curPod)
 		if labelChanged {
@@ -315,11 +315,11 @@ func (rm *ReplicationManager) updatePod(old, cur interface{}) {
 		// update by resyncing the controller MinReadySeconds after the it is requeued because
 		// a Pod transitioned to Ready.
 		// Note that this still suffers from #29229, we are just moving the problem one level
-		// "closer" to kubelet (from the deployment to the ReplicationController controller).
+		// "closer" to nodelet (from the deployment to the ReplicationController controller).
 		if !podutil.IsPodReady(oldPod) && podutil.IsPodReady(curPod) && rc.Spec.MinReadySeconds > 0 {
 			glog.V(2).Infof("ReplicationController %q will be enqueued after %ds for availability check", rc.Name, rc.Spec.MinReadySeconds)
 			// Add a second to avoid milliseconds skew in AddAfter.
-			// See https://github.com/kubernetes/kubernetes/issues/39785#issuecomment-279959133 for more info.
+			// See https://github.com/rioos/rioos/issues/39785#issuecomment-279959133 for more info.
 			rm.enqueueControllerAfter(rc, (time.Duration(rc.Spec.MinReadySeconds)*time.Second)+time.Second)
 		}
 		return
@@ -592,7 +592,7 @@ func (rm *ReplicationManager) syncReplicationController(key string) error {
 	// If any adoptions are attempted, we should first recheck for deletion with
 	// an uncached quorum read sometime after listing Pods (see #42639).
 	canAdoptFunc := controller.RecheckDeletionTimestamp(func() (metav1.Object, error) {
-		fresh, err := rm.kubeClient.CoreV1().ReplicationControllers(rc.Namespace).Get(rc.Name, metav1.GetOptions{})
+		fresh, err := rm.rioClient.CoreV1().ReplicationControllers(rc.Namespace).Get(rc.Name, metav1.GetOptions{})
 		if err != nil {
 			return nil, err
 		}
@@ -624,7 +624,7 @@ func (rm *ReplicationManager) syncReplicationController(key string) error {
 	newStatus := calculateStatus(rc, filteredPods, manageReplicasErr)
 
 	// Always updates status as pods come up or die.
-	updatedRC, err := updateReplicationControllerStatus(rm.kubeClient.Core().ReplicationControllers(rc.Namespace), *rc, newStatus)
+	updatedRC, err := updateReplicationControllerStatus(rm.rioClient.Core().ReplicationControllers(rc.Namespace), *rc, newStatus)
 	if err != nil {
 		// Multiple things could lead to this update failing.  Returning an error causes a requeue without forcing a hotloop
 		return err

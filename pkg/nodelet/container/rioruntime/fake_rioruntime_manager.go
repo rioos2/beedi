@@ -1,0 +1,81 @@
+// Copyright (c) 2017 RioCorp Inc.
+
+package rioruntime
+
+import (
+	"net/http"
+	"time"
+
+	cadvisorapi "github.com/google/cadvisor/info/v1"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/tools/record"
+	"k8s.io/client-go/util/flowcontrol"
+	"gitlab.com/rioos/beedi/pkg/credentialprovider"
+	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+)
+
+type fakeHTTP struct {
+	url string
+	err error
+}
+
+func (f *fakeHTTP) Get(url string) (*http.Response, error) {
+	f.url = url
+	return nil, f.err
+}
+
+type fakePodGetter struct {
+	pods map[types.UID]*v1.Pod
+}
+
+func newFakePodGetter() *fakePodGetter {
+	return &fakePodGetter{make(map[types.UID]*v1.Pod)}
+}
+
+func (f *fakePodGetter) GetPodByUID(uid types.UID) (*v1.Pod, bool) {
+	pod, found := f.pods[uid]
+	return pod, found
+}
+
+func NewFakeRioRuntimeManager(runtimeService internalapi.RuntimeService, imageService internalapi.ImageManagerService, machineInfo *cadvisorapi.MachineInfo, osInterface riocontainer.OSInterface, runtimeHelper riocontainer.RuntimeHelper, keyring credentialprovider.DockerKeyring) (*rioGenericRuntimeManager, error) {
+	recorder := &record.FakeRecorder{}
+	rioRuntimeManager := &rioGenericRuntimeManager{
+		recorder:            recorder,
+		cpuCFSQuota:         false,
+		livenessManager:     proberesults.NewManager(),
+		containerRefManager: riocontainer.NewRefManager(),
+		machineInfo:         machineInfo,
+		osInterface:         osInterface,
+		runtimeHelper:       runtimeHelper,
+		runtimeService:      runtimeService,
+		imageService:        imageService,
+		keyring:             keyring,
+	}
+
+	typedVersion, err := runtimeService.Version(rioRuntimeAPIVersion)
+	if err != nil {
+		return nil, err
+	}
+
+	rioRuntimeManager.containerGC = NewContainerGC(runtimeService, newFakePodGetter(), rioRuntimeManager)
+	rioRuntimeManager.runtimeName = typedVersion.RuntimeName
+	rioRuntimeManager.imagePuller = images.NewImageManager(
+		riocontainer.FilterEventRecorder(recorder),
+		rioRuntimeManager,
+		flowcontrol.NewBackOff(time.Second, 300*time.Second),
+		false,
+		0, // Disable image pull throttling by setting QPS to 0,
+		0,
+	)
+	rioRuntimeManager.runner = lifecycle.NewHandlerRunner(
+		&fakeHTTP{},
+		rioRuntimeManager,
+		rioRuntimeManager)
+
+	return rioRuntimeManager, nil
+}

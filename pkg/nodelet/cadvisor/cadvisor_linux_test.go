@@ -22,14 +22,14 @@ func TestContainerLabels(t *testing.T) {
 		Spec: info.ContainerSpec{
 			Image: "qux/foo:latest",
 			Labels: map[string]string{
-				"io.kubernetes.container.hash":                   "639b2af2",
-				types.KubernetesContainerNameLabel:               "POD",
-				"io.kubernetes.container.restartCount":           "0",
-				"io.kubernetes.container.terminationMessagePath": "",
-				types.KubernetesPodNameLabel:                     "foo-web-315473031-e40e2",
-				types.KubernetesPodNamespaceLabel:                "foobar",
-				"io.kubernetes.pod.terminationGracePeriod":       "30",
-				types.KubernetesPodUIDLabel:                      "a369ace2-5fa9-11e6-b10f-c81f66e5e84d",
+				"io.rioos.container.hash":                   "639b2af2",
+				types.RioosContainerNameLabel:               "POD",
+				"io.rioos.container.restartCount":           "0",
+				"io.rioos.container.terminationMessagePath": "",
+				types.RioosPodNameLabel:                     "foo-web-315473031-e40e2",
+				types.RioosPodNamespaceLabel:                "foobar",
+				"io.rioos.pod.terminationGracePeriod":       "30",
+				types.RioosPodUIDLabel:                      "a369ace2-5fa9-11e6-b10f-c81f66e5e84d",
 			},
 			Envs: map[string]string{
 				"foo+env": "prod",

@@ -82,7 +82,7 @@ func (op *OIDCProvider) ServeTLSWithKeyPair(cert, key string) (*httptest.Server,
 	srv.StartTLS()
 
 	// The issuer's URL is extended by an optional path. This ensures that the plugin can
-	// handle issuers that use a non-root path for discovery (see kubernetes/kubernetes#29749).
+	// handle issuers that use a non-root path for discovery (see rioos/rioos#29749).
 	srv.URL = srv.URL + op.issuerPath
 
 	u, err := url.Parse(srv.URL)

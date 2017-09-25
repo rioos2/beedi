@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -69,13 +69,13 @@ func TestOpenPodHostports(t *testing.T) {
 			[]*ruleMatch{
 				{
 					-1,
-					"KUBE-HOSTPORTS",
+					"RIO-HOSTPORTS",
 					"-m comment --comment \"test-pod_default hostport 4567\" -m tcp -p tcp --dport 4567",
 				},
 				{
 					4567,
 					"",
-					"-m comment --comment \"test-pod_default hostport 4567\" -s 10.1.1.2/32 -j KUBE-MARK-MASQ",
+					"-m comment --comment \"test-pod_default hostport 4567\" -s 10.1.1.2/32 -j RIO-MARK-MASQ",
 				},
 				{
 					4567,
@@ -84,13 +84,13 @@ func TestOpenPodHostports(t *testing.T) {
 				},
 				{
 					-1,
-					"KUBE-HOSTPORTS",
+					"RIO-HOSTPORTS",
 					"-m comment --comment \"test-pod_default hostport 5678\" -m udp -p udp --dport 5678",
 				},
 				{
 					5678,
 					"",
-					"-m comment --comment \"test-pod_default hostport 5678\" -s 10.1.1.2/32 -j KUBE-MARK-MASQ",
+					"-m comment --comment \"test-pod_default hostport 5678\" -s 10.1.1.2/32 -j RIO-MARK-MASQ",
 				},
 				{
 					5678,
@@ -117,13 +117,13 @@ func TestOpenPodHostports(t *testing.T) {
 			[]*ruleMatch{
 				{
 					-1,
-					"KUBE-HOSTPORTS",
+					"RIO-HOSTPORTS",
 					"-m comment --comment \"another-test-pod_default hostport 123\" -m tcp -p tcp --dport 123",
 				},
 				{
 					123,
 					"",
-					"-m comment --comment \"another-test-pod_default hostport 123\" -s 10.1.1.5/32 -j KUBE-MARK-MASQ",
+					"-m comment --comment \"another-test-pod_default hostport 123\" -s 10.1.1.5/32 -j RIO-MARK-MASQ",
 				},
 				{
 					123,
@@ -176,8 +176,8 @@ func TestOpenPodHostports(t *testing.T) {
 	// Generic rules
 	genericRules := []*ruleMatch{
 		{-1, "POSTROUTING", "-m comment --comment \"SNAT for localhost access to hostports\" -o br0 -s 127.0.0.0/8 -j MASQUERADE"},
-		{-1, "PREROUTING", "-m comment --comment \"kube hostport portals\" -m addrtype --dst-type LOCAL -j KUBE-HOSTPORTS"},
-		{-1, "OUTPUT", "-m comment --comment \"kube hostport portals\" -m addrtype --dst-type LOCAL -j KUBE-HOSTPORTS"},
+		{-1, "PREROUTING", "-m comment --comment \"rio hostport portals\" -m addrtype --dst-type LOCAL -j RIO-HOSTPORTS"},
+		{-1, "OUTPUT", "-m comment --comment \"rio hostport portals\" -m addrtype --dst-type LOCAL -j RIO-HOSTPORTS"},
 	}
 
 	for _, rule := range genericRules {

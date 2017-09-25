@@ -45,7 +45,7 @@ users:
   user:
     token: mytoken-b
 `)
-	f, err := ioutil.TempFile("", "kubeconfig")
+	f, err := ioutil.TempFile("", "rioconfig")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -41,18 +41,18 @@ func TestMatchImageTagOrSHA(t *testing.T) {
 			Output:    false,
 		},
 		{
-			Inspected: dockertypes.ImageInspect{RepoTags: []string{"colemickens/hyperkube-amd64:217.9beff63"}},
-			Image:     "colemickens/hyperkube-amd64:217.9beff63",
+			Inspected: dockertypes.ImageInspect{RepoTags: []string{"colemickens/hyperrio-amd64:217.9beff63"}},
+			Image:     "colemickens/hyperrio-amd64:217.9beff63",
 			Output:    true,
 		},
 		{
-			Inspected: dockertypes.ImageInspect{RepoTags: []string{"colemickens/hyperkube-amd64:217.9beff63"}},
-			Image:     "docker.io/colemickens/hyperkube-amd64:217.9beff63",
+			Inspected: dockertypes.ImageInspect{RepoTags: []string{"colemickens/hyperrio-amd64:217.9beff63"}},
+			Image:     "docker.io/colemickens/hyperrio-amd64:217.9beff63",
 			Output:    true,
 		},
 		{
-			Inspected: dockertypes.ImageInspect{RepoTags: []string{"docker.io/kubernetes/pause:latest"}},
-			Image:     "kubernetes/pause:latest",
+			Inspected: dockertypes.ImageInspect{RepoTags: []string{"docker.io/rioos/pause:latest"}},
+			Image:     "rioos/pause:latest",
 			Output:    true,
 		},
 		{
@@ -195,8 +195,8 @@ func TestMatchImageIDOnly(t *testing.T) {
 			Output:    false,
 		},
 		{
-			Inspected: dockertypes.ImageInspect{RepoTags: []string{"colemickens/hyperkube-amd64:217.9beff63"}},
-			Image:     "colemickens/hyperkube-amd64:217.9beff63",
+			Inspected: dockertypes.ImageInspect{RepoTags: []string{"colemickens/hyperrio-amd64:217.9beff63"}},
+			Image:     "colemickens/hyperrio-amd64:217.9beff63",
 			Output:    false,
 		},
 		// should match name@digest refs if they refer to the image ID (but only the full ID)

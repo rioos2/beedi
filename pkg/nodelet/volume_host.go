@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -80,8 +80,8 @@ func (kvh *nodeletVolumeHost) GetPodPluginDir(podUID types.UID, pluginName strin
 	return kvh.nodelet.getPodPluginDir(podUID, pluginName)
 }
 
-func (kvh *nodeletVolumeHost) GetKubeClient() clientset.Interface {
-	return kvh.nodelet.kubeClient
+func (kvh *nodeletVolumeHost) GetRioClient() clientset.Interface {
+	return kvh.nodelet.rioClient
 }
 
 func (kvh *nodeletVolumeHost) NewWrapperMounter(

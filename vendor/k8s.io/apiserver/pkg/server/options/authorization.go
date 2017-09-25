@@ -29,11 +29,11 @@ import (
 )
 
 // DelegatingAuthorizationOptions provides an easy way for composing API servers to delegate their authorization to
-// the root kube API server
+// the root rio API server
 type DelegatingAuthorizationOptions struct {
-	// RemoteKubeConfigFile is the file to use to connect to a "normal" kube API server which hosts the
+	// RemoteRioConfigFile is the file to use to connect to a "normal" rio API server which hosts the
 	// SubjectAccessReview.authorization.k8s.io endpoint for checking tokens.
-	RemoteKubeConfigFile string
+	RemoteRioConfigFile string
 
 	// AllowCacheTTL is the length of time that a successful authorization response will be cached
 	AllowCacheTTL time.Duration
@@ -57,8 +57,8 @@ func (s *DelegatingAuthorizationOptions) Validate() []error {
 }
 
 func (s *DelegatingAuthorizationOptions) AddFlags(fs *pflag.FlagSet) {
-	fs.StringVar(&s.RemoteKubeConfigFile, "authorization-kubeconfig", s.RemoteKubeConfigFile, ""+
-		"kubeconfig file pointing at the 'core' kubernetes server with enough rights to create "+
+	fs.StringVar(&s.RemoteRioConfigFile, "authorization-rioconfig", s.RemoteRioConfigFile, ""+
+		"rioconfig file pointing at the 'core' rioos server with enough rights to create "+
 		" subjectaccessreviews.authorization.k8s.io.")
 
 	fs.DurationVar(&s.AllowCacheTTL, "authorization-webhook-cache-authorized-ttl",
@@ -101,14 +101,14 @@ func (s *DelegatingAuthorizationOptions) ToAuthorizationConfig() (authorizerfact
 func (s *DelegatingAuthorizationOptions) newSubjectAccessReview() (authorizationclient.SubjectAccessReviewInterface, error) {
 	var clientConfig *rest.Config
 	var err error
-	if len(s.RemoteKubeConfigFile) > 0 {
-		loadingRules := &clientcmd.ClientConfigLoadingRules{ExplicitPath: s.RemoteKubeConfigFile}
+	if len(s.RemoteRioConfigFile) > 0 {
+		loadingRules := &clientcmd.ClientConfigLoadingRules{ExplicitPath: s.RemoteRioConfigFile}
 		loader := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, &clientcmd.ConfigOverrides{})
 
 		clientConfig, err = loader.ClientConfig()
 
 	} else {
-		// without the remote kubeconfig file, try to use the in-cluster config.  Most addon API servers will
+		// without the remote rioconfig file, try to use the in-cluster config.  Most addon API servers will
 		// use this path
 		clientConfig, err = rest.InClusterConfig()
 	}

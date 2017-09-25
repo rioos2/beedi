@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ import (
 
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/errors"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
@@ -82,7 +82,7 @@ func (ds *dockerService) RunPodSandbox(config *runtimeapi.PodSandboxConfig) (id 
 	}
 
 	// NOTE: To use a custom sandbox image in a private repository, users need to configure the nodes with credentials properly.
-	// see: http://kubernetes.io/docs/user-guide/images/#configuring-nodes-to-authenticate-to-a-private-repository
+	// see: http://rioos.io/docs/user-guide/images/#configuring-nodes-to-authenticate-to-a-private-repository
 	// Only pull sandbox image when it's not present - v1.PullIfNotPresent.
 	if err := ensureSandboxImageExists(ds.client, image); err != nil {
 		return "", err
@@ -153,7 +153,7 @@ func (ds *dockerService) RunPodSandbox(config *runtimeapi.PodSandboxConfig) (id 
 	// sandbox networking, but it might insert iptables rules or open ports
 	// on the host as well, to satisfy parts of the pod spec that aren't
 	// recognized by the CNI standard yet.
-	cID := kubecontainer.BuildContainerID(runtimeName, createResp.ID)
+	cID := riocontainer.BuildContainerID(runtimeName, createResp.ID)
 	err = ds.network.SetUpPod(config.GetMetadata().Namespace, config.GetMetadata().Name, cID, config.Annotations)
 	if err != nil {
 		// TODO(random-liu): Do we need to teardown network here?
@@ -219,13 +219,13 @@ func (ds *dockerService) StopPodSandbox(podSandboxID string) error {
 	// 1. nodelet will retry on any error returned by StopPodSandbox.
 	// 2. tearing down network and stopping sandbox container can succeed in any sequence.
 	// This depends on the implementation detail of network plugin and proper error handling.
-	// For kubenet, if tearing down network failed and sandbox container is stopped, nodelet
-	// will retry. On retry, kubenet will not be able to retrieve network namespace of the sandbox
+	// For rionet, if tearing down network failed and sandbox container is stopped, nodelet
+	// will retry. On retry, rionet will not be able to retrieve network namespace of the sandbox
 	// since it is stopped. With empty network namespcae, CNI bridge plugin will conduct best
 	// effort clean up and will not return error.
 	errList := []error{}
 	if !hostNetwork {
-		cID := kubecontainer.BuildContainerID(runtimeName, podSandboxID)
+		cID := riocontainer.BuildContainerID(runtimeName, podSandboxID)
 		err := ds.network.TearDownPod(namespace, name, cID)
 		if err == nil {
 			ds.setNetworkReady(podSandboxID, false)
@@ -287,7 +287,7 @@ func (ds *dockerService) getIPFromPlugin(sandbox *dockertypes.ContainerJSON) (st
 		return "", err
 	}
 	msg := fmt.Sprintf("Couldn't find network status for %s/%s through plugin", metadata.Namespace, metadata.Name)
-	cID := kubecontainer.BuildContainerID(runtimeName, sandbox.ID)
+	cID := riocontainer.BuildContainerID(runtimeName, sandbox.ID)
 	networkStatus, err := ds.network.GetPodNetworkStatus(metadata.Namespace, metadata.Name, cID)
 	if err != nil {
 		return "", err
@@ -539,7 +539,7 @@ func (ds *dockerService) makeSandboxDockerConfig(c *runtimeapi.PodSandboxConfig,
 	labels[containerTypeLabelKey] = containerTypeLabelSandbox
 	// Apply a container name label for infra container. This is used in summary v1.
 	// TODO(random-liu): Deprecate this label once container metrics is directly got from CRI.
-	labels[types.KubernetesContainerNameLabel] = sandboxContainerName
+	labels[types.RioosContainerNameLabel] = sandboxContainerName
 
 	api_version, err := ds.getDockerAPIVersion()
 	if err != nil {

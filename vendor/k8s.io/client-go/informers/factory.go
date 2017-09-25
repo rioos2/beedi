@@ -33,7 +33,7 @@ import (
 	rbac "k8s.io/client-go/informers/rbac"
 	settings "k8s.io/client-go/informers/settings"
 	storage "k8s.io/client-go/informers/storage"
-	kubernetes "k8s.io/client-go/rioos"
+	rioos "k8s.io/client-go/rioos"
 	cache "k8s.io/client-go/tools/cache"
 	reflect "reflect"
 	sync "sync"
@@ -41,7 +41,7 @@ import (
 )
 
 type sharedInformerFactory struct {
-	client        kubernetes.Interface
+	client        rioos.Interface
 	lock          sync.Mutex
 	defaultResync time.Duration
 
@@ -52,7 +52,7 @@ type sharedInformerFactory struct {
 }
 
 // NewSharedInformerFactory constructs a new instance of sharedInformerFactory
-func NewSharedInformerFactory(client kubernetes.Interface, defaultResync time.Duration) SharedInformerFactory {
+func NewSharedInformerFactory(client rioos.Interface, defaultResync time.Duration) SharedInformerFactory {
 	return &sharedInformerFactory{
 		client:           client,
 		defaultResync:    defaultResync,

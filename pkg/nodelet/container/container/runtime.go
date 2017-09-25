@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -184,7 +184,7 @@ type Pod struct {
 	Containers []*Container
 	// List of sandboxes associated with this pod. The sandboxes are converted
 	// to Container temporariliy to avoid substantial changes to other
-	// components. This is only populated by kuberuntime.
+	// components. This is only populated by rioruntime.
 	// TODO: use the runtimeApi.PodSandbox type directly.
 	Sandboxes []*Container
 }
@@ -301,7 +301,7 @@ type PodStatus struct {
 	// Status of containers in the pod.
 	ContainerStatuses []*ContainerStatus
 	// Status of the pod sandbox.
-	// Only for kuberuntime now, other runtime may keep it nil.
+	// Only for rioruntime now, other runtime may keep it nil.
 	SandboxStatuses []*runtimeapi.PodSandboxStatus
 }
 

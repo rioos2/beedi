@@ -28,7 +28,7 @@ type CertificateSigningRequest struct {
 
 // This information is immutable after the request is created. Only the Request
 // and Usages fields can be set on creation, other fields are derived by
-// Kubernetes and cannot be modified by users.
+// Rioos and cannot be modified by users.
 type CertificateSigningRequestSpec struct {
 	// Base64-encoded PKCS#10 CSR data
 	Request []byte `json:"request" protobuf:"bytes,1,opt,name=request"`

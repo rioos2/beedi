@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -18,7 +18,7 @@ package sliceutils
 
 import (
 	"k8s.io/api/core/v1"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 func StringInSlice(s string, list []string) bool {
@@ -49,7 +49,7 @@ func (s PodsByCreationTime) Less(i, j int) bool {
 
 // ByImageSize makes an array of images sortable by their size in descending
 // order.
-type ByImageSize []kubecontainer.Image
+type ByImageSize []riocontainer.Image
 
 func (a ByImageSize) Less(i, j int) bool {
 	return a[i].Size > a[j].Size

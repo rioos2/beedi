@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 
@@ -95,7 +95,7 @@ func NewExecutor(config *restclient.Config, method string, url *url.URL) (Stream
 // NewStreamExecutor upgrades the request so that it supports multiplexed bidirectional
 // streams. This method takes a stream upgrader and an optional function that is invoked
 // to wrap the round tripper. This method may be used by clients that are lower level than
-// Kubernetes clients or need to provide their own upgrade round tripper.
+// Rioos clients or need to provide their own upgrade round tripper.
 func NewStreamExecutor(upgrader httpstream.UpgradeRoundTripper, fn func(http.RoundTripper) http.RoundTripper, method string, url *url.URL) (StreamExecutor, error) {
 	rt := http.RoundTripper(upgrader)
 	if fn != nil {

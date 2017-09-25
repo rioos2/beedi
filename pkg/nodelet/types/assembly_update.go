@@ -5,17 +5,17 @@ package types
 import (
 	"fmt"
 
-	 kubeapi "gitlab.com/rioos/beedi/pkg/api"
+	 rioapi "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
 	 metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (
-	ConfigSourceAnnotationKey    = "kubernetes.io/config.source"
+	ConfigSourceAnnotationKey    = "rioos.io/config.source"
 	ConfigMirrorAnnotationKey    = v1.MirrorPodAnnotationKey
-	ConfigFirstSeenAnnotationKey = "kubernetes.io/config.seen"
-	ConfigHashAnnotationKey      = "kubernetes.io/config.hash"
-	CriticalPodAnnotationKey     = "scheduler.alpha.kubernetes.io/critical-pod"
+	ConfigFirstSeenAnnotationKey = "rioos.io/config.seen"
+	ConfigHashAnnotationKey      = "rioos.io/config.hash"
+	CriticalPodAnnotationKey     = "scheduler.alpha.rioos.io/critical-pod"
 	CriticalAssemblyAnnotationKey     = "scheduler.alpha.rioos.io/critical-assembly"
 )
 
@@ -42,7 +42,7 @@ const (
 	FileSource = "file"
 	// Updates from querying a web page
 	HTTPSource = "http"
-	// Updates from Kubernetes API Server
+	// Updates from Rioos API Server
 	ApiserverSource = "api"
 	// Updates from all sources
 	AllSource = "*"
@@ -129,7 +129,7 @@ func (sp SyncAssemblyType) String() string {
 // and scheduling decisions.
 func IsCriticalAssembly(assembly *v1.Assembly) bool {
 	// Critical assemblys are restricted to "rioos-system" namespace as of now.
-	if assembly.Namespace != kubeapi.NamespaceSystem {
+	if assembly.Namespace != rioapi.NamespaceSystem {
 		return false
 	}
 	val, ok := assembly.Annotations[CriticalAssemblyAnnotationKey]

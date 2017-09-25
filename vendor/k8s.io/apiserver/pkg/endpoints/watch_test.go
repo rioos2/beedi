@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -279,14 +279,14 @@ func TestWatchRead(t *testing.T) {
 			MediaType:           "application/yaml",
 		},*/
 		{
-			Accept:              "application/vnd.kubernetes.protobuf",
-			ExpectedContentType: "application/vnd.kubernetes.protobuf;stream=watch",
-			MediaType:           "application/vnd.kubernetes.protobuf",
+			Accept:              "application/vnd.rioos.protobuf",
+			ExpectedContentType: "application/vnd.rioos.protobuf;stream=watch",
+			MediaType:           "application/vnd.rioos.protobuf",
 		},
 		{
-			Accept:              "application/vnd.kubernetes.protobuf;stream=watch",
-			ExpectedContentType: "application/vnd.kubernetes.protobuf;stream=watch",
-			MediaType:           "application/vnd.kubernetes.protobuf",
+			Accept:              "application/vnd.rioos.protobuf;stream=watch",
+			ExpectedContentType: "application/vnd.rioos.protobuf;stream=watch",
+			MediaType:           "application/vnd.rioos.protobuf",
 		},
 	}
 	protocols := []struct {
@@ -732,7 +732,7 @@ func BenchmarkWatchProtobuf(b *testing.B) {
 	if err != nil {
 		b.Fatalf("unexpected error: %v", err)
 	}
-	request.Header.Set("Accept", "application/vnd.kubernetes.protobuf")
+	request.Header.Set("Accept", "application/vnd.rioos.protobuf")
 	response, err := client.Do(request)
 	if err != nil {
 		b.Fatalf("unexpected error: %v", err)

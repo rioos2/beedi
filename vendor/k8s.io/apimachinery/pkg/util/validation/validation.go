@@ -18,7 +18,7 @@ const qualifiedNameMaxLength int = 63
 
 var qualifiedNameRegexp = regexp.MustCompile("^" + qualifiedNameFmt + "$")
 
-// IsQualifiedName tests whether the value passed is what Kubernetes calls a
+// IsQualifiedName tests whether the value passed is what Rioos calls a
 // "qualified name".  This is a format used in various places throughout the
 // system.  If the value is not valid, a list of error strings is returned.
 // Otherwise an empty list (or nil) is returned.

@@ -37,7 +37,7 @@ var UpdateNodeSpecBackoff = wait.Backoff{
 type CloudNodeController struct {
 	nodeInformer     coreinformers.NodeInformer
 	assemblyInformer coreinformers.AssemblyInformer
-	kubeClient       clientset.Interface
+	rioClient       clientset.Interface
 	recorder         record.EventRecorder
 
 	cloud cloudprovider.Interface
@@ -62,7 +62,7 @@ const (
 func NewCloudNodeController(
 	nodeInformer coreinformers.NodeInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
-	kubeClient clientset.Interface,
+	rioClient clientset.Interface,
 	cloud cloudprovider.Interface,
 	nodeMonitorPeriod time.Duration,
 	nodeStatusUpdateFrequency time.Duration) *CloudNodeController {
@@ -70,9 +70,9 @@ func NewCloudNodeController(
 	eventBroadcaster := record.NewBroadcaster()
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "cloudcontrollermanager"})
 	eventBroadcaster.StartLogging(glog.Infof)
-	if kubeClient != nil {
+	if rioClient != nil {
 		glog.V(0).Infof("Sending events to api server.")
-		eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubeClient.CoreV1().RESTClient()).Events("")})
+		eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioClient.CoreV1().RESTClient()).Events("")})
 	} else {
 		glog.V(0).Infof("No api server defined - no events will be sent to API server.")
 	}
@@ -80,7 +80,7 @@ func NewCloudNodeController(
 	cnc := &CloudNodeController{
 		nodeInformer:              nodeInformer,
 		assemblyInformer:          assemblyInformer,
-		kubeClient:                kubeClient,
+		rioClient:                rioClient,
 		recorder:                  recorder,
 		cloud:                     cloud,
 		nodeMonitorPeriod:         nodeMonitorPeriod,
@@ -118,7 +118,7 @@ func (cnc *CloudNodeController) UpdateNodeStatus() {
 		return
 	}
 
-	nodes, err := cnc.kubeClient.CoreV1().Nodes().List(metav1.ListOptions{ResourceVersion: "0"})
+	nodes, err := cnc.rioClient.CoreV1().Nodes().List(metav1.ListOptions{ResourceVersion: "0"})
 	if err != nil {
 		glog.Errorf("Error monitoring node status: %v", err)
 		return
@@ -178,7 +178,7 @@ func (cnc *CloudNodeController) updateNodeAddress(node *v1.Node, instances cloud
 	if !nodeAddressesChangeDetected(node.Status.Addresses, newNode.Status.Addresses) {
 		return
 	}
-	_, err = nodeutil.PatchNodeStatus(cnc.kubeClient, types.NodeName(node.Name), node, newNode)
+	_, err = nodeutil.PatchNodeStatus(cnc.rioClient, types.NodeName(node.Name), node, newNode)
 	if err != nil {
 		glog.Errorf("Error patching node with cloud ip addresses = [%v]", err)
 	}
@@ -193,7 +193,7 @@ func (cnc *CloudNodeController) MonitorNode() {
 		return
 	}
 
-	nodes, err := cnc.kubeClient.CoreV1().Nodes().List(metav1.ListOptions{ResourceVersion: "0"})
+	nodes, err := cnc.rioClient.CoreV1().Nodes().List(metav1.ListOptions{ResourceVersion: "0"})
 	if err != nil {
 		glog.Errorf("Error monitoring node status: %v", err)
 		return
@@ -210,7 +210,7 @@ func (cnc *CloudNodeController) MonitorNode() {
 				break
 			}
 			name := node.Name
-			node, err = cnc.kubeClient.CoreV1().Nodes().Get(name, metav1.GetOptions{})
+			node, err = cnc.rioClient.CoreV1().Nodes().Get(name, metav1.GetOptions{})
 			if err != nil {
 				glog.Errorf("Failed while getting a Node to retry updating NodeStatus. Probably Node %s was deleted.", name)
 				break
@@ -240,7 +240,7 @@ func (cnc *CloudNodeController) MonitorNode() {
 						cnc.recorder.Eventf(ref, v1.EventTypeNormal, fmt.Sprintf("Deleting Node %v because it's not present according to cloud provider", node.Name), "Node %s event: %s", node.Name, "DeletingNode")
 						go func(nodeName string) {
 							defer utilruntime.HandleCrash()
-							if err := cnc.kubeClient.CoreV1().Nodes().Delete(node.Name, nil); err != nil {
+							if err := cnc.rioClient.CoreV1().Nodes().Delete(node.Name, nil); err != nil {
 								glog.Errorf("unable to delete node %q: %v", node.Name, err)
 							}
 						}(node.Name)
@@ -269,7 +269,7 @@ func (cnc *CloudNodeController) AddCloudNode(obj interface{}) {
 	}
 
 	err := clientretry.RetryOnConflict(UpdateNodeSpecBackoff, func() error {
-		curNode, err := cnc.kubeClient.CoreV1().Nodes().Get(node.Name, metav1.GetOptions{})
+		curNode, err := cnc.rioClient.CoreV1().Nodes().Get(node.Name, metav1.GetOptions{})
 		if err != nil {
 			return err
 		}
@@ -327,7 +327,7 @@ func (cnc *CloudNodeController) AddCloudNode(obj interface{}) {
 
 		curNode.Spec.Taints = excludeTaintFromList(curNode.Spec.Taints, *cloudTaint)
 
-		_, err = cnc.kubeClient.CoreV1().Nodes().Update(curNode)
+		_, err = cnc.rioClient.CoreV1().Nodes().Update(curNode)
 		if err != nil {
 			return err
 		}

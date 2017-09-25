@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -114,26 +114,26 @@ func TestProxyTransport(t *testing.T) {
 			forwardedURI: "/proxy/node/node1:8080/whatever/apt/somelog.log",
 		},
 		"image": {
-			input:        `<pre><img src="kubernetes.jpg"/><img src="/kubernetes_abs.jpg"/></pre>`,
+			input:        `<pre><img src="rioos.jpg"/><img src="/rioos_abs.jpg"/></pre>`,
 			sourceURL:    "http://mynode.com/",
 			transport:    testTransport,
-			output:       `<pre><img src="kubernetes.jpg"/><img src="http://foo.com/proxy/node/node1:10250/kubernetes_abs.jpg"/></pre>`,
+			output:       `<pre><img src="rioos.jpg"/><img src="http://foo.com/proxy/node/node1:10250/rioos_abs.jpg"/></pre>`,
 			contentType:  "text/html",
 			forwardedURI: "/proxy/node/node1:10250/",
 		},
 		"abs": {
-			input:        `<script src="http://google.com/kubernetes.js"/>`,
+			input:        `<script src="http://google.com/rioos.js"/>`,
 			sourceURL:    "http://mynode.com/any/path/",
 			transport:    testTransport,
-			output:       `<script src="http://google.com/kubernetes.js"/>`,
+			output:       `<script src="http://google.com/rioos.js"/>`,
 			contentType:  "text/html",
 			forwardedURI: "/proxy/node/node1:10250/any/path/",
 		},
 		"abs but same host": {
-			input:        `<script src="http://mynode.com/kubernetes.js"/>`,
+			input:        `<script src="http://mynode.com/rioos.js"/>`,
 			sourceURL:    "http://mynode.com/any/path/",
 			transport:    testTransport,
-			output:       `<script src="http://foo.com/proxy/node/node1:10250/kubernetes.js"/>`,
+			output:       `<script src="http://foo.com/proxy/node/node1:10250/rioos.js"/>`,
 			contentType:  "text/html",
 			forwardedURI: "/proxy/node/node1:10250/any/path/",
 		},

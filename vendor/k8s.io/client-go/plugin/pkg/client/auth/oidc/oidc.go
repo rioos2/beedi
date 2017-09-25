@@ -97,7 +97,7 @@ func (c *clientCache) setClient(issuer, clientID string, client *oidcAuthProvide
 	// If another client has already initialized a client for the given provider we want
 	// to use that client instead of the one we're trying to set. This is so all transports
 	// share a client and can coordinate around the same mutex when refreshing and writing
-	// to the kubeconfig.
+	// to the rioconfig.
 	if oldClient, ok := c.cache[key]; ok {
 		return oldClient
 	}
@@ -165,7 +165,7 @@ type oidcAuthProvider struct {
 	// Method for determining the current time.
 	now func() time.Time
 
-	// Mutex guards persisting to the kubeconfig file and allows synchronized
+	// Mutex guards persisting to the rioconfig file and allows synchronized
 	// updates to the in-memory config. It also ensures concurrent calls to
 	// the RoundTripper only trigger a single refresh request.
 	mu        sync.Mutex

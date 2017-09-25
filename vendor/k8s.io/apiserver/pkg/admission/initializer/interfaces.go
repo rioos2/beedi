@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -23,15 +23,15 @@ import (
 	"k8s.io/client-go/rioos"
 )
 
-// WantsExternalKubeClientSet defines a function which sets external ClientSet for admission plugins that need it
-type WantsExternalKubeClientSet interface {
-	SetExternalKubeClientSet(kubernetes.Interface)
+// WantsExternalRioClientSet defines a function which sets external ClientSet for admission plugins that need it
+type WantsExternalRioClientSet interface {
+	SetExternalRioClientSet(rioos.Interface)
 	admission.Validator
 }
 
-// WantsExternalKubeInformerFactory defines a function which sets InformerFactory for admission plugins that need it
-type WantsExternalKubeInformerFactory interface {
-	SetExternalKubeInformerFactory(informers.SharedInformerFactory)
+// WantsExternalRioInformerFactory defines a function which sets InformerFactory for admission plugins that need it
+type WantsExternalRioInformerFactory interface {
+	SetExternalRioInformerFactory(informers.SharedInformerFactory)
 	admission.Validator
 }
 

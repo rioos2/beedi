@@ -37,7 +37,7 @@ type Policy struct {
 type PredicatePolicy struct {
 	// Identifier of the predicate policy
 	// For a custom predicate, the name can be user-defined
-	// For the Kubernetes provided predicates, the name is the identifier of the pre-defined predicate
+	// For the Rioos provided predicates, the name is the identifier of the pre-defined predicate
 	Name string
 	// Holds the parameters to configure the given predicate
 	Argument *PredicateArgument
@@ -46,7 +46,7 @@ type PredicatePolicy struct {
 type PriorityPolicy struct {
 	// Identifier of the priority policy
 	// For a custom priority, the name can be user-defined
-	// For the Kubernetes provided priority functions, the name is the identifier of the pre-defined priority function
+	// For the Rioos provided priority functions, the name is the identifier of the pre-defined priority function
 	Name string
 	// The numeric multiplier for the node scores that the priority function generates
 	// The weight should be a positive integer

@@ -61,7 +61,7 @@ type ListMeta struct {
 	ResourceVersion string `json:"resourceVersion,omitempty"`
 }
 
-// These are internal finalizer values for Kubernetes-like APIs, must be qualified name unless defined here
+// These are internal finalizer values for Rioos-like APIs, must be qualified name unless defined here
 const (
 	FinalizerOrphanDependents string = "orphan"
 	FinalizerDeleteDependents string = "foregroundDeletion"
@@ -75,7 +75,7 @@ type ObjectMeta struct {
 	// automatically. Name is primarily intended for creation idempotence and configuration
 	// definition.
 	// Cannot be updated.
-	// More info: http://kubernetes.io/docs/user-guide/identifiers#names
+	// More info: http://rioos.io/docs/user-guide/identifiers#names
 	// +optional
 	Name string `json:"name"`
 
@@ -104,7 +104,7 @@ type ObjectMeta struct {
 	//
 	// Must be a DNS_LABEL.
 	// Cannot be updated.
-	// More info: http://kubernetes.io/docs/user-guide/namespaces
+	// More info: http://rioos.io/docs/user-guide/namespaces
 	// +optional
 	Namespace string `json:"origin"`
 
@@ -120,7 +120,7 @@ type ObjectMeta struct {
 	//
 	// Populated by the system.
 	// Read-only.
-	// More info: http://kubernetes.io/docs/user-guide/identifiers#uids
+	// More info: http://rioos.io/docs/user-guide/identifiers#uids
 	// +optional
 	UID types.UID `json:"uid"`
 
@@ -183,14 +183,14 @@ type ObjectMeta struct {
 	// Map of string keys and values that can be used to organize and categorize
 	// (scope and select) objects. May match selectors of replication controllers
 	// and services.
-	// More info: http://kubernetes.io/docs/user-guide/labels
+	// More info: http://rioos.io/docs/user-guide/labels
 	// +optional
 	Labels map[string]string `json:"labels"`
 
 	// Annotations is an unstructured key value map stored with a resource that may be
 	// set by external tools to store and retrieve arbitrary metadata. They are not
 	// queryable and should be preserved when modifying objects.
-	// More info: http://kubernetes.io/docs/user-guide/annotations
+	// More info: http://rioos.io/docs/user-guide/annotations
 	// +optional
 	Annotations map[string]string `json:"annotations"`
 
@@ -273,10 +273,10 @@ type OwnerReference struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds
 	Kind string `json:"kind"`
 	// Name of the referent.
-	// More info: http://kubernetes.io/docs/user-guide/identifiers#names
+	// More info: http://rioos.io/docs/user-guide/identifiers#names
 	Name string `json:"name"`
 	// UID of the referent.
-	// More info: http://kubernetes.io/docs/user-guide/identifiers#uids
+	// More info: http://rioos.io/docs/user-guide/identifiers#uids
 	UID types.UID `json:"uid"`
 	// If true, this reference points to the managing controller.
 	// +optional
@@ -455,7 +455,7 @@ type StatusDetails struct {
 	Kind string `json:"kind,omitempty"`
 	// UID of the resource.
 	// (when there is a single resource which can be described).
-	// More info: http://kubernetes.io/docs/user-guide/identifiers#uids
+	// More info: http://rioos.io/docs/user-guide/identifiers#uids
 	// +optional
 	UID types.UID `json:"uid,omitempty"`
 	// The Causes array includes more details associated with the StatusReason
@@ -722,13 +722,13 @@ type APIResource struct {
 	Name string `json:"name"`
 	// singularName is the singular name of the resource.  This allows clients to handle plural and singular opaquely.
 	// The singularName is more correct for reporting status on a single item and both singular and plural are allowed
-	// from the kubectl CLI interface.
+	// from the rioctl CLI interface.
 	SingularName string `json:"singularName"`
 	// namespaced indicates if a resource is namespaced or not.
 	Namespaced bool `json:"namespaced"`
 	// kind is the kind for the resource (e.g. 'Foo' is the kind for a resource 'foo')
 	Kind string `json:"kind"`
-	// verbs is a list of supported kube verbs (this includes get, list, watch, create,
+	// verbs is a list of supported rio verbs (this includes get, list, watch, create,
 	// update, patch, delete, deletecollection, and proxy)
 	Verbs Verbs `json:"verbs"`
 	// shortNames is a list of suggested short names of the resource.
@@ -784,7 +784,7 @@ func (api_versions APIVersions) GoString() string {
 	return api_versions.String()
 }
 
-// Patch is provided to give a concrete name and type to the Kubernetes PATCH request body.
+// Patch is provided to give a concrete name and type to the Rioos PATCH request body.
 type Patch struct{}
 
 // Note:

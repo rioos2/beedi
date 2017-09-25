@@ -13,9 +13,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/clock"
 	"k8s.io/client-go/tools/record"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 )
 
@@ -23,7 +23,7 @@ import (
 // deterministic behaviour in testing.
 type fakePodWorkers struct {
 	syncPodFn syncPodFnType
-	cache     kubecontainer.Cache
+	cache     riocontainer.Cache
 	t         TestingInterface
 }
 
@@ -63,7 +63,7 @@ func newPod(uid, name string) *v1.Pod {
 // syncPodRecord is a record of a sync pod call
 type syncPodRecord struct {
 	name       string
-	updateType kubetypes.SyncPodType
+	updateType riotypes.SyncPodType
 }
 
 func createPodWorkers() (*podWorkers, map[types.UID][]syncPodRecord) {
@@ -120,7 +120,7 @@ func TestUpdatePod(t *testing.T) {
 		for j := i; j < numPods; j++ {
 			podWorkers.UpdatePod(&UpdatePodOptions{
 				Pod:        newPod(string(j), string(i)),
-				UpdateType: kubetypes.SyncPodCreate,
+				UpdateType: riotypes.SyncPodCreate,
 			})
 		}
 	}
@@ -156,15 +156,15 @@ func TestUpdatePodDoesNotForgetSyncPodKill(t *testing.T) {
 		pod := newPod(string(i), string(i))
 		podWorkers.UpdatePod(&UpdatePodOptions{
 			Pod:        pod,
-			UpdateType: kubetypes.SyncPodCreate,
+			UpdateType: riotypes.SyncPodCreate,
 		})
 		podWorkers.UpdatePod(&UpdatePodOptions{
 			Pod:        pod,
-			UpdateType: kubetypes.SyncPodKill,
+			UpdateType: riotypes.SyncPodKill,
 		})
 		podWorkers.UpdatePod(&UpdatePodOptions{
 			Pod:        pod,
-			UpdateType: kubetypes.SyncPodUpdate,
+			UpdateType: riotypes.SyncPodUpdate,
 		})
 	}
 	drainWorkers(podWorkers, numPods)
@@ -180,11 +180,11 @@ func TestUpdatePodDoesNotForgetSyncPodKill(t *testing.T) {
 			t.Errorf("Pod %v processed %v times, but expected at least 2", i, len(syncPodRecords))
 			continue
 		}
-		if syncPodRecords[0].updateType != kubetypes.SyncPodCreate {
-			t.Errorf("Pod %v event was %v, but expected %v", i, syncPodRecords[0].updateType, kubetypes.SyncPodCreate)
+		if syncPodRecords[0].updateType != riotypes.SyncPodCreate {
+			t.Errorf("Pod %v event was %v, but expected %v", i, syncPodRecords[0].updateType, riotypes.SyncPodCreate)
 		}
-		if syncPodRecords[1].updateType != kubetypes.SyncPodKill {
-			t.Errorf("Pod %v event was %v, but expected %v", i, syncPodRecords[1].updateType, kubetypes.SyncPodKill)
+		if syncPodRecords[1].updateType != riotypes.SyncPodKill {
+			t.Errorf("Pod %v event was %v, but expected %v", i, syncPodRecords[1].updateType, riotypes.SyncPodKill)
 		}
 	}
 }
@@ -196,7 +196,7 @@ func TestForgetNonExistingPodWorkers(t *testing.T) {
 	for i := 0; i < numPods; i++ {
 		podWorkers.UpdatePod(&UpdatePodOptions{
 			Pod:        newPod(string(i), "name"),
-			UpdateType: kubetypes.SyncPodUpdate,
+			UpdateType: riotypes.SyncPodUpdate,
 		})
 	}
 	drainWorkers(podWorkers, numPods)
@@ -228,7 +228,7 @@ func TestForgetNonExistingPodWorkers(t *testing.T) {
 type simpleFakeNodelet struct {
 	pod       *v1.Pod
 	mirrorPod *v1.Pod
-	podStatus *kubecontainer.PodStatus
+	podStatus *riocontainer.PodStatus
 	wg        sync.WaitGroup
 }
 
@@ -244,7 +244,7 @@ func (kl *simpleFakeNodelet) syncPodWithWaitGroup(options syncPodOptions) error 
 }
 
 // byContainerName sort the containers in a running pod by their names.
-type byContainerName kubecontainer.Pod
+type byContainerName riocontainer.Pod
 
 func (b byContainerName) Len() int { return len(b.Containers) }
 
@@ -292,12 +292,12 @@ func TestFakePodWorkers(t *testing.T) {
 		realPodWorkers.UpdatePod(&UpdatePodOptions{
 			Pod:        tt.pod,
 			MirrorPod:  tt.mirrorPod,
-			UpdateType: kubetypes.SyncPodUpdate,
+			UpdateType: riotypes.SyncPodUpdate,
 		})
 		fakePodWorkers.UpdatePod(&UpdatePodOptions{
 			Pod:        tt.pod,
 			MirrorPod:  tt.mirrorPod,
-			UpdateType: kubetypes.SyncPodUpdate,
+			UpdateType: riotypes.SyncPodUpdate,
 		})
 
 		nodeletForRealWorkers.wg.Wait()
@@ -335,8 +335,8 @@ func TestKillPodNowFunc(t *testing.T) {
 	if len(syncPodRecords) != 1 {
 		t.Errorf("Pod processed %v times, but expected %v", len(syncPodRecords), 1)
 	}
-	if syncPodRecords[0].updateType != kubetypes.SyncPodKill {
-		t.Errorf("Pod update type was %v, but expected %v", syncPodRecords[0].updateType, kubetypes.SyncPodKill)
+	if syncPodRecords[0].updateType != riotypes.SyncPodKill {
+		t.Errorf("Pod update type was %v, but expected %v", syncPodRecords[0].updateType, riotypes.SyncPodKill)
 	}
 }
 */

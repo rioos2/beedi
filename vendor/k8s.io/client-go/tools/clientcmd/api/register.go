@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -22,7 +22,7 @@ import (
 )
 
 // SchemeGroupVersion is group version used to register these objects
-// TODO this should be in the "kubeconfig" group
+// TODO this should be in the "rioconfig" group
 var SchemeGroupVersion = schema.GroupVersion{Group: "", Version: runtime.APIVersionInternal}
 
 var (

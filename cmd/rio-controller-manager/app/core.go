@@ -23,21 +23,21 @@ package app
 // 	// the namespace cleanup controller is very chatty.  It makes lots of discovery calls and then it makes lots of delete calls
 // 	// the ratelimiter negatively affects its speed.  Deleting 100 total items in a namespace (that's only a few of each resource
 // 	// including events), takes ~10 seconds by default.
-// 	nsKubeconfig := ctx.ClientBuilder.ConfigOrDie("namespace-controller")
-// 	nsKubeconfig.QPS *= 10
-// 	nsKubeconfig.Burst *= 10
-// 	namespaceKubeClient := clientset.NewForConfigOrDie(nsKubeconfig)
-// 	namespaceClientPool := dynamic.NewClientPool(nsKubeconfig, restMapper, dynamic.LegacyAPIPathResolverFunc)
+// 	nsRioconfig := ctx.ClientBuilder.ConfigOrDie("namespace-controller")
+// 	nsRioconfig.QPS *= 10
+// 	nsRioconfig.Burst *= 10
+// 	namespaceRioClient := clientset.NewForConfigOrDie(nsRioconfig)
+// 	namespaceClientPool := dynamic.NewClientPool(nsRioconfig, restMapper, dynamic.LegacyAPIPathResolverFunc)
 //
-// 	discoverResourcesFn := namespaceKubeClient.Discovery().ServerPreferredNamespacedResources
+// 	discoverResourcesFn := namespaceRioClient.Discovery().ServerPreferredNamespacedResources
 //
 // 	namespaceController := namespacecontroller.NewNamespaceController(
-// 		namespaceKubeClient,
+// 		namespaceRioClient,
 // 		namespaceClientPool,
 // 		discoverResourcesFn,
 // 		ctx.InformerFactory.Core().V1().Namespaces(),
 // 		ctx.Options.NamespaceSyncPeriod.Duration,
-// 		v1.FinalizerKubernetes,
+// 		v1.FinalizerRioos,
 // 	)
 // 	go namespaceController.Run(int(ctx.Options.ConcurrentNamespaceSyncs), ctx.Stop)
 //

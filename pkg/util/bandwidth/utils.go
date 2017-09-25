@@ -25,7 +25,7 @@ func ExtractPodBandwidthResources(podAnnotations map[string]string) (ingress, eg
 	if podAnnotations == nil {
 		return nil, nil, nil
 	}
-	str, found := podAnnotations["kubernetes.io/ingress-bandwidth"]
+	str, found := podAnnotations["rioos.io/ingress-bandwidth"]
 	if found {
 		ingressValue, err := resource.ParseQuantity(str)
 		if err != nil {
@@ -36,7 +36,7 @@ func ExtractPodBandwidthResources(podAnnotations map[string]string) (ingress, eg
 			return nil, nil, err
 		}
 	}
-	str, found = podAnnotations["kubernetes.io/egress-bandwidth"]
+	str, found = podAnnotations["rioos.io/egress-bandwidth"]
 	if found {
 		egressValue, err := resource.ParseQuantity(str)
 		if err != nil {

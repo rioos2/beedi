@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -18,8 +18,8 @@ package testing
 
 import (
 	"k8s.io/api/core/v1"
-	kubetypes "k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riotypes "k8s.io/apimachinery/pkg/types"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 // FakeRuntimeHelper implements RuntimeHelper interfaces for testing purposes.
@@ -32,8 +32,8 @@ type FakeRuntimeHelper struct {
 	Err             error
 }
 
-func (f *FakeRuntimeHelper) GenerateRunContainerOptions(pod *v1.Pod, container *v1.Container, podIP string) (*kubecontainer.RunContainerOptions, bool, error) {
-	var opts kubecontainer.RunContainerOptions
+func (f *FakeRuntimeHelper) GenerateRunContainerOptions(pod *v1.Pod, container *v1.Container, podIP string) (*riocontainer.RunContainerOptions, bool, error) {
+	var opts riocontainer.RunContainerOptions
 	if len(container.TerminationMessagePath) != 0 {
 		opts.PodContainerDir = f.PodContainerDir
 	}
@@ -53,7 +53,7 @@ func (f *FakeRuntimeHelper) GeneratePodHostNameAndDomain(pod *v1.Pod) (string, s
 	return f.HostName, f.HostDomain, f.Err
 }
 
-func (f *FakeRuntimeHelper) GetPodDir(podUID kubetypes.UID) string {
+func (f *FakeRuntimeHelper) GetPodDir(podUID riotypes.UID) string {
 	return "/poddir/" + string(podUID)
 }
 

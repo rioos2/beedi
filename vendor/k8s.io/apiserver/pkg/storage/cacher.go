@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 
@@ -914,7 +914,7 @@ func (c *cacheWatcher) process(initEvents []*watchCacheEvent, resourceVersion ui
 	// TODO: From the logs it seems that there happens processing
 	// times even up to 1s which is very long. However, this doesn't
 	// depend that much on the number of initEvents. E.g. from the
-	// 2000-node Kubemark run we have logs like this, e.g.:
+	// 2000-node Riomark run we have logs like this, e.g.:
 	// ... processing 13862 initEvents took 66.808689ms
 	// ... processing 14040 initEvents took 993.532539ms
 	// We should understand what is blocking us in those cases (e.g.

@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -23,7 +23,7 @@ import (
 // Where possible, json tags match the cli argument names.
 // Top level config objects and all values required for proper functioning are not "omitempty".  Any truly optional piece of config is allowed to be omitted.
 
-// Config holds the information needed to build connect to remote kubernetes clusters as a given user
+// Config holds the information needed to build connect to remote rioos clusters as a given user
 // IMPORTANT if you add fields to this struct, please update IsConfigEmpty()
 type Config struct {
 	// Legacy field from pkg/api/types.go TypeMeta.
@@ -61,11 +61,11 @@ type Preferences struct {
 	Extensions map[string]runtime.Object `json:"extensions,omitempty"`
 }
 
-// Cluster contains information about how to communicate with a kubernetes cluster
+// Cluster contains information about how to communicate with a rioos cluster
 type Cluster struct {
 	// LocationOfOrigin indicates where this object came from.  It is used for round tripping config post-merge, but never serialized.
 	LocationOfOrigin string
-	// Server is the address of the kubernetes cluster (https://hostname:port).
+	// Server is the address of the rioos cluster (https://hostname:port).
 	Server string `json:"server"`
 	// InsecureSkipTLSVerify skips the validity check for the server's certificate. This will make your HTTPS connections insecure.
 	// +optional
@@ -81,7 +81,7 @@ type Cluster struct {
 	Extensions map[string]runtime.Object `json:"extensions,omitempty"`
 }
 
-// AuthInfo contains information that describes identity information.  This is use to tell the kubernetes cluster who you are.
+// AuthInfo contains information that describes identity information.  This is use to tell the rioos cluster who you are.
 type AuthInfo struct {
 	// LocationOfOrigin indicates where this object came from.  It is used for round tripping config post-merge, but never serialized.
 	LocationOfOrigin string
@@ -97,7 +97,7 @@ type AuthInfo struct {
 	// ClientKeyData contains PEM-encoded data from a client key file for TLS. Overrides ClientKey
 	// +optional
 	ClientKeyData []byte `json:"client-key-data,omitempty"`
-	// Token is the bearer token for authentication to the kubernetes cluster.
+	// Token is the bearer token for authentication to the rioos cluster.
 	// +optional
 	Token string `json:"token,omitempty"`
 	// TokenFile is a pointer to a file that contains a bearer token (as described above).  If both Token and TokenFile are present, Token takes precedence.
@@ -112,13 +112,13 @@ type AuthInfo struct {
 	// ImpersonateUserExtra contains additional information for impersonated user.
 	// +optional
 	ImpersonateUserExtra map[string][]string `json:"act-as-user-extra,omitempty"`
-	// Username is the username for basic authentication to the kubernetes cluster.
+	// Username is the username for basic authentication to the rioos cluster.
 	// +optional
 	Username string `json:"username,omitempty"`
-	// Password is the password for basic authentication to the kubernetes cluster.
+	// Password is the password for basic authentication to the rioos cluster.
 	// +optional
 	Password string `json:"password,omitempty"`
-	// AuthProvider specifies a custom authentication plugin for the kubernetes cluster.
+	// AuthProvider specifies a custom authentication plugin for the rioos cluster.
 	// +optional
 	AuthProvider *AuthProviderConfig `json:"auth-provider,omitempty"`
 	// Extensions holds additional information. This is useful for extenders so that reads and writes don't clobber unknown fields
@@ -126,7 +126,7 @@ type AuthInfo struct {
 	Extensions map[string]runtime.Object `json:"extensions,omitempty"`
 }
 
-// Context is a tuple of references to a cluster (how do I communicate with a kubernetes cluster), a user (how do I identify myself), and a namespace (what subset of resources do I want to work with)
+// Context is a tuple of references to a cluster (how do I communicate with a rioos cluster), a user (how do I identify myself), and a namespace (what subset of resources do I want to work with)
 type Context struct {
 	// LocationOfOrigin indicates where this object came from.  It is used for round tripping config post-merge, but never serialized.
 	LocationOfOrigin string

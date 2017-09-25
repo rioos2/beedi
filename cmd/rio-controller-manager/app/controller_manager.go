@@ -108,8 +108,8 @@ func Run(s *options.CMServer) error {
 
 	rioconfig.ContentConfig.ContentType = s.ContentType
 	// Override rioconfig qps/burst settings from flags
-	rioconfig.QPS = s.RioOSAPIQPS
-	rioconfig.Burst = int(s.RioOSAPIBurst)
+	rioconfig.QPS = s.RioosAPIQPS
+	rioconfig.Burst = int(s.RioosAPIBurst)
 	rioosClient, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "controller-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)
@@ -189,7 +189,7 @@ func Run(s *options.CMServer) error {
 
 	rl, err := resourcelock.New(s.LeaderElection.ResourceLock,
 		"rioos-system",
-		"kube-controller-manager",
+		"rioos-controller-manager",
 		leaderElectionClient,
 		resourcelock.ResourceLockConfig{
 			Identity:      id,

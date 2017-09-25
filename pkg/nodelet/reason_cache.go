@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -22,7 +22,7 @@ import (
 
 	"github.com/golang/groupcache/lru"
 	"k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 // ReasonCache stores the failure reason of the latest container start
@@ -68,9 +68,9 @@ func (c *ReasonCache) add(uid types.UID, name string, reason error, message stri
 
 // Update updates the reason cache with the SyncPodResult. Only SyncResult with
 // StartContainer action will change the cache.
-func (c *ReasonCache) Update(uid types.UID, result kubecontainer.PodSyncResult) {
+func (c *ReasonCache) Update(uid types.UID, result riocontainer.PodSyncResult) {
 	for _, r := range result.SyncResults {
-		if r.Action != kubecontainer.StartContainer {
+		if r.Action != riocontainer.StartContainer {
 			continue
 		}
 		name := r.Target.(string)

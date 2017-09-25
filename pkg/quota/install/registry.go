@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -25,7 +25,7 @@ import (
 
 // NewRegistry returns a registry of quota evaluators.
 // If a shared informer factory is provided, it is used by evaluators rather than performing direct queries.
-func NewRegistry(kubeClient clientset.Interface, f informers.SharedInformerFactory) quota.Registry {
+func NewRegistry(rioClient clientset.Interface, f informers.SharedInformerFactory) quota.Registry {
 	// TODO: when quota supports resources in other api groups, we will need to merge
-	return core.NewRegistry(kubeClient, f)
+	return core.NewRegistry(rioClient, f)
 }

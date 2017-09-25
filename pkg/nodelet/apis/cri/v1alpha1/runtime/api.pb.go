@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -220,7 +220,7 @@ func (x ContainerState) String() string {
 func (ContainerState) EnumDescriptor() ([]byte, []int) { return fileDescriptorApi, []int{2} }
 
 type VersionRequest struct {
-	// Version of the kubelet runtime API.
+	// Version of the riolet runtime API.
 	Version string `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
 }
 
@@ -236,7 +236,7 @@ func (m *VersionRequest) GetVersion() string {
 }
 
 type VersionResponse struct {
-	// Version of the kubelet runtime API.
+	// Version of the nodelet runtime API.
 	Version string `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
 	// Name of the container runtime.
 	RuntimeName string `protobuf:"bytes,2,opt,name=runtime_name,json=runtimeName,proto3" json:"runtime_name,omitempty"`
@@ -634,7 +634,7 @@ type PodSandboxConfig struct {
 	//     PodSandboxConfig.LogDirectory = `/var/log/pods/<podUID>/`
 	//     ContainerConfig.LogPath = `containerName_Instance#.log`
 	//
-	// WARNING: Log management and how kubelet should interface with the
+	// WARNING: Log management and how nodelet should interface with the
 	// container logs are under active discussion in
 	// https://issues.k8s.io/24677. There *may* be future change of direction
 	// for logging as the discussion carries on.
@@ -645,32 +645,32 @@ type PodSandboxConfig struct {
 	PortMappings []*PortMapping `protobuf:"bytes,5,rep,name=port_mappings,json=portMappings" json:"port_mappings,omitempty"`
 	// Key-value pairs that may be used to scope and select individual resources.
 	Labels map[string]string `protobuf:"bytes,6,rep,name=labels" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
-	// Unstructured key-value map that may be set by the kubelet to store and
+	// Unstructured key-value map that may be set by the nodelet to store and
 	// retrieve arbitrary metadata. This will include any annotations set on a
-	// pod through the Kubernetes API.
+	// pod through the Rioos API.
 	//
 	// Annotations MUST NOT be altered by the runtime; the annotations stored
 	// here MUST be returned in the PodSandboxStatus associated with the pod
 	// this PodSandboxConfig creates.
 	//
 	// In general, in order to preserve a well-defined interface between the
-	// kubelet and the container runtime, annotations SHOULD NOT influence
+	// nodelet and the container runtime, annotations SHOULD NOT influence
 	// runtime behaviour. For legacy reasons, there are some annotations which
 	// currently explicitly break this rule, listed below; in future versions
 	// of the interface these will be promoted to typed features.
 	//
 	// Annotations can also be useful for runtime authors to experiment with
-	// new features that are opaque to the Kubernetes APIs (both user-facing
+	// new features that are opaque to the Rioos APIs (both user-facing
 	// and the CRI). Whenever possible, however, runtime authors SHOULD
 	// consider proposing new typed fields for any new features instead.
 	//
 	// 1. Seccomp
 	//
-	//      key: security.alpha.kubernetes.io/seccomp/pod
+	//      key: security.alpha.rioos.io/seccomp/pod
 	//      description: the seccomp profile for the containers of an entire pod.
 	//      value: see below.
 	//
-	//      key: security.alpha.kubernetes.io/seccomp/container/<container name>
+	//      key: security.alpha.rioos.io/seccomp/container/<container name>
 	//      description: the seccomp profile for the container (overrides pod).
 	//      value: see below
 	//
@@ -679,7 +679,7 @@ type PodSandboxConfig struct {
 	//      * unconfined: unconfined profile, ie, no seccomp sandboxing
 	//      * localhost/<profile-name>: the profile installed to the node's
 	//        local seccomp profile root. Note that profile root is set in
-	//        kubelet, and it is not passed in CRI yet, see https://issues.k8s.io/36997.
+	//        nodelet, and it is not passed in CRI yet, see https://issues.k8s.io/36997.
 	//
 	Annotations map[string]string `protobuf:"bytes,7,rep,name=annotations" json:"annotations,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
 	// Optional configurations specific to Linux hosts.
@@ -1545,7 +1545,7 @@ type ContainerConfig struct {
 	//     prefix ::= DNS_SUBDOMAIN
 	//     name ::= DNS_LABEL
 	Labels map[string]string `protobuf:"bytes,9,rep,name=labels" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
-	// Unstructured key-value map that may be used by the kubelet to store and
+	// Unstructured key-value map that may be used by the nodelet to store and
 	// retrieve arbitrary metadata.
 	//
 	// Annotations MUST NOT be altered by the runtime; the annotations stored
@@ -1553,7 +1553,7 @@ type ContainerConfig struct {
 	// this ContainerConfig creates.
 	//
 	// In general, in order to preserve a well-defined interface between the
-	// kubelet and the container runtime, annotations SHOULD NOT influence
+	// nodelet and the container runtime, annotations SHOULD NOT influence
 	// runtime behaviour.
 	Annotations map[string]string `protobuf:"bytes,10,rep,name=annotations" json:"annotations,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
 	// Path relative to PodSandboxConfig.LogDirectory for container to store
@@ -1562,7 +1562,7 @@ type ContainerConfig struct {
 	//     PodSandboxConfig.LogDirectory = `/var/log/pods/<podUID>/`
 	//     ContainerConfig.LogPath = `containerName_Instance#.log`
 	//
-	// WARNING: Log management and how kubelet should interface with the
+	// WARNING: Log management and how nodelet should interface with the
 	// container logs are under active discussion in
 	// https://issues.k8s.io/24677. There *may* be future change of direction
 	// for logging as the discussion carries on.
@@ -1570,7 +1570,7 @@ type ContainerConfig struct {
 	// Variables for interactive containers, these have very specialized
 	// use-cases (e.g. debugging).
 	// TODO: Determine if we need to continue supporting these fields that are
-	// part of Kubernetes's Container Spec.
+	// part of Rioos's Container Spec.
 	Stdin     bool `protobuf:"varint,12,opt,name=stdin,proto3" json:"stdin,omitempty"`
 	StdinOnce bool `protobuf:"varint,13,opt,name=stdin_once,json=stdinOnce,proto3" json:"stdin_once,omitempty"`
 	Tty       bool `protobuf:"varint,14,opt,name=tty,proto3" json:"tty,omitempty"`
@@ -2741,14 +2741,14 @@ func (*UpdateRuntimeConfigResponse) Descriptor() ([]byte, []int) { return fileDe
 
 // RuntimeCondition contains condition information for the runtime.
 // There are 2 kinds of runtime conditions:
-// 1. Required conditions: Conditions are required for kubelet to work
+// 1. Required conditions: Conditions are required for nodelet to work
 // properly. If any required condition is unmet, the node will be not ready.
 // The required conditions include:
 //   * RuntimeReady: RuntimeReady means the runtime is up and ready to accept
 //   basic containers e.g. container only needs host network.
 //   * NetworkReady: NetworkReady means the runtime network is up and ready to
 //   accept containers which require container network.
-// 2. Optional conditions: Conditions are informative to the user, but kubelet
+// 2. Optional conditions: Conditions are informative to the user, but nodelet
 // will not rely on. Since condition type is an arbitrary string, all conditions
 // not required are optional. These conditions will be exposed to users to help
 // them understand the status of the system.
@@ -3307,7 +3307,7 @@ type RuntimeServiceClient interface {
 	// If there are any running containers in the sandbox, they must be forcibly
 	// terminated.
 	// This call is idempotent, and must not return an error if all relevant
-	// resources have already been reclaimed. kubelet will call StopPodSandbox
+	// resources have already been reclaimed. nodelet will call StopPodSandbox
 	// at least once before calling RemovePodSandbox. It will also attempt to
 	// reclaim resources eagerly, as soon as a sandbox is not needed. Hence,
 	// multiple StopPodSandbox calls are expected.
@@ -3561,7 +3561,7 @@ type RuntimeServiceServer interface {
 	// If there are any running containers in the sandbox, they must be forcibly
 	// terminated.
 	// This call is idempotent, and must not return an error if all relevant
-	// resources have already been reclaimed. kubelet will call StopPodSandbox
+	// resources have already been reclaimed. nodelet will call StopPodSandbox
 	// at least once before calling RemovePodSandbox. It will also attempt to
 	// reclaim resources eagerly, as soon as a sandbox is not needed. Hence,
 	// multiple StopPodSandbox calls are expected.

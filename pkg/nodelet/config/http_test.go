@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -33,7 +33,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 func TestURLErrorNotExistNoUpdate(t *testing.T) {
@@ -131,7 +131,7 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 	var testCases = []struct {
 		desc     string
 		pods     runtime.Object
-		expected kubetypes.PodUpdate
+		expected riotypes.PodUpdate
 	}{
 		{
 			desc: "Single pod",
@@ -155,14 +155,14 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 					Phase: v1.PodPending,
 				},
 			},
-			expected: CreatePodUpdate(kubetypes.SET_POD,
-				kubetypes.HTTPSource,
+			expected: CreatePodUpdate(riotypes.SET_POD,
+				riotypes.HTTPSource,
 				&v1.Pod{
 					ObjectMeta: metav1.ObjectMeta{
 						UID:         "111",
 						Name:        "foo" + "-" + nodeName,
 						Namespace:   "mynamespace",
-						Annotations: map[string]string{kubetypes.ConfigHashAnnotationKey: "111"},
+						Annotations: map[string]string{riotypes.ConfigHashAnnotationKey: "111"},
 						SelfLink:    getSelfLink("foo-"+nodeName, "mynamespace"),
 					},
 					Spec: v1.PodSpec{
@@ -226,14 +226,14 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 					},
 				},
 			},
-			expected: CreatePodUpdate(kubetypes.SET_POD,
-				kubetypes.HTTPSource,
+			expected: CreatePodUpdate(riotypes.SET_POD,
+				riotypes.HTTPSource,
 				&v1.Pod{
 					ObjectMeta: metav1.ObjectMeta{
 						UID:         "111",
 						Name:        "foo" + "-" + nodeName,
 						Namespace:   "default",
-						Annotations: map[string]string{kubetypes.ConfigHashAnnotationKey: "111"},
+						Annotations: map[string]string{riotypes.ConfigHashAnnotationKey: "111"},
 						SelfLink:    getSelfLink("foo-"+nodeName, metav1.NamespaceDefault),
 					},
 					Spec: v1.PodSpec{
@@ -261,7 +261,7 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 						UID:         "222",
 						Name:        "bar" + "-" + nodeName,
 						Namespace:   "default",
-						Annotations: map[string]string{kubetypes.ConfigHashAnnotationKey: "222"},
+						Annotations: map[string]string{riotypes.ConfigHashAnnotationKey: "222"},
 						SelfLink:    getSelfLink("bar-"+nodeName, metav1.NamespaceDefault),
 					},
 					Spec: v1.PodSpec{
@@ -309,7 +309,7 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 			t.Errorf("%s: Unexpected error: %v", testCase.desc, err)
 			continue
 		}
-		update := (<-ch).(kubetypes.PodUpdate)
+		update := (<-ch).(riotypes.PodUpdate)
 
 		if !apiequality.Semantic.DeepEqual(testCase.expected, update) {
 			t.Errorf("%s: Expected: %#v, Got: %#v", testCase.desc, testCase.expected, update)
@@ -360,7 +360,7 @@ func TestURLWithHeader(t *testing.T) {
 	if err := c.extractFromURL(); err != nil {
 		t.Fatalf("Unexpected error extracting from URL: %v", err)
 	}
-	update := (<-ch).(kubetypes.PodUpdate)
+	update := (<-ch).(riotypes.PodUpdate)
 
 	headerVal := fakeHandler.RequestReceived.Header["Metadata-Flavor"]
 	if len(headerVal) != 1 || headerVal[0] != "Google" {

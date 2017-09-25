@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -89,8 +89,8 @@ func TestDisabledGroupVersion(t *testing.T) {
 	}
 }
 
-// TestKubeConfigFile ensures that a kube config file, regardless of validity, is handled properly
-func TestKubeConfigFile(t *testing.T) {
+// TestRioConfigFile ensures that a rio config file, regardless of validity, is handled properly
+func TestRioConfigFile(t *testing.T) {
 	badCAPath := "/tmp/missing/ca.pem"
 	badClientCertPath := "/tmp/missing/client.pem"
 	badClientKeyPath := "/tmp/missing/client-key.pem"
@@ -98,7 +98,7 @@ func TestKubeConfigFile(t *testing.T) {
 
 	defer os.RemoveAll(dir)
 
-	// These tests check for all of the ways in which a Kubernetes config file could be malformed within the context of
+	// These tests check for all of the ways in which a Rioos config file could be malformed within the context of
 	// configuring a webhook.  Configuration issues that arise while using the webhook are tested elsewhere.
 	tests := []struct {
 		test           string
@@ -253,26 +253,26 @@ func TestKubeConfigFile(t *testing.T) {
 	for _, tt := range tests {
 		// Use a closure so defer statements trigger between loop iterations.
 		err := func() error {
-			kubeConfig := v1.Config{}
+			rioConfig := v1.Config{}
 
 			if tt.cluster != nil {
-				kubeConfig.Clusters = []v1.NamedCluster{*tt.cluster}
+				rioConfig.Clusters = []v1.NamedCluster{*tt.cluster}
 			}
 
 			if tt.context != nil {
-				kubeConfig.Contexts = []v1.NamedContext{*tt.context}
+				rioConfig.Contexts = []v1.NamedContext{*tt.context}
 			}
 
 			if tt.user != nil {
-				kubeConfig.AuthInfos = []v1.NamedAuthInfo{*tt.user}
+				rioConfig.AuthInfos = []v1.NamedAuthInfo{*tt.user}
 			}
 
-			kubeConfigFile, err := newKubeConfigFile(kubeConfig)
+			rioConfigFile, err := newRioConfigFile(rioConfig)
 
 			if err == nil {
-				defer os.Remove(kubeConfigFile)
+				defer os.Remove(rioConfigFile)
 
-				_, err = NewGenericWebhook(registered.NewOrDie(""), scheme.Codecs, kubeConfigFile, groupVersions, retryBackoff)
+				_, err = NewGenericWebhook(registered.NewOrDie(""), scheme.Codecs, rioConfigFile, groupVersions, retryBackoff)
 			}
 
 			return err
@@ -292,14 +292,14 @@ func TestKubeConfigFile(t *testing.T) {
 	}
 }
 
-// TestMissingKubeConfigFile ensures that a kube config path to a missing file is handled properly
-func TestMissingKubeConfigFile(t *testing.T) {
-	kubeConfigPath := "/some/missing/path"
-	_, err := NewGenericWebhook(registered.NewOrDie(""), scheme.Codecs, kubeConfigPath, groupVersions, retryBackoff)
+// TestMissingRioConfigFile ensures that a rio config path to a missing file is handled properly
+func TestMissingRioConfigFile(t *testing.T) {
+	rioConfigPath := "/some/missing/path"
+	_, err := NewGenericWebhook(registered.NewOrDie(""), scheme.Codecs, rioConfigPath, groupVersions, retryBackoff)
 
 	if err == nil {
 		t.Errorf("creating the webhook should had failed")
-	} else if strings.Index(err.Error(), fmt.Sprintf("stat %s", kubeConfigPath)) != 0 {
+	} else if strings.Index(err.Error(), fmt.Sprintf("stat %s", rioConfigPath)) != 0 {
 		t.Errorf("unexpected error: %v", err)
 	}
 }
@@ -380,8 +380,8 @@ func TestTLSConfig(t *testing.T) {
 
 			defer server.Close()
 
-			// Create a Kubernetes client configuration file
-			configFile, err := newKubeConfigFile(v1.Config{
+			// Create a Rioos client configuration file
+			configFile, err := newRioConfigFile(v1.Config{
 				Clusters: []v1.NamedCluster{
 					{
 						Cluster: v1.Cluster{
@@ -472,8 +472,8 @@ func TestWithExponentialBackoff(t *testing.T) {
 
 	defer server.Close()
 
-	// Create a Kubernetes client configuration file
-	configFile, err := newKubeConfigFile(v1.Config{
+	// Create a Rioos client configuration file
+	configFile, err := newRioConfigFile(v1.Config{
 		Clusters: []v1.NamedCluster{
 			{
 				Cluster: v1.Cluster{
@@ -552,15 +552,15 @@ func bootstrapTestDir(t *testing.T) string {
 	return dir
 }
 
-func newKubeConfigFile(config v1.Config) (string, error) {
+func newRioConfigFile(config v1.Config) (string, error) {
 	configFile, err := ioutil.TempFile("", "")
 
 	if err != nil {
-		return "", fmt.Errorf("unable to create the Kubernetes client config file: %v", err)
+		return "", fmt.Errorf("unable to create the Rioos client config file: %v", err)
 	}
 
 	if err = json.NewEncoder(configFile).Encode(config); err != nil {
-		return "", fmt.Errorf("unable to write the Kubernetes client configuration to disk: %v", err)
+		return "", fmt.Errorf("unable to write the Rioos client configuration to disk: %v", err)
 	}
 
 	return configFile.Name(), nil

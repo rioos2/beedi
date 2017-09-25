@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -23,7 +23,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kubetypes "k8s.io/apimachinery/pkg/types"
+	riotypes "k8s.io/apimachinery/pkg/types"
 	stats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
@@ -282,7 +282,7 @@ func (sb *summaryBuilder) buildSummaryPods() []stats.PodStats {
 	result := make([]stats.PodStats, 0, len(podToStats))
 	for _, podStats := range podToStats {
 		// Lookup the volume stats for each pod
-		podUID := kubetypes.UID(podStats.PodRef.UID)
+		podUID := riotypes.UID(podStats.PodRef.UID)
 		if vstats, found := sb.fsResourceAnalyzer.GetPodVolumeStats(podUID); found {
 			podStats.VolumeStats = vstats.Volumes
 		}

@@ -2142,7 +2142,7 @@ func TestValidateVolumes(t *testing.T) {
 				Name: "flex-volume",
 				VolumeSource: api.VolumeSource{
 					FlexVolume: &api.FlexVolumeSource{
-						Driver: "kubernetes.io/blue",
+						Driver: "rioos.io/blue",
 						FSType: "ext4",
 					},
 				},
@@ -4245,7 +4245,7 @@ func TestValidatePod(t *testing.T) {
 				Name:      "pod-forgiveness-invalid",
 				Namespace: "ns",
 			},
-			Spec: extendPodSpecwithTolerations(validPodSpec(nil), []api.Toleration{{Key: "node.alpha.kubernetes.io/notReady", Operator: "Exists", Effect: "NoExecute", TolerationSeconds: &[]int64{-2}[0]}}),
+			Spec: extendPodSpecwithTolerations(validPodSpec(nil), []api.Toleration{{Key: "node.alpha.rioos.io/notReady", Operator: "Exists", Effect: "NoExecute", TolerationSeconds: &[]int64{-2}[0]}}),
 		},
 		{ // docker default seccomp profile
 			ObjectMeta: metav1.ObjectMeta{
@@ -4773,7 +4773,7 @@ func TestValidatePod(t *testing.T) {
 					Name:      "pod-forgiveness-invalid",
 					Namespace: "ns",
 				},
-				Spec: extendPodSpecwithTolerations(validPodSpec(nil), []api.Toleration{{Key: "node.alpha.kubernetes.io/notReady", Operator: "Exists", Effect: "NoSchedule", TolerationSeconds: &[]int64{20}[0]}}),
+				Spec: extendPodSpecwithTolerations(validPodSpec(nil), []api.Toleration{{Key: "node.alpha.rioos.io/notReady", Operator: "Exists", Effect: "NoSchedule", TolerationSeconds: &[]int64{20}[0]}}),
 			},
 		},
 		"must be a valid pod seccomp profile": {
@@ -4855,7 +4855,7 @@ func TestValidatePod(t *testing.T) {
 			},
 		},
 		"AppArmor profile must apply to a container": {
-			expectedError: "metadata.annotations[container.apparmor.security.beta.kubernetes.io/fake-ctr]",
+			expectedError: "metadata.annotations[container.apparmor.security.beta.rioos.io/fake-ctr]",
 			spec: api.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      "123",
@@ -4901,7 +4901,7 @@ func TestValidatePod(t *testing.T) {
 			},
 		},
 		"invalid sysctl annotation": {
-			expectedError: "metadata.annotations[security.alpha.kubernetes.io/sysctls]",
+			expectedError: "metadata.annotations[security.alpha.rioos.io/sysctls]",
 			spec: api.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      "123",
@@ -4927,7 +4927,7 @@ func TestValidatePod(t *testing.T) {
 			},
 		},
 		"invalid unsafe sysctl annotation": {
-			expectedError: "metadata.annotations[security.alpha.kubernetes.io/sysctls]",
+			expectedError: "metadata.annotations[security.alpha.rioos.io/sysctls]",
 			spec: api.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      "123",
@@ -4954,7 +4954,7 @@ func TestValidatePod(t *testing.T) {
 			},
 		},
 		"invalid opaque integer resource requirement: request must be <= limit": {
-			expectedError: "must be greater than or equal to pod.alpha.kubernetes.io/opaque-int-resource-A",
+			expectedError: "must be greater than or equal to pod.alpha.rioos.io/opaque-int-resource-A",
 			spec: api.Pod{
 				ObjectMeta: metav1.ObjectMeta{Name: "123", Namespace: "ns"},
 				Spec: api.PodSpec{
@@ -5830,19 +5830,19 @@ func TestValidatePodUpdate(t *testing.T) {
 		{
 			api.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo", Annotations: map[string]string{api.MirrorPodAnnotationKey: ""}}, Spec: api.PodSpec{NodeName: "foo"}},
 			api.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, Spec: api.PodSpec{NodeName: "foo"}},
-			"metadata.annotations[kubernetes.io/config.mirror]",
+			"metadata.annotations[rioos.io/config.mirror]",
 			"removed mirror pod annotation",
 		},
 		{
 			api.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, Spec: api.PodSpec{NodeName: "foo"}},
 			api.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo", Annotations: map[string]string{api.MirrorPodAnnotationKey: ""}}, Spec: api.PodSpec{NodeName: "foo"}},
-			"metadata.annotations[kubernetes.io/config.mirror]",
+			"metadata.annotations[rioos.io/config.mirror]",
 			"added mirror pod annotation",
 		},
 		{
 			api.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo", Annotations: map[string]string{api.MirrorPodAnnotationKey: "foo"}}, Spec: api.PodSpec{NodeName: "foo"}},
 			api.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo", Annotations: map[string]string{api.MirrorPodAnnotationKey: "bar"}}, Spec: api.PodSpec{NodeName: "foo"}},
-			"metadata.annotations[kubernetes.io/config.mirror]",
+			"metadata.annotations[rioos.io/config.mirror]",
 			"changed mirror pod annotation",
 		},
 		{
@@ -7612,8 +7612,8 @@ func TestValidateNode(t *testing.T) {
 				"spec.taints[0].key":                                                                                          true,
 				"spec.taints[0].value":                                                                                        true,
 				"spec.taints[0].effect":                                                                                       true,
-				"metadata.annotations.scheduler.alpha.kubernetes.io/preferAvoidPods[0].PodSignature":                          true,
-				"metadata.annotations.scheduler.alpha.kubernetes.io/preferAvoidPods[0].PodSignature.PodController.Controller": true,
+				"metadata.annotations.scheduler.alpha.rioos.io/preferAvoidPods[0].PodSignature":                          true,
+				"metadata.annotations.scheduler.alpha.rioos.io/preferAvoidPods[0].PodSignature.PodController.Controller": true,
 			}
 			if val, ok := expectedFields[field]; ok {
 				if !val {
@@ -8420,12 +8420,12 @@ func TestValidateResourceNames(t *testing.T) {
 		{"my.favorite.app.co/12345", true, ""},
 		{"my.favorite.app.co/_12345", false, ""},
 		{"my.favorite.app.co/12345_", false, ""},
-		{"kubernetes.io/..", false, ""},
-		{"kubernetes.io/" + strings.Repeat("a", 63), true, ""},
-		{"kubernetes.io/" + strings.Repeat("a", 64), false, ""},
-		{"kubernetes.io//", false, ""},
-		{"kubernetes.io", false, ""},
-		{"kubernetes.io/will/not/work/", false, ""},
+		{"rioos.io/..", false, ""},
+		{"rioos.io/" + strings.Repeat("a", 63), true, ""},
+		{"rioos.io/" + strings.Repeat("a", 64), false, ""},
+		{"rioos.io//", false, ""},
+		{"rioos.io", false, ""},
+		{"rioos.io/will/not/work/", false, ""},
 	}
 	for k, item := range table {
 		err := validateResourceName(item.input, field.NewPath("field"))
@@ -9218,7 +9218,7 @@ func TestValidateNamespaceUpdate(t *testing.T) {
 				Labels: map[string]string{"Foo": "baz"},
 			},
 			Spec: api.NamespaceSpec{
-				Finalizers: []api.FinalizerName{"kubernetes"},
+				Finalizers: []api.FinalizerName{"rioos"},
 			},
 			Status: api.NamespaceStatus{
 				Phase: api.NamespaceTerminating,
@@ -9274,7 +9274,7 @@ func TestValidateSecret(t *testing.T) {
 	dotKey.Data["."] = []byte("bar")
 	doubleDotKey.Data[".."] = []byte("bar")
 
-	// kubernetes.io/service-account-token secret validation
+	// rioos.io/service-account-token secret validation
 	validServiceAccountTokenSecret := func() api.Secret {
 		return api.Secret{
 			ObjectMeta: metav1.ObjectMeta{
@@ -10101,8 +10101,8 @@ func newNodeNameEndpoint(nodeName string) *api.Endpoints {
 }
 
 func TestEndpointAddressNodeNameUpdateRestrictions(t *testing.T) {
-	oldEndpoint := newNodeNameEndpoint("kubernetes-node-setup-by-backend")
-	updatedEndpoint := newNodeNameEndpoint("kubernetes-changed-nodename")
+	oldEndpoint := newNodeNameEndpoint("rioos-node-setup-by-backend")
+	updatedEndpoint := newNodeNameEndpoint("rioos-changed-nodename")
 	// Check that NodeName cannot be changed during update (if already set)
 	errList := ValidateEndpoints(updatedEndpoint)
 	errList = append(errList, ValidateEndpointsUpdate(updatedEndpoint, oldEndpoint)...)
@@ -10152,17 +10152,17 @@ func TestValidateFlexVolumeSource(t *testing.T) {
 					// valid options
 					"myns.io":               "A",
 					"myns.io/bar":           "A",
-					"myns.io/kubernetes.io": "A",
+					"myns.io/rioos.io": "A",
 
 					// invalid options
-					"KUBERNETES.IO":     "A",
-					"kubernetes.io":     "A",
-					"kubernetes.io/":    "A",
-					"kubernetes.io/foo": "A",
+					"rioos.IO":     "A",
+					"rioos.io":     "A",
+					"rioos.io/":    "A",
+					"rioos.io/foo": "A",
 
-					"alpha.kubernetes.io":     "A",
-					"alpha.kubernetes.io/":    "A",
-					"alpha.kubernetes.io/foo": "A",
+					"alpha.rioos.io":     "A",
+					"alpha.rioos.io/":    "A",
+					"alpha.rioos.io/foo": "A",
 
 					"k8s.io":     "A",
 					"k8s.io/":    "A",
@@ -10174,13 +10174,13 @@ func TestValidateFlexVolumeSource(t *testing.T) {
 				},
 			},
 			expectedErrs: map[string]string{
-				"options[KUBERNETES.IO]":           "reserved",
-				"options[kubernetes.io]":           "reserved",
-				"options[kubernetes.io/]":          "reserved",
-				"options[kubernetes.io/foo]":       "reserved",
-				"options[alpha.kubernetes.io]":     "reserved",
-				"options[alpha.kubernetes.io/]":    "reserved",
-				"options[alpha.kubernetes.io/foo]": "reserved",
+				"options[rioos.IO]":           "reserved",
+				"options[rioos.io]":           "reserved",
+				"options[rioos.io/]":          "reserved",
+				"options[rioos.io/foo]":       "reserved",
+				"options[alpha.rioos.io]":     "reserved",
+				"options[alpha.rioos.io/]":    "reserved",
+				"options[alpha.rioos.io/foo]": "reserved",
 				"options[k8s.io]":                  "reserved",
 				"options[k8s.io/]":                 "reserved",
 				"options[k8s.io/foo]":              "reserved",

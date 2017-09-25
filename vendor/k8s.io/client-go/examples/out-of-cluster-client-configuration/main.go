@@ -33,22 +33,22 @@ import (
 )
 
 func main() {
-	var kubeconfig *string
+	var rioconfig *string
 	if home := homeDir(); home != "" {
-		kubeconfig = flag.String("kubeconfig", filepath.Join(home, ".kube", "config"), "(optional) absolute path to the kubeconfig file")
+		rioconfig = flag.String("rioconfig", filepath.Join(home, ".rio", "config"), "(optional) absolute path to the rioconfig file")
 	} else {
-		kubeconfig = flag.String("kubeconfig", "", "absolute path to the kubeconfig file")
+		rioconfig = flag.String("rioconfig", "", "absolute path to the rioconfig file")
 	}
 	flag.Parse()
 
-	// use the current context in kubeconfig
-	config, err := clientcmd.BuildConfigFromFlags("", *kubeconfig)
+	// use the current context in rioconfig
+	config, err := clientcmd.BuildConfigFromFlags("", *rioconfig)
 	if err != nil {
 		panic(err.Error())
 	}
 
 	// create the clientset
-	clientset, err := kubernetes.NewForConfig(config)
+	clientset, err := rioos.NewForConfig(config)
 	if err != nil {
 		panic(err.Error())
 	}

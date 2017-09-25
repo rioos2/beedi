@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 
@@ -96,7 +96,7 @@ func (p *streamProtocolV2) copyStdin() {
 		go func() {
 			defer runtime.HandleCrash()
 
-			// if p.stdin is noninteractive, p.g. `echo abc | kubectl exec -i <pod> -- cat`, make sure
+			// if p.stdin is noninteractive, p.g. `echo abc | rioctl exec -i <pod> -- cat`, make sure
 			// we close remoteStdin as soon as the copy from p.stdin to remoteStdin finishes. Otherwise
 			// the executed command will remain running.
 			defer once.Do(func() { p.remoteStdin.Close() })

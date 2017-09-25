@@ -55,7 +55,7 @@ func (e *destinationEdge) Weight() float64    { return 0 }
 func (e *destinationEdge) DestinationID() int { return e.Destination.ID() }
 
 // Graph holds graph vertices and a way to look up a vertex for a particular API type/namespace/name.
-// All edges point toward the vertices representing Kubernetes nodes:
+// All edges point toward the vertices representing Rioos nodes:
 //
 // node <- pod
 // pod  <- secret,configmap,pvc
@@ -235,7 +235,7 @@ func (g *Graph) AddPV(pv *api.PersistentVolume) {
 	// 	if pv.Spec.ClaimRef != nil {
 	// 		pvVertex := g.getOrCreateVertex_locked(pvVertexType, "", pv.Name)
 	//
-	// 		// since we don't know the other end of the pvc -> pod -> node chain (or it may not even exist yet), we can't decorate these edges with kubernetes node info
+	// 		// since we don't know the other end of the pvc -> pod -> node chain (or it may not even exist yet), we can't decorate these edges with rioos node info
 	// 		g.graph.SetEdge(simple.Edge{F: pvVertex, T: g.getOrCreateVertex_locked(pvcVertexType, pv.Spec.ClaimRef.Namespace, pv.Spec.ClaimRef.Name)})
 	// 		pvutil.VisitPVSecretNames(pv, func(namespace, secret string) bool {
 	// 			// This grants access to the named secret in the same namespace as the bound PVC

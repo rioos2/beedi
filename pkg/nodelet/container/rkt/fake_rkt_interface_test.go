@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -28,8 +28,8 @@ import (
 	"google.golang.org/grpc"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	kubetypes "k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riotypes "k8s.io/apimachinery/pkg/types"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 // fakeRktInterface mocks the rktapi.PublicAPIClient interface for testing purpose.
@@ -193,27 +193,27 @@ func (f fakePodGetter) GetPodByUID(uid types.UID) (*v1.Pod, bool) {
 }
 
 type fakeUnitGetter struct {
-	networkNamespace kubecontainer.ContainerID
+	networkNamespace riocontainer.ContainerID
 	callServices     []string
 }
 
 func newfakeUnitGetter() *fakeUnitGetter {
 	return &fakeUnitGetter{
-		networkNamespace: kubecontainer.ContainerID{},
+		networkNamespace: riocontainer.ContainerID{},
 	}
 }
 
-func (f *fakeUnitGetter) getNetworkNamespace(uid kubetypes.UID, latestPod *rktapi.Pod) (kubecontainer.ContainerID, error) {
-	return kubecontainer.ContainerID{ID: "42"}, nil
+func (f *fakeUnitGetter) getNetworkNamespace(uid riotypes.UID, latestPod *rktapi.Pod) (riocontainer.ContainerID, error) {
+	return riocontainer.ContainerID{ID: "42"}, nil
 }
 
-func (f *fakeUnitGetter) getKubernetesDirective(serviceFilePath string) (podServiceDirective, error) {
+func (f *fakeUnitGetter) getRioosDirective(serviceFilePath string) (podServiceDirective, error) {
 	podService := podServiceDirective{
 		id:               "fake",
 		name:             "fake",
 		namespace:        "fake",
 		hostNetwork:      true,
-		networkNamespace: kubecontainer.ContainerID{ID: "42"},
+		networkNamespace: riocontainer.ContainerID{ID: "42"},
 	}
 	return podService, nil
 }

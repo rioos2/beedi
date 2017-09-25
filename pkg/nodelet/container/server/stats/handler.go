@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -33,7 +33,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/volume"
 )
 
@@ -162,7 +162,7 @@ func (h *handler) handleSummary(request *restful.Request, response *restful.Resp
 	}
 }
 
-// Handles non-kubernetes container stats requests to /stats/container/
+// Handles non-rioos container stats requests to /stats/container/
 func (h *handler) handleSystemContainer(request *restful.Request, response *restful.Response) {
 	query, err := parseStatsRequest(request)
 	if err != nil {
@@ -170,7 +170,7 @@ func (h *handler) handleSystemContainer(request *restful.Request, response *rest
 		return
 	}
 
-	// Non-Kubernetes container stats.
+	// Non-Rioos container stats.
 	containerName := path.Join("/", query.ContainerName)
 	stats, err := h.provider.GetRawContainerInfo(
 		containerName, query.cadvisorRequest(), query.Subcontainers)
@@ -186,7 +186,7 @@ func (h *handler) handleSystemContainer(request *restful.Request, response *rest
 	writeResponse(response, stats)
 }
 
-// Handles kubernetes pod/container stats requests to:
+// Handles rioos pod/container stats requests to:
 // /stats/<pod name>/<container name>
 // /stats/<namespace>/<pod name>/<uid>/<container name>
 func (h *handler) handlePodContainer(request *restful.Request, response *restful.Response) {
@@ -214,11 +214,11 @@ func (h *handler) handlePodContainer(request *restful.Request, response *restful
 	pod, ok := h.provider.GetPodByName(params["namespace"], params["podName"])
 	if !ok {
 		glog.V(4).Infof("Container not found: %v", params)
-		response.WriteError(http.StatusNotFound, kubecontainer.ErrContainerNotFound)
+		response.WriteError(http.StatusNotFound, riocontainer.ErrContainerNotFound)
 		return
 	}
 	stats, err := h.provider.GetContainerInfo(
-		kubecontainer.GetPodFullName(pod),
+		riocontainer.GetPodFullName(pod),
 		types.UID(params["uid"]),
 		params["containerName"],
 		query.cadvisorRequest())
@@ -240,7 +240,7 @@ func writeResponse(response *restful.Response, stats interface{}) {
 // request is provided for logging.
 func handleError(response *restful.Response, request string, err error) {
 	switch err {
-	case kubecontainer.ErrContainerNotFound:
+	case riocontainer.ErrContainerNotFound:
 		response.WriteError(http.StatusNotFound, err)
 	default:
 		msg := fmt.Sprintf("Internal Error: %v", err)

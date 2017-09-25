@@ -8,7 +8,7 @@ package defaults
 // )
 //
 // func TestGetMaxVols(t *testing.T) {
-// 	previousValue := os.Getenv(KubeMaxPDVols)
+// 	previousValue := os.Getenv(RioMaxPDVols)
 // 	defaultValue := 39
 //
 // 	tests := []struct {
@@ -34,15 +34,15 @@ package defaults
 // 	}
 //
 // 	for _, test := range tests {
-// 		os.Setenv(KubeMaxPDVols, test.rawMaxVols)
+// 		os.Setenv(RioMaxPDVols, test.rawMaxVols)
 // 		result := getMaxVols(defaultValue)
 // 		if result != test.expected {
 // 			t.Errorf("%s: expected %v got %v", test.test, test.expected, result)
 // 		}
 // 	}
 //
-// 	os.Unsetenv(KubeMaxPDVols)
+// 	os.Unsetenv(RioMaxPDVols)
 // 	if previousValue != "" {
-// 		os.Setenv(KubeMaxPDVols, previousValue)
+// 		os.Setenv(RioMaxPDVols, previousValue)
 // 	}
 // }

@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -30,13 +30,13 @@ import (
 	"k8s.io/apimachinery/pkg/util/validation"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 )
 
-const DefaultPluginName = "kubernetes.io/no-op"
+const DefaultPluginName = "rioos.io/no-op"
 
 // Called when the node's Pod CIDR is known when using the
 // controller manager's --allocate-node-cidrs=true option
@@ -64,15 +64,15 @@ type NetworkPlugin interface {
 	// the pod has been created but before the other containers of the
 	// pod are launched.
 	// TODO: rename podInfraContainerID to sandboxID
-	SetUpPod(namespace string, name string, podInfraContainerID kubecontainer.ContainerID, annotations map[string]string) error
+	SetUpPod(namespace string, name string, podInfraContainerID riocontainer.ContainerID, annotations map[string]string) error
 
 	// TearDownPod is the method called before a pod's infra container will be deleted
 	// TODO: rename podInfraContainerID to sandboxID
-	TearDownPod(namespace string, name string, podInfraContainerID kubecontainer.ContainerID) error
+	TearDownPod(namespace string, name string, podInfraContainerID riocontainer.ContainerID) error
 
 	// GetPodNetworkStatus is the method called to obtain the ipv4 or ipv6 addresses of the container
 	// TODO: rename podInfraContainerID to sandboxID
-	GetPodNetworkStatus(namespace string, name string, podInfraContainerID kubecontainer.ContainerID) (*PodNetworkStatus, error)
+	GetPodNetworkStatus(namespace string, name string, podInfraContainerID riocontainer.ContainerID) (*PodNetworkStatus, error)
 
 	// Status returns error if the network plugin is in error state
 	Status() error
@@ -84,7 +84,7 @@ type PodNetworkStatus struct {
 	metav1.TypeMeta `json:",inline"`
 
 	// IP is the primary ipv4/ipv6 address of the pod. Among other things it is the address that -
-	//   - kube expects to be reachable across the cluster
+	//   - rio expects to be reachable across the cluster
 	//   - service endpoints are constructed with
 	//   - will be reported in the PodStatus.PodIP field (will override the IP reported by docker)
 	IP net.IP `json:"ip" description:"Primary IP address of the pod"`
@@ -99,15 +99,15 @@ type LegacyHost interface {
 	// Only used for hostport management and bw shaping
 	GetPodByName(namespace, name string) (*v1.Pod, bool)
 
-	// GetKubeClient returns a client interface
+	// GetRioClient returns a client interface
 	// Only used in testing
-	GetKubeClient() clientset.Interface
+	GetRioClient() clientset.Interface
 
 	// GetContainerRuntime returns the container runtime that implements the containers (e.g. docker/rkt)
 	// Only used for hostport management
-	GetRuntime() kubecontainer.Runtime
+	GetRuntime() riocontainer.Runtime
 
-	// SupportsLegacyFeatures returns true if the network host support GetPodByName, KubeClient interface and nodelet
+	// SupportsLegacyFeatures returns true if the network host support GetPodByName, RioClient interface and nodelet
 	// runtime interface. These interfaces will no longer be implemented by CRI shims.
 	// This function helps network plugins to choose their behavior based on runtime.
 	SupportsLegacyFeatures() bool
@@ -116,7 +116,7 @@ type LegacyHost interface {
 // Host is an interface that plugins can use to access the nodelet.
 // TODO(#35457): get rid of this backchannel to the nodelet. The scope of
 // the back channel is restricted to host-ports/testing, and restricted
-// to kubenet. No other network plugin wrapper needs it. Other plugins
+// to rionet. No other network plugin wrapper needs it. Other plugins
 // only require a way to access namespace information and port mapping
 // information , which they can do directly through the embedded interfaces.
 type Host interface {
@@ -135,7 +135,7 @@ type Host interface {
 
 // NamespaceGetter is an interface to retrieve namespace information for a given
 // sandboxID. Typically implemented by runtime shims that are closely coupled to
-// CNI plugin wrappers like kubenet.
+// CNI plugin wrappers like rionet.
 type NamespaceGetter interface {
 	// GetNetNS returns network namespace information for the given containerID.
 	// Runtimes should *never* return an empty namespace and nil error for
@@ -145,7 +145,7 @@ type NamespaceGetter interface {
 
 // PortMappingGetter is an interface to retrieve port mapping information for a given
 // sandboxID. Typically implemented by runtime shims that are closely coupled to
-// CNI plugin wrappers like kubenet.
+// CNI plugin wrappers like rionet.
 type PortMappingGetter interface {
 	// GetPodPortMappings returns sandbox port mappings information.
 	GetPodPortMappings(containerID string) ([]*hostport.PortMapping, error)
@@ -205,7 +205,7 @@ const sysctlBridgeCallIPTables = "net/bridge/bridge-nf-call-iptables"
 
 func (plugin *NoopNetworkPlugin) Init(host Host, hairpinMode componentconfig.HairpinMode, nonMasqueradeCIDR string, mtu int) error {
 	// Set bridge-nf-call-iptables=1 to maintain compatibility with older
-	// kubernetes versions to ensure the iptables-based kube proxy functions
+	// rioos versions to ensure the iptables-based rio proxy functions
 	// correctly.  Other plugins are responsible for setting this correctly
 	// depending on whether or not they connect containers to Linux bridges
 	// or use some other mechanism (ie, SDN vswitch).
@@ -231,15 +231,15 @@ func (plugin *NoopNetworkPlugin) Capabilities() utilsets.Int {
 	return utilsets.NewInt()
 }
 
-func (plugin *NoopNetworkPlugin) SetUpPod(namespace string, name string, id kubecontainer.ContainerID, annotations map[string]string) error {
+func (plugin *NoopNetworkPlugin) SetUpPod(namespace string, name string, id riocontainer.ContainerID, annotations map[string]string) error {
 	return nil
 }
 
-func (plugin *NoopNetworkPlugin) TearDownPod(namespace string, name string, id kubecontainer.ContainerID) error {
+func (plugin *NoopNetworkPlugin) TearDownPod(namespace string, name string, id riocontainer.ContainerID) error {
 	return nil
 }
 
-func (plugin *NoopNetworkPlugin) GetPodNetworkStatus(namespace string, name string, id kubecontainer.ContainerID) (*PodNetworkStatus, error) {
+func (plugin *NoopNetworkPlugin) GetPodNetworkStatus(namespace string, name string, id riocontainer.ContainerID) (*PodNetworkStatus, error) {
 	return nil, nil
 }
 
@@ -372,8 +372,8 @@ func (pm *PluginManager) podUnlock(fullPodName string) {
 	}
 }
 
-func (pm *PluginManager) GetPodNetworkStatus(podNamespace, podName string, id kubecontainer.ContainerID) (*PodNetworkStatus, error) {
-	fullPodName := kubecontainer.BuildPodFullName(podName, podNamespace)
+func (pm *PluginManager) GetPodNetworkStatus(podNamespace, podName string, id riocontainer.ContainerID) (*PodNetworkStatus, error) {
+	fullPodName := riocontainer.BuildPodFullName(podName, podNamespace)
 	pm.podLock(fullPodName).Lock()
 	defer pm.podUnlock(fullPodName)
 
@@ -385,8 +385,8 @@ func (pm *PluginManager) GetPodNetworkStatus(podNamespace, podName string, id ku
 	return netStatus, nil
 }
 
-func (pm *PluginManager) SetUpPod(podNamespace, podName string, id kubecontainer.ContainerID, annotations map[string]string) error {
-	fullPodName := kubecontainer.BuildPodFullName(podName, podNamespace)
+func (pm *PluginManager) SetUpPod(podNamespace, podName string, id riocontainer.ContainerID, annotations map[string]string) error {
+	fullPodName := riocontainer.BuildPodFullName(podName, podNamespace)
 	pm.podLock(fullPodName).Lock()
 	defer pm.podUnlock(fullPodName)
 
@@ -398,8 +398,8 @@ func (pm *PluginManager) SetUpPod(podNamespace, podName string, id kubecontainer
 	return nil
 }
 
-func (pm *PluginManager) TearDownPod(podNamespace, podName string, id kubecontainer.ContainerID) error {
-	fullPodName := kubecontainer.BuildPodFullName(podName, podNamespace)
+func (pm *PluginManager) TearDownPod(podNamespace, podName string, id riocontainer.ContainerID) error {
+	fullPodName := riocontainer.BuildPodFullName(podName, podNamespace)
 	pm.podLock(fullPodName).Lock()
 	defer pm.podUnlock(fullPodName)
 

@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Kubernetes Authors.
-
-
-
-You may obtain a copy of the License at
-
-
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+// Copyright (c) 2017 RioCorp Inc.
 
 package rest
 
@@ -36,11 +22,11 @@ import (
 const (
 	// Environment variables: Note that the duration should be long enough that the backoff
 	// persists for some reasonable time (i.e. 120 seconds).  The typical base might be "1".
-	envBackoffBase     = "KUBE_CLIENT_BACKOFF_BASE"
-	envBackoffDuration = "KUBE_CLIENT_BACKOFF_DURATION"
+	envBackoffBase     = "RIO_CLIENT_BACKOFF_BASE"
+	envBackoffDuration = "RIO_CLIENT_BACKOFF_DURATION"
 )
 
-// Interface captures the set of operations for generically interacting with Kubernetes REST apis.
+// Interface captures the set of operations for generically interacting with Rioos REST apis.
 type Interface interface {
 	GetRateLimiter() flowcontrol.RateLimiter
 	Verb(verb string) *Request
@@ -52,13 +38,13 @@ type Interface interface {
 	APIVersion() schema.GroupVersion
 }
 
-// RESTClient imposes common Kubernetes API conventions on a set of resource paths.
+// RESTClient imposes common Rioos API conventions on a set of resource paths.
 // The baseURL is expected to point to an HTTP or HTTPS path that is the parent
 // of one or more resources.  The server should return a decodable API resource
 // object, or an api.Status object which contains information about the reason for
 // any failure.
 //
-// Most consumers should use client.New() to get a Kubernetes API client.
+// Most consumers should use client.New() to get a Rioos API client.
 type RESTClient struct {
 	// base is the root URL for all invocations of the client
 	base *url.URL
@@ -74,7 +60,7 @@ type RESTClient struct {
 	// creates BackoffManager that is passed to requests.
 	createBackoffMgr func() BackoffManager
 
-	// TODO extract this into a wrapper interface via the RESTClient interface in kubectl.
+	// TODO extract this into a wrapper interface via the RESTClient interface in rioctl.
 	Throttle flowcontrol.RateLimiter
 
 	// Set specific behavior of the client.  If not set http.DefaultClient will be used.

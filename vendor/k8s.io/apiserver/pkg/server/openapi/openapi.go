@@ -33,7 +33,7 @@ import (
 
 const (
 	OpenAPIVersion  = "2.0"
-	extensionPrefix = "x-kubernetes-"
+	extensionPrefix = "x-rioos-"
 
 	JSON_EXT = ".json"
 

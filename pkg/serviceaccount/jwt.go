@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	Issuer = "kubernetes/serviceaccount"
+	Issuer = "rioos/serviceaccount"
 
 	SubjectClaim            = "sub"
 	IssuerClaim             = "iss"

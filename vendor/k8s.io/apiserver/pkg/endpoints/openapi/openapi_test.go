@@ -76,7 +76,7 @@ func TestGetDefinitionName(t *testing.T) {
 	namer := NewDefinitionNamer(s)
 	n, e := namer.GetDefinitionName(typePkgName)
 	assertEqual(t, typeFriendlyName, n)
-	assertEqual(t, e["x-kubernetes-group-version-kind"], []v1.GroupVersionKind{
+	assertEqual(t, e["x-rioos-group-version-kind"], []v1.GroupVersionKind{
 		{
 			Group:   "test",
 			Version: "v1",

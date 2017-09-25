@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -28,7 +28,7 @@ import (
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 )
 
-// RESTDeleteStrategy defines deletion behavior on an object that follows Kubernetes
+// RESTDeleteStrategy defines deletion behavior on an object that follows Rioos
 // API conventions.
 type RESTDeleteStrategy interface {
 	runtime.ObjectTyper

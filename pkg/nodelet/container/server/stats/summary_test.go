@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -27,7 +27,7 @@ import (
 
 	k8sv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kubestats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	riostats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
@@ -100,9 +100,9 @@ func TestBuildSummary(t *testing.T) {
 		imagefsInodes     = uint64(4000)
 	)
 
-	prf0 := kubestats.PodReference{Name: pName0, Namespace: namespace0, UID: "UID" + pName0}
-	prf1 := kubestats.PodReference{Name: pName1, Namespace: namespace0, UID: "UID" + pName1}
-	prf2 := kubestats.PodReference{Name: pName2, Namespace: namespace2, UID: "UID" + pName2}
+	prf0 := riostats.PodReference{Name: pName0, Namespace: namespace0, UID: "UID" + pName0}
+	prf1 := riostats.PodReference{Name: pName1, Namespace: namespace0, UID: "UID" + pName1}
+	prf2 := riostats.PodReference{Name: pName2, Namespace: namespace2, UID: "UID" + pName2}
 	infos := map[string]v2.ContainerInfo{
 		"/":              summaryTestContainerInfo(seedRoot, "", "", ""),
 		"/docker-daemon": summaryTestContainerInfo(seedRuntime, "", "", ""),
@@ -164,14 +164,14 @@ func TestBuildSummary(t *testing.T) {
 	checkNetworkStats(t, "Node", seedRoot, nodeStats.Network)
 
 	systemSeeds := map[string]int{
-		kubestats.SystemContainerRuntime: seedRuntime,
-		kubestats.SystemContainerNodelet: seedNodelet,
-		kubestats.SystemContainerMisc:    seedMisc,
+		riostats.SystemContainerRuntime: seedRuntime,
+		riostats.SystemContainerNodelet: seedNodelet,
+		riostats.SystemContainerMisc:    seedMisc,
 	}
 	systemContainerToNodeCgroup := map[string]string{
-		kubestats.SystemContainerRuntime: nodeConfig.RuntimeCgroupsName,
-		kubestats.SystemContainerNodelet: nodeConfig.NodeletCgroupsName,
-		kubestats.SystemContainerMisc:    nodeConfig.SystemCgroupsName,
+		riostats.SystemContainerRuntime: nodeConfig.RuntimeCgroupsName,
+		riostats.SystemContainerNodelet: nodeConfig.NodeletCgroupsName,
+		riostats.SystemContainerMisc:    nodeConfig.SystemCgroupsName,
 	}
 	for _, sys := range nodeStats.SystemContainers {
 		name := sys.Name
@@ -188,7 +188,7 @@ func TestBuildSummary(t *testing.T) {
 	}
 
 	assert.Equal(t, 3, len(summary.Pods))
-	indexPods := make(map[kubestats.PodReference]kubestats.PodStats, len(summary.Pods))
+	indexPods := make(map[riostats.PodReference]riostats.PodStats, len(summary.Pods))
 	for _, pod := range summary.Pods {
 		indexPods[pod.PodRef] = pod
 	}
@@ -197,7 +197,7 @@ func TestBuildSummary(t *testing.T) {
 	ps, found := indexPods[prf0]
 	assert.True(t, found)
 	assert.Len(t, ps.Containers, 2)
-	indexCon := make(map[string]kubestats.ContainerStats, len(ps.Containers))
+	indexCon := make(map[string]riostats.ContainerStats, len(ps.Containers))
 	for _, con := range ps.Containers {
 		indexCon[con.Name] = con
 	}
@@ -284,10 +284,10 @@ func summaryTestContainerInfo(seed int, podName string, podNamespace string, con
 	labels := map[string]string{}
 	if podName != "" {
 		labels = map[string]string{
-			"io.kubernetes.pod.name":       podName,
-			"io.kubernetes.pod.uid":        "UID" + podName,
-			"io.kubernetes.pod.namespace":  podNamespace,
-			"io.kubernetes.container.name": containerName,
+			"io.rioos.pod.name":       podName,
+			"io.rioos.pod.uid":        "UID" + podName,
+			"io.rioos.pod.namespace":  podNamespace,
+			"io.rioos.container.name": containerName,
 		}
 	}
 	// by default, kernel will set memory.limit_in_bytes to 1 << 63 if not bounded
@@ -346,7 +346,7 @@ func testTime(base time.Time, seed int) time.Time {
 	return base.Add(time.Duration(seed) * time.Second)
 }
 
-func checkNetworkStats(t *testing.T, label string, seed int, stats *kubestats.NetworkStats) {
+func checkNetworkStats(t *testing.T, label string, seed int, stats *riostats.NetworkStats) {
 	assert.NotNil(t, stats)
 	assert.EqualValues(t, testTime(timestamp, seed).Unix(), stats.Time.Time.Unix(), label+".Net.Time")
 	assert.EqualValues(t, seed+offsetNetRxBytes, *stats.RxBytes, label+".Net.RxBytes")
@@ -355,13 +355,13 @@ func checkNetworkStats(t *testing.T, label string, seed int, stats *kubestats.Ne
 	assert.EqualValues(t, seed+offsetNetTxErrors, *stats.TxErrors, label+".Net.TxErrors")
 }
 
-func checkCPUStats(t *testing.T, label string, seed int, stats *kubestats.CPUStats) {
+func checkCPUStats(t *testing.T, label string, seed int, stats *riostats.CPUStats) {
 	assert.EqualValues(t, testTime(timestamp, seed).Unix(), stats.Time.Time.Unix(), label+".CPU.Time")
 	assert.EqualValues(t, seed+offsetCPUUsageCores, *stats.UsageNanoCores, label+".CPU.UsageCores")
 	assert.EqualValues(t, seed+offsetCPUUsageCoreSeconds, *stats.UsageCoreNanoSeconds, label+".CPU.UsageCoreSeconds")
 }
 
-func checkMemoryStats(t *testing.T, label string, seed int, info v2.ContainerInfo, stats *kubestats.MemoryStats) {
+func checkMemoryStats(t *testing.T, label string, seed int, info v2.ContainerInfo, stats *riostats.MemoryStats) {
 	assert.EqualValues(t, testTime(timestamp, seed).Unix(), stats.Time.Time.Unix(), label+".Mem.Time")
 	assert.EqualValues(t, seed+offsetMemUsageBytes, *stats.UsageBytes, label+".Mem.UsageBytes")
 	assert.EqualValues(t, seed+offsetMemWorkingSetBytes, *stats.WorkingSetBytes, label+".Mem.WorkingSetBytes")
@@ -427,19 +427,19 @@ func TestCustomMetrics(t *testing.T) {
 	}
 	sb := &summaryBuilder{}
 	assert.Contains(t, sb.containerInfoV2ToUserDefinedMetrics(&cInfo),
-		kubestats.UserDefinedMetric{
-			UserDefinedMetricDescriptor: kubestats.UserDefinedMetricDescriptor{
+		riostats.UserDefinedMetric{
+			UserDefinedMetricDescriptor: riostats.UserDefinedMetricDescriptor{
 				Name:  "qos",
-				Type:  kubestats.MetricGauge,
+				Type:  riostats.MetricGauge,
 				Units: "per second",
 			},
 			Time:  metav1.NewTime(timestamp2),
 			Value: 100,
 		},
-		kubestats.UserDefinedMetric{
-			UserDefinedMetricDescriptor: kubestats.UserDefinedMetricDescriptor{
+		riostats.UserDefinedMetric{
+			UserDefinedMetricDescriptor: riostats.UserDefinedMetricDescriptor{
 				Name:  "cpuLoad",
-				Type:  kubestats.MetricCumulative,
+				Type:  riostats.MetricCumulative,
 				Units: "count",
 			},
 			Time:  metav1.NewTime(timestamp2),

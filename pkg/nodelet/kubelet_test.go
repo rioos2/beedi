@@ -33,7 +33,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
@@ -42,7 +42,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	nettest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/pleg"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	probetest "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/testing"
@@ -50,7 +50,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 	nodeletvolume "gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
@@ -77,11 +77,11 @@ const (
 // fakeImageGCManager is a fake image gc manager for testing. It will return image
 // list from fake runtime directly instead of caching it.
 type fakeImageGCManager struct {
-	fakeImageService kubecontainer.ImageService
+	fakeImageService riocontainer.ImageService
 	images.ImageGCManager
 }
 
-func (f *fakeImageGCManager) GetImageList() ([]kubecontainer.Image, error) {
+func (f *fakeImageGCManager) GetImageList() ([]riocontainer.Image, error) {
 	return f.fakeImageService.ListImages()
 }
 
@@ -89,7 +89,7 @@ type TestNodelet struct {
 	nodelet          *Nodelet
 	fakeRuntime      *containertest.FakeRuntime
 	fakeCadvisor     *cadvisortest.Mock
-	fakeKubeClient   *fake.Clientset
+	fakeRioClient   *fake.Clientset
 	fakeMirrorClient *podtest.FakeMirrorClient
 	fakeClock        *clock.FakeClock
 	mounter          mount.Interface
@@ -104,7 +104,7 @@ func (tk *TestNodelet) Cleanup() {
 
 // newTestNodelet returns test nodelet with two images.
 func newTestNodelet(t *testing.T, controllerAttachDetachEnabled bool) *TestNodelet {
-	imageList := []kubecontainer.Image{
+	imageList := []riocontainer.Image{
 		{
 			ID:       "abc",
 			RepoTags: []string{"gcr.io/google_containers:v1", "gcr.io/google_containers:v2"},
@@ -121,25 +121,25 @@ func newTestNodelet(t *testing.T, controllerAttachDetachEnabled bool) *TestNodel
 
 func newTestNodeletWithImageList(
 	t *testing.T,
-	imageList []kubecontainer.Image,
+	imageList []riocontainer.Image,
 	controllerAttachDetachEnabled bool) *TestNodelet {
 	fakeRuntime := &containertest.FakeRuntime{}
 	fakeRuntime.RuntimeType = "test"
 	fakeRuntime.VersionInfo = "1.5.0"
 	fakeRuntime.ImageList = imageList
 	// Set ready conditions by default.
-	fakeRuntime.RuntimeStatus = &kubecontainer.RuntimeStatus{
-		Conditions: []kubecontainer.RuntimeCondition{
+	fakeRuntime.RuntimeStatus = &riocontainer.RuntimeStatus{
+		Conditions: []riocontainer.RuntimeCondition{
 			{Type: "RuntimeReady", Status: true},
 			{Type: "NetworkReady", Status: true},
 		},
 	}
 
 	fakeRecorder := &record.FakeRecorder{}
-	fakeKubeClient := &fake.Clientset{}
+	fakeRioClient := &fake.Clientset{}
 	nodelet := &Nodelet{}
 	nodelet.recorder = fakeRecorder
-	nodelet.kubeClient = fakeKubeClient
+	nodelet.rioClient = fakeRioClient
 	nodelet.os = &containertest.FakeOS{}
 
 	nodelet.hostname = testNodeletHostname
@@ -193,12 +193,12 @@ func newTestNodeletWithImageList(
 	nodelet.cadvisor = mockCadvisor
 
 	fakeMirrorClient := podtest.NewFakeMirrorClient()
-	secretManager := secret.NewSimpleSecretManager(nodelet.kubeClient)
+	secretManager := secret.NewSimpleSecretManager(nodelet.rioClient)
 	nodelet.secretManager = secretManager
-	configMapManager := configmap.NewSimpleConfigMapManager(nodelet.kubeClient)
+	configMapManager := configmap.NewSimpleConfigMapManager(nodelet.rioClient)
 	nodelet.configMapManager = configMapManager
-	nodelet.podManager = kubepod.NewBasicPodManager(fakeMirrorClient, nodelet.secretManager, nodelet.configMapManager)
-	nodelet.statusManager = status.NewManager(fakeKubeClient, nodelet.podManager, &statustest.FakePodDeletionSafetyProvider{})
+	nodelet.podManager = riopod.NewBasicPodManager(fakeMirrorClient, nodelet.secretManager, nodelet.configMapManager)
+	nodelet.statusManager = status.NewManager(fakeRioClient, nodelet.podManager, &statustest.FakePodDeletionSafetyProvider{})
 	diskSpaceManager, err := newDiskSpaceManager(mockCadvisor, DiskSpacePolicy{})
 	if err != nil {
 		t.Fatalf("can't initialize disk space manager: %v", err)
@@ -238,7 +238,7 @@ func newTestNodeletWithImageList(
 	fakeClock := clock.NewFakeClock(time.Now())
 	nodelet.backOff = flowcontrol.NewBackOff(time.Second, time.Minute)
 	nodelet.backOff.Clock = fakeClock
-	nodelet.podKillingCh = make(chan *kubecontainer.PodPair, 20)
+	nodelet.podKillingCh = make(chan *riocontainer.PodPair, 20)
 	nodelet.resyncInterval = 10 * time.Second
 	nodelet.workQueue = queue.NewBasicWorkQueue(fakeClock)
 	// Relist period does not affect the tests.
@@ -274,7 +274,7 @@ func newTestNodeletWithImageList(
 		nodelet.nodeName,
 		nodelet.podManager,
 		nodelet.statusManager,
-		fakeKubeClient,
+		fakeRioClient,
 		nodelet.volumePluginMgr,
 		fakeRuntime,
 		nodelet.mounter,
@@ -290,7 +290,7 @@ func newTestNodeletWithImageList(
 	nodelet.AddPodSyncLoopHandler(activeDeadlineHandler)
 	nodelet.AddPodSyncHandler(activeDeadlineHandler)
 	nodelet.gpuManager = gpu.NewGPUManagerStub()
-	return &TestNodelet{nodelet, fakeRuntime, mockCadvisor, fakeKubeClient, fakeMirrorClient, fakeClock, nil, plug}
+	return &TestNodelet{nodelet, fakeRuntime, mockCadvisor, fakeRioClient, fakeMirrorClient, fakeClock, nil, plug}
 }
 
 func newTestPods(count int) []*v1.Pod {
@@ -309,7 +309,7 @@ func newTestPods(count int) []*v1.Pod {
 	return pods
 }
 
-var emptyPodUIDs map[types.UID]kubetypes.SyncPodType
+var emptyPodUIDs map[types.UID]riotypes.SyncPodType
 
 func TestSyncLoopAbort(t *testing.T) {
 	testNodelet := newTestNodelet(t, false )
@@ -321,7 +321,7 @@ func TestSyncLoopAbort(t *testing.T) {
 	// the channel close
 	nodelet.resyncInterval = time.Second * 30
 
-	ch := make(chan kubetypes.PodUpdate)
+	ch := make(chan riotypes.PodUpdate)
 	close(ch)
 
 	// sanity check (also prevent this test from hanging in the next step)
@@ -366,11 +366,11 @@ func TestSyncPodsDeletesWhenSourcesAreReady(t *testing.T) {
 	nodelet.sourcesReady = config.NewSourcesReady(func(_ sets.String) bool { return ready })
 
 	fakeRuntime.PodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID:        "12345678",
 			Name:      "foo",
 			Namespace: "new",
-			Containers: []*kubecontainer.Container{
+			Containers: []*riocontainer.Container{
 				{Name: "bar"},
 			},
 		}},
@@ -743,7 +743,7 @@ func updateDiskSpacePolicy(nodelet *Nodelet, mockCadvisor *cadvisortest.Mock, ro
 }
 
 func TestCreateMirrorPod(t *testing.T) {
-	for _, updateType := range []kubetypes.SyncPodType{kubetypes.SyncPodCreate, kubetypes.SyncPodUpdate} {
+	for _, updateType := range []riotypes.SyncPodType{riotypes.SyncPodCreate, riotypes.SyncPodUpdate} {
 		testNodelet := newTestNodelet(t, false )
 		defer testNodelet.Cleanup()
 		testNodelet.fakeCadvisor.On("Start").Return(nil)
@@ -755,16 +755,16 @@ func TestCreateMirrorPod(t *testing.T) {
 		kl := testNodelet.nodelet
 		manager := testNodelet.fakeMirrorClient
 		pod := podWithUidNameNs("12345678", "bar", "foo")
-		pod.Annotations[kubetypes.ConfigSourceAnnotationKey] = "file"
+		pod.Annotations[riotypes.ConfigSourceAnnotationKey] = "file"
 		pods := []*v1.Pod{pod}
 		kl.podManager.SetPods(pods)
 		err := kl.syncPod(syncPodOptions{
 			pod:        pod,
-			podStatus:  &kubecontainer.PodStatus{},
+			podStatus:  &riocontainer.PodStatus{},
 			updateType: updateType,
 		})
 		assert.NoError(t, err)
-		podFullName := kubecontainer.GetPodFullName(pod)
+		podFullName := riocontainer.GetPodFullName(pod)
 		assert.True(t, manager.HasPod(podFullName), "Expected mirror pod %q to be created", podFullName)
 		assert.Equal(t, 1, manager.NumOfPods(), "Expected only 1 mirror pod %q, got %+v", podFullName, manager.GetPods())
 	}
@@ -786,7 +786,7 @@ func TestDeleteOutdatedMirrorPod(t *testing.T) {
 			{Name: "1234", Image: "foo"},
 		},
 	})
-	pod.Annotations[kubetypes.ConfigSourceAnnotationKey] = "file"
+	pod.Annotations[riotypes.ConfigSourceAnnotationKey] = "file"
 
 	// Mirror pod has an outdated spec.
 	mirrorPod := podWithUidNameNsSpec("11111111", "foo", "ns", v1.PodSpec{
@@ -794,19 +794,19 @@ func TestDeleteOutdatedMirrorPod(t *testing.T) {
 			{Name: "1234", Image: "bar"},
 		},
 	})
-	mirrorPod.Annotations[kubetypes.ConfigSourceAnnotationKey] = "api"
-	mirrorPod.Annotations[kubetypes.ConfigMirrorAnnotationKey] = "mirror"
+	mirrorPod.Annotations[riotypes.ConfigSourceAnnotationKey] = "api"
+	mirrorPod.Annotations[riotypes.ConfigMirrorAnnotationKey] = "mirror"
 
 	pods := []*v1.Pod{pod, mirrorPod}
 	kl.podManager.SetPods(pods)
 	err := kl.syncPod(syncPodOptions{
 		pod:        pod,
 		mirrorPod:  mirrorPod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.NoError(t, err)
-	name := kubecontainer.GetPodFullName(pod)
+	name := riocontainer.GetPodFullName(pod)
 	creates, deletes := manager.GetCounts(name)
 	if creates != 1 || deletes != 1 {
 		t.Errorf("expected 1 creation and 1 deletion of %q, got %d, %d", name, creates, deletes)
@@ -830,8 +830,8 @@ func TestDeleteOrphanedMirrorPods(t *testing.T) {
 				Name:      "pod1",
 				Namespace: "ns",
 				Annotations: map[string]string{
-					kubetypes.ConfigSourceAnnotationKey: "api",
-					kubetypes.ConfigMirrorAnnotationKey: "mirror",
+					riotypes.ConfigSourceAnnotationKey: "api",
+					riotypes.ConfigMirrorAnnotationKey: "mirror",
 				},
 			},
 		},
@@ -841,8 +841,8 @@ func TestDeleteOrphanedMirrorPods(t *testing.T) {
 				Name:      "pod2",
 				Namespace: "ns",
 				Annotations: map[string]string{
-					kubetypes.ConfigSourceAnnotationKey: "api",
-					kubetypes.ConfigMirrorAnnotationKey: "mirror",
+					riotypes.ConfigSourceAnnotationKey: "api",
+					riotypes.ConfigMirrorAnnotationKey: "mirror",
 				},
 			},
 		},
@@ -853,7 +853,7 @@ func TestDeleteOrphanedMirrorPods(t *testing.T) {
 	kl.HandlePodCleanups()
 	assert.Len(t, manager.GetPods(), 0, "Expected 0 mirror pods")
 	for _, pod := range orphanPods {
-		name := kubecontainer.GetPodFullName(pod)
+		name := riocontainer.GetPodFullName(pod)
 		creates, deletes := manager.GetCounts(name)
 		if creates != 0 || deletes != 1 {
 			t.Errorf("expected 0 creation and one deletion of %q, got %d, %d", name, creates, deletes)
@@ -871,7 +871,7 @@ func TestGetContainerInfoForMirrorPods(t *testing.T) {
 				Name:      "qux",
 				Namespace: "ns",
 				Annotations: map[string]string{
-					kubetypes.ConfigSourceAnnotationKey: "file",
+					riotypes.ConfigSourceAnnotationKey: "file",
 				},
 			},
 			Spec: v1.PodSpec{
@@ -886,8 +886,8 @@ func TestGetContainerInfoForMirrorPods(t *testing.T) {
 				Name:      "qux",
 				Namespace: "ns",
 				Annotations: map[string]string{
-					kubetypes.ConfigSourceAnnotationKey: "api",
-					kubetypes.ConfigMirrorAnnotationKey: "mirror",
+					riotypes.ConfigSourceAnnotationKey: "api",
+					riotypes.ConfigMirrorAnnotationKey: "mirror",
 				},
 			},
 			Spec: v1.PodSpec{
@@ -915,14 +915,14 @@ func TestGetContainerInfoForMirrorPods(t *testing.T) {
 	nodelet := testNodelet.nodelet
 
 	fakeRuntime.PodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID:        "1234",
 			Name:      "qux",
 			Namespace: "ns",
-			Containers: []*kubecontainer.Container{
+			Containers: []*riocontainer.Container{
 				{
 					Name: "foo",
-					ID:   kubecontainer.ContainerID{Type: "test", ID: containerID},
+					ID:   riocontainer.ContainerID{Type: "test", ID: containerID},
 				},
 			},
 		}},
@@ -949,7 +949,7 @@ func TestHostNetworkAllowed(t *testing.T) {
 
 	capabilities.SetForTests(capabilities.Capabilities{
 		PrivilegedSources: capabilities.PrivilegedSources{
-			HostNetworkSources: []string{kubetypes.ApiserverSource, kubetypes.FileSource},
+			HostNetworkSources: []string{riotypes.ApiserverSource, riotypes.FileSource},
 		},
 	})
 	pod := podWithUidNameNsSpec("12345678", "foo", "new", v1.PodSpec{
@@ -958,13 +958,13 @@ func TestHostNetworkAllowed(t *testing.T) {
 		},
 		HostNetwork: true,
 	})
-	pod.Annotations[kubetypes.ConfigSourceAnnotationKey] = kubetypes.FileSource
+	pod.Annotations[riotypes.ConfigSourceAnnotationKey] = riotypes.FileSource
 
 	nodelet.podManager.SetPods([]*v1.Pod{pod})
 	err := nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.NoError(t, err, "expected pod infra creation to succeed")
 }
@@ -991,12 +991,12 @@ func TestHostNetworkDisallowed(t *testing.T) {
 		},
 		HostNetwork: true,
 	})
-	pod.Annotations[kubetypes.ConfigSourceAnnotationKey] = kubetypes.FileSource
+	pod.Annotations[riotypes.ConfigSourceAnnotationKey] = riotypes.FileSource
 
 	err := nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.Error(t, err, "expected pod infra creation to fail")
 }
@@ -1014,7 +1014,7 @@ func TestHostPIDAllowed(t *testing.T) {
 
 	capabilities.SetForTests(capabilities.Capabilities{
 		PrivilegedSources: capabilities.PrivilegedSources{
-			HostPIDSources: []string{kubetypes.ApiserverSource, kubetypes.FileSource},
+			HostPIDSources: []string{riotypes.ApiserverSource, riotypes.FileSource},
 		},
 	})
 	pod := podWithUidNameNsSpec("12345678", "foo", "new", v1.PodSpec{
@@ -1023,13 +1023,13 @@ func TestHostPIDAllowed(t *testing.T) {
 		},
 		HostPID: true,
 	})
-	pod.Annotations[kubetypes.ConfigSourceAnnotationKey] = kubetypes.FileSource
+	pod.Annotations[riotypes.ConfigSourceAnnotationKey] = riotypes.FileSource
 
 	nodelet.podManager.SetPods([]*v1.Pod{pod})
 	err := nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.NoError(t, err, "expected pod infra creation to succeed")
 }
@@ -1056,12 +1056,12 @@ func TestHostPIDDisallowed(t *testing.T) {
 		},
 		HostPID: true,
 	})
-	pod.Annotations[kubetypes.ConfigSourceAnnotationKey] = kubetypes.FileSource
+	pod.Annotations[riotypes.ConfigSourceAnnotationKey] = riotypes.FileSource
 
 	err := nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.Error(t, err, "expected pod infra creation to fail")
 }
@@ -1079,7 +1079,7 @@ func TestHostIPCAllowed(t *testing.T) {
 
 	capabilities.SetForTests(capabilities.Capabilities{
 		PrivilegedSources: capabilities.PrivilegedSources{
-			HostIPCSources: []string{kubetypes.ApiserverSource, kubetypes.FileSource},
+			HostIPCSources: []string{riotypes.ApiserverSource, riotypes.FileSource},
 		},
 	})
 	pod := podWithUidNameNsSpec("12345678", "foo", "new", v1.PodSpec{
@@ -1088,13 +1088,13 @@ func TestHostIPCAllowed(t *testing.T) {
 		},
 		HostIPC: true,
 	})
-	pod.Annotations[kubetypes.ConfigSourceAnnotationKey] = kubetypes.FileSource
+	pod.Annotations[riotypes.ConfigSourceAnnotationKey] = riotypes.FileSource
 
 	nodelet.podManager.SetPods([]*v1.Pod{pod})
 	err := nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.NoError(t, err, "expected pod infra creation to succeed")
 }
@@ -1121,12 +1121,12 @@ func TestHostIPCDisallowed(t *testing.T) {
 		},
 		HostIPC: true,
 	})
-	pod.Annotations[kubetypes.ConfigSourceAnnotationKey] = kubetypes.FileSource
+	pod.Annotations[riotypes.ConfigSourceAnnotationKey] = riotypes.FileSource
 
 	err := nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.Error(t, err, "expected pod infra creation to fail")
 }
@@ -1155,8 +1155,8 @@ func TestPrivilegeContainerAllowed(t *testing.T) {
 	nodelet.podManager.SetPods([]*v1.Pod{pod})
 	err := nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.NoError(t, err, "expected pod infra creation to succeed")
 }
@@ -1182,8 +1182,8 @@ func TestPrivilegedContainerDisallowed(t *testing.T) {
 
 	err := nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.Error(t, err, "expected pod infra creation to fail")
 }
@@ -1200,7 +1200,7 @@ func TestNetworkErrorsWithoutHostNetwork(t *testing.T) {
 	nodelet.runtimeState.setNetworkState(fmt.Errorf("simulated network error"))
 	capabilities.SetForTests(capabilities.Capabilities{
 		PrivilegedSources: capabilities.PrivilegedSources{
-			HostNetworkSources: []string{kubetypes.ApiserverSource, kubetypes.FileSource},
+			HostNetworkSources: []string{riotypes.ApiserverSource, riotypes.FileSource},
 		},
 	})
 
@@ -1215,17 +1215,17 @@ func TestNetworkErrorsWithoutHostNetwork(t *testing.T) {
 	nodelet.podManager.SetPods([]*v1.Pod{pod})
 	err := nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.Error(t, err, "expected pod with hostNetwork=false to fail when network in error")
 
-	pod.Annotations[kubetypes.ConfigSourceAnnotationKey] = kubetypes.FileSource
+	pod.Annotations[riotypes.ConfigSourceAnnotationKey] = riotypes.FileSource
 	pod.Spec.HostNetwork = true
 	err = nodelet.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodUpdate,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodUpdate,
 	})
 	assert.NoError(t, err, "expected pod with hostNetwork=true to succeed when network in error")
 }
@@ -1277,11 +1277,11 @@ func TestSyncPodsSetStatusToFailedForPodsThatRunTooLong(t *testing.T) {
 	}
 
 	fakeRuntime.PodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID:        "12345678",
 			Name:      "bar",
 			Namespace: "new",
-			Containers: []*kubecontainer.Container{
+			Containers: []*riocontainer.Container{
 				{Name: "foo"},
 			},
 		}},
@@ -1330,11 +1330,11 @@ func TestSyncPodsDoesNotSetPodsThatDidNotRunTooLongToFailed(t *testing.T) {
 	}
 
 	fakeRuntime.PodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID:        "12345678",
 			Name:      "bar",
 			Namespace: "new",
-			Containers: []*kubecontainer.Container{
+			Containers: []*riocontainer.Container{
 				{Name: "foo"},
 			},
 		}},
@@ -1435,7 +1435,7 @@ func TestDoesNotDeletePodDirsIfContainerIsRunning(t *testing.T) {
 	testNodelet.fakeCadvisor.On("MachineInfo").Return(&cadvisorapi.MachineInfo{}, nil)
 	testNodelet.fakeCadvisor.On("ImagesFsInfo").Return(cadvisorapiv2.FsInfo{}, nil)
 	testNodelet.fakeCadvisor.On("RootFsInfo").Return(cadvisorapiv2.FsInfo{}, nil)
-	runningPod := &kubecontainer.Pod{
+	runningPod := &riocontainer.Pod{
 		ID:        "12345678",
 		Name:      "pod1",
 		Namespace: "ns",
@@ -1501,21 +1501,21 @@ func TestGenerateAPIPodStatusWithSortedContainers(t *testing.T) {
 	nodelet := testNodelet.nodelet
 	numContainers := 10
 	expectedOrder := []string{}
-	cStatuses := []*kubecontainer.ContainerStatus{}
+	cStatuses := []*riocontainer.ContainerStatus{}
 	specContainerList := []v1.Container{}
 	for i := 0; i < numContainers; i++ {
 		id := fmt.Sprintf("%v", i)
 		containerName := fmt.Sprintf("%vcontainer", id)
 		expectedOrder = append(expectedOrder, containerName)
-		cStatus := &kubecontainer.ContainerStatus{
-			ID:   kubecontainer.BuildContainerID("test", id),
+		cStatus := &riocontainer.ContainerStatus{
+			ID:   riocontainer.BuildContainerID("test", id),
 			Name: containerName,
 		}
 		// Rearrange container statuses
 		if i%2 == 0 {
 			cStatuses = append(cStatuses, cStatus)
 		} else {
-			cStatuses = append([]*kubecontainer.ContainerStatus{cStatus}, cStatuses...)
+			cStatuses = append([]*riocontainer.ContainerStatus{cStatus}, cStatuses...)
 		}
 		specContainerList = append(specContainerList, v1.Container{Name: containerName})
 	}
@@ -1524,7 +1524,7 @@ func TestGenerateAPIPodStatusWithSortedContainers(t *testing.T) {
 		Containers: specContainerList,
 	}
 
-	status := &kubecontainer.PodStatus{
+	status := &riocontainer.PodStatus{
 		ID:                pod.UID,
 		Name:              pod.Name,
 		Namespace:         pod.Namespace,
@@ -1554,7 +1554,7 @@ func TestGenerateAPIPodStatusWithReasonCache(t *testing.T) {
 	initWaitingReason := "PodInitializing"
 	testTimestamp := time.Unix(123456789, 987654321)
 	testErrorReason := fmt.Errorf("test-error")
-	emptyContainerID := (&kubecontainer.ContainerID{}).String()
+	emptyContainerID := (&riocontainer.ContainerID{}).String()
 	testNodelet := newTestNodelet(t, false )
 	defer testNodelet.Cleanup()
 	testNodelet.fakeCadvisor.On("VersionInfo").Return(&cadvisorapi.VersionInfo{}, nil)
@@ -1565,14 +1565,14 @@ func TestGenerateAPIPodStatusWithReasonCache(t *testing.T) {
 	pod := podWithUidNameNs("12345678", "foo", "new")
 	pod.Spec = v1.PodSpec{RestartPolicy: v1.RestartPolicyOnFailure}
 
-	podStatus := &kubecontainer.PodStatus{
+	podStatus := &riocontainer.PodStatus{
 		ID:        pod.UID,
 		Name:      pod.Name,
 		Namespace: pod.Namespace,
 	}
 	tests := []struct {
 		containers    []v1.Container
-		statuses      []*kubecontainer.ContainerStatus
+		statuses      []*riocontainer.ContainerStatus
 		reasons       map[string]error
 		oldStatuses   []v1.ContainerStatus
 		expectedState map[string]v1.ContainerState
@@ -1584,7 +1584,7 @@ func TestGenerateAPIPodStatusWithReasonCache(t *testing.T) {
 		// old status from apiserver.
 		{
 			containers: []v1.Container{{Name: "without-old-record"}, {Name: "with-old-record"}},
-			statuses:   []*kubecontainer.ContainerStatus{},
+			statuses:   []*riocontainer.ContainerStatus{},
 			reasons:    map[string]error{},
 			oldStatuses: []v1.ContainerStatus{{
 				Name:                 "with-old-record",
@@ -1613,15 +1613,15 @@ func TestGenerateAPIPodStatusWithReasonCache(t *testing.T) {
 		// For running container, State should be Running, LastTerminationState should be retrieved from latest terminated status.
 		{
 			containers: []v1.Container{{Name: "running"}},
-			statuses: []*kubecontainer.ContainerStatus{
+			statuses: []*riocontainer.ContainerStatus{
 				{
 					Name:      "running",
-					State:     kubecontainer.ContainerStateRunning,
+					State:     riocontainer.ContainerStateRunning,
 					StartedAt: testTimestamp,
 				},
 				{
 					Name:     "running",
-					State:    kubecontainer.ContainerStateExited,
+					State:    riocontainer.ContainerStateExited,
 					ExitCode: 1,
 				},
 			},
@@ -1649,35 +1649,35 @@ func TestGenerateAPIPodStatusWithReasonCache(t *testing.T) {
 		// terminated status.
 		{
 			containers: []v1.Container{{Name: "without-reason"}, {Name: "with-reason"}},
-			statuses: []*kubecontainer.ContainerStatus{
+			statuses: []*riocontainer.ContainerStatus{
 				{
 					Name:     "without-reason",
-					State:    kubecontainer.ContainerStateExited,
+					State:    riocontainer.ContainerStateExited,
 					ExitCode: 1,
 				},
 				{
 					Name:     "with-reason",
-					State:    kubecontainer.ContainerStateExited,
+					State:    riocontainer.ContainerStateExited,
 					ExitCode: 2,
 				},
 				{
 					Name:     "without-reason",
-					State:    kubecontainer.ContainerStateExited,
+					State:    riocontainer.ContainerStateExited,
 					ExitCode: 3,
 				},
 				{
 					Name:     "with-reason",
-					State:    kubecontainer.ContainerStateExited,
+					State:    riocontainer.ContainerStateExited,
 					ExitCode: 4,
 				},
 				{
 					Name:     "succeed",
-					State:    kubecontainer.ContainerStateExited,
+					State:    riocontainer.ContainerStateExited,
 					ExitCode: 0,
 				},
 				{
 					Name:     "succeed",
-					State:    kubecontainer.ContainerStateExited,
+					State:    riocontainer.ContainerStateExited,
 					ExitCode: 5,
 				},
 			},
@@ -1744,7 +1744,7 @@ func TestGenerateAPIPodStatusWithReasonCache(t *testing.T) {
 // Test generateAPIPodStatus with different restart policies.
 func TestGenerateAPIPodStatusWithDifferentRestartPolicies(t *testing.T) {
 	testErrorReason := fmt.Errorf("test-error")
-	emptyContainerID := (&kubecontainer.ContainerID{}).String()
+	emptyContainerID := (&riocontainer.ContainerID{}).String()
 	testNodelet := newTestNodelet(t, false )
 	defer testNodelet.Cleanup()
 	testNodelet.fakeCadvisor.On("VersionInfo").Return(&cadvisorapi.VersionInfo{}, nil)
@@ -1754,29 +1754,29 @@ func TestGenerateAPIPodStatusWithDifferentRestartPolicies(t *testing.T) {
 	nodelet := testNodelet.nodelet
 	pod := podWithUidNameNs("12345678", "foo", "new")
 	containers := []v1.Container{{Name: "succeed"}, {Name: "failed"}}
-	podStatus := &kubecontainer.PodStatus{
+	podStatus := &riocontainer.PodStatus{
 		ID:        pod.UID,
 		Name:      pod.Name,
 		Namespace: pod.Namespace,
-		ContainerStatuses: []*kubecontainer.ContainerStatus{
+		ContainerStatuses: []*riocontainer.ContainerStatus{
 			{
 				Name:     "succeed",
-				State:    kubecontainer.ContainerStateExited,
+				State:    riocontainer.ContainerStateExited,
 				ExitCode: 0,
 			},
 			{
 				Name:     "failed",
-				State:    kubecontainer.ContainerStateExited,
+				State:    riocontainer.ContainerStateExited,
 				ExitCode: 1,
 			},
 			{
 				Name:     "succeed",
-				State:    kubecontainer.ContainerStateExited,
+				State:    riocontainer.ContainerStateExited,
 				ExitCode: 2,
 			},
 			{
 				Name:     "failed",
-				State:    kubecontainer.ContainerStateExited,
+				State:    riocontainer.ContainerStateExited,
 				ExitCode: 3,
 			},
 		},
@@ -2024,7 +2024,7 @@ func TestGenerateAPIPodStatusInvokesPodSyncHandlers(t *testing.T) {
 	pod := newTestPods(1)[0]
 	podsToEvict := []*v1.Pod{pod}
 	nodelet.AddPodSyncHandler(&testPodSyncHandler{podsToEvict, "Evicted", "because"})
-	status := &kubecontainer.PodStatus{
+	status := &riocontainer.PodStatus{
 		ID:        pod.UID,
 		Name:      pod.Name,
 		Namespace: pod.Namespace,
@@ -2051,10 +2051,10 @@ func TestSyncPodKillPod(t *testing.T) {
 	gracePeriodOverride := int64(0)
 	err := kl.syncPod(syncPodOptions{
 		pod:        pod,
-		podStatus:  &kubecontainer.PodStatus{},
-		updateType: kubetypes.SyncPodKill,
+		podStatus:  &riocontainer.PodStatus{},
+		updateType: riotypes.SyncPodKill,
 		killPodOptions: &KillPodOptions{
-			PodStatusFunc: func(p *v1.Pod, podStatus *kubecontainer.PodStatus) v1.PodStatus {
+			PodStatusFunc: func(p *v1.Pod, podStatus *riocontainer.PodStatus) v1.PodStatus {
 				return v1.PodStatus{
 					Phase:   v1.PodFailed,
 					Reason:  "reason",
@@ -2074,7 +2074,7 @@ func TestSyncPodKillPod(t *testing.T) {
 func waitForVolumeUnmount(
 	volumeManager nodeletvolume.VolumeManager,
 	pod *v1.Pod) error {
-	var podVolumes kubecontainer.VolumeMap
+	var podVolumes riocontainer.VolumeMap
 	err := retryWithExponentialBackOff(
 		time.Duration(50*time.Millisecond),
 		func() (bool, error) {

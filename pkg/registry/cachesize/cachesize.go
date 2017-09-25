@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-//use for --watch-cache-sizes param of kube-apiserver
+//use for --watch-cache-sizes param of rio-apiserver
 //make watch cache size of resources configurable
 package cachesize
 

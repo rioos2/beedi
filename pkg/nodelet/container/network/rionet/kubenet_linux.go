@@ -1,22 +1,8 @@
 // +build linux
 
-/*
-Copyright 2014 The Kubernetes Authors.
+// Copyright (c) 2017 RioCorp Inc.
 
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-
-package kubenet
+package rionet
 
 import (
 	"fmt"
@@ -39,7 +25,7 @@ import (
 	utilnet "k8s.io/apimachinery/pkg/util/net"
 	utilsets "k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	"gitlab.com/rioos/beedi/pkg/util/bandwidth"
@@ -66,17 +52,17 @@ const (
 	privateMACPrefix = "0a:58"
 
 	// ebtables Chain to store dedup rules
-	dedupChain = utilebtables.Chain("KUBE-DEDUP")
+	dedupChain = utilebtables.Chain("RIO-DEDUP")
 
 	// defaultIPAMDir is the default location for the checkpoint files stored by host-local ipam
 	// https://github.com/containernetworking/cni/tree/master/plugins/ipam/host-local#backends
 	defaultIPAMDir = "/var/lib/cni/networks"
 )
 
-// CNI plugins required by kubenet in /opt/cni/bin or vendor directory
+// CNI plugins required by rionet in /opt/cni/bin or vendor directory
 var requiredCNIPlugins = [...]string{"bridge", "host-local", "loopback"}
 
-type kubenetNetworkPlugin struct {
+type rionetNetworkPlugin struct {
 	network.NoopNetworkPlugin
 
 	host            network.Host
@@ -85,12 +71,12 @@ type kubenetNetworkPlugin struct {
 	cniConfig       libcni.CNI
 	bandwidthShaper bandwidth.BandwidthShaper
 	mu              sync.Mutex //Mutex for protecting podIPs map, netConfig, and shaper initialization
-	podIPs          map[kubecontainer.ContainerID]string
+	podIPs          map[riocontainer.ContainerID]string
 	mtu             int
 	execer          utilexec.Interface
 	nsenterPath     string
 	hairpinMode     componentconfig.HairpinMode
-	// kubenet can use either hostportSyncer and hostportManager to implement hostports
+	// rionet can use either hostportSyncer and hostportManager to implement hostports
 	// Currently, if network host supports legacy features, hostportSyncer will be used,
 	// otherwise, hostportManager will be used.
 	hostportSyncer  hostport.HostportSyncer
@@ -99,7 +85,7 @@ type kubenetNetworkPlugin struct {
 	sysctl          utilsysctl.Interface
 	ebtables        utilebtables.Interface
 	// vendorDir is passed by nodelet network-plugin-dir parameter.
-	// kubenet will search for cni binaries in DefaultCNIDir first, then continue to vendorDir.
+	// rionet will search for cni binaries in DefaultCNIDir first, then continue to vendorDir.
 	vendorDir         string
 	nonMasqueradeCIDR string
 	podCidr           string
@@ -112,8 +98,8 @@ func NewPlugin(networkPluginDir string) network.NetworkPlugin {
 	dbus := utildbus.New()
 	sysctl := utilsysctl.New()
 	iptInterface := utiliptables.New(execer, dbus, protocol)
-	return &kubenetNetworkPlugin{
-		podIPs:            make(map[kubecontainer.ContainerID]string),
+	return &rionetNetworkPlugin{
+		podIPs:            make(map[riocontainer.ContainerID]string),
 		execer:            utilexec.New(),
 		iptables:          iptInterface,
 		sysctl:            sysctl,
@@ -124,7 +110,7 @@ func NewPlugin(networkPluginDir string) network.NetworkPlugin {
 	}
 }
 
-func (plugin *kubenetNetworkPlugin) Init(host network.Host, hairpinMode componentconfig.HairpinMode, nonMasqueradeCIDR string, mtu int) error {
+func (plugin *rionetNetworkPlugin) Init(host network.Host, hairpinMode componentconfig.HairpinMode, nonMasqueradeCIDR string, mtu int) error {
 	plugin.host = host
 	plugin.hairpinMode = hairpinMode
 	plugin.nonMasqueradeCIDR = nonMasqueradeCIDR
@@ -145,7 +131,7 @@ func (plugin *kubenetNetworkPlugin) Init(host network.Host, hairpinMode componen
 	}
 
 	// Since this plugin uses a Linux bridge, set bridge-nf-call-iptables=1
-	// is necessary to ensure kube-proxy functions correctly.
+	// is necessary to ensure rio-proxy functions correctly.
 	//
 	// This will return an error on older kernel version (< 3.18) as the module
 	// was built-in, we simply ignore the error here. A better thing to do is
@@ -158,7 +144,7 @@ func (plugin *kubenetNetworkPlugin) Init(host network.Host, hairpinMode componen
 
 	plugin.loConfig, err = libcni.ConfFromBytes([]byte(`{
   "cniVersion": "0.1.0",
-  "name": "kubenet-loopback",
+  "name": "rionet-loopback",
   "type": "loopback"
 }`))
 	if err != nil {
@@ -177,11 +163,11 @@ func (plugin *kubenetNetworkPlugin) Init(host network.Host, hairpinMode componen
 	return nil
 }
 
-// TODO: move thic logic into cni bridge plugin and remove this from kubenet
-func (plugin *kubenetNetworkPlugin) ensureMasqRule() error {
+// TODO: move thic logic into cni bridge plugin and remove this from rionet
+func (plugin *rionetNetworkPlugin) ensureMasqRule() error {
 	if plugin.nonMasqueradeCIDR != "0.0.0.0/0" {
 		if _, err := plugin.iptables.EnsureRule(utiliptables.Append, utiliptables.TableNAT, utiliptables.ChainPostrouting,
-			"-m", "comment", "--comment", "kubenet: SNAT for outbound traffic from cluster",
+			"-m", "comment", "--comment", "rionet: SNAT for outbound traffic from cluster",
 			"-m", "addrtype", "!", "--dst-type", "LOCAL",
 			"!", "-d", plugin.nonMasqueradeCIDR,
 			"-j", "MASQUERADE"); err != nil {
@@ -217,7 +203,7 @@ func findMinMTU() (*net.Interface, error) {
 
 const NET_CONFIG_TEMPLATE = `{
   "cniVersion": "0.1.0",
-  "name": "kubenet",
+  "name": "rionet",
   "type": "bridge",
   "bridge": "%s",
   "mtu": %d,
@@ -235,7 +221,7 @@ const NET_CONFIG_TEMPLATE = `{
   }
 }`
 
-func (plugin *kubenetNetworkPlugin) Event(name string, details map[string]interface{}) {
+func (plugin *rionetNetworkPlugin) Event(name string, details map[string]interface{}) {
 	if name != network.NET_PLUGIN_EVENT_POD_CIDR_CHANGE {
 		return
 	}
@@ -280,7 +266,7 @@ func (plugin *kubenetNetworkPlugin) Event(name string, details map[string]interf
 	}
 }
 
-func (plugin *kubenetNetworkPlugin) clearBridgeAddressesExcept(keep *net.IPNet) {
+func (plugin *rionetNetworkPlugin) clearBridgeAddressesExcept(keep *net.IPNet) {
 	bridge, err := netlink.LinkByName(BridgeName)
 	if err != nil {
 		return
@@ -299,18 +285,18 @@ func (plugin *kubenetNetworkPlugin) clearBridgeAddressesExcept(keep *net.IPNet) 
 	}
 }
 
-func (plugin *kubenetNetworkPlugin) Name() string {
-	return KubenetPluginName
+func (plugin *rionetNetworkPlugin) Name() string {
+	return RionetPluginName
 }
 
-func (plugin *kubenetNetworkPlugin) Capabilities() utilsets.Int {
+func (plugin *rionetNetworkPlugin) Capabilities() utilsets.Int {
 	return utilsets.NewInt()
 }
 
 // setup sets up networking through CNI using the given ns/name and sandbox ID.
 // TODO: Don't pass the pod to this method, it only needs it for bandwidth
 // shaping and hostport management.
-func (plugin *kubenetNetworkPlugin) setup(namespace string, name string, id kubecontainer.ContainerID, pod *v1.Pod, annotations map[string]string) error {
+func (plugin *rionetNetworkPlugin) setup(namespace string, name string, id riocontainer.ContainerID, pod *v1.Pod, annotations map[string]string) error {
 	// Bring up container loopback interface
 	if _, err := plugin.addContainerToNetwork(plugin.loConfig, "lo", namespace, name, id); err != nil {
 		return err
@@ -414,7 +400,7 @@ func (plugin *kubenetNetworkPlugin) setup(namespace string, name string, id kube
 	return nil
 }
 
-func (plugin *kubenetNetworkPlugin) SetUpPod(namespace string, name string, id kubecontainer.ContainerID, annotations map[string]string) error {
+func (plugin *rionetNetworkPlugin) SetUpPod(namespace string, name string, id riocontainer.ContainerID, annotations map[string]string) error {
 	plugin.mu.Lock()
 	defer plugin.mu.Unlock()
 
@@ -430,7 +416,7 @@ func (plugin *kubenetNetworkPlugin) SetUpPod(namespace string, name string, id k
 	}
 
 	if err := plugin.Status(); err != nil {
-		return fmt.Errorf("Kubenet cannot SetUpPod: %v", err)
+		return fmt.Errorf("Rionet cannot SetUpPod: %v", err)
 	}
 
 	if err := plugin.setup(namespace, name, id, pod, annotations); err != nil {
@@ -443,7 +429,7 @@ func (plugin *kubenetNetworkPlugin) SetUpPod(namespace string, name string, id k
 
 		// TODO(#34278): Figure out if we need IP GC through the cri.
 		// The cri should always send us teardown events for stale sandboxes,
-		// this obviates the need for GC in the common case, for kubenet.
+		// this obviates the need for GC in the common case, for rionet.
 		if plugin.host.SupportsLegacyFeatures() {
 
 			// TODO: Remove this hack once we've figured out how to retrieve the netns
@@ -468,7 +454,7 @@ func (plugin *kubenetNetworkPlugin) SetUpPod(namespace string, name string, id k
 
 // Tears down as much of a pod's network as it can even if errors occur.  Returns
 // an aggregate error composed of all errors encountered during the teardown.
-func (plugin *kubenetNetworkPlugin) teardown(namespace string, name string, id kubecontainer.ContainerID, podIP string) error {
+func (plugin *rionetNetworkPlugin) teardown(namespace string, name string, id riocontainer.ContainerID, podIP string) error {
 	errList := []error{}
 
 	if podIP != "" {
@@ -485,7 +471,7 @@ func (plugin *kubenetNetworkPlugin) teardown(namespace string, name string, id k
 	if err := plugin.delContainerFromNetwork(plugin.netConfig, network.DefaultInterfaceName, namespace, name, id); err != nil {
 		// This is to prevent returning error when TearDownPod is called twice on the same pod. This helps to reduce event pollution.
 		if podIP != "" {
-			glog.Warningf("Failed to delete container from kubenet: %v", err)
+			glog.Warningf("Failed to delete container from rionet: %v", err)
 		} else {
 			errList = append(errList, err)
 		}
@@ -519,7 +505,7 @@ func (plugin *kubenetNetworkPlugin) teardown(namespace string, name string, id k
 	return utilerrors.NewAggregate(errList)
 }
 
-func (plugin *kubenetNetworkPlugin) TearDownPod(namespace string, name string, id kubecontainer.ContainerID) error {
+func (plugin *rionetNetworkPlugin) TearDownPod(namespace string, name string, id riocontainer.ContainerID) error {
 	plugin.mu.Lock()
 	defer plugin.mu.Unlock()
 
@@ -529,7 +515,7 @@ func (plugin *kubenetNetworkPlugin) TearDownPod(namespace string, name string, i
 	}()
 
 	if plugin.netConfig == nil {
-		return fmt.Errorf("Kubenet needs a PodCIDR to tear down pods")
+		return fmt.Errorf("Rionet needs a PodCIDR to tear down pods")
 	}
 
 	// no cached IP is Ok during teardown
@@ -548,17 +534,17 @@ func (plugin *kubenetNetworkPlugin) TearDownPod(namespace string, name string, i
 
 // TODO: Use the addToNetwork function to obtain the IP of the Pod. That will assume idempotent ADD call to the plugin.
 // Also fix the runtime's call to Status function to be done only in the case that the IP is lost, no need to do periodic calls
-func (plugin *kubenetNetworkPlugin) GetPodNetworkStatus(namespace string, name string, id kubecontainer.ContainerID) (*network.PodNetworkStatus, error) {
+func (plugin *rionetNetworkPlugin) GetPodNetworkStatus(namespace string, name string, id riocontainer.ContainerID) (*network.PodNetworkStatus, error) {
 	plugin.mu.Lock()
 	defer plugin.mu.Unlock()
-	// Assuming the ip of pod does not change. Try to retrieve ip from kubenet map first.
+	// Assuming the ip of pod does not change. Try to retrieve ip from rionet map first.
 	if podIP, ok := plugin.podIPs[id]; ok {
 		return &network.PodNetworkStatus{IP: net.ParseIP(podIP)}, nil
 	}
 
 	netnsPath, err := plugin.host.GetNetNS(id.ID)
 	if err != nil {
-		return nil, fmt.Errorf("Kubenet failed to retrieve network namespace path: %v", err)
+		return nil, fmt.Errorf("Rionet failed to retrieve network namespace path: %v", err)
 	}
 	if netnsPath == "" {
 		return nil, fmt.Errorf("Cannot find the network namespace, skipping pod network status for container %q", id)
@@ -572,20 +558,20 @@ func (plugin *kubenetNetworkPlugin) GetPodNetworkStatus(namespace string, name s
 	return &network.PodNetworkStatus{IP: ip}, nil
 }
 
-func (plugin *kubenetNetworkPlugin) Status() error {
+func (plugin *rionetNetworkPlugin) Status() error {
 	// Can't set up pods if we don't have a PodCIDR yet
 	if plugin.netConfig == nil {
-		return fmt.Errorf("Kubenet does not have netConfig. This is most likely due to lack of PodCIDR")
+		return fmt.Errorf("Rionet does not have netConfig. This is most likely due to lack of PodCIDR")
 	}
 
 	if !plugin.checkCNIPlugin() {
-		return fmt.Errorf("could not locate kubenet required CNI plugins %v at %q or %q", requiredCNIPlugins, DefaultCNIDir, plugin.vendorDir)
+		return fmt.Errorf("could not locate rionet required CNI plugins %v at %q or %q", requiredCNIPlugins, DefaultCNIDir, plugin.vendorDir)
 	}
 	return nil
 }
 
-// checkCNIPlugin returns if all kubenet required cni plugins can be found at /opt/cni/bin or user specifed NetworkPluginDir.
-func (plugin *kubenetNetworkPlugin) checkCNIPlugin() bool {
+// checkCNIPlugin returns if all rionet required cni plugins can be found at /opt/cni/bin or user specifed NetworkPluginDir.
+func (plugin *rionetNetworkPlugin) checkCNIPlugin() bool {
 	if plugin.checkCNIPluginInDir(DefaultCNIDir) || plugin.checkCNIPluginInDir(plugin.vendorDir) {
 		return true
 	}
@@ -593,7 +579,7 @@ func (plugin *kubenetNetworkPlugin) checkCNIPlugin() bool {
 }
 
 // checkCNIPluginInDir returns if all required cni plugins are placed in dir
-func (plugin *kubenetNetworkPlugin) checkCNIPluginInDir(dir string) bool {
+func (plugin *rionetNetworkPlugin) checkCNIPluginInDir(dir string) bool {
 	files, err := ioutil.ReadDir(dir)
 	if err != nil {
 		return false
@@ -614,8 +600,8 @@ func (plugin *kubenetNetworkPlugin) checkCNIPluginInDir(dir string) bool {
 }
 
 // getNonExitedPods returns a list of pods that have at least one running container.
-func (plugin *kubenetNetworkPlugin) getNonExitedPods() ([]*kubecontainer.Pod, error) {
-	ret := []*kubecontainer.Pod{}
+func (plugin *rionetNetworkPlugin) getNonExitedPods() ([]*riocontainer.Pod, error) {
+	ret := []*riocontainer.Pod{}
 	pods, err := plugin.host.GetRuntime().GetPods(true)
 	if err != nil {
 		return nil, fmt.Errorf("Failed to retrieve pods from runtime: %v", err)
@@ -629,7 +615,7 @@ func (plugin *kubenetNetworkPlugin) getNonExitedPods() ([]*kubecontainer.Pod, er
 	return ret, nil
 }
 
-func (plugin *kubenetNetworkPlugin) getPodPortMappings() ([]*hostport.PodPortMapping, error) {
+func (plugin *rionetNetworkPlugin) getPodPortMappings() ([]*hostport.PodPortMapping, error) {
 	pods, err := plugin.getNonExitedPods()
 	if err != nil {
 		return nil, err
@@ -656,15 +642,15 @@ func (plugin *kubenetNetworkPlugin) getPodPortMappings() ([]*hostport.PodPortMap
 }
 
 // ipamGarbageCollection will release unused IP.
-// kubenet uses the CNI bridge plugin, which stores allocated ips on file. Each
+// rionet uses the CNI bridge plugin, which stores allocated ips on file. Each
 // file created under defaultIPAMDir has the format: ip/container-hash. So this
 // routine looks for hashes that are not reported by the currently running docker,
 // and invokes DelNetwork on each one. Note that this will only work for the
 // current CNI bridge plugin, because we have no way of finding the NetNs.
-func (plugin *kubenetNetworkPlugin) ipamGarbageCollection() {
+func (plugin *rionetNetworkPlugin) ipamGarbageCollection() {
 	glog.V(2).Infof("Starting IP garbage collection")
 
-	ipamDir := filepath.Join(defaultIPAMDir, KubenetPluginName)
+	ipamDir := filepath.Join(defaultIPAMDir, RionetPluginName)
 	files, err := ioutil.ReadDir(ipamDir)
 	if err != nil {
 		glog.Errorf("Failed to list files in %q: %v", ipamDir, err)
@@ -727,24 +713,24 @@ func (plugin *kubenetNetworkPlugin) ipamGarbageCollection() {
 }
 
 // podIsExited returns true if the pod is exited (all containers inside are exited).
-func podIsExited(p *kubecontainer.Pod) bool {
+func podIsExited(p *riocontainer.Pod) bool {
 	for _, c := range p.Containers {
-		if c.State != kubecontainer.ContainerStateExited {
+		if c.State != riocontainer.ContainerStateExited {
 			return false
 		}
 	}
 	for _, c := range p.Sandboxes {
-		if c.State != kubecontainer.ContainerStateExited {
+		if c.State != riocontainer.ContainerStateExited {
 			return false
 		}
 	}
 	return true
 }
 
-func (plugin *kubenetNetworkPlugin) buildCNIRuntimeConf(ifName string, id kubecontainer.ContainerID, needNetNs bool) (*libcni.RuntimeConf, error) {
+func (plugin *rionetNetworkPlugin) buildCNIRuntimeConf(ifName string, id riocontainer.ContainerID, needNetNs bool) (*libcni.RuntimeConf, error) {
 	netnsPath, err := plugin.host.GetNetNS(id.ID)
 	if needNetNs && err != nil {
-		glog.Errorf("Kubenet failed to retrieve network namespace path: %v", err)
+		glog.Errorf("Rionet failed to retrieve network namespace path: %v", err)
 	}
 
 	return &libcni.RuntimeConf{
@@ -754,7 +740,7 @@ func (plugin *kubenetNetworkPlugin) buildCNIRuntimeConf(ifName string, id kubeco
 	}, nil
 }
 
-func (plugin *kubenetNetworkPlugin) addContainerToNetwork(config *libcni.NetworkConfig, ifName, namespace, name string, id kubecontainer.ContainerID) (cnitypes.Result, error) {
+func (plugin *rionetNetworkPlugin) addContainerToNetwork(config *libcni.NetworkConfig, ifName, namespace, name string, id riocontainer.ContainerID) (cnitypes.Result, error) {
 	rt, err := plugin.buildCNIRuntimeConf(ifName, id, true)
 	if err != nil {
 		return nil, fmt.Errorf("Error building CNI config: %v", err)
@@ -768,7 +754,7 @@ func (plugin *kubenetNetworkPlugin) addContainerToNetwork(config *libcni.Network
 	return res, nil
 }
 
-func (plugin *kubenetNetworkPlugin) delContainerFromNetwork(config *libcni.NetworkConfig, ifName, namespace, name string, id kubecontainer.ContainerID) error {
+func (plugin *rionetNetworkPlugin) delContainerFromNetwork(config *libcni.NetworkConfig, ifName, namespace, name string, id riocontainer.ContainerID) error {
 	rt, err := plugin.buildCNIRuntimeConf(ifName, id, false)
 	if err != nil {
 		return fmt.Errorf("Error building CNI config: %v", err)
@@ -784,7 +770,7 @@ func (plugin *kubenetNetworkPlugin) delContainerFromNetwork(config *libcni.Netwo
 // shaper retrieves the bandwidth shaper and, if it hasn't been fetched before,
 // initializes it and ensures the bridge is appropriately configured
 // This function should only be called while holding the `plugin.mu` lock
-func (plugin *kubenetNetworkPlugin) shaper() bandwidth.BandwidthShaper {
+func (plugin *rionetNetworkPlugin) shaper() bandwidth.BandwidthShaper {
 	if plugin.bandwidthShaper == nil {
 		plugin.bandwidthShaper = bandwidth.NewTCShaper(BridgeName)
 		plugin.bandwidthShaper.ReconcileInterface()
@@ -793,7 +779,7 @@ func (plugin *kubenetNetworkPlugin) shaper() bandwidth.BandwidthShaper {
 }
 
 //TODO: make this into a goroutine and rectify the dedup rules periodically
-func (plugin *kubenetNetworkPlugin) syncEbtablesDedupRules(macAddr net.HardwareAddr) {
+func (plugin *rionetNetworkPlugin) syncEbtablesDedupRules(macAddr net.HardwareAddr) {
 	if plugin.ebtables == nil {
 		plugin.ebtables = utilebtables.New(plugin.execer)
 		glog.V(3).Infof("Flushing dedup chain")
