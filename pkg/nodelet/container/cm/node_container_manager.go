@@ -109,14 +109,14 @@ func (cm *containerManagerImpl) enforceNodeAllocatableCgroups() error {
 		}
 		cm.recorder.Eventf(nodeRef, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on system reserved cgroup %v", nc.SystemReservedCgroupName)
 	}
-	if nc.EnforceNodeAllocatable.Has(KubeReservedEnforcementKey) {
-		glog.V(2).Infof("Enforcing kube reserved on cgroup %q with limits: %+v", nc.KubeReservedCgroupName, nc.KubeReserved)
-		if err := enforceExistingCgroup(cm.cgroupManager, nc.KubeReservedCgroupName, nc.KubeReserved); err != nil {
-			message := fmt.Sprintf("Failed to enforce Kube Reserved Cgroup Limits on %q: %v", nc.KubeReservedCgroupName, err)
+	if nc.EnforceNodeAllocatable.Has(RioOSReservedEnforcementKey) {
+		glog.V(2).Infof("Enforcing kube reserved on cgroup %q with limits: %+v", nc.RioOSReservedCgroupName, nc.RioOSReserved)
+		if err := enforceExistingCgroup(cm.cgroupManager, nc.RioOSReservedCgroupName, nc.RioOSReserved); err != nil {
+			message := fmt.Sprintf("Failed to enforce Kube Reserved Cgroup Limits on %q: %v", nc.RioOSReservedCgroupName, err)
 			cm.recorder.Event(nodeRef, v1.EventTypeWarning, events.FailedNodeAllocatableEnforcement, message)
 			return fmt.Errorf(message)
 		}
-		cm.recorder.Eventf(nodeRef, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on kube reserved cgroup %v", nc.KubeReservedCgroupName)
+		cm.recorder.Eventf(nodeRef, v1.EventTypeNormal, events.SuccessfulNodeAllocatableEnforcement, "Updated limits on kube reserved cgroup %v", nc.RioOSReservedCgroupName)
 	}
 	return nil
 }
@@ -167,8 +167,8 @@ func (cm *containerManagerImpl) getNodeAllocatableAbsolute() v1.ResourceList {
 		if cm.NodeConfig.SystemReserved != nil {
 			value.Sub(cm.NodeConfig.SystemReserved[k])
 		}
-		if cm.NodeConfig.KubeReserved != nil {
-			value.Sub(cm.NodeConfig.KubeReserved[k])
+		if cm.NodeConfig.RioOSReserved != nil {
+			value.Sub(cm.NodeConfig.RioOSReserved[k])
 		}
 		if value.Sign() < 0 {
 			// Negative Allocatable resources don't make sense.
@@ -189,8 +189,8 @@ func (cm *containerManagerImpl) GetNodeAllocatableReservation() v1.ResourceList 
 		if cm.NodeConfig.SystemReserved != nil {
 			value.Add(cm.NodeConfig.SystemReserved[k])
 		}
-		if cm.NodeConfig.KubeReserved != nil {
-			value.Add(cm.NodeConfig.KubeReserved[k])
+		if cm.NodeConfig.RioOSReserved != nil {
+			value.Add(cm.NodeConfig.RioOSReserved[k])
 		}
 		if evictionReservation != nil {
 			value.Add(evictionReservation[k])

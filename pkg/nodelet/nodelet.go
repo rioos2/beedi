@@ -170,14 +170,15 @@ const (
 	DefaultRuntime  = "dockercontainer"
 
 	libvirtUri = "qemu:///system"
-	pool =  "default"
+
+	pool =  "virtimages"
+
 	imageDownloadProtocol = "https"
 	// storageBackend := "dir"
 
 	// boltPath := "/var/lib/virtlet/virtlet.db"
 	listen = "/run/virtlet.sock"
 	// cniPluginsDir = "/opt/cni/bin"
-	//
 	// cniConfigsDir =  "/etc/cni/net.d"
 
 	rawDevices = "loop*"
@@ -275,17 +276,17 @@ func makePodSourceConfig(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps
 
 	// source of all configuration
 	cfg := config.NewPodConfig(config.PodConfigNotificationIncremental, nodeDeps.Recorder)
-	// define file config source
-	if nodeCfg.PodManifestPath != "" {
-		glog.Infof("Adding manifest file: %v", nodeCfg.PodManifestPath)
-		config.NewSourceFile(nodeCfg.PodManifestPath, nodeName, nodeCfg.FileCheckFrequency.Duration, cfg.Channel(nodetypes.FileSource))
-	}
+	// // define file config source
+	// if nodeCfg.PodManifestPath != "" {
+	// 	glog.Infof("Adding manifest file: %v", nodeCfg.PodManifestPath)
+	// 	config.NewSourceFile(nodeCfg.PodManifestPath, nodeName, nodeCfg.FileCheckFrequency.Duration, cfg.Channel(nodetypes.FileSource))
+	// }
 
-	// define url config source
-	if nodeCfg.ManifestURL != "" {
-		glog.Infof("Adding manifest url %q with HTTP header %v", nodeCfg.ManifestURL, manifestURLHeader)
-		config.NewSourceURL(nodeCfg.ManifestURL, manifestURLHeader, nodeName, nodeCfg.HTTPCheckFrequency.Duration, cfg.Channel(nodetypes.HTTPSource))
-	}
+	// // define url config source
+	// if nodeCfg.ManifestURL != "" {
+	// 	glog.Infof("Adding manifest url %q with HTTP header %v", nodeCfg.ManifestURL, manifestURLHeader)
+	// 	config.NewSourceURL(nodeCfg.ManifestURL, manifestURLHeader, nodeName, nodeCfg.HTTPCheckFrequency.Duration, cfg.Channel(nodetypes.HTTPSource))
+	// }
 	if nodeDeps.KubeClient != nil {
 		glog.Infof("Watching apiserver")
 		config.NewSourceApiserver(nodeDeps.KubeClient, nodeName, cfg.Channel(nodetypes.ApiserverSource))

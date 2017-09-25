@@ -61,8 +61,8 @@ func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
 
 	rioconfig.ContentType = s.ContentType
 	// Override rioconfig qps/burst settings from flags
-	rioconfig.QPS = s.KubeAPIQPS
-	rioconfig.Burst = int(s.KubeAPIBurst)
+	rioconfig.QPS = s.RioOSAPIQPS
+	rioconfig.Burst = int(s.RioOSAPIBurst)
 
 	cli, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "leader-election"))
 	if err != nil {

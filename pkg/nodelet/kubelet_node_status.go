@@ -1,4 +1,5 @@
 /* Copyright (c) 2017 The RioCorp. */
+
 package nodelet
 
 import (
@@ -686,7 +687,7 @@ func (kl *Nodelet) setNodeStatusInfo(node *v1.Node) {
 	kl.setNodeStatusMachineInfo(node)
 	kl.setNodeStatusVersionInfo(node)
 	kl.setNodeStatusDaemonEndpoints(node)
-	kl.setNodeStatusImages(node)
+	// kl.setNodeStatusImages(node)
 	kl.setNodeStatusGoRuntime(node)
 }
 

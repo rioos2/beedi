@@ -30,7 +30,7 @@ Read the design documentation for information about the certificate keys.
 A controller manager that interfaces with the api-server
 
 ```
-./_outputs/rio-controller-manager --api-server=http://192.168.2.4:9636 --v=4
+./_outputs/rioos-controller-manager --api-server=http://192.168.2.4:9636 --v=4
 
 ```
 
@@ -39,7 +39,7 @@ A controller manager that interfaces with the api-server
 A scheduler that scheduler the request in the node.
 
 ```
-_outputs/rio-scheduler --api-server=https://192.168.1.8:6443 --v=3
+_outputs/rioos-scheduler --api-server=https://192.168.1.8:6443 --v=3
 
 ```
 
@@ -48,7 +48,7 @@ _outputs/rio-scheduler --api-server=https://192.168.1.8:6443 --v=3
 The run in each of the nodes
 
 ```
-./_outputs/rio-nodelet --api-servers=http://localhost:9636 --v=4
+./_outputs/rioos-nodelet --api-servers=http://localhost:9636 --v=4
 
 ```
 

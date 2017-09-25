@@ -147,10 +147,10 @@ type RioSchedulerConfiguration struct {
 	EnableContentionProfiling bool `json:"enableContentionProfiling"`
 	// contentType is contentType of requests sent to apiserver.
 	ContentType string `json:"contentType"`
-	// kubeAPIQPS is the QPS to use while talking with kubernetes apiserver.
-	KubeAPIQPS float32 `json:"kubeAPIQPS"`
+	// rioOSAPIQPS is the QPS to use while talking with kubernetes apiserver.
+	RioOSAPIQPS float32 `json:"rioOSAPIQPS"`
 	// kubeAPIBurst is the QPS burst to use while talking with kubernetes apiserver.
-	KubeAPIBurst int `json:"kubeAPIBurst"`
+	RioOSAPIBurst int `json:"kubeAPIBurst"`
 	// schedulerName is name of the scheduler, used to select which pods
 	// will be processed by this scheduler, based on pod's "spec.SchedulerName".
 	SchedulerName string `json:"schedulerName"`
@@ -453,11 +453,11 @@ type NodeletConfiguration struct {
 	RegisterWithTaints []v1.Taint `json:"registerWithTaints"`
 	// contentType is contentType of requests sent to apiserver.
 	ContentType string `json:"contentType"`
-	// kubeAPIQPS is the QPS to use while talking with kubernetes apiserver
-	KubeAPIQPS *int32 `json:"kubeAPIQPS"`
-	// kubeAPIBurst is the burst to allow while talking with kubernetes
+	// rioOSAPIQPS is the QPS to use while talking with kubernetes apiserver
+	RioOSAPIQPS *int32 `json:"rioOSAPIQPS"`
+	// rioOSAPIBurst is the burst to allow while talking with kubernetes
 	// apiserver
-	KubeAPIBurst int32 `json:"kubeAPIBurst"`
+	RioOSAPIBurst int32 `json:"rioOSAPIBurst"`
 	// serializeImagePulls when enabled, tells the Nodelet to pull images one
 	// at a time. We recommend *not* changing the default value on nodes that
 	// run docker daemon with version  < 1.9 or an Aufs storage backend.
@@ -539,14 +539,14 @@ type NodeletConfiguration struct {
 	// that describe resources reserved for kubernetes system components.
 	// Currently cpu, memory and local storage for root file system are supported. [default=none]
 	// See http://kubernetes.io/docs/user-guide/compute-resources for more detail.
-	KubeReserved map[string]string `json:"kubeReserved"`
+	RioOSReserved map[string]string `json:"rioOSReserved"`
 
 	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `SystemReserved` compute resource reservation for OS system daemons.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
 	SystemReservedCgroup string `json:"systemReservedCgroup,omitempty"`
-	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `KubeReserved` compute resource reservation for Kubernetes node system daemons.
+	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `RioOSReserved` compute resource reservation for Kubernetes node system daemons.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
-	KubeReservedCgroup string `json:"kubeReservedCgroup,omitempty"`
+	RioOSReservedCgroup string `json:"rioOSReservedCgroup,omitempty"`
 	// This flag specifies the various Node Allocatable enforcements that Nodelet needs to perform.
 	// This flag accepts a list of options. Acceptible options are `pods`, `system-reserved` & `kube-reserved`.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.

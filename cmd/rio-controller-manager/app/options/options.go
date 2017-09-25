@@ -73,8 +73,8 @@ func NewCMServer() *CMServer {
 				},
 			},
 			ContentType:             "application/json",
-			KubeAPIQPS:              20.0,
-			KubeAPIBurst:            30,
+			RioOSAPIQPS:              20.0,
+			RioOSAPIBurst:            30,
 			LeaderElection:          leaderelection.DefaultLeaderElectionConfiguration(),
 			ControllerStartInterval: metav1.Duration{Duration: 0 * time.Second},
 			EnableGarbageCollector:  true,
@@ -151,8 +151,8 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.BoolVar(&s.ConfigureCloudRoutes, "configure-cloud-routes", true, "Should CIDRs allocated by allocate-node-cidrs be configured on the cloud provider.")
 	fs.StringVar(&s.RootCAFile, "root-ca-file", s.RootCAFile, "If set, this root certificate authority will be included in service account's token secret. This must be a valid PEM-encoded CA bundle.")
 	fs.StringVar(&s.ContentType, "rioos-api-content-type", s.ContentType, "Content type of requests sent to apiserver. Default: application/json")
-	fs.Float32Var(&s.KubeAPIQPS, "rioos-api-qps", s.KubeAPIQPS, "QPS to use while talking with kubernetes apiserver")
-	fs.Int32Var(&s.KubeAPIBurst, "rioos-api-burst", s.KubeAPIBurst, "Burst to use while talking with kubernetes apiserver")
+	fs.Float32Var(&s.RioOSAPIQPS, "rioos-api-qps", s.RioOSAPIQPS, "QPS to use while talking with kubernetes apiserver")
+	fs.Int32Var(&s.RioOSAPIBurst, "rioos-api-burst", s.RioOSAPIBurst, "Burst to use while talking with kubernetes apiserver")
 
 	fs.DurationVar(&s.ControllerStartInterval.Duration, "controller-start-interval", s.ControllerStartInterval.Duration, "Interval between starting controller managers.")
 

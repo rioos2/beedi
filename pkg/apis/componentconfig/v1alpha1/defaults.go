@@ -134,11 +134,11 @@ func SetDefaults_RioSchedulerConfiguration(obj *RioSchedulerConfiguration) {
 	if obj.ContentType == "" {
 		obj.ContentType = "application/json"
 	}
-	if obj.KubeAPIQPS == 0 {
-		obj.KubeAPIQPS = 50.0
+	if obj.RioOSAPIQPS == 0 {
+		obj.RioOSAPIQPS = 50.0
 	}
-	if obj.KubeAPIBurst == 0 {
-		obj.KubeAPIBurst = 100
+	if obj.RioOSAPIBurst == 0 {
+		obj.RioOSAPIBurst = 100
 	}
 	if obj.SchedulerName == "" {
 		obj.SchedulerName = api.DefaultSchedulerName
@@ -340,14 +340,14 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.SyncFrequency = metav1.Duration{Duration: 1 * time.Minute}
 	}
 	if obj.ContentType == "" {
-		obj.ContentType = "application/vnd.kubernetes.protobuf"
+		obj.ContentType = "application/json"
 	}
-	if obj.KubeAPIQPS == nil {
+	if obj.RioOSAPIQPS == nil {
 		temp := int32(5)
-		obj.KubeAPIQPS = &temp
+		obj.RioOSAPIQPS = &temp
 	}
-	if obj.KubeAPIBurst == 0 {
-		obj.KubeAPIBurst = 10
+	if obj.RioOSAPIBurst == 0 {
+		obj.RioOSAPIBurst = 10
 	}
 	if obj.OutOfDiskTransitionFrequency == zeroDuration {
 		obj.OutOfDiskTransitionFrequency = metav1.Duration{Duration: 5 * time.Minute}
@@ -368,8 +368,8 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	if obj.SystemReserved == nil {
 		obj.SystemReserved = make(map[string]string)
 	}
-	if obj.KubeReserved == nil {
-		obj.KubeReserved = make(map[string]string)
+	if obj.RioOSReserved == nil {
+		obj.RioOSReserved = make(map[string]string)
 	}
 	if obj.ExperimentalQOSReserved == nil {
 		obj.ExperimentalQOSReserved = make(map[string]string)

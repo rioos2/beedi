@@ -24,12 +24,12 @@ type ImageTool struct {
 var _ ImageManager = &ImageTool{}
 
 func NewImageTool(conn virt.VirtStorageConnection, downloader utils.Downloader, poolName string) (*ImageTool, error) {
-	// pool, err := ensureStoragePool(conn, poolName)
-	// if err != nil {
-	// 	return nil, err
-	// }
+	pool, err := ensureStoragePool(conn, poolName)
+	if err != nil {
+		return nil, err
+	}
 
-	return &ImageTool{/*pool: pool,*/ downloader: downloader}, nil
+	return &ImageTool{pool: pool, downloader: downloader}, nil
 }
 
 func (i *ImageTool) ListVolumes() ([]virt.VirtStorageVolume, error) {

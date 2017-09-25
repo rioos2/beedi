@@ -168,13 +168,13 @@ var _ VolumeOwner = &VirtualizationTool{}
 func NewVirtualizationTool(domainConn virt.VirtDomainConnection, storageConn virt.VirtStorageConnection, imageManager ImageManager,
 	volumePoolName, rawDevices string, volumeSource VMVolumeSource) (*VirtualizationTool, error) {
 
-	// volumePool, err := ensureStoragePool(storageConn, volumePoolName)
-	// if err != nil {
-	// 	return nil, err
-	// }
+	volumePool, err := ensureStoragePool(storageConn, volumePoolName)
+	if err != nil {
+		return nil, err
+	}
 	return &VirtualizationTool{
 		domainConn: domainConn,
-		// volumePool:    volumePool,
+	  volumePool:    volumePool,
 		imageManager: imageManager,
 		clock:        clockwork.NewRealClock(),
 		// FIXME: nodelet's --root-dir may be something other than /var/lib/nodelet

@@ -384,11 +384,11 @@ type NodeletConfiguration struct {
 	RegisterWithTaints []api.Taint
 	// contentType is contentType of requests sent to apiserver.
 	ContentType string
-	// kubeAPIQPS is the QPS to use while talking with kubernetes apiserver
-	KubeAPIQPS int32
+	// rioOSAPIQPS is the QPS to use while talking with kubernetes apiserver
+	RioOSAPIQPS int32
 	// kubeAPIBurst is the burst to allow while talking with kubernetes
 	// apiserver
-	KubeAPIBurst int32
+	RioOSAPIBurst int32
 	// serializeImagePulls when enabled, tells the Nodelet to pull images one
 	// at a time. We recommend *not* changing the default value on nodes that
 	// run docker daemon with version  < 1.9 or an Aufs storage backend.
@@ -477,13 +477,13 @@ type NodeletConfiguration struct {
 	// that describe resources reserved for kubernetes system components.
 	// Currently only cpu and memory are supported. [default=none]
 	// See http://kubernetes.io/docs/user-guide/compute-resources for more detail.
-	KubeReserved ConfigurationMap
+	RioOSReserved ConfigurationMap
 	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `SystemReserved` compute resource reservation for OS system daemons.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
 	SystemReservedCgroup string
-	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `KubeReserved` compute resource reservation for Kubernetes node system daemons.
+	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `RioOSReserved` compute resource reservation for Kubernetes node system daemons.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
-	KubeReservedCgroup string
+	RioOSReservedCgroup string
 	// This flag specifies the various Node Allocatable enforcements that Nodelet needs to perform.
 	// This flag accepts a list of options. Acceptable options are `pods`, `system-reserved` & `kube-reserved`.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
@@ -566,10 +566,10 @@ type RioSchedulerConfiguration struct {
 	EnableContentionProfiling bool
 	// contentType is contentType of requests sent to apiserver.
 	ContentType string
-	// kubeAPIQPS is the QPS to use while talking with kubernetes apiserver.
-	KubeAPIQPS float32
+	// rioOSAPIQPS is the QPS to use while talking with kubernetes apiserver.
+	RioOSAPIQPS float32
 	// kubeAPIBurst is the QPS burst to use while talking with kubernetes apiserver.
-	KubeAPIBurst int32
+	RioOSAPIBurst int32
 	// schedulerName is name of the scheduler, used to select which pods
 	// will be processed by this scheduler, based on pod's "spec.SchedulerName".
 	SchedulerName string
@@ -811,10 +811,10 @@ type RioControllerManagerConfiguration struct {
 	RootCAFile string
 	// contentType is contentType of requests sent to apiserver.
 	ContentType string
-	// kubeAPIQPS is the QPS to use while talking with kubernetes apiserver.
-	KubeAPIQPS float32
+	// rioOSAPIQPS is the QPS to use while talking with kubernetes apiserver.
+	RioOSAPIQPS float32
 	// kubeAPIBurst is the burst to use while talking with kubernetes apiserver.
-	KubeAPIBurst int32
+	RioOSAPIBurst int32
 	// leaderElection defines the configuration of leader election client.
 	LeaderElection LeaderElectionConfiguration
 	// volumeConfiguration holds configuration for volume related features.

@@ -108,8 +108,8 @@ func Run(s *options.CMServer) error {
 
 	rioconfig.ContentConfig.ContentType = s.ContentType
 	// Override rioconfig qps/burst settings from flags
-	rioconfig.QPS = s.KubeAPIQPS
-	rioconfig.Burst = int(s.KubeAPIBurst)
+	rioconfig.QPS = s.RioOSAPIQPS
+	rioconfig.Burst = int(s.RioOSAPIBurst)
 	rioosClient, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "controller-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)

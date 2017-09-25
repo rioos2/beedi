@@ -110,8 +110,8 @@ func Run(s *options.CMServer) error {
 
 	kubeconfig.ContentConfig.ContentType = s.ContentType
 	// Override kubeconfig qps/burst settings from flags
-	kubeconfig.QPS = s.KubeAPIQPS
-	kubeconfig.Burst = int(s.KubeAPIBurst)
+	kubeconfig.QPS = s.RioOSAPIQPS
+	kubeconfig.Burst = int(s.RioOSAPIBurst)
 	kubeClient, err := clientset.NewForConfig(restclient.AddUserAgent(kubeconfig, "controller-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)

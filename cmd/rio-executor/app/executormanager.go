@@ -105,8 +105,8 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 	// Set the ContentType of the requests from kube client
 	beediconfig.ContentConfig.ContentType = s.ContentType
 	// Override beediconfig qps/burst settings from flags
-	beediconfig.QPS = s.KubeAPIQPS
-	beediconfig.Burst = int(s.KubeAPIBurst)
+	beediconfig.QPS = s.RioOSAPIQPS
+	beediconfig.Burst = int(s.RioOSAPIBurst)
 	kubeClient, err := clientset.NewForConfig(restclient.AddUserAgent(beediconfig, "cloud-controller-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)

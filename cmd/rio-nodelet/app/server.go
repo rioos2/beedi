@@ -94,7 +94,7 @@ node. The nodelet works in terms of a AssemblySpec. A AssemblySpec is a YAML or 
 that describes a pod. The nodelet takes a set of AssemblySpecs that are provided through
 various mechanisms (primarily through the apiserver) and ensures that the containers
 described in those AssemblySpecs are running and healthy. The nodelet doesn't manage
-containers which were not created by Kubernetes.
+containers which were not created by RioCorp.
 
 Other than from an AssemblySpec from the apiserver, there are three ways that a container
 manifest can be provided to the Nodelet.
@@ -318,10 +318,10 @@ func validateConfig(s *options.NodeletServer) error {
 		switch val {
 		case cm.NodeAllocatableEnforcementKey:
 		case cm.SystemReservedEnforcementKey:
-		case cm.KubeReservedEnforcementKey:
+		case cm.RioOSReservedEnforcementKey:
 			continue
 		default:
-			return fmt.Errorf("invalid option %q specified for EnforceNodeAllocatable setting. Valid options are %q, %q or %q", val, cm.NodeAllocatableEnforcementKey, cm.SystemReservedEnforcementKey, cm.KubeReservedEnforcementKey)
+			return fmt.Errorf("invalid option %q specified for EnforceNodeAllocatable setting. Valid options are %q, %q or %q", val, cm.NodeAllocatableEnforcementKey, cm.SystemReservedEnforcementKey, cm.RioOSReservedEnforcementKey)
 		}
 	}
 	return nil
@@ -492,7 +492,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	}
 
 	if nodeDeps.Auth == nil {
-		// ** RioOS ** for testing 
+		// ** RioOS ** for testing
 		auth, err := BuildAuth(nodeName, nodeDeps.ExternalKubeClient, s.NodeletConfiguration)
 		if err != nil {
 			return err
@@ -514,7 +514,7 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 			glog.Infof("--cgroups-per-qos enabled, but --cgroup-root was not specified.  defaulting to /")
 			s.CgroupRoot = "/"
 		}
-		kubeReserved, err := parseResourceList(s.KubeReserved)
+		rioOSReserved, err := parseResourceList(s.RioOSReserved)
 		if err != nil {
 			return err
 		}
@@ -547,10 +547,10 @@ func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 				CgroupDriver:          s.CgroupDriver,
 				ProtectKernelDefaults: s.ProtectKernelDefaults,
 				NodeAllocatableConfig: cm.NodeAllocatableConfig{
-					KubeReservedCgroupName:   s.KubeReservedCgroup,
+					RioOSReservedCgroupName:   s.RioOSReservedCgroup,
 					SystemReservedCgroupName: s.SystemReservedCgroup,
 					EnforceNodeAllocatable:   sets.NewString(s.EnforceNodeAllocatable...),
-					KubeReserved:             kubeReserved,
+					RioOSReserved:             rioOSReserved,
 					SystemReserved:           systemReserved,
 					HardEvictionThresholds:   hardEvictionThresholds,
 				},
@@ -784,7 +784,7 @@ func createClientConfig(s *options.NodeletServer) (*restclient.Config, error) {
 	if len(s.APIServerList) == 0 {
 		return nil, fmt.Errorf("no api servers specified")
 	}
-	// TODO: adapt Kube client to support LB over several servers
+	// TODO: adapt RiOS client to support LB over several servers
 	if len(s.APIServerList) > 1 {
 		glog.Infof("Multiple api servers specified.  Picking first one")
 	}
@@ -821,8 +821,8 @@ func CreateAPIServerClientConfig(s *options.NodeletServer) (*restclient.Config, 
 
 	clientConfig.ContentType = s.ContentType
 	// Override rioconfig qps/burst settings from flags
-	clientConfig.QPS = float32(s.KubeAPIQPS)
-	clientConfig.Burst = int(s.KubeAPIBurst)
+	clientConfig.QPS = float32(s.RioOSAPIQPS)
+	clientConfig.Burst = int(s.RioOSAPIBurst)
 
 	addChaosToClientConfig(s, clientConfig)
 	return clientConfig, nil

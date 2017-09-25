@@ -82,10 +82,10 @@ type NodeConfig struct {
 }
 
 type NodeAllocatableConfig struct {
-	KubeReservedCgroupName   string
+	RioOSReservedCgroupName   string
 	SystemReservedCgroupName string
 	EnforceNodeAllocatable   sets.String
-	KubeReserved             v1.ResourceList
+	RioOSReserved             v1.ResourceList
 	SystemReserved           v1.ResourceList
 	HardEvictionThresholds   []evictionapi.Threshold
 }
@@ -99,7 +99,7 @@ const (
 	// Uer visible keys for managing node allocatable enforcement on the node.
 	NodeAllocatableEnforcementKey = "pods"
 	SystemReservedEnforcementKey  = "system-reserved"
-	KubeReservedEnforcementKey    = "kube-reserved"
+	RioOSReservedEnforcementKey    = "kube-reserved"
 )
 
 // containerManager for the nodelet is currently an injected dependency.

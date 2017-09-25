@@ -10,25 +10,25 @@ import (
 
 func TestValueOfAllocatableResources(t *testing.T) {
 	testCases := []struct {
-		kubeReserved   string
+		rioOSReserved   string
 		systemReserved string
 		errorExpected  bool
 		name           string
 	}{
 		{
-			kubeReserved:   "cpu=200m,memory=-150G",
+			rioOSReserved:   "cpu=200m,memory=-150G",
 			systemReserved: "cpu=200m,memory=15Ki",
 			errorExpected:  true,
 			name:           "negative quantity value",
 		},
 		{
-			kubeReserved:   "cpu=200m,memory=150Gi",
+			rioOSReserved:   "cpu=200m,memory=150Gi",
 			systemReserved: "cpu=200m,memory=15Ky",
 			errorExpected:  true,
 			name:           "invalid quantity unit",
 		},
 		{
-			kubeReserved:   "cpu=200m,memory=15G",
+			rioOSReserved:   "cpu=200m,memory=15G",
 			systemReserved: "cpu=200m,memory=15Ki",
 			errorExpected:  false,
 			name:           "Valid resource quantity",
@@ -36,13 +36,13 @@ func TestValueOfAllocatableResources(t *testing.T) {
 	}
 
 	for _, test := range testCases {
-		kubeReservedCM := make(componentconfig.ConfigurationMap)
+		rioOSReservedCM := make(componentconfig.ConfigurationMap)
 		systemReservedCM := make(componentconfig.ConfigurationMap)
 
-		kubeReservedCM.Set(test.kubeReserved)
+		rioOSReservedCM.Set(test.rioOSReserved)
 		systemReservedCM.Set(test.systemReserved)
 
-		_, err1 := parseResourceList(kubeReservedCM)
+		_, err1 := parseResourceList(rioOSReservedCM)
 		_, err2 := parseResourceList(systemReservedCM)
 		if test.errorExpected {
 			if err1 == nil && err2 == nil {
