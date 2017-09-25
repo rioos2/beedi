@@ -3,26 +3,26 @@
 package types
 
 const (
-	KubernetesPodNameLabel       = "io.kubernetes.pod.name"
-	KubernetesPodNamespaceLabel  = "io.kubernetes.pod.namespace"
-	KubernetesPodUIDLabel        = "io.kubernetes.pod.uid"
-	KubernetesContainerNameLabel = "io.kubernetes.container.name"
+	RioosPodNameLabel       = "io.rioos.pod.name"
+	RioosPodNamespaceLabel  = "io.rioos.pod.namespace"
+	RioosPodUIDLabel        = "io.rioos.pod.uid"
+	RioosContainerNameLabel = "io.rioos.container.name"
 )
 
 func GetContainerName(labels map[string]string) string {
-	return labels[KubernetesContainerNameLabel]
+	return labels[RioosContainerNameLabel]
 }
 
 func GetPodName(labels map[string]string) string {
-	return labels[KubernetesPodNameLabel]
+	return labels[RioosPodNameLabel]
 }
 
 func GetPodUID(labels map[string]string) string {
-	return labels[KubernetesPodUIDLabel]
+	return labels[RioosPodUIDLabel]
 }
 
 func GetPodNamespace(labels map[string]string) string {
-	return labels[KubernetesPodNamespaceLabel]
+	return labels[RioosPodNamespaceLabel]
 }
 
 const (

@@ -20,12 +20,12 @@ package deployment
 //
 // func Test_NewDeploymentService_Positive(t *testing.T) {
 // 	// Arrange
-// 	fakeKubeClient := controllerinstancetesting.CreateTestClient()
-// 	informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, controller.NoResyncPeriodFunc())
+// 	fakeRioClient := controllerinstancetesting.CreateTestClient()
+// 	informerFactory := informers.NewSharedInformerFactory(fakeRioClient, controller.NoResyncPeriodFunc())
 //
 // 	// Act
 // 	_, err := NewDeploymentService(
-// 		fakeKubeClient,
+// 		fakeRioClient,
 // 		informerFactory.Core().V1().Assemblys(),
 // 		informerFactory.Core().V1().Nodes(),
 // 		informerFactory.Core().V1().PersistentInstanceClaims(),
@@ -44,15 +44,15 @@ package deployment
 //
 // func Test_DeploymentServiceStateOfWolrdPopulators_Positive(t *testing.T) {
 // 	// Arrange
-// 	fakeKubeClient := controllerinstancetesting.CreateTestClient()
-// 	informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, controller.NoResyncPeriodFunc())
+// 	fakeRioClient := controllerinstancetesting.CreateTestClient()
+// 	informerFactory := informers.NewSharedInformerFactory(fakeRioClient, controller.NoResyncPeriodFunc())
 // 	assemblyInformer := informerFactory.Core().V1().Assemblys()
 // 	nodeInformer := informerFactory.Core().V1().Nodes()
 // 	pvcInformer := informerFactory.Core().V1().PersistentInstanceClaims()
 // 	pvInformer := informerFactory.Core().V1().PersistentInstances()
 //
 // 	adc := &deploymentService{
-// 		aranClient:  fakeKubeClient,
+// 		aranClient:  fakeRioClient,
 // 		pvcLister:   pvcInformer.Lister(),
 // 		pvcsSynced:  pvcInformer.Informer().HasSynced,
 // 		pvLister:    pvInformer.Lister(),
@@ -124,9 +124,9 @@ package deployment
 // }
 //
 // func deploymentServiceRecoveryTestCase(t *testing.T, extraAssemblys1 []*v1.Assembly, extraAssemblys2 []*v1.Assembly) {
-// 	fakeKubeClient := controllerinstancetesting.CreateTestClient()
-// 	informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, time.Second*1)
-// 	//informerFactory := informers.NewSharedInformerFactory(fakeKubeClient, time.Second*1)
+// 	fakeRioClient := controllerinstancetesting.CreateTestClient()
+// 	informerFactory := informers.NewSharedInformerFactory(fakeRioClient, time.Second*1)
+// 	//informerFactory := informers.NewSharedInformerFactory(fakeRioClient, time.Second*1)
 // 	plugins := controllerinstancetesting.CreateTestPlugin()
 // 	nodeInformer := informerFactory.Core().V1().Nodes().Informer()
 // 	assemblyInformer := informerFactory.Core().V1().Assemblys().Informer()
@@ -134,7 +134,7 @@ package deployment
 //
 // 	stopCh := make(chan struct{})
 //
-// 	assemblys, err := fakeKubeClient.Core().Assemblys(v1.NamespaceAll).List(metav1.ListOptions{})
+// 	assemblys, err := fakeRioClient.Core().Assemblys(v1.NamespaceAll).List(metav1.ListOptions{})
 // 	if err != nil {
 // 		t.Fatalf("Run failed with error. Expected: <no error> Actual: %v", err)
 // 	}
@@ -144,7 +144,7 @@ package deployment
 // 		assemblyInformer.GetIndexer().Add(&assemblyToAdd)
 // 		assemblysNum++
 // 	}
-// 	nodes, err := fakeKubeClient.Core().Nodes().List(metav1.ListOptions{})
+// 	nodes, err := fakeRioClient.Core().Nodes().List(metav1.ListOptions{})
 // 	if err != nil {
 // 		t.Fatalf("Run failed with error. Expected: <no error> Actual: %v", err)
 // 	}
@@ -192,7 +192,7 @@ package deployment
 //
 // 	// Create the controller
 // 	adcObj, err := NewDeploymentService(
-// 		fakeKubeClient,
+// 		fakeRioClient,
 // 		informerFactory.Core().V1().Assemblys(),
 // 		informerFactory.Core().V1().Nodes(),
 // 		informerFactory.Core().V1().PersistentInstanceClaims(),

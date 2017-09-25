@@ -36,13 +36,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/v1/validation"
 	"gitlab.com/rioos/beedi/pkg/fieldpath"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/envvars"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
 	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/volume"
@@ -75,7 +75,7 @@ func (kl *Nodelet) GetActivePods() []*v1.Pod {
 
 // makeDevices determines the devices for the given container.
 // Experimental.
-func (kl *Nodelet) makeDevices(pod *v1.Pod, container *v1.Container) ([]kubecontainer.DeviceInfo, error) {
+func (kl *Nodelet) makeDevices(pod *v1.Pod, container *v1.Container) ([]riocontainer.DeviceInfo, error) {
 	if container.Resources.Limits.NvidiaGPU().IsZero() {
 		return nil, nil
 	}
@@ -84,18 +84,18 @@ func (kl *Nodelet) makeDevices(pod *v1.Pod, container *v1.Container) ([]kubecont
 	if err != nil {
 		return nil, err
 	}
-	var devices []kubecontainer.DeviceInfo
+	var devices []riocontainer.DeviceInfo
 	for _, path := range nvidiaGPUPaths {
 		// Devices have to be mapped one to one because of nvidia CUDA library requirements.
-		devices = append(devices, kubecontainer.DeviceInfo{PathOnHost: path, PathInContainer: path, Permissions: "mrw"})
+		devices = append(devices, riocontainer.DeviceInfo{PathOnHost: path, PathInContainer: path, Permissions: "mrw"})
 	}
 
 	return devices, nil
 }
 
 // makeMounts determines the mount points for the given container.
-func makeMounts(pod *v1.Pod, podDir string, container *v1.Container, hostName, hostDomain, podIP string, podVolumes kubecontainer.VolumeMap) ([]kubecontainer.Mount, error) {
-	// Kubernetes only mounts on /etc/hosts if :
+func makeMounts(pod *v1.Pod, podDir string, container *v1.Container, hostName, hostDomain, podIP string, podVolumes riocontainer.VolumeMap) ([]riocontainer.Mount, error) {
+	// Rioos only mounts on /etc/hosts if :
 	// - container does not use hostNetwork and
 	// - container is not an infrastructure(pause) container
 	// - container is not already mounting on /etc/hosts
@@ -103,7 +103,7 @@ func makeMounts(pod *v1.Pod, podDir string, container *v1.Container, hostName, h
 	// OS is not Windows
 	mountEtcHostsFile := !pod.Spec.HostNetwork && len(podIP) > 0 && runtime.GOOS != "windows"
 	glog.V(3).Infof("container: %v/%v/%v podIP: %q creating hosts mount: %v", pod.Namespace, pod.Name, container.Name, podIP, mountEtcHostsFile)
-	mounts := []kubecontainer.Mount{}
+	mounts := []riocontainer.Mount{}
 	for _, mount := range container.VolumeMounts {
 		mountEtcHostsFile = mountEtcHostsFile && (mount.MountPath != etcHostsPath)
 		vol, ok := podVolumes[mount.Name]
@@ -173,7 +173,7 @@ func makeMounts(pod *v1.Pod, podDir string, container *v1.Container, hostName, h
 			}
 		}
 
-		mounts = append(mounts, kubecontainer.Mount{
+		mounts = append(mounts, riocontainer.Mount{
 			Name:           mount.Name,
 			ContainerPath:  containerPath,
 			HostPath:       hostPath,
@@ -194,12 +194,12 @@ func makeMounts(pod *v1.Pod, podDir string, container *v1.Container, hostName, h
 
 // makeHostsMount makes the mountpoint for the hosts file that the containers
 // in a pod are injected with.
-func makeHostsMount(podDir, podIP, hostName, hostDomainName string, hostAliases []v1.HostAlias) (*kubecontainer.Mount, error) {
+func makeHostsMount(podDir, podIP, hostName, hostDomainName string, hostAliases []v1.HostAlias) (*riocontainer.Mount, error) {
 	hostsFilePath := path.Join(podDir, "etc-hosts")
 	if err := ensureHostsFile(hostsFilePath, podIP, hostName, hostDomainName, hostAliases); err != nil {
 		return nil, err
 	}
-	return &kubecontainer.Mount{
+	return &riocontainer.Mount{
 		Name:           "k8s-managed-etc-hosts",
 		ContainerPath:  etcHostsPath,
 		HostPath:       hostsFilePath,
@@ -218,7 +218,7 @@ func ensureHostsFile(fileName, hostIP, hostName, hostDomainName string, hostAlia
 // hostsFileContent is the content of the managed etc hosts
 func hostsFileContent(hostIP, hostName, hostDomainName string, hostAliases []v1.HostAlias) []byte {
 	var buffer bytes.Buffer
-	buffer.WriteString("# Kubernetes-managed hosts file.\n")
+	buffer.WriteString("# Rioos-managed hosts file.\n")
 	buffer.WriteString("127.0.0.1\tlocalhost\n")                      // ipv4 localhost
 	buffer.WriteString("::1\tlocalhost ip6-localhost ip6-loopback\n") // ipv6 localhost
 	buffer.WriteString("fe00::0\tip6-localnet\n")
@@ -296,11 +296,11 @@ func (kl *Nodelet) GetPodCgroupParent(pod *v1.Pod) string {
 
 // GenerateRunContainerOptions generates the RunContainerOptions, which can be used by
 // the container runtime to set parameters for launching a container.
-func (kl *Nodelet) GenerateRunContainerOptions(pod *v1.Pod, container *v1.Container, podIP string) (*kubecontainer.RunContainerOptions, bool, error) {
+func (kl *Nodelet) GenerateRunContainerOptions(pod *v1.Pod, container *v1.Container, podIP string) (*riocontainer.RunContainerOptions, bool, error) {
 	var err error
 	useClusterFirstPolicy := false
 	cgroupParent := kl.GetPodCgroupParent(pod)
-	opts := &kubecontainer.RunContainerOptions{CgroupParent: cgroupParent}
+	opts := &riocontainer.RunContainerOptions{CgroupParent: cgroupParent}
 	hostname, hostDomainName, err := kl.GeneratePodHostNameAndDomain(pod)
 	if err != nil {
 		return nil, false, err
@@ -309,7 +309,7 @@ func (kl *Nodelet) GenerateRunContainerOptions(pod *v1.Pod, container *v1.Contai
 	podName := volumehelper.GetUniquePodName(pod)
 	volumes := kl.volumeManager.GetMountedVolumesForPod(podName)
 
-	opts.PortMappings = kubecontainer.MakePortMappings(container)
+	opts.PortMappings = riocontainer.MakePortMappings(container)
 	// TODO(random-liu): Move following convert functions into pkg/nodelet/container
 	opts.Devices, err = kl.makeDevices(pod, container)
 	if err != nil {
@@ -349,7 +349,7 @@ func (kl *Nodelet) GenerateRunContainerOptions(pod *v1.Pod, container *v1.Contai
 	return opts, useClusterFirstPolicy, nil
 }
 
-var masterServices = sets.NewString("kubernetes")
+var masterServices = sets.NewString("rioos")
 
 // getServiceEnvVarMap makes a map[string]string of env vars for services a
 // pod in namespace ns should see.
@@ -407,10 +407,10 @@ func (kl *Nodelet) getServiceEnvVarMap(ns string) (map[string]string, error) {
 }
 
 // Make the environment variables for a pod in the given namespace.
-func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container, podIP string) ([]kubecontainer.EnvVar, error) {
-	var result []kubecontainer.EnvVar
+func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container, podIP string) ([]riocontainer.EnvVar, error) {
+	var result []riocontainer.EnvVar
 	// Note:  These are added to the docker Config, but are not included in the checksum computed
-	// by kubecontainer.HashContainer(...).  That way, we can still determine whether an
+	// by riocontainer.HashContainer(...).  That way, we can still determine whether an
 	// v1.Container is already running by its hash. (We don't want to restart a container just
 	// because some service changed.)
 	//
@@ -438,8 +438,8 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 			name := cm.Name
 			configMap, ok := configMaps[name]
 			if !ok {
-				if kl.kubeClient == nil {
-					return result, fmt.Errorf("Couldn't get configMap %v/%v, no kubeClient defined", pod.Namespace, name)
+				if kl.rioClient == nil {
+					return result, fmt.Errorf("Couldn't get configMap %v/%v, no rioClient defined", pod.Namespace, name)
 				}
 				optional := cm.Optional != nil && *cm.Optional
 				configMap, err = kl.configMapManager.GetConfigMap(pod.Namespace, name)
@@ -473,8 +473,8 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 			name := s.Name
 			secret, ok := secrets[name]
 			if !ok {
-				if kl.kubeClient == nil {
-					return result, fmt.Errorf("Couldn't get secret %v/%v, no kubeClient defined", pod.Namespace, name)
+				if kl.rioClient == nil {
+					return result, fmt.Errorf("Couldn't get secret %v/%v, no rioClient defined", pod.Namespace, name)
 				}
 				optional := s.Optional != nil && *s.Optional
 				secret, err = kl.secretManager.GetSecret(pod.Namespace, name)
@@ -547,8 +547,8 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 				optional := cm.Optional != nil && *cm.Optional
 				configMap, ok := configMaps[name]
 				if !ok {
-					if kl.kubeClient == nil {
-						return result, fmt.Errorf("Couldn't get configMap %v/%v, no kubeClient defined", pod.Namespace, name)
+					if kl.rioClient == nil {
+						return result, fmt.Errorf("Couldn't get configMap %v/%v, no rioClient defined", pod.Namespace, name)
 					}
 					configMap, err = kl.configMapManager.GetConfigMap(pod.Namespace, name)
 					if err != nil {
@@ -574,8 +574,8 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 				optional := s.Optional != nil && *s.Optional
 				secret, ok := secrets[name]
 				if !ok {
-					if kl.kubeClient == nil {
-						return result, fmt.Errorf("Couldn't get secret %v/%v, no kubeClient defined", pod.Namespace, name)
+					if kl.rioClient == nil {
+						return result, fmt.Errorf("Couldn't get secret %v/%v, no rioClient defined", pod.Namespace, name)
 					}
 					secret, err = kl.secretManager.GetSecret(pod.Namespace, name)
 					if err != nil {
@@ -609,7 +609,7 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 
 	// Append the env vars
 	for k, v := range tmpEnv {
-		result = append(result, kubecontainer.EnvVar{Name: k, Value: v})
+		result = append(result, riocontainer.EnvVar{Name: k, Value: v})
 	}
 
 	// Append remaining service env vars.
@@ -620,7 +620,7 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 		// env vars.
 		// TODO: remove this next line once all platforms use apiserver+Pods.
 		if _, present := tmpEnv[k]; !present {
-			result = append(result, kubecontainer.EnvVar{Name: k, Value: v})
+			result = append(result, riocontainer.EnvVar{Name: k, Value: v})
 		}
 	}
 	return result, nil
@@ -662,12 +662,12 @@ func containerResourceRuntimeValue(fs *v1.ResourceFieldSelector, pod *v1.Pod, co
 
 // One of the following arguments must be non-nil: runningPod, status.
 // TODO: Modify containerRuntime.KillPod() to accept the right arguments.
-func (kl *Nodelet) killPod(pod *v1.Pod, runningPod *kubecontainer.Pod, status *kubecontainer.PodStatus, gracePeriodOverride *int64) error {
-	var p kubecontainer.Pod
+func (kl *Nodelet) killPod(pod *v1.Pod, runningPod *riocontainer.Pod, status *riocontainer.PodStatus, gracePeriodOverride *int64) error {
+	var p riocontainer.Pod
 	if runningPod != nil {
 		p = *runningPod
 	} else if status != nil {
-		p = kubecontainer.ConvertPodStatusToRunningPod(kl.GetRuntime().Type(), status)
+		p = riocontainer.ConvertPodStatusToRunningPod(kl.GetRuntime().Type(), status)
 	} else {
 		return fmt.Errorf("one of the two arguments must be non-nil: runningPod, status")
 	}
@@ -849,7 +849,7 @@ func (kl *Nodelet) HandlePodCleanups() error {
 	}
 	for _, pod := range runningPods {
 		if _, found := desiredPods[pod.ID]; !found {
-			kl.podKillingCh <- &kubecontainer.PodPair{APIPod: nil, RunningPod: pod}
+			kl.podKillingCh <- &riocontainer.PodPair{APIPod: nil, RunningPod: pod}
 		}
 	}
 
@@ -912,7 +912,7 @@ func (kl *Nodelet) podKiller() {
 			lock.Unlock()
 
 			if !exists {
-				go func(apiPod *v1.Pod, runningPod *kubecontainer.Pod) {
+				go func(apiPod *v1.Pod, runningPod *riocontainer.Pod) {
 					glog.V(2).Infof("Killing unwanted pod %q", runningPod.Name)
 					err := kl.killPod(apiPod, runningPod, nil, nil)
 					if err != nil {
@@ -947,7 +947,7 @@ func hasHostPortConflicts(pods []*v1.Pod) bool {
 // of the container. The previous flag will only return the logs for the last terminated container, otherwise, the current
 // running container is preferred over a previous termination. If info about the container is not available then a specific
 // error is returned to the end user.
-func (kl *Nodelet) validateContainerLogStatus(podName string, podStatus *v1.PodStatus, containerName string, previous bool) (containerID kubecontainer.ContainerID, err error) {
+func (kl *Nodelet) validateContainerLogStatus(podName string, podStatus *v1.PodStatus, containerName string, previous bool) (containerID riocontainer.ContainerID, err error) {
 	var cID string
 
 	cStatus, found := podutil.GetContainerStatus(podStatus.ContainerStatuses, containerName)
@@ -956,7 +956,7 @@ func (kl *Nodelet) validateContainerLogStatus(podName string, podStatus *v1.PodS
 		cStatus, found = podutil.GetContainerStatus(podStatus.InitContainerStatuses, containerName)
 	}
 	if !found {
-		return kubecontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is not available", containerName, podName)
+		return riocontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is not available", containerName, podName)
 	}
 	lastState := cStatus.LastTerminationState
 	waiting, running, terminated := cStatus.State.Waiting, cStatus.State.Running, cStatus.State.Terminated
@@ -964,7 +964,7 @@ func (kl *Nodelet) validateContainerLogStatus(podName string, podStatus *v1.PodS
 	switch {
 	case previous:
 		if lastState.Terminated == nil {
-			return kubecontainer.ContainerID{}, fmt.Errorf("previous terminated container %q in pod %q not found", containerName, podName)
+			return riocontainer.ContainerID{}, fmt.Errorf("previous terminated container %q in pod %q not found", containerName, podName)
 		}
 		cID = lastState.Terminated.ContainerID
 
@@ -981,18 +981,18 @@ func (kl *Nodelet) validateContainerLogStatus(podName string, podStatus *v1.PodS
 		// output some info for the most common pending failures
 		switch reason := waiting.Reason; reason {
 		case images.ErrImagePull.Error():
-			return kubecontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is waiting to start: image can't be pulled", containerName, podName)
+			return riocontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is waiting to start: image can't be pulled", containerName, podName)
 		case images.ErrImagePullBackOff.Error():
-			return kubecontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is waiting to start: trying and failing to pull image", containerName, podName)
+			return riocontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is waiting to start: trying and failing to pull image", containerName, podName)
 		default:
-			return kubecontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is waiting to start: %v", containerName, podName, reason)
+			return riocontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is waiting to start: %v", containerName, podName, reason)
 		}
 	default:
 		// unrecognized state
-		return kubecontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is waiting to start - no logs yet", containerName, podName)
+		return riocontainer.ContainerID{}, fmt.Errorf("container %q in pod %q is waiting to start - no logs yet", containerName, podName)
 	}
 
-	return kubecontainer.ParseContainerID(cID), nil
+	return riocontainer.ParseContainerID(cID), nil
 }
 
 // GetNodeletContainerLogs returns logs from the container
@@ -1002,7 +1002,7 @@ func (kl *Nodelet) GetNodeletContainerLogs(podFullName, containerName string, lo
 	// Pod workers periodically write status to statusManager. If status is not
 	// cached there, something is wrong (or nodelet just restarted and hasn't
 	// caught up yet). Just assume the pod is not ready yet.
-	name, namespace, err := kubecontainer.ParsePodFullName(podFullName)
+	name, namespace, err := riocontainer.ParsePodFullName(podFullName)
 	if err != nil {
 		return fmt.Errorf("unable to parse pod full name %q: %v", podFullName, err)
 	}
@@ -1024,8 +1024,8 @@ func (kl *Nodelet) GetNodeletContainerLogs(podFullName, containerName string, lo
 		podStatus = pod.Status
 	}
 
-	// TODO: Consolidate the logic here with kuberuntime.GetContainerLogs, here we convert container name to containerID,
-	// but inside kuberuntime we convert container id back to container name and restart count.
+	// TODO: Consolidate the logic here with rioruntime.GetContainerLogs, here we convert container name to containerID,
+	// but inside rioruntime we convert container id back to container name and restart count.
 	// TODO: After separate container log lifecycle management, we should get log based on the existing log files
 	// instead of container status.
 	containerID, err := kl.validateContainerLogStatus(pod.Name, &podStatus, containerName, logOptions.Previous)
@@ -1051,7 +1051,7 @@ func (kl *Nodelet) GetNodeletContainerLogs(podFullName, containerName string, lo
 
 // GetPhase returns the phase of a pod given its container info.
 // This func is exported to simplify integration with 3rd party nodelet
-// integrations like kubernetes-mesos.
+// integrations like rioos-mesos.
 func GetPhase(spec *v1.PodSpec, info []v1.ContainerStatus) v1.PodPhase {
 	initialized := 0
 	pendingInitialization := 0
@@ -1163,7 +1163,7 @@ func GetPhase(spec *v1.PodSpec, info []v1.ContainerStatus) v1.PodPhase {
 
 // generateAPIPodStatus creates the final API pod status for a pod, given the
 // internal pod status.
-func (kl *Nodelet) generateAPIPodStatus(pod *v1.Pod, podStatus *kubecontainer.PodStatus) v1.PodStatus {
+func (kl *Nodelet) generateAPIPodStatus(pod *v1.Pod, podStatus *riocontainer.PodStatus) v1.PodStatus {
 	glog.V(3).Infof("Generating status for %q", format.Pod(pod))
 
 	// check if an internal module has requested the pod is evicted.
@@ -1203,7 +1203,7 @@ func (kl *Nodelet) generateAPIPodStatus(pod *v1.Pod, podStatus *kubecontainer.Po
 			glog.V(4).Infof("Cannot get host IP: %v", err)
 		} else {
 			s.HostIP = hostIP.String()
-			if kubecontainer.IsHostNetworkPod(pod) && s.PodIP == "" {
+			if riocontainer.IsHostNetworkPod(pod) && s.PodIP == "" {
 				s.PodIP = hostIP.String()
 			}
 		}
@@ -1215,10 +1215,10 @@ func (kl *Nodelet) generateAPIPodStatus(pod *v1.Pod, podStatus *kubecontainer.Po
 // convertStatusToAPIStatus creates an api PodStatus for the given pod from
 // the given internal pod status.  It is purely transformative and does not
 // alter the nodelet state at all.
-func (kl *Nodelet) convertStatusToAPIStatus(pod *v1.Pod, podStatus *kubecontainer.PodStatus) *v1.PodStatus {
+func (kl *Nodelet) convertStatusToAPIStatus(pod *v1.Pod, podStatus *riocontainer.PodStatus) *v1.PodStatus {
 	var apiPodStatus v1.PodStatus
 	apiPodStatus.PodIP = podStatus.IP
-	// set status for Pods created on versions of kube older than 1.6
+	// set status for Pods created on versions of rio older than 1.6
 	apiPodStatus.QOSClass = v1qos.GetPodQOS(pod)
 
 	apiPodStatus.ContainerStatuses = kl.convertToAPIContainerStatuses(
@@ -1241,8 +1241,8 @@ func (kl *Nodelet) convertStatusToAPIStatus(pod *v1.Pod, podStatus *kubecontaine
 
 // convertToAPIContainerStatuses converts the given internal container
 // statuses into API container statuses.
-func (kl *Nodelet) convertToAPIContainerStatuses(pod *v1.Pod, podStatus *kubecontainer.PodStatus, previousStatus []v1.ContainerStatus, containers []v1.Container, hasInitContainers, isInitContainer bool) []v1.ContainerStatus {
-	convertContainerStatus := func(cs *kubecontainer.ContainerStatus) *v1.ContainerStatus {
+func (kl *Nodelet) convertToAPIContainerStatuses(pod *v1.Pod, podStatus *riocontainer.PodStatus, previousStatus []v1.ContainerStatus, containers []v1.Container, hasInitContainers, isInitContainer bool) []v1.ContainerStatus {
+	convertContainerStatus := func(cs *riocontainer.ContainerStatus) *v1.ContainerStatus {
 		cid := cs.ID.String()
 		status := &v1.ContainerStatus{
 			Name:         cs.Name,
@@ -1252,16 +1252,16 @@ func (kl *Nodelet) convertToAPIContainerStatuses(pod *v1.Pod, podStatus *kubecon
 			ContainerID:  cid,
 		}
 		switch cs.State {
-		case kubecontainer.ContainerStateRunning:
+		case riocontainer.ContainerStateRunning:
 			status.State.Running = &v1.ContainerStateRunning{StartedAt: metav1.NewTime(cs.StartedAt)}
-		case kubecontainer.ContainerStateCreated:
+		case riocontainer.ContainerStateCreated:
 			// Treat containers in the "created" state as if they are exited.
 			// The pod workers are supposed start all containers it creates in
 			// one sync (syncPod) iteration. There should not be any normal
 			// "created" containers when the pod worker generates the status at
 			// the beginning of a sync iteration.
 			fallthrough
-		case kubecontainer.ContainerStateExited:
+		case riocontainer.ContainerStateExited:
 			status.State.Terminated = &v1.ContainerStateTerminated{
 				ExitCode:    int32(cs.ExitCode),
 				Reason:      cs.Reason,
@@ -1304,7 +1304,7 @@ func (kl *Nodelet) convertToAPIContainerStatuses(pod *v1.Pod, podStatus *kubecon
 	}
 
 	// Make the latest container status comes first.
-	sort.Sort(sort.Reverse(kubecontainer.SortContainerStatusesByCreationTime(podStatus.ContainerStatuses)))
+	sort.Sort(sort.Reverse(riocontainer.SortContainerStatusesByCreationTime(podStatus.ContainerStatuses)))
 	// Set container statuses according to the statuses seen in pod status
 	containerSeen := map[string]int{}
 	for _, cStatus := range podStatus.ContainerStatuses {
@@ -1331,12 +1331,12 @@ func (kl *Nodelet) convertToAPIContainerStatuses(pod *v1.Pod, podStatus *kubecon
 			// If the init container is terminated with exit code 0, it won't be restarted.
 			// TODO(random-liu): Handle this in a cleaner way.
 			s := podStatus.FindContainerStatusByName(container.Name)
-			if s != nil && s.State == kubecontainer.ContainerStateExited && s.ExitCode == 0 {
+			if s != nil && s.State == riocontainer.ContainerStateExited && s.ExitCode == 0 {
 				continue
 			}
 		}
 		// If a container should be restarted in next syncpod, it is *Waiting*.
-		if !kubecontainer.ShouldContainerBeRestarted(&container, pod, podStatus) {
+		if !riocontainer.ShouldContainerBeRestarted(&container, pod, podStatus) {
 			continue
 		}
 		status := statuses[container.Name]
@@ -1370,9 +1370,9 @@ func (kl *Nodelet) convertToAPIContainerStatuses(pod *v1.Pod, podStatus *kubecon
 	// Sort the container statuses since clients of this interface expect the list
 	// of containers in a pod has a deterministic order.
 	if isInitContainer {
-		kubetypes.SortInitContainerStatuses(pod, containerStatuses)
+		riotypes.SortInitContainerStatuses(pod, containerStatuses)
 	} else {
-		sort.Sort(kubetypes.SortedContainerStatuses(containerStatuses))
+		sort.Sort(riotypes.SortedContainerStatuses(containerStatuses))
 	}
 	return containerStatuses
 }
@@ -1385,13 +1385,13 @@ func (kl *Nodelet) ServeLogs(w http.ResponseWriter, req *http.Request) {
 
 // findContainer finds and returns the container with the given pod ID, full name, and container name.
 // It returns nil if not found.
-func (kl *Nodelet) findContainer(podFullName string, podUID types.UID, containerName string) (*kubecontainer.Container, error) {
+func (kl *Nodelet) findContainer(podFullName string, podUID types.UID, containerName string) (*riocontainer.Container, error) {
 	pods, err := kl.containerRuntime.GetPods(false)
 	if err != nil {
 		return nil, err
 	}
 	podUID = kl.podManager.TranslatePodUID(podUID)
-	pod := kubecontainer.Pods(pods).FindPod(podFullName, podUID)
+	pod := riocontainer.Pods(pods).FindPod(podFullName, podUID)
 	return pod.FindContainerByName(containerName), nil
 }
 
@@ -1411,7 +1411,7 @@ func (kl *Nodelet) RunInContainer(podFullName string, podUID types.UID, containe
 // ExecInContainer executes a command in a container, connecting the supplied
 // stdin/stdout/stderr to the command's IO streams.
 func (kl *Nodelet) ExecInContainer(podFullName string, podUID types.UID, containerName string, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
-	streamingRuntime, ok := kl.containerRuntime.(kubecontainer.DirectStreamingRuntime)
+	streamingRuntime, ok := kl.containerRuntime.(riocontainer.DirectStreamingRuntime)
 	if !ok {
 		return fmt.Errorf("streaming methods not supported by runtime")
 	}
@@ -1429,7 +1429,7 @@ func (kl *Nodelet) ExecInContainer(podFullName string, podUID types.UID, contain
 // AttachContainer uses the container runtime to attach the given streams to
 // the given container.
 func (kl *Nodelet) AttachContainer(podFullName string, podUID types.UID, containerName string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
-	streamingRuntime, ok := kl.containerRuntime.(kubecontainer.DirectStreamingRuntime)
+	streamingRuntime, ok := kl.containerRuntime.(riocontainer.DirectStreamingRuntime)
 	if !ok {
 		return fmt.Errorf("streaming methods not supported by runtime")
 	}
@@ -1447,7 +1447,7 @@ func (kl *Nodelet) AttachContainer(podFullName string, podUID types.UID, contain
 // PortForward connects to the pod's port and copies data between the port
 // and the stream.
 func (kl *Nodelet) PortForward(podFullName string, podUID types.UID, port int32, stream io.ReadWriteCloser) error {
-	streamingRuntime, ok := kl.containerRuntime.(kubecontainer.DirectStreamingRuntime)
+	streamingRuntime, ok := kl.containerRuntime.(riocontainer.DirectStreamingRuntime)
 	if !ok {
 		return fmt.Errorf("streaming methods not supported by runtime")
 	}
@@ -1457,7 +1457,7 @@ func (kl *Nodelet) PortForward(podFullName string, podUID types.UID, port int32,
 		return err
 	}
 	podUID = kl.podManager.TranslatePodUID(podUID)
-	pod := kubecontainer.Pods(pods).FindPod(podFullName, podUID)
+	pod := riocontainer.Pods(pods).FindPod(podFullName, podUID)
 	if pod.IsEmpty() {
 		return fmt.Errorf("pod not found (%q)", podFullName)
 	}
@@ -1467,10 +1467,10 @@ func (kl *Nodelet) PortForward(podFullName string, podUID types.UID, port int32,
 // GetExec gets the URL the exec will be served from, or nil if the Nodelet will serve it.
 func (kl *Nodelet) GetExec(podFullName string, podUID types.UID, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error) {
 	switch streamingRuntime := kl.containerRuntime.(type) {
-	case kubecontainer.DirectStreamingRuntime:
+	case riocontainer.DirectStreamingRuntime:
 		// Nodelet will serve the exec directly.
 		return nil, nil
-	case kubecontainer.IndirectStreamingRuntime:
+	case riocontainer.IndirectStreamingRuntime:
 		container, err := kl.findContainer(podFullName, podUID, containerName)
 		if err != nil {
 			return nil, err
@@ -1487,10 +1487,10 @@ func (kl *Nodelet) GetExec(podFullName string, podUID types.UID, containerName s
 // GetAttach gets the URL the attach will be served from, or nil if the Nodelet will serve it.
 func (kl *Nodelet) GetAttach(podFullName string, podUID types.UID, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error) {
 	switch streamingRuntime := kl.containerRuntime.(type) {
-	case kubecontainer.DirectStreamingRuntime:
+	case riocontainer.DirectStreamingRuntime:
 		// Nodelet will serve the attach directly.
 		return nil, nil
-	case kubecontainer.IndirectStreamingRuntime:
+	case riocontainer.IndirectStreamingRuntime:
 		container, err := kl.findContainer(podFullName, podUID, containerName)
 		if err != nil {
 			return nil, err
@@ -1506,7 +1506,7 @@ func (kl *Nodelet) GetAttach(podFullName string, podUID types.UID, containerName
 		if !found || (string(podUID) != "" && pod.UID != podUID) {
 			return nil, fmt.Errorf("pod %s not found", podFullName)
 		}
-		containerSpec := kubecontainer.GetContainerSpec(pod, containerName)
+		containerSpec := riocontainer.GetContainerSpec(pod, containerName)
 		if containerSpec == nil {
 			return nil, fmt.Errorf("container %s not found in pod %s", containerName, podFullName)
 		}
@@ -1521,17 +1521,17 @@ func (kl *Nodelet) GetAttach(podFullName string, podUID types.UID, containerName
 // GetPortForward gets the URL the port-forward will be served from, or nil if the Nodelet will serve it.
 func (kl *Nodelet) GetPortForward(podName, podNamespace string, podUID types.UID, portForwardOpts portforward.V4Options) (*url.URL, error) {
 	switch streamingRuntime := kl.containerRuntime.(type) {
-	case kubecontainer.DirectStreamingRuntime:
+	case riocontainer.DirectStreamingRuntime:
 		// Nodelet will serve the attach directly.
 		return nil, nil
-	case kubecontainer.IndirectStreamingRuntime:
+	case riocontainer.IndirectStreamingRuntime:
 		pods, err := kl.containerRuntime.GetPods(false)
 		if err != nil {
 			return nil, err
 		}
 		podUID = kl.podManager.TranslatePodUID(podUID)
-		podFullName := kubecontainer.BuildPodFullName(podName, podNamespace)
-		pod := kubecontainer.Pods(pods).FindPod(podFullName, podUID)
+		podFullName := riocontainer.BuildPodFullName(podName, podNamespace)
+		pod := riocontainer.Pods(pods).FindPod(podFullName, podUID)
 		if pod.IsEmpty() {
 			return nil, fmt.Errorf("pod not found (%q)", podFullName)
 		}
@@ -1588,7 +1588,7 @@ func (kl *Nodelet) cleanupOrphanedPodCgroups(cgroupPods map[types.UID]cm.CgroupN
 // or it will not have the correct capabilities in the namespace.  This means that host user namespace
 // is enabled per pod, not per container.
 func (kl *Nodelet) enableHostUserNamespace(pod *v1.Pod) bool {
-	if kubecontainer.HasPrivilegedContainer(pod) || hasHostNamespace(pod) ||
+	if riocontainer.HasPrivilegedContainer(pod) || hasHostNamespace(pod) ||
 		hasHostVolume(pod) || hasNonNamespacedCapability(pod) || kl.hasHostMountPVC(pod) {
 		return true
 	}
@@ -1632,13 +1632,13 @@ func hasHostNamespace(pod *v1.Pod) bool {
 func (kl *Nodelet) hasHostMountPVC(pod *v1.Pod) bool {
 	for _, volume := range pod.Spec.Volumes {
 		if volume.PersistentVolumeClaim != nil {
-			pvc, err := kl.kubeClient.Core().PersistentVolumeClaims(pod.Namespace).Get(volume.PersistentVolumeClaim.ClaimName, metav1.GetOptions{})
+			pvc, err := kl.rioClient.Core().PersistentVolumeClaims(pod.Namespace).Get(volume.PersistentVolumeClaim.ClaimName, metav1.GetOptions{})
 			if err != nil {
 				glog.Warningf("unable to retrieve pvc %s:%s - %v", pod.Namespace, volume.PersistentVolumeClaim.ClaimName, err)
 				continue
 			}
 			if pvc != nil {
-				referencedVolume, err := kl.kubeClient.Core().PersistentVolumes().Get(pvc.Spec.VolumeName, metav1.GetOptions{})
+				referencedVolume, err := kl.rioClient.Core().PersistentVolumes().Get(pvc.Spec.VolumeName, metav1.GetOptions{})
 				if err != nil {
 					glog.Warningf("unable to retrieve pvc %s - %v", pvc.Spec.VolumeName, err)
 					continue

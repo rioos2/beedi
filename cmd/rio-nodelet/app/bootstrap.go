@@ -24,28 +24,28 @@ const (
 	defaultNodeletClientKeyFile         = "nodelet-client.key"
 )
 
-// bootstrapClientCert requests a client cert for nodelet if the kubeconfigPath file does not exist.
-// The kubeconfig at bootstrapPath is used to request a client certificate from the API server.
-// On success, a kubeconfig file referencing the generated key and obtained certificate is written to kubeconfigPath.
+// bootstrapClientCert requests a client cert for nodelet if the rioconfigPath file does not exist.
+// The rioconfig at bootstrapPath is used to request a client certificate from the API server.
+// On success, a rioconfig file referencing the generated key and obtained certificate is written to rioconfigPath.
 // The certificate and key file are stored in certDir.
-func bootstrapClientCert(kubeconfigPath string, bootstrapPath string, certDir string, nodeName types.NodeName) error {
-	// Short-circuit if the kubeconfig file already exists.
-	// TODO: inspect the kubeconfig, ensure a rest client can be built from it, verify client cert expiration, etc.
-	_, err := os.Stat(kubeconfigPath)
+func bootstrapClientCert(rioconfigPath string, bootstrapPath string, certDir string, nodeName types.NodeName) error {
+	// Short-circuit if the rioconfig file already exists.
+	// TODO: inspect the rioconfig, ensure a rest client can be built from it, verify client cert expiration, etc.
+	_, err := os.Stat(rioconfigPath)
 	if err == nil {
-		glog.V(2).Infof("Kubeconfig %s exists, skipping bootstrap", kubeconfigPath)
+		glog.V(2).Infof("Rioconfig %s exists, skipping bootstrap", rioconfigPath)
 		return nil
 	}
 	if !os.IsNotExist(err) {
-		glog.Errorf("Error reading kubeconfig %s, skipping bootstrap: %v", kubeconfigPath, err)
+		glog.Errorf("Error reading rioconfig %s, skipping bootstrap: %v", rioconfigPath, err)
 		return err
 	}
 
-	glog.V(2).Info("Using bootstrap kubeconfig to generate TLS client cert, key and kubeconfig file")
+	glog.V(2).Info("Using bootstrap rioconfig to generate TLS client cert, key and rioconfig file")
 
 	bootstrapClientConfig, err := loadRESTClientConfig(bootstrapPath)
 	if err != nil {
-		return fmt.Errorf("unable to load bootstrap kubeconfig: %v", err)
+		return fmt.Errorf("unable to load bootstrap rioconfig: %v", err)
 	}
 	bootstrapClient, err := certificates.NewForConfig(bootstrapClientConfig)
 	if err != nil {
@@ -90,9 +90,9 @@ func bootstrapClientCert(kubeconfigPath string, bootstrapPath string, certDir st
 		caData = bootstrapClientConfig.CAData
 	}
 
-	// Build resulting kubeconfig.
-	kubeconfigData := clientcmdapi.Config{
-		// Define a cluster stanza based on the bootstrap kubeconfig.
+	// Build resulting rioconfig.
+	rioconfigData := clientcmdapi.Config{
+		// Define a cluster stanza based on the bootstrap rioconfig.
 		Clusters: map[string]*clientcmdapi.Cluster{"default-cluster": {
 			Server:                   bootstrapClientConfig.Host,
 			InsecureSkipTLSVerify:    bootstrapClientConfig.Insecure,
@@ -114,7 +114,7 @@ func bootstrapClientCert(kubeconfigPath string, bootstrapPath string, certDir st
 	}
 
 	// Marshal to disk
-	if err := clientcmd.WriteToFile(kubeconfigData, kubeconfigPath); err != nil {
+	if err := clientcmd.WriteToFile(rioconfigData, rioconfigPath); err != nil {
 		return err
 	}
 
@@ -122,9 +122,9 @@ func bootstrapClientCert(kubeconfigPath string, bootstrapPath string, certDir st
 	return nil
 }
 
-func loadRESTClientConfig(kubeconfig string) (*restclient.Config, error) {
-	// Load structured kubeconfig data from the given path.
-	loader := &clientcmd.ClientConfigLoadingRules{ExplicitPath: kubeconfig}
+func loadRESTClientConfig(rioconfig string) (*restclient.Config, error) {
+	// Load structured rioconfig data from the given path.
+	loader := &clientcmd.ClientConfigLoadingRules{ExplicitPath: rioconfig}
 	loadedConfig, err := loader.Load()
 	if err != nil {
 		return nil, err

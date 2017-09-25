@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -24,8 +24,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
@@ -38,7 +38,7 @@ const (
 	testPodUID        = "pOd_UiD"
 )
 
-var testContainerID = kubecontainer.ContainerID{Type: "test", ID: "cOnTaInEr_Id"}
+var testContainerID = riocontainer.ContainerID{Type: "test", ID: "cOnTaInEr_Id"}
 
 func getTestRunningStatus() v1.PodStatus {
 	containerStatus := v1.ContainerStatus{
@@ -97,9 +97,9 @@ func setTestProbe(pod *v1.Pod, probeType probeType, probeSpec v1.Probe) {
 }
 
 func newTestManager() *manager {
-	refManager := kubecontainer.NewRefManager()
+	refManager := riocontainer.NewRefManager()
 	refManager.SetRef(testContainerID, &v1.ObjectReference{}) // Suppress prober warnings.
-	podManager := kubepod.NewBasicPodManager(nil, nil, nil)
+	podManager := riopod.NewBasicPodManager(nil, nil, nil)
 	// Add test pod to pod manager, so that status manager can get the pod from pod manager if needed.
 	podManager.AddPod(getTestPod())
 	m := NewManager(

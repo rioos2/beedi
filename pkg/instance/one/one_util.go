@@ -127,11 +127,11 @@ func (util *OneVmUtil) DestroyVm( ) error {
 // 	return nil
 // }
 
-func getZonesFromNodes(kubeClient clientset.Interface) (sets.String, error) {
+func getZonesFromNodes(rioClient clientset.Interface) (sets.String, error) {
 	// TODO: caching, currently it is overkill because it calls this function
 	// only when it creates dynamic PV
 	zones := make(sets.String)
-	nodes, err := kubeClient.Core().Nodes().List(metav1.ListOptions{})
+	nodes, err := rioClient.Core().Nodes().List(metav1.ListOptions{})
 	if err != nil {
 		glog.V(2).Infof("Error listing nodes")
 		return zones, err
@@ -177,7 +177,7 @@ func getZonesFromNodes(kubeClient clientset.Interface) (sets.String, error) {
 //
 // 	if availability == "" {
 // 		// No zone specified, choose one randomly in the same region
-// 		zones, err := getZonesFromNodes(c.plugin.host.GetKubeClient())
+// 		zones, err := getZonesFromNodes(c.plugin.host.GetRioClient())
 // 		if err != nil {
 // 			glog.V(2).Infof("error getting zone information: %v", err)
 // 			return "", 0, nil, err

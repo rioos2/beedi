@@ -109,7 +109,7 @@ func AsPartialObjectMetadata(m metav1.Object) *metav1alpha1.PartialObjectMetadat
 // TypeAccessor returns an interface that allows retrieving and modifying the APIVersion
 // and Kind of an in-memory internal object.
 // TODO: this interface is used to test code that does not have ObjectMeta or ListMeta
-// in round tripping (objects which can use api_version/kind, but do not fit the Kube
+// in round tripping (objects which can use api_version/kind, but do not fit the Rio
 // api conventions).
 func TypeAccessor(obj interface{}) (Type, error) {
 	if typed, ok := obj.(runtime.Object); ok {

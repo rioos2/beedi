@@ -9,7 +9,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
@@ -64,7 +64,7 @@ func (mc *basicMirrorClient) DeleteMirrorPod(podFullName string) error {
 	if mc.apiserverClient == nil {
 		return nil
 	}
-	name, namespace, err := kubecontainer.ParsePodFullName(podFullName)
+	name, namespace, err := riocontainer.ParsePodFullName(podFullName)
 	if err != nil {
 		glog.Errorf("Failed to parse a pod full name %q", podFullName)
 		return err

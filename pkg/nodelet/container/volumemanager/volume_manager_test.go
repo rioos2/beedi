@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -34,7 +34,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/pod"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
@@ -56,12 +56,12 @@ func TestGetMountedVolumesForPodAndGetVolumesInUse(t *testing.T) {
 		t.Fatalf("can't make a temp dir: %v", err)
 	}
 	defer os.RemoveAll(tmpDir)
-	podManager := kubepod.NewBasicPodManager(podtest.NewFakeMirrorClient(), secret.NewFakeManager(), configmap.NewFakeManager())
+	podManager := riopod.NewBasicPodManager(podtest.NewFakeMirrorClient(), secret.NewFakeManager(), configmap.NewFakeManager())
 
 	node, pod, pv, claim := createObjects()
-	kubeClient := fake.NewSimpleClientset(node, pod, pv, claim)
+	rioClient := fake.NewSimpleClientset(node, pod, pv, claim)
 
-	manager := newTestVolumeManager(tmpDir, podManager, kubeClient)
+	manager := newTestVolumeManager(tmpDir, podManager, rioClient)
 
 	stopCh := runVolumeManager(manager)
 	defer close(stopCh)
@@ -98,7 +98,7 @@ func TestGetExtraSupplementalGroupsForPod(t *testing.T) {
 		t.Fatalf("can't make a temp dir: %v", err)
 	}
 	defer os.RemoveAll(tmpDir)
-	podManager := kubepod.NewBasicPodManager(podtest.NewFakeMirrorClient(), secret.NewFakeManager(), configmap.NewFakeManager())
+	podManager := riopod.NewBasicPodManager(podtest.NewFakeMirrorClient(), secret.NewFakeManager(), configmap.NewFakeManager())
 
 	node, pod, _, claim := createObjects()
 
@@ -145,9 +145,9 @@ func TestGetExtraSupplementalGroupsForPod(t *testing.T) {
 				},
 			},
 		}
-		kubeClient := fake.NewSimpleClientset(node, pod, pv, claim)
+		rioClient := fake.NewSimpleClientset(node, pod, pv, claim)
 
-		manager := newTestVolumeManager(tmpDir, podManager, kubeClient)
+		manager := newTestVolumeManager(tmpDir, podManager, rioClient)
 
 		stopCh := runVolumeManager(manager)
 		defer func() {
@@ -175,19 +175,19 @@ func TestGetExtraSupplementalGroupsForPod(t *testing.T) {
 	}
 }
 
-func newTestVolumeManager(tmpDir string, podManager pod.Manager, kubeClient clientset.Interface) VolumeManager {
+func newTestVolumeManager(tmpDir string, podManager pod.Manager, rioClient clientset.Interface) VolumeManager {
 	plug := &volumetest.FakeVolumePlugin{PluginName: "fake", Host: nil}
 	fakeRecorder := &record.FakeRecorder{}
 	plugMgr := &volume.VolumePluginMgr{}
-	plugMgr.InitPlugins([]volume.VolumePlugin{plug}, volumetest.NewFakeVolumeHost(tmpDir, kubeClient, nil))
-	statusManager := status.NewManager(kubeClient, podManager, &statustest.FakePodDeletionSafetyProvider{})
+	plugMgr.InitPlugins([]volume.VolumePlugin{plug}, volumetest.NewFakeVolumeHost(tmpDir, rioClient, nil))
+	statusManager := status.NewManager(rioClient, podManager, &statustest.FakePodDeletionSafetyProvider{})
 
 	vm := NewVolumeManager(
 		true,
 		testHostname,
 		podManager,
 		statusManager,
-		kubeClient,
+		rioClient,
 		plugMgr,
 		&containertest.FakeRuntime{},
 		&mount.FakeMounter{},

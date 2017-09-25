@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -42,64 +42,64 @@ func TestWantsAuthorizer(t *testing.T) {
 	}
 }
 
-// TestWantsExternalKubeClientSet ensures that the clienset is injected
-// when the WantsExternalKubeClientSet interface is implemented by a plugin.
-func TestWantsExternalKubeClientSet(t *testing.T) {
+// TestWantsExternalRioClientSet ensures that the clienset is injected
+// when the WantsExternalRioClientSet interface is implemented by a plugin.
+func TestWantsExternalRioClientSet(t *testing.T) {
 	cs := &fake.Clientset{}
 	target, err := initializer.New(cs, nil, &TestAuthorizer{})
 	if err != nil {
 		t.Fatalf("expected to create an instance of initializer but got an error = %s", err.Error())
 	}
-	wantExternalKubeClientSet := &WantExternalKubeClientSet{}
-	target.Initialize(wantExternalKubeClientSet)
-	if wantExternalKubeClientSet.cs != cs {
+	wantExternalRioClientSet := &WantExternalRioClientSet{}
+	target.Initialize(wantExternalRioClientSet)
+	if wantExternalRioClientSet.cs != cs {
 		t.Errorf("expected clientset to be initialized")
 	}
 }
 
-// TestWantsExternalKubeInformerFactory ensures that the informer factory is injected
-// when the WantsExternalKubeInformerFactory interface is implemented by a plugin.
-func TestWantsExternalKubeInformerFactory(t *testing.T) {
+// TestWantsExternalRioInformerFactory ensures that the informer factory is injected
+// when the WantsExternalRioInformerFactory interface is implemented by a plugin.
+func TestWantsExternalRioInformerFactory(t *testing.T) {
 	cs := &fake.Clientset{}
 	sf := informers.NewSharedInformerFactory(cs, time.Duration(1)*time.Second)
 	target, err := initializer.New(cs, sf, &TestAuthorizer{})
 	if err != nil {
 		t.Fatalf("expected to create an instance of initializer but got an error = %s", err.Error())
 	}
-	wantExternalKubeInformerFactory := &WantExternalKubeInformerFactory{}
-	target.Initialize(wantExternalKubeInformerFactory)
-	if wantExternalKubeInformerFactory.sf != sf {
+	wantExternalRioInformerFactory := &WantExternalRioInformerFactory{}
+	target.Initialize(wantExternalRioInformerFactory)
+	if wantExternalRioInformerFactory.sf != sf {
 		t.Errorf("expected informer factory to be initialized")
 	}
 }
 
-// WantExternalKubeInformerFactory is a test stub that fulfills the WantsExternalKubeInformerFactory interface
-type WantExternalKubeInformerFactory struct {
+// WantExternalRioInformerFactory is a test stub that fulfills the WantsExternalRioInformerFactory interface
+type WantExternalRioInformerFactory struct {
 	sf informers.SharedInformerFactory
 }
 
-func (self *WantExternalKubeInformerFactory) SetExternalKubeInformerFactory(sf informers.SharedInformerFactory) {
+func (self *WantExternalRioInformerFactory) SetExternalRioInformerFactory(sf informers.SharedInformerFactory) {
 	self.sf = sf
 }
-func (self *WantExternalKubeInformerFactory) Admit(a admission.Attributes) error { return nil }
-func (self *WantExternalKubeInformerFactory) Handles(o admission.Operation) bool { return false }
-func (self *WantExternalKubeInformerFactory) Validate() error                    { return nil }
+func (self *WantExternalRioInformerFactory) Admit(a admission.Attributes) error { return nil }
+func (self *WantExternalRioInformerFactory) Handles(o admission.Operation) bool { return false }
+func (self *WantExternalRioInformerFactory) Validate() error                    { return nil }
 
-var _ admission.Interface = &WantExternalKubeInformerFactory{}
-var _ initializer.WantsExternalKubeInformerFactory = &WantExternalKubeInformerFactory{}
+var _ admission.Interface = &WantExternalRioInformerFactory{}
+var _ initializer.WantsExternalRioInformerFactory = &WantExternalRioInformerFactory{}
 
-// WantExternalKubeClientSet is a test stub that fulfills the WantsExternalKubeClientSet interface
-type WantExternalKubeClientSet struct {
-	cs kubernetes.Interface
+// WantExternalRioClientSet is a test stub that fulfills the WantsExternalRioClientSet interface
+type WantExternalRioClientSet struct {
+	cs rioos.Interface
 }
 
-func (self *WantExternalKubeClientSet) SetExternalKubeClientSet(cs kubernetes.Interface) { self.cs = cs }
-func (self *WantExternalKubeClientSet) Admit(a admission.Attributes) error               { return nil }
-func (self *WantExternalKubeClientSet) Handles(o admission.Operation) bool               { return false }
-func (self *WantExternalKubeClientSet) Validate() error                                  { return nil }
+func (self *WantExternalRioClientSet) SetExternalRioClientSet(cs rioos.Interface) { self.cs = cs }
+func (self *WantExternalRioClientSet) Admit(a admission.Attributes) error               { return nil }
+func (self *WantExternalRioClientSet) Handles(o admission.Operation) bool               { return false }
+func (self *WantExternalRioClientSet) Validate() error                                  { return nil }
 
-var _ admission.Interface = &WantExternalKubeClientSet{}
-var _ initializer.WantsExternalKubeClientSet = &WantExternalKubeClientSet{}
+var _ admission.Interface = &WantExternalRioClientSet{}
+var _ initializer.WantsExternalRioClientSet = &WantExternalRioClientSet{}
 
 // WantAuthorizerAdmission is a test stub that fulfills the WantsAuthorizer interface.
 type WantAuthorizerAdmission struct {

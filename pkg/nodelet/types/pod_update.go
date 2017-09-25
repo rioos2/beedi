@@ -5,7 +5,7 @@ package types
 import (
 	"fmt"
 
-	kubeapi "gitlab.com/rioos/beedi/pkg/api"
+	rioapi "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
 )
 
@@ -32,7 +32,7 @@ const (
 // 	FileSource = "file"
 // 	// Updates from querying a web page
 // 	HTTPSource = "http"
-// 	// Updates from Kubernetes API Server
+// 	// Updates from Rioos API Server
 // 	ApiserverSource = "api"
 // 	// Updates from all sources
 // 	AllSource = "*"
@@ -120,7 +120,7 @@ func (sp SyncPodType) String() string {
 // and scheduling decisions.
 func IsCriticalPod(pod *v1.Pod) bool {
 	// Critical pods are restricted to "rioos-system" namespace as of now.
-	if pod.Namespace != kubeapi.NamespaceSystem {
+	if pod.Namespace != rioapi.NamespaceSystem {
 		return false
 	}
 	val, ok := pod.Annotations[CriticalPodAnnotationKey]

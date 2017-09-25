@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 
@@ -102,7 +102,7 @@ func setUp(t *testing.T) (*etcdtesting.EtcdTestServer, Config, *assert.Assertion
 	// config.OpenAPIConfig = DefaultOpenAPIConfig(testGetOpenAPIDefinitions, runtime.NewScheme())
 	// config.OpenAPIConfig.Info = &spec.Info{
 	// 	InfoProps: spec.InfoProps{
-	// 		Title:   "Kubernetes",
+	// 		Title:   "Rioos",
 	// 		Version: "unversioned",
 	// 	},
 	// }
@@ -399,8 +399,8 @@ func TestNotRestRoutesHaveAuth(t *testing.T) {
 	config.EnableProfiling = true
 	config.SwaggerConfig = DefaultSwaggerConfig()
 
-	kubeVersion := fakeVersion()
-	config.Version = &kubeVersion
+	rioVersion := fakeVersion()
+	config.Version = &rioVersion
 
 	s, err := config.SkipComplete().New("test", EmptyDelegate)
 	if err != nil {

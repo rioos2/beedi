@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Kubernetes Authors.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+// Copyright (c) 2017 RioCorp Inc.
 
 // Package options provides the scheduler flags
 package options
@@ -28,7 +14,7 @@ import (
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
 
-	// add the kubernetes feature gates
+	// add the rioos feature gates
 	_ "gitlab.com/rioos/beedi/pkg/features"
 	// install the componentconfig api so we get its defaulting and conversion functions
 	_ "gitlab.com/rioos/beedi/pkg/apis/componentconfig/install"
@@ -43,10 +29,10 @@ const SchedulerPolicyConfigMapKey string = "policy.cfg"
 // SchedulerServer has all the context and params needed to run a Scheduler
 type SchedulerServer struct {
 	componentconfig.RioSchedulerConfiguration
-	// Master is the address of the Kubernetes API server (overrides any
+	// Master is the address of the Rioos API server (overrides any
 	// value in rioconfig).
 	AranServer       string
-	// Kubeconfig is Path to rioconfig file with authorization and master
+	// Rioosconfig is Path to rioconfig file with authorization and master
 	// location information.
 	RioConfig string
 	// Dynamic conifguration for scheduler features.
@@ -84,9 +70,9 @@ func (s *SchedulerServer) AddFlags(fs *pflag.FlagSet) {
 	fs.BoolVar(&s.UseLegacyPolicyConfig, "use-legacy-policy-config", false, "When set to true, scheduler will ignore policy ConfigMap and uses policy config file")
 	fs.BoolVar(&s.EnableProfiling, "profiling", true, "Enable profiling via web interface host:port/debug/pprof/")
 	fs.BoolVar(&s.EnableContentionProfiling, "contention-profiling", false, "Enable lock contention profiling, if profiling is enabled")
-	fs.StringVar(&s.ContentType, "kube-api-content-type", s.ContentType, "Content type of requests sent to apiserver.")
-	fs.Float32Var(&s.KubeAPIQPS, "kube-api-qps", s.KubeAPIQPS, "QPS to use while talking with kubernetes apiserver")
-	fs.Int32Var(&s.KubeAPIBurst, "kube-api-burst", s.KubeAPIBurst, "Burst to use while talking with kubernetes apiserver")
+	fs.StringVar(&s.ContentType, "rioos-api-content-type", s.ContentType, "Content type of requests sent to apiserver.")
+	fs.Float32Var(&s.RioosAPIQPS, "rioos-api-qps", s.RioosAPIQPS, "QPS to use while talking with rioos apiserver")
+	fs.Int32Var(&s.RioosAPIBurst, "rioos-api-burst", s.RioosAPIBurst, "Burst to use while talking with rioos apiserver")
 	fs.StringVar(&s.SchedulerName, "scheduler-name", s.SchedulerName, "Name of the scheduler, used to select which pods will be processed by this scheduler, based on pod's \"spec.SchedulerName\".")
 	fs.StringVar(&s.LockObjectNamespace, "lock-object-namespace", s.LockObjectNamespace, "Define the namespace of the lock object.")
 	fs.StringVar(&s.LockObjectName, "lock-object-name", s.LockObjectName, "Define the name of the lock object.")

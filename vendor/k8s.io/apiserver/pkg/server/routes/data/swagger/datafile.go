@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -146,10 +146,10 @@ https://github.com/swagger-api/swagger-ui#how-to-use-it
 ## Local Modifications
 - Updated the url in index.html to "../../swaggerapi" as per instructions at:
 https://github.com/swagger-api/swagger-ui#how-to-use-it
-- Modified swagger-ui.js to list resources and operations in sorted order: https://github.com/kubernetes/kubernetes/pull/3421
+- Modified swagger-ui.js to list resources and operations in sorted order: https://github.com/rioos/rioos/pull/3421
 - Set supportedSubmitMethods: [] in index.html to remove "Try it out" buttons.
 - Remove the url query param to fix XSS issue:
-  https://github.com/kubernetes/kubernetes/pull/23234
+  https://github.com/rioos/rioos/pull/23234
 
 LICENSE file has been created for compliance purposes.
 Not included in original distribution.

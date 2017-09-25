@@ -63,7 +63,7 @@ type Config struct {
 	GenericConfig *genericapiserver.Config
 }
 
-// WardleServer contains state for a Kubernetes cluster master/api server.
+// WardleServer contains state for a Rioos cluster master/api server.
 type WardleServer struct {
 	GenericAPIServer *genericapiserver.GenericAPIServer
 }

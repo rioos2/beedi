@@ -89,7 +89,7 @@ func NewDeploymentService(
 	// skipped because the node it is scheduled to didn't set its annotation in
 	// time, we don't want to have to wait 12hrs before processing the pod
 	// again.
-	// Luckily https://github.com/kubernetes/kubernetes/issues/23394 is being
+	// Luckily https://github.com/rioos/rioos/issues/23394 is being
 	// worked on and will split resync in to resync and relist. Once that
 	// happens the resync period can be set to something much faster (30
 	// seconds).
@@ -444,13 +444,13 @@ func (adc *deploymentService) assemblyDelete(obj interface{}) {
 // func (adc *deploymentService) nodeAdd(obj interface{}) {
 // 	node, ok := obj.(*v1.Node)
 // 	// TODO: investigate if nodeName is empty then if we can return
-// 	// kubernetes/kubernetes/issues/37777
+// 	// rioos/rioos/issues/37777
 // 	if node == nil || !ok {
 // 		return
 // 	}
 // 	nodeName := types.NodeName(node.Name)
 // 	adc.nodeUpdate(nil, obj)
-// 	// kubernetes/kubernetes/issues/37586
+// 	// rioos/rioos/issues/37586
 // 	// This is to workaround the case when a node add causes to wipe out
 // 	// the deployed instances field. This function ensures that we sync with
 // 	// the actual status.
@@ -514,7 +514,7 @@ func (adc *deploymentService) assemblyDelete(obj interface{}) {
 // initializing code. It requires nodelet specific methods used by the mounting
 // code to be implemented by all initializers even if the initializer does not
 // do mounting (like this deploy/detach controller).
-// Issue kubernetes/kubernetes/issues/14217 to fix this.
+// Issue rioos/rioos/issues/14217 to fix this.
 // func (adc *deploymentService) GetPluginDir(podUID string) string {
 // 	return ""
 // }

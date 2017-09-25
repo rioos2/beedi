@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -182,8 +182,8 @@ func TestPersistentVolumeClaimsConstraintsFunc(t *testing.T) {
 		},
 	}
 
-	kubeClient := fake.NewSimpleClientset()
-	evaluator := NewPersistentVolumeClaimEvaluator(kubeClient, nil)
+	rioClient := fake.NewSimpleClientset()
+	evaluator := NewPersistentVolumeClaimEvaluator(rioClient, nil)
 	for testName, test := range testCases {
 		err := evaluator.Constraints(test.required, test.pvc)
 		switch {
@@ -237,8 +237,8 @@ func TestPersistentVolumeClaimEvaluatorUsage(t *testing.T) {
 		StorageClassName: &classGold,
 	})
 
-	kubeClient := fake.NewSimpleClientset()
-	evaluator := NewPersistentVolumeClaimEvaluator(kubeClient, nil)
+	rioClient := fake.NewSimpleClientset()
+	evaluator := NewPersistentVolumeClaimEvaluator(rioClient, nil)
 	testCases := map[string]struct {
 		pvc   *api.PersistentVolumeClaim
 		usage api.ResourceList

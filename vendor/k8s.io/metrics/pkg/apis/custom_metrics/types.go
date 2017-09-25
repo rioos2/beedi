@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -60,7 +60,7 @@ const AllObjects = "*"
 
 // NOTE: ObjectReference is copied from gitlab.com/rioos/beedi/pkg/api/types.go. We
 // cannot depend on gitlab.com/rioos/beedi/pkg/api because that creates cyclic
-// dependency between k8s.io/metrics and k8s.io/kubernetes. We cannot depend on
+// dependency between k8s.io/metrics and k8s.io/rioos. We cannot depend on
 // k8s.io/client-go/pkg/api because the package is going to be deprecated soon.
 // There is no need to keep it an exact copy. Each repo can define its own
 // internal objects.

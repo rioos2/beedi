@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -22,12 +22,12 @@ import (
 )
 
 // SchemeGroupVersion is group version used to register these objects
-// TODO this should be in the "kubeconfig" group
+// TODO this should be in the "rioconfig" group
 var SchemeGroupVersion = schema.GroupVersion{Group: "", Version: "v1"}
 
 var (
 	// TODO: move SchemeBuilder with zz_generated.deepcopy.go to k8s.io/api.
-	// localSchemeBuilder and AddToScheme will stay in k8s.io/kubernetes.
+	// localSchemeBuilder and AddToScheme will stay in k8s.io/rioos.
 	SchemeBuilder      runtime.SchemeBuilder
 	localSchemeBuilder = &SchemeBuilder
 	AddToScheme        = localSchemeBuilder.AddToScheme

@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -66,19 +66,19 @@ const (
 	iptablesMinVersion = utiliptables.MinCheckVersion
 
 	// the services chain
-	kubeServicesChain utiliptables.Chain = "KUBE-SERVICES"
+	rioServicesChain utiliptables.Chain = "RIO-SERVICES"
 
 	// the nodeports chain
-	kubeNodePortsChain utiliptables.Chain = "KUBE-NODEPORTS"
+	rioNodePortsChain utiliptables.Chain = "RIO-NODEPORTS"
 
-	// the kubernetes postrouting chain
-	kubePostroutingChain utiliptables.Chain = "KUBE-POSTROUTING"
+	// the rioos postrouting chain
+	rioPostroutingChain utiliptables.Chain = "RIO-POSTROUTING"
 
 	// the mark-for-masquerade chain
-	KubeMarkMasqChain utiliptables.Chain = "KUBE-MARK-MASQ"
+	RioMarkMasqChain utiliptables.Chain = "RIO-MARK-MASQ"
 
 	// the mark-for-drop chain
-	KubeMarkDropChain utiliptables.Chain = "KUBE-MARK-DROP"
+	RioMarkDropChain utiliptables.Chain = "RIO-MARK-DROP"
 )
 
 // IPTablesVersioner can query the current iptables version.
@@ -361,7 +361,7 @@ type Proxier struct {
 	portsMap     map[localPort]closeable
 	// endpointsSynced and servicesSynced are set to true when corresponding
 	// objects are synced after startup. This is used to avoid updating iptables
-	// with some partial data after kube-proxy restart.
+	// with some partial data after rio-proxy restart.
 	endpointsSynced bool
 	servicesSynced  bool
 	initialized     int32
@@ -469,7 +469,7 @@ func NewProxier(ipt utiliptables.Interface,
 	masqueradeMark := fmt.Sprintf("%#08x/%#08x", masqueradeValue, masqueradeValue)
 
 	if nodeIP == nil {
-		glog.Warningf("invalid nodeIP, initializing kube-proxy with 127.0.0.1 as nodeIP")
+		glog.Warningf("invalid nodeIP, initializing rio-proxy with 127.0.0.1 as nodeIP")
 		nodeIP = net.ParseIP("127.0.0.1")
 	}
 
@@ -514,8 +514,8 @@ func NewProxier(ipt utiliptables.Interface,
 func CleanupLeftovers(ipt utiliptables.Interface) (encounteredError bool) {
 	// Unlink the services chain.
 	args := []string{
-		"-m", "comment", "--comment", "kubernetes service portals",
-		"-j", string(kubeServicesChain),
+		"-m", "comment", "--comment", "rioos service portals",
+		"-j", string(rioServicesChain),
 	}
 	tableChainsWithJumpServices := []struct {
 		table utiliptables.Table
@@ -537,8 +537,8 @@ func CleanupLeftovers(ipt utiliptables.Interface) (encounteredError bool) {
 
 	// Unlink the postrouting chain.
 	args = []string{
-		"-m", "comment", "--comment", "kubernetes postrouting rules",
-		"-j", string(kubePostroutingChain),
+		"-m", "comment", "--comment", "rioos postrouting rules",
+		"-j", string(rioPostroutingChain),
 	}
 	if err := ipt.DeleteRule(utiliptables.TableNAT, utiliptables.ChainPostrouting, args...); err != nil {
 		if !utiliptables.IsNotFoundError(err) {
@@ -558,7 +558,7 @@ func CleanupLeftovers(ipt utiliptables.Interface) (encounteredError bool) {
 		natRules := bytes.NewBuffer(nil)
 		writeLine(natChains, "*nat")
 		// Start with chains we know we need to remove.
-		for _, chain := range []utiliptables.Chain{kubeServicesChain, kubeNodePortsChain, kubePostroutingChain, KubeMarkMasqChain} {
+		for _, chain := range []utiliptables.Chain{rioServicesChain, rioNodePortsChain, rioPostroutingChain, RioMarkMasqChain} {
 			if _, found := existingNATChains[chain]; found {
 				chainString := string(chain)
 				writeLine(natChains, existingNATChains[chain]) // flush
@@ -568,7 +568,7 @@ func CleanupLeftovers(ipt utiliptables.Interface) (encounteredError bool) {
 		// Hunt for service and endpoint chains.
 		for chain := range existingNATChains {
 			chainString := string(chain)
-			if strings.HasPrefix(chainString, "KUBE-SVC-") || strings.HasPrefix(chainString, "KUBE-SEP-") || strings.HasPrefix(chainString, "KUBE-FW-") || strings.HasPrefix(chainString, "KUBE-XLB-") {
+			if strings.HasPrefix(chainString, "RIO-SVC-") || strings.HasPrefix(chainString, "RIO-SEP-") || strings.HasPrefix(chainString, "RIO-FW-") || strings.HasPrefix(chainString, "RIO-XLB-") {
 				writeLine(natChains, existingNATChains[chain]) // flush
 				writeLine(natRules, "-X", chainString)         // delete
 			}
@@ -585,8 +585,8 @@ func CleanupLeftovers(ipt utiliptables.Interface) (encounteredError bool) {
 	{
 		filterBuf := bytes.NewBuffer(nil)
 		writeLine(filterBuf, "*filter")
-		writeLine(filterBuf, fmt.Sprintf(":%s - [0:0]", kubeServicesChain))
-		writeLine(filterBuf, fmt.Sprintf("-X %s", kubeServicesChain))
+		writeLine(filterBuf, fmt.Sprintf(":%s - [0:0]", rioServicesChain))
+		writeLine(filterBuf, fmt.Sprintf("-X %s", rioServicesChain))
 		writeLine(filterBuf, "COMMIT")
 		// Write it.
 		if err := ipt.Restore(utiliptables.TableFilter, filterBuf.Bytes(), utiliptables.NoFlushTables, utiliptables.RestoreCounters); err != nil {
@@ -901,32 +901,32 @@ func portProtoHash(servicePortName string, protocol string) string {
 
 // servicePortChainName takes the ServicePortName for a service and
 // returns the associated iptables chain.  This is computed by hashing (sha256)
-// then encoding to base32 and truncating with the prefix "KUBE-SVC-".
+// then encoding to base32 and truncating with the prefix "RIO-SVC-".
 func servicePortChainName(servicePortName string, protocol string) utiliptables.Chain {
-	return utiliptables.Chain("KUBE-SVC-" + portProtoHash(servicePortName, protocol))
+	return utiliptables.Chain("RIO-SVC-" + portProtoHash(servicePortName, protocol))
 }
 
 // serviceFirewallChainName takes the ServicePortName for a service and
 // returns the associated iptables chain.  This is computed by hashing (sha256)
-// then encoding to base32 and truncating with the prefix "KUBE-FW-".
+// then encoding to base32 and truncating with the prefix "RIO-FW-".
 func serviceFirewallChainName(servicePortName string, protocol string) utiliptables.Chain {
-	return utiliptables.Chain("KUBE-FW-" + portProtoHash(servicePortName, protocol))
+	return utiliptables.Chain("RIO-FW-" + portProtoHash(servicePortName, protocol))
 }
 
 // serviceLBPortChainName takes the ServicePortName for a service and
 // returns the associated iptables chain.  This is computed by hashing (sha256)
-// then encoding to base32 and truncating with the prefix "KUBE-XLB-".  We do
+// then encoding to base32 and truncating with the prefix "RIO-XLB-".  We do
 // this because IPTables Chain Names must be <= 28 chars long, and the longer
 // they are the harder they are to read.
 func serviceLBChainName(servicePortName string, protocol string) utiliptables.Chain {
-	return utiliptables.Chain("KUBE-XLB-" + portProtoHash(servicePortName, protocol))
+	return utiliptables.Chain("RIO-XLB-" + portProtoHash(servicePortName, protocol))
 }
 
 // This is the same as servicePortChainName but with the endpoint included.
 func servicePortEndpointChainName(servicePortName string, protocol string, endpoint string) utiliptables.Chain {
 	hash := sha256.Sum256([]byte(servicePortName + protocol + endpoint))
 	encoded := base32.StdEncoding.EncodeToString(hash[:])
-	return utiliptables.Chain("KUBE-SEP-" + encoded[:16])
+	return utiliptables.Chain("RIO-SEP-" + encoded[:16])
 }
 
 type endpointServicePair struct {
@@ -955,7 +955,7 @@ func (proxier *Proxier) deleteEndpointConnections(connectionMap map[endpointServ
 			if err != nil && !strings.Contains(err.Error(), noConnectionToDelete) {
 				// TODO: Better handling for deletion failure. When failure occur, stale udp connection may not get flushed.
 				// These stale udp connection will keep black hole traffic. Making this a best effort operation for now, since it
-				// is expensive to baby sit all udp connections to kubernetes services.
+				// is expensive to baby sit all udp connections to rioos services.
 				glog.Errorf("conntrack return with error: %v", err)
 			}
 		}
@@ -990,12 +990,12 @@ func (proxier *Proxier) syncProxyRules() {
 
 	glog.V(3).Infof("Syncing iptables rules")
 
-	// Create and link the kube services chain.
+	// Create and link the rio services chain.
 	{
 		tablesNeedServicesChain := []utiliptables.Table{utiliptables.TableFilter, utiliptables.TableNAT}
 		for _, table := range tablesNeedServicesChain {
-			if _, err := proxier.iptables.EnsureChain(table, kubeServicesChain); err != nil {
-				glog.Errorf("Failed to ensure that %s chain %s exists: %v", table, kubeServicesChain, err)
+			if _, err := proxier.iptables.EnsureChain(table, rioServicesChain); err != nil {
+				glog.Errorf("Failed to ensure that %s chain %s exists: %v", table, rioServicesChain, err)
 				return
 			}
 		}
@@ -1009,27 +1009,27 @@ func (proxier *Proxier) syncProxyRules() {
 			{utiliptables.TableNAT, utiliptables.ChainOutput},
 			{utiliptables.TableNAT, utiliptables.ChainPrerouting},
 		}
-		comment := "kubernetes service portals"
-		args := []string{"-m", "comment", "--comment", comment, "-j", string(kubeServicesChain)}
+		comment := "rioos service portals"
+		args := []string{"-m", "comment", "--comment", comment, "-j", string(rioServicesChain)}
 		for _, tc := range tableChainsNeedJumpServices {
 			if _, err := proxier.iptables.EnsureRule(utiliptables.Prepend, tc.table, tc.chain, args...); err != nil {
-				glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", tc.table, tc.chain, kubeServicesChain, err)
+				glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", tc.table, tc.chain, rioServicesChain, err)
 				return
 			}
 		}
 	}
 
-	// Create and link the kube postrouting chain.
+	// Create and link the rio postrouting chain.
 	{
-		if _, err := proxier.iptables.EnsureChain(utiliptables.TableNAT, kubePostroutingChain); err != nil {
-			glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, kubePostroutingChain, err)
+		if _, err := proxier.iptables.EnsureChain(utiliptables.TableNAT, rioPostroutingChain); err != nil {
+			glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, rioPostroutingChain, err)
 			return
 		}
 
-		comment := "kubernetes postrouting rules"
-		args := []string{"-m", "comment", "--comment", comment, "-j", string(kubePostroutingChain)}
+		comment := "rioos postrouting rules"
+		args := []string{"-m", "comment", "--comment", comment, "-j", string(rioPostroutingChain)}
 		if _, err := proxier.iptables.EnsureRule(utiliptables.Prepend, utiliptables.TableNAT, utiliptables.ChainPostrouting, args...); err != nil {
-			glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", utiliptables.TableNAT, utiliptables.ChainPostrouting, kubePostroutingChain, err)
+			glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", utiliptables.TableNAT, utiliptables.ChainPostrouting, rioPostroutingChain, err)
 			return
 		}
 	}
@@ -1071,47 +1071,47 @@ func (proxier *Proxier) syncProxyRules() {
 
 	// Make sure we keep stats for the top-level chains, if they existed
 	// (which most should have because we created them above).
-	if chain, ok := existingFilterChains[kubeServicesChain]; ok {
+	if chain, ok := existingFilterChains[rioServicesChain]; ok {
 		writeLine(proxier.filterChains, chain)
 	} else {
-		writeLine(proxier.filterChains, utiliptables.MakeChainLine(kubeServicesChain))
+		writeLine(proxier.filterChains, utiliptables.MakeChainLine(rioServicesChain))
 	}
-	if chain, ok := existingNATChains[kubeServicesChain]; ok {
+	if chain, ok := existingNATChains[rioServicesChain]; ok {
 		writeLine(proxier.natChains, chain)
 	} else {
-		writeLine(proxier.natChains, utiliptables.MakeChainLine(kubeServicesChain))
+		writeLine(proxier.natChains, utiliptables.MakeChainLine(rioServicesChain))
 	}
-	if chain, ok := existingNATChains[kubeNodePortsChain]; ok {
+	if chain, ok := existingNATChains[rioNodePortsChain]; ok {
 		writeLine(proxier.natChains, chain)
 	} else {
-		writeLine(proxier.natChains, utiliptables.MakeChainLine(kubeNodePortsChain))
+		writeLine(proxier.natChains, utiliptables.MakeChainLine(rioNodePortsChain))
 	}
-	if chain, ok := existingNATChains[kubePostroutingChain]; ok {
+	if chain, ok := existingNATChains[rioPostroutingChain]; ok {
 		writeLine(proxier.natChains, chain)
 	} else {
-		writeLine(proxier.natChains, utiliptables.MakeChainLine(kubePostroutingChain))
+		writeLine(proxier.natChains, utiliptables.MakeChainLine(rioPostroutingChain))
 	}
-	if chain, ok := existingNATChains[KubeMarkMasqChain]; ok {
+	if chain, ok := existingNATChains[RioMarkMasqChain]; ok {
 		writeLine(proxier.natChains, chain)
 	} else {
-		writeLine(proxier.natChains, utiliptables.MakeChainLine(KubeMarkMasqChain))
+		writeLine(proxier.natChains, utiliptables.MakeChainLine(RioMarkMasqChain))
 	}
 
-	// Install the kubernetes-specific postrouting rules. We use a whole chain for
+	// Install the rioos-specific postrouting rules. We use a whole chain for
 	// this so that it is easier to flush and change, for example if the mark
 	// value should ever change.
 	writeLine(proxier.natRules, []string{
-		"-A", string(kubePostroutingChain),
-		"-m", "comment", "--comment", `"kubernetes service traffic requiring SNAT"`,
+		"-A", string(rioPostroutingChain),
+		"-m", "comment", "--comment", `"rioos service traffic requiring SNAT"`,
 		"-m", "mark", "--mark", proxier.masqueradeMark,
 		"-j", "MASQUERADE",
 	}...)
 
-	// Install the kubernetes-specific masquerade mark rule. We use a whole chain for
+	// Install the rioos-specific masquerade mark rule. We use a whole chain for
 	// this so that it is easier to flush and change, for example if the mark
 	// value should ever change.
 	writeLine(proxier.natRules, []string{
-		"-A", string(KubeMarkMasqChain),
+		"-A", string(RioMarkMasqChain),
 		"-j", "MARK", "--set-xmark", proxier.masqueradeMark,
 	}...)
 
@@ -1167,21 +1167,21 @@ func (proxier *Proxier) syncProxyRules() {
 
 		// Capture the clusterIP.
 		args = append(args[:0],
-			"-A", string(kubeServicesChain),
+			"-A", string(rioServicesChain),
 			"-m", "comment", "--comment", fmt.Sprintf(`"%s cluster IP"`, svcNameString),
 			"-m", protocol, "-p", protocol,
 			"-d", fmt.Sprintf("%s/32", svcInfo.clusterIP.String()),
 			"--dport", strconv.Itoa(svcInfo.port),
 		)
 		if proxier.masqueradeAll {
-			writeLine(proxier.natRules, append(args, "-j", string(KubeMarkMasqChain))...)
+			writeLine(proxier.natRules, append(args, "-j", string(RioMarkMasqChain))...)
 		} else if len(proxier.clusterCIDR) > 0 {
 			// This masquerades off-cluster traffic to a service VIP.  The idea
 			// is that you can establish a static route for your Service range,
 			// routing to any node, and that node will bridge into the Service
 			// for you.  Since that might bounce off-node, we masquerade here.
 			// If/when we support "Local" policy for VIPs, we should update this.
-			writeLine(proxier.natRules, append(args, "! -s", proxier.clusterCIDR, "-j", string(KubeMarkMasqChain))...)
+			writeLine(proxier.natRules, append(args, "! -s", proxier.clusterCIDR, "-j", string(RioMarkMasqChain))...)
 		}
 		writeLine(proxier.natRules, append(args, "-j", string(svcChain))...)
 
@@ -1221,14 +1221,14 @@ func (proxier *Proxier) syncProxyRules() {
 				}
 			} // We're holding the port, so it's OK to install iptables rules.
 			args = append(args[:0],
-				"-A", string(kubeServicesChain),
+				"-A", string(rioServicesChain),
 				"-m", "comment", "--comment", fmt.Sprintf(`"%s external IP"`, svcNameString),
 				"-m", protocol, "-p", protocol,
 				"-d", fmt.Sprintf("%s/32", externalIP),
 				"--dport", strconv.Itoa(svcInfo.port),
 			)
 			// We have to SNAT packets to external IPs.
-			writeLine(proxier.natRules, append(args, "-j", string(KubeMarkMasqChain))...)
+			writeLine(proxier.natRules, append(args, "-j", string(RioMarkMasqChain))...)
 
 			// Allow traffic for external IPs that does not come from a bridge (i.e. not from a container)
 			// nor from a local process to be forwarded to the service.
@@ -1247,7 +1247,7 @@ func (proxier *Proxier) syncProxyRules() {
 			// Install ICMP Reject rule in filter table for destination=externalIP and dport=svcport
 			if len(proxier.endpointsMap[svcName]) == 0 {
 				writeLine(proxier.filterRules,
-					"-A", string(kubeServicesChain),
+					"-A", string(rioServicesChain),
 					"-m", "comment", "--comment", fmt.Sprintf(`"%s has no endpoints"`, svcNameString),
 					"-m", protocol, "-p", protocol,
 					"-d", fmt.Sprintf("%s/32", externalIP),
@@ -1273,7 +1273,7 @@ func (proxier *Proxier) syncProxyRules() {
 				// For loadbalancers which direct traffic to service NodePort, the firewall rules will not apply.
 
 				args = append(args[:0],
-					"-A", string(kubeServicesChain),
+					"-A", string(rioServicesChain),
 					"-m", "comment", "--comment", fmt.Sprintf(`"%s loadbalancer IP"`, svcNameString),
 					"-m", protocol, "-p", protocol,
 					"-d", fmt.Sprintf("%s/32", ingress.IP),
@@ -1292,12 +1292,12 @@ func (proxier *Proxier) syncProxyRules() {
 				// If we are proxying globally, we need to masquerade in case we cross nodes.
 				// If we are proxying only locally, we can retain the source IP.
 				if !svcInfo.onlyNodeLocalEndpoints {
-					writeLine(proxier.natRules, append(args, "-j", string(KubeMarkMasqChain))...)
+					writeLine(proxier.natRules, append(args, "-j", string(RioMarkMasqChain))...)
 					chosenChain = svcChain
 				}
 
 				if len(svcInfo.loadBalancerSourceRanges) == 0 {
-					// allow all sources, so jump directly to the KUBE-SVC or KUBE-XLB chain
+					// allow all sources, so jump directly to the RIO-SVC or RIO-XLB chain
 					writeLine(proxier.natRules, append(args, "-j", string(chosenChain))...)
 				} else {
 					// firewall filter based on each source range
@@ -1320,7 +1320,7 @@ func (proxier *Proxier) syncProxyRules() {
 
 				// If the packet was able to reach the end of firewall chain, then it did not get DNATed.
 				// It means the packet cannot go thru the firewall, then mark it for DROP
-				writeLine(proxier.natRules, append(args, "-j", string(KubeMarkDropChain))...)
+				writeLine(proxier.natRules, append(args, "-j", string(RioMarkDropChain))...)
 			}
 		}
 
@@ -1352,14 +1352,14 @@ func (proxier *Proxier) syncProxyRules() {
 			} // We're holding the port, so it's OK to install iptables rules.
 
 			args = append(args[:0],
-				"-A", string(kubeNodePortsChain),
+				"-A", string(rioNodePortsChain),
 				"-m", "comment", "--comment", svcNameString,
 				"-m", protocol, "-p", protocol,
 				"--dport", strconv.Itoa(svcInfo.nodePort),
 			)
 			if !svcInfo.onlyNodeLocalEndpoints {
 				// Nodeports need SNAT, unless they're local.
-				writeLine(proxier.natRules, append(args, "-j", string(KubeMarkMasqChain))...)
+				writeLine(proxier.natRules, append(args, "-j", string(RioMarkMasqChain))...)
 				// Jump to the service chain.
 				writeLine(proxier.natRules, append(args, "-j", string(svcChain))...)
 			} else {
@@ -1370,11 +1370,11 @@ func (proxier *Proxier) syncProxyRules() {
 
 			// If the service has no endpoints then reject packets.  The filter
 			// table doesn't currently have the same per-service structure that
-			// the nat table does, so we just stick this into the kube-services
+			// the nat table does, so we just stick this into the rio-services
 			// chain.
 			if len(proxier.endpointsMap[svcName]) == 0 {
 				writeLine(proxier.filterRules,
-					"-A", string(kubeServicesChain),
+					"-A", string(rioServicesChain),
 					"-m", "comment", "--comment", fmt.Sprintf(`"%s has no endpoints"`, svcNameString),
 					"-m", "addrtype", "--dst-type", "LOCAL",
 					"-m", protocol, "-p", protocol,
@@ -1387,7 +1387,7 @@ func (proxier *Proxier) syncProxyRules() {
 		// If the service has no endpoints then reject packets.
 		if len(proxier.endpointsMap[svcName]) == 0 {
 			writeLine(proxier.filterRules,
-				"-A", string(kubeServicesChain),
+				"-A", string(rioServicesChain),
 				"-m", "comment", "--comment", fmt.Sprintf(`"%s has no endpoints"`, svcNameString),
 				"-m", protocol, "-p", protocol,
 				"-d", fmt.Sprintf("%s/32", svcInfo.clusterIP.String()),
@@ -1458,7 +1458,7 @@ func (proxier *Proxier) syncProxyRules() {
 			// Handle traffic that loops back to the originator with SNAT.
 			writeLine(proxier.natRules, append(args,
 				"-s", fmt.Sprintf("%s/32", endpoints[i].IPPart()),
-				"-j", string(KubeMarkMasqChain))...)
+				"-j", string(RioMarkMasqChain))...)
 			// Update client-affinity lists.
 			if svcInfo.sessionAffinityType == api.ServiceAffinityClientIP {
 				args = append(args, "-m", "recent", "--name", string(endpointChain), "--set")
@@ -1506,7 +1506,7 @@ func (proxier *Proxier) syncProxyRules() {
 				"-m", "comment", "--comment",
 				fmt.Sprintf(`"%s has no local endpoints"`, svcNameString),
 				"-j",
-				string(KubeMarkDropChain),
+				string(RioMarkDropChain),
 			)
 			writeLine(proxier.natRules, args...)
 		} else {
@@ -1536,7 +1536,7 @@ func (proxier *Proxier) syncProxyRules() {
 	for chain := range existingNATChains {
 		if !activeNATChains[chain] {
 			chainString := string(chain)
-			if !strings.HasPrefix(chainString, "KUBE-SVC-") && !strings.HasPrefix(chainString, "KUBE-SEP-") && !strings.HasPrefix(chainString, "KUBE-FW-") && !strings.HasPrefix(chainString, "KUBE-XLB-") {
+			if !strings.HasPrefix(chainString, "RIO-SVC-") && !strings.HasPrefix(chainString, "RIO-SEP-") && !strings.HasPrefix(chainString, "RIO-FW-") && !strings.HasPrefix(chainString, "RIO-XLB-") {
 				// Ignore chains that aren't ours.
 				continue
 			}
@@ -1551,17 +1551,17 @@ func (proxier *Proxier) syncProxyRules() {
 	// Finally, tail-call to the nodeports chain.  This needs to be after all
 	// other service portal rules.
 	writeLine(proxier.natRules,
-		"-A", string(kubeServicesChain),
-		"-m", "comment", "--comment", `"kubernetes service nodeports; NOTE: this must be the last rule in this chain"`,
+		"-A", string(rioServicesChain),
+		"-m", "comment", "--comment", `"rioos service nodeports; NOTE: this must be the last rule in this chain"`,
 		"-m", "addrtype", "--dst-type", "LOCAL",
-		"-j", string(kubeNodePortsChain))
+		"-j", string(rioNodePortsChain))
 
 	// Write the end-of-table markers.
 	writeLine(proxier.filterRules, "COMMIT")
 	writeLine(proxier.natRules, "COMMIT")
 
 	// Sync rules.
-	// NOTE: NoFlushTables is used so we don't flush non-kubernetes chains in the table
+	// NOTE: NoFlushTables is used so we don't flush non-rioos chains in the table
 	proxier.iptablesData.Reset()
 	proxier.iptablesData.Write(proxier.filterChains.Bytes())
 	proxier.iptablesData.Write(proxier.filterRules.Bytes())
@@ -1611,7 +1611,7 @@ func (proxier *Proxier) syncProxyRules() {
 // When a packet arrives, it will not go through NAT table again, because it is not "the first" packet.
 // The solution is clearing the conntrack. Known issus:
 // https://github.com/docker/docker/issues/8795
-// https://github.com/kubernetes/kubernetes/issues/31983
+// https://github.com/rioos/rioos/issues/31983
 func (proxier *Proxier) clearUDPConntrackForPort(port int) {
 	glog.V(2).Infof("Deleting conntrack entries for udp connections")
 	if port > 0 {

@@ -90,7 +90,7 @@ func (kl *Nodelet) registerWithApiServer() {
 // a different externalID value, it attempts to delete that node so that a
 // later attempt can recreate it.
 func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) bool {
-	_, err := kl.kubeClient.Core().Nodes().Create(node)
+	_, err := kl.rioClient.Core().Nodes().Create(node)
 	if err == nil {
 		return true
 	}
@@ -100,7 +100,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) bool {
 		return false
 	}
 
-	existingNode, err := kl.kubeClient.Core().Nodes().Get(string(kl.nodeName), metav1.GetOptions{})
+	existingNode, err := kl.rioClient.Core().Nodes().Get(string(kl.nodeName), metav1.GetOptions{})
 	if err != nil {
 		glog.Errorf("Unable to register node %q with API server: error getting existing node: %v", kl.nodeName, err)
 		return false
@@ -130,7 +130,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) bool {
 		// annotation.
 		requiresUpdate := kl.reconcileCMADAnnotationWithExistingNode(node, existingNode)
 		if requiresUpdate {
-			if _, err := nodeutil.PatchNodeStatus(kl.kubeClient, types.NodeName(kl.nodeName),
+			if _, err := nodeutil.PatchNodeStatus(kl.rioClient, types.NodeName(kl.nodeName),
 				originalNode, existingNode); err != nil {
 				glog.Errorf("Unable to reconcile node %q with API server: error updating node: %v", kl.nodeName, err)
 				return false
@@ -144,7 +144,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) bool {
 		"Previously node %q had externalID %q; now it is %q; will delete and recreate.",
 		kl.nodeName, node.Spec.ExternalID, existingNode.Spec.ExternalID,
 	)
-	if err := kl.kubeClient.Core().Nodes().Delete(node.Name, nil); err != nil {
+	if err := kl.rioClient.Core().Nodes().Delete(node.Name, nil); err != nil {
 		glog.Errorf("Unable to register node %q with API server: error deleting old node: %v", kl.nodeName, err)
 	} else {
 		glog.Infof("Deleted old node object %q", kl.nodeName)
@@ -359,7 +359,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 // It synchronizes node status to master, registering the nodelet first if
 // necessary.
 func (kl *Nodelet) syncNodeStatus() {
-	if kl.kubeClient == nil {
+	if kl.rioClient == nil {
 		return
 	}
 	if kl.registerNode {
@@ -396,7 +396,7 @@ func (kl *Nodelet) tryUpdateNodeStatus(tryNumber int) error {
 	if tryNumber == 0 {
 		util.FromApiserverCache(&opts)
 	}
-	node, err := kl.kubeClient.Core().Nodes().Get(string(kl.nodeName), opts)
+	node, err := kl.rioClient.Core().Nodes().Get(string(kl.nodeName), opts)
 	if err != nil {
 		return fmt.Errorf("error getting node %q: %v", kl.nodeName, err)
 	}
@@ -415,7 +415,7 @@ func (kl *Nodelet) tryUpdateNodeStatus(tryNumber int) error {
 
 	kl.setNodeStatus(node)
 	// Patch the current status on the API server
-	updatedNode, err := nodeutil.PatchNodeStatus(kl.kubeClient, types.NodeName(kl.nodeName), originalNode, node)
+	updatedNode, err := nodeutil.PatchNodeStatus(kl.rioClient, types.NodeName(kl.nodeName), originalNode, node)
 	if err != nil {
 		return err
 	}
@@ -636,8 +636,8 @@ func (kl *Nodelet) setNodeStatusVersionInfo(node *v1.Node) {
 		node.Status.NodeInfo.ContainerRuntimeVersion = fmt.Sprintf("%s://%s", kl.containerRuntime.Type(), runtimeVersion)
 
 		node.Status.NodeInfo.NodeletVersion = version.Get().String()
-		// TODO: kube-proxy might be different version from nodelet in the future
-		node.Status.NodeInfo.KubeProxyVersion = version.Get().String()
+		// TODO: rio-proxy might be different version from nodelet in the future
+		node.Status.NodeInfo.RioProxyVersion = version.Get().String()
 	}
 }
 
@@ -694,7 +694,7 @@ func (kl *Nodelet) setNodeStatusInfo(node *v1.Node) {
 func (kl *Nodelet) setNodeReadyCondition(node *v1.Node) {
 	// NOTE(aaronlevy): NodeReady condition needs to be the last in the list of node conditions.
 	// This is due to an issue with version skewed nodelet and master components.
-	// ref: https://github.com/kubernetes/kubernetes/issues/16961
+	// ref: https://github.com/rioos/rioos/issues/16961
 	currentTime := metav1.NewTime(kl.clock.Now())
 	var newNodeReadyCondition v1.NodeCondition
 	rs := append(kl.runtimeState.runtimeErrors(), kl.runtimeState.networkErrors()...)

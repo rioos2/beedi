@@ -17,7 +17,7 @@ import (
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
-func TestSetKubernetesDefaults(t *testing.T) {
+func TestSetRioosDefaults(t *testing.T) {
 	testCases := []struct {
 		Config restclient.Config
 		After  restclient.Config
@@ -34,7 +34,7 @@ func TestSetKubernetesDefaults(t *testing.T) {
 			},
 			false,
 		},
-		// Add this test back when we fixed config and SetKubernetesDefaults
+		// Add this test back when we fixed config and SetRioosDefaults
 		// {
 		// 	restclient.Config{
 		// 		GroupVersion: &schema.GroupVersion{Group: "not.a.group", Version: "not_an_api"},
@@ -45,7 +45,7 @@ func TestSetKubernetesDefaults(t *testing.T) {
 	}
 	for _, testCase := range testCases {
 		val := &testCase.Config
-		err := SetKubernetesDefaults(val)
+		err := SetRioosDefaults(val)
 		val.UserAgent = ""
 		switch {
 		case err == nil && testCase.Err:
@@ -131,7 +131,7 @@ func TestSetsCodec(t *testing.T) {
 			Prefix:               "/api/" + api.Registry.GroupOrDie(api.GroupName).GroupVersion.Version,
 			NegotiatedSerializer: testapi.Default.NegotiatedSerializer(),
 		},
-		// Add this test back when we fixed config and SetKubernetesDefaults
+		// Add this test back when we fixed config and SetRioosDefaults
 		// "invalidVersion":                       {true, "", nil},
 	}
 	for version, expected := range testCases {
@@ -143,7 +143,7 @@ func TestSetsCodec(t *testing.T) {
 		}
 
 		var versionedPath string
-		err := SetKubernetesDefaults(conf)
+		err := SetRioosDefaults(conf)
 		if err == nil {
 			_, versionedPath, err = restclient.DefaultServerURL(conf.Host, conf.APIPath, *conf.GroupVersion, false)
 		}

@@ -127,7 +127,7 @@ func (ds *dockerService) ImageFsInfo(req *runtimeapi.ImageFsInfoRequest) (*runti
 func filterHTTPError(err error, image string) error {
 	// docker/docker/pull/11314 prints detailed error info for docker pull.
 	// When it hits 502, it returns a verbose html output including an inline svg,
-	// which makes the output of kubectl get pods much harder to parse.
+	// which makes the output of rioctl get pods much harder to parse.
 	// Here converts such verbose output to a concise one.
 	jerr, ok := err.(*jsonmessage.JSONError)
 	if ok && (jerr.Code == http.StatusBadGateway ||

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -171,7 +171,7 @@ func modifyHostNetworkOptionForSandbox(hostNetwork bool, network *knetwork.Plugi
 	switch network.PluginName() {
 	case "cni":
 		fallthrough
-	case "kubenet":
+	case "rionet":
 		hc.NetworkMode = "none"
 	default:
 		hc.NetworkMode = "default"
@@ -192,7 +192,7 @@ func modifyHostNetworkOptionForContainer(hostNetwork bool, sandboxID string, hc 
 
 // modifyPIDNamespaceOverrides implements two temporary overrides for the default PID namespace sharing for Docker:
 //     1. Docker engine prior to API Version 1.24 doesn't support attaching to another container's
-//        PID namespace, and it didn't stabilize until 1.26. This check can be removed when Kubernetes'
+//        PID namespace, and it didn't stabilize until 1.26. This check can be removed when Rioos'
 //        minimum Docker version is at least 1.13.1 (API version 1.26).
 //     2. The administrator has overridden the default behavior by means of a nodelet flag. This is an
 //        "escape hatch" to return to previous behavior of isolated namespaces and should be removed once

@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -38,7 +38,7 @@ type ContainerManager interface {
 	Start(*v1.Node, ActivePodsFunc) error
 
 	// Returns resources allocated to system cgroups in the machine.
-	// These cgroups include the system and Kubernetes services.
+	// These cgroups include the system and Rioos services.
 	SystemCgroupsLimit() v1.ResourceList
 
 	// Returns a NodeConfig that is being used by the container manager.
@@ -82,10 +82,10 @@ type NodeConfig struct {
 }
 
 type NodeAllocatableConfig struct {
-	KubeReservedCgroupName   string
+	RioReservedCgroupName   string
 	SystemReservedCgroupName string
 	EnforceNodeAllocatable   sets.String
-	KubeReserved             v1.ResourceList
+	RioReserved             v1.ResourceList
 	SystemReserved           v1.ResourceList
 	HardEvictionThresholds   []evictionapi.Threshold
 }
@@ -99,7 +99,7 @@ const (
 	// Uer visible keys for managing node allocatable enforcement on the node.
 	NodeAllocatableEnforcementKey = "pods"
 	SystemReservedEnforcementKey  = "system-reserved"
-	KubeReservedEnforcementKey    = "kube-reserved"
+	RioReservedEnforcementKey    = "rio-reserved"
 )
 
 // containerManager for the nodelet is currently an injected dependency.

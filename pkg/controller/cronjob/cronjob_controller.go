@@ -46,36 +46,36 @@ import (
 var controllerKind = batchv2.SchemeGroupVersion.WithKind("CronJob")
 
 type CronJobController struct {
-	kubeClient clientset.Interface
+	rioClient clientset.Interface
 	jobControl jobControlInterface
 	sjControl  sjControlInterface
 	podControl podControlInterface
 	recorder   record.EventRecorder
 }
 
-func NewCronJobController(kubeClient clientset.Interface) *CronJobController {
+func NewCronJobController(rioClient clientset.Interface) *CronJobController {
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	// TODO: remove the wrapper when every clients have moved to use the clientset.
-	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubeClient.Core().RESTClient()).Events("")})
+	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioClient.Core().RESTClient()).Events("")})
 
-	if kubeClient != nil && kubeClient.Core().RESTClient().GetRateLimiter() != nil {
-		metrics.RegisterMetricAndTrackRateLimiterUsage("cronjob_controller", kubeClient.Core().RESTClient().GetRateLimiter())
+	if rioClient != nil && rioClient.Core().RESTClient().GetRateLimiter() != nil {
+		metrics.RegisterMetricAndTrackRateLimiterUsage("cronjob_controller", rioClient.Core().RESTClient().GetRateLimiter())
 	}
 
 	jm := &CronJobController{
-		kubeClient: kubeClient,
-		jobControl: realJobControl{KubeClient: kubeClient},
-		sjControl:  &realSJControl{KubeClient: kubeClient},
-		podControl: &realPodControl{KubeClient: kubeClient},
+		rioClient: rioClient,
+		jobControl: realJobControl{RioClient: rioClient},
+		sjControl:  &realSJControl{RioClient: rioClient},
+		podControl: &realPodControl{RioClient: rioClient},
 		recorder:   eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "cronjob-controller"}),
 	}
 
 	return jm
 }
 
-func NewCronJobControllerFromClient(kubeClient clientset.Interface) *CronJobController {
-	jm := NewCronJobController(kubeClient)
+func NewCronJobControllerFromClient(rioClient clientset.Interface) *CronJobController {
+	jm := NewCronJobController(rioClient)
 	return jm
 }
 
@@ -95,7 +95,7 @@ func (jm *CronJobController) syncAll() {
 	// This guarantees that if we see any Job that got orphaned by the GC orphan finalizer,
 	// we must also see that the parent CronJob has non-nil DeletionTimestamp (see #42639).
 	// Note that this only works because we are NOT using any caches here.
-	jl, err := jm.kubeClient.BatchV1().Jobs(metav1.NamespaceAll).List(metav1.ListOptions{})
+	jl, err := jm.rioClient.BatchV1().Jobs(metav1.NamespaceAll).List(metav1.ListOptions{})
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("can't list Jobs: %v", err))
 		return
@@ -103,7 +103,7 @@ func (jm *CronJobController) syncAll() {
 	js := jl.Items
 	glog.V(4).Infof("Found %d jobs", len(js))
 
-	sjl, err := jm.kubeClient.Batchv2().CronJobs(metav1.NamespaceAll).List(metav1.ListOptions{})
+	sjl, err := jm.rioClient.Batchv2().CronJobs(metav1.NamespaceAll).List(metav1.ListOptions{})
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("can't list CronJobs: %v", err))
 		return
@@ -287,7 +287,7 @@ func syncOne(sj *batchv2.CronJob, js []batchv1.Job, now time.Time, jc jobControl
 	if sj.Spec.ConcurrencyPolicy == batchv2.ReplaceConcurrent {
 		for _, j := range sj.Status.Active {
 			// TODO: this should be replaced with server side job deletion
-			// currently this mimics JobReaper from pkg/kubectl/stop.go
+			// currently this mimics JobReaper from pkg/rioctl/stop.go
 			glog.V(4).Infof("Deleting job %s of %s that was still running at next scheduled start time", j.Name, nameForLog)
 
 			job, err := jc.GetJob(j.Namespace, j.Name)
@@ -343,7 +343,7 @@ func syncOne(sj *batchv2.CronJob, js []batchv1.Job, now time.Time, jc jobControl
 func deleteJob(sj *batchv2.CronJob, job *batchv1.Job, jc jobControlInterface,
 	pc podControlInterface, recorder record.EventRecorder, reason string) bool {
 	// TODO: this should be replaced with server side job deletion
-	// currencontinuetly this mimics JobReaper from pkg/kubectl/stop.go
+	// currencontinuetly this mimics JobReaper from pkg/rioctl/stop.go
 	nameForLog := fmt.Sprintf("%s/%s", sj.Namespace, sj.Name)
 
 	// scale job down to 0

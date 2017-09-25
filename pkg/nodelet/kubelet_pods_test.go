@@ -21,7 +21,7 @@ import (
 	core "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
@@ -30,16 +30,16 @@ import (
 func TestMakeMounts(t *testing.T) {
 	testCases := map[string]struct {
 		container      v1.Container
-		podVolumes     kubecontainer.VolumeMap
+		podVolumes     riocontainer.VolumeMap
 		expectErr      bool
 		expectedErrMsg string
-		expectedMounts []kubecontainer.Mount
+		expectedMounts []riocontainer.Mount
 	}{
 		"valid mounts": {
-			podVolumes: kubecontainer.VolumeMap{
-				"disk":  kubecontainer.VolumeInfo{Mounter: &stubVolume{path: "/mnt/disk"}},
-				"disk4": kubecontainer.VolumeInfo{Mounter: &stubVolume{path: "/mnt/host"}},
-				"disk5": kubecontainer.VolumeInfo{Mounter: &stubVolume{path: "/var/lib/nodelet/podID/volumes/empty/disk5"}},
+			podVolumes: riocontainer.VolumeMap{
+				"disk":  riocontainer.VolumeInfo{Mounter: &stubVolume{path: "/mnt/disk"}},
+				"disk4": riocontainer.VolumeInfo{Mounter: &stubVolume{path: "/mnt/host"}},
+				"disk5": riocontainer.VolumeInfo{Mounter: &stubVolume{path: "/var/lib/nodelet/podID/volumes/empty/disk5"}},
 			},
 			container: v1.Container{
 				VolumeMounts: []v1.VolumeMount{
@@ -65,7 +65,7 @@ func TestMakeMounts(t *testing.T) {
 					},
 				},
 			},
-			expectedMounts: []kubecontainer.Mount{
+			expectedMounts: []riocontainer.Mount{
 				{
 					Name:           "disk",
 					ContainerPath:  "/etc/hosts",
@@ -98,8 +98,8 @@ func TestMakeMounts(t *testing.T) {
 			expectErr: false,
 		},
 		"invalid absolute SubPath": {
-			podVolumes: kubecontainer.VolumeMap{
-				"disk": kubecontainer.VolumeInfo{Mounter: &stubVolume{path: "/mnt/disk"}},
+			podVolumes: riocontainer.VolumeMap{
+				"disk": riocontainer.VolumeInfo{Mounter: &stubVolume{path: "/mnt/disk"}},
 			},
 			container: v1.Container{
 				VolumeMounts: []v1.VolumeMount{
@@ -115,8 +115,8 @@ func TestMakeMounts(t *testing.T) {
 			expectedErrMsg: "error SubPath `/must/not/be/absolute` must not be an absolute path",
 		},
 		"invalid SubPath with backsteps": {
-			podVolumes: kubecontainer.VolumeMap{
-				"disk": kubecontainer.VolumeInfo{Mounter: &stubVolume{path: "/mnt/disk"}},
+			podVolumes: riocontainer.VolumeMap{
+				"disk": riocontainer.VolumeInfo{Mounter: &stubVolume{path: "/mnt/disk"}},
 			},
 			container: v1.Container{
 				VolumeMounts: []v1.VolumeMount{
@@ -174,7 +174,7 @@ func TestHostsFileContent(t *testing.T) {
 			"podFoo",
 			"",
 			[]v1.HostAlias{},
-			`# Kubernetes-managed hosts file.
+			`# Rioos-managed hosts file.
 127.0.0.1	localhost
 ::1	localhost ip6-localhost ip6-loopback
 fe00::0	ip6-localnet
@@ -189,7 +189,7 @@ fe00::2	ip6-allrouters
 			"podFoo",
 			"domainFoo",
 			[]v1.HostAlias{},
-			`# Kubernetes-managed hosts file.
+			`# Rioos-managed hosts file.
 127.0.0.1	localhost
 ::1	localhost ip6-localhost ip6-loopback
 fe00::0	ip6-localnet
@@ -206,7 +206,7 @@ fe00::2	ip6-allrouters
 			[]v1.HostAlias{
 				{IP: "123.45.67.89", Hostnames: []string{"foo", "bar", "baz"}},
 			},
-			`# Kubernetes-managed hosts file.
+			`# Rioos-managed hosts file.
 127.0.0.1	localhost
 ::1	localhost ip6-localhost ip6-loopback
 fe00::0	ip6-localnet
@@ -227,7 +227,7 @@ fe00::2	ip6-allrouters
 				{IP: "123.45.67.89", Hostnames: []string{"foo", "bar", "baz"}},
 				{IP: "456.78.90.123", Hostnames: []string{"park", "doo", "boo"}},
 			},
-			`# Kubernetes-managed hosts file.
+			`# Rioos-managed hosts file.
 127.0.0.1	localhost
 ::1	localhost ip6-localhost ip6-loopback
 fe00::0	ip6-localnet
@@ -262,7 +262,7 @@ func TestRunInContainerNoSuchPod(t *testing.T) {
 	podNamespace := "nsFoo"
 	containerName := "containerFoo"
 	output, err := nodelet.RunInContainer(
-		kubecontainer.GetPodFullName(&v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: podName, Namespace: podNamespace}}),
+		riocontainer.GetPodFullName(&v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: podName, Namespace: podNamespace}}),
 		"",
 		containerName,
 		[]string{"ls"})
@@ -282,13 +282,13 @@ func TestRunInContainer(t *testing.T) {
 		}
 		nodelet.runner = &fakeCommandRunner
 
-		containerID := kubecontainer.ContainerID{Type: "test", ID: "abc1234"}
+		containerID := riocontainer.ContainerID{Type: "test", ID: "abc1234"}
 		fakeRuntime.PodList = []*containertest.FakePod{
-			{Pod: &kubecontainer.Pod{
+			{Pod: &riocontainer.Pod{
 				ID:        "12345678",
 				Name:      "podFoo",
 				Namespace: "nsFoo",
-				Containers: []*kubecontainer.Container{
+				Containers: []*riocontainer.Container{
 					{Name: "containerFoo",
 						ID: containerID,
 					},
@@ -311,7 +311,7 @@ func TestGenerateRunContainerOptions_DNSConfigurationParams(t *testing.T) {
 	nodelet := testNodelet.nodelet
 
 	clusterNS := "203.0.113.1"
-	nodelet.clusterDomain = "kubernetes.io"
+	nodelet.clusterDomain = "rioos.io"
 	nodelet.clusterDNS = []net.IP{net.ParseIP(clusterNS)}
 
 	pods := newTestPods(4)
@@ -321,7 +321,7 @@ func TestGenerateRunContainerOptions_DNSConfigurationParams(t *testing.T) {
 	pods[2].Spec.HostNetwork = false
 	pods[3].Spec.DNSPolicy = v1.DNSDefault
 
-	options := make([]*kubecontainer.RunContainerOptions, 4)
+	options := make([]*riocontainer.RunContainerOptions, 4)
 	for i, pod := range pods {
 		var err error
 		options[i], _, err = nodelet.GenerateRunContainerOptions(pod, &v1.Container{}, "")
@@ -397,7 +397,7 @@ func (ls testServiceLister) List(labels.Selector) ([]*v1.Service, error) {
 	return ls.services, nil
 }
 
-type envs []kubecontainer.EnvVar
+type envs []riocontainer.EnvVar
 
 func (e envs) Len() int {
 	return len(e)
@@ -423,16 +423,16 @@ func buildService(name, namespace, clusterIP, protocol string, port int) *v1.Ser
 func TestMakeEnvironmentVariables(t *testing.T) {
 	trueVal := true
 	services := []*v1.Service{
-		buildService("kubernetes", metav1.NamespaceDefault, "1.2.3.1", "TCP", 8081),
+		buildService("rioos", metav1.NamespaceDefault, "1.2.3.1", "TCP", 8081),
 		buildService("test", "test1", "1.2.3.3", "TCP", 8083),
-		buildService("kubernetes", "test2", "1.2.3.4", "TCP", 8084),
+		buildService("rioos", "test2", "1.2.3.4", "TCP", 8084),
 		buildService("test", "test2", "1.2.3.5", "TCP", 8085),
 		buildService("test", "test2", "None", "TCP", 8085),
 		buildService("test", "test2", "", "TCP", 8085),
-		buildService("kubernetes", "kubernetes", "1.2.3.6", "TCP", 8086),
-		buildService("not-special", "kubernetes", "1.2.3.8", "TCP", 8088),
-		buildService("not-special", "kubernetes", "None", "TCP", 8088),
-		buildService("not-special", "kubernetes", "", "TCP", 8088),
+		buildService("rioos", "rioos", "1.2.3.6", "TCP", 8086),
+		buildService("not-special", "rioos", "1.2.3.8", "TCP", 8088),
+		buildService("not-special", "rioos", "None", "TCP", 8088),
+		buildService("not-special", "rioos", "", "TCP", 8088),
 	}
 
 	testCases := []struct {
@@ -443,7 +443,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 		nilLister       bool                   // whether the lister should be nil
 		configMap       *v1.ConfigMap          // an optional ConfigMap to pull from
 		secret          *v1.Secret             // an optional Secret to pull from
-		expectedEnvs    []kubecontainer.EnvVar // a set of expected environment vars
+		expectedEnvs    []riocontainer.EnvVar // a set of expected environment vars
 		expectedError   bool                   // does the test fail
 		expectedEvent   string                 // does the test emit an event
 	}{
@@ -464,7 +464,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 			},
 			masterServiceNs: metav1.NamespaceDefault,
 			nilLister:       false,
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{Name: "FOO", Value: "BAR"},
 				{Name: "TEST_SERVICE_HOST", Value: "1.2.3.3"},
 				{Name: "TEST_SERVICE_PORT", Value: "8083"},
@@ -473,13 +473,13 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 				{Name: "TEST_PORT_8083_TCP_PROTO", Value: "tcp"},
 				{Name: "TEST_PORT_8083_TCP_PORT", Value: "8083"},
 				{Name: "TEST_PORT_8083_TCP_ADDR", Value: "1.2.3.3"},
-				{Name: "KUBERNETES_SERVICE_PORT", Value: "8081"},
-				{Name: "KUBERNETES_SERVICE_HOST", Value: "1.2.3.1"},
-				{Name: "KUBERNETES_PORT", Value: "tcp://1.2.3.1:8081"},
-				{Name: "KUBERNETES_PORT_8081_TCP", Value: "tcp://1.2.3.1:8081"},
-				{Name: "KUBERNETES_PORT_8081_TCP_PROTO", Value: "tcp"},
-				{Name: "KUBERNETES_PORT_8081_TCP_PORT", Value: "8081"},
-				{Name: "KUBERNETES_PORT_8081_TCP_ADDR", Value: "1.2.3.1"},
+				{Name: "rioos_SERVICE_PORT", Value: "8081"},
+				{Name: "rioos_SERVICE_HOST", Value: "1.2.3.1"},
+				{Name: "rioos_PORT", Value: "tcp://1.2.3.1:8081"},
+				{Name: "rioos_PORT_8081_TCP", Value: "tcp://1.2.3.1:8081"},
+				{Name: "rioos_PORT_8081_TCP_PROTO", Value: "tcp"},
+				{Name: "rioos_PORT_8081_TCP_PORT", Value: "8081"},
+				{Name: "rioos_PORT_8081_TCP_ADDR", Value: "1.2.3.1"},
 			},
 		},
 		{
@@ -499,7 +499,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 			},
 			masterServiceNs: metav1.NamespaceDefault,
 			nilLister:       true,
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{Name: "FOO", Value: "BAR"},
 				{Name: "TEST_SERVICE_HOST", Value: "1.2.3.3"},
 				{Name: "TEST_SERVICE_PORT", Value: "8083"},
@@ -520,7 +520,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 			},
 			masterServiceNs: metav1.NamespaceDefault,
 			nilLister:       false,
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{Name: "FOO", Value: "BAZ"},
 				{Name: "TEST_SERVICE_HOST", Value: "1.2.3.3"},
 				{Name: "TEST_SERVICE_PORT", Value: "8083"},
@@ -529,13 +529,13 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 				{Name: "TEST_PORT_8083_TCP_PROTO", Value: "tcp"},
 				{Name: "TEST_PORT_8083_TCP_PORT", Value: "8083"},
 				{Name: "TEST_PORT_8083_TCP_ADDR", Value: "1.2.3.3"},
-				{Name: "KUBERNETES_SERVICE_HOST", Value: "1.2.3.1"},
-				{Name: "KUBERNETES_SERVICE_PORT", Value: "8081"},
-				{Name: "KUBERNETES_PORT", Value: "tcp://1.2.3.1:8081"},
-				{Name: "KUBERNETES_PORT_8081_TCP", Value: "tcp://1.2.3.1:8081"},
-				{Name: "KUBERNETES_PORT_8081_TCP_PROTO", Value: "tcp"},
-				{Name: "KUBERNETES_PORT_8081_TCP_PORT", Value: "8081"},
-				{Name: "KUBERNETES_PORT_8081_TCP_ADDR", Value: "1.2.3.1"},
+				{Name: "rioos_SERVICE_HOST", Value: "1.2.3.1"},
+				{Name: "rioos_SERVICE_PORT", Value: "8081"},
+				{Name: "rioos_PORT", Value: "tcp://1.2.3.1:8081"},
+				{Name: "rioos_PORT_8081_TCP", Value: "tcp://1.2.3.1:8081"},
+				{Name: "rioos_PORT_8081_TCP_PROTO", Value: "tcp"},
+				{Name: "rioos_PORT_8081_TCP_PORT", Value: "8081"},
+				{Name: "rioos_PORT_8081_TCP_ADDR", Value: "1.2.3.1"},
 			},
 		},
 		{
@@ -546,9 +546,9 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 					{Name: "FOO", Value: "ZAP"},
 				},
 			},
-			masterServiceNs: "kubernetes",
+			masterServiceNs: "rioos",
 			nilLister:       false,
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{Name: "FOO", Value: "ZAP"},
 				{Name: "TEST_SERVICE_HOST", Value: "1.2.3.5"},
 				{Name: "TEST_SERVICE_PORT", Value: "8085"},
@@ -557,22 +557,22 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 				{Name: "TEST_PORT_8085_TCP_PROTO", Value: "tcp"},
 				{Name: "TEST_PORT_8085_TCP_PORT", Value: "8085"},
 				{Name: "TEST_PORT_8085_TCP_ADDR", Value: "1.2.3.5"},
-				{Name: "KUBERNETES_SERVICE_HOST", Value: "1.2.3.4"},
-				{Name: "KUBERNETES_SERVICE_PORT", Value: "8084"},
-				{Name: "KUBERNETES_PORT", Value: "tcp://1.2.3.4:8084"},
-				{Name: "KUBERNETES_PORT_8084_TCP", Value: "tcp://1.2.3.4:8084"},
-				{Name: "KUBERNETES_PORT_8084_TCP_PROTO", Value: "tcp"},
-				{Name: "KUBERNETES_PORT_8084_TCP_PORT", Value: "8084"},
-				{Name: "KUBERNETES_PORT_8084_TCP_ADDR", Value: "1.2.3.4"},
+				{Name: "rioos_SERVICE_HOST", Value: "1.2.3.4"},
+				{Name: "rioos_SERVICE_PORT", Value: "8084"},
+				{Name: "rioos_PORT", Value: "tcp://1.2.3.4:8084"},
+				{Name: "rioos_PORT_8084_TCP", Value: "tcp://1.2.3.4:8084"},
+				{Name: "rioos_PORT_8084_TCP_PROTO", Value: "tcp"},
+				{Name: "rioos_PORT_8084_TCP_PORT", Value: "8084"},
+				{Name: "rioos_PORT_8084_TCP_ADDR", Value: "1.2.3.4"},
 			},
 		},
 		{
 			name:            "pod in master service ns",
-			ns:              "kubernetes",
+			ns:              "rioos",
 			container:       &v1.Container{},
-			masterServiceNs: "kubernetes",
+			masterServiceNs: "rioos",
 			nilLister:       false,
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{Name: "NOT_SPECIAL_SERVICE_HOST", Value: "1.2.3.8"},
 				{Name: "NOT_SPECIAL_SERVICE_PORT", Value: "8088"},
 				{Name: "NOT_SPECIAL_PORT", Value: "tcp://1.2.3.8:8088"},
@@ -580,13 +580,13 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 				{Name: "NOT_SPECIAL_PORT_8088_TCP_PROTO", Value: "tcp"},
 				{Name: "NOT_SPECIAL_PORT_8088_TCP_PORT", Value: "8088"},
 				{Name: "NOT_SPECIAL_PORT_8088_TCP_ADDR", Value: "1.2.3.8"},
-				{Name: "KUBERNETES_SERVICE_HOST", Value: "1.2.3.6"},
-				{Name: "KUBERNETES_SERVICE_PORT", Value: "8086"},
-				{Name: "KUBERNETES_PORT", Value: "tcp://1.2.3.6:8086"},
-				{Name: "KUBERNETES_PORT_8086_TCP", Value: "tcp://1.2.3.6:8086"},
-				{Name: "KUBERNETES_PORT_8086_TCP_PROTO", Value: "tcp"},
-				{Name: "KUBERNETES_PORT_8086_TCP_PORT", Value: "8086"},
-				{Name: "KUBERNETES_PORT_8086_TCP_ADDR", Value: "1.2.3.6"},
+				{Name: "rioos_SERVICE_HOST", Value: "1.2.3.6"},
+				{Name: "rioos_SERVICE_PORT", Value: "8086"},
+				{Name: "rioos_PORT", Value: "tcp://1.2.3.6:8086"},
+				{Name: "rioos_PORT_8086_TCP", Value: "tcp://1.2.3.6:8086"},
+				{Name: "rioos_PORT_8086_TCP_PROTO", Value: "tcp"},
+				{Name: "rioos_PORT_8086_TCP_PORT", Value: "8086"},
+				{Name: "rioos_PORT_8086_TCP_ADDR", Value: "1.2.3.6"},
 			},
 		},
 		{
@@ -652,7 +652,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 			},
 			masterServiceNs: "nothing",
 			nilLister:       true,
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{Name: "POD_NAME", Value: "dapi-test-pod-name"},
 				{Name: "POD_NAMESPACE", Value: "downward-api"},
 				{Name: "POD_NODE_NAME", Value: "node-name"},
@@ -718,7 +718,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 			},
 			masterServiceNs: "nothing",
 			nilLister:       false,
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{
 					Name:  "TEST_LITERAL",
 					Value: "test-test-test",
@@ -932,7 +932,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 					"DUPE_TEST":  "CONFIG_MAP",
 				},
 			},
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{
 					Name:  "TEST_LITERAL",
 					Value: "test-test-test",
@@ -1031,7 +1031,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 					"key":  "value",
 				},
 			},
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{
 					Name:  "key",
 					Value: "value",
@@ -1060,7 +1060,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 					"1234": "abc",
 				},
 			},
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{
 					Name:  "p_1234",
 					Value: "abc",
@@ -1107,7 +1107,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 					"DUPE_TEST":  []byte("SECRET"),
 				},
 			},
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{
 					Name:  "TEST_LITERAL",
 					Value: "test-test-test",
@@ -1206,7 +1206,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 					"key":  []byte("value"),
 				},
 			},
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{
 					Name:  "key",
 					Value: "value",
@@ -1235,7 +1235,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 					"1234": []byte("abc"),
 				},
 			},
-			expectedEnvs: []kubecontainer.EnvVar{
+			expectedEnvs: []riocontainer.EnvVar{
 				{
 					Name:  "p_1234",
 					Value: "abc",
@@ -1257,14 +1257,14 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 			kl.serviceLister = testServiceLister{services}
 		}
 
-		testNodelet.fakeKubeClient.AddReactor("get", "configmaps", func(action core.Action) (bool, runtime.Object, error) {
+		testNodelet.fakeRioClient.AddReactor("get", "configmaps", func(action core.Action) (bool, runtime.Object, error) {
 			var err error
 			if tc.configMap == nil {
 				err = apierrors.NewNotFound(action.GetResource().GroupResource(), "configmap-name")
 			}
 			return true, tc.configMap, err
 		})
-		testNodelet.fakeKubeClient.AddReactor("get", "secrets", func(action core.Action) (bool, runtime.Object, error) {
+		testNodelet.fakeRioClient.AddReactor("get", "secrets", func(action core.Action) (bool, runtime.Object, error) {
 			var err error
 			if tc.secret == nil {
 				err = apierrors.NewNotFound(action.GetResource().GroupResource(), "secret-name")
@@ -1272,7 +1272,7 @@ func TestMakeEnvironmentVariables(t *testing.T) {
 			return true, tc.secret, err
 		})
 
-		testNodelet.fakeKubeClient.AddReactor("get", "secrets", func(action core.Action) (bool, runtime.Object, error) {
+		testNodelet.fakeRioClient.AddReactor("get", "secrets", func(action core.Action) (bool, runtime.Object, error) {
 			var err error
 			if tc.secret == nil {
 				err = errors.New("no secret defined")
@@ -1705,7 +1705,7 @@ func TestExec(t *testing.T) {
 		tty                    = true
 	)
 	var (
-		podFullName = kubecontainer.GetPodFullName(podWithUidNameNs(podUID, podName, podNamespace))
+		podFullName = riocontainer.GetPodFullName(podWithUidNameNs(podUID, podName, podNamespace))
 		command     = []string{"ls"}
 		stdin       = &bytes.Buffer{}
 		stdout      = &fakeReadWriteCloser{}
@@ -1738,13 +1738,13 @@ func TestExec(t *testing.T) {
 		defer testNodelet.Cleanup()
 		nodelet := testNodelet.nodelet
 		testNodelet.fakeRuntime.PodList = []*containertest.FakePod{
-			{Pod: &kubecontainer.Pod{
+			{Pod: &riocontainer.Pod{
 				ID:        podUID,
 				Name:      podName,
 				Namespace: podNamespace,
-				Containers: []*kubecontainer.Container{
+				Containers: []*riocontainer.Container{
 					{Name: containerID,
-						ID: kubecontainer.ContainerID{Type: "test", ID: containerID},
+						ID: riocontainer.ContainerID{Type: "test", ID: containerID},
 					},
 				},
 			}},
@@ -1829,19 +1829,19 @@ func TestPortForward(t *testing.T) {
 		defer testNodelet.Cleanup()
 		nodelet := testNodelet.nodelet
 		testNodelet.fakeRuntime.PodList = []*containertest.FakePod{
-			{Pod: &kubecontainer.Pod{
+			{Pod: &riocontainer.Pod{
 				ID:        podUID,
 				Name:      podName,
 				Namespace: podNamespace,
-				Containers: []*kubecontainer.Container{
+				Containers: []*riocontainer.Container{
 					{Name: "foo",
-						ID: kubecontainer.ContainerID{Type: "test", ID: "foo"},
+						ID: riocontainer.ContainerID{Type: "test", ID: "foo"},
 					},
 				},
 			}},
 		}
 
-		podFullName := kubecontainer.GetPodFullName(podWithUidNameNs(podUID, tc.podName, podNamespace))
+		podFullName := riocontainer.GetPodFullName(podWithUidNameNs(podUID, tc.podName, podNamespace))
 		{ // No streaming case
 			description := "no streaming - " + tc.description
 			redirect, err := nodelet.GetPortForward(tc.podName, podNamespace, podUID, portforward.V4Options{})
@@ -1967,14 +1967,14 @@ func TestHasHostMountPVC(t *testing.T) {
 
 		}
 
-		testNodelet.fakeKubeClient.AddReactor("get", "persistentvolumeclaims", func(action core.Action) (bool, runtime.Object, error) {
+		testNodelet.fakeRioClient.AddReactor("get", "persistentvolumeclaims", func(action core.Action) (bool, runtime.Object, error) {
 			return true, &v1.PersistentVolumeClaim{
 				Spec: v1.PersistentVolumeClaimSpec{
 					VolumeName: "foo",
 				},
 			}, v.pvcError
 		})
-		testNodelet.fakeKubeClient.AddReactor("get", "persistentvolumes", func(action core.Action) (bool, runtime.Object, error) {
+		testNodelet.fakeRioClient.AddReactor("get", "persistentvolumes", func(action core.Action) (bool, runtime.Object, error) {
 			return true, volumeToReturn, v.pvError
 		})
 

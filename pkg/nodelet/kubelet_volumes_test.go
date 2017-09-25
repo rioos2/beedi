@@ -265,8 +265,8 @@ func TestVolumeAttachAndMountControllerEnabled(t *testing.T) {
 	testNodelet := newTestNodelet(t, true )
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
-	kubeClient := testNodelet.fakeKubeClient
-	kubeClient.AddReactor("get", "nodes",
+	rioClient := testNodelet.fakeRioClient
+	rioClient.AddReactor("get", "nodes",
 		func(action core.Action) (bool, runtime.Object, error) {
 			return true, &v1.Node{
 				ObjectMeta: metav1.ObjectMeta{Name: testNodeletHostname},
@@ -280,7 +280,7 @@ func TestVolumeAttachAndMountControllerEnabled(t *testing.T) {
 				Spec: v1.NodeSpec{ExternalID: testNodeletHostname},
 			}, nil
 		})
-	kubeClient.AddReactor("*", "*", func(action core.Action) (bool, runtime.Object, error) {
+	rioClient.AddReactor("*", "*", func(action core.Action) (bool, runtime.Object, error) {
 		return true, nil, fmt.Errorf("no reaction implemented for %s", action)
 	})
 
@@ -334,8 +334,8 @@ func TestVolumeUnmountAndDetachControllerEnabled(t *testing.T) {
 	testNodelet := newTestNodelet(t, true )
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
-	kubeClient := testNodelet.fakeKubeClient
-	kubeClient.AddReactor("get", "nodes",
+	rioClient := testNodelet.fakeRioClient
+	rioClient.AddReactor("get", "nodes",
 		func(action core.Action) (bool, runtime.Object, error) {
 			return true, &v1.Node{
 				ObjectMeta: metav1.ObjectMeta{Name: testNodeletHostname},
@@ -349,7 +349,7 @@ func TestVolumeUnmountAndDetachControllerEnabled(t *testing.T) {
 				Spec: v1.NodeSpec{ExternalID: testNodeletHostname},
 			}, nil
 		})
-	kubeClient.AddReactor("*", "*", func(action core.Action) (bool, runtime.Object, error) {
+	rioClient.AddReactor("*", "*", func(action core.Action) (bool, runtime.Object, error) {
 		return true, nil, fmt.Errorf("no reaction implemented for %s", action)
 	})
 

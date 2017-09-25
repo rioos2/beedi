@@ -10,8 +10,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/record"
-	kubeapi "gitlab.com/rioos/beedi/pkg/api"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	rioapi "gitlab.com/rioos/beedi/pkg/api"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 const (
@@ -368,8 +368,8 @@ func getTestPods() map[string]*v1.Pod {
 			},
 		}),
 	}
-	allPods[critical].Namespace = kubeapi.NamespaceSystem
-	allPods[critical].Annotations[kubetypes.CriticalPodAnnotationKey] = ""
+	allPods[critical].Namespace = rioapi.NamespaceSystem
+	allPods[critical].Annotations[riotypes.CriticalPodAnnotationKey] = ""
 	return allPods
 }
 

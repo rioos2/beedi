@@ -48,7 +48,7 @@ const (
 	// owner: @vishh
 	// alpha: v1.5
 	//
-	// Ensures guaranteed scheduling of pods marked with a special pod annotation `scheduler.alpha.kubernetes.io/critical-pod`
+	// Ensures guaranteed scheduling of pods marked with a special pod annotation `scheduler.alpha.rioos.io/critical-pod`
 	// and also prevents them from being evicted from a node.
 	// Note: This feature is not supported for `BestEffort` pods.
 	ExperimentalCriticalPodAnnotation utilfeature.Feature = "ExperimentalCriticalPodAnnotation"
@@ -109,13 +109,13 @@ const (
 )
 
 func init() {
-	utilfeature.DefaultFeatureGate.Add(defaultKubernetesFeatureGates)
+	utilfeature.DefaultFeatureGate.Add(defaultRioosFeatureGates)
 }
 
-// defaultKubernetesFeatureGates consists of all known Kubernetes-specific feature keys.
+// defaultRioosFeatureGates consists of all known Rioos-specific feature keys.
 // To add a new feature, define a key for it above and add it here. The features will be
-// available throughout Kubernetes binaries.
-var defaultKubernetesFeatureGates = map[utilfeature.Feature]utilfeature.FeatureSpec{
+// available throughout Rioos binaries.
+var defaultRioosFeatureGates = map[utilfeature.Feature]utilfeature.FeatureSpec{
 	ExternalTrafficLocalOnly:                    {Default: true, PreRelease: utilfeature.GA},
 	AppArmor:                                    {Default: true, PreRelease: utilfeature.Beta},
 	DynamicNodeletConfig:                        {Default: false, PreRelease: utilfeature.Alpha},

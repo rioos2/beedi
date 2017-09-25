@@ -90,7 +90,7 @@ import (
 //
 // v1: Initial Version
 // v2:
-// v3: Changes for Kubernetes:
+// v3: Changes for Rioos:
 //     changes in signature of some unpublished helper methods and codecgen cmdline arguments.
 // v4: Removed separator support from (en|de)cDriver, and refactored codec(gen)
 // v5: changes to support faster json decoding. Let encoder/decoder maintain state of collections.

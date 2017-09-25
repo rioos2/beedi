@@ -40,14 +40,14 @@ func init() {
 //
 //   import (
 //     "k8s.io/client-go/rioos"
-//     clientsetscheme "k8s.io/client-go/kuberentes/scheme"
-//     aggregatorclientsetscheme "k8s.io/kube-aggregator/pkg/client/clientset_generated/clientset/scheme"
+//     clientsetscheme "k8s.io/client-go/riorentes/scheme"
+//     aggregatorclientsetscheme "k8s.io/rio-aggregator/pkg/client/clientset_generated/clientset/scheme"
 //   )
 //
-//   kclientset, _ := kubernetes.NewForConfig(c)
+//   kclientset, _ := rioos.NewForConfig(c)
 //   aggregatorclientsetscheme.AddToScheme(clientsetscheme.Scheme)
 //
-// After this, RawExtensions in Kubernetes types will serialize kube-aggregator types
+// After this, RawExtensions in Rioos types will serialize rio-aggregator types
 // correctly.
 func AddToScheme(scheme *runtime.Scheme) {
 	admissionregistrationv1alpha1.AddToScheme(scheme)

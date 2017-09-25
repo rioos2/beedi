@@ -198,7 +198,7 @@ func (f *ConfigFactory) GetSchedulerName() string {
 	return f.schedulerName
 }
 
-// GetClient provides a kubernetes client, mostly internal use, but may also be called by mock-tests.
+// GetClient provides a rioos client, mostly internal use, but may also be called by mock-tests.
 func (f *ConfigFactory) GetClient() clientset.Interface {
 	return f.client
 }

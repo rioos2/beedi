@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -27,7 +27,7 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/pkg/api"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 
 	"github.com/golang/glog"
 	"k8s.io/apimachinery/pkg/types"
@@ -102,7 +102,7 @@ func (s *sourceURL) extractFromURL() error {
 	}
 	if len(data) == 0 {
 		// Emit an update with an empty PodList to allow HTTPSource to be marked as seen
-		s.updates <- kubetypes.PodUpdate{Pods: []*v1.Pod{}, Op: kubetypes.SET_POD, Source: kubetypes.HTTPSource}
+		s.updates <- riotypes.PodUpdate{Pods: []*v1.Pod{}, Op: riotypes.SET_POD, Source: riotypes.HTTPSource}
 		return fmt.Errorf("zero-length data received from %v", s.url)
 	}
 	// Short circuit if the data has not changed since the last time it was read.
@@ -118,7 +118,7 @@ func (s *sourceURL) extractFromURL() error {
 			// It parsed but could not be used.
 			return singlePodErr
 		}
-		s.updates <- kubetypes.PodUpdate{Pods: []*v1.Pod{pod}, Op: kubetypes.SET_POD, Source: kubetypes.HTTPSource}
+		s.updates <- riotypes.PodUpdate{Pods: []*v1.Pod{pod}, Op: riotypes.SET_POD, Source: riotypes.HTTPSource}
 		return nil
 	}
 
@@ -133,7 +133,7 @@ func (s *sourceURL) extractFromURL() error {
 		for i := range podList.Items {
 			pods = append(pods, &podList.Items[i])
 		}
-		s.updates <- kubetypes.PodUpdate{Pods: pods, Op: kubetypes.SET_POD, Source: kubetypes.HTTPSource}
+		s.updates <- riotypes.PodUpdate{Pods: pods, Op: riotypes.SET_POD, Source: riotypes.HTTPSource}
 		return nil
 	}
 

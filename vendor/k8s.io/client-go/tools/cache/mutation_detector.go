@@ -32,7 +32,7 @@ import (
 var mutationDetectionEnabled = false
 
 func init() {
-	mutationDetectionEnabled, _ = strconv.ParseBool(os.Getenv("KUBE_CACHE_MUTATION_DETECTOR"))
+	mutationDetectionEnabled, _ = strconv.ParseBool(os.Getenv("RIO_CACHE_MUTATION_DETECTOR"))
 }
 
 type CacheMutationDetector interface {

@@ -26,7 +26,7 @@ import (
 )
 
 // DelegatingAuthorizerConfig is the minimal configuration needed to create an authenticator
-// built to delegate authorization to a kube API server
+// built to delegate authorization to a rio API server
 type DelegatingAuthorizerConfig struct {
 	SubjectAccessReviewClient authorizationclient.SubjectAccessReviewInterface
 

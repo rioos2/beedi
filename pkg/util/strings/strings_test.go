@@ -11,9 +11,9 @@ func TestSplitQualifiedName(t *testing.T) {
 		input  string
 		output []string
 	}{
-		{"kubernetes.io/blah", []string{"kubernetes.io", "blah"}},
+		{"rioos.io/blah", []string{"rioos.io", "blah"}},
 		{"blah", []string{"", "blah"}},
-		{"kubernetes.io/blah/blah", []string{"kubernetes.io", "blah"}},
+		{"rioos.io/blah/blah", []string{"rioos.io", "blah"}},
 	}
 	for i, tc := range testCases {
 		namespace, name := SplitQualifiedName(tc.input)
@@ -28,9 +28,9 @@ func TestJoinQualifiedName(t *testing.T) {
 		input  []string
 		output string
 	}{
-		{[]string{"kubernetes.io", "blah"}, "kubernetes.io/blah"},
+		{[]string{"rioos.io", "blah"}, "rioos.io/blah"},
 		{[]string{"blah", ""}, "blah"},
-		{[]string{"kubernetes.io", "blah"}, "kubernetes.io/blah"},
+		{[]string{"rioos.io", "blah"}, "rioos.io/blah"},
 	}
 	for i, tc := range testCases {
 		res := JoinQualifiedName(tc.input[0], tc.input[1])
@@ -46,9 +46,9 @@ func TestShortenString(t *testing.T) {
 		out_len int
 		output  string
 	}{
-		{"kubernetes.io", 5, "kuber"},
+		{"rioos.io", 5, "rior"},
 		{"blah", 34, "blah"},
-		{"kubernetes.io", 13, "kubernetes.io"},
+		{"rioos.io", 13, "rioos.io"},
 	}
 	for i, tc := range testCases {
 		res := ShortenString(tc.input, tc.out_len)

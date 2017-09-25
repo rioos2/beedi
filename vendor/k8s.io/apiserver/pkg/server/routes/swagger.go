@@ -22,8 +22,8 @@ import (
 )
 
 // Swagger installs the /swaggerapi/ endpoint to allow schema discovery
-// and traversal. It is optional to allow consumers of the Kubernetes GenericAPIServer to
-// register their own web services into the Kubernetes mux prior to initialization
+// and traversal. It is optional to allow consumers of the Rioos GenericAPIServer to
+// register their own web services into the Rioos mux prior to initialization
 // of swagger, so that other resource types show up in the documentation.
 type Swagger struct {
 	Config *swagger.Config

@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -111,36 +111,36 @@ func TestGetChainLinesMultipleTables(t *testing.T) {
 	:OUTPUT ACCEPT [0:0]
 	:POSTROUTING ACCEPT [0:0]
 	:DOCKER - [0:0]
-	:KUBE-NODEPORT-CONTAINER - [0:0]
-	:KUBE-NODEPORT-HOST - [0:0]
-	:KUBE-PORTALS-CONTAINER - [0:0]
-	:KUBE-PORTALS-HOST - [0:0]
-	:KUBE-SVC-1111111111111111 - [0:0]
-	:KUBE-SVC-2222222222222222 - [0:0]
-	:KUBE-SVC-3333333333333333 - [0:0]
-	:KUBE-SVC-4444444444444444 - [0:0]
-	:KUBE-SVC-5555555555555555 - [0:0]
-	:KUBE-SVC-6666666666666666 - [0:0]
-	-A PREROUTING -m comment --comment "handle ClusterIPs; NOTE: this must be before the NodePort rules" -j KUBE-PORTALS-CONTAINER
+	:RIO-NODEPORT-CONTAINER - [0:0]
+	:RIO-NODEPORT-HOST - [0:0]
+	:RIO-PORTALS-CONTAINER - [0:0]
+	:RIO-PORTALS-HOST - [0:0]
+	:RIO-SVC-1111111111111111 - [0:0]
+	:RIO-SVC-2222222222222222 - [0:0]
+	:RIO-SVC-3333333333333333 - [0:0]
+	:RIO-SVC-4444444444444444 - [0:0]
+	:RIO-SVC-5555555555555555 - [0:0]
+	:RIO-SVC-6666666666666666 - [0:0]
+	-A PREROUTING -m comment --comment "handle ClusterIPs; NOTE: this must be before the NodePort rules" -j RIO-PORTALS-CONTAINER
 	-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER
-	-A PREROUTING -m addrtype --dst-type LOCAL -m comment --comment "handle service NodePorts; NOTE: this must be the last rule in the chain" -j KUBE-NODEPORT-CONTAINER
-	-A OUTPUT -m comment --comment "handle ClusterIPs; NOTE: this must be before the NodePort rules" -j KUBE-PORTALS-HOST
+	-A PREROUTING -m addrtype --dst-type LOCAL -m comment --comment "handle service NodePorts; NOTE: this must be the last rule in the chain" -j RIO-NODEPORT-CONTAINER
+	-A OUTPUT -m comment --comment "handle ClusterIPs; NOTE: this must be before the NodePort rules" -j RIO-PORTALS-HOST
 	-A OUTPUT ! -d 127.0.0.0/8 -m addrtype --dst-type LOCAL -j DOCKER
-	-A OUTPUT -m addrtype --dst-type LOCAL -m comment --comment "handle service NodePorts; NOTE: this must be the last rule in the chain" -j KUBE-NODEPORT-HOST
+	-A OUTPUT -m addrtype --dst-type LOCAL -m comment --comment "handle service NodePorts; NOTE: this must be the last rule in the chain" -j RIO-NODEPORT-HOST
 	-A POSTROUTING -s 10.246.1.0/24 ! -o cbr0 -j MASQUERADE
 	-A POSTROUTING -s 10.0.2.15/32 -d 10.0.2.15/32 -m comment --comment "handle pod connecting to self" -j MASQUERADE
-	-A KUBE-PORTALS-CONTAINER -d 10.247.0.1/32 -p tcp -m comment --comment "portal for default/kubernetes:" -m state --state NEW -m tcp --dport 443 -j KUBE-SVC-5555555555555555
-	-A KUBE-PORTALS-CONTAINER -d 10.247.0.10/32 -p udp -m comment --comment "portal for rioos-system/kube-dns:dns" -m state --state NEW -m udp --dport 53 -j KUBE-SVC-6666666666666666
-	-A KUBE-PORTALS-CONTAINER -d 10.247.0.10/32 -p tcp -m comment --comment "portal for rioos-system/kube-dns:dns-tcp" -m state --state NEW -m tcp --dport 53 -j KUBE-SVC-2222222222222222
-	-A KUBE-PORTALS-HOST -d 10.247.0.1/32 -p tcp -m comment --comment "portal for default/kubernetes:" -m state --state NEW -m tcp --dport 443 -j KUBE-SVC-5555555555555555
-	-A KUBE-PORTALS-HOST -d 10.247.0.10/32 -p udp -m comment --comment "portal for rioos-system/kube-dns:dns" -m state --state NEW -m udp --dport 53 -j KUBE-SVC-6666666666666666
-	-A KUBE-PORTALS-HOST -d 10.247.0.10/32 -p tcp -m comment --comment "portal for rioos-system/kube-dns:dns-tcp" -m state --state NEW -m tcp --dport 53 -j KUBE-SVC-2222222222222222
-	-A KUBE-SVC-1111111111111111 -p udp -m comment --comment "rioos-system/kube-dns:dns" -m recent --set --name KUBE-SVC-1111111111111111 --mask 255.255.255.255 --rsource -j DNAT --to-destination 10.246.1.2:53
-	-A KUBE-SVC-2222222222222222 -m comment --comment "rioos-system/kube-dns:dns-tcp" -j KUBE-SVC-3333333333333333
-	-A KUBE-SVC-3333333333333333 -p tcp -m comment --comment "rioos-system/kube-dns:dns-tcp" -m recent --set --name KUBE-SVC-3333333333333333 --mask 255.255.255.255 --rsource -j DNAT --to-destination 10.246.1.2:53
-	-A KUBE-SVC-4444444444444444 -p tcp -m comment --comment "default/kubernetes:" -m recent --set --name KUBE-SVC-4444444444444444 --mask 255.255.255.255 --rsource -j DNAT --to-destination 10.245.1.2:443
-	-A KUBE-SVC-5555555555555555 -m comment --comment "default/kubernetes:" -j KUBE-SVC-4444444444444444
-	-A KUBE-SVC-6666666666666666 -m comment --comment "rioos-system/kube-dns:dns" -j KUBE-SVC-1111111111111111
+	-A RIO-PORTALS-CONTAINER -d 10.247.0.1/32 -p tcp -m comment --comment "portal for default/rioos:" -m state --state NEW -m tcp --dport 443 -j RIO-SVC-5555555555555555
+	-A RIO-PORTALS-CONTAINER -d 10.247.0.10/32 -p udp -m comment --comment "portal for rioos-system/rio-dns:dns" -m state --state NEW -m udp --dport 53 -j RIO-SVC-6666666666666666
+	-A RIO-PORTALS-CONTAINER -d 10.247.0.10/32 -p tcp -m comment --comment "portal for rioos-system/rio-dns:dns-tcp" -m state --state NEW -m tcp --dport 53 -j RIO-SVC-2222222222222222
+	-A RIO-PORTALS-HOST -d 10.247.0.1/32 -p tcp -m comment --comment "portal for default/rioos:" -m state --state NEW -m tcp --dport 443 -j RIO-SVC-5555555555555555
+	-A RIO-PORTALS-HOST -d 10.247.0.10/32 -p udp -m comment --comment "portal for rioos-system/rio-dns:dns" -m state --state NEW -m udp --dport 53 -j RIO-SVC-6666666666666666
+	-A RIO-PORTALS-HOST -d 10.247.0.10/32 -p tcp -m comment --comment "portal for rioos-system/rio-dns:dns-tcp" -m state --state NEW -m tcp --dport 53 -j RIO-SVC-2222222222222222
+	-A RIO-SVC-1111111111111111 -p udp -m comment --comment "rioos-system/rio-dns:dns" -m recent --set --name RIO-SVC-1111111111111111 --mask 255.255.255.255 --rsource -j DNAT --to-destination 10.246.1.2:53
+	-A RIO-SVC-2222222222222222 -m comment --comment "rioos-system/rio-dns:dns-tcp" -j RIO-SVC-3333333333333333
+	-A RIO-SVC-3333333333333333 -p tcp -m comment --comment "rioos-system/rio-dns:dns-tcp" -m recent --set --name RIO-SVC-3333333333333333 --mask 255.255.255.255 --rsource -j DNAT --to-destination 10.246.1.2:53
+	-A RIO-SVC-4444444444444444 -p tcp -m comment --comment "default/rioos:" -m recent --set --name RIO-SVC-4444444444444444 --mask 255.255.255.255 --rsource -j DNAT --to-destination 10.245.1.2:443
+	-A RIO-SVC-5555555555555555 -m comment --comment "default/rioos:" -j RIO-SVC-4444444444444444
+	-A RIO-SVC-6666666666666666 -m comment --comment "rioos-system/rio-dns:dns" -j RIO-SVC-1111111111111111
 	COMMIT
 	# Completed on Fri Aug  7 14:47:37 2015
 	# Generated by iptables-save v1.4.21 on Fri Aug  7 14:47:37 2015
@@ -161,16 +161,16 @@ func TestGetChainLinesMultipleTables(t *testing.T) {
 		utiliptables.Chain("OUTPUT"):                    ":OUTPUT ACCEPT [0:0]",
 		utiliptables.ChainPostrouting:                   ":POSTROUTING ACCEPT [0:0]",
 		utiliptables.Chain("DOCKER"):                    ":DOCKER - [0:0]",
-		utiliptables.Chain("KUBE-NODEPORT-CONTAINER"):   ":KUBE-NODEPORT-CONTAINER - [0:0]",
-		utiliptables.Chain("KUBE-NODEPORT-HOST"):        ":KUBE-NODEPORT-HOST - [0:0]",
-		utiliptables.Chain("KUBE-PORTALS-CONTAINER"):    ":KUBE-PORTALS-CONTAINER - [0:0]",
-		utiliptables.Chain("KUBE-PORTALS-HOST"):         ":KUBE-PORTALS-HOST - [0:0]",
-		utiliptables.Chain("KUBE-SVC-1111111111111111"): ":KUBE-SVC-1111111111111111 - [0:0]",
-		utiliptables.Chain("KUBE-SVC-2222222222222222"): ":KUBE-SVC-2222222222222222 - [0:0]",
-		utiliptables.Chain("KUBE-SVC-3333333333333333"): ":KUBE-SVC-3333333333333333 - [0:0]",
-		utiliptables.Chain("KUBE-SVC-4444444444444444"): ":KUBE-SVC-4444444444444444 - [0:0]",
-		utiliptables.Chain("KUBE-SVC-5555555555555555"): ":KUBE-SVC-5555555555555555 - [0:0]",
-		utiliptables.Chain("KUBE-SVC-6666666666666666"): ":KUBE-SVC-6666666666666666 - [0:0]",
+		utiliptables.Chain("RIO-NODEPORT-CONTAINER"):   ":RIO-NODEPORT-CONTAINER - [0:0]",
+		utiliptables.Chain("RIO-NODEPORT-HOST"):        ":RIO-NODEPORT-HOST - [0:0]",
+		utiliptables.Chain("RIO-PORTALS-CONTAINER"):    ":RIO-PORTALS-CONTAINER - [0:0]",
+		utiliptables.Chain("RIO-PORTALS-HOST"):         ":RIO-PORTALS-HOST - [0:0]",
+		utiliptables.Chain("RIO-SVC-1111111111111111"): ":RIO-SVC-1111111111111111 - [0:0]",
+		utiliptables.Chain("RIO-SVC-2222222222222222"): ":RIO-SVC-2222222222222222 - [0:0]",
+		utiliptables.Chain("RIO-SVC-3333333333333333"): ":RIO-SVC-3333333333333333 - [0:0]",
+		utiliptables.Chain("RIO-SVC-4444444444444444"): ":RIO-SVC-4444444444444444 - [0:0]",
+		utiliptables.Chain("RIO-SVC-5555555555555555"): ":RIO-SVC-5555555555555555 - [0:0]",
+		utiliptables.Chain("RIO-SVC-6666666666666666"): ":RIO-SVC-6666666666666666 - [0:0]",
 	}
 	checkAllLines(t, utiliptables.TableNAT, []byte(iptables_save), expected)
 }
@@ -443,7 +443,7 @@ func TestHasJump(t *testing.T) {
 			// Match the 1st rule(both dest IP and dest Port)
 			rules: []iptablestest.Rule{
 				{"-d ": "10.20.30.41/32", "--dport ": "80", "-p ": "tcp", "-j ": "REJECT"},
-				{"--dport ": "3001", "-p ": "tcp", "-j ": "KUBE-MARK-MASQ"},
+				{"--dport ": "3001", "-p ": "tcp", "-j ": "RIO-MARK-MASQ"},
 			},
 			destChain: "REJECT",
 			destIP:    "10.20.30.41",
@@ -464,9 +464,9 @@ func TestHasJump(t *testing.T) {
 		"case 3": {
 			// Match both dest IP and dest Port
 			rules: []iptablestest.Rule{
-				{"-d ": "1.2.3.4/32", "--dport ": "80", "-p ": "tcp", "-j ": "KUBE-XLB-GF53O3C2HZEXL2XN"},
+				{"-d ": "1.2.3.4/32", "--dport ": "80", "-p ": "tcp", "-j ": "RIO-XLB-GF53O3C2HZEXL2XN"},
 			},
-			destChain: "KUBE-XLB-GF53O3C2HZEXL2XN",
+			destChain: "RIO-XLB-GF53O3C2HZEXL2XN",
 			destIP:    "1.2.3.4",
 			destPort:  80,
 			expected:  true,
@@ -474,9 +474,9 @@ func TestHasJump(t *testing.T) {
 		"case 4": {
 			// Match dest IP but doesn't match dest Port
 			rules: []iptablestest.Rule{
-				{"-d ": "1.2.3.4/32", "--dport ": "80", "-p ": "tcp", "-j ": "KUBE-XLB-GF53O3C2HZEXL2XN"},
+				{"-d ": "1.2.3.4/32", "--dport ": "80", "-p ": "tcp", "-j ": "RIO-XLB-GF53O3C2HZEXL2XN"},
 			},
-			destChain: "KUBE-XLB-GF53O3C2HZEXL2XN",
+			destChain: "RIO-XLB-GF53O3C2HZEXL2XN",
 			destIP:    "1.2.3.4",
 			destPort:  8080,
 			expected:  false,
@@ -484,9 +484,9 @@ func TestHasJump(t *testing.T) {
 		"case 5": {
 			// Match dest Port but doesn't match dest IP
 			rules: []iptablestest.Rule{
-				{"-d ": "1.2.3.4/32", "--dport ": "80", "-p ": "tcp", "-j ": "KUBE-XLB-GF53O3C2HZEXL2XN"},
+				{"-d ": "1.2.3.4/32", "--dport ": "80", "-p ": "tcp", "-j ": "RIO-XLB-GF53O3C2HZEXL2XN"},
 			},
-			destChain: "KUBE-XLB-GF53O3C2HZEXL2XN",
+			destChain: "RIO-XLB-GF53O3C2HZEXL2XN",
 			destIP:    "10.20.30.40",
 			destPort:  80,
 			expected:  false,
@@ -527,18 +527,18 @@ func TestHasJump(t *testing.T) {
 		},
 		"case 9": {
 			rules: []iptablestest.Rule{
-				{"-j ": "KUBE-SEP-LWSOSDSHMKPJHHJV"},
+				{"-j ": "RIO-SEP-LWSOSDSHMKPJHHJV"},
 			},
-			destChain: "KUBE-SEP-LWSOSDSHMKPJHHJV",
+			destChain: "RIO-SEP-LWSOSDSHMKPJHHJV",
 			destIP:    "",
 			destPort:  0,
 			expected:  true,
 		},
 		"case 10": {
 			rules: []iptablestest.Rule{
-				{"-j ": "KUBE-SEP-FOO"},
+				{"-j ": "RIO-SEP-FOO"},
 			},
-			destChain: "KUBE-SEP-BAR",
+			destChain: "RIO-SEP-BAR",
 			destIP:    "",
 			destPort:  0,
 			expected:  false,
@@ -596,9 +596,9 @@ func TestClusterIPReject(t *testing.T) {
 	if len(svcRules) != 0 {
 		errorf(fmt.Sprintf("Unexpected rule for chain %v service %v without endpoints", svcChain, svcPortName), svcRules, t)
 	}
-	kubeSvcRules := ipt.GetRules(string(kubeServicesChain))
-	if !hasJump(kubeSvcRules, iptablestest.Reject, svcIP, svcPort) {
-		errorf(fmt.Sprintf("Failed to find a %v rule for service %v with no endpoints", iptablestest.Reject, svcPortName), kubeSvcRules, t)
+	rioSvcRules := ipt.GetRules(string(rioServicesChain))
+	if !hasJump(rioSvcRules, iptablestest.Reject, svcIP, svcPort) {
+		errorf(fmt.Sprintf("Failed to find a %v rule for service %v with no endpoints", iptablestest.Reject, svcPortName), rioSvcRules, t)
 	}
 }
 
@@ -644,9 +644,9 @@ func TestClusterIPEndpointsJump(t *testing.T) {
 	svcChain := string(servicePortChainName(svcPortName.String(), strings.ToLower(string(api.ProtocolTCP))))
 	epChain := string(servicePortEndpointChainName(svcPortName.String(), strings.ToLower(string(api.ProtocolTCP)), epStr))
 
-	kubeSvcRules := ipt.GetRules(string(kubeServicesChain))
-	if !hasJump(kubeSvcRules, svcChain, svcIP, svcPort) {
-		errorf(fmt.Sprintf("Failed to find jump from KUBE-SERVICES to %v chain", svcChain), kubeSvcRules, t)
+	rioSvcRules := ipt.GetRules(string(rioServicesChain))
+	if !hasJump(rioSvcRules, svcChain, svcIP, svcPort) {
+		errorf(fmt.Sprintf("Failed to find jump from RIO-SERVICES to %v chain", svcChain), rioSvcRules, t)
 	}
 
 	svcRules := ipt.GetRules(svcChain)
@@ -709,13 +709,13 @@ func TestLoadBalancer(t *testing.T) {
 	svcChain := string(servicePortChainName(svcPortName.String(), proto))
 	//lbChain := string(serviceLBChainName(svcPortName.String(), proto))
 
-	kubeSvcRules := ipt.GetRules(string(kubeServicesChain))
-	if !hasJump(kubeSvcRules, fwChain, svcLBIP, svcPort) {
-		errorf(fmt.Sprintf("Failed to find jump to firewall chain %v", fwChain), kubeSvcRules, t)
+	rioSvcRules := ipt.GetRules(string(rioServicesChain))
+	if !hasJump(rioSvcRules, fwChain, svcLBIP, svcPort) {
+		errorf(fmt.Sprintf("Failed to find jump to firewall chain %v", fwChain), rioSvcRules, t)
 	}
 
 	fwRules := ipt.GetRules(fwChain)
-	if !hasJump(fwRules, svcChain, "", 0) || !hasJump(fwRules, string(KubeMarkMasqChain), "", 0) {
+	if !hasJump(fwRules, svcChain, "", 0) || !hasJump(fwRules, string(RioMarkMasqChain), "", 0) {
 		errorf(fmt.Sprintf("Failed to find jump from firewall chain %v to svc chain %v", fwChain, svcChain), fwRules, t)
 	}
 }
@@ -764,9 +764,9 @@ func TestNodePort(t *testing.T) {
 	proto := strings.ToLower(string(api.ProtocolTCP))
 	svcChain := string(servicePortChainName(svcPortName.String(), proto))
 
-	kubeNodePortRules := ipt.GetRules(string(kubeNodePortsChain))
-	if !hasJump(kubeNodePortRules, svcChain, "", svcNodePort) {
-		errorf(fmt.Sprintf("Failed to find jump to svc chain %v", svcChain), kubeNodePortRules, t)
+	rioNodePortRules := ipt.GetRules(string(rioNodePortsChain))
+	if !hasJump(rioNodePortRules, svcChain, "", svcNodePort) {
+		errorf(fmt.Sprintf("Failed to find jump to svc chain %v", svcChain), rioNodePortRules, t)
 	}
 }
 
@@ -798,9 +798,9 @@ func TestExternalIPsReject(t *testing.T) {
 
 	fp.syncProxyRules()
 
-	kubeSvcRules := ipt.GetRules(string(kubeServicesChain))
-	if !hasJump(kubeSvcRules, iptablestest.Reject, svcExternalIPs, svcPort) {
-		errorf(fmt.Sprintf("Failed to a %v rule for externalIP %v with no endpoints", iptablestest.Reject, svcPortName), kubeSvcRules, t)
+	rioSvcRules := ipt.GetRules(string(rioServicesChain))
+	if !hasJump(rioSvcRules, iptablestest.Reject, svcExternalIPs, svcPort) {
+		errorf(fmt.Sprintf("Failed to a %v rule for externalIP %v with no endpoints", iptablestest.Reject, svcPortName), rioSvcRules, t)
 	}
 }
 
@@ -831,9 +831,9 @@ func TestNodePortReject(t *testing.T) {
 
 	fp.syncProxyRules()
 
-	kubeSvcRules := ipt.GetRules(string(kubeServicesChain))
-	if !hasJump(kubeSvcRules, iptablestest.Reject, svcIP, svcNodePort) {
-		errorf(fmt.Sprintf("Failed to find a %v rule for service %v with no endpoints", iptablestest.Reject, svcPortName), kubeSvcRules, t)
+	rioSvcRules := ipt.GetRules(string(rioServicesChain))
+	if !hasJump(rioSvcRules, iptablestest.Reject, svcIP, svcNodePort) {
+		errorf(fmt.Sprintf("Failed to find a %v rule for service %v with no endpoints", iptablestest.Reject, svcPortName), rioSvcRules, t)
 	}
 }
 
@@ -901,16 +901,16 @@ func TestOnlyLocalLoadBalancing(t *testing.T) {
 	nonLocalEpChain := string(servicePortEndpointChainName(svcPortName.String(), strings.ToLower(string(api.ProtocolTCP)), epStrLocal))
 	localEpChain := string(servicePortEndpointChainName(svcPortName.String(), strings.ToLower(string(api.ProtocolTCP)), epStrNonLocal))
 
-	kubeSvcRules := ipt.GetRules(string(kubeServicesChain))
-	if !hasJump(kubeSvcRules, fwChain, svcLBIP, svcPort) {
-		errorf(fmt.Sprintf("Failed to find jump to firewall chain %v", fwChain), kubeSvcRules, t)
+	rioSvcRules := ipt.GetRules(string(rioServicesChain))
+	if !hasJump(rioSvcRules, fwChain, svcLBIP, svcPort) {
+		errorf(fmt.Sprintf("Failed to find jump to firewall chain %v", fwChain), rioSvcRules, t)
 	}
 
 	fwRules := ipt.GetRules(fwChain)
 	if !hasJump(fwRules, lbChain, "", 0) {
 		errorf(fmt.Sprintf("Failed to find jump from firewall chain %v to svc chain %v", fwChain, lbChain), fwRules, t)
 	}
-	if hasJump(fwRules, string(KubeMarkMasqChain), "", 0) {
+	if hasJump(fwRules, string(RioMarkMasqChain), "", 0) {
 		errorf(fmt.Sprintf("Found jump from fw chain %v to MASQUERADE", fwChain), fwRules, t)
 	}
 
@@ -991,9 +991,9 @@ func onlyLocalNodePorts(t *testing.T, fp *Proxier, ipt *iptablestest.FakeIPTable
 	nonLocalEpChain := string(servicePortEndpointChainName(svcPortName.String(), proto, epStrLocal))
 	localEpChain := string(servicePortEndpointChainName(svcPortName.String(), proto, epStrNonLocal))
 
-	kubeNodePortRules := ipt.GetRules(string(kubeNodePortsChain))
-	if !hasJump(kubeNodePortRules, lbChain, "", svcNodePort) {
-		errorf(fmt.Sprintf("Failed to find jump to lb chain %v", lbChain), kubeNodePortRules, t)
+	rioNodePortRules := ipt.GetRules(string(rioNodePortsChain))
+	if !hasJump(rioNodePortRules, lbChain, "", svcNodePort) {
+		errorf(fmt.Sprintf("Failed to find jump to lb chain %v", lbChain), rioNodePortRules, t)
 	}
 
 	svcChain := string(servicePortChainName(svcPortName.String(), proto))

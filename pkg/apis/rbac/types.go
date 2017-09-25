@@ -22,7 +22,7 @@ const (
 	UserKind           = "User"
 
 	// AutoUpdateAnnotationKey is the name of an annotation which prevents reconciliation if set to "false"
-	AutoUpdateAnnotationKey = "rbac.authorization.kubernetes.io/autoupdate"
+	AutoUpdateAnnotationKey = "rbac.authorization.rioos.io/autoupdate"
 )
 
 // PolicyRule holds information that describes a policy rule, but does not contain information

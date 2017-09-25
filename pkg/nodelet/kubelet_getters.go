@@ -13,7 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/util"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
@@ -134,8 +134,8 @@ func (kl *Nodelet) GetPods() []*v1.Pod {
 }
 
 // GetRunningPods returns all pods running on nodelet from looking at the
-// container runtime cache. This function converts kubecontainer.Pod to
-// v1.Pod, so only the fields that exist in both kubecontainer.Pod and
+// container runtime cache. This function converts riocontainer.Pod to
+// v1.Pod, so only the fields that exist in both riocontainer.Pod and
 // v1.Pod are considered meaningful.
 func (kl *Nodelet) GetRunningPods() ([]*v1.Pod, error) {
 	pods, err := kl.runtimeCache.GetPods()
@@ -168,8 +168,8 @@ func (kl *Nodelet) GetHostname() string {
 }
 
 // GetRuntime returns the current Runtime implementation in use by the nodelet. This func
-// is exported to simplify integration with third party nodelet extensions (e.g. kubernetes-mesos).
-func (kl *Nodelet) GetRuntime() kubecontainer.Runtime {
+// is exported to simplify integration with third party nodelet extensions (e.g. rioos-mesos).
+func (kl *Nodelet) GetRuntime() riocontainer.Runtime {
 	return kl.containerRuntime
 }
 

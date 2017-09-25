@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -21,7 +21,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"time"
 )
 
@@ -141,7 +141,7 @@ func TestPodsByCreationTimeLess(t *testing.T) {
 }
 
 func buildByImageSize() ByImageSize {
-	return []kubecontainer.Image{
+	return []riocontainer.Image{
 		{
 			ID:          "1",
 			RepoTags:    []string{"foo-tag11", "foo-tag12"},
@@ -168,7 +168,7 @@ func TestByImageSizeLen(t *testing.T) {
 		images ByImageSize
 		el     int
 	}{
-		{[]kubecontainer.Image{}, 0},
+		{[]riocontainer.Image{}, 0},
 		{buildByImageSize(), 3},
 		{nil, 0},
 	}

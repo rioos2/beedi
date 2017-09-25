@@ -37,7 +37,7 @@ import (
 
 const (
 	// Realistic value of the burstReplica field for the replica set manager based off
-	// performance requirements for kubernetes 1.0.
+	// performance requirements for rioos 1.0.
 	BurstReplicas = 500
 
 	// The number of times we retry updating a ReplicaSet's status.

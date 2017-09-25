@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -41,7 +41,7 @@ var _ OperationGenerator = &operationGenerator{}
 type operationGenerator struct {
 	// Used to fetch objects from the API server like Node in the
 	// VerifyControllerAttachedVolume operation.
-	kubeClient clientset.Interface
+	rioClient clientset.Interface
 
 	// volumePluginMgr is the volume plugin manager used to create volume
 	// plugin objects.
@@ -57,13 +57,13 @@ type operationGenerator struct {
 }
 
 // NewOperationGenerator is returns instance of operationGenerator
-func NewOperationGenerator(kubeClient clientset.Interface,
+func NewOperationGenerator(rioClient clientset.Interface,
 	volumePluginMgr *volume.VolumePluginMgr,
 	recorder record.EventRecorder,
 	checkNodeCapabilitiesBeforeMount bool) OperationGenerator {
 
 	return &operationGenerator{
-		kubeClient:      kubeClient,
+		rioClient:      rioClient,
 		volumePluginMgr: volumePluginMgr,
 		recorder:        recorder,
 		checkNodeCapabilitiesBeforeMount: checkNodeCapabilitiesBeforeMount,
@@ -646,7 +646,7 @@ func (og *operationGenerator) GenerateVerifyControllerAttachedVolumeFunc(
 		}
 
 		// Fetch current node object
-		node, fetchErr := og.kubeClient.Core().Nodes().Get(string(nodeName), metav1.GetOptions{})
+		node, fetchErr := og.rioClient.Core().Nodes().Get(string(nodeName), metav1.GetOptions{})
 		if fetchErr != nil {
 			// On failure, return error. Caller will log and retry.
 			return volumeToMount.GenerateErrorDetailed("VerifyControllerAttachedVolume failed fetching node from API server", fetchErr)
@@ -680,7 +680,7 @@ func (og *operationGenerator) GenerateVerifyControllerAttachedVolumeFunc(
 func (og *operationGenerator) verifyVolumeIsSafeToDetach(
 	volumeToDetach AttachedVolume) error {
 	// Fetch current node object
-	node, fetchErr := og.kubeClient.Core().Nodes().Get(string(volumeToDetach.NodeName), metav1.GetOptions{})
+	node, fetchErr := og.rioClient.Core().Nodes().Get(string(volumeToDetach.NodeName), metav1.GetOptions{})
 	if fetchErr != nil {
 		if errors.IsNotFound(fetchErr) {
 			glog.Warningf(volumeToDetach.GenerateMsgDetailed("Node not found on API server. DetachVolume will skip safe to detach check", ""))

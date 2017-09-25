@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	ValidatedPSPAnnotation = "kubernetes.io/psp"
+	ValidatedPSPAnnotation = "rioos.io/psp"
 )
 
 func GetAllFSTypesExcept(exceptions ...string) sets.String {

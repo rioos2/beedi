@@ -12,7 +12,7 @@ import (
 type CrossVersionObjectReference struct {
 	// Kind of the referent; More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds"
 	Kind string `json:"kind" protobuf:"bytes,1,opt,name=kind"`
-	// Name of the referent; More info: http://kubernetes.io/docs/user-guide/identifiers#names
+	// Name of the referent; More info: http://rioos.io/docs/user-guide/identifiers#names
 	Name string `json:"name" protobuf:"bytes,2,opt,name=name"`
 	// API version of the referent
 	// +optional
@@ -49,14 +49,14 @@ type HorizontalPodAutoscalerSpec struct {
 type MetricSourceType string
 
 var (
-	// ObjectMetricSourceType is a metric describing a kubernetes object
+	// ObjectMetricSourceType is a metric describing a rioos object
 	// (for example, hits-per-second on an Ingress object).
 	ObjectMetricSourceType MetricSourceType = "Object"
 
-	// ResourceMetricSourceType is a resource metric known to Kubernetes, as
+	// ResourceMetricSourceType is a resource metric known to Rioos, as
 	// specified in requests and limits, describing each pod in the current
 	// scale target (e.g. CPU or memory).  Such metrics are built in to
-	// Kubernetes, and have special scaling options on top of those available
+	// Rioos, and have special scaling options on top of those available
 	// to normal per-pod metrics (the "pods" source).
 	ResourceMetricSourceType MetricSourceType = "Resource"
 )
@@ -67,15 +67,15 @@ type MetricSpec struct {
 	// type is the type of metric source.  It should match one of the fields below.
 	Type MetricSourceType `json:"type"`
 
-	// object refers to a metric describing a single kubernetes object
+	// object refers to a metric describing a single rioos object
 	// (for example, hits-per-second on an Ingress object).
 	// +optional
 	Object *ObjectMetricSource `json:"object,omitempty"`
 
 	// resource refers to a resource metric (such as those specified in
-	// requests and limits) known to Kubernetes describing each pod in the
+	// requests and limits) known to Rioos describing each pod in the
 	// current scale target (e.g. CPU or memory). Such metrics are built in to
-	// Kubernetes, and have special scaling options on top of those available
+	// Rioos, and have special scaling options on top of those available
 	// to normal per-pod metrics using the "pods" source.
 	// +optional
 	Resource *ResourceMetricSource `json:"resource,omitempty"`
@@ -92,9 +92,9 @@ type MetricTimeSpec struct {
 }
 
 // ObjectMetricSource indicates how to scale on a metric describing a
-// kubernetes object (for example, hits-per-second on an Ingress object).
+// rioos object (for example, hits-per-second on an Ingress object).
 type ObjectMetricSource struct {
-	// target is the described Kubernetes object.
+	// target is the described Rioos object.
 	Target string `json:"target"`
 
 	// MetricName is the name of the metric in question.
@@ -107,10 +107,10 @@ type ObjectMetricSource struct {
 }
 
 // ResourceMetricSource indicates how to scale on a resource metric known to
-// Kubernetes, as specified in requests and limits, describing each pod in the
+// Rioos, as specified in requests and limits, describing each pod in the
 // current scale target (e.g. CPU or memory).  The values will be averaged
 // together before being compared to the target.  Such metrics are built in to
-// Kubernetes, and have special scaling options on top of those available to
+// Rioos, and have special scaling options on top of those available to
 // normal per-pod metrics using the "pods" source.  Only one "target" type
 // should be set.
 type ResourceMetricSource struct {
@@ -197,7 +197,7 @@ type MetricStatus struct {
 	// type is the type of metric source.  It will match one of the fields below.
 	Type MetricSourceType `json:"type"`
 
-	// object refers to a metric describing a single kubernetes object
+	// object refers to a metric describing a single rioos object
 	// (for example, hits-per-second on an Ingress object).
 	// +optional
 	Object *ObjectMetricStatus `json:"object,omitempty"`
@@ -207,18 +207,18 @@ type MetricStatus struct {
 	// +optional
 	Pods *PodsMetricStatus `json:"pods,omitempty"`
 	// resource refers to a resource metric (such as those specified in
-	// requests and limits) known to Kubernetes describing each pod in the
+	// requests and limits) known to Rioos describing each pod in the
 	// current scale target (e.g. CPU or memory). Such metrics are built in to
-	// Kubernetes, and have special scaling options on top of those available
+	// Rioos, and have special scaling options on top of those available
 	// to normal per-pod metrics using the "pods" source.
 	// +optional
 	Resource *ResourceMetricStatus `json:"resource,omitempty"`
 }
 
 // // ObjectMetricStatus indicates the current value of a metric describing a
-// // kubernetes object (for example, hits-per-second on an Ingress object).
+// // rioos object (for example, hits-per-second on an Ingress object).
 // type ObjectMetricStatus struct {
-// 	// target is the described Kubernetes object.
+// 	// target is the described Rioos object.
 // 	//Target CrossVersionObjectReference `json:"target" protobuf:"bytes,1,name=target"`
 //
 // 	// metricName is the name of the metric in question.
@@ -228,7 +228,7 @@ type MetricStatus struct {
 // }
 
 type ObjectMetricStatus struct {
-	// Target is the described Kubernetes object.
+	// Target is the described Rioos object.
 	// Target CrossVersionObjectReference
 
 	// MetricName is the name of the metric in question.
@@ -248,9 +248,9 @@ type PodsMetricStatus struct {
 }
 
 // ResourceMetricStatus indicates the current value of a resource metric known to
-// Kubernetes, as specified in requests and limits, describing each pod in the
+// Rioos, as specified in requests and limits, describing each pod in the
 // current scale target (e.g. CPU or memory).  Such metrics are built in to
-// Kubernetes, and have special scaling options on top of those available to
+// Rioos, and have special scaling options on top of those available to
 // normal per-pod metrics using the "pods" source.
 type ResourceMetricStatus struct {
 	// name is the name of the resource in question.

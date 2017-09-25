@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/client-go/tools/record"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/probe"
@@ -198,7 +198,7 @@ func TestHTTPHeaders(t *testing.T) {
 }
 
 func TestProbe(t *testing.T) {
-	containerID := kubecontainer.ContainerID{Type: "test", ID: "foobar"}
+	containerID := riocontainer.ContainerID{Type: "test", ID: "foobar"}
 
 	execProbe := &v1.Probe{
 		Handler: v1.Handler{
@@ -277,7 +277,7 @@ func TestProbe(t *testing.T) {
 	for i, test := range tests {
 		for _, probeType := range [...]probeType{liveness, readiness} {
 			prober := &prober{
-				refManager: kubecontainer.NewRefManager(),
+				refManager: riocontainer.NewRefManager(),
 				recorder:   &record.FakeRecorder{},
 			}
 			testID := fmt.Sprintf("%d-%s", i, probeType)
@@ -346,7 +346,7 @@ func TestNewExecInContainer(t *testing.T) {
 		}
 
 		container := v1.Container{}
-		containerID := kubecontainer.ContainerID{Type: "docker", ID: "containerID"}
+		containerID := riocontainer.ContainerID{Type: "docker", ID: "containerID"}
 		cmd := []string{"/foo", "bar"}
 		exec := prober.newExecInContainer(container, containerID, cmd, 0)
 

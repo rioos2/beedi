@@ -68,7 +68,7 @@ func (f *FakeCloud) ClearCalls() {
 	f.Calls = []string{}
 }
 
-// Initialize passes a Kubernetes clientBuilder interface to the cloud provider
+// Initialize passes a Rioos clientBuilder interface to the cloud provider
 func (f *FakeCloud) Initialize(clientBuilder controller.ControllerClientBuilder) {}
 
 func (f *FakeCloud) ListClusters() ([]string, error) {

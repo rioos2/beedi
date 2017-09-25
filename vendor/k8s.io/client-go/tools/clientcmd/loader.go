@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -40,9 +40,9 @@ import (
 )
 
 const (
-	RecommendedConfigPathFlag   = "kubeconfig"
-	RecommendedConfigPathEnvVar = "KUBECONFIG"
-	RecommendedHomeDir          = ".kube"
+	RecommendedConfigPathFlag   = "rioconfig"
+	RecommendedConfigPathEnvVar = "RIOCONFIG"
+	RecommendedHomeDir          = ".rio"
 	RecommendedFileName         = "config"
 	RecommendedSchemaName       = "schema"
 )
@@ -57,7 +57,7 @@ var (
 // Any future changes to RecommendedHomeFile and related are expected to add a migration rule here, in order to make
 // sure existing config files are migrated to their new locations properly.
 func currentMigrationRules() map[string]string {
-	oldRecommendedHomeFile := path.Join(os.Getenv("HOME"), "/.kube/.kubeconfig")
+	oldRecommendedHomeFile := path.Join(os.Getenv("HOME"), "/.rio/.rioconfig")
 	oldRecommendedWindowsHomeFile := path.Join(os.Getenv("HOME"), RecommendedHomeDir, RecommendedFileName)
 
 	migrationRules := map[string]string{}
@@ -76,24 +76,24 @@ type ClientConfigLoader interface {
 	Load() (*clientcmdapi.Config, error)
 }
 
-type KubeconfigGetter func() (*clientcmdapi.Config, error)
+type RioconfigGetter func() (*clientcmdapi.Config, error)
 
 type ClientConfigGetter struct {
-	kubeconfigGetter KubeconfigGetter
+	rioconfigGetter RioconfigGetter
 }
 
 // ClientConfigGetter implements the ClientConfigLoader interface.
 var _ ClientConfigLoader = &ClientConfigGetter{}
 
 func (g *ClientConfigGetter) Load() (*clientcmdapi.Config, error) {
-	return g.kubeconfigGetter()
+	return g.rioconfigGetter()
 }
 
 func (g *ClientConfigGetter) GetLoadingPrecedence() []string {
 	return nil
 }
 func (g *ClientConfigGetter) GetStartingConfig() (*clientcmdapi.Config, error) {
-	return g.kubeconfigGetter()
+	return g.rioconfigGetter()
 }
 func (g *ClientConfigGetter) GetDefaultFilename() string {
 	return ""
@@ -162,7 +162,7 @@ func NewDefaultClientConfigLoadingRules() *ClientConfigLoadingRules {
 // This results in some odd looking logic to merge in one direction, merge in the other, and then merge the two.
 // It also means that if two files specify a "red-user", only values from the first file's red-user are used.  Even
 // non-conflicting entries from the second file's "red-user" are discarded.
-// Relative paths inside of the .kubeconfig files are resolved against the .kubeconfig file's parent folder
+// Relative paths inside of the .rioconfig files are resolved against the .rioconfig file's parent folder
 // and only absolute file paths are returned.
 func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 	if err := rules.Migrate(); err != nil {
@@ -170,22 +170,22 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 	}
 	errlist := []error{}
 
-	kubeConfigFiles := []string{}
+	rioConfigFiles := []string{}
 
 	// Make sure a file we were explicitly told to use exists
 	if len(rules.ExplicitPath) > 0 {
 		if _, err := os.Stat(rules.ExplicitPath); os.IsNotExist(err) {
 			return nil, err
 		}
-		kubeConfigFiles = append(kubeConfigFiles, rules.ExplicitPath)
+		rioConfigFiles = append(rioConfigFiles, rules.ExplicitPath)
 
 	} else {
-		kubeConfigFiles = append(kubeConfigFiles, rules.Precedence...)
+		rioConfigFiles = append(rioConfigFiles, rules.Precedence...)
 	}
 
-	kubeconfigs := []*clientcmdapi.Config{}
+	rioconfigs := []*clientcmdapi.Config{}
 	// read and cache the config files so that we only look at them once
-	for _, filename := range kubeConfigFiles {
+	for _, filename := range rioConfigFiles {
 		if len(filename) == 0 {
 			// no work to do
 			continue
@@ -200,22 +200,22 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 			continue
 		}
 
-		kubeconfigs = append(kubeconfigs, config)
+		rioconfigs = append(rioconfigs, config)
 	}
 
 	// first merge all of our maps
 	mapConfig := clientcmdapi.NewConfig()
 
-	for _, kubeconfig := range kubeconfigs {
-		mergo.Merge(mapConfig, kubeconfig)
+	for _, rioconfig := range rioconfigs {
+		mergo.Merge(mapConfig, rioconfig)
 	}
 
 	// merge all of the struct values in the reverse order so that priority is given correctly
 	// errors are not added to the list the second time
 	nonMapConfig := clientcmdapi.NewConfig()
-	for i := len(kubeconfigs) - 1; i >= 0; i-- {
-		kubeconfig := kubeconfigs[i]
-		mergo.Merge(nonMapConfig, kubeconfig)
+	for i := len(rioconfigs) - 1; i >= 0; i-- {
+		rioconfig := rioconfigs[i]
+		mergo.Merge(nonMapConfig, rioconfig)
 	}
 
 	// since values are overwritten, but maps values are not, we can merge the non-map config on top of the map config and
@@ -344,11 +344,11 @@ func (rules *ClientConfigLoadingRules) IsDefaultConfig(config *restclient.Config
 
 // LoadFromFile takes a filename and deserializes the contents into Config object
 func LoadFromFile(filename string) (*clientcmdapi.Config, error) {
-	kubeconfigBytes, err := ioutil.ReadFile(filename)
+	rioconfigBytes, err := ioutil.ReadFile(filename)
 	if err != nil {
 		return nil, err
 	}
-	config, err := Load(kubeconfigBytes)
+	config, err := Load(rioconfigBytes)
 	if err != nil {
 		return nil, err
 	}

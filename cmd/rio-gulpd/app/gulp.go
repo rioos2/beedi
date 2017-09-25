@@ -63,14 +63,14 @@ func NewControllerManagerCommand() *cobra.Command {
 	s := options.NewCMServer()
 	s.AddFlags(pflag.CommandLine, KnownControllers(), ControllersDisabledByDefault.List())
 	cmd := &cobra.Command{
-		Use: "kube-controller-manager",
-		Long: `The Kubernetes controller manager is a daemon that embeds
-the core control loops shipped with Kubernetes. In applications of robotics and
+		Use: "rioos-controller-manager",
+		Long: `The Rioos controller manager is a daemon that embeds
+the core control loops shipped with rioos. In applications of robotics and
 automation, a control loop is a non-terminating loop that regulates the state of
-the system. In Kubernetes, a controller is a control loop that watches the shared
+the system. In Rioos, a controller is a control loop that watches the shared
 state of the cluster through the apiserver and makes changes attempting to move the
 current state towards the desired state. Examples of controllers that ship with
-Kubernetes today are the replication controller, endpoints controller, namespace
+Rioos today are the replication controller, endpoints controller, namespace
 controller, and serviceaccounts controller.`,
 		Run: func(cmd *cobra.Command, args []string) {
 		},
@@ -103,36 +103,36 @@ func Run(s *options.CMServer) error {
 		glog.Errorf("unable to register configz: %s", err)
 	}
 
-	kubeconfig, err := clientcmd.BuildConfigFromFlags(s.AranServer, s.RioConfig)
+	rioconfig, err := clientcmd.BuildConfigFromFlags(s.AranServer, s.RioConfig)
 	if err != nil {
 		return err
 	}
 
-	kubeconfig.ContentConfig.ContentType = s.ContentType
-	// Override kubeconfig qps/burst settings from flags
-	kubeconfig.QPS = s.KubeAPIQPS
-	kubeconfig.Burst = int(s.KubeAPIBurst)
-	kubeClient, err := clientset.NewForConfig(restclient.AddUserAgent(kubeconfig, "controller-manager"))
+	rioconfig.ContentConfig.ContentType = s.ContentType
+	// Override rioconfig qps/burst settings from flags
+	rioconfig.QPS = s.RioosAPIQPS
+	rioconfig.Burst = int(s.RioosAPIBurst)
+	rioClient, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "controller-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)
 	}
-	leaderElectionClient := clientset.NewForConfigOrDie(restclient.AddUserAgent(kubeconfig, "leader-election"))
+	leaderElectionClient := clientset.NewForConfigOrDie(restclient.AddUserAgent(rioconfig, "leader-election"))
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
-	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubeClient.Core().RESTClient()).Events("")})
+	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioClient.Core().RESTClient()).Events("")})
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "controller-manager"})
 
 	run := func(stop <-chan struct{}) {
 		rootClientBuilder := controller.SimpleControllerClientBuilder{
-			ClientConfig: kubeconfig,
+			ClientConfig: rioconfig,
 		}
 		var clientBuilder controller.ControllerClientBuilder
 		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
 			clientBuilder = controller.SAControllerClientBuilder{
-				ClientConfig:         restclient.AnonymousClientConfig(kubeconfig),
-				CoreClient:           kubeClient.Core(),
-				AuthenticationClient: kubeClient.Authentication(),
+				ClientConfig:         restclient.AnonymousClientConfig(rioconfig),
+				CoreClient:           rioClient.Core(),
+				AuthenticationClient: rioClient.Authentication(),
 				Namespace:            "rioos-system",
 			}
 		} else {
@@ -167,7 +167,7 @@ func Run(s *options.CMServer) error {
 			/*MEGAM*/
 			/* asssembly bootstrap */
 			/* update/create secret into assembly */
-			assemblyBootstrap(mux, kubeconfig.AssemblyId, ctx)
+			assemblyBootstrap(mux, rioconfig.AssemblyId, ctx)
 			//mux.Handle("/metrics", prometheus.Handler())
 			glog.Infof("Controller Server Address: %+v\n", s.Address)
 			glog.Infof("Controller Server Port: %+v\n", s.Port)
@@ -193,7 +193,7 @@ func Run(s *options.CMServer) error {
 
 	rl, err := resourcelock.New(s.LeaderElection.ResourceLock,
 		"rioos-system",
-		"kube-controller-manager",
+		"rioos-controller-manager",
 		leaderElectionClient,
 		resourcelock.ResourceLockConfig{
 			Identity:      id,

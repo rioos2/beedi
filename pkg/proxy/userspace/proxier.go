@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -841,13 +841,13 @@ func isLocalIP(ip net.IP) (bool, error) {
 
 // See comments in the *PortalArgs() functions for some details about why we
 // use two chains for portals.
-var iptablesContainerPortalChain iptables.Chain = "KUBE-PORTALS-CONTAINER"
-var iptablesHostPortalChain iptables.Chain = "KUBE-PORTALS-HOST"
+var iptablesContainerPortalChain iptables.Chain = "RIO-PORTALS-CONTAINER"
+var iptablesHostPortalChain iptables.Chain = "RIO-PORTALS-HOST"
 
 // Chains for NodePort services
-var iptablesContainerNodePortChain iptables.Chain = "KUBE-NODEPORT-CONTAINER"
-var iptablesHostNodePortChain iptables.Chain = "KUBE-NODEPORT-HOST"
-var iptablesNonLocalNodePortChain iptables.Chain = "KUBE-NODEPORT-NON-LOCAL"
+var iptablesContainerNodePortChain iptables.Chain = "RIO-NODEPORT-CONTAINER"
+var iptablesHostNodePortChain iptables.Chain = "RIO-NODEPORT-HOST"
+var iptablesNonLocalNodePortChain iptables.Chain = "RIO-NODEPORT-NON-LOCAL"
 
 // Ensure that the iptables infrastructure we use is set up.  This can safely be called periodically.
 func iptablesInit(ipt iptables.Interface) error {
@@ -865,7 +865,7 @@ func iptablesInit(ipt iptables.Interface) error {
 	// on at least GCE. Specifically, GCE machines have a daemon which learns what external IPs are forwarded to that
 	// machine, and configure a local route for that IP, making a match for --dst-type LOCAL when we don't want it to.
 	// Removing the route gives correct behavior until the daemon recreates it.
-	// Killing the daemon is an option, but means that any non-kubernetes use of the machine with external IP will be broken.
+	// Killing the daemon is an option, but means that any non-rioos use of the machine with external IP will be broken.
 	//
 	// This applies to IPs on GCE that are actually from a load-balancer; they will be categorized as LOCAL.
 	// _If_ the chains were in the wrong order, and the LB traffic had dst-port == a NodePort on some other service,

@@ -18,17 +18,17 @@ import (
 
 const (
 	// the mark-for-masquerade chain
-	// TODO: clean up this logic in kube-proxy
-	KubeMarkMasqChain utiliptables.Chain = "KUBE-MARK-MASQ"
+	// TODO: clean up this logic in rio-proxy
+	RioMarkMasqChain utiliptables.Chain = "RIO-MARK-MASQ"
 
 	// the mark-for-drop chain
-	KubeMarkDropChain utiliptables.Chain = "KUBE-MARK-DROP"
+	RioMarkDropChain utiliptables.Chain = "RIO-MARK-DROP"
 
-	// kubernetes postrouting rules
-	KubePostroutingChain utiliptables.Chain = "KUBE-POSTROUTING"
+	// rioos postrouting rules
+	RioPostroutingChain utiliptables.Chain = "RIO-POSTROUTING"
 
-	// kubernetes firewall rules
-	KubeFirewallChain utiliptables.Chain = "KUBE-FIREWALL"
+	// rioos firewall rules
+	RioFirewallChain utiliptables.Chain = "RIO-FIREWALL"
 )
 
 // effectiveHairpinMode determines the effective hairpin mode given the
@@ -47,11 +47,11 @@ func effectiveHairpinMode(hairpinMode componentconfig.HairpinMode, containerRunt
 			glog.Warningf("Hairpin mode set to %q but container runtime is %q, ignoring", hairpinMode, containerRuntime)
 			return componentconfig.HairpinNone, nil
 		}
-		if hairpinMode == componentconfig.PromiscuousBridge && networkPlugin != "kubenet" {
-			// This is not a valid combination, since promiscuous-bridge only works on kubenet. Users might be using the
+		if hairpinMode == componentconfig.PromiscuousBridge && networkPlugin != "rionet" {
+			// This is not a valid combination, since promiscuous-bridge only works on rionet. Users might be using the
 			// default values (from before the hairpin-mode flag existed) and we
 			// should keep the old behavior.
-			glog.Warningf("Hairpin mode set to %q but kubenet is not enabled, falling back to %q", hairpinMode, componentconfig.HairpinVeth)
+			glog.Warningf("Hairpin mode set to %q but rionet is not enabled, falling back to %q", hairpinMode, componentconfig.HairpinVeth)
 			return componentconfig.HairpinVeth, nil
 		}
 	} else if hairpinMode != componentconfig.HairpinNone {
@@ -269,9 +269,9 @@ func (kl *Nodelet) updatePodCIDR(cidr string) {
 
 // syncNetworkUtil ensures the network utility are present on host.
 // Network util includes:
-// 1. 	In nat table, KUBE-MARK-DROP rule to mark connections for dropping
+// 1. 	In nat table, RIO-MARK-DROP rule to mark connections for dropping
 // 	Marked connection will be drop on INPUT/OUTPUT Chain in filter table
-// 2. 	In nat table, KUBE-MARK-MASQ rule to mark connections for SNAT
+// 2. 	In nat table, RIO-MARK-MASQ rule to mark connections for SNAT
 // 	Marked connection will get SNAT on POSTROUTING Chain in nat table
 func (kl *Nodelet) syncNetworkUtil() {
 	if kl.iptablesMasqueradeBit < 0 || kl.iptablesMasqueradeBit > 31 {
@@ -289,59 +289,59 @@ func (kl *Nodelet) syncNetworkUtil() {
 		return
 	}
 
-	// Setup KUBE-MARK-DROP rules
+	// Setup RIO-MARK-DROP rules
 	dropMark := getIPTablesMark(kl.iptablesDropBit)
-	if _, err := kl.iptClient.EnsureChain(utiliptables.TableNAT, KubeMarkDropChain); err != nil {
-		glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, KubeMarkDropChain, err)
+	if _, err := kl.iptClient.EnsureChain(utiliptables.TableNAT, RioMarkDropChain); err != nil {
+		glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, RioMarkDropChain, err)
 		return
 	}
-	if _, err := kl.iptClient.EnsureRule(utiliptables.Append, utiliptables.TableNAT, KubeMarkDropChain, "-j", "MARK", "--set-xmark", dropMark); err != nil {
-		glog.Errorf("Failed to ensure marking rule for %v: %v", KubeMarkDropChain, err)
+	if _, err := kl.iptClient.EnsureRule(utiliptables.Append, utiliptables.TableNAT, RioMarkDropChain, "-j", "MARK", "--set-xmark", dropMark); err != nil {
+		glog.Errorf("Failed to ensure marking rule for %v: %v", RioMarkDropChain, err)
 		return
 	}
-	if _, err := kl.iptClient.EnsureChain(utiliptables.TableFilter, KubeFirewallChain); err != nil {
-		glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableFilter, KubeFirewallChain, err)
+	if _, err := kl.iptClient.EnsureChain(utiliptables.TableFilter, RioFirewallChain); err != nil {
+		glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableFilter, RioFirewallChain, err)
 		return
 	}
-	if _, err := kl.iptClient.EnsureRule(utiliptables.Append, utiliptables.TableFilter, KubeFirewallChain,
-		"-m", "comment", "--comment", "kubernetes firewall for dropping marked packets",
+	if _, err := kl.iptClient.EnsureRule(utiliptables.Append, utiliptables.TableFilter, RioFirewallChain,
+		"-m", "comment", "--comment", "rioos firewall for dropping marked packets",
 		"-m", "mark", "--mark", dropMark,
 		"-j", "DROP"); err != nil {
-		glog.Errorf("Failed to ensure rule to drop packet marked by %v in %v chain %v: %v", KubeMarkDropChain, utiliptables.TableFilter, KubeFirewallChain, err)
+		glog.Errorf("Failed to ensure rule to drop packet marked by %v in %v chain %v: %v", RioMarkDropChain, utiliptables.TableFilter, RioFirewallChain, err)
 		return
 	}
-	if _, err := kl.iptClient.EnsureRule(utiliptables.Prepend, utiliptables.TableFilter, utiliptables.ChainOutput, "-j", string(KubeFirewallChain)); err != nil {
-		glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", utiliptables.TableFilter, utiliptables.ChainOutput, KubeFirewallChain, err)
+	if _, err := kl.iptClient.EnsureRule(utiliptables.Prepend, utiliptables.TableFilter, utiliptables.ChainOutput, "-j", string(RioFirewallChain)); err != nil {
+		glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", utiliptables.TableFilter, utiliptables.ChainOutput, RioFirewallChain, err)
 		return
 	}
-	if _, err := kl.iptClient.EnsureRule(utiliptables.Prepend, utiliptables.TableFilter, utiliptables.ChainInput, "-j", string(KubeFirewallChain)); err != nil {
-		glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", utiliptables.TableFilter, utiliptables.ChainInput, KubeFirewallChain, err)
+	if _, err := kl.iptClient.EnsureRule(utiliptables.Prepend, utiliptables.TableFilter, utiliptables.ChainInput, "-j", string(RioFirewallChain)); err != nil {
+		glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", utiliptables.TableFilter, utiliptables.ChainInput, RioFirewallChain, err)
 		return
 	}
 
-	// Setup KUBE-MARK-MASQ rules
+	// Setup RIO-MARK-MASQ rules
 	masqueradeMark := getIPTablesMark(kl.iptablesMasqueradeBit)
-	if _, err := kl.iptClient.EnsureChain(utiliptables.TableNAT, KubeMarkMasqChain); err != nil {
-		glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, KubeMarkMasqChain, err)
+	if _, err := kl.iptClient.EnsureChain(utiliptables.TableNAT, RioMarkMasqChain); err != nil {
+		glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, RioMarkMasqChain, err)
 		return
 	}
-	if _, err := kl.iptClient.EnsureChain(utiliptables.TableNAT, KubePostroutingChain); err != nil {
-		glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, KubePostroutingChain, err)
+	if _, err := kl.iptClient.EnsureChain(utiliptables.TableNAT, RioPostroutingChain); err != nil {
+		glog.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, RioPostroutingChain, err)
 		return
 	}
-	if _, err := kl.iptClient.EnsureRule(utiliptables.Append, utiliptables.TableNAT, KubeMarkMasqChain, "-j", "MARK", "--set-xmark", masqueradeMark); err != nil {
-		glog.Errorf("Failed to ensure marking rule for %v: %v", KubeMarkMasqChain, err)
+	if _, err := kl.iptClient.EnsureRule(utiliptables.Append, utiliptables.TableNAT, RioMarkMasqChain, "-j", "MARK", "--set-xmark", masqueradeMark); err != nil {
+		glog.Errorf("Failed to ensure marking rule for %v: %v", RioMarkMasqChain, err)
 		return
 	}
 	if _, err := kl.iptClient.EnsureRule(utiliptables.Prepend, utiliptables.TableNAT, utiliptables.ChainPostrouting,
-		"-m", "comment", "--comment", "kubernetes postrouting rules", "-j", string(KubePostroutingChain)); err != nil {
-		glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", utiliptables.TableNAT, utiliptables.ChainPostrouting, KubePostroutingChain, err)
+		"-m", "comment", "--comment", "rioos postrouting rules", "-j", string(RioPostroutingChain)); err != nil {
+		glog.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", utiliptables.TableNAT, utiliptables.ChainPostrouting, RioPostroutingChain, err)
 		return
 	}
-	if _, err := kl.iptClient.EnsureRule(utiliptables.Append, utiliptables.TableNAT, KubePostroutingChain,
-		"-m", "comment", "--comment", "kubernetes service traffic requiring SNAT",
+	if _, err := kl.iptClient.EnsureRule(utiliptables.Append, utiliptables.TableNAT, RioPostroutingChain,
+		"-m", "comment", "--comment", "rioos service traffic requiring SNAT",
 		"-m", "mark", "--mark", masqueradeMark, "-j", "MASQUERADE"); err != nil {
-		glog.Errorf("Failed to ensure SNAT rule for packets marked by %v in %v chain %v: %v", KubeMarkMasqChain, utiliptables.TableNAT, KubePostroutingChain, err)
+		glog.Errorf("Failed to ensure SNAT rule for packets marked by %v in %v chain %v: %v", RioMarkMasqChain, utiliptables.TableNAT, RioPostroutingChain, err)
 		return
 	}
 }

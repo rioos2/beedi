@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -46,10 +46,10 @@ func TestHandler(t *testing.T) {
 	want.WriteHeader(http.StatusOK)
 	mux := http.NewServeMux()
 	handler := Handler(mux, DefaultStacktracePred)
-	mux.HandleFunc("/kube", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/rio", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
-	req, err := http.NewRequest("GET", "http://example.com/kube", nil)
+	req, err := http.NewRequest("GET", "http://example.com/rio", nil)
 	if err != nil {
 		t.Errorf("Unexpected error: %v", err)
 	}

@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ import (
 	"github.com/golang/glog"
 
 	"k8s.io/client-go/tools/remotecommand"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
@@ -79,7 +79,7 @@ func (*NsenterExecHandler) ExecInContainer(client libdocker.Interface, container
 	command := exec.Command(nsenter, args...)
 	var cmdErr error
 	if tty {
-		p, err := kubecontainer.StartPty(command)
+		p, err := riocontainer.StartPty(command)
 		if err != nil {
 			return err
 		}
@@ -88,7 +88,7 @@ func (*NsenterExecHandler) ExecInContainer(client libdocker.Interface, container
 		// make sure to close the stdout stream
 		defer stdout.Close()
 
-		kubecontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
+		riocontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
 			term.SetWinsize(p.Fd(), &term.Winsize{Height: size.Height, Width: size.Width})
 		})
 
@@ -104,7 +104,7 @@ func (*NsenterExecHandler) ExecInContainer(client libdocker.Interface, container
 	} else {
 		if stdin != nil {
 			// Use an os.Pipe here as it returns true *os.File objects.
-			// This way, if you run 'kubectl exec <pod> -i bash' (no tty) and type 'exit',
+			// This way, if you run 'rioctl exec <pod> -i bash' (no tty) and type 'exit',
 			// the call below to command.Run() can unblock because its Stdin is the read half
 			// of the pipe.
 			r, w, err := os.Pipe()
@@ -149,7 +149,7 @@ func (*NativeExecHandler) ExecInContainer(client libdocker.Interface, container 
 
 	// Have to start this before the call to client.StartExec because client.StartExec is a blocking
 	// call :-( Otherwise, resize events don't get processed and the terminal never resizes.
-	kubecontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
+	riocontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
 		client.ResizeExecTTY(execObj.ID, int(size.Height), int(size.Width))
 	})
 

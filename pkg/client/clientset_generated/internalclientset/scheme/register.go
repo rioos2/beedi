@@ -29,7 +29,7 @@ var Scheme = runtime.NewScheme()
 var Codecs = serializer.NewCodecFactory(Scheme)
 var ParameterCodec = runtime.NewParameterCodec(Scheme)
 
-var Registry = registered.NewOrDie(os.Getenv("KUBE_API_VERSIONS"))
+var Registry = registered.NewOrDie(os.Getenv("RIO_API_VERSIONS"))
 var GroupFactoryRegistry = make(announced.APIGroupFactoryRegistry)
 
 func init() {

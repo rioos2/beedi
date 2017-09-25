@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -29,34 +29,34 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 )
 
-// These are labels used by kuberuntime. Ideally, we should not rely on kuberuntime implementation
+// These are labels used by rioruntime. Ideally, we should not rely on rioruntime implementation
 // detail in dockershim. However, we need these labels for legacy container (containers created by
-// kubernetes 1.4 and 1.5) support.
-// TODO(random-liu): Remove this file and related code in kubernetes 1.8.
+// rioos 1.4 and 1.5) support.
+// TODO(random-liu): Remove this file and related code in rioos 1.8.
 const (
-	podDeletionGracePeriodLabel    = "io.kubernetes.pod.deletionGracePeriod"
-	podTerminationGracePeriodLabel = "io.kubernetes.pod.terminationGracePeriod"
+	podDeletionGracePeriodLabel    = "io.rioos.pod.deletionGracePeriod"
+	podTerminationGracePeriodLabel = "io.rioos.pod.terminationGracePeriod"
 
-	containerHashLabel                     = "io.kubernetes.container.hash"
-	containerRestartCountLabel             = "io.kubernetes.container.restartCount"
-	containerTerminationMessagePathLabel   = "io.kubernetes.container.terminationMessagePath"
-	containerTerminationMessagePolicyLabel = "io.kubernetes.container.terminationMessagePolicy"
-	containerPreStopHandlerLabel           = "io.kubernetes.container.preStopHandler"
-	containerPortsLabel                    = "io.kubernetes.container.ports"
+	containerHashLabel                     = "io.rioos.container.hash"
+	containerRestartCountLabel             = "io.rioos.container.restartCount"
+	containerTerminationMessagePathLabel   = "io.rioos.container.terminationMessagePath"
+	containerTerminationMessagePolicyLabel = "io.rioos.container.terminationMessagePolicy"
+	containerPreStopHandlerLabel           = "io.rioos.container.preStopHandler"
+	containerPortsLabel                    = "io.rioos.container.ports"
 )
 
 // NOTE that we can't handle the following dockershim internal labels, so they will be empty:
-// * containerLogPathLabelKey ("io.kubernetes.container.logpath"): RemoveContainer will ignore
+// * containerLogPathLabelKey ("io.rioos.container.logpath"): RemoveContainer will ignore
 // the label if it's empty.
-// * sandboxIDLabelKey ("io.kubernetes.sandbox.id"): This is used in 2 places:
-//   * filter.PodSandboxId: The filter is not used in kuberuntime now.
+// * sandboxIDLabelKey ("io.rioos.sandbox.id"): This is used in 2 places:
+//   * filter.PodSandboxId: The filter is not used in rioruntime now.
 //   * runtimeapi.Container.PodSandboxId: toRuntimeAPIContainer retrieves PodSandboxId from the
-//   label. The field is used in kuberuntime sandbox garbage collection. Missing this may cause
+//   label. The field is used in rioruntime sandbox garbage collection. Missing this may cause
 //   pod sandbox to be removed before its containers are removed.
 
 // convertLegacyNameAndLabels converts legacy name and labels into dockershim name and labels.
@@ -74,12 +74,12 @@ func convertLegacyNameAndLabels(names []string, labels map[string]string) ([]str
 	if err != nil {
 		return nil, nil, err
 	}
-	sandboxName, sandboxNamespace, err := kubecontainer.ParsePodFullName(m.PodFullName)
+	sandboxName, sandboxNamespace, err := riocontainer.ParsePodFullName(m.PodFullName)
 	if err != nil {
 		return nil, nil, err
 	}
 	newNames := []string{strings.Join([]string{
-		kubePrefix,                         // 0
+		rioPrefix,                         // 0
 		m.ContainerName,                    // 1: container name
 		sandboxName,                        // 2: sandbox name
 		sandboxNamespace,                   // 3: sandbox namesapce
@@ -229,7 +229,7 @@ func (ds *dockerService) ListLegacyContainers(filter *runtimeapi.ContainerFilter
 			f.Add("status", toDockerContainerStatus(filter.GetState().State))
 		}
 		// NOTE: Legacy container doesn't have sandboxIDLabelKey label, so we can't filter with
-		// it. Fortunately, PodSandboxId is not used in kuberuntime now.
+		// it. Fortunately, PodSandboxId is not used in rioruntime now.
 		if filter.LabelSelector != nil {
 			for k, v := range filter.LabelSelector {
 				f.AddLabel(k, v)

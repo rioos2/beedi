@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -56,9 +56,9 @@ type APIGroupInfo struct {
 	VersionedResourcesStorageMap map[string]map[string]rest.Storage
 	// OptionsExternalVersion controls the APIVersion used for common objects in the
 	// schema like api.Status, api.DeleteOptions, and metav1.ListOptions. Other implementors may
-	// define a version "v1beta1" but want to use the Kubernetes "v1" internal objects.
+	// define a version "v1beta1" but want to use the Rioos "v1" internal objects.
 	// If nil, defaults to groupMeta.GroupVersion.
-	// TODO: Remove this when https://github.com/kubernetes/kubernetes/issues/19018 is fixed.
+	// TODO: Remove this when https://github.com/rioos/rioos/issues/19018 is fixed.
 	OptionsExternalVersion *schema.GroupVersion
 	// MetaGroupVersion defaults to "meta.k8s.io/v1" and is the scheme group version used to decode
 	// common API implementations like ListOptions. Future changes will allow this to vary by group
@@ -81,7 +81,7 @@ type APIGroupInfo struct {
 	SubresourceGroupVersionKind map[string]schema.GroupVersionKind
 }
 
-// GenericAPIServer contains state for a Kubernetes cluster api server.
+// GenericAPIServer contains state for a Rioos cluster api server.
 type GenericAPIServer struct {
 	// discoveryAddresses is used to build cluster IPs for discovery.
 	discoveryAddresses discovery.Addresses

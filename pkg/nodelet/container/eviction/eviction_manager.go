@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -38,7 +38,7 @@ import (
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
@@ -126,7 +126,7 @@ func (m *managerImpl) Admit(attrs *lifecycle.PodAdmitAttributes) lifecycle.PodAd
 		return lifecycle.PodAdmitResult{Admit: true}
 	}
 	// Admit Critical pods even under resource pressure since they are required for system stability.
-	// https://github.com/kubernetes/kubernetes/issues/40573 has more details.
+	// https://github.com/rioos/rioos/issues/40573 has more details.
 	/*if utilfeature.DefaultFeatureGate.Enabled(features.ExperimentalCriticalPodAnnotation) && nodelettypes.IsCriticalPod(attrs.Pod) {
 		return lifecycle.PodAdmitResult{Admit: true}
 	}
@@ -375,9 +375,9 @@ func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, podFunc Act
 		pod := activePods[i]
 		// If the pod is marked as critical and static, and support for critical pod annotations is enabled,
 		// do not evict such pods. Static pods are not re-admitted after evictions.
-		// https://github.com/kubernetes/kubernetes/issues/40573 has more details.
+		// https://github.com/rioos/rioos/issues/40573 has more details.
 		if utilfeature.DefaultFeatureGate.Enabled(features.ExperimentalCriticalPodAnnotation) &&
-			nodelettypes.IsCriticalPod(pod) && kubepod.IsStaticPod(pod) {
+			nodelettypes.IsCriticalPod(pod) && riopod.IsStaticPod(pod) {
 			continue
 		}
 		status := v1.PodStatus{
@@ -523,7 +523,7 @@ func (m *managerImpl) containerOverlayLimitEviction(podStats statsapi.PodStats, 
 
 func (m *managerImpl) evictPod(pod *v1.Pod, resourceName v1.ResourceName, evictMsg string) bool {
 	if utilfeature.DefaultFeatureGate.Enabled(features.ExperimentalCriticalPodAnnotation) &&
-		nodelettypes.IsCriticalPod(pod) && kubepod.IsStaticPod(pod) {
+		nodelettypes.IsCriticalPod(pod) && riopod.IsStaticPod(pod) {
 		glog.Errorf("eviction manager: cannot evict a critical pod %s", format.Pod(pod))
 		return false
 	}

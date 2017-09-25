@@ -22,6 +22,6 @@ import (
 
 func init() {
 	if missingVersions := api.Registry.ValidateEnvRequestedVersions(); len(missingVersions) != 0 {
-		panic(fmt.Sprintf("KUBE_API_VERSIONS contains versions that are not installed: %q.", missingVersions))
+		panic(fmt.Sprintf("RIO_API_VERSIONS contains versions that are not installed: %q.", missingVersions))
 	}
 }

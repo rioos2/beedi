@@ -63,7 +63,7 @@ type OperationExecutor interface {
 	DestroyInstance(instanceToDestroy DeployedInstance, verifySafeToDestroy bool, actualStateOfWorld ActualStateOfWorldDeployerUpdater) error
 
 	// VerifyControllerDeployedInstance checks if the specified volume is present
-	// in the specified nodes DeployedInstances Status field. It uses kubeClient
+	// in the specified nodes DeployedInstances Status field. It uses rioClient
 	// to fetch the node object.
 	// If the volume is found, the actual state of the world is updated to mark
 	// the volume as deployed.

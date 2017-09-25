@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -71,7 +71,7 @@ import (
 )
 
 // alwaysAdmit is an implementation of admission.Interface which always says yes to an admit request.
-// It is useful in tests and when using kubernetes in an open manner.
+// It is useful in tests and when using rioos in an open manner.
 type alwaysAdmit struct{}
 
 func (alwaysAdmit) Admit(a admission.Attributes) (err error) {
@@ -1529,9 +1529,9 @@ func TestMetadata(t *testing.T) {
 		}
 	}
 
-	if matches["text/plain,application/json,application/yaml,application/vnd.kubernetes.protobuf"] == 0 ||
-		matches["application/json,application/yaml,application/vnd.kubernetes.protobuf,application/json;stream=watch,application/vnd.kubernetes.protobuf;stream=watch"] == 0 ||
-		matches["application/json,application/yaml,application/vnd.kubernetes.protobuf"] == 0 ||
+	if matches["text/plain,application/json,application/yaml,application/vnd.rioos.protobuf"] == 0 ||
+		matches["application/json,application/yaml,application/vnd.rioos.protobuf,application/json;stream=watch,application/vnd.rioos.protobuf;stream=watch"] == 0 ||
+		matches["application/json,application/yaml,application/vnd.rioos.protobuf"] == 0 ||
 		matches["*/*"] == 0 ||
 		len(matches) != 5 {
 		t.Errorf("unexpected mime types: %v", matches)
@@ -1774,7 +1774,7 @@ func TestGetPretty(t *testing.T) {
 	}{
 		{accept: runtime.ContentTypeJSON},
 		{accept: runtime.ContentTypeJSON + ";pretty=0"},
-		{accept: runtime.ContentTypeJSON, userAgent: "kubectl"},
+		{accept: runtime.ContentTypeJSON, userAgent: "rioctl"},
 		{accept: runtime.ContentTypeJSON, params: url.Values{"pretty": {"0"}}},
 
 		{pretty: true, accept: runtime.ContentTypeJSON, userAgent: "curl"},
@@ -4069,7 +4069,7 @@ func BenchmarkUpdateProtobuf(b *testing.B) {
 	dest.Path = "/" + prefix + "/" + newGroupVersion.Group + "/" + newGroupVersion.Version + "/namespaces/foo/simples/bar"
 	dest.RawQuery = ""
 
-	info, _ := runtime.SerializerInfoForMediaType(codecs.SupportedMediaTypes(), "application/vnd.kubernetes.protobuf")
+	info, _ := runtime.SerializerInfoForMediaType(codecs.SupportedMediaTypes(), "application/vnd.rioos.protobuf")
 	e := codecs.EncoderForVersion(info.Serializer, newGroupVersion)
 	data, err := runtime.Encode(e, &items[0])
 	if err != nil {
@@ -4082,8 +4082,8 @@ func BenchmarkUpdateProtobuf(b *testing.B) {
 		if err != nil {
 			b.Fatalf("unexpected error: %v", err)
 		}
-		request.Header.Set("Accept", "application/vnd.kubernetes.protobuf")
-		request.Header.Set("Content-Type", "application/vnd.kubernetes.protobuf")
+		request.Header.Set("Accept", "application/vnd.rioos.protobuf")
+		request.Header.Set("Content-Type", "application/vnd.rioos.protobuf")
 		response, err := client.Do(request)
 		if err != nil {
 			b.Fatalf("unexpected error: %v", err)

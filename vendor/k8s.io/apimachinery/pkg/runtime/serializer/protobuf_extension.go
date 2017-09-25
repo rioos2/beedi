@@ -8,11 +8,11 @@ import (
 )
 
 const (
-	// contentTypeProtobuf is the protobuf type exposed for Kubernetes. It is private to prevent others from
+	// contentTypeProtobuf is the protobuf type exposed for Rioos. It is private to prevent others from
 	// depending on it unintentionally.
-	// TODO: potentially move to pkg/api (since it's part of the Kube public API) and pass it in to the
+	// TODO: potentially move to pkg/api (since it's part of the Rio public API) and pass it in to the
 	//   CodecFactory on initialization.
-	contentTypeProtobuf = "application/vnd.kubernetes.protobuf"
+	contentTypeProtobuf = "application/vnd.rioos.protobuf"
 )
 
 func protobufSerializer(scheme *runtime.Scheme) (serializerType, bool) {

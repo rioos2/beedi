@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -369,7 +369,7 @@ func TestPodUpdateAnnotations(t *testing.T) {
 
 	pod := CreateValidPod("foo2", "new")
 	pod.Annotations = make(map[string]string, 0)
-	pod.Annotations["kubernetes.io/blah"] = "blah"
+	pod.Annotations["rioos.io/blah"] = "blah"
 
 	clone, err := api.Scheme.DeepCopy(pod)
 	if err != nil {
@@ -380,17 +380,17 @@ func TestPodUpdateAnnotations(t *testing.T) {
 	channel <- podUpdate
 	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new")))
 
-	pod.Annotations["kubenetes.io/blah"] = "superblah"
+	pod.Annotations["Rioos.io/blah"] = "superblah"
 	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
 	channel <- podUpdate
 	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 
-	pod.Annotations["kubernetes.io/otherblah"] = "doh"
+	pod.Annotations["rioos.io/otherblah"] = "doh"
 	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
 	channel <- podUpdate
 	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
 
-	delete(pod.Annotations, "kubernetes.io/blah")
+	delete(pod.Annotations, "rioos.io/blah")
 	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
 	channel <- podUpdate
 	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))

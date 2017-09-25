@@ -28,10 +28,10 @@ var serviceResources = []api.ResourceName{
 }
 
 // NewServiceEvaluator returns an evaluator that can evaluate service quotas
-func NewServiceEvaluator(kubeClient clientset.Interface) quota.Evaluator {
+func NewServiceEvaluator(rioClient clientset.Interface) quota.Evaluator {
 	return &serviceEvaluator{
 		listFuncByNamespace: func(namespace string, options metav1.ListOptions) ([]runtime.Object, error) {
-			itemList, err := kubeClient.Core().Services(namespace).List(options)
+			itemList, err := rioClient.Core().Services(namespace).List(options)
 			if err != nil {
 				return nil, err
 			}

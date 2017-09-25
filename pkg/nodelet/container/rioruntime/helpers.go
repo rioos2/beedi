@@ -1,20 +1,6 @@
-/*
-Copyright 2016 The Kubernetes Authors.
+// Copyright (c) 2017 RioCorp Inc.
 
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-
-package kuberuntime
+package rioruntime
 
 import (
 	"fmt"
@@ -26,7 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 const (
@@ -45,13 +31,13 @@ var (
 	defaultDNSOptions = []string{"ndots:5"}
 )
 
-type podsByID []*kubecontainer.Pod
+type podsByID []*riocontainer.Pod
 
 func (b podsByID) Len() int           { return len(b) }
 func (b podsByID) Swap(i, j int)      { b[i], b[j] = b[j], b[i] }
 func (b podsByID) Less(i, j int) bool { return b[i].ID < b[j].ID }
 
-type containersByID []*kubecontainer.Container
+type containersByID []*riocontainer.Container
 
 func (b containersByID) Len() int           { return len(b) }
 func (b containersByID) Swap(i, j int)      { b[i], b[j] = b[j], b[i] }
@@ -64,26 +50,26 @@ func (p podSandboxByCreated) Len() int           { return len(p) }
 func (p podSandboxByCreated) Swap(i, j int)      { p[i], p[j] = p[j], p[i] }
 func (p podSandboxByCreated) Less(i, j int) bool { return p[i].CreatedAt > p[j].CreatedAt }
 
-type containerStatusByCreated []*kubecontainer.ContainerStatus
+type containerStatusByCreated []*riocontainer.ContainerStatus
 
 func (c containerStatusByCreated) Len() int           { return len(c) }
 func (c containerStatusByCreated) Swap(i, j int)      { c[i], c[j] = c[j], c[i] }
 func (c containerStatusByCreated) Less(i, j int) bool { return c[i].CreatedAt.After(c[j].CreatedAt) }
 
-// toKubeContainerState converts runtimeapi.ContainerState to kubecontainer.ContainerState.
-func toKubeContainerState(state runtimeapi.ContainerState) kubecontainer.ContainerState {
+// toRioContainerState converts runtimeapi.ContainerState to riocontainer.ContainerState.
+func toRioContainerState(state runtimeapi.ContainerState) riocontainer.ContainerState {
 	switch state {
 	case runtimeapi.ContainerState_CONTAINER_CREATED:
-		return kubecontainer.ContainerStateCreated
+		return riocontainer.ContainerStateCreated
 	case runtimeapi.ContainerState_CONTAINER_RUNNING:
-		return kubecontainer.ContainerStateRunning
+		return riocontainer.ContainerStateRunning
 	case runtimeapi.ContainerState_CONTAINER_EXITED:
-		return kubecontainer.ContainerStateExited
+		return riocontainer.ContainerStateExited
 	case runtimeapi.ContainerState_CONTAINER_UNKNOWN:
-		return kubecontainer.ContainerStateUnknown
+		return riocontainer.ContainerStateUnknown
 	}
 
-	return kubecontainer.ContainerStateUnknown
+	return riocontainer.ContainerStateUnknown
 }
 
 // toRuntimeProtocol converts v1.Protocol to runtimeapi.Protocol.
@@ -99,41 +85,41 @@ func toRuntimeProtocol(protocol v1.Protocol) runtimeapi.Protocol {
 	return runtimeapi.Protocol_TCP
 }
 
-// toKubeContainer converts runtimeapi.Container to kubecontainer.Container.
-func (m *kubeGenericRuntimeManager) toKubeContainer(c *runtimeapi.Container) (*kubecontainer.Container, error) {
+// toRioContainer converts runtimeapi.Container to riocontainer.Container.
+func (m *rioGenericRuntimeManager) toRioContainer(c *runtimeapi.Container) (*riocontainer.Container, error) {
 	if c == nil || c.Id == "" || c.Image == nil {
 		return nil, fmt.Errorf("unable to convert a nil pointer to a runtime container")
 	}
 
 	annotatedInfo := getContainerInfoFromAnnotations(c.Annotations)
-	return &kubecontainer.Container{
-		ID:      kubecontainer.ContainerID{Type: m.runtimeName, ID: c.Id},
+	return &riocontainer.Container{
+		ID:      riocontainer.ContainerID{Type: m.runtimeName, ID: c.Id},
 		Name:    c.GetMetadata().GetName(),
 		ImageID: c.ImageRef,
 		Image:   c.Image.Image,
 		Hash:    annotatedInfo.Hash,
-		State:   toKubeContainerState(c.State),
+		State:   toRioContainerState(c.State),
 	}, nil
 }
 
-// sandboxToKubeContainer converts runtimeapi.PodSandbox to kubecontainer.Container.
+// sandboxToRioContainer converts runtimeapi.PodSandbox to riocontainer.Container.
 // This is only needed because we need to return sandboxes as if they were
-// kubecontainer.Containers to avoid substantial changes to PLEG.
+// riocontainer.Containers to avoid substantial changes to PLEG.
 // TODO: Remove this once it becomes obsolete.
-func (m *kubeGenericRuntimeManager) sandboxToKubeContainer(s *runtimeapi.PodSandbox) (*kubecontainer.Container, error) {
+func (m *rioGenericRuntimeManager) sandboxToRioContainer(s *runtimeapi.PodSandbox) (*riocontainer.Container, error) {
 	if s == nil || s.Id == "" {
 		return nil, fmt.Errorf("unable to convert a nil pointer to a runtime container")
 	}
 
-	return &kubecontainer.Container{
-		ID:    kubecontainer.ContainerID{Type: m.runtimeName, ID: s.Id},
-		State: kubecontainer.SandboxToContainerState(s.State),
+	return &riocontainer.Container{
+		ID:    riocontainer.ContainerID{Type: m.runtimeName, ID: s.Id},
+		State: riocontainer.SandboxToContainerState(s.State),
 	}, nil
 }
 
 // getImageUser gets uid or user name that will run the command(s) from image. The function
 // guarantees that only one of them is set.
-func (m *kubeGenericRuntimeManager) getImageUser(image string) (*int64, string, error) {
+func (m *rioGenericRuntimeManager) getImageUser(image string) (*int64, string, error) {
 	imageStatus, err := m.imageService.ImageStatus(&runtimeapi.ImageSpec{Image: image})
 	if err != nil {
 		return nil, "", err
@@ -154,8 +140,8 @@ func (m *kubeGenericRuntimeManager) getImageUser(image string) (*int64, string, 
 }
 
 // isContainerFailed returns true if container has exited and exitcode is not zero.
-func isContainerFailed(status *kubecontainer.ContainerStatus) bool {
-	if status.State == kubecontainer.ContainerStateExited && status.ExitCode != 0 {
+func isContainerFailed(status *riocontainer.ContainerStatus) bool {
+	if status.State == riocontainer.ContainerStateExited && status.ExitCode != 0 {
 		return true
 	}
 
@@ -205,7 +191,7 @@ func milliCPUToQuota(milliCPU int64) (quota int64, period int64) {
 // (pod, container) tuple. The key should include the content of the
 // container, so that any change to the container generates a new key.
 func getStableKey(pod *v1.Pod, container *v1.Container) string {
-	hash := strconv.FormatUint(kubecontainer.HashContainer(container), 16)
+	hash := strconv.FormatUint(riocontainer.HashContainer(container), 16)
 	return fmt.Sprintf("%s_%s_%s_%s_%s", pod.Name, pod.Namespace, string(pod.UID), container.Name, hash)
 }
 
@@ -224,18 +210,18 @@ func buildPodLogsDirectory(podUID types.UID) string {
 	return filepath.Join(podLogsRootDirectory, string(podUID))
 }
 
-// toKubeRuntimeStatus converts the runtimeapi.RuntimeStatus to kubecontainer.RuntimeStatus.
-func toKubeRuntimeStatus(status *runtimeapi.RuntimeStatus) *kubecontainer.RuntimeStatus {
-	conditions := []kubecontainer.RuntimeCondition{}
+// toRioRuntimeStatus converts the runtimeapi.RuntimeStatus to riocontainer.RuntimeStatus.
+func toRioRuntimeStatus(status *runtimeapi.RuntimeStatus) *riocontainer.RuntimeStatus {
+	conditions := []riocontainer.RuntimeCondition{}
 	for _, c := range status.GetConditions() {
-		conditions = append(conditions, kubecontainer.RuntimeCondition{
-			Type:    kubecontainer.RuntimeConditionType(c.Type),
+		conditions = append(conditions, riocontainer.RuntimeCondition{
+			Type:    riocontainer.RuntimeConditionType(c.Type),
 			Status:  c.Status,
 			Reason:  c.Reason,
 			Message: c.Message,
 		})
 	}
-	return &kubecontainer.RuntimeStatus{Conditions: conditions}
+	return &riocontainer.RuntimeStatus{Conditions: conditions}
 }
 
 // getSysctlsFromAnnotations gets sysctls and unsafeSysctls from annotations.

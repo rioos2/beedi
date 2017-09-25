@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -91,7 +91,7 @@ func TestReadAdmissionConfiguration(t *testing.T) {
 		"legacy configuration with using legacy plugins": {
 			ConfigBody: `{
 "imagePolicy": {
-  "kubeConfigFile": "/home/user/.kube/config",
+  "rioConfigFile": "/home/user/.rio/config",
   "allowTTL": 30,
   "denyTTL": 30,
   "retryBackoff": 500,
@@ -118,7 +118,7 @@ func TestReadAdmissionConfiguration(t *testing.T) {
 		"legacy configuration not using legacy plugins": {
 			ConfigBody: `{
 "imagePolicy": {
-  "kubeConfigFile": "/home/user/.kube/config",
+  "rioConfigFile": "/home/user/.rio/config",
   "allowTTL": 30,
   "denyTTL": 30,
   "retryBackoff": 500,

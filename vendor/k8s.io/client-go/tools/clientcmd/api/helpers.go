@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 
@@ -40,7 +40,7 @@ func IsConfigEmpty(config *Config) bool {
 }
 
 // MinifyConfig read the current context and uses that to keep only the relevant pieces of config
-// This is useful for making secrets based on kubeconfig files
+// This is useful for making secrets based on rioconfig files
 func MinifyConfig(config *Config) error {
 	if len(config.CurrentContext) == 0 {
 		return errors.New("current-context must exist in order to minify")

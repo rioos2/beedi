@@ -19,7 +19,7 @@ var (
 )
 
 // TestCodec returns the codec for the API version to test against, as set by the
-// KUBE_TEST_API_TYPE env var.
+// RIO_TEST_API_TYPE env var.
 func TestCodec(codecs runtimeserializer.CodecFactory, gvs ...schema.GroupVersion) runtime.Codec {
 	if len(testCodecMediaType) != 0 {
 		serializerInfo, ok := runtime.SerializerInfoForMediaType(codecs.SupportedMediaTypes(), testCodecMediaType)
@@ -32,7 +32,7 @@ func TestCodec(codecs runtimeserializer.CodecFactory, gvs ...schema.GroupVersion
 }
 
 // TestStorageCodec returns the codec for the API version to test against used in storage, as set by the
-// KUBE_TEST_API_STORAGE_TYPE env var.
+// RIO_TEST_API_STORAGE_TYPE env var.
 func TestStorageCodec(codecs runtimeserializer.CodecFactory, gvs ...schema.GroupVersion) runtime.Codec {
 	if len(testStorageCodecMediaType) != 0 {
 		serializerInfo, ok := runtime.SerializerInfoForMediaType(codecs.SupportedMediaTypes(), testStorageCodecMediaType)
@@ -56,14 +56,14 @@ func TestStorageCodec(codecs runtimeserializer.CodecFactory, gvs ...schema.Group
 
 func init() {
 	var err error
-	if apiMediaType := os.Getenv("KUBE_TEST_API_TYPE"); len(apiMediaType) > 0 {
+	if apiMediaType := os.Getenv("RIO_TEST_API_TYPE"); len(apiMediaType) > 0 {
 		testCodecMediaType, _, err = mime.ParseMediaType(apiMediaType)
 		if err != nil {
 			panic(err)
 		}
 	}
 
-	if storageMediaType := os.Getenv("KUBE_TEST_API_STORAGE_TYPE"); len(storageMediaType) > 0 {
+	if storageMediaType := os.Getenv("RIO_TEST_API_STORAGE_TYPE"); len(storageMediaType) > 0 {
 		testStorageCodecMediaType, _, err = mime.ParseMediaType(storageMediaType)
 		if err != nil {
 			panic(err)

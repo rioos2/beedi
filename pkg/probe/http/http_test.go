@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -94,7 +94,7 @@ func TestHTTPProbeChecker(t *testing.T) {
 			handler:    headerEchoHandler,
 			reqHeaders: http.Header{},
 			health:     probe.Success,
-			accBody:    "User-Agent: kube-probe/",
+			accBody:    "User-Agent: rio-probe/",
 		},
 		{
 			// Echo handler that returns the contents of Host in the body

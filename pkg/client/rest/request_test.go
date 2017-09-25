@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -920,7 +920,7 @@ func TestRequestStream(t *testing.T) {
 				client: clientFunc(func(req *http.Request) (*http.Response, error) {
 					return &http.Response{
 						StatusCode: http.StatusBadRequest,
-						Body:       ioutil.NopCloser(bytes.NewReader([]byte(`{"kind":"Status","api_version":"v1","metadata":{},"status":"Failure","message":"a container name must be specified for pod kube-dns-v20-mz5cv, choose one of: [kubedns dnsmasq healthz]","reason":"BadRequest","code":400}`))),
+						Body:       ioutil.NopCloser(bytes.NewReader([]byte(`{"kind":"Status","api_version":"v1","metadata":{},"status":"Failure","message":"a container name must be specified for pod rio-dns-v20-mz5cv, choose one of: [riodns dnsmasq healthz]","reason":"BadRequest","code":400}`))),
 					}, nil
 				}),
 				content:     defaultContentConfig(),
@@ -929,7 +929,7 @@ func TestRequestStream(t *testing.T) {
 			},
 			Err: true,
 			ErrFn: func(err error) bool {
-				if err.Error() == "a container name must be specified for pod kube-dns-v20-mz5cv, choose one of: [kubedns dnsmasq healthz]" {
+				if err.Error() == "a container name must be specified for pod rio-dns-v20-mz5cv, choose one of: [riodns dnsmasq healthz]" {
 					return true
 				}
 				return false

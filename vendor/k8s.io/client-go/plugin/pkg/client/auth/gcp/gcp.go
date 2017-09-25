@@ -45,7 +45,7 @@ func init() {
 var execCommand = exec.Command
 
 // gcpAuthProvider is an auth provider plugin that uses GCP credentials to provide
-// tokens for kubectl to authenticate itself to the apiserver. A sample json config
+// tokens for rioctl to authenticate itself to the apiserver. A sample json config
 // is provided below with all recognized options described.
 //
 // {

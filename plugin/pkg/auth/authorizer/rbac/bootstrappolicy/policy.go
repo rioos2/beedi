@@ -14,7 +14,7 @@ var (
 	ReadWrite = []string{"get", "list", "watch", "create", "update", "patch", "delete", "deletecollection"}
 	Read      = []string{"get", "list", "watch"}
 
-	Label      = map[string]string{"kubernetes.io/bootstrapping": "rbac-defaults"}
+	Label      = map[string]string{"rioos.io/bootstrapping": "rbac-defaults"}
 	Annotation = map[string]string{rbac.AutoUpdateAnnotationKey: "true"}
 )
 
@@ -277,16 +277,16 @@ func ClusterRoles() []rbac.ClusterRole {
 		},
 		{
 			// a role to use for the API registry, summarization, and proxy handling
-			ObjectMeta: metav1.ObjectMeta{Name: "system:kube-aggregator"},
+			ObjectMeta: metav1.ObjectMeta{Name: "system:rio-aggregator"},
 			Rules: []rbac.PolicyRule{
 				// it needs to see all services so that it knows whether the ones it points to exist or not
 				rbac.NewRule(Read...).Groups(legacyGroup).Resources("services", "endpoints").RuleOrDie(),
 			},
 		},
 		{
-			// a role to use for bootstrapping the kube-controller-manager so it can create the shared informers
+			// a role to use for bootstrapping the rio-controller-manager so it can create the shared informers
 			// service accounts, and secrets that we need to create separate identities for other controllers
-			ObjectMeta: metav1.ObjectMeta{Name: "system:kube-controller-manager"},
+			ObjectMeta: metav1.ObjectMeta{Name: "system:rio-controller-manager"},
 			Rules: []rbac.PolicyRule{
 				eventsRule(),
 				rbac.NewRule("create").Groups(legacyGroup).Resources("endpoints", "secrets", "serviceaccounts").RuleOrDie(),
@@ -300,15 +300,15 @@ func ClusterRoles() []rbac.ClusterRole {
 			},
 		},
 		{
-			// a role to use for the kube-scheduler
-			ObjectMeta: metav1.ObjectMeta{Name: "system:kube-scheduler"},
+			// a role to use for the rio-scheduler
+			ObjectMeta: metav1.ObjectMeta{Name: "system:rio-scheduler"},
 			Rules: []rbac.PolicyRule{
 				eventsRule(),
 
 				// this is for leaderlease access
 				// TODO: scope this to the rioos-system namespace
 				rbac.NewRule("create").Groups(legacyGroup).Resources("endpoints").RuleOrDie(),
-				rbac.NewRule("get", "update", "patch", "delete").Groups(legacyGroup).Resources("endpoints").Names("kube-scheduler").RuleOrDie(),
+				rbac.NewRule("get", "update", "patch", "delete").Groups(legacyGroup).Resources("endpoints").Names("rio-scheduler").RuleOrDie(),
 
 				// fundamental resources
 				rbac.NewRule(Read...).Groups(legacyGroup).Resources("nodes", "pods").RuleOrDie(),
@@ -323,8 +323,8 @@ func ClusterRoles() []rbac.ClusterRole {
 			},
 		},
 		{
-			// a role to use for the kube-dns pod
-			ObjectMeta: metav1.ObjectMeta{Name: "system:kube-dns"},
+			// a role to use for the rio-dns pod
+			ObjectMeta: metav1.ObjectMeta{Name: "system:rio-dns"},
 			Rules: []rbac.PolicyRule{
 				rbac.NewRule("list", "watch").Groups(legacyGroup).Resources("endpoints", "services").RuleOrDie(),
 			},
@@ -387,10 +387,10 @@ func ClusterRoleBindings() []rbac.ClusterRoleBinding {
 		rbac.NewClusterBinding("cluster-admin").Groups(user.SystemPrivilegedGroup).BindingOrDie(),
 		rbac.NewClusterBinding("system:discovery").Groups(user.AllAuthenticated, user.AllUnauthenticated).BindingOrDie(),
 		rbac.NewClusterBinding("system:basic-user").Groups(user.AllAuthenticated, user.AllUnauthenticated).BindingOrDie(),
-		rbac.NewClusterBinding("system:node-proxier").Users(user.KubeProxy).BindingOrDie(),
-		rbac.NewClusterBinding("system:kube-controller-manager").Users(user.KubeControllerManager).BindingOrDie(),
-		rbac.NewClusterBinding("system:kube-dns").SAs("rioos-system", "kube-dns").BindingOrDie(),
-		rbac.NewClusterBinding("system:kube-scheduler").Users(user.KubeScheduler).BindingOrDie(),
+		rbac.NewClusterBinding("system:node-proxier").Users(user.RioProxy).BindingOrDie(),
+		rbac.NewClusterBinding("system:rio-controller-manager").Users(user.RioControllerManager).BindingOrDie(),
+		rbac.NewClusterBinding("system:rio-dns").SAs("rioos-system", "rio-dns").BindingOrDie(),
+		rbac.NewClusterBinding("system:rio-scheduler").Users(user.RioScheduler).BindingOrDie(),
 
 		// This default system:nodes binding is deprecated in 1.7 with the availability of the Node authorizer.
 		// If an admin wants to grant the system:node role (which cannot partition Node API access), they will need to create their own clusterrolebinding.

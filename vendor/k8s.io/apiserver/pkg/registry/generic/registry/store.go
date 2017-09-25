@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -23,7 +23,7 @@ import (
 	"sync"
 	"time"
 
-	kubeerr "k8s.io/apimachinery/pkg/api/errors"
+	rioerr "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/validation/path"
 	metainternalversion "k8s.io/apimachinery/pkg/apis/meta/internalversion"
@@ -59,7 +59,7 @@ type ObjectFunc func(obj runtime.Object) error
 // All fields are required unless specified.
 //
 // The intended use of this type is embedding within a Kind specific
-// RESTStorage implementation. This type provides CRUD semantics on a Kubelike
+// RESTStorage implementation. This type provides CRUD semantics on a Riolike
 // resource, handling details like conflict detection with ResourceVersion and
 // semantics. The RESTCreateStrategy, RESTUpdateStrategy, and
 // RESTDeleteStrategy are generic across all backends, and encapsulate logic
@@ -120,7 +120,7 @@ type Store struct {
 	// finalize this object before the store deletes it.
 	//
 	// If any store has garbage collection enabled, it must also be enabled in
-	// the kube-controller-manager.
+	// the rio-controller-manager.
 	EnableGarbageCollection bool
 
 	// DeleteCollectionWorkers is the maximum number of workers in a single
@@ -195,13 +195,13 @@ func NamespaceKeyFunc(ctx genericapirequest.Context, prefix string, name string)
 	key := NamespaceKeyRootFunc(ctx, prefix)
 	ns, ok := genericapirequest.NamespaceFrom(ctx)
 	if !ok || len(ns) == 0 {
-		return "", kubeerr.NewBadRequest("Namespace parameter required.")
+		return "", rioerr.NewBadRequest("Namespace parameter required.")
 	}
 	if len(name) == 0 {
-		return "", kubeerr.NewBadRequest("Name parameter required.")
+		return "", rioerr.NewBadRequest("Name parameter required.")
 	}
 	if msgs := path.IsValidPathSegmentName(name); len(msgs) != 0 {
-		return "", kubeerr.NewBadRequest(fmt.Sprintf("Name parameter invalid: %q: %s", name, strings.Join(msgs, ";")))
+		return "", rioerr.NewBadRequest(fmt.Sprintf("Name parameter invalid: %q: %s", name, strings.Join(msgs, ";")))
 	}
 	key = key + "/" + name
 	return key, nil
@@ -211,10 +211,10 @@ func NamespaceKeyFunc(ctx genericapirequest.Context, prefix string, name string)
 // to a resource relative to the given prefix without a namespace.
 func NoNamespaceKeyFunc(ctx genericapirequest.Context, prefix string, name string) (string, error) {
 	if len(name) == 0 {
-		return "", kubeerr.NewBadRequest("Name parameter required.")
+		return "", rioerr.NewBadRequest("Name parameter required.")
 	}
 	if msgs := path.IsValidPathSegmentName(name); len(msgs) != 0 {
-		return "", kubeerr.NewBadRequest(fmt.Sprintf("Name parameter invalid: %q: %s", name, strings.Join(msgs, ";")))
+		return "", rioerr.NewBadRequest(fmt.Sprintf("Name parameter invalid: %q: %s", name, strings.Join(msgs, ";")))
 	}
 	key := prefix + "/" + name
 	return key, nil
@@ -295,7 +295,7 @@ func (e *Store) Create(ctx genericapirequest.Context, obj runtime.Object, includ
 	if err := e.Storage.Create(ctx, key, obj, out, ttl); err != nil {
 		err = storeerr.InterpretCreateError(err, e.QualifiedResource, name)
 		err = rest.CheckGeneratedNameError(e.CreateStrategy, err, obj)
-		if !kubeerr.IsAlreadyExists(err) {
+		if !rioerr.IsAlreadyExists(err) {
 			return nil, err
 		}
 		if errGet := e.Storage.Get(ctx, key, "", out, false); errGet != nil {
@@ -306,7 +306,7 @@ func (e *Store) Create(ctx genericapirequest.Context, obj runtime.Object, includ
 			return nil, err
 		}
 		if accessor.GetDeletionTimestamp() != nil {
-			msg := &err.(*kubeerr.StatusError).ErrStatus.Message
+			msg := &err.(*rioerr.StatusError).ErrStatus.Message
 			*msg = fmt.Sprintf("object is being deleted: %s", *msg)
 		}
 		return nil, err
@@ -338,7 +338,7 @@ func (e *Store) WaitForInitialized(ctx genericapirequest.Context, obj runtime.Ob
 		return obj, nil
 	}
 	if result := initializers.Result; result != nil {
-		return nil, kubeerr.FromObject(result)
+		return nil, rioerr.FromObject(result)
 	}
 
 	key, err := e.KeyFunc(ctx, accessor.GetName())
@@ -363,7 +363,7 @@ func (e *Store) WaitForInitialized(ctx genericapirequest.Context, obj runtime.Ob
 		case event, ok := <-ch:
 			if !ok {
 				// TODO: should we just expose the partially initialized object?
-				return nil, kubeerr.NewServerTimeout(e.QualifiedResource, "create", 0)
+				return nil, rioerr.NewServerTimeout(e.QualifiedResource, "create", 0)
 			}
 			switch event.Type {
 			case watch.Deleted:
@@ -371,21 +371,21 @@ func (e *Store) WaitForInitialized(ctx genericapirequest.Context, obj runtime.Ob
 					if accessor, err := meta.Accessor(latest); err == nil {
 						if initializers := accessor.GetInitializers(); initializers != nil && initializers.Result != nil {
 							// initialization failed, but we missed the modification event
-							return nil, kubeerr.FromObject(initializers.Result)
+							return nil, rioerr.FromObject(initializers.Result)
 						}
 					}
 				}
-				return nil, kubeerr.NewInternalError(fmt.Errorf("object deleted while waiting for creation"))
+				return nil, rioerr.NewInternalError(fmt.Errorf("object deleted while waiting for creation"))
 			case watch.Error:
 				if status, ok := event.Object.(*metav1.Status); ok {
-					return nil, &kubeerr.StatusError{ErrStatus: *status}
+					return nil, &rioerr.StatusError{ErrStatus: *status}
 				}
-				return nil, kubeerr.NewInternalError(fmt.Errorf("unexpected object in watch stream, can't complete initialization %T", event.Object))
+				return nil, rioerr.NewInternalError(fmt.Errorf("unexpected object in watch stream, can't complete initialization %T", event.Object))
 			case watch.Modified:
 				latest = event.Object
 				accessor, err = meta.Accessor(latest)
 				if err != nil {
-					return nil, kubeerr.NewInternalError(fmt.Errorf("object no longer has access to metadata %T: %v", latest, err))
+					return nil, rioerr.NewInternalError(fmt.Errorf("object no longer has access to metadata %T: %v", latest, err))
 				}
 				initializers := accessor.GetInitializers()
 				if initializers == nil {
@@ -394,7 +394,7 @@ func (e *Store) WaitForInitialized(ctx genericapirequest.Context, obj runtime.Ob
 				}
 				if result := initializers.Result; result != nil {
 					// initialization failed
-					return nil, kubeerr.FromObject(result)
+					return nil, rioerr.FromObject(result)
 				}
 			}
 		case <-ctx.Done():
@@ -507,7 +507,7 @@ func (e *Store) Update(ctx genericapirequest.Context, name string, objInfo rest.
 		}
 		if version == 0 {
 			if !e.UpdateStrategy.AllowCreateOnUpdate() {
-				return nil, nil, kubeerr.NewNotFound(e.QualifiedResource, name)
+				return nil, nil, rioerr.NewNotFound(e.QualifiedResource, name)
 			}
 			creating = true
 			creatingObj = obj
@@ -543,10 +543,10 @@ func (e *Store) Update(ctx genericapirequest.Context, name string, objInfo rest.
 				// leave the Kind field empty. See the discussion in #18526.
 				qualifiedKind := schema.GroupKind{Group: e.QualifiedResource.Group, Kind: e.QualifiedResource.Resource}
 				fieldErrList := field.ErrorList{field.Invalid(field.NewPath("metadata").Child("resourceVersion"), newVersion, "must be specified for an update")}
-				return nil, nil, kubeerr.NewInvalid(qualifiedKind, name, fieldErrList)
+				return nil, nil, rioerr.NewInvalid(qualifiedKind, name, fieldErrList)
 			}
 			if newVersion != version {
-				return nil, nil, kubeerr.NewConflict(e.QualifiedResource, name, fmt.Errorf(OptimisticLockErrorMsg))
+				return nil, nil, rioerr.NewConflict(e.QualifiedResource, name, fmt.Errorf(OptimisticLockErrorMsg))
 			}
 		}
 		if err := rest.BeforeUpdate(e.UpdateStrategy, ctx, obj, existing); err != nil {
@@ -818,7 +818,7 @@ func (e *Store) updateForGracefulDeletion(ctx genericapirequest.Context, name, k
 		// enter a race with other k8s components. If other component wins
 		// the race, the object will not be found, and we should tolerate
 		// the NotFound error. See
-		// https://github.com/kubernetes/kubernetes/issues/19403 for
+		// https://github.com/rioos/rioos/issues/19403 for
 		// details.
 		return nil, true, true, out, lastExisting
 	case errDeleteNow:
@@ -909,7 +909,7 @@ func (e *Store) updateForGracefulDeletionAndFinalizers(ctx genericapirequest.Con
 		// enter a race with other k8s components. If other component wins
 		// the race, the object will not be found, and we should tolerate
 		// the NotFound error. See
-		// https://github.com/kubernetes/kubernetes/issues/19403 for
+		// https://github.com/rioos/rioos/issues/19403 for
 		// details.
 		return nil, true, true, out, lastExisting
 	case errDeleteNow:
@@ -955,7 +955,7 @@ func (e *Store) Delete(ctx genericapirequest.Context, name string, options *meta
 	// check if obj has pending finalizers
 	accessor, err := meta.Accessor(obj)
 	if err != nil {
-		return nil, false, kubeerr.NewInternalError(err)
+		return nil, false, rioerr.NewInternalError(err)
 	}
 	pendingFinalizers := len(accessor.GetFinalizers()) != 0
 	var ignoreNotFound bool
@@ -1078,7 +1078,7 @@ func (e *Store) DeleteCollection(ctx genericapirequest.Context, options *metav1.
 					errs <- err
 					return
 				}
-				if _, _, err := e.Delete(ctx, accessor.GetName(), options); err != nil && !kubeerr.IsNotFound(err) {
+				if _, _, err := e.Delete(ctx, accessor.GetName(), options); err != nil && !rioerr.IsNotFound(err) {
 					glog.V(4).Infof("Delete %s in DeleteCollection failed: %v", accessor.GetName(), err)
 					errs <- err
 					return

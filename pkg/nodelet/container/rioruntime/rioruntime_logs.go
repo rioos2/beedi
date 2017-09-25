@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package kuberuntime
+package rioruntime
 
 import (
 	"bufio"
@@ -36,7 +36,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/tail"
 )
 
-// Notice that the current kuberuntime logs implementation doesn't handle
+// Notice that the current rioruntime logs implementation doesn't handle
 // log rotation.
 // * It will not retrieve logs in rotated log file.
 // * If log rotation happens when following the log:
@@ -118,7 +118,7 @@ func newLogOptions(apiOpts *v1.PodLogOptions, now time.Time) *logOptions {
 // ReadLogs read the container log and redirect into stdout and stderr.
 // Note that containerID is only needed when following the log, or else
 // just pass in empty string "".
-func (m *kubeGenericRuntimeManager) ReadLogs(path, containerID string, apiOpts *v1.PodLogOptions, stdout, stderr io.Writer) error {
+func (m *rioGenericRuntimeManager) ReadLogs(path, containerID string, apiOpts *v1.PodLogOptions, stdout, stderr io.Writer) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return fmt.Errorf("failed to open log file %q: %v", path, err)
@@ -206,7 +206,7 @@ func (m *kubeGenericRuntimeManager) ReadLogs(path, containerID string, apiOpts *
 
 // waitLogs wait for the next log write. It returns a boolean and an error. The boolean
 // indicates whether a new log is found; the error is error happens during waiting new logs.
-func (m *kubeGenericRuntimeManager) waitLogs(id string, w *fsnotify.Watcher) (bool, error) {
+func (m *rioGenericRuntimeManager) waitLogs(id string, w *fsnotify.Watcher) (bool, error) {
 	errRetry := 5
 	for {
 		select {

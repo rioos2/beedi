@@ -163,7 +163,7 @@ func (m *mockService) Allow()              { m.allow = true }
 func (m *mockService) Deny()               { m.allow = false }
 func (m *mockService) HTTPStatusCode() int { return m.statusCode }
 
-// newTokenAuthenticator creates a temporary kubeconfig file from the provided
+// newTokenAuthenticator creates a temporary rioconfig file from the provided
 // arguments and attempts to load a new WebhookTokenAuthenticator from it.
 func newTokenAuthenticator(serverURL string, clientCert, clientKey, ca []byte, cacheTime time.Duration) (*WebhookTokenAuthenticator, error) {
 	tempfile, err := ioutil.TempFile("", "")
@@ -188,7 +188,7 @@ func newTokenAuthenticator(serverURL string, clientCert, clientKey, ca []byte, c
 		return nil, err
 	}
 
-	c, err := tokenReviewInterfaceFromKubeconfig(p)
+	c, err := tokenReviewInterfaceFromRioconfig(p)
 	if err != nil {
 		return nil, err
 	}

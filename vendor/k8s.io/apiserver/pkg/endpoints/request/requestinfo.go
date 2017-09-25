@@ -30,7 +30,7 @@ type RequestInfo struct {
 	IsResourceRequest bool
 	// Path is the URL path of the request
 	Path string
-	// Verb is the kube verb associated with the request for API requests, not the http verb.  This includes things like list and watch.
+	// Verb is the rio verb associated with the request for API requests, not the http verb.  This includes things like list and watch.
 	// for non-resource requests, this is the lowercase http verb
 	Verb string
 

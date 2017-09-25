@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -42,8 +42,8 @@ import (
 // necessary.
 
 const (
-	// kubePrefix is used to identify the containers/sandboxes on the node managed by nodelet
-	kubePrefix = "k8s"
+	// rioPrefix is used to identify the containers/sandboxes on the node managed by nodelet
+	rioPrefix = "k8s"
 	// sandboxContainerName is a string to include in the docker container so
 	// that users can easily identify the sandboxes.
 	sandboxContainerName = leaky.PodInfraContainerName
@@ -57,7 +57,7 @@ const (
 
 func makeSandboxName(s *runtimeapi.PodSandboxConfig) string {
 	return strings.Join([]string{
-		kubePrefix,                            // 0
+		rioPrefix,                            // 0
 		sandboxContainerName,                  // 1
 		s.Metadata.Name,                       // 2
 		s.Metadata.Namespace,                  // 3
@@ -68,7 +68,7 @@ func makeSandboxName(s *runtimeapi.PodSandboxConfig) string {
 
 func makeContainerName(s *runtimeapi.PodSandboxConfig, c *runtimeapi.ContainerConfig) string {
 	return strings.Join([]string{
-		kubePrefix,                            // 0
+		rioPrefix,                            // 0
 		c.Metadata.Name,                       // 1:
 		s.Metadata.Name,                       // 2: sandbox name
 		s.Metadata.Namespace,                  // 3: sandbox namesapce
@@ -105,8 +105,8 @@ func parseSandboxName(name string) (*runtimeapi.PodSandboxMetadata, error) {
 	if len(parts) != 6 && len(parts) != 7 {
 		return nil, fmt.Errorf("failed to parse the sandbox name: %q", name)
 	}
-	if parts[0] != kubePrefix {
-		return nil, fmt.Errorf("container is not managed by kubernetes: %q", name)
+	if parts[0] != rioPrefix {
+		return nil, fmt.Errorf("container is not managed by rioos: %q", name)
 	}
 
 	attempt, err := parseUint32(parts[5])
@@ -133,8 +133,8 @@ func parseContainerName(name string) (*runtimeapi.ContainerMetadata, error) {
 	if len(parts) != 6 && len(parts) != 7 {
 		return nil, fmt.Errorf("failed to parse the container name: %q", name)
 	}
-	if parts[0] != kubePrefix {
-		return nil, fmt.Errorf("container is not managed by kubernetes: %q", name)
+	if parts[0] != rioPrefix {
+		return nil, fmt.Errorf("container is not managed by rioos: %q", name)
 	}
 
 	attempt, err := parseUint32(parts[5])

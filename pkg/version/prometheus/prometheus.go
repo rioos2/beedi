@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-// Package prometheus registers Kubernetes version information as a
+// Package prometheus registers Rioos version information as a
 // prometheus metric.
 package prometheus
 
@@ -12,8 +12,8 @@ import (
 func init() {
 	buildInfo := prometheus.NewGaugeVec(
 		prometheus.GaugeOpts{
-			Name: "kubernetes_build_info",
-			Help: "A metric with a constant '1' value labeled by major, minor, git version, git commit, git tree state, build date, Go version, and compiler from which Kubernetes was built, and platform on which it is running.",
+			Name: "rioos_build_info",
+			Help: "A metric with a constant '1' value labeled by major, minor, git version, git commit, git tree state, build date, Go version, and compiler from which Rioos was built, and platform on which it is running.",
 		},
 		[]string{"major", "minor", "gitVersion", "gitCommit", "gitTreeState", "buildDate", "goVersion", "compiler", "platform"},
 	)

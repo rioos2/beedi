@@ -26,7 +26,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/version"
-	kubeversion "k8s.io/client-go/pkg/version"
+	rioversion "k8s.io/client-go/pkg/version"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/testing"
 )
@@ -76,7 +76,7 @@ func (c *FakeDiscovery) ServerVersion() (*version.Info, error) {
 	action.Resource = schema.GroupVersionResource{Resource: "version"}
 
 	c.Invokes(action, nil)
-	versionInfo := kubeversion.Get()
+	versionInfo := rioversion.Get()
 	return &versionInfo, nil
 }
 

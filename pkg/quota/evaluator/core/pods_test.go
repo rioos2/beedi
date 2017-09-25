@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -86,8 +86,8 @@ func TestPodConstraintsFunc(t *testing.T) {
 			err:      `must specify memory`,
 		},
 	}
-	kubeClient := fake.NewSimpleClientset()
-	evaluator := NewPodEvaluator(kubeClient, nil)
+	rioClient := fake.NewSimpleClientset()
+	evaluator := NewPodEvaluator(rioClient, nil)
 	for testName, test := range testCases {
 		err := evaluator.Constraints(test.required, test.pod)
 		switch {
@@ -100,8 +100,8 @@ func TestPodConstraintsFunc(t *testing.T) {
 }
 
 func TestPodEvaluatorUsage(t *testing.T) {
-	kubeClient := fake.NewSimpleClientset()
-	evaluator := NewPodEvaluator(kubeClient, nil)
+	rioClient := fake.NewSimpleClientset()
+	evaluator := NewPodEvaluator(rioClient, nil)
 	testCases := map[string]struct {
 		pod   *api.Pod
 		usage api.ResourceList

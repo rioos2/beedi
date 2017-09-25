@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -125,16 +125,16 @@ func TestOpenHostports(t *testing.T) {
 	}
 }
 
-func TestEnsureKubeHostportChains(t *testing.T) {
+func TestEnsureRioHostportChains(t *testing.T) {
 	interfaceName := "cbr0"
 	builtinChains := []string{"PREROUTING", "OUTPUT"}
-	jumpRule := "-m comment --comment \"kube hostport portals\" -m addrtype --dst-type LOCAL -j KUBE-HOSTPORTS"
+	jumpRule := "-m comment --comment \"rio hostport portals\" -m addrtype --dst-type LOCAL -j RIO-HOSTPORTS"
 	masqRule := "-m comment --comment \"SNAT for localhost access to hostports\" -o cbr0 -s 127.0.0.0/8 -j MASQUERADE"
 
 	fakeIPTables := NewFakeIPTables()
-	assert.NoError(t, ensureKubeHostportChains(fakeIPTables, interfaceName))
+	assert.NoError(t, ensureRioHostportChains(fakeIPTables, interfaceName))
 
-	_, _, err := fakeIPTables.getChain(utiliptables.TableNAT, utiliptables.Chain("KUBE-HOSTPORTS"))
+	_, _, err := fakeIPTables.getChain(utiliptables.TableNAT, utiliptables.Chain("RIO-HOSTPORTS"))
 	assert.NoError(t, err)
 
 	_, chain, err := fakeIPTables.getChain(utiliptables.TableNAT, utiliptables.ChainPostrouting)

@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -23,8 +23,8 @@ import (
 
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
@@ -41,7 +41,7 @@ type RunPodResult struct {
 }
 
 // RunOnce polls from one configuration update and run the associated pods.
-func (kl *Nodelet) RunOnce(updates <-chan kubetypes.PodUpdate) ([]RunPodResult, error) {
+func (kl *Nodelet) RunOnce(updates <-chan riotypes.PodUpdate) ([]RunPodResult, error) {
 	// Setup filesystem directories.
 	if err := kl.setupDataDirs(); err != nil {
 		return nil, err
@@ -129,7 +129,7 @@ func (kl *Nodelet) runPod(pod *v1.Pod, retryDelay time.Duration) error {
 			pod:        pod,
 			mirrorPod:  mirrorPod,
 			podStatus:  status,
-			updateType: kubetypes.SyncPodUpdate,
+			updateType: riotypes.SyncPodUpdate,
 		}); err != nil {
 			return fmt.Errorf("error syncing pod %q: %v", format.Pod(pod), err)
 		}
@@ -145,10 +145,10 @@ func (kl *Nodelet) runPod(pod *v1.Pod, retryDelay time.Duration) error {
 }
 
 // isPodRunning returns true if all containers of a manifest are running.
-func (kl *Nodelet) isPodRunning(pod *v1.Pod, status *kubecontainer.PodStatus) bool {
+func (kl *Nodelet) isPodRunning(pod *v1.Pod, status *riocontainer.PodStatus) bool {
 	for _, c := range pod.Spec.Containers {
 		cs := status.FindContainerStatusByName(c.Name)
-		if cs == nil || cs.State != kubecontainer.ContainerStateRunning {
+		if cs == nil || cs.State != riocontainer.ContainerStateRunning {
 			glog.Infof("Container %q for pod %q not running", c.Name, format.Pod(pod))
 			return false
 		}

@@ -30,7 +30,7 @@ import (
 	"k8s.io/sample-apiserver/pkg/apiserver"
 )
 
-const defaultEtcdPathPrefix = "/registry/wardle.kubernetes.io"
+const defaultEtcdPathPrefix = "/registry/wardle.rioos.io"
 
 type WardleServerOptions struct {
 	RecommendedOptions *genericoptions.RecommendedOptions

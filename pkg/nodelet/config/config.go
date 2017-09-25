@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -31,7 +31,7 @@ import (
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
@@ -346,7 +346,7 @@ func filterInvalidPods(pods []*v1.Pod, source string, recorder record.EventRecor
 			// If validation fails, don't trust it any further -
 			// even Name could be bad.
 		} else {
-			name := kubecontainer.GetPodFullName(pod)
+			name := riocontainer.GetPodFullName(pod)
 			if names.Has(name) {
 				// TODO: when validation becomes versioned, this gets a bit
 				// more complicated.
