@@ -293,7 +293,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 			},
 			Linux: &runtimeapi.LinuxContainerConfig{
 				Resources: &runtimeapi.LinuxContainerResources{
-					MemoryLimitInBytes: int64(1073741824),
+					MemoryLimitInBytes: int64(10737418),
 					CpuShares: int64(1),
 					CpuPeriod: int64(1),
 					CpuQuota: int64(1),

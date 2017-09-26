@@ -441,71 +441,71 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 
 	settings.useKvm = v.forceKVM || canUseKvm()
 	domainConf := settings.createDomain()
-	//
-	// if err := v.setupVolumes(config, domainConf); err != nil {
-	// 	return "", err
-	// }
-	vmdir := "/var/lib/rioos/vms/" + config.PodSandboxId
-	err := v.mkdir(vmdir)
-	if err != nil {
-		return "", err
-	}
-	isoPath, err := v.createISO(vmdir, config.PodSandboxId)
-	if err != nil {
-		glog.V(4).Infof("************createISO*****err******* %s", err.Error())
-		return "", err
-	}
 
-	// glog.V(4).Infof("************createISO*****done******* ")
-	//
-	// imagepath, err := v.cloneImage("/var/lib/rioos/vms/" + config.PodSandboxId + "/" + vmname)
+	if err := v.setupVolumes(config, domainConf); err != nil {
+		return "", err
+	}
+	// vmdir := "/var/lib/rioos/vms/" + config.PodSandboxId
+	// err := v.mkdir(vmdir)
 	// if err != nil {
-	// 	glog.V(4).Infof("************cloneImage*****err******* %s",err.Error())
+	// 	return "", err
+	// }
+	// isoPath, err := v.createISO(vmdir, config.PodSandboxId)
+	// if err != nil {
+	// 	glog.V(4).Infof("************createISO*****err******* %s", err.Error())
 	// 	return "", err
 	// }
 	//
-	// glog.V(4).Infof("************cloneImage*****done******* ")
-
-	// isoPath := "/var/lib/virtlet/nocloud/nocloud-ebe34812-990e-5143-5339-807901eb4803.iso"
-	imagePath := "/var/lib/rioos/nodelet/images/rioos_2.0"
-
-	diskDef := &libvirtxml.DomainDisk{
-		Type:   "file",
-		Device: "disk",
-		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
-		Source: &libvirtxml.DomainDiskSource{File: imagePath},
-	}
-
-	isoDef := &libvirtxml.DomainDisk{
-		Type:   "file",
-		Device: "cdrom",
-		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "iso"},
-		Source: &libvirtxml.DomainDiskSource{File: isoPath},
-	}
-
-	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
-	if err != nil {
-		glog.V(4).Infof("************getDiskDriverFactory******err************ %s", err.Error())
-		return "", err
-	}
-	driver, err := diskDriverFactory(0)
-	if err != nil {
-		glog.V(4).Infof("************diskDriverFactory***err*************** %s", err.Error())
-		return "", err
-	}
-
-	diskDef.Target = driver.target()
-	diskDef.Address = driver.address()
-	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
-	driver, err = diskDriverFactory(1)
-	if err != nil {
-		glog.V(4).Infof("************diskDriverFactory***err***3************ %s", err.Error())
-		return "", err
-	}
-
-	isoDef.Target = driver.target()
-	isoDef.Address = driver.address()
-	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *isoDef)
+	// // glog.V(4).Infof("************createISO*****done******* ")
+	// //
+	// // imagepath, err := v.cloneImage("/var/lib/rioos/vms/" + config.PodSandboxId + "/" + vmname)
+	// // if err != nil {
+	// // 	glog.V(4).Infof("************cloneImage*****err******* %s",err.Error())
+	// // 	return "", err
+	// // }
+	// //
+	// // glog.V(4).Infof("************cloneImage*****done******* ")
+	//
+	// // isoPath := "/var/lib/virtlet/nocloud/nocloud-ebe34812-990e-5143-5339-807901eb4803.iso"
+	// imagePath := "/var/lib/rioos/nodelet/images/rioos_2.0"
+	//
+	// diskDef := &libvirtxml.DomainDisk{
+	// 	Type:   "file",
+	// 	Device: "disk",
+	// 	Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
+	// 	Source: &libvirtxml.DomainDiskSource{File: imagePath},
+	// }
+	//
+	// isoDef := &libvirtxml.DomainDisk{
+	// 	Type:   "file",
+	// 	Device: "cdrom",
+	// 	Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "iso"},
+	// 	Source: &libvirtxml.DomainDiskSource{File: isoPath},
+	// }
+	//
+	// diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
+	// if err != nil {
+	// 	glog.V(4).Infof("************getDiskDriverFactory******err************ %s", err.Error())
+	// 	return "", err
+	// }
+	// driver, err := diskDriverFactory(0)
+	// if err != nil {
+	// 	glog.V(4).Infof("************diskDriverFactory***err*************** %s", err.Error())
+	// 	return "", err
+	// }
+	//
+	// diskDef.Target = driver.target()
+	// diskDef.Address = driver.address()
+	// domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
+	// driver, err = diskDriverFactory(1)
+	// if err != nil {
+	// 	glog.V(4).Infof("************diskDriverFactory***err***3************ %s", err.Error())
+	// 	return "", err
+	// }
+	//
+	// isoDef.Target = driver.target()
+	// isoDef.Address = driver.address()
+	// domainConf.Devices.Disks = append(domainConf.Devices.Disks, *isoDef)
 
 	glog.V(4).Infof("**********setup Volumes****dong**************")
 
@@ -535,12 +535,12 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	labels[riotypes.RioosPodUIDLabel] = config.PodSandboxId
 	labels[riotypes.RioosContainerNameLabel] = config.Name
 
-	bridge := "virbr0"
-	vncPort := 5902
-	ram := "10240"
-	cpu := "1"
-	xml := fmt.Sprintf(defaultXML, settings.domainName, settings.domainUUID, ram, ram, cpu, imagePath, isoPath, bridge, vncPort)
-	if _, err := v.domainConn.DefineDomain(domainConf, xml); err != nil {
+	// bridge := "virbr0"
+	// vncPort := 5902
+	// ram := "10240"
+	// cpu := "1"
+	// xml := fmt.Sprintf(defaultXML, settings.domainName, settings.domainUUID, ram, ram, cpu, imagePath, isoPath, bridge, vncPort)
+	if _, err := v.domainConn.DefineDomain(domainConf); err != nil {
 		glog.V(4).Infof("**********DefineDomain****error**************", err.Error())
 		return "", err
 	}
