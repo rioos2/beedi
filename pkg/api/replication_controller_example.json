@@ -9,7 +9,7 @@
         "resourceVersion": "98",
         "creationTimestamp": "2015-04-22T11:49:43Z",
         "labels": {
-            "kubernetes.io/cluster-service": "true",
+            "riocorp.io/cluster-service": "true",
             "name": "elasticsearch-logging"
         }
     },
@@ -22,7 +22,7 @@
             "metadata": {
                 "creationTimestamp": null,
                 "labels": {
-                    "kubernetes.io/cluster-service": "true",
+                    "riocorp.io/cluster-service": "true",
                     "name": "elasticsearch-logging"
                 }
             },

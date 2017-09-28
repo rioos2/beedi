@@ -22,6 +22,7 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 const (
@@ -33,28 +34,28 @@ const (
 	statusUpdateRetries = 1
 )
 
-// AssemblyCreateController is responsible for synchronizing ReplicaSet objects stored
+// AssemblySetController is responsible for synchronizing ReplicaSet objects stored
 // in the system with actual running pods.
-type AssemblyCreateController struct {
+type AssemblySetController struct {
 	aranClient clientset.Interface
 	// podControl controller.PodControlInterface
 
 	// A ReplicaSet is temporarily suspended after creating/deleting these many replicas.
 	// It resumes normal action after observing the watch events for them.
 	burstReplicas int
-	// To allow injection of syncAssemblyCreate for testing.
+	// To allow injection of syncAssemblySet for testing.
 	syncHandler func(afKey string) error
 
 	// A TTLCache of pod creates/deletes each rc expects to see.
 	expectations *controller.UIDTrackingControllerExpectations
 
-	// A store of AssemblyFactoryLister, populated by the shared informer passed to NewAssemblyCreateController
+	// A store of AssemblyFactoryLister, populated by the shared informer passed to NewAssemblySetController
 	assemblyFactoryLister corelisters.AssemblyFactoryLister
 	// rsListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	assemblyFactoryListerSynced cache.InformerSynced
 
-	// A store of pods, populated by the shared informer passed to NewAssemblyCreateController
+	// A store of pods, populated by the shared informer passed to NewAssemblySetController
 	assemblyLister corelisters.AssemblyLister
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
@@ -64,8 +65,8 @@ type AssemblyCreateController struct {
 	queue workqueue.RateLimitingInterface
 }
 
-// NewAssemblyCreateController configures a replica set controller with the specified event recorder
-func NewAssemblyCreateController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface, burstReplicas int) *AssemblyCreateController {
+// NewAssemblySetController configures a replica set controller with the specified event recorder
+func NewAssemblySetController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface, burstReplicas int) *AssemblySetController {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("assemblyset_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -73,7 +74,7 @@ func NewAssemblyCreateController(assemblyfactoryInformer coreinformers.AssemblyF
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
-	acc := &AssemblyCreateController{
+	acc := &AssemblySetController{
 		aranClient:    aranClient,
 		burstReplicas: burstReplicas,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
@@ -92,12 +93,12 @@ func NewAssemblyCreateController(assemblyfactoryInformer coreinformers.AssemblyF
 	acc.assemblyListerSynced = assemblyInformer.Informer().HasSynced
 	acc.assemblyFactoryListerSynced = assemblyfactoryInformer.Informer().HasSynced
 
-	acc.syncHandler = acc.syncAssemblyCreate
+	acc.syncHandler = acc.syncAssemblySet
 	return acc
 }
 
 // Run begins watching and syncing.
-func (acc *AssemblyCreateController) Run(workers int, stopCh <-chan struct{}) {
+func (acc *AssemblySetController) Run(workers int, stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer acc.queue.ShutDown()
 
@@ -119,7 +120,7 @@ func (acc *AssemblyCreateController) Run(workers int, stopCh <-chan struct{}) {
 // resolveControllerRef returns the controller referenced by a ControllerRef,
 // or nil if the ControllerRef could not be resolved to a matching controller
 // of the corrrect Kind.
-func (acc *AssemblyCreateController) resolveControllerRef(namespace string, controllerRef *metav1.OwnerReference) *clientv1.AssemblyFactory {
+func (acc *AssemblySetController) resolveControllerRef(namespace string, controllerRef *metav1.OwnerReference) *clientv1.AssemblyFactory {
 	// We can't look up by UID, so look up by Name and then verify UID.
 	// Don't even try to look up by Name if it's the wrong Kind.
 
@@ -136,12 +137,12 @@ func (acc *AssemblyCreateController) resolveControllerRef(namespace string, cont
 }
 
 // callback when RS is updated
-func (acc *AssemblyCreateController) updateAssemblyFactory(old, cur interface{}) {
+func (acc *AssemblySetController) updateAssemblyFactory(old, cur interface{}) {
 	acc.enqueueAssemblyFactory(cur)
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (acc *AssemblyCreateController) enqueueAssemblyFactory(obj interface{}) {
+func (acc *AssemblySetController) enqueueAssemblyFactory(obj interface{}) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -158,7 +159,7 @@ func (acc *AssemblyCreateController) enqueueAssemblyFactory(obj interface{}) {
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (acc *AssemblyCreateController) enqueueAssemblyFactoryAfter(obj interface{}, after time.Duration) {
+func (acc *AssemblySetController) enqueueAssemblyFactoryAfter(obj interface{}, after time.Duration) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -176,12 +177,12 @@ func (acc *AssemblyCreateController) enqueueAssemblyFactoryAfter(obj interface{}
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
-func (acc *AssemblyCreateController) worker() {
+func (acc *AssemblySetController) worker() {
 	for acc.processNextWorkItem() {
 	}
 }
 
-func (acc *AssemblyCreateController) processNextWorkItem() bool {
+func (acc *AssemblySetController) processNextWorkItem() bool {
 	key, quit := acc.queue.Get()
 	if quit {
 		return false
@@ -200,19 +201,19 @@ func (acc *AssemblyCreateController) processNextWorkItem() bool {
 	return true
 }
 
-func (acc *AssemblyCreateController) makeAssemblyFromAssemblyFactory(assemblyFactory *clientv1.AssemblyFactory) *clientv1.Assembly {
+func (acc *AssemblySetController) makeAssemblyFromAssemblyFactory(assemblyFactory *clientv1.AssemblyFactory) *clientv1.Assembly {
 	BlockOwnerDeletion := true
 	assembly := &clientv1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			OwnerReferences: []metav1.OwnerReference{{
 				APIVersion:         "v1",
 				BlockOwnerDeletion: &BlockOwnerDeletion,
-				Kind:               "Assembly",
-				Name:               "ddd",
-				UID:                "",
+				Kind:               "AssemblyFactory",
+				Name:              	assemblyFactory.Name,
+				UID:                types.UID(assemblyFactory.Id),
 			},
 			},
-			Annotations: map[string]string{"key1": "", "key2": ""},
+			Annotations: map[string]string{"rioos.io/assembly": ""},
 			Labels:      map[string]string{"group": "development", "key2": "value2"},
 		},
 		Name:     assemblyFactory.Name,
@@ -225,7 +226,7 @@ func (acc *AssemblyCreateController) makeAssemblyFromAssemblyFactory(assemblyFac
 	return assembly
 }
 
-func (acc *AssemblyCreateController) syncAssemblyCreate(key string) error {
+func (acc *AssemblySetController) syncAssemblySet(key string) error {
 	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err

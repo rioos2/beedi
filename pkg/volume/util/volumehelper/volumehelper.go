@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 // Package volumehelper contains consts and helper methods used by various
 // volume components (attach/detach controller, nodelet, etc.).
@@ -31,19 +17,19 @@ const (
 	// ControllerManagedAttachAnnotation is the key of the annotation on Node
 	// objects that indicates attach/detach operations for the node should be
 	// managed by the attach/detach controller
-	ControllerManagedAttachAnnotation string = "volumes.rioos.io/controller-managed-attach-detach"
+	ControllerManagedAttachAnnotation string = "volumes.riocorp.io/controller-managed-attach-detach"
 
 	// KeepTerminatedPodVolumesAnnotation is the key of the annotation on Node
 	// that decides if pod volumes are unmounted when pod is terminated
-	KeepTerminatedPodVolumesAnnotation string = "volumes.rioos.io/keep-terminated-pod-volumes"
+	KeepTerminatedPodVolumesAnnotation string = "volumes.riocorp.io/keep-terminated-pod-volumes"
 
 	// VolumeGidAnnotationKey is the of the annotation on the PersistentVolume
 	// object that specifies a supplemental GID.
-	VolumeGidAnnotationKey = "pv.beta.rioos.io/gid"
+	VolumeGidAnnotationKey = "pv.beta.riocorp.io/gid"
 
 	// VolumeDynamicallyCreatedByKey is the key of the annotation on PersistentVolume
 	// object created dynamically
-	VolumeDynamicallyCreatedByKey = "rioos.io/createdby"
+	VolumeDynamicallyCreatedByKey = "riocorp.io/createdby"
 )
 
 // GetUniquePodName returns a unique identifier to reference a pod by

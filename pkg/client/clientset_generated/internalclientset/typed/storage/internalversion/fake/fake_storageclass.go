@@ -48,7 +48,7 @@ func (c *FakeStorageClasses) Delete(name string, options *v1.DeleteOptions) erro
 func (c *FakeStorageClasses) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
 	action := testing.NewRootDeleteCollectionAction(storageclassesResource, listOptions)
 
-	_, err := c.Fake.Invokes(action, &storage.StorageClassList{})
+	_, err := c.Fake.Invokes(action, &storage.StorageList{})
 	return err
 }
 
@@ -61,9 +61,9 @@ func (c *FakeStorageClasses) Get(name string, options v1.GetOptions) (result *st
 	return obj.(*storage.StorageClass), err
 }
 
-func (c *FakeStorageClasses) List(opts v1.ListOptions) (result *storage.StorageClassList, err error) {
+func (c *FakeStorageClasses) List(opts v1.ListOptions) (result *storage.StorageList, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootListAction(storageclassesResource, storageclassesKind, opts), &storage.StorageClassList{})
+		Invokes(testing.NewRootListAction(storageclassesResource, storageclassesKind, opts), &storage.StorageList{})
 	if obj == nil {
 		return nil, err
 	}
@@ -72,8 +72,8 @@ func (c *FakeStorageClasses) List(opts v1.ListOptions) (result *storage.StorageC
 	if label == nil {
 		label = labels.Everything()
 	}
-	list := &storage.StorageClassList{}
-	for _, item := range obj.(*storage.StorageClassList).Items {
+	list := &storage.StorageList{}
+	for _, item := range obj.(*storage.StorageList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}

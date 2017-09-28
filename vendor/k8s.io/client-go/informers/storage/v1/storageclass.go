@@ -30,28 +30,28 @@ import (
 	time "time"
 )
 
-// StorageClassInformer provides access to a shared informer and lister for
-// StorageClasses.
-type StorageClassInformer interface {
+// StorageInformer provides access to a shared informer and lister for
+// Storages.
+type StorageInformer interface {
 	Informer() cache.SharedIndexInformer
-	Lister() v1.StorageClassLister
+	Lister() v1.StorageLister
 }
 
-type storageClassInformer struct {
+type storageInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
-func newStorageClassInformer(client rioos.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+func newStorageInformer(client rioos.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
-				return client.StorageV1().StorageClasses().List(options)
+				return client.StorageV1().Storages().List(options)
 			},
 			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
-				return client.StorageV1().StorageClasses().Watch(options)
+				return client.StorageV1().Storages().Watch(options)
 			},
 		},
-		&storage_v1.StorageClass{},
+		&storage_v1.Storage{},
 		resyncPeriod,
 		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
 	)
@@ -59,10 +59,10 @@ func newStorageClassInformer(client rioos.Interface, resyncPeriod time.Duration)
 	return sharedIndexInformer
 }
 
-func (f *storageClassInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&storage_v1.StorageClass{}, newStorageClassInformer)
+func (f *storageInformer) Informer() cache.SharedIndexInformer {
+	return f.factory.InformerFor(&storage_v1.Storage{}, newStorageInformer)
 }
 
-func (f *storageClassInformer) Lister() v1.StorageClassLister {
-	return v1.NewStorageClassLister(f.Informer().GetIndexer())
+func (f *storageInformer) Lister() v1.StorageLister {
+	return v1.NewStorageLister(f.Informer().GetIndexer())
 }

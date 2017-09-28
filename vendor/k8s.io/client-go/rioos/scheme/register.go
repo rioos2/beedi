@@ -83,5 +83,4 @@ func AddToScheme(scheme *runtime.Scheme) {
 	settingsv1alpha1.AddToScheme(scheme)
 	storagev1beta1.AddToScheme(scheme)
 	storagev1.AddToScheme(scheme)
-
 }

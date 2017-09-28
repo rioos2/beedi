@@ -18,6 +18,6 @@ limitations under the License.
 
 package v1
 
-// StorageClassListerExpansion allows custom methods to be added to
-// StorageClassLister.
-type StorageClassListerExpansion interface{}
+// StorageListerExpansion allows custom methods to be added to
+// StorageLister.
+type StorageListerExpansion interface{}

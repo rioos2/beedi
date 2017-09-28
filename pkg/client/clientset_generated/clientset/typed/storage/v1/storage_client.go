@@ -11,7 +11,7 @@ import (
 
 type StorageV1Interface interface {
 	RESTClient() rest.Interface
-	StorageClassesGetter
+	StoragesGetter
 }
 
 // StorageV1Client is used to interact with features provided by the storage.k8s.io group.
@@ -19,8 +19,8 @@ type StorageV1Client struct {
 	restClient rest.Interface
 }
 
-func (c *StorageV1Client) StorageClasses() StorageClassInterface {
-	return newStorageClasses(c)
+func (c *StorageV1Client) Storages() StorageInterface {
+	return newStorages(c)
 }
 
 // NewForConfig creates a new StorageV1Client for the given config.

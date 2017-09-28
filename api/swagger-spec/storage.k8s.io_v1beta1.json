@@ -13,7 +13,7 @@
     "description": "API at /apis/storage.k8s.io/v1beta1",
     "operations": [
      {
-      "type": "v1beta1.StorageClassList",
+      "type": "v1beta1.StorageList",
       "method": "GET",
       "summary": "list or watch objects of kind StorageClass",
       "nickname": "listStorageClass",
@@ -79,7 +79,7 @@
        {
         "code": 200,
         "message": "OK",
-        "responseModel": "v1beta1.StorageClassList"
+        "responseModel": "v1beta1.StorageList"
        }
       ],
       "produces": [
@@ -648,9 +648,9 @@
    }
   ],
   "models": {
-   "v1beta1.StorageClassList": {
-    "id": "v1beta1.StorageClassList",
-    "description": "StorageClassList is a collection of storage classes.",
+   "v1beta1.StorageList": {
+    "id": "v1beta1.StorageList",
+    "description": "StorageList is a collection of storage classes.",
     "required": [
      "items"
     ],

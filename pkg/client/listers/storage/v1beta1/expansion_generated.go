@@ -5,5 +5,5 @@
 package v1beta1
 
 // StorageClassListerExpansion allows custom methods to be added to
-// StorageClassLister.
+// StorageLister.
 type StorageClassListerExpansion interface{}

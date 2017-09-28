@@ -31,7 +31,7 @@ var (
 func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&StorageClass{},
-		&StorageClassList{},
+		&StorageList{},
 	)
 	return nil
 }

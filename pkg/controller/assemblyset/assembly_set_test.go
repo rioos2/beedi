@@ -11,7 +11,7 @@ import (
  "strconv"
 )
 
-func TestAssemblyCreateSync(t *testing.T) {
+func TestAssemblySetSync(t *testing.T) {
 	assemblyFactory := &clientv1.AssemblyFactory{
 		Status: &clientv1.AssemblyFactoryStatus{
 			Phase: "Initializing",
