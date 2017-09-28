@@ -2,7 +2,7 @@
 
 // If you make changes to this file, you should also make the corresponding change in ReplicationController.
 
-package assemblycreate
+package assemblyset
 
 import (
 	"fmt"

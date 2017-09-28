@@ -26,6 +26,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+  "gitlab.com/rioos/beedi/pkg/util/mount"
 
 	"github.com/golang/glog"
 )
@@ -45,6 +46,7 @@ type ControllerParameters struct {
 	ClassInformer             storageinformers.StorageInformer
 	EventRecorder             record.EventRecorder
 	EnableDynamicProvisioning bool
+	Mounter  mount.Interface
 }
 
 // NewController creates a new PersistentVolume controller
@@ -67,6 +69,7 @@ func NewController(p ControllerParameters) (*StorageController, error) {
 		createProvisionedStorageRetryCount: createProvisionedStorageRetryCount,
 		createProvisionedStorageInterval:   createProvisionedStorageInterval,
 		storageQueue:                   workqueue.NewNamed("storages"),
+		mounter:   mount.New(""),
 	}
 
 	if err := controller.volumePluginMgr.InitPlugins(p.VolumePlugins, controller); err != nil {

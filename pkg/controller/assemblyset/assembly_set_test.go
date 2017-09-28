@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-package assemblycreate
+package assemblyset
 
 import (
 	// "fmt"

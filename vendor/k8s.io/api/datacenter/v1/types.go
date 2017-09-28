@@ -97,6 +97,21 @@ type DatacenterCondition struct {
 	Message string `json:"message"`
 }
 
+// The below types are used by rio_client and api_server.
+
+type ConditionStatus string
+
+// These are valid condition statuses. "ConditionTrue" means a resource is in the condition;
+// "ConditionFalse" means a resource is not in the condition; "ConditionUnknown" means rioos
+// can't decide if a resource is in the condition or not. In the future, we could add other
+// intermediate conditions, e.g. ConditionDegraded.
+const (
+	ConditionTrue    ConditionStatus = "True"
+	ConditionFalse   ConditionStatus = "False"
+	ConditionUnknown ConditionStatus = "Unknown"
+)
+
+
 // DatacenterList is a collection of datacenter classes.
 type DatacenterList struct {
 	metav1.TypeMeta `json:"type_meta"`

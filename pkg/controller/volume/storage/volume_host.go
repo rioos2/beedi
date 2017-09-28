@@ -56,7 +56,7 @@ func (ctrl *StorageController) GetCloudProvider() cloudprovider.Interface {
 }
 
 func (ctrl *StorageController) GetMounter() mount.Interface {
-	return nil
+	return ctrl.mounter
 }
 
 func (ctrl *StorageController) GetWriter() io.Writer {

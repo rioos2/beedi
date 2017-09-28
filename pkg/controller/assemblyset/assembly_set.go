@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-package assemblycreate
+package assemblyset
 
 import (
 	"fmt"
@@ -66,7 +66,11 @@ type AssemblySetController struct {
 }
 
 // NewAssemblySetController configures a replica set controller with the specified event recorder
-func NewAssemblySetController(assemblyfactoryInformer coreinformers.AssemblyFactoryInformer, assemblyInformer coreinformers.AssemblyInformer, aranClient clientset.Interface, burstReplicas int) *AssemblySetController {
+func NewAssemblySetController(
+	assemblyfactoryInformer coreinformers.AssemblyFactoryInformer,
+	assemblyInformer coreinformers.AssemblyInformer,
+	aranClient clientset.Interface,
+	burstReplicas int) *AssemblySetController {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("assemblyset_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}

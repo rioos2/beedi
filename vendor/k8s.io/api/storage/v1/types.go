@@ -57,6 +57,18 @@ var (
 	StorageCephRBD StorageType = "rbd"
 )
 
+func (s StorageType) String() string {
+  switch s {
+  case StorageISCSI:
+		return "riocorp.io/iscsi"
+	case StorageNFS:
+		return "riocorp.io/nfs"
+	case StorageCephRBD:
+		return "riocorp.io/rbd"
+	default:
+	  return string(s)
+  }
+}
 
 type StorageConditionType string
 

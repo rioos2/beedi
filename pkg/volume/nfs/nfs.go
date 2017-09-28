@@ -14,6 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/clone"
 	"gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
@@ -117,10 +118,6 @@ func (plugin *nfsPlugin) newMounterInternal(spec *volume.Spec, pod *v1.Pod, moun
 	}, nil
 }
 
-func (plugin *nfsPlugin) NewUnmounter(volName string, podUID types.UID) (volume.Unmounter, error) {
-	return plugin.newUnmounterInternal(volName, podUID, plugin.host.GetMounter())
-}
-
 func (plugin *nfsPlugin) newUnmounterInternal(volName string, podUID types.UID, mounter mount.Interface) (volume.Unmounter, error) {
 	return &nfsUnmounter{&nfs{
 		volName: volName,
@@ -129,6 +126,12 @@ func (plugin *nfsPlugin) newUnmounterInternal(volName string, podUID types.UID, 
 		plugin:  plugin,
 	}}, nil
 }
+
+
+func (plugin *nfsPlugin) NewUnmounter(volName string, podUID types.UID) (volume.Unmounter, error) {
+	return plugin.newUnmounterInternal(volName, podUID, plugin.host.GetMounter())
+}
+
 
 // Recycle recycles/scrubs clean an NFS volume.
 // Recycle blocks until the pod has completed or any error occurs.
@@ -169,6 +172,7 @@ type nfs struct {
 	pod     *v1.Pod
 	storage *sv1.Storage
 	mounter mount.Interface
+	cloner clone.Interface
 	plugin  *nfsPlugin
 	volume.MetricsNil
 }
@@ -273,19 +277,26 @@ func (b *nfsMounter) SetUpAt(dir string, fsGroup *int64) error {
 
 func (n *nfsMounter) Connect() (bool, error) {
 	a := int64(0)
-  err := n.SetUp(&a)
+  err := n.SetUpAt(n.storage.Parameters["mount_path"], &a)
 	if err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
-func (plugin *nfsPlugin) NewConnector(spec *volume.Spec, stg *sv1.Storage) (volume.Connector, error) {
-	return plugin.newConnectorInternal(spec, stg, plugin.host.GetMounter())
+func (n *nfsMounter) Clone(source, dest string) (bool, error)  {
+	if err := n.cloner.Clone(source, dest); err != nil {
+		return false, err
+	}
+  return true, nil
 }
 
-func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, stg *sv1.Storage, mounter mount.Interface) (volume.Connector, error) {
-	source, readOnly, err := getVolumeSource(spec)
+func (plugin *nfsPlugin) NewConnector(spec *volume.Spec, stg *sv1.Storage) (volume.Connector, error) {
+	return plugin.newConnectorInternal(spec, stg, plugin.host.GetMounter() , clone.New())
+}
+
+func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, stg *sv1.Storage, mounter mount.Interface, cloner clone.Interface) (volume.Connector, error) {
+	source, readOnly, err := getStorageSource(spec)
 	if err != nil {
 		return nil, err
 	}
@@ -294,6 +305,7 @@ func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, stg *sv1.Storag
 		nfs: &nfs{
 			volName: spec.Name(),
 			mounter: mounter,
+			cloner: cloner,
 			storage: stg,
 			plugin:  plugin,
 		},
@@ -327,5 +339,15 @@ func getVolumeSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {
 		return spec.PersistentVolume.Spec.NFS, spec.ReadOnly, nil
 	}
 
+	return nil, false, fmt.Errorf("Spec does not reference a NFS volume type")
+}
+
+func getStorageSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {
+	if spec.Storage != nil && spec.Storage.HostIP != "" {
+		if spec.Storage.Parameters["mount_path"] != ""{
+			return &v1.NFSVolumeSource{Server: spec.Storage.HostIP, Path: spec.Storage.Parameters["mount_path"]}, spec.ReadOnly, nil
+		}
+		return nil, false, fmt.Errorf("Spec mount_path empty")
+	}
 	return nil, false, fmt.Errorf("Spec does not reference a NFS volume type")
 }

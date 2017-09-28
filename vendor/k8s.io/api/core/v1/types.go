@@ -718,6 +718,10 @@ const (
 
 	AssemblySecretGetFailed AssemblyPhase = "AssemblySecretGetFailed"
 
+	AssemblyInitializing AssemblyPhase = "Initializing"
+
+	AssemblyLaunchable AssemblyPhase = "AssemblyLaunchable"
+
 )
 
 type AssemblyConditionType string
@@ -726,11 +730,14 @@ type AssemblyConditionType string
 const (
 	// AssemblyScheduled represents status of the scheduling process for this pod.
 	AssemblyScheduled AssemblyConditionType = "AssemblyScheduled"
+
+	AssemblyStorageReady AssemblyConditionType = "AssemblyStorageReady"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	AssemblyReady AssemblyConditionType = "Ready"
 	// PodInitialized means that all init containers in the pod have started successfully.
 	AssemblyInitialized AssemblyConditionType = "Initialized"
+
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	AssemblyReasonUnschedulable = "Unschedulable"
