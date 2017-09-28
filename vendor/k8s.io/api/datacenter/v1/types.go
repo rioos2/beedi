@@ -21,27 +21,36 @@ type Datacenter struct {
 	// +optional
 	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
 
-	// Parameters holds the parameters for the provisioner that should
-	// create volumes of this datacenter class.
-	// +optional
-	Parameters map[string]string `json:"parameters,omitempty" protobuf:"bytes,3,rep,name=parameters"`
-
 	Id string `json:"id"`
+
+	Nodes []string `json:"nodes"`
+
+	Networks []string `json:"networks"`
+
+	Storage string `json:"storage"`
 
 	HostIP string `json:"host_ip"`
 
 	DatacenterType DatacenterType `json:"datacenter_type"`
 
+	AdvancedSettings map[string]string `json:"advanced_settings"`
+
 	Name string `json:"name"`
 
-	Status DatacenterStatus `json:"status"`
+	Flag string `json:"flag"`
 
+	Currency string `json:"currency"`
+
+	Enabled  bool `json:"enabled"`
+
+	Status DatacenterStatus `json:"status"`
 }
 
 type DatacenterStatus struct {
-	HealthStatus string `json:"health_status"`
+	Phase string `json:"phase"`
 	Message string `json:"message"`
 	Reason  string `json:"reason"`
+	Conditions []DatacenterCondition `json:"conditions"`
 }
 
 type DatacenterType string
@@ -70,6 +79,23 @@ const (
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	DatacenterReasonUnschedulable = "Unschedulable"
 )
+
+type DatacenterCondition struct {
+	ConditionType DatacenterConditionType `json:"condition_type"`
+
+	Status ConditionStatus `json:"status"`
+	/*MEGAM*/
+	// +optional
+	//LastProbeTime metav1.Time
+	LastProbeTime string `json:"last_probe_time"`
+	// +optional
+	//LastTransitionTime metav1.Time
+	LastTransitionTime string `json:"last_transition_time"`
+	// +optional
+	Reason string `json:"reason"`
+	// +optional
+	Message string `json:"message"`
+}
 
 // DatacenterList is a collection of datacenter classes.
 type DatacenterList struct {
