@@ -20,7 +20,7 @@ import (
 // StorageClasses.
 type StorageClassInformer interface {
 	Informer() cache.SharedIndexInformer
-	Lister() internalversion.StorageClassLister
+	Lister() internalversion.StorageLister
 }
 
 type storageClassInformer struct {
@@ -49,6 +49,6 @@ func (f *storageClassInformer) Informer() cache.SharedIndexInformer {
 	return f.factory.InformerFor(&storage.StorageClass{}, newStorageClassInformer)
 }
 
-func (f *storageClassInformer) Lister() internalversion.StorageClassLister {
+func (f *storageClassInformer) Lister() internalversion.StorageLister {
 	return internalversion.NewStorageClassLister(f.Informer().GetIndexer())
 }

@@ -340,7 +340,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.SyncFrequency = metav1.Duration{Duration: 1 * time.Minute}
 	}
 	if obj.ContentType == "" {
-		obj.ContentType = "application/vnd.riornetes.protobuf"
+		obj.ContentType = "application/json"
 	}
 	if obj.RioosAPIQPS == nil {
 		temp := int32(5)

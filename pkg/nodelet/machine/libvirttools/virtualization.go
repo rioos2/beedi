@@ -168,13 +168,13 @@ var _ VolumeOwner = &VirtualizationTool{}
 func NewVirtualizationTool(domainConn virt.VirtDomainConnection, storageConn virt.VirtStorageConnection, imageManager ImageManager,
 	volumePoolName, rawDevices string, volumeSource VMVolumeSource) (*VirtualizationTool, error) {
 
-	// volumePool, err := ensureStoragePool(storageConn, volumePoolName)
-	// if err != nil {
-	// 	return nil, err
-	// }
+	volumePool, err := ensureStoragePool(storageConn, volumePoolName)
+	if err != nil {
+		return nil, err
+	}
 	return &VirtualizationTool{
 		domainConn: domainConn,
-		// volumePool:    volumePool,
+	  volumePool:    volumePool,
 		imageManager: imageManager,
 		clock:        clockwork.NewRealClock(),
 		// FIXME: nodelet's --root-dir may be something other than /var/lib/nodelet
@@ -441,7 +441,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 
 	settings.useKvm = v.forceKVM || canUseKvm()
 	domainConf := settings.createDomain()
-	//
+
 	// if err := v.setupVolumes(config, domainConf); err != nil {
 	// 	return "", err
 	// }
@@ -456,19 +456,19 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 		return "", err
 	}
 
-	// glog.V(4).Infof("************createISO*****done******* ")
-	//
-	// imagepath, err := v.cloneImage("/var/lib/rioos/vms/" + config.PodSandboxId + "/" + vmname)
-	// if err != nil {
-	// 	glog.V(4).Infof("************cloneImage*****err******* %s",err.Error())
-	// 	return "", err
-	// }
-	//
-	// glog.V(4).Infof("************cloneImage*****done******* ")
+	glog.V(4).Infof("************createISO*****done******* ")
 
-	// isoPath := "/var/lib/virtlet/nocloud/nocloud-ebe34812-990e-5143-5339-807901eb4803.iso"
+	// // imagepath, err := v.cloneImage("/var/lib/rioos/vms/" + config.PodSandboxId + "/" + vmname)
+	// // if err != nil {
+	// // 	glog.V(4).Infof("************cloneImage*****err******* %s",err.Error())
+	// // 	return "", err
+	// // }
+	// //
+	// // glog.V(4).Infof("************cloneImage*****done******* ")
+	//
+	// // isoPath := "/var/lib/virtlet/nocloud/nocloud-ebe34812-990e-5143-5339-807901eb4803.iso"
 	imagePath := "/var/lib/rioos/nodelet/images/rioos_2.0"
-
+	//
 	diskDef := &libvirtxml.DomainDisk{
 		Type:   "file",
 		Device: "disk",
@@ -535,12 +535,12 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	labels[riotypes.RioosPodUIDLabel] = config.PodSandboxId
 	labels[riotypes.RioosContainerNameLabel] = config.Name
 
-	bridge := "virbr0"
-	vncPort := 5902
-	ram := "10240"
-	cpu := "1"
-	xml := fmt.Sprintf(defaultXML, settings.domainName, settings.domainUUID, ram, ram, cpu, imagePath, isoPath, bridge, vncPort)
-	if _, err := v.domainConn.DefineDomain(domainConf, xml); err != nil {
+	// bridge := "virbr0"
+	// vncPort := 5902
+	// ram := "10240"
+	// cpu := "1"
+	// xml := fmt.Sprintf(defaultXML, settings.domainName, settings.domainUUID, ram, ram, cpu, imagePath, isoPath, bridge, vncPort)
+	if _, err := v.domainConn.DefineDomain(domainConf); err != nil {
 		glog.V(4).Infof("**********DefineDomain****error**************", err.Error())
 		return "", err
 	}

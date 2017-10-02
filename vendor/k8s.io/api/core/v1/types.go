@@ -718,6 +718,10 @@ const (
 
 	AssemblySecretGetFailed AssemblyPhase = "AssemblySecretGetFailed"
 
+	AssemblyInitializing AssemblyPhase = "Initializing"
+
+	AssemblyLaunchable AssemblyPhase = "AssemblyLaunchable"
+
 )
 
 type AssemblyConditionType string
@@ -726,11 +730,14 @@ type AssemblyConditionType string
 const (
 	// AssemblyScheduled represents status of the scheduling process for this pod.
 	AssemblyScheduled AssemblyConditionType = "AssemblyScheduled"
+
+	AssemblyStorageReady AssemblyConditionType = "AssemblyStorageReady"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	AssemblyReady AssemblyConditionType = "Ready"
 	// PodInitialized means that all init containers in the pod have started successfully.
 	AssemblyInitialized AssemblyConditionType = "Initialized"
+
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	AssemblyReasonUnschedulable = "Unschedulable"
@@ -4158,17 +4165,17 @@ type NodeCondition struct {
 	// Status of the condition, one of True, False, Unknown.
 	Status ConditionStatus `json:"status" protobuf:"bytes,2,opt,name=status,casttype=ConditionStatus"`
 	// Last time we got an update on a given condition.
-	// +optional
-	LastHeartbeatTime metav1.Time `json:"last_heartbeat_time,omitempty" protobuf:"bytes,3,opt,name=lastHeartbeatTime"`
+	// +optional  // last_probe_time
+	LastHeartbeatTime metav1.Time `json:"last_probe_time" protobuf:"bytes,3,opt,name=lastHeartbeatTime"`
 	// Last time the condition transit from one status to another.
 	// +optional
-	LastTransitionTime metav1.Time `json:"last_transition_time,omitempty" protobuf:"bytes,4,opt,name=lastTransitionTime"`
+	LastTransitionTime metav1.Time `json:"last_transition_time" protobuf:"bytes,4,opt,name=lastTransitionTime"`
 	// (brief) reason for the condition's last transition.
 	// +optional
-	Reason string `json:"reason,omitempty" protobuf:"bytes,5,opt,name=reason"`
+	Reason string `json:"reason" protobuf:"bytes,5,opt,name=reason"`
 	// Human readable message indicating details about last transition.
 	// +optional
-	Message string `json:"message,omitempty" protobuf:"bytes,6,opt,name=message"`
+	Message string `json:"message" protobuf:"bytes,6,opt,name=message"`
 }
 
 type NodeAddressType string

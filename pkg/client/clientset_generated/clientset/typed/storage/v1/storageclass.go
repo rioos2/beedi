@@ -11,42 +11,43 @@ import (
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
-// StorageClassesGetter has a method to return a StorageClassInterface.
+// StoragesGetter has a method to return a StorageInterface.
 // A group's client should implement this interface.
-type StorageClassesGetter interface {
-	StorageClasses() StorageClassInterface
+type StoragesGetter interface {
+	Storages() StorageInterface
 }
 
-// StorageClassInterface has methods to work with StorageClass resources.
-type StorageClassInterface interface {
-	Create(*v1.StorageClass) (*v1.StorageClass, error)
-	Update(*v1.StorageClass) (*v1.StorageClass, error)
+// StorageInterface has methods to work with Storage resources.
+type StorageInterface interface {
+	Create(*v1.Storage) (*v1.Storage, error)
+	Update(*v1.Storage) (*v1.Storage, error)
+	UpdateStatus(*v1.Storage) (*v1.Storage, error)
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
-	Get(name string, options meta_v1.GetOptions) (*v1.StorageClass, error)
-	List(opts meta_v1.ListOptions) (*v1.StorageClassList, error)
+	Get(name string, options meta_v1.GetOptions) (*v1.Storage, error)
+	List(opts meta_v1.ListOptions) (*v1.StorageList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
-	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.StorageClass, err error)
-	StorageClassExpansion
+	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Storage, err error)
+	StorageExpansion
 }
 
-// storageClasses implements StorageClassInterface
-type storageClasses struct {
+// storages implements StorageInterface
+type storages struct {
 	client rest.Interface
 }
 
-// newStorageClasses returns a StorageClasses
-func newStorageClasses(c *StorageV1Client) *storageClasses {
-	return &storageClasses{
+// newStorages returns a Storages
+func newStorages(c *StorageV1Client) *storages {
+	return &storages{
 		client: c.RESTClient(),
 	}
 }
 
 // Create takes the representation of a storageClass and creates it.  Returns the server's representation of the storageClass, and an error, if there is any.
-func (c *storageClasses) Create(storageClass *v1.StorageClass) (result *v1.StorageClass, err error) {
-	result = &v1.StorageClass{}
+func (c *storages) Create(storageClass *v1.Storage) (result *v1.Storage, err error) {
+	result = &v1.Storage{}
 	err = c.client.Post().
-		Resource("storageclasses").
+		Resource("storages").
 		Body(storageClass).
 		Do().
 		Into(result)
@@ -54,10 +55,10 @@ func (c *storageClasses) Create(storageClass *v1.StorageClass) (result *v1.Stora
 }
 
 // Update takes the representation of a storageClass and updates it. Returns the server's representation of the storageClass, and an error, if there is any.
-func (c *storageClasses) Update(storageClass *v1.StorageClass) (result *v1.StorageClass, err error) {
-	result = &v1.StorageClass{}
+func (c *storages) Update(storageClass *v1.Storage) (result *v1.Storage, err error) {
+	result = &v1.Storage{}
 	err = c.client.Put().
-		Resource("storageclasses").
+		Resource("storages").
 		Name(storageClass.Name).
 		Body(storageClass).
 		Do().
@@ -66,9 +67,9 @@ func (c *storageClasses) Update(storageClass *v1.StorageClass) (result *v1.Stora
 }
 
 // Delete takes name of the storageClass and deletes it. Returns an error if one occurs.
-func (c *storageClasses) Delete(name string, options *meta_v1.DeleteOptions) error {
+func (c *storages) Delete(name string, options *meta_v1.DeleteOptions) error {
 	return c.client.Delete().
-		Resource("storageclasses").
+		Resource("storages").
 		Name(name).
 		Body(options).
 		Do().
@@ -76,9 +77,9 @@ func (c *storageClasses) Delete(name string, options *meta_v1.DeleteOptions) err
 }
 
 // DeleteCollection deletes a collection of objects.
-func (c *storageClasses) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
+func (c *storages) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
 	return c.client.Delete().
-		Resource("storageclasses").
+		Resource("storages").
 		VersionedParams(&listOptions, scheme.ParameterCodec).
 		Body(options).
 		Do().
@@ -86,10 +87,10 @@ func (c *storageClasses) DeleteCollection(options *meta_v1.DeleteOptions, listOp
 }
 
 // Get takes name of the storageClass, and returns the corresponding storageClass object, and an error if there is any.
-func (c *storageClasses) Get(name string, options meta_v1.GetOptions) (result *v1.StorageClass, err error) {
-	result = &v1.StorageClass{}
+func (c *storages) Get(name string, options meta_v1.GetOptions) (result *v1.Storage, err error) {
+	result = &v1.Storage{}
 	err = c.client.Get().
-		Resource("storageclasses").
+		Resource("storages").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
@@ -97,34 +98,49 @@ func (c *storageClasses) Get(name string, options meta_v1.GetOptions) (result *v
 	return
 }
 
-// List takes label and field selectors, and returns the list of StorageClasses that match those selectors.
-func (c *storageClasses) List(opts meta_v1.ListOptions) (result *v1.StorageClassList, err error) {
-	result = &v1.StorageClassList{}
+// List takes label and field selectors, and returns the list of Storages that match those selectors.
+func (c *storages) List(opts meta_v1.ListOptions) (result *v1.StorageList, err error) {
+	result = &v1.StorageList{}
 	err = c.client.Get().
-		Resource("storageclasses").
+		Resource("storages").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
 		Into(result)
 	return
 }
 
-// Watch returns a watch.Interface that watches the requested storageClasses.
-func (c *storageClasses) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
+// Watch returns a watch.Interface that watches the requested storages.
+func (c *storages) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
 	return c.client.Get().
-		Resource("storageclasses").
+		Resource("storages").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()
 }
 
 // Patch applies the patch and returns the patched storageClass.
-func (c *storageClasses) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.StorageClass, err error) {
-	result = &v1.StorageClass{}
+func (c *storages) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Storage, err error) {
+	result = &v1.Storage{}
 	err = c.client.Patch(pt).
-		Resource("storageclasses").
+		Resource("storages").
 		SubResource(subresources...).
 		Name(name).
 		Body(data).
+		Do().
+		Into(result)
+	return
+}
+
+// UpdateStatus was generated because the type contains a Status member.
+// Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
+
+func (c *storages) UpdateStatus(storage *v1.Storage) (result *v1.Storage, err error) {
+	result = &v1.Storage{}
+	err = c.client.Put().
+		Resource("storages").
+		Name(storage.Id).
+		SubResource("status").
+		Body(storage).
 		Do().
 		Into(result)
 	return

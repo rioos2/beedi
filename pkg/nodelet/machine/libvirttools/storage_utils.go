@@ -12,7 +12,7 @@ import (
 )
 
 var supportedStoragePools = map[string]string{
-	"default": "/var/lib/libvirt/images",
+	"virtimages": "/var/lib/virt/images",
 	"volumes": "/var/lib/virtlet/volumes",
 }
 

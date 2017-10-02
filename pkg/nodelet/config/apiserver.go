@@ -43,13 +43,5 @@ func newSourceApiserverFromLW(lw cache.ListerWatcher, updates chan<- interface{}
 		}
 		updates <- nodetypes.AssemblyUpdate{Assemblys: assemblys, Op: nodetypes.SET, Source: nodetypes.ApiserverSource}
 	}
-	// send := func(objs []interface{}) {
-	// 	var pods []*v1.Pod
-	// 	for _, o := range objs {
-	// 		pods = append(pods, o.(*v1.Pod))
-	// 	}
-	// 	updates <- nodetypes.PodUpdate{Pods: pods, Op: nodetypes.SET_POD, Source: nodetypes.ApiserverSource}
-	// }
-
 	cache.NewReflector(lw, &v1.Assembly{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run()
 }

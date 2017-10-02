@@ -335,6 +335,8 @@ func makeEventRecorder(s *componentconfig.NodeletConfiguration, nodeDeps *nodele
 	eventBroadcaster := record.NewBroadcaster()
 	nodeDeps.Recorder = eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: componentNodelet, Host: string(nodeName)})
 	eventBroadcaster.StartLogging(glog.V(3).Infof)
+	glog.V(4).Infof("*****************nodeDeps.EventClient****************** %#v",nodeDeps.EventClient)
+	glog.V(4).Infof("*****************nodeDeps.EventClient****************** %#v",nodeDeps.EventClient.Events(""))
 	if nodeDeps.EventClient != nil {
 		glog.V(4).Infof("Sending events to api server.")
 		eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: nodeDeps.EventClient.Events("")})

@@ -46,7 +46,7 @@ func TestShortenString(t *testing.T) {
 		out_len int
 		output  string
 	}{
-		{"rioos.io", 5, "rior"},
+		{"rioos.io", 5, "rioos"},
 		{"blah", 34, "blah"},
 		{"rioos.io", 13, "rioos.io"},
 	}

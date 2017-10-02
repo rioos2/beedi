@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package util
 
@@ -154,7 +140,7 @@ func GetSecretForPV(secretNamespace, secretName, volumePluginName string, rioCli
 	return secret, nil
 }
 
-func GetClassForVolume(rioClient clientset.Interface, pv *v1.PersistentVolume) (*storage.StorageClass, error) {
+func GetClassForVolume(rioClient clientset.Interface, pv *v1.PersistentVolume) (*storage.Storage, error) {
 	if rioClient == nil {
 		return nil, fmt.Errorf("Cannot get rio client")
 	}
@@ -163,7 +149,7 @@ func GetClassForVolume(rioClient clientset.Interface, pv *v1.PersistentVolume) (
 		return nil, fmt.Errorf("Volume has no storage class")
 	}
 
-	class, err := rioClient.StorageV1().StorageClasses().Get(className, metav1.GetOptions{})
+	class, err := rioClient.StorageV1().Storages().Get(className, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}

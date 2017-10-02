@@ -1187,8 +1187,9 @@ func (r Result) Into(obj runtime.Object) error {
 		return r.Error()
 	}
 
-	glog.V(4).Infof("==> Result.Into:<START>:Decoding...")
+	glog.V(4).Infof("==> Result.Into:<START>:Decoding... %#v",r.decoder)
 
+	glog.V(4).Infof("==> Result.********************.%s",string(r.body))
 	if r.decoder == nil {
 		return fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
@@ -1202,19 +1203,19 @@ func (r Result) Into(obj runtime.Object) error {
 
 	//if err != nil || out == obj {
 	if err != nil {
-		// glog.V(4).Infof("==> Result.Into:Decoded.Error.. %v", err)
+		glog.V(4).Infof("==> Result.Into:Decoded.Error.. %v", err)
 		// glog.V(4).Infof("==> Result.Into:Decoded.Error.. %+v", obj)
 		return err
 	}
 
-	// glog.V(4).Infof("==> Result.Into:Decoded...Success: (%+v)", out)
+	glog.V(4).Infof("==> Result.Into:Decoded...Success:")
 
 	// if a different object is returned, see if it is Status and avoid double decoding
 	// the object.
 	switch t := out.(type) {
 	case *metav1.Status:
 		// any status besides StatusSuccess is considered an error.
-		// glog.V(4).Infof("==> Result.Into:metaStatus...: (%v)", t)
+		glog.V(4).Infof("==> Result.Into:metaStatus...: (%v)", t)
 
 		if t.Status != metav1.StatusSuccess {
 			return errors.FromObject(t)

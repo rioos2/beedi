@@ -17,6 +17,7 @@ import (
 	rbac "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/rbac"
 	settings "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/settings"
 	storage "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/storage"
+	dc "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/datacenter"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	cache "k8s.io/client-go/tools/cache"
@@ -54,7 +55,7 @@ func (f *sharedInformerFactory) Start(stopCh <-chan struct{}) {
 	for informerType, informer := range f.informers {
 		if !f.startedInformers[informerType] {
 			go informer.Run(stopCh)
-			glog.V(4).Infof("********sharedInformerFactory**Start***************************** %v  --  ----- %v ",informerType, informer)
+			glog.V(4).Infof("********sharedInformerFactory**Start***************************** %#v  \n --  ----- %#v ",informerType, informer)
 			f.startedInformers[informerType] = true
 		}
 	}
@@ -116,6 +117,7 @@ type SharedInformerFactory interface {
 	Rbac() rbac.Interface
 	Settings() settings.Interface
 	Storage() storage.Interface
+	Datacenter() dc.Interface
 }
 
 func (f *sharedInformerFactory) Admissionregistration() admissionregistration.Interface {
@@ -160,4 +162,8 @@ func (f *sharedInformerFactory) Settings() settings.Interface {
 
 func (f *sharedInformerFactory) Storage() storage.Interface {
 	return storage.New(f)
+}
+
+func (f *sharedInformerFactory) Datacenter() dc.Interface {
+	return dc.New(f)
 }

@@ -104,16 +104,16 @@ func GetSecretForPV(secretNamespace, secretName, volumePluginName string, rioCli
 	return secret, nil
 }
 
-func GetClassForVolume(rioClient clientset.Interface, pv *v1.PersistentVolume) (*storage.StorageClass, error) {
+func GetClassForVolume(rioClient clientset.Interface, pv *v1.PersistentVolume) (*storage.Storage, error) {
 	if rioClient == nil {
 		return nil, fmt.Errorf("Cannot get rio client")
 	}
 	className := v1helper.GetPersistentVolumeClass(pv)
 	if className == "" {
-		return nil, fmt.Errorf("Volume has no storage class")
+		return nil, fmt.Errorf("Volume has no storage")
 	}
 
-	class, err := rioClient.StorageV1().StorageClasses().Get(className, metav1.GetOptions{})
+	class, err := rioClient.StorageV1().Storages().Get(className, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}

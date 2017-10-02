@@ -33,8 +33,8 @@ type StorageClass struct {
 	Parameters map[string]string
 }
 
-// StorageClassList is a collection of storage classes.
-type StorageClassList struct {
+// StorageList is a collection of storage classes.
+type StorageList struct {
 	metav1.TypeMeta
 	// Standard list metadata
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
