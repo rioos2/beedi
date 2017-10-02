@@ -535,12 +535,12 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	labels[riotypes.RioosPodUIDLabel] = config.PodSandboxId
 	labels[riotypes.RioosContainerNameLabel] = config.Name
 
-	bridge := "virbr0"
-	vncPort := 5902
-	ram := "10240"
-	cpu := "1"
-	xml := fmt.Sprintf(defaultXML, settings.domainName, settings.domainUUID, ram, ram, cpu, imagePath, isoPath, bridge, vncPort)
-	if _, err := v.domainConn.DefineDomain(domainConf, xml); err != nil {
+	// bridge := "virbr0"
+	// vncPort := 5902
+	// ram := "10240"
+	// cpu := "1"
+	// xml := fmt.Sprintf(defaultXML, settings.domainName, settings.domainUUID, ram, ram, cpu, imagePath, isoPath, bridge, vncPort)
+	if _, err := v.domainConn.DefineDomain(domainConf); err != nil {
 		glog.V(4).Infof("**********DefineDomain****error**************", err.Error())
 		return "", err
 	}
