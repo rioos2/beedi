@@ -394,7 +394,7 @@ type Plan struct {
 	Description string        `json:"description,omitempty"`
 	Tags        []string      `json:"tags,omitempty"`
 	Origin      string        `json:"origin,omitempty"`
-	Artifacts   Artifacts     `json:"artifacts,omitempty"`
+	Artifacts   []Artifacts     `json:"artifacts,omitempty"`
 	Services    []PlanService `json:"services,omitempty"`
 }
 
