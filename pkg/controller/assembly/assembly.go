@@ -104,6 +104,7 @@ func NewAssemblyController(
 	})
 
 	acc.assemblyLister = assemblyInformer.Lister()
+	acc.assemblyListerSynced = assemblyInformer.Informer().HasSynced
 
 	acc.syncHandler = acc.syncAssembly
 	return acc, nil
@@ -195,6 +196,7 @@ func (acc *AssemblyController) processNextWorkItem() bool {
 }
 
 func (ac *AssemblyController) syncAssembly(key string) error {
+	glog.V(4).Infof("sync assembly (%s) ",key)
 	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err
