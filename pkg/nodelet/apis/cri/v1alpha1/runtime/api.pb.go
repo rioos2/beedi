@@ -1147,6 +1147,7 @@ func (m *ListPodSandboxResponse) GetItems() []*PodSandbox {
 // future it will include more detailed information about the different image types.
 type ImageSpec struct {
 	Image string `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
+	ContextISO string `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
 }
 
 func (m *ImageSpec) Reset()                    { *m = ImageSpec{} }

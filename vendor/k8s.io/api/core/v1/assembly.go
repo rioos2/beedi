@@ -3,7 +3,7 @@
 package v1
 
 import (
-  //"strings"
+  "strings"
 )
 
 const (
@@ -59,6 +59,7 @@ func (asm *Assembly) factoryOk() bool {
 func (asm *Assembly) GetFactory() *AssemblyFactory {
   return asm.getFactory()
 }
+
 func (asm *Assembly) getFactory() *AssemblyFactory {
   if asm.factoryOk() {
     return asm.Spec.AssemblyFactory
@@ -89,6 +90,14 @@ func (asm *Assembly) Domain() string {
   return ""
 }
 
+func (asm *Assembly) IsContainer() bool {
+  af := asm.getFactory()
+  if af != nil {
+   return af.isContainer()
+  }
+  return false
+}
+
 func (af *AssemblyFactory) Domain() string {
     if af.Properties != nil && af.Properties.Domain != "" {
       return "." + af.Properties.Domain
@@ -106,6 +115,13 @@ func (af *AssemblyFactory) Memory() string {
 
 func (af *AssemblyFactory) CPU() string {
   return af.ComponentCollection["cpu"]
+}
+
+func (af *AssemblyFactory) isContainer() bool {
+  if af.Plan != nil && af.Plan.Name != "" {
+    return strings.Contains(af.Plan.Name, "container")
+  }
+  return false
 }
 
 func (af *AssemblyFactory) ImageName() string {

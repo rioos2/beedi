@@ -201,13 +201,13 @@ func (ctrl *StorageController) syncStorage(stg *sv1.Storage) error {
 	// if !metav1.HasAnnotation(stg.ObjectMeta, annBindCompleted)
 	// 	return ctrl.syncUnboundClaim(stg)
 	// } else {
-	if stg.Status.HealthStatus == "initializing" {
+	if stg.Status.Phase == "initializing" {
 			return ctrl.syncBoundStorage(stg)
-	} else if stg.Status.HealthStatus == "StorageSucceded" {
+	} else if stg.Status.Phase == "StorageSucceded" {
 		return ctrl.updateStorageQuantity(stg)
 	}
 
-  return fmt.Errorf("health status (%s) unknown", stg.Status.HealthStatus)
+  return fmt.Errorf("health status (%s) unknown", stg.Status.Phase)
 	// }
 }
 
@@ -248,7 +248,7 @@ func (ctrl *StorageController) syncBoundStorage(stg *sv1.Storage) error {
 	// 	}
 
 		glog.V(4).Infof("synchronizing storage[%s]: server %q mount_path: %s", storageToStorageKey(stg), stg.HostIP, stg.Parameters["mount_path"])
-		if stg != nil && stg.Status.HealthStatus == "initializing" {
+		if stg != nil && stg.Status.Phase == "initializing" {
 			glog.V(4).Infof("synchronizing bound PersistentVolumeClaim[%s]: storage is already correctly bound", storageToStorageKey(stg))
 			if err := ctrl.bind(stg); err != nil {
 				// Objects not saved, next syncPV or syncClaim will try again
@@ -290,7 +290,7 @@ func (ctrl *StorageController) updateStorageStatus(stg *sv1.Storage) (*sv1.Stora
 
 	newStorage, err := ctrl.rioClient.Storage().Storages().UpdateStatus(storageClone)
 	if err != nil {
-		glog.V(4).Infof("updating Storage[%s] status: set health status %s failed: %v", storageToStorageKey(stg), stg.Status.HealthStatus, err)
+		glog.V(4).Infof("updating Storage[%s] status: set health status %s failed: %v", storageToStorageKey(stg), stg.Status.Phase, err)
 		return newStorage, err
 	}
 	// _, err = ctrl.storeStorageUpdate(newStorage)
@@ -298,7 +298,7 @@ func (ctrl *StorageController) updateStorageStatus(stg *sv1.Storage) (*sv1.Stora
 	// 	glog.V(4).Infof("updating Storage[%s] status: cannot update internal cache: %v", storageToStorageKey(stg), err)
 	// 	return newStorage, err
 	// }
-	glog.V(2).Infof("storage %q entered HealthStatus %q", storageToStorageKey(stg), stg.Status.HealthStatus)
+	glog.V(2).Infof("storage %q entered HealthStatus %q", storageToStorageKey(stg), stg.Status.Phase)
 	return newStorage, nil
 }
 
@@ -311,13 +311,13 @@ func (ctrl *StorageController) updateStorageStatus(stg *sv1.Storage) (*sv1.Stora
 //   volume - volume which Capacity is set into claim.Status.Capacity
 //   eventtype, reason, message - event to send, see EventRecorder.Event()
 func (ctrl *StorageController) updateStorageStatusWithEvent(stg *sv1.Storage, healthStatus string, eventtype, reason, message string) (*sv1.Storage, error) {
-	glog.V(4).Infof("updating updateStorageStatusWithEvent[%s]: set HealthStatus %s", storageToStorageKey(stg), stg.Status.HealthStatus)
-	if stg.Status.HealthStatus == healthStatus {
+	glog.V(4).Infof("updating updateStorageStatusWithEvent[%s]: set HealthStatus %s", storageToStorageKey(stg), stg.Status.Phase)
+	if stg.Status.Phase == healthStatus {
 		// Nothing to do.
 		glog.V(4).Infof("updating updateStorageStatusWithEvent[%s]: HealthStatus %s already set", storageToStorageKey(stg), healthStatus)
 		return stg, nil
 	}
-  stg.Status.HealthStatus = healthStatus
+  stg.Status.Phase = healthStatus
 	stg.Status.Reason = reason
 	stg.Status.Message = message
 	newStorage, err := ctrl.updateStorageStatus(stg)
@@ -386,7 +386,7 @@ func (ctrl *StorageController) provisionStorageOperation(claimObj interface{}) e
 		return fmt.Errorf("error finding provisioning plugin for storage %s: %v", storageToStorageKey(stg), err)
 	}
   // fmt.Println(storageClass)
-	connector,err :=  plugin.NewConnector(&vol.Spec{Storage: stg}, stg)
+	connector,err :=  plugin.NewConnector(&vol.Spec{Storage: stg})
 	if err != nil{
 		return fmt.Errorf("error get new storage connector %s: %v", storageToStorageKey(stg), err)
 	}

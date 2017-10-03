@@ -209,6 +209,10 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
+	if assembly.IsContainer() {
+		glog.V(4).Infof("sync  assembly (%s) storage skip for container ",assembly.Name)
+		return nil
+	}
 
 	if assembly.Status.Phase == clientv1.AssemblyInitializing {
 
@@ -221,12 +225,22 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 				Message: "error creating vm storage",
 				Reason: err.Error(),
 			}
-      err := ac.UpdateAssemblyConditionStatus(assembly, cond)
-			if err != nil {
+      if err := ac.UpdateAssemblyConditionStatus(assembly, cond); err != nil {
 			  glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",assembly.Name, cond.ConditionType, err)
+				return err
 			}
 			return err
 		}
+		vols := make([]v1.AssemblyVolume, 0)
+		val := len(assembly.Volumes)
+		vol := v1.AssemblyVolume{Id: val, VolumeTarget: dest, VolumeType: "disk"}
+		if val > 0 {
+			assembly.Volumes = append(assembly.Volumes, vol)
+		} else {
+			vols = append(vols, vol)
+			assembly.Volumes = vols
+		}
+
 	 assembly.ObjectMeta.Labels = map[string]string{"root-disk": dest}
 	 assembly.Status.Phase = v1.AssemblyLaunchable
    cond := &v1.AssemblyCondition{
@@ -263,15 +277,26 @@ func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (stri
 		glog.V(4).Infof("****************getStorage******cannot find**************%s ",storage.Name)
 		return "", err
 	}
-  plugin, err :=  ac.findProvisionablePlugin(storage)
+
+  stgPool,err := ac.filerStoragePools(storageId, assembly.Storage())
+	if err != nil {
+		glog.V(4).Infof("****************filerStoragePools******cannot find**************%s ",storage.Name)
+		return "", err
+	}
+
+  plugin, err :=  ac.findProvisionablePlugin(storage.StorageType.String())
 	if err != nil {
 		glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ",storage.Name)
 		return "", err
 	}
-	conn, err := plugin.NewConnector(&vol.Spec{Storage: storage}, storage)
-	src := ac.getSourceImagePath(assembly, storage)
-	dest := ac.getInstanceDestPath(assembly, storage)
-	_, err = conn.Clone(src, dest)
+	conn, err := plugin.NewConnector(&vol.Spec{Storage: storage, StoragePool: stgPool})
+	src := assembly.GetImageName()
+	if err := conn.IsExist(src); err != nil {
+		glog.V(4).Infof("****************source image ******cannot find**************%s ",src)
+		return "", err
+	}
+	root_disk := "disk-0"
+	dest, err := conn.Clone(src, root_disk, assembly.Id)
 	if err != nil {
     glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ",storage.Name)
     return "", err
@@ -279,13 +304,25 @@ func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (stri
   return dest, err
 }
 
-func (ac *AssemblyController) getSourceImagePath(assembly *v1.Assembly, stg *sv1.Storage) string {
-  return stg.Parameters["mount_path"] + "/images/" + assembly.GetImageName()
+func (ac *AssemblyController) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
+	stroagePools, err := ac.getStoragePools(storageId)
+	if err != nil {
+		glog.V(4).Infof("****************getStoragePoolList******cannot find**************%s ",storageId)
+		return nil, err
+	}
+	if len(stroagePools.Items) > 0 {
+    return nil, fmt.Errorf("storage (%s) doesn't have any pool",storageId)
+	}
+	for _, item := range stroagePools.Items {
+     if ac.isStorageAvail(item, requireSize) {
+			 return &item, nil
+		 }
+	}
+  return nil, fmt.Errorf("storage doesn't have sufficient storage")
 }
 
-func (ac *AssemblyController) getInstanceDestPath(assembly *v1.Assembly, stg *sv1.Storage) string {
-	mnt := stg.Parameters["mount_path"]
-  return mnt + "/vms/" + assembly.Id + "/root-disk"
+func (ac *AssemblyController) isStorageAvail(pool sv1.StoragePool, requireSize string) bool {
+	return true
 }
 
 func (ac *AssemblyController) UpdateAssemblyConditionStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
@@ -316,15 +353,19 @@ func (ac *AssemblyController) getStorage(id string) (*sv1.Storage, error) {
 	if err != nil {
 		return nil, err
 	}
-  return storage,nil
+  return storage, nil
 }
 
-func (ac *AssemblyController) findProvisionablePlugin(stg *sv1.Storage) (vol.ProvisionableStoragePlugin, error) {
+func (ac *AssemblyController) getStoragePools(id string) (*sv1.StoragePoolList, error) {
+  return ac.aranClient.StorageV1().StoragePools().List(id)
+}
+
+func (ac *AssemblyController) findProvisionablePlugin(stype string) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
-	glog.V(4).Infof("****************findProvisionablePlugin********************%s ",stg.StorageType.String())
-	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stg.StorageType.String())
+	glog.V(4).Infof("****************findProvisionablePlugin********************%s ",stype)
+	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
-		if !strings.HasPrefix(stg.StorageType.String(), "riocorp.io/") {
+		if !strings.HasPrefix(stype, "riocorp.io/") {
 			// External provisioner is requested, do not report error
 			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
 		}

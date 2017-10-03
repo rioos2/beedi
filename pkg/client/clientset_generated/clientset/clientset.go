@@ -427,7 +427,10 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-
+	cs.DatacenterV1Client, err = dc.NewForConfig(&configShallowCopy)
+	if err != nil {
+		return nil, err
+	}
 	cs.DiscoveryClient, err = discovery.NewDiscoveryClientForConfig(&configShallowCopy)
 	if err != nil {
 		glog.Errorf("failed to create the DiscoveryClient: %v", err)
@@ -456,6 +459,7 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.SettingsV1alpha1Client = settingsv1alpha1.NewForConfigOrDie(c)
 	cs.StorageV1beta1Client = storagev1beta1.NewForConfigOrDie(c)
 	cs.StorageV1Client = storagev1.NewForConfigOrDie(c)
+	cs.DatacenterV1Client = dc.NewForConfigOrDie(c)
 
 	cs.DiscoveryClient = discovery.NewDiscoveryClientForConfigOrDie(c)
 	return &cs
@@ -480,6 +484,7 @@ func New(c rest.Interface) *Clientset {
 	cs.SettingsV1alpha1Client = settingsv1alpha1.New(c)
 	cs.StorageV1beta1Client = storagev1beta1.New(c)
 	cs.StorageV1Client = storagev1.New(c)
+	cs.DatacenterV1Client = dc.New(c)
 
 	cs.DiscoveryClient = discovery.NewDiscoveryClient(c)
 	return &cs

@@ -16,6 +16,10 @@ func (c *FakeStorageV1) Storages() v1.StorageInterface {
 	return &FakeStorages{c}
 }
 
+func (c *FakeStorageV1) StoragePools() v1.StoragePoolInterface {
+	return &FakeStoragePools{c}
+}
+
 // RESTClient returns a RESTClient that is used to communicate
 // with API server by this client implementation.
 func (c *FakeStorageV1) RESTClient() rest.Interface {

@@ -45,6 +45,8 @@ var _ volume.RecyclableVolumePlugin = &nfsPlugin{}
 
 const (
 	nfsPluginName = "riocorp.io/nfs"
+	ImagePathSuffix = "/images/"
+	VmPathSuffix = "/vms/"
 )
 
 func (plugin *nfsPlugin) Init(host volume.VolumeHost) error {
@@ -206,6 +208,7 @@ func (nfsMounter *nfsMounter) CanMount() error {
 
 type nfsMounter struct {
 	*nfs
+	poolId       string
 	server       string
 	exportPath   string
 	readOnly     bool
@@ -277,25 +280,44 @@ func (b *nfsMounter) SetUpAt(dir string, fsGroup *int64) error {
 
 func (n *nfsMounter) Connect() (bool, error) {
 	a := int64(0)
-  err := n.SetUpAt(n.storage.Parameters["mount_path"], &a)
+  err := n.SetUpAt(n.exportPath + "/" +n.poolId + "/", &a)
 	if err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
-func (n *nfsMounter) Clone(source, dest string) (bool, error)  {
-	if err := n.cloner.Clone(source, dest); err != nil {
-		return false, err
+func (n *nfsMounter) Clone(image, vmdisk, id string) (string, error)  {
+	dest := n.getDestinationPath(vmdisk, id)
+	if err := n.cloner.Clone(n.getSourcePath(image), dest); err != nil {
+		return "", err
 	}
-  return true, nil
+  return dest, nil
 }
 
-func (plugin *nfsPlugin) NewConnector(spec *volume.Spec, stg *sv1.Storage) (volume.Connector, error) {
-	return plugin.newConnectorInternal(spec, stg, plugin.host.GetMounter() , clone.New())
+func (n *nfsMounter) getSourcePath(source string) string {
+	return n.exportPath +  "/" +n.poolId + "/" + ImagePathSuffix  + source
 }
 
-func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, stg *sv1.Storage, mounter mount.Interface, cloner clone.Interface) (volume.Connector, error) {
+func (n *nfsMounter) getDestinationPath(dest, id string) string {
+	return n.exportPath +  "/" +n.poolId + "/" + VmPathSuffix  + "/" + id + "/" +  dest
+}
+
+func (n *nfsMounter) IsExist(source string) error  {
+	src := n.getSourcePath(source)
+	_, err := os.Stat(src)
+  if os.IsNotExist(err) {
+    return fmt.Errorf("nfs storage pool (%s) doesn't have source file (%s)", n.poolId ,src)
+  }
+  return err
+}
+
+
+func (plugin *nfsPlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
+	return plugin.newConnectorInternal(spec, plugin.host.GetMounter() , clone.New())
+}
+
+func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (volume.Connector, error) {
 	source, readOnly, err := getStorageSource(spec)
 	if err != nil {
 		return nil, err
@@ -306,9 +328,9 @@ func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, stg *sv1.Storag
 			volName: spec.Name(),
 			mounter: mounter,
 			cloner: cloner,
-			storage: stg,
 			plugin:  plugin,
 		},
+		poolId: spec.StoragePool.Id,
 		server:       source.Server,
 		exportPath:   source.Path,
 		readOnly:     readOnly,
@@ -343,11 +365,11 @@ func getVolumeSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {
 }
 
 func getStorageSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {
-	if spec.Storage != nil && spec.Storage.HostIP != "" {
-		if spec.Storage.Parameters["mount_path"] != ""{
-			return &v1.NFSVolumeSource{Server: spec.Storage.HostIP, Path: spec.Storage.Parameters["mount_path"]}, spec.ReadOnly, nil
+	if spec.Storage != nil && spec.StoragePool != nil  {
+		if spec.StoragePool.Parameters["mount_path"] != ""  &&  spec.Storage.HostIP != "" {
+			return &v1.NFSVolumeSource{Server: spec.Storage.HostIP, Path: spec.StoragePool.Parameters["mount_path"]}, spec.ReadOnly, nil
 		}
-		return nil, false, fmt.Errorf("Spec mount_path empty")
+		return nil, false, fmt.Errorf("Spec storage server or mount_path is empty")
 	}
 	return nil, false, fmt.Errorf("Spec does not reference a NFS volume type")
 }

@@ -278,16 +278,28 @@ func validatePodSandboxConfig(config *runtimeapi.PodSandboxConfig) error {
 
 	return nil
 }
+func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
+	for _, vol := range vols {
+		if vol.Id == 0 {
+      return vol.VolumeTarget
+		}
+	}
+	return ""
+}
 
 func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
 //	glog.V(4).Infof("***********SyncAssembly  assemblyfactory*************spec************** %#v",assembly.Spec)
 //	glog.V(4).Infof("***********SyncAssembly  assemblyfactory************e*************** %#v",assembly.Spec.AssemblyFacory)
 	glog.V(4).Infof("sync assembly (%s) Virtlet ",assembly.Name)
 	// randCount := rand.Intn(100)
+	srcImage := m.getPrimaryVolume(assembly.Volumes)
+	if srcImage != "" {
+		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
+	}
 	in := &runtimeapi.CreateContainerRequest{
 		PodSandboxId: assembly.Id,
 		Config: &runtimeapi.ContainerConfig{
-			Image: &runtimeapi.ImageSpec{assembly.GetImageName()},
+			Image: &runtimeapi.ImageSpec{Image: srcImage, ContextISO: "testgrpc"},
 			Metadata: &runtimeapi.ContainerMetadata{
 				Name: assembly.Name + assembly.Domain(),
 			},
