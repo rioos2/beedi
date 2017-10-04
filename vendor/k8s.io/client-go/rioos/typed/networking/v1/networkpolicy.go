@@ -25,33 +25,33 @@ import (
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
-// NetworkPoliciesGetter has a method to return a NetworkPolicyInterface.
+// NetworkPoliciesGetter has a method to return a NetworkInterface.
 // A group's client should implement this interface.
-type NetworkPoliciesGetter interface {
-	NetworkPolicies(namespace string) NetworkPolicyInterface
+type NetworksGetter interface {
+	Networks(namespace string) NetworkInterface
 }
 
-// NetworkPolicyInterface has methods to work with NetworkPolicy resources.
-type NetworkPolicyInterface interface {
-	Create(*v1.NetworkPolicy) (*v1.NetworkPolicy, error)
-	Update(*v1.NetworkPolicy) (*v1.NetworkPolicy, error)
+// NetworkInterface has methods to work with Network resources.
+type NetworkInterface interface {
+	Create(*v1.Network) (*v1.Network, error)
+	Update(*v1.Network) (*v1.Network, error)
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
-	Get(name string, options meta_v1.GetOptions) (*v1.NetworkPolicy, error)
-	List(opts meta_v1.ListOptions) (*v1.NetworkPolicyList, error)
+	Get(name string, options meta_v1.GetOptions) (*v1.Network, error)
+	List(opts meta_v1.ListOptions) (*v1.NetworkList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
-	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.NetworkPolicy, err error)
-	NetworkPolicyExpansion
+	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Network, err error)
+	NetworkExpansion
 }
 
-// networkPolicies implements NetworkPolicyInterface
+// networkPolicies implements NetworkInterface
 type networkPolicies struct {
 	client rest.Interface
 	ns     string
 }
 
 // newNetworkPolicies returns a NetworkPolicies
-func newNetworkPolicies(c *NetworkingV1Client, namespace string) *networkPolicies {
+func newNetworks(c *NetworkingV1Client, namespace string) *networkPolicies {
 	return &networkPolicies{
 		client: c.RESTClient(),
 		ns:     namespace,
@@ -59,8 +59,8 @@ func newNetworkPolicies(c *NetworkingV1Client, namespace string) *networkPolicie
 }
 
 // Create takes the representation of a networkPolicy and creates it.  Returns the server's representation of the networkPolicy, and an error, if there is any.
-func (c *networkPolicies) Create(networkPolicy *v1.NetworkPolicy) (result *v1.NetworkPolicy, err error) {
-	result = &v1.NetworkPolicy{}
+func (c *networkPolicies) Create(networkPolicy *v1.Network) (result *v1.Network, err error) {
+	result = &v1.Network{}
 	err = c.client.Post().
 		Namespace(c.ns).
 		Resource("networkpolicies").
@@ -71,8 +71,8 @@ func (c *networkPolicies) Create(networkPolicy *v1.NetworkPolicy) (result *v1.Ne
 }
 
 // Update takes the representation of a networkPolicy and updates it. Returns the server's representation of the networkPolicy, and an error, if there is any.
-func (c *networkPolicies) Update(networkPolicy *v1.NetworkPolicy) (result *v1.NetworkPolicy, err error) {
-	result = &v1.NetworkPolicy{}
+func (c *networkPolicies) Update(networkPolicy *v1.Network) (result *v1.Network, err error) {
+	result = &v1.Network{}
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("networkpolicies").
@@ -106,8 +106,8 @@ func (c *networkPolicies) DeleteCollection(options *meta_v1.DeleteOptions, listO
 }
 
 // Get takes name of the networkPolicy, and returns the corresponding networkPolicy object, and an error if there is any.
-func (c *networkPolicies) Get(name string, options meta_v1.GetOptions) (result *v1.NetworkPolicy, err error) {
-	result = &v1.NetworkPolicy{}
+func (c *networkPolicies) Get(name string, options meta_v1.GetOptions) (result *v1.Network, err error) {
+	result = &v1.Network{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("networkpolicies").
@@ -119,8 +119,8 @@ func (c *networkPolicies) Get(name string, options meta_v1.GetOptions) (result *
 }
 
 // List takes label and field selectors, and returns the list of NetworkPolicies that match those selectors.
-func (c *networkPolicies) List(opts meta_v1.ListOptions) (result *v1.NetworkPolicyList, err error) {
-	result = &v1.NetworkPolicyList{}
+func (c *networkPolicies) List(opts meta_v1.ListOptions) (result *v1.NetworkList, err error) {
+	result = &v1.NetworkList{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("networkpolicies").
@@ -141,8 +141,8 @@ func (c *networkPolicies) Watch(opts meta_v1.ListOptions) (watch.Interface, erro
 }
 
 // Patch applies the patch and returns the patched networkPolicy.
-func (c *networkPolicies) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.NetworkPolicy, err error) {
-	result = &v1.NetworkPolicy{}
+func (c *networkPolicies) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Network, err error) {
+	result = &v1.Network{}
 	err = c.client.Patch(pt).
 		Namespace(c.ns).
 		Resource("networkpolicies").

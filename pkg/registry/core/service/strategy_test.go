@@ -12,8 +12,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 	"k8s.io/apiserver/pkg/registry/rest"
-	"k8s.io/kubernetes/pkg/api"
-	apitesting "k8s.io/kubernetes/pkg/api/testing"
+	"gitlab.com/rioos/beedi/pkg/api"
+	apitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 )
 
 func TestExportService(t *testing.T) {

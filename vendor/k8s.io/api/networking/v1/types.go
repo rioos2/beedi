@@ -29,7 +29,7 @@ type Network struct {
 
 	SubnetIP string `json:"subnet_ip"`
 
- Netmask  bool `json:"netmask"`
+ 	Netmask  bool `json:"netmask"`
 
 	Gateway  bool `json:"gateway"`
 

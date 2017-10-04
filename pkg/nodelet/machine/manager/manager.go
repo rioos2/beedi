@@ -27,9 +27,9 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/tapmanager"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
-	"gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
-	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
-	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
+	// "gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
+	// "gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
+	// "gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
 	dcv1 "k8s.io/api/datacenter/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/flowcontrol"
@@ -63,6 +63,19 @@ type MockRangeRegistry struct {
 	updated      *api.RangeAllocation
 	updateErr    error
 }
+
+
+func (r *MockRangeRegistry) Get() (*api.RangeAllocation, error) {
+	r.getCalled = true
+	return r.item, r.err
+}
+
+func (r *MockRangeRegistry) CreateOrUpdate(alloc *api.RangeAllocation) error {
+	r.updateCalled = true
+	r.updated = alloc
+	return r.updateErr
+}
+
 
 type VirtletRuntime interface {
 	// Status returns the status of the runtime. An error is returned if the Status
@@ -300,33 +313,35 @@ func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 
 func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
 
-	var serviceClusterIPRegistry rangeallocation.RangeRegistry
-	serviceClusterIPRange := new(net.IPNet)
-	if serviceClusterIPRange.IP == nil {
-		return fmt.Errorf("service clusterIPRange is missing")
-	}
-	ServiceClusterIPAllocator := ipallocator.NewAllocatorCIDRRange(serviceClusterIPRange, func(max int, rangeSpec string) allocator.Interface {
-		mock := &MockRangeRegistry{
-			item: &api.RangeAllocation{Range: "192.168.1.0/24"},
-		}
-		serviceClusterIPRegistry = mock
-		mem := allocator.NewAllocationMap(max, rangeSpec)
-		return mem
-	})
-	newNetworkAllocatable := NewNetworkAllocatable(time.Duration, serviceClusterIPRange, serviceClusterIPRegistry)
+	// var serviceClusterIPRegistry rangeallocation.RangeRegistry
+	// serviceClusterIPRange := new(net.IPNet)
+	// if serviceClusterIPRange.IP == nil {
+	// 	glog.V(4).Infof("service clusterIPRange is missing")
+	// 	return result
+	// }
+	// ServiceClusterIPAllocator := ipallocator.NewAllocatorCIDRRange(serviceClusterIPRange, func(max int, rangeSpec string) allocator.Interface {
+	// 	mock := &MockRangeRegistry{
+	// 		item: &api.RangeAllocation{Range: "192.168.1.0/24"},
+	// 	}
+	// 	serviceClusterIPRegistry = mock
+	// 	mem := allocator.NewAllocationMap(max, rangeSpec)
+	// 	return mem
+	// })
+	// newNetworkAllocatable := NewNetworkAllocatable(time.Duration, serviceClusterIPRange, serviceClusterIPRegistry)
 
 	region := assembly.Region()
 	dc, errorr := m.getDatacenter(region)
-	var ip net.IP
-	for i := 0; i < len(dc.Networks); i++ {
-		network := m.apiclient.NetworkingV1().Network().Get("0", metav1.GetOptions{})
-		//
-		if assembly.IPType == network.NetworkType {
-			ip, err := newNetworkAllocatable.Allocate(ip)
-			//TODO if got ip here then should append ip related data on assembly lables.
-			//else flip the status of assembly "ip not available"
-		}
-	}
+	fmt.Println("    ",dc, errorr)
+	// var ip net.IP
+	// for i := 0; i < len(dc.Networks); i++ {
+	// 	network := m.apiclient.NetworkingV1().Network().Get("0", metav1.GetOptions{})
+	// 	//
+	// 	if assembly.IPType == network.NetworkType {
+	// 		ip, err := newNetworkAllocatable.Allocate(ip)
+	// 		//TODO if got ip here then should append ip related data on assembly lables.
+	// 		//else flip the status of assembly "ip not available"
+	// 	}
+	// }
 
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
 	// randCount := rand.Intn(100)
@@ -421,14 +436,6 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 }
 
 func (v *VirtletManager) getDatacenter(id string) (*dcv1.Datacenter, error) {
-	dc, err := v.apiclient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
-	if err != nil {
-		return nil, err
-	}
-	return dc, nil
-}
-
-func getDatacenter(id string) (*dcv1.Datacenter, error) {
 	dc, err := v.apiclient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
