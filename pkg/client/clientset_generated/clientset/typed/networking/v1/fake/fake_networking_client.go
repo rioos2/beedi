@@ -12,7 +12,7 @@ type FakeNetworkingV1 struct {
 	*testing.Fake
 }
 
-func (c *FakeNetworkingV1) NetworkPolicies(namespace string) v1.NetworkPolicyInterface {
+func (c *FakeNetworkingV1) Network(namespace string) v1.NetworkInterface {
 	return &FakeNetworkPolicies{c, namespace}
 }
 
