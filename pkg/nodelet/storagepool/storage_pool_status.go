@@ -448,6 +448,7 @@ func (sps *StoragePoolServer) defaultStorageStatusFuncs() []func(*sv1.Storage) e
 		// withoutError(sps.setNodeVolumesInUseStatus),
 
 }
+}
 
 // // have to find based on which storage server packages installed in that storage node
 // func (sps *StoragePoolServer) getStorageTypes() []sv1.StorageType {

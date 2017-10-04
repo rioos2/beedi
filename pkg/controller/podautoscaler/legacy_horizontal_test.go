@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
 	autoscalingv1 "k8s.io/api/autoscaling/v1"

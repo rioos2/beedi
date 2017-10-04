@@ -16,7 +16,7 @@ package defaults
 // 	utiltesting "k8s.io/client-go/util/testing"
 // 	"gitlab.com/rioos/beedi/pkg/api"
 // 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-// 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+// 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 // 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 // 	latestschedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api/latest"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"

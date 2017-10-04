@@ -18,7 +18,7 @@ package install
 
 import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/quota"
 	"gitlab.com/rioos/beedi/pkg/quota/evaluator/core"
 )

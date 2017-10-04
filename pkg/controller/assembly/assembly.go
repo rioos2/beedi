@@ -9,9 +9,9 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/datacenter/v1"
-	// storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/storages/v1"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
+	// storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storages/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	// slisters "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
 	// dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"

@@ -11,7 +11,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	core "k8s.io/client-go/testing"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
 )
 

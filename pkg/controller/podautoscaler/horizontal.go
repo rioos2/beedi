@@ -11,7 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	autoscalingclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
 	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
-	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/autoscaling/v1"
+	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/autoscaling/v1"
 	autoscalinglisters "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	autoscalingv2 "k8s.io/api/autoscaling/v1"

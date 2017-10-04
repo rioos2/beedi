@@ -12,7 +12,7 @@ package deployment
 // 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 // 	"k8s.io/apimachinery/pkg/labels"
 // 	"k8s.io/apimachinery/pkg/types"
-// 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+// 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 // 	"gitlab.com/rioos/beedi/pkg/controller"
 // 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
 // 	controllerinstancetesting "gitlab.com/rioos/beedi/pkg/controller/instance/deployment/testing"

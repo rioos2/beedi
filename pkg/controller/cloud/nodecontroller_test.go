@@ -12,7 +12,7 @@ import (
 	"k8s.io/api/core/v1"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	fakecloud "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"
 	"gitlab.com/rioos/beedi/pkg/controller"

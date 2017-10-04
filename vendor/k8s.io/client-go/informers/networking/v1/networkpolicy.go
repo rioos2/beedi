@@ -31,13 +31,13 @@ import (
 )
 
 // NetworkInformer provides access to a shared informer and lister for
-// NetworkPolicies.
+// Networks.
 type NetworkInformer interface {
 	Informer() cache.SharedIndexInformer
 	Lister() v1.NetworkLister
 }
 
-type networkPolicyInformer struct {
+type networkInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
@@ -45,10 +45,10 @@ func newNetworkInformer(client rioos.Interface, resyncPeriod time.Duration) cach
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
-				return client.NetworkingV1().NetworkPolicies(meta_v1.NamespaceAll).List(options)
+				return client.NetworkingV1().Networks(meta_v1.NamespaceAll).List(options)
 			},
 			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
-				return client.NetworkingV1().NetworkPolicies(meta_v1.NamespaceAll).Watch(options)
+				return client.NetworkingV1().Networks(meta_v1.NamespaceAll).Watch(options)
 			},
 		},
 		&networking_v1.Network{},
@@ -59,10 +59,10 @@ func newNetworkInformer(client rioos.Interface, resyncPeriod time.Duration) cach
 	return sharedIndexInformer
 }
 
-func (f *networkPolicyInformer) Informer() cache.SharedIndexInformer {
+func (f *networkInformer) Informer() cache.SharedIndexInformer {
 	return f.factory.InformerFor(&networking_v1.Network{}, newNetworkInformer)
 }
 
-func (f *networkPolicyInformer) Lister() v1.NetworkLister {
+func (f *networkInformer) Lister() v1.NetworkLister {
 	return v1.NewNetworkLister(f.Informer().GetIndexer())
 }

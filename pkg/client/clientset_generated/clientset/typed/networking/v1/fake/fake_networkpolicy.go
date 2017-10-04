@@ -13,7 +13,7 @@ import (
 )
 
 // FakeNetworkPolicies implements NetworkInterface
-type FakeNetworkPolicies struct {
+type FakeNetworks struct {
 	Fake *FakeNetworkingV1
 	ns   string
 }
@@ -22,7 +22,7 @@ var networkpoliciesResource = schema.GroupVersionResource{Group: "networking.k8s
 
 var networkpoliciesKind = schema.GroupVersionKind{Group: "networking.k8s.io", Version: "v1", Kind: "Network"}
 
-func (c *FakeNetworkPolicies) Create(network *v1.Network) (result *v1.Network, err error) {
+func (c *FakeNetworks) Create(network *v1.Network) (result *v1.Network, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewCreateAction(networkpoliciesResource, c.ns, network), &v1.Network{})
 
@@ -32,7 +32,7 @@ func (c *FakeNetworkPolicies) Create(network *v1.Network) (result *v1.Network, e
 	return obj.(*v1.Network), err
 }
 
-func (c *FakeNetworkPolicies) Update(network *v1.Network) (result *v1.Network, err error) {
+func (c *FakeNetworks) Update(network *v1.Network) (result *v1.Network, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewUpdateAction(networkpoliciesResource, c.ns, network), &v1.Network{})
 
@@ -42,21 +42,21 @@ func (c *FakeNetworkPolicies) Update(network *v1.Network) (result *v1.Network, e
 	return obj.(*v1.Network), err
 }
 
-func (c *FakeNetworkPolicies) Delete(name string, options *meta_v1.DeleteOptions) error {
+func (c *FakeNetworks) Delete(name string, options *meta_v1.DeleteOptions) error {
 	_, err := c.Fake.
 		Invokes(testing.NewDeleteAction(networkpoliciesResource, c.ns, name), &v1.Network{})
 
 	return err
 }
 
-func (c *FakeNetworkPolicies) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
+func (c *FakeNetworks) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
 	action := testing.NewDeleteCollectionAction(networkpoliciesResource, c.ns, listOptions)
 
 	_, err := c.Fake.Invokes(action, &v1.NetworkList{})
 	return err
 }
 
-func (c *FakeNetworkPolicies) Get(name string, options meta_v1.GetOptions) (result *v1.Network, err error) {
+func (c *FakeNetworks) Get(name string, options meta_v1.GetOptions) (result *v1.Network, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewGetAction(networkpoliciesResource, c.ns, name), &v1.Network{})
 
@@ -66,7 +66,7 @@ func (c *FakeNetworkPolicies) Get(name string, options meta_v1.GetOptions) (resu
 	return obj.(*v1.Network), err
 }
 
-func (c *FakeNetworkPolicies) List(opts meta_v1.ListOptions) (result *v1.NetworkList, err error) {
+func (c *FakeNetworks) List(opts meta_v1.ListOptions) (result *v1.NetworkList, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewListAction(networkpoliciesResource, networkpoliciesKind, c.ns, opts), &v1.NetworkList{})
 
@@ -88,14 +88,14 @@ func (c *FakeNetworkPolicies) List(opts meta_v1.ListOptions) (result *v1.Network
 }
 
 // Watch returns a watch.Interface that watches the requested network.
-func (c *FakeNetworkPolicies) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
+func (c *FakeNetworks) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
 		InvokesWatch(testing.NewWatchAction(networkpoliciesResource, c.ns, opts))
 
 }
 
 // Patch applies the patch and returns the patched network.
-func (c *FakeNetworkPolicies) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Network, err error) {
+func (c *FakeNetworks) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Network, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewPatchSubresourceAction(networkpoliciesResource, c.ns, name, data, subresources...), &v1.Network{})
 

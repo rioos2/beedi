@@ -14,7 +14,7 @@ import (
 
 	"k8s.io/apiserver/pkg/server/healthz"
 
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/controller"

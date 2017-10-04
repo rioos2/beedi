@@ -7,7 +7,7 @@ import (
   "time"
 	"math/rand"
   "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-  informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+  informers "gitlab.com/rioos/beedi/pkg/client/informers"
   "gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
   "github.com/golang/glog"
   "gitlab.com/rioos/beedi/pkg/nodelet/storagepool"

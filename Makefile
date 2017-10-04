@@ -104,6 +104,7 @@ _out_dir:
 	$(MKDIR_P) $(OUT_DIR)
 
 _out_dir_clean:
+	rm -rf ~/.go
 	$(RM_DIR) $(OUT_DIR)
 
 _rio_beedi:

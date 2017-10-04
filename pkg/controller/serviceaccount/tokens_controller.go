@@ -19,7 +19,7 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	listersv1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	"gitlab.com/rioos/beedi/pkg/controller"

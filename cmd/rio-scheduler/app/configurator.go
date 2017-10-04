@@ -7,8 +7,8 @@ import (
 	"io/ioutil"
 	"os"
 
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/extensions/v1beta1"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/cmd/rio-scheduler/app/options"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

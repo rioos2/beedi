@@ -30,7 +30,7 @@ import (
 	ktesting "k8s.io/client-go/testing"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/fake"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 )
 
 type sortedServices []*api.Service

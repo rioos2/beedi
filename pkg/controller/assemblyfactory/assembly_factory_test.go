@@ -35,7 +35,7 @@ import (
 	// 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	// 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
 	// 	fakeclientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	// 	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	// 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	// 	"gitlab.com/rioos/beedi/pkg/controller"
 	// 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 )

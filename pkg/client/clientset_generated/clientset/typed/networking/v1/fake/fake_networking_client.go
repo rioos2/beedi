@@ -12,8 +12,8 @@ type FakeNetworkingV1 struct {
 	*testing.Fake
 }
 
-func (c *FakeNetworkingV1) Network(namespace string) v1.NetworkInterface {
-	return &FakeNetworkPolicies{c, namespace}
+func (c *FakeNetworkingV1) Network() v1.NetworkInterface {
+	return &FakeNetworks{c, ""}
 }
 
 // RESTClient returns a RESTClient that is used to communicate
