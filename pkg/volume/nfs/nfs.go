@@ -36,6 +36,8 @@ func ProbeVolumePlugins(volumeConfig volume.VolumeConfig) []volume.VolumePlugin 
 type nfsPlugin struct {
 	host   volume.VolumeHost
 	config volume.VolumeConfig
+	supportServer bool
+	supportClient bool
 }
 
 var _ volume.VolumePlugin = &nfsPlugin{}

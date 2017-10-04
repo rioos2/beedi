@@ -208,6 +208,11 @@ func (sps *StoragePoolServer) syncStorageStatus() {
 	}
 }
 
+
+func (sps *StoragePoolServer) getNodeStorageServers() {
+  
+}
+
 // updateStorageStatus updates node status to master with retries.
 func (sps *StoragePoolServer) updateStorageStatus() error {
 	for i := 0; i < statusUpdateRetries; i++ {
