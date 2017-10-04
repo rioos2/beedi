@@ -12,7 +12,7 @@ import (
 	core "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core"
 	extensions "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/extensions"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/internalinterfaces"
-	networking "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/networking"
+	// networking "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/networking"
 	policy "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/policy"
 	rbac "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/rbac"
 	settings "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/settings"
@@ -112,7 +112,7 @@ type SharedInformerFactory interface {
 	Certificates() certificates.Interface
 	Core() core.Interface
 	Extensions() extensions.Interface
-	Networking() networking.Interface
+	// Networking() networking.Interface
 	Policy() policy.Interface
 	Rbac() rbac.Interface
 	Settings() settings.Interface
@@ -144,9 +144,9 @@ func (f *sharedInformerFactory) Extensions() extensions.Interface {
 	return extensions.New(f)
 }
 
-func (f *sharedInformerFactory) Networking() networking.Interface {
-	return networking.New(f)
-}
+// func (f *sharedInformerFactory) Networking() networking.Interface {
+// 	return networking.New(f)
+// }
 
 func (f *sharedInformerFactory) Policy() policy.Interface {
 	return policy.New(f)

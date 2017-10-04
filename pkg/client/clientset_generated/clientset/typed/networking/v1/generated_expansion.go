@@ -2,4 +2,4 @@
 
 package v1
 
-type NetworkPolicyExpansion interface{}
+type NetworkExpansion interface{}
