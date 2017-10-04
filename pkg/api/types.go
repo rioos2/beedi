@@ -50,22 +50,22 @@ type ObjectMeta struct {
 	// automatically. Name is primarily intended for creation idempotence and configuration
 	// definition.
 	// +optional
-	Name string
-	GenerateName string
-	Namespace string
-	SelfLink string
-	UID types.UID
-	ResourceVersion string
-	Generation int64
-	CreationTimestamp metav1.Time
-	DeletionTimestamp *metav1.Time
+	Name                       string
+	GenerateName               string
+	Namespace                  string
+	SelfLink                   string
+	UID                        types.UID
+	ResourceVersion            string
+	Generation                 int64
+	CreationTimestamp          metav1.Time
+	DeletionTimestamp          *metav1.Time
 	DeletionGracePeriodSeconds *int64
-	Labels map[string]string
-	Annotations map[string]string
-	OwnerReferences []metav1.OwnerReference
-	Initializers *metav1.Initializers
-	Finalizers []string
-	ClusterName string
+	Labels                     map[string]string
+	Annotations                map[string]string
+	OwnerReferences            []metav1.OwnerReference
+	Initializers               *metav1.Initializers
+	Finalizers                 []string
+	ClusterName                string
 }
 
 const (
@@ -90,7 +90,7 @@ type Assembly struct {
 
 	Id string `json:"id,omitempty"`
 
-  ParentId string `json:"parent_id,omitempty"`
+	ParentId string `json:"parent_id,omitempty"`
 
 	URI string `json:"uri,omitempty"`
 
@@ -114,13 +114,13 @@ type Assembly struct {
 	Spec *AssemblySpec `json:"spec,omitempty"`
 
 	/*MEGAM*/
- //	UpdatedAt metav1.Time `json:"updated_at"`
+	//	UpdatedAt metav1.Time `json:"updated_at"`
 
- //	CreatedAt metav1.Time `json:"created_at"`
+	//	CreatedAt metav1.Time `json:"created_at"`
 
- 	UpdatedAt string `json:"updated_at"`
+	UpdatedAt string `json:"updated_at"`
 
- 	CreatedAt string `json:"created_at"`
+	CreatedAt string `json:"created_at"`
 }
 
 type JsonPair struct {
@@ -131,9 +131,8 @@ type JsonPair struct {
 type JsonPairs []*JsonPair
 
 type AssemblySpec struct {
-
 	AssemblyFactory *AssemblyFactory
-  /*MEGAM*/
+	/*MEGAM*/
 	Affinity *Affinity `json:"affinity,omitempty"`
 
 	Tolerations []Toleration `json:"tolerations,omitempty"`
@@ -168,7 +167,7 @@ type AssemblyFactory struct {
 
 	Tags []string `json:"tags,omitempty"`
 
-	Replicas  int `json:"replicas,omitempty"`
+	Replicas int `json:"replicas,omitempty"`
 
 	Properties *Properties `json:"properties,omitempty"`
 
@@ -192,33 +191,33 @@ type AssemblyFactory struct {
 }
 
 type AssemblyFactoryStatus struct {
-	Phase   AssemblyFactoryPhase `json:"phase,omitempty"`
-	Message    string `json:"message,omitempty"`
-	Reason string `json:"reason,omitempty"`
-  Conditions []AssemblyFactoryCondition `json:"conditions,omitempty"`
+	Phase      AssemblyFactoryPhase       `json:"phase,omitempty"`
+	Message    string                     `json:"message,omitempty"`
+	Reason     string                     `json:"reason,omitempty"`
+	Conditions []AssemblyFactoryCondition `json:"conditions,omitempty"`
 }
 
-type 	AssemblyFactoryCondition struct {
-	Type AssemblyFactoryConditionType  `json:"conditionType,omitempty"`
+type AssemblyFactoryCondition struct {
+	Type AssemblyFactoryConditionType `json:"conditionType,omitempty"`
 
 	//ReadyReplicas int32                `json:"phase,omitempty"`
 
 	//AvailableReplicas int32       `json:"phase,omitempty"`
 
-	Status ConditionStatus   `json:"status,omitempty"`
+	Status ConditionStatus `json:"status,omitempty"`
 	// +optional
 	//LastProbeTime metav1.Time  `json:"phase,omitempty"`
 	// +optional
 	//LastTransitionTime metav1.Time  `json:"lastTransitionTime,omitempty"`
 
 	// +optional
-	LastProbeTime string  `json:"lastProbeTime,omitempty"`
+	LastProbeTime string `json:"lastProbeTime,omitempty"`
 	// +optional
-	LastTransitionTime string  `json:"lastTransitionTime,omitempty"`
+	LastTransitionTime string `json:"lastTransitionTime,omitempty"`
 	// +optional
-	Reason string  `json:"reason,omitempty"`
+	Reason string `json:"reason,omitempty"`
 	// +optional
-	Message string  `json:"message,omitempty"`
+	Message string `json:"message,omitempty"`
 }
 
 const (
@@ -228,50 +227,47 @@ const (
 	HDD_HOURLY_COST string = "hdd_cost_hour"
 )
 
-
-
 type Plan struct {
-	Name        string         `json:"name"`
-	Description string				 `json:"description"`
-	Tags        []string       `json:"tags"`
-	Origin      string         `json:"origin"`
-	Artifacts   Artifacts      `json:"artifacts"`
-	Services    []PlanService  `json:"services"`
+	Name        string        `json:"name"`
+	Description string        `json:"description"`
+	Tags        []string      `json:"tags"`
+	Origin      string        `json:"origin"`
+	Artifacts   Artifacts     `json:"artifacts"`
+	Services    []PlanService `json:"services"`
 }
 
 type Artifacts struct {
-
 }
 
 type PlanService struct {
-	Name            string            `json:"name"`
-	Description     string            `json:"description"`
-	Href            string            `json:"href"`
-	Characteristics []Characteristic  `json:"characteristics"`
+	Name            string           `json:"name"`
+	Description     string           `json:"description"`
+	Href            string           `json:"href"`
+	Characteristics []Characteristic `json:"characteristics"`
 }
 
 type Characteristic struct {
-	Type CharacteristicType   `json:"type"`
-	Value string              `json:"value"`
+	Type  CharacteristicType `json:"type"`
+	Value string             `json:"value"`
 }
 
 type CharacteristicType string
 
 const (
 	PlanProviderName CharacteristicType = "org.megam.vm::provided_by"
-	PlanOSVersion  CharacteristicType = "org.megam.vm::os_version"
+	PlanOSVersion    CharacteristicType = "org.megam.vm::os_version"
 )
 
 type ComponentCollection struct {
-	Flavor   Flavor  `json:"flavor"`
+	Flavor   Flavor   `json:"flavor"`
 	Networks Networks `json:"network"`
 }
 
 type Networks struct {
 	PrivateIPV4 string `json:"private_ipv4"`
 	PrivateIPV6 string `json:"private_ipv6"`
-	PublicIPV4 string `json:"public_ipv4"`
-	PublicIPV6 string `json:"public_ipv6"`
+	PublicIPV4  string `json:"public_ipv4"`
+	PublicIPV6  string `json:"public_ipv6"`
 }
 
 type Flavor struct {
@@ -290,10 +286,10 @@ type Flavor struct {
 }
 
 type OperationSettings struct {
-	NodeSelector  map[string]string  `json:"nodeselector,omitempty"`
-	Priority      int32              `json:"priority,omitempty"`
-	NodeName      string             `json:"nodename,omitempty"`
-	RestartPolicy bool               `json:"restartpolicy,omitempty"`
+	NodeSelector  map[string]string `json:"nodeselector,omitempty"`
+	Priority      int32             `json:"priority,omitempty"`
+	NodeName      string            `json:"nodename,omitempty"`
+	RestartPolicy bool              `json:"restartpolicy,omitempty"`
 }
 
 type Properties struct {
@@ -304,11 +300,11 @@ type Properties struct {
 }
 
 type AssemblyStatus struct {
-	InstanceID    string								`json:"instance_id"`
-	Phase         AssemblyPhase					`json:"phase"`
-	Message       string								`json:"message"`
-	Reason        string								`json:"reason"`
-	Conditions    []AssemblyCondition		`json:"conditions"`
+	InstanceID string              `json:"instance_id"`
+	Phase      AssemblyPhase       `json:"phase"`
+	Message    string              `json:"message"`
+	Reason     string              `json:"reason"`
+	Conditions []AssemblyCondition `json:"conditions"`
 }
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
@@ -367,6 +363,7 @@ type PreferAvoidAssemblysEntry struct {
 	// +optional
 	Message string
 }
+
 // Describes the class of pods that should avoid this node.
 // Exactly one field should be set.
 type AssemblySignature struct {
@@ -374,7 +371,6 @@ type AssemblySignature struct {
 	// +optional
 	AssemblyController *metav1.OwnerReference
 }
-
 
 const (
 	PRIVATE_IPV4 string = "private_ipv4"
@@ -421,7 +417,6 @@ type OneInstanceSource struct {
 	ClusterId string
 	// Region also in the sense Opennebula/Aws zone
 	Region string
-
 }
 
 // The below types are used by kube_client and api_server.
@@ -500,6 +495,7 @@ type InstanceStatus struct {
 
 // PodPhase is a label for the condition of a pod at the current time.
 type AssemblyFactoryPhase string
+
 // These are the valid statuses of pods.
 const (
 	// PodPending means the pod has been accepted by the system, but one or more of the containers
@@ -508,11 +504,8 @@ const (
 	AssemblyFactoryPending AssemblyFactoryPhase = "pending"
 
 	AssemblyFactoryInitializing AssemblyFactoryPhase = "initializing"
- AssemblyFactoryInitializied AssemblyFactoryPhase = "initializied"
-
-
+	AssemblyFactoryInitializied AssemblyFactoryPhase = "initializied"
 )
-
 
 // PodPhase is a label for the condition of a pod at the current time.
 type AssemblyPhase string
@@ -570,20 +563,20 @@ const (
 )
 
 type AssemblyCondition struct {
-	ConditionType AssemblyConditionType   `json:"conditionType"`
+	ConditionType AssemblyConditionType `json:"conditionType"`
 
-	Status ConditionStatus				`json:"status"`
+	Status ConditionStatus `json:"status"`
 	/*MEGAM*/
 	// +optional
 	//LastProbeTime metav1.Time
-	LastProbeTime string					`json:"lastProbeTime"`
+	LastProbeTime string `json:"lastProbeTime"`
 	// +optional
 	//LastTransitionTime metav1.Time
-	LastTransitionTime string			`json:"lastTransitionTime"`
+	LastTransitionTime string `json:"lastTransitionTime"`
 	// +optional
-	Reason string									`json:"reason"`
+	Reason string `json:"reason"`
 	// +optional
-	Message string								`json:"message"`
+	Message string `json:"message"`
 }
 
 // A node selector represents the union of the results of one or more label queries
@@ -630,9 +623,6 @@ const (
 	CloudSelectorOpLt           CloudSelectorOperator = "Lt"
 )
 
-
-
-
 // Defines a set of pods (namely those matching the labelSelector
 // relative to the given namespace(s)) that this pod should be
 // co-located (affinity) or not co-located (anti-affinity) with,
@@ -656,7 +646,6 @@ type AssemblyAffinityTerm struct {
 	// +optional
 	TopologyKey string `json:"topologyKey,omitempty" protobuf:"bytes,3,opt,name=topologyKey"`
 }
-
 
 // Assembly affinity is a group of inter pod affinity scheduling rules.
 type AssemblyAffinity struct {
@@ -734,7 +723,6 @@ type WeightedAssemblyAffinityTerm struct {
 	// Required. A pod affinity term, associated with the corresponding weight.
 	AssemblyAffinityTerm AssemblyAffinityTerm `json:"podAffinityTerm" protobuf:"bytes,2,opt,name=podAffinityTerm"`
 }
-
 
 // Volume represents a named volume in a pod that may be accessed by any containers in the pod.
 type Volume struct {
@@ -2445,8 +2433,6 @@ type Affinity struct {
 	// Describes pod anti-affinity scheduling rules (e.g. avoid putting this pod in the same node, zone, etc. as some other pod(s)).
 	// +optional
 	AssemblyAntiAffinity *AssemblyAntiAffinity
-
-
 }
 
 // Pod affinity is a group of inter pod affinity scheduling rules.
@@ -4245,6 +4231,10 @@ type Secret struct {
 	// +optional
 	Data map[string]string `json:"data,omitempty"`
 
+	// Used to facilitate programmatic handling of secret data.
+	// +optional
+	Type SecretType `json:"type"`
+
 	CreatedAt string `json:"created_at,omitempty"`
 }
 
@@ -4259,19 +4249,19 @@ const (
 	// SecretTypeServiceAccountToken contains a token that identifies a service account to the API
 	//
 	// Required fields:
-	// - Secret.Annotations["kubernetes.io/service-account.name"] - the name of the ServiceAccount the token identifies
-	// - Secret.Annotations["kubernetes.io/service-account.uid"] - the UID of the ServiceAccount the token identifies
+	// - Secret.Annotations["rio.digital/service-account.name"] - the name of the ServiceAccount the token identifies
+	// - Secret.Annotations["rio.digital/service-account.uid"] - the UID of the ServiceAccount the token identifies
 	// - Secret.Data["token"] - a token that identifies the service account to the API
-	SecretTypeServiceAccountToken SecretType = "kubernetes.io/service-account-token"
+	SecretTypeServiceAccountToken SecretType = "rio.digital/service-account-token"
 
 	// ServiceAccountNameKey is the key of the required annotation for SecretTypeServiceAccountToken secrets
-	ServiceAccountNameKey = "kubernetes.io/service-account.name"
+	ServiceAccountNameKey = "rio.digital/service-account.name"
 	// ServiceAccountUIDKey is the key of the required annotation for SecretTypeServiceAccountToken secrets
-	ServiceAccountUIDKey = "kubernetes.io/service-account.uid"
+	ServiceAccountUIDKey = "rio.digital/service-account.uid"
 	// ServiceAccountTokenKey is the key of the required data for SecretTypeServiceAccountToken secrets
 	ServiceAccountTokenKey = "token"
-	// ServiceAccountKubeconfigKey is the key of the optional kubeconfig data for SecretTypeServiceAccountToken secrets
-	ServiceAccountKubeconfigKey = "kubernetes.kubeconfig"
+	// ServiceAccountRioconfigKey is the key of the optional kubeconfig data for SecretTypeServiceAccountToken secrets
+	ServiceAccountRioconfigKey = "rioos.rioconfig"
 	// ServiceAccountRootCAKey is the key of the optional root certificate authority for SecretTypeServiceAccountToken secrets
 	ServiceAccountRootCAKey = "ca.crt"
 	// ServiceAccountNamespaceKey is the key of the optional namespace to use as the default for namespaced API calls
@@ -4300,7 +4290,7 @@ const (
 	// Required at least one of fields:
 	// - Secret.Data["username"] - username used for authentication
 	// - Secret.Data["password"] - password or token needed for authentication
-	SecretTypeBasicAuth SecretType = "kubernetes.io/basic-auth"
+	SecretTypeBasicAuth SecretType = "rio.digital/basic-auth"
 
 	// BasicAuthUsernameKey is the key of the username for SecretTypeBasicAuth secrets
 	BasicAuthUsernameKey = "username"
@@ -4311,7 +4301,7 @@ const (
 	//
 	// Required field:
 	// - Secret.Data["ssh-privatekey"] - private SSH key needed for authentication
-	SecretTypeSSHAuth SecretType = "kubernetes.io/ssh-auth"
+	SecretTypeSSHAuth SecretType = "rio.digital/ssh-auth"
 
 	// SSHAuthPrivateKey is the key of the required SSH private key for SecretTypeSSHAuth secrets
 	SSHAuthPrivateKey = "ssh-privatekey"
@@ -4324,7 +4314,7 @@ const (
 	// - Secret.Data["tls.key"] - TLS private key.
 	//   Secret.Data["tls.crt"] - TLS certificate.
 	// TODO: Consider supporting different formats, specifying CA/destinationCA.
-	SecretTypeTLS SecretType = "kubernetes.io/tls"
+	SecretTypeTLS SecretType = "rio.digital/tls"
 
 	// TLSCertKey is the key for tls certificates in a TLS secret.
 	TLSCertKey = "tls.crt"

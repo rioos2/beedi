@@ -151,9 +151,6 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	case len(content.ContentType) > 0:
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
-  r.SetHeader("Authorization", "Bearer kmKPcCfkpTbUATNBLv")
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam.io")
-
 	return r
 }
 

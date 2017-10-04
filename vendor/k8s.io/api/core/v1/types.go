@@ -239,7 +239,7 @@ type Assembly struct {
 
 	Id string `json:"id"`
 
- 	ParentId string `json:"parent_id"`
+	ParentId string `json:"parent_id"`
 
 	URI string `json:"uri"`
 
@@ -402,9 +402,9 @@ type Artifacts struct {
 }
 
 type PlanService struct {
-	Name            string           `json:"name,omitempty"`
-	Description     string           `json:"description,omitempty"`
-	Href            string           `json:"href,omitempty"`
+	Name            string            `json:"name,omitempty"`
+	Description     string            `json:"description,omitempty"`
+	Href            string            `json:"href,omitempty"`
 	Characteristics map[string]string `json:"characteristics,omitempty"`
 }
 
@@ -714,10 +714,9 @@ const (
 
 	AssemblyBootstrapped AssemblyPhase = "Bootstrapped"
 
-  AssemblyUpgradeFailed AssemblyPhase = "AssemblyUpgradeFailed"
+	AssemblyUpgradeFailed AssemblyPhase = "AssemblyUpgradeFailed"
 
 	AssemblySecretGetFailed AssemblyPhase = "AssemblySecretGetFailed"
-
 )
 
 type AssemblyConditionType string
@@ -4932,6 +4931,10 @@ type Secret struct {
 	// +optional
 	Data map[string]string `json:"data,omitempty"`
 
+	// Used to facilitate programmatic handling of secret data.
+	// +optional
+	Type SecretType `json:"type"`
+
 	CreatedAt string `json:"created_at,omitempty"`
 }
 
@@ -4946,19 +4949,19 @@ const (
 	// SecretTypeServiceAccountToken contains a token that identifies a service account to the API
 	//
 	// Required fields:
-	// - Secret.Annotations["kubernetes.io/service-account.name"] - the name of the ServiceAccount the token identifies
-	// - Secret.Annotations["kubernetes.io/service-account.uid"] - the UID of the ServiceAccount the token identifies
+	// - Secret.Annotations["rio.digital/service-account.name"] - the name of the ServiceAccount the token identifies
+	// - Secret.Annotations["rio.digital/service-account.uid"] - the UID of the ServiceAccount the token identifies
 	// - Secret.Data["token"] - a token that identifies the service account to the API
-	SecretTypeServiceAccountToken SecretType = "kubernetes.io/service-account-token"
+	SecretTypeServiceAccountToken SecretType = "rio.digital/service-account-token"
 
 	// ServiceAccountNameKey is the key of the required annotation for SecretTypeServiceAccountToken secrets
-	ServiceAccountNameKey = "kubernetes.io/service-account.name"
+	ServiceAccountNameKey = "rio.digital/service-account.name"
 	// ServiceAccountUIDKey is the key of the required annotation for SecretTypeServiceAccountToken secrets
-	ServiceAccountUIDKey = "kubernetes.io/service-account.uid"
+	ServiceAccountUIDKey = "rio.digital/service-account.uid"
 	// ServiceAccountTokenKey is the key of the required data for SecretTypeServiceAccountToken secrets
 	ServiceAccountTokenKey = "token"
-	// ServiceAccountKubeconfigKey is the key of the optional kubeconfig data for SecretTypeServiceAccountToken secrets
-	ServiceAccountKubeconfigKey = "kubernetes.kubeconfig"
+	// ServiceAccountRioconfigKey is the key of the optional kubeconfig data for SecretTypeServiceAccountToken secrets
+	ServiceAccountRioconfigKey = "rioos.rioconfig"
 	// ServiceAccountRootCAKey is the key of the optional root certificate authority for SecretTypeServiceAccountToken secrets
 	ServiceAccountRootCAKey = "ca.crt"
 	// ServiceAccountNamespaceKey is the key of the optional namespace to use as the default for namespaced API calls
@@ -4987,7 +4990,7 @@ const (
 	// Required at least one of fields:
 	// - Secret.Data["username"] - username used for authentication
 	// - Secret.Data["password"] - password or token needed for authentication
-	SecretTypeBasicAuth SecretType = "kubernetes.io/basic-auth"
+	SecretTypeBasicAuth SecretType = "rio.digital/basic-auth"
 
 	// BasicAuthUsernameKey is the key of the username for SecretTypeBasicAuth secrets
 	BasicAuthUsernameKey = "username"
@@ -4998,7 +5001,7 @@ const (
 	//
 	// Required field:
 	// - Secret.Data["ssh-privatekey"] - private SSH key needed for authentication
-	SecretTypeSSHAuth SecretType = "kubernetes.io/ssh-auth"
+	SecretTypeSSHAuth SecretType = "rio.digital/ssh-auth"
 
 	// SSHAuthPrivateKey is the key of the required SSH private key for SecretTypeSSHAuth secrets
 	SSHAuthPrivateKey = "ssh-privatekey"
@@ -5010,7 +5013,7 @@ const (
 	// - Secret.Data["tls.key"] - TLS private key.
 	//   Secret.Data["tls.crt"] - TLS certificate.
 	// TODO: Consider supporting different formats, specifying CA/destinationCA.
-	SecretTypeTLS SecretType = "kubernetes.io/tls"
+	SecretTypeTLS SecretType = "rio.digital/tls"
 
 	// TLSCertKey is the key for tls certificates in a TLS secert.
 	TLSCertKey = "tls.crt"
