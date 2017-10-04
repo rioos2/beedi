@@ -36,8 +36,6 @@ func ProbeVolumePlugins(volumeConfig volume.VolumeConfig) []volume.VolumePlugin 
 type nfsPlugin struct {
 	host   volume.VolumeHost
 	config volume.VolumeConfig
-	supportServer bool
-	supportClient bool
 }
 
 var _ volume.VolumePlugin = &nfsPlugin{}
@@ -72,6 +70,8 @@ func (plugin *nfsPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
 		volumeSource.Server,
 		volumeSource.Path), nil
 }
+
+
 
 func (plugin *nfsPlugin) CanSupport(spec *volume.Spec) bool {
 	return (spec.PersistentVolume != nil && spec.PersistentVolume.Spec.NFS != nil) ||
@@ -175,6 +175,7 @@ type nfs struct {
 	volName string
 	pod     *v1.Pod
 	storage *sv1.Storage
+	storagePool *sv1.StoragePool
 	mounter mount.Interface
 	cloner clone.Interface
 	plugin  *nfsPlugin
@@ -207,6 +208,22 @@ func (nfsMounter *nfsMounter) CanMount() error {
 	}
 	return nil
 }
+
+//** RioOS ** have to find common linux check command */
+// Checks prior to mount operations to verify that the required components (binaries, etc.)
+// to mount the volume are available on the underlying node.
+// If not, it returns an error
+func (nfsMounter *nfsMounter) CanServe() error {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("/bin/ls", "/etc/init.d/nfs-kernel-server").CombinedOutput(); err != nil {
+			return fmt.Errorf("Required binary /etc/init.d/nfs-kernel-server is missing")
+		}
+	}
+	return nil
+}
+
 
 type nfsMounter struct {
 	*nfs
@@ -289,6 +306,8 @@ func (n *nfsMounter) Connect() (bool, error) {
 	return true, nil
 }
 
+
+
 func (n *nfsMounter) Clone(image, vmdisk, id string) (string, error)  {
 	dest := n.getDestinationPath(vmdisk, id)
 	if err := n.cloner.Clone(n.getSourcePath(image), dest); err != nil {
@@ -296,6 +315,69 @@ func (n *nfsMounter) Clone(image, vmdisk, id string) (string, error)  {
 	}
   return dest, nil
 }
+
+
+func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
+  disks := []string{}
+	for _, disk := range stgPool.StorageInfo.Disks {
+		if disk.Disk != "" && disk.Point == "" {
+        disks = append(disks, disk.Disk)
+		}
+	}
+	return disks
+}
+
+func (b *nfsMounter) DiskCluster() error {
+	disks := b.filterDisks(b.storagePool)
+	if len(disks) < 1 {
+    return fmt.Errorf("no free disk avail in pool")
+	}
+	dir := b.exportPath
+	notMnt, err := b.mounter.IsLikelyNotMountPoint(dir)
+	if !notMnt {
+		glog.V(4).Infof("NFS mount set up: %s %v %v", dir, !notMnt, err)
+		return nil
+	}
+
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+
+	if err := os.MkdirAll(dir, 0750); err != nil {
+		return err
+	}
+	source := fmt.Sprintf("%s", disks[0])
+	options := []string{}
+	err = b.mounter.Mount(source, dir, "", options)
+	if err != nil {
+		notMnt, mntErr := b.mounter.IsLikelyNotMountPoint(dir)
+		if mntErr != nil {
+			glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
+			return err
+		}
+		if !notMnt {
+			if mntErr = b.mounter.Unmount(dir); mntErr != nil {
+				glog.Errorf("Failed to unmount: %v", mntErr)
+				return err
+			}
+			notMnt, mntErr := b.mounter.IsLikelyNotMountPoint(dir)
+			if mntErr != nil {
+				glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
+				return err
+			}
+			if !notMnt {
+				// This is very odd, we don't expect it.  We'll try again next sync loop.
+				glog.Errorf("%s is still mounted, despite call to unmount().  Will try again next sync loop.", dir)
+				return err
+			}
+		}
+		os.Remove(dir)
+		return err
+	}
+  return nil
+}
+
+
 
 func (n *nfsMounter) getSourcePath(source string) string {
 	return n.exportPath +  "/" +n.poolId + "/" + ImagePathSuffix  + source
@@ -329,7 +411,9 @@ func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, mounter mount.I
 		nfs: &nfs{
 			volName: spec.Name(),
 			mounter: mounter,
-			cloner: cloner,
+			cloner:  cloner,
+			storage: spec.Storage,
+			storagePool: spec.StoragePool,
 			plugin:  plugin,
 		},
 		poolId: spec.StoragePool.Id,

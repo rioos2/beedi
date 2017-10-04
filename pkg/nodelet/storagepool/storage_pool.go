@@ -5,7 +5,7 @@ package storagepool
 import (
 	"fmt"
 	"time"
-	// "strings"
+	"strings"
 	"net"
 
 	"github.com/golang/glog"
@@ -69,6 +69,8 @@ type StoragePoolServer struct {
 	statusUpdateFrequency  time.Duration
 
 	registerStorage  bool
+
+	storageType  sv1.StorageType
 
 	hostIP  string
 
@@ -207,7 +209,7 @@ func (sp *StoragePoolServer) processNextWorkItem() bool {
 }
 
 func (ac *StoragePoolServer) syncStoragePool(key string) error {
-	glog.V(4).Infof("sync assembly (%s) for assembly controller",key)
+	glog.V(4).Infof("sync stroage pool (%s) for storagepool controller",key)
 	// /*namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	// if err != nil {
 	// 	return err
@@ -215,102 +217,86 @@ func (ac *StoragePoolServer) syncStoragePool(key string) error {
 	//
 	// /*MEGAM*/
 	// /* when we get assemblies filter by namespace then using following lister*/
-	// storage, err := sp.storagePoolLister.Storages(namespace).Get(name)
-	// storage, err := ac.storagePoolLister.Get(key)
-	// if err != nil {
-	// 	return err
-	// }
-	//
-	// if storage.Status.Phase == sv1.StorageInitializing {
-	//
-	// 	dest, err := ac.createStorageStorage(assembly)
-	// 	if err != nil {
-	// 		glog.V(4).Infof("Error create assembly (%s) storage : %v ",assembly.Name, err)
-	// 		cond := &sv1.Condition{
-	// 			ConditionType: sv1.StorageReady,
-	// 			Status: sv1.ConditionFalse,
-	// 			Message: "error creating vm storage",
-	// 			Reason: err.Error(),
-	// 		}
-  //     if err := ac.UpdateStorageConditionStatus(storage, cond); err != nil {
-	// 		  glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",storage.Name, cond.ConditionType, err)
-	// 			return err
-	// 		}
-	// 		return err
-	// 	}
-	// 	vols := make([]sv1.Disk, 0)
-	// 	val := len(sv1.Storage.StorageInfo.Disks)
-	// 	vol := sv1.Disk{Disk: "/dev/sdb1"}
-	// 	if val > 0 {
-	// 		sv1.Storage.StorageInfo.Disks = append(sv1.Storage.StorageInfo.Disks, vol)
-	// 	} else {
-	// 		vols = append(vols, vol)
-	// 		sv1.Storage.StorageInfo.Disks = vols
-	// 	}
-	//
-	//  storage.ObjectMeta.Labels = map[string]string{"root-disk": dest}
-	//  storage.Status.Phase = sv1.StorageLaunchable
-  //  cond := &sv1.Condition{
-	// 		ConditionType: sv1.StorageReady,
-	// 		Status: sv1.ConditionTrue,
-	// 		Message: "Storage connector created",
-	// 		Reason: "Storage connector Available",
-	// 	}
-	// 	err = ac.UpdateStorageConditionStatus(storage, cond)
-	// 	if err != nil {
-	// 		glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",storage.Name, cond.ConditionType, err)
-	// 	}
-	//
-	// 	err = ac.updateStoragePoolAPI(storage)
-	// 	if err != nil {
-	// 		glog.V(4).Infof("Error updating assembly (%s) : %v ",storage.Name, err)
-	// 	}
-	// 	return nil
-	// }
+	// storage, err := sp.storagePoolLister.StoragePools(namespace).Get(name)
+	storage, err := ac.storagePoolLister.Get(key)
+	if err != nil {
+		return err
+	}
+
+	if storage.Status.Phase == string(sv1.StoragePoolInitializing) && storage.ConnectorId == ac.apiStorageConnectorId {
+
+		err = ac.createStoragePool(storage)
+		if err != nil {
+			glog.V(4).Infof("Error create storagepool (%s) storage : %v ",storage.Name, err)
+			cond := &sv1.Condition{
+				ConditionType: sv1.StorageReady,
+				Status: sv1.ConditionFalse,
+				Message: "error creating vm storage storage pool",
+				Reason: err.Error(),
+			}
+      if err := ac.UpdateStorageConditionStatus(storage, cond); err != nil {
+			  glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",storage.Name, cond.ConditionType, err)
+				return err
+			}
+			return err
+		}
+
+	 storage.Status.Phase = string(sv1.StoragePoolReady)
+   cond := &sv1.Condition{
+			ConditionType: sv1.StorageReady,
+			Status: sv1.ConditionTrue,
+			Message: "Storage Pool created",
+			Reason: "Storage Pool Available",
+		}
+		err = ac.UpdateStorageConditionStatus(storage, cond)
+		if err != nil {
+			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",storage.Name, cond.ConditionType, err)
+		}
+
+		err = ac.updateStoragePoolAPI(storage)
+		if err != nil {
+			glog.V(4).Infof("Error updating assembly (%s) : %v ",storage.Name, err)
+		}
+		return nil
+	}
 
 	return nil
 }
 
-func (ac *StoragePoolServer) createStorageStorage(storagepool *sv1.StoragePool) (string , error) {
+func (ac *StoragePoolServer) createStoragePool(stgPool *sv1.StoragePool) error {
 	// region := assembly.Region()
 	// dc, err := ac.getDatacenter(region)
 	// if err != nil {
 	// 	glog.V(4).Infof("****************getDC******cannot find**************%s ",region)
-	// 	return "", err
+	// 	return  err
 	// }
 	// storageId := dc.Storage
 	// storage, err := ac.getStorage(storageId)
 	// if err != nil {
 	// 	glog.V(4).Infof("****************getStorage******cannot find**************%s ",storage.Name)
-	// 	return "", err
+	// 	return  err
 	// }
 	//
   // stgPool,err := ac.filerStoragePools(storageId, assembly.Storage())
 	// if err != nil {
 	// 	glog.V(4).Infof("****************filerStoragePools******cannot find**************%s ",storage.Name)
-	// 	return "", err
+	// 	return  err
 	// }
-	//
-  // plugin, err :=  ac.findProvisionablePlugin(storage.StorageType.String())
-	// if err != nil {
-	// 	glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ",storage.Name)
-	// 	return "", err
-	// }
-	// conn, err := plugin.NewConnector(&vol.Spec{Storage: storage, StoragePool: stgPool})
-	// src := assembly.GetImageName()
-	// if err := conn.IsExist(src); err != nil {
-	// 	glog.V(4).Infof("****************source image ******cannot find**************%s ",src)
-	// 	return "", err
-	// }
-	// root_disk := "disk-0"
-	// dest, err := conn.Clone(src, root_disk, assembly.Id)
-	// if err != nil {
-  //   glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ",storage.Name)
-  //   return "", err
-	// }
-  // return dest, err
-	return "", nil
+
+  plugin, err :=  ac.findProvisionablePlugin(ac.storageType.String())
+	if err != nil {
+		return err
+	}
+	storage := &sv1.Storage{HostIP: ac.hostIP}
+	conn, err := plugin.NewConnector(&vol.Spec{Storage: storage, StoragePool: stgPool})
+	if err != nil {
+		return err
+	}
+	// root_disk := "/dev/sdb1"
+  return conn.DiskCluster()
 }
+
+
 
 // func (ac *StoragePoolServer) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
 // 	stroagePools, err := ac.getStoragePools(storageId)
@@ -332,22 +318,22 @@ func (ac *StoragePoolServer) createStorageStorage(storagepool *sv1.StoragePool) 
 // func (ac *StoragePoolServer) isStorageAvail(pool sv1.StoragePool, requireSize string) bool {
 // 	return true
 // }
-//
-// func (ac *StoragePoolServer) UpdateStorageConditionStatus(spool *sv1.StoragePool, cond *sv1.Condition) error {
-// 	spool.Status.Conditions = append(spool.Status.Conditions, *cond)
-//   return ac.updateStoragePoolStatus(spool)
-// }
-//
-// func (ac *StoragePoolServer) updateStoragePoolAPI(storage *sv1.StoragePool) error {
-// 	_, err := ac.aranClient.StorageV1().Storages().Update(storage)
-//   return err
-// }
-//
-// func (ac *StoragePoolServer) updateStoragePoolStatus(storage *sv1.StoragePool) error {
-// 	_, err := ac.aranClient.StorageV1().Storages().UpdateStatus(storage)
-//   return err
-// }
-//
+
+func (ac *StoragePoolServer) UpdateStorageConditionStatus(spool *sv1.StoragePool, cond *sv1.Condition) error {
+	spool.Status.Conditions = append(spool.Status.Conditions, *cond)
+  return ac.updateStoragePoolStatus(spool)
+}
+
+func (ac *StoragePoolServer) updateStoragePoolAPI(spool *sv1.StoragePool) error {
+	_, err := ac.aranClient.StorageV1().StoragePools().Update(spool)
+  return err
+}
+
+func (ac *StoragePoolServer) updateStoragePoolStatus(spool *sv1.StoragePool) error {
+	_, err := ac.aranClient.StorageV1().StoragePools().UpdateStatus(spool)
+  return err
+}
+
 // func (ac *StoragePoolServer) getDatacenter(id string) (*dcv1.Datacenter, error) {
 // 	dc, err := ac.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
 // 	if err != nil {
@@ -363,29 +349,29 @@ func (ac *StoragePoolServer) createStorageStorage(storagepool *sv1.StoragePool) 
 // 	}
 //   return storage, nil
 // }
-//
-// func (ac *StoragePoolServer) getStoragePools(id string) (*sv1.StoragePoolList, error) {
-//   return ac.aranClient.StorageV1().StoragePools().List(id)
-// }
-//
-// func (ac *StoragePoolServer) findProvisionablePlugin(stype string) (vol.ProvisionableStoragePlugin, error) {
-// 	// Find a plugin for the class
-// 	glog.V(4).Infof("****************findProvisionablePlugin********************%s ",stype)
-// 	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stype)
-// 	if err != nil {
-// 		if !strings.HasPrefix(stype, "riocorp.io/") {
-// 			// External provisioner is requested, do not report error
-// 			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
-// 		}
-// 		return nil, err
-// 	}
-// 	return plugin, nil
-// }
-//
-// func storageToStorageKey(stg *sv1.Storage) string {
-// 	return toKey(stg.Namespace, stg.Name)
-// }
-//
-// func toKey(namespace, name string) string {
-// 	return fmt.Sprintf("%s/%s", namespace, name)
-// }
+
+func (ac *StoragePoolServer) getStoragePools(id string) (*sv1.StoragePoolList, error) {
+  return ac.aranClient.StorageV1().StoragePools().List(id)
+}
+
+func (ac *StoragePoolServer) findProvisionablePlugin(stype string) (vol.ProvisionableStoragePlugin, error) {
+	// Find a plugin for the class
+	glog.V(4).Infof("****************findProvisionablePlugin********************%s ",stype)
+	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stype)
+	if err != nil {
+		if !strings.HasPrefix(stype, "riocorp.io/") {
+			// External provisioner is requested, do not report error
+			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
+		}
+		return nil, err
+	}
+	return plugin, nil
+}
+
+func storageToStorageKey(stg *sv1.Storage) string {
+	return toKey(stg.Namespace, stg.Name)
+}
+
+func toKey(namespace, name string) string {
+	return fmt.Sprintf("%s/%s", namespace, name)
+}

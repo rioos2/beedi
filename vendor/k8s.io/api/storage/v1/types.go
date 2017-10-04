@@ -76,6 +76,7 @@ const (
 	StorageReady StorageConditionType = "Ready"
 	// PodInitialized means that all init containers in the pod have started successfully.
 	StorageInitialized StorageConditionType = "Initialized"
+
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	StorageReasonUnschedulable = "Unschedulable"
@@ -163,6 +164,8 @@ const (
 	StoragePoolInitialized StoragePoolConditionType = "Initialized"
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
+	StoragePoolInitializing StorageConditionType = "Initializing"
+
 	StoragePoolReasonUnschedulable = "Unschedulable"
 )
 

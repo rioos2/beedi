@@ -210,7 +210,7 @@ func (sps *StoragePoolServer) syncStorageStatus() {
 
 
 func (sps *StoragePoolServer) getNodeStorageServers() {
-  
+
 }
 
 // updateStorageStatus updates node status to master with retries.
@@ -424,7 +424,8 @@ func (sps *StoragePoolServer) setStorageStatusMachineInfo(storage *sv1.Storage) 
   }
   disks = append(disks, disk)
   storage.StorageInfo.Disks = disks
-
+	// stypes := getStorageTypes()
+	// spc.storageType = stypes[0]
 }
 
 
@@ -442,11 +443,18 @@ func (sps *StoragePoolServer) defaultStorageStatusFuncs() []func(*sv1.Storage) e
 		sps.setStorageAddress,
 		withoutError(sps.setStorageStatusInfo),
 		// withoutError(sps.setNodeMemoryPressureCondition),
-		// withoutError(sps.setNodeDiskPressureCondition),
+		// withoutError(sps.setStorageType),
 		withoutError(sps.setStorageReadyCondition),
 		// withoutError(sps.setNodeVolumesInUseStatus),
-	}
+
 }
+
+// // have to find based on which storage server packages installed in that storage node
+// func (sps *StoragePoolServer) getStorageTypes() []sv1.StorageType {
+// 	types := make([]sv1.StorageType, 0)
+// 	types = append(types, sv1.StorageNFS)
+// 	return types
+// }
 
 // setNodeStatus fills in the Status fields of the given Node, overwriting
 // any fields that are currently set.

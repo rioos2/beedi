@@ -15,6 +15,8 @@ type Connector interface {
   Clone(source, dest, id string) (string, error)
 
 	IsExist(source string) error
+
+	DiskCluster() error
 }
 
 
