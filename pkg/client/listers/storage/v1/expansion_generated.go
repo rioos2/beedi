@@ -7,3 +7,5 @@ package v1
 // StorageListerExpansion allows custom methods to be added to
 // StorageLister.
 type StorageListerExpansion interface{}
+
+type StoragePoolListerExpansion interface{}

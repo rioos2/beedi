@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package v1
-
+/*
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions"
@@ -180,3 +180,4 @@ func Convert_extensions_NetworkPolicyList_To_v1_NetworkPolicyList(in *extensions
 	}
 	return nil
 }
+*/

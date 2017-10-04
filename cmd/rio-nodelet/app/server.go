@@ -275,8 +275,13 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 // Otherwise, the caller is assumed to have set up the NodeletDeps object and a default one will
 // not be generated.
 func Run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
-	if err := run(s, nodeDeps); err != nil {
-		return fmt.Errorf("failed to run Nodelet: %v", err)
+  if !s.StorageNode {
+		if err := runNode(s, nodeDeps); err != nil {
+			return fmt.Errorf("failed to run Nodelet: %v", err)
+		}
+	}
+	if err := runStorage(s, nil); err != nil {
+		return fmt.Errorf("failed to run StorageServer: %v", err)
 	}
 	return nil
 }
@@ -335,8 +340,6 @@ func makeEventRecorder(s *componentconfig.NodeletConfiguration, nodeDeps *nodele
 	eventBroadcaster := record.NewBroadcaster()
 	nodeDeps.Recorder = eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: componentNodelet, Host: string(nodeName)})
 	eventBroadcaster.StartLogging(glog.V(3).Infof)
-	glog.V(4).Infof("*****************nodeDeps.EventClient****************** %#v",nodeDeps.EventClient)
-	glog.V(4).Infof("*****************nodeDeps.EventClient****************** %#v",nodeDeps.EventClient.Events(""))
 	if nodeDeps.EventClient != nil {
 		glog.V(4).Infof("Sending events to api server.")
 		eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: nodeDeps.EventClient.Events("")})
@@ -345,7 +348,7 @@ func makeEventRecorder(s *componentconfig.NodeletConfiguration, nodeDeps *nodele
 	}
 }
 
-func run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
+func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	// TODO: this should be replaced by a --standalone flag
 	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
 

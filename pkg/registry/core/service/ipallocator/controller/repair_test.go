@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/kubernetes/pkg/api"
-	"k8s.io/kubernetes/pkg/client/clientset_generated/internalclientset/fake"
-	"k8s.io/kubernetes/pkg/registry/core/service/ipallocator"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/fake"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
 )
 
 type mockRangeRegistry struct {

@@ -26,63 +26,63 @@ import (
 	testing "k8s.io/client-go/testing"
 )
 
-// FakeNetworkPolicies implements NetworkPolicyInterface
-type FakeNetworkPolicies struct {
+// FakeNetworks implements NetworkInterface
+type FakeNetworks struct {
 	Fake *FakeNetworkingV1
 	ns   string
 }
 
 var networkpoliciesResource = schema.GroupVersionResource{Group: "networking.k8s.io", Version: "v1", Resource: "networkpolicies"}
 
-var networkpoliciesKind = schema.GroupVersionKind{Group: "networking.k8s.io", Version: "v1", Kind: "NetworkPolicy"}
+var networkpoliciesKind = schema.GroupVersionKind{Group: "networking.k8s.io", Version: "v1", Kind: "Network"}
 
-func (c *FakeNetworkPolicies) Create(networkPolicy *v1.NetworkPolicy) (result *v1.NetworkPolicy, err error) {
+func (c *FakeNetworks) Create(network *v1.Network) (result *v1.Network, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewCreateAction(networkpoliciesResource, c.ns, networkPolicy), &v1.NetworkPolicy{})
+		Invokes(testing.NewCreateAction(networkpoliciesResource, c.ns, network), &v1.Network{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.NetworkPolicy), err
+	return obj.(*v1.Network), err
 }
 
-func (c *FakeNetworkPolicies) Update(networkPolicy *v1.NetworkPolicy) (result *v1.NetworkPolicy, err error) {
+func (c *FakeNetworks) Update(network *v1.Network) (result *v1.Network, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateAction(networkpoliciesResource, c.ns, networkPolicy), &v1.NetworkPolicy{})
+		Invokes(testing.NewUpdateAction(networkpoliciesResource, c.ns, network), &v1.Network{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.NetworkPolicy), err
+	return obj.(*v1.Network), err
 }
 
-func (c *FakeNetworkPolicies) Delete(name string, options *meta_v1.DeleteOptions) error {
+func (c *FakeNetworks) Delete(name string, options *meta_v1.DeleteOptions) error {
 	_, err := c.Fake.
-		Invokes(testing.NewDeleteAction(networkpoliciesResource, c.ns, name), &v1.NetworkPolicy{})
+		Invokes(testing.NewDeleteAction(networkpoliciesResource, c.ns, name), &v1.Network{})
 
 	return err
 }
 
-func (c *FakeNetworkPolicies) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
+func (c *FakeNetworks) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
 	action := testing.NewDeleteCollectionAction(networkpoliciesResource, c.ns, listOptions)
 
-	_, err := c.Fake.Invokes(action, &v1.NetworkPolicyList{})
+	_, err := c.Fake.Invokes(action, &v1.NetworkList{})
 	return err
 }
 
-func (c *FakeNetworkPolicies) Get(name string, options meta_v1.GetOptions) (result *v1.NetworkPolicy, err error) {
+func (c *FakeNetworks) Get(name string, options meta_v1.GetOptions) (result *v1.Network, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewGetAction(networkpoliciesResource, c.ns, name), &v1.NetworkPolicy{})
+		Invokes(testing.NewGetAction(networkpoliciesResource, c.ns, name), &v1.Network{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.NetworkPolicy), err
+	return obj.(*v1.Network), err
 }
 
-func (c *FakeNetworkPolicies) List(opts meta_v1.ListOptions) (result *v1.NetworkPolicyList, err error) {
+func (c *FakeNetworks) List(opts meta_v1.ListOptions) (result *v1.NetworkList, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewListAction(networkpoliciesResource, networkpoliciesKind, c.ns, opts), &v1.NetworkPolicyList{})
+		Invokes(testing.NewListAction(networkpoliciesResource, networkpoliciesKind, c.ns, opts), &v1.NetworkList{})
 
 	if obj == nil {
 		return nil, err
@@ -92,8 +92,8 @@ func (c *FakeNetworkPolicies) List(opts meta_v1.ListOptions) (result *v1.Network
 	if label == nil {
 		label = labels.Everything()
 	}
-	list := &v1.NetworkPolicyList{}
-	for _, item := range obj.(*v1.NetworkPolicyList).Items {
+	list := &v1.NetworkList{}
+	for _, item := range obj.(*v1.NetworkList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}
@@ -102,19 +102,19 @@ func (c *FakeNetworkPolicies) List(opts meta_v1.ListOptions) (result *v1.Network
 }
 
 // Watch returns a watch.Interface that watches the requested networkPolicies.
-func (c *FakeNetworkPolicies) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
+func (c *FakeNetworks) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
 		InvokesWatch(testing.NewWatchAction(networkpoliciesResource, c.ns, opts))
 
 }
 
-// Patch applies the patch and returns the patched networkPolicy.
-func (c *FakeNetworkPolicies) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.NetworkPolicy, err error) {
+// Patch applies the patch and returns the patched network.
+func (c *FakeNetworks) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Network, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewPatchSubresourceAction(networkpoliciesResource, c.ns, name, data, subresources...), &v1.NetworkPolicy{})
+		Invokes(testing.NewPatchSubresourceAction(networkpoliciesResource, c.ns, name, data, subresources...), &v1.Network{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.NetworkPolicy), err
+	return obj.(*v1.Network), err
 }

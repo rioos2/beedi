@@ -35,16 +35,12 @@ type Storage struct {
 
 	StorageType StorageType `json:"storage_type"`
 
+	StorageInfo StorageSettings `json:"storage_info"`
+
 	Name string `json:"name"`
 
-	Status StorageStatus `json:"status"`
+	Status Status `json:"status"`
 
-}
-
-type StorageStatus struct {
-	HealthStatus string `json:"health_status"`
-	Message string `json:"message"`
-	Reason  string `json:"reason"`
 }
 
 type StorageType string
@@ -75,7 +71,6 @@ type StorageConditionType string
 // These are valid conditions of pod.
 const (
 	// StorageScheduled represents status of the scheduling process for this pod.
-	StorageScheduled StorageConditionType = "StorageScheduled"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	StorageReady StorageConditionType = "Ready"
@@ -97,3 +92,104 @@ type StorageList struct {
 	// Items is the list of Storages
 	Items []Storage `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
+
+// StoragePool describes the parameters for a class of storage for
+// which PersistentVolumes can be dynamically provisioned.
+//
+// StoragePools are non-namespaced; the name of the storage class
+// according to etcd is in ObjectMeta.Name.
+type StoragePool struct {
+	metav1.TypeMeta `json:"type_meta"`
+	// Standard object's metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
+	// +optional
+	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
+
+	// Parameters holds the parameters for the provisioner that should
+	// create volumes of this storage class.
+	// +optional
+	Parameters map[string]string `json:"parameters,omitempty" protobuf:"bytes,3,rep,name=parameters"`
+
+	Id string `json:"id"`
+
+	ConnectorId string `json:"connector_id"`
+
+	Name string `json:"name"`
+
+	Status Status `json:"status"`
+
+	StorageInfo StorageSettings `json:"storage_info"`
+
+}
+
+type StorageSettings struct {
+  Disks []Disk `json:"disk"`
+}
+
+type Disk struct {
+	Disk  string `json:"disk"`
+	Type  string `json:"disk_type"`
+	Point string `json:"point"`
+	Size  string `json:"size"`
+}
+
+type Status struct {
+	Phase string `json:"phase"`
+	Message string `json:"message"`
+	Reason  string `json:"reason"`
+	Conditions []Condition `json:"conditions"`
+}
+
+type Condition struct {
+	ConditionType StorageConditionType `json:"condition_type"`
+	Message string `json:"message"`
+	Reason  string `json:"reason"`
+	Status ConditionStatus `json:"status"`
+	LastProbeTime string `json:"last_probe_time"`
+	// +optional
+	LastTransitionTime string `json:"last_transition_time"`
+}
+
+type StoragePoolConditionType string
+
+// These are valid conditions of pod.
+const (
+	// StoragePoolScheduled represents status of the scheduling process for this pod.
+	StoragePoolScheduled StorageConditionType = "StoragePoolScheduled"
+	// PodReady means the pod is able to service requests and should be added to the
+	// load balancing pools of all matching services.
+	StoragePoolReady StoragePoolConditionType = "Ready"
+	// PodInitialized means that all init containers in the pod have started successfully.
+	StoragePoolInitialized StoragePoolConditionType = "Initialized"
+	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
+	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
+	StoragePoolReasonUnschedulable = "Unschedulable"
+)
+
+// StoragePoolList is a collection of storage classes.
+type StoragePoolList struct {
+	metav1.TypeMeta `json:"type_meta"`
+	// Standard list metadata
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
+	// +optional
+	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	// Items is the list of StoragePools
+	Items []StoragePool `json:"items" protobuf:"bytes,2,rep,name=items"`
+}
+
+
+
+// The below types are used by rio_client and api_server.
+
+type ConditionStatus string
+
+// These are valid condition statuses. "ConditionTrue" means a resource is in the condition;
+// "ConditionFalse" means a resource is not in the condition; "ConditionUnknown" means rioos
+// can't decide if a resource is in the condition or not. In the future, we could add other
+// intermediate conditions, e.g. ConditionDegraded.
+const (
+	ConditionTrue    ConditionStatus = "True"
+	ConditionFalse   ConditionStatus = "False"
+	ConditionUnknown ConditionStatus = "Unknown"
+)

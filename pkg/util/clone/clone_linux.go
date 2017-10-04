@@ -29,6 +29,13 @@ func (c *Cloner) doClone(cpCmd, source , target string) error {
 	return err
 }
 
+// func (c *Cloner) remove(target string) error {
+// 	glog.V(4).Infof("Removing file (%s) ", target)
+// 	force := "-rf"
+// 	command := exec.Command("rm", force, target)
+// 	output, err := command.CombinedOutput()
+// }
+
 // makeMountArgs makes the arguments to the mount(8) command.
 func makeCloneArgs(source, target string) []string {
 	// Build mount command as follows:
