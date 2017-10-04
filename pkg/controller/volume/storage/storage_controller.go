@@ -13,7 +13,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	storagelisters "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller/volume/events"

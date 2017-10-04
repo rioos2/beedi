@@ -9,7 +9,7 @@ import (
 	"net"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	// coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
   storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storage/v1"

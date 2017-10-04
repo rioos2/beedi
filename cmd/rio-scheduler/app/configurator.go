@@ -19,7 +19,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 
 	clientv1 "k8s.io/api/core/v1"
 

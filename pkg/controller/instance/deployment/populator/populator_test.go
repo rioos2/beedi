@@ -10,7 +10,7 @@ package populator
 // 	"k8s.io/api/core/v1"
 // 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 // 	k8stypes "k8s.io/apimachinery/pkg/types"
-// 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+// 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 // 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 // 	"gitlab.com/rioos/beedi/pkg/controller"
 // 	"gitlab.com/rioos/beedi/pkg/controller/volume/attachdetach/cache"

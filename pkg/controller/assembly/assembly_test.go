@@ -5,7 +5,7 @@ package assembly
 import (
 	// "fmt"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	clientv1 "k8s.io/api/core/v1"
 	"testing"
  "strconv"

@@ -4,7 +4,7 @@
 package externalversions
 
 import (
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	admissionregistration "gitlab.com/rioos/beedi/pkg/client/informers/admissionregistration"
 	autoscaling "gitlab.com/rioos/beedi/pkg/client/informers/autoscaling"
 	batch "gitlab.com/rioos/beedi/pkg/client/informers/batch"

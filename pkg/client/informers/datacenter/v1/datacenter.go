@@ -5,7 +5,7 @@
 package v1
 
 import (
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v1 "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
 	datacenter_v1 "k8s.io/api/datacenter/v1"

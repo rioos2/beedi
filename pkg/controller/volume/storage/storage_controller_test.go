@@ -11,7 +11,7 @@ import (
 	"k8s.io/apimachinery/pkg/watch"
 	core "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/cache"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
 )

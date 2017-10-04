@@ -11,9 +11,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"gitlab.com/rioos/beedi/pkg/api"
+	api "k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
-	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/core/internalversion"
+	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/retry"
 	"gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
@@ -115,7 +115,7 @@ func (c *Repair) runOnce() error {
 	rebuilt := ipallocator.NewCIDRRange(c.network)
 	// Check every Service's ClusterIP, and rebuild the state as we think it should be.
 	for _, svc := range list.Items {
-		if !helper.IsServiceIPSet(&svc) {
+		if !helper.IsServiceIpSet(&svc) {
 			// didn't need a cluster IP
 			continue
 		}

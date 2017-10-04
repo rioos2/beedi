@@ -23,7 +23,7 @@ import (
 	"time"
 
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 	"k8s.io/api/core/v1"
 	storageetcd "k8s.io/apiserver/pkg/storage/etcd"

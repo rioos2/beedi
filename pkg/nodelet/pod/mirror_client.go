@@ -7,7 +7,7 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"

@@ -29,7 +29,7 @@ import (
 	"k8s.io/apimachinery/pkg/watch"
 	ktesting "k8s.io/client-go/testing"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/fake"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 )
 

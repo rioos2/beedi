@@ -1,0 +1,74 @@
+// Copyright (c) 2017 RioCorp Inc.
+
+package v2
+
+import (
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	v2 "k8s.io/api/batch/v2"
+	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
+)
+
+type Batchv2Interface interface {
+	RESTClient() rest.Interface
+	CronJobsGetter
+}
+
+// Batchv2Client is used to interact with features provided by the batch group.
+type Batchv2Client struct {
+	restClient rest.Interface
+}
+
+func (c *Batchv2Client) CronJobs(namespace string) CronJobInterface {
+	return newCronJobs(c, namespace)
+}
+
+// NewForConfig creates a new Batchv2Client for the given config.
+func NewForConfig(c *rest.Config) (*Batchv2Client, error) {
+	config := *c
+	if err := setConfigDefaults(&config); err != nil {
+		return nil, err
+	}
+	client, err := rest.RESTClientFor(&config)
+	if err != nil {
+		return nil, err
+	}
+	return &Batchv2Client{client}, nil
+}
+
+// NewForConfigOrDie creates a new Batchv2Client for the given config and
+// panics if there is an error in the config.
+func NewForConfigOrDie(c *rest.Config) *Batchv2Client {
+	client, err := NewForConfig(c)
+	if err != nil {
+		panic(err)
+	}
+	return client
+}
+
+// New creates a new Batchv2Client for the given RESTClient.
+func New(c rest.Interface) *Batchv2Client {
+	return &Batchv2Client{c}
+}
+
+func setConfigDefaults(config *rest.Config) error {
+	gv := v2.SchemeGroupVersion
+	config.GroupVersion = &gv
+	config.APIPath = "/apis"
+	config.NegotiatedSerializer = serializer.DirectCodecFactory{CodecFactory: scheme.Codecs}
+
+	if config.UserAgent == "" {
+		config.UserAgent = rest.DefaultRioosUserAgent()
+	}
+
+	return nil
+}
+
+// RESTClient returns a RESTClient that is used to communicate
+// with API server by this client implementation.
+func (c *Batchv2Client) RESTClient() rest.Interface {
+	if c == nil {
+		return nil
+	}
+	return c.restClient
+}

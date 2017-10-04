@@ -5,7 +5,7 @@
 package internalinterfaces
 
 import (
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"

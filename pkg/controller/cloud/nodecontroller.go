@@ -10,7 +10,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	nodeutilv1 "gitlab.com/rioos/beedi/pkg/api/v1/node"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"

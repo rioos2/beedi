@@ -18,7 +18,7 @@ package factory
 // 	"gitlab.com/rioos/beedi/pkg/api"
 // 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 // 	apitesting "gitlab.com/rioos/beedi/pkg/api/testing"
-// 	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+// 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 // 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 // 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"

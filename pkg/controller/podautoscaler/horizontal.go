@@ -9,8 +9,8 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	autoscalingclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/autoscaling/v1"
-	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1"
+	autoscalingclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1"
+	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"
 	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/autoscaling/v1"
 	autoscalinglisters "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
@@ -384,7 +384,7 @@ func (a *HorizontalController) reconcileAutoscaler(hpav1Shared *autoscalingv2.Ho
 
 	// scale, err := a.scaleNamespacer.Scales(hpa.Namespace).Get(hpa.Spec.ScaleTargetRef.Kind, hpa.Spec.ScaleTargetRef.Name)
 	scale := &extensions.Scale{}
-	////////here it showing vendor/k8s.io/api/extensions/v1beta1/types.go scale struct with help of beedi/pkg/client/clientset_generated/clientset/typed/extensions/v1beta1/scale.go
+	////////here it showing vendor/k8s.io/api/extensions/v1beta1/types.go scale struct with help of beedi/pkg/client/clientset/typed/extensions/v1beta1/scale.go
 if err != nil {
 		a.eventRecorder.Event(hpa, v1.EventTypeWarning, "FailedGetScale", err.Error())
 		// setCondition(hpa, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedGetScale", "the HPA controller was unable to get the target's current scale: %v", err)

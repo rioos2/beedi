@@ -23,7 +23,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/util/net"
 	"k8s.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/pkg/api"
+	api "k8s.io/api/core/v1"
 )
 
 func TestAllocate(t *testing.T) {

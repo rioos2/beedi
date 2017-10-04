@@ -6,7 +6,7 @@ package app
 import (
   "time"
 	"math/rand"
-  "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+  "gitlab.com/rioos/beedi/pkg/client/clientset"
   informers "gitlab.com/rioos/beedi/pkg/client/informers"
   "gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
   "github.com/golang/glog"

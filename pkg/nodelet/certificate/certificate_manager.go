@@ -20,7 +20,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/util/cert"
-	certificatesclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/certificates/v1beta1"
+	certificatesclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 )
 
 const (

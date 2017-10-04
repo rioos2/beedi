@@ -3,10 +3,10 @@
 package reconciliation
 
 import (
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
-	core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/core/internalversion"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/rbac/internalversion"
+	api "k8s.io/api/core/v1"
+	rbac "k8s.io/api/rbac/v1beta1"
+	core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -57,7 +57,7 @@ func (o RoleBindingAdapter) SetSubjects(in []rbac.Subject) {
 }
 
 type RoleBindingClientAdapter struct {
-	Client          internalversion.RoleBindingsGetter
+	Client          v1beta1.RoleBindingsGetter
 	NamespaceClient core.NamespaceInterface
 }
 

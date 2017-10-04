@@ -5,7 +5,7 @@
 package v1beta1
 
 import (
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v1beta1 "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
 	extensions_v1beta1 "k8s.io/api/extensions/v1beta1"

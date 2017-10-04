@@ -23,6 +23,7 @@ import (
 	"k8s.io/apiserver/pkg/registry/rest"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	"gitlab.com/rioos/beedi/pkg/api"
+	corev1 "k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
@@ -493,6 +494,18 @@ func CollectServiceNodePorts(service *api.Service) []int {
 	}
 	return servicePorts
 }
+
+func CollectserviceNodePorts(service *corev1.Service) []int {
+	servicePorts := []int{}
+	for i := range service.Spec.Ports {
+		servicePort := &service.Spec.Ports[i]
+		if servicePort.NodePort != 0 {
+			servicePorts = append(servicePorts, int(servicePort.NodePort))
+		}
+	}
+	return servicePorts
+}
+
 
 func shouldAssignNodePorts(service *api.Service) bool {
 	switch service.Spec.Type {

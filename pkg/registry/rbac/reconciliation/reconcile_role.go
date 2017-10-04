@@ -7,7 +7,7 @@ import (
 	"reflect"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+		rbac "k8s.io/api/rbac/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	"k8s.io/apimachinery/pkg/api/errors"
 )

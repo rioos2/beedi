@@ -5,7 +5,7 @@
 package v2
 
 import (
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v2 "gitlab.com/rioos/beedi/pkg/client/listers/batch/v2"
 	batch_v2 "k8s.io/api/batch/v2"
