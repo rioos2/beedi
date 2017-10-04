@@ -24,7 +24,7 @@ import (
 	dcv1 "k8s.io/api/datacenter/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "k8s.io/client-go/rioos/typed/core/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
@@ -196,7 +196,7 @@ func (acc *AssemblyController) processNextWorkItem() bool {
 }
 
 func (ac *AssemblyController) syncAssembly(key string) error {
-	glog.V(4).Infof("sync assembly (%s) ",key)
+	glog.V(4).Infof("sync assembly (%s) for assembly controller",key)
 	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err
@@ -209,6 +209,7 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
+
 	if assembly.IsContainer() {
 		glog.V(4).Infof("sync  assembly (%s) storage skip for container ",assembly.Name)
 		return nil

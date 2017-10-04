@@ -35,6 +35,8 @@ type Storage struct {
 
 	StorageType StorageType `json:"storage_type"`
 
+	StorageInfo StorageSettings `json:"storage_info"`
+
 	Name string `json:"name"`
 
 	Status Status `json:"status"`
@@ -69,7 +71,6 @@ type StorageConditionType string
 // These are valid conditions of pod.
 const (
 	// StorageScheduled represents status of the scheduling process for this pod.
-	StorageScheduled StorageConditionType = "StorageScheduled"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	StorageReady StorageConditionType = "Ready"

@@ -493,6 +493,15 @@ type NodeletConfiguration struct {
 	ExperimentalNodeAllocatableIgnoreEvictionThreshold bool
 }
 
+
+type NodeletStorageConfig struct {
+
+	RegisterStorage bool
+
+	MinResyncPeriod metav1.Duration
+
+}
+
 type NodeletAuthorizationMode string
 
 const (
