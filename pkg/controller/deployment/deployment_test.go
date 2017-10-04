@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-package assemblyset
+package deployment
 
 import (
 	// "fmt"
@@ -11,7 +11,7 @@ import (
  "strconv"
 )
 
-func TestAssemblySetSync(t *testing.T) {
+func TestDeploymentSync(t *testing.T) {
 	assemblyFactory := &clientv1.AssemblyFactory{
 		Status: &clientv1.AssemblyFactoryStatus{
 			Phase: "Initializing",

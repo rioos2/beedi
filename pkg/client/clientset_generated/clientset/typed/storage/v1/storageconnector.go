@@ -47,7 +47,7 @@ func newStorages(c *StorageV1Client) *storages {
 func (c *storages) Create(storageClass *v1.Storage) (result *v1.Storage, err error) {
 	result = &v1.Storage{}
 	err = c.client.Post().
-		Resource("storages").
+		Resource("storageconnectors").
 		Body(storageClass).
 		Do().
 		Into(result)
@@ -58,7 +58,7 @@ func (c *storages) Create(storageClass *v1.Storage) (result *v1.Storage, err err
 func (c *storages) Update(storageClass *v1.Storage) (result *v1.Storage, err error) {
 	result = &v1.Storage{}
 	err = c.client.Put().
-		Resource("storages").
+		Resource("storageconnectors").
 		Name(storageClass.Name).
 		Body(storageClass).
 		Do().
@@ -69,7 +69,7 @@ func (c *storages) Update(storageClass *v1.Storage) (result *v1.Storage, err err
 // Delete takes name of the storageClass and deletes it. Returns an error if one occurs.
 func (c *storages) Delete(name string, options *meta_v1.DeleteOptions) error {
 	return c.client.Delete().
-		Resource("storages").
+		Resource("storageconnectors").
 		Name(name).
 		Body(options).
 		Do().
@@ -79,7 +79,7 @@ func (c *storages) Delete(name string, options *meta_v1.DeleteOptions) error {
 // DeleteCollection deletes a collection of objects.
 func (c *storages) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
 	return c.client.Delete().
-		Resource("storages").
+		Resource("storageconnectors").
 		VersionedParams(&listOptions, scheme.ParameterCodec).
 		Body(options).
 		Do().
@@ -90,7 +90,7 @@ func (c *storages) DeleteCollection(options *meta_v1.DeleteOptions, listOptions 
 func (c *storages) Get(name string, options meta_v1.GetOptions) (result *v1.Storage, err error) {
 	result = &v1.Storage{}
 	err = c.client.Get().
-		Resource("storages").
+		Resource("storageconnectors").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
@@ -102,7 +102,7 @@ func (c *storages) Get(name string, options meta_v1.GetOptions) (result *v1.Stor
 func (c *storages) List(opts meta_v1.ListOptions) (result *v1.StorageList, err error) {
 	result = &v1.StorageList{}
 	err = c.client.Get().
-		Resource("storages").
+		Resource("storageconnectors").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
 		Into(result)
@@ -113,7 +113,7 @@ func (c *storages) List(opts meta_v1.ListOptions) (result *v1.StorageList, err e
 func (c *storages) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
 	return c.client.Get().
-		Resource("storages").
+		Resource("storageconnectors").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()
 }
@@ -122,7 +122,7 @@ func (c *storages) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 func (c *storages) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Storage, err error) {
 	result = &v1.Storage{}
 	err = c.client.Patch(pt).
-		Resource("storages").
+		Resource("storageconnectors").
 		SubResource(subresources...).
 		Name(name).
 		Body(data).
@@ -137,7 +137,7 @@ func (c *storages) Patch(name string, pt types.PatchType, data []byte, subresour
 func (c *storages) UpdateStatus(storage *v1.Storage) (result *v1.Storage, err error) {
 	result = &v1.Storage{}
 	err = c.client.Put().
-		Resource("storages").
+		Resource("storageconnectors").
 		Name(storage.Id).
 		SubResource("status").
 		Body(storage).

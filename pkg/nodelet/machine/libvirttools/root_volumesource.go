@@ -42,7 +42,7 @@ func (v *rootVolume) Uuid() string { return "" }
 func (v *rootVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk, error) {
 	glog.V(4).Infof("**************rootVolume**Setup******owner******************* %#v", v.owner)
 	glog.V(4).Infof("**************rootVolume**Setup*****owner.ImageManager()******* %#v", v.owner.ImageManager())
-		glog.V(4).Infof("**************rootVolume**Setup*****v.config.Image******* %#v", v.config.Image)
+	glog.V(4).Infof("**************rootVolume**Setup*****v.config.Image******* %#v", v.config.Image)
 // 	imageVolume, err := v.owner.ImageManager().GetImageVolume(v.config.Image)
 // 	if err != nil {
 // 		glog.V(4).Infof("**************rootVolume**Setup*****GetImageVolume***err**** %s", err.Error())
@@ -59,13 +59,11 @@ func (v *rootVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk,
 // 		glog.V(4).Infof("**************rootVolume**Setup*****vol.Path()**** %s", err.Error())
 // 		return nil, fmt.Errorf("error getting root volume path: %v", err)
 // 	}
-  volPath := "/var/lib/rioos/nodelet/volumes/" + v.config.Image // rioos_2.0
-
 	return &libvirtxml.DomainDisk{
 		Type:   "file",
 		Device: "disk",
 		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
-		Source: &libvirtxml.DomainDiskSource{File: volPath},
+		Source: &libvirtxml.DomainDiskSource{File: v.config.Image},
 	}, nil
 }
 

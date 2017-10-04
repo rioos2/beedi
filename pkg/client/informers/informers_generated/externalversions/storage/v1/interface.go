@@ -12,6 +12,7 @@ import (
 type Interface interface {
 	// Storages returns a StorageInformer.
 	Storages() StorageInformer
+	StoragePools() StoragePoolInformer
 }
 
 type version struct {
@@ -26,4 +27,10 @@ func New(f internalinterfaces.SharedInformerFactory) Interface {
 // Storages returns a StorageInformer.
 func (v *version) Storages() StorageInformer {
 	return &storageInformer{factory: v.SharedInformerFactory}
+}
+
+
+// Storages returns a StorageInformer.
+func (v *version) StoragePools() StoragePoolInformer {
+	return &storagePoolInformer{factory: v.SharedInformerFactory}
 }

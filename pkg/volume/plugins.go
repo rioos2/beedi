@@ -195,7 +195,7 @@ type ProvisionableStoragePlugin interface {
 	// create PersistentVolumes in accordance with the plugin's underlying
 	// storage provider
 	// NewConnector(options StorageOptions) (Connector, error)
-	NewConnector(spec *Spec, stg *sv1.Storage) (Connector, error)
+	NewConnector(spec *Spec) (Connector, error)
 }
 
 
@@ -282,6 +282,7 @@ type Spec struct {
 	Volume           *v1.Volume
 	PersistentVolume *v1.PersistentVolume
 	Storage          *sv1.Storage
+	StoragePool      *sv1.StoragePool
 	ReadOnly         bool
 }
 

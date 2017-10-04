@@ -4,11 +4,13 @@
 package options
 
 import (
+	"time"
 	_ "net/http/pprof"
 	"strings"
 
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	"k8s.io/apiserver/pkg/util/flag"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilflag "k8s.io/apiserver/pkg/util/flag"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
@@ -64,6 +66,8 @@ type NodeletFlags struct {
 	// can use to identify a specific node
 	ProviderID string
 
+	StorageNode  bool
+
 	// Container-runtime-specific options.
 	ContainerRuntimeOptions
 }
@@ -73,6 +77,7 @@ type NodeletFlags struct {
 type NodeletServer struct {
 	NodeletFlags
 	componentconfig.NodeletConfiguration
+	componentconfig.NodeletStorageConfig
 }
 
 // NewNodeletServer will create a new NodeletServer with default values.
@@ -82,24 +87,33 @@ func NewNodeletServer() *NodeletServer {
 	config := componentconfig.NodeletConfiguration{
 		ContentType:  "application/json",
 	}
+	sconfig := componentconfig.NodeletStorageConfig{
+		MinResyncPeriod:  metav1.Duration{Duration: 12 * time.Hour},
+		RegisterStorage:        true,
+	}
 	api.Scheme.Convert(versioned, &config, nil)
 	return &NodeletServer{
 		NodeletFlags: NodeletFlags{
 			RioConfig:              flag.NewStringFlag("/var/lib/nodelet/rioconfig.conf"),
 			RequireRioConfig:       false,
+      StorageNode:  					false,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
 		},
 		NodeletConfiguration: config,
+		NodeletStorageConfig: sconfig,
 	}
 }
 
 type nodeletConfiguration componentconfig.NodeletConfiguration
+type nodeletStorageConfig componentconfig.NodeletStorageConfig
 
 // AddFlags adds flags for a specific NodeletServer to the specified FlagSet
 func (s *NodeletServer) AddFlags(fs *pflag.FlagSet) {
 	var kc *nodeletConfiguration = (*nodeletConfiguration)(&s.NodeletConfiguration)
+	var sc *nodeletStorageConfig = (*nodeletStorageConfig)(&s.NodeletStorageConfig)
 	s.NodeletFlags.AddFlags(fs)
 	kc.addFlags(fs)
+	sc.addflags(fs)
 }
 
 // AddFlags adds flags for a specific NodeletFlags to the specified FlagSet
@@ -108,6 +122,7 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 
 	fs.Var(&f.RioConfig, "rioconfig", "Path to a rioconfig file, specifying how to connect to the API server. --api-servers will be used for the location unless --require-rioconfig is set.")
 	fs.BoolVar(&f.RequireRioConfig, "require-rioconfig", f.RequireRioConfig, "If true the Nodelet will exit if there are configuration errors, and will ignore the value of --api-servers in favor of the server defined in the rioconfig file.")
+	fs.BoolVar(&f.StorageNode, "storage-node", f.StorageNode, "If true the Nodelet will run as storage server.")
 
 	fs.MarkDeprecated("experimental-bootstrap-rioconfig", "Use --bootstrap-rioconfig")
 	fs.StringVar(&f.BootstrapRioconfig, "experimental-bootstrap-rioconfig", f.BootstrapRioconfig, "deprecated: use --bootstrap-rioconfig")
@@ -133,10 +148,14 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 }
 
 // addFlags adds flags for a specific componentconfig.NodeletConfiguration to the specified FlagSet
+func (c *nodeletStorageConfig) addflags(fs *pflag.FlagSet) {
+	fs.BoolVar(&c.RegisterStorage, "register-storage", c.RegisterStorage, "Register the storage connector with the apiserver (defaults to true if --storage-node is true)")
+}
+
+// addFlags adds flags for a specific componentconfig.NodeletConfiguration to the specified FlagSet
 func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
 	// TODO(#34726:1.8.0): Remove the opt-in for failing when swap is enabled.
 	fs.BoolVar(&c.ExperimentalFailSwapOn, "experimental-fail-swap-on", c.ExperimentalFailSwapOn, "Makes the Nodelet fail to start if swap is enabled on the node. This is a temporary opton to maintain legacy behavior, failing due to swap enabled will happen by default in v1.6.")
-
 	fs.StringVar(&c.PodManifestPath, "pod-manifest-path", c.PodManifestPath, "Path to to the directory containing pod manifest files to run, or the path to a single pod manifest file. Files starting with dots will be ignored.")
 	fs.DurationVar(&c.SyncFrequency.Duration, "sync-frequency", c.SyncFrequency.Duration, "Max period between synchronizing running containers and config")
 	fs.DurationVar(&c.FileCheckFrequency.Duration, "file-check-frequency", c.FileCheckFrequency.Duration, "Duration between checking config files for new data")

@@ -25,7 +25,7 @@ import (
 
 type NetworkingV1Interface interface {
 	RESTClient() rest.Interface
-	NetworkPoliciesGetter
+	NetworksGetter
 }
 
 // NetworkingV1Client is used to interact with features provided by the networking.k8s.io group.
@@ -33,8 +33,8 @@ type NetworkingV1Client struct {
 	restClient rest.Interface
 }
 
-func (c *NetworkingV1Client) NetworkPolicies(namespace string) NetworkPolicyInterface {
-	return newNetworkPolicies(c, namespace)
+func (c *NetworkingV1Client) Networks(namespace string) NetworkInterface {
+	return newNetworks(c, namespace)
 }
 
 // NewForConfig creates a new NetworkingV1Client for the given config.

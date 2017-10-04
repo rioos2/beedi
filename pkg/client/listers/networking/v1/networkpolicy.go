@@ -11,64 +11,64 @@ import (
 	"k8s.io/client-go/tools/cache"
 )
 
-// NetworkPolicyLister helps list NetworkPolicies.
-type NetworkPolicyLister interface {
+// NetworkLister helps list NetworkPolicies.
+type NetworkLister interface {
 	// List lists all NetworkPolicies in the indexer.
-	List(selector labels.Selector) (ret []*v1.NetworkPolicy, err error)
+	List(selector labels.Selector) (ret []*v1.Network, err error)
 	// NetworkPolicies returns an object that can list and get NetworkPolicies.
-	NetworkPolicies(namespace string) NetworkPolicyNamespaceLister
-	NetworkPolicyListerExpansion
+	NetworkPolicies(namespace string) NetworkNamespaceLister
+	NetworkListerExpansion
 }
 
-// networkPolicyLister implements the NetworkPolicyLister interface.
-type networkPolicyLister struct {
+// networkLister implements the NetworkLister interface.
+type networkLister struct {
 	indexer cache.Indexer
 }
 
-// NewNetworkPolicyLister returns a new NetworkPolicyLister.
-func NewNetworkPolicyLister(indexer cache.Indexer) NetworkPolicyLister {
-	return &networkPolicyLister{indexer: indexer}
+// NewNetworkLister returns a new NetworkLister.
+func NewNetworkLister(indexer cache.Indexer) NetworkLister {
+	return &networkLister{indexer: indexer}
 }
 
 // List lists all NetworkPolicies in the indexer.
-func (s *networkPolicyLister) List(selector labels.Selector) (ret []*v1.NetworkPolicy, err error) {
+func (s *networkLister) List(selector labels.Selector) (ret []*v1.Network, err error) {
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
-		ret = append(ret, m.(*v1.NetworkPolicy))
+		ret = append(ret, m.(*v1.Network))
 	})
 	return ret, err
 }
 
 // NetworkPolicies returns an object that can list and get NetworkPolicies.
-func (s *networkPolicyLister) NetworkPolicies(namespace string) NetworkPolicyNamespaceLister {
-	return networkPolicyNamespaceLister{indexer: s.indexer, namespace: namespace}
+func (s *networkLister) NetworkPolicies(namespace string) NetworkNamespaceLister {
+	return networkNamespaceLister{indexer: s.indexer, namespace: namespace}
 }
 
-// NetworkPolicyNamespaceLister helps list and get NetworkPolicies.
-type NetworkPolicyNamespaceLister interface {
+// NetworkNamespaceLister helps list and get NetworkPolicies.
+type NetworkNamespaceLister interface {
 	// List lists all NetworkPolicies in the indexer for a given namespace.
-	List(selector labels.Selector) (ret []*v1.NetworkPolicy, err error)
-	// Get retrieves the NetworkPolicy from the indexer for a given namespace and name.
-	Get(name string) (*v1.NetworkPolicy, error)
-	NetworkPolicyNamespaceListerExpansion
+	List(selector labels.Selector) (ret []*v1.Network, err error)
+	// Get retrieves the Network from the indexer for a given namespace and name.
+	Get(name string) (*v1.Network, error)
+	NetworkNamespaceListerExpansion
 }
 
-// networkPolicyNamespaceLister implements the NetworkPolicyNamespaceLister
+// networkNamespaceLister implements the NetworkNamespaceLister
 // interface.
-type networkPolicyNamespaceLister struct {
+type networkNamespaceLister struct {
 	indexer   cache.Indexer
 	namespace string
 }
 
 // List lists all NetworkPolicies in the indexer for a given namespace.
-func (s networkPolicyNamespaceLister) List(selector labels.Selector) (ret []*v1.NetworkPolicy, err error) {
+func (s networkNamespaceLister) List(selector labels.Selector) (ret []*v1.Network, err error) {
 	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
-		ret = append(ret, m.(*v1.NetworkPolicy))
+		ret = append(ret, m.(*v1.Network))
 	})
 	return ret, err
 }
 
-// Get retrieves the NetworkPolicy from the indexer for a given namespace and name.
-func (s networkPolicyNamespaceLister) Get(name string) (*v1.NetworkPolicy, error) {
+// Get retrieves the Network from the indexer for a given namespace and name.
+func (s networkNamespaceLister) Get(name string) (*v1.Network, error) {
 	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
 	if err != nil {
 		return nil, err
@@ -76,5 +76,5 @@ func (s networkPolicyNamespaceLister) Get(name string) (*v1.NetworkPolicy, error
 	if !exists {
 		return nil, errors.NewNotFound(v1.Resource("networkpolicy"), name)
 	}
-	return obj.(*v1.NetworkPolicy), nil
+	return obj.(*v1.Network), nil
 }

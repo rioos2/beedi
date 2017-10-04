@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package service
-
+/*
 import (
 	"testing"
 
@@ -19,12 +19,12 @@ import (
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 	"k8s.io/apiserver/pkg/registry/rest"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/kubernetes/pkg/api"
-	"k8s.io/kubernetes/pkg/api/service"
-	"k8s.io/kubernetes/pkg/features"
-	"k8s.io/kubernetes/pkg/registry/core/service/ipallocator"
-	"k8s.io/kubernetes/pkg/registry/core/service/portallocator"
-	"k8s.io/kubernetes/pkg/registry/registrytest"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/service"
+	"gitlab.com/rioos/beedi/pkg/features"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
+	"gitlab.com/rioos/beedi/pkg/registry/registrytest"
 )
 
 func init() {
@@ -1528,3 +1528,4 @@ func TestUpdateNodePort(t *testing.T) {
 
 	}
 }
+*/

@@ -22,14 +22,14 @@ import (
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 	"k8s.io/apiserver/pkg/registry/rest"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/kubernetes/pkg/api"
-	"k8s.io/kubernetes/pkg/api/helper"
-	apiservice "k8s.io/kubernetes/pkg/api/service"
-	"k8s.io/kubernetes/pkg/api/validation"
-	"k8s.io/kubernetes/pkg/features"
-	"k8s.io/kubernetes/pkg/registry/core/endpoint"
-	"k8s.io/kubernetes/pkg/registry/core/service/ipallocator"
-	"k8s.io/kubernetes/pkg/registry/core/service/portallocator"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/api/helper"
+	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
+	"gitlab.com/rioos/beedi/pkg/api/validation"
+	"gitlab.com/rioos/beedi/pkg/features"
+	"gitlab.com/rioos/beedi/pkg/registry/core/endpoint"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
 )
 
 // ServiceRest includes storage for services and all sub resources

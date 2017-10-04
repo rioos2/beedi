@@ -467,13 +467,14 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	// // glog.V(4).Infof("************cloneImage*****done******* ")
 	//
 	// // isoPath := "/var/lib/virtlet/nocloud/nocloud-ebe34812-990e-5143-5339-807901eb4803.iso"
-	imagePath := "/var/lib/rioos/nodelet/images/rioos_2.0"
+	// imagePath := "/var/lib/rioos/nodelet/images/rioos_2.0"
+
 	//
 	diskDef := &libvirtxml.DomainDisk{
 		Type:   "file",
 		Device: "disk",
 		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
-		Source: &libvirtxml.DomainDiskSource{File: imagePath},
+		Source: &libvirtxml.DomainDiskSource{File: config.Image},
 	}
 
 	isoDef := &libvirtxml.DomainDisk{

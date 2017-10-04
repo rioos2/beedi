@@ -3,3 +3,5 @@
 package v1
 
 type StorageExpansion interface{}
+
+type StoragePoolExpansion interface{}

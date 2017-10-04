@@ -232,6 +232,17 @@ type Volume struct {
 	VolumeSource `json:",inline" protobuf:"bytes,2,opt,name=volumeSource"`
 }
 
+
+// Volume represents a named volume in a pod that may be accessed by any container in the pod.
+type AssemblyVolume struct {
+	VolumeTarget string  `json:"target"`
+
+	Id int `json:"id"`
+
+	VolumeType string `json:"volume_type"`
+}
+
+
 type Assembly struct {
 	metav1.TypeMeta `json:"type_meta"`
 
@@ -251,13 +262,15 @@ type Assembly struct {
 
 	NodeName string `json:"node"`
 
-	IPs JsonPairs `json:"ips"`
-
+	IPs map[string][]string `json:"ips"`
+// have to remove
 	IP string `json:"ip"`
 
 	Plan string `json:"plan"`
 
-	Urls string `json:"urls"`
+	Urls map[string]string `json:"urls"`
+
+	Volumes []AssemblyVolume `json:"volumes"`
 
 	Status *AssemblyStatus `json:"status"`
 

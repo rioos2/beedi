@@ -12,7 +12,9 @@ type Connector interface {
   // Ownership of the spec pointer in *not* transferred.
   // - spec: The v1.Volume spec
   // - pod: The enclosing pod
-  Clone(source, dest string) (bool, error)
+  Clone(source, dest, id string) (string, error)
+
+	IsExist(source string) error
 }
 
 

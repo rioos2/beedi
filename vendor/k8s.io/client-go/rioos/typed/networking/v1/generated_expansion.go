@@ -16,4 +16,4 @@ limitations under the License.
 
 package v1
 
-type NetworkPolicyExpansion interface{}
+type NetworkExpansion interface{}
