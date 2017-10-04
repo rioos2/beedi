@@ -14,9 +14,9 @@ const (
 	// AllowAny is the wildcard used to allow any profile.
 	AllowAny = "*"
 	// The annotation key specifying the default seccomp profile.
-	DefaultProfileAnnotationKey = "seccomp.security.alpha.kubernetes.io/defaultProfileName"
+	DefaultProfileAnnotationKey = "seccomp.security.alpha.rioos.io/defaultProfileName"
 	// The annotation key specifying the allowed seccomp profiles.
-	AllowedProfilesAnnotationKey = "seccomp.security.alpha.kubernetes.io/allowedProfileNames"
+	AllowedProfilesAnnotationKey = "seccomp.security.alpha.rioos.io/allowedProfileNames"
 )
 
 // Strategy defines the interface for all seccomp constraint strategies.

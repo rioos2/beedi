@@ -1,7 +1,7 @@
 {
   "Rules": [
     {
-      "SelectorRegexp": "k8s[.]io/kubernetes/pkg/(api$|apis/)",
+      "SelectorRegexp": "k8s[.]io/rioos/pkg/(api$|apis/)",
       "ForbiddenPrefixes": [
         "gitlab.com/rioos/beedi/pkg/printers"
       ]

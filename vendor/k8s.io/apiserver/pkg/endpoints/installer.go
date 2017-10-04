@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 
@@ -44,8 +44,8 @@ import (
 )
 
 const (
-	ROUTE_META_GVK    = "x-kubernetes-group-version-kind"
-	ROUTE_META_ACTION = "x-kubernetes-action"
+	ROUTE_META_GVK    = "x-rioos-group-version-kind"
+	ROUTE_META_ACTION = "x-rioos-action"
 )
 
 type APIInstaller struct {
@@ -69,8 +69,8 @@ type documentable interface {
 	SwaggerDoc() map[string]string
 }
 
-// toDiscoveryKubeVerb maps an action.Verb to the logical kube verb, used for discovery
-var toDiscoveryKubeVerb = map[string]string{
+// toDiscoveryRioVerb maps an action.Verb to the logical rio verb, used for discovery
+var toDiscoveryRioVerb = map[string]string{
 	"CONNECT":          "", // do not list in discovery.
 	"DELETE":           "delete",
 	"DELETECOLLECTION": "deletecollection",
@@ -523,7 +523,7 @@ func (a *APIInstaller) registerResourceHandlers(path string, storage rest.Storag
 	allMediaTypes := append(mediaTypes, streamMediaTypes...)
 	ws.Produces(allMediaTypes...)
 
-	kubeVerbs := map[string]struct{}{}
+	rioVerbs := map[string]struct{}{}
 	reqScope := handlers.RequestScope{
 		ContextFunc:     ctxFn,
 		Serializer:      a.group.Serializer,
@@ -567,9 +567,9 @@ func (a *APIInstaller) registerResourceHandlers(path string, storage rest.Storag
 			namespaced = ""
 		}
 
-		if kubeVerb, found := toDiscoveryKubeVerb[action.Verb]; found {
-			if len(kubeVerb) != 0 {
-				kubeVerbs[kubeVerb] = struct{}{}
+		if rioVerb, found := toDiscoveryRioVerb[action.Verb]; found {
+			if len(rioVerb) != 0 {
+				rioVerbs[rioVerb] = struct{}{}
 			}
 		} else {
 			return nil, fmt.Errorf("unknown action verb for discovery: %s", action.Verb)
@@ -830,9 +830,9 @@ func (a *APIInstaller) registerResourceHandlers(path string, storage rest.Storag
 		// Note: update GetAuthorizerAttributes() when adding a custom handler.
 	}
 
-	apiResource.Verbs = make([]string, 0, len(kubeVerbs))
-	for kubeVerb := range kubeVerbs {
-		apiResource.Verbs = append(apiResource.Verbs, kubeVerb)
+	apiResource.Verbs = make([]string, 0, len(rioVerbs))
+	for rioVerb := range rioVerbs {
+		apiResource.Verbs = append(apiResource.Verbs, rioVerb)
 	}
 	sort.Strings(apiResource.Verbs)
 	apiResource.ShortNames = shortNames

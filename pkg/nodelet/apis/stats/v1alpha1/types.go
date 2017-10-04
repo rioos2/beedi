@@ -58,7 +58,7 @@ const (
 	SystemContainerNodelet = "nodelet"
 	// SystemContainerRuntime is the container name for the system container tracking the runtime (e.g. docker or rkt) usage.
 	SystemContainerRuntime = "runtime"
-	// SystemContainerMisc is the container name for the system container tracking non-kubernetes processes.
+	// SystemContainerMisc is the container name for the system container tracking non-rioos processes.
 	SystemContainerMisc = "misc"
 )
 

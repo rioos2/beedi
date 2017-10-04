@@ -24,13 +24,13 @@ type sjControlInterface interface {
 
 // realSJControl is the default implementation of sjControlInterface.
 type realSJControl struct {
-	KubeClient clientset.Interface
+	RioClient clientset.Interface
 }
 
 var _ sjControlInterface = &realSJControl{}
 
 func (c *realSJControl) UpdateStatus(sj *batchv2.CronJob) (*batchv2.CronJob, error) {
-	return c.KubeClient.Batchv2().CronJobs(sj.Namespace).UpdateStatus(sj)
+	return c.RioClient.Batchv2().CronJobs(sj.Namespace).UpdateStatus(sj)
 }
 
 // fakeSJControl is the default implementation of sjControlInterface.
@@ -65,7 +65,7 @@ type jobControlInterface interface {
 
 // realJobControl is the default implementation of jobControlInterface.
 type realJobControl struct {
-	KubeClient clientset.Interface
+	RioClient clientset.Interface
 	Recorder   record.EventRecorder
 }
 
@@ -88,23 +88,23 @@ func copyAnnotations(template *batchv2.JobTemplateSpec) labels.Set {
 }
 
 func (r realJobControl) GetJob(namespace, name string) (*batchv1.Job, error) {
-	return r.KubeClient.BatchV1().Jobs(namespace).Get(name, metav1.GetOptions{})
+	return r.RioClient.BatchV1().Jobs(namespace).Get(name, metav1.GetOptions{})
 }
 
 func (r realJobControl) UpdateJob(namespace string, job *batchv1.Job) (*batchv1.Job, error) {
-	return r.KubeClient.BatchV1().Jobs(namespace).Update(job)
+	return r.RioClient.BatchV1().Jobs(namespace).Update(job)
 }
 
 func (r realJobControl) PatchJob(namespace string, name string, pt types.PatchType, data []byte, subresources ...string) (*batchv1.Job, error) {
-	return r.KubeClient.BatchV1().Jobs(namespace).Patch(name, pt, data, subresources...)
+	return r.RioClient.BatchV1().Jobs(namespace).Patch(name, pt, data, subresources...)
 }
 
 func (r realJobControl) CreateJob(namespace string, job *batchv1.Job) (*batchv1.Job, error) {
-	return r.KubeClient.BatchV1().Jobs(namespace).Create(job)
+	return r.RioClient.BatchV1().Jobs(namespace).Create(job)
 }
 
 func (r realJobControl) DeleteJob(namespace string, name string) error {
-	return r.KubeClient.BatchV1().Jobs(namespace).Delete(name, nil)
+	return r.RioClient.BatchV1().Jobs(namespace).Delete(name, nil)
 }
 
 type fakeJobControl struct {
@@ -195,18 +195,18 @@ type podControlInterface interface {
 
 // realPodControl is the default implementation of podControlInterface.
 type realPodControl struct {
-	KubeClient clientset.Interface
+	RioClient clientset.Interface
 	Recorder   record.EventRecorder
 }
 
 var _ podControlInterface = &realPodControl{}
 
 func (r realPodControl) ListPods(namespace string, opts metav1.ListOptions) (*v1.PodList, error) {
-	return r.KubeClient.Core().Pods(namespace).List(opts)
+	return r.RioClient.Core().Pods(namespace).List(opts)
 }
 
 func (r realPodControl) DeletePod(namespace string, name string) error {
-	return r.KubeClient.Core().Pods(namespace).Delete(name, nil)
+	return r.RioClient.Core().Pods(namespace).Delete(name, nil)
 }
 
 type fakePodControl struct {

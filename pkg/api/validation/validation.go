@@ -317,7 +317,7 @@ func ValidateObjectMeta(meta *metav1.ObjectMeta, requiresNamespace bool, nameFn 
 	allErrs := genericvalidation.ValidateObjectMeta(meta, requiresNamespace, apimachineryvalidation.ValidateNameFunc(nameFn), fldPath)
 	// run additional checks for the finalizer name
 	for i := range meta.Finalizers {
-		allErrs = append(allErrs, validateKubeFinalizerName(string(meta.Finalizers[i]), fldPath.Child("finalizers").Index(i))...)
+		allErrs = append(allErrs, validateRioFinalizerName(string(meta.Finalizers[i]), fldPath.Child("finalizers").Index(i))...)
 	}
 	return allErrs
 }
@@ -327,7 +327,7 @@ func ValidateObjectMetaUpdate(newMeta, oldMeta *metav1.ObjectMeta, fldPath *fiel
 	allErrs := genericvalidation.ValidateObjectMetaUpdate(newMeta, oldMeta, fldPath)
 	// run additional checks for the finalizer name
 	for i := range newMeta.Finalizers {
-		allErrs = append(allErrs, validateKubeFinalizerName(string(newMeta.Finalizers[i]), fldPath.Child("finalizers").Index(i))...)
+		allErrs = append(allErrs, validateRioFinalizerName(string(newMeta.Finalizers[i]), fldPath.Child("finalizers").Index(i))...)
 	}
 
 	return allErrs
@@ -1000,15 +1000,15 @@ func validateFlexVolumeSource(fv *api.FlexVolumeSource, fldPath *field.Path) fie
 		allErrs = append(allErrs, field.Required(fldPath.Child("driver"), ""))
 	}
 
-	// Make sure user-specified options don't use kubernetes namespaces
+	// Make sure user-specified options don't use rioos namespaces
 	for k := range fv.Options {
 		namespace := k
 		if parts := strings.SplitN(k, "/", 2); len(parts) == 2 {
 			namespace = parts[0]
 		}
 		normalized := "." + strings.ToLower(namespace)
-		if strings.HasSuffix(normalized, ".kubernetes.io") || strings.HasSuffix(normalized, ".k8s.io") {
-			allErrs = append(allErrs, field.Invalid(fldPath.Child("options").Key(k), k, "kubernetes.io and k8s.io namespaces are reserved"))
+		if strings.HasSuffix(normalized, ".rioos.io") || strings.HasSuffix(normalized, ".k8s.io") {
+			allErrs = append(allErrs, field.Invalid(fldPath.Child("options").Key(k), k, "rioos.io and k8s.io namespaces are reserved"))
 		}
 	}
 
@@ -3607,8 +3607,8 @@ func ValidateSecret(secret *api.Secret) field.ErrorList {
   /*MEGAM*/
 	/*switch secret.Type {
 	case api.SecretTypeServiceAccountToken:
-		// Only require Annotations[kubernetes.io/service-account.name]
-		// Additional fields (like Annotations[kubernetes.io/service-account.uid] and Data[token]) might be contributed later by a controller loop
+		// Only require Annotations[rioos.io/service-account.name]
+		// Additional fields (like Annotations[rioos.io/service-account.uid] and Data[token]) might be contributed later by a controller loop
 		if value := secret.Annotations[api.ServiceAccountNameKey]; len(value) == 0 {
 			allErrs = append(allErrs, field.Required(field.NewPath("metadata", "annotations").Key(api.ServiceAccountNameKey), ""))
 		}
@@ -3909,15 +3909,15 @@ func ValidateNamespace(namespace *api.Namespace) field.ErrorList {
 // Validate finalizer names
 func validateFinalizerName(stringValue string, fldPath *field.Path) field.ErrorList {
 	allErrs := genericvalidation.ValidateFinalizerName(stringValue, fldPath)
-	for _, err := range validateKubeFinalizerName(stringValue, fldPath) {
+	for _, err := range validateRioFinalizerName(stringValue, fldPath) {
 		allErrs = append(allErrs, err)
 	}
 
 	return allErrs
 }
 
-// validateKubeFinalizerName checks for "standard" names of legacy finalizer
-func validateKubeFinalizerName(stringValue string, fldPath *field.Path) field.ErrorList {
+// validateRioFinalizerName checks for "standard" names of legacy finalizer
+func validateRioFinalizerName(stringValue string, fldPath *field.Path) field.ErrorList {
 	allErrs := field.ErrorList{}
 	if len(strings.Split(stringValue, "/")) == 1 {
 		if !helper.IsStandardFinalizerName(stringValue) {

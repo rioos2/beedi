@@ -9,7 +9,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
-// Scheme is the default instance of runtime.Scheme to which types in the Kubernetes API are already registered.
+// Scheme is the default instance of runtime.Scheme to which types in the Rioos API are already registered.
 // TODO: remove this, scheduler should not have its own scheme.
 var Scheme = runtime.NewScheme()
 

@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package volume
 
@@ -32,7 +18,10 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
+	sv1 "k8s.io/api/storage/v1"
 )
+
+
 
 // VolumeOptions contains option information about a volume.
 type VolumeOptions struct {
@@ -43,7 +32,7 @@ type VolumeOptions struct {
 	// Reclamation policy for a persistent volume
 	PersistentVolumeReclaimPolicy v1.PersistentVolumeReclaimPolicy
 	// Suggested PV.Name of the PersistentVolume to provision.
-	// This is a generated name guaranteed to be unique in Kubernetes cluster.
+	// This is a generated name guaranteed to be unique in RioOS cluster.
 	// If you choose not to use it as volume name, ensure uniqueness by either
 	// combining it with your value or create unique values of your own.
 	PVName string
@@ -52,16 +41,16 @@ type VolumeOptions struct {
 	// i.e. with required capacity, accessMode, labels matching PVC.Selector and
 	// so on.
 	PVC *v1.PersistentVolumeClaim
-	// Unique name of Kubernetes cluster.
+	// Unique name of RioOS cluster.
 	ClusterName string
 	// Tags to attach to the real volume in the cloud provider - e.g. AWS EBS
 	CloudTags *map[string]string
-	// Volume provisioning parameters from StorageClass
+	// Volume provisioning parameters from Storage
 	Parameters map[string]string
 }
 
 // VolumePlugin is an interface to volume plugins that can be used on a
-// kubernetes node (e.g. by nodelet) to instantiate and manage volumes.
+// rioos node (e.g. by nodelet) to instantiate and manage volumes.
 type VolumePlugin interface {
 	// Init initializes the plugin.  This will be called exactly once
 	// before any New* calls are made - implementations of plugins may
@@ -70,8 +59,8 @@ type VolumePlugin interface {
 
 	// Name returns the plugin's name.  Plugins must use namespaced names
 	// such as "example.com/volume" and contain exactly one '/' character.
-	// The "kubernetes.io" namespace is reserved for plugins which are
-	// bundled with kubernetes.
+	// The "riocorp.io" namespace is reserved for plugins which are
+	// bundled with rioos.
 	GetPluginName() string
 
 	// GetVolumeName returns the name/ID to uniquely identifying the actual
@@ -120,6 +109,7 @@ type VolumePlugin interface {
 	SupportsBulkVolumeVerification() bool
 }
 
+
 // PersistentVolumePlugin is an extended interface of VolumePlugin and is used
 // by volumes that want to provide long term persistence of data
 type PersistentVolumePlugin interface {
@@ -155,7 +145,7 @@ type DeletableVolumePlugin interface {
 
 const (
 	// Name of a volume in external cloud that is being provisioned and thus
-	// should be ignored by rest of Kubernetes.
+	// should be ignored by rest of RioOS.
 	ProvisionedVolumeName = "placeholder-for-provisioning"
 )
 
@@ -168,6 +158,46 @@ type ProvisionableVolumePlugin interface {
 	// storage provider
 	NewProvisioner(options VolumeOptions) (Provisioner, error)
 }
+
+// StorageOptions contains option information about a volume.
+type StorageOptions struct {
+	StorageName string
+
+	storage *sv1.Storage
+	// Unique name of RioOS cluster.
+	ClusterName string
+	// Tags to attach to the real volume in the cloud provider - e.g. AWS EBS
+	CloudTags *map[string]string
+	// Volume provisioning parameters from Storage
+	Parameters map[string]string
+}
+
+
+type StoragePlugin interface {
+	// Name returns the plugin's name.  Plugins must use namespaced names
+	// such as "example.com/volume" and contain exactly one '/' character.
+	// The "riocorp.io" namespace is reserved for plugins which are
+	// bundled with rioos.
+	GetPluginName() string
+	// CanSupport tests whether the plugin supports a given volume
+	// specification from the API.  The spec pointer should be considered
+	// const.
+	// CanSupport(spec *Spec) bool
+
+}
+
+// ProvisionableVolumePlugin is an extended interface of VolumePlugin and is
+// used to create volumes for the cluster.
+type ProvisionableStoragePlugin interface {
+	// StoragePlugin
+	VolumePlugin
+	// NewProvisioner creates a new volume.Provisioner which knows how to
+	// create PersistentVolumes in accordance with the plugin's underlying
+	// storage provider
+	// NewConnector(options StorageOptions) (Connector, error)
+	NewConnector(spec *Spec, stg *sv1.Storage) (Connector, error)
+}
+
 
 // AttachableVolumePlugin is an extended interface of VolumePlugin and is used for volumes that require attachment
 // to a node before mounting.
@@ -198,8 +228,8 @@ type VolumeHost interface {
 	// directory might not actually exist on disk yet.
 	GetPodPluginDir(podUID types.UID, pluginName string) string
 
-	// GetKubeClient returns a client interface
-	GetKubeClient() clientset.Interface
+	// GetRioClient returns a client interface
+	GetRioClient() clientset.Interface
 
 	// NewWrapperMounter finds an appropriate plugin with which to handle
 	// the provided spec.  This is used to implement volume plugins which
@@ -251,12 +281,15 @@ type VolumePluginMgr struct {
 type Spec struct {
 	Volume           *v1.Volume
 	PersistentVolume *v1.PersistentVolume
+	Storage          *sv1.Storage
 	ReadOnly         bool
 }
 
 // Name returns the name of either Volume or PersistentVolume, one of which must not be nil.
 func (spec *Spec) Name() string {
 	switch {
+	case spec.Storage != nil:
+		return spec.Storage.Name
 	case spec.Volume != nil:
 		return spec.Volume.Name
 	case spec.PersistentVolume != nil:
@@ -464,6 +497,19 @@ func (pm *VolumePluginMgr) FindProvisionablePluginByName(name string) (Provision
 		return nil, err
 	}
 	if provisionableVolumePlugin, ok := volumePlugin.(ProvisionableVolumePlugin); ok {
+		return provisionableVolumePlugin, nil
+	}
+	return nil, fmt.Errorf("no provisionable volume plugin matched")
+}
+
+// FindStoragePluginByName fetches  a persistent volume plugin by name.  If
+// no plugin is found, returns error.
+func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableStoragePlugin, error) {
+	volumePlugin, err := pm.FindPluginByName(name)
+	if err != nil {
+		return nil, err
+	}
+	if provisionableVolumePlugin, ok := volumePlugin.(ProvisionableStoragePlugin); ok {
 		return provisionableVolumePlugin, nil
 	}
 	return nil, fmt.Errorf("no provisionable volume plugin matched")

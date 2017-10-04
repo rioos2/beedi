@@ -115,7 +115,7 @@ func (s *SecureServingOptions) AddFlags(fs *pflag.FlagSet) {
 		"File containing the default x509 Certificate for HTTPS. (CA cert, if any, concatenated "+
 		"after server cert). If HTTPS serving is enabled, and --tls-cert-file and "+
 		"--tls-private-key-file are not provided, a self-signed certificate and key "+
-		"are generated for the public address and saved to /var/run/kubernetes.")
+		"are generated for the public address and saved to /var/run/rioos.")
 
 	fs.StringVar(&s.ServerCert.CertKey.KeyFile, "tls-private-key-file", s.ServerCert.CertKey.KeyFile,
 		"File containing the default x509 private key matching --tls-cert-file.")
@@ -177,7 +177,7 @@ func (s *SecureServingOptions) ApplyTo(c *server.Config) error {
 
 	// create shared informers, if not explicitly set use in cluster config.
 	// do not fail on an error, this allows an external API server to startup
-	// outside of a kube cluster.
+	// outside of a rio cluster.
 	var clientCfg *rest.Config
 	err = nil
 	if s.useLoopbackCfg {
@@ -189,7 +189,7 @@ func (s *SecureServingOptions) ApplyTo(c *server.Config) error {
 		glog.Errorf("Couldn't create in cluster config due to %v. SharedInformerFactory will not be set.", err)
 		return nil
 	}
-	clientset, err := kubernetes.NewForConfig(clientCfg)
+	clientset, err := rioos.NewForConfig(clientCfg)
 	if err != nil {
 		glog.Errorf("Couldn't create clientset due to %v. SharedInformerFactory will not be set.", err)
 		return nil
@@ -200,7 +200,7 @@ func (s *SecureServingOptions) ApplyTo(c *server.Config) error {
 
 // ForceLoopbackConfigUsage forces the usage of the loopback configuration
 // to create SharedInformerFactory. The primary client of this method
-// is kube API server, no other API server is the source of truth for kube APIs.
+// is rio API server, no other API server is the source of truth for rio APIs.
 //
 // Note:
 // this method MUST be called prior to ApplyTo to take an effect.

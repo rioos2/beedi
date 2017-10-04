@@ -39,7 +39,7 @@ type ScaleStatus struct {
 	// label query over pods that should match the replicas count. This is same
 	// as the label selector but in the string format to avoid introspection
 	// by clients. The string will be in the same format as the query-param syntax.
-	// More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#label-selectors
+	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/labels/#label-selectors
 	// +optional
 	Selector string
 }
@@ -48,7 +48,7 @@ type ScaleStatus struct {
 type CrossVersionObjectReference struct {
 	// Kind of the referent; More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds"
 	Kind string
-	// Name of the referent; More info: http://kubernetes.io/docs/user-guide/identifiers#names
+	// Name of the referent; More info: http://rioos.io/docs/user-guide/identifiers#names
 	Name string
 	// API version of the referent
 	// +optional
@@ -82,17 +82,17 @@ type HorizontalPodAutoscalerSpec struct {
 type MetricSourceType string
 
 var (
-	// ObjectMetricSourceType is a metric describing a kubernetes object
+	// ObjectMetricSourceType is a metric describing a rioos object
 	// (for example, hits-per-second on an Ingress object).
 	ObjectMetricSourceType MetricSourceType = "Object"
 	// PodsMetricSourceType is a metric describing each pod in the current scale
 	// target (for example, transactions-processed-per-second).  The values
 	// will be averaged together before being compared to the target value.
 	PodsMetricSourceType MetricSourceType = "Pods"
-	// ResourceMetricSourceType is a resource metric known to Kubernetes, as
+	// ResourceMetricSourceType is a resource metric known to rioos, as
 	// specified in requests and limits, describing each pod in the current
 	// scale target (e.g. CPU or memory).  Such metrics are built in to
-	// Kubernetes, and have special scaling options on top of those available
+	// rioos, and have special scaling options on top of those available
 	// to normal per-pod metrics (the "pods" source).
 	ResourceMetricSourceType MetricSourceType = "Resource"
 )
@@ -103,7 +103,7 @@ type MetricSpec struct {
 	// Type is the type of metric source.  It should match one of the fields below.
 	Type MetricSourceType
 
-	// Object refers to a metric describing a single kubernetes object
+	// Object refers to a metric describing a single rioos object
 	// (for example, hits-per-second on an Ingress object).
 	// +optional
 	Object *ObjectMetricSource
@@ -113,18 +113,18 @@ type MetricSpec struct {
 	// +optional
 	Pods *PodsMetricSource
 	// Resource refers to a resource metric (such as those specified in
-	// requests and limits) known to Kubernetes describing each pod in the
+	// requests and limits) known to rioos describing each pod in the
 	// current scale target (e.g. CPU or memory). Such metrics are built in to
-	// Kubernetes, and have special scaling options on top of those available
+	// rioos, and have special scaling options on top of those available
 	// to normal per-pod metrics using the "pods" source.
 	// +optional
 	Resource *ResourceMetricSource
 }
 
 // ObjectMetricSource indicates how to scale on a metric describing a
-// kubernetes object (for example, hits-per-second on an Ingress object).
+// rioos object (for example, hits-per-second on an Ingress object).
 type ObjectMetricSource struct {
-	// Target is the described Kubernetes object.
+	// Target is the described rioos object.
 	Target CrossVersionObjectReference
 
 	// MetricName is the name of the metric in question.
@@ -146,10 +146,10 @@ type PodsMetricSource struct {
 }
 
 // ResourceMetricSource indicates how to scale on a resource metric known to
-// Kubernetes, as specified in requests and limits, describing each pod in the
+// rioos, as specified in requests and limits, describing each pod in the
 // current scale target (e.g. CPU or memory).  The values will be averaged
 // together before being compared to the target.  Such metrics are built in to
-// Kubernetes, and have special scaling options on top of those available to
+// rioos, and have special scaling options on top of those available to
 // normal per-pod metrics using the "pods" source.  Only one "target" type
 // should be set.
 type ResourceMetricSource struct {
@@ -198,7 +198,7 @@ type HorizontalPodAutoscalerStatus struct {
 type ConditionStatus string
 
 // These are valid condition statuses. "ConditionTrue" means a resource is in the condition;
-// "ConditionFalse" means a resource is not in the condition; "ConditionUnknown" means kubernetes
+// "ConditionFalse" means a resource is not in the condition; "ConditionUnknown" means rioos
 // can't decide if a resource is in the condition or not. In the future, we could add other
 // intermediate conditions, e.g. ConditionDegraded.
 const (
@@ -248,7 +248,7 @@ type MetricStatus struct {
 	// Type is the type of metric source.  It will match one of the fields below.
 	Type MetricSourceType
 
-	// Object refers to a metric describing a single kubernetes object
+	// Object refers to a metric describing a single rioos object
 	// (for example, hits-per-second on an Ingress object).
 	// +optional
 	Object *ObjectMetricStatus
@@ -258,18 +258,18 @@ type MetricStatus struct {
 	// +optional
 	Pods *PodsMetricStatus
 	// Resource refers to a resource metric (such as those specified in
-	// requests and limits) known to Kubernetes describing each pod in the
+	// requests and limits) known to rioos describing each pod in the
 	// current scale target (e.g. CPU or memory). Such metrics are built in to
-	// Kubernetes, and have special scaling options on top of those available
+	// rioos, and have special scaling options on top of those available
 	// to normal per-pod metrics using the "pods" source.
 	// +optional
 	Resource *ResourceMetricStatus
 }
 
 // ObjectMetricStatus indicates the current value of a metric describing a
-// kubernetes object (for example, hits-per-second on an Ingress object).
+// rioos object (for example, hits-per-second on an Ingress object).
 type ObjectMetricStatus struct {
-	// Target is the described Kubernetes object.
+	// Target is the described rioos object.
 	Target CrossVersionObjectReference
 
 	// MetricName is the name of the metric in question.
@@ -289,9 +289,9 @@ type PodsMetricStatus struct {
 }
 
 // ResourceMetricStatus indicates the current value of a resource metric known to
-// Kubernetes, as specified in requests and limits, describing each pod in the
+// rioos, as specified in requests and limits, describing each pod in the
 // current scale target (e.g. CPU or memory).  Such metrics are built in to
-// Kubernetes, and have special scaling options on top of those available to
+// rioos, and have special scaling options on top of those available to
 // normal per-pod metrics using the "pods" source.
 type ResourceMetricStatus struct {
 	// Name is the name of the resource in question.

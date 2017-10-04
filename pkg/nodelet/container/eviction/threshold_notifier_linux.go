@@ -1,7 +1,7 @@
 // +build cgo
 
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.

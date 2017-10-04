@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -28,7 +28,7 @@ type EncryptionConfig struct {
 
 // ResourceConfig stores per resource configuration.
 type ResourceConfig struct {
-	// resources is a list of kubernetes resources which have to be encrypted.
+	// resources is a list of rioos resources which have to be encrypted.
 	Resources []string `json:"resources"`
 	// providers is a list of transformers to be used for reading and writing the resources to disk.
 	// eg: aes, identity.

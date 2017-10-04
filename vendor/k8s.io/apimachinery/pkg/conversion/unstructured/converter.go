@@ -63,7 +63,7 @@ var (
 	float64Type            = reflect.TypeOf(float64(0))
 	boolType               = reflect.TypeOf(bool(false))
 	fieldCache             = newFieldsCache()
-	DefaultConverter       = NewConverter(parseBool(os.Getenv("KUBE_PATCH_CONVERSION_DETECTOR")))
+	DefaultConverter       = NewConverter(parseBool(os.Getenv("RIO_PATCH_CONVERSION_DETECTOR")))
 )
 
 func parseBool(key string) bool {

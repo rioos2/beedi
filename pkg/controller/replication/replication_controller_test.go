@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -42,15 +42,15 @@ package replication
 	"k8s.io/client-go/tools/cache"
 	utiltesting "k8s.io/client-go/util/testing"
 	"k8s.io/client-go/util/workqueue"
-	"k8s.io/kubernetes/pkg/api"
-	"k8s.io/kubernetes/pkg/api/testapi"
-	"k8s.io/kubernetes/pkg/client/clientset_generated/clientset"
-	"k8s.io/kubernetes/pkg/client/clientset_generated/clientset/fake"
-	fakeclientset "k8s.io/kubernetes/pkg/client/clientset_generated/clientset/fake"
-	informers "k8s.io/kubernetes/pkg/client/informers/informers_generated/externalversions"
-	coreinformers "k8s.io/kubernetes/pkg/client/informers/informers_generated/externalversions/core/v1"
-	"k8s.io/kubernetes/pkg/controller"
-	"k8s.io/kubernetes/pkg/securitycontext"
+	"k8s.io/rioos/pkg/api"
+	"k8s.io/rioos/pkg/api/testapi"
+	"k8s.io/rioos/pkg/client/clientset_generated/clientset"
+	"k8s.io/rioos/pkg/client/clientset_generated/clientset/fake"
+	fakeclientset "k8s.io/rioos/pkg/client/clientset_generated/clientset/fake"
+	informers "k8s.io/rioos/pkg/client/informers/informers_generated/externalversions"
+	coreinformers "k8s.io/rioos/pkg/client/informers/informers_generated/externalversions/core/v1"
+	"k8s.io/rioos/pkg/controller"
+	"k8s.io/rioos/pkg/securitycontext"
 )
 
 var alwaysReady = func() bool { return true }
@@ -188,11 +188,11 @@ type serverResponse struct {
 	obj        interface{}
 }
 
-func newReplicationManagerFromClient(kubeClient clientset.Interface, burstReplicas int) (*ReplicationManager, coreinformers.PodInformer, coreinformers.ReplicationControllerInformer) {
-	informerFactory := informers.NewSharedInformerFactory(kubeClient, controller.NoResyncPeriodFunc())
+func newReplicationManagerFromClient(rioClient clientset.Interface, burstReplicas int) (*ReplicationManager, coreinformers.PodInformer, coreinformers.ReplicationControllerInformer) {
+	informerFactory := informers.NewSharedInformerFactory(rioClient, controller.NoResyncPeriodFunc())
 	podInformer := informerFactory.Core().V1().Pods()
 	rcInformer := informerFactory.Core().V1().ReplicationControllers()
-	rm := NewReplicationManager(podInformer, rcInformer, kubeClient, burstReplicas)
+	rm := NewReplicationManager(podInformer, rcInformer, rioClient, burstReplicas)
 	rm.podListerSynced = alwaysReady
 	rm.rcListerSynced = alwaysReady
 	return rm, podInformer, rcInformer

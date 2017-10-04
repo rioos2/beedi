@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -24,7 +24,7 @@ import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	watch "k8s.io/apimachinery/pkg/watch"
 	internalinterfaces "k8s.io/client-go/informers/internalinterfaces"
-	kubernetes "k8s.io/client-go/rioos"
+	rioos "k8s.io/client-go/rioos"
 	v1beta1 "k8s.io/client-go/listers/storage/v1beta1"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
@@ -34,14 +34,14 @@ import (
 // StorageClasses.
 type StorageClassInformer interface {
 	Informer() cache.SharedIndexInformer
-	Lister() v1beta1.StorageClassLister
+	Lister() v1beta1.StorageLister
 }
 
 type storageClassInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
-func newStorageClassInformer(client kubernetes.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+func newStorageClassInformer(client rioos.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options v1.ListOptions) (runtime.Object, error) {
@@ -63,6 +63,6 @@ func (f *storageClassInformer) Informer() cache.SharedIndexInformer {
 	return f.factory.InformerFor(&storage_v1beta1.StorageClass{}, newStorageClassInformer)
 }
 
-func (f *storageClassInformer) Lister() v1beta1.StorageClassLister {
+func (f *storageClassInformer) Lister() v1beta1.StorageLister {
 	return v1beta1.NewStorageClassLister(f.Informer().GetIndexer())
 }

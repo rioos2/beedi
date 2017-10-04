@@ -9,7 +9,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 )
 
@@ -210,7 +210,7 @@ func (pm *basicManager) updatePodsInternal(pods ...*v1.Pod) {
 			// not register pod, as it doesn't really matter.
 			pm.configMapManager.RegisterPod(pod)
 		}
-		podFullName := kubecontainer.GetPodFullName(pod)
+		podFullName := riocontainer.GetPodFullName(pod)
 		if IsMirrorPod(pod) {
 			pm.mirrorPodByUID[pod.UID] = pod
 			pm.mirrorPodByFullName[podFullName] = pod
@@ -236,7 +236,7 @@ func (pm *basicManager) DeletePod(pod *v1.Pod) {
 	if pm.configMapManager != nil {
 		pm.configMapManager.UnregisterPod(pod)
 	}
-	podFullName := kubecontainer.GetPodFullName(pod)
+	podFullName := riocontainer.GetPodFullName(pod)
 	if IsMirrorPod(pod) {
 		delete(pm.mirrorPodByUID, pod.UID)
 		delete(pm.mirrorPodByFullName, podFullName)
@@ -269,7 +269,7 @@ func (pm *basicManager) GetPodByUID(uid types.UID) (*v1.Pod, bool) {
 }
 
 func (pm *basicManager) GetPodByName(namespace, name string) (*v1.Pod, bool) {
-	podFullName := kubecontainer.BuildPodFullName(name, namespace)
+	podFullName := riocontainer.BuildPodFullName(name, namespace)
 	return pm.GetPodByFullName(podFullName)
 }
 
@@ -359,13 +359,13 @@ func podsMapToPods(UIDMap map[types.UID]*v1.Pod) []*v1.Pod {
 func (pm *basicManager) GetMirrorPodByPod(pod *v1.Pod) (*v1.Pod, bool) {
 	pm.lock.RLock()
 	defer pm.lock.RUnlock()
-	mirrorPod, ok := pm.mirrorPodByFullName[kubecontainer.GetPodFullName(pod)]
+	mirrorPod, ok := pm.mirrorPodByFullName[riocontainer.GetPodFullName(pod)]
 	return mirrorPod, ok
 }
 
 func (pm *basicManager) GetPodByMirrorPod(mirrorPod *v1.Pod) (*v1.Pod, bool) {
 	pm.lock.RLock()
 	defer pm.lock.RUnlock()
-	pod, ok := pm.podByFullName[kubecontainer.GetPodFullName(mirrorPod)]
+	pod, ok := pm.podByFullName[riocontainer.GetPodFullName(mirrorPod)]
 	return pod, ok
 }

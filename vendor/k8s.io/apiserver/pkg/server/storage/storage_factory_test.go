@@ -36,7 +36,7 @@ import (
 var (
 	v1GroupVersion = schema.GroupVersion{Group: "", Version: "v1"}
 
-	registry       = registered.NewOrDie(os.Getenv("KUBE_API_VERSIONS"))
+	registry       = registered.NewOrDie(os.Getenv("RIO_API_VERSIONS"))
 	announce       = make(announced.APIGroupFactoryRegistry)
 	scheme         = runtime.NewScheme()
 	codecs         = serializer.NewCodecFactory(scheme)
@@ -118,7 +118,7 @@ func TestConfigurableStorageFactory(t *testing.T) {
 }
 
 func TestUpdateEtcdOverrides(t *testing.T) {
-	registry := registered.NewOrDie(os.Getenv("KUBE_API_VERSIONS"))
+	registry := registered.NewOrDie(os.Getenv("RIO_API_VERSIONS"))
 	announced := make(announced.APIGroupFactoryRegistry)
 	exampleinstall.Install(announced, registry, scheme)
 

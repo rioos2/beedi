@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -20,12 +20,12 @@ package internalinterfaces
 
 import (
 	runtime "k8s.io/apimachinery/pkg/runtime"
-	kubernetes "k8s.io/client-go/rioos"
+	rioos "k8s.io/client-go/rioos"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
 )
 
-type NewInformerFunc func(kubernetes.Interface, time.Duration) cache.SharedIndexInformer
+type NewInformerFunc func(rioos.Interface, time.Duration) cache.SharedIndexInformer
 
 // SharedInformerFactory a small interface to allow for adding an informer without an import cycle
 type SharedInformerFactory interface {

@@ -340,7 +340,7 @@ type DeployedInstance struct {
 }
 
 // AvoidAssemblys describes pods that should avoid this node. This is the value for a
-// Node annotation with key scheduler.alpha.kubernetes.io/preferAvoidPods and
+// Node annotation with key scheduler.alpha.rioos.io/preferAvoidPods and
 // will eventually become a field of NodeStatus.
 type AvoidAssemblys struct {
 	// Bounded-sized list of signatures of pods that should avoid this node, sorted
@@ -419,12 +419,12 @@ type OneInstanceSource struct {
 	Region string
 }
 
-// The below types are used by kube_client and api_server.
+// The below types are used by rio_client and api_server.
 
 type ConditionStatus string
 
 // These are valid condition statuses. "ConditionTrue" means a resource is in the condition;
-// "ConditionFalse" means a resource is not in the condition; "ConditionUnknown" means kubernetes
+// "ConditionFalse" means a resource is not in the condition; "ConditionUnknown" means rioos
 // can't decide if a resource is in the condition or not. In the future, we could add other
 // intermediate conditions, e.g. ConditionDegraded.
 const (
@@ -828,7 +828,7 @@ type VolumeSource struct {
 	// PortworxVolume represents a portworx volume attached and mounted on nodelets host machine
 	// +optional
 	PortworxVolume *PortworxVolumeSource
-	// ScaleIO represents a ScaleIO persistent volume attached and mounted on Kubernetes nodes.
+	// ScaleIO represents a ScaleIO persistent volume attached and mounted on rioos nodes.
 	// +optional
 	ScaleIO *ScaleIOVolumeSource
 	// StorageOS represents a StorageOS volume that is attached to the nodelet's host machine and mounted into the pod
@@ -899,7 +899,7 @@ type PersistentVolumeSource struct {
 	// PortworxVolume represents a portworx volume attached and mounted on nodelets host machine
 	// +optional
 	PortworxVolume *PortworxVolumeSource
-	// ScaleIO represents a ScaleIO persistent volume attached and mounted on Kubernetes nodes.
+	// ScaleIO represents a ScaleIO persistent volume attached and mounted on rioos nodes.
 	// +optional
 	ScaleIO *ScaleIOVolumeSource
 	// Local represents directly-attached storage with node affinity
@@ -923,14 +923,14 @@ type PersistentVolumeClaimVolumeSource struct {
 const (
 	// BetaStorageClassAnnotation represents the beta/previous StorageClass annotation.
 	// It's currently still used and will be held for backwards compatibility
-	BetaStorageClassAnnotation = "volume.beta.kubernetes.io/storage-class"
+	BetaStorageClassAnnotation = "volume.beta.rioos.io/storage-class"
 
 	// MountOptionAnnotation defines mount option annotation used in PVs
-	MountOptionAnnotation = "volume.beta.kubernetes.io/mount-options"
+	MountOptionAnnotation = "volume.beta.rioos.io/mount-options"
 
 	// AlphaStorageNodeAffinityAnnotation defines node affinity policies for a PersistentVolume.
 	// Value is a string of the json representation of type NodeAffinity
-	AlphaStorageNodeAffinityAnnotation = "volume.alpha.kubernetes.io/node-affinity"
+	AlphaStorageNodeAffinityAnnotation = "volume.alpha.rioos.io/node-affinity"
 )
 
 // +genclient=true
@@ -981,7 +981,7 @@ const (
 	// PersistentVolumeReclaimRecycle means the volume will be recycled back into the pool of unbound persistent volumes on release from its claim.
 	// The volume plugin must support Recycling.
 	PersistentVolumeReclaimRecycle PersistentVolumeReclaimPolicy = "Recycle"
-	// PersistentVolumeReclaimDelete means the volume will be deleted from Kubernetes on release from its claim.
+	// PersistentVolumeReclaimDelete means the volume will be deleted from Rioos on release from its claim.
 	// The volume plugin must support Deletion.
 	PersistentVolumeReclaimDelete PersistentVolumeReclaimPolicy = "Delete"
 	// PersistentVolumeReclaimRetain means the volume will be left in its current phase (Released) for manual reclamation by the administrator.
@@ -1050,7 +1050,7 @@ type PersistentVolumeClaimSpec struct {
 	// +optional
 	VolumeName string
 	// Name of the StorageClass required by the claim.
-	// More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1
+	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes/#class-1
 	// +optional
 	StorageClassName *string
 }
@@ -1131,7 +1131,7 @@ type EmptyDirVolumeSource struct {
 	// The maximum usage on memory medium EmptyDir would be the minimum value between
 	// the SizeLimit specified here and the sum of memory limits of all containers in a pod.
 	// The default is nil which means that the limit is undefined.
-	// More info: http://kubernetes.io/docs/user-guide/volumes#emptydir
+	// More info: http://rioos.io/docs/user-guide/volumes#emptydir
 	// +optional
 	SizeLimit resource.Quantity
 }
@@ -1681,7 +1681,7 @@ type StorageOSVolumeSource struct {
 	VolumeName string
 	// VolumeNamespace specifies the scope of the volume within StorageOS.  If no
 	// namespace is specified then the Pod's namespace will be used.  This allows the
-	// Kubernetes name scoping to be mirrored within StorageOS for tighter integration.
+	// Rioos name scoping to be mirrored within StorageOS for tighter integration.
 	// Set VolumeName to any name to override the default behaviour.
 	// Set to "default" if you are not using namespaces within StorageOS.
 	// Namespaces that do not pre-exist within StorageOS will be created.
@@ -1709,7 +1709,7 @@ type StorageOSPersistentVolumeSource struct {
 	VolumeName string
 	// VolumeNamespace specifies the scope of the volume within StorageOS.  If no
 	// namespace is specified then the Pod's namespace will be used.  This allows the
-	// Kubernetes name scoping to be mirrored within StorageOS for tighter integration.
+	// Rioos name scoping to be mirrored within StorageOS for tighter integration.
 	// Set VolumeName to any name to override the default behaviour.
 	// Set to "default" if you are not using namespaces within StorageOS.
 	// Namespaces that do not pre-exist within StorageOS will be created.
@@ -2856,7 +2856,7 @@ type PodStatus struct {
 	// The list has one entry per init container in the manifest. The most recent successful
 	// init container will have ready = true, the most recently started container will have
 	// startTime set.
-	// More info: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-and-container-status
+	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-and-container-status
 	InitContainerStatuses []ContainerStatus
 	// The list has one entry per container in the manifest. Each entry is
 	// currently the output of `docker inspect`. This output format is *not*
@@ -3083,7 +3083,7 @@ const (
 	ServiceTypeLoadBalancer ServiceType = "LoadBalancer"
 
 	// ServiceTypeExternalName means a service consists of only a reference to
-	// an external name that kubedns or equivalent will return as a CNAME
+	// an external name that riodns or equivalent will return as a CNAME
 	// record, with no exposing or proxying of any pods involved.
 	ServiceTypeExternalName ServiceType = "ExternalName"
 )
@@ -3143,7 +3143,7 @@ type ServiceSpec struct {
 	// "LoadBalancer" builds on NodePort and creates an
 	// external load-balancer (if supported in the current cloud) which routes
 	// to the clusterIP.
-	// More info: https://kubernetes.io/docs/concepts/services-networking/service/
+	// More info: https://rioos.io/docs/concepts/services-networking/service/
 	// +optional
 	Type ServiceType
 
@@ -3152,10 +3152,10 @@ type ServiceSpec struct {
 
 	// Route service traffic to pods with label keys and values matching this
 	// selector. If empty or not present, the service is assumed to have an
-	// external process managing its endpoints, which Kubernetes will not
+	// external process managing its endpoints, which Rioos will not
 	// modify. Only applies to types ClusterIP, NodePort, and LoadBalancer.
 	// Ignored if type is ExternalName.
-	// More info: https://kubernetes.io/docs/concepts/services-networking/service/
+	// More info: https://rioos.io/docs/concepts/services-networking/service/
 	Selector map[string]string
 
 	// ClusterIP is the IP address of the service and is usually assigned
@@ -3166,11 +3166,11 @@ type ServiceSpec struct {
 	// can be specified for headless services when proxying is not required.
 	// Only applies to types ClusterIP, NodePort, and LoadBalancer. Ignored if
 	// type is ExternalName.
-	// More info: https://kubernetes.io/docs/concepts/services-networking/service/#virtual-ips-and-service-proxies
+	// More info: https://rioos.io/docs/concepts/services-networking/service/#virtual-ips-and-service-proxies
 	// +optional
 	ClusterIP string
 
-	// ExternalName is the external reference that kubedns or equivalent will
+	// ExternalName is the external reference that riodns or equivalent will
 	// return as a CNAME record for this service. No proxying will be involved.
 	// Must be a valid DNS name and requires Type to be ExternalName.
 	ExternalName string
@@ -3339,7 +3339,7 @@ type EndpointSubset struct {
 type EndpointAddress struct {
 	// The IP of this endpoint.
 	// IPv6 is also accepted but not fully supported on all platforms. Also, certain
-	// kubernetes components, like kube-proxy, are not IPv6 ready.
+	// Rioos components, like rio-proxy, are not IPv6 ready.
 	// TODO: This should allow hostname or IP, see #4447.
 	IP string
 	// Optional: Hostname of this endpoint
@@ -3349,7 +3349,7 @@ type EndpointAddress struct {
 	// Optional: Node hosting this endpoint. This can be used to determine endpoints local to a node.
 	// +optional
 	NodeName *string
-	// Optional: The kubernetes object related to the entry point.
+	// Optional: The rioos object related to the entry point.
 	TargetRef *ObjectReference
 }
 
@@ -3439,8 +3439,8 @@ type NodeSystemInfo struct {
 	ContainerRuntimeVersion string
 	// Nodelet Version reported by the node.
 	NodeletVersion string
-	// KubeProxy Version reported by the node.
-	KubeProxyVersion string
+	// RioProxy Version reported by the node.
+	RioProxyVersion string
 	// The Operating System reported by the node
 	OperatingSystem string
 	// The Architecture reported by the node
@@ -3493,7 +3493,7 @@ type AttachedVolume struct {
 }
 
 // AvoidPods describes pods that should avoid this node. This is the value for a
-// Node annotation with key scheduler.alpha.kubernetes.io/preferAvoidPods and
+// Node annotation with key scheduler.alpha.rioos.io/preferAvoidPods and
 // will eventually become a field of NodeStatus.
 type AvoidPods struct {
 	// Bounded-sized list of signatures of pods that should avoid this node, sorted
@@ -3540,7 +3540,7 @@ type NodePhase string
 const (
 	// NodePending means the node has been created/added by the system, but not configured.
 	NodePending NodePhase = "Pending"
-	// NodeRunning means the node has been configured and has Kubernetes components running.
+	// NodeRunning means the node has been configured and has Rioos components running.
 	NodeRunning NodePhase = "Running"
 	// NodeTerminated means the node has been removed from the cluster.
 	NodeTerminated NodePhase = "Terminated"
@@ -3618,18 +3618,18 @@ const (
 	ResourceStorage ResourceName = "storage"
 	// Local Storage for overlay filesystem, in bytes. (500Gi = 500GiB = 500 * 1024 * 1024 * 1024)
 	// The resource name for ResourceStorageOverlay is alpha and it can change across releases.
-	ResourceStorageOverlay ResourceName = "storage.kubernetes.io/overlay"
+	ResourceStorageOverlay ResourceName = "storage.rioos.io/overlay"
 	// Local Storage for scratch space, in bytes. (500Gi = 500GiB = 500 * 1024 * 1024 * 1024)
 	// The resource name for ResourceStorageScratch is alpha and it can change across releases.
-	ResourceStorageScratch ResourceName = "storage.kubernetes.io/scratch"
+	ResourceStorageScratch ResourceName = "storage.rioos.io/scratch"
 	// NVIDIA GPU, in devices. Alpha, might change: although fractional and allowing values >1, only one whole device per node is assigned.
-	ResourceNvidiaGPU ResourceName = "alpha.kubernetes.io/nvidia-gpu"
+	ResourceNvidiaGPU ResourceName = "alpha.rioos.io/nvidia-gpu"
 	// Number of Pods that may be running on this Node: see ResourcePods
 )
 
 const (
 	// Namespace prefix for opaque counted resources (alpha).
-	ResourceOpaqueIntPrefix = "pod.alpha.kubernetes.io/opaque-int-resource-"
+	ResourceOpaqueIntPrefix = "pod.alpha.rioos.io/opaque-int-resource-"
 )
 
 // type ResourceList struct {
@@ -3644,7 +3644,7 @@ type ResourceList map[ResourceName]resource.Quantity
 // +genclient=true
 // +nonNamespaced=true
 
-// Node is a worker node in Kubernetes
+// Node is a worker node in Rioos
 // The name of the node according to etcd is in ObjectMeta.Name.
 type Node struct {
 	metav1.TypeMeta
@@ -3678,10 +3678,10 @@ type NamespaceSpec struct {
 // FinalizerName is the name identifying a finalizer during namespace lifecycle.
 type FinalizerName string
 
-// These are internal finalizer values to Kubernetes, must be qualified name unless defined here or
+// These are internal finalizer values to Rioos, must be qualified name unless defined here or
 // in metav1.
 const (
-	FinalizerKubernetes FinalizerName = "kubernetes"
+	FinalizerRioos FinalizerName = "rioos"
 )
 
 // NamespaceStatus is information about the current status of a Namespace.
@@ -4121,7 +4121,7 @@ type LimitRangeList struct {
 	Items []LimitRange
 }
 
-// The following identify resource constants for Kubernetes object types
+// The following identify resource constants for Rioos object types
 const (
 	// Pods, number
 	ResourcePods ResourceName = "pods"
@@ -4271,7 +4271,7 @@ const (
 	//
 	// Required fields:
 	// - Secret.Data[".dockercfg"] - a serialized ~/.dockercfg file
-	SecretTypeDockercfg SecretType = "kubernetes.io/dockercfg"
+	SecretTypeDockercfg SecretType = "rioos.io/dockercfg"
 
 	// DockerConfigKey is the key of the required data for SecretTypeDockercfg secrets
 	DockerConfigKey = ".dockercfg"
@@ -4280,7 +4280,7 @@ const (
 	//
 	// Required fields:
 	// - Secret.Data[".dockerconfigjson"] - a serialized ~/.docker/config.json file
-	SecretTypeDockerConfigJson SecretType = "kubernetes.io/dockerconfigjson"
+	SecretTypeDockerConfigJson SecretType = "rioos.io/dockerconfigjson"
 
 	// DockerConfigJsonKey is the key of the required data for SecretTypeDockerConfigJson secrets
 	DockerConfigJsonKey = ".dockerconfigjson"

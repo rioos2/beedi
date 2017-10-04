@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -39,19 +39,19 @@ func TestConvertLegacyNameAndLabels(t *testing.T) {
 		"legacy infra container": {
 			names: []string{"k8s_POD.hash1_podname_podnamespace_poduid_randomid"},
 			labels: map[string]string{
-				types.KubernetesPodNameLabel:       "podname",
-				types.KubernetesPodNamespaceLabel:  "podnamespace",
-				types.KubernetesPodUIDLabel:        "poduid",
-				types.KubernetesContainerNameLabel: "POD",
+				types.RioosPodNameLabel:       "podname",
+				types.RioosPodNamespaceLabel:  "podnamespace",
+				types.RioosPodUIDLabel:        "poduid",
+				types.RioosContainerNameLabel: "POD",
 				containerHashLabel:                 "hash",
 				containerRestartCountLabel:         "0",
 			},
 			expectNames: []string{"k8s_POD_podname_podnamespace_poduid_0"},
 			expectLabels: map[string]string{
-				types.KubernetesPodNameLabel:                  "podname",
-				types.KubernetesPodNamespaceLabel:             "podnamespace",
-				types.KubernetesPodUIDLabel:                   "poduid",
-				types.KubernetesContainerNameLabel:            "POD",
+				types.RioosPodNameLabel:                  "podname",
+				types.RioosPodNamespaceLabel:             "podnamespace",
+				types.RioosPodUIDLabel:                   "poduid",
+				types.RioosContainerNameLabel:            "POD",
 				annotationPrefix + containerHashLabel:         "hash",
 				annotationPrefix + containerRestartCountLabel: "0",
 				containerTypeLabelKey:                         containerTypeLabelSandbox,
@@ -60,10 +60,10 @@ func TestConvertLegacyNameAndLabels(t *testing.T) {
 		"legacy application container": {
 			names: []string{"k8s_containername.hash_podname_podnamespace_poduid_randomid"},
 			labels: map[string]string{
-				types.KubernetesPodNameLabel:           "podname",
-				types.KubernetesPodNamespaceLabel:      "podnamespace",
-				types.KubernetesPodUIDLabel:            "poduid",
-				types.KubernetesContainerNameLabel:     "containername",
+				types.RioosPodNameLabel:           "podname",
+				types.RioosPodNamespaceLabel:      "podnamespace",
+				types.RioosPodUIDLabel:            "poduid",
+				types.RioosContainerNameLabel:     "containername",
 				containerHashLabel:                     "hash",
 				containerRestartCountLabel:             "5",
 				containerTerminationMessagePathLabel:   "terminationmessagepath",
@@ -73,10 +73,10 @@ func TestConvertLegacyNameAndLabels(t *testing.T) {
 			},
 			expectNames: []string{"k8s_containername_podname_podnamespace_poduid_5"},
 			expectLabels: map[string]string{
-				types.KubernetesPodNameLabel:                              "podname",
-				types.KubernetesPodNamespaceLabel:                         "podnamespace",
-				types.KubernetesPodUIDLabel:                               "poduid",
-				types.KubernetesContainerNameLabel:                        "containername",
+				types.RioosPodNameLabel:                              "podname",
+				types.RioosPodNamespaceLabel:                         "podnamespace",
+				types.RioosPodUIDLabel:                               "poduid",
+				types.RioosContainerNameLabel:                        "containername",
 				annotationPrefix + containerHashLabel:                     "hash",
 				annotationPrefix + containerRestartCountLabel:             "5",
 				annotationPrefix + containerTerminationMessagePathLabel:   "terminationmessagepath",
@@ -112,10 +112,10 @@ func getFakeLegacyContainers() []*libdocker.FakeContainer {
 			Name: "k8s_POD.hash1_podname_podnamespace_poduid_randomid",
 			Config: &dockercontainer.Config{
 				Labels: map[string]string{
-					types.KubernetesPodNameLabel:       "podname",
-					types.KubernetesPodNamespaceLabel:  "podnamespace",
-					types.KubernetesPodUIDLabel:        "poduid",
-					types.KubernetesContainerNameLabel: "POD",
+					types.RioosPodNameLabel:       "podname",
+					types.RioosPodNamespaceLabel:  "podnamespace",
+					types.RioosPodUIDLabel:        "poduid",
+					types.RioosContainerNameLabel: "POD",
 					containerHashLabel:                 "hash1",
 					containerRestartCountLabel:         "0",
 				},
@@ -126,10 +126,10 @@ func getFakeLegacyContainers() []*libdocker.FakeContainer {
 			Name: "k8s_legacycontainer.hash2_podname_podnamespace_poduid_randomid",
 			Config: &dockercontainer.Config{
 				Labels: map[string]string{
-					types.KubernetesPodNameLabel:       "podname",
-					types.KubernetesPodNamespaceLabel:  "podnamespace",
-					types.KubernetesPodUIDLabel:        "poduid",
-					types.KubernetesContainerNameLabel: "legacyContainer",
+					types.RioosPodNameLabel:       "podname",
+					types.RioosPodNamespaceLabel:  "podnamespace",
+					types.RioosPodUIDLabel:        "poduid",
+					types.RioosContainerNameLabel: "legacyContainer",
 					containerHashLabel:                 "hash2",
 					containerRestartCountLabel:         "5",
 				},
@@ -146,10 +146,10 @@ func getFakeNewContainers() []*libdocker.FakeContainer {
 			Name: "k8s_POD_podname_podnamespace_poduid_0",
 			Config: &dockercontainer.Config{
 				Labels: map[string]string{
-					types.KubernetesPodNameLabel:       "podname",
-					types.KubernetesPodNamespaceLabel:  "podnamespace",
-					types.KubernetesPodUIDLabel:        "poduid",
-					types.KubernetesContainerNameLabel: "POD",
+					types.RioosPodNameLabel:       "podname",
+					types.RioosPodNamespaceLabel:  "podnamespace",
+					types.RioosPodUIDLabel:        "poduid",
+					types.RioosContainerNameLabel: "POD",
 					containerTypeLabelKey:              containerTypeLabelSandbox,
 				},
 			},
@@ -159,10 +159,10 @@ func getFakeNewContainers() []*libdocker.FakeContainer {
 			Name: "k8s_newcontainer_podname_podnamespace_poduid_3",
 			Config: &dockercontainer.Config{
 				Labels: map[string]string{
-					types.KubernetesPodNameLabel:                  "podname",
-					types.KubernetesPodNamespaceLabel:             "podnamespace",
-					types.KubernetesPodUIDLabel:                   "poduid",
-					types.KubernetesContainerNameLabel:            "newcontainer",
+					types.RioosPodNameLabel:                  "podname",
+					types.RioosPodNamespaceLabel:             "podnamespace",
+					types.RioosPodUIDLabel:                   "poduid",
+					types.RioosContainerNameLabel:            "newcontainer",
 					annotationPrefix + containerHashLabel:         "hash4",
 					annotationPrefix + containerRestartCountLabel: "3",
 					containerTypeLabelKey:                         containerTypeLabelContainer,

@@ -36,6 +36,8 @@ import (
 	fakesettingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/settings/v1alpha1/fake"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1"
 	fakestoragev1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1/fake"
+	dcv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/datacenter/v1"
+	fakedcv1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/datacenter/v1/fake"
 	storagev1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1beta1"
 	fakestoragev1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/storage/v1beta1/fake"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -222,6 +224,11 @@ func (c *Clientset) StorageV1beta1() storagev1beta1.StorageV1beta1Interface {
 // StorageV1 retrieves the StorageV1Client
 func (c *Clientset) StorageV1() storagev1.StorageV1Interface {
 	return &fakestoragev1.FakeStorageV1{Fake: &c.Fake}
+}
+
+// DatacenterV1 retrieves the DatacenterV1Client
+func (c *Clientset) DatacenterV1() dcv1.DatacenterV1Interface {
+	return &fakedcv1.FakeDatacenterV1{Fake: &c.Fake}
 }
 
 // Storage retrieves the StorageV1Client

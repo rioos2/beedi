@@ -46,7 +46,7 @@ type ImageReviewStatus struct {
 	// Allowed indicates that all images were allowed to be run.
 	Allowed bool
 	// Reason should be empty unless Allowed is false in which case it
-	// may contain a short description of what is wrong.  Kubernetes
+	// may contain a short description of what is wrong.  rioos
 	// may truncate excessively long errors when displaying to the user.
 	Reason string
 }

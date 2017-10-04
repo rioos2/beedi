@@ -9,7 +9,7 @@ import (
 )
 
 // GroupName is the group name use in this package
-const GroupName = "storage.k8s.io"
+const GroupName = ""
 
 // SchemeGroupVersion is group version used to register these objects
 var SchemeGroupVersion = schema.GroupVersion{Group: GroupName, Version: "v1"}
@@ -21,7 +21,7 @@ func Resource(resource string) schema.GroupResource {
 
 var (
 	// TODO: move SchemeBuilder with zz_generated.deepcopy.go to k8s.io/api.
-	// localSchemeBuilder and AddToScheme will stay in k8s.io/kubernetes.
+	// localSchemeBuilder and AddToScheme will stay in k8s.io/rioos.
 	SchemeBuilder      = runtime.NewSchemeBuilder(addKnownTypes)
 	localSchemeBuilder = &SchemeBuilder
 	AddToScheme        = localSchemeBuilder.AddToScheme
@@ -30,8 +30,8 @@ var (
 // Adds the list of known types to api.Scheme.
 func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
-		&StorageClass{},
-		&StorageClassList{},
+		&Storage{},
+		&StorageList{},
 	)
 
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)

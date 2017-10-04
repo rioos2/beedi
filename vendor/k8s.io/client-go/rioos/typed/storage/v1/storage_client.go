@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -25,7 +25,7 @@ import (
 
 type StorageV1Interface interface {
 	RESTClient() rest.Interface
-	StorageClassesGetter
+	StoragesGetter
 }
 
 // StorageV1Client is used to interact with features provided by the storage.k8s.io group.
@@ -33,8 +33,8 @@ type StorageV1Client struct {
 	restClient rest.Interface
 }
 
-func (c *StorageV1Client) StorageClasses() StorageClassInterface {
-	return newStorageClasses(c)
+func (c *StorageV1Client) Storages() StorageInterface {
+	return newStorages(c)
 }
 
 // NewForConfig creates a new StorageV1Client for the given config.
@@ -68,11 +68,11 @@ func New(c rest.Interface) *StorageV1Client {
 func setConfigDefaults(config *rest.Config) error {
 	gv := v1.SchemeGroupVersion
 	config.GroupVersion = &gv
-	config.APIPath = "/apis"
+	config.APIPath = "/api"
 	config.NegotiatedSerializer = serializer.DirectCodecFactory{CodecFactory: scheme.Codecs}
 
 	if config.UserAgent == "" {
-		config.UserAgent = rest.DefaultKubernetesUserAgent()
+		config.UserAgent = rest.DefaultRioosUserAgent()
 	}
 
 	return nil

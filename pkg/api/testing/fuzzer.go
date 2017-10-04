@@ -19,7 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	runtimeserializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	// kubeadmfuzzer "gitlab.com/rioos/beedi/cmd/kubeadm/app/apis/kubeadm/fuzzer"
+	// rioadmfuzzer "gitlab.com/rioos/beedi/cmd/rioadm/app/apis/rioadm/fuzzer"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	"gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
@@ -33,7 +33,7 @@ import (
 )
 
 // overrideGenericFuncs override some generic fuzzer funcs from k8s.io/apiserver in order to have more realistic
-// values in a Kubernetes context.
+// values in a rioos context.
 func overrideGenericFuncs(t apitesting.TestingCommon, codecs runtimeserializer.CodecFactory) []interface{} {
 	return []interface{}{
 		func(j *runtime.Object, c fuzz.Continue) {
@@ -449,7 +449,7 @@ func coreFuncs(t apitesting.TestingCommon) []interface{} {
 			}
 		},
 		func(s *api.NamespaceSpec, c fuzz.Continue) {
-			s.Finalizers = []api.FinalizerName{api.FinalizerKubernetes}
+			s.Finalizers = []api.FinalizerName{api.FinalizerRioos}
 		},
 		func(s *api.NamespaceStatus, c fuzz.Continue) {
 			s.Phase = api.NamespaceActive
@@ -742,7 +742,7 @@ func FuzzerFuncs(t apitesting.TestingCommon, codecs runtimeserializer.CodecFacto
 		batchFuncs(t),
 		autoscalingFuncs(t),
 		rbacFuncs(t),
-		nil, //kubeadmfuzzer.KubeadmFuzzerFuncs(t),
+		nil, //rioadmfuzzer.RioadmFuzzerFuncs(t),
 		policyFuncs(t),
 		certificateFuncs(t),
 		admissionregistrationFuncs(t),

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -24,16 +24,16 @@ import (
 	"gitlab.com/rioos/beedi/pkg/quota/generic"
 )
 
-// NewRegistry returns a registry that knows how to deal with core kubernetes resources
+// NewRegistry returns a registry that knows how to deal with core rioos resources
 // If an informer factory is provided, evaluators will use them.
-func NewRegistry(kubeClient clientset.Interface, f informers.SharedInformerFactory) quota.Registry {
-	pod := NewPodEvaluator(kubeClient, f)
-	service := NewServiceEvaluator(kubeClient)
-	replicationController := NewReplicationControllerEvaluator(kubeClient)
-	resourceQuota := NewResourceQuotaEvaluator(kubeClient)
-	secret := NewSecretEvaluator(kubeClient)
-	configMap := NewConfigMapEvaluator(kubeClient)
-	persistentVolumeClaim := NewPersistentVolumeClaimEvaluator(kubeClient, f)
+func NewRegistry(rioClient clientset.Interface, f informers.SharedInformerFactory) quota.Registry {
+	pod := NewPodEvaluator(rioClient, f)
+	service := NewServiceEvaluator(rioClient)
+	replicationController := NewReplicationControllerEvaluator(rioClient)
+	resourceQuota := NewResourceQuotaEvaluator(rioClient)
+	secret := NewSecretEvaluator(rioClient)
+	configMap := NewConfigMapEvaluator(rioClient)
+	persistentVolumeClaim := NewPersistentVolumeClaimEvaluator(rioClient, f)
 	return &generic.GenericRegistry{
 		InternalEvaluators: map[schema.GroupKind]quota.Evaluator{
 			pod.GroupKind():                   pod,

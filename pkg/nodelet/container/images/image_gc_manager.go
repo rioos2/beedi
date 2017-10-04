@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -32,7 +32,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 )
 
@@ -47,7 +47,7 @@ type ImageGCManager interface {
 	// Start async garbage collection of images.
 	Start()
 
-	GetImageList() ([]kubecontainer.Image, error)
+	GetImageList() ([]riocontainer.Image, error)
 
 	// Delete all unused images and returns the number of bytes freed. The number of bytes freed is always returned.
 	DeleteUnusedImages() (int64, error)
@@ -82,7 +82,7 @@ type realImageGCManager struct {
 	// cAdvisor instance.
 	cadvisor cadvisor.Interface
 
-	// Recorder for Kubernetes events.
+	// Recorder for Rioos events.
 	recorder record.EventRecorder
 
 	// Reference to this node.
@@ -100,18 +100,18 @@ type imageCache struct {
 	// sync.RWMutex is the mutex protects the image cache.
 	sync.RWMutex
 	// images is the image cache.
-	images []kubecontainer.Image
+	images []riocontainer.Image
 }
 
 // set updates image cache.
-func (i *imageCache) set(images []kubecontainer.Image) {
+func (i *imageCache) set(images []riocontainer.Image) {
 	i.Lock()
 	defer i.Unlock()
 	i.images = images
 }
 
 // get gets image list from image cache.
-func (i *imageCache) get() []kubecontainer.Image {
+func (i *imageCache) get() []riocontainer.Image {
 	i.RLock()
 	defer i.RUnlock()
 	return i.images
@@ -182,7 +182,7 @@ func (im *realImageGCManager) Start() {
 }
 
 // Get a list of images on this node
-func (im *realImageGCManager) GetImageList() ([]kubecontainer.Image, error) {
+func (im *realImageGCManager) GetImageList() ([]riocontainer.Image, error) {
 	return im.imageCache.get(), nil
 }
 

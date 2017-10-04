@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -38,7 +38,7 @@ func DeleteServiceConnections(execer exec.Interface, svcIPs []string) {
 		if err != nil && !strings.Contains(err.Error(), noConnectionToDelete) {
 			// TODO: Better handling for deletion failure. When failure occur, stale udp connection may not get flushed.
 			// These stale udp connection will keep black hole traffic. Making this a best effort operation for now, since it
-			// is expensive to baby-sit all udp connections to kubernetes services.
+			// is expensive to baby-sit all udp connections to rioos services.
 			glog.Errorf("conntrack returned error: %v", err)
 		}
 	}

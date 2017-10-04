@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Reads the pod configuration from the Kubernetes apiserver.
+// Reads the pod configuration from the Rioos apiserver.
 package config
 
 import (
@@ -43,13 +43,5 @@ func newSourceApiserverFromLW(lw cache.ListerWatcher, updates chan<- interface{}
 		}
 		updates <- nodetypes.AssemblyUpdate{Assemblys: assemblys, Op: nodetypes.SET, Source: nodetypes.ApiserverSource}
 	}
-	// send := func(objs []interface{}) {
-	// 	var pods []*v1.Pod
-	// 	for _, o := range objs {
-	// 		pods = append(pods, o.(*v1.Pod))
-	// 	}
-	// 	updates <- nodetypes.PodUpdate{Pods: pods, Op: nodetypes.SET_POD, Source: nodetypes.ApiserverSource}
-	// }
-
 	cache.NewReflector(lw, &v1.Assembly{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run()
 }

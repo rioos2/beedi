@@ -172,9 +172,9 @@ func (e *BootstrapSigner) signConfigMap() {
 	}
 
 	// First capture the config we are signing
-	content, ok := newCM.Data[bootstrapapi.KubeConfigKey]
+	content, ok := newCM.Data[bootstrapapi.RioConfigKey]
 	if !ok {
-		glog.V(3).Infof("No %s key in %s/%s ConfigMap", bootstrapapi.KubeConfigKey, origCM.Namespace, origCM.Name)
+		glog.V(3).Infof("No %s key in %s/%s ConfigMap", bootstrapapi.RioConfigKey, origCM.Namespace, origCM.Name)
 		return
 	}
 

@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -26,42 +26,42 @@ import (
 	"k8s.io/client-go/tools/cache"
 )
 
-// StorageClassLister helps list StorageClasses.
-type StorageClassLister interface {
-	// List lists all StorageClasses in the indexer.
-	List(selector labels.Selector) (ret []*v1.StorageClass, err error)
-	// Get retrieves the StorageClass from the index for a given name.
-	Get(name string) (*v1.StorageClass, error)
-	StorageClassListerExpansion
+// StorageLister helps list Storages.
+type StorageLister interface {
+	// List lists all Storages in the indexer.
+	List(selector labels.Selector) (ret []*v1.Storage, err error)
+	// Get retrieves the Storage from the index for a given name.
+	Get(name string) (*v1.Storage, error)
+	StorageListerExpansion
 }
 
-// storageClassLister implements the StorageClassLister interface.
+// storageClassLister implements the StorageLister interface.
 type storageClassLister struct {
 	indexer cache.Indexer
 }
 
-// NewStorageClassLister returns a new StorageClassLister.
-func NewStorageClassLister(indexer cache.Indexer) StorageClassLister {
+// NewStorageLister returns a new StorageLister.
+func NewStorageLister(indexer cache.Indexer) StorageLister {
 	return &storageClassLister{indexer: indexer}
 }
 
-// List lists all StorageClasses in the indexer.
-func (s *storageClassLister) List(selector labels.Selector) (ret []*v1.StorageClass, err error) {
+// List lists all Storages in the indexer.
+func (s *storageClassLister) List(selector labels.Selector) (ret []*v1.Storage, err error) {
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
-		ret = append(ret, m.(*v1.StorageClass))
+		ret = append(ret, m.(*v1.Storage))
 	})
 	return ret, err
 }
 
-// Get retrieves the StorageClass from the index for a given name.
-func (s *storageClassLister) Get(name string) (*v1.StorageClass, error) {
-	key := &v1.StorageClass{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
+// Get retrieves the Storage from the index for a given name.
+func (s *storageClassLister) Get(name string) (*v1.Storage, error) {
+	key := &v1.Storage{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
 	obj, exists, err := s.indexer.Get(key)
 	if err != nil {
 		return nil, err
 	}
 	if !exists {
-		return nil, errors.NewNotFound(v1.Resource("storageclass"), name)
+		return nil, errors.NewNotFound(v1.Resource("storage"), name)
 	}
-	return obj.(*v1.StorageClass), nil
+	return obj.(*v1.Storage), nil
 }

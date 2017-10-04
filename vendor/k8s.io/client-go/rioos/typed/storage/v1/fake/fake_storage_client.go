@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -26,8 +26,8 @@ type FakeStorageV1 struct {
 	*testing.Fake
 }
 
-func (c *FakeStorageV1) StorageClasses() v1.StorageClassInterface {
-	return &FakeStorageClasses{c}
+func (c *FakeStorageV1) Storages() v1.StorageInterface {
+	return &FakeStorages{c}
 }
 
 // RESTClient returns a RESTClient that is used to communicate

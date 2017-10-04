@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package util
 
@@ -119,12 +105,12 @@ func PathExists(path string) (bool, error) {
 }
 
 // GetSecretForPod locates secret by name in the pod's namespace and returns secret map
-func GetSecretForPod(pod *v1.Pod, secretName string, kubeClient clientset.Interface) (map[string]string, error) {
+func GetSecretForPod(pod *v1.Pod, secretName string, rioClient clientset.Interface) (map[string]string, error) {
 	secret := make(map[string]string)
-	if kubeClient == nil {
-		return secret, fmt.Errorf("Cannot get kube client")
+	if rioClient == nil {
+		return secret, fmt.Errorf("Cannot get rio client")
 	}
-	secrets, err := kubeClient.Core().Secrets(pod.Namespace).Get(secretName, metav1.GetOptions{})
+	secrets, err := rioClient.Core().Secrets(pod.Namespace).Get(secretName, metav1.GetOptions{})
 	if err != nil {
 		return secret, err
 	}
@@ -135,12 +121,12 @@ func GetSecretForPod(pod *v1.Pod, secretName string, kubeClient clientset.Interf
 }
 
 // GetSecretForPV locates secret by name and namespace, verifies the secret type, and returns secret map
-func GetSecretForPV(secretNamespace, secretName, volumePluginName string, kubeClient clientset.Interface) (map[string]string, error) {
+func GetSecretForPV(secretNamespace, secretName, volumePluginName string, rioClient clientset.Interface) (map[string]string, error) {
 	secret := make(map[string]string)
-	if kubeClient == nil {
-		return secret, fmt.Errorf("Cannot get kube client")
+	if rioClient == nil {
+		return secret, fmt.Errorf("Cannot get rio client")
 	}
-	secrets, err := kubeClient.Core().Secrets(secretNamespace).Get(secretName, metav1.GetOptions{})
+	secrets, err := rioClient.Core().Secrets(secretNamespace).Get(secretName, metav1.GetOptions{})
 	if err != nil {
 		return secret, err
 	}
@@ -154,16 +140,16 @@ func GetSecretForPV(secretNamespace, secretName, volumePluginName string, kubeCl
 	return secret, nil
 }
 
-func GetClassForVolume(kubeClient clientset.Interface, pv *v1.PersistentVolume) (*storage.StorageClass, error) {
-	if kubeClient == nil {
-		return nil, fmt.Errorf("Cannot get kube client")
+func GetClassForVolume(rioClient clientset.Interface, pv *v1.PersistentVolume) (*storage.Storage, error) {
+	if rioClient == nil {
+		return nil, fmt.Errorf("Cannot get rio client")
 	}
 	className := v1helper.GetPersistentVolumeClass(pv)
 	if className == "" {
 		return nil, fmt.Errorf("Volume has no storage class")
 	}
 
-	class, err := kubeClient.StorageV1().StorageClasses().Get(className, metav1.GetOptions{})
+	class, err := rioClient.StorageV1().Storages().Get(className, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}

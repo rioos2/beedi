@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -31,7 +31,7 @@ import (
 
 	"k8s.io/client-go/tools/remotecommand"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riooscontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/ioutils"
 
@@ -139,7 +139,7 @@ func checkContainerStatus(client libdocker.Interface, containerID string) (*dock
 func attachContainer(client libdocker.Interface, containerID string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
 	// Have to start this before the call to client.AttachToContainer because client.AttachToContainer is a blocking
 	// call :-( Otherwise, resize events don't get processed and the terminal never resizes.
-	kubecontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
+	riooscontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
 		client.ResizeContainerTTY(containerID, int(size.Height), int(size.Width))
 	})
 

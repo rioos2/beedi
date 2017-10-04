@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -33,67 +33,67 @@ func TestUrlsMatch(t *testing.T) {
 	}{
 		// match when there is no path component
 		{
-			globUrl:       "*.kubernetes.io",
-			targetUrl:     "prefix.kubernetes.io",
+			globUrl:       "*.rioos.io",
+			targetUrl:     "prefix.rioos.io",
 			matchExpected: true,
 		},
 		{
 			globUrl:       "prefix.*.io",
-			targetUrl:     "prefix.kubernetes.io",
+			targetUrl:     "prefix.rioos.io",
 			matchExpected: true,
 		},
 		{
-			globUrl:       "prefix.kubernetes.*",
-			targetUrl:     "prefix.kubernetes.io",
+			globUrl:       "prefix.rioos.*",
+			targetUrl:     "prefix.rioos.io",
 			matchExpected: true,
 		},
 		{
-			globUrl:       "*-good.kubernetes.io",
-			targetUrl:     "prefix-good.kubernetes.io",
+			globUrl:       "*-good.rioos.io",
+			targetUrl:     "prefix-good.rioos.io",
 			matchExpected: true,
 		},
 		// match with path components
 		{
-			globUrl:       "*.kubernetes.io/blah",
-			targetUrl:     "prefix.kubernetes.io/blah",
+			globUrl:       "*.rioos.io/blah",
+			targetUrl:     "prefix.rioos.io/blah",
 			matchExpected: true,
 		},
 		{
 			globUrl:       "prefix.*.io/foo",
-			targetUrl:     "prefix.kubernetes.io/foo/bar",
+			targetUrl:     "prefix.rioos.io/foo/bar",
 			matchExpected: true,
 		},
 		// match with path components and ports
 		{
-			globUrl:       "*.kubernetes.io:1111/blah",
-			targetUrl:     "prefix.kubernetes.io:1111/blah",
+			globUrl:       "*.rioos.io:1111/blah",
+			targetUrl:     "prefix.rioos.io:1111/blah",
 			matchExpected: true,
 		},
 		{
 			globUrl:       "prefix.*.io:1111/foo",
-			targetUrl:     "prefix.kubernetes.io:1111/foo/bar",
+			targetUrl:     "prefix.rioos.io:1111/foo/bar",
 			matchExpected: true,
 		},
 		// no match when number of parts mismatch
 		{
-			globUrl:       "*.kubernetes.io",
-			targetUrl:     "kubernetes.io",
+			globUrl:       "*.rioos.io",
+			targetUrl:     "rioos.io",
 			matchExpected: false,
 		},
 		{
-			globUrl:       "*.*.kubernetes.io",
-			targetUrl:     "prefix.kubernetes.io",
+			globUrl:       "*.*.rioos.io",
+			targetUrl:     "prefix.rioos.io",
 			matchExpected: false,
 		},
 		{
-			globUrl:       "*.*.kubernetes.io",
-			targetUrl:     "kubernetes.io",
+			globUrl:       "*.*.rioos.io",
+			targetUrl:     "rioos.io",
 			matchExpected: false,
 		},
 		// no match when some parts mismatch
 		{
-			globUrl:       "kubernetes.io",
-			targetUrl:     "kubernetes.com",
+			globUrl:       "rioos.io",
+			targetUrl:     "rioos.com",
 			matchExpected: false,
 		},
 		{
@@ -103,13 +103,13 @@ func TestUrlsMatch(t *testing.T) {
 		},
 		// no match when ports mismatch
 		{
-			globUrl:       "*.kubernetes.io:1234/blah",
-			targetUrl:     "prefix.kubernetes.io:1111/blah",
+			globUrl:       "*.rioos.io:1234/blah",
+			targetUrl:     "prefix.rioos.io:1111/blah",
 			matchExpected: false,
 		},
 		{
 			globUrl:       "prefix.*.io/foo",
-			targetUrl:     "prefix.kubernetes.io:1111/foo/bar",
+			targetUrl:     "prefix.rioos.io:1111/foo/bar",
 			matchExpected: false,
 		},
 	}
@@ -128,8 +128,8 @@ func TestDockerKeyringForGlob(t *testing.T) {
 		targetUrl string
 	}{
 		{
-			globUrl:   "https://hello.kubernetes.io",
-			targetUrl: "hello.kubernetes.io",
+			globUrl:   "https://hello.rioos.io",
+			targetUrl: "hello.rioos.io",
 		},
 		{
 			globUrl:   "https://*.docker.io",
@@ -236,7 +236,7 @@ func TestKeyringMiss(t *testing.T) {
 		lookupUrl string
 	}{
 		{
-			globUrl:   "https://hello.kubernetes.io",
+			globUrl:   "https://hello.rioos.io",
 			lookupUrl: "world.mesos.org/foo/bar",
 		},
 		{

@@ -45,8 +45,8 @@ type CloudPlugin interface {
 
 	// // Name returns the plugin's name.  Plugins must use namespaced names
 	// // such as "example.com/volume" and contain exactly one '/' character.
-	// // The "kubernetes.io" namespace is reserved for plugins which are
-	// // bundled with kubernetes.
+	// // The "rioos.io" namespace is reserved for plugins which are
+	// // bundled with rioos.
 	GetPluginName() string
 	//
 	// // GetVolumeName returns the name/ID to uniquely identifying the actual
@@ -111,7 +111,7 @@ type DeletableInstancePlugin interface {
 
 const (
 	// Name of a volume in external cloud that is being provisioned and thus
-	// should be ignored by rest of Kubernetes.
+	// should be ignored by rest of Rioos.
 	ProvisionedVolumeName = "placeholder-for-provisioning"
 )
 

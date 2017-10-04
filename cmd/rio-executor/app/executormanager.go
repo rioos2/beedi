@@ -73,7 +73,7 @@ func NewCloudControllerManagerCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use: "cloud-controller-manager",
 		Long: `The Cloud controller manager is a daemon that embeds
-the cloud specific control loops shipped with Kubernetes.`,
+the cloud specific control loops shipped with Rioos.`,
 		Run: func(cmd *cobra.Command, args []string) {
 		},
 	}
@@ -102,12 +102,12 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 		return err
 	}
 
-	// Set the ContentType of the requests from kube client
+	// Set the ContentType of the requests from Rioos client
 	beediconfig.ContentConfig.ContentType = s.ContentType
 	// Override beediconfig qps/burst settings from flags
-	beediconfig.QPS = s.KubeAPIQPS
-	beediconfig.Burst = int(s.KubeAPIBurst)
-	kubeClient, err := clientset.NewForConfig(restclient.AddUserAgent(beediconfig, "cloud-controller-manager"))
+	beediconfig.QPS = s.RioosAPIQPS
+	beediconfig.Burst = int(s.RioosAPIBurst)
+	rioClient, err := clientset.NewForConfig(restclient.AddUserAgent(beediconfig, "cloud-controller-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)
 	}
@@ -138,7 +138,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
-	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubeClient.Core().RESTClient()).Events("")})
+	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioClient.Core().RESTClient()).Events("")})
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "cloud-controller-manager"})
 
 	run := func(stop <-chan struct{}) {
@@ -149,8 +149,8 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
 			clientBuilder = controller.SAControllerClientBuilder{
 				ClientConfig:         restclient.AnonymousClientConfig(beediconfig),
-				CoreClient:           kubeClient.Core(),
-				AuthenticationClient: kubeClient.Authentication(),
+				CoreClient:           rioClient.Core(),
+				AuthenticationClient: rioClient.Authentication(),
 				Namespace:            "rioos-system",
 			}
 		} else {
@@ -203,7 +203,7 @@ func Run(s *options.CloudControllerManagerServer, cloud cloudprovider.Interface)
 
 // StartControllers starts the cloud specific controller loops.
 func StartControllers(s *options.CloudControllerManagerServer, beediconfig *restclient.Config, rootClientBuilder, clientBuilder controller.ControllerClientBuilder, stop <-chan struct{}, recorder record.EventRecorder, cloud cloudprovider.Interface) error {
-	// Function to build the kube client object
+	// Function to build the rioos client object
 	client := func(serviceAccountName string) clientset.Interface {
 		return rootClientBuilder.ClientOrDie(serviceAccountName)
 	}

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -106,7 +106,7 @@ func extractLabels(input map[string]string) (map[string]string, map[string]strin
 
 		// Delete the container name label for the sandbox. It is added in the shim,
 		// should not be exposed via CRI.
-		if k == types.KubernetesContainerNameLabel &&
+		if k == types.RioosContainerNameLabel &&
 			input[containerTypeLabelKey] == containerTypeLabelSandbox {
 			continue
 		}

@@ -13,16 +13,28 @@ const (
 
 // Returns the CPU limit if specified.
 func (asm *Assembly) Cpu() string {
+  af := asm.getFactory()
+  if af != nil {
+   return af.CPU()
+  }
 	return "1"
 }
 
 // Returns the Memory limit if specified.
 func (asm *Assembly) Memory() string {
+  af := asm.getFactory()
+  if af != nil {
+   return af.Memory()
+  }
 	return "1048576"
 }
 
 func (asm *Assembly) Storage() string {
-  return ""
+  af := asm.getFactory()
+  if af != nil {
+   return af.Storage()
+  }
+  return "10Gi"
 }
 
 func (asm *Assembly) GetImageName() string {
@@ -54,6 +66,21 @@ func (asm *Assembly) getFactory() *AssemblyFactory {
   return nil
 }
 
+func (asm *Assembly) Region() string {
+  af := asm.getFactory()
+  if af != nil {
+   return af.Region()
+  }
+  return ""
+}
+
+func (af *AssemblyFactory) Region() string {
+    if af.Properties != nil  {
+      return af.Properties.Region
+    }
+  return ""
+}
+
 func (asm *Assembly) Domain() string {
   af := asm.getFactory()
   if af != nil {
@@ -67,6 +94,18 @@ func (af *AssemblyFactory) Domain() string {
       return "." + af.Properties.Domain
     }
   return ""
+}
+
+func (af *AssemblyFactory) Storage() string {
+  return af.ComponentCollection["storage"]
+}
+
+func (af *AssemblyFactory) Memory() string {
+  return af.ComponentCollection["memory"]
+}
+
+func (af *AssemblyFactory) CPU() string {
+  return af.ComponentCollection["cpu"]
 }
 
 func (af *AssemblyFactory) ImageName() string {

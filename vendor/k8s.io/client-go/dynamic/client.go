@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package dynamic provides a client interface to arbitrary Kubernetes
+// Package dynamic provides a client interface to arbitrary Rioos
 // APIs that exposes common high level operations and exposes common
 // metadata.
 package dynamic
@@ -40,8 +40,8 @@ import (
 	"k8s.io/client-go/util/flowcontrol"
 )
 
-// Client is a Kubernetes client that allows you to access metadata
-// and manipulate metadata of a Kubernetes API group.
+// Client is a Rioos client that allows you to access metadata
+// and manipulate metadata of a Rioos API group.
 type Client struct {
 	cl             *restclient.RESTClient
 	parameterCodec runtime.ParameterCodec
@@ -66,7 +66,7 @@ func NewClient(conf *restclient.Config) (*Client, error) {
 	}
 
 	if len(conf.UserAgent) == 0 {
-		conf.UserAgent = restclient.DefaultKubernetesUserAgent()
+		conf.UserAgent = restclient.DefaultRioosUserAgent()
 	}
 
 	cl, err := restclient.RESTClientFor(conf)
@@ -251,7 +251,7 @@ func (dynamicCodec) Encode(obj runtime.Object, w io.Writer) error {
 func ContentConfig() restclient.ContentConfig {
 	var jsonInfo runtime.SerializerInfo
 	// TODO: scheme.Codecs here should become "pkg/apis/server/scheme" which is the minimal core you need
-	// to talk to a kubernetes server
+	// to talk to a rioos server
 	for _, info := range scheme.Codecs.SupportedMediaTypes() {
 		if info.MediaType == runtime.ContentTypeJSON {
 			jsonInfo = info

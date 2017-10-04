@@ -66,12 +66,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu/nvidia"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/kuberuntime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/rioruntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/pleg"
-	kubepod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/preemption"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
@@ -170,14 +170,15 @@ const (
 	DefaultRuntime  = "dockercontainer"
 
 	libvirtUri = "qemu:///system"
-	pool =  "default"
+
+	pool =  "virtimages"
+
 	imageDownloadProtocol = "https"
 	// storageBackend := "dir"
 
 	// boltPath := "/var/lib/virtlet/virtlet.db"
 	listen = "/run/virtlet.sock"
 	// cniPluginsDir = "/opt/cni/bin"
-	//
 	// cniConfigsDir =  "/etc/cni/net.d"
 
 	rawDevices = "loop*"
@@ -234,7 +235,7 @@ type NodeletDeps struct {
 	//                is used by Mesos to set an environment variable in containers which has
 	//                some connection to their container GC. It seems that Mesos intends to use
 	//                Options to add additional node conditions that are updated as part of the
-	//                Nodelet lifecycle (see https://github.com/kubernetes/kubernetes/pull/21521).
+	//                Nodelet lifecycle (see https://github.com/rioos/rioos/pull/21521).
 	//                We should think about providing more explicit ways of doing these things.
 	ContainerRuntimeOptions []nodecontainer.Option
 	Options                 []Option
@@ -246,8 +247,8 @@ type NodeletDeps struct {
 	ContainerManager   cm.ContainerManager
 	DockerClient       libdocker.Interface
 	EventClient        v1core.EventsGetter
-	KubeClient         clientset.Interface
-	ExternalKubeClient clientgoclientset.Interface
+	RioClient         clientset.Interface
+	ExternalRioClient clientgoclientset.Interface
 	Mounter            mount.Interface
 	NetworkPlugins     []network.NetworkPlugin
 	OOMAdjuster        *oom.OOMAdjuster
@@ -275,20 +276,21 @@ func makePodSourceConfig(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps
 
 	// source of all configuration
 	cfg := config.NewPodConfig(config.PodConfigNotificationIncremental, nodeDeps.Recorder)
-	// define file config source
-	if nodeCfg.PodManifestPath != "" {
-		glog.Infof("Adding manifest file: %v", nodeCfg.PodManifestPath)
-		config.NewSourceFile(nodeCfg.PodManifestPath, nodeName, nodeCfg.FileCheckFrequency.Duration, cfg.Channel(nodetypes.FileSource))
-	}
+	// // define file config source
+	// if nodeCfg.PodManifestPath != "" {
+	// 	glog.Infof("Adding manifest file: %v", nodeCfg.PodManifestPath)
+	// 	config.NewSourceFile(nodeCfg.PodManifestPath, nodeName, nodeCfg.FileCheckFrequency.Duration, cfg.Channel(nodetypes.FileSource))
+	// }
 
-	// define url config source
-	if nodeCfg.ManifestURL != "" {
-		glog.Infof("Adding manifest url %q with HTTP header %v", nodeCfg.ManifestURL, manifestURLHeader)
-		config.NewSourceURL(nodeCfg.ManifestURL, manifestURLHeader, nodeName, nodeCfg.HTTPCheckFrequency.Duration, cfg.Channel(nodetypes.HTTPSource))
-	}
-	if nodeDeps.KubeClient != nil {
+
+	// // define url config source
+	// if nodeCfg.ManifestURL != "" {
+	// 	glog.Infof("Adding manifest url %q with HTTP header %v", nodeCfg.ManifestURL, manifestURLHeader)
+	// 	config.NewSourceURL(nodeCfg.ManifestURL, manifestURLHeader, nodeName, nodeCfg.HTTPCheckFrequency.Duration, cfg.Channel(nodetypes.HTTPSource))
+	// }
+	if nodeDeps.RioClient != nil {
 		glog.Infof("Watching apiserver")
-		config.NewSourceApiserver(nodeDeps.KubeClient, nodeName, cfg.Channel(nodetypes.ApiserverSource))
+		config.NewSourceApiserver(nodeDeps.RioClient, nodeName, cfg.Channel(nodetypes.ApiserverSource))
 	}
 	return cfg, nil
 }
@@ -318,9 +320,9 @@ func makeAssemblySourceConfig(nodeCfg *componentconfig.NodeletConfiguration, nod
 	// 	glog.Infof("Adding manifest url %q with HTTP header %v", nodeCfg.ManifestURL, manifestURLHeader)
 	// 	config.NewSourceURL(nodeCfg.ManifestURL, manifestURLHeader, nodeName, nodeCfg.HTTPCheckFrequency.Duration, cfg.Channel(nodetypes.HTTPSource))
 	// }
-	if nodeDeps.KubeClient != nil {
+	if nodeDeps.RioClient != nil {
 		glog.Infof("Watching apiserver")
-		config.NewSourceApiserver(nodeDeps.KubeClient, nodeName, acfg.Channel(nodetypes.ApiserverSource))
+		config.NewSourceApiserver(nodeDeps.RioClient, nodeName, acfg.Channel(nodetypes.ApiserverSource))
 	}
 	return acfg, nil
 }
@@ -458,16 +460,16 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	}
 
 	// serviceIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
-	// if nodeDeps.KubeClient != nil {
-	// 	serviceLW := cache.NewListWatchFromClient(nodeDeps.KubeClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
+	// if nodeDeps.RioClient != nil {
+	// 	serviceLW := cache.NewListWatchFromClient(nodeDeps.RioClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
 	// 	cache.NewReflector(serviceLW, &v1.Service{}, serviceIndexer, 0).Run()
 	// }
 	// serviceLister := corelisters.NewServiceLister(serviceIndexer)
 
 	nodeIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{})
-	if nodeDeps.KubeClient != nil {
+	if nodeDeps.RioClient != nil {
 		fieldSelector := fields.Set{api.ObjectNameField: string(nodeName)}.AsSelector()
-		nodeLW := cache.NewListWatchFromClient(nodeDeps.KubeClient.Core().RESTClient(), "nodes", metav1.NamespaceAll, fieldSelector)
+		nodeLW := cache.NewListWatchFromClient(nodeDeps.RioClient.Core().RESTClient(), "nodes", metav1.NamespaceAll, fieldSelector)
 		cache.NewReflector(nodeLW, &v1.Node{}, nodeIndexer, 0).Run()
 	}
 
@@ -506,7 +508,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nlet := &Nodelet{
 		hostname:                       hostname,
 		nodeName:                       nodeName,
-		kubeClient:                     nodeDeps.KubeClient,
+		rioClient:                     nodeDeps.RioClient,
 		rootDirectory:                  nodeCfg.RootDirectory,
 		resyncInterval:                 nodeCfg.SyncFrequency.Duration,
 		sourcesReady:                   config.NewSourcesReady(nodeDeps.AssemblyConfig.SeenAllSources),
@@ -554,11 +556,11 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	}
 
 	secretManager := secret.NewCachingSecretManager(
-		nodeDeps.KubeClient, secret.GetObjectTTLFromNodeFunc(nlet.GetNode))
+		nodeDeps.RioClient, secret.GetObjectTTLFromNodeFunc(nlet.GetNode))
 	nlet.secretManager = secretManager
 
 	configMapManager := configmap.NewCachingConfigMapManager(
-		nodeDeps.KubeClient, configmap.GetObjectTTLFromNodeFunc(nlet.GetNode))
+		nodeDeps.RioClient, configmap.GetObjectTTLFromNodeFunc(nlet.GetNode))
 	nlet.configMapManager = configMapManager
 
 	if nlet.experimentalHostUserNamespaceDefaulting {
@@ -602,7 +604,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 
 	nlet.assemblyCache = virtmanager.NewCache()
 	// podManager is also responsible for keeping secretManager and configMapManager contents up-to-date.
-	nlet.podManager = kubepod.NewBasicPodManager(kubepod.NewBasicMirrorClient(nlet.kubeClient), secretManager, configMapManager)
+	nlet.podManager = riopod.NewBasicPodManager(riopod.NewBasicMirrorClient(nlet.rioClient), secretManager, configMapManager)
 
 	if nodeCfg.RemoteRuntimeEndpoint != "" {
 		// nodeCfg.RemoteImageEndpoint is same as nodeCfg.RemoteRuntimeEndpoint if not explicitly specified
@@ -692,7 +694,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 
 
-		runtime, err := kuberuntime.NewKubeGenericRuntimeManager(
+		runtime, err := rioruntime.NewRioGenericRuntimeManager(
 			nodecontainer.FilterEventRecorder(nodeDeps.Recorder),
 			nlet.livenessManager,
 			containerRefManager,
@@ -714,7 +716,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
-		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nodeDeps.KubeClient)
+		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nodeDeps.RioClient)
 		if err != nil {
 			glog.Errorf("Initializing server failed: %v", err)
 			os.Exit(1)
@@ -782,7 +784,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	}
 	nlet.imageManager = imageManager
 
-	nlet.statusManager = status.NewManager(nlet.kubeClient, nlet.podManager, nlet)
+	nlet.statusManager = status.NewManager(nlet.rioClient, nlet.podManager, nlet)
 	if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && nodeDeps.TLSOptions != nil {
 		var ips []net.IP
 		cfgAddress := net.ParseIP(nodeCfg.Address)
@@ -797,7 +799,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 		ips = append(ips, cloudIPs...)
 		names := append([]string{nlet.GetHostname(), hostnameOverride}, cloudNames...)
-		nlet.serverCertificateManager, err = initializeServerCertificateManager(nlet.kubeClient, nodeCfg, nlet.nodeName, ips, names)
+		nlet.serverCertificateManager, err = initializeServerCertificateManager(nlet.rioClient, nodeCfg, nlet.nodeName, ips, names)
 		if err != nil {
 			return nil, fmt.Errorf("failed to initialize certificate manager: %v", err)
 		}
@@ -832,7 +834,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		nodeName,
 		nlet.podManager,
 		nlet.statusManager,
-		nlet.kubeClient,
+		nlet.rioClient,
 		nlet.volumePluginMgr,
 		nlet.containerRuntime,
 		nodeDeps.Mounter,
@@ -932,7 +934,7 @@ type Nodelet struct {
 	hostname      string
 	nodeName      types.NodeName
 	runtimeCache  nodecontainer.RuntimeCache
-	kubeClient    clientset.Interface
+	rioClient    clientset.Interface
 	iptClient     utilipt.Interface
 	rootDirectory string
 
@@ -950,7 +952,7 @@ type Nodelet struct {
 
 	// podManager is a facade that abstracts away the various sources of pods
 	// this Nodelet services.
-	podManager kubepod.Manager
+	podManager riopod.Manager
 
 	// Needed to observe and respond to situations that could impact node stability
 	evictionManager eviction.Manager
@@ -1209,10 +1211,10 @@ type Nodelet struct {
 	dockerLegacyService dockershim.DockerLegacyService
 }
 
-func initializeServerCertificateManager(kubeClient clientset.Interface, nodeCfg *componentconfig.NodeletConfiguration, nodeName types.NodeName, ips []net.IP, hostnames []string) (certificate.Manager, error) {
+func initializeServerCertificateManager(rioClient clientset.Interface, nodeCfg *componentconfig.NodeletConfiguration, nodeName types.NodeName, ips []net.IP, hostnames []string) (certificate.Manager, error) {
 	var certSigningRequestClient clientcertificates.CertificateSigningRequestInterface
-	if kubeClient != nil && kubeClient.Certificates() != nil {
-		certSigningRequestClient = kubeClient.Certificates().CertificateSigningRequests()
+	if rioClient != nil && rioClient.Certificates() != nil {
+		certSigningRequestClient = rioClient.Certificates().CertificateSigningRequests()
 	}
 	certificateStore, err := certificate.NewFileStore(
 		"nodelet-server",
@@ -1399,11 +1401,11 @@ func (kl *Nodelet) initializeRuntimeDependentModules() {
 
 // Run starts the nodelet reacting to config updates
 func (kl *Nodelet) Run(updates <-chan nodetypes.AssemblyUpdate) {
-			fmt.Println("***********nodelet.Run****************",kl.kubeClient)
+			fmt.Println("***********nodelet.Run****************",kl.rioClient)
 	if kl.logServer == nil {
 		kl.logServer = http.StripPrefix("/logs/", http.FileServer(http.Dir("/var/log/")))
 	}
-	if kl.kubeClient == nil {
+	if kl.rioClient == nil {
 		glog.Warning("No api server defined - no node status update will be sent.")
 	}
 
@@ -1415,9 +1417,9 @@ func (kl *Nodelet) Run(updates <-chan nodetypes.AssemblyUpdate) {
 
 	// Start volume manager
 	go kl.volumeManager.Run(kl.sourcesReady, wait.NeverStop)
-		fmt.Println("***********nodelet.Run****2************",kl.kubeClient)
-	if kl.kubeClient != nil {
-		fmt.Println("***********kl.kubeClient*****3***********",kl.kubeClient)
+		fmt.Println("***********nodelet.Run****2************",kl.rioClient)
+	if kl.rioClient != nil {
+		fmt.Println("***********kl.rioClient*****3***********",kl.rioClient)
 		// Start syncing node status immediately, this may set up things the runtime needs to run.
 		go wait.Until(kl.syncNodeStatus, kl.nodeStatusUpdateFrequency, wait.NeverStop)
 	}
@@ -1448,11 +1450,11 @@ func (kl *Nodelet) Run(updates <-chan nodetypes.AssemblyUpdate) {
 }
 
 
-// GetKubeClient returns the Kubernetes client.
+// GetRioClient returns the Rioos client.
 // TODO: This is currently only required by network plugins. Replace
 // with more specific methods.
-func (kl *Nodelet) GetKubeClient() clientset.Interface {
-	return kl.kubeClient
+func (kl *Nodelet) GetRioClient() clientset.Interface {
+	return kl.rioClient
 }
 
 // GetClusterDNS returns a list of the DNS servers and a list of the DNS search
@@ -1684,7 +1686,7 @@ func (kl *Nodelet) syncPod(o syncPodOptions) error {
 	}
 
 	// Create Mirror Pod for Static Pod if it doesn't already exist
-	if kubepod.IsStaticPod(pod) {
+	if riopod.IsStaticPod(pod) {
 		podFullName := nodecontainer.GetPodFullName(pod)
 		deleted := false
 		if mirrorPod != nil {
@@ -1904,7 +1906,7 @@ func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
 	// }
 	//
 	// // Create Mirror Assembly for Static Assembly if it doesn't already exist
-	// if kubeassembly.IsStaticAssembly(assembly) {
+	// if rioassembly.IsStaticAssembly(assembly) {
 	// 	assemblyFullName := nodecontainer.GetAssemblyFullName(assembly)
 	// 	deleted := false
 	// 	if mirrorAssembly != nil {
@@ -2498,7 +2500,7 @@ func (kl *Nodelet) HandlePodAdditions(pods []*v1.Pod) {
 		// the apiserver and no action (other than cleanup) is required.
 		kl.podManager.AddPod(pod)
 
-		if kubepod.IsMirrorPod(pod) {
+		if riopod.IsMirrorPod(pod) {
 			kl.handleMirrorPod(pod, start)
 			continue
 		}
@@ -2538,7 +2540,7 @@ func (kl *Nodelet) HandleAssemblyAdditions(assemblys []*v1.Assembly) {
 		// the apiserver and no action (other than cleanup) is required.
 		kl.podManager.AddAssembly(assembly)
 
-		// if kubeassembly.IsMirrorAssembly(assembly) {
+		// if rioassembly.IsMirrorAssembly(assembly) {
 		// 	kl.handleMirrorAssembly(assembly, start)
 		// 	continue
 		// }
@@ -2570,7 +2572,7 @@ func (kl *Nodelet) HandlePodUpdates(pods []*v1.Pod) {
 	start := kl.clock.Now()
 	for _, pod := range pods {
 		kl.podManager.UpdatePod(pod)
-		if kubepod.IsMirrorPod(pod) {
+		if riopod.IsMirrorPod(pod) {
 			kl.handleMirrorPod(pod, start)
 			continue
 		}
@@ -2587,7 +2589,7 @@ func (kl *Nodelet) HandlePodRemoves(pods []*v1.Pod) {
 	start := kl.clock.Now()
 	for _, pod := range pods {
 		kl.podManager.DeletePod(pod)
-		if kubepod.IsMirrorPod(pod) {
+		if riopod.IsMirrorPod(pod) {
 			kl.handleMirrorPod(pod, start)
 			continue
 		}

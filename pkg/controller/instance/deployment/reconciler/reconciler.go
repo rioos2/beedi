@@ -117,7 +117,7 @@ func (rc *reconciler) syncStates() {
 // In its current form, this function can only reliably say for which instances it's definitely forbidden. If it returns
 // false, it is not guaranteed that multi-attach is actually supported by the instance type and we must rely on the
 // attacher to fail fast in such cases.
-// Please see https://github.com/kubernetes/kubernetes/issues/40669 and https://github.com/kubernetes/kubernetes/pull/40148#discussion_r98055047
+// Please see https://github.com/rioos/rioos/issues/40669 and https://github.com/rioos/rioos/pull/40148#discussion_r98055047
 // func (rc *reconciler) isMultiDeployForbidden(instanceSpec *instance.Spec) bool {
 // 	if instanceSpec.Instance != nil {
 // 		// Check for instance types which are known to fail slow or cause trouble when trying to multi-attach

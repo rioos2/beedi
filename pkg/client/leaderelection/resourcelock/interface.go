@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	LeaderElectionRecordAnnotationKey = "control-plane.alpha.kubernetes.io/leader"
+	LeaderElectionRecordAnnotationKey = "control-plane.alpha.rioos.io/leader"
 	EndpointsResourceLock             = "endpoints"
 	ConfigMapsResourceLock            = "configmaps"
 )

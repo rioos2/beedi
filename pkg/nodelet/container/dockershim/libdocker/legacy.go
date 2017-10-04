@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -26,12 +26,12 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 // This file contains functions used in the non-CRI integration (< 1.6). They
 // are currently used for recoginzing containers created by pre-1.6 nodelets.
-// TODO: Remove this file for kubernetes 1.8+.
+// TODO: Remove this file for rioos 1.8+.
 
 // Creates a name which can be reversed to identify both full pod name and container name.
 // This function returns stable name, unique name and a unique id.
@@ -39,7 +39,7 @@ import (
 // only occur when instances of the same container in the same pod have the same UID. The
 // chance is really slim.
 func BuildDockerName(dockerName NodeletContainerName, container *v1.Container) (string, string, string) {
-	containerName := dockerName.ContainerName + "." + strconv.FormatUint(kubecontainer.HashContainerLegacy(container), 16)
+	containerName := dockerName.ContainerName + "." + strconv.FormatUint(riocontainer.HashContainerLegacy(container), 16)
 	stableName := fmt.Sprintf("%s_%s_%s_%s",
 		containerNamePrefix,
 		containerName,
@@ -84,7 +84,7 @@ func ParseDockerName(name string) (dockerName *NodeletContainerName, hash uint64
 	return &NodeletContainerName{podFullName, podUID, containerName}, hash, nil
 }
 
-// NodeletContainerName encapsulates a pod name and a Kubernetes container name.
+// NodeletContainerName encapsulates a pod name and a Rioos container name.
 type NodeletContainerName struct {
 	PodFullName   string
 	PodUID        types.UID

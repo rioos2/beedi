@@ -91,7 +91,7 @@ type AssemblyStatus struct {
 	// Status of Instances in the assembly.
 	// InstanceStatuses []*InstanceStatus
 	// Status of the assembly sandbox.
-	// // Only for kuberuntime now, other runtime may keep it nil.
+	// // Only for rioruntime now, other runtime may keep it nil.
 	// SandboxStatuses []*runtimeapi.AssemblySandboxStatus
 }
 
@@ -291,9 +291,10 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 			Metadata: &runtimeapi.ContainerMetadata{
 				Name: assembly.Name + assembly.Domain(),
 			},
+			Labels: assembly.ObjectMeta.Labels,
 			Linux: &runtimeapi.LinuxContainerConfig{
 				Resources: &runtimeapi.LinuxContainerResources{
-					MemoryLimitInBytes: int64(1073741824),
+					MemoryLimitInBytes: int64(10737418),
 					CpuShares: int64(1),
 					CpuPeriod: int64(1),
 					CpuQuota: int64(1),
@@ -331,7 +332,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	// }
 
  var vmId string
-	if assembly.Status.Phase == v1.AssemblySucceeded {
+	if assembly.Status.Phase == v1.AssemblySucceeded { // AssemblyLaunchable
 		glog.V(4).Infof("i am going to create asssembly virtualmachine: %s",assembly.Name)
 		glog.V(4).Infof("Creating machine in assembly %v", assembly.Name)
 		createRes, err := m.CreateContainer(context.Background(), in)
@@ -358,6 +359,7 @@ glog.V(4).Infof("*******Creating machine started *succcess************ %v", vmId
 	if err != nil {
 		glog.V(4).Infof("*******asssembly Marshal error************ %v", err)
 	}
+	assembly.IP = "192.168.1.8"
 		glog.V(4).Infof("*******asssembly Marshal json************ %v",string(data))
 	_, err = m.apiclient.Core().Assemblys().Update(assembly)
 	if err != nil {

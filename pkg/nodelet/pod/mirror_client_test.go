@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 func TestParsePodFullName(t *testing.T) {
@@ -22,7 +22,7 @@ func TestParsePodFullName(t *testing.T) {
 	failedCases := []string{"barfoo", "bar_foo_foo", "", "bar_", "_foo"}
 
 	for podFullName, expected := range successfulCases {
-		name, namespace, err := kubecontainer.ParsePodFullName(podFullName)
+		name, namespace, err := riocontainer.ParsePodFullName(podFullName)
 		if err != nil {
 			t.Errorf("unexpected error when parsing the full name: %v", err)
 			continue
@@ -33,7 +33,7 @@ func TestParsePodFullName(t *testing.T) {
 		}
 	}
 	for _, podFullName := range failedCases {
-		_, _, err := kubecontainer.ParsePodFullName(podFullName)
+		_, _, err := riocontainer.ParsePodFullName(podFullName)
 		if err == nil {
 			t.Errorf("expected error when parsing the full name, got none")
 		}

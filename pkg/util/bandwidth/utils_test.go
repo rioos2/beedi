@@ -19,10 +19,10 @@ func TestExtractPodBandwidthResources(t *testing.T) {
 	testPod := func(ingress, egress string) *api.Pod {
 		pod := &api.Pod{ObjectMeta: metav1.ObjectMeta{Annotations: map[string]string{}}}
 		if len(ingress) != 0 {
-			pod.Annotations["kubernetes.io/ingress-bandwidth"] = ingress
+			pod.Annotations["rioos.io/ingress-bandwidth"] = ingress
 		}
 		if len(egress) != 0 {
-			pod.Annotations["kubernetes.io/egress-bandwidth"] = egress
+			pod.Annotations["rioos.io/egress-bandwidth"] = egress
 		}
 		return pod
 	}

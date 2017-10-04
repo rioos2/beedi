@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/clock"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 )
 
@@ -49,7 +49,7 @@ type GenericPLEG struct {
 	// The period for relisting.
 	relistPeriod time.Duration
 	// The container runtime.
-	runtime kubecontainer.Runtime
+	runtime riocontainer.Runtime
 	// The channel from which the subscriber listens events.
 	eventChannel chan *PodLifecycleEvent
 	// The internal cache for pod/container information.
@@ -57,16 +57,16 @@ type GenericPLEG struct {
 	// Time of the last relisting.
 	relistTime atomic.Value
 	// Cache for storing the runtime states required for syncing pods.
-	cache kubecontainer.Cache
+	cache riocontainer.Cache
 	// For testability.
 	clock clock.Clock
 	// Pods that failed to have their status retrieved during a relist. These pods will be
 	// retried during the next relisting.
-	podsToReinspect map[types.UID]*kubecontainer.Pod
+	podsToReinspect map[types.UID]*riocontainer.Pod
 }
 
 // plegContainerState has a one-to-one mapping to the
-// kubecontainer.ContainerState except for the non-existent state. This state
+// riocontainer.ContainerState except for the non-existent state. This state
 // is introduced here to complete the state transition scenarios.
 type plegContainerState string
 
@@ -82,16 +82,16 @@ const (
 	relistThreshold = 3 * time.Minute
 )
 
-func convertState(state kubecontainer.ContainerState) plegContainerState {
+func convertState(state riocontainer.ContainerState) plegContainerState {
 	switch state {
-	case kubecontainer.ContainerStateCreated:
+	case riocontainer.ContainerStateCreated:
 		// nodelet doesn't use the "created" state yet, hence convert it to "unknown".
 		return plegContainerUnknown
-	case kubecontainer.ContainerStateRunning:
+	case riocontainer.ContainerStateRunning:
 		return plegContainerRunning
-	case kubecontainer.ContainerStateExited:
+	case riocontainer.ContainerStateExited:
 		return plegContainerExited
-	case kubecontainer.ContainerStateUnknown:
+	case riocontainer.ContainerStateUnknown:
 		return plegContainerUnknown
 	default:
 		panic(fmt.Sprintf("unrecognized container state: %v", state))
@@ -99,14 +99,14 @@ func convertState(state kubecontainer.ContainerState) plegContainerState {
 }
 
 type podRecord struct {
-	old     *kubecontainer.Pod
-	current *kubecontainer.Pod
+	old     *riocontainer.Pod
+	current *riocontainer.Pod
 }
 
 type podRecords map[types.UID]*podRecord
 
-func NewGenericPLEG(runtime kubecontainer.Runtime, channelCapacity int,
-	relistPeriod time.Duration, cache kubecontainer.Cache, clock clock.Clock) PodLifecycleEventGenerator {
+func NewGenericPLEG(runtime riocontainer.Runtime, channelCapacity int,
+	relistPeriod time.Duration, cache riocontainer.Cache, clock clock.Clock) PodLifecycleEventGenerator {
 	return &GenericPLEG{
 		relistPeriod: relistPeriod,
 		runtime:      runtime,
@@ -200,7 +200,7 @@ func (g *GenericPLEG) relist() {
 	// Update the relist time.
 	g.updateRelisTime(timestamp)
 
-	pods := kubecontainer.Pods(podList)
+	pods := riocontainer.Pods(podList)
 	g.podRecords.setCurrent(pods)
 
 	// Compare the old and the current pods, and generate events.
@@ -218,9 +218,9 @@ func (g *GenericPLEG) relist() {
 		}
 	}
 
-	var needsReinspection map[types.UID]*kubecontainer.Pod
+	var needsReinspection map[types.UID]*riocontainer.Pod
 	if g.cacheEnabled() {
-		needsReinspection = make(map[types.UID]*kubecontainer.Pod)
+		needsReinspection = make(map[types.UID]*riocontainer.Pod)
 	}
 
 	// If there are events associated with a pod, we should update the
@@ -283,9 +283,9 @@ func (g *GenericPLEG) relist() {
 	g.podsToReinspect = needsReinspection
 }
 
-func getContainersFromPods(pods ...*kubecontainer.Pod) []*kubecontainer.Container {
+func getContainersFromPods(pods ...*riocontainer.Pod) []*riocontainer.Container {
 	cidSet := sets.NewString()
-	var containers []*kubecontainer.Container
+	var containers []*riocontainer.Container
 	for _, p := range pods {
 		if p == nil {
 			continue
@@ -313,7 +313,7 @@ func getContainersFromPods(pods ...*kubecontainer.Pod) []*kubecontainer.Containe
 	return containers
 }
 
-func computeEvents(oldPod, newPod *kubecontainer.Pod, cid *kubecontainer.ContainerID) []*PodLifecycleEvent {
+func computeEvents(oldPod, newPod *riocontainer.Pod, cid *riocontainer.ContainerID) []*PodLifecycleEvent {
 	var pid types.UID
 	if oldPod != nil {
 		pid = oldPod.ID
@@ -329,7 +329,7 @@ func (g *GenericPLEG) cacheEnabled() bool {
 	return g.cache != nil
 }
 
-func (g *GenericPLEG) updateCache(pod *kubecontainer.Pod, pid types.UID) error {
+func (g *GenericPLEG) updateCache(pod *riocontainer.Pod, pid types.UID) error {
 	if pod == nil {
 		// The pod is missing in the current relist. This means that
 		// the pod has no visible (active or inactive) containers.
@@ -339,7 +339,7 @@ func (g *GenericPLEG) updateCache(pod *kubecontainer.Pod, pid types.UID) error {
 	}
 	timestamp := g.clock.Now()
 	// TODO: Consider adding a new runtime method
-	// GetPodStatus(pod *kubecontainer.Pod) so that Docker can avoid listing
+	// GetPodStatus(pod *riocontainer.Pod) so that Docker can avoid listing
 	// all containers again.
 	status, err := g.runtime.GetPodStatus(pod.ID, pod.Name, pod.Namespace)
 	glog.V(4).Infof("PLEG: Write status for %s/%s: %#v (err: %v)", pod.Name, pod.Namespace, status, err)
@@ -354,7 +354,7 @@ func updateEvents(eventsByPodID map[types.UID][]*PodLifecycleEvent, e *PodLifecy
 	eventsByPodID[e.ID] = append(eventsByPodID[e.ID], e)
 }
 
-func getContainerState(pod *kubecontainer.Pod, cid *kubecontainer.ContainerID) plegContainerState {
+func getContainerState(pod *riocontainer.Pod, cid *riocontainer.ContainerID) plegContainerState {
 	// Default to the non-existent state.
 	state := plegContainerNonExistent
 	if pod == nil {
@@ -373,7 +373,7 @@ func getContainerState(pod *kubecontainer.Pod, cid *kubecontainer.ContainerID) p
 	return state
 }
 
-func (pr podRecords) getOld(id types.UID) *kubecontainer.Pod {
+func (pr podRecords) getOld(id types.UID) *riocontainer.Pod {
 	r, ok := pr[id]
 	if !ok {
 		return nil
@@ -381,7 +381,7 @@ func (pr podRecords) getOld(id types.UID) *kubecontainer.Pod {
 	return r.old
 }
 
-func (pr podRecords) getCurrent(id types.UID) *kubecontainer.Pod {
+func (pr podRecords) getCurrent(id types.UID) *riocontainer.Pod {
 	r, ok := pr[id]
 	if !ok {
 		return nil
@@ -389,7 +389,7 @@ func (pr podRecords) getCurrent(id types.UID) *kubecontainer.Pod {
 	return r.current
 }
 
-func (pr podRecords) setCurrent(pods []*kubecontainer.Pod) {
+func (pr podRecords) setCurrent(pods []*riocontainer.Pod) {
 	for i := range pr {
 		pr[i].current = nil
 	}

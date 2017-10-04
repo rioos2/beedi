@@ -34,8 +34,8 @@ func NewSchedulerCommand() *cobra.Command {
 	s := options.NewSchedulerServer()
 	s.AddFlags(pflag.CommandLine)
 	cmd := &cobra.Command{
-		Use: "kube-scheduler",
-		Long: `The Kubernetes scheduler is a policy-rich, topology-aware,
+		Use: "rioos-scheduler",
+		Long: `The rioos scheduler is a policy-rich, topology-aware,
 workload-specific function that significantly impacts availability, performance,
 and capacity. The scheduler needs to take into account individual and collective
 resource requirements, quality of service requirements, hardware/software/policy
@@ -53,7 +53,7 @@ through the API as necessary.`,
 func Run(s *options.SchedulerServer) error {
 	arancli, err := createClient(s)
 	if err != nil {
-		return fmt.Errorf("unable to create kube client: %v", err)
+		return fmt.Errorf("unable to create rioos client: %v", err)
 	}
 
 	recorder := createRecorder(arancli, s)

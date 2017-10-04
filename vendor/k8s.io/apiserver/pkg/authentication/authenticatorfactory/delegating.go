@@ -37,7 +37,7 @@ import (
 )
 
 // DelegatingAuthenticatorConfig is the minimal configuration needed to create an authenticator
-// built to delegate authentication to a kube API server
+// built to delegate authentication to a rio API server
 type DelegatingAuthenticatorConfig struct {
 	Anonymous bool
 

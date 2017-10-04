@@ -18,7 +18,7 @@ import (
 )
 
 // NonConvertibleFields iterates over the provided map and filters out all but
-// any keys with the "non-convertible.kubernetes.io" prefix.
+// any keys with the "non-convertible.rioos.io" prefix.
 func NonConvertibleFields(annotations map[string]string) map[string]string {
 	nonConvertibleKeys := map[string]string{}
 	for key, value := range annotations {
@@ -206,7 +206,7 @@ func IsServiceIPRequested(service *api.Service) bool {
 }
 
 var standardFinalizers = sets.NewString(
-	string(api.FinalizerKubernetes),
+	string(api.FinalizerRioos),
 	metav1.FinalizerOrphanDependents,
 	metav1.FinalizerDeleteDependents,
 )

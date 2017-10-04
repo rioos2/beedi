@@ -9,8 +9,8 @@ import (
 
 // ClientConnectionConfiguration contains details for constructing a client.
 type ClientConnectionConfiguration struct {
-	// kubeConfigFile is the path to a kubeconfig file.
-	KubeConfigFile string `json:"kubeconfig"`
+	// rioConfigFile is the path to a Rioconfig file.
+	RioConfigFile string `json:"rioconfig"`
 	// acceptContentTypes defines the Accept header sent by clients when connecting to a server, overriding the
 	// default value of 'application/json'. This field will control all connections to the server used by a particular
 	// client.
@@ -23,13 +23,13 @@ type ClientConnectionConfiguration struct {
 	Burst int `json:"burst"`
 }
 
-// KubeProxyIPTablesConfiguration contains iptables-related configuration
-// details for the Kubernetes proxy server.
-type KubeProxyIPTablesConfiguration struct {
+// RioProxyIPTablesConfiguration contains iptables-related configuration
+// details for the Rioos proxy server.
+type RioProxyIPTablesConfiguration struct {
 	// masqueradeBit is the bit of the iptables fwmark space to use for SNAT if using
 	// the pure iptables proxy mode. Values must be within the range [0, 31].
 	MasqueradeBit *int32 `json:"masqueradeBit"`
-	// masqueradeAll tells kube-proxy to SNAT everything if using the pure iptables proxy mode.
+	// masqueradeAll tells rio-proxy to SNAT everything if using the pure iptables proxy mode.
 	MasqueradeAll bool `json:"masqueradeAll"`
 	// syncPeriod is the period that iptables rules are refreshed (e.g. '5s', '1m',
 	// '2h22m').  Must be greater than 0.
@@ -39,9 +39,9 @@ type KubeProxyIPTablesConfiguration struct {
 	MinSyncPeriod metav1.Duration `json:"minSyncPeriod"`
 }
 
-// KubeProxyConntrackConfiguration contains conntrack settings for
-// the Kubernetes proxy server.
-type KubeProxyConntrackConfiguration struct {
+// RioProxyConntrackConfiguration contains conntrack settings for
+// the Rioos proxy server.
+type RioProxyConntrackConfiguration struct {
 	// max is the maximum number of NAT connections to track (0 to
 	// leave as-is).  This takes precedence over conntrackMaxPerCore and conntrackMin.
 	Max int32 `json:"max"`
@@ -60,9 +60,9 @@ type KubeProxyConntrackConfiguration struct {
 	TCPCloseWaitTimeout metav1.Duration `json:"tcpCloseWaitTimeout"`
 }
 
-// KubeProxyConfiguration contains everything necessary to configure the
-// Kubernetes proxy server.
-type KubeProxyConfiguration struct {
+// RioProxyConfiguration contains everything necessary to configure the
+// Rioos proxy server.
+type RioProxyConfiguration struct {
 	metav1.TypeMeta `json:",inline"`
 
 	// featureGates is a comma-separated list of key=value pairs that control
@@ -92,12 +92,12 @@ type KubeProxyConfiguration struct {
 	ClusterCIDR string `json:"clusterCIDR"`
 	// hostnameOverride, if non-empty, will be used as the identity instead of the actual hostname.
 	HostnameOverride string `json:"hostnameOverride"`
-	// clientConnection specifies the kubeconfig file and client connection settings for the proxy
+	// clientConnection specifies the rioconfig file and client connection settings for the proxy
 	// server to use when communicating with the apiserver.
 	ClientConnection ClientConnectionConfiguration `json:"clientConnection"`
 	// iptables contains iptables-related configuration options.
-	IPTables KubeProxyIPTablesConfiguration `json:"iptables"`
-	// oomScoreAdj is the oom-score-adj value for kube-proxy process. Values must be within
+	IPTables RioProxyIPTablesConfiguration `json:"iptables"`
+	// oomScoreAdj is the oom-score-adj value for rio-proxy process. Values must be within
 	// the range [-1000, 1000]
 	OOMScoreAdj *int32 `json:"oomScoreAdj"`
 	// mode specifies which proxy mode to use.
@@ -106,13 +106,13 @@ type KubeProxyConfiguration struct {
 	// in order to proxy service traffic. If unspecified (0-0) then ports will be randomly chosen.
 	PortRange string `json:"portRange"`
 	// resourceContainer is the bsolute name of the resource-only container to create and run
-	// the Kube-proxy in (Default: /kube-proxy).
+	// the Rio-proxy in (Default: /rio-proxy).
 	ResourceContainer string `json:"resourceContainer"`
 	// udpIdleTimeout is how long an idle UDP connection will be kept open (e.g. '250ms', '2s').
 	// Must be greater than 0. Only applicable for proxyMode=userspace.
 	UDPIdleTimeout metav1.Duration `json:"udpTimeoutMilliseconds"`
 	// conntrack contains conntrack-related configuration options.
-	Conntrack KubeProxyConntrackConfiguration `json:"conntrack"`
+	Conntrack RioProxyConntrackConfiguration `json:"conntrack"`
 	// configSyncPeriod is how often configuration from the apiserver is refreshed. Must be greater
 	// than 0.
 	ConfigSyncPeriod metav1.Duration `json:"configSyncPeriod"`
@@ -147,10 +147,10 @@ type RioSchedulerConfiguration struct {
 	EnableContentionProfiling bool `json:"enableContentionProfiling"`
 	// contentType is contentType of requests sent to apiserver.
 	ContentType string `json:"contentType"`
-	// kubeAPIQPS is the QPS to use while talking with kubernetes apiserver.
-	KubeAPIQPS float32 `json:"kubeAPIQPS"`
-	// kubeAPIBurst is the QPS burst to use while talking with kubernetes apiserver.
-	KubeAPIBurst int `json:"kubeAPIBurst"`
+	// rioosAPIQPS is the QPS to use while talking with rioos apiserver.
+	RioosAPIQPS float32 `json:"RioosAPIQPS"`
+	// rioosAPIBurst is the QPS burst to use while talking with rioos apiserver.
+	RioosAPIBurst int `json:"RioosAPIBurst"`
 	// schedulerName is name of the scheduler, used to select which pods
 	// will be processed by this scheduler, based on pod's "spec.SchedulerName".
 	SchedulerName string `json:"schedulerName"`
@@ -194,7 +194,7 @@ const (
 	// hairpin packets, even if the flag isn't set on ports of the bridge.
 	PromiscuousBridge = "promiscuous-bridge"
 	// Neither of the above. If the nodelet is started in this hairpin mode
-	// and kube-proxy is running in iptables mode, hairpin packets will be
+	// and rio-proxy is running in iptables mode, hairpin packets will be
 	// dropped by the container bridge.
 	HairpinNone = "none"
 )
@@ -272,7 +272,7 @@ type NodeletConfiguration struct {
 	// tlsCertFile.
 	TLSPrivateKeyFile string `json:"tlsPrivateKeyFile"`
 	// certDirectory is the directory where the TLS certs are located (by
-	// default /var/run/kubernetes). If tlsCertFile and tlsPrivateKeyFile
+	// default /var/run/rioos). If tlsCertFile and tlsPrivateKeyFile
 	// are provided, this flag will be ignored.
 	CertDirectory string `json:"certDirectory"`
 	// authentication specifies how requests to the Nodelet's server are authenticated
@@ -341,7 +341,7 @@ type NodeletConfiguration struct {
 	// configure all containers to search this domain in addition to the
 	// host's search domains.
 	ClusterDomain string `json:"clusterDomain"`
-	// masterServiceNamespace is The namespace from which the kubernetes
+	// masterServiceNamespace is The namespace from which the rioos
 	// master services should be injected into pods.
 	MasterServiceNamespace string `json:"masterServiceNamespace"`
 	// clusterDNS is a list of IP address for the cluster DNS server.  If set,
@@ -453,11 +453,11 @@ type NodeletConfiguration struct {
 	RegisterWithTaints []v1.Taint `json:"registerWithTaints"`
 	// contentType is contentType of requests sent to apiserver.
 	ContentType string `json:"contentType"`
-	// kubeAPIQPS is the QPS to use while talking with kubernetes apiserver
-	KubeAPIQPS *int32 `json:"kubeAPIQPS"`
-	// kubeAPIBurst is the burst to allow while talking with kubernetes
+	// rioAPIQPS is the QPS to use while talking with rioos apiserver
+	RioosAPIQPS *int32 `json:"rioosAPIQPS"`
+	// rioAPIBurst is the burst to allow while talking with rioos
 	// apiserver
-	KubeAPIBurst int32 `json:"kubeAPIBurst"`
+	RioosAPIBurst int32 `json:"rioosAPIBurst"`
 	// serializeImagePulls when enabled, tells the Nodelet to pull images one
 	// at a time. We recommend *not* changing the default value on nodes that
 	// run docker daemon with version  < 1.9 or an Aufs storage backend.
@@ -499,13 +499,13 @@ type NodeletConfiguration struct {
 	// Default behaviour for kernel tuning
 	ProtectKernelDefaults bool `json:"protectKernelDefaults"`
 	// If true, Nodelet ensures a set of iptables rules are present on host.
-	// These rules will serve as utility rules for various components, e.g. KubeProxy.
+	// These rules will serve as utility rules for various components, e.g. RioProxy.
 	// The rules will be created based on IPTablesMasqueradeBit and IPTablesDropBit.
 	MakeIPTablesUtilChains *bool `json:"makeIPTablesUtilChains"`
 	// iptablesMasqueradeBit is the bit of the iptables fwmark space to mark for SNAT
 	// Values must be within the range [0, 31]. Must be different from other mark bits.
-	// Warning: Please match the value of corresponding parameter in kube-proxy
-	// TODO: clean up IPTablesMasqueradeBit in kube-proxy
+	// Warning: Please match the value of corresponding parameter in rio-proxy
+	// TODO: clean up IPTablesMasqueradeBit in rio-proxy
 	IPTablesMasqueradeBit *int32 `json:"iptablesMasqueradeBit"`
 	// iptablesDropBit is the bit of the iptables fwmark space to mark for dropping packets.
 	// Values must be within the range [0, 31]. Must be different from other mark bits.
@@ -531,24 +531,24 @@ type NodeletConfiguration struct {
 	/* following flags are meant for Node Allocatable */
 
 	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
-	// that describe resources reserved for non-kubernetes components.
+	// that describe resources reserved for non-rioos components.
 	// Currently only cpu and memory are supported. [default=none]
-	// See http://kubernetes.io/docs/user-guide/compute-resources for more detail.
+	// See http://rioos.io/docs/user-guide/compute-resources for more detail.
 	SystemReserved map[string]string `json:"systemReserved"`
 	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
-	// that describe resources reserved for kubernetes system components.
+	// that describe resources reserved for rioos system components.
 	// Currently cpu, memory and local storage for root file system are supported. [default=none]
-	// See http://kubernetes.io/docs/user-guide/compute-resources for more detail.
-	KubeReserved map[string]string `json:"kubeReserved"`
+	// See http://rioos.io/docs/user-guide/compute-resources for more detail.
+	RioReserved map[string]string `json:"rioReserved"`
 
 	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `SystemReserved` compute resource reservation for OS system daemons.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
 	SystemReservedCgroup string `json:"systemReservedCgroup,omitempty"`
-	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `KubeReserved` compute resource reservation for Kubernetes node system daemons.
+	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `RioReserved` compute resource reservation for rioos node system daemons.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
-	KubeReservedCgroup string `json:"kubeReservedCgroup,omitempty"`
+	RioReservedCgroup string `json:"rioReservedCgroup,omitempty"`
 	// This flag specifies the various Node Allocatable enforcements that Nodelet needs to perform.
-	// This flag accepts a list of options. Acceptible options are `pods`, `system-reserved` & `kube-reserved`.
+	// This flag accepts a list of options. Acceptible options are `pods`, `system-reserved` & `rio-reserved`.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
 	EnforceNodeAllocatable []string `json:"enforceNodeAllocatable"`
 	// This flag, if set, will avoid including `EvictionHard` limits while computing Node Allocatable.
@@ -616,6 +616,6 @@ const (
 	// "rioos-system" is the default scheduler lock object namespace
 	SchedulerDefaultLockObjectNamespace string = "rioos-system"
 
-	// "kube-scheduler" is the default scheduler lock object name
-	SchedulerDefaultLockObjectName = "kube-scheduler"
+	// "rio-scheduler" is the default scheduler lock object name
+	SchedulerDefaultLockObjectName = "rio-scheduler"
 )

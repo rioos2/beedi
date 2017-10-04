@@ -19,6 +19,7 @@ import (
 	rbac_v1beta1 "k8s.io/api/rbac/v1beta1"
 	settings_v1alpha1 "k8s.io/api/settings/v1alpha1"
 	storage_v1 "k8s.io/api/storage/v1"
+	dc_v1 "k8s.io/api/datacenter/v1"
 	storage_v1beta1 "k8s.io/api/storage/v1beta1"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	cache "k8s.io/client-go/tools/cache"
@@ -159,8 +160,12 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Settings().V1alpha1().PodPresets().Informer()}, nil
 
 		// Group=Storage, Version=V1
-	case storage_v1.SchemeGroupVersion.WithResource("storageclasses"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Storage().V1().StorageClasses().Informer()}, nil
+	case storage_v1.SchemeGroupVersion.WithResource("storages"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Storage().V1().Storages().Informer()}, nil
+
+		// Group=Datacenter, Version=V1
+	case dc_v1.SchemeGroupVersion.WithResource("datacenters"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Datacenter().V1().Datacenters().Informer()}, nil
 
 		// Group=Storage, Version=V1beta1
 	case storage_v1beta1.SchemeGroupVersion.WithResource("storageclasses"):

@@ -7,8 +7,8 @@ import metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 // IsDefaultStorageClassAnnotation represents a StorageClass annotation that
 // marks a class as the default StorageClass
 //TODO: remove Beta when no longer used
-const IsDefaultStorageClassAnnotation = "storageclass.kubernetes.io/is-default-class"
-const BetaIsDefaultStorageClassAnnotation = "storageclass.beta.kubernetes.io/is-default-class"
+const IsDefaultStorageClassAnnotation = "storageclass.rioos.io/is-default-class"
+const BetaIsDefaultStorageClassAnnotation = "storageclass.beta.rioos.io/is-default-class"
 
 // IsDefaultAnnotationText returns a pretty Yes/No String if
 // the annotation is set

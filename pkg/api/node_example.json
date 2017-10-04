@@ -22,7 +22,7 @@
                 "status": "True",
                 "lastHeartbeatTime": "2015-04-22T11:58:17Z",
                 "lastTransitionTime": "2015-04-22T11:49:52Z",
-                "reason": "kubelet is posting ready status"
+                "reason": "nodelet is posting ready status"
             }
         ],
         "addresses": [
@@ -42,8 +42,8 @@
             "kernelVersion": "3.16.0-0.bpo.4-amd64",
             "osImage": "Debian GNU/Linux 7 (wheezy)",
             "containerRuntimeVersion": "docker://1.5.0",
-            "kubeletVersion": "v0.15.0-484-g0c8ee980d705a3-dirty",
-            "kubeProxyVersion": "v0.15.0-484-g0c8ee980d705a3-dirty"
+            "nodeletVersion": "v0.15.0-484-g0c8ee980d705a3-dirty",
+            "rioosProxyVersion": "v0.15.0-484-g0c8ee980d705a3-dirty"
         }
     }
 }

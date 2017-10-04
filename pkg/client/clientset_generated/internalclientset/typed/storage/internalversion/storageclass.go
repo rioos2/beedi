@@ -24,7 +24,7 @@ type StorageClassInterface interface {
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
 	Get(name string, options v1.GetOptions) (*storage.StorageClass, error)
-	List(opts v1.ListOptions) (*storage.StorageClassList, error)
+	List(opts v1.ListOptions) (*storage.StorageList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *storage.StorageClass, err error)
 	StorageClassExpansion
@@ -98,8 +98,8 @@ func (c *storageClasses) Get(name string, options v1.GetOptions) (result *storag
 }
 
 // List takes label and field selectors, and returns the list of StorageClasses that match those selectors.
-func (c *storageClasses) List(opts v1.ListOptions) (result *storage.StorageClassList, err error) {
-	result = &storage.StorageClassList{}
+func (c *storageClasses) List(opts v1.ListOptions) (result *storage.StorageList, err error) {
+	result = &storage.StorageList{}
 	err = c.client.Get().
 		Resource("storageclasses").
 		VersionedParams(&opts, scheme.ParameterCodec).

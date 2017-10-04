@@ -23,6 +23,7 @@ import (
 	discovery "k8s.io/client-go/discovery"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	flowcontrol "k8s.io/client-go/util/flowcontrol"
+	dc "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/datacenter/v1"
 )
 
 type Interface interface {
@@ -71,6 +72,8 @@ type Interface interface {
 	StorageV1() storagev1.StorageV1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Storage() storagev1.StorageV1Interface
+
+	DatacenterV1() dc.DatacenterV1Interface
 }
 
 // Clientset contains the clients for groups. Each group has exactly one
@@ -93,6 +96,7 @@ type Clientset struct {
 	*settingsv1alpha1.SettingsV1alpha1Client
 	*storagev1beta1.StorageV1beta1Client
 	*storagev1.StorageV1Client
+	*dc.DatacenterV1Client
 }
 
 // AdmissionregistrationV1alpha1 retrieves the AdmissionregistrationV1alpha1Client
@@ -330,6 +334,16 @@ func (c *Clientset) Storage() storagev1.StorageV1Interface {
 	}
 	return c.StorageV1Client
 }
+
+// Deprecated: Datacenter retrieves the default version of DatacenterClient.
+// Please explicitly pick a version.
+func (c *Clientset) DatacenterV1() dc.DatacenterV1Interface {
+	if c == nil {
+		return nil
+	}
+	return c.DatacenterV1Client
+}
+
 
 // Discovery retrieves the DiscoveryClient
 func (c *Clientset) Discovery() discovery.DiscoveryInterface {

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -57,15 +57,15 @@ type Manager interface {
 // simpleSecretManager implements SecretManager interfaces with
 // simple operations to apiserver.
 type simpleSecretManager struct {
-	kubeClient clientset.Interface
+	rioClient clientset.Interface
 }
 
-func NewSimpleSecretManager(kubeClient clientset.Interface) Manager {
-	return &simpleSecretManager{kubeClient: kubeClient}
+func NewSimpleSecretManager(rioClient clientset.Interface) Manager {
+	return &simpleSecretManager{rioClient: rioClient}
 }
 
 func (s *simpleSecretManager) GetSecret(namespace, name string) (*v1.Secret, error) {
-	return s.kubeClient.Core().Secrets(namespace).Get(name, metav1.GetOptions{})
+	return s.rioClient.Core().Secrets(namespace).Get(name, metav1.GetOptions{})
 }
 
 func (s *simpleSecretManager) RegisterPod(pod *v1.Pod) {
@@ -97,7 +97,7 @@ type secretData struct {
 
 // secretStore is a local cache of secrets.
 type secretStore struct {
-	kubeClient clientset.Interface
+	rioClient clientset.Interface
 	clock      clock.Clock
 
 	lock  sync.Mutex
@@ -107,9 +107,9 @@ type secretStore struct {
 	getTTL     GetObjectTTLFunc
 }
 
-func newSecretStore(kubeClient clientset.Interface, clock clock.Clock, getTTL GetObjectTTLFunc, ttl time.Duration) *secretStore {
+func newSecretStore(rioClient clientset.Interface, clock clock.Clock, getTTL GetObjectTTLFunc, ttl time.Duration) *secretStore {
 	return &secretStore{
-		kubeClient: kubeClient,
+		rioClient: rioClient,
 		clock:      clock,
 		items:      make(map[objectKey]*secretStoreItem),
 		defaultTTL: ttl,
@@ -217,7 +217,7 @@ func (s *secretStore) Get(namespace, name string) (*v1.Secret, error) {
 			// etcd and apiserver (the cache is eventually consistent).
 			util.FromApiserverCache(&opts)
 		}
-		secret, err := s.kubeClient.Core().Secrets(namespace).Get(name, opts)
+		secret, err := s.rioClient.Core().Secrets(namespace).Get(name, opts)
 		if err != nil && !apierrors.IsNotFound(err) && data.secret == nil && data.err == nil {
 			// Couldn't fetch the latest secret, but there is no cached data to return.
 			// Return the fetch result instead.
@@ -251,9 +251,9 @@ type cachingSecretManager struct {
 	registeredAssemblys map[objectKey]*v1.Assembly
 }
 
-func NewCachingSecretManager(kubeClient clientset.Interface, getTTL GetObjectTTLFunc) Manager {
+func NewCachingSecretManager(rioClient clientset.Interface, getTTL GetObjectTTLFunc) Manager {
 	csm := &cachingSecretManager{
-		secretStore:    newSecretStore(kubeClient, clock.RealClock{}, getTTL, defaultTTL),
+		secretStore:    newSecretStore(rioClient, clock.RealClock{}, getTTL, defaultTTL),
 		registeredPods: make(map[objectKey]*v1.Pod),
 		registeredAssemblys: make(map[objectKey]*v1.Assembly),
 	}

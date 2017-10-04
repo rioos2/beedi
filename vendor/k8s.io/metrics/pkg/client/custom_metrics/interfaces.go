@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -42,7 +42,7 @@ type NamespacedMetricsGetter interface {
 	NamespacedMetrics(namespace string) MetricsInterface
 }
 
-// MetricsInterface provides access to metrics describing Kubernetes objects.
+// MetricsInterface provides access to metrics describing Rioos objects.
 type MetricsInterface interface {
 	// GetForObject fetchs the given metric describing the given object.
 	GetForObject(groupKind schema.GroupKind, name string, metricName string) (*v1alpha1.MetricValue, error)

@@ -5,7 +5,7 @@ package version
 // Base version information.
 //
 // This is the fallback data used when version information from git is not
-// provided via go ldflags. It provides an approximation of the Kubernetes
+// provided via go ldflags. It provides an approximation of the Rioos
 // version for ad-hoc builds (e.g. `go build`) that cannot get the version
 // information from git.
 //
@@ -14,7 +14,7 @@ package version
 // in-tree values are dummy values used for "git archive", which also
 // works for GitHub tar downloads.
 //
-// When releasing a new Kubernetes version, this file is updated by
+// When releasing a new Rioos version, this file is updated by
 // build/mark_new_version.sh to reflect the new version, and then a
 // git annotated tag (using format vX.Y where X == Major version and Y
 // == Minor version) is created to point to the commit that updates
@@ -23,13 +23,13 @@ var (
 	// TODO: Deprecate gitMajor and gitMinor, use only gitVersion
 	// instead. First step in deprecation, keep the fields but make
 	// them irrelevant. (Next we'll take it out, which may muck with
-	// scripts consuming the kubectl version output - but most of
+	// scripts consuming the rioctl version output - but most of
 	// these should be looking at gitVersion already anyways.)
 	gitMajor string = "" // major version, always numeric
 	gitMinor string = "" // minor version, numeric possibly followed by "+"
 
 	// semantic version, derived by build scripts (see
-	// https://github.com/kubernetes/kubernetes/blob/master/docs/design/versioning.md
+	// https://github.com/rioos/rioos/blob/master/docs/design/versioning.md
 	// for a detailed discussion of this field)
 	//
 	// TODO: This field is still called "gitVersion" for legacy

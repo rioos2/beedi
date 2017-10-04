@@ -30,8 +30,8 @@ type StorageClass struct {
 	Parameters map[string]string `json:"parameters,omitempty" protobuf:"bytes,3,rep,name=parameters"`
 }
 
-// StorageClassList is a collection of storage classes.
-type StorageClassList struct {
+// StorageList is a collection of storage classes.
+type StorageList struct {
 	metav1.TypeMeta `json:",inline"`
 	// Standard list metadata
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata

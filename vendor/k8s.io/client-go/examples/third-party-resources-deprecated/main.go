@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -38,16 +38,16 @@ import (
 )
 
 func main() {
-	kubeconfig := flag.String("kubeconfig", "", "Path to a kube config. Only required if out-of-cluster.")
+	rioconfig := flag.String("rioconfig", "", "Path to a rio config. Only required if out-of-cluster.")
 	flag.Parse()
 
-	// Create the client config. Use kubeconfig if given, otherwise assume in-cluster.
-	config, err := buildConfig(*kubeconfig)
+	// Create the client config. Use rioconfig if given, otherwise assume in-cluster.
+	config, err := buildConfig(*rioconfig)
 	if err != nil {
 		panic(err)
 	}
 
-	clientset, err := kubernetes.NewForConfig(config)
+	clientset, err := rioos.NewForConfig(config)
 	if err != nil {
 		panic(err)
 	}
@@ -124,9 +124,9 @@ func main() {
 	fmt.Printf("LIST: %#v\n", exampleList)
 }
 
-func buildConfig(kubeconfig string) (*rest.Config, error) {
-	if kubeconfig != "" {
-		return clientcmd.BuildConfigFromFlags("", kubeconfig)
+func buildConfig(rioconfig string) (*rest.Config, error) {
+	if rioconfig != "" {
+		return clientcmd.BuildConfigFromFlags("", rioconfig)
 	}
 	return rest.InClusterConfig()
 }

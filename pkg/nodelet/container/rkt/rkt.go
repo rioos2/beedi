@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -44,7 +44,7 @@ import (
 	"google.golang.org/grpc"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kubetypes "k8s.io/apimachinery/pkg/types"
+	riotypes "k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apimachinery/pkg/util/uuid"
 	utilwait "k8s.io/apimachinery/pkg/util/wait"
@@ -52,7 +52,7 @@ import (
 	"k8s.io/client-go/tools/remotecommand"
 	"k8s.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
@@ -81,21 +81,21 @@ const (
 	rktDataDir        = "/var/lib/rkt"
 	rktLocalConfigDir = "/etc/rkt"
 
-	kubernetesUnitPrefix    = "k8s_"
-	unitKubernetesSection   = "X-Kubernetes"
+	rioosUnitPrefix    = "k8s_"
+	unitRioosSection   = "X-Rioos"
 	unitPodUID              = "PodUID"
 	unitPodName             = "PodName"
 	unitPodNamespace        = "PodNamespace"
 	unitPodHostNetwork      = "PodHostNetwork"
 	unitPodNetworkNamespace = "PodNetworkNamespace"
 
-	k8sRktNodeletAnno                = "rkt.kubernetes.io/managed-by-nodelet"
+	k8sRktNodeletAnno                = "rkt.rioos.io/managed-by-nodelet"
 	k8sRktNodeletAnnoValue           = "true"
-	k8sRktContainerHashAnno          = "rkt.kubernetes.io/container-hash"
-	k8sRktRestartCountAnno           = "rkt.kubernetes.io/restart-count"
-	k8sRktTerminationMessagePathAnno = "rkt.kubernetes.io/termination-message-path"
+	k8sRktContainerHashAnno          = "rkt.rioos.io/container-hash"
+	k8sRktRestartCountAnno           = "rkt.rioos.io/restart-count"
+	k8sRktTerminationMessagePathAnno = "rkt.rioos.io/termination-message-path"
 
-	k8sRktLimitNoFileAnno = "systemd-unit-option.rkt.kubernetes.io/LimitNOFILE"
+	k8sRktLimitNoFileAnno = "systemd-unit-option.rkt.rioos.io/LimitNOFILE"
 
 	// TODO(euank): This has significant security concerns as a stage1 image is
 	// effectively root.
@@ -106,7 +106,7 @@ const (
 	// See discussion in #23944
 	// Also, do we want more granularity than path-at-the-nodelet-level and
 	// image/name-at-the-pod-level?
-	k8sRktStage1NameAnno = "rkt.alpha.kubernetes.io/stage1-name-override"
+	k8sRktStage1NameAnno = "rkt.alpha.rioos.io/stage1-name-override"
 	dockerPrefix         = "docker://"
 
 	authDir            = "auth.d"
@@ -115,7 +115,7 @@ const (
 	defaultRktAPIServiceAddr = "localhost:15441"
 
 	// ndots specifies the minimum number of dots that a domain name must contain for the resolver to consider it as FQDN (fully-qualified)
-	// we want to able to consider SRV lookup names like _dns._udp.kube-dns.default.svc to be considered relative.
+	// we want to able to consider SRV lookup names like _dns._udp.rio-dns.default.svc to be considered relative.
 	// hence, setting ndots to be 5.
 	// TODO(yifan): Move this and dockertools.ndotsDNSOption to a common package.
 	defaultDNSOption = "ndots:5"
@@ -135,7 +135,7 @@ const (
 	// CNI directory specified by nodelet. Once that is fixed, we can just use the network config
 	// under the CNI directory directly.
 	// See https://github.com/coreos/rkt/pull/2312#issuecomment-200068370.
-	defaultNetworkName = "rkt.kubernetes.io"
+	defaultNetworkName = "rkt.rioos.io"
 
 	// defaultRequestTimeout is the default timeout of rkt requests.
 	// Value is slightly offset from 2 minutes to make timeouts due to this
@@ -159,15 +159,15 @@ type Runtime struct {
 	// TODO(yifan): Refactor this to be generic keyring.
 	dockerKeyring credentialprovider.DockerKeyring
 
-	containerRefManager *kubecontainer.RefManager
+	containerRefManager *riocontainer.RefManager
 	podGetter           podGetter
-	runtimeHelper       kubecontainer.RuntimeHelper
+	runtimeHelper       riocontainer.RuntimeHelper
 	recorder            record.EventRecorder
 	livenessManager     proberesults.Manager
 	imagePuller         images.ImageManager
-	runner              kubecontainer.HandlerRunner
+	runner              riocontainer.HandlerRunner
 	execer              utilexec.Interface
-	os                  kubecontainer.OSInterface
+	os                  riocontainer.OSInterface
 
 	// Network plugin manager.
 	network *network.PluginManager
@@ -189,21 +189,21 @@ type Runtime struct {
 	unitGetter unitServiceGetter
 }
 
-// Field of the X-Kubernetes directive of a systemd service file
+// Field of the X-Rioos directive of a systemd service file
 type podServiceDirective struct {
 	id               string
 	name             string
 	namespace        string
 	hostNetwork      bool
-	networkNamespace kubecontainer.ContainerID
+	networkNamespace riocontainer.ContainerID
 }
 
-var _ kubecontainer.Runtime = &Runtime{}
-var _ kubecontainer.DirectStreamingRuntime = &Runtime{}
+var _ riocontainer.Runtime = &Runtime{}
+var _ riocontainer.DirectStreamingRuntime = &Runtime{}
 
 // TODO(yifan): This duplicates the podGetter in dockertools.
 type podGetter interface {
-	GetPodByUID(kubetypes.UID) (*v1.Pod, bool)
+	GetPodByUID(riotypes.UID) (*v1.Pod, bool)
 }
 
 // cliInterface wrapps the command line calls for testing purpose.
@@ -215,8 +215,8 @@ type cliInterface interface {
 
 // unitServiceGetter wrapps the systemd open files for testing purpose
 type unitServiceGetter interface {
-	getKubernetesDirective(string) (podServiceDirective, error)
-	getNetworkNamespace(kubetypes.UID, *rktapi.Pod) (kubecontainer.ContainerID, error)
+	getRioosDirective(string) (podServiceDirective, error)
+	getNetworkNamespace(riotypes.UID, *rktapi.Pod) (riocontainer.ContainerID, error)
 }
 
 // New creates the rkt container runtime which implements the container runtime interface.
@@ -225,16 +225,16 @@ type unitServiceGetter interface {
 func New(
 	apiEndpoint string,
 	config *Config,
-	runtimeHelper kubecontainer.RuntimeHelper,
+	runtimeHelper riocontainer.RuntimeHelper,
 	recorder record.EventRecorder,
-	containerRefManager *kubecontainer.RefManager,
+	containerRefManager *riocontainer.RefManager,
 	podGetter podGetter,
 	livenessManager proberesults.Manager,
 	httpClient types.HttpGetter,
 	networkPlugin network.NetworkPlugin,
 	hairpinMode bool,
 	execer utilexec.Interface,
-	os kubecontainer.OSInterface,
+	os riocontainer.OSInterface,
 	imageBackOff *flowcontrol.Backoff,
 	serializeImagePulls bool,
 	imagePullQPS float32,
@@ -278,7 +278,7 @@ func New(
 	}
 
 	rkt := &Runtime{
-		os:                  kubecontainer.RealOS{},
+		os:                  riocontainer.RealOS{},
 		systemd:             systemd,
 		apisvcConn:          apisvcConn,
 		apisvc:              rktapi.NewPublicAPIClient(apisvcConn),
@@ -301,7 +301,7 @@ func New(
 		return nil, fmt.Errorf("rkt: cannot get config from rkt api service: %v", err)
 	}
 
-	cmdRunner := kubecontainer.DirectStreamingRunner(rkt)
+	cmdRunner := riocontainer.DirectStreamingRunner(rkt)
 	rkt.runner = lifecycle.NewHandlerRunner(httpClient, cmdRunner, rkt)
 
 	rkt.imagePuller = images.NewImageManager(recorder, rkt, imageBackOff, serializeImagePulls, imagePullQPS, imagePullBurst)
@@ -355,11 +355,11 @@ func (r *Runtime) RunCommand(config *Config, args ...string) ([]string, error) {
 func makePodServiceFileName(uuid string) string {
 	// TODO(yifan): Add name for readability? We need to consider the
 	// limit of the length.
-	return fmt.Sprintf("%s%s.service", kubernetesUnitPrefix, uuid)
+	return fmt.Sprintf("%s%s.service", rioosUnitPrefix, uuid)
 }
 
 func getRktUUIDFromServiceFileName(filename string) string {
-	return strings.TrimPrefix(strings.TrimSuffix(filename, path.Ext(filename)), kubernetesUnitPrefix)
+	return strings.TrimPrefix(strings.TrimSuffix(filename, path.Ext(filename)), rioosUnitPrefix)
 }
 
 // setIsolators sets the apps' isolators according to the security context and resource spec.
@@ -371,7 +371,7 @@ func setIsolators(app *appctypes.App, c *v1.Container, ctx *v1.SecurityContext) 
 		var addCaps, dropCaps []string
 
 		if ctx.Capabilities != nil {
-			addCaps, dropCaps = kubecontainer.MakeCapabilities(ctx.Capabilities.Add, ctx.Capabilities.Drop)
+			addCaps, dropCaps = riocontainer.MakeCapabilities(ctx.Capabilities.Add, ctx.Capabilities.Drop)
 		}
 		if ctx.Privileged != nil && *ctx.Privileged {
 			addCaps, dropCaps = allCapabilities(), []string{}
@@ -475,7 +475,7 @@ func mergeIsolators(app *appctypes.App, isolators []appctypes.Isolator) {
 // mergeEnv merges the optEnv with the image's environments.
 // The environments defined in the image will be overridden by
 // the ones with the same name in optEnv.
-func mergeEnv(app *appctypes.App, optEnv []kubecontainer.EnvVar) {
+func mergeEnv(app *appctypes.App, optEnv []riocontainer.EnvVar) {
 	envMap := make(map[string]string)
 	for _, e := range app.Environment {
 		envMap[e.Name] = e.Value
@@ -557,7 +557,7 @@ func setSupplementalGIDs(app *appctypes.App, podCtx *v1.PodSecurityContext, supp
 
 // setApp merges the container spec with the image's manifest.
 func setApp(imgManifest *appcschema.ImageManifest, c *v1.Container,
-	mountPoints []appctypes.MountPoint, containerPorts []appctypes.Port, envs []kubecontainer.EnvVar,
+	mountPoints []appctypes.MountPoint, containerPorts []appctypes.Port, envs []riocontainer.EnvVar,
 	ctx *v1.SecurityContext, podCtx *v1.PodSecurityContext, supplementalGids []int64) error {
 
 	app := imgManifest.App
@@ -578,7 +578,7 @@ func setApp(imgManifest *appcschema.ImageManifest, c *v1.Container,
 			return fmt.Errorf("cannot unmarshal CMD %q: %v", ag, err)
 		}
 	}
-	userCommand, userArgs := kubecontainer.ExpandContainerCommandAndArgs(c, envs)
+	userCommand, userArgs := riocontainer.ExpandContainerCommandAndArgs(c, envs)
 
 	if len(userCommand) > 0 {
 		command = userCommand
@@ -638,7 +638,7 @@ func (r *Runtime) makePodManifest(pod *v1.Pod, podIP string, pullSecrets []v1.Se
 	defer cancel()
 	listResp, err := r.apisvc.ListPods(ctx, &rktapi.ListPodsRequest{
 		Detail:  true,
-		Filters: kubernetesPodFilters(pod.UID),
+		Filters: rioosPodFilters(pod.UID),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("couldn't list pods: %v", err)
@@ -667,10 +667,10 @@ func (r *Runtime) makePodManifest(pod *v1.Pod, podIP string, pullSecrets []v1.Se
 
 	requiresPrivileged := false
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(k8sRktNodeletAnno), k8sRktNodeletAnnoValue)
-	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.KubernetesPodUIDLabel), string(pod.UID))
-	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.KubernetesPodNameLabel), pod.Name)
-	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.KubernetesPodNamespaceLabel), pod.Namespace)
-	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.KubernetesContainerNameLabel), leaky.PodInfraContainerName)
+	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosPodUIDLabel), string(pod.UID))
+	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosPodNameLabel), pod.Name)
+	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosPodNamespaceLabel), pod.Namespace)
+	manifest.Annotations.Set(*appctypes.MustACIdentifier(types.RioosContainerNameLabel), leaky.PodInfraContainerName)
 	manifest.Annotations.Set(*appctypes.MustACIdentifier(k8sRktRestartCountAnno), strconv.Itoa(restartCount))
 	if stage1Name, ok := pod.Annotations[k8sRktStage1NameAnno]; ok {
 		requiresPrivileged = true
@@ -684,7 +684,7 @@ func (r *Runtime) makePodManifest(pod *v1.Pod, podIP string, pullSecrets []v1.Se
 		}
 	}
 
-	// TODO(yifan): Set pod-level isolators once it's supported in kubernetes.
+	// TODO(yifan): Set pod-level isolators once it's supported in rioos.
 	return manifest, nil
 }
 
@@ -697,7 +697,7 @@ func copyfile(src, dst string) error {
 }
 
 // TODO(yifan): Can make rkt handle this when '--net=host'. See https://github.com/coreos/rkt/issues/2430.
-func makeHostNetworkMount(opts *kubecontainer.RunContainerOptions) (*kubecontainer.Mount, *kubecontainer.Mount, error) {
+func makeHostNetworkMount(opts *riocontainer.RunContainerOptions) (*riocontainer.Mount, *riocontainer.Mount, error) {
 	mountHosts, mountResolvConf := true, true
 	for _, mnt := range opts.Mounts {
 		switch mnt.ContainerPath {
@@ -708,14 +708,14 @@ func makeHostNetworkMount(opts *kubecontainer.RunContainerOptions) (*kubecontain
 		}
 	}
 
-	var hostsMount, resolvMount kubecontainer.Mount
+	var hostsMount, resolvMount riocontainer.Mount
 	if mountHosts {
 		hostsPath := filepath.Join(opts.PodContainerDir, "etc-hosts")
 		if err := copyfile(etcHostsPath, hostsPath); err != nil {
 			return nil, nil, err
 		}
-		hostsMount = kubecontainer.Mount{
-			Name:          "kubernetes-hostnetwork-hosts-conf",
+		hostsMount = riocontainer.Mount{
+			Name:          "rioos-hostnetwork-hosts-conf",
 			ContainerPath: etcHostsPath,
 			HostPath:      hostsPath,
 		}
@@ -727,8 +727,8 @@ func makeHostNetworkMount(opts *kubecontainer.RunContainerOptions) (*kubecontain
 		if err := copyfile(etcResolvConfPath, resolvPath); err != nil {
 			return nil, nil, err
 		}
-		resolvMount = kubecontainer.Mount{
-			Name:          "kubernetes-hostnetwork-resolv-conf",
+		resolvMount = riocontainer.Mount{
+			Name:          "rioos-hostnetwork-resolv-conf",
 			ContainerPath: etcResolvConfPath,
 			HostPath:      resolvPath,
 		}
@@ -753,7 +753,7 @@ func podFinishedMarkCommand(touchPath, podDir, rktUID string) string {
 
 // podFinishedAt returns the time that a pod exited, or a zero time if it has
 // not.
-func (r *Runtime) podFinishedAt(podUID kubetypes.UID, rktUID string) time.Time {
+func (r *Runtime) podFinishedAt(podUID riotypes.UID, rktUID string) time.Time {
 	markerFile := podFinishedMarkerPath(r.runtimeHelper.GetPodDir(podUID), rktUID)
 	stat, err := r.os.Stat(markerFile)
 	if err != nil {
@@ -765,7 +765,7 @@ func (r *Runtime) podFinishedAt(podUID kubetypes.UID, rktUID string) time.Time {
 	return stat.ModTime()
 }
 
-func (r *Runtime) makeContainerLogMount(opts *kubecontainer.RunContainerOptions, container *v1.Container) (*kubecontainer.Mount, error) {
+func (r *Runtime) makeContainerLogMount(opts *riocontainer.RunContainerOptions, container *v1.Container) (*riocontainer.Mount, error) {
 	if opts.PodContainerDir == "" || container.TerminationMessagePath == "" {
 		return nil, nil
 	}
@@ -786,7 +786,7 @@ func (r *Runtime) makeContainerLogMount(opts *kubecontainer.RunContainerOptions,
 		return nil, err
 	}
 
-	mnt := kubecontainer.Mount{
+	mnt := riocontainer.Mount{
 		// Use a random name for the termination message mount, so that
 		// when a container restarts, it will not overwrite the old termination
 		// message.
@@ -804,10 +804,10 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 	var annotations appctypes.Annotations = []appctypes.Annotation{
 		{
 			Name:  *appctypes.MustACIdentifier(k8sRktContainerHashAnno),
-			Value: strconv.FormatUint(kubecontainer.HashContainerLegacy(&c), 10),
+			Value: strconv.FormatUint(riocontainer.HashContainerLegacy(&c), 10),
 		},
 		{
-			Name:  *appctypes.MustACIdentifier(types.KubernetesContainerNameLabel),
+			Name:  *appctypes.MustACIdentifier(types.RioosContainerNameLabel),
 			Value: c.Name,
 		},
 	}
@@ -852,7 +852,7 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 
 	// If run in 'hostnetwork' mode, then copy the host's /etc/resolv.conf and /etc/hosts,
 	// and add mounts.
-	if kubecontainer.IsHostNetworkPod(pod) {
+	if riocontainer.IsHostNetworkPod(pod) {
 		hostsMount, resolvMount, err := makeHostNetworkMount(opts)
 		if err != nil {
 			return err
@@ -863,8 +863,8 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 	supplementalGids := r.runtimeHelper.GetExtraSupplementalGroupsForPod(pod)
 	ctx := securitycontext.DetermineEffectiveSecurityContext(pod, &c)
 
-	volumes, mountPoints := convertKubeMounts(mounts)
-	containerPorts, hostPorts := convertKubePortMappings(opts.PortMappings)
+	volumes, mountPoints := convertRioMounts(mounts)
+	containerPorts, hostPorts := convertRioPortMappings(opts.PortMappings)
 
 	if err := setApp(imgManifest, &c, mountPoints, containerPorts, opts.Envs, ctx, pod.Spec.SecurityContext, supplementalGids); err != nil {
 		return err
@@ -888,7 +888,7 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 	return nil
 }
 
-func runningKubernetesPodFilters(uid kubetypes.UID) []*rktapi.PodFilter {
+func runningRioosPodFilters(uid riotypes.UID) []*rktapi.PodFilter {
 	return []*rktapi.PodFilter{
 		{
 			States: []rktapi.PodState{
@@ -900,7 +900,7 @@ func runningKubernetesPodFilters(uid kubetypes.UID) []*rktapi.PodFilter {
 					Value: k8sRktNodeletAnnoValue,
 				},
 				{
-					Key:   types.KubernetesPodUIDLabel,
+					Key:   types.RioosPodUIDLabel,
 					Value: string(uid),
 				},
 			},
@@ -908,7 +908,7 @@ func runningKubernetesPodFilters(uid kubetypes.UID) []*rktapi.PodFilter {
 	}
 }
 
-func kubernetesPodFilters(uid kubetypes.UID) []*rktapi.PodFilter {
+func rioosPodFilters(uid riotypes.UID) []*rktapi.PodFilter {
 	return []*rktapi.PodFilter{
 		{
 			Annotations: []*rktapi.KeyValue{
@@ -917,7 +917,7 @@ func kubernetesPodFilters(uid kubetypes.UID) []*rktapi.PodFilter {
 					Value: k8sRktNodeletAnnoValue,
 				},
 				{
-					Key:   types.KubernetesPodUIDLabel,
+					Key:   types.RioosPodUIDLabel,
 					Value: string(uid),
 				},
 			},
@@ -925,7 +925,7 @@ func kubernetesPodFilters(uid kubetypes.UID) []*rktapi.PodFilter {
 	}
 }
 
-func kubernetesPodsFilters() []*rktapi.PodFilter {
+func rioosPodsFilters() []*rktapi.PodFilter {
 	return []*rktapi.PodFilter{
 		{
 			Annotations: []*rktapi.KeyValue{
@@ -943,19 +943,19 @@ func newUnitOption(section, name, value string) *unit.UnitOption {
 }
 
 // apiPodToruntimePod converts an v1.Pod to nodelet/container.Pod.
-func apiPodToruntimePod(uuid string, pod *v1.Pod) *kubecontainer.Pod {
-	p := &kubecontainer.Pod{
+func apiPodToruntimePod(uuid string, pod *v1.Pod) *riocontainer.Pod {
+	p := &riocontainer.Pod{
 		ID:        pod.UID,
 		Name:      pod.Name,
 		Namespace: pod.Namespace,
 	}
 	for i := range pod.Spec.Containers {
 		c := &pod.Spec.Containers[i]
-		p.Containers = append(p.Containers, &kubecontainer.Container{
+		p.Containers = append(p.Containers, &riocontainer.Container{
 			ID:    buildContainerID(&containerID{uuid, c.Name}),
 			Name:  c.Name,
 			Image: c.Image,
-			Hash:  kubecontainer.HashContainerLegacy(c),
+			Hash:  riocontainer.HashContainerLegacy(c),
 		})
 	}
 	return p
@@ -970,14 +970,14 @@ func serviceFilePath(serviceName string) string {
 // The pod does not run in host network. And
 // The pod runs inside a netns created outside of rkt.
 func (r *Runtime) shouldCreateNetns(pod *v1.Pod) bool {
-	return !kubecontainer.IsHostNetworkPod(pod) && r.network.PluginName() != network.DefaultPluginName
+	return !riocontainer.IsHostNetworkPod(pod) && r.network.PluginName() != network.DefaultPluginName
 }
 
 // usesRktHostNetwork returns true if:
 // The pod runs in the host network. Or
 // The pod runs inside a netns created outside of rkt.
 func (r *Runtime) usesRktHostNetwork(pod *v1.Pod) bool {
-	return kubecontainer.IsHostNetworkPod(pod) || r.shouldCreateNetns(pod)
+	return riocontainer.IsHostNetworkPod(pod) || r.shouldCreateNetns(pod)
 }
 
 // generateRunCommand crafts a 'rkt run-prepared' command with necessary parameters.
@@ -1025,7 +1025,7 @@ func (r *Runtime) generateRunCommand(pod *v1.Pod, uuid, networkNamespaceID strin
 		runPrepared = append(runPrepared, fmt.Sprintf("--net=%s", defaultNetworkName))
 	}
 
-	if kubecontainer.IsHostNetworkPod(pod) {
+	if riocontainer.IsHostNetworkPod(pod) {
 		// TODO(yifan): Let runtimeHelper.GeneratePodHostNameAndDomain() to handle this.
 		hostname, err = r.os.Hostname()
 		if err != nil {
@@ -1070,7 +1070,7 @@ func (r *Runtime) generateRunCommand(pod *v1.Pod, uuid, networkNamespaceID strin
 	return strings.Join(runPrepared, " "), nil
 }
 
-func (r *Runtime) cleanupPodNetwork(pod *v1.Pod, networkNamespace kubecontainer.ContainerID) error {
+func (r *Runtime) cleanupPodNetwork(pod *v1.Pod, networkNamespace riocontainer.ContainerID) error {
 	// No-op if the pod is not running in a created netns.
 	if !r.shouldCreateNetns(pod) {
 		return nil
@@ -1174,7 +1174,7 @@ func setupSystemdCustomFields(annotations map[string]string, unitOptionArray []*
 //
 // On success, it will return a string that represents name of the unit file
 // and the runtime pod.
-func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret, networkNamespaceID string) (string, *kubecontainer.Pod, error) {
+func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret, networkNamespaceID string) (string, *riocontainer.Pod, error) {
 	// Generate the appc pod manifest from the k8s pod spec.
 	manifest, err := r.makePodManifest(pod, podIP, pullSecrets)
 	if err != nil {
@@ -1226,7 +1226,7 @@ func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret,
 	// TODO per container finishedAt, not just per pod
 	markPodFinished := podFinishedMarkCommand(r.touchPath, r.runtimeHelper.GetPodDir(pod.UID), uuid)
 
-	hostNetwork := kubecontainer.IsHostNetworkPod(pod)
+	hostNetwork := riocontainer.IsHostNetworkPod(pod)
 	units := []*unit.UnitOption{
 		newUnitOption("Service", "ExecStart", runPrepared),
 		newUnitOption("Service", "ExecStopPost", markPodFinished),
@@ -1237,11 +1237,11 @@ func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret,
 		newUnitOption("Unit", "Description", pod.Name),
 		newUnitOption("Service", "SyslogIdentifier", constructSyslogIdentifier(pod.GenerateName, pod.Name)),
 		// Track pod info for garbage collection
-		newUnitOption(unitKubernetesSection, unitPodUID, string(pod.UID)),
-		newUnitOption(unitKubernetesSection, unitPodName, pod.Name),
-		newUnitOption(unitKubernetesSection, unitPodNamespace, pod.Namespace),
-		newUnitOption(unitKubernetesSection, unitPodHostNetwork, fmt.Sprintf("%v", hostNetwork)),
-		newUnitOption(unitKubernetesSection, unitPodNetworkNamespace, networkNamespaceID),
+		newUnitOption(unitRioosSection, unitPodUID, string(pod.UID)),
+		newUnitOption(unitRioosSection, unitPodName, pod.Name),
+		newUnitOption(unitRioosSection, unitPodNamespace, pod.Namespace),
+		newUnitOption(unitRioosSection, unitPodHostNetwork, fmt.Sprintf("%v", hostNetwork)),
+		newUnitOption(unitRioosSection, unitPodNetworkNamespace, networkNamespaceID),
 	}
 
 	if pod.Spec.SecurityContext != nil && pod.Spec.SecurityContext.SELinuxOptions != nil {
@@ -1275,7 +1275,7 @@ func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret,
 
 // generateEvents is a helper function that generates some container
 // life cycle events for containers in a pod.
-func (r *Runtime) generateEvents(runtimePod *kubecontainer.Pod, reason string, failure error) {
+func (r *Runtime) generateEvents(runtimePod *riocontainer.Pod, reason string, failure error) {
 	// Set up container references.
 	for _, c := range runtimePod.Containers {
 		containerID := c.ID
@@ -1311,8 +1311,8 @@ func (r *Runtime) generateEvents(runtimePod *kubecontainer.Pod, reason string, f
 
 // Generate a Network Namespace based on a New UUID
 // to run the Pod and all of its containers inside a dedicated unique namespace
-func generateNetworkNamespaceUUID() kubecontainer.ContainerID {
-	return kubecontainer.ContainerID{ID: fmt.Sprintf("%s%s", kubernetesUnitPrefix, uuid.NewUUID())}
+func generateNetworkNamespaceUUID() riocontainer.ContainerID {
+	return riocontainer.ContainerID{ID: fmt.Sprintf("%s%s", rioosUnitPrefix, uuid.NewUUID())}
 }
 
 func netnsPathFromName(netnsName string) string {
@@ -1325,10 +1325,10 @@ func netnsPathFromName(netnsName string) string {
 // one occurred.
 //
 // If the pod is running in host network or is running using the no-op plugin, then nothing will be done.
-func (r *Runtime) setupPodNetwork(pod *v1.Pod) (kubecontainer.ContainerID, string, error) {
+func (r *Runtime) setupPodNetwork(pod *v1.Pod) (riocontainer.ContainerID, string, error) {
 	glog.V(3).Infof("Calling network plugin %s to set up pod for %s", r.network.PluginName(), format.Pod(pod))
 
-	var networkNamespace kubecontainer.ContainerID
+	var networkNamespace riocontainer.ContainerID
 
 	// No-op if the pod is not running in a created netns.
 	if !r.shouldCreateNetns(pod) {
@@ -1386,7 +1386,7 @@ func (r *Runtime) RunPod(pod *v1.Pod, pullSecrets []v1.Secret) error {
 	glog.V(4).Infof("Rkt starts to run pod: name %q.", format.Pod(pod))
 
 	var err error
-	var networkNamespace kubecontainer.ContainerID
+	var networkNamespace riocontainer.ContainerID
 	var podIP string
 
 	err = createHostPathVolumes(pod)
@@ -1406,7 +1406,7 @@ func (r *Runtime) RunPod(pod *v1.Pod, pullSecrets []v1.Secret) error {
 	// If preparedPod fails, then send out 'failed' events for each container.
 	// Otherwise, store the container references so we can use them later to send events.
 	for i, c := range pod.Spec.Containers {
-		ref, err := kubecontainer.GenerateContainerRef(pod, &c)
+		ref, err := riocontainer.GenerateContainerRef(pod, &c)
 		if err != nil {
 			glog.Errorf("Couldn't make a ref to pod %q, container %v: '%v'", format.Pod(pod), c.Name, err)
 			continue
@@ -1447,7 +1447,7 @@ func (r *Runtime) RunPod(pod *v1.Pod, pullSecrets []v1.Secret) error {
 	r.generateEvents(runtimePod, "Started", nil)
 
 	// This is a temporary solution until we have a clean design on how
-	// nodelet handles events. See https://github.com/kubernetes/kubernetes/issues/23084.
+	// nodelet handles events. See https://github.com/rioos/rioos/issues/23084.
 	if err := r.runLifecycleHooks(pod, runtimePod, lifecyclePostStartHook); err != nil {
 		if errKill := r.KillPod(pod, *runtimePod, nil); errKill != nil {
 			return errors.NewAggregate([]error{err, errKill})
@@ -1459,7 +1459,7 @@ func (r *Runtime) RunPod(pod *v1.Pod, pullSecrets []v1.Secret) error {
 	return nil
 }
 
-func (r *Runtime) runPreStopHook(containerID kubecontainer.ContainerID, pod *v1.Pod, container *v1.Container) error {
+func (r *Runtime) runPreStopHook(containerID riocontainer.ContainerID, pod *v1.Pod, container *v1.Container) error {
 	glog.V(4).Infof("rkt: Running pre-stop hook for container %q of pod %q", container.Name, format.Pod(pod))
 	msg, err := r.runner.Run(containerID, pod, container, container.Lifecycle.PreStop)
 	if err != nil {
@@ -1473,7 +1473,7 @@ func (r *Runtime) runPreStopHook(containerID kubecontainer.ContainerID, pod *v1.
 	return err
 }
 
-func (r *Runtime) runPostStartHook(containerID kubecontainer.ContainerID, pod *v1.Pod, container *v1.Container) error {
+func (r *Runtime) runPostStartHook(containerID riocontainer.ContainerID, pod *v1.Pod, container *v1.Container) error {
 	glog.V(4).Infof("rkt: Running post-start hook for container %q of pod %q", container.Name, format.Pod(pod))
 	cid, err := parseContainerID(containerID)
 	if err != nil {
@@ -1522,7 +1522,7 @@ const (
 	lifecyclePreStopHook   lifecycleHookType = "pre-stop"
 )
 
-func (r *Runtime) runLifecycleHooks(pod *v1.Pod, runtimePod *kubecontainer.Pod, typ lifecycleHookType) error {
+func (r *Runtime) runLifecycleHooks(pod *v1.Pod, runtimePod *riocontainer.Pod, typ lifecycleHookType) error {
 	var wg sync.WaitGroup
 	var errlist []error
 	errCh := make(chan error, len(pod.Spec.Containers))
@@ -1530,7 +1530,7 @@ func (r *Runtime) runLifecycleHooks(pod *v1.Pod, runtimePod *kubecontainer.Pod, 
 	wg.Add(len(pod.Spec.Containers))
 
 	for i, c := range pod.Spec.Containers {
-		var hookFunc func(kubecontainer.ContainerID, *v1.Pod, *v1.Container) error
+		var hookFunc func(riocontainer.ContainerID, *v1.Pod, *v1.Container) error
 
 		switch typ {
 		case lifecyclePostStartHook:
@@ -1579,29 +1579,29 @@ func (r *Runtime) runLifecycleHooks(pod *v1.Pod, runtimePod *kubecontainer.Pod, 
 	return errors.NewAggregate(errlist)
 }
 
-// convertRktPod will convert a rktapi.Pod to a kubecontainer.Pod
-func (r *Runtime) convertRktPod(rktpod *rktapi.Pod) (*kubecontainer.Pod, error) {
+// convertRktPod will convert a rktapi.Pod to a riocontainer.Pod
+func (r *Runtime) convertRktPod(rktpod *rktapi.Pod) (*riocontainer.Pod, error) {
 	manifest := &appcschema.PodManifest{}
 	err := json.Unmarshal(rktpod.Manifest, manifest)
 	if err != nil {
 		return nil, err
 	}
 
-	podUID, ok := manifest.Annotations.Get(types.KubernetesPodUIDLabel)
+	podUID, ok := manifest.Annotations.Get(types.RioosPodUIDLabel)
 	if !ok {
-		return nil, fmt.Errorf("pod is missing annotation %s", types.KubernetesPodUIDLabel)
+		return nil, fmt.Errorf("pod is missing annotation %s", types.RioosPodUIDLabel)
 	}
-	podName, ok := manifest.Annotations.Get(types.KubernetesPodNameLabel)
+	podName, ok := manifest.Annotations.Get(types.RioosPodNameLabel)
 	if !ok {
-		return nil, fmt.Errorf("pod is missing annotation %s", types.KubernetesPodNameLabel)
+		return nil, fmt.Errorf("pod is missing annotation %s", types.RioosPodNameLabel)
 	}
-	podNamespace, ok := manifest.Annotations.Get(types.KubernetesPodNamespaceLabel)
+	podNamespace, ok := manifest.Annotations.Get(types.RioosPodNamespaceLabel)
 	if !ok {
-		return nil, fmt.Errorf("pod is missing annotation %s", types.KubernetesPodNamespaceLabel)
+		return nil, fmt.Errorf("pod is missing annotation %s", types.RioosPodNamespaceLabel)
 	}
 
-	kubepod := &kubecontainer.Pod{
-		ID:        kubetypes.UID(podUID),
+	riopod := &riocontainer.Pod{
+		ID:        riotypes.UID(podUID),
 		Name:      podName,
 		Namespace: podNamespace,
 	}
@@ -1618,7 +1618,7 @@ func (r *Runtime) convertRktPod(rktpod *rktapi.Pod) (*kubecontainer.Pod, error) 
 			return nil, fmt.Errorf("couldn't parse container's hash %q: %v", hashStr, err)
 		}
 
-		kubepod.Containers = append(kubepod.Containers, &kubecontainer.Container{
+		riopod.Containers = append(riopod.Containers, &riocontainer.Container{
 			ID:   buildContainerID(&containerID{rktpod.Id, app.Name}),
 			Name: app.Name,
 			// By default, the version returned by rkt API service will be "latest" if not specified.
@@ -1629,14 +1629,14 @@ func (r *Runtime) convertRktPod(rktpod *rktapi.Pod) (*kubecontainer.Pod, error) 
 		})
 	}
 
-	return kubepod, nil
+	return riopod, nil
 }
 
 // GetPods runs 'rkt list' to get the list of rkt pods.
 // Then it will use the result to construct a list of container runtime pods.
 // If all is false, then only running pods will be returned, otherwise all pods will be
 // returned.
-func (r *Runtime) GetPods(all bool) ([]*kubecontainer.Pod, error) {
+func (r *Runtime) GetPods(all bool) ([]*riocontainer.Pod, error) {
 	glog.V(4).Infof("Rkt getting pods")
 
 	listReq := &rktapi.ListPodsRequest{
@@ -1662,8 +1662,8 @@ func (r *Runtime) GetPods(all bool) ([]*kubecontainer.Pod, error) {
 		return nil, fmt.Errorf("couldn't list pods: %v", err)
 	}
 
-	pods := make(map[kubetypes.UID]*kubecontainer.Pod)
-	var podIDs []kubetypes.UID
+	pods := make(map[riotypes.UID]*riocontainer.Pod)
+	var podIDs []riotypes.UID
 	for _, pod := range listResp.Pods {
 		pod, err := r.convertRktPod(pod)
 		if err != nil {
@@ -1683,7 +1683,7 @@ func (r *Runtime) GetPods(all bool) ([]*kubecontainer.Pod, error) {
 	}
 
 	// Convert map to list, using the consistent order from the podIDs array.
-	var result []*kubecontainer.Pod
+	var result []*riocontainer.Pod
 	for _, id := range podIDs {
 		result = append(result, pods[id])
 	}
@@ -1705,7 +1705,7 @@ func getPodTerminationGracePeriodInSecond(pod *v1.Pod) int64 {
 	return gracePeriod
 }
 
-func (r *Runtime) waitPreStopHooks(pod *v1.Pod, runningPod *kubecontainer.Pod) {
+func (r *Runtime) waitPreStopHooks(pod *v1.Pod, runningPod *riocontainer.Pod) {
 	gracePeriod := getPodTerminationGracePeriodInSecond(pod)
 
 	done := make(chan struct{})
@@ -1725,7 +1725,7 @@ func (r *Runtime) waitPreStopHooks(pod *v1.Pod, runningPod *kubecontainer.Pod) {
 
 // KillPod invokes 'systemctl kill' to kill the unit that runs the pod.
 // TODO: add support for gracePeriodOverride which is used in eviction scenarios
-func (r *Runtime) KillPod(pod *v1.Pod, runningPod kubecontainer.Pod, gracePeriodOverride *int64) error {
+func (r *Runtime) KillPod(pod *v1.Pod, runningPod riocontainer.Pod, gracePeriodOverride *int64) error {
 	glog.V(4).Infof("Rkt is killing pod: name %q.", runningPod.Name)
 
 	if len(runningPod.Containers) == 0 {
@@ -1778,25 +1778,25 @@ func (r *Runtime) Type() string {
 	return RktType
 }
 
-func (r *Runtime) Version() (kubecontainer.Version, error) {
+func (r *Runtime) Version() (riocontainer.Version, error) {
 	r.versions.RLock()
 	defer r.versions.RUnlock()
 	return r.versions.binVersion, nil
 }
 
-func (r *Runtime) APIVersion() (kubecontainer.Version, error) {
+func (r *Runtime) APIVersion() (riocontainer.Version, error) {
 	r.versions.RLock()
 	defer r.versions.RUnlock()
 	return r.versions.api_version, nil
 }
 
 // Status returns error if rkt is unhealthy, nil otherwise.
-func (r *Runtime) Status() (*kubecontainer.RuntimeStatus, error) {
+func (r *Runtime) Status() (*riocontainer.RuntimeStatus, error) {
 	return nil, r.checkVersion(minimumRktBinVersion, minimumRktApiVersion, minimumSystemdVersion)
 }
 
 // SyncPod syncs the running pod to match the specified desired pod.
-func (r *Runtime) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStatus *kubecontainer.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result kubecontainer.PodSyncResult) {
+func (r *Runtime) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStatus *riocontainer.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.PodSyncResult) {
 	var err error
 	defer func() {
 		if err != nil {
@@ -1804,20 +1804,20 @@ func (r *Runtime) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStatus *kubecontainer.
 		}
 	}()
 	// TODO: (random-liu) Stop using running pod in SyncPod()
-	runningPod := kubecontainer.ConvertPodStatusToRunningPod(r.Type(), podStatus)
+	runningPod := riocontainer.ConvertPodStatusToRunningPod(r.Type(), podStatus)
 	// Add references to all containers.
-	unidentifiedContainers := make(map[kubecontainer.ContainerID]*kubecontainer.Container)
+	unidentifiedContainers := make(map[riocontainer.ContainerID]*riocontainer.Container)
 	for _, c := range runningPod.Containers {
 		unidentifiedContainers[c.ID] = c
 	}
 
 	restartPod := false
 	for _, container := range pod.Spec.Containers {
-		expectedHash := kubecontainer.HashContainerLegacy(&container)
+		expectedHash := riocontainer.HashContainerLegacy(&container)
 
 		c := runningPod.FindContainerByName(container.Name)
 		if c == nil {
-			if kubecontainer.ShouldContainerBeRestarted(&container, pod, podStatus) {
+			if riocontainer.ShouldContainerBeRestarted(&container, pod, podStatus) {
 				glog.V(3).Infof("Container %+v is dead, but RestartPolicy says that we should restart it.", container)
 				// TODO(yifan): Containers in one pod are fate-sharing at this moment, see:
 				// https://github.com/appc/spec/issues/276.
@@ -1875,13 +1875,13 @@ func (s podsByCreatedAt) Less(i, j int) bool { return s[i].CreatedAt < s[j].Crea
 
 // getPodUID returns the pod's API UID, it returns
 // empty UID if the UID cannot be determined.
-func getPodUID(pod *rktapi.Pod) kubetypes.UID {
+func getPodUID(pod *rktapi.Pod) riotypes.UID {
 	for _, anno := range pod.Annotations {
-		if anno.Key == types.KubernetesPodUIDLabel {
-			return kubetypes.UID(anno.Value)
+		if anno.Key == types.RioosPodUIDLabel {
+			return riotypes.UID(anno.Value)
 		}
 	}
-	return kubetypes.UID("")
+	return riotypes.UID("")
 }
 
 // podIsActive returns true if the pod is embryo, preparing or running.
@@ -1894,20 +1894,20 @@ func podIsActive(pod *rktapi.Pod) bool {
 }
 
 // GetNetNS returns the network namespace path for the given container
-func (r *Runtime) GetNetNS(containerID kubecontainer.ContainerID) (string, error) {
+func (r *Runtime) GetNetNS(containerID riocontainer.ContainerID) (string, error) {
 	// Currently the containerID is a UUID for a network namespace
 	// This hack is a way to create an unique network namespace for each new starting/restarting Pod
 	// We can do this because we played the same trick in
 	// `networkPlugin.SetUpPod` and `networkPlugin.TearDownPod`.
-	// See https://github.com/kubernetes/kubernetes/issues/45149
+	// See https://github.com/rioos/rioos/issues/45149
 	return netnsPathFromName(containerID.ID), nil
 }
 
-func (r *Runtime) GetPodContainerID(pod *kubecontainer.Pod) (kubecontainer.ContainerID, error) {
-	return kubecontainer.ContainerID{ID: string(pod.ID)}, nil
+func (r *Runtime) GetPodContainerID(pod *riocontainer.Pod) (riocontainer.ContainerID, error) {
+	return riocontainer.ContainerID{ID: string(pod.ID)}, nil
 }
 
-func (r *Runtime) getKubernetesDirective(serviceFilePath string) (podService podServiceDirective, err error) {
+func (r *Runtime) getRioosDirective(serviceFilePath string) (podService podServiceDirective, err error) {
 	f, err := os.Open(serviceFilePath)
 	if err != nil {
 		return podService, err
@@ -1921,7 +1921,7 @@ func (r *Runtime) getKubernetesDirective(serviceFilePath string) (podService pod
 
 	var hostnetwork, networkNamespace string
 	for _, o := range opts {
-		if o.Section != unitKubernetesSection {
+		if o.Section != unitRioosSection {
 			continue
 		}
 		switch o.Name {
@@ -1939,7 +1939,7 @@ func (r *Runtime) getKubernetesDirective(serviceFilePath string) (podService pod
 
 		if podService.id != "" && podService.name != "" && podService.namespace != "" && hostnetwork != "" && networkNamespace != "" {
 			podService.hostNetwork, err = strconv.ParseBool(hostnetwork)
-			podService.networkNamespace = kubecontainer.ContainerID{ID: networkNamespace}
+			podService.networkNamespace = riocontainer.ContainerID{ID: networkNamespace}
 			if err != nil {
 				return podService, err
 			}
@@ -1950,7 +1950,7 @@ func (r *Runtime) getKubernetesDirective(serviceFilePath string) (podService pod
 	return podService, fmt.Errorf("failed to parse pod from file %s", serviceFilePath)
 }
 
-func (r *Runtime) DeleteContainer(containerID kubecontainer.ContainerID) error {
+func (r *Runtime) DeleteContainer(containerID riocontainer.ContainerID) error {
 	return fmt.Errorf("unimplemented")
 }
 
@@ -1966,7 +1966,7 @@ func (r *Runtime) getPodSystemdServiceFiles() ([]os.FileInfo, error) {
 	// Keep only k8s unit files
 	k8sSystemdServiceFiles := files[:0]
 	for _, f := range files {
-		if strings.HasPrefix(f.Name(), kubernetesUnitPrefix) {
+		if strings.HasPrefix(f.Name(), rioosUnitPrefix) {
 			k8sSystemdServiceFiles = append(k8sSystemdServiceFiles, f)
 		}
 	}
@@ -1979,7 +1979,7 @@ func (r *Runtime) getPodSystemdServiceFiles() ([]os.FileInfo, error) {
 // - If the number of containers exceeds gcPolicy.MaxContainers,
 //   then containers whose ages are older than gcPolicy.minAge will
 //   be removed.
-func (r *Runtime) GarbageCollect(gcPolicy kubecontainer.ContainerGCPolicy, allSourcesReady bool, _ bool) error {
+func (r *Runtime) GarbageCollect(gcPolicy riocontainer.ContainerGCPolicy, allSourcesReady bool, _ bool) error {
 	var errlist []error
 	var totalInactiveContainers int
 	var inactivePods []*rktapi.Pod
@@ -1996,7 +1996,7 @@ func (r *Runtime) GarbageCollect(gcPolicy kubecontainer.ContainerGCPolicy, allSo
 
 	ctx, cancel := context.WithTimeout(context.Background(), r.requestTimeout)
 	defer cancel()
-	resp, err := r.apisvc.ListPods(ctx, &rktapi.ListPodsRequest{Filters: kubernetesPodsFilters()})
+	resp, err := r.apisvc.ListPods(ctx, &rktapi.ListPodsRequest{Filters: rioosPodsFilters()})
 	if err != nil {
 		glog.Errorf("rkt: Failed to list pods: %v", err)
 		return err
@@ -2007,7 +2007,7 @@ func (r *Runtime) GarbageCollect(gcPolicy kubecontainer.ContainerGCPolicy, allSo
 		allPods[pod.Id] = pod
 		if !podIsActive(pod) {
 			uid := getPodUID(pod)
-			if uid == kubetypes.UID("") {
+			if uid == riotypes.UID("") {
 				glog.Errorf("rkt: Cannot get the UID of pod %q, pod is broken, will remove it", pod.Id)
 				removeCandidates = append(removeCandidates, pod)
 				continue
@@ -2062,16 +2062,16 @@ func (r *Runtime) GarbageCollect(gcPolicy kubecontainer.ContainerGCPolicy, allSo
 	return errors.NewAggregate(errlist)
 }
 
-// Read kubernetes pod UUID, namespace, netns and name from systemd service file and
+// Read rioos pod UUID, namespace, netns and name from systemd service file and
 // use that to clean up any pod network that may still exist.
 func (r *Runtime) cleanupPodNetworkFromServiceFile(serviceFilePath string) error {
-	podService, err := r.unitGetter.getKubernetesDirective(serviceFilePath)
+	podService, err := r.unitGetter.getRioosDirective(serviceFilePath)
 	if err != nil {
 		return err
 	}
 	return r.cleanupPodNetwork(&v1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:       kubetypes.UID(podService.id),
+			UID:       riotypes.UID(podService.id),
 			Name:      podService.name,
 			Namespace: podService.namespace,
 		},
@@ -2084,11 +2084,11 @@ func (r *Runtime) cleanupPodNetworkFromServiceFile(serviceFilePath string) error
 // Remove the touched file created by ExecStartPost in the systemd service file
 func (r *Runtime) removeFinishedMarkerFile(serviceName string) error {
 	serviceFile := serviceFilePath(serviceName)
-	podDetail, err := r.unitGetter.getKubernetesDirective(serviceFile)
+	podDetail, err := r.unitGetter.getRioosDirective(serviceFile)
 	if err != nil {
 		return err
 	}
-	podDir := r.runtimeHelper.GetPodDir(kubetypes.UID(podDetail.id))
+	podDir := r.runtimeHelper.GetPodDir(riotypes.UID(podDetail.id))
 	finishedFile := podFinishedMarkerPath(podDir, getRktUUIDFromServiceFileName(serviceName))
 	return r.os.Remove(finishedFile)
 }
@@ -2170,14 +2170,14 @@ func newRktExitError(e error) error {
 	return e
 }
 
-func (r *Runtime) AttachContainer(containerID kubecontainer.ContainerID, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
+func (r *Runtime) AttachContainer(containerID riocontainer.ContainerID, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
 	return fmt.Errorf("unimplemented")
 }
 
 // Note: In rkt, the container ID is in the form of "UUID:appName", where UUID is
 // the rkt UUID, and appName is the container name.
 // TODO(yifan): If the rkt is using lkvm as the stage1 image, then this function will fail.
-func (r *Runtime) ExecInContainer(containerID kubecontainer.ContainerID, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
+func (r *Runtime) ExecInContainer(containerID riocontainer.ContainerID, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
 	glog.V(4).Infof("Rkt execing in container.")
 
 	id, err := parseContainerID(containerID)
@@ -2189,7 +2189,7 @@ func (r *Runtime) ExecInContainer(containerID kubecontainer.ContainerID, cmd []s
 	command := buildCommand(r.config, args...)
 
 	if tty {
-		p, err := kubecontainer.StartPty(command)
+		p, err := riocontainer.StartPty(command)
 		if err != nil {
 			return err
 		}
@@ -2198,7 +2198,7 @@ func (r *Runtime) ExecInContainer(containerID kubecontainer.ContainerID, cmd []s
 		// make sure to close the stdout stream
 		defer stdout.Close()
 
-		kubecontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
+		riocontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
 			term.SetWinsize(p.Fd(), &term.Winsize{Height: size.Height, Width: size.Width})
 		})
 
@@ -2212,7 +2212,7 @@ func (r *Runtime) ExecInContainer(containerID kubecontainer.ContainerID, cmd []s
 	}
 	if stdin != nil {
 		// Use an os.Pipe here as it returns true *os.File objects.
-		// This way, if you run 'kubectl exec <pod> -i bash' (no tty) and type 'exit',
+		// This way, if you run 'rioctl exec <pod> -i bash' (no tty) and type 'exit',
 		// the call below to command.Run() can unblock because its Stdin is the read half
 		// of the pipe.
 		r, w, err := r.os.Pipe()
@@ -2242,14 +2242,14 @@ func (r *Runtime) ExecInContainer(containerID kubecontainer.ContainerID, cmd []s
 //  - should we support nsenter + socat in a container, running with elevated privs and --pid=host?
 //
 // TODO(yifan): Merge with the same function in dockertools.
-func (r *Runtime) PortForward(pod *kubecontainer.Pod, port int32, stream io.ReadWriteCloser) error {
+func (r *Runtime) PortForward(pod *riocontainer.Pod, port int32, stream io.ReadWriteCloser) error {
 	glog.V(4).Infof("Rkt port forwarding in container.")
 
 	ctx, cancel := context.WithTimeout(context.Background(), r.requestTimeout)
 	defer cancel()
 	listResp, err := r.apisvc.ListPods(ctx, &rktapi.ListPodsRequest{
 		Detail:  true,
-		Filters: runningKubernetesPodFilters(pod.ID),
+		Filters: runningRioosPodFilters(pod.ID),
 	})
 	if err != nil {
 		return fmt.Errorf("couldn't list pods: %v", err)
@@ -2260,7 +2260,7 @@ func (r *Runtime) PortForward(pod *kubecontainer.Pod, port int32, stream io.Read
 		for _, p := range listResp.Pods {
 			podlist = append(podlist, p.Id)
 		}
-		return fmt.Errorf("more than one running rkt pod for the kubernetes pod [%s]", strings.Join(podlist, ", "))
+		return fmt.Errorf("more than one running rkt pod for the rioos pod [%s]", strings.Join(podlist, ", "))
 	}
 	listPod := listResp.Pods[0]
 
@@ -2326,15 +2326,15 @@ func (r *Runtime) UpdatePodCIDR(podCIDR string) error {
 	return nil
 }
 
-// appStateToContainerState converts rktapi.AppState to kubecontainer.ContainerState.
-func appStateToContainerState(state rktapi.AppState) kubecontainer.ContainerState {
+// appStateToContainerState converts rktapi.AppState to riocontainer.ContainerState.
+func appStateToContainerState(state rktapi.AppState) riocontainer.ContainerState {
 	switch state {
 	case rktapi.AppState_APP_STATE_RUNNING:
-		return kubecontainer.ContainerStateRunning
+		return riocontainer.ContainerStateRunning
 	case rktapi.AppState_APP_STATE_EXITED:
-		return kubecontainer.ContainerStateExited
+		return riocontainer.ContainerStateExited
 	}
-	return kubecontainer.ContainerStateUnknown
+	return riocontainer.ContainerStateUnknown
 }
 
 // getPodInfo returns the pod manifest, creation time and restart count of the pod.
@@ -2357,7 +2357,7 @@ func getPodInfo(pod *rktapi.Pod) (podManifest *appcschema.PodManifest, restartCo
 }
 
 // populateContainerStatus fills the container status according to the app's information.
-func populateContainerStatus(pod rktapi.Pod, app rktapi.App, runtimeApp appcschema.RuntimeApp, restartCount int, finishedTime time.Time) (*kubecontainer.ContainerStatus, error) {
+func populateContainerStatus(pod rktapi.Pod, app rktapi.App, runtimeApp appcschema.RuntimeApp, restartCount int, finishedTime time.Time) (*riocontainer.ContainerStatus, error) {
 	hashStr, ok := runtimeApp.Annotations.Get(k8sRktContainerHashAnno)
 	if !ok {
 		return nil, fmt.Errorf("No container hash in pod manifest")
@@ -2389,7 +2389,7 @@ func populateContainerStatus(pod rktapi.Pod, app rktapi.App, runtimeApp appcsche
 	createdTime := time.Unix(0, pod.CreatedAt)
 	startedTime := time.Unix(0, pod.StartedAt)
 
-	return &kubecontainer.ContainerStatus{
+	return &riocontainer.ContainerStatus{
 		ID:         buildContainerID(&containerID{uuid: pod.Id, appName: app.Name}),
 		Name:       app.Name,
 		State:      appStateToContainerState(app.State),
@@ -2411,8 +2411,8 @@ func populateContainerStatus(pod rktapi.Pod, app rktapi.App, runtimeApp appcsche
 }
 
 // from a running systemd unit, return the network namespace of a Pod
-// this field is inside the X-Kubernetes directive
-func (r *Runtime) getNetworkNamespace(uid kubetypes.UID, latestPod *rktapi.Pod) (networkNamespace kubecontainer.ContainerID, err error) {
+// this field is inside the X-Rioos directive
+func (r *Runtime) getNetworkNamespace(uid riotypes.UID, latestPod *rktapi.Pod) (networkNamespace riocontainer.ContainerID, err error) {
 	serviceFiles, err := r.getPodSystemdServiceFiles()
 	if err != nil {
 		return networkNamespace, err
@@ -2421,7 +2421,7 @@ func (r *Runtime) getNetworkNamespace(uid kubetypes.UID, latestPod *rktapi.Pod) 
 	for _, f := range serviceFiles {
 		fileName := f.Name()
 		if latestPod.Id == getRktUUIDFromServiceFileName(fileName) {
-			podService, err := r.unitGetter.getKubernetesDirective(serviceFilePath(fileName))
+			podService, err := r.unitGetter.getRioosDirective(serviceFilePath(fileName))
 			if err != nil {
 				return networkNamespace, err
 			}
@@ -2439,8 +2439,8 @@ func (r *Runtime) getNetworkNamespace(uid kubetypes.UID, latestPod *rktapi.Pod) 
 // server doesn't error, but doesn't provide meaningful information about the
 // pod, a status with no information (other than the passed in arguments) is
 // returned anyways.
-func (r *Runtime) GetPodStatus(uid kubetypes.UID, name, namespace string) (*kubecontainer.PodStatus, error) {
-	podStatus := &kubecontainer.PodStatus{
+func (r *Runtime) GetPodStatus(uid riotypes.UID, name, namespace string) (*riocontainer.PodStatus, error) {
+	podStatus := &riocontainer.PodStatus{
 		ID:        uid,
 		Name:      name,
 		Namespace: namespace,
@@ -2450,7 +2450,7 @@ func (r *Runtime) GetPodStatus(uid kubetypes.UID, name, namespace string) (*kube
 	defer cancel()
 	listResp, err := r.apisvc.ListPods(ctx, &rktapi.ListPodsRequest{
 		Detail:  true,
-		Filters: kubernetesPodFilters(uid),
+		Filters: rioosPodFilters(uid),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("couldn't list pods: %v", err)
@@ -2550,10 +2550,10 @@ func getOSReleaseInfo() (map[string]string, error) {
 	return result, nil
 }
 
-// convertKubeMounts creates appc volumes and mount points according to the given mounts.
+// convertRioMounts creates appc volumes and mount points according to the given mounts.
 // Only one volume will be created for every unique host path.
 // Only one mount point will be created for every unique container path.
-func convertKubeMounts(mounts []kubecontainer.Mount) ([]appctypes.Volume, []appctypes.MountPoint) {
+func convertRioMounts(mounts []riocontainer.Mount) ([]appctypes.Volume, []appctypes.MountPoint) {
 	volumeMap := make(map[string]*appctypes.Volume)
 	mountPointMap := make(map[string]*appctypes.MountPoint)
 
@@ -2594,9 +2594,9 @@ func convertKubeMounts(mounts []kubecontainer.Mount) ([]appctypes.Volume, []appc
 	return volumes, mountPoints
 }
 
-// convertKubePortMappings creates appc container ports and host ports according to the given port mappings.
+// convertRioPortMappings creates appc container ports and host ports according to the given port mappings.
 // The container ports and host ports are mapped by PortMapping.Name.
-func convertKubePortMappings(portMappings []kubecontainer.PortMapping) ([]appctypes.Port, []appctypes.ExposedPort) {
+func convertRioPortMappings(portMappings []riocontainer.PortMapping) ([]appctypes.Port, []appctypes.ExposedPort) {
 	containerPorts := make([]appctypes.Port, 0, len(portMappings))
 	hostPorts := make([]appctypes.ExposedPort, 0, len(portMappings))
 

@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -24,13 +24,13 @@ import (
 )
 
 type pluginInitializer struct {
-	externalClient    kubernetes.Interface
+	externalClient    rioos.Interface
 	externalInformers informers.SharedInformerFactory
 	authorizer        authorizer.Authorizer
 }
 
 // New creates an instance of admission plugins initializer.
-func New(extClientset kubernetes.Interface, extInformers informers.SharedInformerFactory, authz authorizer.Authorizer) (pluginInitializer, error) {
+func New(extClientset rioos.Interface, extInformers informers.SharedInformerFactory, authz authorizer.Authorizer) (pluginInitializer, error) {
 	return pluginInitializer{
 		externalClient:    extClientset,
 		externalInformers: extInformers,
@@ -41,12 +41,12 @@ func New(extClientset kubernetes.Interface, extInformers informers.SharedInforme
 // Initialize checks the initialization interfaces implemented by a plugin
 // and provide the appropriate initialization data
 func (i pluginInitializer) Initialize(plugin admission.Interface) {
-	if wants, ok := plugin.(WantsExternalKubeClientSet); ok {
-		wants.SetExternalKubeClientSet(i.externalClient)
+	if wants, ok := plugin.(WantsExternalRioClientSet); ok {
+		wants.SetExternalRioClientSet(i.externalClient)
 	}
 
-	if wants, ok := plugin.(WantsExternalKubeInformerFactory); ok {
-		wants.SetExternalKubeInformerFactory(i.externalInformers)
+	if wants, ok := plugin.(WantsExternalRioInformerFactory); ok {
+		wants.SetExternalRioInformerFactory(i.externalInformers)
 	}
 
 	if wants, ok := plugin.(WantsAuthorizer); ok {

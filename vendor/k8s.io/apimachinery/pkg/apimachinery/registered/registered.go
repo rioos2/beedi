@@ -41,16 +41,16 @@ type APIRegistrationManager struct {
 	groupMetaMap map[string]*apimachinery.GroupMeta
 
 	// envRequestedVersions represents the versions requested via the
-	// KUBE_API_VERSIONS environment variable. The install package of each group
+	// RIO_API_VERSIONS environment variable. The install package of each group
 	// checks this list before add their versions to the latest package and
 	// Scheme.  This list is small and order matters, so represent as a slice
 	envRequestedVersions []schema.GroupVersion
 }
 
 // NewAPIRegistrationManager constructs a new manager. The argument ought to be
-// the value of the KUBE_API_VERSIONS env var, or a value of this which you
+// the value of the RIO_API_VERSIONS env var, or a value of this which you
 // wish to test.
-func NewAPIRegistrationManager(kubeAPIVersions string) (*APIRegistrationManager, error) {
+func NewAPIRegistrationManager(rioAPIVersions string) (*APIRegistrationManager, error) {
 	m := &APIRegistrationManager{
 		registeredVersions:      map[schema.GroupVersion]struct{}{},
 		thirdPartyGroupVersions: []schema.GroupVersion{},
@@ -59,12 +59,12 @@ func NewAPIRegistrationManager(kubeAPIVersions string) (*APIRegistrationManager,
 		envRequestedVersions:    []schema.GroupVersion{},
 	}
 
-	if len(kubeAPIVersions) != 0 {
-		for _, version := range strings.Split(kubeAPIVersions, ",") {
+	if len(rioAPIVersions) != 0 {
+		for _, version := range strings.Split(rioAPIVersions, ",") {
 			gv, err := schema.ParseGroupVersion(version)
 			if err != nil {
-				return nil, fmt.Errorf("invalid api version: %s in KUBE_API_VERSIONS: %s.",
-					version, kubeAPIVersions)
+				return nil, fmt.Errorf("invalid api version: %s in RIO_API_VERSIONS: %s.",
+					version, rioAPIVersions)
 			}
 			m.envRequestedVersions = append(m.envRequestedVersions, gv)
 		}
@@ -72,10 +72,10 @@ func NewAPIRegistrationManager(kubeAPIVersions string) (*APIRegistrationManager,
 	return m, nil
 }
 
-func NewOrDie(kubeAPIVersions string) *APIRegistrationManager {
-	m, err := NewAPIRegistrationManager(kubeAPIVersions)
+func NewOrDie(rioAPIVersions string) *APIRegistrationManager {
+	m, err := NewAPIRegistrationManager(rioAPIVersions)
 	if err != nil {
-		glog.Fatalf("Could not construct version manager: %v (KUBE_API_VERSIONS=%q)", err, kubeAPIVersions)
+		glog.Fatalf("Could not construct version manager: %v (RIO_API_VERSIONS=%q)", err, rioAPIVersions)
 	}
 	return m
 }
@@ -114,7 +114,7 @@ func (m *APIRegistrationManager) EnableVersions(versions ...schema.GroupVersion)
 	return nil
 }
 
-// IsAllowedVersion returns if the version is allowed by the KUBE_API_VERSIONS
+// IsAllowedVersion returns if the version is allowed by the RIO_API_VERSIONS
 // environment variable. If the environment variable is empty, then it always
 // returns true.
 func (m *APIRegistrationManager) IsAllowedVersion(v schema.GroupVersion) bool {
@@ -258,9 +258,9 @@ func (m *APIRegistrationManager) GroupOrDie(group string) *apimachinery.GroupMet
 }
 
 // RESTMapper returns a union RESTMapper of all known types with priorities chosen in the following order:
-//  1. if KUBE_API_VERSIONS is specified, then KUBE_API_VERSIONS in order, OR
-//  1. legacy kube group preferred version, extensions preferred version, metrics perferred version, legacy
-//     kube any version, extensions any version, metrics any version, all other groups alphabetical preferred version,
+//  1. if RIO_API_VERSIONS is specified, then RIO_API_VERSIONS in order, OR
+//  1. legacy rio group preferred version, extensions preferred version, metrics perferred version, legacy
+//     rio any version, extensions any version, metrics any version, all other groups alphabetical preferred version,
 //     all other groups alphabetical.
 func (m *APIRegistrationManager) RESTMapper(versionPatterns ...schema.GroupVersion) meta.RESTMapper {
 	unionMapper := meta.MultiRESTMapper{}
@@ -350,7 +350,7 @@ func (m *APIRegistrationManager) AllPreferredGroupVersions() string {
 }
 
 // ValidateEnvRequestedVersions returns a list of versions that are requested in
-// the KUBE_API_VERSIONS environment variable, but not enabled.
+// the RIO_API_VERSIONS environment variable, but not enabled.
 func (m *APIRegistrationManager) ValidateEnvRequestedVersions() []schema.GroupVersion {
 	var missingVersions []schema.GroupVersion
 	for _, v := range m.envRequestedVersions {

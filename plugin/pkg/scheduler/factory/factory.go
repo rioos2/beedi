@@ -198,7 +198,7 @@ func (f *ConfigFactory) GetSchedulerName() string {
 	return f.schedulerName
 }
 
-// GetClient provides a kubernetes client, mostly internal use, but may also be called by mock-tests.
+// GetClient provides a rioos client, mostly internal use, but may also be called by mock-tests.
 func (f *ConfigFactory) GetClient() clientset.Interface {
 	return f.client
 }
@@ -506,8 +506,7 @@ func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
 			// - NodeReady condition status is ConditionTrue,
 			// - NodeOutOfDisk condition status is ConditionFalse,
 			// - NodeNetworkUnavailable condition status is ConditionFalse.
-	// ** RioOS ** for testing v1.ConditionTrue changed as v1.ConditionFalse (have to check in nodelet)
-			if cond.Type == v1.NodeReady && cond.Status != v1.ConditionFalse {
+			if cond.Type == v1.NodeReady && cond.Status != v1.ConditionTrue {
 				glog.V(4).Infof("Ignoring node %v with %v condition status %v", node.Name, cond.Type, cond.Status)
 				return false
 			} else if cond.Type == v1.NodeOutOfDisk && cond.Status != v1.ConditionFalse {

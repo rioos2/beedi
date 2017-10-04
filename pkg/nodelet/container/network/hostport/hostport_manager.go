@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -77,7 +77,7 @@ func (hm *hostportManager) Add(id string, podPortMapping *PodPortMapping, natInt
 	}
 	podIP := podPortMapping.IP.String()
 
-	if err = ensureKubeHostportChains(hm.iptables, natInterfaceName); err != nil {
+	if err = ensureRioHostportChains(hm.iptables, natInterfaceName); err != nil {
 		return err
 	}
 
@@ -113,9 +113,9 @@ func (hm *hostportManager) Add(id string, podPortMapping *PodPortMapping, natInt
 		// Add new hostport chain
 		writeLine(natChains, utiliptables.MakeChainLine(chain))
 
-		// Prepend the new chain to KUBE-HOSTPORTS
+		// Prepend the new chain to RIO-HOSTPORTS
 		// This avoids any leaking iptables rule that takes up the same port
-		writeLine(natRules, "-I", string(kubeHostportsChain),
+		writeLine(natRules, "-I", string(rioHostportsChain),
 			"-m", "comment", "--comment", fmt.Sprintf(`"%s hostport %d"`, podFullName, pm.HostPort),
 			"-m", protocol, "-p", protocol, "--dport", fmt.Sprintf("%d", pm.HostPort),
 			"-j", string(chain),
@@ -125,7 +125,7 @@ func (hm *hostportManager) Add(id string, podPortMapping *PodPortMapping, natInt
 		writeLine(natRules, "-A", string(chain),
 			"-m", "comment", "--comment", fmt.Sprintf(`"%s hostport %d"`, podFullName, pm.HostPort),
 			"-s", podIP,
-			"-j", string(iptablesproxy.KubeMarkMasqChain))
+			"-j", string(iptablesproxy.RioMarkMasqChain))
 
 		// DNAT to the podIP:containerPort
 		writeLine(natRules, "-A", string(chain),
@@ -250,14 +250,14 @@ func (hm *hostportManager) closeHostports(hostportMappings []*PortMapping) error
 
 // getHostportChain takes id, hostport and protocol for a pod and returns associated iptables chain.
 // This is computed by hashing (sha256) then encoding to base32 and truncating with the prefix
-// "KUBE-HP-". We do this because IPTables Chain Names must be <= 28 chars long, and the longer
+// "RIO-HP-". We do this because IPTables Chain Names must be <= 28 chars long, and the longer
 // they are the harder they are to read.
 // WARNING: Please do not change this function. Otherwise, HostportManager may not be able to
 // identify existing iptables chains.
 func getHostportChain(id string, pm *PortMapping) utiliptables.Chain {
 	hash := sha256.Sum256([]byte(id + string(pm.HostPort) + string(pm.Protocol)))
 	encoded := base32.StdEncoding.EncodeToString(hash[:])
-	return utiliptables.Chain(kubeHostportChainPrefix + encoded[:16])
+	return utiliptables.Chain(rioHostportChainPrefix + encoded[:16])
 }
 
 // gatherHostportMappings returns all the PortMappings which has hostport for a pod
@@ -286,14 +286,14 @@ func getExistingHostportIPTablesRules(iptables utiliptables.Interface) (map[util
 	existingHostportRules := []string{}
 
 	for chain := range existingNATChains {
-		if strings.HasPrefix(string(chain), string(kubeHostportsChain)) || strings.HasPrefix(string(chain), kubeHostportChainPrefix) {
+		if strings.HasPrefix(string(chain), string(rioHostportsChain)) || strings.HasPrefix(string(chain), rioHostportChainPrefix) {
 			existingHostportChains[chain] = existingNATChains[chain]
 		}
 	}
 
 	for _, line := range strings.Split(string(iptablesData.Bytes()), "\n") {
-		if strings.HasPrefix(line, fmt.Sprintf("-A %s", kubeHostportChainPrefix)) ||
-			strings.HasPrefix(line, fmt.Sprintf("-A %s", string(kubeHostportsChain))) {
+		if strings.HasPrefix(line, fmt.Sprintf("-A %s", rioHostportChainPrefix)) ||
+			strings.HasPrefix(line, fmt.Sprintf("-A %s", string(rioHostportsChain))) {
 			existingHostportRules = append(existingHostportRules, line)
 		}
 	}

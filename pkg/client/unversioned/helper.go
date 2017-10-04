@@ -15,10 +15,10 @@ const (
 	defaultAPIPath = "/apis"
 )
 
-// SetKubernetesDefaults sets default values on the provided client config for accessing the
-// Kubernetes API or returns an error if any of the defaults are impossible or invalid.
+// SetRioosDefaults sets default values on the provided client config for accessing the
+// Rioos API or returns an error if any of the defaults are impossible or invalid.
 // TODO: this method needs to be split into one that sets defaults per group, expected to be fix in PR "Refactoring clientcache.go and helper.go #14592"
-func SetKubernetesDefaults(config *restclient.Config) error {
+func SetRioosDefaults(config *restclient.Config) error {
 	if config.APIPath == "" {
 		config.APIPath = legacyAPIPath
 	}
@@ -29,13 +29,13 @@ func SetKubernetesDefaults(config *restclient.Config) error {
 	if config.NegotiatedSerializer == nil {
 		config.NegotiatedSerializer = api.Codecs
 	}
-	return restclient.SetKubernetesDefaults(config)
+	return restclient.SetRioosDefaults(config)
 }
 
 func setGroupDefaults(groupName string, config *restclient.Config) error {
 	config.APIPath = defaultAPIPath
 	if config.UserAgent == "" {
-		config.UserAgent = restclient.DefaultKubernetesUserAgent()
+		config.UserAgent = restclient.DefaultRioosUserAgent()
 	}
 	if config.GroupVersion == nil || config.GroupVersion.Group != groupName {
 		g, err := api.Registry.Group(groupName)

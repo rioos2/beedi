@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 // Package verflag defines utility functions to handle command line flags
-// related to version of Kubernetes.
+// related to version of Rioos.
 package verflag
 
 import (

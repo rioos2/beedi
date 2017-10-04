@@ -9,6 +9,8 @@ import (
 
 	"k8s.io/apimachinery/pkg/conversion"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+
+	// "github.com/golang/glog"
 )
 
 // Scheme defines methods for serializing and deserializing API objects, a type
@@ -226,10 +228,10 @@ func (s *Scheme) ObjectKinds(obj Object) ([]schema.GroupVersionKind, bool, error
 		return nil, false, err
 	}
 	t := v.Type()
-
 	gvks, ok := s.typeToGVK[t]
 	if !ok {
-		return nil, false, NewNotRegisteredErrForType(t)
+		err := NewNotRegisteredErrForType(t)
+		return nil, false, err
 	}
 	_, unversionedType := s.unversionedTypes[t]
 

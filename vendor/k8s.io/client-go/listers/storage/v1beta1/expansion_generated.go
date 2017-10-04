@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -19,5 +19,5 @@ limitations under the License.
 package v1beta1
 
 // StorageClassListerExpansion allows custom methods to be added to
-// StorageClassLister.
+// StorageLister.
 type StorageClassListerExpansion interface{}

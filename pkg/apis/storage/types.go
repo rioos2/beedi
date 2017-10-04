@@ -9,7 +9,7 @@ import metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 // StorageClass describes a named "class" of storage offered in a cluster.
 // Different classes might map to quality-of-service levels, or to backup policies,
-// or to arbitrary policies determined by the cluster administrators.  Kubernetes
+// or to arbitrary policies determined by the cluster administrators.  Rioos
 // itself is unopinionated about what classes represent.  This concept is sometimes
 // called "profiles" in other storage systems.
 // The name of a StorageClass object is significant, and is how users can request a particular class.
@@ -20,7 +20,7 @@ type StorageClass struct {
 
 	// provisioner is the driver expected to handle this StorageClass.
 	// This is an optionally-prefixed name, like a label key.
-	// For example: "kubernetes.io/gce-pd" or "kubernetes.io/aws-ebs".
+	// For example: "rioos.io/gce-pd" or "rioos.io/aws-ebs".
 	// This value may not be empty.
 	Provisioner string
 
@@ -33,8 +33,8 @@ type StorageClass struct {
 	Parameters map[string]string
 }
 
-// StorageClassList is a collection of storage classes.
-type StorageClassList struct {
+// StorageList is a collection of storage classes.
+type StorageList struct {
 	metav1.TypeMeta
 	// Standard list metadata
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata

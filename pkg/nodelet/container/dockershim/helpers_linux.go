@@ -1,7 +1,7 @@
 // +build linux
 
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -121,7 +121,7 @@ func (ds *dockerService) updateCreateConfig(
 			}
 			createConfig.HostConfig.OomScoreAdj = int(rOpts.OomScoreAdj)
 		}
-		// Note: ShmSize is handled in kube_docker_client.go
+		// Note: ShmSize is handled in rio_docker_client.go
 
 		// Apply security context.
 		if err := applyContainerSecurityContext(lc, podSandboxID, createConfig.Config, createConfig.HostConfig, securityOptSep); err != nil {

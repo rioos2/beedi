@@ -5,5 +5,5 @@
 package internalversion
 
 // StorageClassListerExpansion allows custom methods to be added to
-// StorageClassLister.
+// StorageLister.
 type StorageClassListerExpansion interface{}

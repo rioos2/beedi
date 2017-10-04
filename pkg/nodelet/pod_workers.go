@@ -13,10 +13,10 @@ import (
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 )
@@ -26,7 +26,7 @@ import (
 type OnCompleteFunc func(err error)
 
 // PodStatusFunc is a function that is invoked to generate a pod status.
-type PodStatusFunc func(pod *v1.Pod, podStatus *kubecontainer.PodStatus) v1.PodStatus
+type PodStatusFunc func(pod *v1.Pod, podStatus *riocontainer.PodStatus) v1.PodStatus
 
 // KillPodOptions are options when performing a pod update whose update type is kill.
 type KillPodOptions struct {
@@ -43,7 +43,7 @@ type UpdatePodOptions struct {
 	// the mirror pod for the pod to update, if it is a static pod
 	MirrorPod *v1.Pod
 	// the type of update (create, update, sync, kill)
-	UpdateType kubetypes.SyncPodType
+	UpdateType riotypes.SyncPodType
 	// optional callback function when operation completes
 	// this callback is not guaranteed to be completed since a pod worker may
 	// drop update requests if it was fulfilling a previous request.  this is
@@ -68,9 +68,9 @@ type syncPodOptions struct {
 	// pod to sync
 	pod *v1.Pod
 	// the type of update (create, update, sync)
-	updateType kubetypes.SyncPodType
+	updateType riotypes.SyncPodType
 	// the current status
-	podStatus *kubecontainer.PodStatus
+	podStatus *riocontainer.PodStatus
 	// if update type is kill, use the specified options to kill the pod.
 	killPodOptions *KillPodOptions
 }
@@ -117,12 +117,12 @@ type podWorkers struct {
 	// resyncInterval is the duration to wait until the next sync.
 	resyncInterval time.Duration
 
-	// podCache stores kubecontainer.PodStatus for all pods.
-	podCache kubecontainer.Cache
+	// podCache stores riocontainer.PodStatus for all pods.
+	podCache riocontainer.Cache
 }
 
 func newPodWorkers(syncPodFn syncPodFnType, recorder record.EventRecorder, workQueue queue.WorkQueue,
-	resyncInterval, backOffPeriod time.Duration, podCache kubecontainer.Cache) *podWorkers {
+	resyncInterval, backOffPeriod time.Duration, podCache riocontainer.Cache) *podWorkers {
 	return &podWorkers{
 		podUpdates:                map[types.UID]chan UpdatePodOptions{},
 		isWorking:                 map[types.UID]bool{},
@@ -212,7 +212,7 @@ func (p *podWorkers) UpdatePod(options *UpdatePodOptions) {
 	} else {
 		// if a request to kill a pod is pending, we do not let anything overwrite that request.
 		update, found := p.lastUndeliveredWorkUpdate[pod.UID]
-		if !found || update.UpdateType != kubetypes.SyncPodKill {
+		if !found || update.UpdateType != riotypes.SyncPodKill {
 			p.lastUndeliveredWorkUpdate[pod.UID] = *options
 		}
 	}
@@ -298,12 +298,12 @@ func killPodNow(podWorkers PodWorkers, recorder record.EventRecorder) eviction.K
 		ch := make(chan response)
 		podWorkers.UpdatePod(&UpdatePodOptions{
 			Pod:        pod,
-			UpdateType: kubetypes.SyncPodKill,
+			UpdateType: riotypes.SyncPodKill,
 			OnCompleteFunc: func(err error) {
 				ch <- response{err: err}
 			},
 			KillPodOptions: &KillPodOptions{
-				PodStatusFunc: func(p *v1.Pod, podStatus *kubecontainer.PodStatus) v1.PodStatus {
+				PodStatusFunc: func(p *v1.Pod, podStatus *riocontainer.PodStatus) v1.PodStatus {
 					return status
 				},
 				PodTerminationGracePeriodSecondsOverride: gracePeriodOverride,

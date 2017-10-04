@@ -12,7 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/master/ports"
 	"gitlab.com/rioos/beedi/pkg/util"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -38,7 +38,7 @@ func addDefaultingFuncs(scheme *kruntime.Scheme) error {
 	return RegisterDefaults(scheme)
 }
 
-func SetDefaults_KubeProxyConfiguration(obj *KubeProxyConfiguration) {
+func SetDefaults_RioProxyConfiguration(obj *RioProxyConfiguration) {
 	if len(obj.BindAddress) == 0 {
 		obj.BindAddress = "0.0.0.0"
 	}
@@ -53,11 +53,11 @@ func SetDefaults_KubeProxyConfiguration(obj *KubeProxyConfiguration) {
 		obj.MetricsBindAddress += fmt.Sprintf(":%v", ports.ProxyStatusPort)
 	}
 	if obj.OOMScoreAdj == nil {
-		temp := int32(qos.KubeProxyOOMScoreAdj)
+		temp := int32(qos.RioProxyOOMScoreAdj)
 		obj.OOMScoreAdj = &temp
 	}
 	if obj.ResourceContainer == "" {
-		obj.ResourceContainer = "/kube-proxy"
+		obj.ResourceContainer = "/rio-proxy"
 	}
 	if obj.IPTables.SyncPeriod.Duration == 0 {
 		obj.IPTables.SyncPeriod = metav1.Duration{Duration: 30 * time.Second}
@@ -84,7 +84,7 @@ func SetDefaults_KubeProxyConfiguration(obj *KubeProxyConfiguration) {
 		obj.Conntrack.TCPEstablishedTimeout = metav1.Duration{Duration: 24 * time.Hour} // 1 day (1/5 default)
 	}
 	if obj.Conntrack.TCPCloseWaitTimeout == zero {
-		// See https://github.com/kubernetes/kubernetes/issues/32551.
+		// See https://github.com/rioos/rioos/issues/32551.
 		//
 		// CLOSE_WAIT conntrack state occurs when the the Linux kernel
 		// sees a FIN from the remote server. Note: this is a half-close
@@ -134,11 +134,11 @@ func SetDefaults_RioSchedulerConfiguration(obj *RioSchedulerConfiguration) {
 	if obj.ContentType == "" {
 		obj.ContentType = "application/json"
 	}
-	if obj.KubeAPIQPS == 0 {
-		obj.KubeAPIQPS = 50.0
+	if obj.RioosAPIQPS == 0 {
+		obj.RioosAPIQPS = 50.0
 	}
-	if obj.KubeAPIBurst == 0 {
-		obj.KubeAPIBurst = 100
+	if obj.RioosAPIBurst == 0 {
+		obj.RioosAPIBurst = 100
 	}
 	if obj.SchedulerName == "" {
 		obj.SchedulerName = api.DefaultSchedulerName
@@ -210,7 +210,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.VolumeStatsAggPeriod = metav1.Duration{Duration: time.Minute}
 	}
 	if obj.CertDirectory == "" {
-		obj.CertDirectory = "/var/run/kubernetes"
+		obj.CertDirectory = "/var/run/rioos"
 	}
 	if obj.ContainerRuntime == "" {
 		obj.ContainerRuntime = "docker"
@@ -247,13 +247,13 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.HealthzPort = 10248
 	}
 	if obj.HostNetworkSources == nil {
-		obj.HostNetworkSources = []string{kubetypes.AllSource}
+		obj.HostNetworkSources = []string{riotypes.AllSource}
 	}
 	if obj.HostPIDSources == nil {
-		obj.HostPIDSources = []string{kubetypes.AllSource}
+		obj.HostPIDSources = []string{riotypes.AllSource}
 	}
 	if obj.HostIPCSources == nil {
-		obj.HostIPCSources = []string{kubetypes.AllSource}
+		obj.HostIPCSources = []string{riotypes.AllSource}
 	}
 	if obj.HTTPCheckFrequency == zeroDuration {
 		obj.HTTPCheckFrequency = metav1.Duration{Duration: 20 * time.Second}
@@ -293,7 +293,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.NonMasqueradeCIDR = "10.0.0.0/8"
 	}
 	if obj.VolumePluginDir == "" {
-		obj.VolumePluginDir = "/usr/libexec/kubernetes/nodelet-plugins/volume/exec/"
+		obj.VolumePluginDir = "/usr/libexec/rioos/nodelet-plugins/volume/exec/"
 	}
 	if obj.NodeStatusUpdateFrequency == zeroDuration {
 		obj.NodeStatusUpdateFrequency = metav1.Duration{Duration: 10 * time.Second}
@@ -322,7 +322,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.RegistryPullQPS = &temp
 	}
 	if obj.ResolverConfig == "" {
-		obj.ResolverConfig = kubetypes.ResolvConfDefault
+		obj.ResolverConfig = riotypes.ResolvConfDefault
 	}
 	if obj.RootDirectory == "" {
 		obj.RootDirectory = defaultRootDir
@@ -340,14 +340,14 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.SyncFrequency = metav1.Duration{Duration: 1 * time.Minute}
 	}
 	if obj.ContentType == "" {
-		obj.ContentType = "application/vnd.kubernetes.protobuf"
+		obj.ContentType = "application/json"
 	}
-	if obj.KubeAPIQPS == nil {
+	if obj.RioosAPIQPS == nil {
 		temp := int32(5)
-		obj.KubeAPIQPS = &temp
+		obj.RioosAPIQPS = &temp
 	}
-	if obj.KubeAPIBurst == 0 {
-		obj.KubeAPIBurst = 10
+	if obj.RioosAPIBurst == 0 {
+		obj.RioosAPIBurst = 10
 	}
 	if obj.OutOfDiskTransitionFrequency == zeroDuration {
 		obj.OutOfDiskTransitionFrequency = metav1.Duration{Duration: 5 * time.Minute}
@@ -368,8 +368,8 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	if obj.SystemReserved == nil {
 		obj.SystemReserved = make(map[string]string)
 	}
-	if obj.KubeReserved == nil {
-		obj.KubeReserved = make(map[string]string)
+	if obj.RioReserved == nil {
+		obj.RioReserved = make(map[string]string)
 	}
 	if obj.ExperimentalQOSReserved == nil {
 		obj.ExperimentalQOSReserved = make(map[string]string)
@@ -416,14 +416,14 @@ var (
 // Public to allow building arbitrary schemes.
 // All generated defaulters are covering - they call all nested defaulters.
 func RegisterDefaults(scheme *kruntime.Scheme) error {
-	scheme.AddTypeDefaultingFunc(&KubeProxyConfiguration{}, func(obj interface{}) { SetObjectDefaults_KubeProxyConfiguration(obj.(*KubeProxyConfiguration)) })
+	scheme.AddTypeDefaultingFunc(&RioProxyConfiguration{}, func(obj interface{}) { SetObjectDefaults_RioProxyConfiguration(obj.(*RioProxyConfiguration)) })
 	scheme.AddTypeDefaultingFunc(&RioSchedulerConfiguration{}, func(obj interface{}) { SetObjectDefaults_RioSchedulerConfiguration(obj.(*RioSchedulerConfiguration)) })
 	scheme.AddTypeDefaultingFunc(&NodeletConfiguration{}, func(obj interface{}) { SetObjectDefaults_NodeletConfiguration(obj.(*NodeletConfiguration)) })
 	return nil
 }
 
-func SetObjectDefaults_KubeProxyConfiguration(in *KubeProxyConfiguration) {
-	SetDefaults_KubeProxyConfiguration(in)
+func SetObjectDefaults_RioProxyConfiguration(in *RioProxyConfiguration) {
+	SetDefaults_RioProxyConfiguration(in)
 }
 
 func SetObjectDefaults_RioSchedulerConfiguration(in *RioSchedulerConfiguration) {

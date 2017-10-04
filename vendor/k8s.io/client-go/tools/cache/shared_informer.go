@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -111,7 +111,7 @@ func WaitForCacheSync(stopCh <-chan struct{}, cacheSyncs ...InformerSynced) bool
 	err := wait.PollUntil(syncedPollPeriod,
 		func() (bool, error) {
 			for _, syncFunc := range cacheSyncs {
-				 glog.V(4).Infof("==> WaitForCacheSync: fn is %#v ", syncFunc())
+			//	 glog.V(4).Infof("==> WaitForCacheSync: fn is %#v ", syncFunc())
 
 				if !syncFunc() {
 					glog.V(4).Infof("==> WaitForCacheSync failure.")

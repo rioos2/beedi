@@ -37,7 +37,7 @@ func (c *Fake) DockerContainer(name string, req *cadvisorapi.ContainerInfoReques
 
 func (c *Fake) MachineInfo() (*cadvisorapi.MachineInfo, error) {
 	// Simulate a matchin with 1 core and 3.75GB of memory.
-	// We set it to non-zero values to make non-zero-capacity machines in Kubemark.
+	// We set it to non-zero values to make non-zero-capacity machines in Riomark.
 	return &cadvisorapi.MachineInfo{
 		NumCores:       1,
 		MemoryCapacity: 4026531840,

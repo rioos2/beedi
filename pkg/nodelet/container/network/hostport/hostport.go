@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -29,9 +29,9 @@ import (
 
 const (
 	// the hostport chain
-	kubeHostportsChain utiliptables.Chain = "KUBE-HOSTPORTS"
+	rioHostportsChain utiliptables.Chain = "RIO-HOSTPORTS"
 	// prefix for hostport chains
-	kubeHostportChainPrefix string = "KUBE-HP-"
+	rioHostportChainPrefix string = "RIO-HP-"
 )
 
 // PortMapping represents a network port in a container
@@ -166,12 +166,12 @@ func portMappingToHostport(portMapping *PortMapping) hostport {
 	}
 }
 
-// ensureKubeHostportChains ensures the KUBE-HOSTPORTS chain is setup correctly
-func ensureKubeHostportChains(iptables utiliptables.Interface, natInterfaceName string) error {
+// ensureRioHostportChains ensures the RIO-HOSTPORTS chain is setup correctly
+func ensureRioHostportChains(iptables utiliptables.Interface, natInterfaceName string) error {
 	glog.V(4).Info("Ensuring nodelet hostport chains")
-	// Ensure kubeHostportChain
-	if _, err := iptables.EnsureChain(utiliptables.TableNAT, kubeHostportsChain); err != nil {
-		return fmt.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, kubeHostportsChain, err)
+	// Ensure rioHostportChain
+	if _, err := iptables.EnsureChain(utiliptables.TableNAT, rioHostportsChain); err != nil {
+		return fmt.Errorf("Failed to ensure that %s chain %s exists: %v", utiliptables.TableNAT, rioHostportsChain, err)
 	}
 	tableChainsNeedJumpServices := []struct {
 		table utiliptables.Table
@@ -180,15 +180,15 @@ func ensureKubeHostportChains(iptables utiliptables.Interface, natInterfaceName 
 		{utiliptables.TableNAT, utiliptables.ChainOutput},
 		{utiliptables.TableNAT, utiliptables.ChainPrerouting},
 	}
-	args := []string{"-m", "comment", "--comment", "kube hostport portals",
+	args := []string{"-m", "comment", "--comment", "rio hostport portals",
 		"-m", "addrtype", "--dst-type", "LOCAL",
-		"-j", string(kubeHostportsChain)}
+		"-j", string(rioHostportsChain)}
 	for _, tc := range tableChainsNeedJumpServices {
-		// KUBE-HOSTPORTS chain needs to be appended to the system chains.
-		// This ensures KUBE-SERVICES chain gets processed first.
-		// Since rules in KUBE-HOSTPORTS chain matches broader cases, allow the more specific rules to be processed first.
+		// RIO-HOSTPORTS chain needs to be appended to the system chains.
+		// This ensures RIO-SERVICES chain gets processed first.
+		// Since rules in RIO-HOSTPORTS chain matches broader cases, allow the more specific rules to be processed first.
 		if _, err := iptables.EnsureRule(utiliptables.Append, tc.table, tc.chain, args...); err != nil {
-			return fmt.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", tc.table, tc.chain, kubeHostportsChain, err)
+			return fmt.Errorf("Failed to ensure that %s chain %s jumps to %s: %v", tc.table, tc.chain, rioHostportsChain, err)
 		}
 	}
 	// Need to SNAT traffic from localhost

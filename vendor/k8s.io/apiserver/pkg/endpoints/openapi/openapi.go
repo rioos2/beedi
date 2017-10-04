@@ -36,7 +36,7 @@ import (
 var verbs = trie.New([]string{"get", "log", "read", "replace", "patch", "delete", "deletecollection", "watch", "connect", "proxy", "list", "create", "patch"})
 
 const (
-	extensionGVK = "x-kubernetes-group-version-kind"
+	extensionGVK = "x-rioos-group-version-kind"
 )
 
 // ToValidOperationID makes an string a valid op ID (e.g. removing punctuations and whitespaces and make it camel case)
@@ -58,7 +58,7 @@ func ToValidOperationID(s string, capitalizeFirstLetter bool) string {
 	return buffer.String()
 }
 
-// GetOperationIDAndTags returns a customize operation ID and a list of tags for kubernetes API server's OpenAPI spec to prevent duplicate IDs.
+// GetOperationIDAndTags returns a customize operation ID and a list of tags for rioos API server's OpenAPI spec to prevent duplicate IDs.
 func GetOperationIDAndTags(r *restful.Route) (string, []string, error) {
 	op := r.Operation
 	path := r.Path

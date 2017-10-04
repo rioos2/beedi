@@ -24,7 +24,7 @@ import (
 
 // alwaysAllowAuthorizer is an implementation of authorizer.Attributes
 // which always says yes to an authorization request.
-// It is useful in tests and when using kubernetes in an open manner.
+// It is useful in tests and when using rioos in an open manner.
 type alwaysAllowAuthorizer struct{}
 
 func (alwaysAllowAuthorizer) Authorize(a authorizer.Attributes) (authorized bool, reason string, err error) {

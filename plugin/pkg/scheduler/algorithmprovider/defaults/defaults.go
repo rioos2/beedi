@@ -30,8 +30,8 @@ const (
 	ClusterAutoscalerProvider = "ClusterAutoscalerProvider"
 	// StatefulSetKind defines the name of 'StatefulSet' kind
 	StatefulSetKind = "StatefulSet"
-	// KubeMaxPDVols defines the maximum number of PD Volumes per nodelet
-	KubeMaxPDVols = "KUBE_MAX_PD_VOLS"
+	// RioMaxPDVols defines the maximum number of PD Volumes per nodelet
+	RioMaxPDVols = "RIO_MAX_PD_VOLS"
 )
 
 func init() {
@@ -149,7 +149,7 @@ func defaultPredicates() sets.String {
 		// Fit is determined by non-conflicting disk volumes.
 		factory.RegisterFitPredicate("NoDiskConflict", predicates.NoDiskConflict),
 
-		// GeneralPredicates are the predicates that are enforced by all Kubernetes components
+		// GeneralPredicates are the predicates that are enforced by all Rioos components
 		// (e.g. nodelet and all schedulers)
 		factory.RegisterFitPredicate("GeneralPredicates", predicates.GeneralPredicates),
 
@@ -216,7 +216,7 @@ func defaultPriorities() sets.String {
 
 // getMaxVols checks the max PD volumes environment variable, otherwise returning a default value
 func getMaxVols(defaultVal int) int {
-	if rawMaxVols := os.Getenv(KubeMaxPDVols); rawMaxVols != "" {
+	if rawMaxVols := os.Getenv(RioMaxPDVols); rawMaxVols != "" {
 		if parsedMaxVols, err := strconv.Atoi(rawMaxVols); err != nil {
 			glog.Errorf("Unable to parse maximum PD volumes value, using default of %v: %v", defaultVal, err)
 		} else if parsedMaxVols <= 0 {

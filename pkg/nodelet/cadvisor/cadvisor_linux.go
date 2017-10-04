@@ -69,13 +69,13 @@ func containerLabels(c *cadvisorapi.ContainerInfo) map[string]string {
 	if image := c.Spec.Image; len(image) > 0 {
 		set[metrics.LabelImage] = image
 	}
-	if v, ok := c.Spec.Labels[types.KubernetesPodNameLabel]; ok {
+	if v, ok := c.Spec.Labels[types.RioosPodNameLabel]; ok {
 		set["pod_name"] = v
 	}
-	if v, ok := c.Spec.Labels[types.KubernetesPodNamespaceLabel]; ok {
+	if v, ok := c.Spec.Labels[types.RioosPodNamespaceLabel]; ok {
 		set["namespace"] = v
 	}
-	if v, ok := c.Spec.Labels[types.KubernetesContainerNameLabel]; ok {
+	if v, ok := c.Spec.Labels[types.RioosContainerNameLabel]; ok {
 		set["container_name"] = v
 	}
 	return set

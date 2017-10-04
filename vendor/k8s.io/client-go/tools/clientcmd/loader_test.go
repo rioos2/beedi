@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -225,13 +225,13 @@ func TestResolveRelativePaths(t *testing.T) {
 
 	configDir1, _ := ioutil.TempDir("", "")
 	defer os.RemoveAll(configDir1)
-	configFile1 := path.Join(configDir1, ".kubeconfig")
+	configFile1 := path.Join(configDir1, ".rioconfig")
 	configDir1, _ = filepath.Abs(configDir1)
 
 	configDir2, _ := ioutil.TempDir("", "")
 	defer os.RemoveAll(configDir2)
 	configDir2, _ = ioutil.TempDir(configDir2, "")
-	configFile2 := path.Join(configDir2, ".kubeconfig")
+	configFile2 := path.Join(configDir2, ".rioconfig")
 	configDir2, _ = filepath.Abs(configDir2)
 
 	WriteToFile(pathResolutionConfig1, configFile1)

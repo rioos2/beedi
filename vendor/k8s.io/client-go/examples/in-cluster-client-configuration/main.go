@@ -34,7 +34,7 @@ func main() {
 		panic(err.Error())
 	}
 	// creates the clientset
-	clientset, err := kubernetes.NewForConfig(config)
+	clientset, err := rioos.NewForConfig(config)
 	if err != nil {
 		panic(err.Error())
 	}

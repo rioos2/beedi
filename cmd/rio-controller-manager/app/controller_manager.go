@@ -108,8 +108,8 @@ func Run(s *options.CMServer) error {
 
 	rioconfig.ContentConfig.ContentType = s.ContentType
 	// Override rioconfig qps/burst settings from flags
-	rioconfig.QPS = s.KubeAPIQPS
-	rioconfig.Burst = int(s.KubeAPIBurst)
+	rioconfig.QPS = s.RioosAPIQPS
+	rioconfig.Burst = int(s.RioosAPIBurst)
 	rioosClient, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "controller-manager"))
 	if err != nil {
 		glog.Fatalf("Invalid API configuration: %v", err)
@@ -189,7 +189,7 @@ func Run(s *options.CMServer) error {
 
 	rl, err := resourcelock.New(s.LeaderElection.ResourceLock,
 		"rioos-system",
-		"kube-controller-manager",
+		"rioos-controller-manager",
 		leaderElectionClient,
 		resourcelock.ResourceLockConfig{
 			Identity:      id,
@@ -296,10 +296,10 @@ const (
 // paired to their InitFunc.  This allows for structured downstream composition and subdivision.
 func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
-	//controllers["namespace"] = startNamespaceController
-	// controllers["deployment"] = startDeploymentController
-	controllers["assemblyfactory"] = startAssemblyFactoryController
-	controllers["assemblycreate"] = startAssemblyCreateController
+	// controllers["assemblyfactory"] = startAssemblyFactoryController
+	// controllers["assemblyset"] = startAssemblySetController
+	// controllers["storage"] = startStorageController
+	controllers["assembly"] = startAssemblyController
 
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
 	// controllers["horizontalpodautoscaling"] = startHPAController

@@ -12,7 +12,7 @@ import (
 	// Network plugins
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/kubenet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/rionet"
 	// Volume plugins
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/aws_ebs"
@@ -57,7 +57,7 @@ func ProbeVolumePlugins(pluginDir string) []volume.VolumePlugin {
 	// initialized later.
 	//
 	// Nodelet does not currently need to configure volume plugins.
-	// If/when it does, see kube-controller-manager/app/plugins.go for example of using volume.VolumeConfig
+	// If/when it does, see rio-controller-manager/app/plugins.go for example of using volume.VolumeConfig
 	allPlugins = append(allPlugins, aws_ebs.ProbeVolumePlugins()...)
 	allPlugins = append(allPlugins, empty_dir.ProbeVolumePlugins()...)
 	allPlugins = append(allPlugins, gce_pd.ProbeVolumePlugins()...)
@@ -103,7 +103,7 @@ func ProbeNetworkPlugins(pluginDir, cniConfDir, cniBinDir string) []network.Netw
 	}
 	// for each existing plugin, add to the list
 	allPlugins = append(allPlugins, cni.ProbeNetworkPlugins(cniConfDir, binDir)...)
-	allPlugins = append(allPlugins, kubenet.NewPlugin(binDir))
+	allPlugins = append(allPlugins, rionet.NewPlugin(binDir))
 
 	return allPlugins
 }*/

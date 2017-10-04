@@ -25,7 +25,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/version"
 	"k8s.io/apimachinery/pkg/watch"
-	kubeversion "k8s.io/client-go/pkg/version"
+	rioversion "k8s.io/client-go/pkg/version"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
@@ -254,6 +254,6 @@ func (c *FakeDiscovery) ServerVersion() (*version.Info, error) {
 	action.Resource = schema.GroupVersionResource{Resource: "version"}
 
 	c.Invokes(action, nil)
-	versionInfo := kubeversion.Get()
+	versionInfo := rioversion.Get()
 	return &versionInfo, nil
 }

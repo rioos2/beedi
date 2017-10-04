@@ -36,7 +36,7 @@ func newConfigMap(tokenID, signature string) *v1.ConfigMap {
 			ResourceVersion: "1",
 		},
 		Data: map[string]string{
-			bootstrapapi.KubeConfigKey: "payload",
+			bootstrapapi.RioConfigKey: "payload",
 		},
 	}
 	if len(tokenID) > 0 {

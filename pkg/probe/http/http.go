@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -75,7 +75,7 @@ func DoHTTPProbe(url *url.URL, headers http.Header, client HTTPGetInterface) (pr
 		}
 		// explicitly set User-Agent so it's not set to default Go value
 		v := version.Get()
-		headers.Set("User-Agent", fmt.Sprintf("kube-probe/%s.%s", v.Major, v.Minor))
+		headers.Set("User-Agent", fmt.Sprintf("rio-probe/%s.%s", v.Major, v.Minor))
 	}
 	req.Header = headers
 	if headers.Get("Host") != "" {

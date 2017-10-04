@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -105,7 +105,7 @@ func HashContainer(container *v1.Container) uint64 {
 // HashContainerLegacy returns the hash of the container. It is used to compare
 // the running container with its desired spec.
 // This is used by rktnetes and dockershim (for handling <=1.5 containers).
-// TODO: Remove this function when kubernetes version is >=1.8 AND rktnetes
+// TODO: Remove this function when rioos version is >=1.8 AND rktnetes
 // update its hash function.
 func HashContainerLegacy(container *v1.Container) uint64 {
 	hash := adler32.New()
@@ -240,7 +240,7 @@ func ConvertPodStatusToRunningPod(runtimeName string, podStatus *PodStatus) Pod 
 		runningPod.Containers = append(runningPod.Containers, container)
 	}
 
-	// Populate sandboxes in kubecontainer.Pod
+	// Populate sandboxes in riocontainer.Pod
 	for _, sandbox := range podStatus.SandboxStatuses {
 		runningPod.Sandboxes = append(runningPod.Sandboxes, &Container{
 			ID:    ContainerID{Type: runtimeName, ID: sandbox.Id},
@@ -251,9 +251,9 @@ func ConvertPodStatusToRunningPod(runtimeName string, podStatus *PodStatus) Pod 
 }
 
 // SandboxToContainerState converts runtimeapi.PodSandboxState to
-// kubecontainer.ContainerState.
+// riocontainer.ContainerState.
 // This is only needed because we need to return sandboxes as if they were
-// kubecontainer.Containers to avoid substantial changes to PLEG.
+// riocontainer.Containers to avoid substantial changes to PLEG.
 // TODO: Remove this once it becomes obsolete.
 func SandboxToContainerState(state runtimeapi.PodSandboxState) ContainerState {
 	switch state {

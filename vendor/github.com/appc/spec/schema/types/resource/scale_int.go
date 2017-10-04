@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors All rights reserved.
+Copyright 2015 The Rioos Authors All rights reserved.
 
 
 you may not use this file except in compliance with the License.

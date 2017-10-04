@@ -1,7 +1,7 @@
 // +build linux
 
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -40,7 +40,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 )
 
@@ -58,8 +58,8 @@ func TestUpdateOnNonExistentFile(t *testing.T) {
 	NewSourceFile("random_non_existent_path", "localhost", time.Millisecond, ch)
 	select {
 	case got := <-ch:
-		update := got.(kubetypes.PodUpdate)
-		expected := CreatePodUpdate(kubetypes.SET_POD, kubetypes.FileSource)
+		update := got.(riotypes.PodUpdate)
+		expected := CreatePodUpdate(riotypes.SET_POD, riotypes.FileSource)
 		if !apiequality.Semantic.DeepDerivative(expected, update) {
 			t.Fatalf("expected %#v, Got %#v", expected, update)
 		}
@@ -86,7 +86,7 @@ func TestReadPodsFromFileExistAlready(t *testing.T) {
 			NewSourceFile(file, hostname, time.Millisecond, ch)
 			select {
 			case got := <-ch:
-				update := got.(kubetypes.PodUpdate)
+				update := got.(riotypes.PodUpdate)
 				for _, pod := range update.Pods {
 					// TODO: remove the conversion when validation is performed on versioned objects.
 					internalPod := &api.Pod{}
@@ -159,8 +159,8 @@ func TestExtractFromEmptyDir(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	update := (<-ch).(kubetypes.PodUpdate)
-	expected := CreatePodUpdate(kubetypes.SET_POD, kubetypes.FileSource)
+	update := (<-ch).(riotypes.PodUpdate)
+	expected := CreatePodUpdate(riotypes.SET_POD, riotypes.FileSource)
 	if !apiequality.Semantic.DeepEqual(expected, update) {
 		t.Fatalf("expected %#v, Got %#v", expected, update)
 	}
@@ -169,7 +169,7 @@ func TestExtractFromEmptyDir(t *testing.T) {
 type testCase struct {
 	desc     string
 	pod      runtime.Object
-	expected kubetypes.PodUpdate
+	expected riotypes.PodUpdate
 }
 
 func getTestCases(hostname types.NodeName) []*testCase {
@@ -196,12 +196,12 @@ func getTestCases(hostname types.NodeName) []*testCase {
 					Phase: v1.PodPending,
 				},
 			},
-			expected: CreatePodUpdate(kubetypes.SET_POD, kubetypes.FileSource, &v1.Pod{
+			expected: CreatePodUpdate(riotypes.SET_POD, riotypes.FileSource, &v1.Pod{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:        "test-" + string(hostname),
 					UID:         "12345",
 					Namespace:   "mynamespace",
-					Annotations: map[string]string{kubetypes.ConfigHashAnnotationKey: "12345"},
+					Annotations: map[string]string{riotypes.ConfigHashAnnotationKey: "12345"},
 					SelfLink:    getSelfLink("test-"+string(hostname), "mynamespace"),
 				},
 				Spec: v1.PodSpec{
@@ -369,7 +369,7 @@ func expectUpdate(t *testing.T, ch chan interface{}, testCase *testCase) {
 	for {
 		select {
 		case got := <-ch:
-			update := got.(kubetypes.PodUpdate)
+			update := got.(riotypes.PodUpdate)
 			for _, pod := range update.Pods {
 				// TODO: remove the conversion when validation is performed on versioned objects.
 				internalPod := &api.Pod{}
@@ -396,7 +396,7 @@ func expectEmptyUpdate(t *testing.T, ch chan interface{}) {
 	for {
 		select {
 		case got := <-ch:
-			update := got.(kubetypes.PodUpdate)
+			update := got.(riotypes.PodUpdate)
 			if len(update.Pods) != 0 {
 				t.Fatalf("expected empty update, got %#v", update)
 			}

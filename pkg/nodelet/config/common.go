@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -31,7 +31,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	kubetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util/hash"
 
 	"github.com/golang/glog"
@@ -73,7 +73,7 @@ func applyDefaults(pod *api.Pod, source string, isFile bool, nodeName types.Node
 		pod.Annotations = make(map[string]string)
 	}
 	// The generated UID is the hash of the file.
-	pod.Annotations[kubetypes.ConfigHashAnnotationKey] = string(pod.UID)
+	pod.Annotations[riotypes.ConfigHashAnnotationKey] = string(pod.UID)
 
 	if isFile {
 		// Applying the default Taint tolerations to static pods,

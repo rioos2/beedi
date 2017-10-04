@@ -37,7 +37,7 @@ import (
 
 type CloudDeploymentController struct {
 	assemblyInformer coreinformers.AssemblyInformer
-	kubeClient   clientset.Interface
+	rioClient   clientset.Interface
 	recorder     record.EventRecorder
 
 	cloud cloudprovider.Interface
@@ -61,7 +61,7 @@ type CloudDeploymentController struct {
 // NewCloudDeploymentController creates a CloudDeploymentController object
 func NewCloudDeploymentController(
 	assemblyInformer coreinformers.AssemblyInformer,
-	kubeClient clientset.Interface,
+	rioClient clientset.Interface,
 	cloud cloudprovider.Interface,
 	asmMonitorPeriod time.Duration,
 	asmStatusUpdateFrequency time.Duration) *CloudDeploymentController {
@@ -69,16 +69,16 @@ func NewCloudDeploymentController(
 	eventBroadcaster := record.NewBroadcaster()
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "cloudcontrollermanager"})
 	eventBroadcaster.StartLogging(glog.Infof)
-	if kubeClient != nil {
+	if rioClient != nil {
 		glog.V(0).Infof("Sending events to api server.")
-		eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubeClient.CoreV1().RESTClient()).Events("")})
+		eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioClient.CoreV1().RESTClient()).Events("")})
 	} else {
 		glog.V(0).Infof("No api server defined - no events will be sent to API server.")
 	}
 
 	cdc := &CloudDeploymentController{
 		assemblyInformer:          assemblyInformer,
-		kubeClient:                kubeClient,
+		rioClient:                rioClient,
 		recorder:                  recorder,
 		cloud:                     cloud,
 		asmMonitorPeriod:          asmMonitorPeriod,
@@ -119,14 +119,14 @@ func (cdc *CloudDeploymentController) UpdateNodeStatus() {
 	// 	utilruntime.HandleError(fmt.Errorf("failed to get instances from cloud provider"))
 	// 	return
 	// }
- curNode, err := cdc.kubeClient.CoreV1().Assemblys().Get("myasm", metav1.GetOptions{})
+ curNode, err := cdc.rioClient.CoreV1().Assemblys().Get("myasm", metav1.GetOptions{})
 
  curasm := &clientv1.Assembly{Id:"asdf"}
-     _, err = cdc.kubeClient.CoreV1().Assemblys().Create(curasm)
+     _, err = cdc.rioClient.CoreV1().Assemblys().Create(curasm)
 
-		 _, err = cdc.kubeClient.CoreV1().Assemblys().UpdateStatus(curasm)
+		 _, err = cdc.rioClient.CoreV1().Assemblys().UpdateStatus(curasm)
 
-	assemblys, err := cdc.kubeClient.CoreV1().Assemblys().List(metav1.ListOptions{})
+	assemblys, err := cdc.rioClient.CoreV1().Assemblys().List(metav1.ListOptions{})
 	if err != nil {
 		glog.Errorf("Error monitoring node status: %v", err)
 		return
@@ -147,7 +147,7 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 	}
 
 
-	assemblys, err := cdc.kubeClient.CoreV1().Assemblys().List(metav1.ListOptions{})
+	assemblys, err := cdc.rioClient.CoreV1().Assemblys().List(metav1.ListOptions{})
 	if err != nil {
 		glog.Errorf("Error monitoring node status: %v", err)
 		return
@@ -163,7 +163,7 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 	// 			break
 	// 		}
 	// 		name := node.Name
-	// 		node, err = cdc.kubeClient.CoreV1().Nodes().Get(name, metav1.GetOptions{})
+	// 		node, err = cdc.rioClient.CoreV1().Nodes().Get(name, metav1.GetOptions{})
 	// 		if err != nil {
 	// 			glog.Errorf("Failed while getting a Node to retry updating NodeStatus. Probably Node %s was deleted.", name)
 	// 			break
@@ -193,7 +193,7 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 	// 					cdc.recorder.Eventf(ref, v1.EventTypeNormal, fmt.Sprintf("Deleting Node %v because it's not present according to cloud provider", node.Name), "Node %s event: %s", node.Name, "DeletingNode")
 	// 					go func(nodeName string) {
 	// 						defer utilruntime.HandleCrash()
-	// 						if err := cdc.kubeClient.CoreV1().Nodes().Delete(node.Name, nil); err != nil {
+	// 						if err := cdc.rioClient.CoreV1().Nodes().Delete(node.Name, nil); err != nil {
 	// 							glog.Errorf("unable to delete node %q: %v", node.Name, err)
 	// 						}
 	// 					}(node.Name)
@@ -222,7 +222,7 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 // 	}
 //
 // 	err := clientretry.RetryOnConflict(UpdateNodeSpecBackoff, func() error {
-// 		curNode, err := cdc.kubeClient.CoreV1().Nodes().Get(node.Name, metav1.GetOptions{})
+// 		curNode, err := cdc.rioClient.CoreV1().Nodes().Get(node.Name, metav1.GetOptions{})
 // 		if err != nil {
 // 			return err
 // 		}
@@ -280,7 +280,7 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 //
 // 		curNode.Spec.Taints = excludeTaintFromList(curNode.Spec.Taints, *cloudTaint)
 //
-// 		_, err = cdc.kubeClient.CoreV1().Nodes().Update(curNode)
+// 		_, err = cdc.rioClient.CoreV1().Nodes().Update(curNode)
 // 		if err != nil {
 // 			return err
 // 		}

@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -23,12 +23,12 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-const kubeProxySubsystem = "kubeproxy"
+const rioProxySubsystem = "rioproxy"
 
 var (
 	SyncProxyRulesLatency = prometheus.NewHistogram(
 		prometheus.HistogramOpts{
-			Subsystem: kubeProxySubsystem,
+			Subsystem: rioProxySubsystem,
 			Name:      "sync_proxy_rules_latency_microseconds",
 			Help:      "SyncProxyRules latency",
 			Buckets:   prometheus.ExponentialBuckets(1000, 2, 15),

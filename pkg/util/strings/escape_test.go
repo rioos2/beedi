@@ -11,9 +11,9 @@ func TestEscapePluginName(t *testing.T) {
 		input  string
 		output string
 	}{
-		{"kubernetes.io/blah", "kubernetes.io~blah"},
+		{"rioos.io/blah", "rioos.io~blah"},
 		{"blah/blerg/borg", "blah~blerg~borg"},
-		{"kubernetes.io", "kubernetes.io"},
+		{"rioos.io", "rioos.io"},
 	}
 	for i, tc := range testCases {
 		escapee := EscapePluginName(tc.input)
@@ -32,9 +32,9 @@ func TestEscapeQualifiedNameForDisk(t *testing.T) {
 		input  string
 		output string
 	}{
-		{"kubernetes.io/blah", "kubernetes.io~blah"},
+		{"rioos.io/blah", "rioos.io~blah"},
 		{"blah/blerg/borg", "blah~blerg~borg"},
-		{"kubernetes.io", "kubernetes.io"},
+		{"rioos.io", "rioos.io"},
 	}
 	for i, tc := range testCases {
 		escapee := EscapeQualifiedNameForDisk(tc.input)

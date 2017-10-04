@@ -132,7 +132,7 @@ func setConfigDefaults(config *rest.Config) error {
 
 	config.APIPath = "/api"
 	if config.UserAgent == "" {
-		config.UserAgent = rest.DefaultKubernetesUserAgent()
+		config.UserAgent = rest.DefaultRioosUserAgent()
 	}
 	if config.GroupVersion == nil || config.GroupVersion.Group != g.GroupVersion.Group {
 		gv := g.GroupVersion

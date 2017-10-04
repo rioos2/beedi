@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -27,7 +27,7 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 )
 
 func TestResolvePortInt(t *testing.T) {
@@ -77,10 +77,10 @@ func TestResolvePortStringUnknown(t *testing.T) {
 
 type fakeContainerCommandRunner struct {
 	Cmd []string
-	ID  kubecontainer.ContainerID
+	ID  riocontainer.ContainerID
 }
 
-func (f *fakeContainerCommandRunner) RunInContainer(id kubecontainer.ContainerID, cmd []string, timeout time.Duration) ([]byte, error) {
+func (f *fakeContainerCommandRunner) RunInContainer(id riocontainer.ContainerID, cmd []string, timeout time.Duration) ([]byte, error) {
 	f.Cmd = cmd
 	f.ID = id
 	return nil, nil
@@ -90,7 +90,7 @@ func TestRunHandlerExec(t *testing.T) {
 	fakeCommandRunner := fakeContainerCommandRunner{}
 	handlerRunner := NewHandlerRunner(&fakeHTTP{}, &fakeCommandRunner, nil)
 
-	containerID := kubecontainer.ContainerID{Type: "test", ID: "abc1234"}
+	containerID := riocontainer.ContainerID{Type: "test", ID: "abc1234"}
 	containerName := "containerFoo"
 
 	container := v1.Container{
@@ -133,7 +133,7 @@ func TestRunHandlerHttp(t *testing.T) {
 	fakeHttp := fakeHTTP{}
 	handlerRunner := NewHandlerRunner(&fakeHttp, &fakeContainerCommandRunner{}, nil)
 
-	containerID := kubecontainer.ContainerID{Type: "test", ID: "abc1234"}
+	containerID := riocontainer.ContainerID{Type: "test", ID: "abc1234"}
 	containerName := "containerFoo"
 
 	container := v1.Container{
@@ -164,7 +164,7 @@ func TestRunHandlerHttp(t *testing.T) {
 
 func TestRunHandlerNil(t *testing.T) {
 	handlerRunner := NewHandlerRunner(&fakeHTTP{}, &fakeContainerCommandRunner{}, nil)
-	containerID := kubecontainer.ContainerID{Type: "test", ID: "abc1234"}
+	containerID := riocontainer.ContainerID{Type: "test", ID: "abc1234"}
 	podName := "podFoo"
 	podNamespace := "nsFoo"
 	containerName := "containerFoo"
@@ -193,7 +193,7 @@ func TestRunHandlerHttpFailure(t *testing.T) {
 	fakeHttp := fakeHTTP{err: expectedErr, resp: &expectedResp}
 	handlerRunner := NewHandlerRunner(&fakeHttp, &fakeContainerCommandRunner{}, nil)
 	containerName := "containerFoo"
-	containerID := kubecontainer.ContainerID{Type: "test", ID: "abc1234"}
+	containerID := riocontainer.ContainerID{Type: "test", ID: "abc1234"}
 	container := v1.Container{
 		Name: containerName,
 		Lifecycle: &v1.Lifecycle{

@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-// Package testapi provides a helper for retrieving the KUBE_TEST_API environment variable.
+// Package testapi provides a helper for retrieving the RIO_TEST_API environment variable.
 //
 // TODO(lavalamp): this package is a huge disaster at the moment. I intend to
 // refactor. All code currently using this package should change:
@@ -84,7 +84,7 @@ type TestGroup struct {
 }
 
 func init() {
-	if apiMediaType := os.Getenv("KUBE_TEST_API_TYPE"); len(apiMediaType) > 0 {
+	if apiMediaType := os.Getenv("RIO_TEST_API_TYPE"); len(apiMediaType) > 0 {
 		var ok bool
 		mediaType, _, err := mime.ParseMediaType(apiMediaType)
 		if err != nil {
@@ -108,10 +108,10 @@ func init() {
 		}
 	}
 
-	kubeTestAPI := os.Getenv("KUBE_TEST_API")
-	if len(kubeTestAPI) != 0 {
+	rioTestAPI := os.Getenv("RIO_TEST_API")
+	if len(rioTestAPI) != 0 {
 		// priority is "first in list preferred", so this has to run in reverse order
-		testGroupVersions := strings.Split(kubeTestAPI, ",")
+		testGroupVersions := strings.Split(rioTestAPI, ",")
 		for i := len(testGroupVersions) - 1; i >= 0; i-- {
 			gvString := testGroupVersions[i]
 			groupVersion, err := schema.ParseGroupVersion(gvString)
@@ -333,7 +333,7 @@ func (g TestGroup) ExternalTypes() map[string]reflect.Type {
 }
 
 // Codec returns the codec for the API version to test against, as set by the
-// KUBE_TEST_API_TYPE env var.
+// RIO_TEST_API_TYPE env var.
 func (g TestGroup) Codec() runtime.Codec {
 	if serializer.Serializer == nil {
 		return api.Codecs.LegacyCodec(g.externalGroupVersion)
@@ -347,11 +347,11 @@ func (g TestGroup) NegotiatedSerializer() runtime.NegotiatedSerializer {
 }
 
 func StorageMediaType() string {
-	return os.Getenv("KUBE_TEST_API_STORAGE_TYPE")
+	return os.Getenv("RIO_TEST_API_STORAGE_TYPE")
 }
 
 // StorageCodec returns the codec for the API version to store in etcd, as set by the
-// KUBE_TEST_API_STORAGE_TYPE env var.
+// RIO_TEST_API_STORAGE_TYPE env var.
 func (g TestGroup) StorageCodec() runtime.Codec {
 	s := storageSerializer.Serializer
 
@@ -370,7 +370,7 @@ func (g TestGroup) StorageCodec() runtime.Codec {
 }
 
 // Converter returns the api.Scheme for the API version to test against, as set by the
-// KUBE_TEST_API env var.
+// RIO_TEST_API env var.
 func (g TestGroup) Converter() runtime.ObjectConvertor {
 	interfaces, err := api.Registry.GroupOrDie(g.externalGroupVersion.Group).InterfacesFor(g.externalGroupVersion)
 	if err != nil {
@@ -380,7 +380,7 @@ func (g TestGroup) Converter() runtime.ObjectConvertor {
 }
 
 // MetadataAccessor returns the MetadataAccessor for the API version to test against,
-// as set by the KUBE_TEST_API env var.
+// as set by the RIO_TEST_API env var.
 func (g TestGroup) MetadataAccessor() meta.MetadataAccessor {
 	interfaces, err := api.Registry.GroupOrDie(g.externalGroupVersion.Group).InterfacesFor(g.externalGroupVersion)
 	if err != nil {

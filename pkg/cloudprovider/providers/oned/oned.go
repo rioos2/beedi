@@ -150,7 +150,7 @@ func newOpennebula(cfg Config) (*Opennebula, error) {
 	return &Opennebula{}, nil
 }
 
-// Initialize passes a Kubernetes clientBuilder interface to the cloud provider
+// Initialize passes a Rioos clientBuilder interface to the cloud provider
 func (on *Opennebula) Initialize(clientBuilder controller.ControllerClientBuilder) {}
 
 // // mapNodeNameToServerName maps a k8s NodeName to an Opennebula Server Name

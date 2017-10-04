@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 // Package operationexecutor implements interfaces that enable execution of
 // attach, detach, mount, and unmount operations with a
@@ -104,7 +90,7 @@ type OperationExecutor interface {
 	UnmountDevice(deviceToDetach AttachedVolume, actualStateOfWorld ActualStateOfWorldMounterUpdater, mounter mount.Interface) error
 
 	// VerifyControllerAttachedVolume checks if the specified volume is present
-	// in the specified nodes AttachedVolumes Status field. It uses kubeClient
+	// in the specified nodes AttachedVolumes Status field. It uses rioClient
 	// to fetch the node object.
 	// If the volume is found, the actual state of the world is updated to mark
 	// the volume as attached.
@@ -405,7 +391,7 @@ type MountedVolume struct {
 	// It is the name that plugins use in their pod mount path, i.e.
 	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{innerVolumeSpecName}/
 	// PVC example,
-	//   api_version: v1
+	//   apiVersion: v1
 	//   kind: PersistentVolume
 	//   metadata:
 	//     name: pv0003				<- InnerVolumeSpecName
@@ -419,7 +405,7 @@ type MountedVolume struct {
 	//       path: /tmp
 	//       server: 172.17.0.2
 	// Non-PVC example:
-	//   api_version: v1
+	//   apiVersion: v1
 	//   kind: Pod
 	//   metadata:
 	//     name: test-pd
@@ -442,7 +428,7 @@ type MountedVolume struct {
 	// the podSpec.Volume[x].Name of the persistent volume claim.
 	// PVC example:
 	//   kind: Pod
-	//   api_version: v1
+	//   apiVersion: v1
 	//   metadata:
 	//     name: mypod
 	//   spec:
@@ -457,7 +443,7 @@ type MountedVolume struct {
 	//         persistentVolumeClaim:
 	//           claimName: myclaim
 	// Non-PVC example:
-	//   api_version: v1
+	//   apiVersion: v1
 	//   kind: Pod
 	//   metadata:
 	//     name: test-pd

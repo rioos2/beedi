@@ -1360,7 +1360,7 @@ func (s *SourceLocation) MarshalJSON() ([]byte, error) {
 // tree used to build and deploy an application.
 type SourceReference struct {
 	// Repository: Optional. A URI string identifying the repository.
-	// Example: "https://github.com/GoogleCloudPlatform/kubernetes.git"
+	// Example: "https://github.com/GoogleCloudPlatform/rioos.git"
 	Repository string `json:"repository,omitempty"`
 
 	// RevisionId: The canonical and persistent identifier of the deployed

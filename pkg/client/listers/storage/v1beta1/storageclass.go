@@ -12,8 +12,8 @@ import (
 	"k8s.io/client-go/tools/cache"
 )
 
-// StorageClassLister helps list StorageClasses.
-type StorageClassLister interface {
+// StorageLister helps list StorageClasses.
+type StorageLister interface {
 	// List lists all StorageClasses in the indexer.
 	List(selector labels.Selector) (ret []*v1beta1.StorageClass, err error)
 	// Get retrieves the StorageClass from the index for a given name.
@@ -21,13 +21,13 @@ type StorageClassLister interface {
 	StorageClassListerExpansion
 }
 
-// storageClassLister implements the StorageClassLister interface.
+// storageClassLister implements the StorageLister interface.
 type storageClassLister struct {
 	indexer cache.Indexer
 }
 
-// NewStorageClassLister returns a new StorageClassLister.
-func NewStorageClassLister(indexer cache.Indexer) StorageClassLister {
+// NewStorageClassLister returns a new StorageLister.
+func NewStorageClassLister(indexer cache.Indexer) StorageLister {
 	return &storageClassLister{indexer: indexer}
 }
 

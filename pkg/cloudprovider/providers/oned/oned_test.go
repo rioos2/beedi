@@ -356,7 +356,7 @@ package oned
 // 	tags := map[string]string{
 // 		"test": "value",
 // 	}
-// 	vol, _, err := os.CreateVolume("kubernetes-test-volume-"+rand.String(10), 1, "", "", &tags)
+// 	vol, _, err := os.CreateVolume("rioos-test-volume-"+rand.String(10), 1, "", "", &tags)
 // 	if err != nil {
 // 		t.Fatalf("Cannot create a new Cinder volume: %v", err)
 // 	}

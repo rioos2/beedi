@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -27,7 +27,7 @@ import (
 const (
 	// Header to hold the audit ID as the request is propagated through the serving hierarchy. The
 	// Audit-ID header should be set by the first server to receive the request (e.g. the federation
-	// server or kube-aggregator).
+	// server or rio-aggregator).
 	HeaderAuditID = "Audit-ID"
 )
 
@@ -85,7 +85,7 @@ type Event struct {
 
 	// RequestURI is the request URI as sent by the client to a server.
 	RequestURI string `json:"requestURI" protobuf:"bytes,6,opt,name=requestURI"`
-	// Verb is the kubernetes verb associated with the request.
+	// Verb is the rioos verb associated with the request.
 	// For non-resource requests, this is the lower-cased HTTP method.
 	Verb string `json:"verb" protobuf:"bytes,7,opt,name=verb"`
 	// Authenticated user information.

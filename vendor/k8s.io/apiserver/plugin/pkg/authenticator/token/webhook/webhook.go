@@ -53,9 +53,9 @@ func NewFromInterface(tokenReview authenticationclient.TokenReviewInterface, ttl
 	return newWithBackoff(tokenReview, ttl, retryBackoff)
 }
 
-// New creates a new WebhookTokenAuthenticator from the provided kubeconfig file.
-func New(kubeConfigFile string, ttl time.Duration) (*WebhookTokenAuthenticator, error) {
-	tokenReview, err := tokenReviewInterfaceFromKubeconfig(kubeConfigFile)
+// New creates a new WebhookTokenAuthenticator from the provided rioconfig file.
+func New(rioConfigFile string, ttl time.Duration) (*WebhookTokenAuthenticator, error) {
+	tokenReview, err := tokenReviewInterfaceFromRioconfig(rioConfigFile)
 	if err != nil {
 		return nil, err
 	}
@@ -122,11 +122,11 @@ func init() {
 	}
 }
 
-// tokenReviewInterfaceFromKubeconfig builds a client from the specified kubeconfig file,
+// tokenReviewInterfaceFromRioconfig builds a client from the specified rioconfig file,
 // and returns a TokenReviewInterface that uses that client. Note that the client submits TokenReview
-// requests to the exact path specified in the kubeconfig file, so arbitrary non-API servers can be targeted.
-func tokenReviewInterfaceFromKubeconfig(kubeConfigFile string) (authenticationclient.TokenReviewInterface, error) {
-	gw, err := webhook.NewGenericWebhook(registry, scheme.Codecs, kubeConfigFile, groupVersions, 0)
+// requests to the exact path specified in the rioconfig file, so arbitrary non-API servers can be targeted.
+func tokenReviewInterfaceFromRioconfig(rioConfigFile string) (authenticationclient.TokenReviewInterface, error) {
+	gw, err := webhook.NewGenericWebhook(registry, scheme.Codecs, rioConfigFile, groupVersions, 0)
 	if err != nil {
 		return nil, err
 	}

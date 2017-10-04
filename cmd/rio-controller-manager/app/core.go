@@ -5,41 +5,46 @@
 //
 package app
 
-// import (
-// 	"fmt"
-//
-// 	"k8s.io/api/core/v1"
-// 	"k8s.io/client-go/dynamic"
-// 	"gitlab.com/rioos/beedi/pkg/api"
-// 	 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-// 	 namespacecontroller "gitlab.com/rioos/beedi/pkg/controller/namespace"
-// )
-//
+import (
+	"fmt"
 
-// func startNamespaceController(ctx ControllerContext) (bool, error) {
-// 	// TODO: should use a dynamic RESTMapper built from the discovery results.
-// 	restMapper := api.Registry.RESTMapper()
-//
-// 	// the namespace cleanup controller is very chatty.  It makes lots of discovery calls and then it makes lots of delete calls
-// 	// the ratelimiter negatively affects its speed.  Deleting 100 total items in a namespace (that's only a few of each resource
-// 	// including events), takes ~10 seconds by default.
-// 	nsKubeconfig := ctx.ClientBuilder.ConfigOrDie("namespace-controller")
-// 	nsKubeconfig.QPS *= 10
-// 	nsKubeconfig.Burst *= 10
-// 	namespaceKubeClient := clientset.NewForConfigOrDie(nsKubeconfig)
-// 	namespaceClientPool := dynamic.NewClientPool(nsKubeconfig, restMapper, dynamic.LegacyAPIPathResolverFunc)
-//
-// 	discoverResourcesFn := namespaceKubeClient.Discovery().ServerPreferredNamespacedResources
-//
-// 	namespaceController := namespacecontroller.NewNamespaceController(
-// 		namespaceKubeClient,
-// 		namespaceClientPool,
-// 		discoverResourcesFn,
-// 		ctx.InformerFactory.Core().V1().Namespaces(),
-// 		ctx.Options.NamespaceSyncPeriod.Duration,
-// 		v1.FinalizerKubernetes,
-// 	)
-// 	go namespaceController.Run(int(ctx.Options.ConcurrentNamespaceSyncs), ctx.Stop)
-//
-// 	return true, nil
-// }
+   "github.com/golang/glog"
+   storagecontroller "gitlab.com/rioos/beedi/pkg/controller/volume/storage"
+	 	"gitlab.com/rioos/beedi/pkg/controller/assembly"
+
+)
+
+func startStorageController(ctx ControllerContext) (bool, error) {
+  glog.V(4).Infof("Start storage controller :")
+	params := storagecontroller.ControllerParameters{
+		RioClient:                 ctx.ClientBuilder.ClientOrDie("storage-controller"),
+		SyncPeriod:                ctx.Options.PVClaimBinderSyncPeriod.Duration,
+		VolumePlugins:             ProbeControllerVolumePlugins(ctx.Cloud, ctx.Options.VolumeConfiguration),
+		Cloud:                     ctx.Cloud,
+		ClusterName:               ctx.Options.ClusterName,
+		ClassInformer:             ctx.InformerFactory.Storage().V1().Storages(),
+		EnableDynamicProvisioning: ctx.Options.VolumeConfiguration.EnableDynamicProvisioning,
+	}
+	volumeController, volumeControllerErr := storagecontroller.NewController(params)
+	if volumeControllerErr != nil {
+		return true, fmt.Errorf("failed to construct persistentvolume controller: %v", volumeControllerErr)
+	}
+	go volumeController.Run(ctx.Stop)
+	return true, nil
+}
+
+
+func startAssemblyController(ctx ControllerContext) (bool, error) {
+	acc, err := assembly.NewAssemblyController(
+		ctx.InformerFactory.Core().V1().Assemblys(),
+		ProbeControllerVolumePlugins(ctx.Cloud, ctx.Options.VolumeConfiguration),
+		ctx.ClientBuilder.ClientOrDie("assembly-controller"),
+		assembly.BurstReplicas,
+	)
+	if err != nil {
+		return true, fmt.Errorf("failed to construct assembly controller: %v", err)
+	}
+	go acc.Run(1, ctx.Stop)
+	// ).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+	return true, nil
+}

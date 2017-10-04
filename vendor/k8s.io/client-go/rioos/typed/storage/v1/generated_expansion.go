@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Kubernetes Authors.
+Copyright 2017 The Rioos Authors.
 
 
 
@@ -16,4 +16,4 @@ limitations under the License.
 
 package v1
 
-type StorageClassExpansion interface{}
+type StorageExpansion interface{}

@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Kubernetes Authors.
+Copyright 2014 The Rioos Authors.
 
 
 
@@ -76,8 +76,8 @@ const (
 	Anonymous     = "system:anonymous"
 	APIServerUser = "system:apiserver"
 
-	// core kubernetes process identities
-	KubeProxy             = "system:kube-proxy"
-	KubeControllerManager = "system:kube-controller-manager"
-	KubeScheduler         = "system:kube-scheduler"
+	// core rioos process identities
+	RioProxy             = "system:rio-proxy"
+	RioControllerManager = "system:rio-controller-manager"
+	RioScheduler         = "system:rio-scheduler"
 )

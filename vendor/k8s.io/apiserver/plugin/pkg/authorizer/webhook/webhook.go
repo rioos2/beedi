@@ -56,7 +56,7 @@ func NewFromInterface(subjectAccessReview authorizationclient.SubjectAccessRevie
 	return newWithBackoff(subjectAccessReview, authorizedTTL, unauthorizedTTL, retryBackoff)
 }
 
-// New creates a new WebhookAuthorizer from the provided kubeconfig file.
+// New creates a new WebhookAuthorizer from the provided rioconfig file.
 //
 // The config's cluster field is used to refer to the remote service, user refers to the returned authorizer.
 //
@@ -74,10 +74,10 @@ func NewFromInterface(subjectAccessReview authorizationclient.SubjectAccessRevie
 //         client-certificate: /path/to/cert.pem # cert for the webhook plugin to use
 //         client-key: /path/to/key.pem          # key matching the cert
 //
-// For additional HTTP configuration, refer to the kubeconfig documentation
-// https://kubernetes.io/docs/user-guide/kubeconfig-file/.
-func New(kubeConfigFile string, authorizedTTL, unauthorizedTTL time.Duration) (*WebhookAuthorizer, error) {
-	subjectAccessReview, err := subjectAccessReviewInterfaceFromKubeconfig(kubeConfigFile)
+// For additional HTTP configuration, refer to the rioconfig documentation
+// https://rioos.io/docs/user-guide/rioconfig-file/.
+func New(rioConfigFile string, authorizedTTL, unauthorizedTTL time.Duration) (*WebhookAuthorizer, error) {
+	subjectAccessReview, err := subjectAccessReviewInterfaceFromRioconfig(rioConfigFile)
 	if err != nil {
 		return nil, err
 	}
@@ -220,11 +220,11 @@ func init() {
 	}
 }
 
-// subjectAccessReviewInterfaceFromKubeconfig builds a client from the specified kubeconfig file,
+// subjectAccessReviewInterfaceFromRioconfig builds a client from the specified rioconfig file,
 // and returns a SubjectAccessReviewInterface that uses that client. Note that the client submits SubjectAccessReview
-// requests to the exact path specified in the kubeconfig file, so arbitrary non-API servers can be targeted.
-func subjectAccessReviewInterfaceFromKubeconfig(kubeConfigFile string) (authorizationclient.SubjectAccessReviewInterface, error) {
-	gw, err := webhook.NewGenericWebhook(registry, scheme.Codecs, kubeConfigFile, groupVersions, 0)
+// requests to the exact path specified in the rioconfig file, so arbitrary non-API servers can be targeted.
+func subjectAccessReviewInterfaceFromRioconfig(rioConfigFile string) (authorizationclient.SubjectAccessReviewInterface, error) {
+	gw, err := webhook.NewGenericWebhook(registry, scheme.Codecs, rioConfigFile, groupVersions, 0)
 	if err != nil {
 		return nil, err
 	}

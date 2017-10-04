@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -37,21 +37,21 @@ import (
 )
 
 const (
-	// Kubernetes DNS suffix search list
+	// Rioos DNS suffix search list
 	// TODO: Get DNS suffix search list from docker containers.
 	// --dns-search option doesn't work on Windows containers and has been
 	// fixed recently in docker.
 
-	// Kubernetes cluster domain
+	// Rioos cluster domain
 	clusterDomain = "cluster.local"
 
-	// Kubernetes service domain
+	// Rioos service domain
 	serviceDomain = "svc." + clusterDomain
 
-	// Kubernetes default namespace domain
+	// Rioos default namespace domain
 	namespaceServiceDomain = "default." + serviceDomain
 
-	// Kubernetes DNS service port name
+	// Rioos DNS service port name
 	dnsPortName = "dns"
 
 	// DNS TYPE value A (a host address)

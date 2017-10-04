@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Kubernetes Authors.
+Copyright 2015 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/clock"
 	"k8s.io/apimachinery/pkg/util/diff"
-	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 )
 
@@ -66,9 +66,9 @@ func getEventsFromChannel(ch <-chan *PodLifecycleEvent) []*PodLifecycleEvent {
 	return events
 }
 
-func createTestContainer(ID string, state kubecontainer.ContainerState) *kubecontainer.Container {
-	return &kubecontainer.Container{
-		ID:    kubecontainer.ContainerID{Type: testContainerRuntimeType, ID: ID},
+func createTestContainer(ID string, state riocontainer.ContainerState) *riocontainer.Container {
+	return &riocontainer.Container{
+		ID:    riocontainer.ContainerID{Type: testContainerRuntimeType, ID: ID},
 		State: state,
 	}
 }
@@ -98,18 +98,18 @@ func TestRelisting(t *testing.T) {
 	ch := pleg.Watch()
 	// The first relist should send a PodSync event to each pod.
 	runtime.AllPodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "1234",
-			Containers: []*kubecontainer.Container{
-				createTestContainer("c1", kubecontainer.ContainerStateExited),
-				createTestContainer("c2", kubecontainer.ContainerStateRunning),
-				createTestContainer("c3", kubecontainer.ContainerStateUnknown),
+			Containers: []*riocontainer.Container{
+				createTestContainer("c1", riocontainer.ContainerStateExited),
+				createTestContainer("c2", riocontainer.ContainerStateRunning),
+				createTestContainer("c3", riocontainer.ContainerStateUnknown),
 			},
 		}},
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "4567",
-			Containers: []*kubecontainer.Container{
-				createTestContainer("c1", kubecontainer.ContainerStateExited),
+			Containers: []*riocontainer.Container{
+				createTestContainer("c1", riocontainer.ContainerStateExited),
 			},
 		}},
 	}
@@ -129,17 +129,17 @@ func TestRelisting(t *testing.T) {
 	verifyEvents(t, expected, actual)
 
 	runtime.AllPodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "1234",
-			Containers: []*kubecontainer.Container{
-				createTestContainer("c2", kubecontainer.ContainerStateExited),
-				createTestContainer("c3", kubecontainer.ContainerStateRunning),
+			Containers: []*riocontainer.Container{
+				createTestContainer("c2", riocontainer.ContainerStateExited),
+				createTestContainer("c3", riocontainer.ContainerStateRunning),
 			},
 		}},
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "4567",
-			Containers: []*kubecontainer.Container{
-				createTestContainer("c4", kubecontainer.ContainerStateRunning),
+			Containers: []*riocontainer.Container{
+				createTestContainer("c4", riocontainer.ContainerStateRunning),
 			},
 		}},
 	}
@@ -172,12 +172,12 @@ func testReportMissingContainers(t *testing.T, numRelists int) {
 	pleg, runtime := testPleg.pleg, testPleg.runtime
 	ch := pleg.Watch()
 	runtime.AllPodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "1234",
-			Containers: []*kubecontainer.Container{
-				createTestContainer("c1", kubecontainer.ContainerStateRunning),
-				createTestContainer("c2", kubecontainer.ContainerStateRunning),
-				createTestContainer("c3", kubecontainer.ContainerStateExited),
+			Containers: []*riocontainer.Container{
+				createTestContainer("c1", riocontainer.ContainerStateRunning),
+				createTestContainer("c2", riocontainer.ContainerStateRunning),
+				createTestContainer("c3", riocontainer.ContainerStateExited),
 			},
 		}},
 	}
@@ -191,10 +191,10 @@ func testReportMissingContainers(t *testing.T, numRelists int) {
 	// the event. The exited container c3 was garbage collected (i.e., removed)
 	// between relists. We should ignore that event.
 	runtime.AllPodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "1234",
-			Containers: []*kubecontainer.Container{
-				createTestContainer("c1", kubecontainer.ContainerStateRunning),
+			Containers: []*riocontainer.Container{
+				createTestContainer("c1", riocontainer.ContainerStateRunning),
 			},
 		}},
 	}
@@ -213,10 +213,10 @@ func testReportMissingPods(t *testing.T, numRelists int) {
 	pleg, runtime := testPleg.pleg, testPleg.runtime
 	ch := pleg.Watch()
 	runtime.AllPodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "1234",
-			Containers: []*kubecontainer.Container{
-				createTestContainer("c2", kubecontainer.ContainerStateRunning),
+			Containers: []*riocontainer.Container{
+				createTestContainer("c2", riocontainer.ContainerStateRunning),
 			},
 		}},
 	}
@@ -245,27 +245,27 @@ func newTestGenericPLEGWithRuntimeMock() (*GenericPLEG, *containertest.Mock) {
 		runtime:      runtimeMock,
 		eventChannel: make(chan *PodLifecycleEvent, 100),
 		podRecords:   make(podRecords),
-		cache:        kubecontainer.NewCache(),
+		cache:        riocontainer.NewCache(),
 		clock:        clock.RealClock{},
 	}
 	return pleg, runtimeMock
 }
 
-func createTestPodsStatusesAndEvents(num int) ([]*kubecontainer.Pod, []*kubecontainer.PodStatus, []*PodLifecycleEvent) {
-	var pods []*kubecontainer.Pod
-	var statuses []*kubecontainer.PodStatus
+func createTestPodsStatusesAndEvents(num int) ([]*riocontainer.Pod, []*riocontainer.PodStatus, []*PodLifecycleEvent) {
+	var pods []*riocontainer.Pod
+	var statuses []*riocontainer.PodStatus
 	var events []*PodLifecycleEvent
 	for i := 0; i < num; i++ {
 		id := types.UID(fmt.Sprintf("test-pod-%d", i))
-		cState := kubecontainer.ContainerStateRunning
+		cState := riocontainer.ContainerStateRunning
 		container := createTestContainer(fmt.Sprintf("c%d", i), cState)
-		pod := &kubecontainer.Pod{
+		pod := &riocontainer.Pod{
 			ID:         id,
-			Containers: []*kubecontainer.Container{container},
+			Containers: []*riocontainer.Container{container},
 		}
-		status := &kubecontainer.PodStatus{
+		status := &riocontainer.PodStatus{
 			ID:                id,
-			ContainerStatuses: []*kubecontainer.ContainerStatus{{ID: container.ID, State: cState}},
+			ContainerStatuses: []*riocontainer.ContainerStatus{{ID: container.ID, State: cState}},
 		}
 		event := &PodLifecycleEvent{ID: pod.ID, Type: ContainerStarted, Data: container.ID.ID}
 		pods = append(pods, pod)
@@ -285,17 +285,17 @@ func TestRelistWithCache(t *testing.T) {
 	runtimeMock.On("GetPodStatus", pods[0].ID, "", "").Return(statuses[0], nil).Once()
 	// Inject an error when querying runtime for the pod status for pods[1].
 	statusErr := fmt.Errorf("unable to get status")
-	runtimeMock.On("GetPodStatus", pods[1].ID, "", "").Return(&kubecontainer.PodStatus{}, statusErr).Once()
+	runtimeMock.On("GetPodStatus", pods[1].ID, "", "").Return(&riocontainer.PodStatus{}, statusErr).Once()
 
 	pleg.relist()
 	actualEvents := getEventsFromChannel(ch)
 	cases := []struct {
-		pod    *kubecontainer.Pod
-		status *kubecontainer.PodStatus
+		pod    *riocontainer.Pod
+		status *riocontainer.PodStatus
 		error  error
 	}{
 		{pod: pods[0], status: statuses[0], error: nil},
-		{pod: pods[1], status: &kubecontainer.PodStatus{}, error: statusErr},
+		{pod: pods[1], status: &riocontainer.PodStatus{}, error: statusErr},
 	}
 	for i, c := range cases {
 		testStr := fmt.Sprintf("test[%d]", i)
@@ -311,8 +311,8 @@ func TestRelistWithCache(t *testing.T) {
 	pleg.relist()
 	actualEvents = getEventsFromChannel(ch)
 	cases = []struct {
-		pod    *kubecontainer.Pod
-		status *kubecontainer.PodStatus
+		pod    *riocontainer.Pod
+		status *riocontainer.PodStatus
 		error  error
 	}{
 		{pod: pods[0], status: statuses[0], error: nil},
@@ -337,10 +337,10 @@ func TestRemoveCacheEntry(t *testing.T) {
 	pleg.relist()
 	// Delete the pod from runtime. Verify that the cache entry has been
 	// removed after relisting.
-	runtimeMock.On("GetPods", true).Return([]*kubecontainer.Pod{}, nil).Once()
+	runtimeMock.On("GetPods", true).Return([]*riocontainer.Pod{}, nil).Once()
 	pleg.relist()
 	actualStatus, actualErr := pleg.cache.Get(pods[0].ID)
-	assert.Equal(t, &kubecontainer.PodStatus{ID: pods[0].ID}, actualStatus)
+	assert.Equal(t, &riocontainer.PodStatus{ID: pods[0].ID}, actualStatus)
 	assert.Equal(t, nil, actualErr)
 }
 
@@ -367,18 +367,18 @@ func TestRelistWithReinspection(t *testing.T) {
 	pleg, runtimeMock := newTestGenericPLEGWithRuntimeMock()
 	ch := pleg.Watch()
 
-	infraContainer := createTestContainer("infra", kubecontainer.ContainerStateRunning)
+	infraContainer := createTestContainer("infra", riocontainer.ContainerStateRunning)
 
 	podID := types.UID("test-pod")
-	pods := []*kubecontainer.Pod{{
+	pods := []*riocontainer.Pod{{
 		ID:         podID,
-		Containers: []*kubecontainer.Container{infraContainer},
+		Containers: []*riocontainer.Container{infraContainer},
 	}}
 	runtimeMock.On("GetPods", true).Return(pods, nil).Once()
 
-	goodStatus := &kubecontainer.PodStatus{
+	goodStatus := &riocontainer.PodStatus{
 		ID:                podID,
-		ContainerStatuses: []*kubecontainer.ContainerStatus{{ID: infraContainer.ID, State: infraContainer.State}},
+		ContainerStatuses: []*riocontainer.ContainerStatus{{ID: infraContainer.ID, State: infraContainer.State}},
 	}
 	runtimeMock.On("GetPodStatus", podID, "", "").Return(goodStatus, nil).Once()
 
@@ -394,16 +394,16 @@ func TestRelistWithReinspection(t *testing.T) {
 
 	// listing 2 - pretend runtime was in the middle of creating the non-infra container for the pod
 	// and return an error during inspection
-	transientContainer := createTestContainer("transient", kubecontainer.ContainerStateUnknown)
-	podsWithTransientContainer := []*kubecontainer.Pod{{
+	transientContainer := createTestContainer("transient", riocontainer.ContainerStateUnknown)
+	podsWithTransientContainer := []*riocontainer.Pod{{
 		ID:         podID,
-		Containers: []*kubecontainer.Container{infraContainer, transientContainer},
+		Containers: []*riocontainer.Container{infraContainer, transientContainer},
 	}}
 	runtimeMock.On("GetPods", true).Return(podsWithTransientContainer, nil).Once()
 
-	badStatus := &kubecontainer.PodStatus{
+	badStatus := &riocontainer.PodStatus{
 		ID:                podID,
-		ContainerStatuses: []*kubecontainer.ContainerStatus{},
+		ContainerStatuses: []*riocontainer.ContainerStatus{},
 	}
 	runtimeMock.On("GetPodStatus", podID, "", "").Return(badStatus, errors.New("inspection error")).Once()
 
@@ -438,18 +438,18 @@ func TestRelistingWithSandboxes(t *testing.T) {
 	ch := pleg.Watch()
 	// The first relist should send a PodSync event to each pod.
 	runtime.AllPodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "1234",
-			Sandboxes: []*kubecontainer.Container{
-				createTestContainer("c1", kubecontainer.ContainerStateExited),
-				createTestContainer("c2", kubecontainer.ContainerStateRunning),
-				createTestContainer("c3", kubecontainer.ContainerStateUnknown),
+			Sandboxes: []*riocontainer.Container{
+				createTestContainer("c1", riocontainer.ContainerStateExited),
+				createTestContainer("c2", riocontainer.ContainerStateRunning),
+				createTestContainer("c3", riocontainer.ContainerStateUnknown),
 			},
 		}},
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "4567",
-			Sandboxes: []*kubecontainer.Container{
-				createTestContainer("c1", kubecontainer.ContainerStateExited),
+			Sandboxes: []*riocontainer.Container{
+				createTestContainer("c1", riocontainer.ContainerStateExited),
 			},
 		}},
 	}
@@ -469,17 +469,17 @@ func TestRelistingWithSandboxes(t *testing.T) {
 	verifyEvents(t, expected, actual)
 
 	runtime.AllPodList = []*containertest.FakePod{
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "1234",
-			Sandboxes: []*kubecontainer.Container{
-				createTestContainer("c2", kubecontainer.ContainerStateExited),
-				createTestContainer("c3", kubecontainer.ContainerStateRunning),
+			Sandboxes: []*riocontainer.Container{
+				createTestContainer("c2", riocontainer.ContainerStateExited),
+				createTestContainer("c3", riocontainer.ContainerStateRunning),
 			},
 		}},
-		{Pod: &kubecontainer.Pod{
+		{Pod: &riocontainer.Pod{
 			ID: "4567",
-			Sandboxes: []*kubecontainer.Container{
-				createTestContainer("c4", kubecontainer.ContainerStateRunning),
+			Sandboxes: []*riocontainer.Container{
+				createTestContainer("c4", riocontainer.ContainerStateRunning),
 			},
 		}},
 	}

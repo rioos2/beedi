@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Kubernetes Authors.
+Copyright 2016 The Rioos Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -26,8 +26,8 @@ import (
 )
 
 func TestServiceEvaluatorMatchesResources(t *testing.T) {
-	kubeClient := fake.NewSimpleClientset()
-	evaluator := NewServiceEvaluator(kubeClient)
+	rioClient := fake.NewSimpleClientset()
+	evaluator := NewServiceEvaluator(rioClient)
 	// we give a lot of resources
 	input := []api.ResourceName{
 		api.ResourceConfigMaps,
@@ -49,8 +49,8 @@ func TestServiceEvaluatorMatchesResources(t *testing.T) {
 }
 
 func TestServiceEvaluatorUsage(t *testing.T) {
-	kubeClient := fake.NewSimpleClientset()
-	evaluator := NewServiceEvaluator(kubeClient)
+	rioClient := fake.NewSimpleClientset()
+	evaluator := NewServiceEvaluator(rioClient)
 	testCases := map[string]struct {
 		service *api.Service
 		usage   api.ResourceList
@@ -198,8 +198,8 @@ func TestServiceConstraintsFunc(t *testing.T) {
 		},
 	}
 
-	kubeClient := fake.NewSimpleClientset()
-	evaluator := NewServiceEvaluator(kubeClient)
+	rioClient := fake.NewSimpleClientset()
+	evaluator := NewServiceEvaluator(rioClient)
 	for testName, test := range testCases {
 		err := evaluator.Constraints(test.required, test.service)
 		switch {

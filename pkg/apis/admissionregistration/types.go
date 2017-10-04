@@ -43,8 +43,8 @@ type InitializerConfigurationList struct {
 type Initializer struct {
 	// Name is the identifier of the initializer. It will be added to the
 	// object that needs to be initialized.
-	// Name should be fully qualified, e.g., alwayspullimages.kubernetes.io, where
-	// "alwayspullimages" is the name of the webhook, and kubernetes.io is the name
+	// Name should be fully qualified, e.g., alwayspullimages.rioos.io, where
+	// "alwayspullimages" is the name of the webhook, and rioos.io is the name
 	// of the organization.
 	// Required
 	Name string
@@ -134,8 +134,8 @@ type ExternalAdmissionHookConfigurationList struct {
 // resources and operations it applies to.
 type ExternalAdmissionHook struct {
 	// The name of the external admission webhook.
-	// Name should be fully qualified, e.g., imagepolicy.kubernetes.io, where
-	// "imagepolicy" is the name of the webhook, and kubernetes.io is the name
+	// Name should be fully qualified, e.g., imagepolicy.rioos.io, where
+	// "imagepolicy" is the name of the webhook, and rioos.io is the name
 	// of the organization.
 	// Required.
 	Name string
