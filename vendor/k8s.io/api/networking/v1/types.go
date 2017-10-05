@@ -29,9 +29,11 @@ type Network struct {
 
 	SubnetIP string `json:"subnet_ip"`
 
- 	Netmask  bool `json:"netmask"`
+ 	Netmask  string `json:"netmask"`
 
-	Gateway  bool `json:"gateway"`
+	Gateway  string `json:"gateway"`
+
+	BridgeHostsMap []string `json:"bridge_hosts"`
 
 	Status NetworkStatus `json:"status"`
 }
