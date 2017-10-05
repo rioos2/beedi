@@ -2,40 +2,47 @@
 
 package vnet
 
+import (
+	"fmt"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"k8s.io/api/core/v1"
+	"net"
+)
 
 // AssemblyNetworkManager is an interface for adding and removing vnets for a given assembly.
 type AssemblyNetworkManager interface {
 	// Add implements vnet mappings.
-	MatchAndAdd(assembly *Assembly) error
+	MatchAndAdd(assembly *v1.Assembly) error
 	// Remove cleans up matching vnet mappings
-	MatchAndRemove(assembly *Assembly) error
+	MatchAndRemove(assembly *v1.Assembly) error
 }
 
 type assemblyNetworkManager struct {
-	networkMaps AssemblyNetworkMapping
+	networkMaps *AssemblyNetworkMapping
 	apiclient   clientset.Interface
 }
 
-func NewAssemblyNetworkManager(networkMappings *AssemblyNetworkMapping, apiclient clientset.Interface) *AssemblyNetworkManager {
-	return &assemblyNetworkManager{
+func NewAssemblyNetworkManager(networkMappings *AssemblyNetworkMapping, apiclient clientset.Interface) AssemblyNetworkManager {
+	return assemblyNetworkManager{
 		networkMaps: networkMappings,
 		apiclient:   apiclient,
 	}
 }
 
-func (am *assemblyNetworkManager) MatchAndAdd(assembly *Assembly) (err error) {
-	var error err
-
+func (am assemblyNetworkManager) MatchAndAdd(assembly *v1.Assembly) (err error) {
 	if am.networkMaps == nil {
-		return err //return error here.
+		return fmt.Errorf("no networks found to add ips")
 	}
 
-	for network := range am.networkMaps {
-		alloc := NewIPAllocator(am.apiclient, network.SubnetIPRange)
+	for _, network := range am.networkMaps.NetworkMappings {
+		if _, cidr, err := net.ParseCIDR(network.SubnetIPRange); err != nil {
 
-		for bridge := range network.Bridges {
-			if ip, err = alloc.Allocate(); err != nil {
-				assembly.ObjectMeta.Labels[network.Bridges] = ip
+			alloc := NewIPAllocator(am.apiclient, cidr)
+
+			for _, bridge := range network.Bridges {
+				if ip, err := alloc.Allocate(); err != nil {
+					assembly.ObjectMeta.Labels[bridge] = ip.String()
+				}
 			}
 		}
 	}
@@ -47,8 +54,8 @@ func (am *assemblyNetworkManager) MatchAndAdd(assembly *Assembly) (err error) {
 	return nil
 }
 
-func (am *assemblyNetworkManager) MatchAndRemove(assembly *Assembly) (err error) {
-	if am.networkMap == nil {
+func (am assemblyNetworkManager) MatchAndRemove(assembly *v1.Assembly) (err error) {
+	if am.networkMaps == nil {
 		return nil
 	}
 
