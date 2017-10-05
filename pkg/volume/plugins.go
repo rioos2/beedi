@@ -196,6 +196,10 @@ type ProvisionableStoragePlugin interface {
 	// storage provider
 	// NewConnector(options StorageOptions) (Connector, error)
 	NewConnector(spec *Spec) (Connector, error)
+
+	CanSupportServer() bool
+
+	CanSupportClient() bool
 }
 
 
@@ -406,6 +410,10 @@ func (pm *VolumePluginMgr) InitPlugins(plugins []VolumePlugin, host VolumeHost) 
 	return utilerrors.NewAggregate(allErrs)
 }
 
+// func (pm *VolumePluginMgr) GetPluginNames() []string {
+// 	return pm.plugins.Values()
+// }
+
 // FindPluginBySpec looks for a plugin that can support a given volume
 // specification.  If no plugins can support or more than one plugin can
 // support it, return error.
@@ -514,6 +522,14 @@ func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableSt
 		return provisionableVolumePlugin, nil
 	}
 	return nil, fmt.Errorf("no provisionable volume plugin matched")
+}
+
+func (pm *VolumePluginMgr) GetStoragePlugins() []string {
+	 plugins := []string{}
+	 for key, _ := range pm.plugins {
+		 plugins = append(plugins, key)
+	 }
+   return plugins
 }
 
 // FindDeletablePluginBySppec fetches a persistent volume plugin by spec.  If

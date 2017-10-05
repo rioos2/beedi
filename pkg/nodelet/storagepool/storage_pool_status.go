@@ -11,7 +11,10 @@ import (
 	// "strings"
   "os"
 	"time"
-
+	"regexp"
+	"strings"
+	"runtime"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
   // "encoding/json"
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
@@ -60,17 +63,46 @@ func (sps *StoragePoolServer) registerWithApiServer() {
 			continue
 		}
 
-		glog.Infof("Attempting to register node %s", storage.HostIP)
-		id, registered := sps.tryRegisterWithApiServer(storage)
-		if registered && id != "" {
-			glog.Infof("Successfully registered node %s", storage.HostIP)
-			sps.registrationCompleted = true
-			sps.apiStorageConnectorId = id
-			RioApiStorageConnectorID = id
+		supportedStorages := sps.getSupportedPlugins()
+  	if len(supportedStorages) < 1 {
+			glog.Infof("No storage servers installed... ")
 			return
+		}
+		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
+
+		for _, stgType := range supportedStorages {
+			storage.Name = fmt.Sprintf("%s:%s", storage.HostIP,string(stgType))
+			storage.StorageType = stgType
+			glog.Infof("Attempting to register storage Server %s:%s", storage.HostIP)
+			id, registered := sps.tryRegisterWithApiServer(storage)
+			if registered && id != "" {
+				glog.Infof("Successfully registered node %s", storage.HostIP)
+				sps.registrationCompleted = true
+				sps.apiStorageConnectorId = id
+				RioApiStorageConnectorID = id
+				return
+			}
 		}
 	}
 }
+
+func (sps *StoragePoolServer) getSupportedPlugins() ([]sv1.StorageType) {
+	  plugins := []sv1.StorageType{}
+	  supportedplugins := sps.volumePluginMgr.GetStoragePlugins()
+		for _, pluginName := range supportedplugins {
+			plugin, err := sps.volumePluginMgr.FindStoragePluginByName(pluginName)
+			if err != nil {
+				glog.V(4).Infof("storage server (%s) not installed",pluginName)
+			}
+			support := plugin.CanSupportServer()
+			if  support {
+				plugins = append(plugins, sv1.Type(pluginName))
+			}
+		}
+
+   return plugins
+}
+
 
 // tryRegisterWithApiServer makes an attempt to register the given node with
 // the API server, returning a boolean indicating whether the attempt was
@@ -332,93 +364,9 @@ func (sps *StoragePoolServer) setStorageStatusInfo(storage *sv1.Storage) {
 }
 
 func (sps *StoragePoolServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
-	// Note: avoid blindly overwriting the capacity in case opaque
-	//       resources are being advertised.
-	// if storage.Status.Capacity == nil {
-	// 	storage.Status.Capacity = v1.ResourceList{}
-	// }
-  //
-	// // populate GPU capacity.
-	// gpuCapacity := sps.gpuManager.Capacity()
-	// if gpuCapacity != nil {
-	// 	for k, v := range gpuCapacity {
-	// 		node.Status.Capacity[k] = v
-	// 	}
-	// }
-  //
-	// // TODO: Post NotReady if we cannot get MachineInfo from cAdvisor. This needs to start
-	// // cAdvisor locally, e.g. for test-cmd.sh, and in integration test.
-	// info, err := sps.GetCachedMachineInfo()
-	// if err != nil {
-	// 	// TODO(roberthbailey): This is required for test-cmd.sh to pass.
-	// 	// See if the test should be updated instead.
-	// 	node.Status.Capacity[v1.ResourceCPU] = *resource.NewMilliQuantity(0, resource.DecimalSI)
-	// 	node.Status.Capacity[v1.ResourceMemory] = resource.MustParse("0Gi")
-	// 	node.Status.Capacity[v1.ResourcePods] = *resource.NewQuantity(int64(sps.maxPods), resource.DecimalSI)
-	// 	glog.Errorf("Error getting machine info: %v", err)
-	// } else {
-	// 	node.Status.NodeInfo.MachineID = info.MachineID
-	// 	node.Status.NodeInfo.SystemUUID = info.SystemUUID
-  //
-	// 	for rName, rCap := range cadvisor.CapacityFromMachineInfo(info) {
-	// 		node.Status.Capacity[rName] = rCap
-	// 	}
-  //
-	// 	if sps.podsPerCore > 0 {
-	// 		node.Status.Capacity[v1.ResourcePods] = *resource.NewQuantity(
-	// 			int64(math.Min(float64(info.NumCores*sps.podsPerCore), float64(sps.maxPods))), resource.DecimalSI)
-	// 	} else {
-	// 		node.Status.Capacity[v1.ResourcePods] = *resource.NewQuantity(
-	// 			int64(sps.maxPods), resource.DecimalSI)
-	// 	}
-  //
-	// 	if node.Status.NodeInfo.BootID != "" &&
-	// 		node.Status.NodeInfo.BootID != info.BootID {
-	// 		// TODO: This requires a transaction, either both node status is updated
-	// 		// and event is recorded or neither should happen, see issue #6055.
-	// 		sps.recorder.Eventf(sps.nodeRef, v1.EventTypeWarning, events.NodeRebooted,
-	// 			"Node %s has been rebooted, boot id: %s", sps.hostIP, info.BootID)
-	// 	}
-	// 	node.Status.NodeInfo.BootID = info.BootID
-  //
-	// 	if utilfeature.DefaultFeatureGate.Enabled(features.LocalStorageCapacityIsolation) {
-	// 		// TODO: all the node resources should use GetCapacity instead of deriving the
-	// 		// capacity for every node status request
-	// 		initialCapacity := sps.containerManager.GetCapacity()
-	// 		if initialCapacity != nil {
-	// 			node.Status.Capacity[v1.ResourceStorageScratch] = initialCapacity[v1.ResourceStorageScratch]
-	// 			imageCapacity, ok := initialCapacity[v1.ResourceStorageOverlay]
-	// 			if ok {
-	// 				node.Status.Capacity[v1.ResourceStorageOverlay] = imageCapacity
-	// 			}
-	// 		}
-	// 	}
-	// }
-  //
-	// // Set Allocatable.
-	// if node.Status.Allocatable == nil {
-	// 	node.Status.Allocatable = make(v1.ResourceList)
-	// }
-	// // Remove opaque integer resources from allocatable that are no longer
-	// // present in capacity.
-	// for k := range node.Status.Allocatable {
-	// 	_, found := node.Status.Capacity[k]
-	// 	if !found && v1helper.IsOpaqueIntResourceName(k) {
-	// 		delete(node.Status.Allocatable, k)
-	// 	}
-	// }
-	// allocatableReservation := sps.containerManager.GetNodeAllocatableReservation()
-	// for k, v := range node.Status.Capacity {
-	// 	value := *(v.Copy())
-	// 	if res, exists := allocatableReservation[k]; exists {
-	// 		value.Sub(res)
-	// 	}
-	// 	if value.Sign() < 0 {
-	// 		// Negative Allocatable resources don't make sense.
-	// 		value.Set(0)
-	// 	}
-	// 	node.Status.Allocatable[k] = value
-	// }
+   sout, _ := diskInfo()
+	 glog.V(4).Infof("*************setStorage StatusMachineInfo***************  %s",sout)
+	 glog.V(4).Infof("*************setStorage StatusMachineInfo*********lines******  %v",strings.Split(sout,"\n"))
   disks := make([]sv1.Disk, 0)
   disk := sv1.Disk{
     Disk: "/dev/sdb",
@@ -430,6 +378,71 @@ func (sps *StoragePoolServer) setStorageStatusMachineInfo(storage *sv1.Storage) 
   storage.StorageInfo.Disks = disks
 	// stypes := getStorageTypes()
 	// spc.storageType = stypes[0]
+}
+
+
+func diskInfo() (string, error) {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		sout, err := exe.Command("lsblk").CombinedOutput()
+		if err != nil {
+			glog.V(4).Infof("Required binary lsblk is missing %v",err)
+			return string(sout), err
+		}
+		return string(sout), nil
+	case "darwin":
+		sout, err := exe.Command("lsblk").CombinedOutput()
+		if err != nil {
+			glog.V(4).Infof("Required binary lsblk is missing %v",err)
+			return string(sout), err
+		}
+		return string(sout), nil
+	}
+	return "", fmt.Errorf("unsupported distro system")
+}
+
+func parselsblk(lines []string) []sv1.Disk {
+	blk := []sv1.Disk{}
+	reg, err := regexp.Compile("[^A-Za-z0-9]+")
+	if err != nil {
+		fmt.Println(err)
+	}
+	reg2, err := regexp.Compile("[^-A-Za-z0-9]+")
+	if err != nil {
+		fmt.Println(err)
+	}
+	for _, line := range lines {
+		chunks := strings.Fields(line)
+		if len(chunks) > 5 && chunks[0] != "NAME"{
+			d := sv1.Disk{}
+			switch len(chunks) {
+			case 6:
+				a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
+				d.Disk = a
+				d.Size = chunks[3]
+				d.Type = chunks[5]
+				d.Point = ""
+			case 7:
+				if chunks[6] == "lvm" {
+					a := strings.TrimSpace(reg2.ReplaceAllString(chunks[0], ""))
+					d.Disk = a
+					d.Size = chunks[4]
+					d.Type = chunks[6]
+					d.Point = ""
+				} else {
+					a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
+					d.Disk = a
+					d.Size = chunks[3]
+					d.Type = chunks[5]
+					d.Point = chunks[6]
+				}
+
+			}
+			blk = append(blk, d)
+		}
+	}
+	return blk
 }
 
 

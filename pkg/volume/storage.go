@@ -17,12 +17,12 @@ type Connector interface {
 	IsExist(source string) error
 
 	DiskCluster() error
+	// 
+	// CanSupportServer() bool
+	//
+	// CanSupportClient() bool
 
-	CanSupportServer() bool
-
-	CanSupportClient() bool
-
-	GrandAccess(host string) error 
+	GrandAccess(host string) error
 }
 
 

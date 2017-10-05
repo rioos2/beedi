@@ -490,11 +490,7 @@ func (ac *DatacenterController) updateNodeStatus(node *v1.Node) error {
 }
 
 func (ac *DatacenterController) getStorage(id string) (*sv1.Storage, error) {
-	storage, err := ac.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
-	if err != nil {
-		return nil, err
-	}
-	return storage, nil
+	return ac.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
 }
 
 func (ac *DatacenterController) getStoragePools(connector_id string) (*sv1.StoragePoolList, error) {

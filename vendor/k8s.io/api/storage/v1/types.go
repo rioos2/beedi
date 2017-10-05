@@ -65,6 +65,19 @@ func (s StorageType) String() string {
 	}
 }
 
+func Type(s string) StorageType {
+	switch s {
+	case "riocorp.io/iscsi":
+		return StorageISCSI
+	case "riocorp.io/nfs":
+		return StorageNFS
+	case "riocorp.io/rbd":
+		return StorageCephRBD
+	default:
+		return StorageType(s)
+	}
+}
+
 type StorageConditionType string
 
 // These are valid conditions of pod.

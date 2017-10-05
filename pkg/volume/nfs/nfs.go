@@ -43,6 +43,8 @@ var _ volume.VolumePlugin = &nfsPlugin{}
 var _ volume.PersistentVolumePlugin = &nfsPlugin{}
 var _ volume.RecyclableVolumePlugin = &nfsPlugin{}
 
+var _ volume.ProvisionableStoragePlugin = &nfsPlugin{}
+
 const (
 	nfsPluginName = "riocorp.io/nfs"
 	ImagePathSuffix = "/images/"
@@ -173,6 +175,48 @@ func (plugin *nfsPlugin) ConstructVolumeSpec(volumeName, mountPath string) (*vol
 	return volume.NewSpecFromVolume(nfsVolume), nil
 }
 
+
+//** RioOS ** have to find common linux check command */
+// Checks prior to mount operations to verify that the required components (binaries, etc.)
+// to mount the volume are available on the underlying node.
+// If not, it returns an error
+func (plugin *nfsPlugin) CanSupportServer() bool {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("/bin/ls", "/etc/init.d/nfs-kernel-server").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /etc/init.d/nfs-kernel-server is missing : %v",err)
+			return false
+		}
+	}
+	return true
+}
+
+// Checks prior to mount operations to verify that the required components (binaries, etc.)
+// to mount the volume are available on the underlying node.
+// If not, it returns an error
+func (plugin *nfsPlugin) CanSupportClient() bool {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("/bin/ls", "/sbin/mount.nfs").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
+			return false
+		}
+		if _, err := exe.Command("/bin/ls", "/sbin/mount.nfs4").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
+			return false
+		}
+		return true
+	case "darwin":
+		if _, err := exe.Command("/bin/ls", "/sbin/mount_nfs").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
+			return false
+		}
+	}
+	return true
+}
+
 // NFS volumes represent a bare host file or directory mount of an NFS export.
 type nfs struct {
 	volName string
@@ -211,23 +255,6 @@ func (nfsMounter *nfsMounter) CanMount() error {
 	}
 	return nil
 }
-
-//** RioOS ** have to find common linux check command */
-// Checks prior to mount operations to verify that the required components (binaries, etc.)
-// to mount the volume are available on the underlying node.
-// If not, it returns an error
-func (nfsMounter *nfsMounter) CanSupportServer() bool {
-	exe := exec.New()
-	switch runtime.GOOS {
-	case "linux":
-		if _, err := exe.Command("/bin/ls", "/etc/init.d/nfs-kernel-server").CombinedOutput(); err != nil {
-			glog.V(4).Infof("Required binary /etc/init.d/nfs-kernel-server is missing : %v",err)
-			return false
-		}
-	}
-	return true
-}
-
 
 type nfsMounter struct {
 	*nfs
@@ -320,30 +347,7 @@ func (n *nfsMounter) Clone(image, vmdisk, id string) (string, error)  {
   return dest, nil
 }
 
-// Checks prior to mount operations to verify that the required components (binaries, etc.)
-// to mount the volume are available on the underlying node.
-// If not, it returns an error
-func (nfsMounter *nfsMounter) CanSupportClient() bool {
-	exe := exec.New()
-	switch runtime.GOOS {
-	case "linux":
-		if _, err := exe.Command("/bin/ls", "/sbin/mount.nfs").CombinedOutput(); err != nil {
-			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
-			return false
-		}
-		if _, err := exe.Command("/bin/ls", "/sbin/mount.nfs4").CombinedOutput(); err != nil {
-			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
-			return false
-		}
-		return true
-	case "darwin":
-		if _, err := exe.Command("/bin/ls", "/sbin/mount_nfs").CombinedOutput(); err != nil {
-			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
-			return false
-		}
-	}
-	return true
-}
+
 
 func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
   disks := []string{}

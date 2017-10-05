@@ -21,71 +21,11 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/golang/glog"
 )
 
-// ==================================================================
-// PLEASE DO NOT ATTEMPT TO SIMPLIFY THIS CODE.
-// KEEP THE SPACE SHUTTLE FLYING.
-// ==================================================================
-//
-// This controller is intentionally written in a very verbose style.  You will
-// notice:
-//
-// 1.  Every 'if' statement has a matching 'else' (exception: simple error
-//     checks for a client API call)
-// 2.  Things that may seem obvious are commented explicitly
-//
-// We call this style 'space shuttle style'.  Space shuttle style is meant to
-// ensure that every branch and condition is considered and accounted for -
-// the same way code is written at NASA for applications like the space
-// shuttle.
-//
-// Originally, the work of this controller was split amongst three
-// controllers.  This controller is the result a large effort to simplify the
-// PV subsystem.  During that effort, it became clear that we needed to ensure
-// that every single condition was handled and accounted for in the code, even
-// if it resulted in no-op code branches.
-//
-// As a result, the controller code may seem overly verbose, commented, and
-// 'branchy'.  However, a large amount of business knowledge and context is
-// recorded here in order to ensure that future maintainers can correctly
-// reason through the complexities of the binding behavior.  For that reason,
-// changes to this file should preserve and add to the space shuttle style.
-//
-// ==================================================================
-// PLEASE DO NOT ATTEMPT TO SIMPLIFY THIS CODE.
-// KEEP THE SPACE SHUTTLE FLYING.
-// ==================================================================
-
-// Design:
-//
-// The fundamental key to this design is the bi-directional "pointer" between
-// PersistentVolumes (PVs) and PersistentVolumeClaims (PVCs), which is
-// represented here as pvc.Name and pv.Spec.ClaimRef. The bi-
-// directionality is complicated to manage in a transactionless system, but
-// without it we can't ensure sane behavior in the face of different forms of
-// trouble.  For example, a rogue HA controller instance could end up racing
-// and making multiple bindings that are indistinguishable, resulting in
-// potential data loss.
-//
-// This controller is designed to work in active-passive high availability
-// mode. It *could* work also in active-active HA mode, all the object
-// transitions are designed to cope with this, however performance could be
-// lower as these two active controllers will step on each other toes
-// frequently.
-//
-// This controller supports pre-bound (by the creator) objects in both
-// directions: a PVC that wants a specific PV or a PV that is reserved for a
-// specific PVC.
-//
-// The binding is two-step process. PV.Spec.ClaimRef is modified first and
-// PVC.Name second. At any point of this transaction, the PV or PVC
-// can be modified by user or other controller or completely deleted. Also,
-// two (or more) controllers may try to bind different volumes to different
-// claims at the same time. The controller must recover from any conflicts
-// that may arise from these conditions.
 
 // annBindCompleted annotation applies to PVCs. It indicates that the lifecycle
 // of the PVC has passed through the initial setup. This information changes how
@@ -136,8 +76,8 @@ var (
 // cache.Controllers that watch PersistentVolume and PersistentVolumeClaim
 // changes.
 type StorageController struct {
-	storageLister        storagelisters.StorageLister
-	storageListerSynced  cache.InformerSynced
+	storagePoolLister        storagelisters.StoragePoolLister
+	storagePoolListerSynced  cache.InformerSynced
 
 	rioClient                 clientset.Interface
 	eventRecorder             record.EventRecorder
@@ -195,8 +135,8 @@ type StorageController struct {
 // these events.
 // For easier readability, it was split into syncUnboundClaim and syncBoundStorage
 // methods.
-func (ctrl *StorageController) syncStorage(stg *sv1.Storage) error {
-	glog.V(4).Infof("synchronizing Storage[%s]: %s", storageToStorageKey(stg))
+func (ctrl *StorageController) syncStorage(stg *sv1.StoragePool) error {
+	glog.V(4).Infof("synchronizing Storage[%s]: %s", storagePoolKey(stg))
 
 	// if !metav1.HasAnnotation(stg.ObjectMeta, annBindCompleted)
 	// 	return ctrl.syncUnboundClaim(stg)
@@ -212,13 +152,13 @@ func (ctrl *StorageController) syncStorage(stg *sv1.Storage) error {
 }
 
 // ** RioOS ** Have to update size of storage available and used storage pool
-func (ctrl *StorageController) updateStorageQuantity(stg *sv1.Storage) error {
+func (ctrl *StorageController) updateStorageQuantity(stg *sv1.StoragePool) error {
 	return nil
 }
 // syncBoundStorage is the main controller method to decide what to do with a
 // bound claim.
-func (ctrl *StorageController) syncBoundStorage(stg *sv1.Storage) error {
-	glog.V(4).Infof("synchronizing storage (%s) initialize ", storageToStorageKey(stg))
+func (ctrl *StorageController) syncBoundStorage(stg *sv1.StoragePool) error {
+	glog.V(4).Infof("synchronizing storage (%s) initialize ", storagePoolKey(stg))
 	// HasAnnotation(pvc, annBindCompleted)
 	// This PVC has previously been bound
 	// OBSERVATION: pvc is not "Pending"
@@ -242,14 +182,14 @@ func (ctrl *StorageController) syncBoundStorage(stg *sv1.Storage) error {
 	// 	}
 	// 	return nil
 	// } else {
-	// 	storage, ok := obj.(*sv1.Storage)
+	// 	storage, ok := obj.(*sv1.StoragePool)
 	// 	if !ok {
 	// 		return fmt.Errorf("Cannot convert object from storage cache to storage %q!?: %#v", stg.Name, obj)
 	// 	}
 
-		glog.V(4).Infof("synchronizing storage[%s]: server %q mount_path: %s", storageToStorageKey(stg), stg.HostIP, stg.Parameters["mount_path"])
+		glog.V(4).Infof("synchronizing storage[%s]: server mount_path: %s", storagePoolKey(stg), stg.Parameters["mount_path"])
 		if stg != nil && stg.Status.Phase == "initializing" {
-			glog.V(4).Infof("synchronizing bound PersistentVolumeClaim[%s]: storage is already correctly bound", storageToStorageKey(stg))
+			glog.V(4).Infof("synchronizing bound PersistentVolumeClaim[%s]: storage is already correctly bound", storagePoolKey(stg))
 			if err := ctrl.bind(stg); err != nil {
 				// Objects not saved, next syncPV or syncClaim will try again
 				return err
@@ -274,8 +214,8 @@ func (ctrl *StorageController) syncBoundStorage(stg *sv1.Storage) error {
 //  claim - claim to update
 //  phase - phase to set
 //  volume - volume which Capacity is set into claim.Status.Capacity
-func (ctrl *StorageController) updateStorageStatus(stg *sv1.Storage) (*sv1.Storage, error) {
-	glog.V(4).Infof("updating storage[%s] status: set phase %s", storageToStorageKey(stg))
+func (ctrl *StorageController) updateStorageStatus(stg *sv1.StoragePool) (*sv1.StoragePool, error) {
+	glog.V(4).Infof("updating storage[%s] status: set phase %s", storagePoolKey(stg))
 
 	// dirty := false
 
@@ -283,22 +223,22 @@ func (ctrl *StorageController) updateStorageStatus(stg *sv1.Storage) (*sv1.Stora
 	if err != nil {
 		return nil, fmt.Errorf("Error cloning storage: %v", err)
 	}
-	storageClone, ok := clone.(*sv1.Storage)
+	storageClone, ok := clone.(*sv1.StoragePool)
 	if !ok {
 		return nil, fmt.Errorf("Unexpected storage cast error : %v", storageClone)
 	}
 
-	newStorage, err := ctrl.rioClient.Storage().Storages().UpdateStatus(storageClone)
+	newStorage, err := ctrl.rioClient.Storage().StoragePools().UpdateStatus(storageClone)
 	if err != nil {
-		glog.V(4).Infof("updating Storage[%s] status: set health status %s failed: %v", storageToStorageKey(stg), stg.Status.Phase, err)
+		glog.V(4).Infof("updating Storage[%s] status: set health status %s failed: %v", storagePoolKey(stg), stg.Status.Phase, err)
 		return newStorage, err
 	}
 	// _, err = ctrl.storeStorageUpdate(newStorage)
 	// if err != nil {
-	// 	glog.V(4).Infof("updating Storage[%s] status: cannot update internal cache: %v", storageToStorageKey(stg), err)
+	// 	glog.V(4).Infof("updating Storage[%s] status: cannot update internal cache: %v", storagePoolKey(stg), err)
 	// 	return newStorage, err
 	// }
-	glog.V(2).Infof("storage %q entered HealthStatus %q", storageToStorageKey(stg), stg.Status.Phase)
+	glog.V(2).Infof("storage %q entered HealthStatus %q", storagePoolKey(stg), stg.Status.Phase)
 	return newStorage, nil
 }
 
@@ -310,11 +250,11 @@ func (ctrl *StorageController) updateStorageStatus(stg *sv1.Storage) (*sv1.Stora
 //   phase - phase to set
 //   volume - volume which Capacity is set into claim.Status.Capacity
 //   eventtype, reason, message - event to send, see EventRecorder.Event()
-func (ctrl *StorageController) updateStorageStatusWithEvent(stg *sv1.Storage, healthStatus string, eventtype, reason, message string) (*sv1.Storage, error) {
-	glog.V(4).Infof("updating updateStorageStatusWithEvent[%s]: set HealthStatus %s", storageToStorageKey(stg), stg.Status.Phase)
+func (ctrl *StorageController) updateStorageStatusWithEvent(stg *sv1.StoragePool, healthStatus string, eventtype, reason, message string) (*sv1.StoragePool, error) {
+	glog.V(4).Infof("updating updateStorageStatusWithEvent[%s]: set HealthStatus %s", storagePoolKey(stg), stg.Status.Phase)
 	if stg.Status.Phase == healthStatus {
 		// Nothing to do.
-		glog.V(4).Infof("updating updateStorageStatusWithEvent[%s]: HealthStatus %s already set", storageToStorageKey(stg), healthStatus)
+		glog.V(4).Infof("updating updateStorageStatusWithEvent[%s]: HealthStatus %s already set", storagePoolKey(stg), healthStatus)
 		return stg, nil
 	}
   stg.Status.Phase = healthStatus
@@ -327,7 +267,7 @@ func (ctrl *StorageController) updateStorageStatusWithEvent(stg *sv1.Storage, he
 
 	// Emit the event only when the status change happens, not every time
 	// syncClaim is called.
-	glog.V(3).Infof("storage %q changed status to %q: %s", storageToStorageKey(stg), healthStatus, message)
+	glog.V(3).Infof("storage %q changed status to %q: %s", storagePoolKey(stg), healthStatus, message)
 	ctrl.eventRecorder.Event(newStorage, eventtype, reason, message)
 
 	return newStorage, nil
@@ -337,24 +277,24 @@ func (ctrl *StorageController) updateStorageStatusWithEvent(stg *sv1.Storage, he
 // both objects as Bound. Volume is saved first.
 // It returns on first error, it's up to the caller to implement some retry
 // mechanism.
-func (ctrl *StorageController) bind(stg *sv1.Storage) error {
+func (ctrl *StorageController) bind(stg *sv1.StoragePool) error {
 	// var err error
 	// use updateClaim/updatedVolume to keep the original claim/volume for
 	// logging in error cases.
-	glog.V(4).Infof("binding storage %s to claim %s", stg.Name, storageToStorageKey(stg),stg.Parameters["mount_path"])
+	glog.V(4).Infof("binding storage %s to claim %s", stg.Name, storagePoolKey(stg),stg.Parameters["mount_path"])
 
 	return ctrl.provisionClaim(stg)
 }
 
 // provisionClaim starts new asynchronous operation to provision a claim if
 // provisioning is enabled.
-func (ctrl *StorageController) provisionClaim(stg *sv1.Storage) error {
+func (ctrl *StorageController) provisionClaim(stg *sv1.StoragePool) error {
 	if !ctrl.enableDynamicProvisioning {
 		return nil
 	}
 
-	glog.V(4).Infof("provisionClaim [%s]: started", storageToStorageKey(stg))
-	// opName := fmt.Sprintf("provision-%s[%s]", storageToStorageKey(claim), string(claim.UID))
+	glog.V(4).Infof("provisionClaim [%s]: started", storagePoolKey(stg))
+	// opName := fmt.Sprintf("provision-%s[%s]", storagePoolKey(claim), string(claim.UID))
 	// ctrl.scheduleOperation(opName, func() error {
 	// 	ctrl.provisionClaimOperation(claim)
 	// 	return nil
@@ -372,23 +312,28 @@ func (ctrl *StorageController) provisionClaim(stg *sv1.Storage) error {
 // provisionClaimOperation provisions a volume. This method is running in
 // standalone goroutine and already has all necessary locks.
 func (ctrl *StorageController) provisionStorageOperation(claimObj interface{}) error {
-	stg, ok := claimObj.(*sv1.Storage)
+	stgPool, ok := claimObj.(*sv1.StoragePool)
 	if !ok {
 		glog.Errorf("Cannot convert provisionClaimOperation argument to claim, got %#v", claimObj)
 		return fmt.Errorf("Cannnot convert storage object")
 	}
 
-	plugin, err := ctrl.findProvisionablePlugin(stg)
+	stg, err := ctrl.getStorage(stgPool.ConnectorId)
+	if err != nil{
+		return fmt.Errorf("error get storage connector %s : %v", storagePoolKey(stgPool), err)
+	}
+
+	plugin, err := ctrl.findProvisionablePlugin(stg.StorageType)
 	if err != nil {
 		ctrl.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
 		// The controller will retry provisioning the volume in every
 		// syncVolume() call.
-		return fmt.Errorf("error finding provisioning plugin for storage %s: %v", storageToStorageKey(stg), err)
+		return fmt.Errorf("error finding provisioning plugin for storage %s: %v", storagePoolKey(stgPool), err)
 	}
   // fmt.Println(storageClass)
-	connector,err :=  plugin.NewConnector(&vol.Spec{Storage: stg})
+	connector,err :=  plugin.NewConnector(&vol.Spec{Storage: stg,StoragePool: stgPool})
 	if err != nil{
-		return fmt.Errorf("error get new storage connector %s: %v", storageToStorageKey(stg), err)
+		return fmt.Errorf("error get new storage connector plugin provisioner %s: %v", storagePoolKey(stgPool), err)
 	}
  // ok, err := connector.IsAlreadyMountPoint()
  // if !ok {
@@ -400,7 +345,7 @@ func (ctrl *StorageController) provisionStorageOperation(claimObj interface{}) e
 		connected, connectErr = connector.Connect()
 		if connectErr == nil && connected {
 			// Delete succeeded
-			glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
+			glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storagePoolKey(stgPool), stg.Name)
 			return nil
 		}
 		if !connected {
@@ -418,35 +363,6 @@ func (ctrl *StorageController) provisionStorageOperation(claimObj interface{}) e
 return fmt.Errorf("failed to delete volume %q: %v", stg.Name, connectErr)
 
 }
-//
-// // getProvisionedVolumeNameForClaim returns PV.Name for the provisioned volume.
-// // The name must be unique.
-// func (ctrl *StorageController) getProvisionedVolumeNameForClaim(claim *sv1.Storage) string {
-// 	return "pvc-" + string(claim.UID)
-// }
-//
-// // scheduleOperation starts given asynchronous operation on given volume. It
-// // makes sure the operation is already not running.
-// func (ctrl *StorageController) scheduleOperation(operationName string, operation func() error) {
-// 	glog.V(4).Infof("scheduleOperation[%s]", operationName)
-//
-// 	// Poke test code that an operation is just about to get started.
-// 	if ctrl.preOperationHook != nil {
-// 		ctrl.preOperationHook(operationName)
-// 	}
-//
-// 	err := ctrl.runningOperations.Run(operationName, operation)
-// 	if err != nil {
-// 		switch {
-// 		case goroutinemap.IsAlreadyExists(err):
-// 			glog.V(4).Infof("operation %q is already running, skipping", operationName)
-// 		case exponentialbackoff.IsExponentialBackoff(err):
-// 			glog.V(4).Infof("operation %q postponed due to exponential backoff", operationName)
-// 		default:
-// 			glog.Errorf("error scheduling operation %q: %v", operationName, err)
-// 		}
-// 	}
-// }
 
 // // newRecyclerEventRecorder returns a RecycleEventRecorder that sends all events
 // // to given volume.
@@ -459,18 +375,18 @@ return fmt.Errorf("failed to delete volume %q: %v", stg.Name, connectErr)
 // findProvisionablePlugin finds a provisioner plugin for a given claim.
 // It returns either the provisioning plugin or nil when an external
 // provisioner is requested.
-func (ctrl *StorageController) findProvisionablePlugin(stg *sv1.Storage) (vol.ProvisionableStoragePlugin, error) {
+func (ctrl *StorageController) findProvisionablePlugin(sType sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	// class, err := ctrl.storageLister.Get(stg.Name)
 	// if err != nil {
-	// 	glog.V(4).Infof("****************findProvisionablePlugin******cannot find**************%s ",stg.Name)
+	// 	glog.V(4).Infof("****************find rovisionable Plugin******cannot find**************%s ",stg.Name)
 	// 	return nil, nil, err
 	// }
-
+   stype := sType.String()
 	// Find a plugin for the class
-	glog.V(4).Infof("****************findProvisionablePlugin********************%s ",stg.StorageType.String())
-	plugin, err := ctrl.volumePluginMgr.FindStoragePluginByName(stg.StorageType.String())
+	glog.V(4).Infof("****************find Provisionable Plugin********************%s ",stype)
+	plugin, err := ctrl.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
-		if !strings.HasPrefix(stg.StorageType.String(), "riocorp.io/") {
+		if !strings.HasPrefix(stype, "riocorp.io/") {
 			// External provisioner is requested, do not report error
 			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
 		}
@@ -478,6 +394,15 @@ func (ctrl *StorageController) findProvisionablePlugin(stg *sv1.Storage) (vol.Pr
 	}
 	return plugin, nil
 }
+
+	func (ac *StorageController) getStorage(id string) (*sv1.Storage, error) {
+		return ac.rioClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
+	}
+
+	func storagePoolKey(stg *sv1.StoragePool) string {
+		return fmt.Sprintf("%s/%s", stg.Namespace, stg.Name)
+	}
+
 //
 // // findDeletablePlugin finds a deleter plugin for a given volume. It returns
 // // either the deleter plugin or nil when an external deleter is requested.
