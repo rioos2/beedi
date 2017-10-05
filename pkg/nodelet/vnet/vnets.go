@@ -3,54 +3,52 @@
 package vnet
 
 import (
-	"net"
-
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-
-	dcv1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	dcv1 "k8s.io/api/datacenter/v1"
 	"k8s.io/api/networking/v1"
 )
 
 type VirtualNetworks struct {
-	id        String
+	id        string
 	apiclient clientset.Interface
-	network   []*v1.Network
+	networks  []*v1.Network
 }
 
-func NewVirtualNetwork(id String, apiclient clientset.Interface) *VirtualNetworks {
-	&VirtualNetworks{
+func NewVirtualNetwork(id string, apiclient clientset.Interface) *VirtualNetworks {
+	return &VirtualNetworks{
 		id:        id,
-		apiclient: clientset,
+		apiclient: apiclient,
 	}
 }
 
-func (d *VirtualNetworks) Get() error {
-	if dm, err := d.get(); err != nil {
+func (v *VirtualNetworks) Get() error {
+	if dm, err := v.get(); err != nil {
 		return err
 
 		networks := make([]*v1.Network, 0)
 
-		for dn := range dm.networks {
-			if vnet, err := ensureNetwork(dn); err != nil {
-				append(nets, vnet)
+		for _,dn := range dm.Networks {
+			if vnet, err := v.ensureNetwork(dn); err != nil {
+				networks = append(networks, vnet)
 			} else {
-				return nil, err
+				return  err
 			}
 		}
-		dn.networks = networks
+		v.networks = networks
 	}
 
 	return nil
 }
 
-func (d *VirtualNetworks) get() (*dcv1.Datacenter, error) {
-	dc, err := d.apiclient.DatacenterV1().Datacenters().Get(d.id, metav1.GetOptions{})
+func (v *VirtualNetworks) get() (*dcv1.Datacenter, error) {
+	dc, err := v.apiclient.DatacenterV1().Datacenters().Get(v.id, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}
 	return dc, nil
 }
 
-func (d *VirtualNetworks) ensureNetwork(networkID String) (Network, error) {
-	return d.clientset.NetworkingV1().Network().Get(networkID, metav1.GetOptions{})
+func (v *VirtualNetworks) ensureNetwork(networkID string) (*v1.Network, error) {
+	return v.apiclient.NetworkingV1().Network().Get(networkID, metav1.GetOptions{})
 }

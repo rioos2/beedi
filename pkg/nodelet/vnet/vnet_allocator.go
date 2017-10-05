@@ -2,25 +2,33 @@
 
 package vnet
 
+import (
+	"fmt"
+	"net"
+
+	"k8s.io/apimachinery/pkg/util/runtime"
+	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
+
+)
+
 type IPAllocator struct {
-	apiclient clientset
+	apiclient clientset.Interface
 	network   *net.IPNet
-	alloc     rangeallocation.RangeRegistry
+	alloc     *ipallocator.Range
 }
 
-func NewIPAllocator(apiclient clientset.Interface, clusterIPRange net.IPNet) *VirtualNetworkAllocator {
+func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *IPAllocator {
 	if clusterIPRange.IP == nil {
 		glog.V(4).Infof("service clusterIPRange is missing")
 		return nil
 	}
 
-	clusterIPAllocator := ipallocator.NewAllocatorCIDRRange(clusterIPRange, func(max int, rangeSpec string) allocator.Interface {
-		mock := &inMemRangeRegistry{
-			item: &api.RangeAllocation{Range: clusterIPRange.IP},
-		}
-		mem := allocator.NewAllocationMap(max, rangeSpec)
-		return mem
-	})
+	//TO-DO: This is in memory, we need to use NewAllocatorCIDRRange() with our own Allocator that manages used/unused
+	//bitmaps via api.
+	clusterIPAllocator := ipallocator.NewCIDRRange(clusterIPRange)
 
 	return &IPAllocator{
 		network: clusterIPRange,
@@ -35,14 +43,14 @@ func (c *IPAllocator) Allocate() (net.IP, error) {
 	case ipallocator.ErrAllocated:
 		// cluster IP is duplicate
 		runtime.HandleError(fmt.Errorf("the cluster IP %s was assigned to multiple services; please recreate", ip))
-	case err.(*ipallocator.ErrNotInRange):
+	case ipallocator.ErrNotInRange:
 		// cluster IP is out of range
 		runtime.HandleError(fmt.Errorf("the cluster IP %s is not within the service CIDR %s; please recreate", ip, c.network))
 	case ipallocator.ErrFull:
 		// somehow we are out of IPs
-		return fmt.Errorf("the service CIDR %v is full; you must widen the CIDR in order to create new services", c.network)
+		return nil, fmt.Errorf("the service CIDR %v is full; you must widen the CIDR in order to create new services", c.network)
 	default:
-		return fmt.Errorf("unable to allocate cluster IP %s  due to an unknown error, exiting: %v", ip, err)
+		return nil, fmt.Errorf("unable to allocate cluster IP %s  due to an unknown error, exiting: %v", ip, err)
 	}
 	return ip, err
 }
