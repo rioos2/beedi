@@ -44,6 +44,8 @@ const (
 	maxNamesPerImageInNodeStatus = 5
 )
 
+var RioApiNodeID string = ""
+
 // registerWithApiServer registers the node with the cluster master. It is safe
 // to call multiple times, but not concurrently (kl.registrationCompleted is
 // not locked).
@@ -73,10 +75,12 @@ func (kl *Nodelet) registerWithApiServer() {
 		}
 
 		glog.Infof("Attempting to register node %s", node.Name)
-		registered := kl.tryRegisterWithApiServer(node)
+		nid, registered := kl.tryRegisterWithApiServer(node)
 		if registered {
 			glog.Infof("Successfully registered node %s", node.Name)
 			kl.registrationCompleted = true
+			kl.apiGeneratedId = nid
+			RioApiNodeID = nid
 			return
 		}
 	}
@@ -89,38 +93,39 @@ func (kl *Nodelet) registerWithApiServer() {
 // persistent volumes for the node.  If a node of the same name exists but has
 // a different externalID value, it attempts to delete that node so that a
 // later attempt can recreate it.
-func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) bool {
-	_, err := kl.rioClient.Core().Nodes().Create(node)
+func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
+	resp, err := kl.rioClient.Core().Nodes().Create(node)
 	if err == nil {
-		return true
+		return resp.Id, true
 	}
 
 	if !apierrors.IsAlreadyExists(err) {
 		glog.Errorf("Unable to register node %q with API server: %v", kl.nodeName, err)
-		return false
+		return "", false
 	}
 
 	existingNode, err := kl.rioClient.Core().Nodes().Get(string(kl.nodeName), metav1.GetOptions{})
 	if err != nil {
 		glog.Errorf("Unable to register node %q with API server: error getting existing node: %v", kl.nodeName, err)
-		return false
+		return "", false
 	}
 	if existingNode == nil {
 		glog.Errorf("Unable to register node %q with API server: no node instance returned", kl.nodeName)
-		return false
+		return "", false
 	}
-
+   nid :=  existingNode.Id
 	clonedNode, err := conversion.NewCloner().DeepCopy(existingNode)
 	if err != nil {
 		glog.Errorf("Unable to clone %q node object %#v: %v", kl.nodeName, existingNode, err)
-		return false
+		return "", false
 	}
-
+	
 	originalNode, ok := clonedNode.(*v1.Node)
 	if !ok || originalNode == nil {
 		glog.Errorf("Unable to cast %q node object %#v to v1.Node", kl.nodeName, clonedNode)
-		return false
+		return nid, false
 	}
+
 
 	if existingNode.Spec.ExternalID == node.Spec.ExternalID {
 		glog.Infof("Node %s was previously registered", kl.nodeName)
@@ -133,11 +138,11 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) bool {
 			if _, err := nodeutil.PatchNodeStatus(kl.rioClient, types.NodeName(kl.nodeName),
 				originalNode, existingNode); err != nil {
 				glog.Errorf("Unable to reconcile node %q with API server: error updating node: %v", kl.nodeName, err)
-				return false
+				return nid, false
 			}
 		}
 
-		return true
+		return nid, true
 	}
 
 	glog.Errorf(
@@ -150,7 +155,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) bool {
 		glog.Infof("Deleted old node object %q", kl.nodeName)
 	}
 
-	return false
+	return "", false
 }
 
 // reconcileCMADAnnotationWithExistingNode reconciles the controller-managed

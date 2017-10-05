@@ -37,6 +37,7 @@ import (
 	// "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
 
+var RioApiStorageConnectorID string = ""
 // registerWithApiServer registers the node with the cluster master. It is safe
 // to call multiple times, but not concurrently (sps.registrationCompleted is
 // not locked).
@@ -60,10 +61,12 @@ func (sps *StoragePoolServer) registerWithApiServer() {
 		}
 
 		glog.Infof("Attempting to register node %s", storage.HostIP)
-		registered := sps.tryRegisterWithApiServer(storage)
-		if registered {
+		id, registered := sps.tryRegisterWithApiServer(storage)
+		if registered && id != "" {
 			glog.Infof("Successfully registered node %s", storage.HostIP)
 			sps.registrationCompleted = true
+			sps.apiStorageConnectorId = id
+			RioApiStorageConnectorID = id
 			return
 		}
 	}
@@ -76,42 +79,43 @@ func (sps *StoragePoolServer) registerWithApiServer() {
 // persistent volumes for the node.  If a node of the same name exists but has
 // a different externalID value, it attempts to delete that node so that a
 // later attempt can recreate it.
-func (sps *StoragePoolServer) tryRegisterWithApiServer(storage *sv1.Storage) bool {
-	_, err := sps.aranClient.StorageV1().Storages().Create(storage)
+func (sps *StoragePoolServer) tryRegisterWithApiServer(storage *sv1.Storage) (string, bool) {
+	resp, err := sps.aranClient.StorageV1().Storages().Create(storage)
 	if err == nil {
-		return true
+		return resp.Id, true
 	}
+
 
 	if !apierrors.IsAlreadyExists(err) {
 		glog.Errorf("Unable to register node %q with API server: %v", sps.hostIP, err)
-		return false
+		return "", false
 	}
 
 	existingSpool, err := sps.aranClient.StorageV1().Storages().Get(string(sps.hostIP), metav1.GetOptions{})
 	if err != nil {
 		glog.Errorf("Unable to register storage_connector %q with API server: error getting existing node: %v", sps.hostIP, err)
-		return false
+		return "", false
 	}
 	if existingSpool == nil {
 		glog.Errorf("Unable to register storage_connector %q with API server: no storage_connector instance returned", sps.hostIP)
-		return false
+		return "", false
 	}
-
+  id := existingSpool.Id
 	clonedSpool, err := conversion.NewCloner().DeepCopy(existingSpool)
 	if err != nil {
 		glog.Errorf("Unable to clone %q storage_connector object %#v: %v", sps.hostIP, existingSpool, err)
-		return false
+		return id, false
 	}
 
 	originalSpool, ok := clonedSpool.(*sv1.Storage)
 	if !ok || originalSpool == nil {
 		glog.Errorf("Unable to cast %q storage_connector object %#v to v1.Storage", sps.hostIP, clonedSpool)
-		return false
+		return id, false
 	}
 
 	if existingSpool.HostIP == storage.HostIP {
 		glog.Infof("StorageConnector %s was previously registered", sps.hostIP)
-   	return true
+   	return id, true
 	}
 
 	glog.Errorf(
@@ -124,7 +128,7 @@ func (sps *StoragePoolServer) tryRegisterWithApiServer(storage *sv1.Storage) boo
 		glog.Infof("Deleted old storage_connector object %q", sps.hostIP)
 	}
 
-	return false
+	return id, false
 }
 
 // initialNode constructs the initial v1.Node for this Nodelet, incorporating node
@@ -521,119 +525,3 @@ func (sps *StoragePoolServer) setStorageReadyCondition(storage *sv1.Storage) {
   }
   storage.Status.Conditions = append(storage.Status.Conditions, newNodeReadyCondition)
 }
-
-// // setNodeMemoryPressureCondition for the node.
-// // TODO: this needs to move somewhere centralized...
-// func (sps *Nodelet) setNodeMemoryPressureCondition(node *v1.Node) {
-// 	currentTime := metav1.NewTime(sps.clock.Now())
-// 	var condition *v1.NodeCondition
-//
-// 	// Check if NodeMemoryPressure condition already exists and if it does, just pick it up for update.
-// 	for i := range node.Status.Conditions {
-// 		if node.Status.Conditions[i].Type == v1.NodeMemoryPressure {
-// 			condition = &node.Status.Conditions[i]
-// 		}
-// 	}
-//
-// 	newCondition := false
-// 	// If the NodeMemoryPressure condition doesn't exist, create one
-// 	if condition == nil {
-// 		condition = &v1.NodeCondition{
-// 			Type:   v1.NodeMemoryPressure,
-// 			Status: v1.ConditionUnknown,
-// 		}
-// 		// cannot be appended to node.Status.Conditions here because it gets
-// 		// copied to the slice. So if we append to the slice here none of the
-// 		// updates we make below are reflected in the slice.
-// 		newCondition = true
-// 	}
-//
-// 	// Update the heartbeat time
-// 	condition.LastHeartbeatTime = currentTime
-//
-// 	// Note: The conditions below take care of the case when a new NodeMemoryPressure condition is
-// 	// created and as well as the case when the condition already exists. When a new condition
-// 	// is created its status is set to v1.ConditionUnknown which matches either
-// 	// condition.Status != v1.ConditionTrue or
-// 	// condition.Status != v1.ConditionFalse in the conditions below depending on whether
-// 	// the nodelet is under memory pressure or not.
-// 	if sps.evictionManager.IsUnderMemoryPressure() {
-// 		if condition.Status != v1.ConditionTrue {
-// 			condition.Status = v1.ConditionTrue
-// 			condition.Reason = "NodeletHasInsufficientMemory"
-// 			condition.Message = "nodelet has insufficient memory available"
-// 			condition.LastTransitionTime = currentTime
-// 			sps.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasInsufficientMemory")
-// 		}
-// 	} else {
-// 		if condition.Status != v1.ConditionFalse {
-// 			condition.Status = v1.ConditionFalse
-// 			condition.Reason = "NodeletHasSufficientMemory"
-// 			condition.Message = "nodelet has sufficient memory available"
-// 			condition.LastTransitionTime = currentTime
-// 			sps.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasSufficientMemory")
-// 		}
-// 	}
-//
-// 	if newCondition {
-// 		node.Status.Conditions = append(node.Status.Conditions, *condition)
-// 	}
-// }
-//
-// // setNodeDiskPressureCondition for the node.
-// // TODO: this needs to move somewhere centralized...
-// func (sps *Nodelet) setNodeDiskPressureCondition(node *v1.Node) {
-// 	currentTime := metav1.NewTime(sps.clock.Now())
-// 	var condition *v1.NodeCondition
-//
-// 	// Check if NodeDiskPressure condition already exists and if it does, just pick it up for update.
-// 	for i := range node.Status.Conditions {
-// 		if node.Status.Conditions[i].Type == v1.NodeDiskPressure {
-// 			condition = &node.Status.Conditions[i]
-// 		}
-// 	}
-//
-// 	newCondition := false
-// 	// If the NodeDiskPressure condition doesn't exist, create one
-// 	if condition == nil {
-// 		condition = &v1.NodeCondition{
-// 			Type:   v1.NodeDiskPressure,
-// 			Status: v1.ConditionUnknown,
-// 		}
-// 		// cannot be appended to node.Status.Conditions here because it gets
-// 		// copied to the slice. So if we append to the slice here none of the
-// 		// updates we make below are reflected in the slice.
-// 		newCondition = true
-// 	}
-//
-// 	// Update the heartbeat time
-// 	condition.LastHeartbeatTime = currentTime
-//
-// 	// Note: The conditions below take care of the case when a new NodeDiskPressure condition is
-// 	// created and as well as the case when the condition already exists. When a new condition
-// 	// is created its status is set to v1.ConditionUnknown which matches either
-// 	// condition.Status != v1.ConditionTrue or
-// 	// condition.Status != v1.ConditionFalse in the conditions below depending on whether
-// 	// the nodelet is under disk pressure or not.
-// 	if sps.evictionManager.IsUnderDiskPressure() {
-// 		if condition.Status != v1.ConditionTrue {
-// 			condition.Status = v1.ConditionTrue
-// 			condition.Reason = "NodeletHasDiskPressure"
-// 			condition.Message = "nodelet has disk pressure"
-// 			condition.LastTransitionTime = currentTime
-// 			sps.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasDiskPressure")
-// 		}
-// 	} else {
-// 		if condition.Status != v1.ConditionFalse {
-// 			condition.Status = v1.ConditionFalse
-// 			condition.Reason = "NodeletHasNoDiskPressure"
-// 			condition.Message = "nodelet has no disk pressure"
-// 			condition.LastTransitionTime = currentTime
-// 			sps.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasNoDiskPressure")
-// 		}
-// 	}
-//
-// 	if newCondition {
-// 		node.Status.Conditions = append(node.Status.Conditions, *condition)
-// 	}
-// }

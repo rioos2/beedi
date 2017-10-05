@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package storagepool
 
@@ -10,18 +10,12 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	// coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
-	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
   storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storage/v1"
   sv1listers "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
-	// dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	// "k8s.io/api/core/v1"
 	sv1 "k8s.io/api/storage/v1"
 	v1core "k8s.io/client-go/rioos/typed/core/v1"
-	// dcv1 "k8s.io/api/datacenter/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
@@ -39,6 +33,8 @@ const (
 	// The number of times we retry updating a ReplicaSet's status.
 	statusUpdateRetries = 5
 )
+
+var WatchableStorageConnectors = []string{}
 
 // StoragePoolServer is responsible for synchronizing ReplicaSet objects stored
 // in the system with actual running pods.
@@ -283,7 +279,7 @@ func (ac *StoragePoolServer) createStoragePool(stgPool *sv1.StoragePool) error {
 	// 	return  err
 	// }
 
-  plugin, err :=  ac.findProvisionablePlugin(ac.storageType.String())
+  plugin, err :=  ac.findProvisionablePlugin(ac.storageType)
 	if err != nil {
 		return err
 	}
@@ -354,8 +350,9 @@ func (ac *StoragePoolServer) getStoragePools(id string) (*sv1.StoragePoolList, e
   return ac.aranClient.StorageV1().StoragePools().List(id)
 }
 
-func (ac *StoragePoolServer) findProvisionablePlugin(stype string) (vol.ProvisionableStoragePlugin, error) {
+func (ac *StoragePoolServer) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
+	stype := stgtype.String()
 	glog.V(4).Infof("****************findProvisionablePlugin********************%s ",stype)
 	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {

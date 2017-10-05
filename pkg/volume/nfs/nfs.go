@@ -47,6 +47,9 @@ const (
 	nfsPluginName = "riocorp.io/nfs"
 	ImagePathSuffix = "/images/"
 	VmPathSuffix = "/vms/"
+	LinuxExportsFile = "/etc/exports"
+	LinuxPermissionString = "rw,sync,root_squash"
+	DarwinExportsFile = "/etc/exports"
 )
 
 func (plugin *nfsPlugin) Init(host volume.VolumeHost) error {
@@ -213,15 +216,16 @@ func (nfsMounter *nfsMounter) CanMount() error {
 // Checks prior to mount operations to verify that the required components (binaries, etc.)
 // to mount the volume are available on the underlying node.
 // If not, it returns an error
-func (nfsMounter *nfsMounter) CanServe() error {
+func (nfsMounter *nfsMounter) CanSupportServer() bool {
 	exe := exec.New()
 	switch runtime.GOOS {
 	case "linux":
 		if _, err := exe.Command("/bin/ls", "/etc/init.d/nfs-kernel-server").CombinedOutput(); err != nil {
-			return fmt.Errorf("Required binary /etc/init.d/nfs-kernel-server is missing")
+			glog.V(4).Infof("Required binary /etc/init.d/nfs-kernel-server is missing : %v",err)
+			return false
 		}
 	}
-	return nil
+	return true
 }
 
 
@@ -316,6 +320,30 @@ func (n *nfsMounter) Clone(image, vmdisk, id string) (string, error)  {
   return dest, nil
 }
 
+// Checks prior to mount operations to verify that the required components (binaries, etc.)
+// to mount the volume are available on the underlying node.
+// If not, it returns an error
+func (nfsMounter *nfsMounter) CanSupportClient() bool {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("/bin/ls", "/sbin/mount.nfs").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
+			return false
+		}
+		if _, err := exe.Command("/bin/ls", "/sbin/mount.nfs4").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
+			return false
+		}
+		return true
+	case "darwin":
+		if _, err := exe.Command("/bin/ls", "/sbin/mount_nfs").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
+			return false
+		}
+	}
+	return true
+}
 
 func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
   disks := []string{}
@@ -376,7 +404,40 @@ func (b *nfsMounter) DiskCluster() error {
 	}
   return nil
 }
+func (n *nfsMounter) restart() error {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("service", "nfs-kernel-server", "restart").CombinedOutput(); err != nil {
+			glog.V(4).Infof("service nfs-server restart failed %v",err)
+			return fmt.Errorf("service nfs-server restart failed %v ",err)
+		}
+		return nil
+	case "darwin":
+		if _, err := exe.Command("service", "nfs", "restart" ).CombinedOutput(); err != nil {
+			glog.V(4).Infof("service nfs-server restart failed %v ",err)
+			return fmt.Errorf("service nfs-server restart failed %v ",err)
+		}
+	}
+	return nil
+}
 
+func (n *nfsMounter) GrandAccess(hostIP string) error {
+			access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hostIP ,LinuxPermissionString)
+	switch runtime.GOOS {
+	case "linux":
+		if err := appendStringToFile(LinuxExportsFile, access); err != nil {
+			glog.V(4).Infof("failed write file (%s) nfs-server %v ",LinuxExportsFile, err)
+			return fmt.Errorf("failed write file (%s) nfs-server %v ",LinuxExportsFile, err)
+		}
+	case "darwin":
+		if err := appendStringToFile(DarwinExportsFile,  access); err != nil {
+			glog.V(4).Infof("failed write file (%s) nfs-server %v ",LinuxExportsFile, err)
+			return fmt.Errorf("failed write file (%s) nfs-server %v ",DarwinExportsFile, err)
+		}
+	}
+	return n.restart()
+}
 
 
 func (n *nfsMounter) getSourcePath(source string) string {

@@ -40,7 +40,6 @@ type Storage struct {
 	Name string `json:"name"`
 
 	Status Status `json:"status"`
-
 }
 
 type StorageType string
@@ -54,16 +53,16 @@ var (
 )
 
 func (s StorageType) String() string {
-  switch s {
-  case StorageISCSI:
+	switch s {
+	case StorageISCSI:
 		return "riocorp.io/iscsi"
 	case StorageNFS:
 		return "riocorp.io/nfs"
 	case StorageCephRBD:
 		return "riocorp.io/rbd"
 	default:
-	  return string(s)
-  }
+		return string(s)
+	}
 }
 
 type StorageConditionType string
@@ -120,11 +119,10 @@ type StoragePool struct {
 	Status Status `json:"status"`
 
 	StorageInfo StorageSettings `json:"storage_info"`
-
 }
 
 type StorageSettings struct {
-  Disks []Disk `json:"disk"`
+	Disks []Disk `json:"disk"`
 }
 
 type Disk struct {
@@ -135,18 +133,18 @@ type Disk struct {
 }
 
 type Status struct {
-	Phase string `json:"phase"`
-	Message string `json:"message"`
-	Reason  string `json:"reason"`
+	Phase      string      `json:"phase"`
+	Message    string      `json:"message"`
+	Reason     string      `json:"reason"`
 	Conditions []Condition `json:"conditions"`
 }
 
 type Condition struct {
 	ConditionType StorageConditionType `json:"condition_type"`
-	Message string `json:"message"`
-	Reason  string `json:"reason"`
-	Status ConditionStatus `json:"status"`
-	LastProbeTime string `json:"last_probe_time"`
+	Message       string               `json:"message"`
+	Reason        string               `json:"reason"`
+	Status        ConditionStatus      `json:"status"`
+	LastProbeTime string               `json:"last_probe_time"`
 	// +optional
 	LastTransitionTime string `json:"last_transition_time"`
 }
@@ -180,8 +178,6 @@ type StoragePoolList struct {
 	// Items is the list of StoragePools
 	Items []StoragePool `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
-
-
 
 // The below types are used by rio_client and api_server.
 

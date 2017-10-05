@@ -4,64 +4,107 @@
 package app
 
 import (
-  "time"
+	"fmt"
+	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/nodelet/client"
+	"gitlab.com/rioos/beedi/pkg/nodelet/datacenter"
+	"gitlab.com/rioos/beedi/pkg/nodelet/storagepool"
+	"k8s.io/apimachinery/pkg/util/wait"
+	"k8s.io/client-go/tools/clientcmd"
+  vol "gitlab.com/rioos/beedi/pkg/volume"
 	"math/rand"
-  "gitlab.com/rioos/beedi/pkg/client/clientset"
-  informers "gitlab.com/rioos/beedi/pkg/client/informers"
-  "gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
-  "github.com/golang/glog"
-  "gitlab.com/rioos/beedi/pkg/nodelet/storagepool"
-  "k8s.io/client-go/tools/clientcmd"
-  "gitlab.com/rioos/beedi/pkg/nodelet/client"
-  "k8s.io/apimachinery/pkg/util/wait"
-  "fmt"
+	"time"
 )
 
+type storageContext struct {
+	informerFactory       informers.SharedInformerFactory
+	volumePlugins         []vol.VolumePlugin
+	aranClient            clientset.Interface
+	isStorage             bool
+	statusUpdateFrequency time.Duration
+}
+
 func runStorage(s *options.NodeletServer, stop <-chan struct{}) error {
-  glog.V(4).Infof("==============================================")
-  glog.V(4).Infof("           StorageServer starting....  ")
-  glog.V(4).Infof("==============================================")
-  aranClient, err := getAranClient(s)
-  if err != nil {
-    return fmt.Errorf("failed to get api server client: %v", err)
-  }
+	glog.V(4).Infof("==============================================")
+	glog.V(4).Infof("           StorageServer starting....  ")
+	glog.V(4).Infof("==============================================")
+	aranClient, err := getAranClient(s)
+	if err != nil {
+		return fmt.Errorf("failed to get api server client: %v", err)
+	}
 
-  beediconfig, err := clientcmd.BuildConfigFromFlags(s.APIServerList[0], "")
-  if err != nil {
-    return err
-  }
+	beediconfig, err := clientcmd.BuildConfigFromFlags(s.APIServerList[0], "")
+	if err != nil {
+		return err
+	}
 
-  // Set the ContentType of the requests from Rioos client
-  beediconfig.ContentConfig.ContentType = s.ContentType
-  // Override beediconfig qps/burst settings from flags
-  beediconfig.QPS = float32(s.RioosAPIQPS)
-  beediconfig.Burst = int(s.RioosAPIBurst)
+	// Set the ContentType of the requests from Rioos client
+	beediconfig.ContentConfig.ContentType = s.ContentType
+	// Override beediconfig qps/burst settings from flags
+	beediconfig.QPS = float32(s.RioosAPIQPS)
+	beediconfig.Burst = int(s.RioosAPIBurst)
 
-  clientBuilder  := client.SimpleNodeletClientBuilder{beediconfig}
-  // Function to build the rioos client object
-  client := func(serviceAccountName string) clientset.Interface {
-    return clientBuilder.ClientOrDie(serviceAccountName)
-  }
-  versionedClient := client("shared-informers")
+	clientBuilder := client.SimpleNodeletClientBuilder{beediconfig}
+	// Function to build the rioos client object
+	client := func(serviceAccountName string) clientset.Interface {
+		return clientBuilder.ClientOrDie(serviceAccountName)
+	}
+	versionedClient := client("shared-informers")
 
-  sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
+	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
 
-  sps, err := storagepool.NewStoragePoolServer(
-     sharedInformers.Storage().V1().StoragePools(),
-     ProbeVolumePlugins(),
-     aranClient,
-     s.RegisterStorage,
-     s.NodeStatusUpdateFrequency.Duration,
-   )
-   if err != nil {
-     return fmt.Errorf("failed to bootstrap stroage server: %v", err)
-   }
+	ctx := &storageContext{
+		informerFactory:       sharedInformers,
+		volumePlugins:         ProbeVolumePlugins(),
+		aranClient:            aranClient,
+		isStorage:             s.StorageNode,
+		statusUpdateFrequency: s.NodeStatusUpdateFrequency.Duration,
+	}
+	if s.StorageNode {
+		err = ctx.runStorageController(stop)
+	}
 
-   go sps.Run(stop)
+	time.Sleep(wait.Jitter(5*time.Second, 1))
 
-   time.Sleep(wait.Jitter(5*time.Second, 1))
+	err = ctx.runDatacenterController(stop)
 
-   sharedInformers.Start(stop)
+	sharedInformers.Start(stop)
+
+	return nil
+}
+
+func (s *storageContext) runStorageController(stop <-chan struct{}) error {
+	sps, err := storagepool.NewStoragePoolServer(
+		s.informerFactory.Storage().V1().StoragePools(),
+		s.volumePlugins,
+		s.aranClient,
+		s.isStorage,
+		s.statusUpdateFrequency,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to bootstrap stroage server: %v", err)
+	}
+	go sps.Run(stop)
+
+  return nil
+}
+
+func (s *storageContext) runDatacenterController(stop <-chan struct{}) error {
+	sps, err := datacenter.NewDatacenterNodeController(
+		s.informerFactory.Datacenter().V1().Datacenters(),
+		s.volumePlugins,
+		s.aranClient,
+		s.isStorage,
+		s.statusUpdateFrequency,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to bootstrap stroage server: %v", err)
+	}
+
+	go sps.Run(stop)
 
   return nil
 }
