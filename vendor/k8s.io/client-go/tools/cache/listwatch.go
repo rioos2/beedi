@@ -19,13 +19,13 @@ package cache
 import (
 	"time"
 	// "fmt"
-
+	glog "github.com/golang/glog"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // ListerWatcher is any object that knows how to perform an initial list and start a watch on a resource.
@@ -66,7 +66,7 @@ func NewListWatchFromClient(c Getter, resource string, namespace string, fieldSe
 			FieldsSelectorParam(fieldSelector).
 			Do().
 			Get()
-			return obj, err
+		return obj, err
 	}
 	watchFunc := func(options metav1.ListOptions) (watch.Interface, error) {
 		options.Watch = true
@@ -108,17 +108,22 @@ func ListWatchUntil(timeout time.Duration, lw ListerWatcher, conditions ...watch
 	if err != nil {
 		return nil, err
 	}
+
+	glog.V(1).Infof("--- listwatch %#v", list)
+
 	initialItems, err := meta.ExtractList(list)
 	if err != nil {
 		return nil, err
 	}
-
+	glog.V(1).Infof("--- 00.listwatch %#v %#v", len(initialItems) , initialItems)
 	// use the initial items as simulated "adds"
 	var lastEvent *watch.Event
 	currIndex := 0
 	passedConditions := 0
 	for _, condition := range conditions {
+		glog.V(1).Infof("--- 1.listwatch %#v", lastEvent)
 		// check the next condition against the previous event and short circuit waiting for the next watch
+
 		if lastEvent != nil {
 			done, err := condition(*lastEvent)
 			if err != nil {

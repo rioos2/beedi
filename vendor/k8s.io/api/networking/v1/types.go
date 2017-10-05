@@ -29,9 +29,11 @@ type Network struct {
 
 	SubnetIP string `json:"subnet_ip"`
 
- 	Netmask  bool `json:"netmask"`
+ 	Netmask  string `json:"netmask"`
 
-	Gateway  bool `json:"gateway"`
+	Gateway  string `json:"gateway"`
+
+	BridgeHostsMap map[string]string `json:"bridge_hosts"`
 
 	Status NetworkStatus `json:"status"`
 }
@@ -43,16 +45,15 @@ type NetworkStatus struct {
 	Conditions []NetworkCondition `json:"conditions"`
 }
 
-type NetworkType string
 
 var (
-	NetworkPublicIPv4 NetworkType = "publicipv4"
+	NetworkPublicIPv4 string = "public_ipv4"
 
-	NetworkPublicIPv6 NetworkType = "publicipv6"
+	NetworkPublicIPv6 string = "public_ipv6"
 
-	NetworkPrivateIPv4 NetworkType = "privateipv4"
+	NetworkPrivateIPv4 string = "private_ipv4"
 
- NetworkPrivateIPv6 NetworkType = "privateipv6"
+ NetworkPrivateIPv6 string = "private_ipv6"
 
 )
 

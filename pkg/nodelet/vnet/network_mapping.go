@@ -1,0 +1,91 @@
+package vnet
+
+import (
+	"net"
+	"strings"
+
+	"k8s.io/api/core/v1"
+	nv1 "k8s.io/api/networking/v1"
+)
+
+// NetworkMapping represents a network  (pub/private) selected in the UI for a machine or container
+type NetworkMapping struct {
+	Name          string
+	SubnetIPRange string
+	Netmask       string
+	Gateway       string
+	Bridges       []string
+	//TO-DO: MEGAM: container specific fields
+	HostPort      int32
+	ContainerPort int32
+	Protocol      v1.Protocol
+	HostIP        string
+}
+
+// AssemblyNetworkMapping represents a assembly's network state and associated machine ip mappings
+type AssemblyNetworkMapping struct {
+	Namespace       string
+	Name            string
+	NetworkMappings []*NetworkMapping
+	HostNetwork     bool
+	IP              net.IP
+}
+
+// ConvertToAssemblyNetworkMapping creates a AssemblyNetworkMapping from the network ips specified in the machine's
+// as per datacenter.
+func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) *AssemblyNetworkMapping {
+	networkMappings := make([]*NetworkMapping, 0)
+	for _, c := range grabNetworkTypes(assembly.Spec.ComponentCollection) {
+		for _, network := range vn.networks {
+			if c == network.NetworkType {
+				networkMappings = append(networkMappings, &NetworkMapping{
+					Name:          network.Name,
+					SubnetIPRange: network.SubnetIP,
+					Netmask:       network.Netmask,
+					Gateway:       network.Gateway,
+					Bridges:       bridgeNames(network.BridgeHostsMap),
+					//TO-DO: MEGAM Open it up for containers
+					//		HostPort:      port.HostPort,
+					//		ContainerPort: port.ContainerPort,
+					//		Protocol:      port.Protocol,
+					//		HostIP:        port.HostIP,
+				})
+			}
+		}
+	}
+
+	return &AssemblyNetworkMapping{
+		Namespace:       assembly.Namespace,
+		Name:            assembly.Name,
+		NetworkMappings: networkMappings,
+	}
+}
+
+func grabNetworkTypes(compCollection map[string]string) map[string]string {
+	networkTypes := []string{nv1.NetworkPublicIPv4,
+		nv1.NetworkPublicIPv6, nv1.NetworkPrivateIPv4,
+		nv1.NetworkPrivateIPv6,
+	}
+
+	m := make(map[string]string)
+
+	for compKey, compValue := range compCollection {
+		for _, networkType := range networkTypes {
+			if strings.Contains(networkType, compKey) {
+				m[compKey] = compValue
+			}
+		}
+	}
+	return m
+}
+
+func bridgeNames(m map[string]string) []string {
+	v := make([]string, len(m))
+	idx := 0
+	for _, value := range m {
+		v[idx] = value
+		idx++
+	}
+	return v
+
+}

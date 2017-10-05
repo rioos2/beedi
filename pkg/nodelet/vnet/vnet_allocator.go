@@ -1,0 +1,77 @@
+//Copyright 2017 The RioCorp Inc
+
+package vnet
+
+import (
+	"fmt"
+	"net"
+
+	"k8s.io/apimachinery/pkg/util/runtime"
+	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
+
+)
+
+type IPAllocator struct {
+	apiclient clientset.Interface
+	network   *net.IPNet
+	alloc     *ipallocator.Range
+}
+
+func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *IPAllocator {
+	if clusterIPRange.IP == nil {
+		glog.V(4).Infof("service clusterIPRange is missing")
+		return nil
+	}
+
+	//TO-DO: This is in memory, we need to use NewAllocatorCIDRRange() with our own Allocator that manages used/unused
+	//bitmaps via api.
+	clusterIPAllocator := ipallocator.NewCIDRRange(clusterIPRange)
+
+	return &IPAllocator{
+		network: clusterIPRange,
+		alloc:   clusterIPAllocator,
+	}
+}
+
+func (c *IPAllocator) Allocate() (net.IP, error) {
+	ip, err := c.alloc.AllocateNext()
+
+	switch err {
+	case ipallocator.ErrAllocated:
+		// cluster IP is duplicate
+		runtime.HandleError(fmt.Errorf("the cluster IP %s was assigned to multiple services; please recreate", ip))
+	case ipallocator.ErrNotInRange:
+		// cluster IP is out of range
+		runtime.HandleError(fmt.Errorf("the cluster IP %s is not within the service CIDR %s; please recreate", ip, c.network))
+	case ipallocator.ErrFull:
+		// somehow we are out of IPs
+		return nil, fmt.Errorf("the service CIDR %v is full; you must widen the CIDR in order to create new services", c.network)
+	default:
+		return nil, fmt.Errorf("unable to allocate cluster IP %s  due to an unknown error, exiting: %v", ip, err)
+	}
+	return ip, err
+}
+
+type inMemRangeRegistry struct {
+	getCalled bool
+	item      *api.RangeAllocation
+	err       error
+
+	updateCalled bool
+	updated      *api.RangeAllocation
+	updateErr    error
+}
+
+func (r *inMemRangeRegistry) Get() (*api.RangeAllocation, error) {
+	r.getCalled = true
+	return r.item, r.err
+}
+
+func (r *inMemRangeRegistry) CreateOrUpdate(alloc *api.RangeAllocation) error {
+	r.updateCalled = true
+	r.updated = alloc
+	return r.updateErr
+}

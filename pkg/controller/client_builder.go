@@ -11,6 +11,8 @@ import (
 	v1authentication "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	v1authenticationapi "k8s.io/api/authentication/v1"
+	//serviceaccount "gitlab.com/rioos/beedi/pkg/serviceaccount"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -19,7 +21,6 @@ import (
 	"k8s.io/apimachinery/pkg/watch"
 	apiserverserviceaccount "k8s.io/apiserver/pkg/authentication/serviceaccount"
 	clientgoclientset "k8s.io/client-go/rioos"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/cache"
 
 	"github.com/golang/glog"
@@ -117,10 +118,13 @@ func (b SAControllerClientBuilder) GetConfig() restclient.Config {
 // config returns a complete clientConfig for constructing clients.  This is separate in anticipation of composition
 // which means that not all clientsets are known here
 func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, error) {
+	glog.V(1).Infof("0.sacontroller client builder ... %s", name)
 	sa, err := b.getOrCreateServiceAccount(name)
 	if err != nil {
 		return nil, err
 	}
+
+	glog.V(1).Infof("1.sacontroller client builder ... %#v", sa)
 
 	var clientConfig *restclient.Config
 
@@ -134,26 +138,36 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 			return b.CoreClient.Secrets(b.Namespace).Watch(options)
 		},
 	}
+
+	glog.V(1).Infof("client builder lw...")
 	_, err = cache.ListWatchUntil(30*time.Second, lw,
 		func(event watch.Event) (bool, error) {
+			glog.V(1).Infof("client builder lw waiting...")
+
 			switch event.Type {
-			case watch.Deleted:
+			/*case watch.Deleted:
 				return false, nil
 			case watch.Error:
 				return false, fmt.Errorf("error watching")
-
 			case watch.Added, watch.Modified:
 				secret, ok := event.Object.(*v1.Secret)
+				glog.V(1).Infof("sacontroller watch added modified ...")
 				if !ok {
 					return false, fmt.Errorf("unexpected object type: %T", event.Object)
 				}
-				// if !serviceaccount.IsServiceAccountToken(secret, sa) {
-				// 	return false, nil
-				// }
+				glog.V(1).Infof("sacontroller serviceacccount. is aservice account ...")
+				if !serviceaccount.IsServiceAccountToken(secret, sa) {
+					glog.V(1).Infof("sacontroller serviceacccount. is NOT aservice account ...")
+				 	return false, nil
+				 }
+				 glog.V(1).Infof("sacontroller serviceacccount. check account token key ...")
 				if len(secret.Data[v1.ServiceAccountTokenKey]) == 0 {
+					glog.V(1).Infof("sacontroller serviceacccount. NOT check account token key ...")
 					return false, nil
 				}
+				glog.V(1).Infof("sacontroller serviceacccount. validConfig...")
 				validConfig, valid, err := b.getAuthenticatedConfig(sa, string(secret.Data[v1.ServiceAccountTokenKey]))
+					glog.V(1).Infof("sacontroller serviceacccount. validConfig done...")
 				if err != nil {
 					glog.Warningf("error validating API token for %s/%s in secret %s: %v", sa.Name, sa.Namespace, secret.Name, err)
 					// continue watching for good tokens
@@ -170,39 +184,53 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 				}
 				clientConfig = validConfig
 				return true, nil
-
+			*/
 			default:
-				return false, fmt.Errorf("unexpected event type: %v", event.Type)
+				//	return false, fmt.Errorf("unexpected event type: %v", event.Type)
+				return false, nil
 			}
 		})
+
+	glog.V(1).Infof("---- error is %#v", err)
+	err = nil
 	if err != nil {
 		return nil, fmt.Errorf("unable to get token for service account: %v", err)
 	}
-
+	clientConfig = b.ClientConfig
 	return clientConfig, nil
 }
 
 func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.ServiceAccount, error) {
+	glog.V(1).Infof("---- 0.getOrCreateServiceAccountr %s %#v ", b.Namespace, name)
+
 	sa, err := b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})
-	if err == nil {
+	glog.V(1).Infof("---- 0a.getOrCreateServiceAccountr %#v %#v ", sa, err)
+
+	if err == nil && sa==nil {
 		return sa, nil
 	}
+	glog.V(1).Infof("---- 1.getOrCreateServiceAccountr %#v", sa)
 	if !apierrors.IsNotFound(err) {
+		glog.V(1).Infof("---- 1a.getOrCreateServiceAccountr %#v", sa)
+
 		return nil, err
 	}
+
+	glog.V(1).Infof("---- 2.getOrCreateServiceAccountr %#v", sa)
 
 	// Create the namespace if we can't verify it exists.
 	// Tolerate errors, since we don't know whether this component has namespace creation permissions.
 	if _, err := b.CoreClient.Namespaces().Get(b.Namespace, metav1.GetOptions{}); err != nil {
 		b.CoreClient.Namespaces().Create(&v1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: b.Namespace}})
 	}
-
+	glog.V(1).Infof("---- 3.getOrCreateServiceAccountr %#v", sa)
 	// Create the service account
 	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(&v1.ServiceAccount{ObjectMeta: metav1.ObjectMeta{Namespace: b.Namespace, Name: name}})
 	if apierrors.IsAlreadyExists(err) {
 		// If we're racing to init and someone else already created it, re-fetch
 		return b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})
 	}
+	glog.V(1).Infof("---- 4.getOrCreateServiceAccountr %#v", sa)
 	return sa, err
 }
 

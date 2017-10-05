@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/api"
+	// "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"net"
@@ -30,8 +30,8 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
 	// "gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 	// "gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
-	dcv1 "k8s.io/api/datacenter/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// dcv1 "k8s.io/api/datacenter/v1"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/flowcontrol"
 	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
@@ -53,29 +53,6 @@ type VirtletManager struct {
 	// fdManager     tapmanager.FDManager
 	apiclient clientset.Interface
 }
-
-type MockRangeRegistry struct {
-	getCalled bool
-	item      *api.RangeAllocation
-	err       error
-
-	updateCalled bool
-	updated      *api.RangeAllocation
-	updateErr    error
-}
-
-
-func (r *MockRangeRegistry) Get() (*api.RangeAllocation, error) {
-	r.getCalled = true
-	return r.item, r.err
-}
-
-func (r *MockRangeRegistry) CreateOrUpdate(alloc *api.RangeAllocation) error {
-	r.updateCalled = true
-	r.updated = alloc
-	return r.updateErr
-}
-
 
 type VirtletRuntime interface {
 	// Status returns the status of the runtime. An error is returned if the Status
@@ -302,10 +279,11 @@ func validatePodSandboxConfig(config *runtimeapi.PodSandboxConfig) error {
 
 	return nil
 }
+
 func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	for _, vol := range vols {
 		if vol.Id == 0 {
-      return vol.VolumeTarget
+			return vol.VolumeTarget
 		}
 	}
 	return ""
@@ -313,42 +291,19 @@ func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 
 func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
 
-	// var serviceClusterIPRegistry rangeallocation.RangeRegistry
-	// serviceClusterIPRange := new(net.IPNet)
-	// if serviceClusterIPRange.IP == nil {
-	// 	glog.V(4).Infof("service clusterIPRange is missing")
-	// 	return result
-	// }
-	// ServiceClusterIPAllocator := ipallocator.NewAllocatorCIDRRange(serviceClusterIPRange, func(max int, rangeSpec string) allocator.Interface {
-	// 	mock := &MockRangeRegistry{
-	// 		item: &api.RangeAllocation{Range: "192.168.1.0/24"},
-	// 	}
-	// 	serviceClusterIPRegistry = mock
-	// 	mem := allocator.NewAllocationMap(max, rangeSpec)
-	// 	return mem
-	// })
-	// newNetworkAllocatable := NewNetworkAllocatable(time.Duration, serviceClusterIPRange, serviceClusterIPRegistry)
-
-	region := assembly.Region()
-	dc, errorr := m.getDatacenter(region)
-	fmt.Println("    ",dc, errorr)
-	// var ip net.IP
-	// for i := 0; i < len(dc.Networks); i++ {
-	// 	network := m.apiclient.NetworkingV1().Network().Get("0", metav1.GetOptions{})
-	// 	//
-	// 	if assembly.IPType == network.NetworkType {
-	// 		ip, err := newNetworkAllocatable.Allocate(ip)
-	// 		//TODO if got ip here then should append ip related data on assembly lables.
-	// 		//else flip the status of assembly "ip not available"
-	// 	}
-	// }
+	if err := AddVirtualNetworkInAssembly(assembly, m.apiclient); err == nil {
+		//handle error
+		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
+	}
 
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
-	// randCount := rand.Intn(100)
+
 	srcImage := m.getPrimaryVolume(assembly.Volumes)
+
 	if srcImage != "" {
 		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
 	}
+
 	in := &runtimeapi.CreateContainerRequest{
 		PodSandboxId: assembly.Id,
 		Config: &runtimeapi.ContainerConfig{
@@ -397,8 +352,8 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	// }
 
 	var vmId string
+
 	if assembly.Status.Phase == v1.AssemblySucceeded { // AssemblyLaunchable
-		glog.V(4).Infof("i am going to create asssembly virtualmachine: %s", assembly.Name)
 		glog.V(4).Infof("Creating machine in assembly %v", assembly.Name)
 		createRes, err := m.CreateContainer(context.Background(), in)
 		if err != nil {
@@ -410,7 +365,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 		glog.V(4).Infof("skip assembly machine %v for assembly state (%v) ", assembly.Name, assembly.Status.Phase)
 		return
 	}
-	//  vmId = "test-ubuntu-vk"
+
 	glog.V(4).Infof("*******Creating machine *succcess******response*****ContainerId*********** %v", vmId)
 
 	_, err := m.StartContainer(context.Background(), &runtimeapi.StartContainerRequest{ContainerId: vmId})
@@ -418,7 +373,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 		glog.V(4).Infof("starting machine %v in assembly failed (%v) vm id (%v) ", assembly.Name, vmId, err)
 		return
 	}
-	glog.V(4).Infof("*******Creating machine started *succcess************ %v", vmId)
+
 	assembly.Status.Phase = v1.AssemblyRunning
 	data, err := json.Marshal(assembly)
 	if err != nil {
@@ -433,14 +388,6 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 		return
 	}
 	return
-}
-
-func (v *VirtletManager) getDatacenter(id string) (*dcv1.Datacenter, error) {
-	dc, err := v.apiclient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
-	if err != nil {
-		return nil, err
-	}
-	return dc, nil
 }
 
 func (v *VirtletManager) StopPodSandbox(ctx context.Context, in *runtimeapi.StopPodSandboxRequest) (*runtimeapi.StopPodSandboxResponse, error) {

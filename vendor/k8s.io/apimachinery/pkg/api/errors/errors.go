@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	glog "github.com/golang/glog"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -349,6 +350,7 @@ func NewGenericServerResponse(code int, verb string, qualifiedResource schema.Gr
 
 // IsNotFound returns true if the specified error was created by NewNotFound.
 func IsNotFound(err error) bool {
+	glog.V(1).Infof("--- isNOTFound %#v",err)
 	return reasonForError(err) == metav1.StatusReasonNotFound
 }
 
