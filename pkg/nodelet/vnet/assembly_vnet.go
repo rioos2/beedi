@@ -41,8 +41,11 @@ func (am assemblyNetworkManager) MatchAndAdd(assembly *v1.Assembly) (err error) 
 
 			for _, bridge := range network.Bridges {
 				if ip, err := alloc.Allocate(); err != nil {
+					// HandleError
+				} else {
 					assembly.ObjectMeta.Labels[bridge] = ip.String()
 				}
+
 			}
 		}
 	}

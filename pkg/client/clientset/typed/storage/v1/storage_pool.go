@@ -48,7 +48,7 @@ func newStoragePools(c *StorageV1Client) *storagepools {
 func (c *storagepools) Create(storagePool *v1.StoragePool) (result *v1.StoragePool, err error) {
 	result = &v1.StoragePool{}
 	err = c.client.Post().
-		Resource("storagepools").
+		Resource("storagespool").
 		Body(storagePool).
 		Do().
 		Into(result)
@@ -59,7 +59,7 @@ func (c *storagepools) Create(storagePool *v1.StoragePool) (result *v1.StoragePo
 func (c *storagepools) Update(storagePool *v1.StoragePool) (result *v1.StoragePool, err error) {
 	result = &v1.StoragePool{}
 	err = c.client.Put().
-		Resource("storagepools").
+		Resource("storagespool").
 		Name(storagePool.Name).
 		Body(storagePool).
 		Do().
@@ -70,7 +70,7 @@ func (c *storagepools) Update(storagePool *v1.StoragePool) (result *v1.StoragePo
 // Delete takes name of the storagePool and deletes it. Returns an error if one occurs.
 func (c *storagepools) Delete(name string, options *meta_v1.DeleteOptions) error {
 	return c.client.Delete().
-		Resource("storagepools").
+		Resource("storagespool").
 		Name(name).
 		Body(options).
 		Do().
@@ -80,7 +80,7 @@ func (c *storagepools) Delete(name string, options *meta_v1.DeleteOptions) error
 // DeleteCollection deletes a collection of objects.
 func (c *storagepools) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
 	return c.client.Delete().
-		Resource("storagepools").
+		Resource("storagespool").
 		VersionedParams(&listOptions, scheme.ParameterCodec).
 		Body(options).
 		Do().
@@ -91,7 +91,7 @@ func (c *storagepools) DeleteCollection(options *meta_v1.DeleteOptions, listOpti
 func (c *storagepools) Get(name string, options meta_v1.GetOptions) (result *v1.StoragePool, err error) {
 	result = &v1.StoragePool{}
 	err = c.client.Get().
-		Resource("storagepools").
+		Resource("storagespool").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
@@ -103,7 +103,7 @@ func (c *storagepools) Get(name string, options meta_v1.GetOptions) (result *v1.
 func (c *storagepools) List(id string) (result *v1.StoragePoolList, err error) {
 	result = &v1.StoragePoolList{}
 	err = c.client.Get().
-		Resource("storagepools").
+		Resource("storagespool").
 		Name(id).
 		VersionedParams(&meta_v1.ListOptions{}, scheme.ParameterCodec).
 		Do().
@@ -115,7 +115,7 @@ func (c *storagepools) List(id string) (result *v1.StoragePoolList, err error) {
 func (c *storagepools) ListAll(opts meta_v1.ListOptions) (result *v1.StoragePoolList, err error) {
 	result = &v1.StoragePoolList{}
 	err = c.client.Get().
-		Resource("storagepools").
+		Resource("storagespool").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
 		Into(result)
@@ -126,7 +126,7 @@ func (c *storagepools) ListAll(opts meta_v1.ListOptions) (result *v1.StoragePool
 func (c *storagepools) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
 	return c.client.Get().
-		Resource("storagepools").
+		Resource("storagespool").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()
 }
@@ -135,7 +135,7 @@ func (c *storagepools) Watch(opts meta_v1.ListOptions) (watch.Interface, error) 
 func (c *storagepools) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.StoragePool, err error) {
 	result = &v1.StoragePool{}
 	err = c.client.Patch(pt).
-		Resource("storagepools").
+		Resource("storagespool").
 		SubResource(subresources...).
 		Name(name).
 		Body(data).
@@ -150,7 +150,7 @@ func (c *storagepools) Patch(name string, pt types.PatchType, data []byte, subre
 func (c *storagepools) UpdateStatus(storage *v1.StoragePool) (result *v1.StoragePool, err error) {
 	result = &v1.StoragePool{}
 	err = c.client.Put().
-		Resource("storagepools").
+		Resource("storagespool").
 		Name(storage.Id).
 		SubResource("status").
 		Body(storage).

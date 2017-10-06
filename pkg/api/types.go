@@ -540,7 +540,6 @@ const (
 	// load balancing pools of all matching services.
 	AssemblyReady AssemblyConditionType = "Ready"
 	// PodInitialized means that all init containers in the pod have started successfully.
-	AssemblyInitialized AssemblyConditionType = "Initialized"
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	AssemblyReasonUnschedulable = "Unschedulable"

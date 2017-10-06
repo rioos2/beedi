@@ -135,7 +135,7 @@ type StoragePool struct {
 }
 
 type StorageSettings struct {
-	Disks []Disk `json:"disk"`
+	Disks []Disk `json:"disks"`
 }
 
 type Disk struct {

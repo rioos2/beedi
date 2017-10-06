@@ -38,19 +38,20 @@ func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *I
 
 func (c *IPAllocator) Allocate() (net.IP, error) {
 	ip, err := c.alloc.AllocateNext()
-
-	switch err {
-	case ipallocator.ErrAllocated:
-		// cluster IP is duplicate
-		runtime.HandleError(fmt.Errorf("the cluster IP %s was assigned to multiple services; please recreate", ip))
-	case ipallocator.ErrNotInRange:
-		// cluster IP is out of range
-		runtime.HandleError(fmt.Errorf("the cluster IP %s is not within the service CIDR %s; please recreate", ip, c.network))
-	case ipallocator.ErrFull:
-		// somehow we are out of IPs
-		return nil, fmt.Errorf("the service CIDR %v is full; you must widen the CIDR in order to create new services", c.network)
-	default:
-		return nil, fmt.Errorf("unable to allocate cluster IP %s  due to an unknown error, exiting: %v", ip, err)
+  if err != nil {
+		switch err {
+		case ipallocator.ErrAllocated:
+			// cluster IP is duplicate
+			runtime.HandleError(fmt.Errorf("the cluster IP %s was assigned to multiple services; please recreate", ip))
+		case ipallocator.ErrNotInRange:
+			// cluster IP is out of range
+			runtime.HandleError(fmt.Errorf("the cluster IP %s is not within the service CIDR %s; please recreate", ip, c.network))
+		case ipallocator.ErrFull:
+			// somehow we are out of IPs
+			return nil, fmt.Errorf("the service CIDR %v is full; you must widen the CIDR in order to create new services", c.network)
+		default:
+			return nil, fmt.Errorf("unable to allocate cluster IP %s  due to an unknown error, exiting: %v", ip, err)
+		}
 	}
 	return ip, err
 }

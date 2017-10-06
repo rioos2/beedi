@@ -119,7 +119,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 		glog.Errorf("Unable to clone %q node object %#v: %v", kl.nodeName, existingNode, err)
 		return "", false
 	}
-	
+
 	originalNode, ok := clonedNode.(*v1.Node)
 	if !ok || originalNode == nil {
 		glog.Errorf("Unable to cast %q node object %#v to v1.Node", kl.nodeName, clonedNode)
@@ -337,6 +337,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 	// owner_references, capacity, allocatable
 	// nodeTaints := make([]v1.Taint, 0)
 	ownerReferences := make([]metav1.OwnerReference, 0)
+	bridges := make([]v1.Bridge, 0)
 	taint := v1.Taint{
 		Key:    "",
 		Value:  "",
@@ -349,6 +350,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 		APIVersion: "",
 		BlockOwnerDeletion: &trueVar,
 	}
+  bridges = append(bridges, v1.Bridge{BridgeName: "riopriv", BridgeType: "private_ipv4", PhysicalDevice: "eth0"})
 	nodeTaints = append(nodeTaints, taint)
 	ownerReferences = append(ownerReferences, owner_ref)
 	node.Status.Capacity[v1.ResourceStorage] = 	resource.MustParse("0Gi")
@@ -357,6 +359,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 	if len(nodeTaints) > 0 {
 		node.Spec.Taints = nodeTaints
 	}
+	node.Status.NodeInfo.Bridges = bridges
 	return node, nil
 }
 

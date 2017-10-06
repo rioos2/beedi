@@ -445,11 +445,17 @@ func (n *nfsMounter) GrandAccess(hostIP string) error {
 
 
 func (n *nfsMounter) getSourcePath(source string) string {
-	return n.exportPath +  "/" +n.poolId + "/" + ImagePathSuffix  + source
+	return n.exportPath +  "/" +n.poolId + ImagePathSuffix  + source
 }
 
 func (n *nfsMounter) getDestinationPath(dest, id string) string {
-	return n.exportPath +  "/" +n.poolId + "/" + VmPathSuffix  + "/" + id + "/" +  dest
+	exe := exec.New()
+	path :=  n.exportPath +  "/" +n.poolId  + VmPathSuffix  + id + "/"
+	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
+		glog.V(4).Infof("failed create dir %s %v",id, err)
+		return ""
+	}
+	return path +  dest
 }
 
 func (n *nfsMounter) IsExist(source string) error  {

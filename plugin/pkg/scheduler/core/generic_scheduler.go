@@ -19,6 +19,7 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 )
@@ -220,6 +221,18 @@ func findNodesThatFit(
 	}
 	return filtered, failedPredicateMap, nil
 }
+
+func regionFitsOnNode(regions []string, nodes []v1.Node) []v1.Node {
+	var filtered []v1.Node
+	for _, node := range nodes {
+		if slice.ContainsString(regions, node.Id) {
+			filtered = append(filtered, node)
+		}
+	}
+	return filtered
+}
+
+
 
 // Checks whether node with a given name and NodeInfo satisfies all predicateFuncs.
 func assemblyFitsOnNode(assembly *v1.Assembly, meta interface{}, info *schedulercache.NodeInfo, predicateFuncs map[string]algorithm.FitPredicate,

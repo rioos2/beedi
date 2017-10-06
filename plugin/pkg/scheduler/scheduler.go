@@ -243,12 +243,16 @@ func (sched *Scheduler) scheduleOne() {
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		return
 	}
-	if assembly.Status.Phase != v1.AssemblyPending {
+	if assembly.Status.Phase == v1.AssemblyLaunchable {
 		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
 		return
 	}
 glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "green", "", "bold"))
 glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
+if assembly.IsStorageReady() {
+	 glog.V(4).Infof("primary storage for machine (%s) is not ready", assembly.Name)
+	 return
+}
 
 	// Synchronously attempt to find a fit for the assembly.
 	start := time.Now()
