@@ -9,6 +9,7 @@ import (
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/nodelet/client"
 	"gitlab.com/rioos/beedi/pkg/nodelet/datacenter"
 	"gitlab.com/rioos/beedi/pkg/nodelet/storagepool"
@@ -17,6 +18,10 @@ import (
   vol "gitlab.com/rioos/beedi/pkg/volume"
 	"math/rand"
 	"time"
+	"net"
+	"net/http"
+	"strconv"
+	// "net/http/pprof"
 )
 
 type storageContext struct {
@@ -31,10 +36,10 @@ func runStorage(s *options.NodeletServer, stop <-chan struct{}) error {
 	glog.V(4).Infof("==============================================")
 	glog.V(4).Infof("           StorageServer starting....  ")
 	glog.V(4).Infof("==============================================")
-	aranClient, err := getAranClient(s)
-	if err != nil {
-		return fmt.Errorf("failed to get api server client: %v", err)
-	}
+	// aranClient, err := getAranClient(s)
+	// if err != nil {
+	// 	return fmt.Errorf("failed to get api server client: %v", err)
+	// }
 
 	beediconfig, err := clientcmd.BuildConfigFromFlags(s.APIServerList[0], "")
 	if err != nil {
@@ -46,7 +51,10 @@ func runStorage(s *options.NodeletServer, stop <-chan struct{}) error {
 	// Override beediconfig qps/burst settings from flags
 	beediconfig.QPS = float32(s.RioosAPIQPS)
 	beediconfig.Burst = int(s.RioosAPIBurst)
-
+	_, err = clientset.NewForConfig(restclient.AddUserAgent(beediconfig, "storage-server"))
+	if err != nil {
+		glog.Fatalf("Invalid API configuration: %v", err)
+	}
 	clientBuilder := client.SimpleNodeletClientBuilder{beediconfig}
 	// Function to build the rioos client object
 	client := func(serviceAccountName string) clientset.Interface {
@@ -59,20 +67,37 @@ func runStorage(s *options.NodeletServer, stop <-chan struct{}) error {
 	ctx := &storageContext{
 		informerFactory:       sharedInformers,
 		volumePlugins:         ProbeVolumePlugins(),
-		aranClient:            aranClient,
+		aranClient:            clientBuilder.ClientOrDie("storage-server"),
 		isStorage:             s.StorageNode,
 		statusUpdateFrequency: s.NodeStatusUpdateFrequency.Duration,
 	}
-	if s.StorageNode {
-		err = ctx.runStorageController(stop)
-	}
 
-	time.Sleep(wait.Jitter(5*time.Second, 1))
+	// Start the external controller manager server
+	go func() {
+		mux := http.NewServeMux()
+		server := &http.Server{
+			Addr:    net.JoinHostPort(s.Address, strconv.Itoa(int(s.Port))),
+			Handler: mux,
+		}
+		glog.Fatal(server.ListenAndServe())
+	}()
 
-	err = ctx.runDatacenterController(stop)
 
 	sharedInformers.Start(stop)
 
+	if s.StorageNode {
+		err = ctx.runStorageController(stop)
+		glog.V(4).Infof("========runStorage Controller========started============================== %v",err)
+	}
+
+
+
+	err = ctx.runDatacenterController(stop)
+glog.V(4).Infof("==============runDatacenterController================================ %v",err)
+glog.Fatalf("error running controllers: %v", err)
+panic("unreachable")
+glog.V(4).Infof("=============sharedInformers-started=================================")
+ time.Sleep(wait.Jitter(5*time.Second, 1))
 	return nil
 }
 
@@ -93,7 +118,7 @@ func (s *storageContext) runStorageController(stop <-chan struct{}) error {
 }
 
 func (s *storageContext) runDatacenterController(stop <-chan struct{}) error {
-	sps, err := datacenter.NewDatacenterNodeController(
+	dc, err := datacenter.NewDatacenterNodeController(
 		s.informerFactory.Datacenter().V1().Datacenters(),
 		s.volumePlugins,
 		s.aranClient,
@@ -104,7 +129,7 @@ func (s *storageContext) runDatacenterController(stop <-chan struct{}) error {
 		return fmt.Errorf("failed to bootstrap stroage server: %v", err)
 	}
 
-	go sps.Run(stop)
+	go dc.Run(stop)
 
   return nil
 }

@@ -79,6 +79,9 @@ type StorageController struct {
 	storagePoolLister        storagelisters.StoragePoolLister
 	storagePoolListerSynced  cache.InformerSynced
 
+	storageLister        storagelisters.StorageLister
+	storageListerSynced  cache.InformerSynced
+
 	rioClient                 clientset.Interface
 	eventRecorder             record.EventRecorder
 	cloud                     cloudprovider.Interface
@@ -141,7 +144,7 @@ func (ctrl *StorageController) syncStorage(stg *sv1.StoragePool) error {
 	// if !metav1.HasAnnotation(stg.ObjectMeta, annBindCompleted)
 	// 	return ctrl.syncUnboundClaim(stg)
 	// } else {
-	if stg.Status.Phase == "initializing" {
+	if stg.Status.Phase == "pending" {
 			return ctrl.syncBoundStorage(stg)
 	} else if stg.Status.Phase == "StorageSucceded" {
 		return ctrl.updateStorageQuantity(stg)
@@ -188,7 +191,7 @@ func (ctrl *StorageController) syncBoundStorage(stg *sv1.StoragePool) error {
 	// 	}
 
 		glog.V(4).Infof("synchronizing storage[%s]: server mount_path: %s", storagePoolKey(stg), stg.Parameters["mount_path"])
-		if stg != nil && stg.Status.Phase == "initializing" {
+		if stg != nil && stg.Status.Phase == "pending" {
 			glog.V(4).Infof("synchronizing bound PersistentVolumeClaim[%s]: storage is already correctly bound", storagePoolKey(stg))
 			if err := ctrl.bind(stg); err != nil {
 				// Objects not saved, next syncPV or syncClaim will try again

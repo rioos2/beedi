@@ -75,6 +75,16 @@ func (asm *Assembly) Region() string {
   return ""
 }
 
+func (asm *Assembly) IsStorageReady() bool {
+  conds := asm.Status.Conditions
+  for _, cond := range conds {
+    if cond.ConditionType == AssemblyStorageReady && cond.Status == ConditionTrue {
+      return true
+    }
+  }
+  return false
+}
+
 func (af *AssemblyFactory) Region() string {
     if af.Properties != nil  {
       return af.Properties.Region

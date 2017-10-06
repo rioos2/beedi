@@ -12,7 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
   storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storage/v1"
   sv1listers "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
+	// "gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	sv1 "k8s.io/api/storage/v1"
 	v1core "k8s.io/client-go/rioos/typed/core/v1"
@@ -22,6 +22,7 @@ import (
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/nodelet/client"
 	// "gitlab.com/rioos/beedi/pkg/util/clone"
 )
 
@@ -122,13 +123,14 @@ func NewStoragePoolServer(
 
 // Run begins watching and syncing.
 func (sp *StoragePoolServer) Run(stopCh <-chan struct{}) {
+
 	defer utilruntime.HandleCrash()
 	defer sp.queue.ShutDown()
 	defer glog.Infof("Shutting down  assembly controller")
 
 	glog.Infof("Starting storage pool server")
 
-	if !controller.WaitForCacheSync("storagepool", stopCh, sp.storagePoolListerSynced) {
+	if !client.WaitForCacheSync("storagepool", stopCh, sp.storagePoolListerSynced) {
 		return
 	}
 

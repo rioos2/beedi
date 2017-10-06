@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	utilio "gitlab.com/rioos/beedi/pkg/util/io"
 
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
@@ -335,20 +336,47 @@ func (v *VirtualizationTool) addSerialDevicesToDomain(sandboxId, containerName s
 	return nil
 }
 
-func (v *VirtualizationTool) cpContext(vmDir, assemblyId string) error {
+func (v *VirtualizationTool) cpContext(dest, assemblyId string) error {
 	src := "/var/lib/rioos/context/context.sh"
-	dest := vmDir + "/context.sh"
 	err := v.clone(src, dest)
 	if err != nil {
 		return err
 	}
-	cmd := fmt.Sprintf(`sed -i "s/^[ \t]*ASSEMBLY_ID.*/ ASSEMBLY_ID=\"%s\"/" %s`, assemblyId, dest)
-	glog.V(4).Infof("*********cpContext******cmd******************** %s", cmd)
-	_, err = exec.Command("/bin/sh", "-c", cmd).Output()
+
+	lines, err := utilio.ReadLines(dest)
 	if err != nil {
 		return err
 	}
+	for i, line := range lines {
+		if strings.Contains(line, "ASSEMBLY_ID") {
+      lines[i] = fmt.Sprintf(`ASSEMBLY_ID="%s"`, assemblyId)
+			// utilio.RemoveString(lines, line)
+		}
+	}
+
+  err = utilio.WriteLines(lines, dest)
+	if err != nil {
+		return err
+	}
+	// cmd := fmt.Sprintf(`sed -i "s/^[ \t]*ASSEMBLY_ID.*/ ASSEMBLY_ID=\"%s\"/" %s`, assemblyId, dest)
+	// glog.V(4).Infof("*********cpContext******cmd******************** %s", cmd)
+	// _, err = exec.Command("/bin/sh", "-c", cmd).Output()
+	// if err != nil {
+	// 	return err
+	// }
 	return nil
+}
+
+func (v *VirtualizationTool) addLabels(labels map[string]string, contextPath string) error {
+	lines, err := utilio.ReadLines(contextPath)
+	if err != nil {
+		return err
+	}
+	for key, value := range labels {
+    lines = append(lines,fmt.Sprintf(`%s="%s"`,key, value))
+	}
+
+  return utilio.WriteLines(lines, contextPath)
 }
 
 func (v *VirtualizationTool) mkdir(path string) error {
@@ -366,13 +394,14 @@ func (v *VirtualizationTool) mkdir(path string) error {
 }
 
 func (v *VirtualizationTool) createISO(vmdir, assemblyID string) (string, error) {
-	err := v.cpContext(vmdir, assemblyID)
+	contextPath := vmdir + "/context.sh"
+	err := v.cpContext(contextPath, assemblyID)
 	if err != nil {
 		glog.V(4).Infof("************cpContext*****err******* %s", err.Error())
 		return "", err
 	}
 	outPath := vmdir + "/context.iso"
-	contextPath := vmdir + "/context.sh"
+
 	initPath := "/var/lib/rioos/context/init.sh"
 	gulpd := "/var/lib/rioos/context/gulpd"
 	versionPath := "/var/lib/rioos/context/VERSION"

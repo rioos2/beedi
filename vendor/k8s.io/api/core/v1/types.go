@@ -237,7 +237,7 @@ type Volume struct {
 type AssemblyVolume struct {
 	VolumeTarget string  `json:"target"`
 
-	Id int `json:"id"`
+	Id string `json:"id"`
 
 	VolumeType string `json:"volume_type"`
 }
@@ -733,6 +733,8 @@ const (
 
 	AssemblyInitializing AssemblyPhase = "Initializing"
 
+	AssemblyInitialized AssemblyPhase = "Initialized"
+
 	AssemblyLaunchable AssemblyPhase = "AssemblyLaunchable"
 
 )
@@ -749,7 +751,6 @@ const (
 	// load balancing pools of all matching services.
 	AssemblyReady AssemblyConditionType = "Ready"
 	// PodInitialized means that all init containers in the pod have started successfully.
-	AssemblyInitialized AssemblyConditionType = "Initialized"
 
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
@@ -4036,6 +4037,21 @@ type NodeSystemInfo struct {
 	OperatingSystem string `json:"operating_system" protobuf:"bytes,9,opt,name=operatingSystem"`
 	// The Architecture reported by the node
 	Architecture string `json:"architecture" protobuf:"bytes,10,opt,name=architecture"`
+
+	// List of virtual networking bridge that are created by RioOS
+	Bridges []Bridge `json:"bridges"`
+}
+
+// Bridge that is created by RioOS for virtual networking.
+type Bridge struct {
+	// Name of the bridge to be used for virtual networking
+	BridgeName string `json:"bridge_name"`
+
+	// Physical network interface that are connected to this bridge
+	PhysicalDevice string `json:"physical_device"`
+
+	// Configured Which type of network to this bridge
+	BridgeType string `json:"bridge_type"`
 }
 
 // NodeStatus is information about the current status of a node.

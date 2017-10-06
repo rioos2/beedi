@@ -62,7 +62,7 @@ type VirtletRuntime interface {
 	// exited and dead Instances (used for garbage collection).
 	// GetAssemblys(all bool) ([]*Assembly, error)
 	// Syncs the running assembly into the desired assembly.
-	SyncAssembly(assembly *v1.Assembly /*apiAssemblyStatus v1.AssemblyStatus, assemblyStatus *AssemblyStatus,*/, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) AssemblySyncResult
+	SyncAssembly(assembly *v1.Assembly , pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) AssemblySyncResult
 	// // KillAssembly kills all the Instances of a assembly. Assembly may be nil, running assembly must not be.
 	// // TODO(random-liu): Return AssemblySyncResult in KillAssembly.
 	// // gracePeriodOverride if specified allows the caller to override the assembly default grace period.
@@ -167,7 +167,7 @@ func (v *VirtletManager) Serve(addr string) error {
 	go func() {
 		if err := v.server.Serve(ln); err != nil {
 			glog.Errorf("failed to start grpc serve: %v", err)
-			// os.Exit(1)
+			os.Exit(1)
 			return
 		}
 	}()
@@ -282,7 +282,7 @@ func validatePodSandboxConfig(config *runtimeapi.PodSandboxConfig) error {
 
 func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	for _, vol := range vols {
-		if vol.Id == 0 {
+		if vol.Id == "0" {
 			return vol.VolumeTarget
 		}
 	}
@@ -291,6 +291,10 @@ func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 
 func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
 
+  if assembly.IsStorageReady() {
+     glog.V(4).Infof("primary storage is prologing  : %v", assembly.Name)
+		 return
+	}
 	if err := AddVirtualNetworkInAssembly(assembly, m.apiclient); err == nil {
 		//handle error
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
@@ -379,7 +383,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	if err != nil {
 		glog.V(4).Infof("*******asssembly Marshal error************ %v", err)
 	}
-	assembly.IP = "192.168.1.8"
+
 	glog.V(4).Infof("*******asssembly Marshal json************ %v", string(data))
 	_, err = m.apiclient.Core().Assemblys().Update(assembly)
 	if err != nil {

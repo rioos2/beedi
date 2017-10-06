@@ -11,6 +11,9 @@ import (
 
 func AddVirtualNetworkInAssembly(assembly *v1.Assembly, apiclient clientset.Interface) error {
 	vn := vnet.NewVirtualNetwork(assembly.Region(), apiclient)
+	if err := vn.Get(); err != nil {
+		return err
+	}
 	an := vnet.NewAssemblyNetworkManager(vnet.ConvertToAssemblyNetworkMapping(vn, assembly), apiclient)
 	return an.MatchAndAdd(assembly)
 }
