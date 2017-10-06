@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 
-package externalversions
+package informers
 
 import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"

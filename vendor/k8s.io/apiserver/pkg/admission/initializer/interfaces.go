@@ -19,13 +19,13 @@ package initializer
 import (
 	"k8s.io/apiserver/pkg/admission"
 	"k8s.io/apiserver/pkg/authorization/authorizer"
-	"k8s.io/client-go/informers"
-	"k8s.io/client-go/rioos"
+	"gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
 // WantsExternalRioClientSet defines a function which sets external ClientSet for admission plugins that need it
 type WantsExternalRioClientSet interface {
-	SetExternalRioClientSet(rioos.Interface)
+	SetExternalRioClientSet(clientset.Interface)
 	admission.Validator
 }
 

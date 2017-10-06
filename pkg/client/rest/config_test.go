@@ -27,7 +27,7 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/client-go/rioos/scheme"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 
 	"github.com/stretchr/testify/assert"
 )

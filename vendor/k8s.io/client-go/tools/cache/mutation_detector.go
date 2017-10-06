@@ -26,7 +26,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/diff"
-	"k8s.io/client-go/rioos/scheme"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 )
 
 var mutationDetectionEnabled = false

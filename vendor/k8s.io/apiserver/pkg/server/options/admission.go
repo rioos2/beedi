@@ -24,7 +24,7 @@ import (
 	"k8s.io/apiserver/pkg/admission"
 	"k8s.io/apiserver/pkg/admission/initializer"
 	"k8s.io/apiserver/pkg/server"
-	"k8s.io/client-go/rioos"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
 // AdmissionOptions holds the admission options
@@ -69,7 +69,7 @@ func (a *AdmissionOptions) ApplyTo(serverCfg *server.Config, pluginInitializers 
 		return fmt.Errorf("failed to read plugin config: %v", err)
 	}
 
-	clientset, err := rioos.NewForConfig(serverCfg.LoopbackClientConfig)
+	clientset, err := clientset.NewForConfig(serverCfg.LoopbackClientConfig)
 	if err != nil {
 		return err
 	}

@@ -17,7 +17,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apimachinery/pkg/watch"
-	clientset "k8s.io/client-go/rioos"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"k8s.io/client-go/tools/cache"
 )
 

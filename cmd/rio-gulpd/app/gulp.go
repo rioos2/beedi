@@ -28,7 +28,7 @@ import (
 	"k8s.io/client-go/discovery"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1core "k8s.io/client-go/rioos/typed/core/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 	certutil "k8s.io/client-go/util/cert"
