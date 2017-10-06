@@ -50,7 +50,7 @@ import (
 	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	"gitlab.com/rioos/beedi/pkg/client/chaosclient"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 //	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	"gitlab.com/rioos/beedi/pkg/features"

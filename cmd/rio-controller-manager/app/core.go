@@ -22,7 +22,7 @@ func startStorageController(ctx ControllerContext) (bool, error) {
 		VolumePlugins:             ProbeControllerVolumePlugins(ctx.Cloud, ctx.Options.VolumeConfiguration),
 		Cloud:                     ctx.Cloud,
 		ClusterName:               ctx.Options.ClusterName,
-		ClassInformer:             ctx.InformerFactory.Storage().V1().Storages(),
+		ClassInformer:             ctx.InformerFactory.Storage().V1().StoragePools(),
 		EnableDynamicProvisioning: ctx.Options.VolumeConfiguration.EnableDynamicProvisioning,
 	}
 	volumeController, volumeControllerErr := storagecontroller.NewController(params)

@@ -16,7 +16,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 	"k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"

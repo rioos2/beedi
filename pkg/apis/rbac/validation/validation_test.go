@@ -5,7 +5,7 @@ package validation
 import (
 	"testing"
 
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	rbac "k8s.io/api/rbac/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 )

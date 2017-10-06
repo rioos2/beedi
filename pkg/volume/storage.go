@@ -15,6 +15,14 @@ type Connector interface {
   Clone(source, dest, id string) (string, error)
 
 	IsExist(source string) error
+
+	DiskCluster() error
+	// 
+	// CanSupportServer() bool
+	//
+	// CanSupportClient() bool
+
+	GrandAccess(host string) error
 }
 
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	rbac "k8s.io/api/rbac/v1beta1"
 	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	"gitlab.com/rioos/beedi/plugin/pkg/auth/authorizer/rbac/bootstrappolicy"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

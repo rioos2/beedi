@@ -4169,6 +4169,10 @@ const (
 	NodeNetworkUnavailable NodeConditionType = "NetworkUnavailable"
 	// NodeInodePressure means the nodelet is under pressure due to insufficient available inodes.
 	NodeInodePressure NodeConditionType = "InodePressure"
+
+	NodeStorageAccessReady  NodeConditionType = "StoragePermited"
+
+	NodeStorageConnectionReady NodeConditionType = "StorageConnected"
 )
 
 // NodeCondition contains condition information for a node.

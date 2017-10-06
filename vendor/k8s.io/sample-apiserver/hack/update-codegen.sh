@@ -2,13 +2,13 @@
 
 # Copyright (c) 2017 RioCorp Inc.
 #
-# 
-# 
+#
+#
 # You may obtain a copy of the License at
 #
-#     
 #
-# 
+#
+#
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
@@ -43,8 +43,8 @@ wardle/v1alpha1
 INPUT="--input ${INPUT_APIS[@]}"
 CLIENTSET_PATH="--clientset-path k8s.io/sample-apiserver/pkg/client/clientset_generated"
 
-${CLIENTGEN} ${INPUT_BASE} ${INPUT} ${CLIENTSET_PATH} 
-${CLIENTGEN} --clientset-name="clientset" ${INPUT_BASE} --input wardle/v1alpha1 ${CLIENTSET_PATH} 
+${CLIENTGEN} ${INPUT_BASE} ${INPUT} ${CLIENTSET_PATH}
+${CLIENTGEN} --clientset-name="clientset" ${INPUT_BASE} --input wardle/v1alpha1 ${CLIENTSET_PATH}
 
 
 echo "Building lister-gen"
@@ -63,7 +63,7 @@ go build -o "${informergen}" ./cmd/libs/go2idl/informer-gen
 ${informergen} \
   --input-dirs k8s.io/sample-apiserver/pkg/apis/wardle --input-dirs k8s.io/sample-apiserver/pkg/apis/wardle/v1alpha1 \
   --versioned-clientset-package k8s.io/sample-apiserver/pkg/client/clientset_generated/clientset \
-  --internal-clientset-package k8s.io/sample-apiserver/pkg/client/clientset_generated/internalclientset \
+  --internal-clientset-package k8s.io/sample-apiserver/pkg/client/clientset_generated/clientset \
   --listers-package k8s.io/sample-apiserver/pkg/client/listers \
   --output-package k8s.io/sample-apiserver/pkg/client/informers
   "$@"

@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/api"
+	// "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"net"
@@ -17,7 +17,7 @@ import (
 	"github.com/davecgh/go-spew/spew"
 	"github.com/golang/glog"
 	// "github.com/jonboulle/clockwork"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
@@ -30,8 +30,8 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
 	// "gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 	// "gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
-	dcv1 "k8s.io/api/datacenter/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// dcv1 "k8s.io/api/datacenter/v1"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/flowcontrol"
 	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
@@ -291,8 +291,9 @@ func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 
 func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
 
-	if err := AddVirtualNetworkInAssembly(assembly); err == nil {
+	if err := AddVirtualNetworkInAssembly(assembly, m.apiclient); err == nil {
 		//handle error
+		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
 
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)

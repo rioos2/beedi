@@ -32,8 +32,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/helper/qos"
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/quota"
 	"gitlab.com/rioos/beedi/pkg/quota/generic"
 )

@@ -11,7 +11,10 @@ import (
 	// "strings"
   "os"
 	"time"
-
+	"regexp"
+	"strings"
+	"runtime"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
   // "encoding/json"
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
@@ -37,6 +40,7 @@ import (
 	// "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
 
+var RioApiStorageConnectorID string = ""
 // registerWithApiServer registers the node with the cluster master. It is safe
 // to call multiple times, but not concurrently (sps.registrationCompleted is
 // not locked).
@@ -59,15 +63,46 @@ func (sps *StoragePoolServer) registerWithApiServer() {
 			continue
 		}
 
-		glog.Infof("Attempting to register node %s", storage.HostIP)
-		registered := sps.tryRegisterWithApiServer(storage)
-		if registered {
-			glog.Infof("Successfully registered node %s", storage.HostIP)
-			sps.registrationCompleted = true
+		supportedStorages := sps.getSupportedPlugins()
+  	if len(supportedStorages) < 1 {
+			glog.Infof("No storage servers installed... ")
 			return
+		}
+		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
+
+		for _, stgType := range supportedStorages {
+			storage.Name = fmt.Sprintf("%s:%s", storage.HostIP,string(stgType))
+			storage.StorageType = stgType
+			glog.Infof("Attempting to register storage Server %s:%s", storage.HostIP)
+			id, registered := sps.tryRegisterWithApiServer(storage)
+			if registered && id != "" {
+				glog.Infof("Successfully registered node %s", storage.HostIP)
+				sps.registrationCompleted = true
+				sps.apiStorageConnectorId = id
+				RioApiStorageConnectorID = id
+				return
+			}
 		}
 	}
 }
+
+func (sps *StoragePoolServer) getSupportedPlugins() ([]sv1.StorageType) {
+	  plugins := []sv1.StorageType{}
+	  supportedplugins := sps.volumePluginMgr.GetStoragePlugins()
+		for _, pluginName := range supportedplugins {
+			plugin, err := sps.volumePluginMgr.FindStoragePluginByName(pluginName)
+			if err != nil {
+				glog.V(4).Infof("storage server (%s) not installed",pluginName)
+			}
+			support := plugin.CanSupportServer()
+			if  support {
+				plugins = append(plugins, sv1.Type(pluginName))
+			}
+		}
+
+   return plugins
+}
+
 
 // tryRegisterWithApiServer makes an attempt to register the given node with
 // the API server, returning a boolean indicating whether the attempt was
@@ -76,42 +111,43 @@ func (sps *StoragePoolServer) registerWithApiServer() {
 // persistent volumes for the node.  If a node of the same name exists but has
 // a different externalID value, it attempts to delete that node so that a
 // later attempt can recreate it.
-func (sps *StoragePoolServer) tryRegisterWithApiServer(storage *sv1.Storage) bool {
-	_, err := sps.aranClient.StorageV1().Storages().Create(storage)
+func (sps *StoragePoolServer) tryRegisterWithApiServer(storage *sv1.Storage) (string, bool) {
+	resp, err := sps.aranClient.StorageV1().Storages().Create(storage)
 	if err == nil {
-		return true
+		return resp.Id, true
 	}
+
 
 	if !apierrors.IsAlreadyExists(err) {
 		glog.Errorf("Unable to register node %q with API server: %v", sps.hostIP, err)
-		return false
+		return "", false
 	}
 
 	existingSpool, err := sps.aranClient.StorageV1().Storages().Get(string(sps.hostIP), metav1.GetOptions{})
 	if err != nil {
 		glog.Errorf("Unable to register storage_connector %q with API server: error getting existing node: %v", sps.hostIP, err)
-		return false
+		return "", false
 	}
 	if existingSpool == nil {
 		glog.Errorf("Unable to register storage_connector %q with API server: no storage_connector instance returned", sps.hostIP)
-		return false
+		return "", false
 	}
-
+  id := existingSpool.Id
 	clonedSpool, err := conversion.NewCloner().DeepCopy(existingSpool)
 	if err != nil {
 		glog.Errorf("Unable to clone %q storage_connector object %#v: %v", sps.hostIP, existingSpool, err)
-		return false
+		return id, false
 	}
 
 	originalSpool, ok := clonedSpool.(*sv1.Storage)
 	if !ok || originalSpool == nil {
 		glog.Errorf("Unable to cast %q storage_connector object %#v to v1.Storage", sps.hostIP, clonedSpool)
-		return false
+		return id, false
 	}
 
 	if existingSpool.HostIP == storage.HostIP {
 		glog.Infof("StorageConnector %s was previously registered", sps.hostIP)
-   	return true
+   	return id, true
 	}
 
 	glog.Errorf(
@@ -124,7 +160,7 @@ func (sps *StoragePoolServer) tryRegisterWithApiServer(storage *sv1.Storage) boo
 		glog.Infof("Deleted old storage_connector object %q", sps.hostIP)
 	}
 
-	return false
+	return id, false
 }
 
 // initialNode constructs the initial v1.Node for this Nodelet, incorporating node
@@ -210,7 +246,7 @@ func (sps *StoragePoolServer) syncStorageStatus() {
 
 
 func (sps *StoragePoolServer) getNodeStorageServers() {
-  
+
 }
 
 // updateStorageStatus updates node status to master with retries.
@@ -328,93 +364,9 @@ func (sps *StoragePoolServer) setStorageStatusInfo(storage *sv1.Storage) {
 }
 
 func (sps *StoragePoolServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
-	// Note: avoid blindly overwriting the capacity in case opaque
-	//       resources are being advertised.
-	// if storage.Status.Capacity == nil {
-	// 	storage.Status.Capacity = v1.ResourceList{}
-	// }
-  //
-	// // populate GPU capacity.
-	// gpuCapacity := sps.gpuManager.Capacity()
-	// if gpuCapacity != nil {
-	// 	for k, v := range gpuCapacity {
-	// 		node.Status.Capacity[k] = v
-	// 	}
-	// }
-  //
-	// // TODO: Post NotReady if we cannot get MachineInfo from cAdvisor. This needs to start
-	// // cAdvisor locally, e.g. for test-cmd.sh, and in integration test.
-	// info, err := sps.GetCachedMachineInfo()
-	// if err != nil {
-	// 	// TODO(roberthbailey): This is required for test-cmd.sh to pass.
-	// 	// See if the test should be updated instead.
-	// 	node.Status.Capacity[v1.ResourceCPU] = *resource.NewMilliQuantity(0, resource.DecimalSI)
-	// 	node.Status.Capacity[v1.ResourceMemory] = resource.MustParse("0Gi")
-	// 	node.Status.Capacity[v1.ResourcePods] = *resource.NewQuantity(int64(sps.maxPods), resource.DecimalSI)
-	// 	glog.Errorf("Error getting machine info: %v", err)
-	// } else {
-	// 	node.Status.NodeInfo.MachineID = info.MachineID
-	// 	node.Status.NodeInfo.SystemUUID = info.SystemUUID
-  //
-	// 	for rName, rCap := range cadvisor.CapacityFromMachineInfo(info) {
-	// 		node.Status.Capacity[rName] = rCap
-	// 	}
-  //
-	// 	if sps.podsPerCore > 0 {
-	// 		node.Status.Capacity[v1.ResourcePods] = *resource.NewQuantity(
-	// 			int64(math.Min(float64(info.NumCores*sps.podsPerCore), float64(sps.maxPods))), resource.DecimalSI)
-	// 	} else {
-	// 		node.Status.Capacity[v1.ResourcePods] = *resource.NewQuantity(
-	// 			int64(sps.maxPods), resource.DecimalSI)
-	// 	}
-  //
-	// 	if node.Status.NodeInfo.BootID != "" &&
-	// 		node.Status.NodeInfo.BootID != info.BootID {
-	// 		// TODO: This requires a transaction, either both node status is updated
-	// 		// and event is recorded or neither should happen, see issue #6055.
-	// 		sps.recorder.Eventf(sps.nodeRef, v1.EventTypeWarning, events.NodeRebooted,
-	// 			"Node %s has been rebooted, boot id: %s", sps.hostIP, info.BootID)
-	// 	}
-	// 	node.Status.NodeInfo.BootID = info.BootID
-  //
-	// 	if utilfeature.DefaultFeatureGate.Enabled(features.LocalStorageCapacityIsolation) {
-	// 		// TODO: all the node resources should use GetCapacity instead of deriving the
-	// 		// capacity for every node status request
-	// 		initialCapacity := sps.containerManager.GetCapacity()
-	// 		if initialCapacity != nil {
-	// 			node.Status.Capacity[v1.ResourceStorageScratch] = initialCapacity[v1.ResourceStorageScratch]
-	// 			imageCapacity, ok := initialCapacity[v1.ResourceStorageOverlay]
-	// 			if ok {
-	// 				node.Status.Capacity[v1.ResourceStorageOverlay] = imageCapacity
-	// 			}
-	// 		}
-	// 	}
-	// }
-  //
-	// // Set Allocatable.
-	// if node.Status.Allocatable == nil {
-	// 	node.Status.Allocatable = make(v1.ResourceList)
-	// }
-	// // Remove opaque integer resources from allocatable that are no longer
-	// // present in capacity.
-	// for k := range node.Status.Allocatable {
-	// 	_, found := node.Status.Capacity[k]
-	// 	if !found && v1helper.IsOpaqueIntResourceName(k) {
-	// 		delete(node.Status.Allocatable, k)
-	// 	}
-	// }
-	// allocatableReservation := sps.containerManager.GetNodeAllocatableReservation()
-	// for k, v := range node.Status.Capacity {
-	// 	value := *(v.Copy())
-	// 	if res, exists := allocatableReservation[k]; exists {
-	// 		value.Sub(res)
-	// 	}
-	// 	if value.Sign() < 0 {
-	// 		// Negative Allocatable resources don't make sense.
-	// 		value.Set(0)
-	// 	}
-	// 	node.Status.Allocatable[k] = value
-	// }
+   sout, _ := diskInfo()
+	 glog.V(4).Infof("*************setStorage StatusMachineInfo***************  %s",sout)
+	 glog.V(4).Infof("*************setStorage StatusMachineInfo*********lines******  %v",strings.Split(sout,"\n"))
   disks := make([]sv1.Disk, 0)
   disk := sv1.Disk{
     Disk: "/dev/sdb",
@@ -424,7 +376,73 @@ func (sps *StoragePoolServer) setStorageStatusMachineInfo(storage *sv1.Storage) 
   }
   disks = append(disks, disk)
   storage.StorageInfo.Disks = disks
+	// stypes := getStorageTypes()
+	// spc.storageType = stypes[0]
+}
 
+
+func diskInfo() (string, error) {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		sout, err := exe.Command("lsblk").CombinedOutput()
+		if err != nil {
+			glog.V(4).Infof("Required binary lsblk is missing %v",err)
+			return string(sout), err
+		}
+		return string(sout), nil
+	case "darwin":
+		sout, err := exe.Command("lsblk").CombinedOutput()
+		if err != nil {
+			glog.V(4).Infof("Required binary lsblk is missing %v",err)
+			return string(sout), err
+		}
+		return string(sout), nil
+	}
+	return "", fmt.Errorf("unsupported distro system")
+}
+
+func parselsblk(lines []string) []sv1.Disk {
+	blk := []sv1.Disk{}
+	reg, err := regexp.Compile("[^A-Za-z0-9]+")
+	if err != nil {
+		fmt.Println(err)
+	}
+	reg2, err := regexp.Compile("[^-A-Za-z0-9]+")
+	if err != nil {
+		fmt.Println(err)
+	}
+	for _, line := range lines {
+		chunks := strings.Fields(line)
+		if len(chunks) > 5 && chunks[0] != "NAME"{
+			d := sv1.Disk{}
+			switch len(chunks) {
+			case 6:
+				a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
+				d.Disk = a
+				d.Size = chunks[3]
+				d.Type = chunks[5]
+				d.Point = ""
+			case 7:
+				if chunks[6] == "lvm" {
+					a := strings.TrimSpace(reg2.ReplaceAllString(chunks[0], ""))
+					d.Disk = a
+					d.Size = chunks[4]
+					d.Type = chunks[6]
+					d.Point = ""
+				} else {
+					a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
+					d.Disk = a
+					d.Size = chunks[3]
+					d.Type = chunks[5]
+					d.Point = chunks[6]
+				}
+
+			}
+			blk = append(blk, d)
+		}
+	}
+	return blk
 }
 
 
@@ -442,11 +460,19 @@ func (sps *StoragePoolServer) defaultStorageStatusFuncs() []func(*sv1.Storage) e
 		sps.setStorageAddress,
 		withoutError(sps.setStorageStatusInfo),
 		// withoutError(sps.setNodeMemoryPressureCondition),
-		// withoutError(sps.setNodeDiskPressureCondition),
+		// withoutError(sps.setStorageType),
 		withoutError(sps.setStorageReadyCondition),
 		// withoutError(sps.setNodeVolumesInUseStatus),
-	}
+
 }
+}
+
+// // have to find based on which storage server packages installed in that storage node
+// func (sps *StoragePoolServer) getStorageTypes() []sv1.StorageType {
+// 	types := make([]sv1.StorageType, 0)
+// 	types = append(types, sv1.StorageNFS)
+// 	return types
+// }
 
 // setNodeStatus fills in the Status fields of the given Node, overwriting
 // any fields that are currently set.
@@ -512,119 +538,3 @@ func (sps *StoragePoolServer) setStorageReadyCondition(storage *sv1.Storage) {
   }
   storage.Status.Conditions = append(storage.Status.Conditions, newNodeReadyCondition)
 }
-
-// // setNodeMemoryPressureCondition for the node.
-// // TODO: this needs to move somewhere centralized...
-// func (sps *Nodelet) setNodeMemoryPressureCondition(node *v1.Node) {
-// 	currentTime := metav1.NewTime(sps.clock.Now())
-// 	var condition *v1.NodeCondition
-//
-// 	// Check if NodeMemoryPressure condition already exists and if it does, just pick it up for update.
-// 	for i := range node.Status.Conditions {
-// 		if node.Status.Conditions[i].Type == v1.NodeMemoryPressure {
-// 			condition = &node.Status.Conditions[i]
-// 		}
-// 	}
-//
-// 	newCondition := false
-// 	// If the NodeMemoryPressure condition doesn't exist, create one
-// 	if condition == nil {
-// 		condition = &v1.NodeCondition{
-// 			Type:   v1.NodeMemoryPressure,
-// 			Status: v1.ConditionUnknown,
-// 		}
-// 		// cannot be appended to node.Status.Conditions here because it gets
-// 		// copied to the slice. So if we append to the slice here none of the
-// 		// updates we make below are reflected in the slice.
-// 		newCondition = true
-// 	}
-//
-// 	// Update the heartbeat time
-// 	condition.LastHeartbeatTime = currentTime
-//
-// 	// Note: The conditions below take care of the case when a new NodeMemoryPressure condition is
-// 	// created and as well as the case when the condition already exists. When a new condition
-// 	// is created its status is set to v1.ConditionUnknown which matches either
-// 	// condition.Status != v1.ConditionTrue or
-// 	// condition.Status != v1.ConditionFalse in the conditions below depending on whether
-// 	// the nodelet is under memory pressure or not.
-// 	if sps.evictionManager.IsUnderMemoryPressure() {
-// 		if condition.Status != v1.ConditionTrue {
-// 			condition.Status = v1.ConditionTrue
-// 			condition.Reason = "NodeletHasInsufficientMemory"
-// 			condition.Message = "nodelet has insufficient memory available"
-// 			condition.LastTransitionTime = currentTime
-// 			sps.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasInsufficientMemory")
-// 		}
-// 	} else {
-// 		if condition.Status != v1.ConditionFalse {
-// 			condition.Status = v1.ConditionFalse
-// 			condition.Reason = "NodeletHasSufficientMemory"
-// 			condition.Message = "nodelet has sufficient memory available"
-// 			condition.LastTransitionTime = currentTime
-// 			sps.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasSufficientMemory")
-// 		}
-// 	}
-//
-// 	if newCondition {
-// 		node.Status.Conditions = append(node.Status.Conditions, *condition)
-// 	}
-// }
-//
-// // setNodeDiskPressureCondition for the node.
-// // TODO: this needs to move somewhere centralized...
-// func (sps *Nodelet) setNodeDiskPressureCondition(node *v1.Node) {
-// 	currentTime := metav1.NewTime(sps.clock.Now())
-// 	var condition *v1.NodeCondition
-//
-// 	// Check if NodeDiskPressure condition already exists and if it does, just pick it up for update.
-// 	for i := range node.Status.Conditions {
-// 		if node.Status.Conditions[i].Type == v1.NodeDiskPressure {
-// 			condition = &node.Status.Conditions[i]
-// 		}
-// 	}
-//
-// 	newCondition := false
-// 	// If the NodeDiskPressure condition doesn't exist, create one
-// 	if condition == nil {
-// 		condition = &v1.NodeCondition{
-// 			Type:   v1.NodeDiskPressure,
-// 			Status: v1.ConditionUnknown,
-// 		}
-// 		// cannot be appended to node.Status.Conditions here because it gets
-// 		// copied to the slice. So if we append to the slice here none of the
-// 		// updates we make below are reflected in the slice.
-// 		newCondition = true
-// 	}
-//
-// 	// Update the heartbeat time
-// 	condition.LastHeartbeatTime = currentTime
-//
-// 	// Note: The conditions below take care of the case when a new NodeDiskPressure condition is
-// 	// created and as well as the case when the condition already exists. When a new condition
-// 	// is created its status is set to v1.ConditionUnknown which matches either
-// 	// condition.Status != v1.ConditionTrue or
-// 	// condition.Status != v1.ConditionFalse in the conditions below depending on whether
-// 	// the nodelet is under disk pressure or not.
-// 	if sps.evictionManager.IsUnderDiskPressure() {
-// 		if condition.Status != v1.ConditionTrue {
-// 			condition.Status = v1.ConditionTrue
-// 			condition.Reason = "NodeletHasDiskPressure"
-// 			condition.Message = "nodelet has disk pressure"
-// 			condition.LastTransitionTime = currentTime
-// 			sps.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasDiskPressure")
-// 		}
-// 	} else {
-// 		if condition.Status != v1.ConditionFalse {
-// 			condition.Status = v1.ConditionFalse
-// 			condition.Reason = "NodeletHasNoDiskPressure"
-// 			condition.Message = "nodelet has no disk pressure"
-// 			condition.LastTransitionTime = currentTime
-// 			sps.recordNodeStatusEvent(v1.EventTypeNormal, "NodeHasNoDiskPressure")
-// 		}
-// 	}
-//
-// 	if newCondition {
-// 		node.Status.Conditions = append(node.Status.Conditions, *condition)
-// 	}
-// }

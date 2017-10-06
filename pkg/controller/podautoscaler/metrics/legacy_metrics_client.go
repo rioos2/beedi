@@ -12,8 +12,8 @@ import (
 	heapster "k8s.io/heapster/metrics/api/v1/types"
 	metricsapi "k8s.io/metrics/pkg/apis/metrics/v1alpha1"
 
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 //	autoscaling "k8s.io/api/autoscaling/v2"
 	"k8s.io/api/core/v1"
 	clientgov1 "k8s.io/api/core/v1"

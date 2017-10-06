@@ -14,7 +14,7 @@ import (
 	// "k8s.io/apimachinery/pkg/types"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apimachinery/pkg/util/validation"
-	// "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	// "gitlab.com/rioos/beedi/pkg/client/clientset"
 	sv1 "k8s.io/api/storage/v1"
 )
 

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	clientsetfake "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/fake"
+	clientsetfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	_ "gitlab.com/rioos/beedi/pkg/api/install"

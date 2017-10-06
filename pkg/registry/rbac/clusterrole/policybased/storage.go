@@ -4,7 +4,7 @@
 package policybased
 
 import (
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	rbac "k8s.io/api/rbac/v1beta1"
 	rbacregistry "gitlab.com/rioos/beedi/pkg/registry/rbac"
 	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	"k8s.io/apimachinery/pkg/api/errors"

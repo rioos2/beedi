@@ -24,8 +24,8 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/pkg/api"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/core/internalversion"
-	listers "gitlab.com/rioos/beedi/pkg/client/listers/core/internalversion"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	listers "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 )
 

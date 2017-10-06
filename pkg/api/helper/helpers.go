@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/conversion"
@@ -193,6 +194,12 @@ func IsIntegerResourceName(str string) bool {
 // this function aims to check if the service's ClusterIP is set or not
 // the objective is not to perform validation here
 func IsServiceIPSet(service *api.Service) bool {
+	return service.Spec.ClusterIP != api.ClusterIPNone && service.Spec.ClusterIP != ""
+}
+
+// this function aims to check if the service's ClusterIP is set or not
+// the objective is not to perform validation here
+func IsServiceIpSet(service *corev1.Service) bool {
 	return service.Spec.ClusterIP != api.ClusterIPNone && service.Spec.ClusterIP != ""
 }
 

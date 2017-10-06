@@ -3,8 +3,8 @@
 package reconciliation
 
 import (
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/rbac/internalversion"
+	rbac "k8s.io/api/rbac/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -45,7 +45,7 @@ func (o ClusterRoleRuleOwner) SetRules(in []rbac.PolicyRule) {
 }
 
 type ClusterRoleModifier struct {
-	Client internalversion.ClusterRoleInterface
+	Client v1beta1.ClusterRoleInterface
 }
 
 func (c ClusterRoleModifier) Get(namespace, name string) (RuleOwner, error) {

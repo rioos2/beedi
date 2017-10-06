@@ -54,15 +54,15 @@ build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd #
 
 clean: _go_clean _out_dir_clean
 
-nodelet: _rio_nodelet
+nodelet: _go_clean _rio_nodelet
 
-controller: _rio_magudi
+controller: _go_clean _rio_magudi
 
-scheduler: _rio_scheduler
+scheduler: _go_clean  _rio_scheduler
 
-executer: _rio_beedi
+executer: _go_clean _rio_beedi
 
-gulp: _rio_gulpd
+gulp: _go_clean _rio_gulpd
 
 # It does not support GOPATH with multiple paths.
 check-path:
@@ -104,6 +104,7 @@ _out_dir:
 	$(MKDIR_P) $(OUT_DIR)
 
 _out_dir_clean:
+	rm -rf ~/.go
 	$(RM_DIR) $(OUT_DIR)
 
 _rio_beedi:

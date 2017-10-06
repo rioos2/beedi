@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	batchv1 "k8s.io/api/batch/v1"
 	batchv2 "k8s.io/api/batch/v2"
 	"k8s.io/api/core/v1"

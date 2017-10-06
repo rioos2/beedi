@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	fakecorev1 "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1/fake"
+	fakecorev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1/fake"
 	rl "gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"

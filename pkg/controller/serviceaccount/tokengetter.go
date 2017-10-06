@@ -9,7 +9,7 @@ import (
 	"k8s.io/apiserver/pkg/registry/generic"
 	"k8s.io/apiserver/pkg/storage/storagebackend"
 //	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/registry/core/secret"
 	secretstore "gitlab.com/rioos/beedi/pkg/registry/core/secret/storage"
 	serviceaccountregistry "gitlab.com/rioos/beedi/pkg/registry/core/serviceaccount"

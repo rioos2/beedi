@@ -16,7 +16,7 @@ import (
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"k8s.io/api/core/v1"

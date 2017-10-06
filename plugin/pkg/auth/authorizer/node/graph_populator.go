@@ -6,7 +6,7 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/internalversion/core/internalversion"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	"k8s.io/client-go/tools/cache"
 )
 

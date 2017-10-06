@@ -3,7 +3,7 @@
 package vnet
 
 import (
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	dcv1 "k8s.io/api/datacenter/v1"
 	"k8s.io/api/networking/v1"

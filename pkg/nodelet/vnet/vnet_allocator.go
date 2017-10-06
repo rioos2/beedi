@@ -9,7 +9,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
 
 )
