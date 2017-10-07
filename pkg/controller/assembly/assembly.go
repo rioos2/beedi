@@ -227,7 +227,7 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 				Message: "error creating vm storage",
 				Reason: err.Error(),
 			}
-			ac.removeCondition(assembly, v1.AssemblyStorageReady)
+			assembly.RemoveOldCondition(v1.AssemblyStorageReady)
       if err := ac.UpdateAssemblyConditionStatus(assembly, cond); err != nil {
 			  glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",assembly.Name, cond.ConditionType, err)
 				return err
@@ -253,7 +253,7 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 			Message: "Assembly storage created",
 			Reason: "Storage Available",
 		}
-		ac.removeCondition(assembly, v1.AssemblyStorageReady)
+		assembly.RemoveOldCondition(v1.AssemblyStorageReady)
 		err = ac.UpdateAssemblyConditionStatus(assembly, cond)
 		if err != nil {
 			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",assembly.Name, cond.ConditionType, err)
@@ -267,16 +267,6 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 	}
 
 	return nil
-}
-
-func (ac *AssemblyController) removeCondition(assembly *v1.Assembly, asmCond v1.AssemblyConditionType) {
-	copyCond := make([]v1.AssemblyCondition, 0)
-	for _, c := range assembly.Status.Conditions {
-   if c.ConditionType != asmCond {
-     copyCond = append(copyCond, c)
-	 }
-	}
-	assembly.Status.Conditions = copyCond
 }
 
 func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (string , error) {

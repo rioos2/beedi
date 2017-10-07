@@ -108,6 +108,18 @@ func (asm *Assembly) IsContainer() bool {
   return false
 }
 
+func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
+	copyCond := make([]AssemblyCondition, 0)
+	for _, c := range ac.Status.Conditions {
+   if c.ConditionType != asmCond {
+     copyCond = append(copyCond, c)
+	 }
+	}
+	ac.Status.Conditions = copyCond
+}
+
+
+
 func (af *AssemblyFactory) Domain() string {
     if af.Properties != nil && af.Properties.Domain != "" {
       return "." + af.Properties.Domain

@@ -98,9 +98,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/oom"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
   // riolib "gitlab.com/rioos/beedi/pkg/nodelet/virtualmachine/libvirt"
-	// vm "gitlab.com/rioos/beedi/pkg/nodelet/virtualmachine"
+	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
@@ -257,6 +257,7 @@ type NodeletDeps struct {
 	Recorder           record.EventRecorder
 	Writer             nodeio.Writer
 	VolumePlugins      []volume.VolumePlugin
+	BridgePlugins      []bridge.BridgePlugin
 	TLSOptions         *server.TLSOptions
 
 	AssemblyConfig          *config.AssemblyConfig
@@ -716,19 +717,19 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
-		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nodeDeps.RioClient)
-		if err != nil {
-			glog.Errorf("Initializing server failed: %v", err)
-			os.Exit(1)
-			// return nil, err
-		}
-		glog.V(1).Infof("Starting server on socket %s", listen)
-		if err = server.Serve(listen); err != nil {
-			glog.Errorf("Serving failed: %v", err)
-			os.Exit(1)
-			// return nil, err
-		}
-		nlet.machineRuntime = server
+		// server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nodeDeps.RioClient)
+		// if err != nil {
+		// 	glog.Errorf("Initializing server failed: %v", err)
+		// 	os.Exit(1)
+		// 	// return nil, err
+		// }
+		// glog.V(1).Infof("Starting server on socket %s", listen)
+		// if err = server.Serve(listen); err != nil {
+		// 	glog.Errorf("Serving failed: %v", err)
+		// 	os.Exit(1)
+		// 	// return nil, err
+		// }
+		// nlet.machineRuntime = server
 
 	} else {
 		// rkt uses the legacy, non-CRI, integration. Configure it the old way.
@@ -787,15 +788,21 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nlet.statusManager = status.NewManager(nlet.rioClient, nlet.podManager, nlet)
 	if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && nodeDeps.TLSOptions != nil {
 		var ips []net.IP
+		var mapIPs map[string][]net.IP
 		cfgAddress := net.ParseIP(nodeCfg.Address)
 		if cfgAddress == nil || cfgAddress.IsUnspecified() {
 			if localIPs, err := allLocalIPsWithoutLoopback(); err != nil {
 				return nil, err
 			} else {
-				ips = localIPs
+				mapIPs = localIPs
 			}
 		} else {
 			ips = []net.IP{cfgAddress}
+		}
+		if len(mapIPs) > 0 {
+       for _, ipset := range mapIPs {
+          ips = append(ips, ipset...)
+			 }
 		}
 		ips = append(ips, cloudIPs...)
 		names := append([]string{nlet.GetHostname(), hostnameOverride}, cloudNames...)
@@ -820,6 +827,12 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 
 	nlet.volumePluginMgr, err =
 		NewInitializedVolumePluginMgr(nlet, secretManager, configMapManager, nodeDeps.VolumePlugins)
+
+	if err != nil {
+		return nil, err
+	}
+
+	nlet.bridgePluginMgr, err =	NewInitializedBridgePluginMgr(nlet, nodeDeps.BridgePlugins)
 	if err != nil {
 		return nil, err
 	}
@@ -999,6 +1012,8 @@ type Nodelet struct {
 
 	// Volume plugins.
 	volumePluginMgr *volume.VolumePluginMgr
+
+	bridgePluginMgr *bridge.BridgeManager
 
 	// Network plugin.
 	networkPlugin network.NetworkPlugin
@@ -1255,13 +1270,14 @@ func initializeServerCertificateManager(rioClient clientset.Interface, nodeCfg *
 	})
 }
 
-func allLocalIPsWithoutLoopback() ([]net.IP, error) {
+func allLocalIPsWithoutLoopback() (map[string][]net.IP, error) {
 	interfaces, err := net.Interfaces()
 	if err != nil {
 		return nil, fmt.Errorf("could not list network interfaces: %v", err)
 	}
-	var ips []net.IP
+  var ipsmap map[string][]net.IP
 	for _, i := range interfaces {
+		var ips []net.IP
 		addresses, err := i.Addrs()
 		if err != nil {
 			return nil, fmt.Errorf("could not list the addresses for network interface %v: %v\n", i, err)
@@ -1274,8 +1290,11 @@ func allLocalIPsWithoutLoopback() ([]net.IP, error) {
 				}
 			}
 		}
+		if len(ips) > 0 {
+ 			ipsmap[i.Name] = ips
+		}
 	}
-	return ips, nil
+	return ipsmap, nil
 }
 
 // setupDataDirs creates:
@@ -1426,7 +1445,7 @@ func (kl *Nodelet) Run(updates <-chan nodetypes.AssemblyUpdate) {
 		go wait.Until(kl.syncNodeStatus, kl.nodeStatusUpdateFrequency, wait.NeverStop)
 	}
 	go wait.Until(kl.syncNetworkStatus, 30*time.Second, wait.NeverStop)
-	
+
 	go wait.Until(kl.updateRuntimeUp, 5*time.Second, wait.NeverStop)
 
 	// Start loop to sync iptables util rules

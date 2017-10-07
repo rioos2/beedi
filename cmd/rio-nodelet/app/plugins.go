@@ -8,6 +8,7 @@ import (
 	// Volume plugins
 	"gitlab.com/rioos/beedi/pkg/volume"
   "gitlab.com/rioos/beedi/pkg/volume/nfs"
+	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	// "gitlab.com/rioos/beedi/pkg/volume/iscsi"
 	// "gitlab.com/rioos/beedi/pkg/volume/local"
 	// "gitlab.com/rioos/beedi/pkg/volume/rbd"
@@ -36,22 +37,13 @@ func ProbeVolumePlugins() []volume.VolumePlugin {
 	return allPlugins
 }
 
-// // ProbeNetworkPlugins collects all compiled-in plugins
-// func ProbeNetworkPlugins(pluginDir, cniConfDir, cniBinDir string) []network.NetworkPlugin {
-// 	allPlugins := []network.NetworkPlugin{}
-//
-// 	// for backwards-compat, allow pluginDir as a source of CNI config files
-// 	if cniConfDir == "" {
-// 		cniConfDir = pluginDir
-// 	}
-//
-// 	binDir := cniBinDir
-// 	if binDir == "" {
-// 		binDir = pluginDir
-// 	}
-// 	// for each existing plugin, add to the list
-// 	allPlugins = append(allPlugins, cni.ProbeNetworkPlugins(cniConfDir, binDir)...)
-// 	allPlugins = append(allPlugins, rionet.NewPlugin(binDir))
-//
-// 	return allPlugins
-// }
+// ProbeBridgePlugins collects all compiled-in plugins
+func ProbeBridgePlugins() []bridge.BridgePlugin {
+	allPlugins := []bridge.BridgePlugin{}
+
+	// for each existing plugin, add to the list
+	allPlugins = append(allPlugins, bridge.ProbeLinuxBridgePlugin())
+	allPlugins = append(allPlugins, bridge.ProbeOVSBridgePlugin()) // OpenVSwitch 
+
+	return allPlugins
+}

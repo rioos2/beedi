@@ -37,8 +37,7 @@ func main() {
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()
-	version.SetVersion(vers, pkg)
-	version.SetGitCommit(commit)
+	version.Set(vers, pkg,commit)
 	verflag.PrintAndExitIfRequested()
   glog.Infof("%s",beautify.Logo(pkg))
 	if s.ExperimentalDockershim {

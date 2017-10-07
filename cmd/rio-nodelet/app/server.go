@@ -153,7 +153,8 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 		OOMAdjuster:        oom.NewOOMAdjuster(),
 		OSInterface:        riocontainer.RealOS{},
 		Writer:             writer,
-//		VolumePlugins:      ProbeVolumePlugins(s.VolumePluginDir),
+		VolumePlugins:      ProbeVolumePlugins(),
+		BridgePlugins:      ProbeBridgePlugins(),
 		TLSOptions:         tlsOptions,
 	}, nil
 }

@@ -4052,6 +4052,8 @@ type Bridge struct {
 
 	// Configured Which type of network to this bridge
 	BridgeType string `json:"bridge_type"`
+
+	NetworkTypes string `json:"network_type"`
 }
 
 // NodeStatus is information about the current status of a node.
@@ -4185,6 +4187,8 @@ const (
 	NodeNetworkUnavailable NodeConditionType = "NetworkUnavailable"
 	// NodeInodePressure means the nodelet is under pressure due to insufficient available inodes.
 	NodeInodePressure NodeConditionType = "InodePressure"
+
+	NodeNetworkReady NodeConditionType = "NetworkReady"
 
 	NodeStorageAccessReady  NodeConditionType = "StoragePermited"
 
