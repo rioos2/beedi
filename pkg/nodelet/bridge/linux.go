@@ -65,25 +65,6 @@ func (l *linuxBridge) GetBridges() ([]v1.Bridge, error) {
   return l.parseBridges(strings.Split(string(sout), "\n")), nil
 }
 
-// func (l *linuxBridge) bridgeNet(name string) []string {
-//   exe := exec.New()
-//   switch runtime.GOOS {
-//   case "linux":
-//     if sout, err := exe.Command("/sbin/ifconfig", name).CombinedOutput(); err != nil {
-//       glog.V(4).Infof("Bridge show error : %v",err)
-//       return brs
-//     }
-//   }
-// }
-
-// func (l *linuxBridge) findBridgeNet(brs []v1.Bridge) []v1.Bridge {
-//   newbrs := make([]v1.Bridge, 0)
-//   for _, br := range brs {
-//
-//   }
-//   return newbrs
-// }
-
 func (l *linuxBridge) parseBridges(lines []string) []v1.Bridge {
   brs := make([]v1.Bridge, 0)
   for _, line := range lines {
