@@ -4053,7 +4053,7 @@ type Bridge struct {
 	// Configured Which type of network to this bridge
 	BridgeType string `json:"bridge_type"`
 
-	NetworkTypes string `json:"network_type"`
+	NetworkType string `json:"network_type"`
 }
 
 // NodeStatus is information about the current status of a node.

@@ -41,9 +41,9 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
       finalBridges = append(finalBridges, bridges...)
     }
   }
-  mapIPs, err := allLocalIPsWithoutLoopback()
-  for name, bridge := range finalBridges {
-    if ips, ok := mapIPs[name]; ok {
+  mapIPs, _ := allLocalIPsWithoutLoopback()
+  for _, bridge := range finalBridges {
+    if ips, ok := mapIPs[bridge.BridgeName]; ok {
       bridge.NetworkType = findNetworkType(ips)
     }
   }
@@ -62,20 +62,23 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
   node.Status.Conditions = append(node.Status.Conditions, cond)
 }
 
-func findNetworkType(ips []net.IP) []string {
+func findNetworkType(ips []net.IP) string {
   // var iptypes []string
-  if ip4 := ipnet.IP.To4(); ip4 != nil {
-  if ip4[0] == 192 || ip4[0] == 10 || ip4[0] == 172 {
-      iptypes = append(iptypes, networking.NetworkPrivateIPv4)
-      return networking.NetworkPrivateIPv4
-  } else {
-      // iptypes = append(iptypes, networking.NetworkPublicIPv4)
-      return networking.NetworkPublicIPv4
-  }
-  } else {
-      // have to fix for ipv6
-      // iptypes = append(iptypes, networking.NetworkPrivateIPv6)
-      return networking.NetworkPrivateIPv6
+  for _, ip := range ips {
+    if ip4 := ip.To4(); ip4 != nil {
+    if ip4[0] == 192 || ip4[0] == 10 || ip4[0] == 172 {
+        // iptypes = append(iptypes, networking.NetworkPrivateIPv4)
+        return networking.NetworkPrivateIPv4
+    } else {
+        // iptypes = append(iptypes, networking.NetworkPublicIPv4)
+        return networking.NetworkPublicIPv4
+    }
+    } else {
+        // have to fix for ipv6
+        // iptypes = append(iptypes, networking.NetworkPrivateIPv6)
+        return networking.NetworkPrivateIPv6
+    }
+
   }
 
   return ""

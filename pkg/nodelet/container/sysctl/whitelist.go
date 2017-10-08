@@ -19,11 +19,10 @@ package sysctl
 import (
 	"fmt"
 	"strings"
-
+  "regexp"
 	"k8s.io/api/core/v1"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-	"gitlab.com/rioos/beedi/pkg/api/validation"
-	extvalidation "gitlab.com/rioos/beedi/pkg/apis/extensions/validation"
+	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 )
 
@@ -73,11 +72,11 @@ func NewWhitelist(patterns []string, annotationKey string) (*patternWhitelist, e
 	}
 
 	for _, s := range patterns {
-		if !extvalidation.IsValidSysctlPattern(s) {
+		if !IsValidSysctlPattern(s) {
 			return nil, fmt.Errorf("sysctl %q must have at most %d characters and match regex %s",
 				s,
-				validation.SysctlMaxLength,
-				extvalidation.SysctlPatternFmt,
+				apivalidation.SysctlMaxLength,
+				SysctlPatternFmt,
 			)
 		}
 		if strings.HasSuffix(s, "*") {
@@ -96,6 +95,18 @@ func NewWhitelist(patterns []string, annotationKey string) (*patternWhitelist, e
 		}
 	}
 	return w, nil
+}
+
+const sysctlPatternSegmentFmt string = "([a-z0-9][-_a-z0-9]*)?[a-z0-9*]"
+const SysctlPatternFmt string = "(" + apivalidation.SysctlSegmentFmt + "\\.)*" + sysctlPatternSegmentFmt
+
+var sysctlPatternRegexp = regexp.MustCompile("^" + SysctlPatternFmt + "$")
+
+func IsValidSysctlPattern(name string) bool {
+	if len(name) > apivalidation.SysctlMaxLength {
+		return false
+	}
+	return sysctlPatternRegexp.MatchString(name)
 }
 
 // validateSysctl checks that a sysctl is whitelisted because it is known

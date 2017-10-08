@@ -37,7 +37,7 @@ import (
 	certificatesclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	"k8s.io/client-go/tools/cache"
 	certutil "k8s.io/client-go/util/cert"
-	certhelper "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
+	certhelper "k8s.io/api/certificates/v1beta1"
 )
 
 // RequestNodeCertificate will create a certificate signing request for a node

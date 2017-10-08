@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package testing
-
+/*
 import (
 	"fmt"
 	"reflect"
@@ -26,7 +26,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	"gitlab.com/rioos/beedi/pkg/apis/batch"
 	"gitlab.com/rioos/beedi/pkg/apis/certificates"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	extensions "k8s.io/api/extensions/v1beta1"
 	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/apis/policy"
 	"gitlab.com/rioos/beedi/pkg/apis/rbac"
@@ -382,7 +382,7 @@ func coreFuncs(t apitesting.TestingCommon) []interface{} {
 		},
 		func(s *api.Secret, c fuzz.Continue) {
 			c.FuzzNoCustom(s) // fuzz self without calling this function again
-			/*MEGAMSECRET*/
+			// MEGAMSECRET
 			//s.Type = api.SecretTypeOpaque
 		},
 		func(r *api.RBDVolumeSource, c fuzz.Continue) {
@@ -754,3 +754,4 @@ func newBool(val bool) *bool {
 	*p = val
 	return p
 }
+*/
