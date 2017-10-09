@@ -54,9 +54,9 @@ func Set(version, pkg, commit string) {
 
 func setVersion(version, pkg string) {
 	if pkg != "" {
-			gitVersion =  pkg + "-" + version
+			gitVersion =  pkg  + "-" + version
 	} else {
-			gitVersion = "RioBeedi-" + version
+			gitVersion = "RioBeedi" + "-" + version
 	}
 }
 

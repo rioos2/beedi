@@ -44,7 +44,7 @@ import (
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-//	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
+	// componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientcertificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -180,6 +180,8 @@ const (
 	listen = "/run/virtlet.sock"
 	// cniPluginsDir = "/opt/cni/bin"
 	// cniConfigsDir =  "/etc/cni/net.d"
+
+	DefaultContextDirectory = "/var/lib/rioos/context"
 
 	rawDevices = "loop*"
 )
@@ -354,6 +356,10 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		return nil, fmt.Errorf("invalid sync frequency %d", nodeCfg.SyncFrequency.Duration)
 	}
 
+	if nodeCfg.MachineContextDirectory == "" {
+		nodeCfg.MachineContextDirectory = DefaultContextDirectory
+	}
+
 	if nodeCfg.MakeIPTablesUtilChains {
 		if nodeCfg.IPTablesMasqueradeBit > 31 || nodeCfg.IPTablesMasqueradeBit < 0 {
 			return nil, fmt.Errorf("iptables-masquerade-bit is not valid. Must be within [0, 31]")
@@ -503,7 +509,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 			clusterDNS = append(clusterDNS, ip)
 		}
 	}
-
+  glog.V(4).Infof("********************NodeletConfiguration********************************** %#v",nodeCfg)
 	httpClient := &http.Client{}
 
 	nlet := &Nodelet{
@@ -567,8 +573,8 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	if nlet.experimentalHostUserNamespaceDefaulting {
 		glog.Infof("Experimental host user namespace defaulting is enabled.")
 	}
-
-	hairpinMode, err := effectiveHairpinMode(componentconfig.HairpinMode(nodeCfg.HairpinMode), nodeCfg.ContainerRuntime, crOptions.NetworkPluginName)
+  glog.V(4).Infof("********************nodeCfg.HairpinMode************",nodeCfg.HairpinMode)
+	hairpinMode, err := effectiveHairpinMode(componentconfig.HairpinMode(componentconfig.PromiscuousBridge), nodeCfg.ContainerRuntime, crOptions.NetworkPluginName)
 	if err != nil {
 		// This is a non-recoverable error. Returning it up the callstack will just
 		// lead to retries of the same failure, so just fail hard.
@@ -717,7 +723,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
-		// server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nodeDeps.RioClient)
+		// server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nlet.nodeIP,, nodeDeps.RioClient)
 		// if err != nil {
 		// 	glog.Errorf("Initializing server failed: %v", err)
 		// 	os.Exit(1)
@@ -1275,7 +1281,7 @@ func allLocalIPsWithoutLoopback() (map[string][]net.IP, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not list network interfaces: %v", err)
 	}
-  var ipsmap map[string][]net.IP
+  ipsmap := make(map[string][]net.IP, 0)
 	for _, i := range interfaces {
 		var ips []net.IP
 		addresses, err := i.Addrs()

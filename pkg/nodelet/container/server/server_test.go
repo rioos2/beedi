@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Rioos Authors.
+Copyright 2014 The Kubernetes Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package server
-/*
+
 import (
 	"bytes"
 	"encoding/json"
@@ -39,7 +39,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"k8s.io/api/core/v1"
-	// apierrs "k8s.io/apimachinery/pkg/api/errors"
+	apierrs "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/httpstream"
@@ -51,8 +51,8 @@ import (
 	utiltesting "k8s.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	riocontainertesting "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	kubecontainertesting "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
 	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
@@ -196,6 +196,66 @@ func (f *fakeAuth) Authorize(a authorizer.Attributes) (authorized bool, reason s
 	return f.authorizeFunc(a)
 }
 
+type serverTestFramework struct {
+	serverUnderTest *Server
+	fakeNodelet     *fakeNodelet
+	fakeAuth        *fakeAuth
+	testHTTPServer  *httptest.Server
+	criHandler      *utiltesting.FakeHandler
+}
+
+func newServerTest() *serverTestFramework {
+	fw := &serverTestFramework{}
+	fw.fakeNodelet = &fakeNodelet{
+		hostnameFunc: func() string {
+			return "127.0.0.1"
+		},
+		podByNameFunc: func(namespace, name string) (*v1.Pod, bool) {
+			return &v1.Pod{
+				ObjectMeta: metav1.ObjectMeta{
+					Namespace: namespace,
+					Name:      name,
+					UID:       testUID,
+				},
+			}, true
+		},
+		plegHealth: true,
+	}
+	fw.fakeAuth = &fakeAuth{
+		authenticateFunc: func(req *http.Request) (user.Info, bool, error) {
+			return &user.DefaultInfo{Name: "test"}, true, nil
+		},
+		attributesFunc: func(u user.Info, req *http.Request) authorizer.Attributes {
+			return &authorizer.AttributesRecord{User: u}
+		},
+		authorizeFunc: func(a authorizer.Attributes) (authorized bool, reason string, err error) {
+			return true, "", nil
+		},
+	}
+	fw.criHandler = &utiltesting.FakeHandler{
+		StatusCode: http.StatusOK,
+	}
+	server := NewServer(
+		fw.fakeNodelet,
+		stats.NewResourceAnalyzer(fw.fakeNodelet, time.Minute, &kubecontainertesting.FakeRuntime{}),
+		fw.fakeAuth,
+		true,
+		false,
+		&kubecontainertesting.Mock{},
+		fw.criHandler)
+	fw.serverUnderTest = &server
+	fw.testHTTPServer = httptest.NewServer(fw.serverUnderTest)
+	return fw
+}
+
+// A helper function to return the correct pod name.
+func getPodName(name, namespace string) string {
+	if namespace == "" {
+		namespace = metav1.NamespaceDefault
+	}
+	return name + "_" + namespace
+}
+
 func TestContainerInfo(t *testing.T) {
 	fw := newServerTest()
 	defer fw.testHTTPServer.Close()
@@ -262,7 +322,7 @@ func TestContainerNotFound(t *testing.T) {
 	expectedNamespace := "custom"
 	expectedContainerName := "slowstartcontainer"
 	fw.fakeNodelet.containerInfoFunc = func(podID string, uid types.UID, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
-		return nil, riocontainer.ErrContainerNotFound
+		return nil, kubecontainer.ErrContainerNotFound
 	}
 	resp, err := http.Get(fw.testHTTPServer.URL + fmt.Sprintf("/stats/%v/%v/%v/%v", expectedNamespace, podID, testUID, expectedContainerName))
 	if err != nil {
@@ -877,132 +937,132 @@ func TestContainerLogs(t *testing.T) {
 	}
 }
 
-// func TestContainerLogsWithLimitBytes(t *testing.T) {
-// 	fw := newServerTest()
-// 	defer fw.testHTTPServer.Close()
-// 	output := "foo bar"
-// 	podNamespace := "other"
-// 	podName := "foo"
-// 	expectedPodName := getPodName(podName, podNamespace)
-// 	expectedContainerName := "baz"
-// 	bytes := int64(3)
-// 	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-// 	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{LimitBytes: &bytes}, output)
-// 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?limitBytes=3")
-// 	if err != nil {
-// 		t.Errorf("Got error GETing: %v", err)
-// 	}
-// 	defer resp.Body.Close()
-//
-// 	body, err := ioutil.ReadAll(resp.Body)
-// 	if err != nil {
-// 		t.Errorf("Error reading container logs: %v", err)
-// 	}
-// 	result := string(body)
-// 	if result != output[:bytes] {
-// 		t.Errorf("Expected: '%v', got: '%v'", output[:bytes], result)
-// 	}
-// }
-//
-// func TestContainerLogsWithTail(t *testing.T) {
-// 	fw := newServerTest()
-// 	defer fw.testHTTPServer.Close()
-// 	output := "foo bar"
-// 	podNamespace := "other"
-// 	podName := "foo"
-// 	expectedPodName := getPodName(podName, podNamespace)
-// 	expectedContainerName := "baz"
-// 	expectedTail := int64(5)
-// 	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-// 	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{TailLines: &expectedTail}, output)
-// 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tailLines=5")
-// 	if err != nil {
-// 		t.Errorf("Got error GETing: %v", err)
-// 	}
-// 	defer resp.Body.Close()
-//
-// 	body, err := ioutil.ReadAll(resp.Body)
-// 	if err != nil {
-// 		t.Errorf("Error reading container logs: %v", err)
-// 	}
-// 	result := string(body)
-// 	if result != output {
-// 		t.Errorf("Expected: '%v', got: '%v'", output, result)
-// 	}
-// }
-//
-// func TestContainerLogsWithLegacyTail(t *testing.T) {
-// 	fw := newServerTest()
-// 	defer fw.testHTTPServer.Close()
-// 	output := "foo bar"
-// 	podNamespace := "other"
-// 	podName := "foo"
-// 	expectedPodName := getPodName(podName, podNamespace)
-// 	expectedContainerName := "baz"
-// 	expectedTail := int64(5)
-// 	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-// 	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{TailLines: &expectedTail}, output)
-// 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tail=5")
-// 	if err != nil {
-// 		t.Errorf("Got error GETing: %v", err)
-// 	}
-// 	defer resp.Body.Close()
-//
-// 	body, err := ioutil.ReadAll(resp.Body)
-// 	if err != nil {
-// 		t.Errorf("Error reading container logs: %v", err)
-// 	}
-// 	result := string(body)
-// 	if result != output {
-// 		t.Errorf("Expected: '%v', got: '%v'", output, result)
-// 	}
-// }
-//
-// func TestContainerLogsWithTailAll(t *testing.T) {
-// 	fw := newServerTest()
-// 	defer fw.testHTTPServer.Close()
-// 	output := "foo bar"
-// 	podNamespace := "other"
-// 	podName := "foo"
-// 	expectedPodName := getPodName(podName, podNamespace)
-// 	expectedContainerName := "baz"
-// 	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-// 	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{}, output)
-// 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tail=all")
-// 	if err != nil {
-// 		t.Errorf("Got error GETing: %v", err)
-// 	}
-// 	defer resp.Body.Close()
-//
-// 	body, err := ioutil.ReadAll(resp.Body)
-// 	if err != nil {
-// 		t.Errorf("Error reading container logs: %v", err)
-// 	}
-// 	result := string(body)
-// 	if result != output {
-// 		t.Errorf("Expected: '%v', got: '%v'", output, result)
-// 	}
-// }
-//
-// func TestContainerLogsWithInvalidTail(t *testing.T) {
-// 	fw := newServerTest()
-// 	defer fw.testHTTPServer.Close()
-// 	output := "foo bar"
-// 	podNamespace := "other"
-// 	podName := "foo"
-// 	expectedPodName := getPodName(podName, podNamespace)
-// 	expectedContainerName := "baz"
-// 	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
-// 	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{}, output)
-// 	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tail=-1")
-// 	if err != nil {
-// 		t.Errorf("Got error GETing: %v", err)
-// 	}
-// 	defer resp.Body.Close()
-// 	if resp.StatusCode != apierrs.StatusUnprocessableEntity {
-// 		t.Errorf("Unexpected non-error reading container logs: %#v", resp)
-// 	}
-// }
+func TestContainerLogsWithLimitBytes(t *testing.T) {
+	fw := newServerTest()
+	defer fw.testHTTPServer.Close()
+	output := "foo bar"
+	podNamespace := "other"
+	podName := "foo"
+	expectedPodName := getPodName(podName, podNamespace)
+	expectedContainerName := "baz"
+	bytes := int64(3)
+	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{LimitBytes: &bytes}, output)
+	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?limitBytes=3")
+	if err != nil {
+		t.Errorf("Got error GETing: %v", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		t.Errorf("Error reading container logs: %v", err)
+	}
+	result := string(body)
+	if result != output[:bytes] {
+		t.Errorf("Expected: '%v', got: '%v'", output[:bytes], result)
+	}
+}
+
+func TestContainerLogsWithTail(t *testing.T) {
+	fw := newServerTest()
+	defer fw.testHTTPServer.Close()
+	output := "foo bar"
+	podNamespace := "other"
+	podName := "foo"
+	expectedPodName := getPodName(podName, podNamespace)
+	expectedContainerName := "baz"
+	expectedTail := int64(5)
+	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{TailLines: &expectedTail}, output)
+	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tailLines=5")
+	if err != nil {
+		t.Errorf("Got error GETing: %v", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		t.Errorf("Error reading container logs: %v", err)
+	}
+	result := string(body)
+	if result != output {
+		t.Errorf("Expected: '%v', got: '%v'", output, result)
+	}
+}
+
+func TestContainerLogsWithLegacyTail(t *testing.T) {
+	fw := newServerTest()
+	defer fw.testHTTPServer.Close()
+	output := "foo bar"
+	podNamespace := "other"
+	podName := "foo"
+	expectedPodName := getPodName(podName, podNamespace)
+	expectedContainerName := "baz"
+	expectedTail := int64(5)
+	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{TailLines: &expectedTail}, output)
+	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tail=5")
+	if err != nil {
+		t.Errorf("Got error GETing: %v", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		t.Errorf("Error reading container logs: %v", err)
+	}
+	result := string(body)
+	if result != output {
+		t.Errorf("Expected: '%v', got: '%v'", output, result)
+	}
+}
+
+func TestContainerLogsWithTailAll(t *testing.T) {
+	fw := newServerTest()
+	defer fw.testHTTPServer.Close()
+	output := "foo bar"
+	podNamespace := "other"
+	podName := "foo"
+	expectedPodName := getPodName(podName, podNamespace)
+	expectedContainerName := "baz"
+	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{}, output)
+	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tail=all")
+	if err != nil {
+		t.Errorf("Got error GETing: %v", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		t.Errorf("Error reading container logs: %v", err)
+	}
+	result := string(body)
+	if result != output {
+		t.Errorf("Expected: '%v', got: '%v'", output, result)
+	}
+}
+
+func TestContainerLogsWithInvalidTail(t *testing.T) {
+	fw := newServerTest()
+	defer fw.testHTTPServer.Close()
+	output := "foo bar"
+	podNamespace := "other"
+	podName := "foo"
+	expectedPodName := getPodName(podName, podNamespace)
+	expectedContainerName := "baz"
+	setPodByNameFunc(fw, podNamespace, podName, expectedContainerName)
+	setGetContainerLogsFunc(fw, t, expectedPodName, expectedContainerName, &v1.PodLogOptions{}, output)
+	resp, err := http.Get(fw.testHTTPServer.URL + "/containerLogs/" + podNamespace + "/" + podName + "/" + expectedContainerName + "?tail=-1")
+	if err != nil {
+		t.Errorf("Got error GETing: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != apierrs.StatusUnprocessableEntity {
+		t.Errorf("Unexpected non-error reading container logs: %#v", resp)
+	}
+}
 
 func TestContainerLogsWithFollow(t *testing.T) {
 	fw := newServerTest()
@@ -1575,4 +1635,3 @@ func TestCRIHandler(t *testing.T) {
 	assert.Equal(t, path, fw.criHandler.RequestReceived.URL.Path)
 	assert.Equal(t, query, fw.criHandler.RequestReceived.URL.RawQuery)
 }
-*/

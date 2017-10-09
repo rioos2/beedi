@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	_ "gitlab.com/rioos/beedi/pkg/api/install"
 )
 
 func init() {

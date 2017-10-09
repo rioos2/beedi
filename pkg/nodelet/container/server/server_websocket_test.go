@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The Rioos Authors.
+Copyright 2016 The Kubernetes Authors.
 
 
 you may not use this file except in compliance with the License.
@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package server
-/*
+
 import (
 	"encoding/binary"
 	"fmt"
@@ -329,65 +329,3 @@ func wsRead(conn *websocket.Conn) (byte, []byte, error) {
 		return channel, data, err
 	}
 }
-
-// A helper function to return the correct pod name.
-func getPodName(name, namespace string) string {
-	if namespace == "" {
-		namespace = metav1.NamespaceDefault
-	}
-	return name + "_" + namespace
-}
-
-
-type serverTestFramework struct {
-	serverUnderTest *Server
-	fakeNodelet     *fakeNodelet
-	fakeAuth        *fakeAuth
-	testHTTPServer  *httptest.Server
-	criHandler      *utiltesting.FakeHandler
-}
-
-func newServerTest() *serverTestFramework {
-	fw := &serverTestFramework{}
-	fw.fakeNodelet = &fakeNodelet{
-		hostnameFunc: func() string {
-			return "127.0.0.1"
-		},
-		podByNameFunc: func(namespace, name string) (*v1.Pod, bool) {
-			return &v1.Pod{
-				ObjectMeta: metav1.ObjectMeta{
-					Namespace: namespace,
-					Name:      name,
-					UID:       testUID,
-				},
-			}, true
-		},
-		plegHealth: true,
-	}
-	fw.fakeAuth = &fakeAuth{
-		authenticateFunc: func(req *http.Request) (user.Info, bool, error) {
-			return &user.DefaultInfo{Name: "test"}, true, nil
-		},
-		attributesFunc: func(u user.Info, req *http.Request) authorizer.Attributes {
-			return &authorizer.AttributesRecord{User: u}
-		},
-		authorizeFunc: func(a authorizer.Attributes) (authorized bool, reason string, err error) {
-			return true, "", nil
-		},
-	}
-	fw.criHandler = &utiltesting.FakeHandler{
-		StatusCode: http.StatusOK,
-	}
-	server := NewServer(
-		fw.fakeNodelet,
-		stats.NewResourceAnalyzer(fw.fakeNodelet, time.Minute, &riocontainertesting.FakeRuntime{}),
-		fw.fakeAuth,
-		true,
-		false,
-		&riocontainertesting.Mock{},
-		fw.criHandler)
-	fw.serverUnderTest = &server
-	fw.testHTTPServer = httptest.NewServer(fw.serverUnderTest)
-	return fw
-}
-*/

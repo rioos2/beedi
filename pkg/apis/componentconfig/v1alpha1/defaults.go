@@ -17,6 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kruntime "k8s.io/apimachinery/pkg/runtime"
+	"github.com/golang/glog"
 )
 
 const (
@@ -35,6 +36,7 @@ var (
 )
 
 func addDefaultingFuncs(scheme *kruntime.Scheme) error {
+	glog.V(4).Infof("********addDefaultingFuncs**************************")
 	return RegisterDefaults(scheme)
 }
 
@@ -432,5 +434,6 @@ func SetObjectDefaults_RioSchedulerConfiguration(in *RioSchedulerConfiguration) 
 }
 
 func SetObjectDefaults_NodeletConfiguration(in *NodeletConfiguration) {
+		glog.V(4).Infof("*************SetObjectDefaults_NodeletConfiguration*************************  %#v",in)
 	SetDefaults_NodeletConfiguration(in)
 }

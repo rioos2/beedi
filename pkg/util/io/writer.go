@@ -103,16 +103,18 @@ func RemoveString(slice []string, element int) []string {
     return append(slice[:element], slice[element+1:]...)
 }
 
-func AppendStringToFile(path, text string) error {
+func AppendLinesToFile(path string, lines []string) error {
       f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, os.ModeAppend)
       if err != nil {
               return err
       }
       defer f.Close()
-
-      _, err = f.WriteString(text)
+   for _, line := range lines{
+      line = line + "\n"
+      _, err = f.WriteString(line)
       if err != nil {
               return err
       }
-      return nil
+   }
+  return nil
 }
