@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
+	// "github.com/spf13/cobra"
+	// "github.com/spf13/pflag"
 
 	certificates "k8s.io/api/certificates/v1beta1"
 	"k8s.io/api/core/v1"
@@ -36,8 +36,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apiserver/pkg/server/healthz"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	clientgoclientset "k8s.io/client-go/rioos"
-	v1core "k8s.io/client-go/rioos/typed/core/v1"
+	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	clientauth "k8s.io/client-go/tools/auth"
 	"k8s.io/client-go/tools/clientcmd"
@@ -83,37 +83,37 @@ const (
 	componentNodelet = "nodelet"
 )
 
-// NewNodeletCommand creates a *cobra.Command object with default parameters
-func NewNodeletCommand() *cobra.Command {
-	s := options.NewNodeletServer()
-	s.AddFlags(pflag.CommandLine)
-	cmd := &cobra.Command{
-		Use: componentNodelet,
-		Long: `The nodelet is the primary "node agent" that runs on each
-node. The nodelet works in terms of a AssemblySpec. A AssemblySpec is a YAML or JSON object
-that describes a pod. The nodelet takes a set of AssemblySpecs that are provided through
-various mechanisms (primarily through the apiserver) and ensures that the containers
-described in those AssemblySpecs are running and healthy. The nodelet doesn't manage
-containers which were not created by rioos.
-
-Other than from an AssemblySpec from the apiserver, there are three ways that a container
-manifest can be provided to the Nodelet.
-
-File: Path passed as a flag on the command line. Files under this path will be monitored
-periodically for updates. The monitoring period is 20s by default and is configurable
-via a flag.
-
-HTTP endpoint: HTTP endpoint passed as a parameter on the command line. This endpoint
-is checked every 20 seconds (also configurable with a flag).
-
-HTTP server: The nodelet can also listen for HTTP and respond to a simple API
-(underspec'd currently) to submit a new manifest.`,
-		Run: func(cmd *cobra.Command, args []string) {
-		},
-	}
-
-	return cmd
-}
+// // NewNodeletCommand creates a *cobra.Command object with default parameters
+// func NewNodeletCommand() *cobra.Command {
+// 	s := options.NewNodeletServer()
+// 	s.AddFlags(pflag.CommandLine)
+// 	cmd := &cobra.Command{
+// 		Use: componentNodelet,
+// 		Long: `The nodelet is the primary "node agent" that runs on each
+// node. The nodelet works in terms of a AssemblySpec. A AssemblySpec is a YAML or JSON object
+// that describes a pod. The nodelet takes a set of AssemblySpecs that are provided through
+// various mechanisms (primarily through the apiserver) and ensures that the containers
+// described in those AssemblySpecs are running and healthy. The nodelet doesn't manage
+// containers which were not created by rioos.
+//
+// Other than from an AssemblySpec from the apiserver, there are three ways that a container
+// manifest can be provided to the Nodelet.
+//
+// File: Path passed as a flag on the command line. Files under this path will be monitored
+// periodically for updates. The monitoring period is 20s by default and is configurable
+// via a flag.
+//
+// HTTP endpoint: HTTP endpoint passed as a parameter on the command line. This endpoint
+// is checked every 20 seconds (also configurable with a flag).
+//
+// HTTP server: The nodelet can also listen for HTTP and respond to a simple API
+// (underspec'd currently) to submit a new manifest.`,
+// 		Run: func(cmd *cobra.Command, args []string) {
+// 		},
+// 	}
+//
+// 	return cmd
+// }
 
 // UnsecuredNodeletDeps returns a NodeletDeps suitable for being run, or an error if the server setup
 // is not valid.  It will not start any background processes, and does not include authentication/authorization
@@ -153,7 +153,8 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 		OOMAdjuster:        oom.NewOOMAdjuster(),
 		OSInterface:        riocontainer.RealOS{},
 		Writer:             writer,
-//		VolumePlugins:      ProbeVolumePlugins(s.VolumePluginDir),
+		VolumePlugins:      ProbeVolumePlugins(),
+		BridgePlugins:      ProbeBridgePlugins(),
 		TLSOptions:         tlsOptions,
 	}, nil
 }
@@ -375,9 +376,12 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 	if err != nil {
 		return err
 	}
-
+	///componentconfigv1alpha1.SetObjectDefaults_NodeletConfiguration(&s.NodeletConfiguration)
 	// Register current configuration with /configz endpoint
 	cfgz, cfgzErr := initConfigz(&s.NodeletConfiguration)
+
+	glog.V(4).Infof("%#v\n\n*******initConfigz*********** ****************** \n%#v",cfgz,s.NodeletConfiguration)
+	glog.V(4).Infof("************cfgzErr***** %v",cfgzErr)
 	if utilfeature.DefaultFeatureGate.Enabled(features.DynamicNodeletConfig) {
 		// Look for config on the API server. If it exists, replace s.NodeletConfiguration
 		// with it and continue. initNodeletConfigSync also starts the background thread that checks for new config.
@@ -385,6 +389,7 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 		// Don't do dynamic Nodelet configuration in runonce mode
 		if s.RunOnce == false {
 			remoteKC, err := initNodeletConfigSync(s)
+			glog.V(4).Infof("%#v\n\n*******initNodelet ConfigSync*********** ***************** \n %#v",remoteKC, err)
 			if err == nil {
 				// Update s (NodeletServer) with new config from API server
 				s.NodeletConfiguration = *remoteKC
@@ -392,7 +397,9 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 				if cfgzErr != nil {
 					glog.Errorf("was unable to register configz before due to %s, will not be able to set now", cfgzErr)
 				} else {
+					glog.V(4).Infof("%#v\n\n***before****setConfigz*********** ****************** \n%#v",cfgz,s.NodeletConfiguration)
 					setConfigz(cfgz, &s.NodeletConfiguration)
+					glog.V(4).Infof("%#v\n\n***after****setConfigz*********** ****************** \n%#v",cfgz,s.NodeletConfiguration)
 				}
 				// Update feature gates from the new config
 				err = utilfeature.DefaultFeatureGate.Set(s.NodeletConfiguration.FeatureGates)

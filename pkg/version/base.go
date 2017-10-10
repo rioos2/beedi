@@ -2,6 +2,7 @@
 
 package version
 
+import "time"
 // Base version information.
 //
 // This is the fallback data used when version information from git is not
@@ -45,14 +46,24 @@ var (
 )
 
 
-func SetVersion(version, pkg string) {
+func Set(version, pkg, commit string) {
+  setVersion(version,pkg)
+	setGitCommit(commit)
+	setBuildDate()
+}
+
+func setVersion(version, pkg string) {
 	if pkg != "" {
-			gitVersion = version + "  (" + pkg +")"
+			gitVersion =  pkg  + "-" + version
 	} else {
-			gitVersion = version
+			gitVersion = "RioBeedi" + "-" + version
 	}
 }
 
-func SetGitCommit(commit string) {
+func setGitCommit(commit string) {
   gitCommit = commit
+}
+
+func setBuildDate() {
+	buildDate = time.Now().String()
 }

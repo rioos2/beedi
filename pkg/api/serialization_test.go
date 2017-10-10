@@ -19,7 +19,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	extensions "k8s.io/api/extensions/v1beta1"
 	k8s_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"k8s.io/api/core/v1"
 	"k8s.io/api/extensions/v1beta1"

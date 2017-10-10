@@ -8,19 +8,16 @@ import (
 	authorizationv1 "k8s.io/api/authorization/v1"
 	autoscalingv1 "k8s.io/api/autoscaling/v1"
 //	autoscalingv2 "k8s.io/api/autoscaling/v1"
-	batchv1 "k8s.io/api/batch/v1"
 	batchv2 "k8s.io/api/batch/v2"
 	certificatesv1beta1 "k8s.io/api/certificates/v1beta1"
 	corev1 "k8s.io/api/core/v1"
 	extensionsv1beta1 "k8s.io/api/extensions/v1beta1"
 	networkingv1 "k8s.io/api/networking/v1"
 	policyv1beta1 "k8s.io/api/policy/v1beta1"
-	rbacv1alpha1 "k8s.io/api/rbac/v1alpha1"
 	rbacv1beta1 "k8s.io/api/rbac/v1beta1"
 	settingsv1alpha1 "k8s.io/api/settings/v1alpha1"
 	storagev1 "k8s.io/api/storage/v1"
 	dcv1 "k8s.io/api/datacenter/v1"
-	storagev1beta1 "k8s.io/api/storage/v1beta1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
@@ -40,7 +37,7 @@ func init() {
 // of clientsets, like in:
 //
 //   import (
-//     "k8s.io/client-go/rioos"
+//     "gitlab.com/rioos/beedi/pkg/client/clientset"
 //     clientsetscheme "k8s.io/client-go/riorentes/scheme"
 //     aggregatorclientsetscheme "k8s.io/rio-aggregator/pkg/client/clientset_generated/clientset/scheme"
 //   )
@@ -56,7 +53,6 @@ func AddToScheme(scheme *runtime.Scheme) {
 	authorizationv1.AddToScheme(scheme)
 	autoscalingv1.AddToScheme(scheme)
 //	autoscalingv2.AddToScheme(scheme)
-	batchv1.AddToScheme(scheme)
 	batchv2.AddToScheme(scheme)
 	certificatesv1beta1.AddToScheme(scheme)
 	corev1.AddToScheme(scheme)
@@ -64,9 +60,7 @@ func AddToScheme(scheme *runtime.Scheme) {
 	networkingv1.AddToScheme(scheme)
 	policyv1beta1.AddToScheme(scheme)
 	rbacv1beta1.AddToScheme(scheme)
-	rbacv1alpha1.AddToScheme(scheme)
 	settingsv1alpha1.AddToScheme(scheme)
-	storagev1beta1.AddToScheme(scheme)
 	storagev1.AddToScheme(scheme)
 	dcv1.AddToScheme(scheme)
 }

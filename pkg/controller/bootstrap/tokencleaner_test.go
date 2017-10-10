@@ -10,7 +10,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/client-go/rioos/fake"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	core "k8s.io/client-go/testing"
 )
 

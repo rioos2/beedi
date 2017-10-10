@@ -14,8 +14,6 @@ import (
 	fakeautoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1/fake"
 //	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1"
 //	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1/fake"
-	batchv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v1"
-	fakebatchv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v1/fake"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
 	fakebatchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2/fake"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
@@ -28,8 +26,6 @@ import (
 	fakenetworkingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/networking/v1/fake"
 	policyv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/policy/v1beta1"
 	fakepolicyv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/policy/v1beta1/fake"
-	rbacv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1alpha1"
-	fakerbacv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1alpha1/fake"
 	rbacv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	fakerbacv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1/fake"
 	settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/settings/v1alpha1"
@@ -38,8 +34,6 @@ import (
 	fakestoragev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1/fake"
 	dcv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
 	fakedcv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1/fake"
-	storagev1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1beta1"
-	fakestoragev1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1beta1/fake"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/discovery"
@@ -126,16 +120,6 @@ func (c *Clientset) Autoscalingv1() autoscalingv1.Autoscalingv1Interface {
 //	return &fakeautoscalingv2.FakeAutoscalingv2{Fake: &c.Fake}
 //}
 
-// BatchV1 retrieves the BatchV1Client
-func (c *Clientset) BatchV1() batchv1.BatchV1Interface {
-	return &fakebatchv1.FakeBatchV1{Fake: &c.Fake}
-}
-
-// Batch retrieves the BatchV1Client
-func (c *Clientset) Batch() batchv1.BatchV1Interface {
-	return &fakebatchv1.FakeBatchV1{Fake: &c.Fake}
-}
-
 // Batchv2 retrieves the Batchv2Client
 func (c *Clientset) Batchv2() batchv2.Batchv2Interface {
 	return &fakebatchv2.FakeBatchv2{Fake: &c.Fake}
@@ -201,10 +185,6 @@ func (c *Clientset) Rbac() rbacv1beta1.RbacV1beta1Interface {
 	return &fakerbacv1beta1.FakeRbacV1beta1{Fake: &c.Fake}
 }
 
-// RbacV1alpha1 retrieves the RbacV1alpha1Client
-func (c *Clientset) RbacV1alpha1() rbacv1alpha1.RbacV1alpha1Interface {
-	return &fakerbacv1alpha1.FakeRbacV1alpha1{Fake: &c.Fake}
-}
 
 // SettingsV1alpha1 retrieves the SettingsV1alpha1Client
 func (c *Clientset) SettingsV1alpha1() settingsv1alpha1.SettingsV1alpha1Interface {
@@ -214,11 +194,6 @@ func (c *Clientset) SettingsV1alpha1() settingsv1alpha1.SettingsV1alpha1Interfac
 // Settings retrieves the SettingsV1alpha1Client
 func (c *Clientset) Settings() settingsv1alpha1.SettingsV1alpha1Interface {
 	return &fakesettingsv1alpha1.FakeSettingsV1alpha1{Fake: &c.Fake}
-}
-
-// StorageV1beta1 retrieves the StorageV1beta1Client
-func (c *Clientset) StorageV1beta1() storagev1beta1.StorageV1beta1Interface {
-	return &fakestoragev1beta1.FakeStorageV1beta1{Fake: &c.Fake}
 }
 
 // StorageV1 retrieves the StorageV1Client

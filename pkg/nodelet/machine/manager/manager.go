@@ -13,6 +13,7 @@ import (
 	"os"
 	"syscall"
 	"time"
+	utilnet "k8s.io/apimachinery/pkg/util/net"
 	// cnitypes "github.com/containernetworking/cni/pkg/types"
 	"github.com/davecgh/go-spew/spew"
 	"github.com/golang/glog"
@@ -41,6 +42,7 @@ const (
 	runtimeName             = "virtlet"
 	runtimeVersion          = "0.1.0"
 	defaultDownloadProtocol = "https"
+	defaultVncProtocal = "http"
 )
 
 type VirtletManager struct {
@@ -52,6 +54,7 @@ type VirtletManager struct {
 	// metadataStore metadata.MetadataStore
 	// fdManager     tapmanager.FDManager
 	apiclient clientset.Interface
+	portMgr *portAllocator
 }
 
 type VirtletRuntime interface {
@@ -99,7 +102,8 @@ type AssemblyStatus struct {
 	// SandboxStatuses []*runtimeapi.AssemblySandboxStatus
 }
 
-func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices string, apiclient clientset.Interface) (VirtletRuntime, error) {
+func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string, apiclient clientset.Interface) (VirtletRuntime, error) {
+
 	if downloadProtocol == "" {
 		downloadProtocol = defaultDownloadProtocol
 	}
@@ -128,7 +132,7 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices string
 		// doesn't produce correct name for cdrom devices
 		libvirttools.GetNocloudVolume)
 	// TODO: pool name should be passed like for imageTool
-	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices, volSrc)
+	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices,contextDir, volSrc)
 	if err != nil {
 		return nil, err
 	}
@@ -144,6 +148,7 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices string
 		server:                    grpc.NewServer(),
 		libvirtImageTool:          libvirtImageTool,
 		libvirtVirtualizationTool: libvirtVirtualizationTool,
+		portMgr: NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 5800},apiclient,hostIP,defaultVncProtocal),
 		// //metadataStore:             metadataStore,
 		// fdManager:                 fdManager,
 		apiclient: apiclient,
@@ -295,9 +300,13 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
      glog.V(4).Infof("primary storage is prologing  : %v", assembly.Name)
 		 return
 	}
-	if err := AddVirtualNetworkInAssembly(assembly, m.apiclient); err == nil {
+	if err := AddVirtualNetworkInAssembly(assembly, m.apiclient); err != nil {
 		//handle error
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
+	}
+  if err := m.portMgr.AddVNCPortInAssembly(assembly); err != nil {
+		//handle error
+		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
 
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)

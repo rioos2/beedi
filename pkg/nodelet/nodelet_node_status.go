@@ -327,8 +327,6 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 		}
 	}
 
-
-
   glog.V(4).Infof("************nodeset status**************")
 	// update nodeinfo and status
 	kl.setNodeStatus(node)
@@ -337,7 +335,6 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 	// owner_references, capacity, allocatable
 	// nodeTaints := make([]v1.Taint, 0)
 	ownerReferences := make([]metav1.OwnerReference, 0)
-	bridges := make([]v1.Bridge, 0)
 	taint := v1.Taint{
 		Key:    "",
 		Value:  "",
@@ -350,7 +347,12 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 		APIVersion: "",
 		BlockOwnerDeletion: &trueVar,
 	}
-  bridges = append(bridges, v1.Bridge{BridgeName: "riopriv", BridgeType: "private_ipv4", PhysicalDevice: "eth0"})
+	// bridges := make([]v1.Bridge, 0)
+	// if len(node.Status.NodeInfo.Bridges) == 0 {
+	// 	bridges = append(bridges, v1.Bridge{})
+	// 	node.Status.NodeInfo.Bridges = bridges
+	// }
+
 	nodeTaints = append(nodeTaints, taint)
 	ownerReferences = append(ownerReferences, owner_ref)
 	node.Status.Capacity[v1.ResourceStorage] = 	resource.MustParse("0Gi")
@@ -359,9 +361,11 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 	if len(nodeTaints) > 0 {
 		node.Spec.Taints = nodeTaints
 	}
-	node.Status.NodeInfo.Bridges = bridges
+
 	return node, nil
 }
+
+
 
 // syncNodeStatus should be called periodically from a goroutine.
 // It synchronizes node status to master, registering the nodelet first if
@@ -999,6 +1003,7 @@ func (kl *Nodelet) defaultNodeStatusFuncs() []func(*v1.Node) error {
 		withoutError(kl.setNodeOODCondition),
 		withoutError(kl.setNodeMemoryPressureCondition),
 		withoutError(kl.setNodeDiskPressureCondition),
+		withoutError(kl.setNodeBridgeNetworkCondition),
 		withoutError(kl.setNodeReadyCondition),
 		withoutError(kl.setNodeVolumesInUseStatus),
 		withoutError(kl.recordNodeSchedulableEvent),

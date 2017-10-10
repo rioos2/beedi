@@ -23,21 +23,10 @@ import (
 	// "k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/conversion"
-	// "k8s.io/apimachinery/pkg/types"
 	utilnet "k8s.io/apimachinery/pkg/util/net"
-	// utilfeature "k8s.io/apiserver/pkg/util/feature"
-//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	// v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-//	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	// "gitlab.com/rioos/beedi/pkg/features"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
-	// nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
-	// "gitlab.com/rioos/beedi/pkg/version"
-	// "gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-	// "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 )
 
 var RioApiStorageConnectorID string = ""
@@ -59,7 +48,7 @@ func (sps *StoragePoolServer) registerWithApiServer() {
 
 		storage, err := sps.initialStorage()
 		if err != nil {
-			glog.Errorf("Unable to construct v1.Node object for nodelet: %v", err)
+			glog.Errorf("Unable to construct sv1.Storage object for nodelet: %v", err)
 			continue
 		}
 
@@ -224,7 +213,7 @@ func (sps *StoragePoolServer) initialStorage() (*sv1.Storage, error) {
 	// storage.Status.Capacity[v1.ResourceStorage] = 	resource.MustParse("0Gi")
 	// storage.Status.Allocatable[v1.ResourceStorage] = 	resource.MustParse("0Gi")
   storage.ObjectMeta.OwnerReferences = ownerReferences
-
+  storage.Parameters = map[string]string{"host":sps.hostIP}
 	return storage, nil
 }
 
@@ -366,15 +355,16 @@ func (sps *StoragePoolServer) setStorageStatusInfo(storage *sv1.Storage) {
 func (sps *StoragePoolServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
    sout, _ := diskInfo()
 	 glog.V(4).Infof("*************setStorage StatusMachineInfo***************  %s",sout)
-	 glog.V(4).Infof("*************setStorage StatusMachineInfo*********lines******  %v",strings.Split(sout,"\n"))
-  disks := make([]sv1.Disk, 0)
-  disk := sv1.Disk{
-    Disk: "/dev/sdb",
-    Type: "part",
-    Point: "",
-    Size: "459Gi",
-  }
-  disks = append(disks, disk)
+	 disks := parselsblk(strings.Split(sout,"\n"))
+	 glog.V(4).Infof("*************setStorage StatusMachineInfo*********lines******  %v",disks)
+  // disks := make([]sv1.Disk, 0)
+  // disk := sv1.Disk{
+  //   Disk: "/dev/sdb",
+  //   Type: "part",
+  //   Point: "",
+  //   Size: "459Gi",
+  // }
+  // disks = append(disks, disk)
   storage.StorageInfo.Disks = disks
 	// stypes := getStorageTypes()
 	// spc.storageType = stypes[0]

@@ -48,8 +48,8 @@ import (
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 	"k8s.io/apiserver/pkg/registry/rest"
 	etcdtesting "k8s.io/apiserver/pkg/storage/etcd/testing"
-	"k8s.io/client-go/informers"
-	"k8s.io/client-go/rioos/fake"
+	"gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 

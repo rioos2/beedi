@@ -12,7 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	// "k8s.io/apimachinery/pkg/labels"
-	// sv1 "k8s.io/client-go/rioos/typed/storage/v1"
+	// sv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"

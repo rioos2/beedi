@@ -32,7 +32,7 @@ import (
 	"k8s.io/apiserver/pkg/authentication/request/websocket"
 	"k8s.io/apiserver/pkg/authentication/request/x509"
 	webhooktoken "k8s.io/apiserver/plugin/pkg/authenticator/token/webhook"
-	authenticationclient "k8s.io/client-go/rioos/typed/authentication/v1beta1"
+	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 	"k8s.io/client-go/util/cert"
 )
 

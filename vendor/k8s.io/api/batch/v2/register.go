@@ -30,10 +30,14 @@ var (
 // Adds the list of known types to api.Scheme.
 func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
+		&Job{},
+		&JobList{},
 		&JobTemplate{},
 		&CronJob{},
 		&CronJobList{},
 	)
+	scheme.AddKnownTypeWithName(SchemeGroupVersion.WithKind("Job"), &Job{})
+	scheme.AddKnownTypeWithName(SchemeGroupVersion.WithKind("JobList"), &JobList{})
 	scheme.AddKnownTypeWithName(SchemeGroupVersion.WithKind("ScheduledJob"), &CronJob{})
 	scheme.AddKnownTypeWithName(SchemeGroupVersion.WithKind("ScheduledJobList"), &CronJobList{})
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)
