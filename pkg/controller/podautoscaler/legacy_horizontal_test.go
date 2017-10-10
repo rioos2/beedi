@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/podautoscaler/metrics"
 	autoscalingv1 "k8s.io/api/autoscaling/v1"
@@ -26,7 +26,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
-	clientfake "k8s.io/client-go/rioos/fake"
+	clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	core "k8s.io/client-go/testing"
 

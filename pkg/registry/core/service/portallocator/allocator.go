@@ -21,7 +21,7 @@ import (
 	"fmt"
 
 	"k8s.io/apimachinery/pkg/util/net"
-	"gitlab.com/rioos/beedi/pkg/api"
+	api "k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 
 	"github.com/golang/glog"

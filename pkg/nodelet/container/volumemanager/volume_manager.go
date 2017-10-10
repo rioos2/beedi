@@ -28,7 +28,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"

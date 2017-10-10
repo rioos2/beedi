@@ -6,8 +6,8 @@ import (
 	"fmt"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac/validation"
+	rbac "k8s.io/api/rbac/v1beta1"
+	"k8s.io/api/rbac/validation"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"

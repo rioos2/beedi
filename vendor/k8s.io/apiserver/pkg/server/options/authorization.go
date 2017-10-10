@@ -23,7 +23,7 @@ import (
 
 	"k8s.io/apiserver/pkg/authorization/authorizerfactory"
 	"k8s.io/apiserver/pkg/server"
-	authorizationclient "k8s.io/client-go/rioos/typed/authorization/v1beta1"
+	authorizationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/clientcmd"
 )

@@ -23,7 +23,7 @@ import (
 	"reflect"
 	"testing"
 
-	batch "k8s.io/api/batch/v1"
+	batch "k8s.io/api/batch/v2"
 	"k8s.io/apiserver/pkg/authorization/authorizer"
 	"k8s.io/apiserver/pkg/endpoints/handlers/responsewriters"
 	"k8s.io/apiserver/pkg/endpoints/request"

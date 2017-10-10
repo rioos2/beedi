@@ -40,7 +40,6 @@ type Storage struct {
 	Name string `json:"name"`
 
 	Status Status `json:"status"`
-
 }
 
 type StorageType string
@@ -54,16 +53,29 @@ var (
 )
 
 func (s StorageType) String() string {
-  switch s {
-  case StorageISCSI:
+	switch s {
+	case StorageISCSI:
 		return "riocorp.io/iscsi"
 	case StorageNFS:
 		return "riocorp.io/nfs"
 	case StorageCephRBD:
 		return "riocorp.io/rbd"
 	default:
-	  return string(s)
-  }
+		return string(s)
+	}
+}
+
+func Type(s string) StorageType {
+	switch s {
+	case "riocorp.io/iscsi":
+		return StorageISCSI
+	case "riocorp.io/nfs":
+		return StorageNFS
+	case "riocorp.io/rbd":
+		return StorageCephRBD
+	default:
+		return StorageType(s)
+	}
 }
 
 type StorageConditionType string
@@ -76,6 +88,7 @@ const (
 	StorageReady StorageConditionType = "Ready"
 	// PodInitialized means that all init containers in the pod have started successfully.
 	StorageInitialized StorageConditionType = "Initialized"
+
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	StorageReasonUnschedulable = "Unschedulable"
@@ -119,11 +132,10 @@ type StoragePool struct {
 	Status Status `json:"status"`
 
 	StorageInfo StorageSettings `json:"storage_info"`
-
 }
 
 type StorageSettings struct {
-  Disks []Disk `json:"disk"`
+	Disks []Disk `json:"disks"`
 }
 
 type Disk struct {
@@ -134,18 +146,18 @@ type Disk struct {
 }
 
 type Status struct {
-	Phase string `json:"phase"`
-	Message string `json:"message"`
-	Reason  string `json:"reason"`
+	Phase      string      `json:"phase"`
+	Message    string      `json:"message"`
+	Reason     string      `json:"reason"`
 	Conditions []Condition `json:"conditions"`
 }
 
 type Condition struct {
 	ConditionType StorageConditionType `json:"condition_type"`
-	Message string `json:"message"`
-	Reason  string `json:"reason"`
-	Status ConditionStatus `json:"status"`
-	LastProbeTime string `json:"last_probe_time"`
+	Message       string               `json:"message"`
+	Reason        string               `json:"reason"`
+	Status        ConditionStatus      `json:"status"`
+	LastProbeTime string               `json:"last_probe_time"`
 	// +optional
 	LastTransitionTime string `json:"last_transition_time"`
 }
@@ -163,6 +175,8 @@ const (
 	StoragePoolInitialized StoragePoolConditionType = "Initialized"
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
+	StoragePoolInitializing StorageConditionType = "Initializing"
+
 	StoragePoolReasonUnschedulable = "Unschedulable"
 )
 
@@ -177,8 +191,6 @@ type StoragePoolList struct {
 	// Items is the list of StoragePools
 	Items []StoragePool `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
-
-
 
 // The below types are used by rio_client and api_server.
 

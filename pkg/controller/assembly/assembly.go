@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
-	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/datacenter/v1"
-	// storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/storages/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
+	// storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storages/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	// slisters "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
 	// dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
@@ -24,7 +24,7 @@ import (
 	dcv1 "k8s.io/api/datacenter/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
@@ -215,10 +215,11 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 		return nil
 	}
 
-	if assembly.Status.Phase == clientv1.AssemblyInitializing {
+	if assembly.Status.Phase == clientv1.AssemblyPending {
 
 		dest, err := ac.createAssemblyStorage(assembly)
 		if err != nil {
+
 			glog.V(4).Infof("Error create assembly (%s) storage : %v ",assembly.Name, err)
 			cond := &v1.AssemblyCondition{
 				ConditionType: v1.AssemblyStorageReady,
@@ -226,6 +227,7 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 				Message: "error creating vm storage",
 				Reason: err.Error(),
 			}
+			assembly.RemoveOldCondition(v1.AssemblyStorageReady)
       if err := ac.UpdateAssemblyConditionStatus(assembly, cond); err != nil {
 			  glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",assembly.Name, cond.ConditionType, err)
 				return err
@@ -234,7 +236,8 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 		}
 		vols := make([]v1.AssemblyVolume, 0)
 		val := len(assembly.Volumes)
-		vol := v1.AssemblyVolume{Id: val, VolumeTarget: dest, VolumeType: "disk"}
+
+		vol := v1.AssemblyVolume{Id: "0", VolumeTarget: dest, VolumeType: "disk"}
 		if val > 0 {
 			assembly.Volumes = append(assembly.Volumes, vol)
 		} else {
@@ -242,7 +245,7 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 			assembly.Volumes = vols
 		}
 
-	 assembly.ObjectMeta.Labels = map[string]string{"root-disk": dest}
+	//  assembly.ObjectMeta.Labels = map[string]string{"root-disk": dest}
 	 assembly.Status.Phase = v1.AssemblyLaunchable
    cond := &v1.AssemblyCondition{
 			ConditionType: v1.AssemblyStorageReady,
@@ -250,6 +253,7 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 			Message: "Assembly storage created",
 			Reason: "Storage Available",
 		}
+		assembly.RemoveOldCondition(v1.AssemblyStorageReady)
 		err = ac.UpdateAssemblyConditionStatus(assembly, cond)
 		if err != nil {
 			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",assembly.Name, cond.ConditionType, err)
@@ -297,6 +301,17 @@ func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (stri
 		return "", err
 	}
 	root_disk := "disk-0"
+  // assembly.Status.Phase = clientv1.AssemblyInitializing
+	// cond := &v1.AssemblyCondition{
+	// 	 ConditionType: v1.AssemblyStorageReady,
+	// 	 Status: v1.ConditionFalse,
+	// 	 Message: "Assembly storage tring to create",
+	// 	 Reason: "Storage Prologing",
+	//  }
+	//  err = ac.UpdateAssemblyConditionStatus(assembly, cond)
+	//  if err != nil {
+	// 	 glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",assembly.Name, cond.ConditionType, err)
+	//  }
 	dest, err := conn.Clone(src, root_disk, assembly.Id)
 	if err != nil {
     glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ",storage.Name)
@@ -311,7 +326,7 @@ func (ac *AssemblyController) filerStoragePools(storageId, requireSize string) (
 		glog.V(4).Infof("****************getStoragePoolList******cannot find**************%s ",storageId)
 		return nil, err
 	}
-	if len(stroagePools.Items) > 0 {
+	if len(stroagePools.Items) < 1 {
     return nil, fmt.Errorf("storage (%s) doesn't have any pool",storageId)
 	}
 	for _, item := range stroagePools.Items {

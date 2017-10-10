@@ -8,7 +8,7 @@
 // 2. Import the relevant install packages.
 // 3. Register the types you need, from the announced.APIGroupAnnouncementManager.
 package testapi
-
+/*
 import (
 	"fmt"
 	"mime"
@@ -28,7 +28,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	"gitlab.com/rioos/beedi/pkg/apis/batch"
 	"gitlab.com/rioos/beedi/pkg/apis/certificates"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	extensions "k8s.io/api/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/apis/imagepolicy"
 	"gitlab.com/rioos/beedi/pkg/apis/networking"
 	"gitlab.com/rioos/beedi/pkg/apis/policy"
@@ -501,3 +501,4 @@ func GetCodecForObject(obj runtime.Object) (runtime.Codec, error) {
 func NewTestGroup(external, internal schema.GroupVersion, internalTypes map[string]reflect.Type, externalTypes map[string]reflect.Type) TestGroup {
 	return TestGroup{external, internal, internalTypes, externalTypes}
 }
+*/

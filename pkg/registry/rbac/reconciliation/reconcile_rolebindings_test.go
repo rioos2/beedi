@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/api/helper"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+		rbac "k8s.io/api/rbac/v1beta1"
 )
 
 func binding(roleRef rbac.RoleRef, subjects []rbac.Subject) *rbac.ClusterRoleBinding {

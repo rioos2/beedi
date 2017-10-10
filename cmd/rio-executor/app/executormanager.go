@@ -14,8 +14,8 @@ import (
 
 	"gitlab.com/rioos/beedi/cmd/rio-executor/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
@@ -25,7 +25,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apiserver/pkg/server/healthz"
-	v1core "k8s.io/client-go/rioos/typed/core/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
@@ -232,42 +232,11 @@ func StartControllers(s *options.CloudControllerManagerServer, beediconfig *rest
 		Stop:            stop,
 	})
 
-	// nodecontroller.NewCloudDeploymentController(
-	// 	sharedInformers.Core().V1().Assemblys(),
-	// 	client("cloud-node-controller"), cloud,
-	// 	s.NodeMonitorPeriod.Duration,
-	// 	s.NodeStatusUpdateFrequency.Duration)
-	//
-	// cloudController.Run()
+
 	time.Sleep(wait.Jitter(s.ControllerStartInterval.Duration, ControllerStartJitter))
 
-	// Start the service controller
-	// serviceController, err := servicecontroller.New(
-	// 	cloud,
-	// 	client("service-controller"),
-	// 	sharedInformers.Core().V1().Services(),
-	// 	sharedInformers.Core().V1().Nodes(),
-	// 	s.ClusterName,
-	// )
-	// if err != nil {
-	// 	glog.Errorf("Failed to start service controller: %v", err)
-	// } else {
-	// 	go serviceController.Run(stop, int(s.ConcurrentServiceSyncs))
-	// }
 	time.Sleep(wait.Jitter(s.ControllerStartInterval.Duration, ControllerStartJitter))
 
-	// If CIDRs should be allocated for pods and set on the CloudProvider, then start the route controller
-	// if s.AllocateNodeCIDRs && s.ConfigureCloudRoutes {
-	// 	if routes, ok := cloud.Routes(); !ok {
-	// 		glog.Warning("configure-cloud-routes is set, but cloud provider does not support routes. Will not configure cloud provider routes.")
-	// 	} else {
-	// 		 routeController := routecontroller.New(routes, client("route-controller"), sharedInformers.Core().V1().Nodes(), s.ClusterName, clusterCIDR)
-	// 		 go routeController.Run(stop, s.RouteReconciliationPeriod.Duration)
-	// 		time.Sleep(wait.Jitter(s.ControllerStartInterval.Duration, ControllerStartJitter))
-	// 	}
-	// } else {
-	// 	glog.Infof("Will not configure cloud provider routes for allocate-node-cidrs: %v, configure-cloud-routes: %v.", s.AllocateNodeCIDRs, s.ConfigureCloudRoutes)
-	// }
 
 	// If apiserver is not running we should wait for some time and fail only then. This is particularly
 	// important when we start apiserver and controller manager at the same time.

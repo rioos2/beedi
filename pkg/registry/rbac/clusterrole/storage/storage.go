@@ -4,7 +4,7 @@ package storage
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	rbac "k8s.io/api/rbac/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/registry/cachesize"
 	"gitlab.com/rioos/beedi/pkg/registry/rbac/clusterrole"
 	"k8s.io/apimachinery/pkg/runtime"

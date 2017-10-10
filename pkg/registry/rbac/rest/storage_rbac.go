@@ -10,9 +10,9 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
-	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/core/internalversion"
-	rbacclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/rbac/internalversion"
+	rbac "k8s.io/api/rbac/v1beta1"
+	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	rbacclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/retry"
 	"gitlab.com/rioos/beedi/pkg/registry/rbac/clusterrole"
 	clusterrolepolicybased "gitlab.com/rioos/beedi/pkg/registry/rbac/clusterrole/policybased"

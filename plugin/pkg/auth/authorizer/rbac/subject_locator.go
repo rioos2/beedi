@@ -4,7 +4,7 @@
 package rbac
 
 import (
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
+	rbac "k8s.io/api/rbac/v1beta1"
 	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apiserver/pkg/authentication/user"

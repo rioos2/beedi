@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	v1authentication "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/authentication/v1"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1authentication "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	v1authenticationapi "k8s.io/api/authentication/v1"
 	"k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -18,12 +18,30 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
 	apiserverserviceaccount "k8s.io/apiserver/pkg/authentication/serviceaccount"
-	clientgoclientset "k8s.io/client-go/rioos"
+	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/cache"
+	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 
 	"github.com/golang/glog"
 )
+
+
+// WaitForCacheSync is a wrapper around cache.WaitForCacheSync that generates log messages
+// indicating that the controller identified by controllerName is waiting for syncs, followed by
+// either a successful or failed sync.
+func WaitForCacheSync(controllerName string, stopCh <-chan struct{}, cacheSyncs ...cache.InformerSynced) bool {
+	glog.Infof("Waiting for caches to sync for %s nodelet ", controllerName)
+
+	if !cache.WaitForCacheSync(stopCh, cacheSyncs...) {
+
+		utilruntime.HandleError(fmt.Errorf("Unable to sync caches for %s nodelet", controllerName))
+		return false
+	}
+
+	glog.Infof("Caches are synced for %s controller", controllerName)
+	return true
+}
 
 // NodeletClientBuilder allows you to get clients and configs for controllers
 type NodeletClientBuilder interface {

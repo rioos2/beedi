@@ -47,8 +47,8 @@ package replication
 	"k8s.io/rioos/pkg/client/clientset_generated/clientset"
 	"k8s.io/rioos/pkg/client/clientset_generated/clientset/fake"
 	fakeclientset "k8s.io/rioos/pkg/client/clientset_generated/clientset/fake"
-	informers "k8s.io/rioos/pkg/client/informers/informers_generated/externalversions"
-	coreinformers "k8s.io/rioos/pkg/client/informers/informers_generated/externalversions/core/v1"
+	informers "k8s.io/rioos/pkg/client/informers"
+	coreinformers "k8s.io/rioos/pkg/client/informers/core/v1"
 	"k8s.io/rioos/pkg/controller"
 	"k8s.io/rioos/pkg/securitycontext"
 )

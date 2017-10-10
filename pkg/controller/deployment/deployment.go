@@ -9,8 +9,8 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
@@ -18,7 +18,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "k8s.io/client-go/rioos/typed/core/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
@@ -82,7 +82,7 @@ func NewDeploymentController(
 		aranClient:    aranClient,
 		burstReplicas: burstReplicas,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "replicaset"),
+		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "deployment"),
 	}
 
 	assemblyfactoryInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -207,6 +207,7 @@ func (acc *DeploymentController) processNextWorkItem() bool {
 
 func (acc *DeploymentController) makeAssemblyFromAssemblyFactory(assemblyFactory *clientv1.AssemblyFactory) *clientv1.Assembly {
 	BlockOwnerDeletion := true
+	//make([]clientv1.AssemblyVolume{})
 	assembly := &clientv1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			OwnerReferences: []metav1.OwnerReference{{
@@ -222,6 +223,9 @@ func (acc *DeploymentController) makeAssemblyFromAssemblyFactory(assemblyFactory
 		},
 		Name:     assemblyFactory.Name,
 		ParentId: assemblyFactory.Id,
+		Urls: map[string]string{"console":""},
+		IPs: map[string][]string{"pri":[]string{}},
+		Volumes: []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
 		Status: &clientv1.AssemblyStatus{
 			Conditions: []clientv1.AssemblyCondition{},
 			Phase:      clientv1.AssemblyPending,
@@ -257,7 +261,7 @@ func (acc *DeploymentController) syncDeployment(key string) error {
 		for i := 0; i < af.Replicas; i++ {
 			assembly.Name = assembly.Name + strconv.Itoa(i)
 			assembly.Tags = append(assembly.Tags, key)
-			acc.aranClient.CoreV1().Assemblys().Create(assembly)
+			_, err := acc.aranClient.CoreV1().Assemblys().Create(assembly)
 			if err != nil {
 				return err
 			}

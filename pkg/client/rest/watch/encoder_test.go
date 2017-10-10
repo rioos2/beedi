@@ -29,7 +29,7 @@ import (
 	runtimejson "k8s.io/apimachinery/pkg/runtime/serializer/json"
 	"k8s.io/apimachinery/pkg/runtime/serializer/streaming"
 	"k8s.io/apimachinery/pkg/watch"
-	"k8s.io/client-go/rioos/scheme"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 )
 

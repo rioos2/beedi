@@ -32,9 +32,9 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apiserver/pkg/admission"
 	"k8s.io/apiserver/pkg/admission/initializer"
-	"k8s.io/client-go/informers"
-	"k8s.io/client-go/rioos"
-	corelisters "k8s.io/client-go/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 )
 
 const (
@@ -61,7 +61,7 @@ func Register(plugins *admission.Plugins) {
 // It enforces life-cycle constraints around a Namespace depending on its Phase
 type lifecycle struct {
 	*admission.Handler
-	client             rioos.Interface
+	client             clientset.Interface
 	immortalNamespaces sets.String
 	namespaceLister    corelisters.NamespaceLister
 	// forceLiveLookupCache holds a list of entries for namespaces that we have a strong reason to believe are stale in our local cache.
@@ -200,7 +200,7 @@ func (l *lifecycle) SetExternalRioInformerFactory(f informers.SharedInformerFact
 	l.SetReadyFunc(namespaceInformer.Informer().HasSynced)
 }
 
-func (l *lifecycle) SetExternalRioClientSet(client rioos.Interface) {
+func (l *lifecycle) SetExternalRioClientSet(client clientset.Interface) {
 	l.client = client
 }
 

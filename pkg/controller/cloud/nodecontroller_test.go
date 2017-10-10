@@ -8,11 +8,11 @@ import (
 
 	"github.com/golang/glog"
 
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"k8s.io/api/core/v1"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	fakecloud "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"
 	"gitlab.com/rioos/beedi/pkg/controller"

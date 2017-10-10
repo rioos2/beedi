@@ -3,7 +3,7 @@
 package vnet
 
 import (
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	dcv1 "k8s.io/api/datacenter/v1"
 	"k8s.io/api/networking/v1"
@@ -25,14 +25,14 @@ func NewVirtualNetwork(id string, apiclient clientset.Interface) *VirtualNetwork
 func (v *VirtualNetworks) Get() error {
 	if dm, err := v.get(); err != nil {
 		return err
-
+	} else {
 		networks := make([]*v1.Network, 0)
 
 		for _,dn := range dm.Networks {
 			if vnet, err := v.ensureNetwork(dn); err != nil {
-				networks = append(networks, vnet)
-			} else {
 				return  err
+			} else {
+				networks = append(networks, vnet)
 			}
 		}
 		v.networks = networks

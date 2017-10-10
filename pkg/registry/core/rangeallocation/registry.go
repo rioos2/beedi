@@ -3,7 +3,7 @@
 package rangeallocation
 
 import (
-	"gitlab.com/rioos/beedi/pkg/api"
+	api "k8s.io/api/core/v1"
 )
 
 // RangeRegistry is a registry that can retrieve or persist a RangeAllocation object.

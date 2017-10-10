@@ -23,8 +23,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/clock"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/fake"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	utilnode "gitlab.com/rioos/beedi/pkg/util/node"
 	"k8s.io/api/core/v1"
 

@@ -25,8 +25,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/net"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"gitlab.com/rioos/beedi/pkg/api"
-	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/core/internalversion"
+	api "k8s.io/api/core/v1"
+	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/retry"
 	"gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service"
@@ -117,7 +117,7 @@ func (c *Repair) runOnce() error {
 	// Check every Service's ports, and rebuild the state as we think it should be.
 	for i := range list.Items {
 		svc := &list.Items[i]
-		ports := service.CollectServiceNodePorts(svc)
+		ports := service.CollectserviceNodePorts(svc)
 		if len(ports) == 0 {
 			continue
 		}

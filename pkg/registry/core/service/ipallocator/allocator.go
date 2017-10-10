@@ -8,7 +8,7 @@ import (
 	"math/big"
 	"net"
 
-	"gitlab.com/rioos/beedi/pkg/api"
+	api "k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 )
 

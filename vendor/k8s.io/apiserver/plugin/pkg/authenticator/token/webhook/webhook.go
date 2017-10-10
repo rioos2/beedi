@@ -21,15 +21,15 @@ import (
 	"fmt"
 	"time"
 
-	authentication "k8s.io/api/authentication/v1beta1"
+	authentication "k8s.io/api/authentication/v1"
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/cache"
 	"k8s.io/apiserver/pkg/authentication/authenticator"
 	"k8s.io/apiserver/pkg/authentication/user"
 	"k8s.io/apiserver/pkg/util/webhook"
-	"k8s.io/client-go/rioos/scheme"
-	authenticationclient "k8s.io/client-go/rioos/typed/authentication/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 )
 
 var (

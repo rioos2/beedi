@@ -7,11 +7,11 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/pod"
-	"gitlab.com/rioos/beedi/pkg/apis/batch"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
-	batchclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/batch/internalversion"
-	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/core/internalversion"
-	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset/typed/extensions/internalversion"
+	// "gitlab.com/rioos/beedi/pkg/apis/batch"
+	extensions "k8s.io/api/extensions/v1beta1"
+	// batchclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
+	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -36,7 +36,7 @@ func ControllerHasDesiredReplicas(rcClient coreclient.ReplicationControllersGett
 		// or, after this check has passed, a modification causes the rc manager to create more pods.
 		// This will not be an issue once we've implemented graceful delete for rcs, but till then
 		// concurrent stop operations on the same rc might have unintended side effects.
-		return ctrl.Status.ObservedGeneration >= desiredGeneration && ctrl.Status.Replicas == ctrl.Spec.Replicas, nil
+		return ctrl.Status.ObservedGeneration >= desiredGeneration && ctrl.Status.Replicas == *ctrl.Spec.Replicas, nil
 	}
 }
 
@@ -59,7 +59,7 @@ func ReplicaSetHasDesiredReplicas(rsClient extensionsclient.ReplicaSetsGetter, r
 		// create more pods. This will not be an issue once we've implemented graceful delete for
 		// ReplicaSets, but till then concurrent stop operations on the same ReplicaSet might have
 		// unintended side effects.
-		return rs.Status.ObservedGeneration >= desiredGeneration && rs.Status.Replicas == rs.Spec.Replicas, nil
+		return rs.Status.ObservedGeneration >= desiredGeneration && rs.Status.Replicas == *rs.Spec.Replicas, nil
 	}
 }
 
@@ -83,29 +83,29 @@ func ReplicaSetHasDesiredReplicas(rsClient extensionsclient.ReplicaSetsGetter, r
 // 	}
 // }
 
-// JobHasDesiredParallelism returns a condition that will be true if the desired parallelism count
-// for a job equals the current active counts or is less by an appropriate successful/unsuccessful count.
-func JobHasDesiredParallelism(jobClient batchclient.JobsGetter, job *batch.Job) wait.ConditionFunc {
-	return func() (bool, error) {
-		job, err := jobClient.Jobs(job.Namespace).Get(job.Name, metav1.GetOptions{})
-		if err != nil {
-			return false, err
-		}
-
-		// desired parallelism can be either the exact number, in which case return immediately
-		if job.Status.Active == *job.Spec.Parallelism {
-			return true, nil
-		}
-		if job.Spec.Completions == nil {
-			// A job without specified completions needs to wait for Active to reach Parallelism.
-			return false, nil
-		}
-
-		// otherwise count successful
-		progress := *job.Spec.Completions - job.Status.Active - job.Status.Succeeded
-		return progress == 0, nil
-	}
-}
+// // JobHasDesiredParallelism returns a condition that will be true if the desired parallelism count
+// // for a job equals the current active counts or is less by an appropriate successful/unsuccessful count.
+// func JobHasDesiredParallelism(jobClient batchclient.JobsGetter, job *batch.Job) wait.ConditionFunc {
+// 	return func() (bool, error) {
+// 		job, err := jobClient.Jobs(job.Namespace).Get(job.Name, metav1.GetOptions{})
+// 		if err != nil {
+// 			return false, err
+// 		}
+//
+// 		// desired parallelism can be either the exact number, in which case return immediately
+// 		if job.Status.Active == *job.Spec.Parallelism {
+// 			return true, nil
+// 		}
+// 		if job.Spec.Completions == nil {
+// 			// A job without specified completions needs to wait for Active to reach Parallelism.
+// 			return false, nil
+// 		}
+//
+// 		// otherwise count successful
+// 		progress := *job.Spec.Completions - job.Status.Active - job.Status.Succeeded
+// 		return progress == 0, nil
+// 	}
+// }
 
 // DeploymentHasDesiredReplicas returns a condition that will be true if and only if
 // the desired replica count for a deployment equals its updated replicas count.
@@ -123,7 +123,7 @@ func DeploymentHasDesiredReplicas(dClient extensionsclient.DeploymentsGetter, de
 			return false, err
 		}
 		return deployment.Status.ObservedGeneration >= desiredGeneration &&
-			deployment.Status.UpdatedReplicas == deployment.Spec.Replicas, nil
+			deployment.Status.UpdatedReplicas == *deployment.Spec.Replicas, nil
 	}
 }
 

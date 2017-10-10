@@ -13,8 +13,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	_ "gitlab.com/rioos/beedi/pkg/api/install"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
-	_ "gitlab.com/rioos/beedi/pkg/apis/rbac/install"
+	rbac "k8s.io/api/rbac/v1beta1"
 	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	"gitlab.com/rioos/beedi/plugin/pkg/auth/authorizer/rbac/bootstrappolicy"
 	"k8s.io/api/core/v1"

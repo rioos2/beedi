@@ -12,7 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	// "k8s.io/apimachinery/pkg/labels"
-	// sv1 "k8s.io/client-go/rioos/typed/storage/v1"
+	// sv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
@@ -20,8 +20,8 @@ import (
 	"k8s.io/client-go/util/workqueue"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storage/v1"
 	// storagelisters "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap"
@@ -43,7 +43,7 @@ type ControllerParameters struct {
 	VolumePlugins             []vol.VolumePlugin
 	Cloud                     cloudprovider.Interface
 	ClusterName               string
-	ClassInformer             storageinformers.StorageInformer
+	ClassInformer             storageinformers.StoragePoolInformer
 	EventRecorder             record.EventRecorder
 	EnableDynamicProvisioning bool
 	Mounter  mount.Interface
@@ -68,7 +68,7 @@ func NewController(p ControllerParameters) (*StorageController, error) {
 		clusterName:                   p.ClusterName,
 		createProvisionedStorageRetryCount: createProvisionedStorageRetryCount,
 		createProvisionedStorageInterval:   createProvisionedStorageInterval,
-		storageQueue:                   workqueue.NewNamed("storages"),
+		storageQueue:                   workqueue.NewNamed("storagepools"),
 		mounter:   mount.New(""),
 	}
 
@@ -85,8 +85,8 @@ func NewController(p ControllerParameters) (*StorageController, error) {
 		p.SyncPeriod,
 	)
 
-	controller.storageLister = p.ClassInformer.Lister()
-	controller.storageListerSynced = p.ClassInformer.Informer().HasSynced
+	controller.storagePoolLister = p.ClassInformer.Lister()
+	controller.storagePoolListerSynced = p.ClassInformer.Informer().HasSynced
 	return controller, nil
 }
 
@@ -136,8 +136,8 @@ func (ctrl *StorageController) storeStorageUpdate(storage interface{}) (bool, er
 
 // updateClaim runs in worker thread and handles "claim added",
 // "claim updated" and "periodic sync" events.
-func (ctrl *StorageController) updateStorage(storage *sv1.Storage) {
-	glog.V(4).Infof(" sync storage %s ", storageToStorageKey(storage))
+func (ctrl *StorageController) updateStorage(storage *sv1.StoragePool) {
+	glog.V(4).Infof(" sync storage %s ", storagePoolKey(storage))
 	// Store the new claim version in the cache and do not process it if this is
 	// an old version.
 	// new, err := ctrl.storeStorageUpdate(storage)
@@ -154,9 +154,9 @@ func (ctrl *StorageController) updateStorage(storage *sv1.Storage) {
 		if errors.IsConflict(err) {
 			// Version conflict error happens quite often and the controller
 			// recovers from it easily.
-			glog.V(3).Infof("could not sync claim %q: %+v", storageToStorageKey(storage), err)
+			glog.V(3).Infof("could not sync claim %q: %+v", storagePoolKey(storage), err)
 		} else {
-			glog.Errorf("could not sync volume %q: %+v", storageToStorageKey(storage), err)
+			glog.Errorf("could not sync volume %q: %+v", storagePoolKey(storage), err)
 		}
 	}
 }
@@ -182,7 +182,7 @@ func (ctrl *StorageController) Run(stopCh <-chan struct{}) {
 	glog.Infof("Starting storage controller")
 	defer glog.Infof("Shutting down storage controller")
 
-	if !controller.WaitForCacheSync("storage", stopCh, ctrl.storageListerSynced) {
+	if !controller.WaitForCacheSync("storage", stopCh, ctrl.storagePoolListerSynced) {
 		return
 	}
 
@@ -210,7 +210,7 @@ func (ctrl *StorageController) storageWorker() {
 		// 	glog.V(4).Infof("error getting namespace & name of claim %q to get claim from informer: %v", key, err)
 		// 	return false
 		// }
-		storage, err := ctrl.storageLister.Get(key)
+		storage, err := ctrl.storagePoolLister.Get(key)
 		if err == nil {
 			// The claim still exists in informer cache, the event must have
 			// been add/update/sync

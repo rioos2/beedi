@@ -20,7 +20,7 @@ import (
 
 	"github.com/golang/glog"
 
-	clientgoclientset "k8s.io/client-go/rioos"
+	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
@@ -36,7 +36,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	v1core "k8s.io/client-go/rioos/typed/core/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/flowcontrol"
@@ -44,9 +44,9 @@ import (
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-//	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
-	"gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
-	clientcertificates "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset/typed/certificates/v1beta1"
+	// componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	clientcertificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
@@ -98,9 +98,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/oom"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
   // riolib "gitlab.com/rioos/beedi/pkg/nodelet/virtualmachine/libvirt"
-	// vm "gitlab.com/rioos/beedi/pkg/nodelet/virtualmachine"
+	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
@@ -181,6 +181,8 @@ const (
 	// cniPluginsDir = "/opt/cni/bin"
 	// cniConfigsDir =  "/etc/cni/net.d"
 
+	DefaultContextDirectory = "/var/lib/rioos/context"
+
 	rawDevices = "loop*"
 )
 
@@ -257,6 +259,7 @@ type NodeletDeps struct {
 	Recorder           record.EventRecorder
 	Writer             nodeio.Writer
 	VolumePlugins      []volume.VolumePlugin
+	BridgePlugins      []bridge.BridgePlugin
 	TLSOptions         *server.TLSOptions
 
 	AssemblyConfig          *config.AssemblyConfig
@@ -351,6 +354,10 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	}
 	if nodeCfg.SyncFrequency.Duration <= 0 {
 		return nil, fmt.Errorf("invalid sync frequency %d", nodeCfg.SyncFrequency.Duration)
+	}
+
+	if nodeCfg.MachineContextDirectory == "" {
+		nodeCfg.MachineContextDirectory = DefaultContextDirectory
 	}
 
 	if nodeCfg.MakeIPTablesUtilChains {
@@ -502,7 +509,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 			clusterDNS = append(clusterDNS, ip)
 		}
 	}
-
+  glog.V(4).Infof("********************NodeletConfiguration********************************** %#v",nodeCfg)
 	httpClient := &http.Client{}
 
 	nlet := &Nodelet{
@@ -566,8 +573,8 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	if nlet.experimentalHostUserNamespaceDefaulting {
 		glog.Infof("Experimental host user namespace defaulting is enabled.")
 	}
-
-	hairpinMode, err := effectiveHairpinMode(componentconfig.HairpinMode(nodeCfg.HairpinMode), nodeCfg.ContainerRuntime, crOptions.NetworkPluginName)
+  glog.V(4).Infof("********************nodeCfg.HairpinMode************",nodeCfg.HairpinMode)
+	hairpinMode, err := effectiveHairpinMode(componentconfig.HairpinMode(componentconfig.PromiscuousBridge), nodeCfg.ContainerRuntime, crOptions.NetworkPluginName)
 	if err != nil {
 		// This is a non-recoverable error. Returning it up the callstack will just
 		// lead to retries of the same failure, so just fail hard.
@@ -716,19 +723,19 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
-		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nodeDeps.RioClient)
-		if err != nil {
-			glog.Errorf("Initializing server failed: %v", err)
-			os.Exit(1)
-			// return nil, err
-		}
-		glog.V(1).Infof("Starting server on socket %s", listen)
-		if err = server.Serve(listen); err != nil {
-			glog.Errorf("Serving failed: %v", err)
-			os.Exit(1)
-			// return nil, err
-		}
-		nlet.machineRuntime = server
+		// server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nlet.nodeIP,, nodeDeps.RioClient)
+		// if err != nil {
+		// 	glog.Errorf("Initializing server failed: %v", err)
+		// 	os.Exit(1)
+		// 	// return nil, err
+		// }
+		// glog.V(1).Infof("Starting server on socket %s", listen)
+		// if err = server.Serve(listen); err != nil {
+		// 	glog.Errorf("Serving failed: %v", err)
+		// 	os.Exit(1)
+		// 	// return nil, err
+		// }
+		// nlet.machineRuntime = server
 
 	} else {
 		// rkt uses the legacy, non-CRI, integration. Configure it the old way.
@@ -787,15 +794,21 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nlet.statusManager = status.NewManager(nlet.rioClient, nlet.podManager, nlet)
 	if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && nodeDeps.TLSOptions != nil {
 		var ips []net.IP
+		var mapIPs map[string][]net.IP
 		cfgAddress := net.ParseIP(nodeCfg.Address)
 		if cfgAddress == nil || cfgAddress.IsUnspecified() {
 			if localIPs, err := allLocalIPsWithoutLoopback(); err != nil {
 				return nil, err
 			} else {
-				ips = localIPs
+				mapIPs = localIPs
 			}
 		} else {
 			ips = []net.IP{cfgAddress}
+		}
+		if len(mapIPs) > 0 {
+       for _, ipset := range mapIPs {
+          ips = append(ips, ipset...)
+			 }
 		}
 		ips = append(ips, cloudIPs...)
 		names := append([]string{nlet.GetHostname(), hostnameOverride}, cloudNames...)
@@ -820,6 +833,12 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 
 	nlet.volumePluginMgr, err =
 		NewInitializedVolumePluginMgr(nlet, secretManager, configMapManager, nodeDeps.VolumePlugins)
+
+	if err != nil {
+		return nil, err
+	}
+
+	nlet.bridgePluginMgr, err =	NewInitializedBridgePluginMgr(nlet, nodeDeps.BridgePlugins)
 	if err != nil {
 		return nil, err
 	}
@@ -967,6 +986,8 @@ type Nodelet struct {
 
 	// Set to true to have the node register itself with the apiserver.
 	registerNode bool
+	// Set id of the node that is generated by apiserver.
+	apiGeneratedId string
 	// Set to true to have the node register itself as schedulable.
 	registerSchedulable bool
 	// for internal book keeping; access only from within registerWithApiserver
@@ -997,6 +1018,8 @@ type Nodelet struct {
 
 	// Volume plugins.
 	volumePluginMgr *volume.VolumePluginMgr
+
+	bridgePluginMgr *bridge.BridgeManager
 
 	// Network plugin.
 	networkPlugin network.NetworkPlugin
@@ -1253,13 +1276,14 @@ func initializeServerCertificateManager(rioClient clientset.Interface, nodeCfg *
 	})
 }
 
-func allLocalIPsWithoutLoopback() ([]net.IP, error) {
+func allLocalIPsWithoutLoopback() (map[string][]net.IP, error) {
 	interfaces, err := net.Interfaces()
 	if err != nil {
 		return nil, fmt.Errorf("could not list network interfaces: %v", err)
 	}
-	var ips []net.IP
+  ipsmap := make(map[string][]net.IP, 0)
 	for _, i := range interfaces {
+		var ips []net.IP
 		addresses, err := i.Addrs()
 		if err != nil {
 			return nil, fmt.Errorf("could not list the addresses for network interface %v: %v\n", i, err)
@@ -1272,8 +1296,11 @@ func allLocalIPsWithoutLoopback() ([]net.IP, error) {
 				}
 			}
 		}
+		if len(ips) > 0 {
+ 			ipsmap[i.Name] = ips
+		}
 	}
-	return ips, nil
+	return ipsmap, nil
 }
 
 // setupDataDirs creates:
@@ -1424,6 +1451,7 @@ func (kl *Nodelet) Run(updates <-chan nodetypes.AssemblyUpdate) {
 		go wait.Until(kl.syncNodeStatus, kl.nodeStatusUpdateFrequency, wait.NeverStop)
 	}
 	go wait.Until(kl.syncNetworkStatus, 30*time.Second, wait.NeverStop)
+
 	go wait.Until(kl.updateRuntimeUp, 5*time.Second, wait.NeverStop)
 
 	// Start loop to sync iptables util rules

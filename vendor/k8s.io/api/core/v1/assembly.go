@@ -75,6 +75,16 @@ func (asm *Assembly) Region() string {
   return ""
 }
 
+func (asm *Assembly) IsStorageReady() bool {
+  conds := asm.Status.Conditions
+  for _, cond := range conds {
+    if cond.ConditionType == AssemblyStorageReady && cond.Status == ConditionTrue {
+      return true
+    }
+  }
+  return false
+}
+
 func (af *AssemblyFactory) Region() string {
     if af.Properties != nil  {
       return af.Properties.Region
@@ -97,6 +107,18 @@ func (asm *Assembly) IsContainer() bool {
   }
   return false
 }
+
+func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
+	copyCond := make([]AssemblyCondition, 0)
+	for _, c := range ac.Status.Conditions {
+   if c.ConditionType != asmCond {
+     copyCond = append(copyCond, c)
+	 }
+	}
+	ac.Status.Conditions = copyCond
+}
+
+
 
 func (af *AssemblyFactory) Domain() string {
     if af.Properties != nil && af.Properties.Domain != "" {

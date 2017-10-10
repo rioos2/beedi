@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package validation
-
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -408,3 +408,4 @@ func TestConjunctiveSchema(t *testing.T) {
 		}
 	}
 }
+*/

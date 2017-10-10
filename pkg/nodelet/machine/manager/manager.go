@@ -6,18 +6,19 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/api"
+	// "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"net"
 	"os"
 	"syscall"
 	"time"
+	utilnet "k8s.io/apimachinery/pkg/util/net"
 	// cnitypes "github.com/containernetworking/cni/pkg/types"
 	"github.com/davecgh/go-spew/spew"
 	"github.com/golang/glog"
 	// "github.com/jonboulle/clockwork"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/clientset"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
@@ -30,8 +31,8 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
 	// "gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 	// "gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
-	dcv1 "k8s.io/api/datacenter/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// dcv1 "k8s.io/api/datacenter/v1"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/flowcontrol"
 	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
@@ -41,6 +42,7 @@ const (
 	runtimeName             = "virtlet"
 	runtimeVersion          = "0.1.0"
 	defaultDownloadProtocol = "https"
+	defaultVncProtocal = "http"
 )
 
 type VirtletManager struct {
@@ -52,6 +54,7 @@ type VirtletManager struct {
 	// metadataStore metadata.MetadataStore
 	// fdManager     tapmanager.FDManager
 	apiclient clientset.Interface
+	portMgr *portAllocator
 }
 
 type VirtletRuntime interface {
@@ -62,7 +65,7 @@ type VirtletRuntime interface {
 	// exited and dead Instances (used for garbage collection).
 	// GetAssemblys(all bool) ([]*Assembly, error)
 	// Syncs the running assembly into the desired assembly.
-	SyncAssembly(assembly *v1.Assembly /*apiAssemblyStatus v1.AssemblyStatus, assemblyStatus *AssemblyStatus,*/, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) AssemblySyncResult
+	SyncAssembly(assembly *v1.Assembly , pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) AssemblySyncResult
 	// // KillAssembly kills all the Instances of a assembly. Assembly may be nil, running assembly must not be.
 	// // TODO(random-liu): Return AssemblySyncResult in KillAssembly.
 	// // gracePeriodOverride if specified allows the caller to override the assembly default grace period.
@@ -99,7 +102,8 @@ type AssemblyStatus struct {
 	// SandboxStatuses []*runtimeapi.AssemblySandboxStatus
 }
 
-func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices string, apiclient clientset.Interface) (VirtletRuntime, error) {
+func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string, apiclient clientset.Interface) (VirtletRuntime, error) {
+
 	if downloadProtocol == "" {
 		downloadProtocol = defaultDownloadProtocol
 	}
@@ -128,7 +132,7 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices string
 		// doesn't produce correct name for cdrom devices
 		libvirttools.GetNocloudVolume)
 	// TODO: pool name should be passed like for imageTool
-	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices, volSrc)
+	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices,contextDir, volSrc)
 	if err != nil {
 		return nil, err
 	}
@@ -144,6 +148,7 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices string
 		server:                    grpc.NewServer(),
 		libvirtImageTool:          libvirtImageTool,
 		libvirtVirtualizationTool: libvirtVirtualizationTool,
+		portMgr: NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 5800},apiclient,hostIP,defaultVncProtocal),
 		// //metadataStore:             metadataStore,
 		// fdManager:                 fdManager,
 		apiclient: apiclient,
@@ -167,7 +172,7 @@ func (v *VirtletManager) Serve(addr string) error {
 	go func() {
 		if err := v.server.Serve(ln); err != nil {
 			glog.Errorf("failed to start grpc serve: %v", err)
-			// os.Exit(1)
+			os.Exit(1)
 			return
 		}
 	}()
@@ -282,7 +287,7 @@ func validatePodSandboxConfig(config *runtimeapi.PodSandboxConfig) error {
 
 func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	for _, vol := range vols {
-		if vol.Id == 0 {
+		if vol.Id == "0" {
 			return vol.VolumeTarget
 		}
 	}
@@ -291,8 +296,17 @@ func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 
 func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
 
-	if err := AddVirtualNetworkInAssembly(assembly); err == nil {
+  if assembly.IsStorageReady() {
+     glog.V(4).Infof("primary storage is prologing  : %v", assembly.Name)
+		 return
+	}
+	if err := AddVirtualNetworkInAssembly(assembly, m.apiclient); err != nil {
 		//handle error
+		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
+	}
+  if err := m.portMgr.AddVNCPortInAssembly(assembly); err != nil {
+		//handle error
+		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
 
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
@@ -378,7 +392,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	if err != nil {
 		glog.V(4).Infof("*******asssembly Marshal error************ %v", err)
 	}
-	assembly.IP = "192.168.1.8"
+
 	glog.V(4).Infof("*******asssembly Marshal json************ %v", string(data))
 	_, err = m.apiclient.Core().Assemblys().Update(assembly)
 	if err != nil {
