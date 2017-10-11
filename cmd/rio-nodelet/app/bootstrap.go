@@ -11,7 +11,7 @@ import (
 	"github.com/golang/glog"
 
 	"k8s.io/apimachinery/pkg/types"
-	certificates "k8s.io/client-go/rioos/typed/certificates/v1beta1"
+	certificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"

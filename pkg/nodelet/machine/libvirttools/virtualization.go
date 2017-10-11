@@ -12,6 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/fields"
 	"os"
 	"os/exec"
+	"io/ioutil"
 	"path/filepath"
 	"strings"
 	"time"
@@ -157,9 +158,11 @@ type VirtualizationTool struct {
 	volumePool   virt.VirtStoragePool
 	imageManager ImageManager
 	// metadataStore  metadata.MetadataStore
+
 	clock          clockwork.Clock
 	forceKVM       bool
 	nodeletRootDir string
+	contextDir     string
 	rawDevices     []string
 	volumeSource   VMVolumeSource
 }
@@ -167,7 +170,7 @@ type VirtualizationTool struct {
 var _ VolumeOwner = &VirtualizationTool{}
 
 func NewVirtualizationTool(domainConn virt.VirtDomainConnection, storageConn virt.VirtStorageConnection, imageManager ImageManager,
-	volumePoolName, rawDevices string, volumeSource VMVolumeSource) (*VirtualizationTool, error) {
+	volumePoolName, rawDevices,contextDir string, volumeSource VMVolumeSource) (*VirtualizationTool, error) {
 
 	volumePool, err := ensureStoragePool(storageConn, volumePoolName)
 	if err != nil {
@@ -182,6 +185,7 @@ func NewVirtualizationTool(domainConn virt.VirtDomainConnection, storageConn vir
 		// Need to remove it from daemonset mounts (both dev and non-dev)
 		// Use 'nsenter -t 1 -m -- tar ...' or something to grab the path
 		// from root namespace
+		contextDir: contextDir,
 		nodeletRootDir: defaultNodeletRootDir,
 		rawDevices:     strings.Split(rawDevices, ","),
 		volumeSource:   volumeSource,
@@ -336,46 +340,11 @@ func (v *VirtualizationTool) addSerialDevicesToDomain(sandboxId, containerName s
 	return nil
 }
 
-func (v *VirtualizationTool) cpContext(dest, assemblyId string) error {
-	src := "/var/lib/rioos/context/context.sh"
-	err := v.clone(src, dest)
-	if err != nil {
-		return err
-	}
-
-	lines, err := utilio.ReadLines(dest)
-	if err != nil {
-		return err
-	}
-	for i, line := range lines {
-		if strings.Contains(line, "ASSEMBLY_ID") {
-      lines[i] = fmt.Sprintf(`ASSEMBLY_ID="%s"`, assemblyId)
-			// utilio.RemoveString(lines, line)
-		}
-	}
-
-  err = utilio.WriteLines(lines, dest)
-	if err != nil {
-		return err
-	}
-	// cmd := fmt.Sprintf(`sed -i "s/^[ \t]*ASSEMBLY_ID.*/ ASSEMBLY_ID=\"%s\"/" %s`, assemblyId, dest)
-	// glog.V(4).Infof("*********cpContext******cmd******************** %s", cmd)
-	// _, err = exec.Command("/bin/sh", "-c", cmd).Output()
-	// if err != nil {
-	// 	return err
-	// }
-	return nil
-}
-
-func (v *VirtualizationTool) addLabels(labels map[string]string, contextPath string) error {
-	lines, err := utilio.ReadLines(contextPath)
-	if err != nil {
-		return err
-	}
+func (v *VirtualizationTool) writeContext(contextPath string, labels map[string]string) error {
+	lines := []string{}
 	for key, value := range labels {
-    lines = append(lines,fmt.Sprintf(`%s="%s"`,key, value))
+    lines = append(lines,fmt.Sprintf(`%s="%s\n"`,key, value))
 	}
-
   return utilio.WriteLines(lines, contextPath)
 }
 
@@ -392,33 +361,36 @@ func (v *VirtualizationTool) mkdir(path string) error {
 	}
 	return nil
 }
-
-func (v *VirtualizationTool) createISO(vmdir, assemblyID string) (string, error) {
+func (v *VirtualizationTool) contextFiles(contextDir string) []string {
+	contextFiles := []string{}
+	files, err := ioutil.ReadDir("./")
+	if err != nil {
+			glog.V(4).Infof("%v",err)
+	}
+	for _, f := range files {
+     contextFiles = append(contextFiles, contextDir + f.Name())
+	 }
+	 return contextFiles
+}
+func (v *VirtualizationTool) createISO(vmdir string, labels map[string]string) (string, error) {
 	contextPath := vmdir + "/context.sh"
-	err := v.cpContext(contextPath, assemblyID)
+	err := v.writeContext(contextPath, labels)
 	if err != nil {
 		glog.V(4).Infof("************cpContext*****err******* %s", err.Error())
 		return "", err
 	}
 	outPath := vmdir + "/context.iso"
 
-	initPath := "/var/lib/rioos/context/init.sh"
-	gulpd := "/var/lib/rioos/context/gulpd"
-	versionPath := "/var/lib/rioos/context/VERSION"
+	contextFiles := v.contextFiles("/var/lib/rioos/context")
+	contextFiles = append(contextFiles, contextPath)
 	// genisoimage -V CONTEXT -o iso_outputname -r context.sh init.sh gulpd VERSION
-	app := "genisoimage"
-	arg0 := "-V"
-	arg0a := "CONTEXT"
-	arg1 := "-o"
-	arg1a := outPath
-	arg2 := "-r"
-	fmt.Printf("************iso**exec***command*******\n %s",fmt.Sprintf("%s %s %s %s %s %s %s %s",app, arg0, arg1, arg2, initPath, gulpd, contextPath, versionPath))
-	cmd := exec.Command(app, arg0, arg0a, arg1, arg1a, arg2, contextPath, initPath, gulpd, versionPath)
+	args := []string{"-V", "CONTEXT" ,"-o",outPath ,"-r" }
+  cmdArgs := append(args, contextFiles...)
+	fmt.Printf("************iso**exec***command*******\n %v ", cmdArgs)
+	cmd := exec.Command("genisoimage", cmdArgs...)
 	out, err := cmd.Output()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err.Error())
-		fmt.Printf("************createISO**exec***err******* %s", err.Error())
-		fmt.Fprintln(os.Stderr, err.Error())
+		glog.V(4).Infof("error generating context iso : %v", err.Error())
 		return "", err
 	}
 	fmt.Println(string(out))
@@ -479,7 +451,9 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	if err != nil {
 		return "", err
 	}
-	isoPath, err := v.createISO(vmdir, config.PodSandboxId)
+
+	config.ContainerLabels["ASSEMBLY_ID"] = config.PodSandboxId
+	isoPath, err := v.createISO(vmdir, config.ContainerLabels)
 	if err != nil {
 		glog.V(4).Infof("************createISO*****err******* %s", err.Error())
 		return "", err

@@ -28,8 +28,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apiserver/pkg/authentication/authenticatorfactory"
 	"k8s.io/apiserver/pkg/server"
-	authenticationclient "k8s.io/client-go/rioos/typed/authentication/v1beta1"
-	coreclient "k8s.io/client-go/rioos/typed/core/v1"
+	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
+	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/clientcmd"
 )

@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package unversioned
-
+/*
 import (
 	"encoding/json"
 	"net/http"
@@ -166,3 +166,4 @@ func TestSetsCodec(t *testing.T) {
 		}
 	}
 }
+*/

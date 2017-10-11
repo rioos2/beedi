@@ -24,14 +24,14 @@ import (
 
 	"github.com/golang/glog"
 
-	authorization "k8s.io/api/authorization/v1beta1"
+	authorization "k8s.io/api/authorization/v1"
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/cache"
 	"k8s.io/apiserver/pkg/authorization/authorizer"
 	"k8s.io/apiserver/pkg/util/webhook"
-	"k8s.io/client-go/rioos/scheme"
-	authorizationclient "k8s.io/client-go/rioos/typed/authorization/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	authorizationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1"
 )
 
 var (

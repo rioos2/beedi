@@ -33,8 +33,8 @@ import (
 	utilnet "k8s.io/apimachinery/pkg/util/net"
 	"k8s.io/apiserver/pkg/server"
 	utilflag "k8s.io/apiserver/pkg/util/flag"
-	"k8s.io/client-go/informers"
-	"k8s.io/client-go/rioos"
+	"gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	certutil "k8s.io/client-go/util/cert"
 )
@@ -189,7 +189,7 @@ func (s *SecureServingOptions) ApplyTo(c *server.Config) error {
 		glog.Errorf("Couldn't create in cluster config due to %v. SharedInformerFactory will not be set.", err)
 		return nil
 	}
-	clientset, err := rioos.NewForConfig(clientCfg)
+	clientset, err := clientset.NewForConfig(clientCfg)
 	if err != nil {
 		glog.Errorf("Couldn't create clientset due to %v. SharedInformerFactory will not be set.", err)
 		return nil

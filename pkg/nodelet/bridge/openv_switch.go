@@ -1,0 +1,45 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
+package bridge
+
+import (
+  "k8s.io/api/core/v1"
+  "fmt"
+)
+
+type ovsBridge struct {
+}
+
+const (
+  OpenVSwitchPluginName = "riocorp.io/openvswitch"
+)
+
+func ProbeOVSBridgePlugin() BridgePlugin {
+	return &ovsBridge{}
+}
+
+
+var _ BridgeProvisionable = &ovsBridge{}
+var _ BridgePlugin = &ovsBridge{}
+var _ BridgeGetter = &ovsBridge{}
+
+func (l *ovsBridge) NewBridgeGetter() BridgeGetter {
+  return l.new()
+}
+
+func (l *ovsBridge) new() *ovsBridge {
+  return &ovsBridge{}
+}
+
+func (l *ovsBridge) GetBridges() ([]v1.Bridge, error) {
+  brs := make([]v1.Bridge, 0)
+  return brs, fmt.Errorf("not yet implemented")
+}
+
+func (l *ovsBridge) GetPluginName() string {
+  return OpenVSwitchPluginName
+}
+
+func (l *ovsBridge) IsNodeSupport() bool {
+  return true
+}

@@ -8,18 +8,15 @@ import (
 	authenticationv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 	authorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1"
-	batchv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v1"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"
 	networkingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/networking/v1"
 	policyv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/policy/v1beta1"
-	rbacv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1alpha1"
 	rbacv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/settings/v1alpha1"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
-	storagev1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1beta1"
 	discovery "k8s.io/client-go/discovery"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	flowcontrol "k8s.io/client-go/util/flowcontrol"
@@ -42,9 +39,7 @@ type Interface interface {
 
 	// Deprecated: please explicitly pick a version if possible.
 	Autoscalingv1() autoscalingv1.Autoscalingv1Interface
-	BatchV1() batchv1.BatchV1Interface
 	// Deprecated: please explicitly pick a version if possible.
-	Batch() batchv1.BatchV1Interface
 	Batchv2() batchv2.Batchv2Interface
 	CertificatesV1beta1() certificatesv1beta1.CertificatesV1beta1Interface
 	// Deprecated: please explicitly pick a version if possible.
@@ -64,11 +59,9 @@ type Interface interface {
 	RbacV1beta1() rbacv1beta1.RbacV1beta1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Rbac() rbacv1beta1.RbacV1beta1Interface
-	RbacV1alpha1() rbacv1alpha1.RbacV1alpha1Interface
 	SettingsV1alpha1() settingsv1alpha1.SettingsV1alpha1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Settings() settingsv1alpha1.SettingsV1alpha1Interface
-	StorageV1beta1() storagev1beta1.StorageV1beta1Interface
 	StorageV1() storagev1.StorageV1Interface
 	// Deprecated: please explicitly pick a version if possible.
 	Storage() storagev1.StorageV1Interface
@@ -84,7 +77,6 @@ type Clientset struct {
 	*authenticationv1.AuthenticationV1Client
 	*authorizationv1.AuthorizationV1Client
 	*autoscalingv1.Autoscalingv1Client
-	*batchv1.BatchV1Client
 	*batchv2.Batchv2Client
 	*certificatesv1beta1.CertificatesV1beta1Client
 	*corev1.CoreV1Client
@@ -92,9 +84,7 @@ type Clientset struct {
 	*networkingv1.NetworkingV1Client
 	*policyv1beta1.PolicyV1beta1Client
 	*rbacv1beta1.RbacV1beta1Client
-	*rbacv1alpha1.RbacV1alpha1Client
 	*settingsv1alpha1.SettingsV1alpha1Client
-	*storagev1beta1.StorageV1beta1Client
 	*storagev1.StorageV1Client
 	*dc.DatacenterV1Client
 }
@@ -158,22 +148,6 @@ func (c *Clientset) Autoscalingv1() autoscalingv1.Autoscalingv1Interface {
 	return c.Autoscalingv1Client
 }
 
-// BatchV1 retrieves the BatchV1Client
-func (c *Clientset) BatchV1() batchv1.BatchV1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.BatchV1Client
-}
-
-// Deprecated: Batch retrieves the default version of BatchClient.
-// Please explicitly pick a version.
-func (c *Clientset) Batch() batchv1.BatchV1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.BatchV1Client
-}
 
 // Batchv2 retrieves the Batchv2Client
 func (c *Clientset) Batchv2() batchv2.Batchv2Interface {
@@ -285,14 +259,6 @@ func (c *Clientset) Rbac() rbacv1beta1.RbacV1beta1Interface {
 	return c.RbacV1beta1Client
 }
 
-// RbacV1alpha1 retrieves the RbacV1alpha1Client
-func (c *Clientset) RbacV1alpha1() rbacv1alpha1.RbacV1alpha1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.RbacV1alpha1Client
-}
-
 // SettingsV1alpha1 retrieves the SettingsV1alpha1Client
 func (c *Clientset) SettingsV1alpha1() settingsv1alpha1.SettingsV1alpha1Interface {
 	if c == nil {
@@ -308,14 +274,6 @@ func (c *Clientset) Settings() settingsv1alpha1.SettingsV1alpha1Interface {
 		return nil
 	}
 	return c.SettingsV1alpha1Client
-}
-
-// StorageV1beta1 retrieves the StorageV1beta1Client
-func (c *Clientset) StorageV1beta1() storagev1beta1.StorageV1beta1Interface {
-	if c == nil {
-		return nil
-	}
-	return c.StorageV1beta1Client
 }
 
 // StorageV1 retrieves the StorageV1Client
@@ -380,10 +338,6 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.BatchV1Client, err = batchv1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
 	cs.Batchv2Client, err = batchv2.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
@@ -412,15 +366,7 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
-	cs.RbacV1alpha1Client, err = rbacv1alpha1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
 	cs.SettingsV1alpha1Client, err = settingsv1alpha1.NewForConfig(&configShallowCopy)
-	if err != nil {
-		return nil, err
-	}
-	cs.StorageV1beta1Client, err = storagev1beta1.NewForConfig(&configShallowCopy)
 	if err != nil {
 		return nil, err
 	}
@@ -448,7 +394,6 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.AuthenticationV1Client = authenticationv1.NewForConfigOrDie(c)
 	cs.AuthorizationV1Client = authorizationv1.NewForConfigOrDie(c)
 	cs.Autoscalingv1Client = autoscalingv1.NewForConfigOrDie(c)
-	cs.BatchV1Client = batchv1.NewForConfigOrDie(c)
 	cs.Batchv2Client = batchv2.NewForConfigOrDie(c)
 	cs.CertificatesV1beta1Client = certificatesv1beta1.NewForConfigOrDie(c)
 	cs.CoreV1Client = corev1.NewForConfigOrDie(c)
@@ -456,9 +401,7 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.NetworkingV1Client = networkingv1.NewForConfigOrDie(c)
 	cs.PolicyV1beta1Client = policyv1beta1.NewForConfigOrDie(c)
 	cs.RbacV1beta1Client = rbacv1beta1.NewForConfigOrDie(c)
-	cs.RbacV1alpha1Client = rbacv1alpha1.NewForConfigOrDie(c)
 	cs.SettingsV1alpha1Client = settingsv1alpha1.NewForConfigOrDie(c)
-	cs.StorageV1beta1Client = storagev1beta1.NewForConfigOrDie(c)
 	cs.StorageV1Client = storagev1.NewForConfigOrDie(c)
 	cs.DatacenterV1Client = dc.NewForConfigOrDie(c)
 
@@ -473,7 +416,6 @@ func New(c rest.Interface) *Clientset {
 	cs.AuthenticationV1Client = authenticationv1.New(c)
 	cs.AuthorizationV1Client = authorizationv1.New(c)
 	cs.Autoscalingv1Client = autoscalingv1.New(c)
-	cs.BatchV1Client = batchv1.New(c)
 	cs.Batchv2Client = batchv2.New(c)
 	cs.CertificatesV1beta1Client = certificatesv1beta1.New(c)
 	cs.CoreV1Client = corev1.New(c)
@@ -481,9 +423,7 @@ func New(c rest.Interface) *Clientset {
 	cs.NetworkingV1Client = networkingv1.New(c)
 	cs.PolicyV1beta1Client = policyv1beta1.New(c)
 	cs.RbacV1beta1Client = rbacv1beta1.New(c)
-	cs.RbacV1alpha1Client = rbacv1alpha1.New(c)
 	cs.SettingsV1alpha1Client = settingsv1alpha1.New(c)
-	cs.StorageV1beta1Client = storagev1beta1.New(c)
 	cs.StorageV1Client = storagev1.New(c)
 	cs.DatacenterV1Client = dc.New(c)
 

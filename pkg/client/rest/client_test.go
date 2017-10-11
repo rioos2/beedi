@@ -21,7 +21,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/diff"
-	"k8s.io/client-go/rioos/scheme"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	utiltesting "k8s.io/client-go/util/testing"
 )
 

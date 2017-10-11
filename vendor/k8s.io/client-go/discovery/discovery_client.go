@@ -34,7 +34,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/apimachinery/pkg/version"
-	"k8s.io/client-go/rioos/scheme"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 

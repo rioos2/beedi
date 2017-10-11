@@ -12,13 +12,12 @@ import (
 	"k8s.io/apiserver/pkg/util/flag"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilflag "k8s.io/apiserver/pkg/util/flag"
-	"gitlab.com/rioos/beedi/pkg/api"
+	// "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	// Need to make sure the componentconfig api is installed so defaulting funcs work
 	_ "gitlab.com/rioos/beedi/pkg/apis/componentconfig/install"
-	"gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
+	// "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	utiltaints "gitlab.com/rioos/beedi/pkg/util/taints"
-
 	"github.com/spf13/pflag"
 )
 
@@ -82,8 +81,6 @@ type NodeletServer struct {
 
 // NewNodeletServer will create a new NodeletServer with default values.
 func NewNodeletServer() *NodeletServer {
-	versioned := &v1alpha1.NodeletConfiguration{}
-	api.Scheme.Default(versioned)
 	config := componentconfig.NodeletConfiguration{
 		ContentType:  "application/json",
 	}
@@ -91,7 +88,7 @@ func NewNodeletServer() *NodeletServer {
 		MinResyncPeriod:  metav1.Duration{Duration: 12 * time.Hour},
 		RegisterStorage:        true,
 	}
-	api.Scheme.Convert(versioned, &config, nil)
+	componentconfig.SetDefaults_NodeletConfiguration(&config)
 	return &NodeletServer{
 		NodeletFlags: NodeletFlags{
 			RioConfig:              flag.NewStringFlag("/var/lib/nodelet/rioconfig.conf"),

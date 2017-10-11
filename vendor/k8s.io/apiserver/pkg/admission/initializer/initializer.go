@@ -19,18 +19,18 @@ package initializer
 import (
 	"k8s.io/apiserver/pkg/admission"
 	"k8s.io/apiserver/pkg/authorization/authorizer"
-	"k8s.io/client-go/informers"
-	"k8s.io/client-go/rioos"
+	"gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
 type pluginInitializer struct {
-	externalClient    rioos.Interface
+	externalClient    clientset.Interface
 	externalInformers informers.SharedInformerFactory
 	authorizer        authorizer.Authorizer
 }
 
 // New creates an instance of admission plugins initializer.
-func New(extClientset rioos.Interface, extInformers informers.SharedInformerFactory, authz authorizer.Authorizer) (pluginInitializer, error) {
+func New(extClientset clientset.Interface, extInformers informers.SharedInformerFactory, authz authorizer.Authorizer) (pluginInitializer, error) {
 	return pluginInitializer{
 		externalClient:    extClientset,
 		externalInformers: extInformers,

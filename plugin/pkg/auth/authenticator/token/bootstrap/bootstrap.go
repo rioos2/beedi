@@ -13,9 +13,10 @@ import (
 
 	"github.com/golang/glog"
 
-	"gitlab.com/rioos/beedi/pkg/api"
+	// "gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/api/core/v1"
 	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
-	"gitlab.com/rioos/beedi/pkg/client/listers/core/internalversion"
+	listercorev1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apiserver/pkg/authentication/user"
 )
@@ -27,13 +28,13 @@ import (
 // NewTokenAuthenticator initializes a bootstrap token authenticator.
 //
 // Lister is expected to be for the "rioos-system" namespace.
-func NewTokenAuthenticator(lister internalversion.SecretNamespaceLister) *TokenAuthenticator {
+func NewTokenAuthenticator(lister listercorev1.SecretNamespaceLister) *TokenAuthenticator {
 	return &TokenAuthenticator{lister}
 }
 
 // TokenAuthenticator authenticates bootstrap tokens from secrets in the API server.
 type TokenAuthenticator struct {
-	lister internalversion.SecretNamespaceLister
+	lister listercorev1.SecretNamespaceLister
 }
 
 // tokenErrorf prints a error message for a secret that has matched a bearer
@@ -41,7 +42,7 @@ type TokenAuthenticator struct {
 //
 //    tokenErrorf(secret, "has invalid value for key %s", key)
 //
-func tokenErrorf(s *api.Secret, format string, i ...interface{}) {
+func tokenErrorf(s *v1.Secret, format string, i ...interface{}) {
 	format = fmt.Sprintf("Bootstrap secret %s/%s matching bearer token ", s.Namespace, s.Name) + format
 	glog.V(3).Infof(format, i...)
 }
@@ -122,7 +123,7 @@ func (t *TokenAuthenticator) AuthenticateToken(token string) (user.Info, bool, e
 }
 
 // Copied from gitlab.com/rioos/beedi/pkg/bootstrap/api
-func getSecretString(secret *api.Secret, key string) string {
+func getSecretString(secret *v1.Secret, key string) string {
 	if secret.Data == nil {
 		return ""
 	}
@@ -133,7 +134,7 @@ func getSecretString(secret *api.Secret, key string) string {
 }
 
 // Copied from gitlab.com/rioos/beedi/pkg/bootstrap/api
-func isSecretExpired(secret *api.Secret) bool {
+func isSecretExpired(secret *v1.Secret) bool {
 	expiration := getSecretString(secret, bootstrapapi.BootstrapTokenExpirationKey)
 	if len(expiration) > 0 {
 		expTime, err2 := time.Parse(time.RFC3339, expiration)

@@ -37,7 +37,7 @@ func init() {
 // of clientsets, like in:
 //
 //   import (
-//     "k8s.io/client-go/rioos"
+//     "gitlab.com/rioos/beedi/pkg/client/clientset"
 //     clientsetscheme "k8s.io/client-go/riorentes/scheme"
 //     aggregatorclientsetscheme "k8s.io/rio-aggregator/pkg/client/clientset_generated/clientset/scheme"
 //   )

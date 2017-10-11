@@ -37,8 +37,7 @@ func main() {
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()
-	version.SetVersion(vers, pkg)
-	version.SetGitCommit(commit)
+	version.Set(vers, pkg,commit)
 	verflag.PrintAndExitIfRequested()
   glog.Infof("%s",beautify.Logo(pkg))
 	if s.ExperimentalDockershim {
@@ -48,6 +47,7 @@ func main() {
 		}
 	}
 
+  glog.Infof("*************s.NodeletConfiguration********************",s.NodeletConfiguration)
 	if err := app.Run(s, nil); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)

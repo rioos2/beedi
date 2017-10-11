@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"k8s.io/apiserver/pkg/authorization/authorizer"
-	authorizationclient "k8s.io/client-go/rioos/typed/authorization/v1beta1"
+	authorizationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1"
 
 	"k8s.io/apiserver/plugin/pkg/authorizer/webhook"
 )

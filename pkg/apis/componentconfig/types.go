@@ -208,6 +208,9 @@ type NodeletConfiguration struct {
 	// rootDirectory is the directory path to place nodelet files (volume
 	// mounts,etc).
 	RootDirectory string
+
+	MachineContextDirectory string
+	
 	// seccompProfileRoot is the directory path for seccomp profiles.
 	SeccompProfileRoot string
 	// allowPrivileged enables containers to request privileged mode.

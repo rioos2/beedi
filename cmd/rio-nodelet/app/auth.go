@@ -13,9 +13,9 @@ import (
 	"k8s.io/apiserver/pkg/authorization/authorizer"
 	"k8s.io/apiserver/pkg/authorization/authorizerfactory"
 
-	clientset "k8s.io/client-go/rioos"
-	authenticationclient "k8s.io/client-go/rioos/typed/authentication/v1beta1"
-	authorizationclient "k8s.io/client-go/rioos/typed/authorization/v1beta1"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
+	authorizationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1"
 
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
@@ -29,8 +29,8 @@ func BuildAuth(nodeName types.NodeName, client clientset.Interface, config compo
 		sarClient   authorizationclient.SubjectAccessReviewInterface
 	)
 	if client != nil && !reflect.ValueOf(client).IsNil() {
-		tokenClient = client.AuthenticationV1beta1().TokenReviews()
-		sarClient = client.AuthorizationV1beta1().SubjectAccessReviews()
+		tokenClient = client.AuthenticationV1().TokenReviews()
+		sarClient = client.AuthorizationV1().SubjectAccessReviews()
 	}
 
 	authenticator, err := BuildAuthn(tokenClient, config.Authentication)

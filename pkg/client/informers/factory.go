@@ -1,7 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 
-package externalversions
+package informers
 
 import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -52,6 +52,7 @@ func NewSharedInformerFactory(client clientset.Interface, defaultResync time.Dur
 func (f *sharedInformerFactory) Start(stopCh <-chan struct{}) {
 	f.lock.Lock()
 	defer f.lock.Unlock()
+	glog.V(4).Infof("**********sharedInformerFactory*******Start************* %#v ",f.informers)
 	for informerType, informer := range f.informers {
 		if !f.startedInformers[informerType] {
 			go informer.Run(stopCh)

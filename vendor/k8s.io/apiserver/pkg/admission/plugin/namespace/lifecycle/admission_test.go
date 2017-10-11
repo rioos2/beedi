@@ -30,9 +30,9 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apiserver/pkg/admission"
 	rioadmission "k8s.io/apiserver/pkg/admission/initializer"
-	informers "k8s.io/client-go/informers"
-	clientset "k8s.io/client-go/rioos"
-	"k8s.io/client-go/rioos/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	core "k8s.io/client-go/testing"
 )
 
