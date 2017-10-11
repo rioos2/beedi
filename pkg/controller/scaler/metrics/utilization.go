@@ -43,41 +43,24 @@ func GetResourceUtilizationRatio(metrics PodMetricsInfo, requests map[string]int
 // GetMetricUtilizationRatio takes in a set of metrics and a target utilization value,
 // and calcuates the ratio of desired to actual utilization
 // (returning that and the actual utilization)
-func GetMetricUtilizationRatio(metrics v1.MetricsList, targetUtilization int64, metricType autoscalingv2.MetricSourceType, metricName v1.ResourceName) (utilizationRatio float64, currentUtilization int64) {
+func GetMetricUtilizationRatio(metrics autoscalingv2.AssemblysmetricList, targetUtilization int64, metricType autoscalingv2.MetricSourceType, metricName v1.ResourceName) (utilizationRatio float64, currentUtilization int64, metricsLength int) {
 	metricsTotal := int64(0)
+	metricsLength = int(0)
 
 	switch metricType {
 
 	case autoscalingv2.ResourceMetricSourceType:
-		for _, metric := range metrics {
-			  for _, res := range metric.Resources {
-						if res.Name == string(metricName) {
-							metricsTotal += totalValuesFromData(res.Data)
-						}
+		for _, metric := range metrics.Items {
+			if metric.Name == string(metricName) {
+			  for _, res := range metric.Values {
+						 metricsLength++
+							metricsTotal += res.Value
 		}
+	}
 	}
 	case autoscalingv2.ObjectMetricSourceType:
-		for _, metric := range metrics {
-			  for _, res := range metric.Objects {
-						if res.Name == string(metricName) {
-							metricsTotal += totalValuesFromData(res.Data)
-						}
-		}
+	// 	TODO for object resource
 	}
-	}
-	// for _, metricValue := range metrics {
-	// 	metricsTotal += metricValue
-	// }
-
-	currentUtilization = metricsTotal / int64(len(metrics))
-
-	return float64(currentUtilization) / float64(targetUtilization), currentUtilization
-}
-
-func totalValuesFromData(values []int64) int64 {
-sum := int64(0)
-for _, value := range values {
-	sum += value
-}
-	return sum
+	currentUtilization = metricsTotal / int64(metricsLength)
+	return float64(currentUtilization) / float64(targetUtilization), currentUtilization, metricsLength
 }

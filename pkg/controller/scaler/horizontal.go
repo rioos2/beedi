@@ -85,11 +85,10 @@ type HorizontalController struct {
 	rioClient clientset.Interface
 }
 
-func NewHorizontalController(
+func NewScalerController(
 	evtNamespacer v1core.EventsGetter,
 	scaleNamespacer extensionsclient.ScalesGetter,
 	hpaNamespacer autoscalingclient.HorizontalPodAutoscalersGetter,
-	replicaCalc *ReplicaCalculator,
 	hpaInformer autoscalinginformers.HorizontalPodAutoscalerInformer,
 	resyncPeriod time.Duration,
 	upscaleForbiddenWindow time.Duration,
@@ -103,7 +102,6 @@ func NewHorizontalController(
 	recorder := broadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "horizontal-assembly-autoscaler"})
 
 	hpaController := &HorizontalController{
-		replicaCalc:              replicaCalc,
 		eventRecorder:            recorder,
 		scaleNamespacer:          scaleNamespacer,
 		hpaNamespacer:            hpaNamespacer,
@@ -352,8 +350,6 @@ func (a *HorizontalController) reconcileKey(key string) error {
 		glog.Infof("Horizontal Pod Autoscaler has been deleted %v", key)
 		return nil
 	}
-  fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++++++")
-	fmt.Println(hpa)
 	return a.reconcileAutoscaler(hpa)
 }
 
@@ -503,32 +499,15 @@ if err != nil {
 	if rescale {
 
  assembly := controller.Assembly()
-	assembly.Name = hpa.Spec.ScaleTargetRef
-	// assembly.Name = string(hpa.Spec.ScaleTargetRef)
+	assembly.Name = hpa.Spec.ScaleTargetRef + "replicas"
 	assembly.ParentId = hpa.Spec.ScaleTargetRef
-	// labelupdate := map[string]string{"scaling_id" : "hpa.Id"}
-	// l := map[string]string{"a": "b"}
-	// assembly.ParentId = string(hpa.Spec.ScaleTargetRef)
-	// assembly.ObjectMeta.Labels = append(assembly.ObjectMeta.Labels,l)
-	// assembly.ObjectMeta.Labels = l
-
 	_, err := a.rioClient.CoreV1().Assemblys().Create(assembly)
 	if err != nil {
 		return err
 	}
+ hpa.Status.CurrentReplicas++
+ a.hpaNamespacer.HorizontalPodAutoscalers(hpa.Namespace).UpdateStatus(hpa)
 
-		// scale.Spec.Replicas = desiredReplicas
-		// _, err = a.scaleNamespacer.Scales(hpa.Namespace).Update(hpa.Spec.ScaleTargetRef.Kind, scale)
-		// if err != nil {
-		// 	a.eventRecorder.Eventf(hpa, v1.EventTypeWarning, "FailedRescale", "New size: %d; reason: %s; error: %v", desiredReplicas, rescaleReason, err.Error())
-		// 	setCondition(hpa, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedUpdateScale", "the HPA controller was unable to update the target scale: %v", err)
-		// 	a.setCurrentReplicasInStatus(hpa, currentReplicas)
-		// 	if err := a.updateStatusIfNeeded(hpaStatusOriginal, hpa); err != nil {
-		// 		utilruntime.HandleError(err)
-		// 	}
-		// 	return fmt.Errorf("failed to rescale %v", err)
-		// }
-		// setCondition(hpa, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededRescale", "the HPA controller was able to update the target scale to %d", desiredReplicas)
 		a.eventRecorder.Eventf(hpa, v1.EventTypeNormal, "SuccessfulRescale", "New size: %d; reason: %s", desiredReplicas, rescaleReason)
 		glog.Infof("Successful rescale of %s, old size: %d, new size: %d, reason: %s",
 			hpa.Name, currentReplicas, desiredReplicas, rescaleReason)

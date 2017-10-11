@@ -12,6 +12,7 @@ import (
 type Autoscalingv1Interface interface {
 	RESTClient() rest.Interface
 	HorizontalPodAutoscalersGetter
+	AssemblysmetricsGetter
 }
 
 // Autoscalingv2Client is used to interact with features provided by the autoscaling group.
@@ -21,6 +22,10 @@ type Autoscalingv1Client struct {
 
 func (c *Autoscalingv1Client) HorizontalPodAutoscalers(namespace string) HorizontalPodAutoscalerInterface {
 	return newHorizontalPodAutoscalers(c, namespace)
+}
+
+func (c *Autoscalingv1Client) Assemblysmetrics(namespace string) AssemblysmetricInterface {
+	return newAssemblysmetrics(c, namespace)
 }
 
 // NewForConfig creates a new Autoscalingv2Client for the given config.
