@@ -21,7 +21,7 @@ import (
 // Datacenters.
 type DatacenterInformer interface {
 	Informer() cache.SharedIndexInformer
-	Lister() v1.DatacenterLister
+	Lister() v1.DataCenterLister
 }
 
 type datacenterInformer struct {
@@ -52,6 +52,6 @@ func (f *datacenterInformer) Informer() cache.SharedIndexInformer {
 	return f.factory.InformerFor(&datacenter_v1.Datacenter{}, newDatacenterInformer)
 }
 
-func (f *datacenterInformer) Lister() v1.DatacenterLister {
-	return v1.NewDatacenterLister(f.Informer().GetIndexer())
+func (f *datacenterInformer) Lister() v1.DataCenterLister {
+	return v1.NewDataCenterLister(f.Informer().GetIndexer())
 }

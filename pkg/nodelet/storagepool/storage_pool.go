@@ -215,50 +215,59 @@ func (ac *StoragePoolServer) syncStoragePool(key string) error {
 	//
 	// /*MEGAM*/
 	// /* when we get assemblies filter by namespace then using following lister*/
-	// storage, err := sp.storagePoolLister.StoragePools(namespace).Get(name)
-	storage, err := ac.storagePoolLister.Get(key)
+	// stgPool, err := sp.storagePoolLister.StoragePools(namespace).Get(name)
+	stgPool, err := ac.storagePoolLister.Get(key)
 	if err != nil {
 		return err
 	}
 
-	if storage.Status.Phase == string(sv1.StoragePoolInitializing) && storage.ConnectorId == ac.apiStorageConnectorId {
+	if stgPool.Status.Phase == "pending" && !ac.IsStoragePoolCreated(stgPool) && stgPool.ConnectorId == ac.apiStorageConnectorId {
 
-		err = ac.createStoragePool(storage)
+		err = ac.createStoragePool(stgPool)
 		if err != nil {
-			glog.V(4).Infof("Error create storagepool (%s) storage : %v ",storage.Name, err)
+			glog.V(4).Infof("Error create storagepool (%s) storage : %v ",stgPool.Name, err)
 			cond := &sv1.Condition{
 				ConditionType: sv1.StorageReady,
 				Status: sv1.ConditionFalse,
 				Message: "error creating vm storage storage pool",
 				Reason: err.Error(),
 			}
-      if err := ac.UpdateStorageConditionStatus(storage, cond); err != nil {
-			  glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",storage.Name, cond.ConditionType, err)
+      if err := ac.UpdateStorageConditionStatus(stgPool, cond); err != nil {
+			  glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",stgPool.Name, cond.ConditionType, err)
 				return err
 			}
 			return err
 		}
 
-	 storage.Status.Phase = string(sv1.StoragePoolReady)
+	 stgPool.Status.Phase = string(sv1.StoragePoolReady)
    cond := &sv1.Condition{
 			ConditionType: sv1.StorageReady,
 			Status: sv1.ConditionTrue,
 			Message: "Storage Pool created",
 			Reason: "Storage Pool Available",
 		}
-		err = ac.UpdateStorageConditionStatus(storage, cond)
+		err = ac.UpdateStorageConditionStatus(stgPool, cond)
 		if err != nil {
-			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",storage.Name, cond.ConditionType, err)
+			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",stgPool.Name, cond.ConditionType, err)
 		}
 
-		err = ac.updateStoragePoolAPI(storage)
+		err = ac.updateStoragePoolAPI(stgPool)
 		if err != nil {
-			glog.V(4).Infof("Error updating assembly (%s) : %v ",storage.Name, err)
+			glog.V(4).Infof("Error updating assembly (%s) : %v ",stgPool.Name, err)
 		}
 		return nil
 	}
 
 	return nil
+}
+
+func (ac *StoragePoolServer) IsStoragePoolCreated(stgPool *sv1.StoragePool) bool {
+  for _, cond := range stgPool.Status.Conditions {
+ 		if cond.ConditionType == sv1.StorageReady && cond.Status == sv1.ConditionTrue {
+			return true
+		}
+	}
+	return false
 }
 
 func (ac *StoragePoolServer) createStoragePool(stgPool *sv1.StoragePool) error {

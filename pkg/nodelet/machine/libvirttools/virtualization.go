@@ -474,14 +474,14 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 
 	//
 	diskDef := &libvirtxml.DomainDisk{
-		Type:   "file",
+		Type:   "nfs",
 		Device: "disk",
 		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
 		Source: &libvirtxml.DomainDiskSource{File: config.Image},
 	}
 
 	isoDef := &libvirtxml.DomainDisk{
-		Type:   "file",
+		Type:   "nfs",
 		Device: "cdrom",
 		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "iso"},
 		Source: &libvirtxml.DomainDiskSource{File: isoPath},

@@ -126,11 +126,12 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices, hostI
 
 	// TODO: there should be easy-to-use VirtualizationTool (or at least VMVolumeSource) provider
 	volSrc := libvirttools.CombineVMVolumeSources(
-		libvirttools.GetRootVolume,
+		// libvirttools.GetRootVolume,
 		libvirttools.ScanFlexvolumes,
 		// XXX: GetNocloudVolume must go last because it
 		// doesn't produce correct name for cdrom devices
-		libvirttools.GetNocloudVolume)
+		// libvirttools.GetNocloudVolume
+	)
 	// TODO: pool name should be passed like for imageTool
 	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices,contextDir, volSrc)
 	if err != nil {
@@ -320,7 +321,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	in := &runtimeapi.CreateContainerRequest{
 		PodSandboxId: assembly.Id,
 		Config: &runtimeapi.ContainerConfig{
-			Image: &runtimeapi.ImageSpec{Image: srcImage, ContextISO: "testgrpc"},
+			Image: &runtimeapi.ImageSpec{Image: srcImage},
 			Metadata: &runtimeapi.ContainerMetadata{
 				Name: assembly.Name + assembly.Domain(),
 			},

@@ -98,8 +98,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/oom"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
-  // riolib "gitlab.com/rioos/beedi/pkg/nodelet/virtualmachine/libvirt"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
@@ -723,19 +722,20 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		}
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
-		// server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nlet.nodeIP,, nodeDeps.RioClient)
-		// if err != nil {
-		// 	glog.Errorf("Initializing server failed: %v", err)
-		// 	os.Exit(1)
-		// 	// return nil, err
-		// }
-		// glog.V(1).Infof("Starting server on socket %s", listen)
-		// if err = server.Serve(listen); err != nil {
-		// 	glog.Errorf("Serving failed: %v", err)
-		// 	os.Exit(1)
-		// 	// return nil, err
-		// }
-		// nlet.machineRuntime = server
+		contextDir := "/var/lib/rioos/context"
+		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nlet.nodeIP.String(), contextDir , nodeDeps.RioClient)
+		if err != nil {
+			glog.Errorf("Initializing server failed: %v", err)
+			os.Exit(1)
+			// return nil, err
+		}
+		glog.V(1).Infof("Starting server on socket %s", listen)
+		if err = server.Serve(listen); err != nil {
+			glog.Errorf("Serving failed: %v", err)
+			// os.Exit(1)
+			return nil, err
+		}
+		nlet.machineRuntime = server
 
 	} else {
 		// rkt uses the legacy, non-CRI, integration. Configure it the old way.
@@ -1790,8 +1790,10 @@ func (kl *Nodelet) syncPod(o syncPodOptions) error {
 // If any step of this workflow errors, the error is returned, and is repeated
 // on the next syncAssembly call.
 func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
+	glog.V(4).Infof("********attempts*******syncAssembly****************************")
 	// pull out the required options
 	assembly := o.assembly
+	glog.V(4).Infof("********attempts*******syncAssembly**************************** %s", assembly.Name)
 	assemblyStatus := o.assemblyStatus
 	updateType := o.updateType
 	// if we want to kill a assembly, do it now!
@@ -1972,7 +1974,7 @@ func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
 	//
 	// // Fetch the pull secrets for the assembly
 	// pullSecrets := kl.getPullSecretsForAssembly(assembly)
-
+  glog.V(4).Infof("*******************machineRuntime.SyncAssembly***call ************************")
 	// Call the container runtime's SyncAssembly callback
 	result := kl.machineRuntime.SyncAssembly(assembly, []v1.Secret{} /*pullSecrets*/, kl.backOff)
 	fmt.Println(result)
