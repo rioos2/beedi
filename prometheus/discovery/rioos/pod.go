@@ -1,0 +1,208 @@
+// Copyright 2016 The Prometheus Authors
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package rioos
+
+import (
+	"fmt"
+	"net"
+	"strconv"
+	"strings"
+
+	"github.com/go-kit/kit/log"
+	"github.com/go-kit/kit/log/level"
+	"github.com/prometheus/common/model"
+	"gitlab.com/rioos/beedi/prometheus/config"
+	"gitlab.com/rioos/beedi/prometheus/util/strutil"
+	"golang.org/x/net/context"
+//	"rioos/client-go/pkg/api"
+	apiv1 "gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/client-go/tools/cache"
+)
+
+// Assembly discovers new assembly targets.
+type Assembly struct {
+	informer cache.SharedInformer
+	store    cache.Store
+	logger   log.Logger
+}
+
+// NewAssembly creates a new assembly discovery.
+func NewAssembly(l log.Logger, assemblys cache.SharedInformer) *Assembly {
+	if l == nil {
+		l = log.NewNopLogger()
+	}
+	return &Assembly{
+		informer: assemblys,
+		store:    assemblys.GetStore(),
+		logger:   l,
+	}
+}
+
+// Run implements the TargetProvider interface.
+func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
+	// Send full initial set of assembly targets.
+	var initial []*config.TargetGroup
+	for _, o := range p.store.List() {
+		tg := p.buildAssembly(o.(*apiv1.Assembly))
+		initial = append(initial, tg)
+
+		level.Debug(p.logger).Log("msg", "initial assembly", "tg", fmt.Sprintf("%#v", tg))
+	}
+	select {
+	case <-ctx.Done():
+		return
+	case ch <- initial:
+	}
+
+	// Send target groups for assembly updates.
+	send := func(tg *config.TargetGroup) {
+		level.Debug(p.logger).Log("msg", "assembly update", "tg", fmt.Sprintf("%#v", tg))
+		select {
+		case <-ctx.Done():
+		case ch <- []*config.TargetGroup{tg}:
+		}
+	}
+	p.informer.AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc: func(o interface{}) {
+			eventCount.WithLabelValues("assembly", "add").Inc()
+
+			assembly, err := convertToAssembly(o)
+			if err != nil {
+				level.Error(p.logger).Log("msg", "converting to Assembly object failed", "err", err)
+				return
+			}
+			send(p.buildAssembly(assembly))
+		},
+		DeleteFunc: func(o interface{}) {
+			eventCount.WithLabelValues("assembly", "delete").Inc()
+
+			assembly, err := convertToAssembly(o)
+			if err != nil {
+				level.Error(p.logger).Log("msg", "converting to Assembly object failed", "err", err)
+				return
+			}
+			send(&config.TargetGroup{Source: assemblySource(assembly)})
+		},
+		UpdateFunc: func(_, o interface{}) {
+			eventCount.WithLabelValues("assembly", "update").Inc()
+
+			assembly, err := convertToAssembly(o)
+			if err != nil {
+				level.Error(p.logger).Log("msg", "converting to Assembly object failed", "err", err)
+				return
+			}
+			send(p.buildAssembly(assembly))
+		},
+	})
+
+	// Block until the target provider is explicitly canceled.
+	<-ctx.Done()
+}
+
+func convertToAssembly(o interface{}) (*apiv1.Assembly, error) {
+	assembly, ok := o.(*apiv1.Assembly)
+	if ok {
+		return assembly, nil
+	}
+
+	deletedState, ok := o.(cache.DeletedFinalStateUnknown)
+	if !ok {
+		return nil, fmt.Errorf("Received unexpected object: %v", o)
+	}
+	assembly, ok = deletedState.Obj.(*apiv1.Assembly)
+	if !ok {
+		return nil, fmt.Errorf("DeletedFinalStateUnknown contained non-Assembly object: %v", deletedState.Obj)
+	}
+	return assembly, nil
+}
+
+const (
+	assemblyNameLabel                  = metaLabelPrefix + "assembly_name"
+	assemblyIPLabel                    = metaLabelPrefix + "assembly_ip"
+	assemblyContainerNameLabel         = metaLabelPrefix + "assembly_container_name"
+	assemblyContainerPortNameLabel     = metaLabelPrefix + "assembly_container_port_name"
+	assemblyContainerPortNumberLabel   = metaLabelPrefix + "assembly_container_port_number"
+	assemblyContainerPortProtocolLabel = metaLabelPrefix + "assembly_container_port_protocol"
+	assemblyReadyLabel                 = metaLabelPrefix + "assembly_ready"
+	assemblyLabelPrefix                = metaLabelPrefix + "assembly_label_"
+	assemblyAnnotationPrefix           = metaLabelPrefix + "assembly_annotation_"
+	assemblyNodeNameLabel              = metaLabelPrefix + "assembly_node_name"
+	assemblyHostIPLabel                = metaLabelPrefix + "assembly_host_ip"
+)
+
+func assemblyLabels(assembly *apiv1.Assembly) model.LabelSet {
+	ls := model.LabelSet{
+		assemblyNameLabel:     lv(assembly.ObjectMeta.Name),
+	//	assemblyIPLabel:       lv(assembly.IPs),
+		assemblyReadyLabel:    assemblyReady(assembly),
+		assemblyNodeNameLabel: lv(assembly.NodeName),
+	//	assemblyHostIPLabel:   lv(assembly.Status.HostIP),
+	}
+
+	for k, v := range assembly.Labels {
+		ln := strutil.SanitizeLabelName(assemblyLabelPrefix + k)
+		ls[model.LabelName(ln)] = lv(v)
+	}
+
+	for k, v := range assembly.Annotations {
+		ln := strutil.SanitizeLabelName(assemblyAnnotationPrefix + k)
+		ls[model.LabelName(ln)] = lv(v)
+	}
+
+	return ls
+}
+
+func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
+	// During startup the assembly may not have an IP yet. This does not even allow
+	// for an up metric, so we skip the target.
+	//if len(assembly.IP) == 0 {
+	//	return nil
+	//}
+	tg := &config.TargetGroup{
+		Source: assemblySource(assembly),
+	}
+	tg.Labels = assemblyLabels(assembly)
+	tg.Labels[namespaceLabel] = lv(assembly.Namespace)
+
+	//addr := assembly.IP
+	addr := "0.0.0.0"
+	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(1500), 10))
+
+	//addr = net.JoinHostPort(addr, strconv.FormatInt(int64(assembly.Port), 10))
+
+	t := model.LabelSet{
+		model.AddressLabel:  lv(addr),
+	}
+
+	tg.Targets = append(tg.Targets, t)
+
+	return tg
+}
+
+func assemblySource(assembly *apiv1.Assembly) string {
+	return "assembly/" + assembly.ObjectMeta.Namespace + "/" + assembly.Name
+}
+
+func assemblyReady(assembly *apiv1.Assembly) model.LabelValue {
+	for _, cond := range assembly.Status.Conditions {
+		if cond.ConditionType == apiv1.AssemblyReady {
+			return lv(strings.ToLower(string(cond.Status)))
+		}
+	}
+	return lv(strings.ToLower(string(apiv1.ConditionUnknown)))
+}
+
+/*func IsIPv4(ip net.IP) bool {
+    return ip.To4() != nil
+}*/
