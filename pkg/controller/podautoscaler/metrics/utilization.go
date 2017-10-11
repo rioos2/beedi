@@ -4,6 +4,9 @@ package metrics
 
 import (
 	"fmt"
+	"k8s.io/api/core/v1"
+	autoscalingv2 "k8s.io/api/autoscaling/v1"
+
 )
 
 // GetResourceUtilizationRatio takes in a set of metrics, a set of matching requests,
@@ -40,13 +43,41 @@ func GetResourceUtilizationRatio(metrics PodMetricsInfo, requests map[string]int
 // GetMetricUtilizationRatio takes in a set of metrics and a target utilization value,
 // and calcuates the ratio of desired to actual utilization
 // (returning that and the actual utilization)
-func GetMetricUtilizationRatio(metrics PodMetricsInfo, targetUtilization int64) (utilizationRatio float64, currentUtilization int64) {
+func GetMetricUtilizationRatio(metrics v1.MetricsList, targetUtilization int64, metricType autoscalingv2.MetricSourceType, metricName v1.ResourceName) (utilizationRatio float64, currentUtilization int64) {
 	metricsTotal := int64(0)
-	for _, metricValue := range metrics {
-		metricsTotal += metricValue
+
+	switch metricType {
+
+	case autoscalingv2.ResourceMetricSourceType:
+		for _, metric := range metrics {
+			  for _, res := range metric.Resources {
+						if res.Name == string(metricName) {
+							metricsTotal += totalValuesFromData(res.Data)
+						}
+		}
 	}
+	case autoscalingv2.ObjectMetricSourceType:
+		for _, metric := range metrics {
+			  for _, res := range metric.Objects {
+						if res.Name == string(metricName) {
+							metricsTotal += totalValuesFromData(res.Data)
+						}
+		}
+	}
+	}
+	// for _, metricValue := range metrics {
+	// 	metricsTotal += metricValue
+	// }
 
 	currentUtilization = metricsTotal / int64(len(metrics))
 
 	return float64(currentUtilization) / float64(targetUtilization), currentUtilization
+}
+
+func totalValuesFromData(values []int64) int64 {
+sum := int64(0)
+for _, value := range values {
+	sum += value
+}
+	return sum
 }

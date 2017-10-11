@@ -27,6 +27,7 @@ type AssemblyInterface interface {
 	DeleteCollection(options *metav1.DeleteOptions, listOptions metav1.ListOptions) error
 	Get(name string, options metav1.GetOptions) (*v1.Assembly, error)
 	List(opts metav1.ListOptions) (*v1.AssemblyList, error)
+	ListMetrics(hpaid string) (*v1.AssemblyList, error)
 	Watch(opts metav1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Assembly, err error)
 	AssemblyExpansion
@@ -124,6 +125,19 @@ func (c *assemblys) List(opts metav1.ListOptions) (result *v1.AssemblyList, err 
 	err = c.client.Get().
 		Resource("assemblys").
 		VersionedParams(&opts, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
+}
+
+//List all assembly which ever that belongs to horizontal scaler id
+
+func (c *assemblys) ListMetrics(hpaid string) (result *v1.AssemblyList, err error) {
+	result = &v1.AssemblyList{}
+	err = c.client.Get().
+		Resource("assemblys").
+		Name(hpaid).
+		SubResource("metrics").
 		Do().
 		Into(result)
 	return

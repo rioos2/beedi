@@ -283,10 +283,28 @@ type Assembly struct {
 	//	UpdatedAt metav1.Time `json:"updated_at"`
 
 	//	CreatedAt metav1.Time `json:"created_at"`
+	Metrics *Metrics `json:"metrics"`
 
 	UpdatedAt string `json:"updated_at"`
 
 	CreatedAt string `json:"created_at"`
+}
+
+type MetricsList map[string]Metrics
+
+type Metrics struct {
+	Resources []ResourceType `json:"resource"`
+	Objects []ObjectType `json:"object"`
+}
+
+type ResourceType struct {
+	Name string `json:"name"`
+	Data []int64  `json:"data"`
+}
+
+type ObjectType struct {
+	Name string `json:"name"`
+	Data []int64  `json:"data"`
 }
 
 type JsonPair struct {
@@ -4254,6 +4272,8 @@ const (
 	// NVIDIA GPU, in devices. Alpha, might change: although fractional and allowing values >1, only one whole device per node is assigned.
 	ResourceNvidiaGPU ResourceName = "alpha.rioos.io/nvidia-gpu"
 	// Number of Pods that may be running on this Node: see ResourcePods
+	ResourceApiRequest ResourceName = "request"
+
 )
 
 const (
