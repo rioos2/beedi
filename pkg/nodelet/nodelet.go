@@ -1797,10 +1797,10 @@ func (kl *Nodelet) syncPod(o syncPodOptions) error {
 // If any step of this workflow errors, the error is returned, and is repeated
 // on the next syncAssembly call.
 func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
-	glog.V(4).Infof("********attempts*******syncAssembly****************************")
+	glog.V(4).Infof("********attempts*******sync Assembly****************************")
 	// pull out the required options
 	assembly := o.assembly
-	glog.V(4).Infof("********attempts*******syncAssembly**************************** %s", assembly.Name)
+	glog.V(4).Infof("********attempts*******sync Assembly**************************** %s", assembly.Name)
 	assemblyStatus := o.assemblyStatus
 	updateType := o.updateType
 	// if we want to kill a assembly, do it now!
