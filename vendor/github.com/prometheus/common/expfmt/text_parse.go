@@ -1,11 +1,11 @@
 // Copyright 2014 The Prometheus Authors
-// 
-// 
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-// 
+// http://www.apache.org/licenses/LICENSE-2.0
 //
-// 
+// Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
@@ -313,6 +313,10 @@ func (p *TextParser) startLabelValue() stateFn {
 		return nil
 	}
 	if p.readTokenAsLabelValue(); p.err != nil {
+		return nil
+	}
+	if !model.LabelValue(p.currentToken.String()).IsValid() {
+		p.parseError(fmt.Sprintf("invalid label value %q", p.currentToken.String()))
 		return nil
 	}
 	p.currentLabelPair.Value = proto.String(p.currentToken.String())

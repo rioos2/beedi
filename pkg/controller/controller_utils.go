@@ -35,7 +35,7 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/integer"
-
+	clientv1 "k8s.io/api/core/v1"
 	"github.com/golang/glog"
 )
 
@@ -1001,4 +1001,32 @@ func ComputeHash(template *v1.PodTemplateSpec, collisionCount *int64) uint32 {
 	}
 
 	return podTemplateSpecHasher.Sum32()
+}
+
+func Assembly() *clientv1.Assembly {
+	BlockOwnerDeletion := true
+	assembly := &clientv1.Assembly{
+		ObjectMeta: metav1.ObjectMeta{
+			OwnerReferences: []metav1.OwnerReference{{
+				APIVersion:         "v1",
+				BlockOwnerDeletion: &BlockOwnerDeletion,
+				Kind:               "AssemblyFactory",
+				Name:              	"",
+				UID:                "",
+			},
+			},
+			Annotations: map[string]string{"rioos.io/assembly": ""},
+			Labels:      map[string]string{"group": "development", "key2": "value2"},
+		},
+		Name:     "",
+		ParentId: "",
+		Urls: map[string]string{"console":""},
+		IPs: map[string][]string{"pri":[]string{}},
+		Volumes: []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
+		Status: &clientv1.AssemblyStatus{
+			Conditions: []clientv1.AssemblyCondition{},
+			Phase:      clientv1.AssemblyPending,
+		},
+	}
+	return assembly
 }
