@@ -15,6 +15,7 @@ import (
 	"io/ioutil"
 	"path/filepath"
 	"strings"
+	"strconv"
 	"time"
 	utilio "gitlab.com/rioos/beedi/pkg/util/io"
 
@@ -43,6 +44,9 @@ const (
 	vmLogLocationPty      = "pty"
 )
 
+// VMVolumeSource is a function that provides `VMVolume`s for VMs
+type domainFunc func(config *VMConfig, libvirt *libvirtxml.Domain) error
+
 type domainSettings struct {
 	useKvm           bool
 	domainName       string
@@ -57,9 +61,21 @@ type domainSettings struct {
 	netFdKey         string
 	cniConfig        string
 	vmLogLocation    string
+	domainFuncs      []domainFunc
 }
 
-func (ds *domainSettings) createDomain() *libvirtxml.Domain {
+func (ds *domainSettings) init() {
+	ds.domainFuncs = []domainFunc{
+		ds.setupGraphics,
+		ds.setupInputsVideo,
+		ds.setupInterfaces,
+		ds.setupControllers,
+		ds.setupOtherParams,
+	}
+}
+
+
+func (ds *domainSettings) defaultDomain() *libvirtxml.Domain {
 	domainType := defaultDomainType
 	emulator := defaultEmulator
 	if !ds.useKvm {
@@ -70,15 +86,8 @@ func (ds *domainSettings) createDomain() *libvirtxml.Domain {
 	scsiControllerIndex := uint(0)
 	return &libvirtxml.Domain{
 		Devices: &libvirtxml.DomainDeviceList{
-			Emulator: "/vmwrapper",
 			Inputs: []libvirtxml.DomainInput{
 				{Type: "tablet", Bus: "usb"},
-			},
-			Graphics: []libvirtxml.DomainGraphic{
-				{Type: "vnc", Port: -1},
-			},
-			Videos: []libvirtxml.DomainVideo{
-				{Model: libvirtxml.DomainVideoModel{Type: "cirrus"}},
 			},
 			Controllers: []libvirtxml.DomainController{
 				{Type: "scsi", Index: &scsiControllerIndex, Model: "virtio-scsi"},
@@ -145,6 +154,149 @@ func (ds *domainSettings) createDomain() *libvirtxml.Domain {
 	}
 }
 
+func (ds *domainSettings) createDomain(config *VMConfig) *libvirtxml.Domain {
+	libDom := ds.defaultDomain()
+	for _, f := range ds.domainFuncs {
+		_ = f(config, libDom)
+	}
+
+	return libDom
+}
+
+
+// Emulator    string             `xml:"emulator,omitempty"`
+// Controllers []DomainController `xml:"controller"`
+// Disks       []DomainDisk       `xml:"disk"`
+// Filesystems []DomainFilesystem `xml:"filesystem"`
+// Interfaces  []DomainInterface  `xml:"interface"`
+// Serials     []DomainSerial     `xml:"serial"`
+// Consoles    []DomainConsole    `xml:"console"`
+// Inputs      []DomainInput      `xml:"input"`
+// Graphics    []DomainGraphic    `xml:"graphics"`
+// Videos      []DomainVideo      `xml:"video"`
+// Channels    []DomainChannel    `xml:"channel"`
+// MemBalloon  *DomainMemBalloon  `xml:"memballoon"`
+// Sounds      []DomainSound      `xml:"sound"`
+// RNGs        []DomainRNG        `xml:"rng"`
+
+// MAC         *DomainInterfaceMAC         `xml:"mac"`
+// Model       *DomainInterfaceModel       `xml:"model"`
+// Source      *DomainInterfaceSource      `xml:"source"`
+// Target      *DomainInterfaceTarget      `xml:"target"`
+// Alias       *DomainInterfaceAlias       `xml:"alias"`
+// Link        *DomainInterfaceLink        `xml:"link"`
+// Boot        *DomainDeviceBoot           `xml:"boot"`
+// Script      *DomainInterfaceScript      `xml:"script"`
+// Driver      *DomainInterfaceDriver      `xml:"driver"`
+// Virtualport *DomainInterfaceVirtualport `xml:"virtualport"`
+// Bandwidth   *DomainInterfaceBandwidth   `xml:"bandwidth"`
+// Address     *DomainAddress              `xml:"address"`
+
+func (ds *domainSettings) setupInterfaces(config *VMConfig, domainDef *libvirtxml.Domain) error {
+      // <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x0'/>
+		mac := config.ContainerLabels["mac"]
+		bridge := config.ContainerLabels["bridge_name"]
+		bridge_type := config.ContainerLabels["bridge_type"]
+		iface := libvirtxml.DomainInterface{
+			Type: "bridge",
+			MAC: &libvirtxml.DomainInterfaceMAC{Address: mac},
+			Source: &libvirtxml.DomainInterfaceSource{Bridge: bridge},
+			Model: &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
+			Target: &libvirtxml.DomainInterfaceTarget{Dev: "rio"},
+			Alias: &libvirtxml.DomainInterfaceAlias{Name: "net0"},
+			Address: &libvirtxml.DomainAddress{Type: "pci"},
+		}
+		if bridge_type != "" {
+			iface.Virtualport = &libvirtxml.DomainInterfaceVirtualport{Type: bridge_type}
+		}
+		devIface := domainDef.Devices.Interfaces
+		if devIface != nil {
+			devIface = append(devIface, iface)
+			domainDef.Devices.Interfaces = devIface
+		}
+  return nil
+}
+
+func (ds *domainSettings) setupControllers(config *VMConfig, domainDef *libvirtxml.Domain) error {
+	return nil
+}
+
+func (ds *domainSettings) setupGraphics(config *VMConfig, domainDef *libvirtxml.Domain) error {
+	//    <graphics type='vnc' port='5902' autoport='yes' listen='0.0.0.0'>
+  //      <listen type='address' address='0.0.0.0'/>
+  //    </graphics>
+	port, _ := strconv.Atoi(config.ContainerLabels["vnc_port"])
+	grp :=	 libvirtxml.DomainGraphic{
+		Type: "vnc",
+		Port: port,
+		AutoPort: "yes",
+		Listen: "0.0.0.0",
+		Listeners: []libvirtxml.DomainGraphicListener{ libvirtxml.DomainGraphicListener{Type: "address", Address: "0.0.0.0"}},
+	}
+	devGrp := domainDef.Devices.Graphics
+	if devGrp != nil {
+		devGrp = append(devGrp, grp)
+		domainDef.Devices.Graphics = devGrp
+	}
+  return nil
+}
+
+func (ds *domainSettings) setupInputsVideo(config *VMConfig, domainDef *libvirtxml.Domain) error {
+	// `   <input type='mouse' bus='ps2'>
+  //      <alias name='input0'/>
+  //    </input>
+  //    <input type='keyboard' bus='ps2'>
+  //      <alias name='input1'/>
+  //    </input>
+
+  //    <video>
+  //      <model type='cirrus' vram='16384' heads='1' primary='yes'/>
+  //      <alias name='video0'/>
+  //      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x0'/>
+  //    </video>
+  //    <memballoon model='virtio'>
+  //      <alias name='balloon0'/>
+  //      <address type='pci' domain='0x0000' bus='0x00' slot='0x06' function='0x0'/>
+  //    </memballoon>`
+
+	dvideo := libvirtxml.DomainVideo{
+		Model: libvirtxml.DomainVideoModel{Type: "cirrus"},
+		Address: &libvirtxml.DomainAddress{Type: "pci"},
+	}
+
+	dInputs := []libvirtxml.DomainInput{
+		{Type: "keyboard",	Bus: "ps2"},
+		{Type: "mouse",	Bus: "ps2"},
+	}
+
+	devInputs := domainDef.Devices.Inputs
+	if devInputs != nil {
+		devInputs = append(devInputs, dInputs...)
+		domainDef.Devices.Inputs = devInputs
+	}
+	devVideos := domainDef.Devices.Videos
+	if devVideos != nil {
+		devVideos = append(devVideos, dvideo)
+		domainDef.Devices.Videos = devVideos
+	}
+
+	return nil
+}
+
+
+func (ds *domainSettings) setupOtherParams(config *VMConfig, domainDef *libvirtxml.Domain) error {
+	// `   <seclabel type='dynamic' model='apparmor' relabel='yes'>
+  //    <label>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</label>
+  //    <imagelabel>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</imagelabel>
+  //  </seclabel>
+  //  <seclabel type='dynamic' model='dac' relabel='yes'>
+  //    <label>+0:+0</label>
+  //    <imagelabel>+0:+0</imagelabel>
+  //  </seclabel>`
+	 return nil
+}
+
+
 func canUseKvm() bool {
 	if os.Getenv("VIRTLET_DISABLE_KVM") != "" {
 		glog.V(0).Infof("VIRTLET_DISABLE_KVM env var not empty, using plain qemu")
@@ -207,6 +359,8 @@ func (v *VirtualizationTool) SetNodeletRootDir(nodeletRootDir string) {
 func (v *VirtualizationTool) getVMVolumes(config *VMConfig) ([]VMVolume, error) {
 	return v.volumeSource(config, v)
 }
+
+
 
 func (v *VirtualizationTool) setupVolumes(config *VMConfig, domainDef *libvirtxml.Domain) error {
 	vmVols, err := v.getVMVolumes(config)
@@ -340,6 +494,47 @@ func (v *VirtualizationTool) addSerialDevicesToDomain(sandboxId, containerName s
 	return nil
 }
 
+func (v *VirtualizationTool) setupvolumes(isoPath string, config *VMConfig, domainConf *libvirtxml.Domain) error {
+	diskDef := &libvirtxml.DomainDisk{
+		Type:   "file",
+		Device: "disk",
+		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
+		Source: &libvirtxml.DomainDiskSource{File: config.Image},
+	}
+
+	isoDef := &libvirtxml.DomainDisk{
+		Type:   "file",
+		Device: "cdrom",
+		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "iso"},
+		Source: &libvirtxml.DomainDiskSource{File: isoPath},
+	}
+
+	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
+	if err != nil {
+		glog.V(4).Infof("************getDiskDriverFactory******err************ %s", err.Error())
+		return  err
+	}
+	driver, err := diskDriverFactory(0)
+	if err != nil {
+		glog.V(4).Infof("************diskDriverFactory***err*************** %s", err.Error())
+		return  err
+	}
+
+	diskDef.Target = driver.target()
+	diskDef.Address = driver.address()
+	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
+	driver, err = diskDriverFactory(1)
+	if err != nil {
+		glog.V(4).Infof("************diskDriverFactory***err***3************ %s", err.Error())
+		return  err
+	}
+
+	isoDef.Target = driver.target()
+	isoDef.Address = driver.address()
+	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *isoDef)
+	return nil
+}
+
 func (v *VirtualizationTool) writeContext(contextPath string, labels map[string]string) error {
 	lines := []string{}
 	for key, value := range labels {
@@ -363,7 +558,7 @@ func (v *VirtualizationTool) mkdir(path string) error {
 }
 func (v *VirtualizationTool) contextFiles(contextDir string) []string {
 	contextFiles := []string{}
-	files, err := ioutil.ReadDir("./")
+	files, err := ioutil.ReadDir(contextDir)
 	if err != nil {
 			glog.V(4).Infof("%v",err)
 	}
@@ -381,7 +576,7 @@ func (v *VirtualizationTool) createISO(vmdir string, labels map[string]string) (
 	}
 	outPath := vmdir + "/context.iso"
 
-	contextFiles := v.contextFiles("/var/lib/rioos/context")
+	contextFiles := v.contextFiles("/var/lib/rioos/context/")
 	contextFiles = append(contextFiles, contextPath)
 	// genisoimage -V CONTEXT -o iso_outputname -r context.sh init.sh gulpd VERSION
 	args := []string{"-V", "CONTEXT" ,"-o",outPath ,"-r" }
@@ -421,11 +616,11 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 		domainUUID: domainUUID,
 		// Note: using only first 13 characters because libvirt has an issue with handling
 		// long path names for qemu monitor socket
-		domainName:    "nodelet-" + domainUUID[:13] + "-" + config.Name,
+		domainName:    "nodelet-" + domainUUID[:5] + "-" + config.Name,
 		netFdKey:      netFdKey,
 		vmLogLocation: vmLogLocation(),
 	}
-
+  settings.init()
 	// cloneName := "virtlet_root_" + settings.domainUUID
 	settings.vcpuNum = config.ParsedAnnotations.VCPUCount
 	settings.memory = int(config.MemoryLimitInBytes)
@@ -434,14 +629,15 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	// Specified cpu bandwidth limits for domains actually are set equal per each vCPU by libvirt
 	// Thus, to limit overall VM's cpu threads consumption by set value in pod definition need to perform division
 	settings.cpuQuota = config.CpuQuota / int64(settings.vcpuNum)
-	settings.memoryUnit = "b"
+	settings.memoryUnit = "KiB"
 	if settings.memory == 0 {
 		settings.memory = defaultMemory
 		settings.memoryUnit = defaultMemoryUnit
 	}
 
+
 	settings.useKvm = v.forceKVM || canUseKvm()
-	domainConf := settings.createDomain()
+	domainConf := settings.createDomain(config)
 
 	// if err := v.setupVolumes(config, domainConf); err != nil {
 	// 	return "", err
@@ -473,43 +669,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	// imagePath := "/var/lib/rioos/nodelet/images/rioos_2.0"
 
 	//
-	diskDef := &libvirtxml.DomainDisk{
-		Type:   "nfs",
-		Device: "disk",
-		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
-		Source: &libvirtxml.DomainDiskSource{File: config.Image},
-	}
-
-	isoDef := &libvirtxml.DomainDisk{
-		Type:   "nfs",
-		Device: "cdrom",
-		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "iso"},
-		Source: &libvirtxml.DomainDiskSource{File: isoPath},
-	}
-
-	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
-	if err != nil {
-		glog.V(4).Infof("************getDiskDriverFactory******err************ %s", err.Error())
-		return "", err
-	}
-	driver, err := diskDriverFactory(0)
-	if err != nil {
-		glog.V(4).Infof("************diskDriverFactory***err*************** %s", err.Error())
-		return "", err
-	}
-
-	diskDef.Target = driver.target()
-	diskDef.Address = driver.address()
-	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
-	driver, err = diskDriverFactory(1)
-	if err != nil {
-		glog.V(4).Infof("************diskDriverFactory***err***3************ %s", err.Error())
-		return "", err
-	}
-
-	isoDef.Target = driver.target()
-	isoDef.Address = driver.address()
-	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *isoDef)
+v.setupvolumes(isoPath, config, domainConf)
 
 	glog.V(4).Infof("**********setup Volumes****dong**************")
 

@@ -100,7 +100,7 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
-
+	utilnet "k8s.io/apimachinery/pkg/util/net"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
 
@@ -290,10 +290,10 @@ func makePodSourceConfig(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps
 	// 	glog.Infof("Adding manifest url %q with HTTP header %v", nodeCfg.ManifestURL, manifestURLHeader)
 	// 	config.NewSourceURL(nodeCfg.ManifestURL, manifestURLHeader, nodeName, nodeCfg.HTTPCheckFrequency.Duration, cfg.Channel(nodetypes.HTTPSource))
 	// }
-	if nodeDeps.RioClient != nil {
-		glog.Infof("Watching apiserver")
-		config.NewSourceApiserver(nodeDeps.RioClient, nodeName, cfg.Channel(nodetypes.ApiserverSource))
-	}
+	// if nodeDeps.RioClient != nil {
+	// 	glog.Infof("Watching apiserver")
+	// 	config.NewSourceApiserver(nodeDeps.RioClient, nodeName, cfg.Channel(nodetypes.ApiserverSource))
+	// }
 	return cfg, nil
 }
 
@@ -510,7 +510,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	}
   glog.V(4).Infof("********************NodeletConfiguration********************************** %#v",nodeCfg)
 	httpClient := &http.Client{}
-
+  nodeip := net.ParseIP(nodeIP)
 	nlet := &Nodelet{
 		hostname:                       hostname,
 		nodeName:                       nodeName,
@@ -550,7 +550,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		resolverConfig:   nodeCfg.ResolverConfig,
 		daemonEndpoints:  daemonEndpoints,
 		containerManager: nodeDeps.ContainerManager,
-		nodeIP:           net.ParseIP(nodeIP),
+		nodeIP:           nodeip,
 		clock:            clock.RealClock{},
 		outOfDiskTransitionFrequency:            nodeCfg.OutOfDiskTransitionFrequency.Duration,
 		enableControllerAttachDetach:            nodeCfg.EnableControllerAttachDetach,
@@ -723,7 +723,14 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
 		contextDir := "/var/lib/rioos/context"
-		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nlet.nodeIP.String(), contextDir , nodeDeps.RioClient)
+    var hostIP net.IP
+		if nlet.nodeIP != nil {
+      hostIP = nlet.nodeIP
+		} else {
+			ipAddr, _ := utilnet.ChooseHostInterface()
+			hostIP = ipAddr
+		}
+		server, err := manager.NewVirtletManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, hostIP.String(), contextDir , nodeDeps.RioClient)
 		if err != nil {
 			glog.Errorf("Initializing server failed: %v", err)
 			os.Exit(1)

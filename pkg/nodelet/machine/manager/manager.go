@@ -149,7 +149,7 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices, hostI
 		server:                    grpc.NewServer(),
 		libvirtImageTool:          libvirtImageTool,
 		libvirtVirtualizationTool: libvirtVirtualizationTool,
-		portMgr: NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 5800},apiclient,hostIP,defaultVncProtocal),
+		portMgr: NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20},apiclient, hostIP, defaultVncProtocal),
 		// //metadataStore:             metadataStore,
 		// fdManager:                 fdManager,
 		apiclient: apiclient,
@@ -169,7 +169,7 @@ func (v *VirtletManager) Serve(addr string) error {
 	if err != nil {
 		return err
 	}
-	defer ln.Close()
+	// defer ln.Close()
 	go func() {
 		if err := v.server.Serve(ln); err != nil {
 			glog.Errorf("failed to start grpc serve: %v", err)
@@ -288,7 +288,7 @@ func validatePodSandboxConfig(config *runtimeapi.PodSandboxConfig) error {
 
 func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	for _, vol := range vols {
-		if vol.Id == "0" {
+		if vol.Id == "disk-0" {
 			return vol.VolumeTarget
 		}
 	}
@@ -296,8 +296,8 @@ func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 }
 
 func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
-
-  if assembly.IsStorageReady() {
+	glog.V(4).Infof("start virtlet mananger machine launch : %v", assembly.Name)
+  if !assembly.IsStorageReady() {
      glog.V(4).Infof("primary storage is prologing  : %v", assembly.Name)
 		 return
 	}
@@ -305,18 +305,21 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 		//handle error
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
+	glog.V(4).Infof("*********AddVirtualNetworkInAssemblya*****succcess************ : %#v", assembly)
   if err := m.portMgr.AddVNCPortInAssembly(assembly); err != nil {
 		//handle error
 		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
-
+glog.V(4).Infof("*********AddVNCPortInAssembly*****succcess************ : %#v", assembly)
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
-
+glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
 	srcImage := m.getPrimaryVolume(assembly.Volumes)
 
-	if srcImage != "" {
+	if srcImage == "" {
 		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
 	}
+
+	glog.V(4).Infof("primary disk not available for assembly (%s)", srcImage)
 
 	in := &runtimeapi.CreateContainerRequest{
 		PodSandboxId: assembly.Id,
@@ -367,7 +370,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 
 	var vmId string
 
-	if assembly.Status.Phase == v1.AssemblySucceeded { // AssemblyLaunchable
+	if assembly.Status.Phase == v1.AssemblyLaunchable {  // AssemblySucceeded
 		glog.V(4).Infof("Creating machine in assembly %v", assembly.Name)
 		createRes, err := m.CreateContainer(context.Background(), in)
 		if err != nil {
