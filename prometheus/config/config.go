@@ -23,8 +23,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aws/aws-sdk-go/aws/ec2metadata"
-	"github.com/aws/aws-sdk-go/aws/session"
 	"github.com/prometheus/common/model"
 	"gopkg.in/yaml.v2"
 )
@@ -113,64 +111,12 @@ var (
 		RefreshInterval: model.Duration(5 * time.Minute),
 	}
 
-	// DefaultConsulSDConfig is the default Consul SD configuration.
-	DefaultConsulSDConfig = ConsulSDConfig{
-		TagSeparator: ",",
-		Scheme:       "http",
-	}
-
 	// DefaultServersetSDConfig is the default Serverset SD configuration.
 	DefaultServersetSDConfig = ServersetSDConfig{
 		Timeout: model.Duration(10 * time.Second),
 	}
 
-	// DefaultNerveSDConfig is the default Nerve SD configuration.
-	DefaultNerveSDConfig = NerveSDConfig{
-		Timeout: model.Duration(10 * time.Second),
-	}
-
-	// DefaultMarathonSDConfig is the default Marathon SD configuration.
-	DefaultMarathonSDConfig = MarathonSDConfig{
-		Timeout:         model.Duration(30 * time.Second),
-		RefreshInterval: model.Duration(30 * time.Second),
-	}
-
-	// DefaultKubernetesSDConfig is the default Kubernetes SD configuration
-	DefaultKubernetesSDConfig = KubernetesSDConfig{}
-
 	DefaultRioosSDConfig = RioosSDConfig{}
-
-	// DefaultGCESDConfig is the default EC2 SD configuration.
-	DefaultGCESDConfig = GCESDConfig{
-		Port:            80,
-		TagSeparator:    ",",
-		RefreshInterval: model.Duration(60 * time.Second),
-	}
-
-	// DefaultEC2SDConfig is the default EC2 SD configuration.
-	DefaultEC2SDConfig = EC2SDConfig{
-		Port:            80,
-		RefreshInterval: model.Duration(60 * time.Second),
-	}
-
-	// DefaultOpenstackSDConfig is the default OpenStack SD configuration.
-	DefaultOpenstackSDConfig = OpenstackSDConfig{
-		Port:            80,
-		RefreshInterval: model.Duration(60 * time.Second),
-	}
-
-	// DefaultAzureSDConfig is the default Azure SD configuration.
-	DefaultAzureSDConfig = AzureSDConfig{
-		Port:            80,
-		RefreshInterval: model.Duration(5 * time.Minute),
-	}
-
-	// DefaultTritonSDConfig is the default Triton SD configuration.
-	DefaultTritonSDConfig = TritonSDConfig{
-		Port:            9163,
-		RefreshInterval: model.Duration(60 * time.Second),
-		Version:         1,
-	}
 
 	// DefaultRemoteWriteConfig is the default remote write configuration.
 	DefaultRemoteWriteConfig = RemoteWriteConfig{
@@ -285,28 +231,11 @@ func resolveFilepaths(baseDir string, cfg *Config) {
 		scfg.TLSConfig.KeyFile = join(scfg.TLSConfig.KeyFile)
 	}
 	sdPaths := func(cfg *ServiceDiscoveryConfig) {
-		for _, kcfg := range cfg.KubernetesSDConfigs {
-			kcfg.BearerTokenFile = join(kcfg.BearerTokenFile)
-			kcfg.TLSConfig.CAFile = join(kcfg.TLSConfig.CAFile)
-			kcfg.TLSConfig.CertFile = join(kcfg.TLSConfig.CertFile)
-			kcfg.TLSConfig.KeyFile = join(kcfg.TLSConfig.KeyFile)
-		}
 		for _, kcfg := range cfg.RioosSDConfigs {
 			kcfg.BearerTokenFile = join(kcfg.BearerTokenFile)
 			kcfg.TLSConfig.CAFile = join(kcfg.TLSConfig.CAFile)
 			kcfg.TLSConfig.CertFile = join(kcfg.TLSConfig.CertFile)
 			kcfg.TLSConfig.KeyFile = join(kcfg.TLSConfig.KeyFile)
-		}
-		for _, mcfg := range cfg.MarathonSDConfigs {
-			mcfg.BearerTokenFile = join(mcfg.BearerTokenFile)
-			mcfg.TLSConfig.CAFile = join(mcfg.TLSConfig.CAFile)
-			mcfg.TLSConfig.CertFile = join(mcfg.TLSConfig.CertFile)
-			mcfg.TLSConfig.KeyFile = join(mcfg.TLSConfig.KeyFile)
-		}
-		for _, consulcfg := range cfg.ConsulSDConfigs {
-			consulcfg.TLSConfig.CAFile = join(consulcfg.TLSConfig.CAFile)
-			consulcfg.TLSConfig.CertFile = join(consulcfg.TLSConfig.CertFile)
-			consulcfg.TLSConfig.KeyFile = join(consulcfg.TLSConfig.KeyFile)
 		}
 		for _, filecfg := range cfg.FileSDConfigs {
 			for i, fn := range filecfg.Files {
@@ -487,28 +416,10 @@ type ServiceDiscoveryConfig struct {
 	DNSSDConfigs []*DNSSDConfig `yaml:"dns_sd_configs,omitempty"`
 	// List of file service discovery configurations.
 	FileSDConfigs []*FileSDConfig `yaml:"file_sd_configs,omitempty"`
-	// List of Consul service discovery configurations.
-	ConsulSDConfigs []*ConsulSDConfig `yaml:"consul_sd_configs,omitempty"`
 	// List of Serverset service discovery configurations.
 	ServersetSDConfigs []*ServersetSDConfig `yaml:"serverset_sd_configs,omitempty"`
-	// NerveSDConfigs is a list of Nerve service discovery configurations.
-	NerveSDConfigs []*NerveSDConfig `yaml:"nerve_sd_configs,omitempty"`
-	// MarathonSDConfigs is a list of Marathon service discovery configurations.
-	MarathonSDConfigs []*MarathonSDConfig `yaml:"marathon_sd_configs,omitempty"`
-	// List of Kubernetes service discovery configurations.
-	KubernetesSDConfigs []*KubernetesSDConfig `yaml:"kubernetes_sd_configs,omitempty"`
 	// List of Rioos service discovery configurations.
 	RioosSDConfigs []*RioosSDConfig `yaml:"rioos_sd_configs,omitempty"`
-	// List of GCE service discovery configurations.
-	GCESDConfigs []*GCESDConfig `yaml:"gce_sd_configs,omitempty"`
-	// List of EC2 service discovery configurations.
-	EC2SDConfigs []*EC2SDConfig `yaml:"ec2_sd_configs,omitempty"`
-	// List of OpenStack service discovery configurations.
-	OpenstackSDConfigs []*OpenstackSDConfig `yaml:"openstack_sd_configs,omitempty"`
-	// List of Azure service discovery configurations.
-	AzureSDConfigs []*AzureSDConfig `yaml:"azure_sd_configs,omitempty"`
-	// List of Triton service discovery configurations.
-	TritonSDConfigs []*TritonSDConfig `yaml:"triton_sd_configs,omitempty"`
 
 	// Catches all undefined fields and must be empty after parsing.
 	XXX map[string]interface{} `yaml:",inline"`
@@ -867,41 +778,6 @@ func (c *FileSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	return nil
 }
 
-// ConsulSDConfig is the configuration for Consul service discovery.
-type ConsulSDConfig struct {
-	Server       string `yaml:"server"`
-	Token        Secret `yaml:"token,omitempty"`
-	Datacenter   string `yaml:"datacenter,omitempty"`
-	TagSeparator string `yaml:"tag_separator,omitempty"`
-	Scheme       string `yaml:"scheme,omitempty"`
-	Username     string `yaml:"username,omitempty"`
-	Password     Secret `yaml:"password,omitempty"`
-	// The list of services for which targets are discovered.
-	// Defaults to all services if empty.
-	Services []string `yaml:"services"`
-
-	TLSConfig TLSConfig `yaml:"tls_config,omitempty"`
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *ConsulSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = DefaultConsulSDConfig
-	type plain ConsulSDConfig
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-	if err := checkOverflow(c.XXX, "consul_sd_config"); err != nil {
-		return err
-	}
-	if strings.TrimSpace(c.Server) == "" {
-		return fmt.Errorf("Consul SD configuration requires a server address")
-	}
-	return nil
-}
-
 // ServersetSDConfig is the configuration for Twitter serversets in Zookeeper based discovery.
 type ServersetSDConfig struct {
 	Servers []string       `yaml:"servers"`
@@ -935,161 +811,6 @@ func (c *ServersetSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) err
 		}
 	}
 	return nil
-}
-
-// NerveSDConfig is the configuration for AirBnB's Nerve in Zookeeper based discovery.
-type NerveSDConfig struct {
-	Servers []string       `yaml:"servers"`
-	Paths   []string       `yaml:"paths"`
-	Timeout model.Duration `yaml:"timeout,omitempty"`
-
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *NerveSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = DefaultNerveSDConfig
-	type plain NerveSDConfig
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-	if err := checkOverflow(c.XXX, "nerve_sd_config"); err != nil {
-		return err
-	}
-	if len(c.Servers) == 0 {
-		return fmt.Errorf("nerve SD config must contain at least one Zookeeper server")
-	}
-	if len(c.Paths) == 0 {
-		return fmt.Errorf("nerve SD config must contain at least one path")
-	}
-	for _, path := range c.Paths {
-		if !strings.HasPrefix(path, "/") {
-			return fmt.Errorf("nerve SD config paths must begin with '/': %s", path)
-		}
-	}
-	return nil
-}
-
-// MarathonSDConfig is the configuration for services running on Marathon.
-type MarathonSDConfig struct {
-	Servers         []string       `yaml:"servers,omitempty"`
-	Timeout         model.Duration `yaml:"timeout,omitempty"`
-	RefreshInterval model.Duration `yaml:"refresh_interval,omitempty"`
-	TLSConfig       TLSConfig      `yaml:"tls_config,omitempty"`
-	BearerToken     Secret         `yaml:"bearer_token,omitempty"`
-	BearerTokenFile string         `yaml:"bearer_token_file,omitempty"`
-
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *MarathonSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = DefaultMarathonSDConfig
-	type plain MarathonSDConfig
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-	if err := checkOverflow(c.XXX, "marathon_sd_config"); err != nil {
-		return err
-	}
-	if len(c.Servers) == 0 {
-		return fmt.Errorf("Marathon SD config must contain at least one Marathon server")
-	}
-	if len(c.BearerToken) > 0 && len(c.BearerTokenFile) > 0 {
-		return fmt.Errorf("at most one of bearer_token & bearer_token_file must be configured")
-	}
-
-	return nil
-}
-
-// KubernetesRole is role of the service in Kubernetes.
-type KubernetesRole string
-
-// The valid options for KubernetesRole.
-const (
-	KubernetesRoleNode     KubernetesRole = "node"
-	KubernetesRolePod      KubernetesRole = "pod"
-	KubernetesRoleService  KubernetesRole = "service"
-	KubernetesRoleEndpoint KubernetesRole = "endpoints"
-	KubernetesRoleIngress  KubernetesRole = "ingress"
-)
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *KubernetesRole) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	if err := unmarshal((*string)(c)); err != nil {
-		return err
-	}
-	switch *c {
-	case KubernetesRoleNode, KubernetesRolePod, KubernetesRoleService, KubernetesRoleEndpoint, KubernetesRoleIngress:
-		return nil
-	default:
-		return fmt.Errorf("Unknown Kubernetes SD role %q", *c)
-	}
-}
-
-// KubernetesSDConfig is the configuration for Kubernetes service discovery.
-type KubernetesSDConfig struct {
-	APIServer          URL                          `yaml:"api_server"`
-	Role               KubernetesRole               `yaml:"role"`
-	BasicAuth          *BasicAuth                   `yaml:"basic_auth,omitempty"`
-	BearerToken        Secret                       `yaml:"bearer_token,omitempty"`
-	BearerTokenFile    string                       `yaml:"bearer_token_file,omitempty"`
-	TLSConfig          TLSConfig                    `yaml:"tls_config,omitempty"`
-	NamespaceDiscovery KubernetesNamespaceDiscovery `yaml:"namespaces"`
-
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *KubernetesSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = KubernetesSDConfig{}
-	type plain KubernetesSDConfig
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-	if err := checkOverflow(c.XXX, "kubernetes_sd_config"); err != nil {
-		return err
-	}
-	if c.Role == "" {
-		return fmt.Errorf("role missing (one of: pod, service, endpoints, node)")
-	}
-	if len(c.BearerToken) > 0 && len(c.BearerTokenFile) > 0 {
-		return fmt.Errorf("at most one of bearer_token & bearer_token_file must be configured")
-	}
-	if c.BasicAuth != nil && (len(c.BearerToken) > 0 || len(c.BearerTokenFile) > 0) {
-		return fmt.Errorf("at most one of basic_auth, bearer_token & bearer_token_file must be configured")
-	}
-	if c.APIServer.URL == nil &&
-		(c.BasicAuth != nil || c.BearerToken != "" || c.BearerTokenFile != "" ||
-			c.TLSConfig.CAFile != "" || c.TLSConfig.CertFile != "" || c.TLSConfig.KeyFile != "") {
-		return fmt.Errorf("to use custom authentication please provide the 'api_server' URL explicitly")
-	}
-	return nil
-}
-
-// KubernetesNamespaceDiscovery is the configuration for discovering
-// Kubernetes namespaces.
-type KubernetesNamespaceDiscovery struct {
-	Names []string `yaml:"names"`
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *KubernetesNamespaceDiscovery) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = KubernetesNamespaceDiscovery{}
-	type plain KubernetesNamespaceDiscovery
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-	return checkOverflow(c.XXX, "namespaces")
 }
 
 // RioosRole is role of the service in Rioos.
@@ -1134,7 +855,7 @@ type RioosSDConfig struct {
 // UnmarshalYAML implements the yaml.Unmarshaler interface.
 func (c *RioosSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	//*c = RioosSDConfig{}
-	type plain RioosSDConfig	
+	type plain RioosSDConfig
 	err := unmarshal((*plain)(c))
 	if err != nil {
 		return err
@@ -1177,208 +898,6 @@ func (c *RioosNamespaceDiscovery) UnmarshalYAML(unmarshal func(interface{}) erro
 		return err
 	}
 	return checkOverflow(c.XXX, "namespaces")
-}
-
-// GCESDConfig is the configuration for GCE based service discovery.
-type GCESDConfig struct {
-	// Project: The Google Cloud Project ID
-	Project string `yaml:"project"`
-
-	// Zone: The zone of the scrape targets.
-	// If you need to configure multiple zones use multiple gce_sd_configs
-	Zone string `yaml:"zone"`
-
-	// Filter: Can be used optionally to filter the instance list by other criteria.
-	// Syntax of this filter string is described here in the filter query parameter section:
-	// https://cloud.google.com/compute/docs/reference/latest/instances/list
-	Filter string `yaml:"filter,omitempty"`
-
-	RefreshInterval model.Duration `yaml:"refresh_interval,omitempty"`
-	Port            int            `yaml:"port"`
-	TagSeparator    string         `yaml:"tag_separator,omitempty"`
-
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *GCESDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = DefaultGCESDConfig
-	type plain GCESDConfig
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-	if err := checkOverflow(c.XXX, "gce_sd_config"); err != nil {
-		return err
-	}
-	if c.Project == "" {
-		return fmt.Errorf("GCE SD configuration requires a project")
-	}
-	if c.Zone == "" {
-		return fmt.Errorf("GCE SD configuration requires a zone")
-	}
-	return nil
-}
-
-// EC2SDConfig is the configuration for EC2 based service discovery.
-type EC2SDConfig struct {
-	Region          string         `yaml:"region"`
-	AccessKey       string         `yaml:"access_key,omitempty"`
-	SecretKey       Secret         `yaml:"secret_key,omitempty"`
-	Profile         string         `yaml:"profile,omitempty"`
-	RoleARN         string         `yaml:"role_arn,omitempty"`
-	RefreshInterval model.Duration `yaml:"refresh_interval,omitempty"`
-	Port            int            `yaml:"port"`
-
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *EC2SDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = DefaultEC2SDConfig
-	type plain EC2SDConfig
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-	if err := checkOverflow(c.XXX, "ec2_sd_config"); err != nil {
-		return err
-	}
-	if c.Region == "" {
-		sess, err := session.NewSession()
-		if err != nil {
-			return err
-		}
-		metadata := ec2metadata.New(sess)
-		region, err := metadata.Region()
-		if err != nil {
-			return fmt.Errorf("EC2 SD configuration requires a region")
-		}
-		c.Region = region
-	}
-	return nil
-}
-
-// OpenstackSDConfig is the configuration for OpenStack based service discovery.
-type OpenstackSDConfig struct {
-	IdentityEndpoint string         `yaml:"identity_endpoint"`
-	Username         string         `yaml:"username"`
-	UserID           string         `yaml:"userid"`
-	Password         Secret         `yaml:"password"`
-	ProjectName      string         `yaml:"project_name"`
-	ProjectID        string         `yaml:"project_id"`
-	DomainName       string         `yaml:"domain_name"`
-	DomainID         string         `yaml:"domain_id"`
-	Role             OpenStackRole  `yaml:"role"`
-	Region           string         `yaml:"region"`
-	RefreshInterval  model.Duration `yaml:"refresh_interval,omitempty"`
-	Port             int            `yaml:"port"`
-
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// OpenStackRole is role of the target in OpenStack.
-type OpenStackRole string
-
-// The valid options for OpenStackRole.
-const (
-	// OpenStack document reference
-	// https://docs.openstack.org/nova/pike/admin/arch.html#hypervisors
-	OpenStackRoleHypervisor OpenStackRole = "hypervisor"
-	// OpenStack document reference
-	// https://docs.openstack.org/horizon/pike/user/launch-instances.html
-	OpenStackRoleInstance OpenStackRole = "instance"
-)
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *OpenStackRole) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	if err := unmarshal((*string)(c)); err != nil {
-		return err
-	}
-	switch *c {
-	case OpenStackRoleHypervisor, OpenStackRoleInstance:
-		return nil
-	default:
-		return fmt.Errorf("Unknown OpenStack SD role %q", *c)
-	}
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *OpenstackSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = DefaultOpenstackSDConfig
-	type plain OpenstackSDConfig
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-	if c.Role == "" {
-		return fmt.Errorf("role missing (one of: instance, hypervisor)")
-	}
-	return checkOverflow(c.XXX, "openstack_sd_config")
-}
-
-// AzureSDConfig is the configuration for Azure based service discovery.
-type AzureSDConfig struct {
-	Port            int            `yaml:"port"`
-	SubscriptionID  string         `yaml:"subscription_id"`
-	TenantID        string         `yaml:"tenant_id,omitempty"`
-	ClientID        string         `yaml:"client_id,omitempty"`
-	ClientSecret    Secret         `yaml:"client_secret,omitempty"`
-	RefreshInterval model.Duration `yaml:"refresh_interval,omitempty"`
-
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *AzureSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = DefaultAzureSDConfig
-	type plain AzureSDConfig
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-
-	return checkOverflow(c.XXX, "azure_sd_config")
-}
-
-// TritonSDConfig is the configuration for Triton based service discovery.
-type TritonSDConfig struct {
-	Account         string         `yaml:"account"`
-	DNSSuffix       string         `yaml:"dns_suffix"`
-	Endpoint        string         `yaml:"endpoint"`
-	Port            int            `yaml:"port"`
-	RefreshInterval model.Duration `yaml:"refresh_interval,omitempty"`
-	TLSConfig       TLSConfig      `yaml:"tls_config,omitempty"`
-	Version         int            `yaml:"version"`
-	// Catches all undefined fields and must be empty after parsing.
-	XXX map[string]interface{} `yaml:",inline"`
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface.
-func (c *TritonSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
-	*c = DefaultTritonSDConfig
-	type plain TritonSDConfig
-	err := unmarshal((*plain)(c))
-	if err != nil {
-		return err
-	}
-	if c.Account == "" {
-		return fmt.Errorf("Triton SD configuration requires an account")
-	}
-	if c.DNSSuffix == "" {
-		return fmt.Errorf("Triton SD configuration requires a dns_suffix")
-	}
-	if c.Endpoint == "" {
-		return fmt.Errorf("Triton SD configuration requires an endpoint")
-	}
-	if c.RefreshInterval <= 0 {
-		return fmt.Errorf("Triton SD configuration requires RefreshInterval to be a positive integer")
-	}
-	return checkOverflow(c.XXX, "triton_sd_config")
 }
 
 // RelabelAction is the action to be performed on relabeling.

@@ -90,7 +90,7 @@ type ObjectMeta struct {
 	// Cannot be updated.
 	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/namespaces/
 	// +optional
-	Namespace string `json:"namespace,omitempty" protobuf:"bytes,3,opt,name=namespace"`
+	Namespace string `json:"origin,omitempty" protobuf:"bytes,3,opt,name=origin"`
 
 	// SelfLink is a URL representing this object.
 	// Populated by the system.

@@ -26,7 +26,7 @@ import (
 	"gitlab.com/rioos/beedi/prometheus/util/strutil"
 	"golang.org/x/net/context"
 //	"rioos/client-go/pkg/api"
-	apiv1 "gitlab.com/rioos/beedi/pkg/api"
+	apiv1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/cache"
 )
 
@@ -53,7 +53,7 @@ func NewAssembly(l log.Logger, assemblys cache.SharedInformer) *Assembly {
 func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 	// Send full initial set of assembly targets.
 	var initial []*config.TargetGroup
-	for _, o := range p.store.List() {
+	for _, o := range p.store.List() {		
 		tg := p.buildAssembly(o.(*apiv1.Assembly))
 		initial = append(initial, tg)
 
@@ -145,6 +145,7 @@ func assemblyLabels(assembly *apiv1.Assembly) model.LabelSet {
 	ls := model.LabelSet{
 		assemblyNameLabel:     lv(assembly.ObjectMeta.Name),
 	//	assemblyIPLabel:       lv(assembly.IPs),
+	  assemblyIPLabel:       lv("127.0.0.1"),
 		assemblyReadyLabel:    assemblyReady(assembly),
 		assemblyNodeNameLabel: lv(assembly.NodeName),
 	//	assemblyHostIPLabel:   lv(assembly.Status.HostIP),
@@ -173,18 +174,17 @@ func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
 		Source: assemblySource(assembly),
 	}
 	tg.Labels = assemblyLabels(assembly)
-	tg.Labels[namespaceLabel] = lv(assembly.Namespace)
+	tg.Labels[namespaceLabel] = lv(assembly.ObjectMeta.Namespace)
 
 	//addr := assembly.IP
-	addr := "0.0.0.0"
-	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(1500), 10))
+	addr := "127.0.0.1"
+	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(9100), 10))
 
 	//addr = net.JoinHostPort(addr, strconv.FormatInt(int64(assembly.Port), 10))
 
 	t := model.LabelSet{
 		model.AddressLabel:  lv(addr),
 	}
-
 	tg.Targets = append(tg.Targets, t)
 
 	return tg
