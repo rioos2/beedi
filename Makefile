@@ -24,6 +24,11 @@ RM_DIR := rm -r
 
 OUT_DIR := _outputs
 
+GO           := GO15VENDOREXPERIMENT=1 go
+FIRST_GOPATH := $(firstword $(subst :, ,$(shell $(GO) env GOPATH)))
+PROMU   := $(FIRST_GOPATH)/bin/promu
+PREFIX  ?= $(shell pwd)
+
 define HG_ERROR
 
 FATAL: you need mercurial (hg) to download vertice dependencies.
@@ -50,7 +55,7 @@ all: check-path _out_dir _go_clean build
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
-build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd # _rio_beedi
+build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_prometheus # _rio_beedi
 
 clean: _go_clean _out_dir_clean
 
@@ -63,6 +68,8 @@ scheduler: _go_clean  _rio_scheduler
 executer: _go_clean _rio_beedi
 
 gulp: _go_clean _rio_gulpd
+
+prometheus: _go_clean _rio_prometheus
 
 # It does not support GOPATH with multiple paths.
 check-path:
@@ -107,6 +114,19 @@ _out_dir_clean:
 	rm -rf ~/.go
 	$(RM_DIR) $(OUT_DIR)
 
+promu:
+	@echo ">> fetching promu"
+	@GOOS=$(shell uname -s | tr A-Z a-z) \
+	GOARCH=$(subst x86_64,amd64,$(patsubst i%86,386,$(shell uname -m))) \
+	$(GO) get -u github.com/prometheus/promu
+
+_rio_prometheus: promu
+	@echo ">> building binaries"
+	@echo ">>"$(PROMU) build --prefix $(PREFIX)
+	@$(PROMU) build --prefix $(PREFIX)
+	#rm -f _outputs/rioos-prometheus
+	#go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-prometheus ./cmd/prometheus
+
 _rio_beedi:
 	rm -f _outputs/rioos-executor
 	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-executor ./cmd/rio-executor
@@ -144,7 +164,7 @@ _rio_gulpd_start:
 
 #test: _go_test _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
 
-test: _go_test _out_dir_clean _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_magudi_start _rio_scheduler_start _rio_nodelet_start _rio_gulpd_start
+test: _go_test _out_dir_clean _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_prometheus _rio_magudi_start _rio_scheduler_start _rio_nodelet_start _rio_gulpd_start
 
 testb: _go_test _out_dir _rio_beedi _rio_beedi_start
 
@@ -153,6 +173,8 @@ testm: _go_test _out_dir _rio_magudi _rio_magudi_start
 tests: _go_test _out_dir _rio_scheduler _rio_scheduler_start
 
 testn: _go_test _out_dir _rio_nodelet _rio_nodelet_start
+
+testp: _out_dir _rio_prometheus
 
 
 _install_deadcode: git

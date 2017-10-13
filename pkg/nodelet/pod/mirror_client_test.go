@@ -5,8 +5,8 @@ package pod
 import (
 	"testing"
 
-	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 func TestParsePodFullName(t *testing.T) {

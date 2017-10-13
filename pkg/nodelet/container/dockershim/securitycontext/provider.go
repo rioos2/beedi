@@ -21,7 +21,7 @@ import (
 	"strconv"
 
 	"k8s.io/api/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 
@@ -42,7 +42,7 @@ type SimpleSecurityContextProvider struct {
 // The security context provider can make changes to the Config with which
 // the container is created.
 func (p SimpleSecurityContextProvider) ModifyContainerConfig(pod *v1.Pod, container *v1.Container, config *dockercontainer.Config) {
-	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(pod, container)
+	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, container)
 	if effectiveSC == nil {
 		return
 	}
@@ -79,7 +79,7 @@ func (p SimpleSecurityContextProvider) ModifyHostConfig(pod *v1.Pod, container *
 	}
 
 	// Apply effective security context for container
-	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(pod, container)
+	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, container)
 	if effectiveSC == nil {
 		return
 	}

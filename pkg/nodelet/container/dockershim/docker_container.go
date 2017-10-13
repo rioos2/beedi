@@ -78,13 +78,14 @@ func (ds *dockerService) ListContainers(filter *runtimeapi.ContainerFilter) ([]*
 // symlink at LogPath, linking to the actual path of the log.
 // TODO: check if the default values returned by the runtime API are ok.
 func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi.ContainerConfig, sandboxConfig *runtimeapi.PodSandboxConfig) (string, error) {
+	glog.V(4).Infof("**************dockerService.CreateContainer********0***************")
 	if config == nil {
 		return "", fmt.Errorf("container config is nil")
 	}
 	if sandboxConfig == nil {
 		return "", fmt.Errorf("sandbox config is nil for container %q", config.Metadata.Name)
 	}
-
+glog.V(4).Infof("**************dockerService.CreateContainer**************1*********")
 	labels := makeLabels(config.GetLabels(), config.GetAnnotations())
 	// Apply a the container type label.
 	labels[containerTypeLabelKey] = containerTypeLabelContainer
@@ -97,6 +98,7 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 	if err != nil {
 		return "", fmt.Errorf("unable to get the docker API version: %v", err)
 	}
+	glog.V(4).Infof("**************dockerService.CreateContainer******2*****************")
 	securityOptSep := getSecurityOptSeparator(api_version)
 
 	image := ""
@@ -122,7 +124,7 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 			Binds: generateMountBindings(config.GetMounts()),
 		},
 	}
-
+glog.V(4).Infof("**************dockerService.CreateContainer*****3******************")
 	hc := createConfig.HostConfig
 	ds.updateCreateConfig(&createConfig, config, sandboxConfig, podSandboxID, securityOptSep, api_version)
 	// Set devices for container.
@@ -135,19 +137,19 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 		}
 	}
 	hc.Resources.Devices = devices
-
+glog.V(4).Infof("**************dockerService.CreateContainer********4***************")
 	securityOpts, err := ds.getSecurityOpts(config.Metadata.Name, sandboxConfig, securityOptSep)
 	if err != nil {
 		return "", fmt.Errorf("failed to generate security options for container %q: %v", config.Metadata.Name, err)
 	}
-
+glog.V(4).Infof("**************dockerService.CreateContainer********5***************")
 	hc.SecurityOpt = append(hc.SecurityOpt, securityOpts...)
 
 	createResp, err := ds.client.CreateContainer(createConfig)
 	if err != nil {
 		createResp, err = recoverFromCreationConflictIfNeeded(ds.client, createConfig, err)
 	}
-
+glog.V(4).Infof("**************dockerService.CreateContainer***********6************ %v    %v",createResp, err)
 	if createResp != nil {
 		return createResp.ID, err
 	}

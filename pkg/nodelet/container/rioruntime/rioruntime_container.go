@@ -26,7 +26,7 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/sets"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
@@ -46,10 +46,10 @@ var (
 // in particular, it ensures that a containerID never appears in an event message as that
 // is prone to causing a lot of distinct events that do not count well.
 // it replaces any reference to a containerID with the containerName which is stable, and is what users know.
-func (m *rioGenericRuntimeManager) recordContainerEvent(pod *v1.Pod, container *v1.Container, containerID, eventType, reason, message string, args ...interface{}) {
-	ref, err := riocontainer.GenerateContainerRef(pod, container)
+func (m *rioGenericRuntimeManager) recordContainerEvent(assembly *v1.Assembly, container *v1.Container, containerID, eventType, reason, message string, args ...interface{}) {
+	ref, err := riocontainer.GenerateContainerRef(assembly, container)
 	if err != nil {
-		glog.Errorf("Can't make a ref to pod %q, container %v: %v", format.Pod(pod), container.Name, err)
+		glog.Errorf("Can't make a ref to pod %q, container %v: %v", format.Assembly(assembly), container.Name, err)
 		return
 	}
 	eventMessage := message
@@ -71,38 +71,42 @@ func (m *rioGenericRuntimeManager) recordContainerEvent(pod *v1.Pod, container *
 // * create the container
 // * start the container
 // * run the post start lifecycle hooks (if applicable)
-func (m *rioGenericRuntimeManager) startContainer(podSandboxID string, podSandboxConfig *runtimeapi.PodSandboxConfig, container *v1.Container, pod *v1.Pod, podStatus *riocontainer.PodStatus, pullSecrets []v1.Secret, podIP string) (string, error) {
+func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, assemblySandboxConfig *runtimeapi.PodSandboxConfig, container *v1.Container, assembly *v1.Assembly, assemblyStatus *riocontainer.AssemblyStatus, pullSecrets []v1.Secret, assemblyIP string) (string, error) {
 	// Step 1: pull the image.
-	imageRef, msg, err := m.imagePuller.EnsureImageExists(pod, container, pullSecrets)
+	imageRef, msg, err := m.imagePuller.EnsureImageExists(assembly, container, pullSecrets)
 	if err != nil {
+		  glog.V(4).Infof("%v  *************Image pulling err********************************* %v",msg, err)
 		return msg, err
 	}
 
+  glog.V(4).Infof("*************Image pulled successful*********************************")
 	// Step 2: create the container.
-	ref, err := riocontainer.GenerateContainerRef(pod, container)
+	ref, err := riocontainer.GenerateContainerRef(assembly, container)
 	if err != nil {
-		glog.Errorf("Can't make a ref to pod %q, container %v: %v", format.Pod(pod), container.Name, err)
+		glog.Errorf("Can't make a ref to pod %q, container %v: %v", format.Assembly(assembly), container.Name, err)
 	}
 	glog.V(4).Infof("Generating ref for container %s: %#v", container.Name, ref)
-
+  glog.V(4).Infof("*************Generate ContainerRef*********************************")
 	// For a new container, the RestartCount should be 0
 	restartCount := 0
-	containerStatus := podStatus.FindContainerStatusByName(container.Name)
-	if containerStatus != nil {
-		restartCount = containerStatus.RestartCount + 1
-	}
+	// containerStatus := assemblyStatus.FindContainerStatusByName(container.Name)
+	// if containerStatus != nil {
+	// 	restartCount = containerStatus.RestartCount + 1
+	// }
 
-	containerConfig, err := m.generateContainerConfig(container, pod, restartCount, podIP, imageRef)
+	containerConfig, err := m.generateContainerConfig(container, assembly, restartCount, assemblyIP, imageRef)
 	if err != nil {
-		m.recordContainerEvent(pod, container, "", v1.EventTypeWarning, events.FailedToCreateContainer, "Error: %v", grpc.ErrorDesc(err))
+		m.recordContainerEvent(assembly, container, "", v1.EventTypeWarning, events.FailedToCreateContainer, "Error: %v", grpc.ErrorDesc(err))
 		return grpc.ErrorDesc(err), ErrCreateContainerConfig
 	}
-	containerID, err := m.runtimeService.CreateContainer(podSandboxID, containerConfig, podSandboxConfig)
+	containerID, err := m.runtimeService.CreateContainer(assemblySandboxID, containerConfig, assemblySandboxConfig)
+	glog.V(4).Infof("****************Container Created **********************************err****** %v   %v",err, containerID)
+
 	if err != nil {
-		m.recordContainerEvent(pod, container, containerID, v1.EventTypeWarning, events.FailedToCreateContainer, "Error: %v", grpc.ErrorDesc(err))
+		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToCreateContainer, "Error: %v", grpc.ErrorDesc(err))
 		return grpc.ErrorDesc(err), ErrCreateContainer
 	}
-	m.recordContainerEvent(pod, container, containerID, v1.EventTypeNormal, events.CreatedContainer, "Created container")
+	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.CreatedContainer, "Created container")
 
 	if ref != nil {
 		m.containerRefManager.SetRef(riocontainer.ContainerID{
@@ -110,23 +114,25 @@ func (m *rioGenericRuntimeManager) startContainer(podSandboxID string, podSandbo
 			ID:   containerID,
 		}, ref)
 	}
-
+  glog.V(4).Infof("****************Container Created successful**************************************** %v",containerID)
 	// Step 3: start the container.
 	err = m.runtimeService.StartContainer(containerID)
-	if err != nil {
-		m.recordContainerEvent(pod, container, containerID, v1.EventTypeWarning, events.FailedToStartContainer, "Error: %v", grpc.ErrorDesc(err))
+	if err != nil {  glog.V(4).Infof("****************Container start err**************************************** %v",err)
+
+		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToStartContainer, "Error: %v", grpc.ErrorDesc(err))
 		return grpc.ErrorDesc(err), riocontainer.ErrRunContainer
 	}
-	m.recordContainerEvent(pod, container, containerID, v1.EventTypeNormal, events.StartedContainer, "Started container")
+	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.StartedContainer, "Started container")
+	glog.V(4).Infof("****************Container started successful**************************************** %v",containerID)
 
 	// Symlink container logs to the legacy container log location for cluster logging
 	// support.
 	// TODO(random-liu): Remove this after cluster logging supports CRI container log path.
 	containerMeta := containerConfig.GetMetadata()
-	sandboxMeta := podSandboxConfig.GetMetadata()
+	sandboxMeta := assemblySandboxConfig.GetMetadata()
 	legacySymlink := legacyLogSymlink(containerID, containerMeta.Name, sandboxMeta.Name,
 		sandboxMeta.Namespace)
-	containerLog := filepath.Join(podSandboxConfig.LogDirectory, containerConfig.LogPath)
+	containerLog := filepath.Join(assemblySandboxConfig.LogDirectory, containerConfig.LogPath)
 	if err := m.osInterface.Symlink(containerLog, legacySymlink); err != nil {
 		glog.Errorf("Failed to create legacy symbolic link %q to container %q log %q: %v",
 			legacySymlink, containerID, containerLog, err)
@@ -138,12 +144,12 @@ func (m *rioGenericRuntimeManager) startContainer(podSandboxID string, podSandbo
 			Type: m.runtimeName,
 			ID:   containerID,
 		}
-		msg, handlerErr := m.runner.Run(rioContainerID, pod, container, container.Lifecycle.PostStart)
+		msg, handlerErr := m.runner.Run(rioContainerID, assembly, container, container.Lifecycle.PostStart)
 		if handlerErr != nil {
-			m.recordContainerEvent(pod, container, rioContainerID.ID, v1.EventTypeWarning, events.FailedPostStartHook, msg)
-			if err := m.killContainer(pod, rioContainerID, container.Name, "FailedPostStartHook", nil); err != nil {
-				glog.Errorf("Failed to kill container %q(id=%q) in pod %q: %v, %v",
-					container.Name, rioContainerID.String(), format.Pod(pod), ErrPostStartHook, err)
+			m.recordContainerEvent(assembly, container, rioContainerID.ID, v1.EventTypeWarning, events.FailedPostStartHook, msg)
+			if err := m.killContainer(assembly, rioContainerID, container.Name, "FailedPostStartHook", nil); err != nil {
+				glog.Errorf("Failed to kill container %q(id=%q) in assembly %q: %v, %v",
+					container.Name, rioContainerID.String(), format.Assembly(assembly), ErrPostStartHook, err)
 			}
 			return msg, ErrPostStartHook
 		}
@@ -153,8 +159,8 @@ func (m *rioGenericRuntimeManager) startContainer(podSandboxID string, podSandbo
 }
 
 // generateContainerConfig generates container config for nodelet runtime v1.
-func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Container, pod *v1.Pod, restartCount int, podIP, imageRef string) (*runtimeapi.ContainerConfig, error) {
-	opts, _, err := m.runtimeHelper.GenerateRunContainerOptions(pod, container, podIP)
+func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Container, assembly *v1.Assembly, restartCount int, assemblyIP, imageRef string) (*runtimeapi.ContainerConfig, error) {
+	opts, _, err := m.runtimeHelper.GenerateRunContainerOptions(assembly, container, assemblyIP)
 	if err != nil {
 		return nil, err
 	}
@@ -165,7 +171,7 @@ func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Contain
 	}
 	if uid != nil {
 		// Verify RunAsNonRoot. Non-root verification only supports numeric user.
-		if err := verifyRunAsNonRoot(pod, container, *uid); err != nil {
+		if err := verifyRunAsNonRoot(assembly, container, *uid); err != nil {
 			return nil, err
 		}
 	} else if username != "" {
@@ -184,15 +190,15 @@ func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Contain
 		Command:     command,
 		Args:        args,
 		WorkingDir:  container.WorkingDir,
-		Labels:      newContainerLabels(container, pod),
-		Annotations: newContainerAnnotations(container, pod, restartCount),
+		Labels:      newContainerLabels(container, assembly),
+		Annotations: newContainerAnnotations(container, assembly, restartCount),
 		Devices:     makeDevices(opts),
 		Mounts:      m.makeMounts(opts, container),
 		LogPath:     containerLogsPath,
 		Stdin:       container.Stdin,
 		StdinOnce:   container.StdinOnce,
 		Tty:         container.TTY,
-		Linux:       m.generateLinuxContainerConfig(container, pod, uid, username),
+		Linux:       m.generateLinuxContainerConfig(container, assembly, uid, username),
 	}
 
 	// set environment variables
@@ -210,10 +216,10 @@ func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Contain
 }
 
 // generateLinuxContainerConfig generates linux container config for nodelet runtime v1.
-func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Container, pod *v1.Pod, uid *int64, username string) *runtimeapi.LinuxContainerConfig {
+func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Container, assembly *v1.Assembly, uid *int64, username string) *runtimeapi.LinuxContainerConfig {
 	lc := &runtimeapi.LinuxContainerConfig{
 		Resources:       &runtimeapi.LinuxContainerResources{},
-		SecurityContext: m.determineEffectiveSecurityContext(pod, container, uid, username),
+		SecurityContext: m.determineEffectiveSecurityContext(assembly, container, uid, username),
 	}
 
 	// set linux container resources
@@ -221,7 +227,7 @@ func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Co
 	cpuRequest := container.Resources.Requests.Cpu()
 	cpuLimit := container.Resources.Limits.Cpu()
 	memoryLimit := container.Resources.Limits.Memory().Value()
-	oomScoreAdj := int64(qos.GetContainerOOMScoreAdjust(pod, container,
+	oomScoreAdj := int64(qos.GetContainerOOMScoreAdjust(assembly, container,
 		int64(m.machineInfo.MemoryCapacity)))
 	// If request is not specified, but limit is, we want request to default to limit.
 	// API server does this for new containers, but we repeat this logic in Nodelet
@@ -237,7 +243,7 @@ func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Co
 	if memoryLimit != 0 {
 		lc.Resources.MemoryLimitInBytes = memoryLimit
 	}
-	// Set OOM score of the container based on qos policy. Processes in lower-priority pods should
+	// Set OOM score of the container based on qos policy. Processes in lower-priority assemblys should
 	// be killed first if the system runs out of memory.
 	lc.Resources.OomScoreAdj = oomScoreAdj
 
@@ -470,9 +476,10 @@ func (m *rioGenericRuntimeManager) executePreStopHook(pod *v1.Pod, containerID r
 	go func() {
 		defer close(done)
 		defer utilruntime.HandleCrash()
-		if msg, err := m.runner.Run(containerID, pod, containerSpec, containerSpec.Lifecycle.PreStop); err != nil {
+		assembly := &v1.Assembly{}
+		if msg, err := m.runner.Run(containerID, assembly, containerSpec, containerSpec.Lifecycle.PreStop); err != nil {
 			glog.Errorf("preStop hook for container %q failed: %v", containerSpec.Name, err)
-			m.recordContainerEvent(pod, containerSpec, containerID.ID, v1.EventTypeWarning, events.FailedPreStopHook, msg)
+			m.recordContainerEvent(assembly, containerSpec, containerID.ID, v1.EventTypeWarning, events.FailedPreStopHook, msg)
 		}
 	}()
 
@@ -533,45 +540,45 @@ func (m *rioGenericRuntimeManager) restoreSpecsFromContainerLabels(containerID r
 // killContainer kills a container through the following steps:
 // * Run the pre-stop lifecycle hooks (if applicable).
 // * Stop the container.
-func (m *rioGenericRuntimeManager) killContainer(pod *v1.Pod, containerID riocontainer.ContainerID, containerName string, reason string, gracePeriodOverride *int64) error {
+func (m *rioGenericRuntimeManager) killContainer(assembly *v1.Assembly, containerID riocontainer.ContainerID, containerName string, reason string, gracePeriodOverride *int64) error {
 	var containerSpec *v1.Container
-	if pod != nil {
-		if containerSpec = riocontainer.GetContainerSpec(pod, containerName); containerSpec == nil {
-			return fmt.Errorf("failed to get containerSpec %q(id=%q) in pod %q when killing container for reason %q",
-				containerName, containerID.String(), format.Pod(pod), reason)
+	if assembly != nil {
+		if containerSpec = riocontainer.GetContainerSpec(assembly, containerName); containerSpec == nil {
+			return fmt.Errorf("failed to get containerSpec %q(id=%q) in assembly %q when killing container for reason %q",
+				containerName, containerID.String(), format.Assembly(assembly), reason)
 		}
 	} else {
-		// Restore necessary information if one of the specs is nil.
-		restoredPod, restoredContainer, err := m.restoreSpecsFromContainerLabels(containerID)
-		if err != nil {
-			return err
-		}
-		pod, containerSpec = restoredPod, restoredContainer
+		// // Restore necessary information if one of the specs is nil.
+		// restoredAssembly, restoredContainer, err := m.restoreSpecsFromContainerLabels(containerID)
+		// if err != nil {
+		// 	return err
+		// }
+		// assembly, containerSpec = restoredAssembly, restoredContainer
 	}
 
-	// From this point , pod and container must be non-nil.
+	// // From this point , assembly and container must be non-nil.
 	gracePeriod := int64(minimumGracePeriodInSeconds)
-	switch {
-	case pod.DeletionGracePeriodSeconds != nil:
-		gracePeriod = *pod.DeletionGracePeriodSeconds
-	case pod.Spec.TerminationGracePeriodSeconds != nil:
-		gracePeriod = *pod.Spec.TerminationGracePeriodSeconds
-	}
+	// switch {
+	// case assembly.DeletionGracePeriodSeconds != nil:
+	// 	gracePeriod = *assembly.DeletionGracePeriodSeconds
+	// case assembly.Spec.TerminationGracePeriodSeconds != nil:
+	// 	gracePeriod = *assembly.Spec.TerminationGracePeriodSeconds
+	// }
 
 	glog.V(2).Infof("Killing container %q with %d second grace period", containerID.String(), gracePeriod)
 
-	// Run the pre-stop lifecycle hooks if applicable.
-	if containerSpec.Lifecycle != nil && containerSpec.Lifecycle.PreStop != nil {
-		gracePeriod = gracePeriod - m.executePreStopHook(pod, containerID, containerSpec, gracePeriod)
-	}
-	// always give containers a minimal shutdown window to avoid unnecessary SIGKILLs
-	if gracePeriod < minimumGracePeriodInSeconds {
-		gracePeriod = minimumGracePeriodInSeconds
-	}
-	if gracePeriodOverride != nil {
-		gracePeriod = *gracePeriodOverride
-		glog.V(3).Infof("Killing container %q, but using %d second grace period override", containerID, gracePeriod)
-	}
+	// // Run the pre-stop lifecycle hooks if applicable.
+	// if containerSpec.Lifecycle != nil && containerSpec.Lifecycle.PreStop != nil {
+	// 	gracePeriod = gracePeriod - m.executePreStopHook(assembly, containerID, containerSpec, gracePeriod)
+	// }
+	// // always give containers a minimal shutdown window to avoid unnecessary SIGKILLs
+	// if gracePeriod < minimumGracePeriodInSeconds {
+	// 	gracePeriod = minimumGracePeriodInSeconds
+	// }
+	// if gracePeriodOverride != nil {
+	// 	gracePeriod = *gracePeriodOverride
+	// 	glog.V(3).Infof("Killing container %q, but using %d second grace period override", containerID, gracePeriod)
+	// }
 
 	err := m.runtimeService.StopContainer(containerID.ID, gracePeriod)
 	if err != nil {
@@ -584,7 +591,7 @@ func (m *rioGenericRuntimeManager) killContainer(pod *v1.Pod, containerID riocon
 	if reason != "" {
 		message = fmt.Sprint(message, ":", reason)
 	}
-	m.recordContainerEvent(pod, containerSpec, containerID.ID, v1.EventTypeNormal, events.KillingContainer, message)
+	m.recordContainerEvent(assembly, containerSpec, containerID.ID, v1.EventTypeNormal, events.KillingContainer, message)
 	m.containerRefManager.ClearRef(containerID)
 
 	return err
@@ -602,7 +609,7 @@ func (m *rioGenericRuntimeManager) killContainersWithSyncResult(pod *v1.Pod, run
 			defer wg.Done()
 
 			killContainerResult := riocontainer.NewSyncResult(riocontainer.KillContainer, container.Name)
-			if err := m.killContainer(pod, container.ID, container.Name, "Need to kill Pod", gracePeriodOverride); err != nil {
+			if err := m.killContainer(&v1.Assembly{}, container.ID, container.Name, "Need to kill Pod", gracePeriodOverride); err != nil {
 				killContainerResult.Fail(riocontainer.ErrKillContainer, err.Error())
 			}
 			containerResults <- killContainerResult

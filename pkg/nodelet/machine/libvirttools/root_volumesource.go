@@ -41,7 +41,7 @@ func (v *rootVolume) Uuid() string { return "" }
 
 func (v *rootVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk, error) {
 	glog.V(4).Infof("**************rootVolume**Setup******owner******************* %#v", v.owner)
-	glog.V(4).Infof("**************rootVolume**Setup*****owner.ImageManager()******* %#v", v.owner.ImageManager())
+	// glog.V(4).Infof("**************rootVolume**Setup*****owner.ImageManager()******* %#v", v.owner.ImageManager())
 	glog.V(4).Infof("**************rootVolume**Setup*****v.config.Image******* %#v", v.config.Image)
 // 	imageVolume, err := v.owner.ImageManager().GetImageVolume(v.config.Image)
 // 	if err != nil {

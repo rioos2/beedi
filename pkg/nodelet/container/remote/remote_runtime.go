@@ -164,10 +164,12 @@ func (r *RemoteRuntimeService) CreateContainer(podSandBoxID string, config *runt
 	defer cancel()
 
 	resp, err := r.runtimeClient.CreateContainer(ctx, &runtimeapi.CreateContainerRequest{
-		PodSandboxId:  podSandBoxID,
+		PodSandboxId:  "",
 		Config:        config,
 		SandboxConfig: sandboxConfig,
 	})
+
+
 	if err != nil {
 		glog.Errorf("CreateContainer in sandbox %q from runtime service failed: %v", podSandBoxID, err)
 		return "", err

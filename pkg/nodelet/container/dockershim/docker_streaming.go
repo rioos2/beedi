@@ -31,7 +31,7 @@ import (
 
 	"k8s.io/client-go/tools/remotecommand"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riooscontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riooscontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/ioutils"
 

@@ -5,6 +5,9 @@ package bridge
 import (
   "k8s.io/api/core/v1"
   "fmt"
+  "runtime"
+  "gitlab.com/rioos/beedi/pkg/util/exec"
+  "github.com/golang/glog"
 )
 
 type ovsBridge struct {
@@ -41,5 +44,13 @@ func (l *ovsBridge) GetPluginName() string {
 }
 
 func (l *ovsBridge) IsNodeSupport() bool {
+  exe := exec.New()
+  switch runtime.GOOS {
+  case "linux":
+    if _, err := exe.Command("/bin/ls", "/usr/bin/ovs-vsctl").CombinedOutput(); err != nil {
+      glog.V(4).Infof("Required binary /usr/bin/ovs-vsctl is missing : %v",err)
+      return false
+    }
+  }
   return true
 }

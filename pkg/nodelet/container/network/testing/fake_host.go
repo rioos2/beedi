@@ -22,8 +22,8 @@ package testing
 import (
 	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 )
 

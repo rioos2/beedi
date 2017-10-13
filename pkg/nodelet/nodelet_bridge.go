@@ -7,6 +7,7 @@ import (
   "fmt"
   "k8s.io/api/core/v1"
   "github.com/golang/glog"
+  metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
   "net"
   networking "k8s.io/api/networking/v1"
 )
@@ -47,16 +48,21 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
       bridge.NetworkType = findNetworkType(ips)
     }
   }
+  currentTime := metav1.NewTime(kl.clock.Now())
   cond := v1.NodeCondition{Type: v1.NodeNetworkReady}
   if len(finalBridges) > 0 {
     cond.Status = v1.ConditionTrue
     cond.Message = "Nodelet Network bridges available"
     cond.Reason = "Network Bridge Available"
+    cond.LastTransitionTime = currentTime
+    cond.LastHeartbeatTime = currentTime
     node.SetBridges(finalBridges)
   } else {
     cond.Status = v1.ConditionFalse
     cond.Message = "Nodelet doesn't have any network bridges"
     cond.Reason = "Network Bridge Unavailable"
+    cond.LastTransitionTime = currentTime
+    cond.LastHeartbeatTime = currentTime
   }
   node.RemoveOldCondition(v1.NodeNetworkReady)
   node.Status.Conditions = append(node.Status.Conditions, cond)
@@ -67,15 +73,11 @@ func findNetworkType(ips []net.IP) string {
   for _, ip := range ips {
     if ip4 := ip.To4(); ip4 != nil {
     if ip4[0] == 192 || ip4[0] == 10 || ip4[0] == 172 {
-        // iptypes = append(iptypes, networking.NetworkPrivateIPv4)
         return networking.NetworkPrivateIPv4
     } else {
-        // iptypes = append(iptypes, networking.NetworkPublicIPv4)
         return networking.NetworkPublicIPv4
     }
     } else {
-        // have to fix for ipv6
-        // iptypes = append(iptypes, networking.NetworkPrivateIPv6)
         return networking.NetworkPrivateIPv6
     }
 

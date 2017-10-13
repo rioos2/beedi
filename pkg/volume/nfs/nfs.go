@@ -50,7 +50,7 @@ const (
 	ImagePathSuffix = "/images/"
 	VmPathSuffix = "/vms/"
 	LinuxExportsFile = "/etc/exports"
-	LinuxPermissionString = "rw,sync,root_squash"
+	LinuxPermissionString = "rw,sync,no_root_squash"
 	DarwinExportsFile = "/etc/exports"
 )
 

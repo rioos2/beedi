@@ -8,7 +8,7 @@ import (
 	"fmt"
 	// "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	// "k8s.io/apimachinery/pkg/types"
 	"net"
 	"os"
 	"syscall"
@@ -34,7 +34,7 @@ import (
 	// dcv1 "k8s.io/api/datacenter/v1"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/flowcontrol"
-	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 const (
@@ -58,51 +58,15 @@ type VirtletManager struct {
 }
 
 type VirtletRuntime interface {
-	// Status returns the status of the runtime. An error is returned if the Status
-	// function itself fails, nil otherwise.
-	//  // GetAssemblys returns a list of Instances grouped by assemblys. The boolean parameter
-	// specifies whether the runtime returns all Instances including those already
-	// exited and dead Instances (used for garbage collection).
-	// GetAssemblys(all bool) ([]*Assembly, error)
-	// Syncs the running assembly into the desired assembly.
-	SyncAssembly(assembly *v1.Assembly , pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) AssemblySyncResult
-	// // KillAssembly kills all the Instances of a assembly. Assembly may be nil, running assembly must not be.
-	// // TODO(random-liu): Return AssemblySyncResult in KillAssembly.
-	// // gracePeriodOverride if specified allows the caller to override the assembly default grace period.
-	// // only hard kill paths are allowed to specify a gracePeriodOverride in the nodelet in order to not corrupt user data.
-	// // it is useful when doing SIGKILL for hard eviction scenarios, or max grace period during soft eviction scenarios.
-	// KillAssembly(assembly *v1.Assembly, runningAssembly Assembly, gracePeriodOverride *int64) error
-	// // GetAssemblyStatus retrieves the status of the assembly, including the
-	// // information of all Instances in the assembly that are visble in Runtime.
-	// GetAssemblyStatus(uid types.UID, name, namespace string) (*AssemblyStatus, error)
-	// // Returns the Instance ID that represents the Assembly, as passed to network
-	// // plugins. For example, if the runtime uses an infra Instance, returns
-	// // the infra Instance's InstanceID.
-	// // TODO: Change InstanceID to a Assembly ID, see GetNetNS()
-	// GetAssemblyInstanceID(*Assembly) (InstanceID, error)
-
 	Serve(addr string) error
+	Runtime() rioruntime.Runtime
 }
 
-// AssemblyStatus represents the status of the assembly and its Instances.
-// v1.AssemblyStatus can be derived from examining AssemblyStatus and v1.Assembly.
-type AssemblyStatus struct {
-	// ID of the assembly.
-	ID types.UID
-	// Name of the assembly.
-	Name string
-	// Namspace of the assembly.
-	Namespace string
-	// IP of the assembly.
-	IP string
-	// Status of Instances in the assembly.
-	// InstanceStatuses []*InstanceStatus
-	// Status of the assembly sandbox.
-	// // Only for rioruntime now, other runtime may keep it nil.
-	// SandboxStatuses []*runtimeapi.AssemblySandboxStatus
+type runtimeManager struct {
+	manager *VirtletManager
 }
 
-func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string, apiclient clientset.Interface) (VirtletRuntime, error) {
+func NewVirtletRuntimeManager(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string, apiclient clientset.Interface) (VirtletRuntime, error) {
 
 	if downloadProtocol == "" {
 		downloadProtocol = defaultDownloadProtocol
@@ -126,11 +90,12 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices, hostI
 
 	// TODO: there should be easy-to-use VirtualizationTool (or at least VMVolumeSource) provider
 	volSrc := libvirttools.CombineVMVolumeSources(
-		libvirttools.GetRootVolume,
+		// libvirttools.GetRootVolume,
 		libvirttools.ScanFlexvolumes,
 		// XXX: GetNocloudVolume must go last because it
 		// doesn't produce correct name for cdrom devices
-		libvirttools.GetNocloudVolume)
+		// libvirttools.GetNocloudVolume
+	)
 	// TODO: pool name should be passed like for imageTool
 	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices,contextDir, volSrc)
 	if err != nil {
@@ -148,7 +113,7 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices, hostI
 		server:                    grpc.NewServer(),
 		libvirtImageTool:          libvirtImageTool,
 		libvirtVirtualizationTool: libvirtVirtualizationTool,
-		portMgr: NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 5800},apiclient,hostIP,defaultVncProtocal),
+		portMgr: NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20},apiclient, hostIP, defaultVncProtocal),
 		// //metadataStore:             metadataStore,
 		// fdManager:                 fdManager,
 		apiclient: apiclient,
@@ -157,10 +122,18 @@ func NewVirtletManager(libvirtUri, poolName, downloadProtocol, rawDevices, hostI
 	runtimeapi.RegisterRuntimeServiceServer(virtletManager.server, virtletManager)
 	runtimeapi.RegisterImageServiceServer(virtletManager.server, virtletManager)
 
-	return virtletManager, nil
+	return &runtimeManager{virtletManager}, nil
 }
 
-func (v *VirtletManager) Serve(addr string) error {
+func (r *runtimeManager) Runtime() rioruntime.Runtime {
+ 	return r
+}
+
+func (r *runtimeManager) grpcServer() *grpc.Server {
+	return r.manager.server
+}
+
+func (r *runtimeManager) Serve(addr string) error {
 	if err := syscall.Unlink(addr); err != nil && !os.IsNotExist(err) {
 		return err
 	}
@@ -168,9 +141,9 @@ func (v *VirtletManager) Serve(addr string) error {
 	if err != nil {
 		return err
 	}
-	defer ln.Close()
+	// defer ln.Close()
 	go func() {
-		if err := v.server.Serve(ln); err != nil {
+		if err := r.grpcServer().Serve(ln); err != nil {
 			glog.Errorf("failed to start grpc serve: %v", err)
 			os.Exit(1)
 			return
@@ -182,6 +155,10 @@ func (v *VirtletManager) Serve(addr string) error {
 
 func (v *VirtletManager) Stop() {
 	v.server.Stop()
+}
+
+func (v *VirtletManager) DeleteContainer(containerID rioruntime.ContainerID) error {
+	return fmt.Errorf("not implemented")
 }
 
 func (v *VirtletManager) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*runtimeapi.VersionResponse, error) {
@@ -287,40 +264,43 @@ func validatePodSandboxConfig(config *runtimeapi.PodSandboxConfig) error {
 
 func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	for _, vol := range vols {
-		if vol.Id == "0" {
+		if vol.Id == "disk-0" {
 			return vol.VolumeTarget
 		}
 	}
 	return ""
 }
 
-func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
-
-  if assembly.IsStorageReady() {
+func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result rioruntime.AssemblySyncResult) {
+	glog.V(4).Infof("start virtlet mananger machine launch : %v", assembly.Name)
+  if !assembly.IsStorageReady() {
      glog.V(4).Infof("primary storage is prologing  : %v", assembly.Name)
 		 return
 	}
-	if err := AddVirtualNetworkInAssembly(assembly, m.apiclient); err != nil {
+	if err := AddVirtualNetworkInAssembly(assembly, r.manager.apiclient); err != nil {
 		//handle error
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
-  if err := m.portMgr.AddVNCPortInAssembly(assembly); err != nil {
+	glog.V(4).Infof("*********AddVirtualNetworkInAssemblya*****succcess************ : %#v", assembly)
+  if err := r.manager.portMgr.AddVNCPortInAssembly(assembly); err != nil {
 		//handle error
 		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
-
+glog.V(4).Infof("*********AddVNCPortInAssembly*****succcess************ : %#v", assembly)
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
+glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
+	srcImage := r.manager.getPrimaryVolume(assembly.Volumes)
 
-	srcImage := m.getPrimaryVolume(assembly.Volumes)
-
-	if srcImage != "" {
+	if srcImage == "" {
 		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
 	}
+
+	glog.V(4).Infof("primary disk not available for assembly (%s)", srcImage)
 
 	in := &runtimeapi.CreateContainerRequest{
 		PodSandboxId: assembly.Id,
 		Config: &runtimeapi.ContainerConfig{
-			Image: &runtimeapi.ImageSpec{Image: srcImage, ContextISO: "testgrpc"},
+			Image: &runtimeapi.ImageSpec{Image: srcImage},
 			Metadata: &runtimeapi.ContainerMetadata{
 				Name: assembly.Name + assembly.Domain(),
 			},
@@ -366,9 +346,9 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 
 	var vmId string
 
-	if assembly.Status.Phase == v1.AssemblySucceeded { // AssemblyLaunchable
+	if assembly.Status.Phase == v1.AssemblyLaunchable {  // AssemblySucceeded
 		glog.V(4).Infof("Creating machine in assembly %v", assembly.Name)
-		createRes, err := m.CreateContainer(context.Background(), in)
+		createRes, err := r.manager.CreateContainer(context.Background(), in)
 		if err != nil {
 			glog.V(4).Infof("Creating machine %v in assembly failed (%v) ", assembly.Name, err)
 			return
@@ -381,7 +361,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 
 	glog.V(4).Infof("*******Creating machine *succcess******response*****ContainerId*********** %v", vmId)
 
-	_, err := m.StartContainer(context.Background(), &runtimeapi.StartContainerRequest{ContainerId: vmId})
+	_, err := r.manager.StartContainer(context.Background(), &runtimeapi.StartContainerRequest{ContainerId: vmId})
 	if err != nil {
 		glog.V(4).Infof("starting machine %v in assembly failed (%v) vm id (%v) ", assembly.Name, vmId, err)
 		return
@@ -394,7 +374,7 @@ func (m *VirtletManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	}
 
 	glog.V(4).Infof("*******asssembly Marshal json************ %v", string(data))
-	_, err = m.apiclient.Core().Assemblys().Update(assembly)
+	_, err = r.manager.apiclient.Core().Assemblys().Update(assembly)
 	if err != nil {
 		glog.V(4).Infof("*******&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&************ %v", err)
 		glog.V(4).Infof("updating assembly record %s in assembly failed (%v) ", assembly.Name, err)

@@ -3,7 +3,7 @@
 package qos
 
 import (
-	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
+	// v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	"k8s.io/api/core/v1"
 )
 
@@ -26,14 +26,14 @@ const (
 // multiplied by 10 (barring exceptional cases) + a configurable quantity which is between -1000
 // and 1000. Containers with higher OOM scores are killed if the system runs out of memory.
 // See https://lwn.net/Articles/391222/ for more information.
-func GetContainerOOMScoreAdjust(pod *v1.Pod, container *v1.Container, memoryCapacity int64) int {
-	switch v1qos.GetPodQOS(pod) {
-	case v1.PodQOSGuaranteed:
-		// Guaranteed containers should be the last to get killed.
-		return guaranteedOOMScoreAdj
-	case v1.PodQOSBestEffort:
-		return besteffortOOMScoreAdj
-	}
+func GetContainerOOMScoreAdjust(assembly *v1.Assembly, container *v1.Container, memoryCapacity int64) int {
+	// switch v1qos.GetPodQOS(assembly) {
+	// case v1.PodQOSGuaranteed:
+	// 	// Guaranteed containers should be the last to get killed.
+	// 	return guaranteedOOMScoreAdj
+	// case v1.PodQOSBestEffort:
+	// 	return besteffortOOMScoreAdj
+	// }
 
 	// Burstable containers are a middle tier, between Guaranteed and Best-Effort. Ideally,
 	// we want to protect Burstable containers that consume less memory than requested.

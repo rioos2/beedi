@@ -26,7 +26,7 @@ import (
 	"k8s.io/api/core/v1"
 	riotypes "k8s.io/apimachinery/pkg/types"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
@@ -56,6 +56,22 @@ func (m *rioGenericRuntimeManager) createPodSandbox(pod *v1.Pod, attempt uint32)
 	}
 
 	return podSandBoxID, "", nil
+}
+
+
+// generatePodSandboxConfig generates pod sandbox config from v1.Pod.
+func (m *rioGenericRuntimeManager) generateAssemblySandboxConfig(assembly *v1.Assembly, attempt uint32) (*runtimeapi.PodSandboxConfig, error) {
+	asc := &runtimeapi.PodSandboxConfig{
+		Metadata: &runtimeapi.PodSandboxMetadata{
+			Name:      assembly.Name,
+			Namespace: assembly.Namespace,
+			Uid:       assembly.Id,
+			Attempt:   attempt,
+		},
+		Labels:      newAssemblyLabels(assembly),
+		Annotations: newAssemblyAnnotations(assembly),
+	}
+	return asc, nil
 }
 
 // generatePodSandboxConfig generates pod sandbox config from v1.Pod.

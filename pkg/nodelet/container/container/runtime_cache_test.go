@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
-	. "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	ctest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	. "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	ctest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 )
 
 func comparePods(t *testing.T, expected []*ctest.FakePod, actual []*Pod) {

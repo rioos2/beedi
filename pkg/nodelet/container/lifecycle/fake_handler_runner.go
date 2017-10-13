@@ -21,7 +21,7 @@ import (
 	"sync"
 
 	"k8s.io/api/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
