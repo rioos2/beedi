@@ -12,7 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 const (

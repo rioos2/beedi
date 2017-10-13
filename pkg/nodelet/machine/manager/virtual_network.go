@@ -30,7 +30,7 @@ type portAllocator struct {
 	alloc     *portallocator.PortAllocator
 }
 
-func NewPortAllocator(prange utilnet.PortRange, apiclient clientset.Interface, hostIP,vncProtocal string) *portAllocator {
+func NewPortAllocator(prange utilnet.PortRange, apiclient clientset.Interface, hostIP, vncProtocal string) *portAllocator {
   return &portAllocator{
 		apiclient: apiclient,
 		portRange: prange,

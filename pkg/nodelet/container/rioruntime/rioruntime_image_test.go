@@ -13,7 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 func TestPullImage(t *testing.T) {

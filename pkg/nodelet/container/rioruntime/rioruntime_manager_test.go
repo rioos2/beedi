@@ -33,8 +33,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	apitest "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/testing"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 )
 
 var (

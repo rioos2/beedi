@@ -29,7 +29,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/util/clock"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	nettest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"

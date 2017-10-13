@@ -1150,14 +1150,14 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
-	// glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
+	 glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	// glog.V(4).Infof("==> Result.Get:Body decoded %v", out)
+	 glog.V(4).Infof("==> Result.Get:Body decoded %v", out)
 
 	switch t := out.(type) {
 	case *metav1.Status:

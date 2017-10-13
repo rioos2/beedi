@@ -19,7 +19,7 @@ package testing
 import (
 	"k8s.io/api/core/v1"
 	riotypes "k8s.io/apimachinery/pkg/types"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // FakeRuntimeHelper implements RuntimeHelper interfaces for testing purposes.

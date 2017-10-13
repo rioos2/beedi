@@ -4,6 +4,6 @@
 
 package v1
 
-// DatacenterListerExpansion allows custom methods to be added to
-// DatacenterLister.
-type DatacenterListerExpansion interface{}
+// DataCenterListerExpansion allows custom methods to be added to
+// DataCenterLister.
+type DataCenterListerExpansion interface{}

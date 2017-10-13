@@ -24,7 +24,8 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/flowcontrol"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// riopodcontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/util/parsers"
 )
@@ -60,16 +61,16 @@ func NewImageManager(recorder record.EventRecorder, imageService riocontainer.Im
 // shouldPullImage returns whether we should pull an image according to
 // the presence and pull policy of the image.
 func shouldPullImage(container *v1.Container, imagePresent bool) bool {
-	if container.ImagePullPolicy == v1.PullNever {
-		return false
-	}
-
-	if container.ImagePullPolicy == v1.PullAlways ||
-		(container.ImagePullPolicy == v1.PullIfNotPresent && (!imagePresent)) {
-		return true
-	}
-
-	return false
+	// if container.ImagePullPolicy == v1.PullNever {
+	// 	return false
+	// }
+	//
+	// if container.ImagePullPolicy == v1.PullAlways ||
+	// 	(container.ImagePullPolicy == v1.PullIfNotPresent && (!imagePresent)) {
+	// 	return true
+	// }
+	// return false
+	return true
 }
 
 // records an event using ref, event msg.  log to glog using prefix, msg, logFn
@@ -83,11 +84,11 @@ func (m *imageManager) logIt(ref *v1.ObjectReference, eventtype, event, prefix, 
 
 // EnsureImageExists pulls the image for the specified pod and container, and returns
 // (imageRef, error message, error).
-func (m *imageManager) EnsureImageExists(pod *v1.Pod, container *v1.Container, pullSecrets []v1.Secret) (string, string, error) {
-	logPrefix := fmt.Sprintf("%s/%s", pod.Name, container.Image)
-	ref, err := riocontainer.GenerateContainerRef(pod, container)
+func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Container, pullSecrets []v1.Secret) (string, string, error) {
+	logPrefix := fmt.Sprintf("%s/%s", assembly.Name, container.Image)
+	ref, err := riocontainer.GenerateContainerRef(assembly, container)
 	if err != nil {
-		glog.Errorf("Couldn't make a ref to pod %v, container %v: '%v'", pod.Name, container.Name, err)
+		glog.Errorf("Couldn't make a ref to assembly %v, container %v: '%v'", assembly.Name, container.Name, err)
 	}
 
 	// If the image contains no tag or digest, a default tag should be applied.
@@ -107,19 +108,13 @@ func (m *imageManager) EnsureImageExists(pod *v1.Pod, container *v1.Container, p
 	}
 
 	present := imageRef != ""
-	if !shouldPullImage(container, present) {
 		if present {
 			msg := fmt.Sprintf("Container image %q already present on machine", container.Image)
 			m.logIt(ref, v1.EventTypeNormal, events.PulledImage, logPrefix, msg, glog.Info)
 			return imageRef, "", nil
-		} else {
-			msg := fmt.Sprintf("Container image %q is not present with pull policy of Never", container.Image)
-			m.logIt(ref, v1.EventTypeWarning, events.ErrImageNeverPullPolicy, logPrefix, msg, glog.Warning)
-			return "", msg, ErrImageNeverPull
 		}
-	}
 
-	backOffKey := fmt.Sprintf("%s_%s", pod.UID, container.Image)
+	backOffKey := fmt.Sprintf("%s_%s", assembly.UID, container.Image)
 	if m.backOff.IsInBackOffSinceUpdate(backOffKey, m.backOff.Clock.Now()) {
 		msg := fmt.Sprintf("Back-off pulling image %q", container.Image)
 		m.logIt(ref, v1.EventTypeNormal, events.BackOffPullImage, logPrefix, msg, glog.Info)
@@ -143,6 +138,8 @@ func (m *imageManager) EnsureImageExists(pod *v1.Pod, container *v1.Container, p
 	m.backOff.GC()
 	return imagePullResult.imageRef, "", nil
 }
+
+
 
 // applyDefaultImageTag parses a docker image string, if it doesn't contain any tag or digest,
 // a default tag will be applied.

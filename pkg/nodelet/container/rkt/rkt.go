@@ -52,7 +52,8 @@ import (
 	"k8s.io/client-go/tools/remotecommand"
 	"k8s.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riopodcontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
@@ -815,10 +816,11 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 	if requiresPrivileged && !securitycontext.HasPrivilegedRequest(&c) {
 		return fmt.Errorf("cannot make %q: running a custom stage1 requires a privileged security context", format.Pod(pod))
 	}
-	imageRef, _, err := r.imagePuller.EnsureImageExists(pod, &c, pullSecrets)
-	if err != nil {
-		return err
-	}
+	// imageRef, _, err := r.imagePuller.EnsureImageExists(pod, &c, pullSecrets)
+	// if err != nil {
+	// 	return err
+	// }
+	imageRef := ""
 	imgManifest, err := r.getImageManifest(c.Image)
 	if err != nil {
 		return err
@@ -834,7 +836,7 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 	}
 
 	// TODO: determine how this should be handled for rkt
-	opts, _, err := r.runtimeHelper.GenerateRunContainerOptions(pod, &c, podIP)
+	opts, _, err := r.runtimeHelper.GenerateRunContainerOptions(&v1.Assembly{}, &c, podIP)
 	if err != nil {
 		return err
 	}
@@ -861,7 +863,7 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 	}
 
 	supplementalGids := r.runtimeHelper.GetExtraSupplementalGroupsForPod(pod)
-	ctx := securitycontext.DetermineEffectiveSecurityContext(pod, &c)
+	ctx := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, &c)
 
 	volumes, mountPoints := convertRioMounts(mounts)
 	containerPorts, hostPorts := convertRioPortMappings(opts.PortMappings)
@@ -986,7 +988,7 @@ func (r *Runtime) generateRunCommand(pod *v1.Pod, uuid, networkNamespaceID strin
 	privileged := true
 
 	for _, c := range pod.Spec.Containers {
-		ctx := securitycontext.DetermineEffectiveSecurityContext(pod, &c)
+		ctx := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, &c)
 		if ctx == nil || ctx.Privileged == nil || *ctx.Privileged == false {
 			privileged = false
 			break
@@ -1406,7 +1408,7 @@ func (r *Runtime) RunPod(pod *v1.Pod, pullSecrets []v1.Secret) error {
 	// If preparedPod fails, then send out 'failed' events for each container.
 	// Otherwise, store the container references so we can use them later to send events.
 	for i, c := range pod.Spec.Containers {
-		ref, err := riocontainer.GenerateContainerRef(pod, &c)
+		ref, err := riopodcontainer.GenerateContainerRef(pod, &c)
 		if err != nil {
 			glog.Errorf("Couldn't make a ref to pod %q, container %v: '%v'", format.Pod(pod), c.Name, err)
 			continue
@@ -1461,7 +1463,7 @@ func (r *Runtime) RunPod(pod *v1.Pod, pullSecrets []v1.Secret) error {
 
 func (r *Runtime) runPreStopHook(containerID riocontainer.ContainerID, pod *v1.Pod, container *v1.Container) error {
 	glog.V(4).Infof("rkt: Running pre-stop hook for container %q of pod %q", container.Name, format.Pod(pod))
-	msg, err := r.runner.Run(containerID, pod, container, container.Lifecycle.PreStop)
+	msg, err := r.runner.Run(containerID, &v1.Assembly{}, container, container.Lifecycle.PreStop)
 	if err != nil {
 		ref, ok := r.containerRefManager.GetRef(containerID)
 		if !ok {
@@ -1503,7 +1505,7 @@ func (r *Runtime) runPostStartHook(containerID riocontainer.ContainerID, pod *v1
 		return fmt.Errorf("rkt: Pod %q doesn't become running in %v: %v", format.Pod(pod), timeout, err)
 	}
 
-	msg, err := r.runner.Run(containerID, pod, container, container.Lifecycle.PostStart)
+	msg, err := r.runner.Run(containerID, &v1.Assembly{}, container, container.Lifecycle.PostStart)
 	if err != nil {
 		ref, ok := r.containerRefManager.GetRef(containerID)
 		if !ok {
@@ -1795,8 +1797,12 @@ func (r *Runtime) Status() (*riocontainer.RuntimeStatus, error) {
 	return nil, r.checkVersion(minimumRktBinVersion, minimumRktApiVersion, minimumSystemdVersion)
 }
 
+func (r *Runtime) SyncAssembly(assembly *v1.Assembly,/* assemblyStatus *riocontainer.AssemblyStatus, */ pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.AssemblySyncResult) {
+	return
+}
+
 // SyncPod syncs the running pod to match the specified desired pod.
-func (r *Runtime) SyncPod(pod *v1.Pod, _ v1.PodStatus, podStatus *riocontainer.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.PodSyncResult) {
+func (r *Runtime) SyncPod(pod *v1.Pod, podStatus *riocontainer.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.PodSyncResult) {
 	var err error
 	defer func() {
 		if err != nil {

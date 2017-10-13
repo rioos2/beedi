@@ -19,7 +19,7 @@ package stats
 import (
 	"time"
 
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // ResourceAnalyzer provides statistics on node resource consumption

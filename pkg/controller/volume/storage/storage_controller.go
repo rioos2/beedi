@@ -144,7 +144,7 @@ func (ctrl *StorageController) syncStorage(stg *sv1.StoragePool) error {
 	// if !metav1.HasAnnotation(stg.ObjectMeta, annBindCompleted)
 	// 	return ctrl.syncUnboundClaim(stg)
 	// } else {
-	if stg.Status.Phase == "pending" {
+	if stg.Status.Phase == string(sv1.StoragePoolReady) {
 			return ctrl.syncBoundStorage(stg)
 	} else if stg.Status.Phase == "StorageSucceded" {
 		return ctrl.updateStorageQuantity(stg)
@@ -160,27 +160,27 @@ func (ctrl *StorageController) updateStorageQuantity(stg *sv1.StoragePool) error
 }
 // syncBoundStorage is the main controller method to decide what to do with a
 // bound claim.
-func (ctrl *StorageController) syncBoundStorage(stg *sv1.StoragePool) error {
-	glog.V(4).Infof("synchronizing storage (%s) initialize ", storagePoolKey(stg))
+func (ctrl *StorageController) syncBoundStorage(stgPool *sv1.StoragePool) error {
+	glog.V(4).Infof("synchronizing storage (%s) initialize ", storagePoolKey(stgPool))
 	// HasAnnotation(pvc, annBindCompleted)
 	// This PVC has previously been bound
 	// OBSERVATION: pvc is not "Pending"
 	// [Unit test set 3]
-	if stg.Name == "" {
+	if stgPool.Name == "" {
 		// Claim was bound before but not any more.
-		if _, err := ctrl.updateStorageStatusWithEvent(stg, "StorageLost", v1.EventTypeWarning, "ClaimLost", "Bound storage has lost reference to PersistentVolume. Data on the volume is lost!"); err != nil {
+		if _, err := ctrl.updateStorageStatusWithEvent(stgPool, "StorageLost", v1.EventTypeWarning, "ClaimLost", "Bound storage has lost reference to PersistentVolume. Data on the volume is lost!"); err != nil {
 			return err
 		}
 		return nil
 	}
-	// obj, found, err := ctrl.storages.store.GetByKey(stg.Name)
+	// obj, found, err := ctrl.storages.store.GetByKey(stgPool.Name)
 	// if err != nil {
-	// 	glog.V(4).Infof("storage  [%s] not found in store ", stg.Name)
+	// 	glog.V(4).Infof("storage  [%s] not found in store ", stgPool.Name)
 	// 	return err
 	// }
 	// if !found {
 	// 	// Claim is bound to a non-existing volume.
-	// 	if _, err = ctrl.updateStorageStatusWithEvent(stg, "StorageLost", v1.EventTypeWarning, "ClaimLost", "Bound storage has lost its PersistentVolume. Data on the volume is lost!"); err != nil {
+	// 	if _, err = ctrl.updateStorageStatusWithEvent(stgPool, "StorageLost", v1.EventTypeWarning, "ClaimLost", "Bound storage has lost its PersistentVolume. Data on the volume is lost!"); err != nil {
 	// 		return err
 	// 	}
 	// 	return nil
@@ -190,10 +190,10 @@ func (ctrl *StorageController) syncBoundStorage(stg *sv1.StoragePool) error {
 	// 		return fmt.Errorf("Cannot convert object from storage cache to storage %q!?: %#v", stg.Name, obj)
 	// 	}
 
-		glog.V(4).Infof("synchronizing storage[%s]: server mount_path: %s", storagePoolKey(stg), stg.Parameters["mount_path"])
-		if stg != nil && stg.Status.Phase == "pending" {
-			glog.V(4).Infof("synchronizing bound PersistentVolumeClaim[%s]: storage is already correctly bound", storagePoolKey(stg))
-			if err := ctrl.bind(stg); err != nil {
+
+		if stgPool != nil && stgPool.Status.Phase == string(sv1.StoragePoolReady) {
+			glog.V(4).Infof("synchronizing storage[%s]: server mount_path: %s", storagePoolKey(stgPool), stgPool.Parameters["mount_path"])
+			if err := ctrl.bind(stgPool); err != nil {
 				// Objects not saved, next syncPV or syncClaim will try again
 				return err
 			}
@@ -201,11 +201,11 @@ func (ctrl *StorageController) syncBoundStorage(stg *sv1.StoragePool) error {
 			// Claim is bound but volume has a different claimant.
 			// Set the claim phase to 'Lost', which is a terminal
 			// phase.
-			if _, err := ctrl.updateStorageStatusWithEvent(stg, "StorageLost",v1.EventTypeWarning, "ClaimMisbound", "Two claims are bound to the same volume, this one is bound incorrectly"); err != nil {
+			if _, err := ctrl.updateStorageStatusWithEvent(stgPool, "StorageLost",v1.EventTypeWarning, "ClaimMisbound", "Two claims are bound to the same volume, this one is bound incorrectly"); err != nil {
 				return err
 			}
 		}
-		if _, err := ctrl.updateStorageStatusWithEvent(stg, "StorageSucceded",v1.EventTypeNormal, "StorageConnected", "Connection established between storage server and controller correctly"); err != nil {
+		if _, err := ctrl.updateStorageStatusWithEvent(stgPool, "StorageSucceded",v1.EventTypeNormal, "StorageConnected", "Connection established between storage server and controller correctly"); err != nil {
 			return err
 		}
 	// }
@@ -217,12 +217,12 @@ func (ctrl *StorageController) syncBoundStorage(stg *sv1.StoragePool) error {
 //  claim - claim to update
 //  phase - phase to set
 //  volume - volume which Capacity is set into claim.Status.Capacity
-func (ctrl *StorageController) updateStorageStatus(stg *sv1.StoragePool) (*sv1.StoragePool, error) {
-	glog.V(4).Infof("updating storage[%s] status: set phase %s", storagePoolKey(stg))
+func (ctrl *StorageController) updateStorageStatus(stgPool *sv1.StoragePool) (*sv1.StoragePool, error) {
+	glog.V(4).Infof("updating storage[%s] status: set phase %s", storagePoolKey(stgPool))
 
 	// dirty := false
 
-	clone, err := api.Scheme.DeepCopy(stg)
+	clone, err := api.Scheme.DeepCopy(stgPool)
 	if err != nil {
 		return nil, fmt.Errorf("Error cloning storage: %v", err)
 	}
@@ -233,15 +233,15 @@ func (ctrl *StorageController) updateStorageStatus(stg *sv1.StoragePool) (*sv1.S
 
 	newStorage, err := ctrl.rioClient.Storage().StoragePools().UpdateStatus(storageClone)
 	if err != nil {
-		glog.V(4).Infof("updating Storage[%s] status: set health status %s failed: %v", storagePoolKey(stg), stg.Status.Phase, err)
+		glog.V(4).Infof("updating Storage[%s] status: set health status %s failed: %v", storagePoolKey(stgPool), stgPool.Status.Phase, err)
 		return newStorage, err
 	}
 	// _, err = ctrl.storeStorageUpdate(newStorage)
 	// if err != nil {
-	// 	glog.V(4).Infof("updating Storage[%s] status: cannot update internal cache: %v", storagePoolKey(stg), err)
+	// 	glog.V(4).Infof("updating Storage[%s] status: cannot update internal cache: %v", storagePoolKey(stgPool), err)
 	// 	return newStorage, err
 	// }
-	glog.V(2).Infof("storage %q entered HealthStatus %q", storagePoolKey(stg), stg.Status.Phase)
+	glog.V(2).Infof("storage %q entered HealthStatus %q", storagePoolKey(stgPool), stgPool.Status.Phase)
 	return newStorage, nil
 }
 
@@ -296,7 +296,7 @@ func (ctrl *StorageController) provisionClaim(stg *sv1.StoragePool) error {
 		return nil
 	}
 
-	glog.V(4).Infof("provisionClaim [%s]: started", storagePoolKey(stg))
+	glog.V(4).Infof("provision claim [%s]: started", storagePoolKey(stg))
 	// opName := fmt.Sprintf("provision-%s[%s]", storagePoolKey(claim), string(claim.UID))
 	// ctrl.scheduleOperation(opName, func() error {
 	// 	ctrl.provisionClaimOperation(claim)
@@ -355,7 +355,7 @@ func (ctrl *StorageController) provisionStorageOperation(claimObj interface{}) e
 			// This is unreachable code, the volume was provisioned by an
 			// internal plugin and therefore there MUST be an internal
 			// plugin that deletes it.
-			glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
+			glog.Errorf("Error finding internal deleter for volume plugin %q : %v", connectErr, plugin.GetPluginName())
 			break
 		}
 		// Delete failed, try again after a while.

@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 type fakeCache struct {

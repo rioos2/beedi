@@ -75,8 +75,8 @@ func HasRootRunAsUser(container *v1.Container) bool {
 	return HasRunAsUser(container) && HasRootUID(container)
 }
 
-func DetermineEffectiveSecurityContext(pod *v1.Pod, container *v1.Container) *v1.SecurityContext {
-	effectiveSc := securityContextFromPodSecurityContext(pod)
+func DetermineEffectiveSecurityContext(assembly *v1.Assembly, container *v1.Container) *v1.SecurityContext {
+	effectiveSc := securityContextFromPodSecurityContext(assembly)
 	containerSc := container.SecurityContext
 
 	if effectiveSc == nil && containerSc == nil {
@@ -122,28 +122,28 @@ func DetermineEffectiveSecurityContext(pod *v1.Pod, container *v1.Container) *v1
 	return effectiveSc
 }
 
-func securityContextFromPodSecurityContext(pod *v1.Pod) *v1.SecurityContext {
-	if pod.Spec.SecurityContext == nil {
-		return nil
-	}
+func securityContextFromPodSecurityContext(pod *v1.Assembly) *v1.SecurityContext {
+	// if pod.Spec.SecurityContext == nil {
+	// 	return nil
+	// }
+	//
+	// synthesized := &v1.SecurityContext{}
 
-	synthesized := &v1.SecurityContext{}
+	// if pod.Spec.SecurityContext.SELinuxOptions != nil {
+	// 	synthesized.SELinuxOptions = &v1.SELinuxOptions{}
+	// 	*synthesized.SELinuxOptions = *pod.Spec.SecurityContext.SELinuxOptions
+	// }
+	// if pod.Spec.SecurityContext.RunAsUser != nil {
+	// 	synthesized.RunAsUser = new(int64)
+	// 	*synthesized.RunAsUser = *pod.Spec.SecurityContext.RunAsUser
+	// }
+	//
+	// if pod.Spec.SecurityContext.RunAsNonRoot != nil {
+	// 	synthesized.RunAsNonRoot = new(bool)
+	// 	*synthesized.RunAsNonRoot = *pod.Spec.SecurityContext.RunAsNonRoot
+	// }
 
-	if pod.Spec.SecurityContext.SELinuxOptions != nil {
-		synthesized.SELinuxOptions = &v1.SELinuxOptions{}
-		*synthesized.SELinuxOptions = *pod.Spec.SecurityContext.SELinuxOptions
-	}
-	if pod.Spec.SecurityContext.RunAsUser != nil {
-		synthesized.RunAsUser = new(int64)
-		*synthesized.RunAsUser = *pod.Spec.SecurityContext.RunAsUser
-	}
-
-	if pod.Spec.SecurityContext.RunAsNonRoot != nil {
-		synthesized.RunAsNonRoot = new(bool)
-		*synthesized.RunAsNonRoot = *pod.Spec.SecurityContext.RunAsNonRoot
-	}
-
-	return synthesized
+	return nil // synthesized
 }
 
 // TODO: remove the duplicate code

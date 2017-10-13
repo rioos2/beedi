@@ -12,22 +12,22 @@ import (
 	"k8s.io/client-go/tools/cache"
 )
 
-// DatacenterLister helps list Datacenters.
-type DatacenterLister interface {
+// DataCenterLister helps list Datacenters.
+type DataCenterLister interface {
 	// List lists all Datacenters in the indexer.
 	List(selector labels.Selector) (ret []*v1.Datacenter, err error)
 	// Get retrieves the Datacenter from the index for a given name.
 	Get(name string) (*v1.Datacenter, error)
-	DatacenterListerExpansion
+	DataCenterListerExpansion
 }
 
-// datacenterLister implements the DatacenterLister interface.
+// datacenterLister implements the DataCenterLister interface.
 type datacenterLister struct {
 	indexer cache.Indexer
 }
 
-// NewDatacenterLister returns a new DatacenterLister.
-func NewDatacenterLister(indexer cache.Indexer) DatacenterLister {
+// NewDataCenterLister returns a new DataCenterLister.
+func NewDataCenterLister(indexer cache.Indexer) DataCenterLister {
 	return &datacenterLister{indexer: indexer}
 }
 

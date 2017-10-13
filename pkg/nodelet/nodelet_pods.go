@@ -36,7 +36,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/v1/validation"
 	"gitlab.com/rioos/beedi/pkg/fieldpath"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/envvars"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
@@ -46,7 +46,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
+	// "gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 //	volumevalidation "gitlab.com/rioos/beedi/pkg/volume/validation"
 	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 )
@@ -287,6 +287,54 @@ func (kl *Nodelet) GeneratePodHostNameAndDomain(pod *v1.Pod) (string, string, er
 	return hostname, hostDomain, nil
 }
 
+// truncateAssemblyHostnameIfNeeded truncates the pod hostname if it's longer than 63 chars.
+func truncateAssemblyHostnameIfNeeded(asmName, hostname string) (string, error) {
+	// Cap hostname at 63 chars (specification is 64bytes which is 63 chars and the null terminating char).
+	const hostnameMaxLen = 63
+	if len(hostname) <= hostnameMaxLen {
+		return hostname, nil
+	}
+	truncated := hostname[:hostnameMaxLen]
+	glog.Errorf("hostname for pod:%q was longer than %d. Truncated hostname to :%q", asmName, hostnameMaxLen, truncated)
+	// hostname should not end with '-' or '.'
+	truncated = strings.TrimRight(truncated, "-.")
+	if len(truncated) == 0 {
+		// This should never happen.
+		return "", fmt.Errorf("hostname for assembly %q was invalid: %q", asmName, hostname)
+	}
+	return truncated, nil
+}
+
+// GeneratePodHostNameAndDomain creates a hostname and domain name for a pod,
+// given that pod's spec and annotations or returns an error.
+func (kl *Nodelet) GenerateAssemblyHostNameAndDomain(assembly *v1.Assembly) (string, string, error) {
+	// TODO(vmarmol): Handle better.
+	clusterDomain := kl.clusterDomain
+
+	hostname := assembly.Name
+	if len(assembly.Name) > 0 {
+		if msgs := utilvalidation.IsDNS1123Label(assembly.Name); len(msgs) != 0 {
+			return "", "", fmt.Errorf("Pod Hostname %q is not a valid DNS label: %s", assembly.Name, strings.Join(msgs, ";"))
+		}
+		hostname = assembly.Name
+	}
+
+	hostname, err := truncateAssemblyHostnameIfNeeded(assembly.Name, hostname)
+	if err != nil {
+		return "", "", err
+	}
+
+	// hostDomain := assembly.Domain()
+	// if len(pod.Spec.Subdomain) > 0 {
+	// 	if msgs := utilvalidation.IsDNS1123Label(pod.Spec.Subdomain); len(msgs) != 0 {
+	// 		return "", "", fmt.Errorf("Pod Subdomain %q is not a valid DNS label: %s", pod.Spec.Subdomain, strings.Join(msgs, ";"))
+	// 	}
+		hostDomain := fmt.Sprintf("%s.%s.svc.%s", assembly.Domain(), assembly.Namespace, clusterDomain)
+	// }
+
+	return hostname, hostDomain, nil
+}
+
 // GetPodCgroupParent gets pod cgroup parent from container manager.
 func (kl *Nodelet) GetPodCgroupParent(pod *v1.Pod) string {
 	pcm := kl.containerManager.NewPodContainerManager()
@@ -296,57 +344,57 @@ func (kl *Nodelet) GetPodCgroupParent(pod *v1.Pod) string {
 
 // GenerateRunContainerOptions generates the RunContainerOptions, which can be used by
 // the container runtime to set parameters for launching a container.
-func (kl *Nodelet) GenerateRunContainerOptions(pod *v1.Pod, container *v1.Container, podIP string) (*riocontainer.RunContainerOptions, bool, error) {
+func (kl *Nodelet) GenerateRunContainerOptions(assembly *v1.Assembly, container *v1.Container, podIP string) (*riocontainer.RunContainerOptions, bool, error) {
 	var err error
 	useClusterFirstPolicy := false
-	cgroupParent := kl.GetPodCgroupParent(pod)
-	opts := &riocontainer.RunContainerOptions{CgroupParent: cgroupParent}
-	hostname, hostDomainName, err := kl.GeneratePodHostNameAndDomain(pod)
-	if err != nil {
-		return nil, false, err
-	}
-	opts.Hostname = hostname
-	podName := volumehelper.GetUniquePodName(pod)
-	volumes := kl.volumeManager.GetMountedVolumesForPod(podName)
+	// cgroupParent := kl.GetPodCgroupParent(pod)
+	opts := &riocontainer.RunContainerOptions{} //CgroupParent: cgroupParent
+	// hostname, hostDomainName, err := kl.GeneratePodHostNameAndDomain(pod)
+	// if err != nil {
+	// 	return nil, false, err
+	// }
+	// opts.Hostname = hostname
+	// podName := volumehelper.GetUniquePodName(pod)
+	// volumes := kl.volumeManager.GetMountedVolumesForPod(podName)
+	//
+	// opts.PortMappings = riocontainer.MakePortMappings(container)
+	// // TODO(random-liu): Move following convert functions into pkg/nodelet/container
+	// opts.Devices, err = kl.makeDevices(pod, container)
+	// if err != nil {
+	// 	return nil, false, err
+	// }
+	//
+	// opts.Mounts, err = makeMounts(pod, kl.getPodDir(pod.UID), container, hostname, hostDomainName, podIP, volumes)
+	// if err != nil {
+	// 	return nil, false, err
+	// }
+	// opts.Envs, err = kl.makeEnvironmentVariables(assembly, container, podIP)
+	// if err != nil {
+	// 	return nil, false, err
+	// }
+	//
+	// // Disabling adding TerminationMessagePath on Windows as these files would be mounted as docker volume and
+	// // Docker for Windows has a bug where only directories can be mounted
+	// if len(container.TerminationMessagePath) != 0 && runtime.GOOS != "windows" {
+	// 	p := kl.getPodContainerDir(pod.UID, container.Name)
+	// 	if err := os.MkdirAll(p, 0750); err != nil {
+	// 		glog.Errorf("Error on creating %q: %v", p, err)
+	// 	} else {
+	// 		opts.PodContainerDir = p
+	// 	}
+	// }
+	//
+	// opts.DNS, opts.DNSSearch, useClusterFirstPolicy, err = kl.GetClusterDNS(pod)
+	// if err != nil {
+	// 	return nil, false, err
+	// }
+	//
+	// // only do this check if the experimental behavior is enabled, otherwise allow it to default to false
+	// if kl.experimentalHostUserNamespaceDefaulting {
+	// 	opts.EnableHostUserNamespace = kl.enableHostUserNamespace(pod)
+	// }
 
-	opts.PortMappings = riocontainer.MakePortMappings(container)
-	// TODO(random-liu): Move following convert functions into pkg/nodelet/container
-	opts.Devices, err = kl.makeDevices(pod, container)
-	if err != nil {
-		return nil, false, err
-	}
-
-	opts.Mounts, err = makeMounts(pod, kl.getPodDir(pod.UID), container, hostname, hostDomainName, podIP, volumes)
-	if err != nil {
-		return nil, false, err
-	}
-	opts.Envs, err = kl.makeEnvironmentVariables(pod, container, podIP)
-	if err != nil {
-		return nil, false, err
-	}
-
-	// Disabling adding TerminationMessagePath on Windows as these files would be mounted as docker volume and
-	// Docker for Windows has a bug where only directories can be mounted
-	if len(container.TerminationMessagePath) != 0 && runtime.GOOS != "windows" {
-		p := kl.getPodContainerDir(pod.UID, container.Name)
-		if err := os.MkdirAll(p, 0750); err != nil {
-			glog.Errorf("Error on creating %q: %v", p, err)
-		} else {
-			opts.PodContainerDir = p
-		}
-	}
-
-	opts.DNS, opts.DNSSearch, useClusterFirstPolicy, err = kl.GetClusterDNS(pod)
-	if err != nil {
-		return nil, false, err
-	}
-
-	// only do this check if the experimental behavior is enabled, otherwise allow it to default to false
-	if kl.experimentalHostUserNamespaceDefaulting {
-		opts.EnableHostUserNamespace = kl.enableHostUserNamespace(pod)
-	}
-
-	return opts, useClusterFirstPolicy, nil
+	return opts, useClusterFirstPolicy, err
 }
 
 var masterServices = sets.NewString("rioos")
@@ -711,6 +759,25 @@ func (kl *Nodelet) getPullSecretsForPod(pod *v1.Pod) []v1.Secret {
 
 		pullSecrets = append(pullSecrets, *secret)
 	}
+
+	return pullSecrets
+}
+
+
+// getPullSecretsForAssembly inspects the Pod and retrieves the referenced pull
+// secrets.
+func (kl *Nodelet) getPullSecretsForAssembly(assembly *v1.Assembly) []v1.Secret {
+	pullSecrets := []v1.Secret{}
+
+	// for _, secretRef := range assembly.Spec.ImagePullSecrets {
+	// 	secret, err := kl.secretManager.GetSecret(assembly.Namespace, secretRef.Name)
+	// 	if err != nil {
+	// 		glog.Warningf("Unable to retrieve pull secret %s/%s for %s/%s due to %v.  The image pull may not succeed.", assembly.Namespace, secretRef.Name, assembly.Namespace, assembly.Name, err)
+	// 		continue
+	// 	}
+	//
+	// 	pullSecrets = append(pullSecrets, *secret)
+	// }
 
 	return pullSecrets
 }
@@ -1506,7 +1573,7 @@ func (kl *Nodelet) GetAttach(podFullName string, podUID types.UID, containerName
 		if !found || (string(podUID) != "" && pod.UID != podUID) {
 			return nil, fmt.Errorf("pod %s not found", podFullName)
 		}
-		containerSpec := riocontainer.GetContainerSpec(pod, containerName)
+		containerSpec := riocontainer.GetContainerSpec(&v1.Assembly{}, containerName)
 		if containerSpec == nil {
 			return nil, fmt.Errorf("container %s not found in pod %s", containerName, podFullName)
 		}

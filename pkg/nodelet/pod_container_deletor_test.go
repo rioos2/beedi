@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 func TestGetContainersToDeleteInPodWithFilter(t *testing.T) {

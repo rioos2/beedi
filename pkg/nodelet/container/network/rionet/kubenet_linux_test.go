@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni/testing"
 	hostporttest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport/testing"
