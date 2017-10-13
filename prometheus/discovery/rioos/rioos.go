@@ -27,7 +27,7 @@ import (
 	"golang.org/x/net/context"
 //	"rioos/client-go/kubernetes"
 	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
-	apiv1 "gitlab.com/rioos/beedi/pkg/api"
+	apiv1 "k8s.io/api/core/v1"
 //	extensionsv1beta1 "rioos/client-go/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/cache"
