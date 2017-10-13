@@ -31,7 +31,7 @@ const DefaultMountPoint = "/sys"
 
 // NewFS returns a new FS mounted under the given mountPoint. It will error
 // if the mount point can't be read.
-func NewFS(mountPoint string) (FS, error) {
+func NewFS(mountPoint string) (FS, error) {	
 	info, err := os.Stat(mountPoint)
 	if err != nil {
 		return "", fmt.Errorf("could not read %s: %s", mountPoint, err)

@@ -24,11 +24,11 @@ import (
 
 	"k8s.io/apiserver/pkg/server/healthz"
 
-	clientv1 "k8s.io/api/core/v1"
-	"k8s.io/client-go/discovery"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	clientv1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 	certutil "k8s.io/client-go/util/cert"
@@ -48,7 +48,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/version"
 
 	"github.com/golang/glog"
-//	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus"
+	//"github.com/prometheus/common/log"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	pversion "github.com/prometheus/common/version"
+	"github.com/prometheus/node_exporter/collector"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
@@ -150,6 +154,8 @@ func Run(s *options.CMServer) error {
 
 		ctx.InformerFactory.Start(ctx.Stop)
 
+		prometheus.MustRegister(pversion.NewCollector("node_exporter"))
+
 		go func() {
 			mux := http.NewServeMux()
 			healthz.InstallHandler(mux)
@@ -168,7 +174,31 @@ func Run(s *options.CMServer) error {
 			/* asssembly bootstrap */
 			/* update/create secret into assembly */
 			assemblyBootstrap(mux, rioconfig.AssemblyId, ctx)
+
 			//mux.Handle("/metrics", prometheus.Handler())
+			nc, err := collector.NewNodeCollector()
+			if err != nil {
+				glog.Fatalf("Couldn't create collector: %s", err)
+			}
+			glog.Infof("Enabled collectors:")
+
+			for n := range nc.Collectors {
+				glog.Infof(" - %s", n)
+			}
+
+			if err := prometheus.Register(nc); err != nil {
+				glog.Fatalf("Couldn't register collector: %s", err)
+			}
+			handler := promhttp.HandlerFor(prometheus.DefaultGatherer,
+				promhttp.HandlerOpts{
+			//		ErrorLog:      log.NewErrorLogger(),
+					ErrorHandling: promhttp.ContinueOnError,
+				})
+
+			// TODO(ts): Remove deprecated and problematic InstrumentHandler usage.
+			mux.Handle("/metrics", prometheus.InstrumentHandler("prometheus", handler))
+			//http.Handle(*metricsPath, prometheus.InstrumentHandler("prometheus", handler))
+
 			glog.Infof("Controller Server Address: %+v\n", s.Address)
 			glog.Infof("Controller Server Port: %+v\n", s.Port)
 			server := &http.Server{

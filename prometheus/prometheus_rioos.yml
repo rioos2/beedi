@@ -27,6 +27,12 @@ scrape_configs:
 
     api_server: 'http://localhost:9636'
 
- 
+    metric_port: '10252'
 
-
+  relabel_configs:
+  - source_labels: [__meta_rioos_assembly_id]
+    action: replace
+    target_label: rioos_assembly_id
+  - source_labels: [__meta_rioos_assemblyfactory_id]
+    action: replace
+    target_label: rioos_assemblyfactory_id

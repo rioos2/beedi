@@ -841,6 +841,7 @@ func (c *RioosRole) UnmarshalYAML(unmarshal func(interface{}) error) error {
 // KubernetesSDConfig is the configuration for Kubernetes service discovery.
 type RioosSDConfig struct {
 	APIServer          URL                          `yaml:"api_server"`
+	MetricPort         string                       `yaml:"metric_port"`
 	Role               RioosRole                    `yaml:"role"`
 	BasicAuth          *BasicAuth                   `yaml:"basic_auth,omitempty"`
 	BearerToken        Secret                       `yaml:"bearer_token,omitempty"`
