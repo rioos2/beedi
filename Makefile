@@ -55,7 +55,7 @@ all: check-path _out_dir _go_clean build
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
-build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd # _rio_beedi
+build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_prometheus # _rio_beedi
 
 clean: _go_clean _out_dir_clean
 
