@@ -403,7 +403,6 @@ if err != nil {
 	metricName := ""
 	metricTimestamp := time.Time{}
 	doScaleUp := false
-	glog.V(4).Infof("%#v",metricTimestamp)
 
 	desiredReplicas := int32(0)
 	rescaleReason := ""
@@ -416,6 +415,7 @@ if err != nil {
 		desiredReplicas = 0
 		rescale = false
 		setCondition(hpa, autoscalingv2.ScalingActive, v1.ConditionFalse, "ScalingDisabled", "scaling is disabled since the replica count of the target is zero")
+		glog.V(4).Infof("%#v",metricTimestamp)
 	} else if currentReplicas > hpa.Spec.MaxReplicas {
 		rescaleReason = "Current number of replicas above MaxReplicas"
 		desiredReplicas = hpa.Spec.MaxReplicas
@@ -437,8 +437,6 @@ if err != nil {
 			return fmt.Errorf("failed to compute desired number of replicas based on listed metrics for %v", err)
 		}
 		glog.V(4).Infof("proposing %v desired replicas (based on %s from %s) %s", metricDesiredReplicas, metricName, timestamp, metricStatuses)
-
-		glog.V(4).Infof("%#v|%#v|%#v",metricDesiredReplicas,desiredReplicas,currentReplicas)
 
 		// if currentReplicas >= desiredReplicas {
 		// 	desiredReplicas = metricDesiredReplicas
@@ -477,7 +475,7 @@ if err != nil {
 		// 	setCondition(hpa, autoscalingv2.ScalingLimited, v1.ConditionFalse, "DesiredWithinRange", "the desired replica count is within the acceptible range")
 		// }
 
-		rescale = a.shouldScale(hpa, currentReplicas, desiredReplicas, timestamp)
+		// rescale = a.shouldScale(hpa, currentReplicas, desiredReplicas, timestamp)
 	}
 
 
