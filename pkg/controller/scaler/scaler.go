@@ -96,7 +96,6 @@ func NewScalerController(
 	downscaleForbiddenWindow time.Duration,
 	rioClient clientset.Interface,
 ) *HorizontalController {
-	glog.Infof(">>>>>>>>>>>>>>>>>resyncPeriodresyncPeriodresyncPeriod>%#v",resyncPeriod)
 
 	broadcaster := record.NewBroadcaster()
 	// TODO: remove the wrapper when every clients have moved to use the clientset.
@@ -219,8 +218,6 @@ func (a *HorizontalController) computeReplicasForMetrics(hpa *autoscalingv2.Hori
 	statuses = make([]autoscalingv2.MetricStatus, len(metricSpecs))
 
 	for i, metricSpec := range metricSpecs {
-		glog.Infof("metricSpecmetricSpecmetricSpecmetricSpecmetricSpec===========>%#v", metricSpec.Resource)
-		glog.Infof("metricSpecmetricSpecmetricSpecmetricSpecmetricSpec===========>%#v", metricSpec.Resource)
 
 		// if scale != nil {
 		// if len(scale.Status.Selector) == 0 && len(scale.Status.TargetSelector) == 0 {
@@ -354,8 +351,6 @@ func (a *HorizontalController) computeReplicasForMetrics(hpa *autoscalingv2.Hori
 	}
 
 	// setCondition(hpa, autoscalingv2.ScalingActive, v1.ConditionTrue, "ValidMetricFound", "the HPA was able to succesfully calculate a replica count from %s", metric)
-	glog.Infof(">>>>>>>>>>>>>>>>>>doScaleUpdoScaleUpdoScaleUpdoScaleUp%#v",doScaleUp)
-
 	return doScaleUp, replicas, metric, statuses, timestamp, nil
 }
 

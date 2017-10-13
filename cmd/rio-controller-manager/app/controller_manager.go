@@ -373,7 +373,6 @@ func serverResources() []*metav1.APIResourceList {
 			GroupVersion: "v1",
 			APIResources: []metav1.APIResource{
 				{Name: "horizontalpodautoscalers", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
-				// {Name: "horizontalpodautoscalers", Namespaced: true, Kind: "HorizontalPodAutoscalerList", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
 				{Name: "horizontalpodautoscalers/status", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"get", "patch", "update"}},
 			},
 		},
