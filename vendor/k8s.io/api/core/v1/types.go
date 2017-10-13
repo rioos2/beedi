@@ -268,6 +268,8 @@ type Assembly struct {
 
 	Plan string `json:"plan"`
 
+	InstanceId string `json:"instance_id"`
+
 	Urls map[string]string `json:"urls"`
 
 	Volumes []AssemblyVolume `json:"volumes"`
@@ -283,7 +285,7 @@ type Assembly struct {
 	//	UpdatedAt metav1.Time `json:"updated_at"`
 
 	//	CreatedAt metav1.Time `json:"created_at"`
-	Metrics *Metrics `json:"metrics"`
+
 
 	UpdatedAt string `json:"updated_at"`
 

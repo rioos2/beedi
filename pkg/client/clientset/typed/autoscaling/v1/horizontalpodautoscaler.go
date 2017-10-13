@@ -17,7 +17,7 @@ import (
 // HorizontalPodAutoscalersGetter has a method to return a HorizontalPodAutoscalerInterface.
 // A group's client should implement this interface.
 type HorizontalPodAutoscalersGetter interface {
-	HorizontalPodAutoscalers(namespace string) HorizontalPodAutoscalerInterface
+	HorizontalPodAutoscalers() HorizontalPodAutoscalerInterface
 }
 
 // HorizontalPodAutoscalerInterface has methods to work with HorizontalPodAutoscaler resources.
@@ -41,10 +41,9 @@ type horizontalPodAutoscalers struct {
 }
 
 // newHorizontalPodAutoscalers returns a HorizontalPodAutoscalers
-func newHorizontalPodAutoscalers(c *Autoscalingv1Client, namespace string) *horizontalPodAutoscalers {
+func newHorizontalPodAutoscalers(c *Autoscalingv1Client) *horizontalPodAutoscalers {
 	return &horizontalPodAutoscalers{
 		client: c.RESTClient(),
-		ns:     namespace,
 	}
 }
 
@@ -53,7 +52,7 @@ func (c *horizontalPodAutoscalers) Create(horizontalPodAutoscaler *v2.Horizontal
 	result = &v2.HorizontalPodAutoscaler{}
 	err = c.client.Post().
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
+		Resource("horizontalscaling").
 		Body(horizontalPodAutoscaler).
 		Do().
 		Into(result)
@@ -65,8 +64,8 @@ func (c *horizontalPodAutoscalers) Update(horizontalPodAutoscaler *v2.Horizontal
 	result = &v2.HorizontalPodAutoscaler{}
 	err = c.client.Put().
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
-		Name(horizontalPodAutoscaler.Name).
+		Resource("horizontalscaling").
+		Name(horizontalPodAutoscaler.Id).
 		Body(horizontalPodAutoscaler).
 		Do().
 		Into(result)
@@ -79,9 +78,8 @@ func (c *horizontalPodAutoscalers) Update(horizontalPodAutoscaler *v2.Horizontal
 func (c *horizontalPodAutoscalers) UpdateStatus(horizontalPodAutoscaler *v2.HorizontalPodAutoscaler) (result *v2.HorizontalPodAutoscaler, err error) {
 	result = &v2.HorizontalPodAutoscaler{}
 	err = c.client.Put().
-		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
-		Name(horizontalPodAutoscaler.Name).
+		Resource("horizontalscaling").
+		Name(horizontalPodAutoscaler.Id).
 		SubResource("status").
 		Body(horizontalPodAutoscaler).
 		Do().

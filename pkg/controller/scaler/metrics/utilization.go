@@ -43,15 +43,16 @@ func GetResourceUtilizationRatio(metrics PodMetricsInfo, requests map[string]int
 // GetMetricUtilizationRatio takes in a set of metrics and a target utilization value,
 // and calcuates the ratio of desired to actual utilization
 // (returning that and the actual utilization)
-func GetMetricUtilizationRatio(metrics autoscalingv2.AssemblysmetricList, targetUtilization int64, metricType autoscalingv2.MetricSourceType, metricName v1.ResourceName) (utilizationRatio float64, currentUtilization int64, metricsLength int) {
+func GetMetricUtilizationRatio(metrics autoscalingv2.AssemblysmetricList, targetUtilization int64, metricType autoscalingv2.MetricSourceType, metricName v1.ResourceName) (currentUtilization int64) {
+
 	metricsTotal := int64(0)
-	metricsLength = int(0)
+	metricsLength := int(0)
 
 	switch metricType {
-
 	case autoscalingv2.ResourceMetricSourceType:
 		for _, metric := range metrics.Items {
 			if metric.Name == string(metricName) {
+
 			  for _, res := range metric.Values {
 						 metricsLength++
 							metricsTotal += res.Value
@@ -61,6 +62,6 @@ func GetMetricUtilizationRatio(metrics autoscalingv2.AssemblysmetricList, target
 	case autoscalingv2.ObjectMetricSourceType:
 	// 	TODO for object resource
 	}
-	currentUtilization = metricsTotal / int64(metricsLength)
-	return float64(currentUtilization) / float64(targetUtilization), currentUtilization, metricsLength
+	return metricsTotal / int64(metricsLength)
+
 }
