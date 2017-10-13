@@ -69,6 +69,8 @@ executer: _go_clean _rio_beedi
 
 gulp: _go_clean _rio_gulpd
 
+prometheus: _go_clean _rio_prometheus
+
 # It does not support GOPATH with multiple paths.
 check-path:
 ifndef GOPATH
