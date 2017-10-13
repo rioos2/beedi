@@ -25,7 +25,7 @@ _obj
 _test
 _outputs/
 Godeps/_workspace
-/data
+prometheus/data
 
 # Architecture specific extensions/prefixes
 *.[568vq]
