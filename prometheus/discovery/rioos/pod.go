@@ -18,15 +18,15 @@ import (
 	"net"
 	"strconv"
 	"strings"
-
+  "time"
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
 	"github.com/prometheus/common/model"
 	"gitlab.com/rioos/beedi/prometheus/config"
 	"gitlab.com/rioos/beedi/prometheus/util/strutil"
 	"golang.org/x/net/context"
-//	"rioos/client-go/pkg/api"
-	apiv1 "gitlab.com/rioos/beedi/pkg/api"
+	//	"rioos/client-go/pkg/api"
+	apiv1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/cache"
 )
 
@@ -35,10 +35,11 @@ type Assembly struct {
 	informer cache.SharedInformer
 	store    cache.Store
 	logger   log.Logger
+	metricPort string
 }
 
 // NewAssembly creates a new assembly discovery.
-func NewAssembly(l log.Logger, assemblys cache.SharedInformer) *Assembly {
+func NewAssembly(l log.Logger, assemblys cache.SharedInformer, metricPort string) *Assembly {
 	if l == nil {
 		l = log.NewNopLogger()
 	}
@@ -46,6 +47,7 @@ func NewAssembly(l log.Logger, assemblys cache.SharedInformer) *Assembly {
 		informer: assemblys,
 		store:    assemblys.GetStore(),
 		logger:   l,
+		metricPort: metricPort,
 	}
 }
 
@@ -128,7 +130,9 @@ func convertToAssembly(o interface{}) (*apiv1.Assembly, error) {
 }
 
 const (
-	assemblyNameLabel                  = metaLabelPrefix + "assembly_name"
+	assemblyIdLabel                    = metaLabelPrefix + "assembly_id"
+	assemblyGroupLabel                 = metaLabelPrefix + "group"
+	assemblyFactoryIdLabel             = metaLabelPrefix + "assemblyfactory_id"
 	assemblyIPLabel                    = metaLabelPrefix + "assembly_ip"
 	assemblyContainerNameLabel         = metaLabelPrefix + "assembly_container_name"
 	assemblyContainerPortNameLabel     = metaLabelPrefix + "assembly_container_port_name"
@@ -141,13 +145,15 @@ const (
 	assemblyHostIPLabel                = metaLabelPrefix + "assembly_host_ip"
 )
 
-func assemblyLabels(assembly *apiv1.Assembly) model.LabelSet {
+func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 	ls := model.LabelSet{
-		assemblyNameLabel:     lv(assembly.ObjectMeta.Name),
-	//	assemblyIPLabel:       lv(assembly.IPs),
+		assemblyIdLabel: lv(assembly.ObjectMeta.Name),
+		assemblyIPLabel: lv(getAvailableIp(assembly.IPs, port)),
+		assemblyFactoryIdLabel: lv(assembly.ParentId),
+		//assemblyGroupLabel: lv(assembly.ObjectMeta.Name),
 		assemblyReadyLabel:    assemblyReady(assembly),
 		assemblyNodeNameLabel: lv(assembly.NodeName),
-	//	assemblyHostIPLabel:   lv(assembly.Status.HostIP),
+		//	assemblyHostIPLabel:   lv(assembly.Status.HostIP),
 	}
 
 	for k, v := range assembly.Labels {
@@ -172,19 +178,19 @@ func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
 	tg := &config.TargetGroup{
 		Source: assemblySource(assembly),
 	}
-	tg.Labels = assemblyLabels(assembly)
-	tg.Labels[namespaceLabel] = lv(assembly.Namespace)
+	tg.Labels = assemblyLabels(assembly, p.metricPort)
+	tg.Labels[namespaceLabel] = lv(assembly.ObjectMeta.Namespace)
 
-	//addr := assembly.IP
-	addr := "0.0.0.0"
-	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(1500), 10))
+	addr := getAvailableIp(assembly.IPs, p.metricPort)
+	//addr := "127.0.0.1"
+	port, _ := strconv.ParseInt(p.metricPort, 10, 64)
+	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(port), 10))
 
 	//addr = net.JoinHostPort(addr, strconv.FormatInt(int64(assembly.Port), 10))
 
 	t := model.LabelSet{
-		model.AddressLabel:  lv(addr),
+		model.AddressLabel: lv(addr),
 	}
-
 	tg.Targets = append(tg.Targets, t)
 
 	return tg
@@ -203,6 +209,27 @@ func assemblyReady(assembly *apiv1.Assembly) model.LabelValue {
 	return lv(strings.ToLower(string(apiv1.ConditionUnknown)))
 }
 
-/*func IsIPv4(ip net.IP) bool {
-    return ip.To4() != nil
-}*/
+func getAvailableIp(ips map[string][]string, port string) string {
+	for k := range ips {
+		for _, ip := range ips[k] {
+			if isReachable(ip, port) {
+				return ip
+			}
+		}
+	}
+	return ""
+}
+
+func isReachable(hostname string, port string) bool {
+	hostName := hostname
+	portNum := port
+	seconds := 5
+	timeOut := time.Duration(seconds) * time.Second
+
+	_, err := net.DialTimeout("tcp", hostName+":"+portNum, timeOut)
+
+	if err != nil {
+		return false
+	}
+	return true
+}

@@ -50,7 +50,6 @@ func ProvidersFromConfig(cfg config.ServiceDiscoveryConfig, logger log.Logger) m
 	app := func(mech string, i int, tp TargetProvider) {
 		providers[fmt.Sprintf("%s/%d", mech, i)] = tp
 	}
-
 	//for i, c := range cfg.DNSSDConfigs {
 	//	app("dns", i, dns.NewDiscovery(c, log.With(logger, "discovery", "dns")))
 	//}
@@ -68,7 +67,6 @@ func ProvidersFromConfig(cfg config.ServiceDiscoveryConfig, logger log.Logger) m
 	if len(cfg.StaticConfigs) > 0 {
 		app("static", 0, NewStaticProvider(cfg.StaticConfigs))
 	}
-
 	return providers
 }
 

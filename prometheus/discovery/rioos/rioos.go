@@ -27,7 +27,7 @@ import (
 	"golang.org/x/net/context"
 //	"rioos/client-go/kubernetes"
 	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
-	apiv1 "gitlab.com/rioos/beedi/pkg/api"
+	apiv1 "k8s.io/api/core/v1"
 //	extensionsv1beta1 "rioos/client-go/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/cache"
@@ -66,6 +66,7 @@ func init() {
 type Discovery struct {
 	client             rioos.Interface
 	role               config.RioosRole
+	metricPort         string
 	logger             log.Logger
 	namespaceDiscovery *config.RioosNamespaceDiscovery
 }
@@ -148,6 +149,7 @@ func New(l log.Logger, conf *config.RioosSDConfig) (*Discovery, error) {
 		logger:             l,
 		role:               conf.Role,
 		namespaceDiscovery: &conf.NamespaceDiscovery,
+		metricPort: conf.MetricPort,
 	}, nil
 }
 
@@ -201,6 +203,7 @@ func (d *Discovery) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 			assembly := NewAssembly(
 				log.With(d.logger, "role", "assembly"),
 				cache.NewSharedInformer(plw, &apiv1.Assembly{}, resyncPeriod),
+				d.metricPort,
 			)
 			go assembly.informer.Run(ctx.Done())
 
