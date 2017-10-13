@@ -39,6 +39,7 @@ func startScalerController(ctx ControllerContext) (bool, error) {
 		ctx.Options.HorizontalPodAutoscalerSyncPeriod.Duration,
 		ctx.Options.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration,
 		ctx.Options.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration,
+		haaClient,
 	).Run(ctx.Stop)
 	return true, nil
 }

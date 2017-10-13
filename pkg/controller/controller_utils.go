@@ -1022,6 +1022,7 @@ func Assembly() *clientv1.Assembly {
 		ParentId: "",
 		Urls: map[string]string{"console":""},
 		IPs: map[string][]string{"pri":[]string{}},
+		Tags: []string{},
 		Volumes: []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
 		Status: &clientv1.AssemblyStatus{
 			Conditions: []clientv1.AssemblyCondition{},
