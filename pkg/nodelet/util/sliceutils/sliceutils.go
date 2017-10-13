@@ -18,7 +18,7 @@ package sliceutils
 
 import (
 	"k8s.io/api/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 func StringInSlice(s string, list []string) bool {

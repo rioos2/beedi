@@ -31,8 +31,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 )
 

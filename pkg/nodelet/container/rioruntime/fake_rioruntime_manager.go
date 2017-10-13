@@ -13,7 +13,7 @@ import (
 	"k8s.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"

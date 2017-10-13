@@ -109,6 +109,15 @@ func (asm *Assembly) IsContainer() bool {
   return false
 }
 
+func (asm *Assembly) ProvisionerType() VirtualizationManger {
+  // have to check provider engine type also
+  if asm.IsContainer() {
+    return DockerEngine
+  } else {
+    return LibvirtMachine
+  }
+}
+
 func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
 	copyCond := make([]AssemblyCondition, 0)
 	for _, c := range ac.Status.Conditions {

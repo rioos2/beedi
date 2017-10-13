@@ -34,7 +34,7 @@ import (
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riocm "gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/errors"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"

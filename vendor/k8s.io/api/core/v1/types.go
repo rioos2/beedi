@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package v1
 
@@ -232,16 +232,14 @@ type Volume struct {
 	VolumeSource `json:",inline" protobuf:"bytes,2,opt,name=volumeSource"`
 }
 
-
 // Volume represents a named volume in a pod that may be accessed by any container in the pod.
 type AssemblyVolume struct {
-	VolumeTarget string  `json:"target"`
+	VolumeTarget string `json:"target"`
 
 	Id string `json:"id"`
 
 	VolumeType string `json:"volume_type"`
 }
-
 
 type Assembly struct {
 	metav1.TypeMeta `json:"type_meta"`
@@ -251,6 +249,8 @@ type Assembly struct {
 	Id string `json:"id"`
 
 	ParentId string `json:"parent_id"`
+
+	InstanceId string `json:"instance_id"`
 
 	URI string `json:"uri"`
 
@@ -263,8 +263,6 @@ type Assembly struct {
 	NodeName string `json:"node"`
 
 	IPs map[string][]string `json:"ips"`
-// have to remove
-	IP string `json:"ip"`
 
 	Plan string `json:"plan"`
 
@@ -276,13 +274,6 @@ type Assembly struct {
 
 	Spec *AssemblySpec `json:"spec"`
 
-	//ComponentCollection *ComponentCollection `json:"componentCollection"`
-
-	//Component string `json:"component_collection"`
-	/*MEGAM*/
-	//	UpdatedAt metav1.Time `json:"updated_at"`
-
-	//	CreatedAt metav1.Time `json:"created_at"`
 	Metrics *Metrics `json:"metrics"`
 
 	UpdatedAt string `json:"updated_at"`
@@ -294,17 +285,17 @@ type MetricsList map[string]Metrics
 
 type Metrics struct {
 	Resources []ResourceType `json:"resource"`
-	Objects []ObjectType `json:"object"`
+	Objects   []ObjectType   `json:"object"`
 }
 
 type ResourceType struct {
-	Name string `json:"name"`
-	Data []int64  `json:"data"`
+	Name string  `json:"name"`
+	Data []int64 `json:"data"`
 }
 
 type ObjectType struct {
-	Name string `json:"name"`
-	Data []int64  `json:"data"`
+	Name string  `json:"name"`
+	Data []int64 `json:"data"`
 }
 
 type JsonPair struct {
@@ -425,7 +416,7 @@ type Plan struct {
 	Description string        `json:"description,omitempty"`
 	Tags        []string      `json:"tags,omitempty"`
 	Origin      string        `json:"origin,omitempty"`
-	Artifacts   []Artifacts     `json:"artifacts,omitempty"`
+	Artifacts   []Artifacts   `json:"artifacts,omitempty"`
 	Services    []PlanService `json:"services,omitempty"`
 }
 
@@ -511,6 +502,7 @@ const (
 
 type AssemblyStatus struct {
 	InstanceID string              `json:"instance_id,omitempty"`
+	AssemblyIP string  `json:"-"`
 	Phase      AssemblyPhase       `json:"phase"`
 	Message    string              `json:"message"`
 	Reason     string              `json:"reason"`
@@ -525,6 +517,22 @@ type AssemblyFactoryList struct {
 
 	Items []AssemblyFactory `json:"items,omitempty"`
 }
+
+type InstanceType string
+
+const (
+	ContainerMachine InstanceType = "container"
+	VirtualMachine   InstanceType = "virtualmachine"
+)
+
+type VirtualizationManger string
+
+const (
+	DockerEngine   VirtualizationManger = "docker"
+	LibvirtMachine VirtualizationManger = "libvirt"
+	RktEngine      VirtualizationManger = "rkt"
+	LXDEngine      VirtualizationManger = "lxd"
+)
 
 type Instance struct {
 	Name string `json:"name,omitempty"`
@@ -754,7 +762,6 @@ const (
 	AssemblyInitialized AssemblyPhase = "Initialized"
 
 	AssemblyLaunchable AssemblyPhase = "AssemblyLaunchable"
-
 )
 
 type AssemblyConditionType string
@@ -4208,7 +4215,7 @@ const (
 
 	NodeNetworkReady NodeConditionType = "NetworkReady"
 
-	NodeStorageAccessReady  NodeConditionType = "StoragePermited"
+	NodeStorageAccessReady NodeConditionType = "StoragePermited"
 
 	NodeStorageConnectionReady NodeConditionType = "StorageConnected"
 )
@@ -4277,7 +4284,6 @@ const (
 	ResourceNvidiaGPU ResourceName = "alpha.rioos.io/nvidia-gpu"
 	// Number of Pods that may be running on this Node: see ResourcePods
 	ResourceApiRequest ResourceName = "request"
-
 )
 
 const (

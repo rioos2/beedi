@@ -13,7 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // containerGC is the manager of garbage collection.

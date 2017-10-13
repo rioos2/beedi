@@ -33,7 +33,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/pkg/api"
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"

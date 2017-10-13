@@ -13,9 +13,8 @@ import (
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	// riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-  // "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
@@ -28,7 +27,7 @@ import (
 // type OnCompleteFunc func(err error)
 
 // AssemblyStatusFunc is a function that is invoked to generate a assembly status.
-type AssemblyStatusFunc func(assembly *v1.Assembly, assemblyStatus *riovirt.AssemblyStatus) v1.AssemblyStatus
+type AssemblyStatusFunc func(assembly *v1.Assembly, assemblyStatus *rioruntime.AssemblyStatus) v1.AssemblyStatus
 
 // KillAssemblyOptions are options when performing a assembly update whose update type is kill.
 type KillAssemblyOptions struct {
@@ -72,7 +71,7 @@ type syncAssemblyOptions struct {
 	// the type of update (create, update, sync)
 	updateType nodetypes.SyncAssemblyType
 	// the current status
-	assemblyStatus *riovirt.AssemblyStatus
+	assemblyStatus *rioruntime.AssemblyStatus
 	// if update type is kill, use the specified options to kill the assembly.
 	killAssemblyOptions *KillAssemblyOptions
 }
@@ -305,7 +304,7 @@ func (p *assemblyWorkers) checkForUpdates(uid types.UID) {
 // 				ch <- response{err: err}
 // 			},
 // 			KillAssemblyOptions: &KillAssemblyOptions{
-// 				AssemblyStatusFunc: func(p *v1.Assembly, assemblyStatus *riovirt.AssemblyStatus) v1.AssemblyStatus {
+// 				AssemblyStatusFunc: func(p *v1.Assembly, assemblyStatus *rioruntime.AssemblyStatus) v1.AssemblyStatus {
 // 					return status
 // 				},
 // 				AssemblyTerminationGracePeriodSecondsOverride: gracePeriodOverride,

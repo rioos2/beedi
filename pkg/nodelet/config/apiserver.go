@@ -26,9 +26,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"github.com/golang/glog"
-	pp "gitlab.com/rioos/beedi/pkg/beautify"
-	"fmt"
+	// "github.com/golang/glog"
+	// pp "gitlab.com/rioos/beedi/pkg/beautify"
+	// "fmt"
 )
 
 // NewSourceApiserver creates a config source that watches and pulls from the apiserver.
@@ -44,7 +44,6 @@ func newSourceApiserverFromLW(lw cache.ListerWatcher, updates chan<- interface{}
 		for _, o := range objs {
 			assemblys = append(assemblys, o.(*v1.Assembly))
 		}
-		glog.V(1).Infof(pp.Colorfy(fmt.Sprintf("==> Request.GET:ASSEMBLY-channel update <START>..."), "red", "", "bold"))
 		updates <- nodetypes.AssemblyUpdate{Assemblys: assemblys, Op: nodetypes.SET, Source: nodetypes.ApiserverSource}
 	}
 	cache.NewReflector(lw, &v1.Assembly{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run()

@@ -37,7 +37,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	rioconfigmap "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
 	riosecret "gitlab.com/rioos/beedi/pkg/nodelet/secret"

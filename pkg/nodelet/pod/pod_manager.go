@@ -8,8 +8,8 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	// noderuntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 )
 

@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 )
 
 // A helper to create a basic config.
