@@ -12,7 +12,7 @@
 // limitations under the License.
 
 package config
-
+/*
 import (
 	"encoding/json"
 	"io/ioutil"
@@ -771,3 +771,4 @@ func kubernetesSDHostURL() URL {
 	tURL, _ := url.Parse("https://localhost:1234")
 	return URL{URL: tURL}
 }
+*/
