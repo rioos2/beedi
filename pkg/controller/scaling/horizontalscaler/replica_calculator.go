@@ -9,7 +9,7 @@ import (
 
 	// podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	v1coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaler/metrics"
+	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaling/horizontalscaler/metrics"
 //	autoscaling "k8s.io/api/autoscaling/v2"
 	"k8s.io/api/core/v1"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -43,27 +43,27 @@ c.metricsClient.GetResourceMetric(resource, namespace)
 	return 0, 0, 0, time.Time{}, nil
 }
 
-func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization int64, resource v1.ResourceName, namespace string, hpaid string) (doScaleUp bool, currentUtilization int64, utilization int64, timestamp time.Time, err error) {
+func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization int64, resource v1.ResourceName, hpaid string) (doScaleUp bool, currentUtilization int64, timestamp time.Time, err error) {
 
 	doScaleUp = false
 	// doScaleDown := false
-	currentUtilization, utilization, err = c.calcPlainMetricReplicas(currentReplicas, targetUtilization, namespace, hpaid, autoscalingv2.ResourceMetricSourceType, resource)
+	currentUtilization, err = c.calcPlainMetricReplicas(currentReplicas, targetUtilization, hpaid, autoscalingv2.ResourceMetricSourceType, resource)
 
 	if currentUtilization >= targetUtilization {
 		doScaleUp = true
 	}
-		return doScaleUp, currentUtilization, utilization, timestamp, err
+		return doScaleUp, currentUtilization, timestamp, err
 }
 
 
-func (c *ReplicaCalculator) GetMetricReplicas(currentReplicas int32, targetUtilization int64, metricName v1.ResourceName, namespace string, hpaid string) (currentUtilization int64, utilization int64, timestamp time.Time, err error) {
+func (c *ReplicaCalculator) GetMetricReplicas(currentReplicas int32, targetUtilization int64, metricName v1.ResourceName, namespace string, hpaid string) (currentUtilization int64, timestamp time.Time, err error) {
 
 
-	currentUtilization, utilization, err = c.calcPlainMetricReplicas(currentReplicas, targetUtilization, namespace, hpaid, autoscalingv2.ObjectMetricSourceType, metricName)
-	return currentUtilization, utilization, timestamp, err
+	currentUtilization, err = c.calcPlainMetricReplicas(currentReplicas, targetUtilization, hpaid, autoscalingv2.ObjectMetricSourceType, metricName)
+	return currentUtilization, timestamp, err
 }
 
-func (c *ReplicaCalculator) calcPlainMetricReplicas(currentReplicas int32, targetUtilization int64, namespace string, hpaid string, metricSourceType autoscalingv2.MetricSourceType, metricName v1.ResourceName) (currentUtilization int64, utilization int64, err error) {
+func (c *ReplicaCalculator) calcPlainMetricReplicas(currentReplicas int32, targetUtilization int64, hpaid string, metricSourceType autoscalingv2.MetricSourceType, metricName v1.ResourceName) (currentUtilization int64, err error) {
 	// options := metav1.ListOptions{}
 	assemblysMetrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(hpaid)
 	if err != nil {
@@ -71,15 +71,15 @@ func (c *ReplicaCalculator) calcPlainMetricReplicas(currentReplicas int32, targe
 		return
 	}
 	if len(assemblysMetrics.Items) == 0 {
-		return 0, 0, fmt.Errorf("no assemblys returned by hpa while calculating replica count")
+		return 0, fmt.Errorf("no assemblys returned by hpa while calculating replica count")
 	}
 
 	currentUtilization = metricsclient.GetMetricUtilizationRatio(*assemblysMetrics, targetUtilization, metricSourceType, metricName)
 	if err != nil {
-		return 0, utilization, err
+		return 0, err
 	}
 	// return int32(math.Ceil(newUsageRatio * float64(metricsLength))), utilization, nil
-	return currentUtilization, utilization, nil
+	return currentUtilization, nil
 }
 
 func (c *ReplicaCalculator) GetObjectMetricReplicas(currentReplicas int32, targetUtilization int64, metricName string, namespace string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {

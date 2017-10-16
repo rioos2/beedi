@@ -4,9 +4,8 @@ package metrics
 
 import (
 	"fmt"
-	"k8s.io/api/core/v1"
 	autoscalingv2 "k8s.io/api/autoscaling/v1"
-
+	"k8s.io/api/core/v1"
 )
 
 // GetResourceUtilizationRatio takes in a set of metrics, a set of matching requests,
@@ -53,14 +52,14 @@ func GetMetricUtilizationRatio(metrics autoscalingv2.AssemblysmetricList, target
 		for _, metric := range metrics.Items {
 			if metric.Name == string(metricName) {
 
-			  for _, res := range metric.Values {
-						 metricsLength++
-							metricsTotal += res.Value
+				for _, res := range metric.Values {
+					metricsLength++
+					metricsTotal += res.Value
+				}
+			}
 		}
-	}
-	}
 	case autoscalingv2.ObjectMetricSourceType:
-	// 	TODO for object resource
+		// 	TODO for object resource
 	}
 	return metricsTotal / int64(metricsLength)
 
