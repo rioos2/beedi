@@ -50,7 +50,7 @@ type DatacenterController struct {
 	// expectations *controller.UIDTrackingControllerExpectations
 
 	// A store of pods, populated by the shared informer passed to NewDatacenterController
-	datacenterLister dclisters.DatacenterLister
+	datacenterLister dclisters.DataCenterLister
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	datacenterListerSynced cache.InformerSynced

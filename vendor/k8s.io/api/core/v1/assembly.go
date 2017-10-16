@@ -76,13 +76,14 @@ func (asm *Assembly) Region() string {
 }
 
 func (asm *Assembly) IsStorageReady() bool {
-  conds := asm.Status.Conditions
-  for _, cond := range conds {
-    if cond.ConditionType == AssemblyStorageReady && cond.Status == ConditionTrue {
-      return true
-    }
-  }
-  return false
+  // conds := asm.Status.Conditions
+  // for _, cond := range conds {
+  //   if cond.ConditionType == AssemblyStorageReady && cond.Status == ConditionTrue {
+  //     return true
+  //   }
+  // }
+  // return false
+  return true
 }
 
 func (af *AssemblyFactory) Region() string {
@@ -106,6 +107,15 @@ func (asm *Assembly) IsContainer() bool {
    return af.isContainer()
   }
   return false
+}
+
+func (asm *Assembly) ProvisionerType() VirtualizationManger {
+  // have to check provider engine type also
+  if asm.IsContainer() {
+    return DockerEngine
+  } else {
+    return LibvirtMachine
+  }
 }
 
 func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {

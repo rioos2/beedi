@@ -17,7 +17,7 @@ limitations under the License.
 package rioruntime
 
 import (
-	"fmt"
+	// "fmt"
 
 	"k8s.io/api/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
@@ -26,67 +26,67 @@ import (
 )
 
 // determineEffectiveSecurityContext gets container's security context from v1.Pod and v1.Container.
-func (m *rioGenericRuntimeManager) determineEffectiveSecurityContext(pod *v1.Pod, container *v1.Container, uid *int64, username string) *runtimeapi.LinuxContainerSecurityContext {
-	effectiveSc := securitycontext.DetermineEffectiveSecurityContext(pod, container)
+func (m *rioGenericRuntimeManager) determineEffectiveSecurityContext(assembly *v1.Assembly, container *v1.Container, uid *int64, username string) *runtimeapi.LinuxContainerSecurityContext {
+	effectiveSc := securitycontext.DetermineEffectiveSecurityContext(assembly, container)
 	synthesized := convertToRuntimeSecurityContext(effectiveSc)
 	if synthesized == nil {
 		synthesized = &runtimeapi.LinuxContainerSecurityContext{}
 	}
 
 	// set ApparmorProfile.
-	synthesized.ApparmorProfile = apparmor.GetProfileNameFromPodAnnotations(pod.Annotations, container.Name)
+	synthesized.ApparmorProfile = apparmor.GetProfileNameFromPodAnnotations(assembly.Annotations, container.Name)
 
-	// set RunAsUser.
-	if synthesized.RunAsUser == nil {
-		if uid != nil {
-			synthesized.RunAsUser = &runtimeapi.Int64Value{Value: *uid}
-		}
-		synthesized.RunAsUsername = username
-	}
-
-	// set namespace options and supplemental groups.
-	synthesized.NamespaceOptions = &runtimeapi.NamespaceOption{
-		HostNetwork: pod.Spec.HostNetwork,
-		HostIpc:     pod.Spec.HostIPC,
-		HostPid:     pod.Spec.HostPID,
-	}
-	podSc := pod.Spec.SecurityContext
-	if podSc != nil {
-		if podSc.FSGroup != nil {
-			synthesized.SupplementalGroups = append(synthesized.SupplementalGroups, int64(*podSc.FSGroup))
-		}
-
-		if podSc.SupplementalGroups != nil {
-			for _, sg := range podSc.SupplementalGroups {
-				synthesized.SupplementalGroups = append(synthesized.SupplementalGroups, int64(sg))
-			}
-		}
-	}
-	if groups := m.runtimeHelper.GetExtraSupplementalGroupsForPod(pod); len(groups) > 0 {
-		synthesized.SupplementalGroups = append(synthesized.SupplementalGroups, groups...)
-	}
+	// // set RunAsUser.
+	// if synthesized.RunAsUser == nil {
+	// 	if uid != nil {
+	// 		synthesized.RunAsUser = &runtimeapi.Int64Value{Value: *uid}
+	// 	}
+	// 	synthesized.RunAsUsername = username
+	// }
+	//
+	// // set namespace options and supplemental groups.
+	// synthesized.NamespaceOptions = &runtimeapi.NamespaceOption{
+	// 	HostNetwork: pod.Spec.HostNetwork,
+	// 	HostIpc:     pod.Spec.HostIPC,
+	// 	HostPid:     pod.Spec.HostPID,
+	// }
+	// podSc := pod.Spec.SecurityContext
+	// if podSc != nil {
+	// 	if podSc.FSGroup != nil {
+	// 		synthesized.SupplementalGroups = append(synthesized.SupplementalGroups, int64(*podSc.FSGroup))
+	// 	}
+	//
+	// 	if podSc.SupplementalGroups != nil {
+	// 		for _, sg := range podSc.SupplementalGroups {
+	// 			synthesized.SupplementalGroups = append(synthesized.SupplementalGroups, int64(sg))
+	// 		}
+	// 	}
+	// }
+	// if groups := m.runtimeHelper.GetExtraSupplementalGroupsForPod(pod); len(groups) > 0 {
+	// 	synthesized.SupplementalGroups = append(synthesized.SupplementalGroups, groups...)
+	// }
 
 	return synthesized
 }
 
 // verifyRunAsNonRoot verifies RunAsNonRoot.
-func verifyRunAsNonRoot(pod *v1.Pod, container *v1.Container, uid int64) error {
-	effectiveSc := securitycontext.DetermineEffectiveSecurityContext(pod, container)
-	// If the option is not set, or if running as root is allowed, return nil.
-	if effectiveSc == nil || effectiveSc.RunAsNonRoot == nil || !*effectiveSc.RunAsNonRoot {
-		return nil
-	}
-
-	if effectiveSc.RunAsUser != nil {
-		if *effectiveSc.RunAsUser == 0 {
-			return fmt.Errorf("container's runAsUser breaks non-root policy")
-		}
-		return nil
-	}
-
-	if uid == 0 {
-		return fmt.Errorf("container has runAsNonRoot and image will run as root")
-	}
+func verifyRunAsNonRoot(assembly *v1.Assembly, container *v1.Container, uid int64) error {
+	// effectiveSc := securitycontext.DetermineEffectiveSecurityContext(pod, container)
+	// // If the option is not set, or if running as root is allowed, return nil.
+	// if effectiveSc == nil || effectiveSc.RunAsNonRoot == nil || !*effectiveSc.RunAsNonRoot {
+	// 	return nil
+	// }
+	//
+	// if effectiveSc.RunAsUser != nil {
+	// 	if *effectiveSc.RunAsUser == 0 {
+	// 		return fmt.Errorf("container's runAsUser breaks non-root policy")
+	// 	}
+	// 	return nil
+	// }
+	//
+	// if uid == 0 {
+	// 	return fmt.Errorf("container has runAsNonRoot and image will run as root")
+	// }
 
 	return nil
 }

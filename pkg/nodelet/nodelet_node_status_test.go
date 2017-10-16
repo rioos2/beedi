@@ -30,7 +30,7 @@ import (
 	core "k8s.io/client-go/testing"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"

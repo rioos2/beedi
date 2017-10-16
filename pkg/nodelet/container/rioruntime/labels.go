@@ -23,7 +23,7 @@ import (
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
 	riotypes "k8s.io/apimachinery/pkg/types"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
@@ -89,50 +89,71 @@ func newPodLabels(pod *v1.Pod) map[string]string {
 }
 
 // newPodAnnotations creates pod annotations from v1.Pod.
-func newPodAnnotations(pod *v1.Pod) map[string]string {
-	return pod.Annotations
+func newPodAnnotations(assembly *v1.Pod) map[string]string {
+	return assembly.Annotations
 }
 
-// newContainerLabels creates container labels from v1.Container and v1.Pod.
-func newContainerLabels(container *v1.Container, pod *v1.Pod) map[string]string {
+// newPodLabels creates pod labels from v1.Pod.
+func newAssemblyLabels(pod *v1.Assembly) map[string]string {
 	labels := map[string]string{}
+
+	// Get labels from v1.Pod
+	for k, v := range pod.Labels {
+		labels[k] = v
+	}
+
 	labels[types.RioosPodNameLabel] = pod.Name
 	labels[types.RioosPodNamespaceLabel] = pod.Namespace
 	labels[types.RioosPodUIDLabel] = string(pod.UID)
+
+	return labels
+}
+
+// newPodAnnotations creates pod annotations from v1.Pod.
+func newAssemblyAnnotations(assembly *v1.Assembly) map[string]string {
+	return assembly.Annotations
+}
+
+// newContainerLabels creates container labels from v1.Container and v1.Pod.
+func newContainerLabels(container *v1.Container, assembly *v1.Assembly) map[string]string {
+	labels := map[string]string{}
+	labels[types.RioosPodNameLabel] = assembly.Name
+	labels[types.RioosPodNamespaceLabel] = assembly.Namespace
+	labels[types.RioosPodUIDLabel] = string(assembly.UID)
 	labels[types.RioosContainerNameLabel] = container.Name
 
 	return labels
 }
 
 // newContainerAnnotations creates container annotations from v1.Container and v1.Pod.
-func newContainerAnnotations(container *v1.Container, pod *v1.Pod, restartCount int) map[string]string {
+func newContainerAnnotations(container *v1.Container, assembly *v1.Assembly, restartCount int) map[string]string {
 	annotations := map[string]string{}
 	annotations[containerHashLabel] = strconv.FormatUint(riocontainer.HashContainer(container), 16)
 	annotations[containerRestartCountLabel] = strconv.Itoa(restartCount)
 	annotations[containerTerminationMessagePathLabel] = container.TerminationMessagePath
 	annotations[containerTerminationMessagePolicyLabel] = string(container.TerminationMessagePolicy)
 
-	if pod.DeletionGracePeriodSeconds != nil {
-		annotations[podDeletionGracePeriodLabel] = strconv.FormatInt(*pod.DeletionGracePeriodSeconds, 10)
-	}
-	if pod.Spec.TerminationGracePeriodSeconds != nil {
-		annotations[podTerminationGracePeriodLabel] = strconv.FormatInt(*pod.Spec.TerminationGracePeriodSeconds, 10)
-	}
-
-	if container.Lifecycle != nil && container.Lifecycle.PreStop != nil {
-		// Using json enconding so that the PreStop handler object is readable after writing as a label
-		rawPreStop, err := json.Marshal(container.Lifecycle.PreStop)
-		if err != nil {
-			glog.Errorf("Unable to marshal lifecycle PreStop handler for container %q of pod %q: %v", container.Name, format.Pod(pod), err)
-		} else {
-			annotations[containerPreStopHandlerLabel] = string(rawPreStop)
-		}
-	}
+	// if pod.DeletionGracePeriodSeconds != nil {
+	// 	annotations[podDeletionGracePeriodLabel] = strconv.FormatInt(*pod.DeletionGracePeriodSeconds, 10)
+	// }
+	// if pod.Spec.TerminationGracePeriodSeconds != nil {
+	// 	annotations[podTerminationGracePeriodLabel] = strconv.FormatInt(*pod.Spec.TerminationGracePeriodSeconds, 10)
+	// }
+	//
+	// if container.Lifecycle != nil && container.Lifecycle.PreStop != nil {
+	// 	// Using json enconding so that the PreStop handler object is readable after writing as a label
+	// 	rawPreStop, err := json.Marshal(container.Lifecycle.PreStop)
+	// 	if err != nil {
+	// 		glog.Errorf("Unable to marshal lifecycle PreStop handler for container %q of pod %q: %v", container.Name, format.Pod(pod), err)
+	// 	} else {
+	// 		annotations[containerPreStopHandlerLabel] = string(rawPreStop)
+	// 	}
+	// }
 
 	if len(container.Ports) > 0 {
 		rawContainerPorts, err := json.Marshal(container.Ports)
 		if err != nil {
-			glog.Errorf("Unable to marshal container ports for container %q for pod %q: %v", container.Name, format.Pod(pod), err)
+			glog.Errorf("Unable to marshal container ports for container %q for pod %q: %v", container.Name, format.Assembly(assembly), err)
 		} else {
 			annotations[containerPortsLabel] = string(rawContainerPorts)
 		}

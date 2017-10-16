@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"path"
 
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // This file implements the functions that are needed for backward

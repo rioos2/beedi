@@ -12,8 +12,8 @@ import (
 
 	"k8s.io/api/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/container/container/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 )
 
 // TestRemoveContainer tests removing the container and its corresponding container logs.

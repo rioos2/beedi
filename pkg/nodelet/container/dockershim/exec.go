@@ -28,7 +28,7 @@ import (
 	"github.com/golang/glog"
 
 	"k8s.io/client-go/tools/remotecommand"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"

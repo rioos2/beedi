@@ -9,8 +9,43 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
+	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
 	// "fmt"
 )
+
+type HorizontalLister interface {
+	List(selector labels.Selector) (ret []*v2.HorizontalPodAutoscaler, err error)
+	Get(name string) (*v2.HorizontalPodAutoscaler, error)
+}
+
+type horizontalLister struct {
+	indexer cache.Indexer
+}
+
+func NewHorizontalLister(indexer cache.Indexer) HorizontalLister {
+	return &horizontalLister{indexer: indexer}
+}
+
+func (s *horizontalLister) List(selector labels.Selector) (ret []*v2.HorizontalPodAutoscaler, err error) {
+	 err = cache.ListAll(s.indexer, selector, func(m interface{}) {
+		ret = append(ret, m.(*v2.HorizontalPodAutoscaler))
+	})
+	return ret, err
+}
+
+// Get retrieves the Assembly from the index for a given name.
+func (s *horizontalLister) Get(name string) (*v2.HorizontalPodAutoscaler, error) {
+	key := &v2.HorizontalPodAutoscaler{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
+	obj, exists, err := s.indexer.Get(key)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, errors.NewNotFound(v2.Resource("horizontalscaling"), name)
+	}
+	return obj.(*v2.HorizontalPodAutoscaler), nil
+}
 
 // HorizontalPodAutoscalerLister helps list HorizontalPodAutoscalers.
 type HorizontalPodAutoscalerLister interface {

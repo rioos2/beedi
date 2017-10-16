@@ -26,6 +26,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	// "github.com/golang/glog"
+	// pp "gitlab.com/rioos/beedi/pkg/beautify"
+	// "fmt"
 )
 
 // NewSourceApiserver creates a config source that watches and pulls from the apiserver.

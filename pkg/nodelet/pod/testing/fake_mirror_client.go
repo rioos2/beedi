@@ -21,8 +21,8 @@ import (
 
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/sets"
-	// nodecontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	// nodecontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 type FakeMirrorClient struct {

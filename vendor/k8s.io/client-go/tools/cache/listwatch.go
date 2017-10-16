@@ -66,6 +66,7 @@ func NewListWatchFromClient(c Getter, resource string, namespace string, fieldSe
 			FieldsSelectorParam(fieldSelector).
 			Do().
 			Get()
+			glog.V(4).Infof("**********NewListWatchFromClient*******listFunc******************************** %v : %v",obj,err)
 		return obj, err
 	}
 	watchFunc := func(options metav1.ListOptions) (watch.Interface, error) {

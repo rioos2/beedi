@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"strings"
 
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // containerID defines the ID of rkt containers, it will

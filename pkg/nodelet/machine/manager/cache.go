@@ -7,9 +7,10 @@ import (
 	"time"
    "fmt"
 	"k8s.io/apimachinery/pkg/types"
+ 	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
-// Cache stores the AssemblyStatus for the assemblys. It represents *all* the visible
+// Cache stores the runtime.AssemblyStatus for the assemblys. It represents *all* the visible
 // assemblys/containers in the container runtime. All cache entries are at least as
 // new or newer than the global timestamp (set by UpdateTime()), while
 // individual entries may be slightly newer than the global timestamp. If a assembly
@@ -21,18 +22,18 @@ import (
 // populating the cache is expected to call Delete() to explicitly free the
 // cache entries.
 type Cache interface {
-	Get(types.UID) (*AssemblyStatus, error)
-	Set(types.UID, *AssemblyStatus, error, time.Time)
+	Get(types.UID) (*runtime.AssemblyStatus, error)
+	Set(types.UID, *runtime.AssemblyStatus, error, time.Time)
 	// GetNewerThan is a blocking call that only returns the status
 	// when it is newer than the given time.
-	GetNewerThan(types.UID, time.Time) (*AssemblyStatus, error)
+	GetNewerThan(types.UID, time.Time) (*runtime.AssemblyStatus, error)
 	Delete(types.UID)
 	UpdateTime(time.Time)
 }
 
 type data struct {
 	// Status of the assembly.
-	status *AssemblyStatus
+	status *runtime.AssemblyStatus
 	// Error got when trying to inspect the assembly.
 	err error
 	// Time when the data was last modified.
@@ -64,24 +65,24 @@ func NewCache() Cache {
 	return &cache{assemblys: map[types.UID]*data{}, subscribers: map[types.UID][]*subRecord{}}
 }
 
-// Get returns the AssemblyStatus for the assembly; callers are expected not to
+// Get returns the runtime.AssemblyStatus for the assembly; callers are expected not to
 // modify the objects returned.
-func (c *cache) Get(id types.UID) (*AssemblyStatus, error) {
+func (c *cache) Get(id types.UID) (*runtime.AssemblyStatus, error) {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	d := c.get(id)
 	return d.status, d.err
 }
 
-func (c *cache) GetNewerThan(id types.UID, minTime time.Time) (*AssemblyStatus, error) {
+func (c *cache) GetNewerThan(id types.UID, minTime time.Time) (*runtime.AssemblyStatus, error) {
 	fmt.Println(":::::::::::::::::::::::GetNewerThan::::::::::::::")
 	ch := c.subscribe(id, minTime)
 	d := <-ch
 	return d.status, d.err
 }
 
-// Set sets the AssemblyStatus for the assembly.
-func (c *cache) Set(id types.UID, status *AssemblyStatus, err error, timestamp time.Time) {
+// Set sets the runtime.AssemblyStatus for the assembly.
+func (c *cache) Set(id types.UID, status *runtime.AssemblyStatus, err error, timestamp time.Time) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	defer c.notify(id, timestamp)
@@ -108,7 +109,7 @@ func (c *cache) UpdateTime(timestamp time.Time) {
 }
 
 func makeDefaultData(id types.UID) *data {
-	return &data{status: &AssemblyStatus{ID: id}, err: nil}
+	return &data{status: &runtime.AssemblyStatus{ID: id}, err: nil}
 }
 
 func (c *cache) get(id types.UID) *data {
@@ -119,7 +120,7 @@ func (c *cache) get(id types.UID) *data {
 		// regarding the assembly last time we queried the container runtime.
 		// What this *really* means is that there are no visible assembly/containers
 		// associated with this assembly. Simply return an default (mostly empty)
-		// AssemblyStatus to reflect this.
+		// runtime.AssemblyStatus to reflect this.
 		return makeDefaultData(id)
 	}
 	return d

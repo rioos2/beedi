@@ -31,7 +31,7 @@ import (
 	// k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	// "gitlab.com/rioos/beedi/pkg/api/validation"
-	// riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	// riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
   // riovirt "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/events"

@@ -65,7 +65,7 @@ func (sps *StoragePoolServer) registerWithApiServer() {
 			glog.Infof("Attempting to register storage Server %s:%s", storage.HostIP)
 			id, registered := sps.tryRegisterWithApiServer(storage)
 			if registered && id != "" {
-				glog.Infof("Successfully registered node %s", storage.HostIP)
+				glog.Infof("Successfully registered node %s    %s", storage.HostIP, id)
 				sps.registrationCompleted = true
 				sps.apiStorageConnectorId = id
 				RioApiStorageConnectorID = id

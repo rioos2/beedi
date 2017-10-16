@@ -26,7 +26,7 @@ import (
 	riotypes "k8s.io/apimachinery/pkg/types"
 	stats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
