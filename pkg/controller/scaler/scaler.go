@@ -293,6 +293,7 @@ func (a *HorizontalController) computeReplicasForMetrics(hpa *autoscalingv2.Hori
 				// doScaleUp = false
 				MaxTargetValue,_ := strconv.ParseInt(metricSpec.Resource.MaxTargetValue, 10, 64)
 				doScaleUp, currentUtilization, rawProposal, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, hpa.Namespace, hpa.Id)
+				glog.Infof("CurrentUtilization is :%v", currentUtilization)
 				if err != nil {
 					a.eventRecorder.Event(hpa, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error())
 					// setCondition(hpa, autoscalingv2.ScalingActive, v1.ConditionFalse, "FailedGetResourceMetric", "the HPA was unable to compute the replica count: %v", err)
@@ -304,36 +305,6 @@ func (a *HorizontalController) computeReplicasForMetrics(hpa *autoscalingv2.Hori
 					Resource: &autoscalingv2.ResourceMetricStatus{
 						Name:                metricSpec.Resource.Name,
 						CurrentAverageValue: *resource.NewMilliQuantity(rawProposal, resource.DecimalSI),
-					},
-				}
-			} else {
-				// set a default utilization percentage if none is set
-				if metricSpec.Resource.TargetAverageUtilization == 0 {
-					glog.Infof("%v|%#v", currentUtilization,metricNameProposal)
-					errMsg := "invalid resource metric source: neither a utilization target nor a value target was set"
-					a.eventRecorder.Event(hpa, v1.EventTypeWarning, "FailedGetResourceMetric", errMsg)
-					// setCondition(hpa, autoscalingv2.ScalingActive, v1.ConditionFalse, "FailedGetResourceMetric", "the HPA was unable to compute the replica count: %s", errMsg)
-					return false, 0, "", nil, time.Time{}, fmt.Errorf(errMsg)
-				}
-
-				// targetUtilization := *metricSpec.Resource.TargetAverageUtilization
-				targetUtilization := int64(0)
-
-				var percentageProposal int32
-				var rawProposal int64
-				replicaCountProposal, percentageProposal, rawProposal, timestampProposal, err = a.replicaCalc.GetResourceReplicas(currentReplicas, targetUtilization, metricSpec.Resource.Name, hpa.Namespace)
-				if err != nil {
-					a.eventRecorder.Event(hpa, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error())
-					// setCondition(hpa, autoscalingv2.ScalingActive, v1.ConditionFalse, "FailedGetResourceMetric", "the HPA was unable to compute the replica count: %v", err)
-					return false,0, "", nil, time.Time{}, fmt.Errorf("failed to get %s utilization: %v", metricSpec.Resource.Name, err)
-				}
-				metricNameProposal = fmt.Sprintf("%s resource utilization (percentage of request)", metricSpec.Resource.Name)
-				statuses[i] = autoscalingv2.MetricStatus{
-					Type: autoscalingv2.ResourceMetricSourceType,
-					Resource: &autoscalingv2.ResourceMetricStatus{
-						Name: metricSpec.Resource.Name,
-						CurrentAverageUtilization: &percentageProposal,
-						CurrentAverageValue:       *resource.NewMilliQuantity(rawProposal, resource.DecimalSI),
 					},
 				}
 			}
