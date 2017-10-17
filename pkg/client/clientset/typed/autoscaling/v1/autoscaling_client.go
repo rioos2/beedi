@@ -11,7 +11,7 @@ import (
 
 type Autoscalingv1Interface interface {
 	RESTClient() rest.Interface
-	HorizontalPodAutoscalersGetter
+	HorizontalScalersGetter
 	AssemblysmetricsGetter
 }
 

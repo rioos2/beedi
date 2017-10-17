@@ -10,8 +10,8 @@ import (
 
 // Interface provides access to all the informers in this group version.
 type Interface interface {
-	// HorizontalPodAutoscalers returns a HorizontalPodAutoscalerInformer.
-	HorizontalPodAutoscalers() HorizontalPodAutoscalerInformer
+	// HorizontalPodAutoscalers returns a HorizontalScalersInformer.
+	HorizontalPodAutoscalers() HorizontalScalersInformer
 }
 
 type version struct {
@@ -23,7 +23,7 @@ func New(f internalinterfaces.SharedInformerFactory) Interface {
 	return &version{f}
 }
 
-// HorizontalPodAutoscalers returns a HorizontalPodAutoscalerInformer.
-func (v *version) HorizontalPodAutoscalers() HorizontalPodAutoscalerInformer {
+// HorizontalPodAutoscalers returns a HorizontalScalersInformer.
+func (v *version) HorizontalPodAutoscalers() HorizontalScalersInformer {
 	return &horizontalPodAutoscalerInformer{factory: v.SharedInformerFactory}
 }

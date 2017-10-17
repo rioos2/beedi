@@ -365,6 +365,9 @@ type AssemblysmetricList struct {
 	Items    []Item   `json:"items"`
 }
 
+type AssemblyMetricsInfo map[string]int64
+
+
 type Item struct {
 	ID     string `json:"Id"`
 	Name   string `json:"name"`

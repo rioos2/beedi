@@ -34,7 +34,7 @@ import (
 type HorizontalScalerDecideController struct {
 	rioClient clientset.Interface
 	scaleNamespacer extensionsclient.ScalesGetter
-	hsdNamespacer   autoscalingclient.HorizontalPodAutoscalersGetter
+	hsdNamespacer   autoscalingclient.HorizontalScalersGetter
 	eventRecorder record.EventRecorder
 	hsdLister       autoscalinglisters.HorizontalLister
 	hsdListerSynced cache.InformerSynced
@@ -43,8 +43,8 @@ type HorizontalScalerDecideController struct {
 
 func NewHorizontalScalerDeciderController(
 	evtNamespacer v1core.EventsGetter,
-	hsdNamespacer autoscalingclient.HorizontalPodAutoscalersGetter,
-	hpaInformer autoscalinginformers.HorizontalPodAutoscalerInformer,
+	hsdNamespacer autoscalingclient.HorizontalScalersGetter,
+	hpaInformer autoscalinginformers.HorizontalScalersInformer,
 	resyncPeriod time.Duration,
 ) *HorizontalScalerDecideController {
 	broadcaster := record.NewBroadcaster()

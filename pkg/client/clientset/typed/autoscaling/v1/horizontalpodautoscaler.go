@@ -14,9 +14,9 @@ import (
 
 )
 
-// HorizontalPodAutoscalersGetter has a method to return a HorizontalPodAutoscalerInterface.
+// HorizontalScalersGetter has a method to return a HorizontalPodAutoscalerInterface.
 // A group's client should implement this interface.
-type HorizontalPodAutoscalersGetter interface {
+type HorizontalScalersGetter interface {
 	HorizontalPodAutoscalers() HorizontalPodAutoscalerInterface
 }
 

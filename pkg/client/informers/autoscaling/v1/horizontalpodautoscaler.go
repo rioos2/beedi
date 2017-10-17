@@ -16,9 +16,9 @@ import (
 	time "time"
 )
 
-// HorizontalPodAutoscalerInformer provides access to a shared informer and lister for
+// HorizontalScalersInformer provides access to a shared informer and lister for
 // HorizontalPodAutoscalers.
-type HorizontalPodAutoscalerInformer interface {
+type HorizontalScalersInformer interface {
 	Informer() cache.SharedIndexInformer
 	Lister() v2.HorizontalLister
 }
