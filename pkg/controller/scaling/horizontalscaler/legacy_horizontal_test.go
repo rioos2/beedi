@@ -135,14 +135,14 @@ func (tc *legacyTestCase) prepareTestClient(t *testing.T) *fake.Clientset {
 		defer tc.Unlock()
 
 		obj := &autoscalingv2.HorizontalScalerList{
-			Items: []autoscalingv2.HorizontalPodAutoscaler{
+			Items: []autoscalingv2.HorizontalScaler{
 				{
 					ObjectMeta: metav1.ObjectMeta{
 						Name:      hpaName,
 						Namespace: namespace,
 						SelfLink:  "experimental/v1/namespaces/" + namespace + "/horizontalpodautoscalers/" + hpaName,
 					},
-					Spec: autoscalingv2.HorizontalPodAutoscalerSpec{
+					Spec: autoscalingv2.HorizontalScalerSpec{
 						ScaleTargetRef: autoscalingv2.CrossVersionObjectReference{
 							Kind:       tc.resource.kind,
 							Name:       tc.resource.name,
@@ -151,7 +151,7 @@ func (tc *legacyTestCase) prepareTestClient(t *testing.T) *fake.Clientset {
 						MinReplicas: &tc.minReplicas,
 						MaxReplicas: tc.maxReplicas,
 					},
-					Status: autoscalingv2.HorizontalPodAutoscalerStatus{
+					Status: autoscalingv2.HorizontalScalerStatus{
 						CurrentReplicas: tc.initialReplicas,
 						DesiredReplicas: tc.initialReplicas,
 					},
@@ -410,7 +410,7 @@ func (tc *legacyTestCase) prepareTestClient(t *testing.T) *fake.Clientset {
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalPodAutoscaler)
+		obj := action.(core.UpdateAction).GetObject().(*autoscalingv1.HorizontalScaler)
 		assert.Equal(t, namespace, obj.Namespace, "the HPA namespace should be as expected")
 		assert.Equal(t, hpaName, obj.Name, "the HPA name should be as expected")
 		assert.Equal(t, tc.desiredReplicas, obj.Status.DesiredReplicas, "the desired replica count reported in the object status should be as expected")

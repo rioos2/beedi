@@ -55,8 +55,8 @@ type CrossVersionObjectReference struct {
 	APIVersion string
 }
 
-// HorizontalPodAutoscalerSpec describes the desired functionality of the HorizontalScaler.
-type HorizontalPodAutoscalerSpec struct {
+// HorizontalScalerSpec describes the desired functionality of the HorizontalScaler.
+type HorizontalScalerSpec struct {
 	// ScaleTargetRef points to the target resource to scale, and is used to the pods for which metrics
 	// should be collected, as well as to actually change the replica count.
 	ScaleTargetRef string
@@ -325,7 +325,7 @@ type HorizontalScaler struct {
 	// Spec is the specification for the behaviour of the autoscaler.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status.
 	// +optional
-	Spec HorizontalPodAutoscalerSpec
+	Spec HorizontalScalerSpec
 
 	// Status is the current information about the autoscaler.
 	// +optional

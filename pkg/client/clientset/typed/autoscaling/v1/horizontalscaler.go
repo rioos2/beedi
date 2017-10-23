@@ -31,7 +31,7 @@ type HorizontalScalerInterface interface {
 	List(opts v1.ListOptions) (*v2.HorizontalScalerList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error)
-	HorizontalPodAutoscalerExpansion
+	HorizontalScalerExpansion
 }
 
 // horizontalScalers implements HorizontalScalerInterface
@@ -40,33 +40,33 @@ type horizontalScalers struct {
 	ns     string
 }
 
-// newHorizontalPodAutoscalers returns a HorizontalScalers
+// newHorizontalScalers returns a HorizontalScalers
 func newHorizontalScalers(c *Autoscalingv1Client) *horizontalScalers {
 	return &horizontalScalers{
 		client: c.RESTClient(),
 	}
 }
 
-// Create takes the representation of a horizontalPodAutoscaler and creates it.  Returns the server's representation of the horizontalPodAutoscaler, and an error, if there is any.
-func (c *horizontalScalers) Create(horizontalPodAutoscaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
+// Create takes the representation of a horizontalScaler and creates it.  Returns the server's representation of the horizontalScaler, and an error, if there is any.
+func (c *horizontalScalers) Create(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
 	result = &v2.HorizontalScaler{}
 	err = c.client.Post().
 		Namespace(c.ns).
 		Resource("horizontalscaling").
-		Body(horizontalPodAutoscaler).
+		Body(horizontalScaler).
 		Do().
 		Into(result)
 	return
 }
 
-// Update takes the representation of a horizontalPodAutoscaler and updates it. Returns the server's representation of the horizontalPodAutoscaler, and an error, if there is any.
-func (c *horizontalScalers) Update(horizontalPodAutoscaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
+// Update takes the representation of a horizontalScaler and updates it. Returns the server's representation of the horizontalScaler, and an error, if there is any.
+func (c *horizontalScalers) Update(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
 	result = &v2.HorizontalScaler{}
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("horizontalscaling").
-		Name(horizontalPodAutoscaler.Id).
-		Body(horizontalPodAutoscaler).
+		Name(horizontalScaler.Id).
+		Body(horizontalScaler).
 		Do().
 		Into(result)
 	return
@@ -75,19 +75,19 @@ func (c *horizontalScalers) Update(horizontalPodAutoscaler *v2.HorizontalScaler)
 // UpdateStatus was generated because the type contains a Status member.
 // Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
 
-func (c *horizontalScalers) UpdateStatus(horizontalPodAutoscaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
+func (c *horizontalScalers) UpdateStatus(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
 	result = &v2.HorizontalScaler{}
 	err = c.client.Put().
 		Resource("horizontalscaling").
-		Name(horizontalPodAutoscaler.Id).
+		Name(horizontalScaler.Id).
 		SubResource("status").
-		Body(horizontalPodAutoscaler).
+		Body(horizontalScaler).
 		Do().
 		Into(result)
 	return
 }
 
-// Delete takes name of the horizontalPodAutoscaler and deletes it. Returns an error if one occurs.
+// Delete takes name of the horizontalScaler and deletes it. Returns an error if one occurs.
 func (c *horizontalScalers) Delete(name string, options *v1.DeleteOptions) error {
 	return c.client.Delete().
 		Namespace(c.ns).
@@ -109,7 +109,7 @@ func (c *horizontalScalers) DeleteCollection(options *v1.DeleteOptions, listOpti
 		Error()
 }
 
-// Get takes name of the horizontalPodAutoscaler, and returns the corresponding horizontalPodAutoscaler object, and an error if there is any.
+// Get takes name of the horizontalScaler, and returns the corresponding horizontalScaler object, and an error if there is any.
 func (c *horizontalScalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalScaler, err error) {
 	result = &v2.HorizontalScaler{}
 	err = c.client.Get().
@@ -140,7 +140,7 @@ func fakeResult() *v2.HorizontalScaler {
 		ScaleType:          "AUTOHS",
 		RepresentationSkew: "ACTIVE",
 		State:              "",
-		Spec: v2.HorizontalPodAutoscalerSpec{
+		Spec: v2.HorizontalScalerSpec{
 			// ScaleTargetRef: "ASM001",
 			ScaleTargetRef: v2.CrossVersionObjectReference{
 				Kind:       "ReplicationController",
@@ -186,7 +186,7 @@ func fakeResult() *v2.HorizontalScaler {
 				},
 			},
 		},
-		Status: v2.HorizontalPodAutoscalerStatus{
+		Status: v2.HorizontalScalerStatus{
 			LastScaleTime:   "",
 			CurrentReplicas: 1,
 			DesiredReplicas: 1,
@@ -231,7 +231,7 @@ func fakeListResult() *v2.HorizontalScalerList {
 				ScaleType:          "AUTOHS",
 				RepresentationSkew: "ACTIVE",
 				State:              "",
-				Spec: v2.HorizontalPodAutoscalerSpec{
+				Spec: v2.HorizontalScalerSpec{
 					// ScaleTargetRef: "ASM001",
 					ScaleTargetRef: v2.CrossVersionObjectReference{
 						Kind:       "ReplicationController",
@@ -277,7 +277,7 @@ func fakeListResult() *v2.HorizontalScalerList {
 						},
 					},
 				},
-				Status: v2.HorizontalPodAutoscalerStatus{
+				Status: v2.HorizontalScalerStatus{
 					LastScaleTime:   "",
 					CurrentReplicas: 1,
 					DesiredReplicas: 1,
@@ -299,7 +299,7 @@ func (c *horizontalScalers) Watch(opts v1.ListOptions) (watch.Interface, error) 
 		Watch()
 }
 
-// Patch applies the patch and returns the patched horizontalPodAutoscaler.
+// Patch applies the patch and returns the patched horizontalScaler.
 func (c *horizontalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error) {
 	result = &v2.HorizontalScaler{}
 	err = c.client.Patch(pt).

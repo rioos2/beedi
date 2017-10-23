@@ -605,7 +605,7 @@ func batchFuncs(t apitesting.TestingCommon) []interface{} {
 
 func autoscalingFuncs(t apitesting.TestingCommon) []interface{} {
 	return []interface{}{
-		func(s *autoscaling.HorizontalPodAutoscalerSpec, c fuzz.Continue) {
+		func(s *autoscaling.HorizontalScalerSpec, c fuzz.Continue) {
 			c.FuzzNoCustom(s) // fuzz self without calling this function again
 			minReplicas := int32(c.Rand.Int31())
 			s.MinReplicas = &minReplicas
@@ -636,7 +636,7 @@ func autoscalingFuncs(t apitesting.TestingCommon) []interface{} {
 				},
 			}
 		},
-		func(s *autoscaling.HorizontalPodAutoscalerStatus, c fuzz.Continue) {
+		func(s *autoscaling.HorizontalScalerStatus, c fuzz.Continue) {
 			c.FuzzNoCustom(s) // fuzz self without calling this function again
 			randomQuantity := func() resource.Quantity {
 				var q resource.Quantity

@@ -17,17 +17,17 @@ import (
 )
 
 // HorizontalScalersInformer provides access to a shared informer and lister for
-// HorizontalPodAutoscalers.
+// HorizontalScalers.
 type HorizontalScalersInformer interface {
 	Informer() cache.SharedIndexInformer
 	Lister() v2.HorizontalLister
 }
 
-type horizontalPodAutoscalerInformer struct {
+type horizontalScalerInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
-func newHorizontalPodAutoscalerInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+func newHorizontalScalerInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options v1.ListOptions) (runtime.Object, error) {
@@ -45,10 +45,10 @@ func newHorizontalPodAutoscalerInformer(client clientset.Interface, resyncPeriod
 	return sharedIndexInformer
 }
 
-func (f *horizontalPodAutoscalerInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&autoscaling_v2.HorizontalScaler{}, newHorizontalPodAutoscalerInformer)
+func (f *horizontalScalerInformer) Informer() cache.SharedIndexInformer {
+	return f.factory.InformerFor(&autoscaling_v2.HorizontalScaler{}, newHorizontalScalerInformer)
 }
 
-func (f *horizontalPodAutoscalerInformer) Lister() v2.HorizontalLister {
+func (f *horizontalScalerInformer) Lister() v2.HorizontalLister {
 	return v2.NewHorizontalLister(f.Informer().GetIndexer())
 }

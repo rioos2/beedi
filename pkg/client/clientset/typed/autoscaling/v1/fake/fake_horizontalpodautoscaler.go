@@ -12,71 +12,71 @@ import (
 	testing "k8s.io/client-go/testing"
 )
 
-// FakeHorizontalPodAutoscalers implements HorizontalPodAutoscalerInterface
-type FakeHorizontalPodAutoscalers struct {
+// FakeHorizontalScalers implements HorizontalScalerInterface
+type FakeHorizontalScalers struct {
 	Fake *FakeAutoscalingv1
 	ns   string
 }
 
 var horizontalpodautoscalersResource = schema.GroupVersionResource{Group: "autoscaling", Version: "v1", Resource: "horizontalpodautoscalers"}
 
-var horizontalpodautoscalersKind = schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "HorizontalPodAutoscaler"}
+var horizontalpodautoscalersKind = schema.GroupVersionKind{Group: "autoscaling", Version: "v1", Kind: "HorizontalScaler"}
 
-func (c *FakeHorizontalPodAutoscalers) Create(horizontalPodAutoscaler *v2.HorizontalPodAutoscaler) (result *v2.HorizontalPodAutoscaler, err error) {
+func (c *FakeHorizontalScalers) Create(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewCreateAction(horizontalpodautoscalersResource, c.ns, horizontalPodAutoscaler), &v2.HorizontalPodAutoscaler{})
+		Invokes(testing.NewCreateAction(horizontalpodautoscalersResource, c.ns, horizontalScaler), &v2.HorizontalScaler{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalPodAutoscaler), err
+	return obj.(*v2.HorizontalScaler), err
 }
 
-func (c *FakeHorizontalPodAutoscalers) Update(horizontalPodAutoscaler *v2.HorizontalPodAutoscaler) (result *v2.HorizontalPodAutoscaler, err error) {
+func (c *FakeHorizontalScalers) Update(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateAction(horizontalpodautoscalersResource, c.ns, horizontalPodAutoscaler), &v2.HorizontalPodAutoscaler{})
+		Invokes(testing.NewUpdateAction(horizontalpodautoscalersResource, c.ns, horizontalScaler), &v2.HorizontalScaler{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalPodAutoscaler), err
+	return obj.(*v2.HorizontalScaler), err
 }
 
-func (c *FakeHorizontalPodAutoscalers) UpdateStatus(horizontalPodAutoscaler *v2.HorizontalPodAutoscaler) (*v2.HorizontalPodAutoscaler, error) {
+func (c *FakeHorizontalScalers) UpdateStatus(horizontalScaler *v2.HorizontalScaler) (*v2.HorizontalScaler, error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewUpdateSubresourceAction(horizontalpodautoscalersResource, "status", c.ns, horizontalPodAutoscaler), &v2.HorizontalPodAutoscaler{})
+		Invokes(testing.NewUpdateSubresourceAction(horizontalpodautoscalersResource, "status", c.ns, horizontalScaler), &v2.HorizontalScaler{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalPodAutoscaler), err
+	return obj.(*v2.HorizontalScaler), err
 }
 
-func (c *FakeHorizontalPodAutoscalers) Delete(name string, options *v1.DeleteOptions) error {
+func (c *FakeHorizontalScalers) Delete(name string, options *v1.DeleteOptions) error {
 	_, err := c.Fake.
-		Invokes(testing.NewDeleteAction(horizontalpodautoscalersResource, c.ns, name), &v2.HorizontalPodAutoscaler{})
+		Invokes(testing.NewDeleteAction(horizontalpodautoscalersResource, c.ns, name), &v2.HorizontalScaler{})
 
 	return err
 }
 
-func (c *FakeHorizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
+func (c *FakeHorizontalScalers) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
 	action := testing.NewDeleteCollectionAction(horizontalpodautoscalersResource, c.ns, listOptions)
 
 	_, err := c.Fake.Invokes(action, &v2.HorizontalScalerList{})
 	return err
 }
 
-func (c *FakeHorizontalPodAutoscalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalPodAutoscaler, err error) {
+func (c *FakeHorizontalScalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalScaler, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewGetAction(horizontalpodautoscalersResource, c.ns, name), &v2.HorizontalPodAutoscaler{})
+		Invokes(testing.NewGetAction(horizontalpodautoscalersResource, c.ns, name), &v2.HorizontalScaler{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalPodAutoscaler), err
+	return obj.(*v2.HorizontalScaler), err
 }
 
-func (c *FakeHorizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalScalerList, err error) {
+func (c *FakeHorizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalerList, err error) {
 	/*obj, err := c.Fake.
 		Invokes(testing.NewListAction(horizontalpodautoscalersResource, horizontalpodautoscalersKind, c.ns, opts), &v2.HorizontalScalerList{})
 
@@ -98,19 +98,19 @@ func (c *FakeHorizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Hor
 }
 
 // Watch returns a watch.Interface that watches the requested horizontalScalers.
-func (c *FakeHorizontalPodAutoscalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
+func (c *FakeHorizontalScalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
 		InvokesWatch(testing.NewWatchAction(horizontalpodautoscalersResource, c.ns, opts))
 
 }
 
-// Patch applies the patch and returns the patched horizontalPodAutoscaler.
-func (c *FakeHorizontalPodAutoscalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalPodAutoscaler, err error) {
+// Patch applies the patch and returns the patched horizontalScaler.
+func (c *FakeHorizontalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewPatchSubresourceAction(horizontalpodautoscalersResource, c.ns, name, data, subresources...), &v2.HorizontalPodAutoscaler{})
+		Invokes(testing.NewPatchSubresourceAction(horizontalpodautoscalersResource, c.ns, name, data, subresources...), &v2.HorizontalScaler{})
 
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v2.HorizontalPodAutoscaler), err
+	return obj.(*v2.HorizontalScaler), err
 }

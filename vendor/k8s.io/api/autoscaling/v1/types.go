@@ -19,8 +19,8 @@ type CrossVersionObjectReference struct {
 	APIVersion string `json:"api_version,omitempty" protobuf:"bytes,3,opt,name=api_version"`
 }
 
-// HorizontalPodAutoscalerSpec describes the desired functionality of the HorizontalScaler.
-type HorizontalPodAutoscalerSpec struct {
+// HorizontalScalerSpec describes the desired functionality of the HorizontalScaler.
+type HorizontalScalerSpec struct {
 	// scaleTargetRef points to the target resource to scale, and is used to the pods for which metrics
 	// should be collected, as well as to actually change the replica count.
 	ScaleTargetRef string `json:"scale_target_ref"`
@@ -297,12 +297,12 @@ type HorizontalScaler struct {
 
 	State string `json:"state,omitempty"`
 
-	Metadata HorizontalPodAutoscalerJsonPairs `json:"metadata,omitempty"`
+	Metadata HorizontalScalerJsonPairs `json:"metadata,omitempty"`
 
 	// spec is the specification for the behaviour of the autoscaler.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status.
 	// +optional
-	Spec HorizontalPodAutoscalerSpec `json:"spec,omitempty"`
+	Spec HorizontalScalerSpec `json:"spec,omitempty"`
 
 	CreatedAt string `json:"created_at,omitempty"`
 
@@ -313,9 +313,9 @@ type HorizontalScaler struct {
 	Status HorizontalScalerStatus `json:"status,omitempty"`
 }
 
-type HorizontalPodAutoscalerJsonPairs []HorizontalPodAutoscalerJsonPair
+type HorizontalScalerJsonPairs []HorizontalScalerJsonPair
 
-type HorizontalPodAutoscalerJsonPair struct {
+type HorizontalScalerJsonPair struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }

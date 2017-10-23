@@ -2,6 +2,6 @@
 
 package v1
 
-type HorizontalPodAutoscalerExpansion interface{}
+type HorizontalScalerExpansion interface{}
 
 type AssemblysmetricExpansion interface{}
