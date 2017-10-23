@@ -232,8 +232,8 @@ type VolumeHost interface {
 	// directory might not actually exist on disk yet.
 	GetPodPluginDir(podUID types.UID, pluginName string) string
 
-	// GetRioClient returns a client interface
-	GetRioClient() clientset.Interface
+	// GetAranClient returns a client interface
+	GetAranClient() clientset.Interface
 
 	// NewWrapperMounter finds an appropriate plugin with which to handle
 	// the provided spec.  This is used to implement volume plugins which

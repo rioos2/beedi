@@ -91,7 +91,7 @@ func NewNodeletServer() *NodeletServer {
 	componentconfig.SetDefaults_NodeletConfiguration(&config)
 	return &NodeletServer{
 		NodeletFlags: NodeletFlags{
-			RioConfig:              flag.NewStringFlag("/var/lib/nodelet/rioconfig.conf"),
+			RioConfig:              flag.NewStringFlag("/var/lib/rioos/nodelet/rioconfig.conf"),
 			RequireRioConfig:       false,
       StorageNode:  					false,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
@@ -129,7 +129,7 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 		"The client certificate and key file will be stored in the directory pointed by --cert-dir.")
 
 	// DEPRECATED: Remove these flags at the beginning of 1.5.
-	fs.StringSliceVar(&f.APIServerList, "api-servers", []string{}, "List of RioOS API servers for publishing events, and reading pods and services. (ip:port), comma separated.")
+	fs.StringSliceVar(&f.APIServerList, "api-servers", []string{}, "List of RioOS API servers for publishing events, and reading assemblys and services. (ip:port), comma separated.")
 	fs.MarkDeprecated("api-servers", "Use --rioconfig instead. Will be removed in a future version.")
 
 	fs.BoolVar(&f.ReallyCrashForTesting, "really-crash-for-testing", f.ReallyCrashForTesting, "If true, when panics occur crash. Intended for testing.")

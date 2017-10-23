@@ -348,26 +348,17 @@ type AssemblyFactory struct {
 
 	ExternalManagementResource []string `json:"external_management_resource"`
 
-	// ComponentCollection *ComponentCollection `json:"component_collection"`
 	ComponentCollection map[string]string `json:"component_collection,omitempty"`
-
-	//ComponentCollectionAssemblyFactory *ComponentCollectionAssemblyFactory `json:"component_collection"`
 
 	Plan *Plan `json:"plan_data,omitempty"`
 
 	PlanUri string `json:"plan"`
-
-	// Plan *Plan `json:"plan,omitempty"`
 
 	Affinity *Affinity `json:"affinity"`
 
 	Status *AssemblyFactoryStatus `json:"status"`
 
 	OperationSettings *OperationSettings `json:"opssettings"`
-
-	//UpdatedAt metav1.Time `json:"updated_at,omitempty"`
-
-	//CreatedAt metav1.Time `json:"created_at,omitempty"`
 
 	UpdatedAt string `json:"updated_at"`
 
@@ -384,17 +375,8 @@ type AssemblyFactoryStatus struct {
 type AssemblyFactoryCondition struct {
 	Type AssemblyFactoryConditionType `json:"condition_type"`
 
-	//ReadyReplicas int32                `json:"phase,omitempty"`
-
-	//AvailableReplicas int32       `json:"phase,omitempty"`
-
 	Status ConditionStatus `json:"status"`
-	// +optional
-	//LastProbeTime metav1.Time  `json:"phase,omitempty"`
-	// +optional
-	//LastTransitionTime metav1.Time  `json:"lastTransitionTime,omitempty"`
 
-	// +optional
 	LastProbeTime string `json:"last_probe_time"`
 	// +optional
 	LastTransitionTime string `json:"last_transition_time"`
@@ -428,28 +410,6 @@ type PlanService struct {
 	Description     string            `json:"description,omitempty"`
 	Href            string            `json:"href,omitempty"`
 	Characteristics map[string]string `json:"characteristics,omitempty"`
-}
-
-type Characteristic struct {
-	Type  CharacteristicType `json:"service_type,omitempty"`
-	Value string             `json:"value,omitempty"`
-}
-
-type CharacteristicType string
-
-const (
-	PlanProviderName CharacteristicType = "org.megam.vm::provided_by"
-	PlanVersion      CharacteristicType = "org.megam.vm::version"
-)
-
-type ComponentCollection struct {
-	Flavor   *Flavor   `json:"flavor,omitempty"`
-	Networks *Networks `json:"network,omitempty"`
-}
-
-type ComponentCollectionAssemblyFactory struct {
-	Flavor   string `json:"flavor"`
-	Networks string `json:"network"`
 }
 
 type Networks struct {
@@ -502,7 +462,7 @@ const (
 
 type AssemblyStatus struct {
 	InstanceID string              `json:"instance_id,omitempty"`
-	AssemblyIP string  `json:"-"`
+	AssemblyIP string              `json:"-"`
 	Phase      AssemblyPhase       `json:"phase"`
 	Message    string              `json:"message"`
 	Reason     string              `json:"reason"`

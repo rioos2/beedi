@@ -9,6 +9,11 @@ import (
 const (
   DefaultImageName = "rioos_2.0"
   VERSION_TYPE = "org.megam.vm::version"
+  CONTAINER_HOST_PORT = "http.host.port"
+  CONTAINER_PORT = "http.container.port"
+  PlanProviderName  = "org.megam.vm::provided_by"
+  PlanVersion      = "org.megam.vm::version"
+  CONTAINER_IMAGE = "rioos.container.image"
 )
 
 // Returns the CPU limit if specified.
@@ -86,6 +91,14 @@ func (asm *Assembly) IsStorageReady() bool {
   return true
 }
 
+func (asm *Assembly) ContainerImageName() string {
+  af := asm.getFactory()
+  if af != nil {
+   return af.containerImageName()
+  }
+  return ""
+}
+
 func (af *AssemblyFactory) Region() string {
     if af.Properties != nil  {
       return af.Properties.Region
@@ -128,6 +141,21 @@ func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
 	ac.Status.Conditions = copyCond
 }
 
+func (asm *Assembly) HostPort() string {
+  af := asm.getFactory()
+  if af != nil {
+   return af.HostPort()
+  }
+ return ""
+}
+
+func (asm *Assembly) ContainerPort() string {
+  af := asm.getFactory()
+  if af != nil {
+   return af.ContainerPort()
+  }
+  return ""
+}
 
 
 func (af *AssemblyFactory) Domain() string {
@@ -135,6 +163,10 @@ func (af *AssemblyFactory) Domain() string {
       return "." + af.Properties.Domain
     }
   return ""
+}
+
+func (af *AssemblyFactory) containerImageName() string {
+  return af.ComponentCollection[CONTAINER_IMAGE]
 }
 
 func (af *AssemblyFactory) Storage() string {
@@ -158,7 +190,7 @@ func (af *AssemblyFactory) isContainer() bool {
 
 func (af *AssemblyFactory) ImageName() string {
   /*MEGAM*/
-   /*var image,version string
+   var image,version string
     if af.Plan != nil && af.Plan.Name != "" {
        im := strings.Split(af.Plan.Name, "_")
        image =  im[len(im)-1]
@@ -166,29 +198,50 @@ func (af *AssemblyFactory) ImageName() string {
     version = af.Version()
     if image != "" {
       return image + version
-    }*/
+    }
   return DefaultImageName
 }
 
 func (af *AssemblyFactory) Version() string {
   /*MEGAM*/
-   /*var vers string
+   var vers string
     if af.Plan != nil && len(af.Plan.Services) > 0 {
        vers = af.Plan.Match(PlanVersion)
     }
     if vers != "" {
       return "_" + vers
-    }*/
+    }
   return ""
 }
 
-func (p *Plan) Match(key CharacteristicType) string {
-  /*for _, s := range p.Services {
-    for _, c := range s.Characteristics {
-       if c.Type == key {
-         return c.Value
-       }
+func (af *AssemblyFactory) isServicesEmpty() bool {
+  if  af.Plan != nil && len(af.Plan.Services) > 0 {
+    return false
+  }
+  return true
+}
+
+func (af *AssemblyFactory) HostPort() string {
+  if !af.isServicesEmpty() {
+    return af.Plan.Match(CONTAINER_HOST_PORT)
+  }
+  return ""
+}
+
+func (af *AssemblyFactory) ContainerPort() string {
+  if !af.isServicesEmpty() {
+    return af.Plan.Match(CONTAINER_PORT)
+  }
+  return ""
+}
+
+func (p *Plan) Match(key string) string {
+  if p.Services != nil {
+    for _,ps := range p.Services {
+      if len(ps.Characteristics) > 0 {
+        return ps.Characteristics[key]
+      }
     }
-  }*/
+  }
   return ""
 }

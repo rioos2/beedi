@@ -125,14 +125,15 @@ func (kl *Nodelet) runPod(pod *v1.Pod, retryDelay time.Duration) error {
 			glog.Errorf("Failed creating a mirror pod %q: %v", format.Pod(pod), err)
 		}
 		mirrorPod, _ := kl.podManager.GetMirrorPodByPod(pod)
-		if err = kl.syncPod(syncPodOptions{
-			pod:        pod,
-			mirrorPod:  mirrorPod,
-			podStatus:  status,
-			updateType: riotypes.SyncPodUpdate,
-		}); err != nil {
-			return fmt.Errorf("error syncing pod %q: %v", format.Pod(pod), err)
-		}
+		fmt.Println(mirrorPod)
+		// if err = kl.syncPod(syncPodOptions{
+		// 	pod:        pod,
+		// 	mirrorPod:  mirrorPod,
+		// 	podStatus:  status,
+		// 	updateType: riotypes.SyncPodUpdate,
+		// }); err != nil {
+		// 	return fmt.Errorf("error syncing pod %q: %v", format.Pod(pod), err)
+		// }
 		if retry >= runOnceMaxRetries {
 			return fmt.Errorf("timeout error: pod %q containers not running after %d retries", format.Pod(pod), runOnceMaxRetries)
 		}

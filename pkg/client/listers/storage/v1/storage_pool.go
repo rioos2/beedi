@@ -47,7 +47,7 @@ func (s *storagePoolLister) Get(name string) (*v1.StoragePool, error) {
 		return nil, err
 	}
 	if !exists {
-		return nil, errors.NewNotFound(v1.Resource("storagepool"), name)
+		return nil, errors.NewNotFound(v1.Resource("storagespool"), name)
 	}
 	return obj.(*v1.StoragePool), nil
 }

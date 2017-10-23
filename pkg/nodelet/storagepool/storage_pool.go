@@ -90,7 +90,7 @@ func NewStoragePoolServer(
 	registerStorage bool,
 	statusUpdateFrequency time.Duration) (*StoragePoolServer, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
-		metrics.RegisterMetricAndTrackRateLimiterUsage("assembly_controller", aranClient.Core().RESTClient().GetRateLimiter())
+		metrics.RegisterMetricAndTrackRateLimiterUsage("storagepool_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
@@ -101,7 +101,7 @@ func NewStoragePoolServer(
 		registerStorage: registerStorage,
 		statusUpdateFrequency: statusUpdateFrequency,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
+		queue:    workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
 	}
 
 	if err := sp.volumePluginMgr.InitPlugins(volumePlugins, sp); err != nil {
@@ -126,7 +126,7 @@ func (sp *StoragePoolServer) Run(stopCh <-chan struct{}) {
 
 	defer utilruntime.HandleCrash()
 	defer sp.queue.ShutDown()
-	defer glog.Infof("Shutting down  assembly controller")
+	defer glog.Infof("Shutting down  storagepool controller")
 
 	glog.Infof("Starting storage pool server")
 
