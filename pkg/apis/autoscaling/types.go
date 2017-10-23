@@ -55,7 +55,7 @@ type CrossVersionObjectReference struct {
 	APIVersion string
 }
 
-// HorizontalPodAutoscalerSpec describes the desired functionality of the HorizontalPodAutoscaler.
+// HorizontalPodAutoscalerSpec describes the desired functionality of the HorizontalScaler.
 type HorizontalPodAutoscalerSpec struct {
 	// ScaleTargetRef points to the target resource to scale, and is used to the pods for which metrics
 	// should be collected, as well as to actually change the replica count.
@@ -167,13 +167,13 @@ type ResourceMetricSource struct {
 	TargetAverageValue *resource.Quantity
 }
 
-// HorizontalPodAutoscalerStatus describes the current status of a horizontal pod autoscaler.
-type HorizontalPodAutoscalerStatus struct {
+// HorizontalScalerStatus describes the current status of a horizontal pod autoscaler.
+type HorizontalScalerStatus struct {
 	// ObservedGeneration is the most recent generation observed by this autoscaler.
 	// +optional
 	ObservedGeneration *int64
 
-	// LastScaleTime is the last time the HorizontalPodAutoscaler scaled the number of pods,
+	// LastScaleTime is the last time the HorizontalScaler scaled the number of pods,
 	// used by the autoscaler to control how often the number of pods is changed.
 	// +optional
 	LastScaleTime *metav1.Time
@@ -191,7 +191,7 @@ type HorizontalPodAutoscalerStatus struct {
 
 	// Conditions is the set of conditions required for this autoscaler to scale its target,
 	// and indicates whether or not those conditions are met.
-	Conditions []HorizontalPodAutoscalerCondition
+	Conditions []HorizontalScalerCondition
 }
 
 // ConditionStatus indicates the status of a condition (true, false, or unknown).
@@ -207,27 +207,27 @@ const (
 	ConditionUnknown ConditionStatus = "Unknown"
 )
 
-// HorizontalPodAutoscalerConditionType are the valid conditions of
-// a HorizontalPodAutoscaler.
-type HorizontalPodAutoscalerConditionType string
+// HorizontalScalerConditionType are the valid conditions of
+// a HorizontalScaler.
+type HorizontalScalerConditionType string
 
 var (
 	// ScalingActive indicates that the HPA controller is able to scale if necessary:
 	// it's correctly configured, can fetch the desired metrics, and isn't disabled.
-	ScalingActive HorizontalPodAutoscalerConditionType = "ScalingActive"
+	ScalingActive HorizontalScalerConditionType = "ScalingActive"
 	// AbleToScale indicates a lack of transient issues which prevent scaling from occuring,
 	// such as being in a backoff window, or being unable to access/update the target scale.
-	AbleToScale HorizontalPodAutoscalerConditionType = "AbleToScale"
+	AbleToScale HorizontalScalerConditionType = "AbleToScale"
 	// ScalingLimited indicates that the calculated scale based on metrics would be above or
 	// below the range for the HPA, and has thus been capped.
-	ScalingLimited HorizontalPodAutoscalerConditionType = "ScalingLimited"
+	ScalingLimited HorizontalScalerConditionType = "ScalingLimited"
 )
 
-// HorizontalPodAutoscalerCondition describes the state of
-// a HorizontalPodAutoscaler at a certain point.
-type HorizontalPodAutoscalerCondition struct {
+// HorizontalScalerCondition describes the state of
+// a HorizontalScaler at a certain point.
+type HorizontalScalerCondition struct {
 	// Type describes the current condition
-	Type HorizontalPodAutoscalerConditionType
+	Type HorizontalScalerConditionType
 	// Status is the status of the condition (True, False, Unknown)
 	Status ConditionStatus
 	// LastTransitionTime is the last time the condition transitioned from
@@ -252,7 +252,7 @@ type MetricStatus struct {
 	// (for example, hits-per-second on an Ingress object).
 	// +optional
 	Object *ObjectMetricStatus
-	// Pods refers to a metric describing each pod in the current scale target
+	// Pods refers to a metric describing each assembly in the current scale target
 	// (for example, transactions-processed-per-second).  The values will be
 	// averaged together before being compared to the target value.
 	// +optional
@@ -312,10 +312,10 @@ type ResourceMetricStatus struct {
 
 // +genclient=true
 
-// HorizontalPodAutoscaler is the configuration for a horizontal pod
+// HorizontalScaler is the configuration for a horizontal pod
 // autoscaler, which automatically manages the replica count of any resource
 // implementing the scale subresource based on the metrics specified.
-type HorizontalPodAutoscaler struct {
+type HorizontalScaler struct {
 	metav1.TypeMeta
 	// Metadata is the standard object metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
@@ -329,16 +329,16 @@ type HorizontalPodAutoscaler struct {
 
 	// Status is the current information about the autoscaler.
 	// +optional
-	Status HorizontalPodAutoscalerStatus
+	Status HorizontalScalerStatus
 }
 
-// HorizontalPodAutoscaler is a list of horizontal pod autoscaler objects.
-type HorizontalPodAutoscalerList struct {
+// HorizontalScaler is a list of horizontal pod autoscaler objects.
+type HorizontalScalerList struct {
 	metav1.TypeMeta
 	// Metadata is the standard list metadata.
 	// +optional
 	metav1.ListMeta
 
 	// Items is the list of horizontal pod autoscaler objects.
-	Items []HorizontalPodAutoscaler
+	Items []HorizontalScaler
 }

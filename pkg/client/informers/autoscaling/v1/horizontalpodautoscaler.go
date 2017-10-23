@@ -31,13 +31,13 @@ func newHorizontalPodAutoscalerInformer(client clientset.Interface, resyncPeriod
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options v1.ListOptions) (runtime.Object, error) {
-				return client.Autoscalingv1().HorizontalPodAutoscalers().List(options)
+				return client.Autoscalingv1().HorizontalScalers().List(options)
 			},
 			WatchFunc: func(options v1.ListOptions) (watch.Interface, error) {
-				return client.Autoscalingv1().HorizontalPodAutoscalers().Watch(options)
+				return client.Autoscalingv1().HorizontalScalers().Watch(options)
 			},
 		},
-		&autoscaling_v2.HorizontalPodAutoscaler{},
+		&autoscaling_v2.HorizontalScaler{},
 		resyncPeriod,
 		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
 	)
@@ -46,7 +46,7 @@ func newHorizontalPodAutoscalerInformer(client clientset.Interface, resyncPeriod
 }
 
 func (f *horizontalPodAutoscalerInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&autoscaling_v2.HorizontalPodAutoscaler{}, newHorizontalPodAutoscalerInformer)
+	return f.factory.InformerFor(&autoscaling_v2.HorizontalScaler{}, newHorizontalPodAutoscalerInformer)
 }
 
 func (f *horizontalPodAutoscalerInformer) Lister() v2.HorizontalLister {

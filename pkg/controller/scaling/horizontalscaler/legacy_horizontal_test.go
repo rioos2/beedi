@@ -134,7 +134,7 @@ func (tc *legacyTestCase) prepareTestClient(t *testing.T) *fake.Clientset {
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := &autoscalingv2.HorizontalPodAutoscalerList{
+		obj := &autoscalingv2.HorizontalScalerList{
 			Items: []autoscalingv2.HorizontalPodAutoscaler{
 				{
 					ObjectMeta: metav1.ObjectMeta{
@@ -482,7 +482,7 @@ func (tc *legacyTestCase) runTest(t *testing.T) {
 		testClient.Extensions(),
 		testClient.Autoscaling(),
 		replicaCalc,
-		informerFactory.Autoscaling().V1().HorizontalPodAutoscalers(),
+		informerFactory.Autoscaling().V1().HorizontalScalers(),
 		controller.NoResyncPeriodFunc(),
 		defaultUpscaleForbiddenWindow,
 		defaultDownscaleForbiddenWindow,

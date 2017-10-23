@@ -15,8 +15,8 @@ import (
 )
 
 type HorizontalLister interface {
-	List(selector labels.Selector) (ret []*v2.HorizontalPodAutoscaler, err error)
-	Get(name string) (*v2.HorizontalPodAutoscaler, error)
+	List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error)
+	Get(name string) (*v2.HorizontalScaler, error)
 }
 
 type horizontalLister struct {
@@ -27,16 +27,16 @@ func NewHorizontalLister(indexer cache.Indexer) HorizontalLister {
 	return &horizontalLister{indexer: indexer}
 }
 
-func (s *horizontalLister) List(selector labels.Selector) (ret []*v2.HorizontalPodAutoscaler, err error) {
+func (s *horizontalLister) List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error) {
 	 err = cache.ListAll(s.indexer, selector, func(m interface{}) {
-		ret = append(ret, m.(*v2.HorizontalPodAutoscaler))
+		ret = append(ret, m.(*v2.HorizontalScaler))
 	})
 	return ret, err
 }
 
 // Get retrieves the Assembly from the index for a given name.
-func (s *horizontalLister) Get(name string) (*v2.HorizontalPodAutoscaler, error) {
-	key := &v2.HorizontalPodAutoscaler{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
+func (s *horizontalLister) Get(name string) (*v2.HorizontalScaler, error) {
+	key := &v2.HorizontalScaler{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
 	obj, exists, err := s.indexer.Get(key)
 	if err != nil {
 		return nil, err
@@ -44,47 +44,47 @@ func (s *horizontalLister) Get(name string) (*v2.HorizontalPodAutoscaler, error)
 	if !exists {
 		return nil, errors.NewNotFound(v2.Resource("horizontalscaling"), name)
 	}
-	return obj.(*v2.HorizontalPodAutoscaler), nil
+	return obj.(*v2.HorizontalScaler), nil
 }
 
 // HorizontalPodAutoscalerLister helps list HorizontalPodAutoscalers.
 type HorizontalPodAutoscalerLister interface {
 	// List lists all HorizontalPodAutoscalers in the indexer.
-	List(selector labels.Selector) (ret []*v2.HorizontalPodAutoscaler, err error)
+	List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error)
 	// HorizontalPodAutoscalers returns an object that can list and get HorizontalPodAutoscalers.
-	HorizontalPodAutoscalers(namespace string) HorizontalPodAutoscalerNamespaceLister
+	HorizontalScalers(namespace string) HorizontalPodAutoscalerNamespaceLister
 	HorizontalPodAutoscalerListerExpansion
 }
 
-// horizontalPodAutoscalerLister implements the HorizontalPodAutoscalerLister interface.
-type horizontalPodAutoscalerLister struct {
+// horizontalScalerLister implements the HorizontalPodAutoscalerLister interface.
+type horizontalScalerLister struct {
 	indexer cache.Indexer
 }
 
 // NewHorizontalPodAutoscalerLister returns a new HorizontalPodAutoscalerLister.
 func NewHorizontalPodAutoscalerLister(indexer cache.Indexer) HorizontalPodAutoscalerLister {
-	return &horizontalPodAutoscalerLister{indexer: indexer}
+	return &horizontalScalerLister{indexer: indexer}
 }
 
 // List lists all HorizontalPodAutoscalers in the indexer.
-func (s *horizontalPodAutoscalerLister) List(selector labels.Selector) (ret []*v2.HorizontalPodAutoscaler, err error) {
+func (s *horizontalScalerLister) List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error) {
 	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
-		ret = append(ret, m.(*v2.HorizontalPodAutoscaler))
+		ret = append(ret, m.(*v2.HorizontalScaler))
 	})
 	return ret, err
 }
 
 // HorizontalPodAutoscalers returns an object that can list and get HorizontalPodAutoscalers.
-func (s *horizontalPodAutoscalerLister) HorizontalPodAutoscalers(namespace string) HorizontalPodAutoscalerNamespaceLister {
+func (s *horizontalScalerLister) HorizontalScalers(namespace string) HorizontalPodAutoscalerNamespaceLister {
 	return horizontalPodAutoscalerNamespaceLister{indexer: s.indexer, namespace: namespace}
 }
 
 // HorizontalPodAutoscalerNamespaceLister helps list and get HorizontalPodAutoscalers.
 type HorizontalPodAutoscalerNamespaceLister interface {
 	// List lists all HorizontalPodAutoscalers in the indexer for a given namespace.
-	List(selector labels.Selector) (ret []*v2.HorizontalPodAutoscaler, err error)
-	// Get retrieves the HorizontalPodAutoscaler from the indexer for a given namespace and name.
-	Get(name string) (*v2.HorizontalPodAutoscaler, error)
+	List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error)
+	// Get retrieves the HorizontalScaler from the indexer for a given namespace and name.
+	Get(name string) (*v2.HorizontalScaler, error)
 	HorizontalPodAutoscalerNamespaceListerExpansion
 }
 
@@ -96,15 +96,15 @@ type horizontalPodAutoscalerNamespaceLister struct {
 }
 
 // List lists all HorizontalPodAutoscalers in the indexer for a given namespace.
-func (s horizontalPodAutoscalerNamespaceLister) List(selector labels.Selector) (ret []*v2.HorizontalPodAutoscaler, err error) {
+func (s horizontalPodAutoscalerNamespaceLister) List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error) {
 	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
-		ret = append(ret, m.(*v2.HorizontalPodAutoscaler))
+		ret = append(ret, m.(*v2.HorizontalScaler))
 	})
 	return ret, err
 }
 
-// Get retrieves the HorizontalPodAutoscaler from the indexer for a given namespace and name.
-func (s horizontalPodAutoscalerNamespaceLister) Get(name string) (*v2.HorizontalPodAutoscaler, error) {
+// Get retrieves the HorizontalScaler from the indexer for a given namespace and name.
+func (s horizontalPodAutoscalerNamespaceLister) Get(name string) (*v2.HorizontalScaler, error) {
 	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
 
 	if err != nil {
@@ -113,5 +113,5 @@ func (s horizontalPodAutoscalerNamespaceLister) Get(name string) (*v2.Horizontal
 	if !exists {
 		return nil, errors.NewNotFound(v2.Resource("horizontalpodautoscaler"), name)
 	}
-	return obj.(*v2.HorizontalPodAutoscaler), nil
+	return obj.(*v2.HorizontalScaler), nil
 }

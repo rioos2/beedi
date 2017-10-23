@@ -40,24 +40,24 @@ package podautoscaler
 	_ "gitlab.com/rioos/beedi/pkg/apis/extensions/install"
 )
 
-var statusOk = []autoscalingv2.HorizontalPodAutoscalerCondition{
+var statusOk = []autoscalingv2.HorizontalScalerCondition{
 	{Type: autoscalingv2.AbleToScale, Status: v1.ConditionTrue, Reason: "SucceededRescale"},
 	{Type: autoscalingv2.ScalingActive, Status: v1.ConditionTrue, Reason: "ValidMetricFound"},
 	{Type: autoscalingv2.ScalingLimited, Status: v1.ConditionFalse, Reason: "DesiredWithinRange"},
 }
 
 // statusOkWithOverrides returns the "ok" status with the given conditions as overridden
-func statusOkWithOverrides(overrides ...autoscalingv2.HorizontalPodAutoscalerCondition) []autoscalingv1.HorizontalPodAutoscalerCondition {
-	resv2 := make([]autoscalingv2.HorizontalPodAutoscalerCondition, len(statusOk))
+func statusOkWithOverrides(overrides ...autoscalingv2.HorizontalScalerCondition) []autoscalingv1.HorizontalScalerCondition {
+	resv2 := make([]autoscalingv2.HorizontalScalerCondition, len(statusOk))
 	copy(resv2, statusOk)
 	for _, override := range overrides {
 		resv2 = setConditionInList(resv2, override.Type, override.Status, override.Reason, override.Message)
 	}
 
 	// copy to a v1 slice
-	resv1 := make([]autoscalingv1.HorizontalPodAutoscalerCondition, len(resv2))
+	resv1 := make([]autoscalingv1.HorizontalScalerCondition, len(resv2))
 	for i, cond := range resv2 {
-		resv1[i] = autoscalingv1.HorizontalPodAutoscalerCondition{
+		resv1[i] = autoscalingv1.HorizontalScalerCondition{
 			Type:   autoscalingv1.HorizontalPodAutoscalerConditionType(cond.Type),
 			Status: cond.Status,
 			Reason: cond.Reason,
@@ -95,7 +95,7 @@ type testCase struct {
 	verifyEvents         bool
 	useMetricsApi        bool
 	metricsTarget        []autoscalingv2.MetricSpec
-	expectedConditions   []autoscalingv1.HorizontalPodAutoscalerCondition
+	expectedConditions   []autoscalingv1.HorizontalScalerCondition
 	// Channel with names of HPA objects which we have reconciled.
 	processed chan string
 
@@ -165,7 +165,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 		tc.Lock()
 		defer tc.Unlock()
 
-		obj := &autoscalingv2.HorizontalPodAutoscalerList{
+		obj := &autoscalingv2.HorizontalScalerList{
 			Items: []autoscalingv2.HorizontalPodAutoscaler{
 				{
 					ObjectMeta: metav1.ObjectMeta{
@@ -377,7 +377,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset, *metricsfa
 			assert.NotNil(t, obj.Status.CurrentCPUUtilizationPercentage, "the reported CPU utilization percentage should be non-nil")
 			assert.Equal(t, tc.CPUCurrent, *obj.Status.CurrentCPUUtilizationPercentage, "the report CPU utilization percentage should be as expected")
 		}
-		var actualConditions []autoscalingv1.HorizontalPodAutoscalerCondition
+		var actualConditions []autoscalingv1.HorizontalScalerCondition
 		if err := json.Unmarshal([]byte(obj.ObjectMeta.Annotations[autoscaling.HorizontalPodAutoscalerConditionsAnnotation]), &actualConditions); err != nil {
 			return true, nil, err
 		}
@@ -577,7 +577,7 @@ func (tc *testCase) setupController(t *testing.T) (*HorizontalController, inform
 		testClient.Extensions(),
 		testClient.Autoscaling(),
 		replicaCalc,
-		informerFactory.Autoscaling().V1().HorizontalPodAutoscalers(),
+		informerFactory.Autoscaling().V1().HorizontalScalers(),
 		controller.NoResyncPeriodFunc(),
 		defaultUpscaleForbiddenWindow,
 		defaultDownscaleForbiddenWindow,
@@ -656,7 +656,7 @@ func TestScaleUpUnreadyNoScale(t *testing.T) {
 		reportedCPURequests:  []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
 		reportedPodReadiness: []v1.ConditionStatus{v1.ConditionTrue, v1.ConditionFalse, v1.ConditionFalse},
 		useMetricsApi:        true,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionTrue,
 			Reason: "ReadyForNewScale",
@@ -769,7 +769,7 @@ func TestScaleUpCMUnreadyNoScaleWouldScaleDown(t *testing.T) {
 		reportedLevels:       []uint64{50000, 15000, 30000},
 		reportedPodReadiness: []v1.ConditionStatus{v1.ConditionFalse, v1.ConditionTrue, v1.ConditionFalse},
 		reportedCPURequests:  []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionTrue,
 			Reason: "ReadyForNewScale",
@@ -895,7 +895,7 @@ func TestTolerance(t *testing.T) {
 		reportedLevels:      []uint64{1010, 1030, 1020},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.9"), resource.MustParse("1.0"), resource.MustParse("1.1")},
 		useMetricsApi:       true,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionTrue,
 			Reason: "ReadyForNewScale",
@@ -921,7 +921,7 @@ func TestToleranceCM(t *testing.T) {
 		},
 		reportedLevels:      []uint64{20000, 20001, 21000},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.9"), resource.MustParse("1.0"), resource.MustParse("1.1")},
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionTrue,
 			Reason: "ReadyForNewScale",
@@ -952,7 +952,7 @@ func TestToleranceCMObject(t *testing.T) {
 		},
 		reportedLevels:      []uint64{20050},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.9"), resource.MustParse("1.0"), resource.MustParse("1.1")},
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionTrue,
 			Reason: "ReadyForNewScale",
@@ -971,7 +971,7 @@ func TestMinReplicas(t *testing.T) {
 		reportedLevels:      []uint64{10, 95, 10},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.9"), resource.MustParse("1.0"), resource.MustParse("1.1")},
 		useMetricsApi:       true,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.ScalingLimited,
 			Status: v1.ConditionTrue,
 			Reason: "TooFewReplicas",
@@ -990,7 +990,7 @@ func TestZeroReplicas(t *testing.T) {
 		reportedLevels:      []uint64{},
 		reportedCPURequests: []resource.Quantity{},
 		useMetricsApi:       true,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{Type: autoscalingv1.AbleToScale, Status: v1.ConditionTrue, Reason: "SucceededGetScale"},
 			{Type: autoscalingv1.ScalingActive, Status: v1.ConditionFalse, Reason: "ScalingDisabled"},
 		},
@@ -1008,7 +1008,7 @@ func TestTooFewReplicas(t *testing.T) {
 		reportedLevels:      []uint64{},
 		reportedCPURequests: []resource.Quantity{},
 		useMetricsApi:       true,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{Type: autoscalingv1.AbleToScale, Status: v1.ConditionTrue, Reason: "SucceededRescale"},
 		},
 	}
@@ -1025,7 +1025,7 @@ func TestTooManyReplicas(t *testing.T) {
 		reportedLevels:      []uint64{},
 		reportedCPURequests: []resource.Quantity{},
 		useMetricsApi:       true,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{Type: autoscalingv1.AbleToScale, Status: v1.ConditionTrue, Reason: "SucceededRescale"},
 		},
 	}
@@ -1042,7 +1042,7 @@ func TestMaxReplicas(t *testing.T) {
 		reportedLevels:      []uint64{8000, 9500, 1000},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.9"), resource.MustParse("1.0"), resource.MustParse("1.1")},
 		useMetricsApi:       true,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.ScalingLimited,
 			Status: v1.ConditionTrue,
 			Reason: "TooManyReplicas",
@@ -1061,7 +1061,7 @@ func TestSuperfluousMetrics(t *testing.T) {
 		reportedLevels:      []uint64{4000, 9500, 3000, 7000, 3200, 2000},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
 		useMetricsApi:       true,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.ScalingLimited,
 			Status: v1.ConditionTrue,
 			Reason: "TooManyReplicas",
@@ -1094,7 +1094,7 @@ func TestEmptyMetrics(t *testing.T) {
 		reportedLevels:      []uint64{},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
 		useMetricsApi:       true,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{Type: autoscalingv1.AbleToScale, Status: v1.ConditionTrue, Reason: "SucceededGetScale"},
 			{Type: autoscalingv1.ScalingActive, Status: v1.ConditionFalse, Reason: "FailedGetResourceMetric"},
 		},
@@ -1111,7 +1111,7 @@ func TestEmptyCPURequest(t *testing.T) {
 		CPUTarget:       100,
 		reportedLevels:  []uint64{200},
 		useMetricsApi:   true,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{Type: autoscalingv1.AbleToScale, Status: v1.ConditionTrue, Reason: "SucceededGetScale"},
 			{Type: autoscalingv1.ScalingActive, Status: v1.ConditionFalse, Reason: "FailedGetResourceMetric"},
 		},
@@ -1145,7 +1145,7 @@ func TestEventNotCreated(t *testing.T) {
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.4"), resource.MustParse("0.4")},
 		verifyEvents:        true,
 		useMetricsApi:       true,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionTrue,
 			Reason: "ReadyForNewScale",
@@ -1178,7 +1178,7 @@ func TestUpscaleCap(t *testing.T) {
 		reportedLevels:      []uint64{100, 200, 300},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.1"), resource.MustParse("0.1"), resource.MustParse("0.1")},
 		useMetricsApi:       true,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.ScalingLimited,
 			Status: v1.ConditionTrue,
 			Reason: "ScaleUpLimit",
@@ -1197,7 +1197,7 @@ func TestConditionInvalidSelectorMissing(t *testing.T) {
 		reportedLevels:      []uint64{100, 200, 300},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.1"), resource.MustParse("0.1"), resource.MustParse("0.1")},
 		useMetricsApi:       true,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{
 				Type:   autoscalingv1.AbleToScale,
 				Status: v1.ConditionTrue,
@@ -1242,7 +1242,7 @@ func TestConditionInvalidSelectorUnparsable(t *testing.T) {
 		reportedLevels:      []uint64{100, 200, 300},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.1"), resource.MustParse("0.1"), resource.MustParse("0.1")},
 		useMetricsApi:       true,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{
 				Type:   autoscalingv1.AbleToScale,
 				Status: v1.ConditionTrue,
@@ -1328,7 +1328,7 @@ func TestConditionFailedGetMetrics(t *testing.T) {
 			return true, &cmapi.MetricValueList{}, fmt.Errorf("something went wrong!")
 		})
 
-		tc.expectedConditions = []autoscalingv1.HorizontalPodAutoscalerCondition{
+		tc.expectedConditions = []autoscalingv1.HorizontalScalerCondition{
 			{Type: autoscalingv1.AbleToScale, Status: v1.ConditionTrue, Reason: "SucceededGetScale"},
 			{Type: autoscalingv1.ScalingActive, Status: v1.ConditionFalse, Reason: reason},
 		}
@@ -1355,7 +1355,7 @@ func TestConditionInvalidSourceType(t *testing.T) {
 			},
 		},
 		reportedLevels: []uint64{20000},
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{
 				Type:   autoscalingv1.AbleToScale,
 				Status: v1.ConditionTrue,
@@ -1381,7 +1381,7 @@ func TestConditionFailedGetScale(t *testing.T) {
 		reportedLevels:      []uint64{100, 200, 300},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.1"), resource.MustParse("0.1"), resource.MustParse("0.1")},
 		useMetricsApi:       true,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{
 				Type:   autoscalingv1.AbleToScale,
 				Status: v1.ConditionFalse,
@@ -1410,7 +1410,7 @@ func TestConditionFailedUpdateScale(t *testing.T) {
 		reportedLevels:      []uint64{150, 150, 150},
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.1"), resource.MustParse("0.1"), resource.MustParse("0.1")},
 		useMetricsApi:       true,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionFalse,
 			Reason: "FailedUpdateScale",
@@ -1439,11 +1439,11 @@ func TestBackoffUpscale(t *testing.T) {
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.1"), resource.MustParse("0.1"), resource.MustParse("0.1")},
 		useMetricsApi:       true,
 		lastScaleTime:       &time,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionTrue,
 			Reason: "ReadyForNewScale",
-		}, autoscalingv2.HorizontalPodAutoscalerCondition{
+		}, autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionFalse,
 			Reason: "BackoffBoth",
@@ -1464,11 +1464,11 @@ func TestBackoffDownscale(t *testing.T) {
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.1"), resource.MustParse("0.1"), resource.MustParse("0.1")},
 		useMetricsApi:       true,
 		lastScaleTime:       &time,
-		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+		expectedConditions: statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionTrue,
 			Reason: "ReadyForNewScale",
-		}, autoscalingv2.HorizontalPodAutoscalerCondition{
+		}, autoscalingv2.HorizontalScalerCondition{
 			Type:   autoscalingv2.AbleToScale,
 			Status: v1.ConditionFalse,
 			Reason: "BackoffDownscale",
@@ -1543,7 +1543,7 @@ func TestComputedToleranceAlgImplementation(t *testing.T) {
 	tc.CPUTarget = finalCpuPercentTarget
 	tc.initialReplicas = startPods
 	tc.desiredReplicas = startPods
-	tc.expectedConditions = statusOkWithOverrides(autoscalingv2.HorizontalPodAutoscalerCondition{
+	tc.expectedConditions = statusOkWithOverrides(autoscalingv2.HorizontalScalerCondition{
 		Type:   autoscalingv2.AbleToScale,
 		Status: v1.ConditionTrue,
 		Reason: "ReadyForNewScale",
@@ -1563,7 +1563,7 @@ func TestScaleUpRCImmediately(t *testing.T) {
 		reportedCPURequests: []resource.Quantity{resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0"), resource.MustParse("1.0")},
 		useMetricsApi:       true,
 		lastScaleTime:       &time,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{Type: autoscalingv1.AbleToScale, Status: v1.ConditionTrue, Reason: "SucceededRescale"},
 		},
 	}
@@ -1582,7 +1582,7 @@ func TestScaleDownRCImmediately(t *testing.T) {
 		reportedCPURequests: []resource.Quantity{resource.MustParse("0.9"), resource.MustParse("1.0"), resource.MustParse("1.1")},
 		useMetricsApi:       true,
 		lastScaleTime:       &time,
-		expectedConditions: []autoscalingv1.HorizontalPodAutoscalerCondition{
+		expectedConditions: []autoscalingv1.HorizontalScalerCondition{
 			{Type: autoscalingv1.AbleToScale, Status: v1.ConditionTrue, Reason: "SucceededRescale"},
 		},
 	}
@@ -1619,7 +1619,7 @@ func TestAvoidUncessaryUpdates(t *testing.T) {
 				tc.statusUpdated = true
 				tc.processed <- "test-hpa"
 			}()
-			return true, &autoscalingv1.HorizontalPodAutoscalerList{
+			return true, &autoscalingv1.HorizontalScalerList{
 				Items: []autoscalingv1.HorizontalPodAutoscaler{*savedHPA},
 			}, nil
 		}
@@ -1646,7 +1646,7 @@ func TestAvoidUncessaryUpdates(t *testing.T) {
 	controller, informerFactory := tc.setupController(t)
 
 	// fake an initial processing loop to populate savedHPA
-	initialHPAs, err := testClient.Autoscaling().HorizontalPodAutoscalers("test-namespace").List(metav1.ListOptions{})
+	initialHPAs, err := testClient.Autoscaling().HorizontalScalers("test-namespace").List(metav1.ListOptions{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

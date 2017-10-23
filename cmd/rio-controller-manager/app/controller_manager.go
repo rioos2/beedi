@@ -301,11 +301,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	// controllers["storage"] = startStorageController
 	// controllers["assembly"] = startAssemblyController
 	controllers["horizontalscaler"] = startHorizontalScalerController
-
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
-	// controllers["horizontalpodautoscaling"] = startHPAController
-	controllers["horizontalscalerdecider"] = startHorizontalScalerDeciderController//TODO scaling initator
-
 	return controllers
 }
 

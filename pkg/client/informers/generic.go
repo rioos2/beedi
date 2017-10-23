@@ -56,11 +56,11 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 
 		// Group=Autoscaling, Version=V1
 	//case v1.SchemeGroupVersion.WithResource("horizontalpodautoscalers"):
-	//	return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().HorizontalPodAutoscalers().Informer()}, nil
+	//	return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().HorizontalScalers().Informer()}, nil
 
 		// Group=Autoscaling, Version=v2
 	case v2.SchemeGroupVersion.WithResource("horizontalpodautoscalers"):
-		return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().HorizontalPodAutoscalers().Informer()}, nil
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().HorizontalScalers().Informer()}, nil
 
 		// Group=Batch, Version=v2
 	case batch_v2.SchemeGroupVersion.WithResource("cronjobs"):

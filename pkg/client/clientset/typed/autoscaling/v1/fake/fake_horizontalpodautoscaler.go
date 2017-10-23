@@ -62,7 +62,7 @@ func (c *FakeHorizontalPodAutoscalers) Delete(name string, options *v1.DeleteOpt
 func (c *FakeHorizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
 	action := testing.NewDeleteCollectionAction(horizontalpodautoscalersResource, c.ns, listOptions)
 
-	_, err := c.Fake.Invokes(action, &v2.HorizontalPodAutoscalerList{})
+	_, err := c.Fake.Invokes(action, &v2.HorizontalScalerList{})
 	return err
 }
 
@@ -76,9 +76,9 @@ func (c *FakeHorizontalPodAutoscalers) Get(name string, options v1.GetOptions) (
 	return obj.(*v2.HorizontalPodAutoscaler), err
 }
 
-func (c *FakeHorizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
+func (c *FakeHorizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalScalerList, err error) {
 	/*obj, err := c.Fake.
-		Invokes(testing.NewListAction(horizontalpodautoscalersResource, horizontalpodautoscalersKind, c.ns, opts), &v2.HorizontalPodAutoscalerList{})
+		Invokes(testing.NewListAction(horizontalpodautoscalersResource, horizontalpodautoscalersKind, c.ns, opts), &v2.HorizontalScalerList{})
 
 	if obj == nil {
 		return nil, err
@@ -88,8 +88,8 @@ func (c *FakeHorizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Hor
 	if label == nil {
 		label = labels.Everything()
 	}*/
-	list := &v2.HorizontalPodAutoscalerList{}
-	/*for _, item := range obj.(*v2.HorizontalPodAutoscalerList).Items {
+	list := &v2.HorizontalScalerList{}
+	/*for _, item := range obj.(*v2.HorizontalScalerList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}
@@ -97,7 +97,7 @@ func (c *FakeHorizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Hor
 	return list, err
 }
 
-// Watch returns a watch.Interface that watches the requested horizontalPodAutoscalers.
+// Watch returns a watch.Interface that watches the requested horizontalScalers.
 func (c *FakeHorizontalPodAutoscalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
 		InvokesWatch(testing.NewWatchAction(horizontalpodautoscalersResource, c.ns, opts))

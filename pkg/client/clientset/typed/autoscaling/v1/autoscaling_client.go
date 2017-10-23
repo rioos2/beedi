@@ -20,8 +20,8 @@ type Autoscalingv1Client struct {
 	restClient rest.Interface
 }
 
-func (c *Autoscalingv1Client) HorizontalPodAutoscalers() HorizontalPodAutoscalerInterface {
-	return newHorizontalPodAutoscalers(c)
+func (c *Autoscalingv1Client) HorizontalScalers() HorizontalScalerInterface {
+	return newHorizontalScalers(c)
 }
 
 func (c *Autoscalingv1Client) Assemblysmetrics() AssemblysmetricInterface {

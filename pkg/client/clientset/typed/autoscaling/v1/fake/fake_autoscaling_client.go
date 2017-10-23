@@ -12,7 +12,7 @@ type FakeAutoscalingv1 struct {
 	*testing.Fake
 }
 
-func (c *FakeAutoscalingv1) HorizontalPodAutoscalers(namespace string) v1.HorizontalPodAutoscalerInterface {
+func (c *FakeAutoscalingv1) HorizontalScalers(namespace string) v1.HorizontalPodAutoscalerInterface {
 	return &FakeHorizontalPodAutoscalers{c, namespace}
 }
 
