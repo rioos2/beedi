@@ -239,10 +239,12 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	} else if hs.RepresentationSkew == string(autoscalingv2.RepresentationSkewInactive) {
 		glog.Infof("Replicas is inactive")
 		return nil
+	} else if hs.State == string(autoscalingv2.HSStateLimitReached){
+		glog.Infof("Scaling limit reached")
+		return nil
 	} else {
-		hs.State = string(autoscalingv2.HAAStateAbleToScale)
+		hs.State = string(autoscalingv2.HSStateAbleToScale)
 	}
-
 
 	hsStatusOriginalRaw, err := api.Scheme.DeepCopy(&hs.Status)
 	if err != nil {

@@ -334,11 +334,11 @@ const (
 	RepresentationSkewInactive RepresentationSkew = "INACTIVE"
 )
 
-type HAAState string
+type HSState string
 
 const (
-	HAAStateAbleToScale HAAState = "ABLETOSCALE"
-	HAAStateLimitReached HAAState = "LIMITREACHED"
+	HSStateAbleToScale HSState = "ABLETOSCALE"
+	HSStateLimitReached HSState = "LIMITREACHED"
 )
 
 
