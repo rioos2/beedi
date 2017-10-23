@@ -411,7 +411,7 @@ items:
   - apiGroups:
     - autoscaling
     resources:
-    - horizontalpodautoscalers
+    - horizontalscalers
     verbs:
     - get
     - list
@@ -419,7 +419,7 @@ items:
   - apiGroups:
     - autoscaling
     resources:
-    - horizontalpodautoscalers/status
+    - horizontalscalers/status
     verbs:
     - update
   - apiGroups:

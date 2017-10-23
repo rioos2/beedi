@@ -23,7 +23,7 @@ const (
 	Daemonsets                 Resource = "daemonsets"
 	Deployments                Resource = "deployments"
 	Endpoints                  Resource = "endpoints"
-	HorizontalPodAutoscalers   Resource = "horizontalpodautoscalers"
+	HorizontalPodAutoscalers   Resource = "horizontalscalers"
 	HorizontalScalers          Resource = "horizontalscalers"
 	Ingress                    Resource = "ingress"
 	PodDisruptionBudget        Resource = "poddisruptionbudgets"
