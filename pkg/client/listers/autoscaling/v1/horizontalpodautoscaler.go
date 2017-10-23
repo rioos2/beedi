@@ -111,7 +111,7 @@ func (s horizontalScalerNamespaceLister) Get(name string) (*v2.HorizontalScaler,
 		return nil, err
 	}
 	if !exists {
-		return nil, errors.NewNotFound(v2.Resource("horizontalpodautoscaler"), name)
+		return nil, errors.NewNotFound(v2.Resource("horizontalscaler"), name)
 	}
 	return obj.(*v2.HorizontalScaler), nil
 }

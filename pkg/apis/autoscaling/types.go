@@ -36,7 +36,7 @@ type ScaleStatus struct {
 	// actual number of observed instances of the scaled object.
 	Replicas int32
 
-	// label query over pods that should match the replicas count. This is same
+	// label query over assemblys that should match the replicas count. This is same
 	// as the label selector but in the string format to avoid introspection
 	// by clients. The string will be in the same format as the query-param syntax.
 	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/labels/#label-selectors
@@ -57,11 +57,11 @@ type CrossVersionObjectReference struct {
 
 // HorizontalScalerSpec describes the desired functionality of the HorizontalScaler.
 type HorizontalScalerSpec struct {
-	// ScaleTargetRef points to the target resource to scale, and is used to the pods for which metrics
+	// ScaleTargetRef points to the target resource to scale, and is used to the assemblys for which metrics
 	// should be collected, as well as to actually change the replica count.
 	ScaleTargetRef string
 	// MinReplicas is the lower limit for the number of replicas to which the autoscaler can scale down.
-	// It defaults to 1 pod.
+	// It defaults to 1 assembly.
 	// +optional
 	MinReplicas *int32
 	// MaxReplicas is the upper limit for the number of replicas to which the autoscaler can scale up.
@@ -71,7 +71,7 @@ type HorizontalScalerSpec struct {
 	// desired replica count (the maximum replica count across all metrics will
 	// be used).  The desired replica count is calculated multiplying the
 	// ratio between the target value and the current value by the current
-	// number of pods.  Ergo, metrics used must decrease as the pod count is
+	// number of assemblys.  Ergo, metrics used must decrease as the assembly count is
 	// increased, and vice-versa.  See the individual metric source types for
 	// more information about how each type of metric must respond.
 	// +optional
@@ -85,15 +85,15 @@ var (
 	// ObjectMetricSourceType is a metric describing a rioos object
 	// (for example, hits-per-second on an Ingress object).
 	ObjectMetricSourceType MetricSourceType = "Object"
-	// PodsMetricSourceType is a metric describing each pod in the current scale
+	// PodsMetricSourceType is a metric describing each assembly in the current scale
 	// target (for example, transactions-processed-per-second).  The values
 	// will be averaged together before being compared to the target value.
 	PodsMetricSourceType MetricSourceType = "Pods"
 	// ResourceMetricSourceType is a resource metric known to rioos, as
-	// specified in requests and limits, describing each pod in the current
+	// specified in requests and limits, describing each assembly in the current
 	// scale target (e.g. CPU or memory).  Such metrics are built in to
 	// rioos, and have special scaling options on top of those available
-	// to normal per-pod metrics (the "pods" source).
+	// to normal per-assembly metrics (the "assemblys" source).
 	ResourceMetricSourceType MetricSourceType = "Resource"
 )
 
@@ -107,16 +107,16 @@ type MetricSpec struct {
 	// (for example, hits-per-second on an Ingress object).
 	// +optional
 	Object *ObjectMetricSource
-	// Pods refers to a metric describing each pod in the current scale target
+	// Pods refers to a metric describing each assembly in the current scale target
 	// (for example, transactions-processed-per-second).  The values will be
 	// averaged together before being compared to the target value.
 	// +optional
 	Pods *PodsMetricSource
 	// Resource refers to a resource metric (such as those specified in
-	// requests and limits) known to rioos describing each pod in the
+	// requests and limits) known to rioos describing each assembly in the
 	// current scale target (e.g. CPU or memory). Such metrics are built in to
 	// rioos, and have special scaling options on top of those available
-	// to normal per-pod metrics using the "pods" source.
+	// to normal per-assembly metrics using the "assemblys" source.
 	// +optional
 	Resource *ResourceMetricSource
 }
@@ -133,7 +133,7 @@ type ObjectMetricSource struct {
 	TargetValue resource.Quantity
 }
 
-// PodsMetricSource indicates how to scale on a metric describing each pod in
+// PodsMetricSource indicates how to scale on a metric describing each assembly in
 // the current scale target (for example, transactions-processed-per-second).
 // The values will be averaged together before being compared to the target
 // value.
@@ -141,48 +141,48 @@ type PodsMetricSource struct {
 	// MetricName is the name of the metric in question
 	MetricName string
 	// TargetAverageValue is the target value of the average of the
-	// metric across all relevant pods (as a quantity)
+	// metric across all relevant assemblys (as a quantity)
 	TargetAverageValue resource.Quantity
 }
 
 // ResourceMetricSource indicates how to scale on a resource metric known to
-// rioos, as specified in requests and limits, describing each pod in the
+// rioos, as specified in requests and limits, describing each assembly in the
 // current scale target (e.g. CPU or memory).  The values will be averaged
 // together before being compared to the target.  Such metrics are built in to
 // rioos, and have special scaling options on top of those available to
-// normal per-pod metrics using the "pods" source.  Only one "target" type
+// normal per-assembly metrics using the "assemblys" source.  Only one "target" type
 // should be set.
 type ResourceMetricSource struct {
 	// Name is the name of the resource in question.
 	Name api.ResourceName
 	// TargetAverageUtilization is the target value of the average of the
-	// resource metric across all relevant pods, represented as a percentage of
-	// the requested value of the resource for the pods.
+	// resource metric across all relevant assemblys, represented as a percentage of
+	// the requested value of the resource for the assemblys.
 	// +optional
 	TargetAverageUtilization *int32
 	// TargetAverageValue is the target value of the average of the
-	// resource metric across all relevant pods, as a raw value (instead of as
-	// a percentage of the request), similar to the "pods" metric source type.
+	// resource metric across all relevant assemblys, as a raw value (instead of as
+	// a percentage of the request), similar to the "assemblys" metric source type.
 	// +optional
 	TargetAverageValue *resource.Quantity
 }
 
-// HorizontalScalerStatus describes the current status of a horizontal pod autoscaler.
+// HorizontalScalerStatus describes the current status of a horizontal assembly autoscaler.
 type HorizontalScalerStatus struct {
 	// ObservedGeneration is the most recent generation observed by this autoscaler.
 	// +optional
 	ObservedGeneration *int64
 
-	// LastScaleTime is the last time the HorizontalScaler scaled the number of pods,
-	// used by the autoscaler to control how often the number of pods is changed.
+	// LastScaleTime is the last time the HorizontalScaler scaled the number of assemblys,
+	// used by the autoscaler to control how often the number of assemblys is changed.
 	// +optional
 	LastScaleTime *metav1.Time
 
-	// CurrentReplicas is current number of replicas of pods managed by this autoscaler,
+	// CurrentReplicas is current number of replicas of assemblys managed by this autoscaler,
 	// as last seen by the autoscaler.
 	CurrentReplicas int32
 
-	// DesiredReplicas is the desired number of replicas of pods managed by this autoscaler,
+	// DesiredReplicas is the desired number of replicas of assemblys managed by this autoscaler,
 	// as last calculated by the autoscaler.
 	DesiredReplicas int32
 
@@ -258,10 +258,10 @@ type MetricStatus struct {
 	// +optional
 	Pods *PodsMetricStatus
 	// Resource refers to a resource metric (such as those specified in
-	// requests and limits) known to rioos describing each pod in the
+	// requests and limits) known to rioos describing each assembly in the
 	// current scale target (e.g. CPU or memory). Such metrics are built in to
 	// rioos, and have special scaling options on top of those available
-	// to normal per-pod metrics using the "pods" source.
+	// to normal per-assembly metrics using the "assemblys" source.
 	// +optional
 	Resource *ResourceMetricStatus
 }
@@ -278,41 +278,41 @@ type ObjectMetricStatus struct {
 	CurrentValue resource.Quantity
 }
 
-// PodsMetricStatus indicates the current value of a metric describing each pod in
+// PodsMetricStatus indicates the current value of a metric describing each assembly in
 // the current scale target (for example, transactions-processed-per-second).
 type PodsMetricStatus struct {
 	// MetricName is the name of the metric in question
 	MetricName string
 	// CurrentAverageValue is the current value of the average of the
-	// metric across all relevant pods (as a quantity)
+	// metric across all relevant assemblys (as a quantity)
 	CurrentAverageValue resource.Quantity
 }
 
 // ResourceMetricStatus indicates the current value of a resource metric known to
-// rioos, as specified in requests and limits, describing each pod in the
+// rioos, as specified in requests and limits, describing each assembly in the
 // current scale target (e.g. CPU or memory).  Such metrics are built in to
 // rioos, and have special scaling options on top of those available to
-// normal per-pod metrics using the "pods" source.
+// normal per-assembly metrics using the "assemblys" source.
 type ResourceMetricStatus struct {
 	// Name is the name of the resource in question.
 	Name api.ResourceName
 	// CurrentAverageUtilization is the current value of the average of the
-	// resource metric across all relevant pods, represented as a percentage of
-	// the requested value of the resource for the pods.  It will only be
+	// resource metric across all relevant assemblys, represented as a percentage of
+	// the requested value of the resource for the assemblys.  It will only be
 	// present if `targetAverageValue` was set in the corresponding metric
 	// specification.
 	// +optional
 	CurrentAverageUtilization *int32
 	// CurrentAverageValue is the current value of the average of the
-	// resource metric across all relevant pods, as a raw value (instead of as
-	// a percentage of the request), similar to the "pods" metric source type.
+	// resource metric across all relevant assemblys, as a raw value (instead of as
+	// a percentage of the request), similar to the "assemblys" metric source type.
 	// It will always be set, regardless of the corresponding metric specification.
 	CurrentAverageValue resource.Quantity
 }
 
 // +genclient=true
 
-// HorizontalScaler is the configuration for a horizontal pod
+// HorizontalScaler is the configuration for a horizontal assembly
 // autoscaler, which automatically manages the replica count of any resource
 // implementing the scale subresource based on the metrics specified.
 type HorizontalScaler struct {
@@ -332,13 +332,13 @@ type HorizontalScaler struct {
 	Status HorizontalScalerStatus
 }
 
-// HorizontalScaler is a list of horizontal pod autoscaler objects.
+// HorizontalScaler is a list of horizontal assembly autoscaler objects.
 type HorizontalScalerList struct {
 	metav1.TypeMeta
 	// Metadata is the standard list metadata.
 	// +optional
 	metav1.ListMeta
 
-	// Items is the list of horizontal pod autoscaler objects.
+	// Items is the list of horizontal assembly autoscaler objects.
 	Items []HorizontalScaler
 }

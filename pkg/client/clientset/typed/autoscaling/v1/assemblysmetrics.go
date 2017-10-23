@@ -35,26 +35,16 @@ func newAssemblysmetrics(c *Autoscalingv1Client) *assemblysmetrics {
 	}
 }
 
-
-// func (c *assemblysmetrics) List(id string) (result *v2.AssemblysmetricList, err error) {
-// 	result = &v2.AssemblysmetricList{}
-// 	err = c.client.Get().
-// 		Resource("horizontalscaling").
-// 		SubResource("metrics").
-// 		Name(id).
-// 		// VersionedParams(&opts, scheme.ParameterCodec).
-// 		Do().
-// 		Into(result)
-// 	return
-// }
-
-// func (c *assemblysmetrics) List(id string) (result *v2.AssemblysmetricList, err error) {
-//
-// 	return fakeResultt(), nil
-// }
-
 func (c *assemblysmetrics) List(id string) (result v2.AssemblyMetricsInfo, err error) {
-
+	// 	result = &v2.AssemblysmetricList{}
+	// 	err = c.client.Get().
+	// 		Resource("horizontalscaling").
+	// 		SubResource("metrics").
+	// 		Name(id).
+	// 		// VersionedParams(&opts, scheme.ParameterCodec).
+	// 		Do().
+	// 		Into(result)
+	// 	return
 	return fakeResult(), nil
 }
 
