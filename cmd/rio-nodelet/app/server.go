@@ -939,11 +939,6 @@ func startNodelet(k nodelet.NodeletBootstrap, assemblyCfg *config.AssemblyConfig
 			k.ListenAndServe(net.ParseIP(nodeCfg.Address), uint(nodeCfg.Port), nodeDeps.TLSOptions, nodeDeps.Auth, nodeCfg.EnableDebuggingHandlers, nodeCfg.EnableContentionProfiling)
 		}, 0, wait.NeverStop)
 	}
-	if nodeCfg.ReadOnlyPort > 0 {
-		go wait.Until(func() {
-			k.ListenAndServeReadOnly(net.ParseIP(nodeCfg.Address), uint(nodeCfg.ReadOnlyPort))
-		}, 0, wait.NeverStop)
-	}
 }
 
 func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k nodelet.NodeletBootstrap, err error) {

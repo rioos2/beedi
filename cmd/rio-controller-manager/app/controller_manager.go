@@ -296,15 +296,15 @@ const (
 // paired to their InitFunc.  This allows for structured downstream composition and subdivision.
 func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
-	controllers["assemblyfactory"] = startAssemblyFactoryController
-	controllers["deployment"] = startDeploymentController
-	controllers["storage"] = startStorageController
-	controllers["assembly"] = startAssemblyController
-	controllers["scaler"] = startScalerController
+	// controllers["assemblyfactory"] = startAssemblyFactoryController
+	// controllers["deployment"] = startDeploymentController
+	// controllers["storage"] = startStorageController
+	// controllers["assembly"] = startAssemblyController
+	controllers["horizontalscaler"] = startHorizontalScalerController
 
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
 	// controllers["horizontalpodautoscaling"] = startHPAController
-	// controllers["assemblyautoscaling"] = startHAAController
+	controllers["horizontalscalerdecider"] = startHorizontalScalerDeciderController//TODO scaling initator
 
 	return controllers
 }
@@ -370,7 +370,7 @@ func serverResources() []*metav1.APIResourceList {
 			},
 		},
 		{
-			GroupVersion: "autoscaling/v1",
+			GroupVersion: "v1",
 			APIResources: []metav1.APIResource{
 				{Name: "horizontalpodautoscalers", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
 				{Name: "horizontalpodautoscalers/status", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"get", "patch", "update"}},

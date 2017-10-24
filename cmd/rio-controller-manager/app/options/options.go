@@ -48,6 +48,7 @@ func NewCMServer() *CMServer {
 			ResourceQuotaSyncPeriod:                         metav1.Duration{Duration: 5 * time.Minute},
 			NamespaceSyncPeriod:                             metav1.Duration{Duration: 5 * time.Minute},
 			HorizontalPodAutoscalerSyncPeriod:               metav1.Duration{Duration: 30 * time.Second},
+			HorizontalScalerSyncPeriod:                      metav1.Duration{Duration: 30 * time.Second},
 			HorizontalPodAutoscalerUpscaleForbiddenWindow:   metav1.Duration{Duration: 3 * time.Minute},
 			HorizontalPodAutoscalerDownscaleForbiddenWindow: metav1.Duration{Duration: 5 * time.Minute},
 			DeploymentControllerSyncPeriod:                  metav1.Duration{Duration: 30 * time.Second},

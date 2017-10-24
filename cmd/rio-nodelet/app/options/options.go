@@ -66,8 +66,6 @@ type NodeletFlags struct {
 	ProviderID string
 
 	EnableStorelet  bool
-	EnableVirtlet  bool
-
 	// Container-runtime-specific options.
 	ContainerRuntimeOptions
 }
@@ -95,7 +93,6 @@ func NewNodeletServer() *NodeletServer {
 			RioConfig:              flag.NewStringFlag("/var/lib/rioos/nodelet/rioconfig.conf"),
 			RequireRioConfig:       false,
       EnableStorelet:  				false,
-			EnableVirtlet: 					true,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
 		},
 		NodeletConfiguration: config,
@@ -122,7 +119,6 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 	fs.Var(&f.RioConfig, "rioconfig", "Path to a rioconfig file, specifying how to connect to the API server. --api-servers will be used for the location unless --require-rioconfig is set.")
 	fs.BoolVar(&f.RequireRioConfig, "require-rioconfig", f.RequireRioConfig, "If true the Nodelet will exit if there are configuration errors, and will ignore the value of --api-servers in favor of the server defined in the rioconfig file.")
 	fs.BoolVar(&f.EnableStorelet, "enable-storelet", f.EnableStorelet, "If true the Nodelet will run as storage server.")
-	fs.BoolVar(&f.EnableVirtlet, "enable-virtlet", f.EnableVirtlet, "If true the Nodelet will manage virtualmachines (default true).")
 
 	fs.MarkDeprecated("experimental-bootstrap-rioconfig", "Use --bootstrap-rioconfig")
 	fs.StringVar(&f.BootstrapRioconfig, "experimental-bootstrap-rioconfig", f.BootstrapRioconfig, "deprecated: use --bootstrap-rioconfig")
@@ -155,6 +151,7 @@ func (c *nodeletStorageConfig) addflags(fs *pflag.FlagSet) {
 // addFlags adds flags for a specific componentconfig.NodeletConfiguration to the specified FlagSet
 func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
 	// TODO(#34726:1.8.0): Remove the opt-in for failing when swap is enabled.
+	fs.BoolVar(&c.EnableVirtlet, "enable-virtlet", c.EnableVirtlet, "If true the Nodelet will manage virtualmachines (default true).")
 	fs.BoolVar(&c.ExperimentalFailSwapOn, "experimental-fail-swap-on", c.ExperimentalFailSwapOn, "Makes the Nodelet fail to start if swap is enabled on the node. This is a temporary opton to maintain legacy behavior, failing due to swap enabled will happen by default in v1.6.")
 	fs.StringVar(&c.PodManifestPath, "pod-manifest-path", c.PodManifestPath, "Path to to the directory containing pod manifest files to run, or the path to a single pod manifest file. Files starting with dots will be ignored.")
 	fs.DurationVar(&c.SyncFrequency.Duration, "sync-frequency", c.SyncFrequency.Duration, "Max period between synchronizing running containers and config")

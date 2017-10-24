@@ -9,11 +9,11 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
 	// "k8s.io/apimachinery/pkg/types"
+	utilnet "k8s.io/apimachinery/pkg/util/net"
 	"net"
 	"os"
 	"syscall"
 	"time"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
 	// cnitypes "github.com/containernetworking/cni/pkg/types"
 	"github.com/davecgh/go-spew/spew"
 	"github.com/golang/glog"
@@ -33,8 +33,8 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
 	// dcv1 "k8s.io/api/datacenter/v1"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/util/flowcontrol"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"k8s.io/client-go/util/flowcontrol"
 )
 
 const (
@@ -42,7 +42,7 @@ const (
 	runtimeName             = "virtlet"
 	runtimeVersion          = "0.1.0"
 	defaultDownloadProtocol = "https"
-	defaultVncProtocal = "http"
+	defaultVncProtocal      = "http"
 )
 
 type VirtletManager struct {
@@ -54,7 +54,7 @@ type VirtletManager struct {
 	// metadataStore metadata.MetadataStore
 	// fdManager     tapmanager.FDManager
 	apiclient clientset.Interface
-	portMgr *portAllocator
+	portMgr   *portAllocator
 }
 
 type VirtletRuntime interface {
@@ -72,6 +72,11 @@ func NewVirtletRuntimeManager(libvirtUri, poolName, downloadProtocol, rawDevices
 		downloadProtocol = defaultDownloadProtocol
 	}
 	downloader := utils.NewDownloader(downloadProtocol)
+
+	if hostIP == "" {
+		ipAddr, _ := utilnet.ChooseHostInterface()
+		hostIP = ipAddr.String()
+	}
 
 	conn, err := libvirttools.NewConnection(libvirtUri)
 	if err != nil {
@@ -97,7 +102,7 @@ func NewVirtletRuntimeManager(libvirtUri, poolName, downloadProtocol, rawDevices
 		// libvirttools.GetNocloudVolume
 	)
 	// TODO: pool name should be passed like for imageTool
-	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices,contextDir, volSrc)
+	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices, contextDir, volSrc)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +118,7 @@ func NewVirtletRuntimeManager(libvirtUri, poolName, downloadProtocol, rawDevices
 		server:                    grpc.NewServer(),
 		libvirtImageTool:          libvirtImageTool,
 		libvirtVirtualizationTool: libvirtVirtualizationTool,
-		portMgr: NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20},apiclient, hostIP, defaultVncProtocal),
+		portMgr:                   NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, apiclient, hostIP, defaultVncProtocal),
 		// //metadataStore:             metadataStore,
 		// fdManager:                 fdManager,
 		apiclient: apiclient,
@@ -126,7 +131,7 @@ func NewVirtletRuntimeManager(libvirtUri, poolName, downloadProtocol, rawDevices
 }
 
 func (r *runtimeManager) Runtime() rioruntime.Runtime {
- 	return r
+	return r
 }
 
 func (r *runtimeManager) grpcServer() *grpc.Server {
@@ -273,22 +278,22 @@ func (m *VirtletManager) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 
 func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result rioruntime.AssemblySyncResult) {
 	glog.V(4).Infof("start virtlet mananger machine launch : %v", assembly.Name)
-  if !assembly.IsStorageReady() {
-     glog.V(4).Infof("primary storage is prologing  : %v", assembly.Name)
-		 return
+	if !assembly.IsStorageReady() {
+		glog.V(4).Infof("primary storage is prologing  : %v", assembly.Name)
+		return
 	}
 	if err := AddVirtualNetworkInAssembly(assembly, r.manager.apiclient); err != nil {
 		//handle error
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
 	glog.V(4).Infof("*********AddVirtualNetworkInAssemblya*****succcess************ : %#v", assembly)
-  if err := r.manager.portMgr.AddVNCPortInAssembly(assembly); err != nil {
+	if err := r.manager.portMgr.AddVNCPortInAssembly(assembly); err != nil {
 		//handle error
 		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
-glog.V(4).Infof("*********AddVNCPortInAssembly*****succcess************ : %#v", assembly)
+	glog.V(4).Infof("*********AddVNCPortInAssembly*****succcess************ : %#v", assembly)
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
-glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
+	glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
 	srcImage := r.manager.getPrimaryVolume(assembly.Volumes)
 
 	if srcImage == "" {
@@ -346,7 +351,7 @@ glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
 
 	var vmId string
 
-	if assembly.Status.Phase == v1.AssemblyLaunchable {  // AssemblySucceeded
+	if assembly.Status.Phase == v1.AssemblyLaunchable { // AssemblySucceeded
 		glog.V(4).Infof("Creating machine in assembly %v", assembly.Name)
 		createRes, err := r.manager.CreateContainer(context.Background(), in)
 		if err != nil {

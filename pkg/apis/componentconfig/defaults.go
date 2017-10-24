@@ -176,6 +176,7 @@ func SetDefaults_LeaderElectionConfiguration(obj *LeaderElectionConfiguration) {
 func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	obj.Authentication.Anonymous.Enabled = true
 	obj.Authentication.Webhook.Enabled = false
+	obj.EnableVirtlet =	true
 
 	if obj.Authentication.Webhook.CacheTTL == zeroDuration {
 		obj.Authentication.Webhook.CacheTTL = metav1.Duration{Duration: 2 * time.Minute}

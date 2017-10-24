@@ -9,7 +9,7 @@ import (
 )
 
 // GroupName is the group name use in this package
-const GroupName = "autoscaling"
+const GroupName = ""
 
 // SchemeGroupVersion is group version used to register these objects
 var SchemeGroupVersion = schema.GroupVersion{Group: GroupName, Version: "v1"}

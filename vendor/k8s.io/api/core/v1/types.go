@@ -274,8 +274,6 @@ type Assembly struct {
 
 	Spec *AssemblySpec `json:"spec"`
 
-	Metrics *Metrics `json:"metrics"`
-
 	UpdatedAt string `json:"updated_at"`
 
 	CreatedAt string `json:"created_at"`

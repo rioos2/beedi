@@ -20,12 +20,12 @@ type Autoscalingv1Client struct {
 	restClient rest.Interface
 }
 
-func (c *Autoscalingv1Client) HorizontalPodAutoscalers(namespace string) HorizontalPodAutoscalerInterface {
-	return newHorizontalPodAutoscalers(c, namespace)
+func (c *Autoscalingv1Client) HorizontalPodAutoscalers() HorizontalPodAutoscalerInterface {
+	return newHorizontalPodAutoscalers(c)
 }
 
-func (c *Autoscalingv1Client) Assemblysmetrics(namespace string) AssemblysmetricInterface {
-	return newAssemblysmetrics(c, namespace)
+func (c *Autoscalingv1Client) Assemblysmetrics() AssemblysmetricInterface {
+	return newAssemblysmetrics(c)
 }
 
 // NewForConfig creates a new Autoscalingv2Client for the given config.
