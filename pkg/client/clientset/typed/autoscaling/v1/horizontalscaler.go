@@ -14,59 +14,59 @@ import (
 
 )
 
-// HorizontalPodAutoscalersGetter has a method to return a HorizontalPodAutoscalerInterface.
+// HorizontalScalersGetter has a method to return a HorizontalScalerInterface.
 // A group's client should implement this interface.
-type HorizontalPodAutoscalersGetter interface {
-	HorizontalPodAutoscalers() HorizontalPodAutoscalerInterface
+type HorizontalScalersGetter interface {
+	HorizontalScalers() HorizontalScalerInterface
 }
 
-// HorizontalPodAutoscalerInterface has methods to work with HorizontalPodAutoscaler resources.
-type HorizontalPodAutoscalerInterface interface {
-	Create(*v2.HorizontalPodAutoscaler) (*v2.HorizontalPodAutoscaler, error)
-	Update(*v2.HorizontalPodAutoscaler) (*v2.HorizontalPodAutoscaler, error)
-	UpdateStatus(*v2.HorizontalPodAutoscaler) (*v2.HorizontalPodAutoscaler, error)
+// HorizontalScalerInterface has methods to work with HorizontalScaler resources.
+type HorizontalScalerInterface interface {
+	Create(*v2.HorizontalScaler) (*v2.HorizontalScaler, error)
+	Update(*v2.HorizontalScaler) (*v2.HorizontalScaler, error)
+	UpdateStatus(*v2.HorizontalScaler) (*v2.HorizontalScaler, error)
 	Delete(name string, options *v1.DeleteOptions) error
 	DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error
-	Get(name string, options v1.GetOptions) (*v2.HorizontalPodAutoscaler, error)
-	List(opts v1.ListOptions) (*v2.HorizontalPodAutoscalerList, error)
+	Get(name string, options v1.GetOptions) (*v2.HorizontalScaler, error)
+	List(opts v1.ListOptions) (*v2.HorizontalScalerList, error)
 	Watch(opts v1.ListOptions) (watch.Interface, error)
-	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalPodAutoscaler, err error)
-	HorizontalPodAutoscalerExpansion
+	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error)
+	HorizontalScalerExpansion
 }
 
-// horizontalPodAutoscalers implements HorizontalPodAutoscalerInterface
-type horizontalPodAutoscalers struct {
+// horizontalScalers implements HorizontalScalerInterface
+type horizontalScalers struct {
 	client rest.Interface
 	ns     string
 }
 
-// newHorizontalPodAutoscalers returns a HorizontalPodAutoscalers
-func newHorizontalPodAutoscalers(c *Autoscalingv1Client) *horizontalPodAutoscalers {
-	return &horizontalPodAutoscalers{
+// newHorizontalScalers returns a HorizontalScalers
+func newHorizontalScalers(c *Autoscalingv1Client) *horizontalScalers {
+	return &horizontalScalers{
 		client: c.RESTClient(),
 	}
 }
 
-// Create takes the representation of a horizontalPodAutoscaler and creates it.  Returns the server's representation of the horizontalPodAutoscaler, and an error, if there is any.
-func (c *horizontalPodAutoscalers) Create(horizontalPodAutoscaler *v2.HorizontalPodAutoscaler) (result *v2.HorizontalPodAutoscaler, err error) {
-	result = &v2.HorizontalPodAutoscaler{}
+// Create takes the representation of a horizontalScaler and creates it.  Returns the server's representation of the horizontalScaler, and an error, if there is any.
+func (c *horizontalScalers) Create(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
+	result = &v2.HorizontalScaler{}
 	err = c.client.Post().
 		Namespace(c.ns).
 		Resource("horizontalscaling").
-		Body(horizontalPodAutoscaler).
+		Body(horizontalScaler).
 		Do().
 		Into(result)
 	return
 }
 
-// Update takes the representation of a horizontalPodAutoscaler and updates it. Returns the server's representation of the horizontalPodAutoscaler, and an error, if there is any.
-func (c *horizontalPodAutoscalers) Update(horizontalPodAutoscaler *v2.HorizontalPodAutoscaler) (result *v2.HorizontalPodAutoscaler, err error) {
-	result = &v2.HorizontalPodAutoscaler{}
+// Update takes the representation of a horizontalScaler and updates it. Returns the server's representation of the horizontalScaler, and an error, if there is any.
+func (c *horizontalScalers) Update(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
+	result = &v2.HorizontalScaler{}
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("horizontalscaling").
-		Name(horizontalPodAutoscaler.Id).
-		Body(horizontalPodAutoscaler).
+		Name(horizontalScaler.Id).
+		Body(horizontalScaler).
 		Do().
 		Into(result)
 	return
@@ -75,23 +75,23 @@ func (c *horizontalPodAutoscalers) Update(horizontalPodAutoscaler *v2.Horizontal
 // UpdateStatus was generated because the type contains a Status member.
 // Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
 
-func (c *horizontalPodAutoscalers) UpdateStatus(horizontalPodAutoscaler *v2.HorizontalPodAutoscaler) (result *v2.HorizontalPodAutoscaler, err error) {
-	result = &v2.HorizontalPodAutoscaler{}
+func (c *horizontalScalers) UpdateStatus(horizontalScaler *v2.HorizontalScaler) (result *v2.HorizontalScaler, err error) {
+	result = &v2.HorizontalScaler{}
 	err = c.client.Put().
 		Resource("horizontalscaling").
-		Name(horizontalPodAutoscaler.Id).
+		Name(horizontalScaler.Id).
 		SubResource("status").
-		Body(horizontalPodAutoscaler).
+		Body(horizontalScaler).
 		Do().
 		Into(result)
 	return
 }
 
-// Delete takes name of the horizontalPodAutoscaler and deletes it. Returns an error if one occurs.
-func (c *horizontalPodAutoscalers) Delete(name string, options *v1.DeleteOptions) error {
+// Delete takes name of the horizontalScaler and deletes it. Returns an error if one occurs.
+func (c *horizontalScalers) Delete(name string, options *v1.DeleteOptions) error {
 	return c.client.Delete().
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
+		Resource("horizontalscaling").
 		Name(name).
 		Body(options).
 		Do().
@@ -99,22 +99,22 @@ func (c *horizontalPodAutoscalers) Delete(name string, options *v1.DeleteOptions
 }
 
 // DeleteCollection deletes a collection of objects.
-func (c *horizontalPodAutoscalers) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
+func (c *horizontalScalers) DeleteCollection(options *v1.DeleteOptions, listOptions v1.ListOptions) error {
 	return c.client.Delete().
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
+		Resource("horizontalscaling").
 		VersionedParams(&listOptions, scheme.ParameterCodec).
 		Body(options).
 		Do().
 		Error()
 }
 
-// Get takes name of the horizontalPodAutoscaler, and returns the corresponding horizontalPodAutoscaler object, and an error if there is any.
-func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalPodAutoscaler, err error) {
-	result = &v2.HorizontalPodAutoscaler{}
+// Get takes name of the horizontalScaler, and returns the corresponding horizontalScaler object, and an error if there is any.
+func (c *horizontalScalers) Get(name string, options v1.GetOptions) (result *v2.HorizontalScaler, err error) {
+	result = &v2.HorizontalScaler{}
 	err = c.client.Get().
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
+		Resource("horizontalscaling").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
@@ -123,15 +123,15 @@ func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (resu
 	return
 }
 /*
-func (c *horizontalPodAutoscalers) Get(name string, options v1.GetOptions) (*v2.HorizontalPodAutoscaler, error) {
+func (c *horizontalScalers) Get(name string, options v1.GetOptions) (*v2.HorizontalScaler, error) {
 	return fakeResult(), nil
 }
 
-func fakeResult() *v2.HorizontalPodAutoscaler {
+func fakeResult() *v2.HorizontalScaler {
 	minReplicas := int32(1)
-	return &v2.HorizontalPodAutoscaler{
+	return &v2.HorizontalScaler{
 		TypeMeta: metav1.TypeMeta{
-			Kind:       "HorizontalPodAutoscaler",
+			Kind:       "HorizontalScaler",
 			APIVersion: "v1",
 		},
 		Id:                 "HSA001",
@@ -140,7 +140,7 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 		ScaleType:          "AUTOHS",
 		RepresentationSkew: "ACTIVE",
 		State:              "",
-		Spec: v2.HorizontalPodAutoscalerSpec{
+		Spec: v2.HorizontalScalerSpec{
 			// ScaleTargetRef: "ASM001",
 			ScaleTargetRef: v2.CrossVersionObjectReference{
 				Kind:       "ReplicationController",
@@ -186,7 +186,7 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 				},
 			},
 		},
-		Status: v2.HorizontalPodAutoscalerStatus{
+		Status: v2.HorizontalScalerStatus{
 			LastScaleTime:   "",
 			CurrentReplicas: 1,
 			DesiredReplicas: 1,
@@ -196,9 +196,9 @@ func fakeResult() *v2.HorizontalPodAutoscaler {
 	}
 }*/
 
-// List takes label and field selectors, and returns the list of HorizontalPodAutoscalers that match those selectors.
-func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
-	result = &v2.HorizontalPodAutoscalerList{}
+// List takes label and field selectors, and returns the list of HorizontalScalers that match those selectors.
+func (c *horizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalerList, err error) {
+	result = &v2.HorizontalScalerList{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("horizontalscaling").
@@ -208,30 +208,30 @@ func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.Horizon
 	return
 }
 /*
-func (c *horizontalPodAutoscalers) List(opts v1.ListOptions) (result *v2.HorizontalPodAutoscalerList, err error) {
+func (c *horizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalerList, err error) {
 	return fakeListResult(), nil
 }
 
-func fakeListResult() *v2.HorizontalPodAutoscalerList {
+func fakeListResult() *v2.HorizontalScalerList {
 	minReplicas := int32(1)
-	return &v2.HorizontalPodAutoscalerList{
+	return &v2.HorizontalScalerList{
 		TypeMeta: metav1.TypeMeta{
-			Kind:       "HorizontalPodAutoscaler",
+			Kind:       "HorizontalScaler",
 			APIVersion: "v1",
 		},
 		ListMeta: metav1.ListMeta{
 			SelfLink:        "abc",
 			ResourceVersion: "xyz",
 		},
-		Items: []v2.HorizontalPodAutoscaler{
-			v2.HorizontalPodAutoscaler{
+		Items: []v2.HorizontalScaler{
+			v2.HorizontalScaler{
 				Id:                 "HSA001",
 				Name:               "example1",
 				Description:        "Horizontal auto scale",
 				ScaleType:          "AUTOHS",
 				RepresentationSkew: "ACTIVE",
 				State:              "",
-				Spec: v2.HorizontalPodAutoscalerSpec{
+				Spec: v2.HorizontalScalerSpec{
 					// ScaleTargetRef: "ASM001",
 					ScaleTargetRef: v2.CrossVersionObjectReference{
 						Kind:       "ReplicationController",
@@ -277,7 +277,7 @@ func fakeListResult() *v2.HorizontalPodAutoscalerList {
 						},
 					},
 				},
-				Status: v2.HorizontalPodAutoscalerStatus{
+				Status: v2.HorizontalScalerStatus{
 					LastScaleTime:   "",
 					CurrentReplicas: 1,
 					DesiredReplicas: 1,
@@ -289,8 +289,8 @@ func fakeListResult() *v2.HorizontalPodAutoscalerList {
 	}
 }*/
 
-// Watch returns a watch.Interface that watches the requested horizontalPodAutoscalers.
-func (c *horizontalPodAutoscalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
+// Watch returns a watch.Interface that watches the requested horizontalScalers.
+func (c *horizontalScalers) Watch(opts v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
 	return c.client.Get().
 		Namespace(c.ns).
@@ -299,12 +299,12 @@ func (c *horizontalPodAutoscalers) Watch(opts v1.ListOptions) (watch.Interface, 
 		Watch()
 }
 
-// Patch applies the patch and returns the patched horizontalPodAutoscaler.
-func (c *horizontalPodAutoscalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalPodAutoscaler, err error) {
-	result = &v2.HorizontalPodAutoscaler{}
+// Patch applies the patch and returns the patched horizontalScaler.
+func (c *horizontalScalers) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v2.HorizontalScaler, err error) {
+	result = &v2.HorizontalScaler{}
 	err = c.client.Patch(pt).
 		Namespace(c.ns).
-		Resource("horizontalpodautoscalers").
+		Resource("horizontalscaling").
 		SubResource(subresources...).
 		Name(name).
 		Body(data).
