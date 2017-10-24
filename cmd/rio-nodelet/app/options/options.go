@@ -65,7 +65,8 @@ type NodeletFlags struct {
 	// can use to identify a specific node
 	ProviderID string
 
-	StorageNode  bool
+	EnableStorelet  bool
+	EnableVirtlet  bool
 
 	// Container-runtime-specific options.
 	ContainerRuntimeOptions
@@ -93,7 +94,8 @@ func NewNodeletServer() *NodeletServer {
 		NodeletFlags: NodeletFlags{
 			RioConfig:              flag.NewStringFlag("/var/lib/rioos/nodelet/rioconfig.conf"),
 			RequireRioConfig:       false,
-      StorageNode:  					false,
+      EnableStorelet:  				false,
+			EnableVirtlet: 					true,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
 		},
 		NodeletConfiguration: config,
@@ -119,7 +121,8 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 
 	fs.Var(&f.RioConfig, "rioconfig", "Path to a rioconfig file, specifying how to connect to the API server. --api-servers will be used for the location unless --require-rioconfig is set.")
 	fs.BoolVar(&f.RequireRioConfig, "require-rioconfig", f.RequireRioConfig, "If true the Nodelet will exit if there are configuration errors, and will ignore the value of --api-servers in favor of the server defined in the rioconfig file.")
-	fs.BoolVar(&f.StorageNode, "storage-node", f.StorageNode, "If true the Nodelet will run as storage server.")
+	fs.BoolVar(&f.EnableStorelet, "enable-storelet", f.EnableStorelet, "If true the Nodelet will run as storage server.")
+	fs.BoolVar(&f.EnableVirtlet, "enable-virtlet", f.EnableVirtlet, "If true the Nodelet will manage virtualmachines (default true).")
 
 	fs.MarkDeprecated("experimental-bootstrap-rioconfig", "Use --bootstrap-rioconfig")
 	fs.StringVar(&f.BootstrapRioconfig, "experimental-bootstrap-rioconfig", f.BootstrapRioconfig, "deprecated: use --bootstrap-rioconfig")

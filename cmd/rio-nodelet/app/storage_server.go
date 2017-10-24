@@ -47,11 +47,11 @@ func runStorage(s *options.NodeletServer, stop <-chan struct{}) error {
 		informerFactory:       sharedInformers,
 		volumePlugins:         ProbeVolumePlugins(),
 		aranClient:            aranClient,
-		isStorage:             s.StorageNode,
+		isStorage:             s.EnableStorelet,
 		statusUpdateFrequency: s.NodeStatusUpdateFrequency.Duration,
 	}
 
-	if s.StorageNode {
+	if s.EnableStorelet {
 		err = ctx.runStorageController(stop)
 		glog.V(4).Infof("========runStorage Controller========started============================== %v",err)
 	}

@@ -23,6 +23,17 @@ import (
 	// "github.com/spf13/cobra"
 	// "github.com/spf13/pflag"
 
+	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
+	"gitlab.com/rioos/beedi/pkg/capabilities"
+	"gitlab.com/rioos/beedi/pkg/client/chaosclient"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	certificates "k8s.io/api/certificates/v1beta1"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
@@ -36,29 +47,18 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apiserver/pkg/server/healthz"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	clientauth "k8s.io/client-go/tools/auth"
 	"k8s.io/client-go/tools/clientcmd"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	"k8s.io/client-go/tools/record"
 	certutil "k8s.io/client-go/util/cert"
-	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
-	"gitlab.com/rioos/beedi/pkg/capabilities"
-	"gitlab.com/rioos/beedi/pkg/client/chaosclient"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-//	"gitlab.com/rioos/beedi/pkg/credentialprovider"
+	//	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
@@ -258,12 +258,12 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 			return nil, err
 		}
 		api.Scheme.Default(&extKC)
-		kc := componentconfig.NodeletConfiguration{}
-		err = api.Scheme.Convert(&extKC, &kc, nil)
+		nc := componentconfig.NodeletConfiguration{}
+		err = api.Scheme.Convert(&extKC, &nc, nil)
 		if err != nil {
 			return nil, err
 		}
-		return &kc, nil
+		return &nc, nil
 	} else {
 		// Couldn't get a configuration from the API server yet.
 		// Restart as soon as anything comes back from the API server.
@@ -277,7 +277,7 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 // Otherwise, the caller is assumed to have set up the NodeletDeps object and a default one will
 // not be generated.
 func Run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
-	if !s.StorageNode {
+	if !s.EnableStorelet {
 		if err := runNode(s, nodeDeps); err != nil {
 			return fmt.Errorf("failed to run Nodelet: %v", err)
 		}
@@ -297,9 +297,9 @@ func checkPermissions() error {
 	return nil
 }
 
-func setConfigz(cz *configz.Config, kc *componentconfig.NodeletConfiguration) {
+func setConfigz(cz *configz.Config, nc *componentconfig.NodeletConfiguration) {
 	tmp := componentconfigv1alpha1.NodeletConfiguration{}
-	api.Scheme.Convert(kc, &tmp, nil)
+	api.Scheme.Convert(nc, &tmp, nil)
 	cz.Set(tmp)
 }
 
@@ -377,7 +377,7 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 	if err != nil {
 		return err
 	}
-	///componentconfigv1alpha1.SetObjectDefaults_NodeletConfiguration(&s.NodeletConfiguration)
+
 	// Register current configuration with /configz endpoint
 	cfgz, cfgzErr := initConfigz(&s.NodeletConfiguration)
 
@@ -398,9 +398,9 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 				if cfgzErr != nil {
 					glog.Errorf("was unable to register configz before due to %s, will not be able to set now", cfgzErr)
 				} else {
-					glog.V(4).Infof("%#v\n\n***before****setConfigz*********** ****************** \n%#v", cfgz, s.NodeletConfiguration)
+					glog.V(4).Infof("%#v\n\n***before****set Configz*********** ****************** \n%#v", cfgz, s.NodeletConfiguration)
 					setConfigz(cfgz, &s.NodeletConfiguration)
-					glog.V(4).Infof("%#v\n\n***after****setConfigz*********** ****************** \n%#v", cfgz, s.NodeletConfiguration)
+					glog.V(4).Infof("%#v\n\n***after****set Configz*********** ****************** \n%#v", cfgz, s.NodeletConfiguration)
 				}
 				// Update feature gates from the new config
 				err = utilfeature.DefaultFeatureGate.Set(s.NodeletConfiguration.FeatureGates)
@@ -715,12 +715,12 @@ func getNodeName(cloud cloudprovider.Interface, hostname string) (types.NodeName
 
 // InitializeTLS checks for a configured TLSCertFile and TLSPrivateKeyFile: if unspecified a new self-signed
 // certificate and key file are generated. Returns a configured server.TLSOptions object.
-func InitializeTLS(kf *options.NodeletFlags, kc *componentconfig.NodeletConfiguration) (*server.TLSOptions, error) {
-	if !utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && kc.TLSCertFile == "" && kc.TLSPrivateKeyFile == "" {
-		kc.TLSCertFile = path.Join(kc.CertDirectory, "nodelet.crt")
-		kc.TLSPrivateKeyFile = path.Join(kc.CertDirectory, "nodelet.key")
+func InitializeTLS(kf *options.NodeletFlags, nc *componentconfig.NodeletConfiguration) (*server.TLSOptions, error) {
+	if !utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && nc.TLSCertFile == "" && nc.TLSPrivateKeyFile == "" {
+		nc.TLSCertFile = path.Join(nc.CertDirectory, "nodelet.crt")
+		nc.TLSPrivateKeyFile = path.Join(nc.CertDirectory, "nodelet.key")
 
-		canReadCertAndKey, err := certutil.CanReadCertAndKey(kc.TLSCertFile, kc.TLSPrivateKeyFile)
+		canReadCertAndKey, err := certutil.CanReadCertAndKey(nc.TLSCertFile, nc.TLSPrivateKeyFile)
 		if err != nil {
 			return nil, err
 		}
@@ -730,15 +730,15 @@ func InitializeTLS(kf *options.NodeletFlags, kc *componentconfig.NodeletConfigur
 				return nil, fmt.Errorf("unable to generate self signed cert: %v", err)
 			}
 
-			if err := certutil.WriteCert(kc.TLSCertFile, cert); err != nil {
+			if err := certutil.WriteCert(nc.TLSCertFile, cert); err != nil {
 				return nil, err
 			}
 
-			if err := certutil.WriteKey(kc.TLSPrivateKeyFile, key); err != nil {
+			if err := certutil.WriteKey(nc.TLSPrivateKeyFile, key); err != nil {
 				return nil, err
 			}
 
-			glog.V(4).Infof("Using self-signed cert (%s, %s)", kc.TLSCertFile, kc.TLSPrivateKeyFile)
+			glog.V(4).Infof("Using self-signed cert (%s, %s)", nc.TLSCertFile, nc.TLSPrivateKeyFile)
 		}
 	}
 	tlsOptions := &server.TLSOptions{
@@ -748,14 +748,14 @@ func InitializeTLS(kf *options.NodeletFlags, kc *componentconfig.NodeletConfigur
 			// Can't use TLSv1.1 because of RC4 cipher usage
 			MinVersion: tls.VersionTLS12,
 		},
-		CertFile: kc.TLSCertFile,
-		KeyFile:  kc.TLSPrivateKeyFile,
+		CertFile: nc.TLSCertFile,
+		KeyFile:  nc.TLSPrivateKeyFile,
 	}
 
-	if len(kc.Authentication.X509.ClientCAFile) > 0 {
-		clientCAs, err := certutil.NewPool(kc.Authentication.X509.ClientCAFile)
+	if len(nc.Authentication.X509.ClientCAFile) > 0 {
+		clientCAs, err := certutil.NewPool(nc.Authentication.X509.ClientCAFile)
 		if err != nil {
-			return nil, fmt.Errorf("unable to load client CA file %s: %v", kc.Authentication.X509.ClientCAFile, err)
+			return nil, fmt.Errorf("unable to load client CA file %s: %v", nc.Authentication.X509.ClientCAFile, err)
 		}
 		// Specify allowed CAs for client certificates
 		tlsOptions.Config.ClientCAs = clientCAs
@@ -891,6 +891,7 @@ func RunNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 		HostPIDSources:     hostPIDSources,
 		HostIPCSources:     hostIPCSources,
 	}
+
 	capabilities.Setup(nodeCfg.AllowPrivileged, privilegedSources, 0)
 	//
 	//	credentialprovider.SetPreferredDockercfgPath(nodeCfg.RootDirectory)

@@ -372,39 +372,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nodeName := types.NodeName(hostname)
 	cloudIPs := []net.IP{}
 	cloudNames := []string{}
-	/*if nodeDeps.Cloud != nil {
-		var err error
-		instances, ok := nodeDeps.Cloud.Instances()
-		if !ok {
-			return nil, fmt.Errorf("failed to get instances from cloud provider")
-		}
-
-		nodeName, err = instances.CurrentNodeName(hostname)
-		if err != nil {
-			return nil, fmt.Errorf("error fetching current instance name from cloud provider: %v", err)
-		}
-
-		glog.V(2).Infof("cloud provider determined current node name to be %s", nodeName)
-
-		if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) {
-			nodeAddresses, err := instances.NodeAddresses(nodeName)
-			if err != nil {
-				return nil, fmt.Errorf("failed to get the addresses of the current instance from the cloud provider: %v", err)
-			}
-			for _, nodeAddress := range nodeAddresses {
-				switch nodeAddress.Type {
-				case v1.NodeExternalIP, v1.NodeInternalIP:
-					ip := net.ParseIP(nodeAddress.Address)
-					if ip != nil && !ip.IsLoopback() {
-						cloudIPs = append(cloudIPs, ip)
-					}
-				case v1.NodeExternalDNS, v1.NodeInternalDNS, v1.NodeHostName:
-					cloudNames = append(cloudNames, nodeAddress.Address)
-				}
-			}
-		}
-
-	}*/
 
 	if nodeDeps.PodConfig == nil {
 		var err error
@@ -677,15 +644,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 				return nil, err
 			}
 
-			// Create dockerLegacyService when the logging driver is not supported.
-			supported, err := dockershim.IsCRISupportedLogDriver(nodeDeps.DockerClient)
-			if err != nil {
-				glog.V(4).Infof("IsCRISupportedLogDriver Error : %v",err)
-				return nil, err
-			}
-			if !supported {
-				nlet.dockerLegacyService = dockershim.NewDockerLegacyService(nodeDeps.DockerClient)
-			}
 		case nodetypes.RemoteContainerRuntime:
 			// No-op.
 			break
@@ -726,7 +684,6 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
 
-		contextDir := "/var/lib/rioos/context"
     var hostIP net.IP
 		if nlet.nodeIP != nil {
       hostIP = nlet.nodeIP
@@ -734,7 +691,8 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 			ipAddr, _ := utilnet.ChooseHostInterface()
 			hostIP = ipAddr
 		}
-		server, err := virtmanager.NewVirtletRuntimeManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, hostIP.String(), contextDir , nodeDeps.AranClient)
+
+		server, err := virtmanager.NewVirtletRuntimeManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, hostIP.String(), nodeCfg.MachineContextDirectory , nodeDeps.AranClient)
 		if err != nil {
 			glog.Errorf("Initializing server failed: %v", err)
 			os.Exit(1)

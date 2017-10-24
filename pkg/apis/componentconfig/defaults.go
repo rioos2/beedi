@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	defaultRootDir = "/var/lib/nodelet"
+	defaultRootDir = "/var/lib/rioos/nodelet"
 
 	AutoDetectCloudProvider = "auto-detect"
 
