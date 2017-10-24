@@ -210,7 +210,7 @@ type NodeletConfiguration struct {
 	RootDirectory string
 
 	MachineContextDirectory string
-	
+
 	// seccompProfileRoot is the directory path for seccomp profiles.
 	SeccompProfileRoot string
 	// allowPrivileged enables containers to request privileged mode.
@@ -769,6 +769,8 @@ type RioControllerManagerConfiguration struct {
 	PodEvictionTimeout metav1.Duration
 	// DEPRECATED: deletingPodsQps is the number of nodes per second on which pods are deleted in
 	// case of node failure.
+	HorizontalScalerSyncPeriod metav1.Duration
+
 	DeletingPodsQps float32
 	// DEPRECATED: deletingPodsBurst is the number of nodes on which pods are bursty deleted in
 	// case of node failure. For more details look into RateLimiter.
