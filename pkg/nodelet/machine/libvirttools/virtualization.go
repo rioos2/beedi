@@ -163,35 +163,6 @@ func (ds *domainSettings) createDomain(config *VMConfig) *libvirtxml.Domain {
 	return libDom
 }
 
-
-// Emulator    string             `xml:"emulator,omitempty"`
-// Controllers []DomainController `xml:"controller"`
-// Disks       []DomainDisk       `xml:"disk"`
-// Filesystems []DomainFilesystem `xml:"filesystem"`
-// Interfaces  []DomainInterface  `xml:"interface"`
-// Serials     []DomainSerial     `xml:"serial"`
-// Consoles    []DomainConsole    `xml:"console"`
-// Inputs      []DomainInput      `xml:"input"`
-// Graphics    []DomainGraphic    `xml:"graphics"`
-// Videos      []DomainVideo      `xml:"video"`
-// Channels    []DomainChannel    `xml:"channel"`
-// MemBalloon  *DomainMemBalloon  `xml:"memballoon"`
-// Sounds      []DomainSound      `xml:"sound"`
-// RNGs        []DomainRNG        `xml:"rng"`
-
-// MAC         *DomainInterfaceMAC         `xml:"mac"`
-// Model       *DomainInterfaceModel       `xml:"model"`
-// Source      *DomainInterfaceSource      `xml:"source"`
-// Target      *DomainInterfaceTarget      `xml:"target"`
-// Alias       *DomainInterfaceAlias       `xml:"alias"`
-// Link        *DomainInterfaceLink        `xml:"link"`
-// Boot        *DomainDeviceBoot           `xml:"boot"`
-// Script      *DomainInterfaceScript      `xml:"script"`
-// Driver      *DomainInterfaceDriver      `xml:"driver"`
-// Virtualport *DomainInterfaceVirtualport `xml:"virtualport"`
-// Bandwidth   *DomainInterfaceBandwidth   `xml:"bandwidth"`
-// Address     *DomainAddress              `xml:"address"`
-
 func (ds *domainSettings) setupInterfaces(config *VMConfig, domainDef *libvirtxml.Domain) error {
       // <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x0'/>
 		mac := config.ContainerLabels["mac"]
@@ -367,19 +338,15 @@ func (v *VirtualizationTool) setupVolumes(config *VMConfig, domainDef *libvirtxm
 	if err != nil {
 		return err
 	}
-	glog.V(4).Infof("************setup Volumes******************")
 	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
 	if err != nil {
-		glog.V(4).Infof("************getDiskDriverFactory******err************ %s", err.Error())
 		return err
 	}
-	glog.V(4).Infof("************getDiskDriverFactory***done***************")
 	volumeMap := make(map[string]string)
 	var diskDrivers []diskDriver
 	for n, vmVol := range vmVols {
 		driver, err := diskDriverFactory(n)
 		if err != nil {
-			glog.V(4).Infof("************diskDriverFactory***err*************** %s", err.Error())
 			return err
 		}
 		diskDrivers = append(diskDrivers, driver)
@@ -388,29 +355,22 @@ func (v *VirtualizationTool) setupVolumes(config *VMConfig, domainDef *libvirtxm
 			volumeMap[uuid] = driver.devPath()
 		}
 	}
-	glog.V(4).Infof("************diskDriverFactory***done*************** %#v", vmVols)
 	for n, vmVol := range vmVols {
-		glog.V(4).Infof("************Setup******************%#v   %v ", vmVol, n)
 		diskDef, err := vmVol.Setup(volumeMap)
 		if err != nil {
 			// try to tear down volumes that were already set up
 			for _, vmVol := range vmVols[:n] {
 				if err := vmVol.Teardown(); err != nil {
-					glog.V(4).Infof("************vmVol.Setup************err******%s", err.Error())
 					glog.Warningf("Failed to tear down a volume on error: %v", err)
 				}
 			}
 
-			glog.V(4).Infof("*******after tear*****Setup*************err*****  %s ", err.Error())
-
 			return err
 		}
-		glog.V(4).Infof("******target*      diskDef*****  %v ", diskDef)
 		diskDef.Target = diskDrivers[n].target()
 		diskDef.Address = diskDrivers[n].address()
 		domainDef.Devices.Disks = append(domainDef.Devices.Disks, *diskDef)
 	}
-	glog.V(4).Infof("************vmVol.Setup***done***************")
 	return nil
 }
 
@@ -511,12 +471,10 @@ func (v *VirtualizationTool) setupvolumes(isoPath string, config *VMConfig, doma
 
 	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
 	if err != nil {
-		glog.V(4).Infof("************getDiskDriverFactory******err************ %s", err.Error())
 		return  err
 	}
 	driver, err := diskDriverFactory(0)
 	if err != nil {
-		glog.V(4).Infof("************diskDriverFactory***err*************** %s", err.Error())
 		return  err
 	}
 
@@ -525,7 +483,6 @@ func (v *VirtualizationTool) setupvolumes(isoPath string, config *VMConfig, doma
 	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
 	driver, err = diskDriverFactory(1)
 	if err != nil {
-		glog.V(4).Infof("************diskDriverFactory***err***3************ %s", err.Error())
 		return  err
 	}
 
@@ -548,40 +505,35 @@ func (v *VirtualizationTool) mkdir(path string) error {
 	arg0 := "-p"
 	arg1 := path
 	cmd := exec.Command(app, arg0, arg1)
-	glog.V(4).Infof("************mkdir**exec***command******* %s %s %s", app, arg0, arg1)
 	_, err := cmd.Output()
-	if err != nil {
-		glog.V(4).Infof("************cpContext**exec***err******* %s", err.Error())
-		return err
-	}
-	return nil
+	return err
 }
-func (v *VirtualizationTool) contextFiles(contextDir string) []string {
+
+func (v *VirtualizationTool) contextFiles() []string {
 	contextFiles := []string{}
-	files, err := ioutil.ReadDir(contextDir)
+	files, err := ioutil.ReadDir(v.contextDir)
 	if err != nil {
 			glog.V(4).Infof("%v",err)
 	}
 	for _, f := range files {
-     contextFiles = append(contextFiles, contextDir + f.Name())
+     contextFiles = append(contextFiles, v.contextDir + f.Name())
 	 }
 	 return contextFiles
 }
+
 func (v *VirtualizationTool) createISO(vmdir string, labels map[string]string) (string, error) {
 	contextPath := vmdir + "/context.sh"
 	err := v.writeContext(contextPath, labels)
 	if err != nil {
-		glog.V(4).Infof("************cpContext*****err******* %s", err.Error())
 		return "", err
 	}
 	outPath := vmdir + "/context.iso"
 
-	contextFiles := v.contextFiles("/var/lib/rioos/context/")
+	contextFiles := v.contextFiles()
 	contextFiles = append(contextFiles, contextPath)
 	// genisoimage -V CONTEXT -o iso_outputname -r context.sh init.sh gulpd VERSION
 	args := []string{"-V", "CONTEXT" ,"-o",outPath ,"-r" }
   cmdArgs := append(args, contextFiles...)
-	fmt.Printf("************iso**exec***command*******\n %v ", cmdArgs)
 	cmd := exec.Command("genisoimage", cmdArgs...)
 	out, err := cmd.Output()
 	if err != nil {
@@ -651,34 +603,18 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	config.ContainerLabels["ASSEMBLY_ID"] = config.PodSandboxId
 	isoPath, err := v.createISO(vmdir, config.ContainerLabels)
 	if err != nil {
-		glog.V(4).Infof("************createISO*****err******* %s", err.Error())
 		return "", err
 	}
 
-	glog.V(4).Infof("************createISO*****done******* ")
 
-	// // imagepath, err := v.cloneImage("/var/lib/rioos/vms/" + config.PodSandboxId + "/" + vmname)
-	// // if err != nil {
-	// // 	glog.V(4).Infof("************cloneImage*****err******* %s",err.Error())
-	// // 	return "", err
-	// // }
-	// //
-	// // glog.V(4).Infof("************cloneImage*****done******* ")
-	//
-	// // isoPath := "/var/lib/virtlet/nocloud/nocloud-ebe34812-990e-5143-5339-807901eb4803.iso"
-	// imagePath := "/var/lib/rioos/nodelet/images/rioos_2.0"
+  v.setupvolumes(isoPath, config, domainConf)
 
-	//
-v.setupvolumes(isoPath, config, domainConf)
-
-	glog.V(4).Infof("**********setup Volumes****dong**************")
 
 	// ok := false
 	// defer func() {
 	// 	if ok {
 	// 		return
 	// 	}
-	// 	  glog.V(4).Infof("**********defer func()*removeDomain*****************")
 	// 	if err := v.removeDomain(settings.domainUUID, config, rioapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
 	// 		glog.Warningf("Failed to remove domain %q: %v", settings.domainUUID, err)
 	// 	}
@@ -686,7 +622,6 @@ v.setupvolumes(isoPath, config, domainConf)
 
 	containerAttempt := config.Attempt
 	if err := v.addSerialDevicesToDomain(config.PodSandboxId, config.Name, containerAttempt, domainConf, settings); err != nil {
-		glog.V(4).Infof("**********addSerial DevicesToDomain****error**************", err.Error())
 		return "", err
 	}
 
@@ -705,20 +640,15 @@ v.setupvolumes(isoPath, config, domainConf)
 	// cpu := "1"
 	// xml := fmt.Sprintf(defaultXML, settings.domainName, settings.domainUUID, ram, ram, cpu, imagePath, isoPath, bridge, vncPort)
 	if _, err := v.domainConn.DefineDomain(domainConf); err != nil {
-		glog.V(4).Infof("**********DefineDomain****error**************", err.Error())
 		return "", err
 	}
 
 	domain, err := v.domainConn.LookupDomainByUUIDString(settings.domainUUID)
 	if err == nil {
-		glog.V(4).Infof("**********LookupDomainByUUIDString****nil**************%v", err)
 		// FIXME: do we really need this?
 		// (this causes an GetInfo() call on the domain in case of libvirt)
 		res, err := domain.State()
-		glog.V(4).Infof("**********LookupDomain StateState****error************** %v  %v", res, err)
 	}
-	glog.V(4).Infof(" ******** Defining successfully  :")
-	glog.V(4).Infof("**********domain**************************%#v", domain)
 
 	// if err == nil {
 	// 	// FIXME: store VMConfig + VMStatus (to be added)
@@ -738,31 +668,25 @@ v.setupvolumes(isoPath, config, domainConf)
 	// 		})
 	// }
 	if err != nil {
-		glog.V(4).Infof("**********Domain defined error**************", err.Error())
 		return "", err
 	}
-	glog.V(4).Infof("**********Domain defined successfully**************")
 	// ok := true
 	return settings.domainUUID, nil
 }
 
 func (v *VirtualizationTool) startContainer(containerId string) error {
-	glog.V(4).Infof("**********startContainer*********containerId*****", containerId)
 	domain, err := v.domainConn.LookupDomainByUUIDString(containerId)
 	if err != nil {
-		glog.V(4).Infof("**********LookupDomainByUUIDString****err********** %s", err.Error())
 		return fmt.Errorf("failed to look up domain %q: %v", containerId, err)
 	}
 
 	state, err := domain.State()
 	if err != nil {
-		glog.V(4).Infof("**********domain state****err********** %s", err.Error())
 		return fmt.Errorf("failed to get state of the domain %q: %v", containerId, err)
 	}
 	if state != virt.DOMAIN_SHUTOFF {
 		return fmt.Errorf("domain %q: bad state %v upon StartContainer()", containerId, state)
 	}
-	glog.V(4).Infof("**********create****err********** ")
 	if err = domain.Create(); err != nil {
 		glog.V(4).Infof("**********domain state**create**err********** %s", err.Error())
 		return fmt.Errorf("failed to create domain %q: %v", containerId, err)

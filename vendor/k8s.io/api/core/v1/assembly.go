@@ -4,6 +4,7 @@ package v1
 
 import (
   "strings"
+  "strconv"
 )
 
 const (
@@ -31,7 +32,31 @@ func (asm *Assembly) Memory() string {
   if af != nil {
    return af.Memory()
   }
-	return "1048576"
+	return "1Gi"
+}
+
+func (asm *Assembly) MemoryLimitInBytes() int64 {
+  return resource.MustParse(asm.Memory()).Value()
+}
+
+func (asm *Assembly) StorageLimitInBytes() int64 {
+  return resource.MustParse(asm.Storage()).Value()
+}
+
+func (asm *Assembly) CpuShares() int64 {
+  cpu := asm.Cpu()
+  if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
+    return i
+  }
+  return int64(0)
+}
+
+func (asm *Assembly) CpuPeriod() int64 {
+  return int64(0)
+}
+
+func (asm *Assembly) CpuQuota() int64 {
+  return int64(0)
 }
 
 func (asm *Assembly) Storage() string {
@@ -39,7 +64,7 @@ func (asm *Assembly) Storage() string {
   if af != nil {
    return af.Storage()
   }
-  return "10Gi"
+  return "5Gi"
 }
 
 func (asm *Assembly) GetImageName() string {
@@ -81,14 +106,13 @@ func (asm *Assembly) Region() string {
 }
 
 func (asm *Assembly) IsStorageReady() bool {
-  // conds := asm.Status.Conditions
-  // for _, cond := range conds {
-  //   if cond.ConditionType == AssemblyStorageReady && cond.Status == ConditionTrue {
-  //     return true
-  //   }
-  // }
-  // return false
-  return true
+  conds := asm.Status.Conditions
+  for _, cond := range conds {
+    if cond.ConditionType == AssemblyStorageReady && cond.Status == ConditionTrue {
+      return true
+    }
+  }
+  return false
 }
 
 func (asm *Assembly) ContainerImageName() string {

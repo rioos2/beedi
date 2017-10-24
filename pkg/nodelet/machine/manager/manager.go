@@ -130,6 +130,7 @@ func NewVirtletRuntimeManager(libvirtUri, poolName, downloadProtocol, rawDevices
 	return &runtimeManager{virtletManager}, nil
 }
 
+// to implement runtimeManager into Runtime interface
 func (r *runtimeManager) Runtime() rioruntime.Runtime {
 	return r
 }
@@ -286,12 +287,10 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 		//handle error
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
-	glog.V(4).Infof("*********AddVirtualNetworkInAssemblya*****succcess************ : %#v", assembly)
 	if err := r.manager.portMgr.AddVNCPortInAssembly(assembly); err != nil {
 		//handle error
 		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
-	glog.V(4).Infof("*********AddVNCPortInAssembly*****succcess************ : %#v", assembly)
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
 	glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
 	srcImage := r.manager.getPrimaryVolume(assembly.Volumes)
@@ -312,10 +311,10 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 			Labels: assembly.ObjectMeta.Labels,
 			Linux: &runtimeapi.LinuxContainerConfig{
 				Resources: &runtimeapi.LinuxContainerResources{
-					MemoryLimitInBytes: int64(10737418),
-					CpuShares:          int64(1),
-					CpuPeriod:          int64(1),
-					CpuQuota:           int64(1),
+					MemoryLimitInBytes: assembly.MemoryLimitInBytes(),
+					CpuShares:          assembly.CpuShares(),
+					CpuPeriod:          assembly.CpuPeriod(),
+					CpuQuota:           assembly.CpuQuota(),
 				},
 			},
 		},
@@ -364,7 +363,7 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 		return
 	}
 
-	glog.V(4).Infof("*******Creating machine *succcess******response*****ContainerId*********** %v", vmId)
+	glog.V(4).Infof("start container : %v", vmId)
 
 	_, err := r.manager.StartContainer(context.Background(), &runtimeapi.StartContainerRequest{ContainerId: vmId})
 	if err != nil {
@@ -373,15 +372,9 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	}
 
 	assembly.Status.Phase = v1.AssemblyRunning
-	data, err := json.Marshal(assembly)
-	if err != nil {
-		glog.V(4).Infof("*******asssembly Marshal error************ %v", err)
-	}
-
-	glog.V(4).Infof("*******asssembly Marshal json************ %v", string(data))
+	assembly.InstanceID = vmId
 	_, err = r.manager.apiclient.Core().Assemblys().Update(assembly)
 	if err != nil {
-		glog.V(4).Infof("*******&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&************ %v", err)
 		glog.V(4).Infof("updating assembly record %s in assembly failed (%v) ", assembly.Name, err)
 		return
 	}

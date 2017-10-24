@@ -904,7 +904,7 @@ func RunNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 	if nodeDeps.OSInterface == nil {
 		nodeDeps.OSInterface = riocontainer.RealOS{}
 	}
-	k, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID)
+	nlb, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID)
 	if err != nil {
 		return fmt.Errorf("failed to create nodelet: %v", err)
 	}
@@ -918,42 +918,42 @@ func RunNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 	rlimit.RlimitNumFiles(uint64(nodeCfg.MaxOpenFiles))
 	// process pods and exit.
 	if runOnce {
-		if _, err := k.RunOnce(podCfg.Updates()); err != nil {
+		if _, err := nlb.RunOnce(podCfg.Updates()); err != nil {
 			return fmt.Errorf("runonce failed: %v", err)
 		}
 		glog.Infof("Started nodelet %s as runonce", version.Get().String())
 	} else {
-		startNodelet(k, assemblyCfg, nodeCfg, nodeDeps)
+		startNodelet(nlb, assemblyCfg, nodeCfg, nodeDeps)
 		glog.Infof("Started nodelet %s", version.Get().String())
 	}
 	return nil
 }
 
-func startNodelet(k nodelet.NodeletBootstrap, assemblyCfg *config.AssemblyConfig, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
+func startNodelet(nlb nodelet.NodeletBootstrap, assemblyCfg *config.AssemblyConfig, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
 	// start the nodelet
-	go wait.Until(func() { k.Run(assemblyCfg.Updates()) }, 0, wait.NeverStop)
+	go wait.Until(func() { nlb.Run(assemblyCfg.Updates()) }, 0, wait.NeverStop)
 
 	// start the nodelet server
 	if nodeCfg.EnableServer {
 		go wait.Until(func() {
-			k.ListenAndServe(net.ParseIP(nodeCfg.Address), uint(nodeCfg.Port), nodeDeps.TLSOptions, nodeDeps.Auth, nodeCfg.EnableDebuggingHandlers, nodeCfg.EnableContentionProfiling)
+			nlb.ListenAndServe(net.ParseIP(nodeCfg.Address), uint(nodeCfg.Port), nodeDeps.TLSOptions, nodeDeps.Auth, nodeCfg.EnableDebuggingHandlers, nodeCfg.EnableContentionProfiling)
 		}, 0, wait.NeverStop)
 	}
 }
 
-func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k nodelet.NodeletBootstrap, err error) {
+func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (nlb nodelet.NodeletBootstrap, err error) {
 	// TODO: block until all sources have delivered at least one update to the channel, or break the sync loop
 	// up into "per source" synchronizations
-	k, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
+	nlb, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
 	if err != nil {
 		return nil, err
 	}
 
-	k.BirthCry()
+	nlb.BirthCry()
 
-	k.StartGarbageCollection()
+	nlb.StartGarbageCollection()
 
-	return k, nil
+	return nlb, nil
 }
 
 // parseResourceList parses the given configuration map into an API

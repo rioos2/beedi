@@ -1418,8 +1418,7 @@ func (kl *Nodelet) initializeRuntimeDependentModules() {
 
 // Run starts the nodelet reacting to config updates
 func (kl *Nodelet) Run(updates <-chan nodetypes.AssemblyUpdate) {
-	fmt.Println("***********nodelet.Run****************", kl.aranClient)
-	if kl.logServer == nil {
+	if kl.logServer == nil { //
 		kl.logServer = http.StripPrefix("/logs/", http.FileServer(http.Dir("/var/log/")))
 	}
 	if kl.aranClient == nil {
@@ -1740,13 +1739,10 @@ func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
 	//
 	// // Fetch the pull secrets for the assembly
 	pullSecrets := kl.getPullSecretsForAssembly(assembly)
-	glog.V(4).Infof("*******************machine Runtime.SyncAssembly***call ************************", pullSecrets)
-
 	if runtimeManager, err := kl.getRuntimeProvisioner(assembly.ProvisionerType()); err == nil {
-		result := runtimeManager.SyncAssembly(assembly, []v1.Secret{}, kl.backOff)
+		result := runtimeManager.SyncAssembly(assembly, pullSecrets, kl.backOff)
 		fmt.Println(result)
 	} else {
-		glog.V(4).Infof("************Error********** %v", err)
 		return err
 	}
 
@@ -1909,164 +1905,6 @@ func (kl *Nodelet) canRunPod(pod *v1.Pod) lifecycle.PodAdmitResult {
 
 	return lifecycle.PodAdmitResult{Admit: true}
 }
-
-//
-// // syncLoop is the main loop for processing changes. It watches for changes from
-// // three channels (file, apiserver, and http) and creates a union of them. For
-// // any new change seen, will run a sync against desired state and running state. If
-// // no changes are seen to the configuration, will synchronize the last known desired
-// // state every sync-frequency seconds. Never returns.
-// func (kl *Nodelet) syncLoop(updates <-chan nodetypes.PodUpdate, handler SyncHandler) {
-// 	glog.Info("Starting nodelet main sync loop.")
-// 	// The resyncTicker wakes up nodelet to checks if there are any pod workers
-// 	// that need to be sync'd. A one-second period is sufficient because the
-// 	// sync interval is defaulted to 10s.
-//
-// 	syncTicker := time.NewTicker(time.Second)
-// 	defer syncTicker.Stop()
-// 	housekeepingTicker := time.NewTicker(housekeepingPeriod)
-// 	defer housekeepingTicker.Stop()
-// 	plegCh := kl.pleg.Watch()
-// 	for {
-// 		if rs := kl.runtimeState.runtimeErrors(); len(rs) != 0 {
-// 			glog.Infof("skipping pod synchronization - %v", rs)
-// 			time.Sleep(5 * time.Second)
-// 			continue
-// 		}
-//
-// 		kl.syncLoopMonitor.Store(kl.clock.Now())
-// 		if !kl.syncLoopIteration(updates, handler, syncTicker.C, housekeepingTicker.C, plegCh) {
-// 			break
-// 		}
-// 		kl.syncLoopMonitor.Store(kl.clock.Now())
-// 	}
-// }
-//
-//
-// // syncLoopIteration reads from various channels and dispatches pods to the
-// // given handler.
-// //
-// // Arguments:
-// // 1.  configCh:       a channel to read config events from
-// // 2.  handler:        the SyncHandler to dispatch pods to
-// // 3.  syncCh:         a channel to read periodic sync events from
-// // 4.  houseKeepingCh: a channel to read housekeeping events from
-// // 5.  plegCh:         a channel to read PLEG updates from
-// //
-// // Events are also read from the nodelet liveness manager's update channel.
-// //
-// // The workflow is to read from one of the channels, handle that event, and
-// // update the timestamp in the sync loop monitor.
-// //
-// // Here is an appropriate place to note that despite the syntactical
-// // similarity to the switch statement, the case statements in a select are
-// // evaluated in a pseudorandom order if there are multiple channels ready to
-// // read from when the select is evaluated.  In other words, case statements
-// // are evaluated in random order, and you can not assume that the case
-// // statements evaluate in order if multiple channels have events.
-// //
-// // With that in mind, in truly no particular order, the different channels
-// // are handled as follows:
-// //
-// // * configCh: dispatch the pods for the config change to the appropriate
-// //             handler callback for the event type
-// // * plegCh: update the runtime cache; sync pod
-// // * syncCh: sync all pods waiting for sync
-// // * houseKeepingCh: trigger cleanup of pods
-// // * liveness manager: sync pods that have failed or in which one or more
-// //                     containers have failed liveness checks
-// func (kl *Nodelet) syncLoopIteration(configCh <-chan nodetypes.PodUpdate, handler SyncHandler,
-// 	syncCh <-chan time.Time, housekeepingCh <-chan time.Time, plegCh <-chan *pleg.PodLifecycleEvent) bool {
-// 	select {
-// 	case u, open := <-configCh:
-// 		// Update from a config source; dispatch it to the right handler
-// 		// callback.
-// 		if !open {
-// 			glog.Errorf("Update channel is closed. Exiting the sync loop.")
-// 			return false
-// 		}
-// 		switch u.Op {
-// 		case nodetypes.ADD_POD:
-// 			glog.V(2).Infof("SyncLoop (ADD, %q): %q", u.Source, format.Assemblys(u.Assemblys))
-// 				handler.HandleAssemblyAdditions(u.Assemblys)
-// 		case nodetypes.UPDATE_POD:
-// 			glog.V(2).Infof("SyncLoop (UPDATE, %q): %q", u.Source, format.PodsWithDeletiontimestamps(u.Pods))
-// 			handler.HandlePodUpdates(u.Pods)
-// 		case nodetypes.REMOVE_POD:
-// 			glog.V(2).Infof("SyncLoop (REMOVE, %q): %q", u.Source, format.Pods(u.Pods))
-// 			handler.HandlePodRemoves(u.Pods)
-// 		case nodetypes.RECONCILE_POD:
-// 			glog.V(4).Infof("SyncLoop (RECONCILE, %q): %q", u.Source, format.Pods(u.Pods))
-// 			handler.HandlePodReconcile(u.Pods)
-// 		case nodetypes.DELETE_POD:
-// 			glog.V(2).Infof("SyncLoop (DELETE, %q): %q", u.Source, format.Pods(u.Pods))
-// 			// DELETE is treated as a UPDATE because of graceful deletion.
-// 			handler.HandlePodUpdates(u.Pods)
-// 		case nodetypes.SET_POD:
-// 			// TODO: Do we want to support this?
-// 			glog.Errorf("Nodelet does not support snapshot update")
-// 		}
-//
-// 		// Mark the source ready after receiving at least one update from the
-// 		// source. Once all the sources are marked ready, various cleanup
-// 		// routines will start reclaiming resources. It is important that this
-// 		// takes place only after nodelet calls the update handler to process
-// 		// the update to ensure the internal pod cache is up-to-date.
-// 		kl.sourcesReady.AddSource(u.Source)
-// 	case e := <-plegCh:
-// 		if isSyncPodWorthy(e) {
-// 			// PLEG event for a pod; sync it.
-// 			if pod, ok := kl.podManager.GetPodByUID(e.ID); ok {
-// 				glog.V(2).Infof("SyncLoop (PLEG): %q, event: %#v", format.Pod(pod), e)
-// 				handler.HandlePodSyncs([]*v1.Pod{pod})
-// 			} else {
-// 				// If the pod no longer exists, ignore the event.
-// 				glog.V(4).Infof("SyncLoop (PLEG): ignore irrelevant event: %#v", e)
-// 			}
-// 		}
-//
-// 		if e.Type == pleg.ContainerDied {
-// 			if containerID, ok := e.Data.(string); ok {
-// 				kl.cleanUpContainersInPod(e.ID, containerID)
-// 			}
-// 		}
-// 	case <-syncCh:
-// 		// Sync pods waiting for sync
-// 		podsToSync := kl.getPodsToSync()
-// 		if len(podsToSync) == 0 {
-// 			break
-// 		}
-// 		glog.V(4).Infof("SyncLoop (SYNC): %d pods; %s", len(podsToSync), format.Pods(podsToSync))
-// 		kl.HandlePodSyncs(podsToSync)
-// 	case update := <-kl.livenessManager.Updates():
-// 		if update.Result == proberesults.Failure {
-// 			// The liveness manager detected a failure; sync the pod.
-//
-// 			// We should not use the pod from livenessManager, because it is never updated after
-// 			// initialization.
-// 			pod, ok := kl.podManager.GetPodByUID(update.PodUID)
-// 			if !ok {
-// 				// If the pod no longer exists, ignore the update.
-// 				glog.V(4).Infof("SyncLoop (container unhealthy): ignore irrelevant update: %#v", update)
-// 				break
-// 			}
-// 			glog.V(1).Infof("SyncLoop (container unhealthy): %q", format.Pod(pod))
-// 			handler.HandlePodSyncs([]*v1.Pod{pod})
-// 		}
-// 	case <-housekeepingCh:
-// 		if !kl.sourcesReady.AllReady() {
-// 			// If the sources aren't ready or volume manager has not yet synced the states,
-// 			// skip housekeeping, as we may accidentally delete pods from unready sources.
-// 			glog.V(4).Infof("SyncLoop (housekeeping, skipped): sources aren't ready yet.")
-// 		} else {
-// 			glog.V(4).Infof("SyncLoop (housekeeping)")
-// 			if err := handler.HandlePodCleanups(); err != nil {
-// 				glog.Errorf("Failed cleaning pods: %v", err)
-// 			}
-// 		}
-// 	}
-// 	return true
-// }
 
 // dispatchWork starts the asynchronous sync of the pod in a pod worker.
 // If the pod is terminated, dispatchWork
