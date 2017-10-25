@@ -129,7 +129,6 @@ func fakeResultGet() *v1.Service {
 			Kind:       "Service",
 			APIVersion: "v1",
 		},
-		Id:                 "S001",
 		Spec: v1.ServiceSpec{
 			Selector: map[string]string{
 					"rioos_assembly_factory_id": "1010101",
@@ -173,7 +172,6 @@ return &v1.ServiceList{
 		ResourceVersion: "xyz",
 	},
 		Items: []v1.Service{{
-			Id:                 "S001",
 			Spec: v1.ServiceSpec{
 				Selector: map[string]string{
 						"rioos_assembly_factory_id": "1010101",

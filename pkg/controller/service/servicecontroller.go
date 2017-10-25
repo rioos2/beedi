@@ -223,9 +223,14 @@ func (s *ServiceController) syncService(key string) error {
 	// if err != nil {
 	// 	return err
 	// }
+	// //
+	// // // service holds the latest service info from apiserver
+	// service, err := s.serviceLister.Services().Get(name)
 	//
-	// // service holds the latest service info from apiserver
-	// service, err := s.serviceLister.Services(namespace).Get(name)
+	// service.Status.Phase
+	// service.Spec.Type
+	//
+	//
 	// switch {
 	// case errors.IsNotFound(err):
 	// 	// service absence in store means watcher caught the deletion, ensure LB info is cleaned
