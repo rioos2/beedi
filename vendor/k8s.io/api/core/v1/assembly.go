@@ -35,27 +35,11 @@ func (asm *Assembly) Memory() string {
 	return "1Gi"
 }
 
-func (asm *Assembly) MemoryLimitInBytes() int64 {
-  return resource.MustParse(asm.Memory()).Value()
-}
-
-func (asm *Assembly) StorageLimitInBytes() int64 {
-  return resource.MustParse(asm.Storage()).Value()
-}
-
 func (asm *Assembly) CpuShares() int64 {
   cpu := asm.Cpu()
   if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
     return i
   }
-  return int64(0)
-}
-
-func (asm *Assembly) CpuPeriod() int64 {
-  return int64(0)
-}
-
-func (asm *Assembly) CpuQuota() int64 {
   return int64(0)
 }
 

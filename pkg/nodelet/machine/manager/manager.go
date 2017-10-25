@@ -3,12 +3,9 @@
 package manager
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	// "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
-	// "k8s.io/apimachinery/pkg/types"
 	utilnet "k8s.io/apimachinery/pkg/util/net"
 	"net"
 	"os"
@@ -24,15 +21,9 @@ import (
 	"google.golang.org/grpc"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/cni"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/libvirttools"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/tapmanager"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
-	// "gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
-	// "gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
-	// "gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
-	// dcv1 "k8s.io/api/datacenter/v1"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"k8s.io/client-go/util/flowcontrol"
 )
@@ -300,7 +291,9 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	}
 
 	glog.V(4).Infof("primary disk not available for assembly (%s)", srcImage)
-
+	mem := assembly.Memory()
+	quantity := resource.MustParse(mem)
+  memoryLimit := quantity.Value()
 	in := &runtimeapi.CreateContainerRequest{
 		PodSandboxId: assembly.Id,
 		Config: &runtimeapi.ContainerConfig{
@@ -311,10 +304,10 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 			Labels: assembly.ObjectMeta.Labels,
 			Linux: &runtimeapi.LinuxContainerConfig{
 				Resources: &runtimeapi.LinuxContainerResources{
-					MemoryLimitInBytes: assembly.MemoryLimitInBytes(),
+					MemoryLimitInBytes: memoryLimit,
 					CpuShares:          assembly.CpuShares(),
-					CpuPeriod:          assembly.CpuPeriod(),
-					CpuQuota:           assembly.CpuQuota(),
+					CpuPeriod:          int64(0),
+					CpuQuota:           int64(0),
 				},
 			},
 		},
@@ -372,7 +365,7 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	}
 
 	assembly.Status.Phase = v1.AssemblyRunning
-	assembly.InstanceID = vmId
+	assembly.InstanceId = vmId
 	_, err = r.manager.apiclient.Core().Assemblys().Update(assembly)
 	if err != nil {
 		glog.V(4).Infof("updating assembly record %s in assembly failed (%v) ", assembly.Name, err)

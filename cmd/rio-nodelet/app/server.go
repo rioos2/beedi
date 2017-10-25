@@ -277,14 +277,30 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 // Otherwise, the caller is assumed to have set up the NodeletDeps object and a default one will
 // not be generated.
 func Run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
-	if !s.EnableStorelet {
-		if err := runNode(s, nodeDeps); err != nil {
+	ctx, err := newStorageContext(s)
+	if err != nil {
+		return fmt.Errorf("failed to initialize storage context : %v", err)
+	}
+
+  var stop <-chan struct{} = nil
+	if s.EnableStorelet {
+		err = ctx.runStorelet(stop)
+		if err != nil {
+			glog.V(4).Infof("failed to start storage server controller %v",err)
+			return err
+		}
+	} else {
+		if err := runNodelet(s, nodeDeps); err != nil {
 			return fmt.Errorf("failed to run Nodelet: %v", err)
 		}
+		if err := ctx.runDatacenterController(stop); err != nil {
+			glog.V(4).Infof("failed to start datacenter node storage manager %v",err)
+			return err
+		}
 	}
-	if err := runStorage(s, nil); err != nil {
-		return fmt.Errorf("failed to run StorageServer: %v", err)
-	}
+
+  ctx.informerFactory.Start(stop)
+	time.Sleep(wait.Jitter(5*time.Second, 1))
 	return nil
 }
 
@@ -350,7 +366,7 @@ func makeEventRecorder(s *componentconfig.NodeletConfiguration, nodeDeps *nodele
 	}
 }
 
-func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
+func runNodelet(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	// TODO: this should be replaced by a --standalone flag
 	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
 

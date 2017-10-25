@@ -431,8 +431,7 @@ func (ctrl *DatacenterController) connectToStorageServer(stg *sv1.Storage, stgPo
 		// syncVolume() call.
 		return fmt.Errorf("error finding provisioning plugin for storage %s: %v", storageToStorageKey(stg), err)
 	}
-	// fmt.Println(storageClass)
-	connector, err := plugin.NewConnector(&vol.Spec{Storage: stg})
+	connector, err := plugin.NewConnector(&vol.Spec{Storage: stg, StoragePool: stgPool})
 	if err != nil {
 		return fmt.Errorf("error get new storage connector %s: %v", storageToStorageKey(stg), err)
 	}

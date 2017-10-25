@@ -648,6 +648,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 		// FIXME: do we really need this?
 		// (this causes an GetInfo() call on the domain in case of libvirt)
 		res, err := domain.State()
+		glog.V(4).Infof("domain state response %#v, err %v ",res,err)
 	}
 
 	// if err == nil {
