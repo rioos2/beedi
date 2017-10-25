@@ -306,7 +306,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	// controllers["deployment"] = startDeploymentController
 	// controllers["storage"] = startStorageController
 	// controllers["assembly"] = startAssemblyController
-	controllers["horizontalscaler"] = startHorizontalScalerController
+	// controllers["horizontalscaler"] = startHorizontalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
 	controllers["service"] = startServiceController
 	return controllers

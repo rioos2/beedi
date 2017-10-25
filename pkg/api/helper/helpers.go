@@ -199,8 +199,10 @@ func IsServiceIPSet(service *api.Service) bool {
 
 // this function aims to check if the service's ClusterIP is set or not
 // the objective is not to perform validation here
+//TODO cluster has been removed from the service struct
 func IsServiceIpSet(service *corev1.Service) bool {
-	return service.Spec.ClusterIP != api.ClusterIPNone && service.Spec.ClusterIP != ""
+	// return service.Spec.ClusterIP != api.ClusterIPNone && service.Spec.ClusterIP != ""
+	return false
 }
 
 // this function aims to check if the service's cluster IP is requested or not

@@ -31,10 +31,11 @@ func newServiceInformer(client clientset.Interface, resyncPeriod time.Duration) 
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
-				return client.CoreV1().Services(meta_v1.NamespaceAll).List(options)
+				// return client.CoreV1().Services(meta_v1.NamespaceAll).List(options)
+				return client.CoreV1().Services().List(options)
 			},
 			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {
-				return client.CoreV1().Services(meta_v1.NamespaceAll).Watch(options)
+				return client.CoreV1().Services().Watch(options)
 			},
 		},
 		&core_v1.Service{},
