@@ -31,7 +31,7 @@ var serviceResources = []api.ResourceName{
 func NewServiceEvaluator(rioClient clientset.Interface) quota.Evaluator {
 	return &serviceEvaluator{
 		listFuncByNamespace: func(namespace string, options metav1.ListOptions) ([]runtime.Object, error) {
-			itemList, err := rioClient.Core().Services(namespace).List(options)
+			itemList, err := rioClient.Core().Services().List(options)
 			if err != nil {
 				return nil, err
 			}
