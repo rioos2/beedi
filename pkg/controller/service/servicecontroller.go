@@ -219,26 +219,31 @@ func (s *ServiceController) syncService(key string) error {
 	// 	glog.V(4).Infof("Finished syncing service %q (%v)", key, time.Now().Sub(startTime))
 	// }()
 	//
-	// namespace, name, err := cache.SplitMetaNamespaceKey(key)
-	// if err != nil {
-	// 	return err
-	// }
+	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	if err != nil {
+		return err
+	}
 	//
 	// // service holds the latest service info from apiserver
-	// service, err := s.serviceLister.Services(namespace).Get(name)
-	// switch {
-	// case errors.IsNotFound(err):
-	// 	// service absence in store means watcher caught the deletion, ensure LB info is cleaned
-	// 	glog.Infof("Service has been deleted %v", key)
-	// 	err, retryDelay = s.processServiceDeletion(key)
-	// case err != nil:
-	// 	glog.Infof("Unable to retrieve service %v from store: %v", key, err)
-	// 	s.workingQueue.Add(key)
-	// 	return err
-	// default:
-	// 	cachedService = s.cache.getOrCreate(key)
-	// 	err, retryDelay = s.processServiceUpdate(cachedService, service, key)
-	// }
+	service, err := s.serviceLister.Services().Get(name)
+
+	service.Status.Phase
+	service.Spec.Type
+
+
+	switch {
+	case errors.IsNotFound(err):
+		// service absence in store means watcher caught the deletion, ensure LB info is cleaned
+		glog.Infof("Service has been deleted %v", key)
+		err, retryDelay = s.processServiceDeletion(key)
+	case err != nil:
+		glog.Infof("Unable to retrieve service %v from store: %v", key, err)
+		s.workingQueue.Add(key)
+		return err
+	default:
+		cachedService = s.cache.getOrCreate(key)
+		err, retryDelay = s.processServiceUpdate(cachedService, service, key)
+	}
 	//
 	// if retryDelay != 0 {
 	// 	// Add the failed service back to the queue so we'll retry it.
