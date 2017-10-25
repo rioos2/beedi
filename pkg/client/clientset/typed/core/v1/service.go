@@ -9,12 +9,14 @@ import (
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// "github.com/golang/glog"
 )
 
 // ServicesGetter has a method to return a ServiceInterface.
 // A group's client should implement this interface.
 type ServicesGetter interface {
-	Services(namespace string) ServiceInterface
+	Services() ServiceInterface
 }
 
 // ServiceInterface has methods to work with Service resources.
@@ -38,10 +40,9 @@ type services struct {
 }
 
 // newServices returns a Services
-func newServices(c *CoreV1Client, namespace string) *services {
+func newServices(c *CoreV1Client) *services {
 	return &services{
 		client: c.RESTClient(),
-		ns:     namespace,
 	}
 }
 
@@ -110,28 +111,89 @@ func (c *services) DeleteCollection(options *meta_v1.DeleteOptions, listOptions 
 
 // Get takes name of the service, and returns the corresponding service object, and an error if there is any.
 func (c *services) Get(name string, options meta_v1.GetOptions) (result *v1.Service, err error) {
-	result = &v1.Service{}
-	err = c.client.Get().
-		Namespace(c.ns).
-		Resource("services").
-		Name(name).
-		VersionedParams(&options, scheme.ParameterCodec).
-		Do().
-		Into(result)
-	return
+	// result = &v1.Service{}
+	// err = c.client.Get().
+	// 	Namespace(c.ns).
+	// 	Resource("services").
+	// 	Name(name).
+	// 	VersionedParams(&options, scheme.ParameterCodec).
+	// 	Do().
+	// 	Into(result)
+	// return
+	return fakeResultGet(), nil
 }
+
+func fakeResultGet() *v1.Service {
+	return &v1.Service{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "Service",
+			APIVersion: "v1",
+		},
+		Id:                 "S001",
+		Spec: v1.ServiceSpec{
+			Selector: map[string]string{
+					"rioos_assembly_factory_id": "1010101",
+			},
+			Type: v1.ServiceTypeLoadBalancer,
+			LoadBalancerIP:"",
+			ExternalName:"",
+		},
+		Status: v1.ServiceStatus{
+			Phase:v1.ServicePending,
+			Message:"",
+			Reason:"",
+			Conditions: []v1.ServiceCondition{},
+		},
+	}
+}
+
 
 // List takes label and field selectors, and returns the list of Services that match those selectors.
 func (c *services) List(opts meta_v1.ListOptions) (result *v1.ServiceList, err error) {
-	result = &v1.ServiceList{}
-	err = c.client.Get().
-		Namespace(c.ns).
-		Resource("services").
-		VersionedParams(&opts, scheme.ParameterCodec).
-		Do().
-		Into(result)
-	return
+	// result = &v1.ServiceList{}
+	// err = c.client.Get().
+	// 	Namespace(c.ns).
+	// 	Resource("services").
+	// 	VersionedParams(&opts, scheme.ParameterCodec).
+	// 	Do().
+	// 	Into(result)
+	// return
+return fakeResult(), nil
 }
+
+func fakeResult() *v1.ServiceList {
+
+return &v1.ServiceList{
+	TypeMeta: metav1.TypeMeta{
+		Kind:       "ServiceList",
+		APIVersion: "v1",
+	},
+	ListMeta: metav1.ListMeta{
+		SelfLink:        "abc",
+		ResourceVersion: "xyz",
+	},
+		Items: []v1.Service{{
+			Id:                 "S001",
+			Spec: v1.ServiceSpec{
+				Selector: map[string]string{
+						"rioos_assembly_factory_id": "1010101",
+				},
+				Type: v1.ServiceTypeLoadBalancer,
+				LoadBalancerIP:"",
+				ExternalName:"",
+			},
+			Status: v1.ServiceStatus{
+				Phase:v1.ServicePending,
+				Message:"",
+				Reason:"",
+				Conditions: []v1.ServiceCondition{},
+			},
+		},
+},
+}
+}
+
+
 
 // Watch returns a watch.Interface that watches the requested services.
 func (c *services) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {

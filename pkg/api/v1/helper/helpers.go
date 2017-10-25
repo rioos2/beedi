@@ -34,7 +34,8 @@ func OpaqueIntResourceName(name string) v1.ResourceName {
 // this function aims to check if the service's ClusterIP is set or not
 // the objective is not to perform validation here
 func IsServiceIPSet(service *v1.Service) bool {
-	return service.Spec.ClusterIP != v1.ClusterIPNone && service.Spec.ClusterIP != ""
+	// return service.Spec.ClusterIP != v1.ClusterIPNone && service.Spec.ClusterIP != ""
+	return false
 }
 
 // this function aims to check if the service's cluster IP is requested or not
@@ -43,7 +44,8 @@ func IsServiceIPRequested(service *v1.Service) bool {
 	if service.Spec.Type == v1.ServiceTypeExternalName {
 		return false
 	}
-	return service.Spec.ClusterIP == ""
+	// return service.Spec.ClusterIP == ""
+	return false
 }
 
 // AddToNodeAddresses appends the NodeAddresses to the passed-by-pointer slice,
