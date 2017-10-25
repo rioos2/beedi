@@ -7,92 +7,139 @@ import (
 	"math"
 	"time"
 
-	// podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaling/horizontalscaler/metrics"
-//	autoscaling "k8s.io/api/autoscaling/v2"
 	"k8s.io/api/core/v1"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	// "k8s.io/apimachinery/pkg/labels"
-	// "k8s.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"github.com/golang/glog"
-	// clientv1 "k8s.io/api/core/v1"
-	autoscalingv2 "k8s.io/api/autoscaling/v1"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/sets"
+	// autoscalingv2 "k8s.io/api/autoscaling/v1"
+	scalingv1 "k8s.io/api/autoscaling/v1"
+	clientv1 "k8s.io/api/core/v1"
 )
 
 type ReplicaCalculator struct {
-	metricsClient metricsclient.MetricsClient
-	podsGetter    v1coreclient.PodsGetter
-	rioClient     clientset.Interface
+	metricsClient   metricsclient.MetricsClient
+	assemblysGetter v1coreclient.AssemblysGetter
+	rioClient       clientset.Interface
 }
 
 func NewReplicaCalculator(rioClient clientset.Interface) *ReplicaCalculator {
 	return &ReplicaCalculator{
-		// metricsClient: metricsClient,
-		// podsGetter:    podsGetter,
 		rioClient: rioClient,
 	}
 }
 
-// GetResourceReplicas calculates the desired replica count based on a target resource utilization percentage
-// of the given resource for pods matching the given selector in the given namespace, and the current replica count
-func (c *ReplicaCalculator) GetResourceReplicas(currentReplicas int32, targetUtilization int64, resource v1.ResourceName, namespace string) (currentUtilization int32, utilization int32, rawUtilization int64, timestamp time.Time, err error) {
-c.metricsClient.GetResourceMetric(resource, namespace)
-	return 0, 0, 0, time.Time{}, nil
-}
+func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization int64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
+	// metrics, timestamp, err := c.metricsClient.GetResourceMetric(resource, namespace, selector)
+	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
 
-func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, targetUtilization int64, resource v1.ResourceName, hpaid string) (doScaleUp bool, currentUtilization int64, timestamp time.Time, err error) {
-
-	doScaleUp = false
-	// doScaleDown := false
-	currentUtilization, err = c.calcPlainMetricReplicas(currentReplicas, targetUtilization, hpaid, autoscalingv2.ResourceMetricSourceType, resource)
-
-	if currentUtilization >= targetUtilization {
-		doScaleUp = true
-	}
-		return doScaleUp, currentUtilization, timestamp, err
-}
-
-
-func (c *ReplicaCalculator) GetMetricReplicas(currentReplicas int32, targetUtilization int64, metricName v1.ResourceName, namespace string, hpaid string) (currentUtilization int64, timestamp time.Time, err error) {
-
-
-	currentUtilization, err = c.calcPlainMetricReplicas(currentReplicas, targetUtilization, hpaid, autoscalingv2.ObjectMetricSourceType, metricName)
-	return currentUtilization, timestamp, err
-}
-
-func (c *ReplicaCalculator) calcPlainMetricReplicas(currentReplicas int32, targetUtilization int64, hpaid string, metricSourceType autoscalingv2.MetricSourceType, metricName v1.ResourceName) (currentUtilization int64, err error) {
-	// options := metav1.ListOptions{}
-	assemblysMetrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(hpaid)
 	if err != nil {
-		glog.Errorf("Error getting assemblys with metrics: %v", err)
-		return
-	}
-	if len(assemblysMetrics.Items) == 0 {
-		return 0, fmt.Errorf("no assemblys returned by hpa while calculating replica count")
+		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
 	}
 
-	currentUtilization = metricsclient.GetMetricUtilizationRatio(*assemblysMetrics, targetUtilization, metricSourceType, metricName)
-	if err != nil {
-		return 0, err
-	}
-	// return int32(math.Ceil(newUsageRatio * float64(metricsLength))), utilization, nil
-	return currentUtilization, nil
+	replicaCount, utilization, err = c.calcPlainMetricReplicas(metrics, currentReplicas, targetUtilization, asmfid)
+	return replicaCount, utilization, timestamp, err
 }
 
-func (c *ReplicaCalculator) GetObjectMetricReplicas(currentReplicas int32, targetUtilization int64, metricName string, namespace string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
-	utilization, timestamp, err = c.metricsClient.GetObjectMetric(metricName, namespace)
+// calcPlainMetricReplicas calculates the desired replicas for plain (i.e. non-utilization percentage) metrics.
+func (c *ReplicaCalculator) calcPlainMetricReplicas(metrics scalingv1.AssemblyMetricsInfo, currentReplicas int32, targetUtilization int64, asmfid string) (replicaCount int32, utilization int64, err error) {
+
+	assemblyList, err := c.rioClient.CoreV1().Assemblys().List(metav1.ListOptions{})
+
 	if err != nil {
+		return 0, 0, fmt.Errorf("unable to get assemblys while calculating replica count: %v", err)
+	}
+	if len(assemblyList.Items) == 0 {
+		return 0, 0, fmt.Errorf("no assemblys returned by selector while calculating replica count")
+	}
+	assemblysFilter := assemblysFilter(assemblyList, asmfid)
 
-		return 0, 0, time.Time{}, fmt.Errorf("unable to get metric %s on %s/%s", metricName, namespace, err)
+	readyAssemblyCount := 0
+	unreadyAssemblys := sets.NewString()
+	missingAssemblys := sets.NewString()
+
+	for _, assembly := range assemblysFilter {
+
+		if assembly.Status.Phase != clientv1.AssemblyRunning {
+			// save this assembly name for later, but pretend it doesn't exist for now
+			unreadyAssemblys.Insert(assembly.Name)
+			delete(metrics, assembly.Name)
+			continue
+		}
+
+		if _, found := metrics[assembly.Name]; !found {
+			// save this assembly name for later, but pretend it doesn't exist for now
+			missingAssemblys.Insert(assembly.Name)
+			continue
+		}
+
+		readyAssemblyCount++
 	}
 
-	usageRatio := float64(utilization) / float64(targetUtilization)
-	if math.Abs(1.0-usageRatio) <= tolerance {
-		return currentReplicas, utilization, timestamp, nil
+	if len(metrics) == 0 {
+		return 0, 0, fmt.Errorf("did not receive metrics for any ready assemblys")
 	}
 
-	return int32(math.Ceil(usageRatio * float64(currentReplicas))), utilization, timestamp, nil
+	usageRatio, utilization := metricsclient.GetMetricUtilizationRatio(metrics, targetUtilization)
+	//0.176, 10 => avg
+
+	rebalanceUnready := len(unreadyAssemblys) > 0 && usageRatio > 1.0 //assembly those are not running
+
+	if !rebalanceUnready && len(missingAssemblys) == 0 {
+		if math.Abs(1.0-usageRatio) <= tolerance {//0.1 => tolerance
+			// return the current replicas if the change would be too small
+			return currentReplicas, utilization, nil
+		}
+
+		// if we don't have any unready or missing assemblys, we can calculate the new replica count now
+		return int32(math.Ceil(usageRatio * float64(readyAssemblyCount))), utilization, nil
+	}
+
+	if len(missingAssemblys) > 0 {
+		if usageRatio < 1.0 {
+			// on a scale-down, treat missing assemblys as using 100% of the resource request
+			for assemblyName := range missingAssemblys {
+				metrics[assemblyName] = targetUtilization
+			}
+		} else {
+			// on a scale-up, treat missing assemblys as using 0% of the resource request
+			for assemblyName := range missingAssemblys {
+				metrics[assemblyName] = 0
+			}
+		}
+	}
+
+	if rebalanceUnready {
+		// on a scale-up, treat unready assemblys as using 0% of the resource request
+		for assemblyName := range unreadyAssemblys {
+			metrics[assemblyName] = 0
+		}
+	}
+
+	// re-run the utilization calculation with our new numbers
+	newUsageRatio, _ := metricsclient.GetMetricUtilizationRatio(metrics, targetUtilization)
+	if err != nil {
+		return 0, utilization, err
+	}
+
+	if math.Abs(1.0-newUsageRatio) <= tolerance || (usageRatio < 1.0 && newUsageRatio > 1.0) || (usageRatio > 1.0 && newUsageRatio < 1.0) {
+		// return the current replicas if the change would be too small,
+		// or if the new usage ratio would cause a change in scale direction
+		return currentReplicas, utilization, nil
+	}
+
+	// return the result, where the number of replicas considered is
+	// however many replicas factored into our calculation
+	return int32(math.Ceil(newUsageRatio * float64(len(metrics)))), utilization, nil
+}
+
+func assemblysFilter(assemblyList *clientv1.AssemblyList, asmfid string) (assemblyFiltered []clientv1.Assembly) {
+
+	for _, assembly := range assemblyList.Items {
+		if assembly.ParentId == asmfid {
+			assemblyFiltered = append(assemblyFiltered, assembly)
+		}
+	}
+	return assemblyFiltered
 }

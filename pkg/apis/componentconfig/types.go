@@ -678,6 +678,10 @@ type RioControllerManagerConfiguration struct {
 	UseServiceAccountCredentials bool
 	// cloudProvider is the provider for cloud services.
 	CloudProvider string
+	// Load balance provider is the provider for load balance.
+	LoadBalanceProvider string
+	// Load balance provider end point.
+	LoadBalanceProviderServer string
 	// cloudConfigFile is the path to the cloud provider configuration file.
 	CloudConfigFile string
 	// concurrentEndpointSyncs is the number of endpoint syncing operations

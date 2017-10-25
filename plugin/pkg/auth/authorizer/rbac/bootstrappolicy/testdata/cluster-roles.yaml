@@ -97,7 +97,7 @@ items:
   - apiGroups:
     - autoscaling
     resources:
-    - horizontalpodautoscalers
+    - horizontalscalers
     verbs:
     - create
     - delete
@@ -279,7 +279,7 @@ items:
   - apiGroups:
     - autoscaling
     resources:
-    - horizontalpodautoscalers
+    - horizontalscalers
     verbs:
     - create
     - delete
@@ -909,7 +909,7 @@ items:
   - apiGroups:
     - autoscaling
     resources:
-    - horizontalpodautoscalers
+    - horizontalscalers
     verbs:
     - get
     - list

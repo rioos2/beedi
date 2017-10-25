@@ -19,14 +19,14 @@ type CrossVersionObjectReference struct {
 	APIVersion string `json:"api_version,omitempty" protobuf:"bytes,3,opt,name=api_version"`
 }
 
-// HorizontalPodAutoscalerSpec describes the desired functionality of the HorizontalPodAutoscaler.
-type HorizontalPodAutoscalerSpec struct {
-	// scaleTargetRef points to the target resource to scale, and is used to the pods for which metrics
+// HorizontalScalerSpec describes the desired functionality of the HorizontalScaler.
+type HorizontalScalerSpec struct {
+	// scaleTargetRef points to the target resource to scale, and is used to the assemblys for which metrics
 	// should be collected, as well as to actually change the replica count.
 	ScaleTargetRef string `json:"scale_target_ref"`
 
 	// minReplicas is the lower limit for the number of replicas to which the autoscaler can scale down.
-	// It defaults to 1 pod.
+	// It defaults to 1 assembly.
 	// +optional
 	MinReplicas *int32 `json:"min_replicas"`
 
@@ -38,7 +38,7 @@ type HorizontalPodAutoscalerSpec struct {
 	// desired replica count (the maximum replica count across all metrics will
 	// be used).  The desired replica count is calculated multiplying the
 	// ratio between the target value and the current value by the current
-	// number of pods.  Ergo, metrics used must decrease as the pod count is
+	// number of assemblys.  Ergo, metrics used must decrease as the assembly count is
 	// increased, and vice-versa.  See the individual metric source types for
 	// more information about how each type of metric must respond.
 	// +optional
@@ -54,10 +54,10 @@ var (
 	ObjectMetricSourceType MetricSourceType = "Object"
 
 	// ResourceMetricSourceType is a resource metric known to Rioos, as
-	// specified in requests and limits, describing each pod in the current
+	// specified in requests and limits, describing each assembly in the current
 	// scale target (e.g. CPU or memory).  Such metrics are built in to
 	// Rioos, and have special scaling options on top of those available
-	// to normal per-pod metrics (the "pods" source).
+	// to normal per-assembly metrics (the "assemblys" source).
 	ResourceMetricSourceType MetricSourceType = "Resource"
 )
 
@@ -73,10 +73,10 @@ type MetricSpec struct {
 	Object *ObjectMetricSource `json:"object,omitempty"`
 
 	// resource refers to a resource metric (such as those specified in
-	// requests and limits) known to Rioos describing each pod in the
+	// requests and limits) known to Rioos describing each assembly in the
 	// current scale target (e.g. CPU or memory). Such metrics are built in to
 	// Rioos, and have special scaling options on top of those available
-	// to normal per-pod metrics using the "pods" source.
+	// to normal per-assembly metrics using the "assemblys" source.
 	// +optional
 	Resource *ResourceMetricSource `json:"resource,omitempty"`
 }
@@ -107,11 +107,11 @@ type ObjectMetricSource struct {
 }
 
 // ResourceMetricSource indicates how to scale on a resource metric known to
-// Rioos, as specified in requests and limits, describing each pod in the
+// Rioos, as specified in requests and limits, describing each assembly in the
 // current scale target (e.g. CPU or memory).  The values will be averaged
 // together before being compared to the target.  Such metrics are built in to
 // Rioos, and have special scaling options on top of those available to
-// normal per-pod metrics using the "pods" source.  Only one "target" type
+// normal per-assembly metrics using the "assemblys" source.  Only one "target" type
 // should be set.
 type ResourceMetricSource struct {
 	// name is the name of the resource in question.
@@ -130,22 +130,22 @@ type ResourceMetricSource struct {
 	TargetAverageUtilization int32 `json:"TargetAverageUtilization"`
 }
 
-// HorizontalPodAutoscalerStatus describes the current status of a horizontal pod autoscaler.
-type HorizontalPodAutoscalerStatus struct {
+// HorizontalScalerStatus describes the current status of a horizontal assembly autoscaler.
+type HorizontalScalerStatus struct {
 
-	// lastScaleTime is the last time the HorizontalPodAutoscaler scaled the number of pods,
-	// used by the autoscaler to control how often the number of pods is changed.
+	// lastScaleTime is the last time the HorizontalScaler scaled the number of assemblys,
+	// used by the autoscaler to control how often the number of assemblys is changed.
 	// +optional
 	// LastScaleTime string `json:"lastScaleTime,omitempty"`
 
 
 	LastScaleTime string `json:"last_scale_time"`
 
-	// currentReplicas is current number of replicas of pods managed by this autoscaler,
+	// currentReplicas is current number of replicas of assemblys managed by this autoscaler,
 	// as last seen by the autoscaler.
 	CurrentReplicas int32 `json:"current_replicas"`
 
-	// desiredReplicas is the desired number of replicas of pods managed by this autoscaler,
+	// desiredReplicas is the desired number of replicas of assemblys managed by this autoscaler,
 	// as last calculated by the autoscaler.
 	DesiredReplicas int32 `json:"desired_replicas"`
 
@@ -154,30 +154,30 @@ type HorizontalPodAutoscalerStatus struct {
 
 	// conditions is the set of conditions required for this autoscaler to scale its target,
 	// and indicates whether or not those conditions are met.
-	//Conditions []HorizontalPodAutoscalerCondition `json:"conditions" protobuf:"bytes,6,rep,name=conditions"`
+	//Conditions []HorizontalScalerCondition `json:"conditions" protobuf:"bytes,6,rep,name=conditions"`
 }
 
-// HorizontalPodAutoscalerConditionType are the valid conditions of
-// a HorizontalPodAutoscaler.
-type HorizontalPodAutoscalerConditionType string
+// HorizontalScalerConditionType are the valid conditions of
+// a HorizontalScaler.
+type HorizontalScalerConditionType string
 
 var (
 	// ScalingActive indicates that the HPA controller is able to scale if necessary:
 	// it's correctly configured, can fetch the desired metrics, and isn't disabled.
-	ScalingActive HorizontalPodAutoscalerConditionType = "ScalingActive"
+	ScalingActive HorizontalScalerConditionType = "ScalingActive"
 	// AbleToScale indicates a lack of transient issues which prevent scaling from occuring,
 	// such as being in a backoff window, or being unable to access/update the target scale.
-	AbleToScale HorizontalPodAutoscalerConditionType = "AbleToScale"
+	AbleToScale HorizontalScalerConditionType = "AbleToScale"
 	// ScalingLimited indicates that the calculated scale based on metrics would be above or
 	// below the range for the HPA, and has thus been capped.
-	ScalingLimited HorizontalPodAutoscalerConditionType = "ScalingLimited"
+	ScalingLimited HorizontalScalerConditionType = "ScalingLimited"
 )
 
-// HorizontalPodAutoscalerCondition describes the state of
-// a HorizontalPodAutoscaler at a certain point.
-type HorizontalPodAutoscalerCondition struct {
+// HorizontalScalerCondition describes the state of
+// a HorizontalScaler at a certain point.
+type HorizontalScalerCondition struct {
 	// type describes the current condition
-	Type HorizontalPodAutoscalerConditionType `json:"type"`
+	Type HorizontalScalerConditionType `json:"type"`
 	// status is the status of the condition (True, False, Unknown)
 	Status v1.ConditionStatus `json:"status"`
 	// lastTransitionTime is the last time the condition transitioned from
@@ -202,16 +202,16 @@ type MetricStatus struct {
 	// (for example, hits-per-second on an Ingress object).
 	// +optional
 	Object *ObjectMetricStatus `json:"object,omitempty"`
-	// pods refers to a metric describing each pod in the current scale target
+	// assemblys refers to a metric describing each assembly in the current scale target
 	// (for example, transactions-processed-per-second).  The values will be
 	// averaged together before being compared to the target value.
 	// +optional
 	Pods *PodsMetricStatus `json:"pods,omitempty"`
 	// resource refers to a resource metric (such as those specified in
-	// requests and limits) known to Rioos describing each pod in the
+	// requests and limits) known to Rioos describing each assembly in the
 	// current scale target (e.g. CPU or memory). Such metrics are built in to
 	// Rioos, and have special scaling options on top of those available
-	// to normal per-pod metrics using the "pods" source.
+	// to normal per-assembly metrics using the "assemblys" source.
 	// +optional
 	Resource *ResourceMetricStatus `json:"resource,omitempty"`
 }
@@ -238,44 +238,44 @@ type ObjectMetricStatus struct {
 	CurrentValue resource.Quantity `json:"currentValue"`
 }
 
-// PodsMetricStatus indicates the current value of a metric describing each pod in
+// PodsMetricStatus indicates the current value of a metric describing each assembly in
 // the current scale target (for example, transactions-processed-per-second).
 type PodsMetricStatus struct {
 	// metricName is the name of the metric in question
 	MetricName string `json:"metricName"`
 	// currentAverageValue is the current value of the average of the
-	// metric across all relevant pods (as a quantity)
+	// metric across all relevant assemblys (as a quantity)
 	CurrentAverageValue resource.Quantity `json:"currentAverageValue"`
 }
 
 // ResourceMetricStatus indicates the current value of a resource metric known to
-// Rioos, as specified in requests and limits, describing each pod in the
+// Rioos, as specified in requests and limits, describing each assembly in the
 // current scale target (e.g. CPU or memory).  Such metrics are built in to
 // Rioos, and have special scaling options on top of those available to
-// normal per-pod metrics using the "pods" source.
+// normal per-assembly metrics using the "assemblys" source.
 type ResourceMetricStatus struct {
 	// name is the name of the resource in question.
 	Name v1.ResourceName `json:"name"`
 	// currentAverageUtilization is the current value of the average of the
-	// resource metric across all relevant pods, represented as a percentage of
-	// the requested value of the resource for the pods.  It will only be
+	// resource metric across all relevant assemblys, represented as a percentage of
+	// the requested value of the resource for the assemblys.  It will only be
 	// present if `targetAverageValue` was set in the corresponding metric
 	// specification.
 	// +optional
 	CurrentAverageUtilization *int32 `json:"currentAverageUtilization,omitempty"`
 	// currentAverageValue is the current value of the average of the
-	// resource metric across all relevant pods, as a raw value (instead of as
-	// a percentage of the request), similar to the "pods" metric source type.
+	// resource metric across all relevant assemblys, as a raw value (instead of as
+	// a percentage of the request), similar to the "assemblys" metric source type.
 	// It will always be set, regardless of the corresponding metric specification.
 	CurrentAverageValue resource.Quantity `json:"currentAverageValue"`
 }
 
 // +genclient=true
 
-// HorizontalPodAutoscaler is the configuration for a horizontal pod
+// HorizontalScaler is the configuration for a horizontal assembly
 // autoscaler, which automatically manages the replica count of any resource
 // implementing the scale subresource based on the metrics specified.
-type HorizontalPodAutoscaler struct {
+type HorizontalScaler struct {
 
 	metav1.TypeMeta `json:"type_meta,inline"`
 
@@ -297,12 +297,12 @@ type HorizontalPodAutoscaler struct {
 
 	State string `json:"state,omitempty"`
 
-	Metadata HorizontalPodAutoscalerJsonPairs `json:"metadata,omitempty"`
+	Metadata HorizontalScalerJsonPairs `json:"metadata,omitempty"`
 
 	// spec is the specification for the behaviour of the autoscaler.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status.
 	// +optional
-	Spec HorizontalPodAutoscalerSpec `json:"spec,omitempty"`
+	Spec HorizontalScalerSpec `json:"spec,omitempty"`
 
 	CreatedAt string `json:"created_at,omitempty"`
 
@@ -310,12 +310,12 @@ type HorizontalPodAutoscaler struct {
 
 	// status is the current information about the autoscaler.
 	// +optional
-	Status HorizontalPodAutoscalerStatus `json:"status,omitempty"`
+	Status HorizontalScalerStatus `json:"status,omitempty"`
 }
 
-type HorizontalPodAutoscalerJsonPairs []HorizontalPodAutoscalerJsonPair
+type HorizontalScalerJsonPairs []HorizontalScalerJsonPair
 
-type HorizontalPodAutoscalerJsonPair struct {
+type HorizontalScalerJsonPair struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }
@@ -334,23 +334,23 @@ const (
 	RepresentationSkewInactive RepresentationSkew = "INACTIVE"
 )
 
-type HAAState string
+type HSState string
 
 const (
-	HAAStateAbleToScale HAAState = "ABLETOSCALE"
-	HAAStateLimitReached HAAState = "LIMITREACHED"
+	HSStateAbleToScale HSState = "ABLETOSCALE"
+	HSStateLimitReached HSState = "LIMITREACHED"
 )
 
 
-// HorizontalPodAutoscaler is a list of horizontal pod autoscaler objects.
-type HorizontalPodAutoscalerList struct {
+// HorizontalScaler is a list of horizontal assembly autoscaler objects.
+type HorizontalScalerList struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
 	// metadata is the standard list metadata.
 	// +optional
 	metav1.ListMeta `json:"metadata,omitempty"`
 
-	// items is the list of horizontal pod autoscaler objects.
-	Items []HorizontalPodAutoscaler `json:"items"`
+	// items is the list of horizontal assembly autoscaler objects.
+	Items []HorizontalScaler `json:"items"`
 }
 
 type AssemblysmetricList struct {
@@ -364,6 +364,9 @@ type AssemblysmetricList struct {
 	ToDate   string `json:"to_date"`
 	Items    []Item   `json:"items"`
 }
+
+type AssemblyMetricsInfo map[string]int64
+
 
 type Item struct {
 	ID     string `json:"Id"`

@@ -12,8 +12,8 @@ type FakeAutoscalingv1 struct {
 	*testing.Fake
 }
 
-func (c *FakeAutoscalingv1) HorizontalPodAutoscalers(namespace string) v1.HorizontalPodAutoscalerInterface {
-	return &FakeHorizontalPodAutoscalers{c, namespace}
+func (c *FakeAutoscalingv1) HorizontalScalers(namespace string) v1.HorizontalScalerInterface {
+	return &FakeHorizontalScalers{c, namespace}
 }
 
 // RESTClient returns a RESTClient that is used to communicate

@@ -104,8 +104,8 @@ func (c *CoreV1Client) SecretWithoutNamespace() SecretInterface {
 	return newSecretsWithoutNamespace(c)
 }
 
-func (c *CoreV1Client) Services(namespace string) ServiceInterface {
-	return newServices(c, namespace)
+func (c *CoreV1Client) Services() ServiceInterface {
+	return newServices(c)
 }
 
 func (c *CoreV1Client) ServiceAccounts(namespace string) ServiceAccountInterface {

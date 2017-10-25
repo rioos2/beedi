@@ -4,10 +4,10 @@
 
 package v1
 
-// HorizontalPodAutoscalerListerExpansion allows custom methods to be added to
-// HorizontalPodAutoscalerLister.
-type HorizontalPodAutoscalerListerExpansion interface{}
+// HorizontalScalerListerExpansion allows custom methods to be added to
+// HorizontalScalerLister.
+type HorizontalScalerListerExpansion interface{}
 
-// HorizontalPodAutoscalerNamespaceListerExpansion allows custom methods to be added to
-// HorizontalPodAutoscalerNamespaceLister.
-type HorizontalPodAutoscalerNamespaceListerExpansion interface{}
+// HorizontalScalerNamespaceListerExpansion allows custom methods to be added to
+// HorizontalScalerNamespaceLister.
+type HorizontalScalerNamespaceListerExpansion interface{}

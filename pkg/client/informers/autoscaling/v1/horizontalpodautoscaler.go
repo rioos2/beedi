@@ -16,28 +16,28 @@ import (
 	time "time"
 )
 
-// HorizontalPodAutoscalerInformer provides access to a shared informer and lister for
-// HorizontalPodAutoscalers.
-type HorizontalPodAutoscalerInformer interface {
+// HorizontalScalersInformer provides access to a shared informer and lister for
+// HorizontalScalers.
+type HorizontalScalersInformer interface {
 	Informer() cache.SharedIndexInformer
 	Lister() v2.HorizontalLister
 }
 
-type horizontalPodAutoscalerInformer struct {
+type horizontalScalerInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
-func newHorizontalPodAutoscalerInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
+func newHorizontalScalerInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{
 			ListFunc: func(options v1.ListOptions) (runtime.Object, error) {
-				return client.Autoscalingv1().HorizontalPodAutoscalers().List(options)
+				return client.Autoscalingv1().HorizontalScalers().List(options)
 			},
 			WatchFunc: func(options v1.ListOptions) (watch.Interface, error) {
-				return client.Autoscalingv1().HorizontalPodAutoscalers().Watch(options)
+				return client.Autoscalingv1().HorizontalScalers().Watch(options)
 			},
 		},
-		&autoscaling_v2.HorizontalPodAutoscaler{},
+		&autoscaling_v2.HorizontalScaler{},
 		resyncPeriod,
 		cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
 	)
@@ -45,10 +45,10 @@ func newHorizontalPodAutoscalerInformer(client clientset.Interface, resyncPeriod
 	return sharedIndexInformer
 }
 
-func (f *horizontalPodAutoscalerInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&autoscaling_v2.HorizontalPodAutoscaler{}, newHorizontalPodAutoscalerInformer)
+func (f *horizontalScalerInformer) Informer() cache.SharedIndexInformer {
+	return f.factory.InformerFor(&autoscaling_v2.HorizontalScaler{}, newHorizontalScalerInformer)
 }
 
-func (f *horizontalPodAutoscalerInformer) Lister() v2.HorizontalLister {
+func (f *horizontalScalerInformer) Lister() v2.HorizontalLister {
 	return v2.NewHorizontalLister(f.Informer().GetIndexer())
 }

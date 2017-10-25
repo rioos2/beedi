@@ -40,7 +40,8 @@ type HeapsterMetricsClient struct {
 
 func NewHeapsterMetricsClient(client clientset.Interface, namespace, scheme, service, port string) MetricsClient {
 	return &HeapsterMetricsClient{
-		services:        client.Core().Services(namespace),
+		//TODO pass namespace in service mtd if need
+		services:        client.Core().Services(),
 		podsGetter:      client.Core(),
 		heapsterScheme:  scheme,
 		heapsterService: service,

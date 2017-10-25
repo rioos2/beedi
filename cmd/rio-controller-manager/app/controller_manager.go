@@ -40,16 +40,19 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/pkg/loadbalancer"
+	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
-
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	// "golang.org/x/net/context"
+
 )
 
 const (
@@ -231,6 +234,9 @@ type ControllerContext struct {
 	// It must be initialized and ready to use.
 	Cloud cloudprovider.Interface
 
+//LoadBalancer is the loadbalancer interface
+	LoadBalancer loadbalancer.LoadBalancer
+
 	// Stop is the stop channel
 	Stop <-chan struct{}
 }
@@ -300,12 +306,9 @@ func NewControllerInitializers() map[string]InitFunc {
 	// controllers["deployment"] = startDeploymentController
 	// controllers["storage"] = startStorageController
 	// controllers["assembly"] = startAssemblyController
-	controllers["horizontalscaler"] = startHorizontalScalerController
-
+	// controllers["horizontalscaler"] = startHorizontalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
-	// controllers["horizontalpodautoscaling"] = startHPAController
-	controllers["horizontalscalerdecider"] = startHorizontalScalerDeciderController//TODO scaling initator
-
+	controllers["service"] = startServiceController
 	return controllers
 }
 
@@ -372,8 +375,8 @@ func serverResources() []*metav1.APIResourceList {
 		{
 			GroupVersion: "v1",
 			APIResources: []metav1.APIResource{
-				{Name: "horizontalpodautoscalers", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
-				{Name: "horizontalpodautoscalers/status", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"get", "patch", "update"}},
+				{Name: "horizontalscalers", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, ShortNames: []string{"hpa"}, Categories: []string{"all"}},
+				{Name: "horizontalscalers/status", Namespaced: true, Kind: "HorizontalPodAutoscaler", Verbs: []string{"get", "patch", "update"}},
 			},
 		},
 	}
@@ -436,6 +439,11 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 		// Initialize the cloud provider with a reference to the clientBuilder
 		cloud.Initialize(rootClientBuilder)
 	}
+	// loadbalancer, err := loadbalanceprovider.InitLoadBalanceProvider(s.LoadBalanceProvider, "")
+	loadbalancer, err := getLBProvider(s)
+	if err != nil {
+		return ControllerContext{}, fmt.Errorf("loadbalancer provider could not be initialized: %v", err)
+	}
 
 	ctx := ControllerContext{
 		ClientBuilder:      clientBuilder,
@@ -443,9 +451,19 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 		Options:            *s,
 		AvailableResources: availableResources,
 		Cloud:              cloud,
+		LoadBalancer:       loadbalancer,
 		Stop:               stop,
 	}
 	return ctx, nil
+}
+
+func getLBProvider(s *options.CMServer) (loadbalancer.LoadBalancer, error) {
+	switch s.LoadBalanceProvider {
+	default:
+		return nil, fmt.Errorf("Unknown LB type")
+	case "vulcand":
+		return vulcand.New(s.LoadBalanceProviderServer)
+	}
 }
 
 func StartControllers(ctx ControllerContext, startSATokenController InitFunc, controllers map[string]InitFunc) error {

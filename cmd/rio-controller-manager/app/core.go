@@ -11,8 +11,26 @@ import (
    "github.com/golang/glog"
    storagecontroller "gitlab.com/rioos/beedi/pkg/controller/volume/storage"
 	 	"gitlab.com/rioos/beedi/pkg/controller/assembly"
+			servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
 
 )
+
+
+func startServiceController(ctx ControllerContext) (bool, error) {
+serviceController, err := servicecontroller.New(
+	ctx.LoadBalancer,
+	ctx.ClientBuilder.ClientOrDie("service-controller"),
+	ctx.InformerFactory.Core().V1().Services(),
+	ctx.InformerFactory.Core().V1().Nodes(),
+	ctx.Options.ClusterName,
+)
+if err != nil {
+	glog.Errorf("Failed to start service controller: %v", err)
+	return false, nil
+}
+go serviceController.Run(ctx.Stop, int(ctx.Options.ConcurrentServiceSyncs))
+return true, nil
+}
 
 func startStorageController(ctx ControllerContext) (bool, error) {
   glog.V(4).Infof("Start storage controller :")
