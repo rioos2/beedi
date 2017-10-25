@@ -24,8 +24,8 @@ func (nh *networkHost) GetPodByName(name, namespace string) (*v1.Pod, bool) {
 	return nh.nodelet.GetPodByName(name, namespace)
 }
 
-func (nh *networkHost) GetRioClient() clientset.Interface {
-	return nh.nodelet.rioClient
+func (nh *networkHost) GetAranClient() clientset.Interface {
+	return nh.nodelet.aranClient
 }
 
 func (nh *networkHost) GetRuntime() riocontainer.Runtime {
@@ -64,7 +64,7 @@ func (n *NoOpLegacyHost) GetPodByName(namespace, name string) (*v1.Pod, bool) {
 	return nil, true
 }
 
-func (n *NoOpLegacyHost) GetRioClient() clientset.Interface {
+func (n *NoOpLegacyHost) GetAranClient() clientset.Interface {
 	return nil
 }
 

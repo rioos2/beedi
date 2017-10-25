@@ -99,9 +99,9 @@ type LegacyHost interface {
 	// Only used for hostport management and bw shaping
 	GetPodByName(namespace, name string) (*v1.Pod, bool)
 
-	// GetRioClient returns a client interface
+	// GetAranClient returns a client interface
 	// Only used in testing
-	GetRioClient() clientset.Interface
+	GetAranClient() clientset.Interface
 
 	// GetContainerRuntime returns the container runtime that implements the containers (e.g. docker/rkt)
 	// Only used for hostport management

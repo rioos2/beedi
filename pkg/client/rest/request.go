@@ -538,7 +538,7 @@ func (r *Request) Body(obj interface{}) *Request {
 		return r
 	}
 
-	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("==> Request.Create:<START>..."), "white", "", "bold"))
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("==> Request.Create:<START>..."), "cyan", "", "bold"))
 	switch t := obj.(type) {
 	case string:
 		data, err := ioutil.ReadFile(t)
@@ -547,11 +547,9 @@ func (r *Request) Body(obj interface{}) *Request {
 			return r
 		}
 		glogBody("Request Body", data)
-		glog.V(4).Infof("*********************string***************** %s", string(data))
 		r.body = bytes.NewReader(data)
 	case []byte:
 		glogBody("Request Body", t)
-				glog.V(4).Infof("*********************byte***************** %s", string(t))
 		r.body = bytes.NewReader(t)
 	case io.Reader:
 		r.body = t
@@ -567,11 +565,9 @@ func (r *Request) Body(obj interface{}) *Request {
 			return r
 		}
 		glogBody("Request Body", data)
-		glog.V(4).Infof("*********************runtime.Object***************** %s", string(data))
 		r.body = bytes.NewReader(data)
 		r.SetHeader("Content-Type", r.content.ContentType)
 	default:
-				glog.V(4).Infof("*********************unknown***************** ")
 		r.err = fmt.Errorf("unknown type used for body: %+v", obj)
 	}
 
@@ -1160,7 +1156,7 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, err
 	}
 
-	 glog.V(4).Infof("==> Result.Get:Body decoded %v", out)
+	//  glog.V(4).Infof("==> Result.Get:Body decoded %v", out)
 
 	switch t := out.(type) {
 	case *metav1.Status:
@@ -1193,7 +1189,7 @@ func (r Result) Into(obj runtime.Object) error {
 
 	glog.V(4).Infof("==> Result.Into:<START>:Decoding... %#v",r.decoder)
 
-	glog.V(4).Infof("==> Result.********************.%s",string(r.body))
+	// glog.V(4).Infof("==> Result.********************.%s",string(r.body))
 	if r.decoder == nil {
 		return fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
@@ -1227,7 +1223,7 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	glog.V(4).Infof("==> Result.Into:<DONE>:Decoding...")
-	glog.V(4).Infof("==> ***********************Decoding **DONE********** ...%#v",out)
+	// glog.V(4).Infof("==> ***********************Decoding **DONE********** ...%#v",out)
 
 	return nil
 }

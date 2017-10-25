@@ -80,8 +80,8 @@ func (kvh *nodeletVolumeHost) GetPodPluginDir(podUID types.UID, pluginName strin
 	return kvh.nodelet.getPodPluginDir(podUID, pluginName)
 }
 
-func (kvh *nodeletVolumeHost) GetRioClient() clientset.Interface {
-	return kvh.nodelet.rioClient
+func (kvh *nodeletVolumeHost) GetAranClient() clientset.Interface {
+	return kvh.nodelet.aranClient
 }
 
 func (kvh *nodeletVolumeHost) NewWrapperMounter(

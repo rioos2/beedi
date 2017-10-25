@@ -143,19 +143,6 @@ func ListenAndServeNodeletServer(
 	}
 }
 
-// ListenAndServeNodeletReadOnlyServer initializes a server to respond to HTTP network requests on the Nodelet.
-func ListenAndServeNodeletReadOnlyServer(host HostInterface, resourceAnalyzer stats.ResourceAnalyzer, address net.IP, port uint, runtime riocontainer.Runtime) {
-	glog.V(1).Infof("Starting to listen read-only on %s:%d", address, port)
-	s := NewServer(host, resourceAnalyzer, nil, false, false, runtime, nil)
-
-	server := &http.Server{
-		Addr:           net.JoinHostPort(address.String(), strconv.FormatUint(uint64(port), 10)),
-		Handler:        &s,
-		MaxHeaderBytes: 1 << 20,
-	}
-	glog.Fatal(server.ListenAndServe())
-}
-
 // AuthInterface contains all methods required by the auth filters
 type AuthInterface interface {
 	authenticator.Request

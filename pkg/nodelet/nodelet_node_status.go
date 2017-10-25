@@ -94,7 +94,7 @@ func (kl *Nodelet) registerWithApiServer() {
 // a different externalID value, it attempts to delete that node so that a
 // later attempt can recreate it.
 func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
-	resp, err := kl.rioClient.Core().Nodes().Create(node)
+	resp, err := kl.aranClient.Core().Nodes().Create(node)
 	if err == nil {
 		return resp.Id, true
 	}
@@ -104,7 +104,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 		return "", false
 	}
 
-	existingNode, err := kl.rioClient.Core().Nodes().Get(string(kl.nodeName), metav1.GetOptions{})
+	existingNode, err := kl.aranClient.Core().Nodes().Get(string(kl.nodeName), metav1.GetOptions{})
 	if err != nil {
 		glog.Errorf("Unable to register node %q with API server: error getting existing node: %v", kl.nodeName, err)
 		return "", false
@@ -135,7 +135,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 		// annotation.
 		requiresUpdate := kl.reconcileCMADAnnotationWithExistingNode(node, existingNode)
 		if requiresUpdate {
-			if _, err := nodeutil.PatchNodeStatus(kl.rioClient, types.NodeName(kl.nodeName),
+			if _, err := nodeutil.PatchNodeStatus(kl.aranClient, types.NodeName(kl.nodeName),
 				originalNode, existingNode); err != nil {
 				glog.Errorf("Unable to reconcile node %q with API server: error updating node: %v", kl.nodeName, err)
 				return nid, false
@@ -149,7 +149,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 		"Previously node %q had externalID %q; now it is %q; will delete and recreate.",
 		kl.nodeName, node.Spec.ExternalID, existingNode.Spec.ExternalID,
 	)
-	if err := kl.rioClient.Core().Nodes().Delete(node.Name, nil); err != nil {
+	if err := kl.aranClient.Core().Nodes().Delete(node.Name, nil); err != nil {
 		glog.Errorf("Unable to register node %q with API server: error deleting old node: %v", kl.nodeName, err)
 	} else {
 		glog.Infof("Deleted old node object %q", kl.nodeName)
@@ -371,7 +371,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 // It synchronizes node status to master, registering the nodelet first if
 // necessary.
 func (kl *Nodelet) syncNodeStatus() {
-	if kl.rioClient == nil {
+	if kl.aranClient == nil {
 		return
 	}
 	if kl.registerNode {
@@ -408,7 +408,7 @@ func (kl *Nodelet) tryUpdateNodeStatus(tryNumber int) error {
 	if tryNumber == 0 {
 		util.FromApiserverCache(&opts)
 	}
-	node, err := kl.rioClient.Core().Nodes().Get(string(kl.nodeName), opts)
+	node, err := kl.aranClient.Core().Nodes().Get(string(kl.nodeName), opts)
 	if err != nil {
 		return fmt.Errorf("error getting node %q: %v", kl.nodeName, err)
 	}
@@ -427,7 +427,7 @@ func (kl *Nodelet) tryUpdateNodeStatus(tryNumber int) error {
 
 	kl.setNodeStatus(node)
 	// Patch the current status on the API server
-	updatedNode, err := nodeutil.PatchNodeStatus(kl.rioClient, types.NodeName(kl.nodeName), originalNode, node)
+	updatedNode, err := nodeutil.PatchNodeStatus(kl.aranClient, types.NodeName(kl.nodeName), originalNode, node)
 	if err != nil {
 		return err
 	}

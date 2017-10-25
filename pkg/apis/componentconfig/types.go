@@ -180,6 +180,8 @@ type NodeletConfiguration struct {
 	ManifestURLHeader string
 	// enableServer enables the Nodelet's server
 	EnableServer bool
+  // EnableVirtlet enables virtualmachine manger
+	EnableVirtlet bool
 	// address is the IP address for the Nodelet to serve on (set to 0.0.0.0
 	// for all interfaces)
 	Address string

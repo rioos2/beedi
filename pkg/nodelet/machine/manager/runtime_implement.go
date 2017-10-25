@@ -4,7 +4,7 @@ package manager
 
 import (
   utilversion "gitlab.com/rioos/beedi/pkg/util/version"
-	"k8s.io/client-go/util/flowcontrol"
+	// "k8s.io/client-go/util/flowcontrol"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
   "k8s.io/api/core/v1"
   "k8s.io/apimachinery/pkg/types"
@@ -57,10 +57,10 @@ var ErrNotYetImplemented error = fmt.Errorf("virtlet manager not implemented thi
 	func (v *runtimeManager) GarbageCollect(gcPolicy rioruntime.ContainerGCPolicy, allSourcesReady bool, evictNonDeletedPods bool) error {
     return ErrNotYetImplemented
   }
-	// Syncs the running pod into the desired pod.
-	func (v *runtimeManager) SyncPod(pod *v1.Pod, podStatus *rioruntime.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) rioruntime.PodSyncResult {
-      return rioruntime.PodSyncResult{}
-  }
+	// // Syncs the running pod into the desired pod.
+	// func (v *runtimeManager) SyncPod(pod *v1.Pod, podStatus *rioruntime.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) rioruntime.PodSyncResult {
+  //     return rioruntime.PodSyncResult{}
+  // }
 
 	// KillPod kills all the containers of a pod. Pod may be nil, running pod must not be.
 	// TODO(random-liu): Return PodSyncResult in KillPod.

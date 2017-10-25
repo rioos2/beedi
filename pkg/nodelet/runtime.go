@@ -91,10 +91,11 @@ func (s *runtimeState) runtimeErrors() []string {
 	if s.initError != nil {
 		ret = append(ret, s.initError.Error())
 	}
+
 	// ** RioOS ** have to check purpose of this runtime sync duration
-	// if !s.lastBaseRuntimeSync.Add(s.baseRuntimeSyncThreshold).After(time.Now()) {
-	// 	ret = append(ret, "container runtime is down")
-	// }
+	if !s.lastBaseRuntimeSync.Add(s.baseRuntimeSyncThreshold).After(time.Now()) {
+		ret = append(ret, "container runtime is down")
+	}
 
 	if s.internalError != nil {
 		ret = append(ret, s.internalError.Error())

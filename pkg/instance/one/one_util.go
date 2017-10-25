@@ -177,7 +177,7 @@ func getZonesFromNodes(rioClient clientset.Interface) (sets.String, error) {
 //
 // 	if availability == "" {
 // 		// No zone specified, choose one randomly in the same region
-// 		zones, err := getZonesFromNodes(c.plugin.host.GetRioClient())
+// 		zones, err := getZonesFromNodes(c.plugin.host.GetAranClient())
 // 		if err != nil {
 // 			glog.V(2).Infof("error getting zone information: %v", err)
 // 			return "", 0, nil, err
