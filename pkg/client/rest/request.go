@@ -705,14 +705,17 @@ func (r *Request) Watch() (watch.Interface, error) {
 		defer resp.Body.Close()
 
 		if result := r.transformResponse(resp, req); result.err != nil {
-			glog.V(4).Infof("==> Error Request: REST %s %s %v", url, resp.StatusCode, result.err)
+			glog.V(4).Infof("==> WATCH Error Request: REST %s %s", url, resp.StatusCode, result.err)
 
 			return nil, result.err
 		}
-		return nil, fmt.Errorf("for request '%+v', got status: %v", url, resp.StatusCode)
+		return nil, fmt.Errorf("WATCH for request '%+v', got status: %v", url, resp.StatusCode)
 	}
+
+	glog.V(1).Infof("==> WATCH REST %s %s", url, resp.StatusCode)
 	framer := r.serializers.Framer.NewFrameReader(resp.Body)
 	decoder := streaming.NewDecoder(framer, r.serializers.StreamingSerializer)
+	glog.V(1).Infof("==> WATCH starting stream watcher %s %s", url, resp.StatusCode)
 	return watch.NewStreamWatcher(restclientwatch.NewDecoder(decoder, r.serializers.Decoder)), nil
 }
 

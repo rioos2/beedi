@@ -100,7 +100,6 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
-	// utilnet "k8s.io/apimachinery/pkg/util/net"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
 
@@ -649,6 +648,12 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		// this to nil will prevent it from trying to invoke the plugin.
 		// It's easier to always probe and initialize plugins till cri
 		// becomes the default.
+		-- setupDockerRuntime(
+			nodelet,
+			.. other params
+			) *Nodelet
+
+		-- docker runtime code starts
 		nlet.networkPlugin = nil
 
 		switch nodeCfg.ContainerRuntime {
@@ -728,16 +733,15 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		nlet.runtime[v1.DockerEngine] = runtime
 		nlet.containerRuntime = runtime
 		nlet.runner = runtime
+		-- ends
+
+		-- setupVirtletRuntime(
+			nodelet,
+			.. other params
+			) *Nodelet
+		if enableVirtlet {
 		//
-		// contextDir := "/var/lib/rioos/context"
-    // var hostIP net.IP
-		// if nlet.nodeIP != nil {
-    //   hostIP = nlet.nodeIP
-		// } else {
-		// 	ipAddr, _ := utilnet.ChooseHostInterface()
-		// 	hostIP = ipAddr
-		// }
-		// server, err := manager.NewVirtletRuntimeManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, hostIP.String(), contextDir , nodeDeps.RioClient)
+		// server, err := manager.NewVirtletRuntimeManager(libvirtUri, pool, imageDownloadProtocol, rawDevices, nlet.nodeIP, contextDir , nodeDeps.RioClient)
 		// if err != nil {
 		// 	glog.Errorf("Initializing server failed: %v", err)
 		// 	os.Exit(1)
@@ -750,8 +754,11 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		// 	return nil, err
 		// }
 		// nlet.runtime[v1.LibvirtMachine] = server.Runtime()
-
+	  }
 	} else {
+		 --- setupRktRuntime( nodelet
+
+		 ) *Nodelet
 		// rkt uses the legacy, non-CRI, integration. Configure it the old way.
 		// TODO: Include hairpin mode settings in rkt?
 		conf := &rkt.Config{
@@ -784,6 +791,8 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		nlet.runtime[v1.RktEngine] = runtime
 		nlet.runner = nodecontainer.DirectStreamingRunner(runtime)
 	}
+
+
 	// TODO: Factor out "StatsProvider" from Nodelet so we don't have a cyclic dependency
 	nlet.resourceAnalyzer = stats.NewResourceAnalyzer(nlet, nodeCfg.VolumeStatsAggPeriod.Duration, nlet.containerRuntime)
 	nlet.pleg = pleg.NewGenericPLEG(nlet.runtime[v1.DockerEngine], plegChannelCapacity, plegRelistPeriod, nlet.podCache, clock.RealClock{})

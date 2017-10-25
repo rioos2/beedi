@@ -97,6 +97,8 @@ func (sw *StreamWatcher) receive() {
 			}
 			return
 		}
+		glog.V(1).Infof("WATCH decoded %v %v", action, obj)
+
 		sw.result <- Event{
 			Type:   action,
 			Object: obj,
