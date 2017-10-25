@@ -40,7 +40,7 @@ func (ctrl *AssemblyController) GetPodPluginDir(assemblyUID types.UID, pluginNam
 	return ""
 }
 
-func (ctrl *AssemblyController) GetRioClient() clientset.Interface {
+func (ctrl *AssemblyController) GetAranClient() clientset.Interface {
 	return ctrl.aranClient
 }
 

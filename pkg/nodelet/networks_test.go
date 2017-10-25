@@ -22,7 +22,7 @@ func TestNetworkHostGetsRioClient(t *testing.T) {
 	defer testNodelet.Cleanup()
 	nh := networkHost{testNodelet.nodelet}
 
-	if nh.GetRioClient() != testNodelet.fakeRioClient {
+	if nh.GetAranClient() != testNodelet.fakeRioClient {
 		t.Fatalf("NetworkHost client does not match testNodelet's client")
 	}
 }
@@ -57,7 +57,7 @@ func TestNoOpHostGetsName(t *testing.T) {
 
 func TestNoOpHostGetsRioClient(t *testing.T) {
 	nh := NoOpLegacyHost{}
-	if nh.GetRioClient() != nil {
+	if nh.GetAranClient() != nil {
 		t.Fatalf("noOpLegacyHost client expected to be nil")
 	}
 }

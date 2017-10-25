@@ -136,7 +136,7 @@ func (fnh *fakeNetworkHost) GetPodByName(name, namespace string) (*v1.Pod, bool)
 	return nil, false
 }
 
-func (fnh *fakeNetworkHost) GetRioClient() clientset.Interface {
+func (fnh *fakeNetworkHost) GetAranClient() clientset.Interface {
 	return fnh.rioClient
 }
 

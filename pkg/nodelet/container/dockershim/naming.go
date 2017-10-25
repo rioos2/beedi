@@ -127,20 +127,20 @@ func parseContainerName(name string) (*runtimeapi.ContainerMetadata, error) {
 	parts := strings.Split(name, nameDelimiter)
 	// Tolerate the random suffix.
 	// TODO(random-liu): Remove 7 field case when docker 1.11 is deprecated.
-	if len(parts) != 6 && len(parts) != 7 {
-		return nil, fmt.Errorf("failed to parse the container name: %q", name)
-	}
+	// if len(parts) != 6 && len(parts) != 7 {
+	// 	return nil, fmt.Errorf("failed to parse the container name: %q", name)
+	// }
 	if parts[0] != rioPrefix {
 		return nil, fmt.Errorf("container is not managed by rioos: %q", name)
 	}
 
-	attempt, err := parseUint32(parts[5])
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse the container name %q: %v", name, err)
-	}
+	// attempt, err := parseUint32(parts[5])
+	// if err != nil {
+	// 	return nil, fmt.Errorf("failed to parse the container name %q: %v", name, err)
+	// }
 
 	return &runtimeapi.ContainerMetadata{
 		Name:    parts[1],
-		Attempt: attempt,
+		// Attempt: attempt,
 	}, nil
 }

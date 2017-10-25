@@ -59,7 +59,7 @@ func (f *fakeVolumeHost) GetPodPluginDir(podUID types.UID, pluginName string) st
 	return path.Join(f.rootDir, "pods", string(podUID), "plugins", pluginName)
 }
 
-func (f *fakeVolumeHost) GetRioClient() clientset.Interface {
+func (f *fakeVolumeHost) GetAranClient() clientset.Interface {
 	return f.rioClient
 }
 

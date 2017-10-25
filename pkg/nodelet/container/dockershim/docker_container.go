@@ -7,12 +7,13 @@ import (
 	"os"
 	"path/filepath"
 	"time"
-
+  "k8s.io/api/core/v1"
 	dockertypes "github.com/docker/engine-api/types"
 	dockercontainer "github.com/docker/engine-api/types/container"
 	dockerfilters "github.com/docker/engine-api/types/filters"
 	dockerstrslice "github.com/docker/engine-api/types/strslice"
 	"github.com/golang/glog"
+	"github.com/docker/go-connections/nat"
 
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
@@ -78,14 +79,12 @@ func (ds *dockerService) ListContainers(filter *runtimeapi.ContainerFilter) ([]*
 // symlink at LogPath, linking to the actual path of the log.
 // TODO: check if the default values returned by the runtime API are ok.
 func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi.ContainerConfig, sandboxConfig *runtimeapi.PodSandboxConfig) (string, error) {
-	glog.V(4).Infof("**************dockerService.CreateContainer********0***************")
 	if config == nil {
 		return "", fmt.Errorf("container config is nil")
 	}
 	if sandboxConfig == nil {
 		return "", fmt.Errorf("sandbox config is nil for container %q", config.Metadata.Name)
 	}
-glog.V(4).Infof("**************dockerService.CreateContainer**************1*********")
 	labels := makeLabels(config.GetLabels(), config.GetAnnotations())
 	// Apply a the container type label.
 	labels[containerTypeLabelKey] = containerTypeLabelContainer
@@ -98,7 +97,6 @@ glog.V(4).Infof("**************dockerService.CreateContainer**************1*****
 	if err != nil {
 		return "", fmt.Errorf("unable to get the docker API version: %v", err)
 	}
-	glog.V(4).Infof("**************dockerService.CreateContainer******2*****************")
 	securityOptSep := getSecurityOptSeparator(api_version)
 
 	image := ""
@@ -124,7 +122,8 @@ glog.V(4).Infof("**************dockerService.CreateContainer**************1*****
 			Binds: generateMountBindings(config.GetMounts()),
 		},
 	}
-glog.V(4).Infof("**************dockerService.CreateContainer*****3******************")
+
+
 	hc := createConfig.HostConfig
 	ds.updateCreateConfig(&createConfig, config, sandboxConfig, podSandboxID, securityOptSep, api_version)
 	// Set devices for container.
@@ -137,19 +136,28 @@ glog.V(4).Infof("**************dockerService.CreateContainer*****3**************
 		}
 	}
 	hc.Resources.Devices = devices
-glog.V(4).Infof("**************dockerService.CreateContainer********4***************")
 	securityOpts, err := ds.getSecurityOpts(config.Metadata.Name, sandboxConfig, securityOptSep)
 	if err != nil {
 		return "", fmt.Errorf("failed to generate security options for container %q: %v", config.Metadata.Name, err)
 	}
-glog.V(4).Infof("**************dockerService.CreateContainer********5***************")
 	hc.SecurityOpt = append(hc.SecurityOpt, securityOpts...)
+
+	createConfig.HostConfig.NetworkMode = "default"
+	createConfig.HostConfig.IpcMode = ""
+	createConfig.HostConfig.RestartPolicy = dockercontainer.RestartPolicy{Name:"no"}
+	createConfig.HostConfig.PidMode = ""
+	cport := labels[v1.CONTAINER_PORT]
+	hport := labels[v1.CONTAINER_HOST_PORT]
+	if cport != "" {
+		portmaps := make(nat.PortMap, 0)
+		portmaps[nat.Port(fmt.Sprintf("%s/tcp",cport))] = []nat.PortBinding{{HostIP: "", HostPort: hport}}
+		createConfig.HostConfig.PortBindings = portmaps
+	}
 
 	createResp, err := ds.client.CreateContainer(createConfig)
 	if err != nil {
 		createResp, err = recoverFromCreationConflictIfNeeded(ds.client, createConfig, err)
 	}
-glog.V(4).Infof("**************dockerService.CreateContainer***********6************ %v    %v",createResp, err)
 	if createResp != nil {
 		return createResp.ID, err
 	}

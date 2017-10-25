@@ -3,12 +3,9 @@
 package manager
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	// "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
-	// "k8s.io/apimachinery/pkg/types"
 	utilnet "k8s.io/apimachinery/pkg/util/net"
 	"net"
 	"os"
@@ -22,18 +19,11 @@ import (
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
-	 utilnet "k8s.io/apimachinery/pkg/util/net"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/cni"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/libvirttools"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/tapmanager"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
-	// "gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
-	// "gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
-	// "gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
-	// dcv1 "k8s.io/api/datacenter/v1"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"k8s.io/client-go/util/flowcontrol"
 )
@@ -131,6 +121,7 @@ func NewVirtletRuntimeManager(libvirtUri, poolName, downloadProtocol, rawDevices
 	return &runtimeManager{virtletManager}, nil
 }
 
+// to implement runtimeManager into Runtime interface
 func (r *runtimeManager) Runtime() rioruntime.Runtime {
 	return r
 }
@@ -287,12 +278,10 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 		//handle error
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
-	glog.V(4).Infof("*********AddVirtualNetworkInAssemblya*****succcess************ : %#v", assembly)
 	if err := r.manager.portMgr.AddVNCPortInAssembly(assembly); err != nil {
 		//handle error
 		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
-	glog.V(4).Infof("*********AddVNCPortInAssembly*****succcess************ : %#v", assembly)
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
 	glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
 	srcImage := r.manager.getPrimaryVolume(assembly.Volumes)
@@ -302,7 +291,9 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	}
 
 	glog.V(4).Infof("primary disk not available for assembly (%s)", srcImage)
-
+	mem := assembly.Memory()
+	quantity := resource.MustParse(mem)
+  memoryLimit := quantity.Value()
 	in := &runtimeapi.CreateContainerRequest{
 		PodSandboxId: assembly.Id,
 		Config: &runtimeapi.ContainerConfig{
@@ -313,10 +304,10 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 			Labels: assembly.ObjectMeta.Labels,
 			Linux: &runtimeapi.LinuxContainerConfig{
 				Resources: &runtimeapi.LinuxContainerResources{
-					MemoryLimitInBytes: int64(10737418),
-					CpuShares:          int64(1),
-					CpuPeriod:          int64(1),
-					CpuQuota:           int64(1),
+					MemoryLimitInBytes: memoryLimit,
+					CpuShares:          assembly.CpuShares(),
+					CpuPeriod:          int64(0),
+					CpuQuota:           int64(0),
 				},
 			},
 		},
@@ -365,7 +356,7 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 		return
 	}
 
-	glog.V(4).Infof("*******Creating machine *succcess******response*****ContainerId*********** %v", vmId)
+	glog.V(4).Infof("start container : %v", vmId)
 
 	_, err := r.manager.StartContainer(context.Background(), &runtimeapi.StartContainerRequest{ContainerId: vmId})
 	if err != nil {
@@ -374,15 +365,9 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	}
 
 	assembly.Status.Phase = v1.AssemblyRunning
-	data, err := json.Marshal(assembly)
-	if err != nil {
-		glog.V(4).Infof("*******asssembly Marshal error************ %v", err)
-	}
-
-	glog.V(4).Infof("*******asssembly Marshal json************ %v", string(data))
+	assembly.InstanceId = vmId
 	_, err = r.manager.apiclient.Core().Assemblys().Update(assembly)
 	if err != nil {
-		glog.V(4).Infof("*******&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&************ %v", err)
 		glog.V(4).Infof("updating assembly record %s in assembly failed (%v) ", assembly.Name, err)
 		return
 	}

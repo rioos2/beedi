@@ -19,32 +19,34 @@ package rioruntime
 import (
 	"errors"
 	"fmt"
+	"math/rand"
 	"os"
 	"time"
 
 	"github.com/golang/glog"
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 
+	// "gitlab.com/rioos/beedi/pkg/api"
+	// "gitlab.com/rioos/beedi/pkg/api/v1/ref"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/credentialprovider"
+	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	riotypes "k8s.io/apimachinery/pkg/types"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/flowcontrol"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
-	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	"gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 )
 
 const (
@@ -74,6 +76,8 @@ type rioGenericRuntimeManager struct {
 	recorder            record.EventRecorder
 	osInterface         riocontainer.OSInterface
 	containerRefManager *riocontainer.RefManager
+
+	apiclient clientset.Interface
 
 	// machineInfo contains the machine information.
 	machineInfo *cadvisorapi.MachineInfo
@@ -115,6 +119,7 @@ type RioGenericRuntime interface {
 
 // NewRioGenericRuntimeManager creates a new rioGenericRuntimeManager
 func NewRioGenericRuntimeManager(
+	apiclient clientset.Interface,
 	recorder record.EventRecorder,
 	livenessManager proberesults.Manager,
 	containerRefManager *riocontainer.RefManager,
@@ -132,6 +137,7 @@ func NewRioGenericRuntimeManager(
 	imageService internalapi.ImageManagerService,
 ) (RioGenericRuntime, error) {
 	rioRuntimeManager := &rioGenericRuntimeManager{
+		apiclient:           apiclient,
 		recorder:            recorder,
 		cpuCFSQuota:         cpuCFSQuota,
 		livenessManager:     livenessManager,
@@ -542,7 +548,8 @@ func (m *rioGenericRuntimeManager) computePodContainerChanges(pod *v1.Pod, podSt
 //  4. Create sandbox if necessary.
 //  5. Create init containers.
 //  6. Create normal containers.
-func (m *rioGenericRuntimeManager) SyncAssembly(assembly *v1.Assembly, /*assemblyStatus *riocontainer.AssemblyStatus,*/ pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.AssemblySyncResult) {
+func (m *rioGenericRuntimeManager) SyncAssembly(assembly *v1.Assembly /*assemblyStatus *riocontainer.AssemblyStatus,*/, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.AssemblySyncResult) {
+	glog.V(4).Infof("Assembly initiales create steps %v", assembly.Name)
 	// // Step 1: Compute sandbox and container changes.(check api assembly status and current running instance assembly status)
 	// assemblyContainerChanges := m.computeAssemblyContainerChanges(assembly, assemblyStatus)
 	// glog.V(3).Infof("computeAssemblyContainerChanges got %+v for assembly %q", assemblyContainerChanges, format.Assembly(assembly))
@@ -598,7 +605,7 @@ func (m *rioGenericRuntimeManager) SyncAssembly(assembly *v1.Assembly, /*assembl
 	//
 	// // We default to the IP in the passed-in assembly status, and overwrite it if the
 	// // sandbox needs to be (re)started.
-	assemblyIP := "192.168.2.100"
+	// assemblyIP := "192.168.1.100"
 	// if assemblyStatus != nil {
 	// 	assemblyIP = assemblyStatus.IP
 	// }
@@ -627,8 +634,8 @@ func (m *rioGenericRuntimeManager) SyncAssembly(assembly *v1.Assembly, /*assembl
 	// 		return
 	// 	}
 	//
-		// If we ever allow updating a assembly from non-host-network to
-		// host-network, we may use a stale IP.
+	// If we ever allow updating a assembly from non-host-network to
+	// host-network, we may use a stale IP.
 	// 	if !riocontainer.IsHostNetworkAssembly(assembly) {
 	// 		// Overwrite the assemblyIP passed in the assembly status, since we just started the assembly sandbox.
 	// 		assemblyIP = m.determineAssemblySandboxIP(assembly.Namespace, assembly.Name, assemblySandboxStatus)
@@ -712,213 +719,46 @@ func (m *rioGenericRuntimeManager) SyncAssembly(assembly *v1.Assembly, /*assembl
 	// 		glog.V(4).Infof("Backing Off restarting container %+v in assembly %v", container, format.Assembly(assembly))
 	// 		continue
 	// 	}
+	assemblyIP := "127.0.0.1"
+	assembly.Name = assembly.Name + randStringBytes(5)
 	container := &v1.Container{
-		Name: assembly.Name,
-		Image: "tutum/hello-world", // assembly.GetImageName(),
-		Ports: []v1.ContainerPort{v1.ContainerPort{ContainerPort: int32(80), HostPort: int32(81), HostIP: assemblyIP}},
+		Name:  assembly.Name,
+		Image: assembly.ContainerImageName(),
+		// Ports: []v1.ContainerPort{v1.ContainerPort{ContainerPort: int32(80), HostPort: int32(8080), HostIP: assemblyIP}},
 	}
 	assemblyStatus := &riocontainer.AssemblyStatus{}
-		glog.V(4).Infof("Creating container %+v in assembly %v", container, format.Assembly(assembly))
-		if msg, err := m.startContainer(assemblySandboxID, assemblySandboxConfig, container, assembly, assemblyStatus, pullSecrets, assemblyIP); err != nil {
-			// startContainerResult.Fail(err, msg)
-			utilruntime.HandleError(fmt.Errorf("container start failed: %v: %s", err, msg))
-			// continue
-		}
+	glog.V(4).Infof("Creating container %+v in assembly %v", container, format.Assembly(assembly))
+	if msg, err := m.startContainer(assemblySandboxID, assemblySandboxConfig, container, assembly, assemblyStatus, pullSecrets, assemblyIP); err != nil {
+		// startContainerResult.Fail(err, msg)
+		utilruntime.HandleError(fmt.Errorf("container start failed: %v: %s", err, msg))
+		// continue
+	}
 
 	// }
+
+	assembly.Status.Phase = v1.AssemblyRunning
+	// data, err := json.Marshal(assembly)
+	// if err != nil {
+	// 	glog.V(4).Infof("*******asssembly Marshal error************ %v", err)
+	// }
+	//
+	// glog.V(4).Infof("*******asssembly Marshal json************ %v", string(data))
+	_, err = m.apiclient.Core().Assemblys().Update(assembly)
+	if err != nil {
+		glog.V(4).Infof("updating assembly record %s in assembly failed (%v) ", assembly.Name, err)
+	}
 
 	return
 }
 
+const letterBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
-
-// SyncPod syncs the running pod into the desired pod by executing following steps:
-//
-//  1. Compute sandbox and container changes.
-//  2. Kill pod sandbox if necessary.
-//  3. Kill any containers that should not be running.
-//  4. Create sandbox if necessary.
-//  5. Create init containers.
-//  6. Create normal containers.
-func (m *rioGenericRuntimeManager) SyncPod(pod *v1.Pod, podStatus *riocontainer.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.PodSyncResult) {
-	// Step 1: Compute sandbox and container changes.
-	podContainerChanges := m.computePodContainerChanges(pod, podStatus)
-	glog.V(3).Infof("computePodContainerChanges got %+v for pod %q", podContainerChanges, format.Pod(pod))
-	if podContainerChanges.CreateSandbox {
-		ref, err := ref.GetReference(api.Scheme, pod)
-		if err != nil {
-			glog.Errorf("Couldn't make a ref to pod %q: '%v'", format.Pod(pod), err)
-		}
-		if podContainerChanges.SandboxID != "" {
-			m.recorder.Eventf(ref, v1.EventTypeNormal, "SandboxChanged", "Pod sandbox changed, it will be killed and re-created.")
-		} else {
-			glog.V(4).Infof("SyncPod received new pod %q, will create a new sandbox for it", format.Pod(pod))
-		}
+func randStringBytes(n int) string {
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = letterBytes[rand.Intn(len(letterBytes))]
 	}
-
-	// Step 2: Kill the pod if the sandbox has changed.
-	if podContainerChanges.CreateSandbox || (len(podContainerChanges.ContainersToKeep) == 0 && len(podContainerChanges.ContainersToStart) == 0) {
-		if len(podContainerChanges.ContainersToKeep) == 0 && len(podContainerChanges.ContainersToStart) == 0 {
-			glog.V(4).Infof("Stopping PodSandbox for %q because all other containers are dead.", format.Pod(pod))
-		} else {
-			glog.V(4).Infof("Stopping PodSandbox for %q, will start new one", format.Pod(pod))
-		}
-
-		killResult := m.killPodWithSyncResult(pod, riocontainer.ConvertPodStatusToRunningPod(m.runtimeName, podStatus), nil)
-		result.AddPodSyncResult(killResult)
-		if killResult.Error() != nil {
-			glog.Errorf("killPodWithSyncResult failed: %v", killResult.Error())
-			return
-		}
-	} else {
-		// Step 3: kill any running containers in this pod which are not to keep.
-		for containerID, containerInfo := range podContainerChanges.ContainersToKill {
-			glog.V(3).Infof("Killing unwanted container %q(id=%q) for pod %q", containerInfo.name, containerID, format.Pod(pod))
-			killContainerResult := riocontainer.NewSyncResult(riocontainer.KillContainer, containerInfo.name)
-			result.AddSyncResult(killContainerResult)
-			if err := m.killContainer(&v1.Assembly{}, containerID, containerInfo.name, containerInfo.message, nil); err != nil {
-				killContainerResult.Fail(riocontainer.ErrKillContainer, err.Error())
-				glog.Errorf("killContainer %q(id=%q) for pod %q failed: %v", containerInfo.name, containerID, format.Pod(pod), err)
-				return
-			}
-		}
-	}
-
-	// Keep terminated init containers fairly aggressively controlled
-	m.pruneInitContainersBeforeStart(pod, podStatus, podContainerChanges.InitContainersToKeep)
-
-	// We pass the value of the podIP down to generatePodSandboxConfig and
-	// generateContainerConfig, which in turn passes it to various other
-	// functions, in order to facilitate functionality that requires this
-	// value (hosts file and downward API) and avoid races determining
-	// the pod IP in cases where a container requires restart but the
-	// podIP isn't in the status manager yet.
-	//
-	// We default to the IP in the passed-in pod status, and overwrite it if the
-	// sandbox needs to be (re)started.
-	podIP := ""
-	if podStatus != nil {
-		podIP = podStatus.IP
-	}
-
-	// Step 4: Create a sandbox for the pod if necessary.
-	podSandboxID := podContainerChanges.SandboxID
-	if podContainerChanges.CreateSandbox && len(podContainerChanges.ContainersToStart) > 0 {
-		var msg string
-		var err error
-
-		glog.V(4).Infof("Creating sandbox for pod %q", format.Pod(pod))
-		createSandboxResult := riocontainer.NewSyncResult(riocontainer.CreatePodSandbox, format.Pod(pod))
-		result.AddSyncResult(createSandboxResult)
-		podSandboxID, msg, err = m.createPodSandbox(pod, podContainerChanges.Attempt)
-		if err != nil {
-			createSandboxResult.Fail(riocontainer.ErrCreatePodSandbox, msg)
-			glog.Errorf("createPodSandbox for pod %q failed: %v", format.Pod(pod), err)
-			return
-		}
-		glog.V(4).Infof("Created PodSandbox %q for pod %q", podSandboxID, format.Pod(pod))
-
-		podSandboxStatus, err := m.runtimeService.PodSandboxStatus(podSandboxID)
-		if err != nil {
-			glog.Errorf("Failed to get pod sandbox status: %v; Skipping pod %q", err, format.Pod(pod))
-			result.Fail(err)
-			return
-		}
-
-		// If we ever allow updating a pod from non-host-network to
-		// host-network, we may use a stale IP.
-		if !riocontainer.IsHostNetworkPod(pod) {
-			// Overwrite the podIP passed in the pod status, since we just started the pod sandbox.
-			podIP = m.determinePodSandboxIP(pod.Namespace, pod.Name, podSandboxStatus)
-			glog.V(4).Infof("Determined the ip %q for pod %q after sandbox changed", podIP, format.Pod(pod))
-		}
-	}
-
-	// Get podSandboxConfig for containers to start.
-	configPodSandboxResult := riocontainer.NewSyncResult(riocontainer.ConfigPodSandbox, podSandboxID)
-	result.AddSyncResult(configPodSandboxResult)
-	podSandboxConfig, err := m.generatePodSandboxConfig(pod, podContainerChanges.Attempt)
-	if err != nil {
-		message := fmt.Sprintf("GeneratePodSandboxConfig for pod %q failed: %v", format.Pod(pod), err)
-		glog.Error(message)
-		configPodSandboxResult.Fail(riocontainer.ErrConfigPodSandbox, message)
-		return
-	}
-
-	// Step 5: start init containers.
-	status, next, done := findNextInitContainerToRun(pod, podStatus)
-	if status != nil && status.ExitCode != 0 {
-		// container initialization has failed, flag the pod as failed
-		initContainerResult := riocontainer.NewSyncResult(riocontainer.InitContainer, status.Name)
-		initContainerResult.Fail(riocontainer.ErrRunInitContainer, fmt.Sprintf("init container %q exited with %d", status.Name, status.ExitCode))
-		result.AddSyncResult(initContainerResult)
-		if pod.Spec.RestartPolicy == v1.RestartPolicyNever {
-			utilruntime.HandleError(fmt.Errorf("error running pod %q init container %q, restart=Never: %#v", format.Pod(pod), status.Name, status))
-			return
-		}
-		utilruntime.HandleError(fmt.Errorf("Error running pod %q init container %q, restarting: %#v", format.Pod(pod), status.Name, status))
-	}
-	if next != nil {
-		if len(podContainerChanges.ContainersToStart) == 0 {
-			glog.V(4).Infof("No containers to start, stopping at init container %+v in pod %v", next.Name, format.Pod(pod))
-			return
-		}
-
-		// If we need to start the next container, do so now then exit
-		container := next
-		startContainerResult := riocontainer.NewSyncResult(riocontainer.StartContainer, container.Name)
-		result.AddSyncResult(startContainerResult)
-
-		isInBackOff, msg, err := m.doBackOff(pod, container, podStatus, backOff)
-		if isInBackOff {
-			startContainerResult.Fail(err, msg)
-			glog.V(4).Infof("Backing Off restarting init container %+v in pod %v", container, format.Pod(pod))
-			return
-		}
-
-		glog.V(4).Infof("Creating init container %+v in pod %v", container, format.Pod(pod))
-		if msg, err := m.startContainer(podSandboxID, podSandboxConfig, container, &v1.Assembly{}, &riocontainer.AssemblyStatus{}, pullSecrets, podIP); err != nil {
-			startContainerResult.Fail(err, msg)
-			utilruntime.HandleError(fmt.Errorf("init container start failed: %v: %s", err, msg))
-			return
-		}
-
-		// Successfully started the container; clear the entry in the failure
-		glog.V(4).Infof("Completed init container %q for pod %q", container.Name, format.Pod(pod))
-		return
-	}
-	if !done {
-		// init container still running
-		glog.V(4).Infof("An init container is still running in pod %v", format.Pod(pod))
-		return
-	}
-	if podContainerChanges.InitFailed {
-		glog.V(4).Infof("Not all init containers have succeeded for pod %v", format.Pod(pod))
-		return
-	}
-
-	// Step 6: start containers in podContainerChanges.ContainersToStart.
-	for idx := range podContainerChanges.ContainersToStart {
-		container := &pod.Spec.Containers[idx]
-		startContainerResult := riocontainer.NewSyncResult(riocontainer.StartContainer, container.Name)
-		result.AddSyncResult(startContainerResult)
-
-		isInBackOff, msg, err := m.doBackOff(pod, container, podStatus, backOff)
-		if isInBackOff {
-			startContainerResult.Fail(err, msg)
-			glog.V(4).Infof("Backing Off restarting container %+v in pod %v", container, format.Pod(pod))
-			continue
-		}
-
-		glog.V(4).Infof("Creating container %+v in pod %v", container, format.Pod(pod))
-		if msg, err := m.startContainer(podSandboxID, podSandboxConfig, container, &v1.Assembly{}, &riocontainer.AssemblyStatus{}, pullSecrets, podIP); err != nil {
-			startContainerResult.Fail(err, msg)
-			utilruntime.HandleError(fmt.Errorf("container start failed: %v: %s", err, msg))
-			continue
-		}
-	}
-
-	return
+	return string(b)
 }
 
 

@@ -39,7 +39,7 @@ func (ctrl *DatacenterController) GetPodPluginDir(assemblyUID types.UID, pluginN
 	return ""
 }
 
-func (ctrl *DatacenterController) GetRioClient() clientset.Interface {
+func (ctrl *DatacenterController) GetAranClient() clientset.Interface {
 	return ctrl.aranClient
 }
 

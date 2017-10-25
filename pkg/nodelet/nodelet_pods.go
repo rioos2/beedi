@@ -486,7 +486,7 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 			name := cm.Name
 			configMap, ok := configMaps[name]
 			if !ok {
-				if kl.rioClient == nil {
+				if kl.aranClient == nil {
 					return result, fmt.Errorf("Couldn't get configMap %v/%v, no rioClient defined", pod.Namespace, name)
 				}
 				optional := cm.Optional != nil && *cm.Optional
@@ -521,7 +521,7 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 			name := s.Name
 			secret, ok := secrets[name]
 			if !ok {
-				if kl.rioClient == nil {
+				if kl.aranClient == nil {
 					return result, fmt.Errorf("Couldn't get secret %v/%v, no rioClient defined", pod.Namespace, name)
 				}
 				optional := s.Optional != nil && *s.Optional
@@ -595,7 +595,7 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 				optional := cm.Optional != nil && *cm.Optional
 				configMap, ok := configMaps[name]
 				if !ok {
-					if kl.rioClient == nil {
+					if kl.aranClient == nil {
 						return result, fmt.Errorf("Couldn't get configMap %v/%v, no rioClient defined", pod.Namespace, name)
 					}
 					configMap, err = kl.configMapManager.GetConfigMap(pod.Namespace, name)
@@ -622,7 +622,7 @@ func (kl *Nodelet) makeEnvironmentVariables(pod *v1.Pod, container *v1.Container
 				optional := s.Optional != nil && *s.Optional
 				secret, ok := secrets[name]
 				if !ok {
-					if kl.rioClient == nil {
+					if kl.aranClient == nil {
 						return result, fmt.Errorf("Couldn't get secret %v/%v, no rioClient defined", pod.Namespace, name)
 					}
 					secret, err = kl.secretManager.GetSecret(pod.Namespace, name)
@@ -1699,13 +1699,13 @@ func hasHostNamespace(pod *v1.Pod) bool {
 func (kl *Nodelet) hasHostMountPVC(pod *v1.Pod) bool {
 	for _, volume := range pod.Spec.Volumes {
 		if volume.PersistentVolumeClaim != nil {
-			pvc, err := kl.rioClient.Core().PersistentVolumeClaims(pod.Namespace).Get(volume.PersistentVolumeClaim.ClaimName, metav1.GetOptions{})
+			pvc, err := kl.aranClient.Core().PersistentVolumeClaims(pod.Namespace).Get(volume.PersistentVolumeClaim.ClaimName, metav1.GetOptions{})
 			if err != nil {
 				glog.Warningf("unable to retrieve pvc %s:%s - %v", pod.Namespace, volume.PersistentVolumeClaim.ClaimName, err)
 				continue
 			}
 			if pvc != nil {
-				referencedVolume, err := kl.rioClient.Core().PersistentVolumes().Get(pvc.Spec.VolumeName, metav1.GetOptions{})
+				referencedVolume, err := kl.aranClient.Core().PersistentVolumes().Get(pvc.Spec.VolumeName, metav1.GetOptions{})
 				if err != nil {
 					glog.Warningf("unable to retrieve pvc %s - %v", pvc.Spec.VolumeName, err)
 					continue

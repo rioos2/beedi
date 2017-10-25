@@ -75,18 +75,15 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	// Step 1: pull the image.
 	imageRef, msg, err := m.imagePuller.EnsureImageExists(assembly, container, pullSecrets)
 	if err != nil {
-		  glog.V(4).Infof("%v  *************Image pulling err********************************* %v",msg, err)
 		return msg, err
 	}
 
-  glog.V(4).Infof("*************Image pulled successful*********************************")
 	// Step 2: create the container.
 	ref, err := riocontainer.GenerateContainerRef(assembly, container)
 	if err != nil {
 		glog.Errorf("Can't make a ref to pod %q, container %v: %v", format.Assembly(assembly), container.Name, err)
 	}
 	glog.V(4).Infof("Generating ref for container %s: %#v", container.Name, ref)
-  glog.V(4).Infof("*************Generate ContainerRef*********************************")
 	// For a new container, the RestartCount should be 0
 	restartCount := 0
 	// containerStatus := assemblyStatus.FindContainerStatusByName(container.Name)
@@ -100,7 +97,6 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 		return grpc.ErrorDesc(err), ErrCreateContainerConfig
 	}
 	containerID, err := m.runtimeService.CreateContainer(assemblySandboxID, containerConfig, assemblySandboxConfig)
-	glog.V(4).Infof("****************Container Created **********************************err****** %v   %v",err, containerID)
 
 	if err != nil {
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToCreateContainer, "Error: %v", grpc.ErrorDesc(err))
@@ -117,13 +113,12 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
   glog.V(4).Infof("****************Container Created successful**************************************** %v",containerID)
 	// Step 3: start the container.
 	err = m.runtimeService.StartContainer(containerID)
-	if err != nil {  glog.V(4).Infof("****************Container start err**************************************** %v",err)
-
+	if err != nil {
+		glog.V(4).Infof("****************Container start err**************************************** %v",err)
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToStartContainer, "Error: %v", grpc.ErrorDesc(err))
 		return grpc.ErrorDesc(err), riocontainer.ErrRunContainer
 	}
 	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.StartedContainer, "Started container")
-	glog.V(4).Infof("****************Container started successful**************************************** %v",containerID)
 
 	// Symlink container logs to the legacy container log location for cluster logging
 	// support.
@@ -144,6 +139,7 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 			Type: m.runtimeName,
 			ID:   containerID,
 		}
+
 		msg, handlerErr := m.runner.Run(rioContainerID, assembly, container, container.Lifecycle.PostStart)
 		if handlerErr != nil {
 			m.recordContainerEvent(assembly, container, rioContainerID.ID, v1.EventTypeWarning, events.FailedPostStartHook, msg)
@@ -154,6 +150,8 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 			return msg, ErrPostStartHook
 		}
 	}
+
+
 
 	return "", nil
 }
@@ -201,6 +199,8 @@ func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Contain
 		Linux:       m.generateLinuxContainerConfig(container, assembly, uid, username),
 	}
 
+  config.Labels[v1.CONTAINER_PORT] = assembly.ContainerPort()
+	config.Labels[v1.CONTAINER_HOST_PORT] = assembly.HostPort()
 	// set environment variables
 	envs := make([]*runtimeapi.KeyValue, len(opts.Envs))
 	for idx := range opts.Envs {

@@ -65,8 +65,7 @@ type NodeletFlags struct {
 	// can use to identify a specific node
 	ProviderID string
 
-	StorageNode  bool
-
+	EnableStorelet  bool
 	// Container-runtime-specific options.
 	ContainerRuntimeOptions
 }
@@ -91,9 +90,9 @@ func NewNodeletServer() *NodeletServer {
 	componentconfig.SetDefaults_NodeletConfiguration(&config)
 	return &NodeletServer{
 		NodeletFlags: NodeletFlags{
-			RioConfig:              flag.NewStringFlag("/var/lib/nodelet/rioconfig.conf"),
+			RioConfig:              flag.NewStringFlag("/var/lib/rioos/nodelet/rioconfig.conf"),
 			RequireRioConfig:       false,
-      StorageNode:  					false,
+      EnableStorelet:  				false,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
 		},
 		NodeletConfiguration: config,
@@ -119,7 +118,7 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 
 	fs.Var(&f.RioConfig, "rioconfig", "Path to a rioconfig file, specifying how to connect to the API server. --api-servers will be used for the location unless --require-rioconfig is set.")
 	fs.BoolVar(&f.RequireRioConfig, "require-rioconfig", f.RequireRioConfig, "If true the Nodelet will exit if there are configuration errors, and will ignore the value of --api-servers in favor of the server defined in the rioconfig file.")
-	fs.BoolVar(&f.StorageNode, "storage-node", f.StorageNode, "If true the Nodelet will run as storage server.")
+	fs.BoolVar(&f.EnableStorelet, "enable-storelet", f.EnableStorelet, "If true the Nodelet will run as storage server.")
 
 	fs.MarkDeprecated("experimental-bootstrap-rioconfig", "Use --bootstrap-rioconfig")
 	fs.StringVar(&f.BootstrapRioconfig, "experimental-bootstrap-rioconfig", f.BootstrapRioconfig, "deprecated: use --bootstrap-rioconfig")
@@ -129,7 +128,7 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 		"The client certificate and key file will be stored in the directory pointed by --cert-dir.")
 
 	// DEPRECATED: Remove these flags at the beginning of 1.5.
-	fs.StringSliceVar(&f.APIServerList, "api-servers", []string{}, "List of RioOS API servers for publishing events, and reading pods and services. (ip:port), comma separated.")
+	fs.StringSliceVar(&f.APIServerList, "api-servers", []string{}, "List of RioOS API servers for publishing events, and reading assemblys and services. (ip:port), comma separated.")
 	fs.MarkDeprecated("api-servers", "Use --rioconfig instead. Will be removed in a future version.")
 
 	fs.BoolVar(&f.ReallyCrashForTesting, "really-crash-for-testing", f.ReallyCrashForTesting, "If true, when panics occur crash. Intended for testing.")
@@ -152,6 +151,7 @@ func (c *nodeletStorageConfig) addflags(fs *pflag.FlagSet) {
 // addFlags adds flags for a specific componentconfig.NodeletConfiguration to the specified FlagSet
 func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
 	// TODO(#34726:1.8.0): Remove the opt-in for failing when swap is enabled.
+	fs.BoolVar(&c.EnableVirtlet, "enable-virtlet", c.EnableVirtlet, "If true the Nodelet will manage virtualmachines (default true).")
 	fs.BoolVar(&c.ExperimentalFailSwapOn, "experimental-fail-swap-on", c.ExperimentalFailSwapOn, "Makes the Nodelet fail to start if swap is enabled on the node. This is a temporary opton to maintain legacy behavior, failing due to swap enabled will happen by default in v1.6.")
 	fs.StringVar(&c.PodManifestPath, "pod-manifest-path", c.PodManifestPath, "Path to to the directory containing pod manifest files to run, or the path to a single pod manifest file. Files starting with dots will be ignored.")
 	fs.DurationVar(&c.SyncFrequency.Duration, "sync-frequency", c.SyncFrequency.Duration, "Max period between synchronizing running containers and config")

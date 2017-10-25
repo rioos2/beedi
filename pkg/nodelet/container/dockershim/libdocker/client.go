@@ -37,7 +37,7 @@ const (
 
 	// This is only used by GetNodeletDockerContainers(), and should be removed
 	// along with the function.
-	containerNamePrefix = "k8s"
+	containerNamePrefix = "rio"
 )
 
 // Interface is an abstract interface for testability.  It abstracts the interface of docker client.

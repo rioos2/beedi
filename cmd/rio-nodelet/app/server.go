@@ -23,6 +23,17 @@ import (
 	// "github.com/spf13/cobra"
 	// "github.com/spf13/pflag"
 
+	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
+	"gitlab.com/rioos/beedi/pkg/capabilities"
+	"gitlab.com/rioos/beedi/pkg/client/chaosclient"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	certificates "k8s.io/api/certificates/v1beta1"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
@@ -36,29 +47,18 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apiserver/pkg/server/healthz"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	clientauth "k8s.io/client-go/tools/auth"
 	"k8s.io/client-go/tools/clientcmd"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	"k8s.io/client-go/tools/record"
 	certutil "k8s.io/client-go/util/cert"
-	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
-	"gitlab.com/rioos/beedi/pkg/capabilities"
-	"gitlab.com/rioos/beedi/pkg/client/chaosclient"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-//	"gitlab.com/rioos/beedi/pkg/credentialprovider"
+	//	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
@@ -114,6 +114,7 @@ const (
 //
 // 	return cmd
 // }
+// TODO: remove unversioned
 
 // UnsecuredNodeletDeps returns a NodeletDeps suitable for being run, or an error if the server setup
 // is not valid.  It will not start any background processes, and does not include authentication/authorization
@@ -139,23 +140,23 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 	} else {
 		dockerClient = nil
 	}
+	glog.V(4).Infof("Nodelet docker client  %#v ", dockerClient)
 
 	return &nodelet.NodeletDeps{
-		Auth:               nil, // default does not enforce auth[nz]
-		CAdvisorInterface:  nil, // cadvisor.New launches background processes (bg http.ListenAndServe, and some bg cleaners), not set here
-		Cloud:              nil, // cloud provider might start background processes
-		ContainerManager:   nil,
-		DockerClient:       dockerClient,
-		RioClient:         nil,
-		ExternalRioClient: nil,
-		Mounter:            mounter,
-//		NetworkPlugins:     ProbeNetworkPlugins(s.NetworkPluginDir, s.CNIConfDir, s.CNIBinDir),
-		OOMAdjuster:        oom.NewOOMAdjuster(),
-		OSInterface:        riocontainer.RealOS{},
-		Writer:             writer,
-		VolumePlugins:      ProbeVolumePlugins(),
-		BridgePlugins:      ProbeBridgePlugins(),
-		TLSOptions:         tlsOptions,
+		Auth:              nil, // default does not enforce auth[nz]
+		CAdvisorInterface: nil, // cadvisor.New launches background processes (bg http.ListenAndServe, and some bg cleaners), not set here
+		Cloud:             nil, // cloud provider might start background processes
+		ContainerManager:  nil,
+		DockerClient:      dockerClient,
+		AranClient:        nil,
+		Mounter:           mounter,
+		//		NetworkPlugins:     ProbeNetworkPlugins(s.NetworkPluginDir, s.CNIConfDir, s.CNIBinDir),
+		OOMAdjuster:   oom.NewOOMAdjuster(),
+		OSInterface:   riocontainer.RealOS{},
+		Writer:        writer,
+		VolumePlugins: ProbeVolumePlugins(),
+		BridgePlugins: ProbeBridgePlugins(),
+		TLSOptions:    tlsOptions,
 	}, nil
 }
 
@@ -257,12 +258,12 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 			return nil, err
 		}
 		api.Scheme.Default(&extKC)
-		kc := componentconfig.NodeletConfiguration{}
-		err = api.Scheme.Convert(&extKC, &kc, nil)
+		nc := componentconfig.NodeletConfiguration{}
+		err = api.Scheme.Convert(&extKC, &nc, nil)
 		if err != nil {
 			return nil, err
 		}
-		return &kc, nil
+		return &nc, nil
 	} else {
 		// Couldn't get a configuration from the API server yet.
 		// Restart as soon as anything comes back from the API server.
@@ -276,14 +277,30 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 // Otherwise, the caller is assumed to have set up the NodeletDeps object and a default one will
 // not be generated.
 func Run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
-  if !s.StorageNode {
-		if err := runNode(s, nodeDeps); err != nil {
+	ctx, err := newStorageContext(s)
+	if err != nil {
+		return fmt.Errorf("failed to initialize storage context : %v", err)
+	}
+
+  var stop <-chan struct{} = nil
+	if s.EnableStorelet {
+		err = ctx.runStorelet(stop)
+		if err != nil {
+			glog.V(4).Infof("failed to start storage server controller %v",err)
+			return err
+		}
+	} else {
+		if err := runNodelet(s, nodeDeps); err != nil {
 			return fmt.Errorf("failed to run Nodelet: %v", err)
 		}
+		if err := ctx.runDatacenterController(stop); err != nil {
+			glog.V(4).Infof("failed to start datacenter node storage manager %v",err)
+			return err
+		}
 	}
-	if err := runStorage(s, nil); err != nil {
-		return fmt.Errorf("failed to run StorageServer: %v", err)
-	}
+
+  ctx.informerFactory.Start(stop)
+	time.Sleep(wait.Jitter(5*time.Second, 1))
 	return nil
 }
 
@@ -296,9 +313,9 @@ func checkPermissions() error {
 	return nil
 }
 
-func setConfigz(cz *configz.Config, kc *componentconfig.NodeletConfiguration) {
+func setConfigz(cz *configz.Config, nc *componentconfig.NodeletConfiguration) {
 	tmp := componentconfigv1alpha1.NodeletConfiguration{}
-	api.Scheme.Convert(kc, &tmp, nil)
+	api.Scheme.Convert(nc, &tmp, nil)
 	cz.Set(tmp)
 }
 
@@ -349,7 +366,7 @@ func makeEventRecorder(s *componentconfig.NodeletConfiguration, nodeDeps *nodele
 	}
 }
 
-func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
+func runNodelet(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error) {
 	// TODO: this should be replaced by a --standalone flag
 	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
 
@@ -376,12 +393,12 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 	if err != nil {
 		return err
 	}
-	///componentconfigv1alpha1.SetObjectDefaults_NodeletConfiguration(&s.NodeletConfiguration)
+
 	// Register current configuration with /configz endpoint
 	cfgz, cfgzErr := initConfigz(&s.NodeletConfiguration)
 
-	glog.V(4).Infof("%#v\n\n*******initConfigz*********** ****************** \n%#v",cfgz,s.NodeletConfiguration)
-	glog.V(4).Infof("************cfgzErr***** %v",cfgzErr)
+	glog.V(4).Infof("%#v\n\n*******initConfigz*********** ****************** \n%#v", cfgz, s.NodeletConfiguration)
+	glog.V(4).Infof("************cfgzErr***** %v", cfgzErr)
 	if utilfeature.DefaultFeatureGate.Enabled(features.DynamicNodeletConfig) {
 		// Look for config on the API server. If it exists, replace s.NodeletConfiguration
 		// with it and continue. initNodeletConfigSync also starts the background thread that checks for new config.
@@ -389,7 +406,7 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 		// Don't do dynamic Nodelet configuration in runonce mode
 		if s.RunOnce == false {
 			remoteKC, err := initNodeletConfigSync(s)
-			glog.V(4).Infof("%#v\n\n*******initNodelet ConfigSync*********** ***************** \n %#v",remoteKC, err)
+			glog.V(4).Infof("%#v\n\n*******initNodelet ConfigSync*********** ***************** \n %#v", remoteKC, err)
 			if err == nil {
 				// Update s (NodeletServer) with new config from API server
 				s.NodeletConfiguration = *remoteKC
@@ -397,9 +414,9 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 				if cfgzErr != nil {
 					glog.Errorf("was unable to register configz before due to %s, will not be able to set now", cfgzErr)
 				} else {
-					glog.V(4).Infof("%#v\n\n***before****setConfigz*********** ****************** \n%#v",cfgz,s.NodeletConfiguration)
+					glog.V(4).Infof("%#v\n\n***before****set Configz*********** ****************** \n%#v", cfgz, s.NodeletConfiguration)
 					setConfigz(cfgz, &s.NodeletConfiguration)
-					glog.V(4).Infof("%#v\n\n***after****setConfigz*********** ****************** \n%#v",cfgz,s.NodeletConfiguration)
+					glog.V(4).Infof("%#v\n\n***after****set Configz*********** ****************** \n%#v", cfgz, s.NodeletConfiguration)
 				}
 				// Update feature gates from the new config
 				err = utilfeature.DefaultFeatureGate.Set(s.NodeletConfiguration.FeatureGates)
@@ -418,7 +435,7 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 	if nodeDeps == nil {
 		var aranClient clientset.Interface
 		var eventClient v1core.EventsGetter
-		var externalRioClient clientgoclientset.Interface
+
 		var cloud cloudprovider.Interface
 		if !cloudprovider.IsExternal(s.CloudProvider) && s.CloudProvider != componentconfigv1alpha1.AutoDetectCloudProvider {
 			cloud, err = cloudprovider.InitCloudProvider(s.CloudProvider, s.CloudConfigFile)
@@ -466,10 +483,6 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 				clientCertificateManager.SetCertificateSigningRequestClient(aranClient.Certificates().CertificateSigningRequests())
 				clientCertificateManager.Start()
 			}
-			externalRioClient, err = clientgoclientset.NewForConfig(clientConfig)
-			if err != nil {
-				glog.Warningf("New aranClient from clientConfig error: %v", err)
-			}
 			// make a separate client for events
 			eventClientConfig := *clientConfig
 			eventClientConfig.QPS = float32(s.EventRecordQPS)
@@ -488,29 +501,30 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 				glog.Warningf("No API client: %v", err)
 			}
 		}
+		//
 		nodeDeps, err = UnsecuredNodeletDeps(s)
 		if err != nil {
 			return err
 		}
 
 		nodeDeps.Cloud = cloud
-		nodeDeps.RioClient = aranClient
-		nodeDeps.ExternalRioClient = externalRioClient
+		nodeDeps.AranClient = aranClient
 		nodeDeps.EventClient = eventClient
 	}
 	nodeName, err := getNodeName(nodeDeps.Cloud, nodeutil.GetHostname(s.HostnameOverride))
 	if err != nil {
 		return err
 	}
-
+	// TODO: Kishore authentication fix
 	if nodeDeps.Auth == nil {
 		// ** RioOS ** for testing
-		auth, err := BuildAuth(nodeName, nodeDeps.ExternalRioClient, s.NodeletConfiguration)
+		auth, err := BuildAuth(nodeName, nodeDeps.AranClient, s.NodeletConfiguration)
 		if err != nil {
 			return err
 		}
 		nodeDeps.Auth = auth
 	}
+	// TODO: remove cadvisor interface
 	if nodeDeps.CAdvisorInterface == nil {
 		nodeDeps.CAdvisorInterface, err = cadvisor.New(s.Address, uint(s.CAdvisorPort), s.ContainerRuntime, s.RootDirectory)
 		if err != nil {
@@ -546,6 +560,7 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 		if err != nil {
 			return err
 		}
+
 		nodeDeps.ContainerManager, err = cm.NewContainerManager(
 			nodeDeps.Mounter,
 			nodeDeps.CAdvisorInterface,
@@ -559,10 +574,10 @@ func runNode(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (err error
 				CgroupDriver:          s.CgroupDriver,
 				ProtectKernelDefaults: s.ProtectKernelDefaults,
 				NodeAllocatableConfig: cm.NodeAllocatableConfig{
-					RioReservedCgroupName:   s.RioReservedCgroup,
+					RioReservedCgroupName:    s.RioReservedCgroup,
 					SystemReservedCgroupName: s.SystemReservedCgroup,
 					EnforceNodeAllocatable:   sets.NewString(s.EnforceNodeAllocatable...),
-					RioReserved:             rioReserved,
+					RioReserved:              rioReserved,
 					SystemReserved:           systemReserved,
 					HardEvictionThresholds:   hardEvictionThresholds,
 				},
@@ -696,7 +711,7 @@ func initializeClientCertificateManager(certDirectory string, nodeName types.Nod
 // if cloud provider is specified. Otherwise, returns the hostname of the node.
 func getNodeName(cloud cloudprovider.Interface, hostname string) (types.NodeName, error) {
 	//if cloud == nil {
-		return types.NodeName(hostname), nil
+	return types.NodeName(hostname), nil
 	//}
 
 	/*instances, ok := cloud.Instances()
@@ -716,12 +731,12 @@ func getNodeName(cloud cloudprovider.Interface, hostname string) (types.NodeName
 
 // InitializeTLS checks for a configured TLSCertFile and TLSPrivateKeyFile: if unspecified a new self-signed
 // certificate and key file are generated. Returns a configured server.TLSOptions object.
-func InitializeTLS(kf *options.NodeletFlags, kc *componentconfig.NodeletConfiguration) (*server.TLSOptions, error) {
-	if !utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && kc.TLSCertFile == "" && kc.TLSPrivateKeyFile == "" {
-		kc.TLSCertFile = path.Join(kc.CertDirectory, "nodelet.crt")
-		kc.TLSPrivateKeyFile = path.Join(kc.CertDirectory, "nodelet.key")
+func InitializeTLS(kf *options.NodeletFlags, nc *componentconfig.NodeletConfiguration) (*server.TLSOptions, error) {
+	if !utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && nc.TLSCertFile == "" && nc.TLSPrivateKeyFile == "" {
+		nc.TLSCertFile = path.Join(nc.CertDirectory, "nodelet.crt")
+		nc.TLSPrivateKeyFile = path.Join(nc.CertDirectory, "nodelet.key")
 
-		canReadCertAndKey, err := certutil.CanReadCertAndKey(kc.TLSCertFile, kc.TLSPrivateKeyFile)
+		canReadCertAndKey, err := certutil.CanReadCertAndKey(nc.TLSCertFile, nc.TLSPrivateKeyFile)
 		if err != nil {
 			return nil, err
 		}
@@ -731,15 +746,15 @@ func InitializeTLS(kf *options.NodeletFlags, kc *componentconfig.NodeletConfigur
 				return nil, fmt.Errorf("unable to generate self signed cert: %v", err)
 			}
 
-			if err := certutil.WriteCert(kc.TLSCertFile, cert); err != nil {
+			if err := certutil.WriteCert(nc.TLSCertFile, cert); err != nil {
 				return nil, err
 			}
 
-			if err := certutil.WriteKey(kc.TLSPrivateKeyFile, key); err != nil {
+			if err := certutil.WriteKey(nc.TLSPrivateKeyFile, key); err != nil {
 				return nil, err
 			}
 
-			glog.V(4).Infof("Using self-signed cert (%s, %s)", kc.TLSCertFile, kc.TLSPrivateKeyFile)
+			glog.V(4).Infof("Using self-signed cert (%s, %s)", nc.TLSCertFile, nc.TLSPrivateKeyFile)
 		}
 	}
 	tlsOptions := &server.TLSOptions{
@@ -749,14 +764,14 @@ func InitializeTLS(kf *options.NodeletFlags, kc *componentconfig.NodeletConfigur
 			// Can't use TLSv1.1 because of RC4 cipher usage
 			MinVersion: tls.VersionTLS12,
 		},
-		CertFile: kc.TLSCertFile,
-		KeyFile:  kc.TLSPrivateKeyFile,
+		CertFile: nc.TLSCertFile,
+		KeyFile:  nc.TLSPrivateKeyFile,
 	}
 
-	if len(kc.Authentication.X509.ClientCAFile) > 0 {
-		clientCAs, err := certutil.NewPool(kc.Authentication.X509.ClientCAFile)
+	if len(nc.Authentication.X509.ClientCAFile) > 0 {
+		clientCAs, err := certutil.NewPool(nc.Authentication.X509.ClientCAFile)
 		if err != nil {
-			return nil, fmt.Errorf("unable to load client CA file %s: %v", kc.Authentication.X509.ClientCAFile, err)
+			return nil, fmt.Errorf("unable to load client CA file %s: %v", nc.Authentication.X509.ClientCAFile, err)
 		}
 		// Specify allowed CAs for client certificates
 		tlsOptions.Config.ClientCAs = clientCAs
@@ -892,9 +907,10 @@ func RunNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 		HostPIDSources:     hostPIDSources,
 		HostIPCSources:     hostIPCSources,
 	}
-	capabilities.Setup(nodeCfg.AllowPrivileged, privilegedSources, 0)
 
-//	credentialprovider.SetPreferredDockercfgPath(nodeCfg.RootDirectory)
+	capabilities.Setup(nodeCfg.AllowPrivileged, privilegedSources, 0)
+	//
+	//	credentialprovider.SetPreferredDockercfgPath(nodeCfg.RootDirectory)
 	glog.V(2).Infof("Using root directory: %v", nodeCfg.RootDirectory)
 
 	builder := nodeDeps.Builder
@@ -904,7 +920,7 @@ func RunNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 	if nodeDeps.OSInterface == nil {
 		nodeDeps.OSInterface = riocontainer.RealOS{}
 	}
-	k, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID)
+	nlb, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID)
 	if err != nil {
 		return fmt.Errorf("failed to create nodelet: %v", err)
 	}
@@ -918,47 +934,42 @@ func RunNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 	rlimit.RlimitNumFiles(uint64(nodeCfg.MaxOpenFiles))
 	// process pods and exit.
 	if runOnce {
-		if _, err := k.RunOnce(podCfg.Updates()); err != nil {
+		if _, err := nlb.RunOnce(podCfg.Updates()); err != nil {
 			return fmt.Errorf("runonce failed: %v", err)
 		}
 		glog.Infof("Started nodelet %s as runonce", version.Get().String())
 	} else {
-		startNodelet(k, assemblyCfg, nodeCfg, nodeDeps)
+		startNodelet(nlb, assemblyCfg, nodeCfg, nodeDeps)
 		glog.Infof("Started nodelet %s", version.Get().String())
 	}
 	return nil
 }
 
-func startNodelet(k nodelet.NodeletBootstrap, assemblyCfg *config.AssemblyConfig, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
+func startNodelet(nlb nodelet.NodeletBootstrap, assemblyCfg *config.AssemblyConfig, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps) {
 	// start the nodelet
-	go wait.Until(func() { k.Run(assemblyCfg.Updates()) }, 0, wait.NeverStop)
+	go wait.Until(func() { nlb.Run(assemblyCfg.Updates()) }, 0, wait.NeverStop)
 
 	// start the nodelet server
 	if nodeCfg.EnableServer {
 		go wait.Until(func() {
-			k.ListenAndServe(net.ParseIP(nodeCfg.Address), uint(nodeCfg.Port), nodeDeps.TLSOptions, nodeDeps.Auth, nodeCfg.EnableDebuggingHandlers, nodeCfg.EnableContentionProfiling)
-		}, 0, wait.NeverStop)
-	}
-	if nodeCfg.ReadOnlyPort > 0 {
-		go wait.Until(func() {
-			k.ListenAndServeReadOnly(net.ParseIP(nodeCfg.Address), uint(nodeCfg.ReadOnlyPort))
+			nlb.ListenAndServe(net.ParseIP(nodeCfg.Address), uint(nodeCfg.Port), nodeDeps.TLSOptions, nodeDeps.Auth, nodeCfg.EnableDebuggingHandlers, nodeCfg.EnableContentionProfiling)
 		}, 0, wait.NeverStop)
 	}
 }
 
-func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (k nodelet.NodeletBootstrap, err error) {
+func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (nlb nodelet.NodeletBootstrap, err error) {
 	// TODO: block until all sources have delivered at least one update to the channel, or break the sync loop
 	// up into "per source" synchronizations
-	k, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
+	nlb, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
 	if err != nil {
 		return nil, err
 	}
 
-	k.BirthCry()
+	nlb.BirthCry()
 
-	k.StartGarbageCollection()
+	nlb.StartGarbageCollection()
 
-	return k, nil
+	return nlb, nil
 }
 
 // parseResourceList parses the given configuration map into an API

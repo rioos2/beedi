@@ -102,6 +102,7 @@ func newRioDockerClient(dockerClient *dockerapi.Client, requestTimeout, imagePul
 		// Update client version with real api version.
 		dockerClient.UpdateClientVersion(v.APIVersion)
 	}
+
 	return k
 }
 
@@ -132,7 +133,6 @@ func (d *rioDockerClient) InspectContainer(id string) (*dockertypes.ContainerJSO
 }
 
 func (d *rioDockerClient) CreateContainer(opts dockertypes.ContainerCreateConfig) (*dockertypes.ContainerCreateResponse, error) {
-glog.V(4).Infof("***********actual********Create Container************************* %#v ",opts)
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
 	// we provide an explicit default shm size as to not depend on docker daemon.
@@ -140,18 +140,14 @@ glog.V(4).Infof("***********actual********Create Container**********************
 	if opts.HostConfig != nil && opts.HostConfig.ShmSize <= 0 {
 		opts.HostConfig.ShmSize = defaultShmSize
 	}
-	// opts.Name = "k8s_fresh-mind-9865"
+
 	createResp, err := d.client.ContainerCreate(ctx, opts.Config, opts.HostConfig, opts.NetworkingConfig, opts.Name)
-	glog.V(4).Infof("*******************Create Container************************* %#v   %v",createResp, err)
 	if ctxErr := contextError(ctx); ctxErr != nil {
-		glog.V(4).Infof("*******************Create Container**err*********************** %#v ",ctxErr)
 		return nil, ctxErr
 	}
-		glog.V(4).Infof("*******************Create Container**OK***********	************ %#v   %v",createResp, err)
 	if err != nil {
 		return nil, err
 	}
-	glog.V(4).Infof("*******************Create Container**OK*********************** %#v ",createResp)
 	return &createResp, nil
 }
 
