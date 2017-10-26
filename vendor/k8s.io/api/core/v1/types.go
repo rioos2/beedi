@@ -3619,8 +3619,10 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
-	ServicePending ServicePhase = "Pending"
-	ServiceReady ServicePhase   = "Ready"
+	ServiceInitialized ServicePhase       = "initialized"
+	ServiceFrontendcreated ServicePhase   = "frontendcreated"
+	ServiceLbupdated ServicePhase         = "lbupdated"
+	ServiceNeedtoupdate ServicePhase      = "needtoupdate"
 )
 
 type ServiceConditionType string

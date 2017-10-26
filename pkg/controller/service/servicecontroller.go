@@ -194,68 +194,30 @@ func (s *ServiceController) init() error {
 	if s.loadbalancer == nil {
 		return fmt.Errorf("WARNING: no loadbalancer provider provided, services of type LoadBalancer will fail.")
 	}
-
-	balancer := s.loadbalancer
-	// if !ok {
-	// 	return fmt.Errorf("the loadbalancer provider does not support external load balancers.")
-	// }
-	s.balancer = balancer
-
 	return nil
 }
 
 func (s *ServiceController) nodeSyncLoop() {
 }
 
-
-// syncService will sync the Service with the given key if it has had its expectations fulfilled,
-// meaning it did not expect to see any more of its pods created or deleted. This function is not meant to be
-// invoked concurrently with the same key.
 func (s *ServiceController) syncService(key string) error {
-	// startTime := time.Now()
-	// var cachedService *cachedService
-	// var retryDelay time.Duration
-	// defer func() {
-	// 	glog.V(4).Infof("Finished syncing service %q (%v)", key, time.Now().Sub(startTime))
-	// }()
-	//
-	// namespace, name, err := cache.SplitMetaNamespaceKey(key)
-	// if err != nil {
-	// 	return err
-	// }
-	// //
-	// // // service holds the latest service info from apiserver
-	// service, err := s.serviceLister.Services().Get(name)
-	//
-	// service.Status.Phase
-	// service.Spec.Type
-	//
-	//
-	// switch {
-	// case errors.IsNotFound(err):
-	// 	// service absence in store means watcher caught the deletion, ensure LB info is cleaned
-	// 	glog.Infof("Service has been deleted %v", key)
-	// 	err, retryDelay = s.processServiceDeletion(key)
-	// case err != nil:
-	// 	glog.Infof("Unable to retrieve service %v from store: %v", key, err)
-	// 	s.workingQueue.Add(key)
-	// 	return err
-	// default:
-	// 	cachedService = s.cache.getOrCreate(key)
-	// 	err, retryDelay = s.processServiceUpdate(cachedService, service, key)
-	// }
-	//
-	// if retryDelay != 0 {
-	// 	// Add the failed service back to the queue so we'll retry it.
-	// 	glog.Errorf("Failed to process service. Retrying in %s: %v", retryDelay, err)
-	// 	go func(obj interface{}, delay time.Duration) {
-	// 		// put back the service key to working queue, it is possible that more entries of the service
-	// 		// were added into the queue during the delay, but it does not mess as when handling the retry,
-	// 		// it always get the last service info from service store
-	// 		s.workingQueue.AddAfter(obj, delay)
-	// 	}(key, retryDelay)
-	// } else if err != nil {
-	// 	runtime.HandleError(fmt.Errorf("Failed to process service. Not retrying: %v", err))
-	// }
+	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	if err != nil {
+		return err
+	}
+	glog.Infof("Service type is: %v", namespace)
+	service, err := s.serviceLister.Services().Get(name)
+
+switch service.Spec.Type {
+case clientv1.ServiceTypeLoadBalancer:
+	glog.Infof("Service type is: %v", clientv1.ServiceTypeLoadBalancer)
+	loadbalancer.HandleLoadBalancer(service, s.loadbalancer)
+case clientv1.ServiceTypeExternalName:
+	glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
+ // externalname.HandleExternalName(service)
+default:
+	glog.Infof("Service type is empty")
 	return nil
+}
+return nil
 }
