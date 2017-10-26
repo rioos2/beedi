@@ -138,7 +138,7 @@ func fakeResultGet() *v1.Service {
 			ExternalName:"",
 		},
 		Status: v1.ServiceStatus{
-			Phase:v1.ServicePending,
+			Phase:v1.ServiceInitialized,
 			Message:"",
 			Reason:"",
 			Conditions: []v1.ServiceCondition{},
@@ -181,7 +181,7 @@ return &v1.ServiceList{
 				ExternalName:"",
 			},
 			Status: v1.ServiceStatus{
-				Phase:v1.ServicePending,
+				Phase:v1.ServiceInitialized,
 				Message:"",
 				Reason:"",
 				Conditions: []v1.ServiceCondition{},

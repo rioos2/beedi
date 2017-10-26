@@ -40,8 +40,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer"
 	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
+ "gitlab.com/rioos/beedi/pkg/loadbalancer"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/serviceaccount"
@@ -230,11 +230,12 @@ type ControllerContext struct {
 	// AvailableResources is a map listing currently available resources
 	AvailableResources map[schema.GroupVersionResource]bool
 
-	// Cloud is the cloud provider interface for the controllers to use.
+	// Cloud is the cloud provider Interface for the controllers to use.
 	// It must be initialized and ready to use.
 	Cloud cloudprovider.Interface
 
-//LoadBalancer is the loadbalancer interface
+//LoadBalancer is the loadbalancer name
+// LoadBalancer *clientv1.LoadBalancerDetails
 	LoadBalancer loadbalancer.LoadBalancer
 
 	// Stop is the stop channel
@@ -439,8 +440,7 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 		// Initialize the cloud provider with a reference to the clientBuilder
 		cloud.Initialize(rootClientBuilder)
 	}
-	// loadbalancer, err := loadbalanceprovider.InitLoadBalanceProvider(s.LoadBalanceProvider, "")
-	loadbalancer, err := getLBProvider(s)
+	loadbalancer, err := getLoadBalanceDetails(s)
 	if err != nil {
 		return ControllerContext{}, fmt.Errorf("loadbalancer provider could not be initialized: %v", err)
 	}
@@ -457,12 +457,12 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	return ctx, nil
 }
 
-func getLBProvider(s *options.CMServer) (loadbalancer.LoadBalancer, error) {
+func getLoadBalanceDetails(s *options.CMServer) (loadbalancer.LoadBalancer,error) {
 	switch s.LoadBalanceProvider {
-	default:
-		return nil, fmt.Errorf("Unknown LB type")
 	case "vulcand":
 		return vulcand.New(s.LoadBalanceProviderServer)
+	default:
+		return nil, fmt.Errorf("Unknown LB type")
 	}
 }
 

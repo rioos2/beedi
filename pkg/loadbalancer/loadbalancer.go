@@ -2,8 +2,6 @@ package loadbalancer
 
 import (
 	"errors"
-
-	// "github.com/timelinelabs/romulus/kubernetes"
 )
 
 var (
@@ -28,7 +26,7 @@ const (
 )
 
 type LoadBalancer interface {
-	// // NewFrontend(*kubernetes.Resource) (Frontend, error)
+	// NewFrontend(*kubernetes.Resource) (Frontend, error)
 	// GetFrontend(string) (Frontend, error)
 	// UpsertFrontend(Frontend) error
 	// DeleteFrontend(Frontend) error
@@ -45,6 +43,7 @@ type LoadBalancer interface {
 	// Kind() string
 	// Status() error
 	Create() error
+	Delete() error
 }
 
 type LoadbalancerObject interface {

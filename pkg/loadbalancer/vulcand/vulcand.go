@@ -54,7 +54,12 @@ type vulcan struct {
 }
 
 func (v *vulcan) Create() error {
- 
+
+	return nil
+}
+
+func (v *vulcan) Delete() error {
+
 	return nil
 }
 
