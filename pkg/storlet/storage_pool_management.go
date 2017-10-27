@@ -1,6 +1,6 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package storagepool
+package storlet
 
 import (
 	"fmt"
@@ -22,24 +22,15 @@ import (
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/nodelet/client"
 	// "gitlab.com/rioos/beedi/pkg/util/clone"
 )
 
-const (
-	// Realistic value of the burstReplica field for the replica set manager based off
-	// performance requirements for rioos 2.0.
-	BurstReplicas = 500
-
-	// The number of times we retry updating a ReplicaSet's status.
-	statusUpdateRetries = 5
-)
 
 var WatchableStorageConnectors = []string{}
 
-// StoragePoolServer is responsible for synchronizing ReplicaSet objects stored
+// StoreletServer is responsible for synchronizing ReplicaSet objects stored
 // in the system with actual running pods.
-type StoragePoolServer struct {
+type StoreletServer struct {
 	aranClient clientset.Interface
 
 	// To allow injection of syncStoragePool for testing.
@@ -48,7 +39,7 @@ type StoragePoolServer struct {
 	// A TTLCache of pod creates/deletes each rc expects to see.
 	// expectations *controller.UIDTrackingControllerExpectations
 
-	// A store of pods, populated by the shared informer passed to NewStoragePoolServer
+	// A store of pods, populated by the shared informer passed to NewStoreletServer
 	storagePoolLister sv1listers.StoragePoolLister
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
@@ -82,13 +73,13 @@ type StoragePoolServer struct {
 	nodeIP  net.IP
 }
 
-// NewStoragePoolServer configures a replica set controller with the specified event recorder
-func NewStoragePoolServer(
+// NewStoreletServer configures a replica set controller with the specified event recorder
+func NewStorletServer(
 	storagePoolInformer storageinformers.StoragePoolInformer,
 	volumePlugins             []vol.VolumePlugin,
 	aranClient clientset.Interface,
 	registerStorage bool,
-	statusUpdateFrequency time.Duration) (*StoragePoolServer, error) {
+	statusUpdateFrequency time.Duration) (*StoreletServer, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("storagepool_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -96,7 +87,7 @@ func NewStoragePoolServer(
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
-	sp := &StoragePoolServer{
+	sp := &StoreletServer{
 		aranClient:    aranClient,
 		registerStorage: registerStorage,
 		statusUpdateFrequency: statusUpdateFrequency,
@@ -122,7 +113,7 @@ func NewStoragePoolServer(
 }
 
 // Run begins watching and syncing.
-func (sp *StoragePoolServer) Run(stopCh <-chan struct{}) {
+func (sp *StoreletServer) Run(stopCh <-chan struct{}) {
 
 	defer utilruntime.HandleCrash()
 	defer sp.queue.ShutDown()
@@ -130,7 +121,7 @@ func (sp *StoragePoolServer) Run(stopCh <-chan struct{}) {
 
 	glog.Infof("Starting storage pool server")
 
-	if !client.WaitForCacheSync("storagepool", stopCh, sp.storagePoolListerSynced) {
+	if !WaitForCacheSync("storagepool", stopCh, sp.storagePoolListerSynced) {
 		return
 	}
 
@@ -142,12 +133,12 @@ func (sp *StoragePoolServer) Run(stopCh <-chan struct{}) {
 }
 
 // callback when RS is updated
-func (sp *StoragePoolServer) updateStoragePool(old, cur interface{}) {
+func (sp *StoreletServer) updateStoragePool(old, cur interface{}) {
 	sp.enqueueStoragePool(cur)
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (sp *StoragePoolServer) enqueueStoragePool(obj interface{}) {
+func (sp *StoreletServer) enqueueStoragePool(obj interface{}) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -164,7 +155,7 @@ func (sp *StoragePoolServer) enqueueStoragePool(obj interface{}) {
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (sp *StoragePoolServer) enqueueStoragePoolAfter(obj interface{}, after time.Duration) {
+func (sp *StoreletServer) enqueueStoragePoolAfter(obj interface{}, after time.Duration) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -182,12 +173,12 @@ func (sp *StoragePoolServer) enqueueStoragePoolAfter(obj interface{}, after time
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
-func (sp *StoragePoolServer) worker() {
+func (sp *StoreletServer) worker() {
 	for sp.processNextWorkItem() {
 	}
 }
 
-func (sp *StoragePoolServer) processNextWorkItem() bool {
+func (sp *StoreletServer) processNextWorkItem() bool {
 	key, quit := sp.queue.Get()
 	if quit {
 		return false
@@ -206,7 +197,7 @@ func (sp *StoragePoolServer) processNextWorkItem() bool {
 	return true
 }
 
-func (ac *StoragePoolServer) syncStoragePool(key string) error {
+func (ac *StoreletServer) syncStoragePool(key string) error {
 	glog.V(4).Infof("sync stroage pool (%s) for storagepool controller",key)
 	// /*namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	// if err != nil {
@@ -261,7 +252,7 @@ func (ac *StoragePoolServer) syncStoragePool(key string) error {
 	return nil
 }
 
-func (ac *StoragePoolServer) IsStoragePoolCreated(stgPool *sv1.StoragePool) bool {
+func (ac *StoreletServer) IsStoragePoolCreated(stgPool *sv1.StoragePool) bool {
   for _, cond := range stgPool.Status.Conditions {
  		if cond.ConditionType == sv1.StorageReady && cond.Status == sv1.ConditionTrue {
 			return true
@@ -270,7 +261,7 @@ func (ac *StoragePoolServer) IsStoragePoolCreated(stgPool *sv1.StoragePool) bool
 	return false
 }
 
-func (ac *StoragePoolServer) createStoragePool(stgPool *sv1.StoragePool) error {
+func (ac *StoreletServer) createStoragePool(stgPool *sv1.StoragePool) error {
 	// region := assembly.Region()
 	// dc, err := ac.getDatacenter(region)
 	// if err != nil {
@@ -305,7 +296,7 @@ func (ac *StoragePoolServer) createStoragePool(stgPool *sv1.StoragePool) error {
 
 
 
-// func (ac *StoragePoolServer) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
+// func (ac *StoreletServer) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
 // 	stroagePools, err := ac.getStoragePools(storageId)
 // 	if err != nil {
 // 		glog.V(4).Infof("****************getStoragePoolList******cannot find**************%s ",storageId)
@@ -322,26 +313,26 @@ func (ac *StoragePoolServer) createStoragePool(stgPool *sv1.StoragePool) error {
 //   return nil, fmt.Errorf("storage doesn't have sufficient storage")
 // }
 //
-// func (ac *StoragePoolServer) isStorageAvail(pool sv1.StoragePool, requireSize string) bool {
+// func (ac *StoreletServer) isStorageAvail(pool sv1.StoragePool, requireSize string) bool {
 // 	return true
 // }
 
-func (ac *StoragePoolServer) UpdateStorageConditionStatus(spool *sv1.StoragePool, cond *sv1.Condition) error {
+func (ac *StoreletServer) UpdateStorageConditionStatus(spool *sv1.StoragePool, cond *sv1.Condition) error {
 	spool.Status.Conditions = append(spool.Status.Conditions, *cond)
   return ac.updateStoragePoolStatus(spool)
 }
 
-func (ac *StoragePoolServer) updateStoragePoolAPI(spool *sv1.StoragePool) error {
+func (ac *StoreletServer) updateStoragePoolAPI(spool *sv1.StoragePool) error {
 	_, err := ac.aranClient.StorageV1().StoragePools().Update(spool)
   return err
 }
 
-func (ac *StoragePoolServer) updateStoragePoolStatus(spool *sv1.StoragePool) error {
+func (ac *StoreletServer) updateStoragePoolStatus(spool *sv1.StoragePool) error {
 	_, err := ac.aranClient.StorageV1().StoragePools().UpdateStatus(spool)
   return err
 }
 
-// func (ac *StoragePoolServer) getDatacenter(id string) (*dcv1.Datacenter, error) {
+// func (ac *StoreletServer) getDatacenter(id string) (*dcv1.Datacenter, error) {
 // 	dc, err := ac.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
 // 	if err != nil {
 // 		return nil, err
@@ -349,7 +340,7 @@ func (ac *StoragePoolServer) updateStoragePoolStatus(spool *sv1.StoragePool) err
 //   return dc, nil
 // }
 //
-// func (ac *StoragePoolServer) getStorage(id string) (*sv1.Storage, error) {
+// func (ac *StoreletServer) getStorage(id string) (*sv1.Storage, error) {
 // 	storage, err := ac.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
 // 	if err != nil {
 // 		return nil, err
@@ -357,11 +348,11 @@ func (ac *StoragePoolServer) updateStoragePoolStatus(spool *sv1.StoragePool) err
 //   return storage, nil
 // }
 
-func (ac *StoragePoolServer) getStoragePools(id string) (*sv1.StoragePoolList, error) {
+func (ac *StoreletServer) getStoragePools(id string) (*sv1.StoragePoolList, error) {
   return ac.aranClient.StorageV1().StoragePools().List(id)
 }
 
-func (ac *StoragePoolServer) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
+func (ac *StoreletServer) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
 	stype := stgtype.String()
 	glog.V(4).Infof("****************findProvisionablePlugin********************%s ",stype)
