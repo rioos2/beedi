@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package envvars_test
-
+/*
 import (
 	"reflect"
 	"testing"
@@ -149,3 +149,4 @@ func TestFromServices(t *testing.T) {
 		}
 	}
 }
+*/

@@ -59,7 +59,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
@@ -152,7 +152,7 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 		Mounter:           mounter,
 		//		NetworkPlugins:     ProbeNetworkPlugins(s.NetworkPluginDir, s.CNIConfDir, s.CNIBinDir),
 		OOMAdjuster:   oom.NewOOMAdjuster(),
-		OSInterface:   riocontainer.RealOS{},
+		OSInterface:   rioruntime.RealOS{},
 		Writer:        writer,
 		VolumePlugins: ProbeVolumePlugins(),
 		BridgePlugins: ProbeBridgePlugins(),
@@ -918,7 +918,7 @@ func RunNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 		builder = CreateAndInitNodelet
 	}
 	if nodeDeps.OSInterface == nil {
-		nodeDeps.OSInterface = riocontainer.RealOS{}
+		nodeDeps.OSInterface = rioruntime.RealOS{}
 	}
 	nlb, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID)
 	if err != nil {
