@@ -135,7 +135,7 @@ func fakeResultGet() *v1.Service {
 			},
 			Type: v1.ServiceTypeLoadBalancer,
 			LoadBalancerIP:"",
-			ExternalName:"",
+			ExternalName:map[string]string{},
 		},
 		Status: v1.ServiceStatus{
 			Phase:v1.ServiceInitialized,
@@ -178,7 +178,7 @@ return &v1.ServiceList{
 				},
 				Type: v1.ServiceTypeLoadBalancer,
 				LoadBalancerIP:"",
-				ExternalName:"",
+				ExternalName:map[string]string{},
 			},
 			Status: v1.ServiceStatus{
 				Phase:v1.ServiceInitialized,

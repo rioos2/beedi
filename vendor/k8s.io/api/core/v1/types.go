@@ -3579,6 +3579,12 @@ const (
 	ServiceTypeExternalName ServiceType = "ExternalName"
 )
 
+type ServiceProviderType string
+
+const (
+	ServiceProviderVulcand ServiceProviderType = "vulcand"
+)
+
 // Service External Traffic Policy Type string
 type ServiceExternalTrafficPolicyType string
 
@@ -3664,7 +3670,9 @@ type ServiceSpec struct {
 
 	LoadBalancerIP string `json:"loadbalancer_ip,omitempty" protobuf:"bytes,8,opt,name=loadBalancerIP"`
 
-	ExternalName string `json:"external_name,omitempty" protobuf:"bytes,10,opt,name=externalName"`
+	Name map[string]string `json:"name,omitempty" protobuf:"bytes,10,opt,name=Name"`
+
+	ExternalName map[string]string `json:"external_name,omitempty" protobuf:"bytes,10,opt,name=externalName"`
 
 	ClusterIP string `json:"clusterIP,omitempty" protobuf:"bytes,3,opt,name=clusterIP"`
 
@@ -3762,6 +3770,12 @@ type ServiceList struct {
 	Items []Service `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
+type LoadBalancerDetails struct {
+
+	LbProviderName string
+
+	LbServerAddress string
+}
 // +genclient=true
 
 // ServiceAccount binds together:

@@ -40,7 +40,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
+	// "gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
  "gitlab.com/rioos/beedi/pkg/loadbalancer"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
@@ -440,7 +440,8 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 		// Initialize the cloud provider with a reference to the clientBuilder
 		cloud.Initialize(rootClientBuilder)
 	}
-	loadbalancer, err := getLoadBalanceDetails(s)
+	// loadbalancer, err := getLoadBalanceDetails(s)
+	loadbalancer, err := s.LoadBalanceProvider
 	if err != nil {
 		return ControllerContext{}, fmt.Errorf("loadbalancer provider could not be initialized: %v", err)
 	}
@@ -457,14 +458,14 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	return ctx, nil
 }
 
-func getLoadBalanceDetails(s *options.CMServer) (loadbalancer.LoadBalancer,error) {
-	switch s.LoadBalanceProvider {
-	case "vulcand":
-		return vulcand.New(s.LoadBalanceProviderServer)
-	default:
-		return nil, fmt.Errorf("Unknown LB type")
-	}
-}
+// func getLoadBalanceDetails(s *options.CMServer) (loadbalancer.LoadBalancer,error) {
+// 	switch s.LoadBalanceProvider {
+// 	case "vulcand":
+// 		return vulcand.New(s.LoadBalanceProviderServer)
+// 	default:
+// 		return nil, fmt.Errorf("Unknown LB type")
+// 	}
+// }
 
 func StartControllers(ctx ControllerContext, startSATokenController InitFunc, controllers map[string]InitFunc) error {
 	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest

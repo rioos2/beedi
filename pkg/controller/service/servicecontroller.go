@@ -70,7 +70,8 @@ type serviceCache struct {
 }
 
 type ServiceController struct {
-	loadbalancer        loadbalancer.LoadBalancer
+	// loadbalancer        loadbalancer.LoadBalancer
+	loadbalancer        string
 	knownHosts          []*v1.Node
 	servicesToUpdate    []*v1.Service
 	kubeClient          clientset.Interface
@@ -90,7 +91,7 @@ type ServiceController struct {
 // New returns a new service controller to keep loadbalancer provider service resources
 // (like load balancers) in sync with the registry.
 func New(
-	loadbalancer loadbalancer.LoadBalancer,
+	loadbalancer string,
 	kubeClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	nodeInformer coreinformers.NodeInformer,
@@ -191,7 +192,7 @@ func (s *ServiceController) worker() {
 }
 
 func (s *ServiceController) init() error {
-	if s.loadbalancer == nil {
+	if s.loadbalancer == "" {
 		return fmt.Errorf("WARNING: no loadbalancer provider provided, services of type LoadBalancer will fail.")
 	}
 	return nil
@@ -211,7 +212,7 @@ func (s *ServiceController) syncService(key string) error {
 switch service.Spec.Type {
 case clientv1.ServiceTypeLoadBalancer:
 	glog.Infof("Service type is: %v", clientv1.ServiceTypeLoadBalancer)
-	loadbalancer.HandleLoadBalancer(service, s.loadbalancer)
+	loadbalancer.HandleLoadBalancer(s.loadbalancer, service)
 case clientv1.ServiceTypeExternalName:
 	glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
  // externalname.HandleExternalName(service)
