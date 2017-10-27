@@ -40,7 +40,7 @@ func newStorageContext(s *options.NodeletServer) (*storageContext, error) {
 	return ctx, nil
 }
 
-func (s *storageContext) runDatacenterController(stop <-chan struct{}) error {
+func (s *storageContext) runStorageConnector(stop <-chan struct{}) error {
 	dc, err := storagehandshake.NewStorageHandshakeManager(
 		s.informerFactory.Datacenter().V1().Datacenters(),
 		s.volumePlugins,

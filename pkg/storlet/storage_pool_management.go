@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 	"strings"
-	"net"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -18,15 +17,14 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	// "gitlab.com/rioos/beedi/pkg/util/clone"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 )
 
-
-var WatchableStorageConnectors = []string{}
 
 // StoreletServer is responsible for synchronizing ReplicaSet objects stored
 // in the system with actual running pods.
@@ -56,29 +54,17 @@ type StoreletServer struct {
 
 	statusUpdateFrequency  time.Duration
 
-	registerStorage  bool
-
-	storageType  sv1.StorageType
-
 	hostIP  string
 
 	hostname string
-
-	registrationCompleted  bool
-
-	apiStorageConnectorId   string
-
-	setStorageStatusFuncs []func(*sv1.Storage) error
-
-	nodeIP  net.IP
 }
 
 // NewStoreletServer configures a replica set controller with the specified event recorder
-func NewStorletServer(
+func NewStorletPoolManager(
 	storagePoolInformer storageinformers.StoragePoolInformer,
 	volumePlugins             []vol.VolumePlugin,
 	aranClient clientset.Interface,
-	registerStorage bool,
+	hostIP string,
 	statusUpdateFrequency time.Duration) (*StoreletServer, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("storagepool_controller", aranClient.Core().RESTClient().GetRateLimiter())
@@ -89,8 +75,8 @@ func NewStorletServer(
 
 	sp := &StoreletServer{
 		aranClient:    aranClient,
-		registerStorage: registerStorage,
 		statusUpdateFrequency: statusUpdateFrequency,
+		hostIP: hostIP,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue:    workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
 	}
@@ -104,7 +90,6 @@ func NewStorletServer(
 		UpdateFunc: sp.updateStoragePool,
 		DeleteFunc: sp.enqueueStoragePool,
 	})
-	sp.setStorageStatusFuncs = sp.defaultStorageStatusFuncs()
 	sp.storagePoolLister = storagePoolInformer.Lister()
 	sp.storagePoolListerSynced = storagePoolInformer.Informer().HasSynced
 
@@ -127,7 +112,7 @@ func (sp *StoreletServer) Run(stopCh <-chan struct{}) {
 
 	go wait.Until(sp.worker, time.Second, stopCh)
 
-	go wait.Until(sp.syncStorageStatus, sp.statusUpdateFrequency, wait.NeverStop)
+	go wait.Until(sp.syncStoragePoolStatus, sp.statusUpdateFrequency, wait.NeverStop)
 
 	<-stopCh
 }
@@ -197,23 +182,18 @@ func (sp *StoreletServer) processNextWorkItem() bool {
 	return true
 }
 
+func (ac *StoreletServer) syncStoragePoolStatus() {
+
+}
+
 func (ac *StoreletServer) syncStoragePool(key string) error {
-	glog.V(4).Infof("sync stroage pool (%s) for storagepool controller",key)
-	// /*namespace, name, err := cache.SplitMetaNamespaceKey(key)
-	// if err != nil {
-	// 	return err
-	// }*/
-	//
-	// /*MEGAM*/
-	// /* when we get assemblies filter by namespace then using following lister*/
-	// stgPool, err := sp.storagePoolLister.StoragePools(namespace).Get(name)
+	glog.V(4).Infof("sync storage pool (%s) for storagepool controller",key)
 	stgPool, err := ac.storagePoolLister.Get(key)
 	if err != nil {
 		return err
 	}
 
-	if stgPool.Status.Phase == "pending" && !ac.IsStoragePoolCreated(stgPool) && stgPool.ConnectorId == ac.apiStorageConnectorId {
-
+	if stgPool.Status.Phase == "pending" && !ac.IsStoragePoolCreated(stgPool) &&  slice.ContainsString(WatchableStorageConnectors, stgPool.ConnectorId) {
 		err = ac.createStoragePool(stgPool)
 		if err != nil {
 			glog.V(4).Infof("Error create storagepool (%s) storage : %v ",stgPool.Name, err)
@@ -260,6 +240,9 @@ func (ac *StoreletServer) IsStoragePoolCreated(stgPool *sv1.StoragePool) bool {
 	}
 	return false
 }
+func (ac *StoreletServer) isStorageConnectorReady(storage *sv1.Storage) bool {
+  return storage.Status.Phase == "ready"
+}
 
 func (ac *StoreletServer) createStoragePool(stgPool *sv1.StoragePool) error {
 	// region := assembly.Region()
@@ -268,12 +251,16 @@ func (ac *StoreletServer) createStoragePool(stgPool *sv1.StoragePool) error {
 	// 	glog.V(4).Infof("****************getDC******cannot find**************%s ",region)
 	// 	return  err
 	// }
-	// storageId := dc.Storage
-	// storage, err := ac.getStorage(storageId)
-	// if err != nil {
-	// 	glog.V(4).Infof("****************getStorage******cannot find**************%s ",storage.Name)
-	// 	return  err
-	// }
+	storage, err := ac.getStorage(stgPool.ConnectorId)
+	if err != nil {
+		glog.V(4).Infof("****************getStorage******cannot find**************%s ",storage.Name)
+		return  err
+	}
+
+	if !ac.isStorageConnectorReady(storage) {
+		return fmt.Errorf("storage connector not ready : %s",storage.Status.Message)
+	}
+	
 	//
   // stgPool,err := ac.filerStoragePools(storageId, assembly.Storage())
 	// if err != nil {
@@ -281,11 +268,11 @@ func (ac *StoreletServer) createStoragePool(stgPool *sv1.StoragePool) error {
 	// 	return  err
 	// }
 
-  plugin, err :=  ac.findProvisionablePlugin(ac.storageType)
+  plugin, err := ac.findProvisionablePlugin(storage.StorageType)
 	if err != nil {
 		return err
 	}
-	storage := &sv1.Storage{HostIP: ac.hostIP}
+
 	conn, err := plugin.NewConnector(&vol.Spec{Storage: storage, StoragePool: stgPool})
 	if err != nil {
 		return err
@@ -297,15 +284,15 @@ func (ac *StoreletServer) createStoragePool(stgPool *sv1.StoragePool) error {
 
 
 // func (ac *StoreletServer) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
-// 	stroagePools, err := ac.getStoragePools(storageId)
+// 	storagePools, err := ac.getStoragePools(storageId)
 // 	if err != nil {
 // 		glog.V(4).Infof("****************getStoragePoolList******cannot find**************%s ",storageId)
 // 		return nil, err
 // 	}
-// 	if len(stroagePools.Items) > 0 {
+// 	if len(storagePools.Items) > 0 {
 //     return nil, fmt.Errorf("storage (%s) doesn't have any pool",storageId)
 // 	}
-// 	for _, item := range stroagePools.Items {
+// 	for _, item := range storagePools.Items {
 //      if ac.isStorageAvail(item, requireSize) {
 // 			 return &item, nil
 // 		 }
@@ -332,21 +319,13 @@ func (ac *StoreletServer) updateStoragePoolStatus(spool *sv1.StoragePool) error 
   return err
 }
 
-// func (ac *StoreletServer) getDatacenter(id string) (*dcv1.Datacenter, error) {
-// 	dc, err := ac.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
-// 	if err != nil {
-// 		return nil, err
-// 	}
-//   return dc, nil
-// }
-//
-// func (ac *StoreletServer) getStorage(id string) (*sv1.Storage, error) {
-// 	storage, err := ac.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
-// 	if err != nil {
-// 		return nil, err
-// 	}
-//   return storage, nil
-// }
+func (ac *StoreletServer) getStorage(id string) (*sv1.Storage, error) {
+	storage, err := ac.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
+	if err != nil {
+		return nil, err
+	}
+  return storage, nil
+}
 
 func (ac *StoreletServer) getStoragePools(id string) (*sv1.StoragePoolList, error) {
   return ac.aranClient.StorageV1().StoragePools().List(id)

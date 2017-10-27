@@ -36,9 +36,9 @@ const (
 	statusUpdateRetries = 5
 )
 
-// DatacenterController is responsible for synchronizing ReplicaSet objects stored
+// StorletHanshakeManager is responsible for synchronizing ReplicaSet objects stored
 // in the system with actual running pods.
-type DatacenterController struct {
+type StorletHanshakeManager struct {
 	aranClient clientset.Interface
 	// To allow injection of syncDatacenter for testing.
 
@@ -47,7 +47,7 @@ type DatacenterController struct {
 	// A TTLCache of pod creates/deletes each rc expects to see.
 	// expectations *controller.UIDTrackingControllerExpectations
 
-	// A store of pods, populated by the shared informer passed to NewDatacenterController
+	// A store of pods, populated by the shared informer passed to NewStorletHanshakeManager
 	datacenterLister dclisters.DataCenterLister
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
@@ -71,12 +71,12 @@ type DatacenterController struct {
 	apiStorageConnectorId string
 }
 
-// NewDatacenterController configures a replica set controller with the specified event recorder
+// NewStorletHanshakeManager configures a replica set controller with the specified event recorder
 func NewStorletHanshakeManager(
 	datacenterInformer dcinformers.DatacenterInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
-	statusUpdateFrequency time.Duration) (*DatacenterController, error) {
+	statusUpdateFrequency time.Duration) (*StorletHanshakeManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("datacenter_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -84,7 +84,7 @@ func NewStorletHanshakeManager(
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
-	sp := &DatacenterController{
+	sp := &StorletHanshakeManager{
 		aranClient: aranClient,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "datacenter"),
@@ -109,7 +109,7 @@ func NewStorletHanshakeManager(
 }
 
 // Run begins watching and syncing.
-func (sp *DatacenterController) Run(stopCh <-chan struct{}) {
+func (sp *StorletHanshakeManager) Run(stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer sp.queue.ShutDown()
 	defer glog.Infof("Shutting down  datacenter controller")
@@ -121,7 +121,7 @@ func (sp *DatacenterController) Run(stopCh <-chan struct{}) {
 	}
 
 	if RioApiStorageConnectorID == "" {
-		glog.V(4).Infof("stroage controller not yet ready wait untill storage ready ")
+		glog.V(4).Infof("storage controller not yet ready wait untill storage ready ")
 		return
 	}
 
@@ -131,12 +131,12 @@ func (sp *DatacenterController) Run(stopCh <-chan struct{}) {
 }
 
 // callback when RS is updated
-func (sp *DatacenterController) updateDatacenter(old, cur interface{}) {
+func (sp *StorletHanshakeManager) updateDatacenter(old, cur interface{}) {
 	sp.enqueueDatacenter(cur)
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (sp *DatacenterController) enqueueDatacenter(obj interface{}) {
+func (sp *StorletHanshakeManager) enqueueDatacenter(obj interface{}) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -153,7 +153,7 @@ func (sp *DatacenterController) enqueueDatacenter(obj interface{}) {
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (sp *DatacenterController) enqueueDatacenterAfter(obj interface{}, after time.Duration) {
+func (sp *StorletHanshakeManager) enqueueDatacenterAfter(obj interface{}, after time.Duration) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -171,12 +171,12 @@ func (sp *DatacenterController) enqueueDatacenterAfter(obj interface{}, after ti
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
-func (sp *DatacenterController) worker() {
+func (sp *StorletHanshakeManager) worker() {
 	for sp.processNextWorkItem() {
 	}
 }
 
-func (dc *DatacenterController) processNextWorkItem() bool {
+func (dc *StorletHanshakeManager) processNextWorkItem() bool {
 	key, quit := dc.queue.Get()
 	if quit {
 		return false
@@ -195,11 +195,11 @@ func (dc *DatacenterController) processNextWorkItem() bool {
 	return true
 }
 
-func (dcc *DatacenterController) isMyStorage(key string) bool {
+func (dcc *StorletHanshakeManager) isMyStorage(key string) bool {
 	return key == RioApiStorageConnectorID
 }
 
-func (dc *DatacenterController) filterDataCenterNodes(ids []string) ([]v1.Node, error) {
+func (dc *StorletHanshakeManager) filterDataCenterNodes(ids []string) ([]v1.Node, error) {
 	nodes := make([]v1.Node, 0)
 	nodelist, err := dc.getAllNodes()
 	if err != nil {
@@ -225,12 +225,12 @@ func stringContaines(slice []string, item string) bool {
 	return false
 }
 
-func (dc *DatacenterController) getAllNodes() (*v1.NodeList, error) {
+func (dc *StorletHanshakeManager) getAllNodes() (*v1.NodeList, error) {
 	return dc.aranClient.CoreV1().Nodes().List(metav1.ListOptions{})
 }
 
-func (ac *DatacenterController) syncDatacenterStorage(key string) error {
-	glog.V(4).Infof("sync stroage pool (%s) for storagepool controller", key)
+func (ac *StorletHanshakeManager) syncDatacenterStorage(key string) error {
+	glog.V(4).Infof("sync storage pool (%s) for storagepool controller", key)
 
 	dc, err := ac.datacenterLister.Get(key)
 	if err != nil {
@@ -295,7 +295,7 @@ func (ac *DatacenterController) syncDatacenterStorage(key string) error {
 	return nil
 }
 
-func (ctrl *DatacenterController) provideStorageAccessToNode(stg *sv1.Storage, stgPool *sv1.StoragePool, hostIP string) error {
+func (ctrl *StorletHanshakeManager) provideStorageAccessToNode(stg *sv1.Storage, stgPool *sv1.StoragePool, hostIP string) error {
 	plugin, err := ctrl.findProvisionablePlugin(stg.StorageType)
 	if err != nil {
 		// ac.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
@@ -334,40 +334,40 @@ func (ctrl *DatacenterController) provideStorageAccessToNode(stg *sv1.Storage, s
 	return fmt.Errorf("failed to delete volume %q: %v", stg.Name, connectErr)
 }
 
-func (ac *DatacenterController) UpdateDatacenterConditionStatus(dc *dcv1.Datacenter, cond dcv1.DatacenterCondition) error {
+func (ac *StorletHanshakeManager) UpdateDatacenterConditionStatus(dc *dcv1.Datacenter, cond dcv1.DatacenterCondition) error {
 	dc.Status.Conditions = append(dc.Status.Conditions, cond)
 	return ac.updateDatacenterStatus(dc)
 }
 
-func (ac *DatacenterController) updateDatacenterAPI(dc *dcv1.Datacenter) error {
+func (ac *StorletHanshakeManager) updateDatacenterAPI(dc *dcv1.Datacenter) error {
 	_, err := ac.aranClient.DatacenterV1().Datacenters().Update(dc)
 	return err
 }
 
-func (ac *DatacenterController) updateDatacenterStatus(dc *dcv1.Datacenter) error {
+func (ac *StorletHanshakeManager) updateDatacenterStatus(dc *dcv1.Datacenter) error {
 	_, err := ac.aranClient.DatacenterV1().Datacenters().UpdateStatus(dc)
 	return err
 }
 
-func (ac *DatacenterController) UpdateNodeConditionStatus(node *v1.Node, cond v1.NodeCondition) error {
+func (ac *StorletHanshakeManager) UpdateNodeConditionStatus(node *v1.Node, cond v1.NodeCondition) error {
 	node.Status.Conditions = append(node.Status.Conditions, cond)
 	return ac.updateNodeStatus(node)
 }
 
-func (ac *DatacenterController) updateNodeStatus(node *v1.Node) error {
+func (ac *StorletHanshakeManager) updateNodeStatus(node *v1.Node) error {
 	_, err := ac.aranClient.CoreV1().Nodes().UpdateStatus(node)
 	return err
 }
 
-func (ac *DatacenterController) getStorage(id string) (*sv1.Storage, error) {
+func (ac *StorletHanshakeManager) getStorage(id string) (*sv1.Storage, error) {
 	return ac.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
 }
 
-func (ac *DatacenterController) getStoragePools(connector_id string) (*sv1.StoragePoolList, error) {
+func (ac *StorletHanshakeManager) getStoragePools(connector_id string) (*sv1.StoragePoolList, error) {
 	return ac.aranClient.StorageV1().StoragePools().List(connector_id)
 }
 
-func (ac *DatacenterController) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
+func (ac *StorletHanshakeManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
 	stype := stgtype.String()
 	glog.V(4).Infof("****************findProvisionablePlugin********************%s ", stype)
