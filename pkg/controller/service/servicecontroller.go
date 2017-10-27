@@ -19,7 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	// v1core "k8s.io/client-go/rioos/typed/core/v1"
-		v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
@@ -31,8 +31,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/loadbalancer"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
@@ -71,9 +71,8 @@ type serviceCache struct {
 
 type ServiceController struct {
 	loadbalancer        loadbalancer.LoadBalancer
-	knownHosts          []*v1.Node
 	servicesToUpdate    []*v1.Service
-	kubeClient          clientset.Interface
+	aranClient          clientset.Interface
 	clusterName         string
 	balancer            loadbalancer.LoadBalancer
 	cache               *serviceCache
@@ -81,8 +80,6 @@ type ServiceController struct {
 	serviceListerSynced cache.InformerSynced
 	eventBroadcaster    record.EventBroadcaster
 	eventRecorder       record.EventRecorder
-	nodeLister          corelisters.NodeLister
-	nodeListerSynced    cache.InformerSynced
 	// services that need to be synced
 	workingQueue workqueue.DelayingInterface
 }
@@ -91,29 +88,26 @@ type ServiceController struct {
 // (like load balancers) in sync with the registry.
 func New(
 	loadbalancer loadbalancer.LoadBalancer,
-	kubeClient clientset.Interface,
+	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	nodeInformer coreinformers.NodeInformer,
 	clusterName string,
 ) (*ServiceController, error) {
 	broadcaster := record.NewBroadcaster()
-	broadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(kubeClient.Core().RESTClient()).Events("")})
+	broadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 	recorder := broadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "service-controller"})
 
-	if kubeClient != nil && kubeClient.Core().RESTClient().GetRateLimiter() != nil {
-		metrics.RegisterMetricAndTrackRateLimiterUsage("service_controller", kubeClient.Core().RESTClient().GetRateLimiter())
+	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
+		metrics.RegisterMetricAndTrackRateLimiterUsage("service_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
 
 	s := &ServiceController{
 		loadbalancer:     loadbalancer,
-		knownHosts:       []*v1.Node{},
-		kubeClient:       kubeClient,
+		aranClient:       aranClient,
 		clusterName:      clusterName,
 		cache:            &serviceCache{serviceMap: make(map[string]*cachedService)},
 		eventBroadcaster: broadcaster,
 		eventRecorder:    recorder,
-		nodeLister:       nodeInformer.Lister(),
-		nodeListerSynced: nodeInformer.Informer().HasSynced,
 		workingQueue:     workqueue.NewNamedDelayingQueue("service"),
 	}
 
@@ -141,16 +135,24 @@ func New(
 }
 
 func (s *ServiceController) needsUpdate(oldService *v1.Service, newService *v1.Service) bool {
-		return true
-	}
+	return true
+}
+
 // obj could be an *v1.Service, or a DeletionFinalStateUnknown marker item.
 func (s *ServiceController) enqueueService(obj interface{}) {
-	key, err := controller.KeyFunc(obj)
+	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		glog.Errorf("Couldn't get key for object %#v: %v", obj, err)
 		return
 	}
-	s.workingQueue.Add(key)
+	s.workingQueue.Add(key)*/
+
+	if ser, ok := obj.(*clientv1.Service); ok {
+		s.workingQueue.Add(ser.Id)
+	} else {
+		glog.Errorf("couldn't get key for object %#v", obj)
+		return
+	}
 }
 
 func (s *ServiceController) Run(stopCh <-chan struct{}, workers int) {
@@ -160,14 +162,14 @@ func (s *ServiceController) Run(stopCh <-chan struct{}, workers int) {
 	glog.Info("Starting service controller")
 	defer glog.Info("Shutting down service controller")
 
-	if !controller.WaitForCacheSync("service", stopCh, s.serviceListerSynced, s.nodeListerSynced) {
+	if !controller.WaitForCacheSync("service", stopCh, s.serviceListerSynced) {
 	}
 
 	for i := 0; i < workers; i++ {
 		go wait.Until(s.worker, time.Second, stopCh)
 	}
 
-	go wait.Until(s.nodeSyncLoop, nodeSyncPeriod, stopCh)
+	//go wait.Until(s.nodeSyncLoop, nodeSyncPeriod, stopCh)
 
 	<-stopCh
 }
@@ -206,18 +208,26 @@ func (s *ServiceController) syncService(key string) error {
 		return err
 	}
 	glog.Infof("Service type is: %v", namespace)
-	service, err := s.serviceLister.Services().Get(name)
+	service, serr := s.serviceLister.Services().Get(name)
+	if serr != nil {
+		return serr
+	}
 
-switch service.Spec.Type {
-case clientv1.ServiceTypeLoadBalancer:
-	glog.Infof("Service type is: %v", clientv1.ServiceTypeLoadBalancer)
-	loadbalancer.HandleLoadBalancer(service, s.loadbalancer)
-case clientv1.ServiceTypeExternalName:
-	glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
- // externalname.HandleExternalName(service)
-default:
-	glog.Infof("Service type is empty")
+	/*assembly, aerr := s.aranClient.CoreV1().Assemblys().GetServiceAssemblys(service.Id, metav1.GetOptions{})
+	if aerr != nil {
+		return nil, aerr
+	}*/
+
+	switch service.Spec.Type {
+	case clientv1.ServiceTypeLoadBalancer:
+		glog.Infof("Service type is: %v", clientv1.ServiceTypeLoadBalancer)
+		loadbalancer.HandleLoadBalancer(service, s.loadbalancer)
+	case clientv1.ServiceTypeExternalName:
+		glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
+		// externalname.HandleExternalName(service)
+	default:
+		glog.Infof("Service type is empty")
+		return nil
+	}
 	return nil
-}
-return nil
 }
