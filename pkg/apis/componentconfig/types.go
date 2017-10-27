@@ -175,6 +175,8 @@ type NodeletConfiguration struct {
 	HTTPCheckFrequency metav1.Duration
 	// manifestURL is the URL for accessing the container manifest
 	ManifestURL string
+
+	MinResyncPeriod metav1.Duration
 	// manifestURLHeader is the HTTP header to use when accessing the manifest
 	// URL, with the key separated from the value with a ':', as in 'key:value'
 	ManifestURLHeader string
@@ -499,12 +501,46 @@ type NodeletConfiguration struct {
 }
 
 
-type NodeletStorageConfig struct {
+type StorletConfiguration struct {
+  // optional default json
+	ContentType string
+
+	SkipStorageTypes []string
+
+	MaxStoragepoolLimit string
+
+	ResyncPeriod metav1.Duration
+
+	StorletStatusUpdateFrequency metav1.Duration
+
+	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
+	// that describe resources reserved for non-rioos components.
+	// Currently only cpu and memory are supported. [default=none]
+	// See http://rioos.io/docs/user-guide/compute-resources for more detail.
+	SystemReserved ConfigurationMap
+	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
+	// that describe resources reserved for rioos system components.
+	// Currently only cpu and memory are supported. [default=none]
+	// See http://rioos.io/docs/user-guide/compute-resources for more detail.
+	RioReserved ConfigurationMap
+
+	HealthzPort int32
+	// healthzBindAddress is the IP address and port for the health check server to serve on,
+	// defaulting to 0.0.0.0:10259
+	HealthzBindAddress string
+	// syncFrequency is the max period between synchronizing running
+	// containers and config
+	SyncFrequency metav1.Duration
+	TLSCertFile string
+	// tlsPrivateKeyFile is the ile containing x509 private key matching
+	// tlsCertFile.
+	TLSPrivateKeyFile string
+	// certDirectory is the directory where the TLS certs are located (by
+	// default /var/run/rioos). If tlsCertFile and tlsPrivateKeyFile
+	// are provided, this flag will be ignored.
+	CertDirectory string
 
 	RegisterStorage bool
-
-	MinResyncPeriod metav1.Duration
-
 }
 
 type NodeletAuthorizationMode string

@@ -1,6 +1,6 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package datacenter
+package storagehandshake
 
 import (
 	"fmt"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
 	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
@@ -20,13 +21,11 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
 	// "gitlab.com/rioos/beedi/pkg/util/clone"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
-	"gitlab.com/rioos/beedi/pkg/nodelet/storagepool"
 )
 
 const (
@@ -38,9 +37,9 @@ const (
 	statusUpdateRetries = 5
 )
 
-// DatacenterController is responsible for synchronizing ReplicaSet objects stored
+// StorageHandshakeManager is responsible for synchronizing ReplicaSet objects stored
 // in the system with actual running pods.
-type DatacenterController struct {
+type StorageHandshakeManager struct {
 	aranClient clientset.Interface
 	// To allow injection of syncDatacenter for testing.
 
@@ -49,7 +48,7 @@ type DatacenterController struct {
 	// A TTLCache of pod creates/deletes each rc expects to see.
 	// expectations *controller.UIDTrackingControllerExpectations
 
-	// A store of pods, populated by the shared informer passed to NewDatacenterController
+	// A store of pods, populated by the shared informer passed to NewStorageHandshakeManager
 	datacenterLister dclisters.DataCenterLister
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
@@ -64,10 +63,6 @@ type DatacenterController struct {
 
 	createProvisionedStorageInterval time.Duration
 
-	isStorage bool
-
-	storageType sv1.StorageType
-
 	hostIP string
 
 	hostname string
@@ -75,13 +70,12 @@ type DatacenterController struct {
 	apiStorageConnectorId string
 }
 
-// NewDatacenterController configures a replica set controller with the specified event recorder
-func NewDatacenterNodeController(
+// NewStorageHandshakeManager configures a replica set controller with the specified event recorder
+func NewStorageHandshakeManager(
 	datacenterInformer dcinformers.DatacenterInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
-	isStorage bool,
-	statusUpdateFrequency time.Duration) (*DatacenterController, error) {
+	statusUpdateFrequency time.Duration) (*StorageHandshakeManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("datacenter_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -89,9 +83,8 @@ func NewDatacenterNodeController(
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
-	sp := &DatacenterController{
+	sp := &StorageHandshakeManager{
 		aranClient: aranClient,
-		isStorage:  isStorage,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "datacenter"),
 	}
@@ -108,17 +101,13 @@ func NewDatacenterNodeController(
 
 	sp.datacenterLister = datacenterInformer.Lister()
 	sp.datacenterListerSynced = datacenterInformer.Informer().HasSynced
-	if sp.isStorage {
-		sp.syncHandler = sp.syncDatacenterStorage
-	} else {
-		sp.syncHandler = sp.syncDatacenterCompute
-	}
+	sp.syncHandler = sp.syncDatacenterCompute
 
 	return sp, nil
 }
 
 // Run begins watching and syncing.
-func (sp *DatacenterController) Run(stopCh <-chan struct{}) {
+func (sp *StorageHandshakeManager) Run(stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
 	defer sp.queue.ShutDown()
 	defer glog.Infof("Shutting down  datacenter controller")
@@ -129,14 +118,9 @@ func (sp *DatacenterController) Run(stopCh <-chan struct{}) {
 		return
 	}
 
-	if sp.isStorage && storagepool.RioApiStorageConnectorID == "" {
-		glog.V(4).Infof("stroage controller not yet ready wait untill storage ready ")
+	if nodelet.RioApiNodeID == "" {
+		glog.V(4).Infof("Nodelet not yet ready wait untill nodelet ready ")
 		return
-	} else {
-		if nodelet.RioApiNodeID == "" {
-			glog.V(4).Infof("Nodelet not yet ready wait untill nodelet ready ")
-			return
-		}
 	}
 
 	go wait.Until(sp.worker, time.Second, stopCh)
@@ -145,12 +129,12 @@ func (sp *DatacenterController) Run(stopCh <-chan struct{}) {
 }
 
 // callback when RS is updated
-func (sp *DatacenterController) updateDatacenter(old, cur interface{}) {
+func (sp *StorageHandshakeManager) updateDatacenter(old, cur interface{}) {
 	sp.enqueueDatacenter(cur)
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (sp *DatacenterController) enqueueDatacenter(obj interface{}) {
+func (sp *StorageHandshakeManager) enqueueDatacenter(obj interface{}) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -167,7 +151,7 @@ func (sp *DatacenterController) enqueueDatacenter(obj interface{}) {
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (sp *DatacenterController) enqueueDatacenterAfter(obj interface{}, after time.Duration) {
+func (sp *StorageHandshakeManager) enqueueDatacenterAfter(obj interface{}, after time.Duration) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -185,12 +169,12 @@ func (sp *DatacenterController) enqueueDatacenterAfter(obj interface{}, after ti
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
-func (sp *DatacenterController) worker() {
+func (sp *StorageHandshakeManager) worker() {
 	for sp.processNextWorkItem() {
 	}
 }
 
-func (dc *DatacenterController) processNextWorkItem() bool {
+func (dc *StorageHandshakeManager) processNextWorkItem() bool {
 	key, quit := dc.queue.Get()
 	if quit {
 		return false
@@ -209,34 +193,13 @@ func (dc *DatacenterController) processNextWorkItem() bool {
 	return true
 }
 
-func (dcc *DatacenterController) isMyStorage(key string) bool {
-	return key == storagepool.RioApiStorageConnectorID
-}
-
-func (dcc *DatacenterController) isContainMyNode(nodes []string) bool {
+func (dcc *StorageHandshakeManager) isContainMyNode(nodes []string) bool {
 	for _, node := range nodes {
 		if node == nodelet.RioApiNodeID {
 			return true
 		}
 	}
 	return false
-}
-
-func (dc *DatacenterController) filterDataCenterNodes(ids []string) ([]v1.Node, error) {
-	nodes := make([]v1.Node, 0)
-	nodelist, err := dc.getAllNodes()
-	if err != nil {
-		return nodes, err
-	}
-	for _, node := range nodelist.Items {
-		if stringContaines(ids, node.Id) {
-			nodes = append(nodes, node)
-		}
-	}
-	if len(nodes) < 1 {
-		return nodes, fmt.Errorf("node matches found in api server")
-	}
-	return nodes, nil
 }
 
 func stringContaines(slice []string, item string) bool {
@@ -248,15 +211,11 @@ func stringContaines(slice []string, item string) bool {
 	return false
 }
 
-func (dc *DatacenterController) getAllNodes() (*v1.NodeList, error) {
-	return dc.aranClient.CoreV1().Nodes().List(metav1.ListOptions{})
-}
-
-func (dc *DatacenterController) getMyNodes() (*v1.Node, error) {
+func (dc *StorageHandshakeManager) getMyNodes() (*v1.Node, error) {
 	return dc.aranClient.CoreV1().Nodes().Get(nodelet.RioApiNodeID, metav1.GetOptions{})
 }
 
-func (ac *DatacenterController) syncDatacenterCompute(key string) error {
+func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	glog.V(4).Infof("sync stroage pool (%s) for storagepool controller", key)
 	dc, err := ac.datacenterLister.Get(key)
 	if err != nil {
@@ -318,112 +277,7 @@ func (ac *DatacenterController) syncDatacenterCompute(key string) error {
 	return nil
 }
 
-func (ac *DatacenterController) syncDatacenterStorage(key string) error {
-	glog.V(4).Infof("sync stroage pool (%s) for storagepool controller", key)
-
-	dc, err := ac.datacenterLister.Get(key)
-	if err != nil {
-		return err
-	}
-
-	if !ac.isMyStorage(dc.Storage) {
-		glog.V(4).Infof("sync datacenter (%s) doesn't belongs this storage server", key)
-		return nil
-	}
-
-	storage, err := ac.getStorage(dc.Storage)
-	if err != nil {
-		glog.V(4).Infof("Error get storage connector %s : %v ", dc.Storage, err)
-		return err
-	}
-
-	stgPools, err := ac.getStoragePools(dc.Storage)
-	if err != nil {
-		glog.V(4).Infof("Error get storage connector's (%s) pools : %v ", dc.Storage, err)
-		return err
-	}
-	nodes, err := ac.filterDataCenterNodes(dc.Nodes)
-	if err != nil {
-		glog.V(4).Infof("Error filter nodes belongs to the datacenter (%s) : %v ", dc.Id, err)
-		return err
-	}
-
-	var errorList []error
-	var errorStr string
-	cond := v1.NodeCondition{
-		Type:   v1.NodeStorageAccessReady,
-		Status: v1.ConditionFalse,
-	}
-	for _, node := range nodes {
-		for _, stgpool := range stgPools.Items {
-			err = ac.provideStorageAccessToNode(storage, &stgpool, node.InternalIP())
-			if err != nil {
-				errorList = append(errorList, err)
-				errorStr = strings.Join([]string{errorStr, err.Error()}, ", ")
-			}
-		}
-
-		if len(errorList) > 0 {
-			glog.V(4).Infof("Error create storagepool (%s) storage : %v ", storage.Name, err)
-			cond.Status = v1.ConditionFalse
-			cond.Reason = errorStr
-			cond.Message = fmt.Sprintf("failed to connect storage pools %s ", string(storage.StorageType))
-		} else {
-			cond.Status = v1.ConditionTrue
-			cond.Reason = fmt.Sprintf("Storage connector (%s) works well", string(storage.StorageType))
-			cond.Message = fmt.Sprintf("successfully storage access granted to Node (%s)", node.InternalIP())
-		}
-
-		if err := ac.UpdateNodeConditionStatus(&node, cond); err != nil {
-			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ", storage.Name, cond.Type, err)
-			//  return err
-		}
-
-	}
-
-	return nil
-}
-
-func (ctrl *DatacenterController) provideStorageAccessToNode(stg *sv1.Storage, stgPool *sv1.StoragePool, hostIP string) error {
-	plugin, err := ctrl.findProvisionablePlugin(stg.StorageType)
-	if err != nil {
-		// ac.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
-		// The controller will retry provisioning the volume in every
-		// syncVolume() call.
-		return fmt.Errorf("error finding provisioning plugin for storage %s: %v", storageToStorageKey(stg), err)
-	}
-	// fmt.Println(storageClass)
-	connector, err := plugin.NewConnector(&vol.Spec{Storage: stg, StoragePool: stgPool})
-	if err != nil {
-		return fmt.Errorf("error get new storage connector %s: %v", storageToStorageKey(stg), err)
-	}
-	// ok, err := connector.IsAlreadyMountPoint()
-	// if !ok {
-	//  return ErrAlreadyMounted
-	// }
-	var connectErr error
-	for i := 0; i < ctrl.createProvisionedStorageRetryCount; i++ {
-		connectErr = connector.GrandAccess(hostIP)
-		if connectErr == nil {
-			// Delete succeeded
-			glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
-			return nil
-		} else {
-			// This is unreachable code, the volume was provisioned by an
-			// internal plugin and therefore there MUST be an internal
-			// plugin that deletes it.
-			glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
-			break
-		}
-		// Delete failed, try again after a while.
-		glog.V(3).Infof("failed to delete volume %q: %v", stg.Name, connectErr)
-		time.Sleep(ctrl.createProvisionedStorageInterval)
-	}
-
-	return fmt.Errorf("failed to delete volume %q: %v", stg.Name, connectErr)
-}
-
-func (ctrl *DatacenterController) connectToStorageServer(stg *sv1.Storage, stgPool *sv1.StoragePool) error {
+func (ctrl *StorageHandshakeManager) connectToStorageServer(stg *sv1.Storage, stgPool *sv1.StoragePool) error {
 	plugin, err := ctrl.findProvisionablePlugin(stg.StorageType)
 	if err != nil {
 		// ac.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
@@ -463,40 +317,40 @@ func (ctrl *DatacenterController) connectToStorageServer(stg *sv1.Storage, stgPo
 	return fmt.Errorf("failed to delete volume %q: %v", stg.Name, connectErr)
 }
 
-func (ac *DatacenterController) UpdateDatacenterConditionStatus(dc *dcv1.Datacenter, cond dcv1.DatacenterCondition) error {
+func (ac *StorageHandshakeManager) UpdateDatacenterConditionStatus(dc *dcv1.Datacenter, cond dcv1.DatacenterCondition) error {
 	dc.Status.Conditions = append(dc.Status.Conditions, cond)
 	return ac.updateDatacenterStatus(dc)
 }
 
-func (ac *DatacenterController) updateDatacenterAPI(dc *dcv1.Datacenter) error {
+func (ac *StorageHandshakeManager) updateDatacenterAPI(dc *dcv1.Datacenter) error {
 	_, err := ac.aranClient.DatacenterV1().Datacenters().Update(dc)
 	return err
 }
 
-func (ac *DatacenterController) updateDatacenterStatus(dc *dcv1.Datacenter) error {
+func (ac *StorageHandshakeManager) updateDatacenterStatus(dc *dcv1.Datacenter) error {
 	_, err := ac.aranClient.DatacenterV1().Datacenters().UpdateStatus(dc)
 	return err
 }
 
-func (ac *DatacenterController) UpdateNodeConditionStatus(node *v1.Node, cond v1.NodeCondition) error {
+func (ac *StorageHandshakeManager) UpdateNodeConditionStatus(node *v1.Node, cond v1.NodeCondition) error {
 	node.Status.Conditions = append(node.Status.Conditions, cond)
 	return ac.updateNodeStatus(node)
 }
 
-func (ac *DatacenterController) updateNodeStatus(node *v1.Node) error {
+func (ac *StorageHandshakeManager) updateNodeStatus(node *v1.Node) error {
 	_, err := ac.aranClient.CoreV1().Nodes().UpdateStatus(node)
 	return err
 }
 
-func (ac *DatacenterController) getStorage(id string) (*sv1.Storage, error) {
+func (ac *StorageHandshakeManager) getStorage(id string) (*sv1.Storage, error) {
 	return ac.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
 }
 
-func (ac *DatacenterController) getStoragePools(connector_id string) (*sv1.StoragePoolList, error) {
+func (ac *StorageHandshakeManager) getStoragePools(connector_id string) (*sv1.StoragePoolList, error) {
 	return ac.aranClient.StorageV1().StoragePools().List(connector_id)
 }
 
-func (ac *DatacenterController) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
+func (ac *StorageHandshakeManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
 	stype := stgtype.String()
 	glog.V(4).Infof("****************findProvisionablePlugin********************%s ", stype)

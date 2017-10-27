@@ -1,0 +1,96 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
+package options
+
+import (
+  	"k8s.io/apiserver/pkg/util/flag"
+    "gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+    "github.com/spf13/pflag"
+    metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+    "time"
+
+)
+
+// A configuration field should go in StorletFlags instead of StorletConfiguration if any of these are true:
+// - its value will never, or cannot safely be changed during the lifetime of a node
+// - its value cannot be safely shared between nodes at the same time (e.g. a hostname)
+//   StorletConfiguration is intended to be shared between nodes
+// In general, please try to avoid adding flags or configuration fields,
+// we already have a confusingly large amount of them.
+type StorletFlags struct {
+	RioConfig          flag.StringFlag
+	BootstrapRioconfig string
+
+	// If true, an invalid RioConfig will result in the Nodelet exiting with an error.
+	RequireRioConfig bool
+	APIServer     string
+
+	// HostnameOverride is the hostname used to identify the storlet instead
+	// of the actual hostname.
+	HostnameOverride string
+	// NodeIP is IP address of the node.
+	// If set, storlet will use this IP address for the node.
+	NodeIP string
+
+}
+
+// StorletServer encapsulates all of the parameters necessary for starting up
+// a storlet. These can either be set via command line or directly.
+type StorletServer struct {
+	StorletFlags
+	componentconfig.StorletConfiguration
+}
+
+func NewStorletServer() *StorletServer {
+
+
+ server := &StorletServer{
+   StorletConfiguration: componentconfig.StorletConfiguration{
+     ContentType:  "application/json",
+     ResyncPeriod:  metav1.Duration{Duration: 12 * time.Hour},
+     RegisterStorage: true,
+     HealthzBindAddress: "0.0.0.0",
+     HealthzPort: 10259,
+   },
+ }
+ // componentconfig.SetDefaults_StorletConfiguration(&config)
+  server.RioConfig = flag.NewStringFlag("/var/lib/rioos/storlet/rioconfig.conf")
+  server.RequireRioConfig =  false
+  server.APIServer = "http://localhost:9636"
+ return server
+}
+
+type storletConfiguration componentconfig.StorletConfiguration
+// AddFlags adds flags for a specific NodeletServer to the specified FlagSet
+func (s *StorletServer) AddFlags(fs *pflag.FlagSet) {
+	var sc *storletConfiguration = (*storletConfiguration)(&s.StorletConfiguration)
+	s.StorletFlags.AddFlags(fs)
+	sc.addflags(fs)
+}
+
+// AddFlags adds flags for a specific NodeletFlags to the specified FlagSet
+func (f *StorletFlags) AddFlags(fs *pflag.FlagSet) {
+	fs.Var(&f.RioConfig, "rioconfig", "Path to a rioconfig file, specifying how to connect to the API server. --api-servers will be used for the location unless --require-rioconfig is set.")
+	fs.BoolVar(&f.RequireRioConfig, "require-rioconfig", f.RequireRioConfig, "If true the Nodelet will exit if there are configuration errors, and will ignore the value of --api-servers in favor of the server defined in the rioconfig file.")
+  fs.StringVar(&f.APIServer, "api-server", f.APIServer, "RioOS API server for publishing events, and reading assemblys and services. (ip:port).")
+}
+
+
+// addFlags adds flags for a specific componentconfig.NodeletConfiguration to the specified FlagSet
+func (f *storletConfiguration) addflags(fs *pflag.FlagSet) {
+  fs.DurationVar(&f.StorletStatusUpdateFrequency.Duration, "node-status-update-frequency", f.StorletStatusUpdateFrequency.Duration, "Specifies how often nodelet posts node status to master. Note: be cautious when changing the constant, it must work with nodeMonitorGracePeriod in nodecontroller.")
+  fs.StringVar(&f.ContentType, "rio-api-content-type", f.ContentType, "Content type of requests sent to apiserver.")
+  fs.BoolVar(&f.RegisterStorage, "register-storage", f.RegisterStorage, "Register the storage connector with the apiserver (defaults to true if --storage-node is true)")
+  fs.Var(&f.SystemReserved, "system-reserved", "A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=500Mi) pairs that describe resources reserved for non-RioOS components. Currently only cpu and memory are supported. See http://RioOS.io/docs/user-guide/compute-resources for more detail. [default=none]")
+  fs.Var(&f.RioReserved, "rio-reserved", "A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=500Mi, storage=1Gi) pairs that describe resources reserved for RioOS system components. Currently cpu, memory and local storage for root file system are supported. See http://RioOS.io/docs/user-guide/compute-resources for more detail. [default=none]")
+  fs.Int32Var(&f.HealthzPort, "healthz-port", f.HealthzPort, "The port of the localhost healthz endpoint")
+  fs.StringVar(&f.TLSCertFile, "tls-cert-file", f.TLSCertFile, ""+
+    "File containing x509 Certificate used for serving HTTPS (with intermediate certs, if any, concatenated after server cert). "+
+    "If --tls-cert-file and --tls-private-key-file are not provided, a self-signed certificate and key "+
+    "are generated for the public address and saved to the directory passed to --cert-dir.")
+  fs.StringVar(&f.TLSPrivateKeyFile, "tls-private-key-file", f.TLSPrivateKeyFile, "File containing x509 private key matching --tls-cert-file.")
+  fs.StringVar(&f.CertDirectory, "cert-dir", f.CertDirectory, "The directory where the TLS certs are located. "+
+    "If --tls-cert-file and --tls-private-key-file are provided, this flag will be ignored.")
+  fs.DurationVar(&f.SyncFrequency.Duration, "sync-frequency", f.SyncFrequency.Duration, "Max period between synchronizing running containers and config")
+  fs.Var(componentconfig.IPVar{Val: &f.HealthzBindAddress}, "healthz-bind-address", "The IP address for the healthz server to serve on. (set to 0.0.0.0 for all interfaces)")
+}

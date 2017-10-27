@@ -75,18 +75,15 @@ type NodeletFlags struct {
 type NodeletServer struct {
 	NodeletFlags
 	componentconfig.NodeletConfiguration
-	componentconfig.NodeletStorageConfig
 }
 
 // NewNodeletServer will create a new NodeletServer with default values.
 func NewNodeletServer() *NodeletServer {
 	config := componentconfig.NodeletConfiguration{
 		ContentType:  "application/json",
-	}
-	sconfig := componentconfig.NodeletStorageConfig{
 		MinResyncPeriod:  metav1.Duration{Duration: 12 * time.Hour},
-		RegisterStorage:        true,
 	}
+	//
 	componentconfig.SetDefaults_NodeletConfiguration(&config)
 	return &NodeletServer{
 		NodeletFlags: NodeletFlags{
@@ -96,20 +93,16 @@ func NewNodeletServer() *NodeletServer {
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
 		},
 		NodeletConfiguration: config,
-		NodeletStorageConfig: sconfig,
 	}
 }
 
 type nodeletConfiguration componentconfig.NodeletConfiguration
-type nodeletStorageConfig componentconfig.NodeletStorageConfig
 
 // AddFlags adds flags for a specific NodeletServer to the specified FlagSet
 func (s *NodeletServer) AddFlags(fs *pflag.FlagSet) {
 	var kc *nodeletConfiguration = (*nodeletConfiguration)(&s.NodeletConfiguration)
-	var sc *nodeletStorageConfig = (*nodeletStorageConfig)(&s.NodeletStorageConfig)
 	s.NodeletFlags.AddFlags(fs)
 	kc.addFlags(fs)
-	sc.addflags(fs)
 }
 
 // AddFlags adds flags for a specific NodeletFlags to the specified FlagSet
@@ -144,11 +137,6 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 }
 
 // addFlags adds flags for a specific componentconfig.NodeletConfiguration to the specified FlagSet
-func (c *nodeletStorageConfig) addflags(fs *pflag.FlagSet) {
-	fs.BoolVar(&c.RegisterStorage, "register-storage", c.RegisterStorage, "Register the storage connector with the apiserver (defaults to true if --storage-node is true)")
-}
-
-// addFlags adds flags for a specific componentconfig.NodeletConfiguration to the specified FlagSet
 func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
 	// TODO(#34726:1.8.0): Remove the opt-in for failing when swap is enabled.
 	fs.BoolVar(&c.EnableVirtlet, "enable-virtlet", c.EnableVirtlet, "If true the Nodelet will manage virtualmachines (default true).")
@@ -162,7 +150,6 @@ func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
 	fs.BoolVar(&c.EnableServer, "enable-server", c.EnableServer, "Enable the Nodelet's server")
 	fs.Var(componentconfig.IPVar{Val: &c.Address}, "address", "The IP address for the Nodelet to serve on (set to 0.0.0.0 for all interfaces)")
 	fs.Int32Var(&c.Port, "port", c.Port, "The port for the Nodelet to serve on.")
-	fs.Int32Var(&c.ReadOnlyPort, "read-only-port", c.ReadOnlyPort, "The read-only port for the Nodelet to serve on with no authentication/authorization (set to 0 to disable)")
 
 	// Authentication
 	fs.BoolVar(&c.Authentication.Anonymous.Enabled, "anonymous-auth", c.Authentication.Anonymous.Enabled, ""+

@@ -1,6 +1,6 @@
 /* Copyright (c) 2017 The RioCorp. */
 
-package storagepool
+package storlet
 
 import (
 	"fmt"
@@ -24,16 +24,26 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/conversion"
 	utilnet "k8s.io/apimachinery/pkg/util/net"
-	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/events"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/util"
+)
+
+const (
+	LabelHostname          = "rioos.io/hostname"
+	LabelZoneFailureDomain = "failure-domain.beta.rioos.io/zone"
+	LabelZoneRegion        = "failure-domain.beta.rioos.io/region"
+
+	LabelInstanceType = "beta.rioos.io/instance-type"
+
+	LabelOS   = "beta.rioos.io/os"
+	LabelArch = "beta.rioos.io/arch"
 )
 
 var RioApiStorageConnectorID string = ""
 // registerWithApiServer registers the node with the cluster master. It is safe
 // to call multiple times, but not concurrently (sps.registrationCompleted is
 // not locked).
-func (sps *StoragePoolServer) registerWithApiServer() {
+func (sps *StoreletServer) registerWithApiServer() {
 	if sps.registrationCompleted {
 		return
 	}
@@ -75,7 +85,7 @@ func (sps *StoragePoolServer) registerWithApiServer() {
 	}
 }
 
-func (sps *StoragePoolServer) getSupportedPlugins() ([]sv1.StorageType) {
+func (sps *StoreletServer) getSupportedPlugins() ([]sv1.StorageType) {
 	  plugins := []sv1.StorageType{}
 	  supportedplugins := sps.volumePluginMgr.GetStoragePlugins()
 		for _, pluginName := range supportedplugins {
@@ -100,7 +110,7 @@ func (sps *StoragePoolServer) getSupportedPlugins() ([]sv1.StorageType) {
 // persistent volumes for the node.  If a node of the same name exists but has
 // a different externalID value, it attempts to delete that node so that a
 // later attempt can recreate it.
-func (sps *StoragePoolServer) tryRegisterWithApiServer(storage *sv1.Storage) (string, bool) {
+func (sps *StoreletServer) tryRegisterWithApiServer(storage *sv1.Storage) (string, bool) {
 	resp, err := sps.aranClient.StorageV1().Storages().Create(storage)
 	if err == nil {
 		return resp.Id, true
@@ -154,16 +164,16 @@ func (sps *StoragePoolServer) tryRegisterWithApiServer(storage *sv1.Storage) (st
 
 // initialNode constructs the initial v1.Node for this Nodelet, incorporating node
 // labels, information from the cloud provider, and Nodelet configuration.
-func (sps *StoragePoolServer) initialStorage() (*sv1.Storage, error) {
+func (sps *StoreletServer) initialStorage() (*sv1.Storage, error) {
   hostname, _ := os.Hostname()
   sps.hostname = hostname
 	storage := &sv1.Storage{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: string(sps.hostIP),
 			Labels: map[string]string{
-				nodeletapis.LabelHostname: sps.hostname,
-				nodeletapis.LabelOS:       goruntime.GOOS,
-				nodeletapis.LabelArch:     goruntime.GOARCH,
+				LabelHostname: sps.hostname,
+				LabelOS:       goruntime.GOOS,
+				LabelArch:     goruntime.GOARCH,
 			},
 		},
 	}
@@ -220,7 +230,7 @@ func (sps *StoragePoolServer) initialStorage() (*sv1.Storage, error) {
 // syncStorageStatus should be called periodically from a goroutine.
 // It synchronizes node status to master, registering the nodelet first if
 // necessary.
-func (sps *StoragePoolServer) syncStorageStatus() {
+func (sps *StoreletServer) syncStorageStatus() {
 	if sps.aranClient == nil {
 		return
 	}
@@ -234,12 +244,12 @@ func (sps *StoragePoolServer) syncStorageStatus() {
 }
 
 
-func (sps *StoragePoolServer) getNodeStorageServers() {
+func (sps *StoreletServer) getNodeStorageServers() {
 
 }
 
 // updateStorageStatus updates node status to master with retries.
-func (sps *StoragePoolServer) updateStorageStatus() error {
+func (sps *StoreletServer) updateStorageStatus() error {
 	for i := 0; i < statusUpdateRetries; i++ {
 		if err := sps.tryupdateStorageStatus(i); err != nil {
 			glog.Errorf("Error updating node status, will retry: %v", err)
@@ -252,7 +262,7 @@ func (sps *StoragePoolServer) updateStorageStatus() error {
 
 // tryupdateStorageStatus tries to update node status to master. If ReconcileCBR0
 // is set, this function will also confirm that cbr0 is configured correctly.
-func (sps *StoragePoolServer) tryupdateStorageStatus(tryNumber int) error {
+func (sps *StoreletServer) tryupdateStorageStatus(tryNumber int) error {
 	// In large clusters, GET and PUT operations on Node objects coming
 	// from here are the majority of load on apiserver and etcd.
 	// To reduce the load on etcd, we are serving GET operations from
@@ -261,7 +271,7 @@ func (sps *StoragePoolServer) tryupdateStorageStatus(tryNumber int) error {
 	// If it result in a conflict, all retries are served directly from etcd.
 	opts := metav1.GetOptions{}
 	if tryNumber == 0 {
-		util.FromApiserverCache(&opts)
+		// util.FromApiserverCache(&opts)
 	}
 	storage, err := sps.aranClient.StorageV1().Storages().Get(string(sps.hostIP), opts)
 	if err != nil {
@@ -294,7 +304,7 @@ func (sps *StoragePoolServer) tryupdateStorageStatus(tryNumber int) error {
 
 // // recordNodeStatusEvent records an event of the given type with the given
 // // message for the node.
-// func (sps *StoragePoolServer) recordNodeStatusEvent(eventType, event string) {
+// func (sps *StoreletServer) recordNodeStatusEvent(eventType, event string) {
 // 	glog.V(2).Infof("Recording %s event message for node %s", event, sps.hostIP)
 // 	// TODO: This requires a transaction, either both node status is updated
 // 	// and event is recorded or neither should happen, see issue #6055.
@@ -302,7 +312,7 @@ func (sps *StoragePoolServer) tryupdateStorageStatus(tryNumber int) error {
 // }
 
 // Set IP and hostname addresses for the node.
-func (sps *StoragePoolServer) setStorageAddress(storage *sv1.Storage) error {
+func (sps *StoreletServer) setStorageAddress(storage *sv1.Storage) error {
 	if sps.nodeIP != nil {
 		if err := sps.validateNodeIP(); err != nil {
 			return fmt.Errorf("failed to validate nodeIP: %v", err)
@@ -348,11 +358,11 @@ func (sps *StoragePoolServer) setStorageAddress(storage *sv1.Storage) error {
 }
 
 // Set status for the node.
-func (sps *StoragePoolServer) setStorageStatusInfo(storage *sv1.Storage) {
+func (sps *StoreletServer) setStorageStatusInfo(storage *sv1.Storage) {
 	sps.setStorageStatusMachineInfo(storage)
 }
 
-func (sps *StoragePoolServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
+func (sps *StoreletServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
    sout, _ := diskInfo()
 	 glog.V(4).Infof("*************setStorage StatusMachineInfo***************  %s",sout)
 	 disks := parselsblk(strings.Split(sout,"\n"))
@@ -438,7 +448,7 @@ func parselsblk(lines []string) []sv1.Disk {
 
 // defaultNodeStatusFuncs is a factory that generates the default set of
 // setStorageStatus funcs
-func (sps *StoragePoolServer) defaultStorageStatusFuncs() []func(*sv1.Storage) error {
+func (sps *StoreletServer) defaultStorageStatusFuncs() []func(*sv1.Storage) error {
 	// initial set of node status update handlers, can be modified by Option's
 	withoutError := func(f func(*sv1.Storage)) func(*sv1.Storage) error {
 		return func(n *sv1.Storage) error {
@@ -458,7 +468,7 @@ func (sps *StoragePoolServer) defaultStorageStatusFuncs() []func(*sv1.Storage) e
 }
 
 // // have to find based on which storage server packages installed in that storage node
-// func (sps *StoragePoolServer) getStorageTypes() []sv1.StorageType {
+// func (sps *StoreletServer) getStorageTypes() []sv1.StorageType {
 // 	types := make([]sv1.StorageType, 0)
 // 	types = append(types, sv1.StorageNFS)
 // 	return types
@@ -468,7 +478,7 @@ func (sps *StoragePoolServer) defaultStorageStatusFuncs() []func(*sv1.Storage) e
 // any fields that are currently set.
 // TODO(madhusudancs): Simplify the logic for setting node conditions and
 // refactor the node status condition code out to a different file.
-func (sps *StoragePoolServer) setStorageStatus(node *sv1.Storage) {
+func (sps *StoreletServer) setStorageStatus(node *sv1.Storage) {
 	for _, f := range sps.setStorageStatusFuncs {
 		if err := f(node); err != nil {
 			glog.Warningf("Failed to set some storage connector status fields: %s", err)
@@ -479,7 +489,7 @@ func (sps *StoragePoolServer) setStorageStatus(node *sv1.Storage) {
 
 
 // Validate given node IP belongs to the current host
-func (sps *StoragePoolServer) validateNodeIP() error {
+func (sps *StoreletServer) validateNodeIP() error {
 	if sps.nodeIP == nil {
 		return nil
 	}
@@ -513,7 +523,7 @@ func (sps *StoragePoolServer) validateNodeIP() error {
 
 
 // Set Ready condition for the node.
-func (sps *StoragePoolServer) setStorageReadyCondition(storage *sv1.Storage) {
+func (sps *StoreletServer) setStorageReadyCondition(storage *sv1.Storage) {
 	// NOTE(aaronlevy): NodeReady condition needs to be the last in the list of node conditions.
 	// This is due to an issue with version skewed nodelet and master components.
 	// ref: https://github.com/rioos/rioos/issues/16961
@@ -522,8 +532,8 @@ func (sps *StoragePoolServer) setStorageReadyCondition(storage *sv1.Storage) {
   newNodeReadyCondition := sv1.Condition{
     ConditionType:              sv1.StorageReady,
     Status:            sv1.ConditionTrue,
-    Reason:            "NodeletReady",
-    Message:           "nodelet is posting ready status",
+    Reason:            "StorletReady",
+    Message:           "storlet is posting ready status",
     LastProbeTime:  currentTime.String(),
   }
   storage.Status.Conditions = append(storage.Status.Conditions, newNodeReadyCondition)

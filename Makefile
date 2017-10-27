@@ -55,7 +55,7 @@ all: check-path _out_dir _go_clean build
 
 # build: check-path get _go_test _rio_beedi _rio_magudi _rio_scheduler
 
-build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_prometheus # _rio_beedi
+build: check-path  _out_dir _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_prometheus _rio_storlet # _rio_beedi
 
 clean: _go_clean _out_dir_clean
 
@@ -70,6 +70,8 @@ executer: _go_clean _rio_beedi
 gulp: _go_clean _rio_gulpd
 
 prometheus: _go_clean _rio_prometheus
+
+storlet: _go_clean _rio_storlet
 
 # It does not support GOPATH with multiple paths.
 check-path:
@@ -147,24 +149,32 @@ _rio_gulpd:
 	rm -f _outputs/rioos-gulpd
 	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-gulpd ./cmd/rio-gulpd
 
+_rio_storlet:
+	rm -f _outputs/rioos-storlet
+	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-storlet ./cmd/rio-storlet
+
+
 _rio_beedi_start:
-	./_outputs/rioos-executor -h
+	./exec/start.sh executor
 
 _rio_magudi_start:
-	./_outputs/rioos-controller-manager -h
+	./exec/start.sh controller-manager
 
 _rio_scheduler_start:
-	./_outputs/rioos-scheduler -h
+	./exec/start.sh scheduler
 
 _rio_nodelet_start:
-	./_outputs/rioos-nodelet -h
+	./exec/start.sh nodelet
 
 _rio_gulpd_start:
-	./_outputs/rioos-gulpd -h
+	./exec/start.sh gulpd
+
+_rio_storlet_start:
+	./exec/start.sh storlet
 
 #test: _go_test _out_dir_clean _out_dir _rio_beedi _rio_magudi _rio_scheduler _rio_beedi_start _rio_magudi_start _rio_scheduler_start
 
-test: _go_test _out_dir_clean _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_prometheus _rio_magudi_start _rio_scheduler_start _rio_nodelet_start _rio_gulpd_start
+test: _go_test _out_dir_clean _rio_magudi _rio_scheduler _rio_nodelet _rio_gulpd _rio_prometheus #  _rio_storlet  _rio_magudi_start _rio_scheduler_start _rio_nodelet_start _rio_gulpd_start
 
 testb: _go_test _out_dir _rio_beedi _rio_beedi_start
 
@@ -175,6 +185,8 @@ tests: _go_test _out_dir _rio_scheduler _rio_scheduler_start
 testn: _go_test _out_dir _rio_nodelet _rio_nodelet_start
 
 testp: _out_dir _rio_prometheus
+
+testsl: _go_test _out_dir _rio_storlet
 
 
 _install_deadcode: git

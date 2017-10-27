@@ -59,7 +59,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
@@ -67,6 +66,7 @@ import (
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/util/flock"
@@ -282,24 +282,17 @@ func Run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
 		return fmt.Errorf("failed to initialize storage context : %v", err)
 	}
 
-  var stop <-chan struct{} = nil
-	if s.EnableStorelet {
-		err = ctx.runStorelet(stop)
-		if err != nil {
-			glog.V(4).Infof("failed to start storage server controller %v",err)
-			return err
-		}
-	} else {
-		if err := runNodelet(s, nodeDeps); err != nil {
-			return fmt.Errorf("failed to run Nodelet: %v", err)
-		}
-		if err := ctx.runDatacenterController(stop); err != nil {
-			glog.V(4).Infof("failed to start datacenter node storage manager %v",err)
-			return err
-		}
+	var stop <-chan struct{} = nil
+
+	if err := runNodelet(s, nodeDeps); err != nil {
+		return fmt.Errorf("failed to run Nodelet: %v", err)
+	}
+	if err := ctx.runDatacenterController(stop); err != nil {
+		glog.V(4).Infof("failed to start datacenter node storage manager %v", err)
+		return err
 	}
 
-  ctx.informerFactory.Start(stop)
+	ctx.informerFactory.Start(stop)
 	time.Sleep(wait.Jitter(5*time.Second, 1))
 	return nil
 }
@@ -847,11 +840,10 @@ func CreateAPIServerClientConfig(s *options.NodeletServer) (*restclient.Config, 
 	}
 
 	clientConfig.ContentType = s.ContentType
-	// Override rioconfig qps/burst settings from flags
-	clientConfig.QPS = float32(s.RioosAPIQPS)
-	clientConfig.Burst = int(s.RioosAPIBurst)
+	// // Override rioconfig qps/burst settings from flags
+	// clientConfig.QPS = float32(s.RioosAPIQPS)
+	// clientConfig.Burst = int(s.RioosAPIBurst)
 
-	addChaosToClientConfig(s, clientConfig)
 	return clientConfig, nil
 }
 
