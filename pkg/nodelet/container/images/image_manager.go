@@ -24,8 +24,7 @@ import (
 	"k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/flowcontrol"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	// riopodcontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/util/parsers"
 )
@@ -33,7 +32,7 @@ import (
 // imageManager provides the functionalities for image pulling.
 type imageManager struct {
 	recorder     record.EventRecorder
-	imageService riocontainer.ImageService
+	imageService rioruntime.ImageService
 	backOff      *flowcontrol.Backoff
 	// It will check the presence of the image, and report the 'image pulling', image pulled' events correspondingly.
 	puller imagePuller
@@ -41,7 +40,7 @@ type imageManager struct {
 
 var _ ImageManager = &imageManager{}
 
-func NewImageManager(recorder record.EventRecorder, imageService riocontainer.ImageService, imageBackOff *flowcontrol.Backoff, serialized bool, qps float32, burst int) ImageManager {
+func NewImageManager(recorder record.EventRecorder, imageService rioruntime.ImageService, imageBackOff *flowcontrol.Backoff, serialized bool, qps float32, burst int) ImageManager {
 	imageService = throttleImagePulling(imageService, qps, burst)
 
 	var puller imagePuller
@@ -86,7 +85,7 @@ func (m *imageManager) logIt(ref *v1.ObjectReference, eventtype, event, prefix, 
 // (imageRef, error message, error).
 func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Container, pullSecrets []v1.Secret) (string, string, error) {
 	logPrefix := fmt.Sprintf("%s/%s", assembly.Name, container.Image)
-	ref, err := riocontainer.GenerateContainerRef(assembly, container)
+	ref, err := rioruntime.GenerateContainerRef(assembly, container)
 	if err != nil {
 		glog.Errorf("Couldn't make a ref to assembly %v, container %v: '%v'", assembly.Name, container.Name, err)
 	}
@@ -99,7 +98,7 @@ func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Co
 		return "", msg, ErrInvalidImageName
 	}
 
-	spec := riocontainer.ImageSpec{Image: image}
+	spec := rioruntime.ImageSpec{Image: image}
 	imageRef, err := m.imageService.GetImageRef(spec)
 	if err != nil {
 		msg := fmt.Sprintf("Failed to inspect image %q: %v", container.Image, err)

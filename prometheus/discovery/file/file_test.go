@@ -27,16 +27,16 @@ import (
 	"gitlab.com/rioos/beedi/prometheus/config"
 )
 
-func TestFileSD(t *testing.T) {
-	defer os.Remove("fixtures/_test_valid.yml")
-	defer os.Remove("fixtures/_test_valid.json")
-	defer os.Remove("fixtures/_test_invalid_nil.json")
-	defer os.Remove("fixtures/_test_invalid_nil.yml")
-	testFileSD(t, "valid", ".yml", true)
-	testFileSD(t, "valid", ".json", true)
-	testFileSD(t, "invalid_nil", ".json", false)
-	testFileSD(t, "invalid_nil", ".yml", false)
-}
+// func TestFileSD(t *testing.T) {
+// 	defer os.Remove("fixtures/_test_valid.yml")
+// 	defer os.Remove("fixtures/_test_valid.json")
+// 	defer os.Remove("fixtures/_test_invalid_nil.json")
+// 	defer os.Remove("fixtures/_test_invalid_nil.yml")
+// 	testFileSD(t, "valid", ".yml", true)
+// 	testFileSD(t, "valid", ".json", true)
+// 	testFileSD(t, "invalid_nil", ".json", false)
+// 	testFileSD(t, "invalid_nil", ".yml", false)
+// }
 
 func testFileSD(t *testing.T, prefix, ext string, expect bool) {
 	// As interval refreshing is more of a fallback, we only want to test

@@ -52,8 +52,7 @@ import (
 	"k8s.io/client-go/tools/remotecommand"
 	"k8s.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riopodcontainer "gitlab.com/rioos/beedi/pkg/nodelet/container/container"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
@@ -160,15 +159,15 @@ type Runtime struct {
 	// TODO(yifan): Refactor this to be generic keyring.
 	dockerKeyring credentialprovider.DockerKeyring
 
-	containerRefManager *riocontainer.RefManager
+	containerRefManager *rioruntime.RefManager
 	podGetter           podGetter
-	runtimeHelper       riocontainer.RuntimeHelper
+	runtimeHelper       rioruntime.RuntimeHelper
 	recorder            record.EventRecorder
 	livenessManager     proberesults.Manager
 	imagePuller         images.ImageManager
-	runner              riocontainer.HandlerRunner
+	runner              rioruntime.HandlerRunner
 	execer              utilexec.Interface
-	os                  riocontainer.OSInterface
+	os                  rioruntime.OSInterface
 
 	// Network plugin manager.
 	network *network.PluginManager
@@ -196,11 +195,11 @@ type podServiceDirective struct {
 	name             string
 	namespace        string
 	hostNetwork      bool
-	networkNamespace riocontainer.ContainerID
+	networkNamespace rioruntime.ContainerID
 }
 
-var _ riocontainer.Runtime = &Runtime{}
-var _ riocontainer.DirectStreamingRuntime = &Runtime{}
+var _ rioruntime.Runtime = &Runtime{}
+var _ rioruntime.DirectStreamingRuntime = &Runtime{}
 
 // TODO(yifan): This duplicates the podGetter in dockertools.
 type podGetter interface {
@@ -217,7 +216,7 @@ type cliInterface interface {
 // unitServiceGetter wrapps the systemd open files for testing purpose
 type unitServiceGetter interface {
 	getRioosDirective(string) (podServiceDirective, error)
-	getNetworkNamespace(riotypes.UID, *rktapi.Pod) (riocontainer.ContainerID, error)
+	getNetworkNamespace(riotypes.UID, *rktapi.Pod) (rioruntime.ContainerID, error)
 }
 
 // New creates the rkt container runtime which implements the container runtime interface.
@@ -226,16 +225,16 @@ type unitServiceGetter interface {
 func New(
 	apiEndpoint string,
 	config *Config,
-	runtimeHelper riocontainer.RuntimeHelper,
+	runtimeHelper rioruntime.RuntimeHelper,
 	recorder record.EventRecorder,
-	containerRefManager *riocontainer.RefManager,
+	containerRefManager *rioruntime.RefManager,
 	podGetter podGetter,
 	livenessManager proberesults.Manager,
 	httpClient types.HttpGetter,
 	networkPlugin network.NetworkPlugin,
 	hairpinMode bool,
 	execer utilexec.Interface,
-	os riocontainer.OSInterface,
+	os rioruntime.OSInterface,
 	imageBackOff *flowcontrol.Backoff,
 	serializeImagePulls bool,
 	imagePullQPS float32,
@@ -279,7 +278,7 @@ func New(
 	}
 
 	rkt := &Runtime{
-		os:                  riocontainer.RealOS{},
+		os:                  rioruntime.RealOS{},
 		systemd:             systemd,
 		apisvcConn:          apisvcConn,
 		apisvc:              rktapi.NewPublicAPIClient(apisvcConn),
@@ -302,7 +301,7 @@ func New(
 		return nil, fmt.Errorf("rkt: cannot get config from rkt api service: %v", err)
 	}
 
-	cmdRunner := riocontainer.DirectStreamingRunner(rkt)
+	cmdRunner := rioruntime.DirectStreamingRunner(rkt)
 	rkt.runner = lifecycle.NewHandlerRunner(httpClient, cmdRunner, rkt)
 
 	rkt.imagePuller = images.NewImageManager(recorder, rkt, imageBackOff, serializeImagePulls, imagePullQPS, imagePullBurst)
@@ -372,7 +371,7 @@ func setIsolators(app *appctypes.App, c *v1.Container, ctx *v1.SecurityContext) 
 		var addCaps, dropCaps []string
 
 		if ctx.Capabilities != nil {
-			addCaps, dropCaps = riocontainer.MakeCapabilities(ctx.Capabilities.Add, ctx.Capabilities.Drop)
+			addCaps, dropCaps = rioruntime.MakeCapabilities(ctx.Capabilities.Add, ctx.Capabilities.Drop)
 		}
 		if ctx.Privileged != nil && *ctx.Privileged {
 			addCaps, dropCaps = allCapabilities(), []string{}
@@ -476,7 +475,7 @@ func mergeIsolators(app *appctypes.App, isolators []appctypes.Isolator) {
 // mergeEnv merges the optEnv with the image's environments.
 // The environments defined in the image will be overridden by
 // the ones with the same name in optEnv.
-func mergeEnv(app *appctypes.App, optEnv []riocontainer.EnvVar) {
+func mergeEnv(app *appctypes.App, optEnv []rioruntime.EnvVar) {
 	envMap := make(map[string]string)
 	for _, e := range app.Environment {
 		envMap[e.Name] = e.Value
@@ -558,7 +557,7 @@ func setSupplementalGIDs(app *appctypes.App, podCtx *v1.PodSecurityContext, supp
 
 // setApp merges the container spec with the image's manifest.
 func setApp(imgManifest *appcschema.ImageManifest, c *v1.Container,
-	mountPoints []appctypes.MountPoint, containerPorts []appctypes.Port, envs []riocontainer.EnvVar,
+	mountPoints []appctypes.MountPoint, containerPorts []appctypes.Port, envs []rioruntime.EnvVar,
 	ctx *v1.SecurityContext, podCtx *v1.PodSecurityContext, supplementalGids []int64) error {
 
 	app := imgManifest.App
@@ -579,7 +578,7 @@ func setApp(imgManifest *appcschema.ImageManifest, c *v1.Container,
 			return fmt.Errorf("cannot unmarshal CMD %q: %v", ag, err)
 		}
 	}
-	userCommand, userArgs := riocontainer.ExpandContainerCommandAndArgs(c, envs)
+	userCommand, userArgs := rioruntime.ExpandContainerCommandAndArgs(c, envs)
 
 	if len(userCommand) > 0 {
 		command = userCommand
@@ -698,7 +697,7 @@ func copyfile(src, dst string) error {
 }
 
 // TODO(yifan): Can make rkt handle this when '--net=host'. See https://github.com/coreos/rkt/issues/2430.
-func makeHostNetworkMount(opts *riocontainer.RunContainerOptions) (*riocontainer.Mount, *riocontainer.Mount, error) {
+func makeHostNetworkMount(opts *rioruntime.RunContainerOptions) (*rioruntime.Mount, *rioruntime.Mount, error) {
 	mountHosts, mountResolvConf := true, true
 	for _, mnt := range opts.Mounts {
 		switch mnt.ContainerPath {
@@ -709,13 +708,13 @@ func makeHostNetworkMount(opts *riocontainer.RunContainerOptions) (*riocontainer
 		}
 	}
 
-	var hostsMount, resolvMount riocontainer.Mount
+	var hostsMount, resolvMount rioruntime.Mount
 	if mountHosts {
 		hostsPath := filepath.Join(opts.PodContainerDir, "etc-hosts")
 		if err := copyfile(etcHostsPath, hostsPath); err != nil {
 			return nil, nil, err
 		}
-		hostsMount = riocontainer.Mount{
+		hostsMount = rioruntime.Mount{
 			Name:          "rioos-hostnetwork-hosts-conf",
 			ContainerPath: etcHostsPath,
 			HostPath:      hostsPath,
@@ -728,7 +727,7 @@ func makeHostNetworkMount(opts *riocontainer.RunContainerOptions) (*riocontainer
 		if err := copyfile(etcResolvConfPath, resolvPath); err != nil {
 			return nil, nil, err
 		}
-		resolvMount = riocontainer.Mount{
+		resolvMount = rioruntime.Mount{
 			Name:          "rioos-hostnetwork-resolv-conf",
 			ContainerPath: etcResolvConfPath,
 			HostPath:      resolvPath,
@@ -766,7 +765,7 @@ func (r *Runtime) podFinishedAt(podUID riotypes.UID, rktUID string) time.Time {
 	return stat.ModTime()
 }
 
-func (r *Runtime) makeContainerLogMount(opts *riocontainer.RunContainerOptions, container *v1.Container) (*riocontainer.Mount, error) {
+func (r *Runtime) makeContainerLogMount(opts *rioruntime.RunContainerOptions, container *v1.Container) (*rioruntime.Mount, error) {
 	if opts.PodContainerDir == "" || container.TerminationMessagePath == "" {
 		return nil, nil
 	}
@@ -787,7 +786,7 @@ func (r *Runtime) makeContainerLogMount(opts *riocontainer.RunContainerOptions, 
 		return nil, err
 	}
 
-	mnt := riocontainer.Mount{
+	mnt := rioruntime.Mount{
 		// Use a random name for the termination message mount, so that
 		// when a container restarts, it will not overwrite the old termination
 		// message.
@@ -805,7 +804,7 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 	var annotations appctypes.Annotations = []appctypes.Annotation{
 		{
 			Name:  *appctypes.MustACIdentifier(k8sRktContainerHashAnno),
-			Value: strconv.FormatUint(riocontainer.HashContainerLegacy(&c), 10),
+			Value: strconv.FormatUint(rioruntime.HashContainerLegacy(&c), 10),
 		},
 		{
 			Name:  *appctypes.MustACIdentifier(types.RioosContainerNameLabel),
@@ -854,7 +853,7 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 
 	// If run in 'hostnetwork' mode, then copy the host's /etc/resolv.conf and /etc/hosts,
 	// and add mounts.
-	if riocontainer.IsHostNetworkPod(pod) {
+	if rioruntime.IsHostNetworkPod(pod) {
 		hostsMount, resolvMount, err := makeHostNetworkMount(opts)
 		if err != nil {
 			return err
@@ -945,19 +944,19 @@ func newUnitOption(section, name, value string) *unit.UnitOption {
 }
 
 // apiPodToruntimePod converts an v1.Pod to nodelet/container.Pod.
-func apiPodToruntimePod(uuid string, pod *v1.Pod) *riocontainer.Pod {
-	p := &riocontainer.Pod{
+func apiPodToruntimePod(uuid string, pod *v1.Pod) *rioruntime.Pod {
+	p := &rioruntime.Pod{
 		ID:        pod.UID,
 		Name:      pod.Name,
 		Namespace: pod.Namespace,
 	}
 	for i := range pod.Spec.Containers {
 		c := &pod.Spec.Containers[i]
-		p.Containers = append(p.Containers, &riocontainer.Container{
+		p.Containers = append(p.Containers, &rioruntime.Container{
 			ID:    buildContainerID(&containerID{uuid, c.Name}),
 			Name:  c.Name,
 			Image: c.Image,
-			Hash:  riocontainer.HashContainerLegacy(c),
+			Hash:  rioruntime.HashContainerLegacy(c),
 		})
 	}
 	return p
@@ -972,14 +971,14 @@ func serviceFilePath(serviceName string) string {
 // The pod does not run in host network. And
 // The pod runs inside a netns created outside of rkt.
 func (r *Runtime) shouldCreateNetns(pod *v1.Pod) bool {
-	return !riocontainer.IsHostNetworkPod(pod) && r.network.PluginName() != network.DefaultPluginName
+	return !rioruntime.IsHostNetworkPod(pod) && r.network.PluginName() != network.DefaultPluginName
 }
 
 // usesRktHostNetwork returns true if:
 // The pod runs in the host network. Or
 // The pod runs inside a netns created outside of rkt.
 func (r *Runtime) usesRktHostNetwork(pod *v1.Pod) bool {
-	return riocontainer.IsHostNetworkPod(pod) || r.shouldCreateNetns(pod)
+	return rioruntime.IsHostNetworkPod(pod) || r.shouldCreateNetns(pod)
 }
 
 // generateRunCommand crafts a 'rkt run-prepared' command with necessary parameters.
@@ -1027,7 +1026,7 @@ func (r *Runtime) generateRunCommand(pod *v1.Pod, uuid, networkNamespaceID strin
 		runPrepared = append(runPrepared, fmt.Sprintf("--net=%s", defaultNetworkName))
 	}
 
-	if riocontainer.IsHostNetworkPod(pod) {
+	if rioruntime.IsHostNetworkPod(pod) {
 		// TODO(yifan): Let runtimeHelper.GeneratePodHostNameAndDomain() to handle this.
 		hostname, err = r.os.Hostname()
 		if err != nil {
@@ -1072,7 +1071,7 @@ func (r *Runtime) generateRunCommand(pod *v1.Pod, uuid, networkNamespaceID strin
 	return strings.Join(runPrepared, " "), nil
 }
 
-func (r *Runtime) cleanupPodNetwork(pod *v1.Pod, networkNamespace riocontainer.ContainerID) error {
+func (r *Runtime) cleanupPodNetwork(pod *v1.Pod, networkNamespace rioruntime.ContainerID) error {
 	// No-op if the pod is not running in a created netns.
 	if !r.shouldCreateNetns(pod) {
 		return nil
@@ -1176,7 +1175,7 @@ func setupSystemdCustomFields(annotations map[string]string, unitOptionArray []*
 //
 // On success, it will return a string that represents name of the unit file
 // and the runtime pod.
-func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret, networkNamespaceID string) (string, *riocontainer.Pod, error) {
+func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret, networkNamespaceID string) (string, *rioruntime.Pod, error) {
 	// Generate the appc pod manifest from the k8s pod spec.
 	manifest, err := r.makePodManifest(pod, podIP, pullSecrets)
 	if err != nil {
@@ -1228,7 +1227,7 @@ func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret,
 	// TODO per container finishedAt, not just per pod
 	markPodFinished := podFinishedMarkCommand(r.touchPath, r.runtimeHelper.GetPodDir(pod.UID), uuid)
 
-	hostNetwork := riocontainer.IsHostNetworkPod(pod)
+	hostNetwork := rioruntime.IsHostNetworkPod(pod)
 	units := []*unit.UnitOption{
 		newUnitOption("Service", "ExecStart", runPrepared),
 		newUnitOption("Service", "ExecStopPost", markPodFinished),
@@ -1277,7 +1276,7 @@ func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret,
 
 // generateEvents is a helper function that generates some container
 // life cycle events for containers in a pod.
-func (r *Runtime) generateEvents(runtimePod *riocontainer.Pod, reason string, failure error) {
+func (r *Runtime) generateEvents(runtimePod *rioruntime.Pod, reason string, failure error) {
 	// Set up container references.
 	for _, c := range runtimePod.Containers {
 		containerID := c.ID
@@ -1313,8 +1312,8 @@ func (r *Runtime) generateEvents(runtimePod *riocontainer.Pod, reason string, fa
 
 // Generate a Network Namespace based on a New UUID
 // to run the Pod and all of its containers inside a dedicated unique namespace
-func generateNetworkNamespaceUUID() riocontainer.ContainerID {
-	return riocontainer.ContainerID{ID: fmt.Sprintf("%s%s", rioosUnitPrefix, uuid.NewUUID())}
+func generateNetworkNamespaceUUID() rioruntime.ContainerID {
+	return rioruntime.ContainerID{ID: fmt.Sprintf("%s%s", rioosUnitPrefix, uuid.NewUUID())}
 }
 
 func netnsPathFromName(netnsName string) string {
@@ -1327,10 +1326,10 @@ func netnsPathFromName(netnsName string) string {
 // one occurred.
 //
 // If the pod is running in host network or is running using the no-op plugin, then nothing will be done.
-func (r *Runtime) setupPodNetwork(pod *v1.Pod) (riocontainer.ContainerID, string, error) {
+func (r *Runtime) setupPodNetwork(pod *v1.Pod) (rioruntime.ContainerID, string, error) {
 	glog.V(3).Infof("Calling network plugin %s to set up pod for %s", r.network.PluginName(), format.Pod(pod))
 
-	var networkNamespace riocontainer.ContainerID
+	var networkNamespace rioruntime.ContainerID
 
 	// No-op if the pod is not running in a created netns.
 	if !r.shouldCreateNetns(pod) {
@@ -1388,7 +1387,7 @@ func (r *Runtime) RunPod(pod *v1.Pod, pullSecrets []v1.Secret) error {
 	glog.V(4).Infof("Rkt starts to run pod: name %q.", format.Pod(pod))
 
 	var err error
-	var networkNamespace riocontainer.ContainerID
+	var networkNamespace rioruntime.ContainerID
 	var podIP string
 
 	err = createHostPathVolumes(pod)
@@ -1407,19 +1406,20 @@ func (r *Runtime) RunPod(pod *v1.Pod, pullSecrets []v1.Secret) error {
 	// Set container references and generate events.
 	// If preparedPod fails, then send out 'failed' events for each container.
 	// Otherwise, store the container references so we can use them later to send events.
-	for i, c := range pod.Spec.Containers {
-		ref, err := riopodcontainer.GenerateContainerRef(pod, &c)
-		if err != nil {
-			glog.Errorf("Couldn't make a ref to pod %q, container %v: '%v'", format.Pod(pod), c.Name, err)
-			continue
-		}
-		if prepareErr != nil {
-			r.recorder.Eventf(ref, v1.EventTypeWarning, events.FailedToCreateContainer, "Failed to create rkt container with error: %v", prepareErr)
-			continue
-		}
-		containerID := runtimePod.Containers[i].ID
-		r.containerRefManager.SetRef(containerID, ref)
-	}
+	/** RioOS  have change as assembly **/
+	// for i, c := range pod.Spec.Containers {
+	// 	ref, err := riopodcontainer.GenerateContainerRef(pod, &c)
+	// 	if err != nil {
+	// 		glog.Errorf("Couldn't make a ref to pod %q, container %v: '%v'", format.Pod(pod), c.Name, err)
+	// 		continue
+	// 	}
+	// 	if prepareErr != nil {
+	// 		r.recorder.Eventf(ref, v1.EventTypeWarning, events.FailedToCreateContainer, "Failed to create rkt container with error: %v", prepareErr)
+	// 		continue
+	// 	}
+	// 	containerID := runtimePod.Containers[i].ID
+	// 	r.containerRefManager.SetRef(containerID, ref)
+	// }
 
 	if prepareErr != nil {
 		r.cleanupPodNetwork(pod, networkNamespace)
@@ -1461,7 +1461,7 @@ func (r *Runtime) RunPod(pod *v1.Pod, pullSecrets []v1.Secret) error {
 	return nil
 }
 
-func (r *Runtime) runPreStopHook(containerID riocontainer.ContainerID, pod *v1.Pod, container *v1.Container) error {
+func (r *Runtime) runPreStopHook(containerID rioruntime.ContainerID, pod *v1.Pod, container *v1.Container) error {
 	glog.V(4).Infof("rkt: Running pre-stop hook for container %q of pod %q", container.Name, format.Pod(pod))
 	msg, err := r.runner.Run(containerID, &v1.Assembly{}, container, container.Lifecycle.PreStop)
 	if err != nil {
@@ -1475,7 +1475,7 @@ func (r *Runtime) runPreStopHook(containerID riocontainer.ContainerID, pod *v1.P
 	return err
 }
 
-func (r *Runtime) runPostStartHook(containerID riocontainer.ContainerID, pod *v1.Pod, container *v1.Container) error {
+func (r *Runtime) runPostStartHook(containerID rioruntime.ContainerID, pod *v1.Pod, container *v1.Container) error {
 	glog.V(4).Infof("rkt: Running post-start hook for container %q of pod %q", container.Name, format.Pod(pod))
 	cid, err := parseContainerID(containerID)
 	if err != nil {
@@ -1524,7 +1524,7 @@ const (
 	lifecyclePreStopHook   lifecycleHookType = "pre-stop"
 )
 
-func (r *Runtime) runLifecycleHooks(pod *v1.Pod, runtimePod *riocontainer.Pod, typ lifecycleHookType) error {
+func (r *Runtime) runLifecycleHooks(pod *v1.Pod, runtimePod *rioruntime.Pod, typ lifecycleHookType) error {
 	var wg sync.WaitGroup
 	var errlist []error
 	errCh := make(chan error, len(pod.Spec.Containers))
@@ -1532,7 +1532,7 @@ func (r *Runtime) runLifecycleHooks(pod *v1.Pod, runtimePod *riocontainer.Pod, t
 	wg.Add(len(pod.Spec.Containers))
 
 	for i, c := range pod.Spec.Containers {
-		var hookFunc func(riocontainer.ContainerID, *v1.Pod, *v1.Container) error
+		var hookFunc func(rioruntime.ContainerID, *v1.Pod, *v1.Container) error
 
 		switch typ {
 		case lifecyclePostStartHook:
@@ -1581,8 +1581,8 @@ func (r *Runtime) runLifecycleHooks(pod *v1.Pod, runtimePod *riocontainer.Pod, t
 	return errors.NewAggregate(errlist)
 }
 
-// convertRktPod will convert a rktapi.Pod to a riocontainer.Pod
-func (r *Runtime) convertRktPod(rktpod *rktapi.Pod) (*riocontainer.Pod, error) {
+// convertRktPod will convert a rktapi.Pod to a rioruntime.Pod
+func (r *Runtime) convertRktPod(rktpod *rktapi.Pod) (*rioruntime.Pod, error) {
 	manifest := &appcschema.PodManifest{}
 	err := json.Unmarshal(rktpod.Manifest, manifest)
 	if err != nil {
@@ -1602,7 +1602,7 @@ func (r *Runtime) convertRktPod(rktpod *rktapi.Pod) (*riocontainer.Pod, error) {
 		return nil, fmt.Errorf("pod is missing annotation %s", types.RioosPodNamespaceLabel)
 	}
 
-	riopod := &riocontainer.Pod{
+	riopod := &rioruntime.Pod{
 		ID:        riotypes.UID(podUID),
 		Name:      podName,
 		Namespace: podNamespace,
@@ -1620,7 +1620,7 @@ func (r *Runtime) convertRktPod(rktpod *rktapi.Pod) (*riocontainer.Pod, error) {
 			return nil, fmt.Errorf("couldn't parse container's hash %q: %v", hashStr, err)
 		}
 
-		riopod.Containers = append(riopod.Containers, &riocontainer.Container{
+		riopod.Containers = append(riopod.Containers, &rioruntime.Container{
 			ID:   buildContainerID(&containerID{rktpod.Id, app.Name}),
 			Name: app.Name,
 			// By default, the version returned by rkt API service will be "latest" if not specified.
@@ -1638,7 +1638,7 @@ func (r *Runtime) convertRktPod(rktpod *rktapi.Pod) (*riocontainer.Pod, error) {
 // Then it will use the result to construct a list of container runtime pods.
 // If all is false, then only running pods will be returned, otherwise all pods will be
 // returned.
-func (r *Runtime) GetPods(all bool) ([]*riocontainer.Pod, error) {
+func (r *Runtime) GetPods(all bool) ([]*rioruntime.Pod, error) {
 	glog.V(4).Infof("Rkt getting pods")
 
 	listReq := &rktapi.ListPodsRequest{
@@ -1664,7 +1664,7 @@ func (r *Runtime) GetPods(all bool) ([]*riocontainer.Pod, error) {
 		return nil, fmt.Errorf("couldn't list pods: %v", err)
 	}
 
-	pods := make(map[riotypes.UID]*riocontainer.Pod)
+	pods := make(map[riotypes.UID]*rioruntime.Pod)
 	var podIDs []riotypes.UID
 	for _, pod := range listResp.Pods {
 		pod, err := r.convertRktPod(pod)
@@ -1685,7 +1685,7 @@ func (r *Runtime) GetPods(all bool) ([]*riocontainer.Pod, error) {
 	}
 
 	// Convert map to list, using the consistent order from the podIDs array.
-	var result []*riocontainer.Pod
+	var result []*rioruntime.Pod
 	for _, id := range podIDs {
 		result = append(result, pods[id])
 	}
@@ -1707,7 +1707,7 @@ func getPodTerminationGracePeriodInSecond(pod *v1.Pod) int64 {
 	return gracePeriod
 }
 
-func (r *Runtime) waitPreStopHooks(pod *v1.Pod, runningPod *riocontainer.Pod) {
+func (r *Runtime) waitPreStopHooks(pod *v1.Pod, runningPod *rioruntime.Pod) {
 	gracePeriod := getPodTerminationGracePeriodInSecond(pod)
 
 	done := make(chan struct{})
@@ -1727,7 +1727,7 @@ func (r *Runtime) waitPreStopHooks(pod *v1.Pod, runningPod *riocontainer.Pod) {
 
 // KillPod invokes 'systemctl kill' to kill the unit that runs the pod.
 // TODO: add support for gracePeriodOverride which is used in eviction scenarios
-func (r *Runtime) KillPod(pod *v1.Pod, runningPod riocontainer.Pod, gracePeriodOverride *int64) error {
+func (r *Runtime) KillPod(pod *v1.Pod, runningPod rioruntime.Pod, gracePeriodOverride *int64) error {
 	glog.V(4).Infof("Rkt is killing pod: name %q.", runningPod.Name)
 
 	if len(runningPod.Containers) == 0 {
@@ -1780,29 +1780,29 @@ func (r *Runtime) Type() string {
 	return RktType
 }
 
-func (r *Runtime) Version() (riocontainer.Version, error) {
+func (r *Runtime) Version() (rioruntime.Version, error) {
 	r.versions.RLock()
 	defer r.versions.RUnlock()
 	return r.versions.binVersion, nil
 }
 
-func (r *Runtime) APIVersion() (riocontainer.Version, error) {
+func (r *Runtime) APIVersion() (rioruntime.Version, error) {
 	r.versions.RLock()
 	defer r.versions.RUnlock()
 	return r.versions.api_version, nil
 }
 
 // Status returns error if rkt is unhealthy, nil otherwise.
-func (r *Runtime) Status() (*riocontainer.RuntimeStatus, error) {
+func (r *Runtime) Status() (*rioruntime.RuntimeStatus, error) {
 	return nil, r.checkVersion(minimumRktBinVersion, minimumRktApiVersion, minimumSystemdVersion)
 }
 
-func (r *Runtime) SyncAssembly(assembly *v1.Assembly,/* assemblyStatus *riocontainer.AssemblyStatus, */ pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.AssemblySyncResult) {
+func (r *Runtime) SyncAssembly(assembly *v1.Assembly,/* assemblyStatus *rioruntime.AssemblyStatus, */ pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result rioruntime.AssemblySyncResult) {
 	return
 }
 
 // SyncPod syncs the running pod to match the specified desired pod.
-func (r *Runtime) SyncPod(pod *v1.Pod, podStatus *riocontainer.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result riocontainer.PodSyncResult) {
+func (r *Runtime) SyncPod(pod *v1.Pod, podStatus *rioruntime.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result rioruntime.PodSyncResult) {
 	var err error
 	defer func() {
 		if err != nil {
@@ -1810,20 +1810,20 @@ func (r *Runtime) SyncPod(pod *v1.Pod, podStatus *riocontainer.PodStatus, pullSe
 		}
 	}()
 	// TODO: (random-liu) Stop using running pod in SyncPod()
-	runningPod := riocontainer.ConvertPodStatusToRunningPod(r.Type(), podStatus)
+	runningPod := rioruntime.ConvertPodStatusToRunningPod(r.Type(), podStatus)
 	// Add references to all containers.
-	unidentifiedContainers := make(map[riocontainer.ContainerID]*riocontainer.Container)
+	unidentifiedContainers := make(map[rioruntime.ContainerID]*rioruntime.Container)
 	for _, c := range runningPod.Containers {
 		unidentifiedContainers[c.ID] = c
 	}
 
 	restartPod := false
 	for _, container := range pod.Spec.Containers {
-		expectedHash := riocontainer.HashContainerLegacy(&container)
+		expectedHash := rioruntime.HashContainerLegacy(&container)
 
 		c := runningPod.FindContainerByName(container.Name)
 		if c == nil {
-			if riocontainer.ShouldContainerBeRestarted(&container, pod, podStatus) {
+			if rioruntime.ShouldContainerBeRestarted(&container, pod, podStatus) {
 				glog.V(3).Infof("Container %+v is dead, but RestartPolicy says that we should restart it.", container)
 				// TODO(yifan): Containers in one pod are fate-sharing at this moment, see:
 				// https://github.com/appc/spec/issues/276.
@@ -1900,7 +1900,7 @@ func podIsActive(pod *rktapi.Pod) bool {
 }
 
 // GetNetNS returns the network namespace path for the given container
-func (r *Runtime) GetNetNS(containerID riocontainer.ContainerID) (string, error) {
+func (r *Runtime) GetNetNS(containerID rioruntime.ContainerID) (string, error) {
 	// Currently the containerID is a UUID for a network namespace
 	// This hack is a way to create an unique network namespace for each new starting/restarting Pod
 	// We can do this because we played the same trick in
@@ -1909,8 +1909,8 @@ func (r *Runtime) GetNetNS(containerID riocontainer.ContainerID) (string, error)
 	return netnsPathFromName(containerID.ID), nil
 }
 
-func (r *Runtime) GetPodContainerID(pod *riocontainer.Pod) (riocontainer.ContainerID, error) {
-	return riocontainer.ContainerID{ID: string(pod.ID)}, nil
+func (r *Runtime) GetPodContainerID(pod *rioruntime.Pod) (rioruntime.ContainerID, error) {
+	return rioruntime.ContainerID{ID: string(pod.ID)}, nil
 }
 
 func (r *Runtime) getRioosDirective(serviceFilePath string) (podService podServiceDirective, err error) {
@@ -1945,7 +1945,7 @@ func (r *Runtime) getRioosDirective(serviceFilePath string) (podService podServi
 
 		if podService.id != "" && podService.name != "" && podService.namespace != "" && hostnetwork != "" && networkNamespace != "" {
 			podService.hostNetwork, err = strconv.ParseBool(hostnetwork)
-			podService.networkNamespace = riocontainer.ContainerID{ID: networkNamespace}
+			podService.networkNamespace = rioruntime.ContainerID{ID: networkNamespace}
 			if err != nil {
 				return podService, err
 			}
@@ -1956,7 +1956,7 @@ func (r *Runtime) getRioosDirective(serviceFilePath string) (podService podServi
 	return podService, fmt.Errorf("failed to parse pod from file %s", serviceFilePath)
 }
 
-func (r *Runtime) DeleteContainer(containerID riocontainer.ContainerID) error {
+func (r *Runtime) DeleteContainer(containerID rioruntime.ContainerID) error {
 	return fmt.Errorf("unimplemented")
 }
 
@@ -1985,7 +1985,7 @@ func (r *Runtime) getPodSystemdServiceFiles() ([]os.FileInfo, error) {
 // - If the number of containers exceeds gcPolicy.MaxContainers,
 //   then containers whose ages are older than gcPolicy.minAge will
 //   be removed.
-func (r *Runtime) GarbageCollect(gcPolicy riocontainer.ContainerGCPolicy, allSourcesReady bool, _ bool) error {
+func (r *Runtime) GarbageCollect(gcPolicy rioruntime.ContainerGCPolicy, allSourcesReady bool, _ bool) error {
 	var errlist []error
 	var totalInactiveContainers int
 	var inactivePods []*rktapi.Pod
@@ -2176,14 +2176,14 @@ func newRktExitError(e error) error {
 	return e
 }
 
-func (r *Runtime) AttachContainer(containerID riocontainer.ContainerID, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
+func (r *Runtime) AttachContainer(containerID rioruntime.ContainerID, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
 	return fmt.Errorf("unimplemented")
 }
 
 // Note: In rkt, the container ID is in the form of "UUID:appName", where UUID is
 // the rkt UUID, and appName is the container name.
 // TODO(yifan): If the rkt is using lkvm as the stage1 image, then this function will fail.
-func (r *Runtime) ExecInContainer(containerID riocontainer.ContainerID, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
+func (r *Runtime) ExecInContainer(containerID rioruntime.ContainerID, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
 	glog.V(4).Infof("Rkt execing in container.")
 
 	id, err := parseContainerID(containerID)
@@ -2195,7 +2195,7 @@ func (r *Runtime) ExecInContainer(containerID riocontainer.ContainerID, cmd []st
 	command := buildCommand(r.config, args...)
 
 	if tty {
-		p, err := riocontainer.StartPty(command)
+		p, err := rioruntime.StartPty(command)
 		if err != nil {
 			return err
 		}
@@ -2204,7 +2204,7 @@ func (r *Runtime) ExecInContainer(containerID riocontainer.ContainerID, cmd []st
 		// make sure to close the stdout stream
 		defer stdout.Close()
 
-		riocontainer.HandleResizing(resize, func(size remotecommand.TerminalSize) {
+		rioruntime.HandleResizing(resize, func(size remotecommand.TerminalSize) {
 			term.SetWinsize(p.Fd(), &term.Winsize{Height: size.Height, Width: size.Width})
 		})
 
@@ -2248,7 +2248,7 @@ func (r *Runtime) ExecInContainer(containerID riocontainer.ContainerID, cmd []st
 //  - should we support nsenter + socat in a container, running with elevated privs and --pid=host?
 //
 // TODO(yifan): Merge with the same function in dockertools.
-func (r *Runtime) PortForward(pod *riocontainer.Pod, port int32, stream io.ReadWriteCloser) error {
+func (r *Runtime) PortForward(pod *rioruntime.Pod, port int32, stream io.ReadWriteCloser) error {
 	glog.V(4).Infof("Rkt port forwarding in container.")
 
 	ctx, cancel := context.WithTimeout(context.Background(), r.requestTimeout)
@@ -2332,15 +2332,15 @@ func (r *Runtime) UpdatePodCIDR(podCIDR string) error {
 	return nil
 }
 
-// appStateToContainerState converts rktapi.AppState to riocontainer.ContainerState.
-func appStateToContainerState(state rktapi.AppState) riocontainer.ContainerState {
+// appStateToContainerState converts rktapi.AppState to rioruntime.ContainerState.
+func appStateToContainerState(state rktapi.AppState) rioruntime.ContainerState {
 	switch state {
 	case rktapi.AppState_APP_STATE_RUNNING:
-		return riocontainer.ContainerStateRunning
+		return rioruntime.ContainerStateRunning
 	case rktapi.AppState_APP_STATE_EXITED:
-		return riocontainer.ContainerStateExited
+		return rioruntime.ContainerStateExited
 	}
-	return riocontainer.ContainerStateUnknown
+	return rioruntime.ContainerStateUnknown
 }
 
 // getPodInfo returns the pod manifest, creation time and restart count of the pod.
@@ -2363,7 +2363,7 @@ func getPodInfo(pod *rktapi.Pod) (podManifest *appcschema.PodManifest, restartCo
 }
 
 // populateContainerStatus fills the container status according to the app's information.
-func populateContainerStatus(pod rktapi.Pod, app rktapi.App, runtimeApp appcschema.RuntimeApp, restartCount int, finishedTime time.Time) (*riocontainer.ContainerStatus, error) {
+func populateContainerStatus(pod rktapi.Pod, app rktapi.App, runtimeApp appcschema.RuntimeApp, restartCount int, finishedTime time.Time) (*rioruntime.ContainerStatus, error) {
 	hashStr, ok := runtimeApp.Annotations.Get(k8sRktContainerHashAnno)
 	if !ok {
 		return nil, fmt.Errorf("No container hash in pod manifest")
@@ -2395,7 +2395,7 @@ func populateContainerStatus(pod rktapi.Pod, app rktapi.App, runtimeApp appcsche
 	createdTime := time.Unix(0, pod.CreatedAt)
 	startedTime := time.Unix(0, pod.StartedAt)
 
-	return &riocontainer.ContainerStatus{
+	return &rioruntime.ContainerStatus{
 		ID:         buildContainerID(&containerID{uuid: pod.Id, appName: app.Name}),
 		Name:       app.Name,
 		State:      appStateToContainerState(app.State),
@@ -2418,7 +2418,7 @@ func populateContainerStatus(pod rktapi.Pod, app rktapi.App, runtimeApp appcsche
 
 // from a running systemd unit, return the network namespace of a Pod
 // this field is inside the X-Rioos directive
-func (r *Runtime) getNetworkNamespace(uid riotypes.UID, latestPod *rktapi.Pod) (networkNamespace riocontainer.ContainerID, err error) {
+func (r *Runtime) getNetworkNamespace(uid riotypes.UID, latestPod *rktapi.Pod) (networkNamespace rioruntime.ContainerID, err error) {
 	serviceFiles, err := r.getPodSystemdServiceFiles()
 	if err != nil {
 		return networkNamespace, err
@@ -2445,8 +2445,8 @@ func (r *Runtime) getNetworkNamespace(uid riotypes.UID, latestPod *rktapi.Pod) (
 // server doesn't error, but doesn't provide meaningful information about the
 // pod, a status with no information (other than the passed in arguments) is
 // returned anyways.
-func (r *Runtime) GetPodStatus(uid riotypes.UID, name, namespace string) (*riocontainer.PodStatus, error) {
-	podStatus := &riocontainer.PodStatus{
+func (r *Runtime) GetPodStatus(uid riotypes.UID, name, namespace string) (*rioruntime.PodStatus, error) {
+	podStatus := &rioruntime.PodStatus{
 		ID:        uid,
 		Name:      name,
 		Namespace: namespace,
@@ -2559,7 +2559,7 @@ func getOSReleaseInfo() (map[string]string, error) {
 // convertRioMounts creates appc volumes and mount points according to the given mounts.
 // Only one volume will be created for every unique host path.
 // Only one mount point will be created for every unique container path.
-func convertRioMounts(mounts []riocontainer.Mount) ([]appctypes.Volume, []appctypes.MountPoint) {
+func convertRioMounts(mounts []rioruntime.Mount) ([]appctypes.Volume, []appctypes.MountPoint) {
 	volumeMap := make(map[string]*appctypes.Volume)
 	mountPointMap := make(map[string]*appctypes.MountPoint)
 
@@ -2602,7 +2602,7 @@ func convertRioMounts(mounts []riocontainer.Mount) ([]appctypes.Volume, []appcty
 
 // convertRioPortMappings creates appc container ports and host ports according to the given port mappings.
 // The container ports and host ports are mapped by PortMapping.Name.
-func convertRioPortMappings(portMappings []riocontainer.PortMapping) ([]appctypes.Port, []appctypes.ExposedPort) {
+func convertRioPortMappings(portMappings []rioruntime.PortMapping) ([]appctypes.Port, []appctypes.ExposedPort) {
 	containerPorts := make([]appctypes.Port, 0, len(portMappings))
 	hostPorts := make([]appctypes.ExposedPort, 0, len(portMappings))
 

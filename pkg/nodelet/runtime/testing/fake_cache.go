@@ -20,26 +20,26 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	 rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 type fakeCache struct {
-	runtime container.Runtime
+	runtime rioruntime.Runtime
 }
 
-func NewFakeCache(runtime container.Runtime) container.Cache {
+func NewFakeCache(runtime rioruntime.Runtime) rioruntime.Cache {
 	return &fakeCache{runtime: runtime}
 }
 
-func (c *fakeCache) Get(id types.UID) (*container.PodStatus, error) {
+func (c *fakeCache) Get(id types.UID) (*rioruntime.PodStatus, error) {
 	return c.runtime.GetPodStatus(id, "", "")
 }
 
-func (c *fakeCache) GetNewerThan(id types.UID, minTime time.Time) (*container.PodStatus, error) {
+func (c *fakeCache) GetNewerThan(id types.UID, minTime time.Time) (*rioruntime.PodStatus, error) {
 	return c.Get(id)
 }
 
-func (c *fakeCache) Set(id types.UID, status *container.PodStatus, err error, timestamp time.Time) {
+func (c *fakeCache) Set(id types.UID, status *rioruntime.PodStatus, err error, timestamp time.Time) {
 }
 
 func (c *fakeCache) Delete(id types.UID) {

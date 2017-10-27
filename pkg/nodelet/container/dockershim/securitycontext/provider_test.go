@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package securitycontext
-
+/*
 import (
 	"fmt"
 	"reflect"
@@ -332,3 +332,4 @@ func fullValidHostConfig() *dockercontainer.HostConfig {
 		},
 	}
 }
+*/

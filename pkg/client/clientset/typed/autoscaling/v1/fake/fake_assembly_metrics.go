@@ -1,0 +1,24 @@
+// Copyright (c) 2017 RioCorp Inc.
+
+package fake
+
+import (
+  // "testing"
+	v2 "k8s.io/api/autoscaling/v1"
+
+)
+
+
+type FakeAssemblysmetric struct {
+  	Fake *FakeAutoscalingv1
+}
+
+func (c *FakeAssemblysmetric) List(id string) (result v2.AssemblyMetricsInfo, err error) {
+	return fakeResult(), nil
+}
+
+func fakeResult() v2.AssemblyMetricsInfo {
+	return v2.AssemblyMetricsInfo{
+			"assembly001": 90, "assembly002":90 , "assembly003": 50,
+}
+}

@@ -24,12 +24,12 @@ import (
 	"sync"
 	"time"
 
+	. "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/remotecommand"
 	"k8s.io/client-go/util/flowcontrol"
-	. "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/volume"
 )
 
 type FakePod struct {
@@ -240,19 +240,19 @@ func (f *FakeRuntime) GetPods(all bool) ([]*Pod, error) {
 	return pods, f.Err
 }
 
-func (f *FakeRuntime) SyncPod(pod *v1.Pod, _ v1.PodStatus, _ *PodStatus, _ []v1.Secret, backOff *flowcontrol.Backoff) (result PodSyncResult) {
+func (f *FakeRuntime) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
 	f.Lock()
 	defer f.Unlock()
-
-	f.CalledFunctions = append(f.CalledFunctions, "SyncPod")
-	f.StartedPods = append(f.StartedPods, string(pod.UID))
-	for _, c := range pod.Spec.Containers {
-		f.StartedContainers = append(f.StartedContainers, c.Name)
-	}
-	// TODO(random-liu): Add SyncResult for starting and killing containers
-	if f.Err != nil {
-		result.Fail(f.Err)
-	}
+		//
+		// f.CalledFunctions = append(f.CalledFunctions, "SyncPod")
+		// f.StartedPods = append(f.StartedPods, string(pod.UID))
+		// for _, c := range pod.Spec.Containers {
+		// 	f.StartedContainers = append(f.StartedContainers, c.Name)
+		// }
+		// // TODO(random-liu): Add SyncResult for starting and killing containers
+		// if f.Err != nil {
+		// 	result.Fail(f.Err)
+		// }
 	return
 }
 
