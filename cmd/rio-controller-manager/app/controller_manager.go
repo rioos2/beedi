@@ -58,6 +58,7 @@ import (
 const (
 	// Jitter used when starting controller managers
 	ControllerStartJitter = 1.0
+	VULCAND = "vulcand"
 )
 
 // NewControllerManagerCommand creates a *cobra.Command object with default parameters
@@ -370,6 +371,7 @@ func serverResources() []*metav1.APIResourceList {
 			APIResources: []metav1.APIResource{
 				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
 				{Name: "assemblycreate", Namespaced: true, Kind: "AssemblyCreate", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
+				{Name: "service", Namespaced: true, Kind: "Service", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 				{Name: "replicationcontrollers", Namespaced: true, Kind: "ReplicationController", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, ShortNames: []string{"rc"}, Categories: []string{"all"}},
 			},
 		},

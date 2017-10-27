@@ -105,3 +105,23 @@ func (c *FakeAssemblys) Patch(name string, pt types.PatchType, data []byte, subr
 	}
 	return obj.(*v1.Assembly), err
 }
+
+func (c *FakeAssemblys) ListMetrics(hpaid string) (result *v1.AssemblyList, err error) {
+	opts := meta_v1.ListOptions{}
+	obj, err := c.Fake.
+		Invokes(testing.NewRootListAction(assemblysResource, assemblysKind, opts), &v1.AssemblyList{})
+	if obj == nil {
+		return nil, err
+	}
+	label, _, _ := testing.ExtractFromListOptions(opts)
+	if label == nil {
+		label = labels.Everything()
+	}
+	list := &v1.AssemblyList{}
+	for _, item := range obj.(*v1.AssemblyList).Items {
+		if label.Matches(labels.Set(item.Labels)) {
+			list.Items = append(list.Items, item)
+		}
+	}
+	return list, err
+}

@@ -11,7 +11,7 @@ import (
 
 	// "github.com/albertrdixon/gearbox/logger"
 	// "github.com/albertrdixon/gearbox/url"
-	// "github.com/timelinelabs/vulcand/api"
+	 "github.com/timelinelabs/vulcand/api"
 	// "github.com/timelinelabs/vulcand/engine"
 	// "github.com/timelinelabs/vulcand/plugin"
 	// "github.com/timelinelabs/vulcand/plugin/registry"
@@ -49,7 +49,7 @@ func New(vulcanURL string) (*vulcan, error) {
 }
 
 type vulcan struct {
-	// api.Client
+	 api.Client
 	c context.Context
 }
 

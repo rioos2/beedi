@@ -4,12 +4,12 @@ package v1
 
 import (
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "k8s.io/api/core/v1"
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
-	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	// "github.com/golang/glog"
 )
 
@@ -125,27 +125,34 @@ func (c *services) Get(name string, options meta_v1.GetOptions) (result *v1.Serv
 
 func fakeResultGet() *v1.Service {
 	return &v1.Service{
+		Id: "837333970164162560",
 		TypeMeta: metav1.TypeMeta{
 			Kind:       "Service",
 			APIVersion: "v1",
 		},
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "xyz",
+			Namespace:      "rioo",
+			UID:         "",
+			CreatedAt:   "",
+			ClusterName: "",
+		},
 		Spec: v1.ServiceSpec{
 			Selector: map[string]string{
-					"rioos_assembly_factory_id": "1010101",
+				"rioos_assembly_factory_id": "1010101",
 			},
 			Type: v1.ServiceTypeLoadBalancer,
 			LoadBalancerIP:"",
 			ExternalName:map[string]string{},
 		},
 		Status: v1.ServiceStatus{
-			Phase:v1.ServiceInitialized,
-			Message:"",
-			Reason:"",
+			Phase:      v1.ServiceInitialized,
+			Message:    "",
+			Reason:     "",
 			Conditions: []v1.ServiceCondition{},
 		},
 	}
 }
-
 
 // List takes label and field selectors, and returns the list of Services that match those selectors.
 func (c *services) List(opts meta_v1.ListOptions) (result *v1.ServiceList, err error) {
@@ -157,41 +164,51 @@ func (c *services) List(opts meta_v1.ListOptions) (result *v1.ServiceList, err e
 	// 	Do().
 	// 	Into(result)
 	// return
-return fakeResult(), nil
+	return fakeResult(), nil
 }
 
 func fakeResult() *v1.ServiceList {
 
-return &v1.ServiceList{
-	TypeMeta: metav1.TypeMeta{
-		Kind:       "ServiceList",
-		APIVersion: "v1",
-	},
-	ListMeta: metav1.ListMeta{
-		SelfLink:        "abc",
-		ResourceVersion: "xyz",
-	},
+	return &v1.ServiceList{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "ServiceList",
+			APIVersion: "v1",
+		},
+		ListMeta: metav1.ListMeta{
+			SelfLink:        "abc",
+			ResourceVersion: "xyz",
+		},
 		Items: []v1.Service{{
+			TypeMeta: metav1.TypeMeta{
+				Kind:       "Service",
+				APIVersion: "v1",
+			},
+			ObjectMeta: metav1.ObjectMeta{
+				Name:        "xyz",
+				Namespace:      "rioo",
+				UID:         "",
+				CreatedAt:   "",
+				ClusterName: "",
+			},
+			Id: "837333970164162560",
 			Spec: v1.ServiceSpec{
 				Selector: map[string]string{
-						"rioos_assembly_factory_id": "1010101",
+					"rioos_assembly_factory_id": "1010101",
 				},
 				Type: v1.ServiceTypeLoadBalancer,
 				LoadBalancerIP:"",
 				ExternalName:map[string]string{},
 			},
 			Status: v1.ServiceStatus{
-				Phase:v1.ServiceInitialized,
-				Message:"",
-				Reason:"",
+				Phase:      v1.ServiceInitialized,
+				Message:    "",
+				Reason:     "",
 				Conditions: []v1.ServiceCondition{},
 			},
 		},
-},
+		},
+	}
 }
-}
-
-
 
 // Watch returns a watch.Interface that watches the requested services.
 func (c *services) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {

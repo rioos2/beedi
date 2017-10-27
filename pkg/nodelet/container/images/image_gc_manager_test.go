@@ -27,7 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/clock"
 	"k8s.io/client-go/tools/record"
 	cadvisortest "gitlab.com/rioos/beedi/pkg/nodelet/cadvisor/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 )
 
@@ -70,17 +70,17 @@ func imageName(id int) string {
 }
 
 // Make an image with the specified ID.
-func makeImage(id int, size int64) container.Image {
-	return container.Image{
+func makeImage(id int, size int64) rioruntime.Image {
+	return rioruntime.Image{
 		ID:   imageID(id),
 		Size: size,
 	}
 }
 
 // Make a container with the specified ID. It will use the image with the same ID.
-func makeContainer(id int) *container.Container {
-	return &container.Container{
-		ID:      container.ContainerID{Type: "test", ID: fmt.Sprintf("container-%d", id)},
+func makeContainer(id int) *rioruntime.Container {
+	return &rioruntime.Container{
+		ID:      rioruntime.ContainerID{Type: "test", ID: fmt.Sprintf("container-%d", id)},
 		Image:   imageName(id),
 		ImageID: imageID(id),
 	}
@@ -88,21 +88,21 @@ func makeContainer(id int) *container.Container {
 
 func TestDetectImagesInitialDetect(t *testing.T) {
 	manager, fakeRuntime, _ := newRealImageGCManager(ImageGCPolicy{})
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 2048),
 		makeImage(2, 2048),
 	}
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				{
-					ID:      container.ContainerID{Type: "test", ID: fmt.Sprintf("container-%d", 1)},
+					ID:      rioruntime.ContainerID{Type: "test", ID: fmt.Sprintf("container-%d", 1)},
 					ImageID: imageID(1),
 					// The image filed is not set to simulate a no-name image
 				},
 				{
-					ID:      container.ContainerID{Type: "test", ID: fmt.Sprintf("container-%d", 2)},
+					ID:      rioruntime.ContainerID{Type: "test", ID: fmt.Sprintf("container-%d", 2)},
 					Image:   imageName(2),
 					ImageID: imageID(2),
 				},
@@ -132,13 +132,13 @@ func TestDetectImagesInitialDetect(t *testing.T) {
 func TestDetectImagesWithNewImage(t *testing.T) {
 	// Just one image initially.
 	manager, fakeRuntime, _ := newRealImageGCManager(ImageGCPolicy{})
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 2048),
 	}
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				makeContainer(1),
 			},
 		}},
@@ -150,7 +150,7 @@ func TestDetectImagesWithNewImage(t *testing.T) {
 	assert.Equal(manager.imageRecordsLen(), 2)
 
 	// Add a new image.
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 1024),
 		makeImage(2, 1024),
@@ -177,13 +177,13 @@ func TestDetectImagesWithNewImage(t *testing.T) {
 
 func TestDetectImagesContainerStopped(t *testing.T) {
 	manager, fakeRuntime, _ := newRealImageGCManager(ImageGCPolicy{})
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 2048),
 	}
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				makeContainer(1),
 			},
 		}},
@@ -213,13 +213,13 @@ func TestDetectImagesContainerStopped(t *testing.T) {
 
 func TestDetectImagesWithRemovedImages(t *testing.T) {
 	manager, fakeRuntime, _ := newRealImageGCManager(ImageGCPolicy{})
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 2048),
 	}
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				makeContainer(1),
 			},
 		}},
@@ -231,7 +231,7 @@ func TestDetectImagesWithRemovedImages(t *testing.T) {
 	assert.Equal(manager.imageRecordsLen(), 2)
 
 	// Simulate both images being removed.
-	fakeRuntime.ImageList = []container.Image{}
+	fakeRuntime.ImageList = []rioruntime.Image{}
 	err = manager.detectImages(time.Now())
 	require.NoError(t, err)
 	assert.Equal(manager.imageRecordsLen(), 0)
@@ -239,13 +239,13 @@ func TestDetectImagesWithRemovedImages(t *testing.T) {
 
 func TestFreeSpaceImagesInUseContainersAreIgnored(t *testing.T) {
 	manager, fakeRuntime, _ := newRealImageGCManager(ImageGCPolicy{})
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 2048),
 	}
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				makeContainer(1),
 			},
 		}},
@@ -260,14 +260,14 @@ func TestFreeSpaceImagesInUseContainersAreIgnored(t *testing.T) {
 
 func TestDeleteUnusedImagesRemoveAllUnusedImages(t *testing.T) {
 	manager, fakeRuntime, _ := newRealImageGCManager(ImageGCPolicy{})
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 2048),
 		makeImage(2, 2048),
 	}
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				makeContainer(2),
 			},
 		}},
@@ -282,13 +282,13 @@ func TestDeleteUnusedImagesRemoveAllUnusedImages(t *testing.T) {
 
 func TestFreeSpaceRemoveByLeastRecentlyUsed(t *testing.T) {
 	manager, fakeRuntime, _ := newRealImageGCManager(ImageGCPolicy{})
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 2048),
 	}
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				makeContainer(0),
 				makeContainer(1),
 			},
@@ -298,16 +298,16 @@ func TestFreeSpaceRemoveByLeastRecentlyUsed(t *testing.T) {
 	// Make 1 be more recently used than 0.
 	require.NoError(t, manager.detectImages(zero))
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				makeContainer(1),
 			},
 		}},
 	}
 	require.NoError(t, manager.detectImages(time.Now()))
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{},
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{},
 		}},
 	}
 	require.NoError(t, manager.detectImages(time.Now()))
@@ -322,12 +322,12 @@ func TestFreeSpaceRemoveByLeastRecentlyUsed(t *testing.T) {
 
 func TestFreeSpaceTiesBrokenByDetectedTime(t *testing.T) {
 	manager, fakeRuntime, _ := newRealImageGCManager(ImageGCPolicy{})
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 	}
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				makeContainer(0),
 			},
 		}},
@@ -335,7 +335,7 @@ func TestFreeSpaceTiesBrokenByDetectedTime(t *testing.T) {
 
 	// Make 1 more recently detected but used at the same time as 0.
 	require.NoError(t, manager.detectImages(zero))
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 2048),
 	}
@@ -390,7 +390,7 @@ func TestGarbageCollectBelowSuccess(t *testing.T) {
 		Available: 50,
 		Capacity:  1000,
 	}, nil)
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 450),
 	}
 
@@ -409,7 +409,7 @@ func TestGarbageCollectNotEnoughFreed(t *testing.T) {
 		Available: 50,
 		Capacity:  1000,
 	}, nil)
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 50),
 	}
 
@@ -432,14 +432,14 @@ func TestGarbageCollectImageNotOldEnough(t *testing.T) {
 		recorder:     &record.FakeRecorder{},
 	}
 
-	fakeRuntime.ImageList = []container.Image{
+	fakeRuntime.ImageList = []rioruntime.Image{
 		makeImage(0, 1024),
 		makeImage(1, 2048),
 	}
 	// 1 image is in use, and another one is not old enough
 	fakeRuntime.AllPodList = []*containertest.FakePod{
-		{Pod: &container.Pod{
-			Containers: []*container.Container{
+		{Pod: &rioruntime.Pod{
+			Containers: []*rioruntime.Container{
 				makeContainer(1),
 			},
 		}},

@@ -35,7 +35,7 @@ func NewFakeHandlerRunner() *FakeHandlerRunner {
 	return &FakeHandlerRunner{HandlerRuns: []string{}}
 }
 
-func (hr *FakeHandlerRunner) Run(containerID riocontainer.ContainerID, pod *v1.Pod, container *v1.Container, handler *v1.Handler) (string, error) {
+func (hr *FakeHandlerRunner) Run(containerID riocontainer.ContainerID, assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error) {
 	hr.Lock()
 	defer hr.Unlock()
 
@@ -45,11 +45,11 @@ func (hr *FakeHandlerRunner) Run(containerID riocontainer.ContainerID, pod *v1.P
 
 	switch {
 	case handler.Exec != nil:
-		hr.HandlerRuns = append(hr.HandlerRuns, fmt.Sprintf("exec on pod: %v, container: %v: %v", format.Pod(pod), container.Name, containerID.String()))
+		hr.HandlerRuns = append(hr.HandlerRuns, fmt.Sprintf("exec on assembly: %v, container: %v: %v", format.Assembly(assembly), container.Name, containerID.String()))
 	case handler.HTTPGet != nil:
-		hr.HandlerRuns = append(hr.HandlerRuns, fmt.Sprintf("http-get on pod: %v, container: %v: %v", format.Pod(pod), container.Name, containerID.String()))
+		hr.HandlerRuns = append(hr.HandlerRuns, fmt.Sprintf("http-get on assembly: %v, container: %v: %v", format.Assembly(assembly), container.Name, containerID.String()))
 	case handler.TCPSocket != nil:
-		hr.HandlerRuns = append(hr.HandlerRuns, fmt.Sprintf("tcp-socket on pod: %v, container: %v: %v", format.Pod(pod), container.Name, containerID.String()))
+		hr.HandlerRuns = append(hr.HandlerRuns, fmt.Sprintf("tcp-socket on assembly: %v, container: %v: %v", format.Assembly(assembly), container.Name, containerID.String()))
 	default:
 		return "", fmt.Errorf("Invalid handler: %v", handler)
 	}

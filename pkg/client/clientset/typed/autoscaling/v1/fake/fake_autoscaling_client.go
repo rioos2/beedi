@@ -12,8 +12,12 @@ type FakeAutoscalingv1 struct {
 	*testing.Fake
 }
 
-func (c *FakeAutoscalingv1) HorizontalScalers(namespace string) v1.HorizontalScalerInterface {
-	return &FakeHorizontalScalers{c, namespace}
+func (c *FakeAutoscalingv1) HorizontalScalers() v1.HorizontalScalerInterface {
+	return &FakeHorizontalScalers{c, ""}
+}
+
+func (c *FakeAutoscalingv1) Assemblysmetrics() v1.AssemblysmetricInterface {
+	return &FakeAssemblysmetric{c}
 }
 
 // RESTClient returns a RESTClient that is used to communicate

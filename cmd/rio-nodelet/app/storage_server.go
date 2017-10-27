@@ -5,29 +5,20 @@ package app
 
 import (
 	"fmt"
-	"github.com/golang/glog"
+	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	// restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/client"
-	"gitlab.com/rioos/beedi/pkg/nodelet/datacenter"
-	"gitlab.com/rioos/beedi/pkg/nodelet/storagepool"
-	// "k8s.io/client-go/tools/clientcmd"
+	"gitlab.com/rioos/beedi/pkg/nodelet/storagehandshake"
   vol "gitlab.com/rioos/beedi/pkg/volume"
 	"math/rand"
 	"time"
-	// "net"
-	// "net/http"
-	// "strconv"
-	// "net/http/pprof"
 )
 
 type storageContext struct {
 	informerFactory       informers.SharedInformerFactory
 	volumePlugins         []vol.VolumePlugin
 	aranClient            clientset.Interface
-	isStorage             bool
 	statusUpdateFrequency time.Duration
 }
 
@@ -44,38 +35,16 @@ func newStorageContext(s *options.NodeletServer) (*storageContext, error) {
 		informerFactory:       sharedInformers,
 		volumePlugins:         ProbeVolumePlugins(),
 		aranClient:            aranClient,
-		isStorage:             s.EnableStorelet,
 		statusUpdateFrequency: s.NodeStatusUpdateFrequency.Duration,
 	}
 	return ctx, nil
 }
 
-func (s *storageContext) runStorelet(stop <-chan struct{}) error {
-	glog.V(4).Infof("==============================================")
-	glog.V(4).Infof("           StorageServer starting....  ")
-	glog.V(4).Infof("==============================================")
-
-	sps, err := storagepool.NewStoragePoolServer(
-		s.informerFactory.Storage().V1().StoragePools(),
-		s.volumePlugins,
-		s.aranClient,
-		s.isStorage,
-		s.statusUpdateFrequency,
-	)
-	if err != nil {
-		return fmt.Errorf("failed to bootstrap stroage server: %v", err)
-	}
-	go sps.Run(stop)
-
-  return nil
-}
-
 func (s *storageContext) runDatacenterController(stop <-chan struct{}) error {
-	dc, err := datacenter.NewDatacenterNodeController(
+	dc, err := storagehandshake.NewStorageHandshakeManager(
 		s.informerFactory.Datacenter().V1().Datacenters(),
 		s.volumePlugins,
 		s.aranClient,
-		s.isStorage,
 		s.statusUpdateFrequency,
 	)
 	if err != nil {

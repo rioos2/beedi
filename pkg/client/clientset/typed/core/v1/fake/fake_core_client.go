@@ -80,8 +80,8 @@ func (c *FakeCoreV1) SecretWithoutNamespace() v1.SecretInterface {
 	return &FakeSecrets{c, ""}
 }
 
-func (c *FakeCoreV1) Services(namespace string) v1.ServiceInterface {
-	return &FakeServices{c, namespace}
+func (c *FakeCoreV1) Services() v1.ServiceInterface {
+	return &FakeServices{c, ""}
 }
 
 func (c *FakeCoreV1) ServiceAccounts(namespace string) v1.ServiceAccountInterface {
