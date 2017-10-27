@@ -287,7 +287,7 @@ func Run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
 	if err := runNodelet(s, nodeDeps); err != nil {
 		return fmt.Errorf("failed to run Nodelet: %v", err)
 	}
-	if err := ctx.runDatacenterController(stop); err != nil {
+	if err := ctx.runStorageConnector(stop); err != nil {
 		glog.V(4).Infof("failed to start datacenter node storage manager %v", err)
 		return err
 	}
