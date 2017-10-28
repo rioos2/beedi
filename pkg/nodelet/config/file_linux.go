@@ -28,8 +28,8 @@ import (
 	"github.com/golang/glog"
 	"golang.org/x/exp/inotify"
 
-	"k8s.io/api/core/v1"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"k8s.io/api/core/v1"
 )
 
 type podEventType int

@@ -1,4 +1,3 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package algorithm
@@ -20,5 +19,4 @@ const (
 	// from the cloud-controller-manager intitializes this node, and then removes
 	// the taint
 	TaintExternalCloudProvider = "node.cloudprovider.rioos.io/uninitialized"
-
 )

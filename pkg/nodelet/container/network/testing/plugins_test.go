@@ -22,10 +22,10 @@ import (
 	"sync"
 	"testing"
 
-	utilsets "k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	utilsets "k8s.io/apimachinery/pkg/util/sets"
 
 	"github.com/golang/mock/gomock"
 )

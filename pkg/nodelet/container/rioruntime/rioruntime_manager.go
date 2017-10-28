@@ -761,7 +761,6 @@ func randStringBytes(n int) string {
 	return string(b)
 }
 
-
 // If a container is still in backoff, the function will return a brief backoff error and
 // a detailed error message.
 func (m *rioGenericRuntimeManager) doBackOff(pod *v1.Pod, container *v1.Container, podStatus *rioruntime.PodStatus, backOff *flowcontrol.Backoff) (bool, string, error) {

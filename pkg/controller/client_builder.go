@@ -12,6 +12,7 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	v1authenticationapi "k8s.io/api/authentication/v1"
 	//serviceaccount "gitlab.com/rioos/beedi/pkg/serviceaccount"
+	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -20,7 +21,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
 	apiserverserviceaccount "k8s.io/apiserver/pkg/authentication/serviceaccount"
-	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"k8s.io/client-go/tools/cache"
 
 	"github.com/golang/glog"
@@ -206,7 +206,7 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 	sa, err := b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})
 	glog.V(1).Infof("---- 0a.getOrCreateServiceAccountr %#v %#v ", sa, err)
 
-	if err == nil && sa==nil {
+	if err == nil && sa == nil {
 		return sa, nil
 	}
 	glog.V(1).Infof("---- 1.getOrCreateServiceAccountr %#v", sa)

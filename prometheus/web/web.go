@@ -46,8 +46,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/model"
 	"github.com/prometheus/common/route"
-	"gitlab.com/rioos/beedi/prometheus/storage"
 	"github.com/prometheus/tsdb"
+	"gitlab.com/rioos/beedi/prometheus/storage"
 	"golang.org/x/net/context"
 	"golang.org/x/net/netutil"
 

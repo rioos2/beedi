@@ -1,4 +1,3 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package schedulercache
@@ -8,10 +7,10 @@ import (
 
 	"github.com/golang/glog"
 
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	clientcache "k8s.io/client-go/tools/cache"
-	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	// priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 )
 
@@ -24,7 +23,7 @@ type NodeInfo struct {
 
 	assemblys             []*v1.Assembly
 	assemblysWithAffinity []*v1.Assembly
-	usedPorts        map[int]bool
+	usedPorts             map[int]bool
 
 	// Total requested resource of all assemblys on this node.
 	// It includes assumed assemblys which scheduler sends binding to apiserver but
@@ -57,8 +56,8 @@ type Resource struct {
 	StorageOverlay int64
 	// We store allowedAssemblyNumber (which is Node.Status.Allocatable.Assemblys().Value())
 	// explicitly as int, to avoid conversions and improve performance.
-	AllowedAssemblyNumber   int
-	OpaqueIntResources map[v1.ResourceName]int64
+	AllowedAssemblyNumber int
+	OpaqueIntResources    map[v1.ResourceName]int64
 }
 
 // New creates a Resource from ResourceList
@@ -101,7 +100,7 @@ func (r *Resource) ResourceList() v1.ResourceList {
 		v1.ResourceCPU:            *resource.NewMilliQuantity(r.MilliCPU, resource.DecimalSI),
 		v1.ResourceMemory:         *resource.NewQuantity(r.Memory, resource.BinarySI),
 		v1.ResourceNvidiaGPU:      *resource.NewQuantity(r.NvidiaGPU, resource.DecimalSI),
-		v1.ResourceAssemblys:           *resource.NewQuantity(int64(r.AllowedAssemblyNumber), resource.BinarySI),
+		v1.ResourceAssemblys:      *resource.NewQuantity(int64(r.AllowedAssemblyNumber), resource.BinarySI),
 		v1.ResourceStorageOverlay: *resource.NewQuantity(r.StorageOverlay, resource.BinarySI),
 		v1.ResourceStorage:        *resource.NewQuantity(r.StorageScratch, resource.BinarySI),
 	}
@@ -113,12 +112,12 @@ func (r *Resource) ResourceList() v1.ResourceList {
 
 func (r *Resource) Clone() *Resource {
 	res := &Resource{
-		MilliCPU:         r.MilliCPU,
-		Memory:           r.Memory,
-		NvidiaGPU:        r.NvidiaGPU,
+		MilliCPU:              r.MilliCPU,
+		Memory:                r.Memory,
+		NvidiaGPU:             r.NvidiaGPU,
 		AllowedAssemblyNumber: r.AllowedAssemblyNumber,
-		StorageOverlay:   r.StorageOverlay,
-		StorageScratch:   r.StorageScratch,
+		StorageOverlay:        r.StorageOverlay,
+		StorageScratch:        r.StorageScratch,
 	}
 	if r.OpaqueIntResources != nil {
 		res.OpaqueIntResources = make(map[v1.ResourceName]int64)

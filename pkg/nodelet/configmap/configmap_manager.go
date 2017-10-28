@@ -22,11 +22,11 @@ import (
 	"sync"
 	"time"
 
-	"k8s.io/api/core/v1"
-	storageetcd "k8s.io/apiserver/pkg/storage/etcd"
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
+	"k8s.io/api/core/v1"
+	storageetcd "k8s.io/apiserver/pkg/storage/etcd"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -97,7 +97,7 @@ type configMapData struct {
 // configMapStore is a local cache of configmaps.
 type configMapStore struct {
 	rioClient clientset.Interface
-	clock      clock.Clock
+	clock     clock.Clock
 
 	lock  sync.Mutex
 	items map[objectKey]*configMapStoreItem
@@ -108,7 +108,7 @@ type configMapStore struct {
 
 func newConfigMapStore(rioClient clientset.Interface, clock clock.Clock, getTTL GetObjectTTLFunc, ttl time.Duration) *configMapStore {
 	return &configMapStore{
-		rioClient: rioClient,
+		rioClient:  rioClient,
 		clock:      clock,
 		items:      make(map[objectKey]*configMapStoreItem),
 		defaultTTL: ttl,

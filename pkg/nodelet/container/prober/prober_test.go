@@ -23,14 +23,14 @@ import (
 	"reflect"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
+	"gitlab.com/rioos/beedi/pkg/probe"
+	execprobe "gitlab.com/rioos/beedi/pkg/probe/exec"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/client-go/tools/record"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	"gitlab.com/rioos/beedi/pkg/probe"
-	execprobe "gitlab.com/rioos/beedi/pkg/probe/exec"
 )
 
 func TestFormatURL(t *testing.T) {

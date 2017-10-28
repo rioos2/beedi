@@ -4,27 +4,27 @@ package storlet
 
 import (
 	"fmt"
-	"net"
-	goruntime "runtime"
-	"gitlab.com/rioos/beedi/pkg/util/exec"
-	"os"
-	"regexp"
-	"runtime"
-	"strings"
-	"time"
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/api/core/v1"
 	sv1 "k8s.io/api/storage/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/conversion"
 	utilnet "k8s.io/apimachinery/pkg/util/net"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
+	"net"
+	"os"
+	"regexp"
+	"runtime"
+	goruntime "runtime"
+	"strings"
+	"time"
 	// "k8s.io/apimachinery/pkg/api/resource"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util"
@@ -163,7 +163,6 @@ func (scs *StoreletConnectorServer) registerWithApiServer() {
 	}
 }
 
-
 func (scs *StoreletConnectorServer) getInstalledPlugins() []sv1.StorageType {
 	plugins := []sv1.StorageType{}
 	supportedplugins := scs.volumePluginMgr.GetStoragePlugins()
@@ -177,15 +176,14 @@ func (scs *StoreletConnectorServer) getInstalledPlugins() []sv1.StorageType {
 			plugins = append(plugins, sv1.Type(pluginName))
 		}
 	}
-  return plugins
+	return plugins
 }
-
 
 func (scs *StoreletConnectorServer) getSupportedPlugins() []sv1.StorageType {
 	plugins := []sv1.StorageType{}
 	supportedplugins := scs.volumePluginMgr.GetStoragePlugins()
 	for _, pluginName := range supportedplugins {
-			plugins = append(plugins, sv1.Type(pluginName))
+		plugins = append(plugins, sv1.Type(pluginName))
 	}
 
 	return plugins

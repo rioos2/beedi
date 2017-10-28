@@ -30,7 +30,8 @@ type AssemblyNetworkMapping struct {
 	IP              net.IP
 }
 
-var networkTypes = []string{nv1.NetworkPublicIPv4,nv1.NetworkPublicIPv6, nv1.NetworkPrivateIPv4,nv1.NetworkPrivateIPv6}
+var networkTypes = []string{nv1.NetworkPublicIPv4, nv1.NetworkPublicIPv6, nv1.NetworkPrivateIPv4, nv1.NetworkPrivateIPv6}
+
 // ConvertToAssemblyNetworkMapping creates a AssemblyNetworkMapping from the network ips specified in the machine's
 // as per datacenter.
 func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) *AssemblyNetworkMapping {
@@ -63,11 +64,11 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 
 func grabNetworkTypes(compCollection map[string]string) map[string]string {
 	m := make(map[string]string)
-		for _, networkType := range networkTypes {
-			if val, ok := compCollection[networkType]; ok {
-				m[networkType] = val
-			}
+	for _, networkType := range networkTypes {
+		if val, ok := compCollection[networkType]; ok {
+			m[networkType] = val
 		}
+	}
 
 	return m
 }

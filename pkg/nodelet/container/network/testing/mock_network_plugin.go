@@ -22,10 +22,10 @@ package testing
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	sets "k8s.io/apimachinery/pkg/util/sets"
 	componentconfig "gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	network "gitlab.com/rioos/beedi/pkg/nodelet/container/network"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	sets "k8s.io/apimachinery/pkg/util/sets"
 )
 
 // Mock of NetworkPlugin interface

@@ -71,7 +71,7 @@ func (c *FakeStoragePools) Get(name string, options meta_v1.GetOptions) (result 
 }
 
 func (c *FakeStoragePools) List(id string) (result *v1.StoragePoolList, err error) {
-  opts := meta_v1.ListOptions{}
+	opts := meta_v1.ListOptions{}
 	obj, err := c.Fake.
 		Invokes(testing.NewRootListAction(storagePoolResource, storagesPoolKind, opts), &v1.StoragePoolList{})
 	if obj == nil {
@@ -110,7 +110,6 @@ func (c *FakeStoragePools) ListAll(opts meta_v1.ListOptions) (result *v1.Storage
 	}
 	return list, err
 }
-
 
 // Watch returns a watch.Interface that watches the requested storages.
 func (c *FakeStoragePools) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {

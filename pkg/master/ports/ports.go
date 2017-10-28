@@ -30,5 +30,4 @@ const (
 	// GulpdPort is the default port for the controller manager status server.
 	// May be overridden by a flag at startup.
 	GulpdPort = 10257
-
 )

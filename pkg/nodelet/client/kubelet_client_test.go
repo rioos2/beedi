@@ -5,8 +5,8 @@ package client
 import (
 	"testing"
 
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // Ensure a node client can be used as a NodeGetter.

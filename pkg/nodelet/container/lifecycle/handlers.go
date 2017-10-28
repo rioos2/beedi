@@ -24,13 +24,13 @@ import (
 	"strconv"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/intstr"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/intstr"
 )
 
 type HandlerRunner struct {
@@ -160,8 +160,8 @@ func (a *appArmorAdmitHandler) Admit(attrs *PodAdmitAttributes) PodAdmitResult {
 		return PodAdmitResult{Admit: true}
 	}*/
 	return PodAdmitResult{
-		Admit:   false,
-		Reason:  "AppArmor",
-	//	Message: fmt.Sprintf("Cannot enforce AppArmor: %v", err),
+		Admit:  false,
+		Reason: "AppArmor",
+		//	Message: fmt.Sprintf("Cannot enforce AppArmor: %v", err),
 	}
 }

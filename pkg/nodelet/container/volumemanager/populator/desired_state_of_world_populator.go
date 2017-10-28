@@ -27,21 +27,21 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/nodelet/config"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
+	"gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
+	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/nodelet/config"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/pod"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
-	"gitlab.com/rioos/beedi/pkg/volume"
-	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
-	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )
 
 // DesiredStateOfWorldPopulator periodically loops through the list of active
@@ -85,7 +85,7 @@ func NewDesiredStateOfWorldPopulator(
 	rioContainerRuntime riocontainer.Runtime,
 	keepTerminatedPodVolumes bool) DesiredStateOfWorldPopulator {
 	return &desiredStateOfWorldPopulator{
-		rioClient:                rioClient,
+		rioClient:                 rioClient,
 		loopSleepDuration:         loopSleepDuration,
 		getPodStatusRetryDuration: getPodStatusRetryDuration,
 		podManager:                podManager,
@@ -93,7 +93,7 @@ func NewDesiredStateOfWorldPopulator(
 		desiredStateOfWorld:       desiredStateOfWorld,
 		pods: processedPods{
 			processedPods: make(map[volumetypes.UniquePodName]bool)},
-		rioContainerRuntime:     rioContainerRuntime,
+		rioContainerRuntime:      rioContainerRuntime,
 		keepTerminatedPodVolumes: keepTerminatedPodVolumes,
 		hasAddedPods:             false,
 		hasAddedPodsLock:         sync.RWMutex{},
@@ -101,14 +101,14 @@ func NewDesiredStateOfWorldPopulator(
 }
 
 type desiredStateOfWorldPopulator struct {
-	rioClient                clientset.Interface
+	rioClient                 clientset.Interface
 	loopSleepDuration         time.Duration
 	getPodStatusRetryDuration time.Duration
 	podManager                pod.Manager
 	podStatusProvider         status.PodStatusProvider
 	desiredStateOfWorld       cache.DesiredStateOfWorld
 	pods                      processedPods
-	rioContainerRuntime      riocontainer.Runtime
+	rioContainerRuntime       riocontainer.Runtime
 	timeOfLastGetPodStatus    time.Time
 	keepTerminatedPodVolumes  bool
 	hasAddedPods              bool

@@ -13,6 +13,7 @@ import (
 
 	"fmt"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	"k8s.io/api/core/v1"
 	v1beta1 "k8s.io/api/extensions/v1beta1"
 	"k8s.io/apimachinery/pkg/api/errors"
@@ -21,7 +22,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/diff"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	utiltesting "k8s.io/client-go/util/testing"
 )
 

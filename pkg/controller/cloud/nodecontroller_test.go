@@ -92,7 +92,7 @@ func TestNodeDeleted(t *testing.T) {
 
 	eventBroadcaster := record.NewBroadcaster()
 	cloudNodeController := &CloudNodeController{
-		rioClient:                fnh,
+		rioClient:                 fnh,
 		nodeInformer:              factory.Core().V1().Nodes(),
 		cloud:                     &fakecloud.FakeCloud{Err: cloudprovider.NodeNotFound},
 		nodeMonitorPeriod:         1 * time.Second,
@@ -172,7 +172,7 @@ func TestNodeInitialized(t *testing.T) {
 
 	eventBroadcaster := record.NewBroadcaster()
 	cloudNodeController := &CloudNodeController{
-		rioClient:                fnh,
+		rioClient:                 fnh,
 		nodeInformer:              factory.Core().V1().Nodes(),
 		cloud:                     fakeCloud,
 		nodeMonitorPeriod:         1 * time.Second,
@@ -243,7 +243,7 @@ func TestNodeIgnored(t *testing.T) {
 
 	eventBroadcaster := record.NewBroadcaster()
 	cloudNodeController := &CloudNodeController{
-		rioClient:        fnh,
+		rioClient:         fnh,
 		nodeInformer:      factory.Core().V1().Nodes(),
 		cloud:             fakeCloud,
 		nodeMonitorPeriod: 5 * time.Second,
@@ -320,7 +320,7 @@ func TestGCECondition(t *testing.T) {
 
 	eventBroadcaster := record.NewBroadcaster()
 	cloudNodeController := &CloudNodeController{
-		rioClient:        fnh,
+		rioClient:         fnh,
 		nodeInformer:      factory.Core().V1().Nodes(),
 		cloud:             fakeCloud,
 		nodeMonitorPeriod: 1 * time.Second,
@@ -416,7 +416,7 @@ func TestZoneInitialized(t *testing.T) {
 
 	eventBroadcaster := record.NewBroadcaster()
 	cloudNodeController := &CloudNodeController{
-		rioClient:        fnh,
+		rioClient:         fnh,
 		nodeInformer:      factory.Core().V1().Nodes(),
 		cloud:             fakeCloud,
 		nodeMonitorPeriod: 5 * time.Second,
@@ -512,7 +512,7 @@ func TestNodeAddresses(t *testing.T) {
 
 	eventBroadcaster := record.NewBroadcaster()
 	cloudNodeController := &CloudNodeController{
-		rioClient:                fnh,
+		rioClient:                 fnh,
 		nodeInformer:              factory.Core().V1().Nodes(),
 		cloud:                     fakeCloud,
 		nodeMonitorPeriod:         5 * time.Second,
@@ -631,7 +631,7 @@ func TestNodeProvidedIPAddresses(t *testing.T) {
 
 	eventBroadcaster := record.NewBroadcaster()
 	cloudNodeController := &CloudNodeController{
-		rioClient:                fnh,
+		rioClient:                 fnh,
 		nodeInformer:              factory.Core().V1().Nodes(),
 		cloud:                     fakeCloud,
 		nodeMonitorPeriod:         5 * time.Second,

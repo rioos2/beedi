@@ -33,17 +33,17 @@ import (
 
 	types020 "github.com/containernetworking/cni/pkg/types/020"
 	"github.com/stretchr/testify/mock"
-	"k8s.io/api/core/v1"
-	utiltesting "k8s.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	networktest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
+	"k8s.io/api/core/v1"
+	utiltesting "k8s.io/client-go/util/testing"
 )
 
 func installPluginUnderTest(t *testing.T, testVendorCNIDirPrefix, testNetworkConfigPath, vendorName string, plugName string) {
@@ -118,7 +118,7 @@ func tearDownPlugin(tmpDir string) {
 type fakeNetworkHost struct {
 	networktest.FakePortMappingGetter
 	rioClient clientset.Interface
-	runtime    riocontainer.Runtime
+	runtime   riocontainer.Runtime
 }
 
 func NewFakeHost(rioClient clientset.Interface, pods []*containertest.FakePod, ports map[string][]*hostport.PortMapping) *fakeNetworkHost {

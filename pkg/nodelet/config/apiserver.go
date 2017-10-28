@@ -18,14 +18,14 @@ limitations under the License.
 package config
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/cache"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	// "github.com/golang/glog"
 	// pp "gitlab.com/rioos/beedi/pkg/beautify"
 	// "fmt"

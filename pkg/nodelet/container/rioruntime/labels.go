@@ -21,11 +21,11 @@ import (
 	"strconv"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	riotypes "k8s.io/apimachinery/pkg/types"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"k8s.io/api/core/v1"
+	riotypes "k8s.io/apimachinery/pkg/types"
 )
 
 const (

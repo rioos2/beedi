@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/httpstream"
@@ -32,7 +33,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apiserver/pkg/util/wsstream"
 	"k8s.io/client-go/tools/remotecommand"
-	"gitlab.com/rioos/beedi/pkg/api"
 
 	"github.com/golang/glog"
 )

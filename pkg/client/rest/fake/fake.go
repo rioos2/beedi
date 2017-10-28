@@ -22,11 +22,11 @@ import (
 	"net/http"
 	"net/url"
 
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/util/flowcontrol"
 )
 

@@ -18,8 +18,8 @@ import (
 	"sort"
 	"testing"
 
-	"gitlab.com/rioos/beedi/prometheus/pkg/labels"
 	"github.com/stretchr/testify/require"
+	"gitlab.com/rioos/beedi/prometheus/pkg/labels"
 )
 
 func TestSampleRing(t *testing.T) {

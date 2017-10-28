@@ -11,15 +11,15 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/util/errors"
-	utiltrace "k8s.io/apiserver/pkg/util/trace"
-	"k8s.io/client-go/util/workqueue"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"gitlab.com/rioos/beedi/pkg/util/slice"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/util/errors"
+	utiltrace "k8s.io/apiserver/pkg/util/trace"
+	"k8s.io/client-go/util/workqueue"
 
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 )
@@ -27,7 +27,7 @@ import (
 type FailedPredicateMap map[string][]algorithm.PredicateFailureReason
 
 type FitError struct {
-	Assembly              *v1.Assembly
+	Assembly         *v1.Assembly
 	FailedPredicates FailedPredicateMap
 }
 
@@ -64,7 +64,7 @@ type genericScheduler struct {
 	predicateMetaProducer algorithm.MetadataProducer
 	prioritizers          []algorithm.PriorityConfig
 	extenders             []algorithm.SchedulerExtender
-	assemblys                  algorithm.AssemblyLister
+	assemblys             algorithm.AssemblyLister
 	lastNodeIndexLock     sync.Mutex
 	lastNodeIndex         uint64
 
@@ -100,10 +100,10 @@ func (g *genericScheduler) Schedule(assembly *v1.Assembly, nodeLister algorithm.
 	if err != nil {
 		return "", err
 	}
- glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("filteredNodes %v", filteredNodes), "green", "", "bold"))
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("filteredNodes %v", filteredNodes), "green", "", "bold"))
 	if len(filteredNodes) == 0 {
 		return "", &FitError{
-			Assembly:              assembly,
+			Assembly:         assembly,
 			FailedPredicates: failedPredicateMap,
 		}
 	}
@@ -114,7 +114,7 @@ func (g *genericScheduler) Schedule(assembly *v1.Assembly, nodeLister algorithm.
 	if err != nil {
 		return "", err
 	}
-	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf(" step Selecting host  priorityList %#v ",priorityList), "green", "", "bold"))
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf(" step Selecting host  priorityList %#v ", priorityList), "green", "", "bold"))
 	trace.Step("Selecting host")
 	return g.selectHost(priorityList)
 }
@@ -231,8 +231,6 @@ func regionFitsOnNode(regions []string, nodes []v1.Node) []v1.Node {
 	}
 	return filtered
 }
-
-
 
 // Checks whether node with a given name and NodeInfo satisfies all predicateFuncs.
 func assemblyFitsOnNode(assembly *v1.Assembly, meta interface{}, info *schedulercache.NodeInfo, predicateFuncs map[string]algorithm.FitPredicate,

@@ -3,9 +3,9 @@
 package v1
 
 import (
+	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/labels"
-	"github.com/golang/glog"
 )
 
 // NodeConditionPredicate is a function that indicates whether the given node's conditions meet
@@ -24,13 +24,13 @@ func (l *nodeLister) ListWithPredicate(predicate NodeConditionPredicate) ([]*v1.
 	if err != nil {
 		return nil, err
 	}
-  glog.V(4).Infof("***************nodeLister*******ListWithPredicate***********************%#v", nodes)
+	glog.V(4).Infof("***************nodeLister*******ListWithPredicate***********************%#v", nodes)
 	var filtered []*v1.Node
 	for i := range nodes {
 		if predicate(nodes[i]) {
 			filtered = append(filtered, nodes[i])
 		}
 	}
-    glog.V(4).Infof("***************nodeLister*******filtered***********************%#v", filtered)
+	glog.V(4).Infof("***************nodeLister*******filtered***********************%#v", filtered)
 	return filtered, nil
 }

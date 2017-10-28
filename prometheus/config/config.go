@@ -819,7 +819,7 @@ type RioosRole string
 // The valid options for RioosRole.
 const (
 	RioosRoleNode     RioosRole = "node"
-	RioosRoleAssembly      RioosRole = "assembly"
+	RioosRoleAssembly RioosRole = "assembly"
 	RioosRoleService  RioosRole = "service"
 	RioosRoleEndpoint RioosRole = "endpoints"
 	RioosRoleIngress  RioosRole = "ingress"
@@ -840,14 +840,14 @@ func (c *RioosRole) UnmarshalYAML(unmarshal func(interface{}) error) error {
 
 // KubernetesSDConfig is the configuration for Kubernetes service discovery.
 type RioosSDConfig struct {
-	APIServer          URL                          `yaml:"api_server"`
-	MetricPort         string                       `yaml:"metric_port"`
-	Role               RioosRole                    `yaml:"role"`
-	BasicAuth          *BasicAuth                   `yaml:"basic_auth,omitempty"`
-	BearerToken        Secret                       `yaml:"bearer_token,omitempty"`
-	BearerTokenFile    string                       `yaml:"bearer_token_file,omitempty"`
-	TLSConfig          TLSConfig                    `yaml:"tls_config,omitempty"`
-	NamespaceDiscovery RioosNamespaceDiscovery      `yaml:"namespaces"`
+	APIServer          URL                     `yaml:"api_server"`
+	MetricPort         string                  `yaml:"metric_port"`
+	Role               RioosRole               `yaml:"role"`
+	BasicAuth          *BasicAuth              `yaml:"basic_auth,omitempty"`
+	BearerToken        Secret                  `yaml:"bearer_token,omitempty"`
+	BearerTokenFile    string                  `yaml:"bearer_token_file,omitempty"`
+	TLSConfig          TLSConfig               `yaml:"tls_config,omitempty"`
+	NamespaceDiscovery RioosNamespaceDiscovery `yaml:"namespaces"`
 
 	// Catches all undefined fields and must be empty after parsing.
 	XXX map[string]interface{} `yaml:",inline"`

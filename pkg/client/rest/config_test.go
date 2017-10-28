@@ -14,7 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 package rest
 
 import (
@@ -24,10 +23,10 @@ import (
 	"strings"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 
 	"github.com/stretchr/testify/assert"
 )

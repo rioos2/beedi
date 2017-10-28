@@ -12,14 +12,16 @@ import (
 	fakeauthorizationv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1/fake"
 	autoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1"
 	fakeautoscalingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1/fake"
-//	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1"
-//	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1/fake"
+	//	autoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1"
+	//	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1/fake"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
 	fakebatchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2/fake"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	fakecertificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1/fake"
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	fakecorev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1/fake"
+	dcv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
+	fakedcv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1/fake"
 	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"
 	fakeextensionsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1/fake"
 	networkingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/networking/v1"
@@ -32,8 +34,6 @@ import (
 	fakesettingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/settings/v1alpha1/fake"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
 	fakestoragev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1/fake"
-	dcv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
-	fakedcv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1/fake"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/watch"
 	"k8s.io/client-go/discovery"
@@ -93,7 +93,6 @@ func (c *Clientset) AuthenticationV1() authenticationv1.AuthenticationV1Interfac
 func (c *Clientset) Authentication() authenticationv1.AuthenticationV1Interface {
 	return &fakeauthenticationv1.FakeAuthenticationV1{Fake: &c.Fake}
 }
-
 
 // AuthorizationV1 retrieves the AuthorizationV1Client
 func (c *Clientset) AuthorizationV1() authorizationv1.AuthorizationV1Interface {
@@ -184,7 +183,6 @@ func (c *Clientset) RbacV1beta1() rbacv1beta1.RbacV1beta1Interface {
 func (c *Clientset) Rbac() rbacv1beta1.RbacV1beta1Interface {
 	return &fakerbacv1beta1.FakeRbacV1beta1{Fake: &c.Fake}
 }
-
 
 // SettingsV1alpha1 retrieves the SettingsV1alpha1Client
 func (c *Clientset) SettingsV1alpha1() settingsv1alpha1.SettingsV1alpha1Interface {

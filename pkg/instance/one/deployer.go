@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"github.com/megamsys/opennebula-go/compute"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"github.com/megamsys/opennebula-go/compute"
 	// "gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/instance"
 	insutil "gitlab.com/rioos/beedi/pkg/instance/util"
@@ -99,19 +99,19 @@ func (deployer *oneVmDeployer) waitVmDeployed(nodeID, instanceID string) error {
 }
 
 func (deployer *oneVmDeployer) buildCompute(spec *instance.Spec) *compute.VirtualMachine {
-	 return &compute.VirtualMachine{
-		Name:   spec.Instance.Name,
-		Image: spec.Instance.One.ImageName,
+	return &compute.VirtualMachine{
+		Name:       spec.Instance.Name,
+		Image:      spec.Instance.One.ImageName,
 		ContextMap: spec.Instance.One.Context,
-		Cpu: spec.Instance.One.CPU,
-		CpuCost:  spec.Instance.One.CpuCost,
-		VCpu: spec.Instance.One.CPU,
-		Memory: spec.Instance.One.Memory,
+		Cpu:        spec.Instance.One.CPU,
+		CpuCost:    spec.Instance.One.CpuCost,
+		VCpu:       spec.Instance.One.CPU,
+		Memory:     spec.Instance.One.Memory,
 		MemoryCost: spec.Instance.One.MemoryCost,
-		HDD: spec.Instance.One.Disk,
-		HDDCost: spec.Instance.One.StorageCost,
-		Region: spec.Instance.One.Region,
-		Vnets:  spec.Instance.One.Networks,
+		HDD:        spec.Instance.One.Disk,
+		HDDCost:    spec.Instance.One.StorageCost,
+		Region:     spec.Instance.One.Region,
+		Vnets:      spec.Instance.One.Networks,
 	}
 }
 

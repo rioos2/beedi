@@ -19,10 +19,10 @@ package core
 import (
 	"testing"
 
-	"k8s.io/apimachinery/pkg/api/resource"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/quota"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 func TestServiceEvaluatorMatchesResources(t *testing.T) {

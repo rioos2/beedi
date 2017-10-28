@@ -21,9 +21,9 @@ import (
 
 	"strconv"
 
+	api "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/net"
 	"k8s.io/apimachinery/pkg/util/sets"
-	api "k8s.io/api/core/v1"
 )
 
 func TestAllocate(t *testing.T) {

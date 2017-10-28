@@ -20,9 +20,9 @@ import (
 	"errors"
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/util/net"
-	api "k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
+	api "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/util/net"
 
 	"github.com/golang/glog"
 )

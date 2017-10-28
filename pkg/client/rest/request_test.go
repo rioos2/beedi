@@ -34,6 +34,8 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"k8s.io/api/core/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -48,8 +50,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/httpstream"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/watch"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
-	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"k8s.io/client-go/util/flowcontrol"
 	utiltesting "k8s.io/client-go/util/testing"
 )
@@ -197,7 +197,7 @@ func TestRequestSetTwiceError(t *testing.T) {
 func TestInvalidSegments(t *testing.T) {
 	invalidSegments := []string{".", "..", "test/segment", "test%2bsegment"}
 	setters := map[string]func(string, *Request){
-		"origin":   func(s string, r *Request) { r.Namespace(s) },
+		"origin":      func(s string, r *Request) { r.Namespace(s) },
 		"resource":    func(s string, r *Request) { r.Resource(s) },
 		"name":        func(s string, r *Request) { r.Name(s) },
 		"subresource": func(s string, r *Request) { r.SubResource(s) },

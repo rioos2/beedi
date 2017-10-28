@@ -21,12 +21,12 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/mock"
+	. "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/remotecommand"
 	"k8s.io/client-go/util/flowcontrol"
-	. "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/volume"
 )
 
 type Mock struct {
@@ -70,7 +70,6 @@ func (r *Mock) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, back
 	// result = args.Get(0).(PodSyncResult)
 	return
 }
-
 
 func (r *Mock) KillPod(pod *v1.Pod, runningPod Pod, gracePeriodOverride *int64) error {
 	args := r.Called(pod, runningPod, gracePeriodOverride)

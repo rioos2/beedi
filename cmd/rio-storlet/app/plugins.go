@@ -6,9 +6,9 @@ package app
 import (
 	// Network plugins
 	// Volume plugins
-	"gitlab.com/rioos/beedi/pkg/volume"
-  "gitlab.com/rioos/beedi/pkg/volume/nfs"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/nfs"
 	// "gitlab.com/rioos/beedi/pkg/volume/iscsi"
 	// "gitlab.com/rioos/beedi/pkg/volume/local"
 	// "gitlab.com/rioos/beedi/pkg/volume/rbd"

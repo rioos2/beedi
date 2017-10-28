@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"reflect"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/watch"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
 
 	"hash/fnv"
 	"math/rand"
@@ -18,11 +18,11 @@ import (
 	"strings"
 
 	"github.com/golang/glog"
+	volutil "gitlab.com/rioos/beedi/pkg/volume/util"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/sets"
-	volutil "gitlab.com/rioos/beedi/pkg/volume/util"
 )
 
 type RecycleEventRecorder func(eventtype, message string)

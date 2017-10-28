@@ -1,18 +1,17 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package priorities
 
 import (
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
 )
 
 // priorityMetadata is a type that is passed as metadata for priority functions
 type priorityMetadata struct {
-	nonZeroRequest *schedulercache.Resource
+	nonZeroRequest      *schedulercache.Resource
 	assemblyTolerations []v1.Toleration
-	affinity       *v1.Affinity
+	affinity            *v1.Affinity
 }
 
 // PriorityMetadata is a MetadataProducer.  Node info can be nil.
@@ -23,8 +22,8 @@ func PriorityMetadata(assembly *v1.Assembly, nodeNameToInfo map[string]*schedule
 	}
 	tolerationsPreferNoSchedule := getAllTolerationPreferNoSchedule(assembly.Spec.Tolerations)
 	return &priorityMetadata{
-		nonZeroRequest: getNonZeroRequests(assembly),
+		nonZeroRequest:      getNonZeroRequests(assembly),
 		assemblyTolerations: tolerationsPreferNoSchedule,
-		affinity:       assembly.Spec.Affinity,
+		affinity:            assembly.Spec.Affinity,
 	}
 }

@@ -17,11 +17,11 @@ limitations under the License.
 package core
 
 import (
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/quota"
 	"gitlab.com/rioos/beedi/pkg/quota/generic"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 // NewRegistry returns a registry that knows how to deal with core rioos resources

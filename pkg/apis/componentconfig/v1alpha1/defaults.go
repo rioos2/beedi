@@ -9,15 +9,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/master/ports"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/master/ports"
 	"gitlab.com/rioos/beedi/pkg/util"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kruntime "k8s.io/apimachinery/pkg/runtime"
-	"github.com/golang/glog"
 )
 
 const (
@@ -434,6 +434,6 @@ func SetObjectDefaults_RioSchedulerConfiguration(in *RioSchedulerConfiguration) 
 }
 
 func SetObjectDefaults_NodeletConfiguration(in *NodeletConfiguration) {
-		glog.V(4).Infof("*************SetObjectDefaults_NodeletConfiguration*************************  %#v",in)
+	glog.V(4).Infof("*************SetObjectDefaults_NodeletConfiguration*************************  %#v", in)
 	SetDefaults_NodeletConfiguration(in)
 }

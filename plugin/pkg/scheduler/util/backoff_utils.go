@@ -1,4 +1,3 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package util
@@ -70,11 +69,11 @@ func (entry *backoffEntry) wait(maxDuration time.Duration) {
 }
 
 type AssemblyBackoff struct {
-	perAssemblyBackoff   map[ktypes.NamespacedName]*backoffEntry
-	lock            sync.Mutex
-	clock           clock
-	defaultDuration time.Duration
-	maxDuration     time.Duration
+	perAssemblyBackoff map[ktypes.NamespacedName]*backoffEntry
+	lock               sync.Mutex
+	clock              clock
+	defaultDuration    time.Duration
+	maxDuration        time.Duration
 }
 
 func (p *AssemblyBackoff) MaxDuration() time.Duration {
@@ -91,10 +90,10 @@ func CreateAssemblyBackoff(defaultDuration, maxDuration time.Duration) *Assembly
 
 func CreateAssemblyBackoffWithClock(defaultDuration, maxDuration time.Duration, clock clock) *AssemblyBackoff {
 	return &AssemblyBackoff{
-		perAssemblyBackoff:   map[ktypes.NamespacedName]*backoffEntry{},
-		clock:           clock,
-		defaultDuration: defaultDuration,
-		maxDuration:     maxDuration,
+		perAssemblyBackoff: map[ktypes.NamespacedName]*backoffEntry{},
+		clock:              clock,
+		defaultDuration:    defaultDuration,
+		maxDuration:        maxDuration,
 	}
 }
 

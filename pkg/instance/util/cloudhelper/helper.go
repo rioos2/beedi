@@ -31,8 +31,6 @@ const (
 	// InstanceDynamicallyCreatedByKey is the key of the annotation on PersistentInstance
 	// object created dynamically
 	InstanceDynamicallyCreatedByKey = "rioos.io/createdby"
-
-
 )
 
 // GetUniqueAssemblyName returns a unique identifier to reference a assembly by

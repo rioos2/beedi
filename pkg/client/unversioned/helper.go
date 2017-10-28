@@ -4,8 +4,8 @@ package unversioned
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	// Import solely to initialize client auth plugins.
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
 )

@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/master/ports"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/master/ports"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	// kruntime "k8s.io/apimachinery/pkg/runtime"
 	// "github.com/golang/glog"
@@ -176,7 +176,7 @@ func SetDefaults_LeaderElectionConfiguration(obj *LeaderElectionConfiguration) {
 func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	obj.Authentication.Anonymous.Enabled = true
 	obj.Authentication.Webhook.Enabled = false
-	obj.EnableVirtlet =	true
+	obj.EnableVirtlet = true
 
 	if obj.Authentication.Webhook.CacheTTL == zeroDuration {
 		obj.Authentication.Webhook.CacheTTL = metav1.Duration{Duration: 2 * time.Minute}
@@ -213,7 +213,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.RuntimeRequestTimeout = metav1.Duration{Duration: 2 * time.Minute}
 	}
 
-		obj.CPUCFSQuota = true
+	obj.CPUCFSQuota = true
 
 	if obj.EventBurst == 0 {
 		obj.EventBurst = 10
@@ -222,8 +222,8 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		temp := int32(5)
 		obj.EventRecordQPS = temp
 	}
-  obj.EnableControllerAttachDetach = true
-  obj.EnableDebuggingHandlers = true
+	obj.EnableControllerAttachDetach = true
+	obj.EnableDebuggingHandlers = true
 	obj.EnableServer = true
 
 	if obj.FileCheckFrequency == zeroDuration {
@@ -297,8 +297,8 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.ReadOnlyPort = ports.NodeletReadOnlyPort
 	}
 
-		obj.RegisterNode = true
-		obj.RegisterSchedulable = true
+	obj.RegisterNode = true
+	obj.RegisterSchedulable = true
 
 	if obj.RegistryBurst == 0 {
 		obj.RegistryBurst = 10
@@ -314,7 +314,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.RootDirectory = defaultRootDir
 	}
 
-		obj.SerializeImagePulls = true
+	obj.SerializeImagePulls = true
 	if obj.SeccompProfileRoot == "" {
 		obj.SeccompProfileRoot = filepath.Join(defaultRootDir, "seccomp")
 	}
@@ -348,7 +348,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.EvictionPressureTransitionPeriod = metav1.Duration{Duration: 5 * time.Minute}
 	}
 
-		obj.ExperimentalKernelMemcgNotification = false
+	obj.ExperimentalKernelMemcgNotification = false
 
 	if obj.SystemReserved == nil {
 		obj.SystemReserved = make(map[string]string)
@@ -360,7 +360,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.ExperimentalQOSReserved = make(map[string]string)
 	}
 
-		obj.MakeIPTablesUtilChains = true
+	obj.MakeIPTablesUtilChains = true
 
 	if obj.IPTablesMasqueradeBit == 0 {
 		temp := int32(defaultIPTablesMasqueradeBit)

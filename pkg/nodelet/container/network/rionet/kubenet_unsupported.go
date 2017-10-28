@@ -8,8 +8,8 @@ import (
 	"fmt"
 
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 type rionetNetworkPlugin struct {

@@ -22,12 +22,12 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/clock"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 )
 
 // GenericPLEG is an extremely simple generic PLEG that relies solely on

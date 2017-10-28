@@ -3,8 +3,8 @@
 package app
 
 import (
-	assemblycreate "gitlab.com/rioos/beedi/pkg/controller/deployment"
 	"gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
+	assemblycreate "gitlab.com/rioos/beedi/pkg/controller/deployment"
 )
 
 func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {

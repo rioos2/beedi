@@ -9,27 +9,27 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/golang/glog"
+	"github.com/spf13/pflag"
 	"gitlab.com/rioos/beedi/cmd/rio-executor/app"
 	"gitlab.com/rioos/beedi/cmd/rio-executor/app/options"
+	"gitlab.com/rioos/beedi/pkg/beautify"
 	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	_ "gitlab.com/rioos/beedi/pkg/cloudprovider/providers"
+	vers "gitlab.com/rioos/beedi/pkg/version"
 	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
 	"k8s.io/apiserver/pkg/server/healthz"
 	"k8s.io/apiserver/pkg/util/flag"
 	"k8s.io/apiserver/pkg/util/logs"
-	vers "gitlab.com/rioos/beedi/pkg/version"
-  "gitlab.com/rioos/beedi/pkg/beautify"
-	"github.com/golang/glog"
-	"github.com/spf13/pflag"
 )
 
 var (
 	version string = "2.0"
 	date    string
 	commit  string
-	pkg string = "executor"
+	pkg     string = "executor"
 )
 
 func init() {
@@ -42,14 +42,14 @@ func main() {
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()
-	vers.Set(version, pkg,commit)
+	vers.Set(version, pkg, commit)
 	verflag.PrintAndExitIfRequested()
-  glog.Infof("%s",beautify.Logo(pkg))
+	glog.Infof("%s", beautify.Logo(pkg))
 	if s.CloudProvider == "" {
 		glog.Errorf("--cloud-provider cannot be empty")
 	}
 
-  // ** RioOS ** have to modify to support multiple cloud settings
+	// ** RioOS ** have to modify to support multiple cloud settings
 
 	cloud, err := cloudprovider.InitCloudProvider(s.CloudProvider, s.CloudConfigFile)
 	if err != nil {
