@@ -10,13 +10,13 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"github.com/timelinelabs/romulus/loadbalancer"
 	"github.com/timelinelabs/vulcand/api"
 	"github.com/timelinelabs/vulcand/engine"
 	"github.com/timelinelabs/vulcand/plugin"
 	"github.com/timelinelabs/vulcand/plugin/registry"
 	vroute "github.com/vulcand/route"
 	"golang.org/x/net/context"
-	"github.com/timelinelabs/romulus/loadbalancer"
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
