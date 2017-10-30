@@ -30,4 +30,7 @@ const (
 	// GulpdPort is the default port for the controller manager status server.
 	// May be overridden by a flag at startup.
 	GulpdPort = 10257
+	// StorletPort is the default port for the storlet manager status server.
+	// May be overridden by a flag at startup.
+	StorletPort = 10259
 )

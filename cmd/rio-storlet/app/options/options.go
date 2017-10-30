@@ -5,9 +5,8 @@ package options
 import (
 	"github.com/spf13/pflag"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apiserver/pkg/util/flag"
-	"time"
 )
 
 // A configuration field should go in StorletFlags instead of StorletConfiguration if any of these are true:
@@ -40,18 +39,11 @@ type StorletServer struct {
 }
 
 func NewStorletServer() *StorletServer {
-
+  config := componentconfig.StorletConfiguration{}
+ 	componentconfig.SetDefaults_StorletConfiguration(&config)
 	server := &StorletServer{
-		StorletConfiguration: componentconfig.StorletConfiguration{
-			ContentType:                  "application/json",
-			ResyncPeriod:                 metav1.Duration{Duration: 12 * time.Hour},
-			RegisterStorage:              true,
-			HealthzBindAddress:           "0.0.0.0",
-			HealthzPort:                  10259,
-			StorletStatusUpdateFrequency: metav1.Duration{Duration: 30 * time.Second},
-		},
+		StorletConfiguration: config,
 	}
-	// componentconfig.SetDefaults_StorletConfiguration(&config)
 	server.RioConfig = flag.NewStringFlag("/var/lib/rioos/storlet/rioconfig.conf")
 	server.RequireRioConfig = false
 	// server.APIServer = "http://localhost:9636"

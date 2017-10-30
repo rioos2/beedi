@@ -9,6 +9,7 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/clone"
 	"gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
@@ -31,7 +32,8 @@ var _ volume.VolumePlugin = &localVolumePlugin{}
 var _ volume.PersistentVolumePlugin = &localVolumePlugin{}
 
 const (
-	localVolumePluginName = "riocorp.io/local-volume"
+	localVolumePluginName = "riocorp.io/local"
+	defaultLocalPath = "/var/lib/rioos/storages/local/default/"
 )
 
 func (plugin *localVolumePlugin) Init(host volume.VolumeHost) error {
@@ -256,4 +258,87 @@ func (u *localVolumeUnmounter) TearDown() error {
 func (u *localVolumeUnmounter) TearDownAt(dir string) error {
 	glog.V(4).Infof("Unmounting volume %q at path %q\n", u.volName, dir)
 	return util.UnmountPath(dir, u.mounter)
+}
+
+//** RioOS ** have to find common linux check command */
+// Checks prior to mount operations to verify that the required components (binaries, etc.)
+// to mount the volume are available on the underlying node.
+// If not, it returns an error
+func (plugin *localVolumePlugin) CanSupportServer() bool {
+	// exe := exec.New()
+	// switch runtime.GOOS {
+	// case "linux":
+	// 	if _, err := exe.Command("/bin/ls", "/etc/init.d/nfs-kernel-server").CombinedOutput(); err != nil {
+	// 		glog.V(4).Infof("Required binary /etc/init.d/nfs-kernel-server is missing : %v", err)
+	// 		return false
+	// 	}
+	// }
+	return true
+}
+
+// Checks prior to mount operations to verify that the required components (binaries, etc.)
+// to mount the volume are available on the underlying node.
+// If not, it returns an error
+func (plugin *localVolumePlugin) CanSupportClient() bool {
+	return true
+}
+
+
+
+func (plugin *localVolumePlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
+	return plugin.newConnectorInternal(spec, plugin.host.GetMounter(), clone.New())
+}
+
+func (plugin *localVolumePlugin) newConnectorInternal(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (volume.Connector, error) {
+	// source, readOnly, err := getStorageSource(spec)
+	// if err != nil {
+	// 	return nil, err
+	// }
+
+	return &localVolumeMounter{
+		localVolume: &localVolume{
+			globalPath: defaultLocalPath,
+		},
+		readOnly:     false,
+	}, nil
+}
+
+
+func (n *localVolumeMounter) Connect() (bool, error) {
+	// a := int64(0)
+	// err := n.SetUpAt(n.exportPath+"/"+n.poolId+"/", &a)
+	// if err != nil {
+	// 	return false, err
+	// }
+	return false, fmt.Errorf("not yet implemented")
+}
+
+func (n *localVolumeMounter) GrandAccess(hostIP string) error {
+	// access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hostIP, LinuxPermissionString)
+	// switch runtime.GOOS {
+	// case "linux":
+	// 	if err := appendStringToFile(LinuxExportsFile, access); err != nil {
+	// 		glog.V(4).Infof("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
+	// 		return fmt.Errorf("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
+	// 	}
+	// case "darwin":
+	// 	if err := appendStringToFile(DarwinExportsFile, access); err != nil {
+	// 		glog.V(4).Infof("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
+	// 		return fmt.Errorf("failed write file (%s) nfs-server %v ", DarwinExportsFile, err)
+	// 	}
+	// }
+	// return n.restart()
+	return fmt.Errorf("not yet implemented")
+}
+
+func (n *localVolumeMounter) Clone(image, vmdisk, id string) (string, error) {
+	return "", fmt.Errorf("not yet implemented")
+}
+
+func (n *localVolumeMounter)  IsExist(source string) error {
+	return fmt.Errorf("not yet implemented")
+}
+
+func (n *localVolumeMounter)  DiskCluster() error {
+	return fmt.Errorf("not yet implemented")
 }
