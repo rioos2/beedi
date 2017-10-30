@@ -1,0 +1,28 @@
+package service
+
+type UsableEndpoints struct {
+	clientset string
+	serviceid string
+}
+
+func NewUsableEndpoints(clientset *string, serviceid *string) *UsableEndpoints {
+	&UsableEndPoints{
+		clientset: clientset,
+		serviceid: serviceid,
+	}
+}
+
+func (u *UsableEndpoints) Usables() []EndpointAddress {
+	als, err := u.clientset.Client.CoreV1().Assemblys().GetServices(serviceid)
+	if err != nil {
+		return nil, err
+	}
+
+	repackedSubsets := RepackSubsets(als.Endpoints)
+
+	if repackedSubsets != nil {
+		return repackedSubsets.ReadyAddress
+	}
+
+	return nil
+}
