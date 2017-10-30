@@ -51,6 +51,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
+	"github.com/golang/glog"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dnsprovider/providers"
 	// "golang.org/x/net/context"
 )
 
@@ -238,6 +243,7 @@ type ControllerContext struct {
 	// LoadBalancer *clientv1.LoadBalancerDetails
 	LoadBalancer loadbalancer.LoadBalancer
 
+	ExternalName providers.Provider
 	// Stop is the stop channel
 	Stop <-chan struct{}
 }
