@@ -51,12 +51,12 @@ type LoadbalancerObject interface {
 type Frontend interface {
 	LoadbalancerObject
 	AddMiddleware(mid Middleware)
-	// GetRoute() string
+	GetRoute() string
 }
 type Backend interface {
 	LoadbalancerObject
 	AddServer(srv Server)
-	// GetServers() []Server
+	GetServers() []Server
 }
 type Server interface {
 	LoadbalancerObject

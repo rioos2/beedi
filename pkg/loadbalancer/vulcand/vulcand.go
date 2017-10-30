@@ -1,25 +1,23 @@
 package vulcand
 
 import (
-	// "encoding/json"
-	// "errors"
-	// "fmt"
-	// "regexp"
-	// "strconv"
-	// "strings"
-	// "time"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
 
-	// "github.com/albertrdixon/gearbox/logger"
-	// "github.com/albertrdixon/gearbox/url"
+	"github.com/golang/glog"
+	"github.com/timelinelabs/romulus/loadbalancer"
 	"github.com/timelinelabs/vulcand/api"
-	// "github.com/timelinelabs/vulcand/engine"
-	// "github.com/timelinelabs/vulcand/plugin"
-	// "github.com/timelinelabs/vulcand/plugin/registry"
-	// vroute "github.com/vulcand/route"
+	"github.com/timelinelabs/vulcand/engine"
+	"github.com/timelinelabs/vulcand/plugin"
+	"github.com/timelinelabs/vulcand/plugin/registry"
+	vroute "github.com/vulcand/route"
 	"golang.org/x/net/context"
-	// "github.com/timelinelabs/romulus/kubernetes"
-	// "github.com/timelinelabs/romulus/loadbalancer"
-	// "k8s.io/kubernetes/pkg/api/resource"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 const (
@@ -42,13 +40,19 @@ const (
 	MaintenanceID = "maintenance"
 )
 
-func New(vulcanURL string) (*vulcan, error) {
-	return &vulcan{}, nil
-}
+func New(vulcanURL string, reg *plugin.Registry, ctx context.Context) (*vulcan, error) {
+	if _, er := parseURL(vulcanURL); er != nil {
+		return nil, er
+	}
 
-type vulcan struct {
-	api.Client
-	c context.Context
+	if reg == nil {
+		reg = registry.GetRegistry()
+	}
+	client := api.NewClient(vulcanURL, reg)
+	if client == nil {
+		return nil, errors.New("Failed to create vulcand client")
+	}
+	return &vulcan{Client: *client, c: ctx}, nil
 }
 
 func (v *vulcan) Kind() string {
@@ -59,7 +63,7 @@ func (v *vulcan) Status() error {
 	return v.GetStatus()
 }
 
-func (v *vulcan) NewFrontend(rsc *kubernetes.Resource) (loadbalancer.Frontend, error) {
+func (v *vulcan) NewFrontend(rsc *Resource) (loadbalancer.Frontend, error) {
 	var (
 		s = engine.HTTPFrontendSettings{
 			PassHostHeader:     loadbalancer.DefaultPassHostHeader,
@@ -94,7 +98,7 @@ func (v *vulcan) NewFrontend(rsc *kubernetes.Resource) (loadbalancer.Frontend, e
 			limits.MaxBodyBytes = q.Value()
 			limits.MaxMemBodyBytes = q.Value()
 		} else {
-			//logger.Warnf("Failed to parse request limits: %v", er)
+			glog.Warningf("Failed to parse request limits: %v", er)
 		}
 	}
 	if val, ok := rsc.GetAnnotation(loadbalancer.MaxRespSizeKey); ok {
@@ -102,14 +106,14 @@ func (v *vulcan) NewFrontend(rsc *kubernetes.Resource) (loadbalancer.Frontend, e
 			limits.MaxRespBodyBytes = q.Value()
 			limits.MaxRespMemBodyBytes = q.Value()
 		} else {
-			//logger.Warnf("Failed to parse response limits: %v", er)
+			glog.Warningf("Failed to parse response limits: %v", er)
 		}
 	}
 	s.Limits = limits
 
 	if val, ok := rsc.GetAnnotation(loadbalancer.FrontendSettingsKey); ok {
 		if er := json.Unmarshal([]byte(val), &s); er != nil {
-			//logger.Warnf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
+			glog.Warningf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
 		}
 	}
 
@@ -120,7 +124,7 @@ func (v *vulcan) NewFrontend(rsc *kubernetes.Resource) (loadbalancer.Frontend, e
 	return newFrontend(f), nil
 }
 
-func (v *vulcan) NewBackend(rsc *kubernetes.Resource) (loadbalancer.Backend, error) {
+func (v *vulcan) NewBackend(rsc *Resource) (loadbalancer.Backend, error) {
 	s := engine.HTTPBackendSettings{
 		Timeouts:  engine.HTTPBackendTimeouts{},
 		KeepAlive: engine.HTTPBackendKeepAlive{},
@@ -129,14 +133,14 @@ func (v *vulcan) NewBackend(rsc *kubernetes.Resource) (loadbalancer.Backend, err
 		if t, er := time.ParseDuration(val); er == nil {
 			s.Timeouts.Dial = t.String()
 		} else {
-			//logger.Warnf("Failed to parse dial timeout: %v", er)
+			glog.Warningf("Failed to parse dial timeout: %v", er)
 		}
 	}
 	if val, ok := rsc.GetAnnotation(ReadTimeoutKey); ok {
 		if t, er := time.ParseDuration(val); er == nil {
 			s.Timeouts.Read = t.String()
 		} else {
-			//logger.Warnf("Failed to parse read timeout: %v", er)
+			glog.Warningf("Failed to parse read timeout: %v", er)
 		}
 	}
 	if val, ok := rsc.GetAnnotation(MaxIdleConnsKey); ok {
@@ -146,7 +150,7 @@ func (v *vulcan) NewBackend(rsc *kubernetes.Resource) (loadbalancer.Backend, err
 	}
 	if val, ok := rsc.GetAnnotation(loadbalancer.BackendSettingsKey); ok {
 		if er := json.Unmarshal([]byte(val), &s); er != nil {
-			//logger.Warnf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
+			glog.Warningf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
 		}
 	}
 
@@ -160,7 +164,7 @@ func (v *vulcan) NewBackend(rsc *kubernetes.Resource) (loadbalancer.Backend, err
 	return newBackend(b), nil
 }
 
-func (v *vulcan) NewServers(rsc *kubernetes.Resource) ([]loadbalancer.Server, error) {
+func (v *vulcan) NewServers(rsc *Resource) ([]loadbalancer.Server, error) {
 	list := make([]loadbalancer.Server, 0, 1)
 	for _, server := range rsc.Servers() {
 		s, er := engine.NewServer(server.ID(), server.URL().String())
@@ -172,7 +176,7 @@ func (v *vulcan) NewServers(rsc *kubernetes.Resource) ([]loadbalancer.Server, er
 	return list, nil
 }
 
-func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middleware, error) {
+func (v *vulcan) NewMiddlewares(rsc *Resource) ([]loadbalancer.Middleware, error) {
 	mids := make([]loadbalancer.Middleware, 0, 1)
 	for key, def := range DefaultMiddleware {
 		if val, ok := rsc.GetAnnotation(key); ok && len(val) > 0 {
@@ -185,7 +189,7 @@ func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middle
 				re := regexp.MustCompile(`\s+`)
 				list, er := json.Marshal(strings.Split(re.ReplaceAllString(val, ""), ","))
 				if er != nil || string(list) == "" {
-					//logger.Warnf("Unable to json-ify trace headers: %v", er)
+					glog.Warningf("Unable to json-ify trace headers: %v", er)
 					list = []byte("[]")
 				}
 				def = fmt.Sprintf(def, string(list), string(list))
@@ -197,7 +201,7 @@ func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middle
 				case 2:
 					def = fmt.Sprintf(def, bits[0], bits[1])
 				default:
-					//logger.Errorf("Failed to parse provided basic auth, using default (admin:admin)")
+					glog.Errorf("Failed to parse provided basic auth, using default (admin:admin)")
 					def = fmt.Sprintf(def, "admin", "admin")
 				}
 			case MaintenanceID:
@@ -206,8 +210,8 @@ func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middle
 
 			m, er := engine.MiddlewareFromJSON([]byte(def), v.Registry.GetSpec, key)
 			if er != nil {
-				//logger.Warnf("Failed to parse Middleware %s: %v", key, er)
-				//logger.Debugf("%q", def)
+				glog.Warningf("Failed to parse Middleware %s: %v", key, er)
+				glog.Infof("%q", def)
 				continue
 			}
 			mids = append(mids, newMiddleware(m))
@@ -221,7 +225,7 @@ func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middle
 			id := match[1]
 			m, er := engine.MiddlewareFromJSON([]byte(val), v.Registry.GetSpec, id)
 			if er != nil {
-				//logger.Warnf("Failed to parse Middleware %s: %v", id, er)
+				glog.Warningf("Failed to parse Middleware %s: %v", id, er)
 				continue
 			}
 			mids = append(mids, newMiddleware(m))
@@ -241,7 +245,7 @@ func (v *vulcan) UpsertFrontend(fr loadbalancer.Frontend) error {
 	}
 	for _, mid := range f.middlewares {
 		if er := v.UpsertMiddleware(f.GetKey(), mid.Middleware, 0); er != nil {
-			//logger.Warnf("Failed to upsert Middleware %s for frontend %s: %v", mid.GetID(), f.GetID(), er)
+			glog.Warningf("Failed to upsert Middleware %s for frontend %s: %v", mid.GetID(), f.GetID(), er)
 		}
 	}
 	return nil
@@ -262,14 +266,14 @@ func (v *vulcan) UpsertBackend(ba loadbalancer.Backend) error {
 		extra[ss[i].GetId()] = &server{ss[i]}
 	}
 	for _, srv := range b.servers {
-		//logger.Infof("Upserting %v", srv)
+		glog.Infof("Upserting %v", srv)
 		if er := v.UpsertServer(b, srv); er != nil {
 			return er
 		}
 		delete(extra, srv.GetID())
 	}
 	for _, srv := range extra {
-		//logger.Infof("Removing %v", srv)
+		glog.Infof("Removing %v", srv)
 		v.DeleteServer(b, srv)
 	}
 	return nil
@@ -289,10 +293,10 @@ func (v *vulcan) GetFrontend(frontendID string) (loadbalancer.Frontend, error) {
 }
 
 func (v *vulcan) GetBackend(backendID string) (loadbalancer.Backend, error) {
-	//logger.Debugf("Lookup Backend: %q", backendID)
+	glog.Infof("Lookup Backend: %q", backendID)
 	b, er := v.Client.GetBackend(engine.BackendKey{Id: backendID})
 	if er != nil {
-		//logger.Debugf("Lookup failed: %v", er)
+		glog.Infof("Lookup failed: %v", er)
 		return nil, er
 	}
 	return newBackend(b), nil
@@ -309,6 +313,14 @@ func (v *vulcan) GetServers(backendID string) ([]loadbalancer.Server, error) {
 		servers = append(servers, newServer(&s))
 	}
 	return servers, nil
+}
+
+func parseURL(raw string) (*URL, error) {
+	u, er := url.Parse(raw)
+	if er != nil {
+		return nil, er
+	}
+	return (*URL)(u), nil
 }
 
 func (v *vulcan) DeleteFrontend(fr loadbalancer.Frontend) error {
