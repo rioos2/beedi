@@ -8,13 +8,20 @@ import (
 )
 
 type backend struct {
-	ch *claimHandler
+	ch  *claimHandler
+	ips []api.EndpointAddress
 }
 
 //Used to claim a loadbalancer frontend or backend.
 func NewBackEndClaim(claim_handler *claimHandler) *LoadBalancerClaim {
+	usables := NewUsableEndpoints(ch.clientset, ch.service.id).FilterReady()
+	if usables == nil {
+		return nil
+	}
+
 	return &backend{
-		ch: claim_handler,
+		ch:  claim_handler,
+		ips: usables,
 	}
 }
 

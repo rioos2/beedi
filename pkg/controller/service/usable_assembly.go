@@ -12,13 +12,15 @@ func NewUsableEndpoints(clientset *string, serviceid *string) *UsableEndpoints {
 	}
 }
 
-func (u *UsableEndpoints) Usables() []EndpointAddress {
+//default filter by READY enum
+func (u *UsableEndpoints) FilterReady() []EndpointAddress {
 	als, err := u.clientset.Client.CoreV1().Assemblys().GetServices(serviceid)
 	if err != nil {
 		return nil, err
 	}
 
-	repackedSubsets := RepackSubsets(als.Endpoints)
+	repackedSubsets := RepackSubsets(als
+    .Endpoints)
 
 	if repackedSubsets != nil {
 		return repackedSubsets.ReadyAddress
