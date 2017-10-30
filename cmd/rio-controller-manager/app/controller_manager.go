@@ -44,11 +44,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-<<<<<<< HEAD
-	// "gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
- "gitlab.com/rioos/beedi/pkg/loadbalancer"
-=======
->>>>>>> origin/master
 	"gitlab.com/rioos/beedi/pkg/controller"
 	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/loadbalancer"
