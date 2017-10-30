@@ -55,7 +55,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"gitlab.com/rioos/beedi/pkg/dnsprovider/providers"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dnsprovider/providers"
 	// "golang.org/x/net/context"
 )
 

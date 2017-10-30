@@ -33,7 +33,7 @@ import (
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/loadbalancer"
-	"gitlab.com/rioos/beedi/pkg/dnsprovider/providers"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dnsprovider/providers"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
