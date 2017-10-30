@@ -33,6 +33,7 @@ import (
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/loadbalancer"
+	"gitlab.com/rioos/beedi/pkg/dns"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
@@ -71,6 +72,7 @@ type serviceCache struct {
 
 type ServiceController struct {
 	loadbalancer        loadbalancer.LoadBalancer
+	externalName				dns.Provider
 	servicesToUpdate    []*v1.Service
 	aranClient          clientset.Interface
 	clusterName         string
@@ -88,6 +90,7 @@ type ServiceController struct {
 // (like load balancers) in sync with the registry.
 func New(
 	loadbalancer loadbalancer.LoadBalancer,
+	externalName dns.Provider,
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	nodeInformer coreinformers.NodeInformer,
@@ -103,6 +106,7 @@ func New(
 
 	s := &ServiceController{
 		loadbalancer:     loadbalancer,
+		externalName:			externalName,
 		aranClient:       aranClient,
 		clusterName:      clusterName,
 		cache:            &serviceCache{serviceMap: make(map[string]*cachedService)},
@@ -195,6 +199,8 @@ func (s *ServiceController) worker() {
 func (s *ServiceController) init() error {
 	if s.loadbalancer == nil {
 		return fmt.Errorf("WARNING: no loadbalancer provider provided, services of type LoadBalancer will fail.")
+	} else if s.externalName == nil {
+		return fmt.Errorf("WARNING: no ExternalName provider given, services of type ExternalName will fail.")
 	}
 	return nil
 }
@@ -224,7 +230,7 @@ func (s *ServiceController) syncService(key string) error {
 		loadbalancer.HandleLoadBalancer(service, s.loadbalancer)
 	case clientv1.ServiceTypeExternalName:
 		glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
-		// externalname.HandleExternalName(service)
+	//	dns.HandleExternalName(service)
 	default:
 		glog.Infof("Service type is empty")
 		return nil
