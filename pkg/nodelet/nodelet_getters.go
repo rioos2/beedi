@@ -9,14 +9,14 @@ import (
 	"path/filepath"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // getRootDir returns the full path to the directory under which nodelet can

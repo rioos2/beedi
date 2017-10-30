@@ -1,8 +1,7 @@
 package libvirttools
 
-
 const (
-  defaultXML = `<domain type='kvm'>
+	defaultXML = `<domain type='kvm'>
    <name>%s</name>
    <uuid>%s</uuid>
    <memory unit='KiB'>%s</memory>
@@ -127,8 +126,7 @@ const (
  </domain>
   `
 
-
-  actual = `
+	actual = `
   <domain type="kvm">
   <name>nodelet-9671ad1a-d6da-fresh-mind-9865.megambox.com</name>
   <uuid>9671ad1a-d6da-5eb8-795b-d0e842de3897</uuid>
@@ -178,7 +176,7 @@ const (
 </domain>
 `
 
-rajeshXML = `
+	rajeshXML = `
 <domain type='kvm' id='1'>
   <name>xenial</name>
   <uuid>ceb0d707-ccba-41d2-ae46-288c8eeec86b</uuid>

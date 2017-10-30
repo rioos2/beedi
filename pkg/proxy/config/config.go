@@ -21,12 +21,12 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/pkg/api"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	listers "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/client-go/tools/cache"
 )
 
 // ServiceHandler is an abstract interface of objects which receive

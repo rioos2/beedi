@@ -10,24 +10,24 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
-	"k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	"k8s.io/apimachinery/pkg/util/sets"
 )
 
 // PluginFactoryArgs are passed to all plugin factory functions.
 type PluginFactoryArgs struct {
 	AssemblyLister                      algorithm.AssemblyLister
-	ServiceLister                  algorithm.ServiceLister
-	ControllerLister               algorithm.ControllerLister
-	ReplicaSetLister               algorithm.ReplicaSetLister
-	StatefulSetLister              algorithm.StatefulSetLister
-	NodeLister                     algorithm.NodeLister
-	NodeInfo                       predicates.NodeInfo
-	PVInfo                         predicates.PersistentVolumeInfo
-	PVCInfo                        predicates.PersistentVolumeClaimInfo
+	ServiceLister                       algorithm.ServiceLister
+	ControllerLister                    algorithm.ControllerLister
+	ReplicaSetLister                    algorithm.ReplicaSetLister
+	StatefulSetLister                   algorithm.StatefulSetLister
+	NodeLister                          algorithm.NodeLister
+	NodeInfo                            predicates.NodeInfo
+	PVInfo                              predicates.PersistentVolumeInfo
+	PVCInfo                             predicates.PersistentVolumeClaimInfo
 	HardAssemblyAffinitySymmetricWeight int
 }
 

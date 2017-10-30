@@ -28,7 +28,6 @@ type assemblyfactoryInformer struct {
 	factory internalinterfaces.SharedInformerFactory
 }
 
-
 func newAssemblyFactoryInformer(client clientset.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
 	sharedIndexInformer := cache.NewSharedIndexInformer(
 		&cache.ListWatch{

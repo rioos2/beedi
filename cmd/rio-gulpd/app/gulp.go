@@ -191,7 +191,7 @@ func Run(s *options.CMServer) error {
 			}
 			handler := promhttp.HandlerFor(prometheus.DefaultGatherer,
 				promhttp.HandlerOpts{
-			//		ErrorLog:      log.NewErrorLogger(),
+					//		ErrorLog:      log.NewErrorLogger(),
 					ErrorHandling: promhttp.ContinueOnError,
 				})
 

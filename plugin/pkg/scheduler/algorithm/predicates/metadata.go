@@ -1,14 +1,13 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package predicates
 
 import (
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
+	"k8s.io/api/core/v1"
 )
 
 type PredicateMetadataFactory struct {
@@ -33,10 +32,10 @@ func (pfactory *PredicateMetadataFactory) GetMetadata(assembly *v1.Assembly, nod
 		return nil
 	}
 	predicateMetadata := &predicateMetadata{
-		assembly:                       assembly,
-		assemblyBestEffort:             isAssemblyBestEffort(assembly),
-		assemblyRequest:                GetResourceRequest(assembly),
-		assemblyPorts:                  schedutil.GetUsedPorts(assembly),
+		assembly:                  assembly,
+		assemblyBestEffort:        isAssemblyBestEffort(assembly),
+		assemblyRequest:           GetResourceRequest(assembly),
+		assemblyPorts:             schedutil.GetUsedPorts(assembly),
 		matchingAntiAffinityTerms: matchingTerms,
 	}
 	for predicateName, precomputeFunc := range predicatePrecomputations {

@@ -8,6 +8,7 @@
 // 2. Import the relevant install packages.
 // 3. Register the types you need, from the announced.APIGroupAnnouncementManager.
 package testapi
+
 /*
 import (
 	"fmt"

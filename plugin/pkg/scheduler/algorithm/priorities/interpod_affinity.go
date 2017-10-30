@@ -1,6 +1,4 @@
-
 // Copyright (c) 2017 RioCorp Inc.
-
 
 package priorities
 
@@ -9,20 +7,20 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/util/workqueue"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/workqueue"
 )
 
 type InterAssemblyAffinity struct {
-	info                  predicates.NodeInfo
-	nodeLister            algorithm.NodeLister
+	info                       predicates.NodeInfo
+	nodeLister                 algorithm.NodeLister
 	assemblyLister             algorithm.AssemblyLister
 	hardAssemblyAffinityWeight int
 }
@@ -33,8 +31,8 @@ func NewInterAssemblyAffinityPriority(
 	assemblyLister algorithm.AssemblyLister,
 	hardAssemblyAffinityWeight int) algorithm.PriorityFunction {
 	interAssemblyAffinity := &InterAssemblyAffinity{
-		info:                  info,
-		nodeLister:            nodeLister,
+		info:                       info,
+		nodeLister:                 nodeLister,
 		assemblyLister:             assemblyLister,
 		hardAssemblyAffinityWeight: hardAssemblyAffinityWeight,
 	}

@@ -4,21 +4,21 @@
 package options
 
 import (
-	"time"
 	_ "net/http/pprof"
 	"strings"
+	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	"k8s.io/apiserver/pkg/util/flag"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilflag "k8s.io/apiserver/pkg/util/flag"
 	// "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	// Need to make sure the componentconfig api is installed so defaulting funcs work
 	_ "gitlab.com/rioos/beedi/pkg/apis/componentconfig/install"
 	// "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
-	utiltaints "gitlab.com/rioos/beedi/pkg/util/taints"
 	"github.com/spf13/pflag"
+	utiltaints "gitlab.com/rioos/beedi/pkg/util/taints"
 )
 
 const (
@@ -40,7 +40,7 @@ type NodeletFlags struct {
 
 	// If true, an invalid RioConfig will result in the Nodelet exiting with an error.
 	RequireRioConfig bool
-	APIServerList     []string // Deprecated -- use RioConfig instead
+	APIServerList    []string // Deprecated -- use RioConfig instead
 
 	// Insert a probability of random errors during calls to the master.
 	ChaosChance float64
@@ -65,7 +65,7 @@ type NodeletFlags struct {
 	// can use to identify a specific node
 	ProviderID string
 
-	EnableStorelet  bool
+	EnableStorelet bool
 	// Container-runtime-specific options.
 	ContainerRuntimeOptions
 }
@@ -80,16 +80,16 @@ type NodeletServer struct {
 // NewNodeletServer will create a new NodeletServer with default values.
 func NewNodeletServer() *NodeletServer {
 	config := componentconfig.NodeletConfiguration{
-		ContentType:  "application/json",
-		MinResyncPeriod:  metav1.Duration{Duration: 12 * time.Hour},
+		ContentType:     "application/json",
+		MinResyncPeriod: metav1.Duration{Duration: 12 * time.Hour},
 	}
 	//
 	componentconfig.SetDefaults_NodeletConfiguration(&config)
 	return &NodeletServer{
 		NodeletFlags: NodeletFlags{
-			RioConfig:              flag.NewStringFlag("/var/lib/rioos/nodelet/rioconfig.conf"),
-			RequireRioConfig:       false,
-      EnableStorelet:  				false,
+			RioConfig:               flag.NewStringFlag("/var/lib/rioos/nodelet/rioconfig.conf"),
+			RequireRioConfig:        false,
+			EnableStorelet:          false,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
 		},
 		NodeletConfiguration: config,

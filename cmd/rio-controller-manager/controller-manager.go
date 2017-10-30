@@ -10,9 +10,11 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/golang/glog"
 	"github.com/spf13/pflag"
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app"
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
+	"gitlab.com/rioos/beedi/pkg/beautify"
 	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
 	_ "gitlab.com/rioos/beedi/pkg/util/workqueue/prometheus" // for workqueue metric registration
 	vers "gitlab.com/rioos/beedi/pkg/version"
@@ -21,16 +23,13 @@ import (
 	"k8s.io/apiserver/pkg/server/healthz"
 	"k8s.io/apiserver/pkg/util/flag"
 	"k8s.io/apiserver/pkg/util/logs"
-	"gitlab.com/rioos/beedi/pkg/beautify"
-	"github.com/golang/glog"
-
 )
 
 var (
 	version string = "2.0"
 	date    string
 	commit  string
-	pkg string =  "controller"
+	pkg     string = "controller"
 )
 
 func init() {
@@ -43,9 +42,9 @@ func main() {
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()
-	vers.Set(version, pkg,commit)
+	vers.Set(version, pkg, commit)
 	verflag.PrintAndExitIfRequested()
-	glog.Infof("%s",beautify.Logo(pkg))
+	glog.Infof("%s", beautify.Logo(pkg))
 	if err := app.Run(s); err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 		os.Exit(1)

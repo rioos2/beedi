@@ -33,14 +33,14 @@ import (
 	"github.com/cockroachdb/cockroach/pkg/util/protoutil"
 	"github.com/grpc-ecosystem/grpc-gateway/runtime"
 	"github.com/pkg/errors"
+	"github.com/prometheus/tsdb"
+	tsdbLabels "github.com/prometheus/tsdb/labels"
 	"gitlab.com/rioos/beedi/prometheus/pkg/labels"
 	"gitlab.com/rioos/beedi/prometheus/pkg/timestamp"
 	pb "gitlab.com/rioos/beedi/prometheus/prompb"
 	"gitlab.com/rioos/beedi/prometheus/promql"
 	"gitlab.com/rioos/beedi/prometheus/retrieval"
 	"gitlab.com/rioos/beedi/prometheus/storage"
-	"github.com/prometheus/tsdb"
-	tsdbLabels "github.com/prometheus/tsdb/labels"
 )
 
 // API encapsulates all API services.

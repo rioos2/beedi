@@ -8,8 +8,8 @@ import (
 	"math/big"
 	"net"
 
-	api "k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
+	api "k8s.io/api/core/v1"
 )
 
 // Interface manages the allocation of IP addresses out of a range. Interface

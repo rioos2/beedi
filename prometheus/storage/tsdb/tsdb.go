@@ -23,10 +23,10 @@ import (
 	"github.com/pkg/errors"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/model"
-	"gitlab.com/rioos/beedi/prometheus/pkg/labels"
-	"gitlab.com/rioos/beedi/prometheus/storage"
 	"github.com/prometheus/tsdb"
 	tsdbLabels "github.com/prometheus/tsdb/labels"
+	"gitlab.com/rioos/beedi/prometheus/pkg/labels"
+	"gitlab.com/rioos/beedi/prometheus/storage"
 )
 
 // ErrNotReady is returned if the underlying storage is not ready yet.

@@ -1,10 +1,9 @@
-
 package clone
 
 import (
 	"fmt"
- "os/exec"
 	"github.com/golang/glog"
+	"os/exec"
 	// utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
@@ -12,10 +11,11 @@ type Cloner struct {
 }
 
 func (c *Cloner) Clone(src, target string) error {
-  return c.doClone(defaultCloneCommand, src, target)
+	return c.doClone(defaultCloneCommand, src, target)
 }
+
 // doMount runs the mount command. mounterPath is the path to mounter binary if containerized mounter is used.
-func (c *Cloner) doClone(cpCmd, source , target string) error {
+func (c *Cloner) doClone(cpCmd, source, target string) error {
 	cloneArgs := makeCloneArgs(source, target)
 
 	glog.V(4).Infof("Cloning cmd (%s) with arguments (%s)", cpCmd, cloneArgs)

@@ -17,12 +17,12 @@ limitations under the License.
 package endpoint
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
 	metainternalversion "k8s.io/apimachinery/pkg/apis/meta/internalversion"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/watch"
 	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 	"k8s.io/apiserver/pkg/registry/rest"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // Registry is an interface for things that know how to store endpoints.

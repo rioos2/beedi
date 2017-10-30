@@ -1,4 +1,3 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package priorities
@@ -6,9 +5,9 @@ package priorities
 import (
 	"fmt"
 
-	"k8s.io/api/core/v1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
 
 	"github.com/golang/glog"
 )

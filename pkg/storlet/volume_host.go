@@ -6,94 +6,92 @@ import (
 	"fmt"
 	"net"
 
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
 )
 
-// VolumeHost interface implementation for StoreletServer.
+// VolumeHost interface implementation for StorletPoolManager.
 
-var _ vol.VolumeHost = &StoreletServer{}
+var _ vol.VolumeHost = &StorletPoolManager{}
 
-func (ctrl *StoreletServer) GetPluginDir(pluginName string) string {
+func (ctrl *StorletPoolManager) GetPluginDir(pluginName string) string {
 	return ""
 }
 
-func (ctrl *StoreletServer) GetAssemblyVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletPoolManager) GetAssemblyVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StoreletServer) GetAssemblyPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletPoolManager) GetAssemblyPluginDir(assemblyUID types.UID, pluginName string) string {
 	return ""
 }
 
-func (ctrl *StoreletServer) GetPodVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletPoolManager) GetPodVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StoreletServer) GetPodPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletPoolManager) GetPodPluginDir(assemblyUID types.UID, pluginName string) string {
 	return ""
 }
 
-func (ctrl *StoreletServer) GetAranClient() clientset.Interface {
+func (ctrl *StorletPoolManager) GetAranClient() clientset.Interface {
 	return ctrl.aranClient
 }
 
-func (ctrl *StoreletServer) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
-	return nil, fmt.Errorf("StoreletServer.NewWrapperMounter is not implemented")
+func (ctrl *StorletPoolManager) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
+	return nil, fmt.Errorf("StorletPoolManager.NewWrapperMounter is not implemented")
 }
 
-func (ctrl *StoreletServer) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID types.UID) (vol.Unmounter, error) {
-	return nil, fmt.Errorf("StoreletServer.NewWrapperMounter is not implemented")
+func (ctrl *StorletPoolManager) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID types.UID) (vol.Unmounter, error) {
+	return nil, fmt.Errorf("StorletPoolManager.NewWrapperMounter is not implemented")
 }
 
-func (ctrl *StoreletServer) GetCloudProvider() cloudprovider.Interface {
+func (ctrl *StorletPoolManager) GetCloudProvider() cloudprovider.Interface {
 	return nil
 }
 
-func (ctrl *StoreletServer) GetMounter() mount.Interface {
+func (ctrl *StorletPoolManager) GetMounter() mount.Interface {
 	return nil
 }
 
-func (ctrl *StoreletServer) GetWriter() io.Writer {
+func (ctrl *StorletPoolManager) GetWriter() io.Writer {
 	return nil
 }
 
-func (ctrl *StoreletServer) GetHostName() string {
+func (ctrl *StorletPoolManager) GetHostName() string {
 	return ""
 }
 
-func (ctrl *StoreletServer) GetHostIP() (net.IP, error) {
-	return nil, fmt.Errorf("StoreletServer.GetHostIP() is not implemented")
+func (ctrl *StorletPoolManager) GetHostIP() (net.IP, error) {
+	return nil, fmt.Errorf("StorletPoolManager.GetHostIP() is not implemented")
 }
 
-func (ctrl *StoreletServer) GetNodeAllocatable() (v1.ResourceList, error) {
+func (ctrl *StorletPoolManager) GetNodeAllocatable() (v1.ResourceList, error) {
 	return v1.ResourceList{}, nil
 }
 
-func (adc *StoreletServer) GetSecretFunc() func(namespace, name string) (*v1.Secret, error) {
+func (adc *StorletPoolManager) GetSecretFunc() func(namespace, name string) (*v1.Secret, error) {
 	return func(_, _ string) (*v1.Secret, error) {
-		return nil, fmt.Errorf("GetSecret unsupported in StoreletServer")
+		return nil, fmt.Errorf("GetSecret unsupported in StorletPoolManager")
 	}
 }
 
-func (adc *StoreletServer) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
+func (adc *StorletPoolManager) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
 	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in StoreletServer")
+		return nil, fmt.Errorf("GetConfigMap unsupported in StorletPoolManager")
 	}
 }
 
-func (ctrl *StoreletServer) GetNodeLabels() (map[string]string, error) {
-	return nil, fmt.Errorf("GetNodeLabels() unsupported in StoreletServer")
+func (ctrl *StorletPoolManager) GetNodeLabels() (map[string]string, error) {
+	return nil, fmt.Errorf("GetNodeLabels() unsupported in StorletPoolManager")
 }
+
 //
-
-
-
 
 // VolumeHost interface implementation for StorletHanshakeManager.
 
@@ -171,79 +169,78 @@ func (ctrl *StorletHanshakeManager) GetNodeLabels() (map[string]string, error) {
 	return nil, fmt.Errorf("GetNodeLabels() unsupported in StorletHanshakeManager")
 }
 
+// VolumeHost interface implementation for StorletConnectorServer.
 
-// VolumeHost interface implementation for StoreletConnectorServer.
+var _ vol.VolumeHost = &StorletConnectorServer{}
 
-var _ vol.VolumeHost = &StoreletConnectorServer{}
-
-func (ctrl *StoreletConnectorServer) GetPluginDir(pluginName string) string {
+func (ctrl *StorletConnectorServer) GetPluginDir(pluginName string) string {
 	return ""
 }
 
-func (ctrl *StoreletConnectorServer) GetAssemblyVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletConnectorServer) GetAssemblyVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StoreletConnectorServer) GetAssemblyPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletConnectorServer) GetAssemblyPluginDir(assemblyUID types.UID, pluginName string) string {
 	return ""
 }
 
-func (ctrl *StoreletConnectorServer) GetPodVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletConnectorServer) GetPodVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StoreletConnectorServer) GetPodPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletConnectorServer) GetPodPluginDir(assemblyUID types.UID, pluginName string) string {
 	return ""
 }
 
-func (ctrl *StoreletConnectorServer) GetAranClient() clientset.Interface {
+func (ctrl *StorletConnectorServer) GetAranClient() clientset.Interface {
 	return ctrl.aranClient
 }
 
-func (ctrl *StoreletConnectorServer) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
-	return nil, fmt.Errorf("StoreletConnectorServer.NewWrapperMounter is not implemented")
+func (ctrl *StorletConnectorServer) NewWrapperMounter(volName string, spec vol.Spec, assembly *v1.Pod, opts vol.VolumeOptions) (vol.Mounter, error) {
+	return nil, fmt.Errorf("StorletConnectorServer.NewWrapperMounter is not implemented")
 }
 
-func (ctrl *StoreletConnectorServer) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID types.UID) (vol.Unmounter, error) {
-	return nil, fmt.Errorf("StoreletConnectorServer.NewWrapperMounter is not implemented")
+func (ctrl *StorletConnectorServer) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID types.UID) (vol.Unmounter, error) {
+	return nil, fmt.Errorf("StorletConnectorServer.NewWrapperMounter is not implemented")
 }
 
-func (ctrl *StoreletConnectorServer) GetCloudProvider() cloudprovider.Interface {
+func (ctrl *StorletConnectorServer) GetCloudProvider() cloudprovider.Interface {
 	return nil
 }
 
-func (ctrl *StoreletConnectorServer) GetMounter() mount.Interface {
+func (ctrl *StorletConnectorServer) GetMounter() mount.Interface {
 	return nil
 }
 
-func (ctrl *StoreletConnectorServer) GetWriter() io.Writer {
+func (ctrl *StorletConnectorServer) GetWriter() io.Writer {
 	return nil
 }
 
-func (ctrl *StoreletConnectorServer) GetHostName() string {
+func (ctrl *StorletConnectorServer) GetHostName() string {
 	return ""
 }
 
-func (ctrl *StoreletConnectorServer) GetHostIP() (net.IP, error) {
-	return nil, fmt.Errorf("StoreletConnectorServer.GetHostIP() is not implemented")
+func (ctrl *StorletConnectorServer) GetHostIP() (net.IP, error) {
+	return nil, fmt.Errorf("StorletConnectorServer.GetHostIP() is not implemented")
 }
 
-func (ctrl *StoreletConnectorServer) GetNodeAllocatable() (v1.ResourceList, error) {
+func (ctrl *StorletConnectorServer) GetNodeAllocatable() (v1.ResourceList, error) {
 	return v1.ResourceList{}, nil
 }
 
-func (adc *StoreletConnectorServer) GetSecretFunc() func(namespace, name string) (*v1.Secret, error) {
+func (adc *StorletConnectorServer) GetSecretFunc() func(namespace, name string) (*v1.Secret, error) {
 	return func(_, _ string) (*v1.Secret, error) {
-		return nil, fmt.Errorf("GetSecret unsupported in StoreletConnectorServer")
+		return nil, fmt.Errorf("GetSecret unsupported in StorletConnectorServer")
 	}
 }
 
-func (adc *StoreletConnectorServer) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
+func (adc *StorletConnectorServer) GetConfigMapFunc() func(namespace, name string) (*v1.ConfigMap, error) {
 	return func(_, _ string) (*v1.ConfigMap, error) {
-		return nil, fmt.Errorf("GetConfigMap unsupported in StoreletConnectorServer")
+		return nil, fmt.Errorf("GetConfigMap unsupported in StorletConnectorServer")
 	}
 }
 
-func (ctrl *StoreletConnectorServer) GetNodeLabels() (map[string]string, error) {
-	return nil, fmt.Errorf("GetNodeLabels() unsupported in StoreletConnectorServer")
+func (ctrl *StorletConnectorServer) GetNodeLabels() (map[string]string, error) {
+	return nil, fmt.Errorf("GetNodeLabels() unsupported in StorletConnectorServer")
 }

@@ -25,8 +25,8 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/rioos/beedi/prometheus/storage/tsdb"
 	libtsdb "github.com/prometheus/tsdb"
+	"gitlab.com/rioos/beedi/prometheus/storage/tsdb"
 )
 
 func TestGlobalURL(t *testing.T) {

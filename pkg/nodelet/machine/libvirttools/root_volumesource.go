@@ -5,8 +5,8 @@ package libvirttools
 import (
 	//"fmt"
 
+	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-  "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
 )
 
@@ -43,22 +43,22 @@ func (v *rootVolume) Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk,
 	glog.V(4).Infof("**************rootVolume**Setup******owner******************* %#v", v.owner)
 	// glog.V(4).Infof("**************rootVolume**Setup*****owner.ImageManager()******* %#v", v.owner.ImageManager())
 	glog.V(4).Infof("**************rootVolume**Setup*****v.config.Image******* %#v", v.config.Image)
-// 	imageVolume, err := v.owner.ImageManager().GetImageVolume(v.config.Image)
-// 	if err != nil {
-// 		glog.V(4).Infof("**************rootVolume**Setup*****GetImageVolume***err**** %s", err.Error())
-// 		return nil, err
-// 	}
-// glog.V(4).Infof("**************rootVolume**Setup*****cloneVolume***")
-// 	vol, err := v.cloneVolume(v.cloneName(), imageVolume)
-// 	if err != nil {
-// 		glog.V(4).Infof("**************rootVolume**Setup*****cloneVolume**** %s", err.Error())
-// 		return nil, err
-// 	}
-// 	volPath, err := vol.Path()
-// 	if err != nil {
-// 		glog.V(4).Infof("**************rootVolume**Setup*****vol.Path()**** %s", err.Error())
-// 		return nil, fmt.Errorf("error getting root volume path: %v", err)
-// 	}
+	// 	imageVolume, err := v.owner.ImageManager().GetImageVolume(v.config.Image)
+	// 	if err != nil {
+	// 		glog.V(4).Infof("**************rootVolume**Setup*****GetImageVolume***err**** %s", err.Error())
+	// 		return nil, err
+	// 	}
+	// glog.V(4).Infof("**************rootVolume**Setup*****cloneVolume***")
+	// 	vol, err := v.cloneVolume(v.cloneName(), imageVolume)
+	// 	if err != nil {
+	// 		glog.V(4).Infof("**************rootVolume**Setup*****cloneVolume**** %s", err.Error())
+	// 		return nil, err
+	// 	}
+	// 	volPath, err := vol.Path()
+	// 	if err != nil {
+	// 		glog.V(4).Infof("**************rootVolume**Setup*****vol.Path()**** %s", err.Error())
+	// 		return nil, fmt.Errorf("error getting root volume path: %v", err)
+	// 	}
 	return &libvirtxml.DomainDisk{
 		Type:   "file",
 		Device: "disk",

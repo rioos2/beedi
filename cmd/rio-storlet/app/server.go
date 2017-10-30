@@ -29,6 +29,7 @@ const (
 	// Jitter used when starting controller managers
 	ManagerStartJitter = 1.0
 )
+
 type storletFun func(s *storageContext, stop <-chan struct{}) error
 
 type storageContext struct {

@@ -12,6 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	autoscalingclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	autoscalinginformers "gitlab.com/rioos/beedi/pkg/client/informers/autoscaling/v1"
 	autoscalinglisters "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
@@ -20,7 +21,6 @@ import (
 	clientv1 "k8s.io/api/core/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	"k8s.io/apimachinery/pkg/api/errors"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
@@ -39,13 +39,13 @@ func calculateScaleUpLimit(currentReplicas int32) int32 {
 }
 
 type HorizontalScalerController struct {
-	aranClient             					clientset.Interface
-	hsNamespacer               autoscalingclient.HorizontalScalersGetter
-	replicaCalc   												 *ReplicaCalculator
-	eventRecorder              record.EventRecorder
-	hsLister                   autoscalinglisters.HorizontalLister
-	hsListerSynced             cache.InformerSynced
-	queue                      workqueue.RateLimitingInterface
+	aranClient     clientset.Interface
+	hsNamespacer   autoscalingclient.HorizontalScalersGetter
+	replicaCalc    *ReplicaCalculator
+	eventRecorder  record.EventRecorder
+	hsLister       autoscalinglisters.HorizontalLister
+	hsListerSynced cache.InformerSynced
+	queue          workqueue.RateLimitingInterface
 }
 
 func NewHorizontalScalerController(
@@ -64,7 +64,7 @@ func NewHorizontalScalerController(
 		eventRecorder: recorder,
 		hsNamespacer:  hsNamespacer,
 		replicaCalc:   NewReplicaCalculator(aranClient),
-		aranClient:     aranClient,
+		aranClient:    aranClient,
 		queue:         workqueue.NewNamedRateLimitingQueue(NewDefaultHPARateLimiter(resyncPeriod), "horizontalscaler"),
 	}
 
@@ -175,7 +175,7 @@ func (a *HorizontalScalerController) computeReplicasForMetrics(hs *autoscalingv2
 				MaxTargetValue, _ := strconv.ParseInt(metricSpec.Resource.MaxTargetValue, 10, 64)
 				replicaCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentReplicas, MaxTargetValue, metricSpec.Resource.Name, hs.Spec.ScaleTargetRef)
 				if err != nil {
-					a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error())//TODO api
+					a.eventRecorder.Event(hs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
 					return 0, "", nil, time.Time{}, fmt.Errorf("failed to get %s utilization: %v", metricSpec.Resource.Name, err)
 				}
 				//TODO proper status update and take look at set conditions
@@ -232,14 +232,14 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	}
 	hs := hsv1Raw.(*autoscalingv2.HorizontalScaler)
 
-//Here decide wheather hs going to scale or not.
- if hs.ScaleType == string(autoscalingv2.ScaleTypeManualHS) {
+	//Here decide wheather hs going to scale or not.
+	if hs.ScaleType == string(autoscalingv2.ScaleTypeManualHS) {
 		glog.Infof("Replicas is in manual mode")
 		return nil
 	} else if hs.RepresentationSkew == string(autoscalingv2.RepresentationSkewInactive) {
 		glog.Infof("Replicas is inactive")
 		return nil
-	} else if hs.State == string(autoscalingv2.HSStateLimitReached){
+	} else if hs.State == string(autoscalingv2.HSStateLimitReached) {
 		glog.Infof("Scaling limit reached")
 		return nil
 	} else {
@@ -275,7 +275,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 
 	rescale := true
 
- if currentReplicas > hs.Spec.MaxReplicas {
+	if currentReplicas > hs.Spec.MaxReplicas {
 		rescaleReason = "Current number of replicas above MaxReplicas"
 		desiredReplicas = hs.Spec.MaxReplicas
 	} else if hs.Spec.MinReplicas != nil && currentReplicas < *hs.Spec.MinReplicas {
@@ -346,36 +346,36 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 		// 	hs.Status.CurrentReplicas++
 		// }
 		// a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
-	// 	a.aranClient.AssemblyFactorys().UpdateScale(hs)
-	// } else {
-	//
-	// 	desiredReplicas = currentReplicas
-	// }
-	// return nil
-	hs.Status.CurrentReplicas = desiredReplicas
-	a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
-	if err != nil {
-		a.eventRecorder.Eventf(hs, v1.EventTypeWarning, "FailedRescale", "New size: %d; reason: %s; error: %v", desiredReplicas, rescaleReason, err.Error())
-		setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedUpdateScale", "the HPA controller was unable to update the target scale: %v", err)
-		a.setCurrentReplicasInStatus(hs, currentReplicas)
-		return fmt.Errorf("failed to rescale: %v", err)
+		// 	a.aranClient.AssemblyFactorys().UpdateScale(hs)
+		// } else {
+		//
+		// 	desiredReplicas = currentReplicas
+		// }
+		// return nil
+		hs.Status.CurrentReplicas = desiredReplicas
+		a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
+		if err != nil {
+			a.eventRecorder.Eventf(hs, v1.EventTypeWarning, "FailedRescale", "New size: %d; reason: %s; error: %v", desiredReplicas, rescaleReason, err.Error())
+			setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedUpdateScale", "the HPA controller was unable to update the target scale: %v", err)
+			a.setCurrentReplicasInStatus(hs, currentReplicas)
+			return fmt.Errorf("failed to rescale: %v", err)
+		}
+		setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededRescale", "the HPA controller was able to update the target scale to %d", desiredReplicas)
+		a.eventRecorder.Eventf(hs, v1.EventTypeNormal, "SuccessfulRescale", "New size: %d; reason: %s", desiredReplicas, rescaleReason)
+		glog.Infof("Successful rescale of %s, old size: %d, new size: %d, reason: %s",
+			hs.Name, currentReplicas, desiredReplicas, rescaleReason)
+	} else {
+		glog.V(4).Infof("decided not to scale to %v (last scale time was %s)", desiredReplicas, hs.Status.LastScaleTime)
+		desiredReplicas = currentReplicas
 	}
-	setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededRescale", "the HPA controller was able to update the target scale to %d", desiredReplicas)
-	a.eventRecorder.Eventf(hs, v1.EventTypeNormal, "SuccessfulRescale", "New size: %d; reason: %s", desiredReplicas, rescaleReason)
-	glog.Infof("Successful rescale of %s, old size: %d, new size: %d, reason: %s",
-		hs.Name, currentReplicas, desiredReplicas, rescaleReason)
-} else {
-	glog.V(4).Infof("decided not to scale to %v (last scale time was %s)", desiredReplicas, hs.Status.LastScaleTime)
-	desiredReplicas = currentReplicas
-}
-a.setStatus(hs, currentReplicas, desiredReplicas, rescale)
-return a.updateStatusIfNeeded(hsStatusOriginal, hs)
+	a.setStatus(hs, currentReplicas, desiredReplicas, rescale)
+	return a.updateStatusIfNeeded(hsStatusOriginal, hs)
 }
 
 func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalScaler, currentReplicas, desiredReplicas int32, timestamp time.Time) bool {
 
 	if desiredReplicas == currentReplicas {
-		glog.V(4).Infof("Rescale can't processing desiredReplicas:%#v and currentReplicas:%#v are same", desiredReplicas,currentReplicas)
+		glog.V(4).Infof("Rescale can't processing desiredReplicas:%#v and currentReplicas:%#v are same", desiredReplicas, currentReplicas)
 		return false
 	}
 
@@ -391,6 +391,33 @@ func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalSca
 
 	return true
 }
+
+// func (a *HorizontalScalerController) handleService(serviceList *v1.ServiceList)(serviceLbFound bool, serviceRes *v1.Service, error) {
+// 	var serviceLbFound bool
+// 	var serviceRes v1.Service
+// 	var err error
+// 	for _, service := range serviceList.Items {
+// 		if service.Type == clientv1.ServiceTypeLoadBalancer {
+// 			serviceLbFound = true
+// 			service.Status.Phase = clientv1.ServiceNeedtoupdate
+// 			//update service
+// 		 serviceRes, err = a.aranClient.CoreV1().Services().UpdateStatus(service)
+// 				if err != nil {
+// 					return true, nil, err
+// 				}
+// 			break
+// 		}
+// 	}
+// 	if !serviceLbFound {
+// 		//Create service
+//
+// 		serviceRes, err = a.aranClient.CoreV1().Services().Create(service)
+// 		if err != nil {
+// 			return false, nil, err
+// 		}
+// 	}
+// 	// return false,nil,
+// }
 
 // setCurrentReplicasInStatus sets the current replica count in the status of the HPA.
 func (a *HorizontalScalerController) setCurrentReplicasInStatus(hs *autoscalingv2.HorizontalScaler, currentReplicas int32) {

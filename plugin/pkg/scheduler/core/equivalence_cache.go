@@ -6,10 +6,10 @@ import (
 	"hash/fnv"
 	"sync"
 
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/util/sets"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/util/sets"
 
 	"github.com/golang/glog"
 	"github.com/golang/groupcache/lru"
@@ -41,13 +41,13 @@ func newAlgorithmCache() AlgorithmCache {
 type EquivalenceCache struct {
 	sync.RWMutex
 	getEquivalenceAssembly algorithm.GetEquivalenceAssemblyFunc
-	algorithmCache    map[string]AlgorithmCache
+	algorithmCache         map[string]AlgorithmCache
 }
 
 func NewEquivalenceCache(getEquivalenceAssemblyFunc algorithm.GetEquivalenceAssemblyFunc) *EquivalenceCache {
 	return &EquivalenceCache{
 		getEquivalenceAssembly: getEquivalenceAssemblyFunc,
-		algorithmCache:    make(map[string]AlgorithmCache),
+		algorithmCache:         make(map[string]AlgorithmCache),
 	}
 }
 

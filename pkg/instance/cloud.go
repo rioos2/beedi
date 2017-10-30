@@ -63,9 +63,7 @@ type Deployer interface {
 	// is returned. Otherwise, if the device does not attach after
 	// the given timeout period, an error will be returned.
 	WaitForDeploy(spec *Spec, devicePath string, timeout time.Duration) (string, error)
-
 }
-
 
 // Detacher can detach a volume from a node.
 type Destroyer interface {

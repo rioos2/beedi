@@ -63,7 +63,7 @@ func (pool *LibvirtStoragePool) CreateStorageVol(def *libvirtxml.StorageVolume) 
 	if err != nil {
 		return nil, err
 	}
-		glog.V(4).Infof("******************************  Creating storage volume:\n%s", xml)
+	glog.V(4).Infof("******************************  Creating storage volume:\n%s", xml)
 	glog.V(2).Infof("Creating storage volume:\n%s", xml)
 	v, err := pool.p.StorageVolCreateXML(xml, 0)
 	if err != nil {

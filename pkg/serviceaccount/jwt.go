@@ -3,7 +3,7 @@
 package serviceaccount
 
 import (
-//	"bytes"
+	//	"bytes"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rsa"
@@ -30,7 +30,7 @@ const (
 	ServiceAccountNameClaim = "riocorp.io/serviceaccount/service-account.name"
 	ServiceAccountUIDClaim  = "riocorp.io/serviceaccount/service-account.uid"
 	SecretNameClaim         = "riocorp.io/serviceaccount/secret.name"
-	OriginClaim          = "riocorp.io/serviceaccount/origin"
+	OriginClaim             = "riocorp.io/serviceaccount/origin"
 )
 
 // ServiceAccountTokenGetter defines functions to retrieve a named service account and secret

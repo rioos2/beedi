@@ -19,9 +19,9 @@ package images
 import (
 	"time"
 
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 type pullResult struct {

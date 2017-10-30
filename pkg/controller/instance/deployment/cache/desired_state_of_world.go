@@ -343,7 +343,7 @@ func (dsw *desiredStateOfWorld) GetInstancesToDeploy() []InstanceToDeploy {
 						InstanceName:             instanceName,
 						InstanceSpec:             instancesObj.spec,
 						NodeName:                 nodeName,
-						ScheduledAssembly:    getAssemblysFromMap(instancesObj.scheduledAssemblys),
+						ScheduledAssembly:        getAssemblysFromMap(instancesObj.scheduledAssemblys),
 					}})
 		}
 	}

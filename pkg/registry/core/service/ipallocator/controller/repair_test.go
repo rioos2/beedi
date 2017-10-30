@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	api "k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
+	api "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 type mockRangeRegistry struct {
@@ -108,6 +108,7 @@ func TestRepairLeak(t *testing.T) {
 		t.Errorf("expected ipallocator to not have leaked IP")
 	}
 }
+
 /*
 func TestRepairWithExisting(t *testing.T) {
 	_, cidr, _ := net.ParseCIDR("192.168.1.0/24")

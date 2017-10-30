@@ -14,12 +14,12 @@ import (
 
 	"k8s.io/apiserver/pkg/server/healthz"
 
+	"gitlab.com/rioos/beedi/cmd/rio-scheduler/app/options"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
-	"gitlab.com/rioos/beedi/cmd/rio-scheduler/app/options"
 	_ "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithmprovider"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
 
@@ -83,7 +83,7 @@ func Run(s *options.SchedulerServer) error {
 	stop := make(chan struct{})
 	defer close(stop)
 	go assemblyInformer.Informer().Run(stop)
-  informerFactorynode.Start(stop)
+	informerFactorynode.Start(stop)
 	// we dont need these informers to start
 	// informerFactory.Start(stop)
 	// Waiting for all cache to sync before scheduling.

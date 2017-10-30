@@ -22,8 +22,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"k8s.io/api/core/v1"
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
+	"k8s.io/api/core/v1"
 	"strings"
 )
 
@@ -141,23 +141,23 @@ func TestHostportManager(t *testing.T) {
 	expectedLines := map[string]bool{
 		`*nat`: true,
 		`:RIO-HOSTPORTS - [0:0]`:                                                                                                         true,
-		`:OUTPUT - [0:0]`:                                                                                                                 true,
-		`:PREROUTING - [0:0]`:                                                                                                             true,
-		`:POSTROUTING - [0:0]`:                                                                                                            true,
+		`:OUTPUT - [0:0]`:                                                                                                                true,
+		`:PREROUTING - [0:0]`:                                                                                                            true,
+		`:POSTROUTING - [0:0]`:                                                                                                           true,
 		`:RIO-HP-4YVONL46AKYWSKS3 - [0:0]`:                                                                                               true,
 		`:RIO-HP-7THKRFSEH4GIIXK7 - [0:0]`:                                                                                               true,
 		`:RIO-HP-5N7UH5JAXCVP5UJR - [0:0]`:                                                                                               true,
-		"-A RIO-HOSTPORTS -m comment --comment \"pod3_ns1 hostport 8443\" -m tcp -p tcp --dport 8443 -j RIO-HP-5N7UH5JAXCVP5UJR":        true,
-		"-A RIO-HOSTPORTS -m comment --comment \"pod1_ns1 hostport 8081\" -m udp -p udp --dport 8081 -j RIO-HP-7THKRFSEH4GIIXK7":        true,
-		"-A RIO-HOSTPORTS -m comment --comment \"pod1_ns1 hostport 8080\" -m tcp -p tcp --dport 8080 -j RIO-HP-4YVONL46AKYWSKS3":        true,
-		"-A OUTPUT -m comment --comment \"rio hostport portals\" -m addrtype --dst-type LOCAL -j RIO-HOSTPORTS":                         true,
-		"-A PREROUTING -m comment --comment \"rio hostport portals\" -m addrtype --dst-type LOCAL -j RIO-HOSTPORTS":                     true,
-		"-A POSTROUTING -m comment --comment \"SNAT for localhost access to hostports\" -o cbr0 -s 127.0.0.0/8 -j MASQUERADE":             true,
-		"-A RIO-HP-4YVONL46AKYWSKS3 -m comment --comment \"pod1_ns1 hostport 8080\" -s 10.1.1.2/32 -j RIO-MARK-MASQ":                    true,
+		"-A RIO-HOSTPORTS -m comment --comment \"pod3_ns1 hostport 8443\" -m tcp -p tcp --dport 8443 -j RIO-HP-5N7UH5JAXCVP5UJR":         true,
+		"-A RIO-HOSTPORTS -m comment --comment \"pod1_ns1 hostport 8081\" -m udp -p udp --dport 8081 -j RIO-HP-7THKRFSEH4GIIXK7":         true,
+		"-A RIO-HOSTPORTS -m comment --comment \"pod1_ns1 hostport 8080\" -m tcp -p tcp --dport 8080 -j RIO-HP-4YVONL46AKYWSKS3":         true,
+		"-A OUTPUT -m comment --comment \"rio hostport portals\" -m addrtype --dst-type LOCAL -j RIO-HOSTPORTS":                          true,
+		"-A PREROUTING -m comment --comment \"rio hostport portals\" -m addrtype --dst-type LOCAL -j RIO-HOSTPORTS":                      true,
+		"-A POSTROUTING -m comment --comment \"SNAT for localhost access to hostports\" -o cbr0 -s 127.0.0.0/8 -j MASQUERADE":            true,
+		"-A RIO-HP-4YVONL46AKYWSKS3 -m comment --comment \"pod1_ns1 hostport 8080\" -s 10.1.1.2/32 -j RIO-MARK-MASQ":                     true,
 		"-A RIO-HP-4YVONL46AKYWSKS3 -m comment --comment \"pod1_ns1 hostport 8080\" -m tcp -p tcp -j DNAT --to-destination 10.1.1.2:80":  true,
-		"-A RIO-HP-7THKRFSEH4GIIXK7 -m comment --comment \"pod1_ns1 hostport 8081\" -s 10.1.1.2/32 -j RIO-MARK-MASQ":                    true,
+		"-A RIO-HP-7THKRFSEH4GIIXK7 -m comment --comment \"pod1_ns1 hostport 8081\" -s 10.1.1.2/32 -j RIO-MARK-MASQ":                     true,
 		"-A RIO-HP-7THKRFSEH4GIIXK7 -m comment --comment \"pod1_ns1 hostport 8081\" -m udp -p udp -j DNAT --to-destination 10.1.1.2:81":  true,
-		"-A RIO-HP-5N7UH5JAXCVP5UJR -m comment --comment \"pod3_ns1 hostport 8443\" -s 10.1.1.4/32 -j RIO-MARK-MASQ":                    true,
+		"-A RIO-HP-5N7UH5JAXCVP5UJR -m comment --comment \"pod3_ns1 hostport 8443\" -s 10.1.1.4/32 -j RIO-MARK-MASQ":                     true,
 		"-A RIO-HP-5N7UH5JAXCVP5UJR -m comment --comment \"pod3_ns1 hostport 8443\" -m tcp -p tcp -j DNAT --to-destination 10.1.1.4:443": true,
 		`COMMIT`: true,
 	}

@@ -10,24 +10,24 @@ import (
 	"fmt"
 	"os"
 
-	"k8s.io/apiserver/pkg/util/flag"
-	"gitlab.com/rioos/beedi/pkg/util/logs"
 	"github.com/golang/glog"
+	"github.com/spf13/pflag"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
-	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
-	_ "gitlab.com/rioos/beedi/pkg/version/prometheus"        // for version metric registration
-	"gitlab.com/rioos/beedi/pkg/version/verflag"
-	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/beautify"
-	"github.com/spf13/pflag"
+	_ "gitlab.com/rioos/beedi/pkg/client/metrics/prometheus" // for client metric registration
+	"gitlab.com/rioos/beedi/pkg/util/logs"
+	"gitlab.com/rioos/beedi/pkg/version"
+	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
+	"gitlab.com/rioos/beedi/pkg/version/verflag"
+	"k8s.io/apiserver/pkg/util/flag"
 )
 
 var (
-	vers string = "2.0"
-	date    string
-	commit  string
-	pkg string = "nodelet"
+	vers   string = "2.0"
+	date   string
+	commit string
+	pkg    string = "nodelet"
 )
 
 func main() {
@@ -37,9 +37,9 @@ func main() {
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()
-	version.Set(vers, pkg,commit)
+	version.Set(vers, pkg, commit)
 	verflag.PrintAndExitIfRequested()
-  glog.Infof("%s",beautify.Logo(pkg))
+	glog.Infof("%s", beautify.Logo(pkg))
 	if s.ExperimentalDockershim {
 		if err := app.RunDockershim(&s.NodeletConfiguration, &s.ContainerRuntimeOptions); err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
@@ -47,7 +47,7 @@ func main() {
 		}
 	}
 
-  glog.Infof("*************s.NodeletConfiguration********************",s.NodeletConfiguration)
+	glog.Infof("*************s.NodeletConfiguration********************", s.NodeletConfiguration)
 	if err := app.Run(s, nil); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)

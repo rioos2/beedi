@@ -4,11 +4,11 @@ package v1beta1
 
 import (
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1beta1 "k8s.io/api/rbac/v1beta1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
-	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // ClusterRoleBindingsGetter has a method to return a ClusterRoleBindingInterface.

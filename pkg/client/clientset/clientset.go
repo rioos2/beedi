@@ -11,16 +11,16 @@ import (
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	dc "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
 	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"
 	networkingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/networking/v1"
 	policyv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/policy/v1beta1"
 	rbacv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/settings/v1alpha1"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
-	discovery "k8s.io/client-go/discovery"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
+	discovery "k8s.io/client-go/discovery"
 	flowcontrol "k8s.io/client-go/util/flowcontrol"
-	dc "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
 )
 
 type Interface interface {
@@ -147,7 +147,6 @@ func (c *Clientset) Autoscalingv1() autoscalingv1.Autoscalingv1Interface {
 	}
 	return c.Autoscalingv1Client
 }
-
 
 // Batchv2 retrieves the Batchv2Client
 func (c *Clientset) Batchv2() batchv2.Batchv2Interface {
@@ -302,7 +301,6 @@ func (c *Clientset) DatacenterV1() dc.DatacenterV1Interface {
 	return c.DatacenterV1Client
 }
 
-
 // Discovery retrieves the DiscoveryClient
 func (c *Clientset) Discovery() discovery.DiscoveryInterface {
 	if c == nil {
@@ -313,7 +311,7 @@ func (c *Clientset) Discovery() discovery.DiscoveryInterface {
 
 // NewForConfig creates a new Clientset for the given config.
 func NewForConfig(c *rest.Config) (*Clientset, error) {
-	glog.V(1).Infof("----------------- NewForConfig %#v",c)
+	glog.V(1).Infof("----------------- NewForConfig %#v", c)
 	configShallowCopy := *c
 	if configShallowCopy.RateLimiter == nil && configShallowCopy.QPS > 0 {
 		configShallowCopy.RateLimiter = flowcontrol.NewTokenBucketRateLimiter(configShallowCopy.QPS, configShallowCopy.Burst)

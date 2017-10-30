@@ -71,8 +71,14 @@ type serviceCache struct {
 }
 
 type ServiceController struct {
+<<<<<<< HEAD
 	loadbalancer        loadbalancer.LoadBalancer
 	externalName				dns.Provider
+=======
+	// loadbalancer        loadbalancer.LoadBalancer
+	loadbalancer        string
+	knownHosts          []*v1.Node
+>>>>>>> origin/master
 	servicesToUpdate    []*v1.Service
 	aranClient          clientset.Interface
 	clusterName         string
@@ -89,8 +95,12 @@ type ServiceController struct {
 // New returns a new service controller to keep loadbalancer provider service resources
 // (like load balancers) in sync with the registry.
 func New(
+<<<<<<< HEAD
 	loadbalancer loadbalancer.LoadBalancer,
 	externalName dns.Provider,
+=======
+	loadbalancer string,
+>>>>>>> origin/master
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	nodeInformer coreinformers.NodeInformer,
@@ -197,7 +207,7 @@ func (s *ServiceController) worker() {
 }
 
 func (s *ServiceController) init() error {
-	if s.loadbalancer == nil {
+	if s.loadbalancer == "" {
 		return fmt.Errorf("WARNING: no loadbalancer provider provided, services of type LoadBalancer will fail.")
 	} else if s.externalName == nil {
 		return fmt.Errorf("WARNING: no ExternalName provider given, services of type ExternalName will fail.")
@@ -235,5 +245,4 @@ func (s *ServiceController) syncService(key string) error {
 		glog.Infof("Service type is empty")
 		return nil
 	}
-	return nil
 }

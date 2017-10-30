@@ -9,19 +9,17 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	"k8s.io/apimachinery/pkg/util/validation"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"k8s.io/api/core/v1"
 	sv1 "k8s.io/api/storage/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	"k8s.io/apimachinery/pkg/util/validation"
 )
-
-
 
 // VolumeOptions contains option information about a volume.
 type VolumeOptions struct {
@@ -109,7 +107,6 @@ type VolumePlugin interface {
 	SupportsBulkVolumeVerification() bool
 }
 
-
 // PersistentVolumePlugin is an extended interface of VolumePlugin and is used
 // by volumes that want to provide long term persistence of data
 type PersistentVolumePlugin interface {
@@ -172,7 +169,6 @@ type StorageOptions struct {
 	Parameters map[string]string
 }
 
-
 type StoragePlugin interface {
 	// Name returns the plugin's name.  Plugins must use namespaced names
 	// such as "example.com/volume" and contain exactly one '/' character.
@@ -201,7 +197,6 @@ type ProvisionableStoragePlugin interface {
 
 	CanSupportClient() bool
 }
-
 
 // AttachableVolumePlugin is an extended interface of VolumePlugin and is used for volumes that require attachment
 // to a node before mounting.
@@ -525,11 +520,11 @@ func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableSt
 }
 
 func (pm *VolumePluginMgr) GetStoragePlugins() []string {
-	 plugins := []string{}
-	 for key, _ := range pm.plugins {
-		 plugins = append(plugins, key)
-	 }
-   return plugins
+	plugins := []string{}
+	for key, _ := range pm.plugins {
+		plugins = append(plugins, key)
+	}
+	return plugins
 }
 
 // FindDeletablePluginBySppec fetches a persistent volume plugin by spec.  If

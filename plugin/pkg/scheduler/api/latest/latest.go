@@ -1,15 +1,14 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package latest
 
 import (
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	_ "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/runtime/serializer/json"
 	"k8s.io/apimachinery/pkg/runtime/serializer/versioning"
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
-	_ "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api/v1"
 )
 
 // Version is the string that represents the current external default version.

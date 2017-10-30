@@ -17,8 +17,8 @@ limitations under the License.
 package sliceutils
 
 import (
-	"k8s.io/api/core/v1"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"k8s.io/api/core/v1"
 )
 
 func StringInSlice(s string, list []string) bool {
@@ -56,8 +56,6 @@ func (a ByImageSize) Less(i, j int) bool {
 }
 func (a ByImageSize) Len() int      { return len(a) }
 func (a ByImageSize) Swap(i, j int) { a[i], a[j] = a[j], a[i] }
-
-
 
 // AssemblysByCreationTime makes an array of pods sortable by their creation
 // timestamps in ascending order.

@@ -3,7 +3,7 @@
 package validation
 
 import (
-//	"encoding/json"
+	//	"encoding/json"
 	"fmt"
 	"net"
 	"path"
@@ -20,8 +20,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
-//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-//	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	//	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
@@ -3604,7 +3604,7 @@ func ValidateSecret(secret *api.Secret) field.ErrorList {
 		allErrs = append(allErrs, field.TooLong(dataPath, "", api.MaxSecretSize))
 	}
 
-  /*MEGAM*/
+	/*MEGAM*/
 	/*switch secret.Type {
 	case api.SecretTypeServiceAccountToken:
 		// Only require Annotations[rioos.io/service-account.name]

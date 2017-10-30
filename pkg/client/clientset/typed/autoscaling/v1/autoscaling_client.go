@@ -4,9 +4,9 @@ package v1
 
 import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v2 "k8s.io/api/autoscaling/v1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
-	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 type Autoscalingv1Interface interface {

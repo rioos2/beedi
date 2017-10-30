@@ -20,19 +20,19 @@ import (
 	"github.com/armon/circbuf"
 	"github.com/golang/glog"
 
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/util/selinux"
+	"gitlab.com/rioos/beedi/pkg/util/tail"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	riotypes "k8s.io/apimachinery/pkg/types"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/sets"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
-	"gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/util/selinux"
-	"gitlab.com/rioos/beedi/pkg/util/tail"
 )
 
 var (
@@ -110,11 +110,11 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 			ID:   containerID,
 		}, ref)
 	}
-  glog.V(4).Infof("****************Container Created successful**************************************** %v",containerID)
+	glog.V(4).Infof("****************Container Created successful**************************************** %v", containerID)
 	// Step 3: start the container.
 	err = m.runtimeService.StartContainer(containerID)
 	if err != nil {
-		glog.V(4).Infof("****************Container start err**************************************** %v",err)
+		glog.V(4).Infof("****************Container start err**************************************** %v", err)
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToStartContainer, "Error: %v", grpc.ErrorDesc(err))
 		return grpc.ErrorDesc(err), riocontainer.ErrRunContainer
 	}
@@ -150,8 +150,6 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 			return msg, ErrPostStartHook
 		}
 	}
-
-
 
 	return "", nil
 }
@@ -199,7 +197,7 @@ func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Contain
 		Linux:       m.generateLinuxContainerConfig(container, assembly, uid, username),
 	}
 
-  config.Labels[v1.CONTAINER_PORT] = assembly.ContainerPort()
+	config.Labels[v1.CONTAINER_PORT] = assembly.ContainerPort()
 	config.Labels[v1.CONTAINER_HOST_PORT] = assembly.HostPort()
 	// set environment variables
 	envs := make([]*runtimeapi.KeyValue, len(opts.Envs))

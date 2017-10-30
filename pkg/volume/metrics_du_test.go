@@ -1,6 +1,7 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
 package volume_test
+
 /*
 import (
 	"io/ioutil"

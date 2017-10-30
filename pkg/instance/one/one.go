@@ -17,8 +17,8 @@ import (
 	// "k8s.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/pkg/util/mount"
 	// "gitlab.com/rioos/beedi/pkg/util/strings"
-	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"github.com/megamsys/opennebula-go/compute"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/keymutex"
 
 	"gitlab.com/rioos/beedi/pkg/cloudprovider/providers/oned"
@@ -80,7 +80,6 @@ func (plugin *onePlugin) GetInstanceName(spec *instance.Spec) (string, error) {
 	return instanceSource.InstanceID, nil
 }
 
-
 func (plugin *onePlugin) CanSupport(spec *instance.Spec) bool {
 	return (spec.Instance != nil && spec.Instance.One != nil)
 }
@@ -136,12 +135,12 @@ func (plugin *onePlugin) ConstructInstanceSpec(assembly *v1.Assembly) (*instance
 	asmFac := assembly.Spec.AssemblyFactory
 	oneInstance := &v1.Instance{
 		InstanceID: assembly.Status.InstanceID,
-		Name: assembly.Name,
+		Name:       assembly.Name,
 		InstanceSource: v1.InstanceSource{
 			One: &v1.OneInstanceSource{
-				ImageName: asmFac.ImageName(),
-				Labels: map[string]string{"ASSEMBLY_NAME": assembly.Name},
-				Context: map[string]string{"ASSEMBLY_ID": assembly.Id},
+				ImageName:   asmFac.ImageName(),
+				Labels:      map[string]string{"ASSEMBLY_NAME": assembly.Name},
+				Context:     map[string]string{"ASSEMBLY_ID": assembly.Id},
 				StorageType: asmFac.Properties.StorageType,
 				//CPU: asmFac.ComponentCollection.Flavor.CPU,
 				//Memory: asmFac.ComponentCollection.Flavor.Memory,
@@ -158,17 +157,17 @@ func (plugin *onePlugin) ConstructInstanceSpec(assembly *v1.Assembly) (*instance
 }
 
 func networkMap(net *v1.Networks) map[string]string {
-	 return map[string]string{
-		 v1.PRIVATE_IPV4: net.PrivateIPV4,
-		 v1.PRIVATE_IPV6: net.PrivateIPV6,
-		 v1.PUBLIC_IPV4: net.PublicIPV4,
-		 v1.PUBLIC_IPV6: net.PublicIPV6,
-	 }
+	return map[string]string{
+		v1.PRIVATE_IPV4: net.PrivateIPV4,
+		v1.PRIVATE_IPV6: net.PrivateIPV6,
+		v1.PUBLIC_IPV4:  net.PublicIPV4,
+		v1.PUBLIC_IPV6:  net.PublicIPV6,
+	}
 }
 
 func getStorageCost(price v1.JsonPairs, stype string) string {
-  if strings.ToLower(stype) == "ssd" {
-    return price.Match(v1.SSD_HOURLY_COST)
+	if strings.ToLower(stype) == "ssd" {
+		return price.Match(v1.SSD_HOURLY_COST)
 	}
 	return price.Match(v1.HDD_HOURLY_COST)
 }

@@ -3,24 +3,22 @@
 package bridge
 
 import (
-  "sync"
-  "k8s.io/api/core/v1"
-  "k8s.io/apimachinery/pkg/util/validation"
-  utilerrors "k8s.io/apimachinery/pkg/util/errors"
-  "github.com/golang/glog"
-  "fmt"
-  "strings"
+	"fmt"
+	"github.com/golang/glog"
+	"k8s.io/api/core/v1"
+	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	"k8s.io/apimachinery/pkg/util/validation"
+	"strings"
+	"sync"
 )
 
-
 type BridgeManager struct {
-  mutex   sync.Mutex
-  plugins map[string]BridgePlugin
+	mutex   sync.Mutex
+	plugins map[string]BridgePlugin
 }
 
-
 func NewBridgeManager() *BridgeManager {
-  return new(BridgeManager)
+	return new(BridgeManager)
 }
 
 // InitPlugins initializes each plugin.  All plugins must have unique names.
@@ -54,40 +52,40 @@ func (bm *BridgeManager) InitPlugins(plugins []BridgePlugin) error {
 }
 
 func (br *BridgeManager) GetPlugins() map[string]BridgePlugin {
-  return br.plugins
+	return br.plugins
 }
 
 func (br *BridgeManager) GetPluginByName(name string) (BridgePlugin, error) {
-  br.mutex.Lock()
-  defer br.mutex.Unlock()
+	br.mutex.Lock()
+	defer br.mutex.Unlock()
 
-  if plugin, ok := br.plugins[name]; ok {
-    return plugin, nil
-  }
-  return nil, fmt.Errorf("plugin not initialized or supported")
+	if plugin, ok := br.plugins[name]; ok {
+		return plugin, nil
+	}
+	return nil, fmt.Errorf("plugin not initialized or supported")
 }
 
 func (br *BridgeManager) GetProvisionablePluginByName(name string) (BridgeProvisionable, error) {
-  bridgePlugin, err := br.GetPluginByName(name)
-  if err != nil {
-    return nil, fmt.Errorf("Could not find bridge plugin by name: %s", name)
-  }
-  if bridgeProvisionable, ok := bridgePlugin.(BridgeProvisionable); ok {
-    return bridgeProvisionable, nil
-  }
-  return nil, fmt.Errorf("no provisionable bridge plugin matched")
+	bridgePlugin, err := br.GetPluginByName(name)
+	if err != nil {
+		return nil, fmt.Errorf("Could not find bridge plugin by name: %s", name)
+	}
+	if bridgeProvisionable, ok := bridgePlugin.(BridgeProvisionable); ok {
+		return bridgeProvisionable, nil
+	}
+	return nil, fmt.Errorf("no provisionable bridge plugin matched")
 }
 
 type BridgePlugin interface {
-  IsNodeSupport() bool
-  GetPluginName() string
+	IsNodeSupport() bool
+	GetPluginName() string
 }
 
 type BridgeProvisionable interface {
-  BridgePlugin
-  NewBridgeGetter() BridgeGetter
+	BridgePlugin
+	NewBridgeGetter() BridgeGetter
 }
 
 type BridgeGetter interface {
-  GetBridges() ([]v1.Bridge, error)
+	GetBridges() ([]v1.Bridge, error)
 }

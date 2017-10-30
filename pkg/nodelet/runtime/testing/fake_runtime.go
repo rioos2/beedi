@@ -243,16 +243,16 @@ func (f *FakeRuntime) GetPods(all bool) ([]*Pod, error) {
 func (f *FakeRuntime) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
 	f.Lock()
 	defer f.Unlock()
-		//
-		// f.CalledFunctions = append(f.CalledFunctions, "SyncPod")
-		// f.StartedPods = append(f.StartedPods, string(pod.UID))
-		// for _, c := range pod.Spec.Containers {
-		// 	f.StartedContainers = append(f.StartedContainers, c.Name)
-		// }
-		// // TODO(random-liu): Add SyncResult for starting and killing containers
-		// if f.Err != nil {
-		// 	result.Fail(f.Err)
-		// }
+	//
+	// f.CalledFunctions = append(f.CalledFunctions, "SyncPod")
+	// f.StartedPods = append(f.StartedPods, string(pod.UID))
+	// for _, c := range pod.Spec.Containers {
+	// 	f.StartedContainers = append(f.StartedContainers, c.Name)
+	// }
+	// // TODO(random-liu): Add SyncResult for starting and killing containers
+	// if f.Err != nil {
+	// 	result.Fail(f.Err)
+	// }
 	return
 }
 

@@ -3,8 +3,8 @@
 package v1
 
 import (
-	"k8s.io/apimachinery/pkg/util/net"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	"k8s.io/apimachinery/pkg/util/net"
 )
 
 // The ServiceExpansion interface allows manually adding extra methods to the ServiceInterface.

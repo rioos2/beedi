@@ -24,10 +24,10 @@ import (
 	"github.com/blang/semver"
 	dockercontainer "github.com/docker/engine-api/types/container"
 
-	"k8s.io/api/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/securitycontext"
 	knetwork "gitlab.com/rioos/beedi/pkg/nodelet/container/network"
+	"k8s.io/api/core/v1"
 )
 
 // applySandboxSecurityContext updates docker sandbox options according to security context.
@@ -133,7 +133,7 @@ func modifySandboxNamespaceOptions(nsOpts *runtimeapi.NamespaceOption, hostConfi
 	modifyHostNetworkOptionForSandbox(hostNetwork, network, hostConfig)
 }
 
- // modifyContainerNamespaceOptions apply namespace options for container
+// modifyContainerNamespaceOptions apply namespace options for container
 func modifyContainerNamespaceOptions(nsOpts *runtimeapi.NamespaceOption, sandboxID string, hostConfig *dockercontainer.HostConfig) {
 	hostNetwork := false
 	if nsOpts != nil {
@@ -178,7 +178,7 @@ func modifyHostNetworkOptionForSandbox(hostNetwork bool, network *knetwork.Plugi
 	}
 }
 
- // modifyHostNetworkOptionForContainer applies NetworkMode/UTSMode to container's dockercontainer.HostConfig.
+// modifyHostNetworkOptionForContainer applies NetworkMode/UTSMode to container's dockercontainer.HostConfig.
 func modifyHostNetworkOptionForContainer(hostNetwork bool, sandboxID string, hc *dockercontainer.HostConfig) {
 	sandboxNSMode := fmt.Sprintf("container:%v", sandboxID)
 	hc.NetworkMode = dockercontainer.NetworkMode(sandboxNSMode)

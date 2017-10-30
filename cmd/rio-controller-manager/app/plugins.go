@@ -13,10 +13,10 @@ import (
 
 	// Volume plugins
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/nfs"
-	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	  // sv1 "k8s.io/api/storage/v1"
+	// sv1 "k8s.io/api/storage/v1"
 	// "gitlab.com/rioos/beedi/pkg/volume/rbd"
 )
 
@@ -25,7 +25,7 @@ import (
 // provisioner/recycler/deleter interface should be returned.
 func ProbeControllerVolumePlugins(cloud cloudprovider.Interface, config componentconfig.VolumeConfiguration) []volume.VolumePlugin {
 	allPlugins := []volume.VolumePlugin{}
-  glog.V(4).Infof("probe storage plugin")
+	glog.V(4).Infof("probe storage plugin")
 	// The list of plugins to probe is decided by this binary, not
 	// by dynamic linking or other "magic".  Plugins will be analyzed and
 	// initialized later.
