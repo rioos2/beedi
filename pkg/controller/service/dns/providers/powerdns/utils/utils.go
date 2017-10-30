@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Sirupsen/logrus"
-	"github.com/fasttemplate"
+	"github.com/golang/glog"
+	"github.com/valyala/fasttemplate"
 )
 
 const (
@@ -53,7 +53,7 @@ func UnFqdn(name string) string {
 func FqdnFromTemplate(template, serviceName, stackName, environmentName, rootDomainName string) string {
 	t, err := fasttemplate.NewTemplate(template, "%{{", "}}")
 	if err != nil {
-		logrus.Fatalf("error while parsing fqdn template: %s", err)
+		glog.Errorf("error while parsing fqdn template: %s", err)
 	}
 
 	fqdn := t.ExecuteFuncString(func(w io.Writer, tag string) (int, error) {

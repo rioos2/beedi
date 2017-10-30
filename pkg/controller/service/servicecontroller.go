@@ -32,8 +32,8 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dnsprovider/providers"
+	dnproviders "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
+	lbproviders "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
@@ -71,13 +71,13 @@ type serviceCache struct {
 }
 
 type ServiceController struct {
-	externalName				providers.Provider
+	externalName        dnproviders.Provider
 	loadbalancer        string
 	knownHosts          []*v1.Node
 	servicesToUpdate    []*v1.Service
 	aranClient          clientset.Interface
 	clusterName         string
-	balancer            loadbalancer.LoadBalancer
+	balancer            lbproviders.LoadBalancer
 	cache               *serviceCache
 	serviceLister       corelisters.ServiceLister
 	serviceListerSynced cache.InformerSynced
@@ -90,7 +90,7 @@ type ServiceController struct {
 // New returns a new service controller to keep loadbalancer provider service resources
 // (like load balancers) in sync with the registry.
 func New(
-	externalName providers.Provider,
+	externalName dnproviders.Provider,
 	loadbalancer string,
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
@@ -107,7 +107,7 @@ func New(
 
 	s := &ServiceController{
 		loadbalancer:     loadbalancer,
-		externalName:			externalName,
+		externalName:     externalName,
 		aranClient:       aranClient,
 		clusterName:      clusterName,
 		cache:            &serviceCache{serviceMap: make(map[string]*cachedService)},
@@ -173,7 +173,7 @@ func (s *ServiceController) Run(stopCh <-chan struct{}, workers int) {
 	for i := 0; i < workers; i++ {
 		go wait.Until(s.worker, time.Second, stopCh)
 	}
-
+	//rathish, whys is this commented ?
 	//go wait.Until(s.nodeSyncLoop, nodeSyncPeriod, stopCh)
 
 	<-stopCh
@@ -207,6 +207,7 @@ func (s *ServiceController) init() error {
 }
 
 func (s *ServiceController) nodeSyncLoop() {
+//rathish, why is this empty
 }
 
 func (s *ServiceController) syncService(key string) error {
@@ -214,26 +215,27 @@ func (s *ServiceController) syncService(key string) error {
 	if err != nil {
 		return err
 	}
+
 	glog.Infof("Service type is: %v", namespace)
 	service, serr := s.serviceLister.Services().Get(name)
 	if serr != nil {
 		return serr
 	}
 
-	/*assembly, aerr := s.aranClient.CoreV1().Assemblys().GetServiceAssemblys(service.Id, metav1.GetOptions{})
-	if aerr != nil {
-		return nil, aerr
-	}*/
-
 	switch service.Spec.Type {
 	case clientv1.ServiceTypeLoadBalancer:
 		glog.Infof("Service type is: %v", clientv1.ServiceTypeLoadBalancer)
-		loadbalancer.HandleLoadBalancer(service, s.loadbalancer)
+		if err := loadbalancer.NewClaimAttacher("", s.loadbalancer, service).Attach(); err != nil {
+			return err
+		}
 	case clientv1.ServiceTypeExternalName:
 		glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
-	//	dns.HandleExternalName(service)
+		if err := dns.NewClaimAttacher("", s.loadbalancer, service).Attach(); err != nil {
+			return err
+		}
 	default:
 		glog.Infof("Service type is empty")
 		return nil
 	}
+	return nil
 }
