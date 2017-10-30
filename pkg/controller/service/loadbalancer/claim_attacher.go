@@ -3,14 +3,14 @@ package loadbalancer
 import (
 	"fmt"
 	"github.com/golang/glog"
-
 	clientv1 "k8s.io/api/core/v1"
 )
 
-type InitClaimFunc func(c *claimHandler) (bool, error)
+type InitClaimFunc func(c *claimHandler) *LoadBalancerClaimr
 
 type LoadbalancerClaimr interface {
 	ExecClaim() (string, error)
+	PostExecClaim() string
 }
 
 type ClaimAttacher interface {
@@ -28,20 +28,21 @@ func NewClaimAttacher(provider string, clientset string, service *clientv1.Servi
 	return &claimHandler{
 		clientset: string,
 		service:   service,
-		lb:        util.LoadProvider(provider, service.Spec.LoadBalancerIP),
+		lb:        LoadProvider(provider, service.Spec.LoadBalancerIP),
 	}
 }
 
 func (c *claimHandler) Attach() error {
 	var err Error
 	for i, runclaim := range newClaimInitializers(c) {
-		if status, err = runclaim(c); err != nil {
-			c.setStatus(status)
+		cl := runclaim(c)
+
+		if err = cl.ExecClaim(); err != nil {
+			return err
 		}
+		c.setStatus(cl.PostExecClaim())
 	}
-	if err != nil {
-		//update errors in status ?
-	}
+	return nil
 }
 
 func (c *claimHandler) setStatus(status string) error {
@@ -58,10 +59,10 @@ func newClaimInitializers() map[string]InitClaimFunc {
 	return lbclaims
 }
 
-func loadClaimForFrontEnd(c *claimHandler) (string, error) {
-	loadbalancer.NewFrontendClaim(c).Claim()
+func loadClaimForFrontEnd(c *claimHandler) *LoadBalancerClaimr {
+	loadbalancer.NewFrontendClaim(c)
 }
 
-func loadClaimForBackEnd(c *claimHandler) (string, error) {
-	loadbalancer.NewBackEndClaim(c).Claim()
+func loadClaimForBackEnd(c *claimHandler) *LoadBalancerClaimr {
+	loadbalancer.NewBackEndClaim(c)
 }
