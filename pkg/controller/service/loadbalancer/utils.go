@@ -2,7 +2,13 @@ package utils
 
 import (
 	"k8s.io/apimachinery/pkg/util/uuid"
+	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
 )
+
+func LoadProvider() ()*LoadBalancer, err) {
+
+	
+}
 
 //Converts a servicecontext to a loadbalancer Resource
 func ConvertServiceToResource(string loadbalancerIP, endpoints map[string]InitFunc) *Resource {
