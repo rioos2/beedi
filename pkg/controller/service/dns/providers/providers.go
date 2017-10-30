@@ -3,7 +3,7 @@ package providers
 import (
 	"fmt"
 	"github.com/Sirupsen/logrus"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dnsprovider/providers/powerdns/utils"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 )
 
 type Provider interface {

@@ -46,8 +46,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
 	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
@@ -55,7 +55,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dnsprovider/providers"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	// "golang.org/x/net/context"
 )
 
