@@ -33,7 +33,7 @@ import (
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/loadbalancer"
-	"gitlab.com/rioos/beedi/pkg/dns"
+	"gitlab.com/rioos/beedi/pkg/dnsprovider/providers"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
@@ -71,14 +71,9 @@ type serviceCache struct {
 }
 
 type ServiceController struct {
-<<<<<<< HEAD
-	loadbalancer        loadbalancer.LoadBalancer
-	externalName				dns.Provider
-=======
-	// loadbalancer        loadbalancer.LoadBalancer
+	externalName				providers.Provider
 	loadbalancer        string
 	knownHosts          []*v1.Node
->>>>>>> origin/master
 	servicesToUpdate    []*v1.Service
 	aranClient          clientset.Interface
 	clusterName         string
@@ -95,12 +90,8 @@ type ServiceController struct {
 // New returns a new service controller to keep loadbalancer provider service resources
 // (like load balancers) in sync with the registry.
 func New(
-<<<<<<< HEAD
-	loadbalancer loadbalancer.LoadBalancer,
-	externalName dns.Provider,
-=======
+	externalName providers.Provider,
 	loadbalancer string,
->>>>>>> origin/master
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	nodeInformer coreinformers.NodeInformer,

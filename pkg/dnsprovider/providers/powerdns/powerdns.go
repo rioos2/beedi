@@ -5,8 +5,8 @@ import (
 	"os"
 
 	"github.com/Sirupsen/logrus"
-  "gitlab.com/rioos/beedi/pkg/dns"
-	"gitlab.com/rioos/beedi/pkg/dns/powerdns/utils"
+  "gitlab.com/rioos/beedi/pkg/dnsprovider/providers"
+	"gitlab.com/rioos/beedi/pkg/dnsprovider/providers/powerdns/util"
 	"github.com/waynz0r/go-powerdns"
 )
 
@@ -16,7 +16,7 @@ type PdnsProvider struct {
 }
 
 func init() {
-	dns.RegisterProvider("powerdns", &PdnsProvider{})
+	providers.RegisterProvider("powerdns", &PdnsProvider{})
 }
 
 func (d *PdnsProvider) Init(rootDomainName string) error {

@@ -55,7 +55,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"gitlab.com/rioos/beedi/pkg/dns"
+	"gitlab.com/rioos/beedi/pkg/dnsprovider/providers"
 	// "golang.org/x/net/context"
 )
 
@@ -243,7 +243,7 @@ type ControllerContext struct {
 	// LoadBalancer *clientv1.LoadBalancerDetails
 	LoadBalancer loadbalancer.LoadBalancer
 
-	ExternalName dns.Provider
+	ExternalName providers.Provider
 	// Stop is the stop channel
 	Stop <-chan struct{}
 }

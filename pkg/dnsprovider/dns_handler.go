@@ -1,4 +1,4 @@
-package dns
+package dnsprovider
 
 // import (
 // 	"github.com/golang/glog"

@@ -1,9 +1,9 @@
-package dns
+package providers
 
 import (
 	"fmt"
 	"github.com/Sirupsen/logrus"
-	"gitlab.com/rioos/beedi/pkg/dns/powerdns/utils"
+	"gitlab.com/rioos/beedi/pkg/dnsprovider/providers/powerdns/utils"
 )
 
 type Provider interface {
