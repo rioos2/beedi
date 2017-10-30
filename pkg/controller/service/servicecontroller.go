@@ -70,13 +70,9 @@ type serviceCache struct {
 }
 
 type ServiceController struct {
-<<<<<<< HEAD
 	// loadbalancer        loadbalancer.LoadBalancer
 	loadbalancer        string
 	knownHosts          []*v1.Node
-=======
-	loadbalancer        loadbalancer.LoadBalancer
->>>>>>> origin/master
 	servicesToUpdate    []*v1.Service
 	aranClient          clientset.Interface
 	clusterName         string
@@ -94,7 +90,7 @@ type ServiceController struct {
 // (like load balancers) in sync with the registry.
 func New(
 	loadbalancer string,
-	kubeClient clientset.Interface,
+	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	nodeInformer coreinformers.NodeInformer,
 	clusterName string,
@@ -228,4 +224,6 @@ case clientv1.ServiceTypeExternalName:
 default:
 	glog.Infof("Service type is empty")
 	return nil
+}
+return nil
 }
