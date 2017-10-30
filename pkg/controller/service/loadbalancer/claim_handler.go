@@ -9,6 +9,10 @@ import (
 
 type InitClaimFunc func(c *claimHandler) (bool, error)
 
+type LoadbalancerClaimr interface {
+	ExecClaim() (string, error)
+}
+
 type ClaimAttacher interface {
 	Attach()
 }
@@ -29,10 +33,10 @@ func NewClaimAttacher(provider string, service *clientv1.Service) *ClaimAttacher
 func (c *claimHandler) Attach() error {
 	var err Error
 	for i, claim := range newClaimInitializers(c) {
-		if status, err = claim(); err!=nil {
+		if status, err = claim(); err != nil {
 			//SetStatus(status)
 		}
-		//do you want to write error ? 		
+		//do you want to write error ?
 	}
 	if err != nil {
 
