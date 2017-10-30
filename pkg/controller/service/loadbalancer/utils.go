@@ -7,7 +7,7 @@ import (
 
 func LoadProvider() ()*LoadBalancer, err) {
 
-	
+
 }
 
 //Converts a servicecontext to a loadbalancer Resource

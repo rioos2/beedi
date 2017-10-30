@@ -6,7 +6,7 @@ import (
 
 	"github.com/Sirupsen/logrus"
   "gitlab.com/rioos/beedi/pkg/controller/service/dnsprovider/providers"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dnsprovider/providers/powerdns/util"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dnsprovider/providers/powerdns/utils"
 	"github.com/waynz0r/go-powerdns"
 )
 
