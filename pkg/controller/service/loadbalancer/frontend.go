@@ -12,7 +12,7 @@ type frontend struct {
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewFrontEndClaim(claim_handler *claimHandler) *LoadBalancerClaim {
+func NewFrontEnd(claim_handler *claimHandler) *LoadBalancerClaim {
 	return &backend{
 		ch: claim_handler,
 	}
@@ -37,5 +37,5 @@ func (b *frontend) ExecClaim() (String, error) {
 
 //send the next status
 func (b *frontend) PostExecClaim() string {
-	return "LoadbalancerFrontEndUpdated"
+	return LOADBALANCER_FRONTEND_UPDATED
 }

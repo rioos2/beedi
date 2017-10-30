@@ -1,13 +1,24 @@
-package utils
+// Copyright (c) 2017 RioCorp Inc.
+/*
+Utilities, load loadbalancer provider, and converts a resource from Service to Resource
+*/
+
+package loadbalancer
 
 import (
-	"k8s.io/apimachinery/pkg/util/uuid"
+	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
+	"k8s.io/apimachinery/pkg/util/uuid"
 )
 
-func LoadProvider() ()*LoadBalancer, err) {
-
-
+func LoadProvider(string provider, string loadBalancerIP) (*LoadBalancer, err) {
+	switch provider {
+	default:
+		return nil, fmt.Errorf("Un supported load balancer [%s], try vulcand", provider)
+	case string(clientv1.ServiceProviderVulcand):
+		return vulcand.New(loadBalancerIP)
+	}
+	return nil, fmt.Errorf("Un supported load balancer [%s], try vulcand", provider)
 }
 
 //Converts a servicecontext to a loadbalancer Resource

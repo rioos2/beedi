@@ -13,7 +13,7 @@ type backend struct {
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewBackEndClaim(claim_handler *claimHandler) *LoadBalancerClaim {
+func NewBackEnd(claim_handler *claimHandler) *LoadBalancerClaim {
 	usables := NewUsableEndpoints(ch.clientset, ch.service.id).FilterReady()
 	if usables == nil {
 		return nil
@@ -26,17 +26,18 @@ func NewBackEndClaim(claim_handler *claimHandler) *LoadBalancerClaim {
 }
 
 func (b *backend) ExecClaim() (String, error) {
+	//Rathish. Will the Phase get updated or Conditions ?
 	switch service.Status.Phase {
 	case clientv1.loadbalace_status.lbstatus_ready:
 		if lbBackEnd, err := b.ch.lb.NewBackEnd(util.ConvertServiceToResource(b.ch.service)); err != nil {
 			return nil, err
 		}
-		//ips of servers that are ready.
 		if err = lbBackEnd.UpsertBackEnd(lbBackEnd); err != nil {
 			return nil, err
 		}
 
 		for i, backEndIp := range b.ips {
+			//Rathish, update the Server {}
 			server := Server{}
 			if err = lbBackEnd.UpsertServer(lbBackEnd, server); err != nil {
 			}
@@ -50,5 +51,5 @@ func (b *backend) ExecClaim() (String, error) {
 
 //send the next status
 func (b *bacnkend) PostExecClaim() string {
-	return "LoadbalanceBackEndUpdated"
+	return LOADBALACER_BACKEND_UPDATED
 }

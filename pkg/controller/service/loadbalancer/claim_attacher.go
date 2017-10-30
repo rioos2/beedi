@@ -28,7 +28,7 @@ func NewClaimAttacher(provider string, clientset string, service *clientv1.Servi
 	return &claimHandler{
 		clientset: string,
 		service:   service,
-		lb:        util.LoadProvider(provider, service.Spec.LoadBalancerIP),
+		lb:        LoadProvider(provider, service.Spec.LoadBalancerIP),
 	}
 }
 
@@ -40,7 +40,7 @@ func (c *claimHandler) Attach() error {
 		if err = cl.ExecClaim(); err != nil {
 			return err
 		}
-		c.setStatus(cl.PostExecClaim)
+		c.setStatus(cl.PostExecClaim())
 	}
 	return nil
 }
