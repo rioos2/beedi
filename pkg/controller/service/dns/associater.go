@@ -13,7 +13,7 @@ type associater struct {
 
 //Used to claim a loadbalancer frontend or backend.
 func NewAssociaterClaim(claim_handler *claimHandler) *DNSClaimr {
-	usables := NewUsableEndpoints(ch.clientset, ch.service.id).FilterReady()
+	usables := service.NewUsableEndpoints(ch.clientset, ch.service.id).FilterReady()
 	if usables == nil {
 		return nil
 	}
@@ -24,25 +24,26 @@ func NewAssociaterClaim(claim_handler *claimHandler) *DNSClaimr {
 	}
 }
 
-func (a *associater) ExecClaim() error {
+func (a *associater) ExecClaim() (bool, error) {
 	switch service.Status.Phase {
-	case clientv1.loadbalace_status.lbstatus_ready:
+	case clientv1.Service.DNSUpdateReady:
 		dns := a.ch.pr
 
-  	for i, backEndIp := range a.ips {
+  	for i, backEnd := range a.ips {
+			//rajesh create the record
 			rec := DNSRecord{}
 			if err = dns.AddRecord(rec); err != nil {
-        return err
+        return nil,err
       }
 		}
-		return nil
+		return true, nil
 	default:
 		glog.Infof("Skip dnsassociate claim")
-		return nil, nil
+		return false, nil
 	}
 }
 
 //send the next status
 func (b *bacnkend) PostExecClaim() string {
-	return "DNSUpdated"
+	return corev1.Service.DNSUpdated
 }
