@@ -7,35 +7,34 @@ import (
 	clientv1 "k8s.io/api/core/v1"
 )
 
-
 type frontend struct {
-  ch *claimHandler
+	ch *claimHandler
 }
 
 //Used to claim a loadbalancer frontend or backend.
 func NewFrontEndClaim(claim_handler *claimHandler) *LoadBalancerClaim {
-	return &backend {
-		ch:      claim_handler,
+	return &backend{
+		ch: claim_handler,
 	}
 }
 
 func (b *frontend) ExecClaim() (String, error) {
 	switch service.Status.Phase {
-	case clientv1.loadbalace_status.lbstatus_ready: // when ready need update frontend
-		genreatedResource := ResourceGenFrontEnd(service)
-		obj := lb.NewFrontend(genreatedResource) // Here need to called engine and call frontend
-		//check err case
-		//update service status
-	case clientv1.ServiceNeedtoupdate:
-		//call when backend needtoupdatebackend
-		//check err case
+	case clientv1.loadbalace_status.lbstatus_ready:
+		if lbFrontEndInstance, err := b.ch.lb.NewFrontend(util.ConvertServiceToResource(b.ch.service)); err != nil {
+			return nil, err
+		}
+		if err = lbFrontEndInstance.Upsert(b.ch.service.LoadBalancerIP); err != nil {
+			return nil, err
+		}
+		return b.toUpdateStatus(), nil
 	default:
-		glog.Infof("Service type is empty")
-		return nil
+		glog.Infof("Skip frontend claim")
+		return nil, nil
 	}
-	return b.NextStatus(), nil
 }
 
-func (b *frontend) NextStatus() {
-  return nil
+//send the next status
+func (b *frontend) toUpdateStatus() string {
+	return nil
 }
