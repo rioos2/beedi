@@ -28,6 +28,7 @@ type AssemblyInterface interface {
 	Get(name string, options metav1.GetOptions) (*v1.Assembly, error)
 	List(opts metav1.ListOptions) (*v1.AssemblyList, error)
 	ListMetrics(hpaid string) (*v1.AssemblyList, error)
+	GetServices(serviceid string) (*v1.ServiceList, error)
 	Watch(opts metav1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Assembly, err error)
 	AssemblyExpansion
@@ -138,6 +139,18 @@ func (c *assemblys) ListMetrics(hpaid string) (result *v1.AssemblyList, err erro
 		Resource("assemblys").
 		Name(hpaid).
 		SubResource("metrics").
+		Do().
+		Into(result)
+	return
+}
+
+//GetServices list all service which belogs to particular assembly
+func (c *assemblys) GetServices(serviceid string) (result *v1.ServiceList, err error) {
+	result = &v1.ServiceList{}
+	err = c.client.Get().
+		Resource("assemblys").
+		Name(serviceid).
+		SubResource("services").
 		Do().
 		Into(result)
 	return

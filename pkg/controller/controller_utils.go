@@ -1031,3 +1031,33 @@ func Assembly() *clientv1.Assembly {
 	}
 	return assembly
 }
+
+func Service() *clientv1.Service {
+	BlockOwnerDeletion := true
+	service := &clientv1.Service{
+		ObjectMeta: metav1.ObjectMeta{
+			OwnerReferences: []metav1.OwnerReference{{
+				APIVersion:         "v1",
+				BlockOwnerDeletion: &BlockOwnerDeletion,
+				Kind:               "Service",
+				Name:              	"",
+				UID:                "",
+			},
+			},
+			Annotations: map[string]string{"rioos.io/service": ""},
+			Labels:      map[string]string{"group": "service", "key2": "value2"},
+		},
+		Spec: clientv1.ServiceSpec{
+			Selector: map[string]string{},
+			Name: map[string]string{},
+			ExternalName: map[string]string{},
+			LoadBalancerIP: "",
+			Type: "",
+		},
+		Status: clientv1.ServiceStatus{
+			Conditions: []clientv1.ServiceCondition{},
+			Phase:      clientv1.ServiceInitialized,
+		},
+	}
+	return service
+}

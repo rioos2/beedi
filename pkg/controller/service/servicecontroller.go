@@ -70,7 +70,9 @@ type serviceCache struct {
 }
 
 type ServiceController struct {
-	loadbalancer        loadbalancer.LoadBalancer
+	// loadbalancer        loadbalancer.LoadBalancer
+	loadbalancer        string
+	knownHosts          []*v1.Node
 	servicesToUpdate    []*v1.Service
 	aranClient          clientset.Interface
 	clusterName         string
@@ -87,7 +89,7 @@ type ServiceController struct {
 // New returns a new service controller to keep loadbalancer provider service resources
 // (like load balancers) in sync with the registry.
 func New(
-	loadbalancer loadbalancer.LoadBalancer,
+	loadbalancer string,
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	nodeInformer coreinformers.NodeInformer,
@@ -193,7 +195,7 @@ func (s *ServiceController) worker() {
 }
 
 func (s *ServiceController) init() error {
-	if s.loadbalancer == nil {
+	if s.loadbalancer == "" {
 		return fmt.Errorf("WARNING: no loadbalancer provider provided, services of type LoadBalancer will fail.")
 	}
 	return nil
@@ -208,26 +210,20 @@ func (s *ServiceController) syncService(key string) error {
 		return err
 	}
 	glog.Infof("Service type is: %v", namespace)
-	service, serr := s.serviceLister.Services().Get(name)
-	if serr != nil {
-		return serr
+	service, err := s.serviceLister.Services().Get(name)
+	if err != nil {
+		return err
 	}
-
-	/*assembly, aerr := s.aranClient.CoreV1().Assemblys().GetServiceAssemblys(service.Id, metav1.GetOptions{})
-	if aerr != nil {
-		return nil, aerr
-	}*/
-
-	switch service.Spec.Type {
-	case clientv1.ServiceTypeLoadBalancer:
-		glog.Infof("Service type is: %v", clientv1.ServiceTypeLoadBalancer)
-		loadbalancer.HandleLoadBalancer(service, s.loadbalancer)
-	case clientv1.ServiceTypeExternalName:
-		glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
-		// externalname.HandleExternalName(service)
-	default:
-		glog.Infof("Service type is empty")
-		return nil
-	}
+switch service.Spec.Type {
+case clientv1.ServiceTypeLoadBalancer:
+	glog.Infof("Service type is: %v", clientv1.ServiceTypeLoadBalancer)
+	loadbalancer.HandleLoadBalancer(s.loadbalancer, service)
+case clientv1.ServiceTypeExternalName:
+	glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
+ // externalname.HandleExternalName(service)
+default:
+	glog.Infof("Service type is empty")
 	return nil
+}
+return nil
 }
