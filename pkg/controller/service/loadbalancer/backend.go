@@ -25,14 +25,14 @@ func NewBackEnd(claim_handler *claimHandler) *LoadBalancerClaim {
 	}
 }
 
-func (b *backend) ExecClaim() (String, error) {
+func (b *backend) ExecClaim() (bool, error) {
 	//Rathish. Will the Phase get updated or Conditions ?
 	switch service.Status.Phase {
-	case clientv1.loadbalace_status.lbstatus_ready:
-		if lbBackEnd, err := b.ch.lb.NewBackEnd(util.ConvertServiceToResource(b.ch.service)); err != nil {
+	case clientv1.Server.LoadbalanceBackEndUp:
+		if backEnd, err := b.ch.lb.NewBackEnd(util.ConvertServiceToResource(b.ch.service)); err != nil {
 			return nil, err
 		}
-		if err = lbBackEnd.UpsertBackEnd(lbBackEnd); err != nil {
+		if err = backEnd.UpsertBackEnd(backEnd); err != nil {
 			return nil, err
 		}
 
@@ -42,14 +42,14 @@ func (b *backend) ExecClaim() (String, error) {
 			if err = lbBackEnd.UpsertServer(lbBackEnd, server); err != nil {
 			}
 		}
-		return b.toUpdateStatus(), nil
+		return true, nil
 	default:
-		glog.Infof("Skip backend claim")
-		return nil, nil
+		glog.Infof("Skip backend attach claim")
+		return false, nil
 	}
 }
 
 //send the next status
 func (b *bacnkend) PostExecClaim() string {
-	return LOADBALACER_BACKEND_UPDATED
+	return clientv1.Server.LoadbalanceBackEndUpdated
 }

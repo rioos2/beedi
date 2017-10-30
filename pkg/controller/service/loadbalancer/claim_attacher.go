@@ -9,7 +9,7 @@ import (
 type InitClaimFunc func(c *claimHandler) *LoadBalancerClaimr
 
 type LoadbalancerClaimr interface {
-	ExecClaim() (string, error)
+	ExecClaim() (bool, error)
 	PostExecClaim() string
 }
 
@@ -37,10 +37,13 @@ func (c *claimHandler) Attach() error {
 	for i, runclaim := range newClaimInitializers(c) {
 		cl := runclaim(c)
 
-		if err = cl.ExecClaim(); err != nil {
+		ok, err = cl.ExecClaim()
+		if err != nil {
 			return err
 		}
-		c.setStatus(cl.PostExecClaim())
+		if ok {
+			c.setStatus(cl.PostExecClaim)
+		}
 	}
 	return nil
 }

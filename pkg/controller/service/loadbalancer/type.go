@@ -1,10 +1,5 @@
 package loadbalancer
 
-//Rathish, this is a status so put it with the correct string
-const LOADBALANCER_BACKEND_UPDATED = "LoadbalanceBackEndUpdated"
-const LOADBALANCER_FRONTEND_UPDATED = "LoadbalanceFrontEndUpdated"
-
-
 type Resource struct {
 	*Route
 	id          string

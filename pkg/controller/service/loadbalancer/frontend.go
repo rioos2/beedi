@@ -20,22 +20,22 @@ func NewFrontEnd(claim_handler *claimHandler) *LoadBalancerClaim {
 
 func (b *frontend) ExecClaim() (String, error) {
 	switch service.Status.Phase {
-	case clientv1.loadbalace_status.lbstatus_ready:
-		if lbFrontEnd, err := b.ch.lb.NewFrontend(util.ConvertServiceToResource(b.ch.service)); err != nil {
+	case clientv1.Service.LoadBalancerReady:
+		if  frontEnd, err := b.ch.lb.NewFrontend(util.ConvertServiceToResource(b.ch.service)); err != nil {
 			return nil, err
 		}
 
-		if err = lbFrontEnd.UpsertFrontend(lbFrontEnd); err != nil {
+		if err = frontEnd.UpsertFrontend(frontEnd); err != nil {
 			return nil, err
 		}
-		return b.toUpdateStatus(), nil
+		return true, nil
 	default:
-		glog.Infof("Skip frontend claim")
-		return nil, nil
+		glog.Infof("Skip frontend attach claim")
+		return false, nil 
 	}
 }
 
 //send the next status
 func (b *frontend) PostExecClaim() string {
-	return LOADBALANCER_FRONTEND_UPDATED
+	return clientv1.Service.LoadBalancerFrontEndUpdated
 }
