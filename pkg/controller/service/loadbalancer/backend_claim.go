@@ -28,12 +28,18 @@ func NewBackEndClaim(claim_handler *claimHandler) *LoadBalancerClaim {
 func (b *backend) ExecClaim() (String, error) {
 	switch service.Status.Phase {
 	case clientv1.loadbalace_status.lbstatus_ready:
-		if lbFrontEndInstance, err := b.ch.lb.NewBackEnd(util.ConvertServiceToResource(b.ch.service)); err != nil {
+		if lbBackEnd, err := b.ch.lb.NewBackEnd(util.ConvertServiceToResource(b.ch.service)); err != nil {
 			return nil, err
 		}
 		//ips of servers that are ready.
-		if err = lbFrontEndInstance.Upsert(ips); err != nil {
+		if err = lbBackEnd.UpsertBackEnd(lbBackEnd); err != nil {
 			return nil, err
+		}
+
+		for i, backEndIp := range b.ips {
+			server := Server{}
+			if err = lbBackEnd.UpsertServer(lbBackEnd, server); err != nil {
+			}
 		}
 		return b.toUpdateStatus(), nil
 	default:
@@ -43,6 +49,6 @@ func (b *backend) ExecClaim() (String, error) {
 }
 
 //send the next status
-func (b *bacnkend) toUpdateStatus() string {
-	return nil
+func (b *bacnkend) PostExecClaim() string {
+	return "LoadbalanceBackEndUpdated"
 }
