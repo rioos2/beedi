@@ -20,19 +20,19 @@ package testing
 // a fake host is created here that can be used by plugins for testing
 
 import (
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
+	"k8s.io/api/core/v1"
 )
 
 type fakeNetworkHost struct {
 	fakeNamespaceGetter
 	FakePortMappingGetter
 	rioClient clientset.Interface
-	Legacy     bool
-	Runtime    *containertest.FakeRuntime
+	Legacy    bool
+	Runtime   *containertest.FakeRuntime
 }
 
 func NewFakeHost(rioClient clientset.Interface) *fakeNetworkHost {

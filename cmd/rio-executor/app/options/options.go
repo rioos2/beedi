@@ -21,8 +21,8 @@ import (
 type CloudControllerManagerServer struct {
 	componentconfig.RioControllerManagerConfiguration
 
-	AranServer       string
-	RioConfig string
+	AranServer string
+	RioConfig  string
 
 	// NodeStatusUpdateFrequency is the freuency at which the controller updates nodes' status
 	NodeStatusUpdateFrequency metav1.Duration
@@ -40,8 +40,8 @@ func NewCloudControllerManagerServer() *CloudControllerManagerServer {
 			ClusterName:             "rioos",
 			ConfigureCloudRoutes:    true,
 			ContentType:             "application/json",
-			RioosAPIQPS:              20.0,
-			RioosAPIBurst:            30,
+			RioosAPIQPS:             20.0,
+			RioosAPIBurst:           30,
 			LeaderElection:          leaderelection.DefaultLeaderElectionConfiguration(),
 			ControllerStartInterval: metav1.Duration{Duration: 0 * time.Second},
 		},

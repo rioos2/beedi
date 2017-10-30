@@ -35,12 +35,6 @@ import (
 
 	"github.com/golang/glog"
 
-	clientv1 "k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/apimachinery/pkg/util/wait"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
@@ -53,6 +47,12 @@ import (
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
+	clientv1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/sets"
+	"k8s.io/apimachinery/pkg/util/wait"
+	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	"k8s.io/client-go/tools/record"
 )
 
 const (

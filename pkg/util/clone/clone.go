@@ -1,15 +1,14 @@
 package clone
 
-
 import (
 
-	// "github.com/golang/glog"
-	// "gitlab.com/rioos/beedi/pkg/util/exec"
+// "github.com/golang/glog"
+// "gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 const (
 	// Default mount command if mounter path is not specified
-	defaultCloneCommand  = "cp"
+	defaultCloneCommand = "cp"
 )
 
 type Interface interface {

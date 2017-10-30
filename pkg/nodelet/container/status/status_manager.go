@@ -24,6 +24,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"k8s.io/api/core/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	"k8s.io/apimachinery/pkg/api/errors"
@@ -31,12 +37,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/diff"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"gitlab.com/rioos/beedi/pkg/api"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 // A wrapper around v1.PodStatus that includes a version to enforce that stale pod statuses are
@@ -58,7 +58,7 @@ type podStatusSyncRequest struct {
 // Updates pod statuses in apiserver. Writes only when new status has changed.
 // All methods are thread-safe.
 type manager struct {
-	rioClient clientset.Interface
+	rioClient  clientset.Interface
 	podManager riopod.Manager
 	// Map from pod UID to sync status of the corresponding pod.
 	podStatuses      map[types.UID]versionedPodStatus
@@ -112,7 +112,7 @@ const syncPeriod = 10 * time.Second
 
 func NewManager(rioClient clientset.Interface, podManager riopod.Manager, podDeletionSafety PodDeletionSafetyProvider) Manager {
 	return &manager{
-		rioClient:        rioClient,
+		rioClient:         rioClient,
 		podManager:        podManager,
 		podStatuses:       make(map[types.UID]versionedPodStatus),
 		podStatusChannel:  make(chan podStatusSyncRequest, 1000), // Buffer up to 1000 statuses

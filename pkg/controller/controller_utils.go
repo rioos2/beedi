@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
@@ -20,6 +21,7 @@ import (
 	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"k8s.io/api/core/v1"
+	clientv1 "k8s.io/api/core/v1"
 	extensions "k8s.io/api/extensions/v1beta1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -35,8 +37,6 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/integer"
-	clientv1 "k8s.io/api/core/v1"
-	"github.com/golang/glog"
 )
 
 const (
@@ -1011,7 +1011,7 @@ func Assembly() *clientv1.Assembly {
 				APIVersion:         "v1",
 				BlockOwnerDeletion: &BlockOwnerDeletion,
 				Kind:               "AssemblyFactory",
-				Name:              	"",
+				Name:               "",
 				UID:                "",
 			},
 			},
@@ -1020,10 +1020,10 @@ func Assembly() *clientv1.Assembly {
 		},
 		Name:     "",
 		ParentId: "",
-		Urls: map[string]string{"console":""},
-		IPs: map[string][]string{"pri":[]string{}},
-		Tags: []string{},
-		Volumes: []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
+		Urls:     map[string]string{"console": ""},
+		IPs:      map[string][]string{"pri": []string{}},
+		Tags:     []string{},
+		Volumes:  []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
 		Status: &clientv1.AssemblyStatus{
 			Conditions: []clientv1.AssemblyCondition{},
 			Phase:      clientv1.AssemblyPending,

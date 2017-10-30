@@ -3,7 +3,7 @@
 package manager
 
 import (
-  "k8s.io/api/core/v1"
+	"k8s.io/api/core/v1"
 )
 
 // Assembly must not be nil.

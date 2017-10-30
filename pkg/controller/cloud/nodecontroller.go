@@ -11,6 +11,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	nodeutilv1 "gitlab.com/rioos/beedi/pkg/api/v1/node"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
@@ -23,7 +24,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 )
@@ -37,7 +37,7 @@ var UpdateNodeSpecBackoff = wait.Backoff{
 type CloudNodeController struct {
 	nodeInformer     coreinformers.NodeInformer
 	assemblyInformer coreinformers.AssemblyInformer
-	rioClient       clientset.Interface
+	rioClient        clientset.Interface
 	recorder         record.EventRecorder
 
 	cloud cloudprovider.Interface
@@ -80,7 +80,7 @@ func NewCloudNodeController(
 	cnc := &CloudNodeController{
 		nodeInformer:              nodeInformer,
 		assemblyInformer:          assemblyInformer,
-		rioClient:                rioClient,
+		rioClient:                 rioClient,
 		recorder:                  recorder,
 		cloud:                     cloud,
 		nodeMonitorPeriod:         nodeMonitorPeriod,

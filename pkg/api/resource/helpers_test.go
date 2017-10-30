@@ -16,8 +16,8 @@ func TestResourceHelpers(t *testing.T) {
 	memoryLimit := resource.MustParse("10G")
 	resourceSpec := api.ResourceRequirements{
 		Limits: api.ResourceList{
-			"cpu":             cpuLimit,
-			"memory":          memoryLimit,
+			"cpu":              cpuLimit,
+			"memory":           memoryLimit,
 			"rioos.io/storage": memoryLimit,
 		},
 	}
@@ -29,7 +29,7 @@ func TestResourceHelpers(t *testing.T) {
 	}
 	resourceSpec = api.ResourceRequirements{
 		Limits: api.ResourceList{
-			"memory":          memoryLimit,
+			"memory":           memoryLimit,
 			"rioos.io/storage": memoryLimit,
 		},
 	}

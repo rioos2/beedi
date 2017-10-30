@@ -7,19 +7,19 @@ import (
 	"io/ioutil"
 	"os"
 
+	"gitlab.com/rioos/beedi/cmd/rio-scheduler/app/options"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/extensions/v1beta1"
-	"gitlab.com/rioos/beedi/cmd/rio-scheduler/app/options"
 
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
 
 	clientv1 "k8s.io/api/core/v1"
 

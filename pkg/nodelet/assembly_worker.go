@@ -3,19 +3,19 @@
 package nodelet
 
 import (
-  // "fmt"
+	// "fmt"
 	"sync"
 	"time"
 
 	// "github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/format"
@@ -125,7 +125,7 @@ type assemblyWorkers struct {
 func newAssemblyWorkers(syncAssemblyFn syncAssemblyFnType, recorder record.EventRecorder, workQueue queue.WorkQueue,
 	resyncInterval, backOffPeriod time.Duration, assemblyCache riovirt.Cache) *assemblyWorkers {
 	return &assemblyWorkers{
-		assemblyUpdates:                map[types.UID]chan UpdateAssemblyOptions{},
+		assemblyUpdates:           map[types.UID]chan UpdateAssemblyOptions{},
 		isWorking:                 map[types.UID]bool{},
 		lastUndeliveredWorkUpdate: map[types.UID]UpdateAssemblyOptions{},
 		syncAssemblyFn:            syncAssemblyFn,
@@ -133,7 +133,7 @@ func newAssemblyWorkers(syncAssemblyFn syncAssemblyFnType, recorder record.Event
 		workQueue:                 workQueue,
 		resyncInterval:            resyncInterval,
 		backOffPeriod:             backOffPeriod,
-	  assemblyCache:             assemblyCache,
+		assemblyCache:             assemblyCache,
 	}
 }
 
@@ -153,10 +153,10 @@ func (p *assemblyWorkers) manageAssemblyLoop(assemblyUpdates <-chan UpdateAssemb
 			// }
 			err := p.syncAssemblyFn(syncAssemblyOptions{
 				// mirrorAssembly:      update.MirrorAssembly,
-				assembly:            update.Assembly,
-			//	assemblyStatus:      status,
+				assembly: update.Assembly,
+				//	assemblyStatus:      status,
 				killAssemblyOptions: update.KillAssemblyOptions,
-				updateType:     update.UpdateType,
+				updateType:          update.UpdateType,
 			})
 			lastSyncTime = time.Now()
 			return err

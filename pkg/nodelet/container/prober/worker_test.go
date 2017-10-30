@@ -21,19 +21,19 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/probe"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
-	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
-	"gitlab.com/rioos/beedi/pkg/probe"
-	"gitlab.com/rioos/beedi/pkg/util/exec"
 )
 
 func init() {

@@ -32,11 +32,11 @@ import (
 	rktapi "github.com/coreos/rkt/api/v1alpha"
 	dockertypes "github.com/docker/engine-api/types"
 	"github.com/golang/glog"
-	"golang.org/x/net/context"
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/parsers"
+	"golang.org/x/net/context"
+	"k8s.io/api/core/v1"
 )
 
 // PullImage invokes 'rkt fetch' to download an aci.

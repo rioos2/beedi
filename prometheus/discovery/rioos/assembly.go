@@ -15,16 +15,16 @@ package rioos
 
 import (
 	"fmt"
-	"net"
-	"strconv"
-	"strings"
-  "time"
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
 	"github.com/prometheus/common/model"
 	"gitlab.com/rioos/beedi/prometheus/config"
 	"gitlab.com/rioos/beedi/prometheus/util/strutil"
 	"golang.org/x/net/context"
+	"net"
+	"strconv"
+	"strings"
+	"time"
 	//	"rioos/client-go/pkg/api"
 	apiv1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/cache"
@@ -32,9 +32,9 @@ import (
 
 // Assembly discovers new assembly targets.
 type Assembly struct {
-	informer cache.SharedInformer
-	store    cache.Store
-	logger   log.Logger
+	informer   cache.SharedInformer
+	store      cache.Store
+	logger     log.Logger
 	metricPort string
 }
 
@@ -44,9 +44,9 @@ func NewAssembly(l log.Logger, assemblys cache.SharedInformer, metricPort string
 		l = log.NewNopLogger()
 	}
 	return &Assembly{
-		informer: assemblys,
-		store:    assemblys.GetStore(),
-		logger:   l,
+		informer:   assemblys,
+		store:      assemblys.GetStore(),
+		logger:     l,
 		metricPort: metricPort,
 	}
 }
@@ -147,8 +147,8 @@ const (
 
 func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 	ls := model.LabelSet{
-		assemblyIdLabel: lv(assembly.ObjectMeta.Name),
-		assemblyIPLabel: lv(getAvailableIp(assembly.IPs, port)),
+		assemblyIdLabel:        lv(assembly.ObjectMeta.Name),
+		assemblyIPLabel:        lv(getAvailableIp(assembly.IPs, port)),
 		assemblyFactoryIdLabel: lv(assembly.ParentId),
 		//assemblyGroupLabel: lv(assembly.ObjectMeta.Name),
 		assemblyReadyLabel:    assemblyReady(assembly),

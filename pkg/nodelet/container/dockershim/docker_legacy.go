@@ -26,12 +26,12 @@ import (
 	dockerfilters "github.com/docker/engine-api/types/filters"
 	"github.com/golang/glog"
 
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/apimachinery/pkg/util/wait"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"k8s.io/apimachinery/pkg/util/sets"
+	"k8s.io/apimachinery/pkg/util/wait"
 )
 
 // These are labels used by rioruntime. Ideally, we should not rely on rioruntime implementation
@@ -79,7 +79,7 @@ func convertLegacyNameAndLabels(names []string, labels map[string]string) ([]str
 		return nil, nil, err
 	}
 	newNames := []string{strings.Join([]string{
-		rioPrefix,                         // 0
+		rioPrefix,                          // 0
 		m.ContainerName,                    // 1: container name
 		sandboxName,                        // 2: sandbox name
 		sandboxNamespace,                   // 3: sandbox namesapce

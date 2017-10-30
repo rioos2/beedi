@@ -7,6 +7,11 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"k8s.io/api/core/v1"
 	apierrs "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -15,11 +20,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
-	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 // ServiceAccountsControllerOptions contains options for running a ServiceAccountsController

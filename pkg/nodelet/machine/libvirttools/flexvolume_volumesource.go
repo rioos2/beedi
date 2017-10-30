@@ -36,15 +36,15 @@ type FlexvolumeSource func(volumeName, configPath string, config *VMConfig, owne
 var flexvolumeTypeMap = map[string]FlexvolumeSource{}
 
 func AddFlexvolumeSource(fvType string, source FlexvolumeSource) {
-	glog.V(4).Infof("***********AddFlexvolumeSource********************** %s   source %v",fvType ,source)
+	glog.V(4).Infof("***********AddFlexvolumeSource********************** %s   source %v", fvType, source)
 	flexvolumeTypeMap[fvType] = source
 }
 
 func ScanFlexvolumes(config *VMConfig, owner VolumeOwner) ([]VMVolume, error) {
 	dir := filepath.Join(owner.NodeletRootDir(), config.PodSandboxId, flexvolumeSubdir)
-	dataFilePath := filepath.Join(dir,"<volDirItem.Name()>" ,flexvolumeDataFile)
+	dataFilePath := filepath.Join(dir, "<volDirItem.Name()>", flexvolumeDataFile)
 	if _, err := os.Stat(dir); os.IsNotExist(err) {
-		glog.V(4).Infof("*******************************8 dir ,%s   : vm path %s",dir,dataFilePath)
+		glog.V(4).Infof("*******************************8 dir ,%s   : vm path %s", dir, dataFilePath)
 		glog.V(2).Infof("No flexvolumes to process for %q with uuid %q", config.Name, config.DomainUUID)
 		return nil, nil
 	} else if err != nil {

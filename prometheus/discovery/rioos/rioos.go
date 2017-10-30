@@ -25,10 +25,10 @@ import (
 	"github.com/go-kit/kit/log/level"
 	"github.com/prometheus/common/model"
 	"golang.org/x/net/context"
-//	"rioos/client-go/kubernetes"
+	//	"rioos/client-go/kubernetes"
 	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
 	apiv1 "k8s.io/api/core/v1"
-//	extensionsv1beta1 "rioos/client-go/pkg/apis/extensions/v1beta1"
+	//	extensionsv1beta1 "rioos/client-go/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"k8s.io/client-go/tools/cache"
 )
@@ -149,7 +149,7 @@ func New(l log.Logger, conf *config.RioosSDConfig) (*Discovery, error) {
 		logger:             l,
 		role:               conf.Role,
 		namespaceDiscovery: &conf.NamespaceDiscovery,
-		metricPort: conf.MetricPort,
+		metricPort:         conf.MetricPort,
 	}, nil
 }
 
@@ -164,38 +164,38 @@ func (d *Discovery) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 
 	switch d.role {
 	/*case "endpoints":
-		var wg sync.WaitGroup
+	var wg sync.WaitGroup
 
-		for _, namespace := range namespaces {
-			elw := cache.NewListWatchFromClient(rclient, "endpoints", namespace, nil)
-			slw := cache.NewListWatchFromClient(rclient, "services", namespace, nil)
-			plw := cache.NewListWatchFromClient(rclient, "assemblys", namespace, nil)
-			eps := NewEndpoints(
-				log.With(d.logger, "role", "endpoint"),
-				cache.NewSharedInformer(slw, &apiv1.Service{}, resyncPeriod),
-				cache.NewSharedInformer(elw, &apiv1.Endpoints{}, resyncPeriod),
-				cache.NewSharedInformer(plw, &apiv1.Assembly{}, resyncPeriod),
-			)
-			go eps.endpointsInf.Run(ctx.Done())
-			go eps.serviceInf.Run(ctx.Done())
-			go eps.assemblyInf.Run(ctx.Done())
+	for _, namespace := range namespaces {
+		elw := cache.NewListWatchFromClient(rclient, "endpoints", namespace, nil)
+		slw := cache.NewListWatchFromClient(rclient, "services", namespace, nil)
+		plw := cache.NewListWatchFromClient(rclient, "assemblys", namespace, nil)
+		eps := NewEndpoints(
+			log.With(d.logger, "role", "endpoint"),
+			cache.NewSharedInformer(slw, &apiv1.Service{}, resyncPeriod),
+			cache.NewSharedInformer(elw, &apiv1.Endpoints{}, resyncPeriod),
+			cache.NewSharedInformer(plw, &apiv1.Assembly{}, resyncPeriod),
+		)
+		go eps.endpointsInf.Run(ctx.Done())
+		go eps.serviceInf.Run(ctx.Done())
+		go eps.assemblyInf.Run(ctx.Done())
 
-			for !eps.serviceInf.HasSynced() {
-				time.Sleep(100 * time.Millisecond)
-			}
-			for !eps.endpointsInf.HasSynced() {
-				time.Sleep(100 * time.Millisecond)
-			}
-			for !eps.assemblyInf.HasSynced() {
-				time.Sleep(100 * time.Millisecond)
-			}
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				eps.Run(ctx, ch)
-			}()
+		for !eps.serviceInf.HasSynced() {
+			time.Sleep(100 * time.Millisecond)
 		}
-		wg.Wait()*/
+		for !eps.endpointsInf.HasSynced() {
+			time.Sleep(100 * time.Millisecond)
+		}
+		for !eps.assemblyInf.HasSynced() {
+			time.Sleep(100 * time.Millisecond)
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			eps.Run(ctx, ch)
+		}()
+	}
+	wg.Wait()*/
 	case "assembly":
 		var wg sync.WaitGroup
 		for _, namespace := range namespaces {

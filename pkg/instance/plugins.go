@@ -115,7 +115,6 @@ const (
 	ProvisionedVolumeName = "placeholder-for-provisioning"
 )
 
-
 // DeployableInstancePlugin is an extended interface of CloudPlugin and is used for volumes that require attachment
 // to a node before mounting.
 type DeployableInstancePlugin interface {
@@ -228,7 +227,6 @@ func NewSpecFromInstance(vs *v1.Instance) *Spec {
 	}
 }
 
-
 // InitPlugins initializes each plugin.  All plugins must have unique names.
 // This must be called exactly once before any New* methods are called on any
 // plugins.
@@ -308,8 +306,6 @@ func (pm *CloudPluginMgr) FindPluginByName(name string) (CloudPlugin, error) {
 	}
 	return pm.plugins[matches[0]], nil
 }
-
-
 
 // FindDeployablePluginBySpec fetches a persistent volume plugin by name.
 // Unlike the other "FindPlugin" methods, this does not return error if no

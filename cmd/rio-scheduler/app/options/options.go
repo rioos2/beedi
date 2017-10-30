@@ -6,13 +6,13 @@ package options
 import (
 	"fmt"
 
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
+	utilfeature "k8s.io/apiserver/pkg/util/feature"
 
 	// add the rioos feature gates
 	_ "gitlab.com/rioos/beedi/pkg/features"
@@ -31,7 +31,7 @@ type SchedulerServer struct {
 	componentconfig.RioSchedulerConfiguration
 	// Master is the address of the Rioos API server (overrides any
 	// value in rioconfig).
-	AranServer       string
+	AranServer string
 	// Rioosconfig is Path to rioconfig file with authorization and master
 	// location information.
 	RioConfig string
@@ -41,7 +41,7 @@ type SchedulerServer struct {
 // NewSchedulerServer creates a new SchedulerServer with default parameters
 func NewSchedulerServer() *SchedulerServer {
 	versioned := &v1alpha1.RioSchedulerConfiguration{
-		ContentType:   "application/json",
+		ContentType: "application/json",
 	}
 	api.Scheme.Default(versioned)
 	cfg := componentconfig.RioSchedulerConfiguration{HardAssemblyAffinitySymmetricWeight: api.DefaultHardAssemblyAffinitySymmetricWeight}
@@ -49,7 +49,6 @@ func NewSchedulerServer() *SchedulerServer {
 	cfg.LeaderElection.LeaderElect = true
 	s := SchedulerServer{
 		RioSchedulerConfiguration: cfg,
-
 	}
 	return &s
 }
@@ -59,9 +58,8 @@ func (s *SchedulerServer) AddFlags(fs *pflag.FlagSet) {
 	fs.Int32Var(&s.Port, "port", s.Port, "The port that the scheduler's http service runs on")
 	fs.StringVar(&s.Address, "address", s.Address, "The IP address to serve on (set to 0.0.0.0 for all interfaces)")
 	fs.StringVar(&s.AlgorithmProvider, "algorithm-provider", s.AlgorithmProvider, "The scheduling algorithm provider to use, one of: "+factory.ListAlgorithmProviders())
-  fs.StringVar(&s.AranServer, "api-server", s.AranServer, "The address of the RioOS API server (overrides any value in beedi config)")
+	fs.StringVar(&s.AranServer, "api-server", s.AranServer, "The address of the RioOS API server (overrides any value in beedi config)")
 	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to rio scheduler config file with authorization and master location information.")
-
 
 	fs.StringVar(&s.PolicyConfigFile, "policy-config-file", s.PolicyConfigFile, "File with scheduler policy configuration. This file is used if policy ConfigMap is not provided or --use-legacy-policy-config==true")
 	usage := fmt.Sprintf("Name of the ConfigMap object that contains scheduler's policy configuration. It must exist in the system namespace before scheduler initialization if --use-legacy-policy-config==false. The config must be provided as the value of an element in 'Data' map with the key='%v'", SchedulerPolicyConfigMapKey)

@@ -8,16 +8,16 @@ import (
 	"runtime"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/util/clone"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/util/strings"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/util"
 	"k8s.io/api/core/v1"
 	sv1 "k8s.io/api/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/util/exec"
-	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"gitlab.com/rioos/beedi/pkg/util/clone"
-	"gitlab.com/rioos/beedi/pkg/util/strings"
-	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/volume/util"
 )
 
 // This is the primary entrypoint for volume plugins.
@@ -46,12 +46,12 @@ var _ volume.RecyclableVolumePlugin = &nfsPlugin{}
 var _ volume.ProvisionableStoragePlugin = &nfsPlugin{}
 
 const (
-	nfsPluginName = "riocorp.io/nfs"
-	ImagePathSuffix = "/images/"
-	VmPathSuffix = "/vms/"
-	LinuxExportsFile = "/etc/exports"
+	nfsPluginName         = "riocorp.io/nfs"
+	ImagePathSuffix       = "/images/"
+	VmPathSuffix          = "/vms/"
+	LinuxExportsFile      = "/etc/exports"
 	LinuxPermissionString = "rw,sync,no_root_squash"
-	DarwinExportsFile = "/etc/exports"
+	DarwinExportsFile     = "/etc/exports"
 )
 
 func (plugin *nfsPlugin) Init(host volume.VolumeHost) error {
@@ -62,7 +62,6 @@ func (plugin *nfsPlugin) Init(host volume.VolumeHost) error {
 func (plugin *nfsPlugin) GetPluginName() string {
 	return nfsPluginName
 }
-
 
 func (plugin *nfsPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
 	volumeSource, _, err := getVolumeSource(spec)
@@ -75,8 +74,6 @@ func (plugin *nfsPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
 		volumeSource.Server,
 		volumeSource.Path), nil
 }
-
-
 
 func (plugin *nfsPlugin) CanSupport(spec *volume.Spec) bool {
 	return (spec.PersistentVolume != nil && spec.PersistentVolume.Spec.NFS != nil) ||
@@ -136,11 +133,9 @@ func (plugin *nfsPlugin) newUnmounterInternal(volName string, podUID types.UID, 
 	}}, nil
 }
 
-
 func (plugin *nfsPlugin) NewUnmounter(volName string, podUID types.UID) (volume.Unmounter, error) {
 	return plugin.newUnmounterInternal(volName, podUID, plugin.host.GetMounter())
 }
-
 
 // Recycle recycles/scrubs clean an NFS volume.
 // Recycle blocks until the pod has completed or any error occurs.
@@ -175,7 +170,6 @@ func (plugin *nfsPlugin) ConstructVolumeSpec(volumeName, mountPath string) (*vol
 	return volume.NewSpecFromVolume(nfsVolume), nil
 }
 
-
 //** RioOS ** have to find common linux check command */
 // Checks prior to mount operations to verify that the required components (binaries, etc.)
 // to mount the volume are available on the underlying node.
@@ -185,7 +179,7 @@ func (plugin *nfsPlugin) CanSupportServer() bool {
 	switch runtime.GOOS {
 	case "linux":
 		if _, err := exe.Command("/bin/ls", "/etc/init.d/nfs-kernel-server").CombinedOutput(); err != nil {
-			glog.V(4).Infof("Required binary /etc/init.d/nfs-kernel-server is missing : %v",err)
+			glog.V(4).Infof("Required binary /etc/init.d/nfs-kernel-server is missing : %v", err)
 			return false
 		}
 	}
@@ -200,17 +194,17 @@ func (plugin *nfsPlugin) CanSupportClient() bool {
 	switch runtime.GOOS {
 	case "linux":
 		if _, err := exe.Command("/bin/ls", "/sbin/mount.nfs").CombinedOutput(); err != nil {
-			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
+			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v", err)
 			return false
 		}
 		if _, err := exe.Command("/bin/ls", "/sbin/mount.nfs4").CombinedOutput(); err != nil {
-			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
+			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v", err)
 			return false
 		}
 		return true
 	case "darwin":
 		if _, err := exe.Command("/bin/ls", "/sbin/mount_nfs").CombinedOutput(); err != nil {
-			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v",err)
+			glog.V(4).Infof("Required binary /sbin/mount_nfs is missing %v", err)
 			return false
 		}
 	}
@@ -219,13 +213,13 @@ func (plugin *nfsPlugin) CanSupportClient() bool {
 
 // NFS volumes represent a bare host file or directory mount of an NFS export.
 type nfs struct {
-	volName string
-	pod     *v1.Pod
-	storage *sv1.Storage
+	volName     string
+	pod         *v1.Pod
+	storage     *sv1.Storage
 	storagePool *sv1.StoragePool
-	mounter mount.Interface
-	cloner clone.Interface
-	plugin  *nfsPlugin
+	mounter     mount.Interface
+	cloner      clone.Interface
+	plugin      *nfsPlugin
 	volume.MetricsNil
 }
 
@@ -330,30 +324,26 @@ func (b *nfsMounter) SetUpAt(dir string, fsGroup *int64) error {
 
 func (n *nfsMounter) Connect() (bool, error) {
 	a := int64(0)
-  err := n.SetUpAt(n.exportPath + "/" +n.poolId + "/", &a)
+	err := n.SetUpAt(n.exportPath+"/"+n.poolId+"/", &a)
 	if err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
-
-
-func (n *nfsMounter) Clone(image, vmdisk, id string) (string, error)  {
+func (n *nfsMounter) Clone(image, vmdisk, id string) (string, error) {
 	dest := n.getDestinationPath(vmdisk, id)
 	if err := n.cloner.Clone(n.getSourcePath(image), dest); err != nil {
 		return "", err
 	}
-  return dest, nil
+	return dest, nil
 }
 
-
-
 func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
-  disks := []string{}
+	disks := []string{}
 	for _, disk := range stgPool.StorageInfo.Disks {
 		if disk.Disk != "" && disk.Point == "" {
-        disks = append(disks, disk.Disk)
+			disks = append(disks, disk.Disk)
 		}
 	}
 	return disks
@@ -362,7 +352,7 @@ func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
 func (b *nfsMounter) DiskCluster() error {
 	disks := b.filterDisks(b.storagePool)
 	if len(disks) < 1 {
-    return fmt.Errorf("no free disk avail in pool")
+		return fmt.Errorf("no free disk avail in pool")
 	}
 	dir := b.exportPath
 	notMnt, err := b.mounter.IsLikelyNotMountPoint(dir)
@@ -406,70 +396,68 @@ func (b *nfsMounter) DiskCluster() error {
 		os.Remove(dir)
 		return err
 	}
-  return nil
+	return nil
 }
 func (n *nfsMounter) restart() error {
 	exe := exec.New()
 	switch runtime.GOOS {
 	case "linux":
 		if _, err := exe.Command("service", "nfs-kernel-server", "restart").CombinedOutput(); err != nil {
-			glog.V(4).Infof("service nfs-server restart failed %v",err)
-			return fmt.Errorf("service nfs-server restart failed %v ",err)
+			glog.V(4).Infof("service nfs-server restart failed %v", err)
+			return fmt.Errorf("service nfs-server restart failed %v ", err)
 		}
 		return nil
 	case "darwin":
-		if _, err := exe.Command("service", "nfs", "restart" ).CombinedOutput(); err != nil {
-			glog.V(4).Infof("service nfs-server restart failed %v ",err)
-			return fmt.Errorf("service nfs-server restart failed %v ",err)
+		if _, err := exe.Command("service", "nfs", "restart").CombinedOutput(); err != nil {
+			glog.V(4).Infof("service nfs-server restart failed %v ", err)
+			return fmt.Errorf("service nfs-server restart failed %v ", err)
 		}
 	}
 	return nil
 }
 
 func (n *nfsMounter) GrandAccess(hostIP string) error {
-			access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hostIP ,LinuxPermissionString)
+	access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hostIP, LinuxPermissionString)
 	switch runtime.GOOS {
 	case "linux":
 		if err := appendStringToFile(LinuxExportsFile, access); err != nil {
-			glog.V(4).Infof("failed write file (%s) nfs-server %v ",LinuxExportsFile, err)
-			return fmt.Errorf("failed write file (%s) nfs-server %v ",LinuxExportsFile, err)
+			glog.V(4).Infof("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
+			return fmt.Errorf("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
 		}
 	case "darwin":
-		if err := appendStringToFile(DarwinExportsFile,  access); err != nil {
-			glog.V(4).Infof("failed write file (%s) nfs-server %v ",LinuxExportsFile, err)
-			return fmt.Errorf("failed write file (%s) nfs-server %v ",DarwinExportsFile, err)
+		if err := appendStringToFile(DarwinExportsFile, access); err != nil {
+			glog.V(4).Infof("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
+			return fmt.Errorf("failed write file (%s) nfs-server %v ", DarwinExportsFile, err)
 		}
 	}
 	return n.restart()
 }
 
-
 func (n *nfsMounter) getSourcePath(source string) string {
-	return n.exportPath +  "/" +n.poolId + ImagePathSuffix  + source
+	return n.exportPath + "/" + n.poolId + ImagePathSuffix + source
 }
 
 func (n *nfsMounter) getDestinationPath(dest, id string) string {
 	exe := exec.New()
-	path :=  n.exportPath +  "/" +n.poolId  + VmPathSuffix  + id + "/"
+	path := n.exportPath + "/" + n.poolId + VmPathSuffix + id + "/"
 	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
-		glog.V(4).Infof("failed create dir %s %v",id, err)
+		glog.V(4).Infof("failed create dir %s %v", id, err)
 		return ""
 	}
-	return path +  dest
+	return path + dest
 }
 
-func (n *nfsMounter) IsExist(source string) error  {
+func (n *nfsMounter) IsExist(source string) error {
 	src := n.getSourcePath(source)
 	_, err := os.Stat(src)
-  if os.IsNotExist(err) {
-    return fmt.Errorf("nfs storage pool (%s) doesn't have source file (%s)", n.poolId ,src)
-  }
-  return err
+	if os.IsNotExist(err) {
+		return fmt.Errorf("nfs storage pool (%s) doesn't have source file (%s)", n.poolId, src)
+	}
+	return err
 }
 
-
 func (plugin *nfsPlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
-	return plugin.newConnectorInternal(spec, plugin.host.GetMounter() , clone.New())
+	return plugin.newConnectorInternal(spec, plugin.host.GetMounter(), clone.New())
 }
 
 func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (volume.Connector, error) {
@@ -480,21 +468,20 @@ func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, mounter mount.I
 
 	return &nfsMounter{
 		nfs: &nfs{
-			volName: spec.Name(),
-			mounter: mounter,
-			cloner:  cloner,
-			storage: spec.Storage,
+			volName:     spec.Name(),
+			mounter:     mounter,
+			cloner:      cloner,
+			storage:     spec.Storage,
 			storagePool: spec.StoragePool,
-			plugin:  plugin,
+			plugin:      plugin,
 		},
-		poolId: spec.StoragePool.Id,
+		poolId:       spec.StoragePool.Id,
 		server:       source.Server,
 		exportPath:   source.Path,
 		readOnly:     readOnly,
 		mountOptions: volume.MountOptionFromSpec(spec),
 	}, nil
 }
-
 
 var _ volume.Unmounter = &nfsUnmounter{}
 
@@ -522,8 +509,8 @@ func getVolumeSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {
 }
 
 func getStorageSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {
-	if spec.Storage != nil && spec.StoragePool != nil  {
-		if spec.StoragePool.Parameters["mount_path"] != ""  &&  spec.Storage.HostIP != "" {
+	if spec.Storage != nil && spec.StoragePool != nil {
+		if spec.StoragePool.Parameters["mount_path"] != "" && spec.Storage.HostIP != "" {
 			return &v1.NFSVolumeSource{Server: spec.Storage.HostIP, Path: spec.StoragePool.Parameters["mount_path"]}, spec.ReadOnly, nil
 		}
 		return nil, false, fmt.Errorf("Spec storage server or mount_path is empty")

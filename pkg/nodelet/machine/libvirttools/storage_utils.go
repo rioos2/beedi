@@ -4,16 +4,16 @@ package libvirttools
 
 import (
 	"fmt"
-	"os"
-  "github.com/golang/glog"
+	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
+	"os"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
 )
 
 var supportedStoragePools = map[string]string{
 	"virtimages": "/var/lib/virt/images",
-	"volumes": "/var/lib/virtlet/volumes",
+	"volumes":    "/var/lib/virtlet/volumes",
 }
 
 func ensureStoragePool(conn virt.VirtStorageConnection, name string) (virt.VirtStoragePool, error) {
@@ -48,7 +48,6 @@ func verifyRawDeviceAccess(path string) error {
 	return fmt.Errorf("path '%s' points to something other than block device", path)
 }
 
-
 func verifyFSDeviceAccess(path string) error {
 	// TODO: verify access rights for qemu process to this path
 
@@ -57,8 +56,8 @@ func verifyFSDeviceAccess(path string) error {
 	if err != nil {
 		return err
 	}
-  glog.V(4).Infof("***********verifyFSDeviceAccess**********************%v    : mode %v" , pathInfo, pathInfo.Mode())
-  return nil
+	glog.V(4).Infof("***********verifyFSDeviceAccess**********************%v    : mode %v", pathInfo, pathInfo.Mode())
+	return nil
 	// // is this device and not char device?
 	// if pathInfo.Mode()&os.ModeDevice != 0 && pathInfo.Mode()&os.ModeCharDevice == 0 {
 	// 	return nil

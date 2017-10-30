@@ -27,11 +27,11 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
 )
 
 // TODO: rework to use Nvidia's NVML, which is more complex, but also provides more fine-grained information and stats.

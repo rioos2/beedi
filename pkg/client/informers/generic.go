@@ -13,11 +13,11 @@ import (
 	core_v1 "k8s.io/api/core/v1"
 	extensions_v1beta1 "k8s.io/api/extensions/v1beta1"
 	// networking_v1 "k8s.io/api/networking/v1"
+	dc_v1 "k8s.io/api/datacenter/v1"
 	policy_v1beta1 "k8s.io/api/policy/v1beta1"
 	rbac_v1beta1 "k8s.io/api/rbac/v1beta1"
 	settings_v1alpha1 "k8s.io/api/settings/v1alpha1"
 	storage_v1 "k8s.io/api/storage/v1"
-	dc_v1 "k8s.io/api/datacenter/v1"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	cache "k8s.io/client-go/tools/cache"
 )
@@ -58,7 +58,7 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 	//case v1.SchemeGroupVersion.WithResource("horizontalscalers"):
 	//	return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().HorizontalScalers().Informer()}, nil
 
-		// Group=Autoscaling, Version=v2
+	// Group=Autoscaling, Version=v2
 	case v2.SchemeGroupVersion.WithResource("horizontalscalers"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().HorizontalScalers().Informer()}, nil
 
@@ -124,7 +124,7 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 	// case networking_v1.SchemeGroupVersion.WithResource("networkpolicies"):
 	// 	return &genericInformer{resource: resource.GroupResource(), informer: f.Networking().V1().NetworkPolicies().Informer()}, nil
 
-		// Group=Policy, Version=V1beta1
+	// Group=Policy, Version=V1beta1
 	case policy_v1beta1.SchemeGroupVersion.WithResource("poddisruptionbudgets"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Policy().V1beta1().PodDisruptionBudgets().Informer()}, nil
 

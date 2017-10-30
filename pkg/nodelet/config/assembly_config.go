@@ -22,17 +22,17 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/api"
 	// k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	// "gitlab.com/rioos/beedi/pkg/api/validation"
 	// riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-  // riovirt "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
+	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/events"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
@@ -62,7 +62,7 @@ const (
 // in order.
 type AssemblyConfig struct {
 	assemblys *assemblyStorage
-	mux  *config.Mux
+	mux       *config.Mux
 
 	// the channel of denormalized changes passed to listeners
 	updates chan nodetypes.AssemblyUpdate
@@ -78,10 +78,10 @@ func NewAssemblyConfig(mode AssemblyConfigNotificationMode, recorder record.Even
 	updates := make(chan nodetypes.AssemblyUpdate, 50)
 	storage := newAssemblyStorage(updates, mode, recorder)
 	assemblyConfig := &AssemblyConfig{
-		assemblys:    storage,
-		mux:     config.NewMux(storage),
-		updates: updates,
-		sources: sets.String{},
+		assemblys: storage,
+		mux:       config.NewMux(storage),
+		updates:   updates,
+		sources:   sets.String{},
 	}
 	return assemblyConfig
 }
@@ -123,7 +123,7 @@ type assemblyStorage struct {
 	assemblyLock sync.RWMutex
 	// map of source name to assembly uid to assembly reference
 	assemblys map[string]map[types.UID]*v1.Assembly
-	mode AssemblyConfigNotificationMode
+	mode      AssemblyConfigNotificationMode
 
 	// ensures that updates are delivered in strict order
 	// on the updates channel
@@ -143,7 +143,7 @@ type assemblyStorage struct {
 // TODO: allow initialization of the current state of the store with snapshotted version.
 func newAssemblyStorage(updates chan<- nodetypes.AssemblyUpdate, mode AssemblyConfigNotificationMode, recorder record.EventRecorder) *assemblyStorage {
 	return &assemblyStorage{
-		assemblys:        make(map[string]map[types.UID]*v1.Assembly),
+		assemblys:   make(map[string]map[types.UID]*v1.Assembly),
 		mode:        mode,
 		updates:     updates,
 		sourcesSeen: sets.String{},
@@ -335,9 +335,9 @@ func (s *assemblyStorage) seenSources(sources ...string) bool {
 func filterInvalidAssemblys(assemblys []*v1.Assembly, source string, recorder record.EventRecorder) (filtered []*v1.Assembly) {
 	names := sets.String{}
 	for i, assembly := range assemblys {
-    glog.Infof("validating Assembly[%d] (%s) from %s : %v", i+1, assembly.Name /* format.Assembly(assembly)*/, source)
+		glog.Infof("validating Assembly[%d] (%s) from %s : %v", i+1, assembly.Name /* format.Assembly(assembly)*/, source)
 		var errlist field.ErrorList
-    /** RioOS  we dont need conversion **/
+		/** RioOS  we dont need conversion **/
 		// TODO: remove the conversion when validation is performed on versioned objects.
 		// internalAssembly := &api.Assembly{}
 		// if err := k8s_api_v1.Convert_v1_Assembly_To_api_Assembly(assembly, internalAssembly, nil); err != nil {
@@ -350,14 +350,14 @@ func filterInvalidAssemblys(assemblys []*v1.Assembly, source string, recorder re
 		// 	// If validation fails, don't trust it any further -
 		// 	// even Name could be bad.
 		// } else {
-			name := riovirt.GetAssemblyFullName(assembly)
-			if names.Has(name) {
-				// TODO: when validation becomes versioned, this gets a bit
-				// more complicated.
-			 	errlist = append(errlist, field.Duplicate(field.NewPath("metadata", "name"), assembly.Name))
-			} else {
-				names.Insert(name)
-			}
+		name := riovirt.GetAssemblyFullName(assembly)
+		if names.Has(name) {
+			// TODO: when validation becomes versioned, this gets a bit
+			// more complicated.
+			errlist = append(errlist, field.Duplicate(field.NewPath("metadata", "name"), assembly.Name))
+		} else {
+			names.Insert(name)
+		}
 		// }
 		// if len(errlist) > 0 {
 		// 	err := errlist.ToAggregate()

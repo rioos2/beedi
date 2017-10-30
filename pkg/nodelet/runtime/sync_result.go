@@ -94,8 +94,6 @@ func (r *SyncResult) Fail(err error, msg string) {
 	r.Error, r.Message = err, msg
 }
 
-
-
 // AssemblySyncResult is the summary result of SyncAssembly() and KillAssembly()
 type AssemblySyncResult struct {
 	// Result of different sync actions
@@ -134,7 +132,6 @@ func (p *AssemblySyncResult) Error() error {
 	}
 	return utilerrors.NewAggregate(errlist)
 }
-
 
 // PodSyncResult is the summary result of SyncPod() and KillPod()
 type PodSyncResult struct {

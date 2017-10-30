@@ -19,8 +19,8 @@ package testing
 import (
 	"time"
 
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"k8s.io/apimachinery/pkg/types"
-	 rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 type fakeCache struct {

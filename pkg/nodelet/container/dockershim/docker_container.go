@@ -4,16 +4,16 @@ package dockershim
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"time"
-  "k8s.io/api/core/v1"
 	dockertypes "github.com/docker/engine-api/types"
 	dockercontainer "github.com/docker/engine-api/types/container"
 	dockerfilters "github.com/docker/engine-api/types/filters"
 	dockerstrslice "github.com/docker/engine-api/types/strslice"
-	"github.com/golang/glog"
 	"github.com/docker/go-connections/nat"
+	"github.com/golang/glog"
+	"k8s.io/api/core/v1"
+	"os"
+	"path/filepath"
+	"time"
 
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
@@ -123,7 +123,6 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 		},
 	}
 
-
 	hc := createConfig.HostConfig
 	ds.updateCreateConfig(&createConfig, config, sandboxConfig, podSandboxID, securityOptSep, api_version)
 	// Set devices for container.
@@ -144,13 +143,13 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 
 	createConfig.HostConfig.NetworkMode = "default"
 	createConfig.HostConfig.IpcMode = ""
-	createConfig.HostConfig.RestartPolicy = dockercontainer.RestartPolicy{Name:"no"}
+	createConfig.HostConfig.RestartPolicy = dockercontainer.RestartPolicy{Name: "no"}
 	createConfig.HostConfig.PidMode = ""
 	cport := labels[v1.CONTAINER_PORT]
 	hport := labels[v1.CONTAINER_HOST_PORT]
 	if cport != "" {
 		portmaps := make(nat.PortMap, 0)
-		portmaps[nat.Port(fmt.Sprintf("%s/tcp",cport))] = []nat.PortBinding{{HostIP: "", HostPort: hport}}
+		portmaps[nat.Port(fmt.Sprintf("%s/tcp", cport))] = []nat.PortBinding{{HostIP: "", HostPort: hport}}
 		createConfig.HostConfig.PortBindings = portmaps
 	}
 

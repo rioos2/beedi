@@ -4,11 +4,11 @@ package v1
 
 import (
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "k8s.io/api/core/v1"
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
-	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // SecretsGetter has a method to return a SecretInterface.
@@ -102,7 +102,7 @@ func (c *secrets) DeleteCollection(options *meta_v1.DeleteOptions, listOptions m
 func (c *secrets) Get(name string, options meta_v1.GetOptions) (result *v1.Secret, err error) {
 	result = &v1.Secret{}
 	err = c.client.Get().
-	//	Namespace(c.ns).
+		//	Namespace(c.ns).
 		Resource("secrets").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).

@@ -23,17 +23,17 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
+	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	utilsets "k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/validation"
-	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
-	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
-	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 )
 
 const DefaultPluginName = "rioos.io/no-op"

@@ -20,10 +20,10 @@ import (
 	"fmt"
 	"strconv"
 
-	"k8s.io/api/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
+	"k8s.io/api/core/v1"
 
 	dockercontainer "github.com/docker/engine-api/types/container"
 )

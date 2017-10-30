@@ -8,9 +8,9 @@ import (
 	//	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
 	clientv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/api"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	//	"k8s.io/apimachinery/pkg/util/wait"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"

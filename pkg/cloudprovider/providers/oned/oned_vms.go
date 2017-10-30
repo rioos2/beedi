@@ -15,7 +15,7 @@ import (
 	"github.com/golang/glog"
 
 	"github.com/megamsys/opennebula-go/api"
-  "github.com/megamsys/opennebula-go/compute"
+	"github.com/megamsys/opennebula-go/compute"
 )
 
 type volumeService interface {

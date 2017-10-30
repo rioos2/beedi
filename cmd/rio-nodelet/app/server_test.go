@@ -10,25 +10,25 @@ import (
 
 func TestValueOfAllocatableResources(t *testing.T) {
 	testCases := []struct {
-		rioReserved   string
+		rioReserved    string
 		systemReserved string
 		errorExpected  bool
 		name           string
 	}{
 		{
-			rioReserved:   "cpu=200m,memory=-150G",
+			rioReserved:    "cpu=200m,memory=-150G",
 			systemReserved: "cpu=200m,memory=15Ki",
 			errorExpected:  true,
 			name:           "negative quantity value",
 		},
 		{
-			rioReserved:   "cpu=200m,memory=150Gi",
+			rioReserved:    "cpu=200m,memory=150Gi",
 			systemReserved: "cpu=200m,memory=15Ky",
 			errorExpected:  true,
 			name:           "invalid quantity unit",
 		},
 		{
-			rioReserved:   "cpu=200m,memory=15G",
+			rioReserved:    "cpu=200m,memory=15G",
 			systemReserved: "cpu=200m,memory=15Ki",
 			errorExpected:  false,
 			name:           "Valid resource quantity",

@@ -352,20 +352,8 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 		// 	desiredReplicas = currentReplicas
 		// }
 		// return nil
-
-		// serviceList, err := a.aranClient.CoreV1().AssemblyFactorys().GetServices(hs.Spec.ScaleTargetRef)
-		// //Decision has to be made here weather service has to create or update
-		// //Here need to know how we going to service without ID
-		// if err != nil {
-		// 	return fmt.Errorf("Failed to get service: %v", err)
-		// }
-		// serviceAvailablity, serviceRes, err := handleService(serviceList)
-		// if err != nil {
-		// 	return fmt.Errorf("Failed to contact service api: %v", err)
-		// }
-
 		hs.Status.CurrentReplicas = desiredReplicas
-		a.hsNamespacer.HorizontalScalers().UpdateStatus(hs) // Here scaler api needs to call
+		a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
 		if err != nil {
 			a.eventRecorder.Eventf(hs, v1.EventTypeWarning, "FailedRescale", "New size: %d; reason: %s; error: %v", desiredReplicas, rescaleReason, err.Error())
 			setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionFalse, "FailedUpdateScale", "the HPA controller was unable to update the target scale: %v", err)

@@ -5,8 +5,8 @@ package nodelet
 import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
-	"k8s.io/apimachinery/pkg/types"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // GetContainerInfo returns stats (from Cadvisor) for a container.

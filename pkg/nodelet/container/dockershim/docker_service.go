@@ -28,13 +28,10 @@ import (
 	dockertypes "github.com/docker/engine-api/types"
 	"github.com/golang/glog"
 
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riocm "gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/errors"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
@@ -42,14 +39,17 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/rionet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
+	"k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 )
 
 const (
 	dockerRuntimeName = "docker"
-	rioAPIVersion    = "0.1.0"
+	rioAPIVersion     = "0.1.0"
 
 	// String used to detect docker host mode for various namespaces (e.g.
 	// networking). Must match the value returned by docker inspect -f

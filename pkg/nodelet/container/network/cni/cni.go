@@ -27,8 +27,8 @@ import (
 	cnitypes "github.com/containernetworking/cni/pkg/types"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 )
 

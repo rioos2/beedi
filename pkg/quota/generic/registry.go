@@ -17,8 +17,8 @@ limitations under the License.
 package generic
 
 import (
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/pkg/quota"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 // Ensure it implements the required interface

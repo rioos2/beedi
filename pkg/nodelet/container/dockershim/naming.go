@@ -57,7 +57,7 @@ const (
 
 func makeSandboxName(s *runtimeapi.PodSandboxConfig) string {
 	return strings.Join([]string{
-		rioPrefix,                            // 0
+		rioPrefix,                             // 0
 		sandboxContainerName,                  // 1
 		s.Metadata.Name,                       // 2
 		s.Metadata.Uid,                        // 4
@@ -67,7 +67,7 @@ func makeSandboxName(s *runtimeapi.PodSandboxConfig) string {
 
 func makeContainerName(s *runtimeapi.PodSandboxConfig, c *runtimeapi.ContainerConfig) string {
 	return strings.Join([]string{
-		rioPrefix,                            // 0
+		rioPrefix,                             // 0
 		c.Metadata.Name,                       // 1:
 		s.Metadata.Uid,                        // 4  sandbox uid
 		fmt.Sprintf("%d", c.Metadata.Attempt), // 5
@@ -140,7 +140,7 @@ func parseContainerName(name string) (*runtimeapi.ContainerMetadata, error) {
 	// }
 
 	return &runtimeapi.ContainerMetadata{
-		Name:    parts[1],
+		Name: parts[1],
 		// Attempt: attempt,
 	}, nil
 }

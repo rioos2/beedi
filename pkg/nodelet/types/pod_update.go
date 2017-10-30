@@ -27,18 +27,18 @@ const (
 	// nodelet should reconcile status with this source
 	RECONCILE_POD
 
-// 	// These constants identify the sources of pods
-// 	// Updates from a file
-// 	FileSource = "file"
-// 	// Updates from querying a web page
-// 	HTTPSource = "http"
-// 	// Updates from Rioos API Server
-// 	ApiserverSource = "api"
-// 	// Updates from all sources
-// 	AllSource = "*"
-//
-// 	NamespaceDefault = metav1.NamespaceDefault
- )
+	// 	// These constants identify the sources of pods
+	// 	// Updates from a file
+	// 	FileSource = "file"
+	// 	// Updates from querying a web page
+	// 	HTTPSource = "http"
+	// 	// Updates from Rioos API Server
+	// 	ApiserverSource = "api"
+	// 	// Updates from all sources
+	// 	AllSource = "*"
+	//
+	// 	NamespaceDefault = metav1.NamespaceDefault
+)
 
 // PodUpdate defines an operation sent on the channel. You can add or remove single services by
 // sending an array of size one and Op == ADD|REMOVE (with REMOVE, only the ID is required).

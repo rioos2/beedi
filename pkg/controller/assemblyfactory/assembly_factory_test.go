@@ -4,10 +4,10 @@ package assemblyfactory
 
 import (
 	// "fmt"
-	"testing"
-	clientv1 "k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	clientv1 "k8s.io/api/core/v1"
+	"testing"
 	// 	"errors"
 	// 	"math/rand"
 	// 	"net/http/httptest"

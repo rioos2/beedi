@@ -4,7 +4,7 @@ package assembly
 
 import (
 	"fmt"
-//	"time"
+	//	"time"
 
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -75,7 +75,6 @@ func SetInitContainersAnnotations(assembly *v1.Assembly) error {
 	// }
 	return nil
 }
-
 
 // Visitor is called with each object name, and returns true if visiting should continue
 type Visitor func(name string) (shouldContinue bool)
@@ -254,7 +253,7 @@ func IsAssemblyAvailable(assembly *v1.Assembly, minReadySeconds int32, now metav
 		return false
 	}
 
-  /*MEGAM*/
+	/*MEGAM*/
 	//c := GetAssemblyReadyCondition(assembly.Status)
 	//minReadySecondsDuration := time.Duration(minReadySeconds) * time.Second
 	/*if minReadySeconds == 0 || !c.LastTransitionTime.IsZero() && c.LastTransitionTime.Add(minReadySecondsDuration).Before(now.Time) {

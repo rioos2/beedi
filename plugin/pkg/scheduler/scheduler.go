@@ -8,11 +8,6 @@ import (
 
 	"k8s.io/api/core/v1"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/tools/cache"
-	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -22,6 +17,11 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/metrics"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
+	"k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/apimachinery/pkg/util/sets"
+	"k8s.io/apimachinery/pkg/util/wait"
+	"k8s.io/client-go/tools/cache"
+	"k8s.io/client-go/tools/record"
 
 	"github.com/golang/glog"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
@@ -163,10 +163,10 @@ func (sched *Scheduler) schedule(assembly *v1.Assembly) (string, error) {
 		sched.config.Error(assembly, err)
 		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "%v", err)
 		sched.config.AssemblyConditionUpdater.Update(assembly, &v1.AssemblyCondition{
-			ConditionType:    v1.AssemblyScheduled,
-			Status:  v1.ConditionFalse,
-			Reason:  v1.AssemblyReasonUnschedulable,
-			Message: err.Error(),
+			ConditionType: v1.AssemblyScheduled,
+			Status:        v1.ConditionFalse,
+			Reason:        v1.AssemblyReasonUnschedulable,
+			Message:       err.Error(),
 		})
 		return "", err
 	}
@@ -223,9 +223,9 @@ func (sched *Scheduler) bind(assumed *v1.Assembly, b *v1.Binding) error {
 		sched.config.Error(assumed, err)
 		sched.config.Recorder.Eventf(assumed, v1.EventTypeWarning, "FailedScheduling", "Binding rejected: %v", err)
 		sched.config.AssemblyConditionUpdater.Update(assumed, &v1.AssemblyCondition{
-			ConditionType:   v1.AssemblyScheduled,
-			Status: v1.ConditionFalse,
-			Reason: "BindingRejected",
+			ConditionType: v1.AssemblyScheduled,
+			Status:        v1.ConditionFalse,
+			Reason:        "BindingRejected",
 		})
 		return err
 	}
@@ -247,12 +247,12 @@ func (sched *Scheduler) scheduleOne() {
 		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
 		return
 	}
-glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "green", "", "bold"))
-glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
-if assembly.IsStorageReady() {
-	 glog.V(4).Infof("primary storage for machine (%s) is not ready", assembly.Name)
-	 return
-}
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "green", "", "bold"))
+	glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
+	if assembly.IsStorageReady() {
+		glog.V(4).Infof("primary storage for machine (%s) is not ready", assembly.Name)
+		return
+	}
 
 	// Synchronously attempt to find a fit for the assembly.
 	start := time.Now()
@@ -268,10 +268,10 @@ if assembly.IsStorageReady() {
 	if err != nil {
 		return
 	}
-  bindingStart := time.Now()
+	bindingStart := time.Now()
 	assembly.NodeName = suggestedHost
 
-  _, err = sched.config.ApiClient.Core().Assemblys().Update(assembly)
+	_, err = sched.config.ApiClient.Core().Assemblys().Update(assembly)
 	if err != nil {
 		glog.V(1).Infof("Failed to update assembly suggested Host : %v/%v", assembly.Name, suggestedHost)
 	}
