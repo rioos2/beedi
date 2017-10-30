@@ -43,7 +43,6 @@ const (
 )
 
 func New(vulcanURL string) (*vulcan, error) {
-
 	return &vulcan{}, nil
 }
 
@@ -51,17 +50,6 @@ type vulcan struct {
 	api.Client
 	c context.Context
 }
-
-func (v *vulcan) Create() error {
-
-	return nil
-}
-
-func (v *vulcan) Delete() error {
-
-	return nil
-}
-
 
 func (v *vulcan) Kind() string {
 	return "vulcand"
