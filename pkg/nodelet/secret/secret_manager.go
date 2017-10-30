@@ -51,7 +51,6 @@ type Manager interface {
 	// UnregisterPod unregisters secrets from a given pod that are not
 	// used by any other registered pod.
 	UnregisterPod(pod *v1.Pod)
-
 }
 
 // simpleSecretManager implements SecretManager interfaces with
@@ -98,7 +97,7 @@ type secretData struct {
 // secretStore is a local cache of secrets.
 type secretStore struct {
 	rioClient clientset.Interface
-	clock      clock.Clock
+	clock     clock.Clock
 
 	lock  sync.Mutex
 	items map[objectKey]*secretStoreItem
@@ -109,7 +108,7 @@ type secretStore struct {
 
 func newSecretStore(rioClient clientset.Interface, clock clock.Clock, getTTL GetObjectTTLFunc, ttl time.Duration) *secretStore {
 	return &secretStore{
-		rioClient: rioClient,
+		rioClient:  rioClient,
 		clock:      clock,
 		items:      make(map[objectKey]*secretStoreItem),
 		defaultTTL: ttl,
@@ -253,8 +252,8 @@ type cachingSecretManager struct {
 
 func NewCachingSecretManager(rioClient clientset.Interface, getTTL GetObjectTTLFunc) Manager {
 	csm := &cachingSecretManager{
-		secretStore:    newSecretStore(rioClient, clock.RealClock{}, getTTL, defaultTTL),
-		registeredPods: make(map[objectKey]*v1.Pod),
+		secretStore:         newSecretStore(rioClient, clock.RealClock{}, getTTL, defaultTTL),
+		registeredPods:      make(map[objectKey]*v1.Pod),
 		registeredAssemblys: make(map[objectKey]*v1.Assembly),
 	}
 	return csm

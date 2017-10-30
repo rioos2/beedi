@@ -4,9 +4,9 @@ package vnet
 
 import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	dcv1 "k8s.io/api/datacenter/v1"
 	"k8s.io/api/networking/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 type VirtualNetworks struct {
@@ -28,9 +28,9 @@ func (v *VirtualNetworks) Get() error {
 	} else {
 		networks := make([]*v1.Network, 0)
 
-		for _,dn := range dm.Networks {
+		for _, dn := range dm.Networks {
 			if vnet, err := v.ensureNetwork(dn); err != nil {
-				return  err
+				return err
 			} else {
 				networks = append(networks, vnet)
 			}

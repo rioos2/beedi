@@ -22,26 +22,26 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/nodelet/config"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/populator"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/reconciler"
+	"gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
+	"gitlab.com/rioos/beedi/pkg/volume/util/types"
+	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 	"k8s.io/api/core/v1"
 	k8stypes "k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/nodelet/config"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/pod"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/populator"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/reconciler"
-	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
-	"gitlab.com/rioos/beedi/pkg/volume/util/types"
-	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )
 
 const (
@@ -158,7 +158,7 @@ func NewVolumeManager(
 	keepTerminatedPodVolumes bool) VolumeManager {
 
 	vm := &volumeManager{
-		rioClient:          rioClient,
+		rioClient:           rioClient,
 		volumePluginMgr:     volumePluginMgr,
 		desiredStateOfWorld: cache.NewDesiredStateOfWorld(volumePluginMgr),
 		actualStateOfWorld:  cache.NewActualStateOfWorld(nodeName, volumePluginMgr),

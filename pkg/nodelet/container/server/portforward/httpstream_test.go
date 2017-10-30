@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/apimachinery/pkg/util/httpstream"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/apimachinery/pkg/util/httpstream"
 )
 
 func TestHTTPStreamReceived(t *testing.T) {

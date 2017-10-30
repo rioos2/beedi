@@ -3247,8 +3247,7 @@ type ServicePort struct {
 // (for example 3306) that the proxy listens on, and the selector that determines which pods
 // will answer requests sent through the proxy.
 type Service struct {
-
-  Id string `json:"id,omitempty"`
+	Id string `json:"id,omitempty"`
 
 	metav1.TypeMeta
 	// +optional

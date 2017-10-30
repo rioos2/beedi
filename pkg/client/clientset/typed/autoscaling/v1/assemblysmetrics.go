@@ -11,7 +11,6 @@ import (
 	// watch "k8s.io/apimachinery/pkg/watch"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 )
 
 type AssemblysmetricsGetter interface {
@@ -51,6 +50,6 @@ func (c *assemblysmetrics) List(id string) (result v2.AssemblyMetricsInfo, err e
 func fakeResult() v2.AssemblyMetricsInfo {
 
 	return v2.AssemblyMetricsInfo{
-			"assembly001": 90, "assembly002":90 , "assembly003": 50,
-}
+		"assembly001": 90, "assembly002": 90, "assembly003": 50,
+	}
 }

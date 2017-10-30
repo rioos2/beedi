@@ -87,7 +87,7 @@ func (c *ReplicaCalculator) calcPlainMetricReplicas(metrics scalingv1.AssemblyMe
 	rebalanceUnready := len(unreadyAssemblys) > 0 && usageRatio > 1.0 //assembly those are not running
 
 	if !rebalanceUnready && len(missingAssemblys) == 0 {
-		if math.Abs(1.0-usageRatio) <= tolerance {//0.1 => tolerance
+		if math.Abs(1.0-usageRatio) <= tolerance { //0.1 => tolerance
 			// return the current replicas if the change would be too small
 			return currentReplicas, utilization, nil
 		}

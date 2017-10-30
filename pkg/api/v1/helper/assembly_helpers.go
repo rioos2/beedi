@@ -10,7 +10,6 @@ import (
 	"k8s.io/api/core/v1"
 )
 
-
 // AddOrUpdateTolerationInAssemblySpec tries to add a toleration to the toleration list in AssemblySpec.
 // Returns true if something was updated, false otherwise.
 func AddOrUpdateTolerationInAssemblySpec(spec *v1.AssemblySpec, toleration *v1.Toleration) bool {
@@ -68,7 +67,7 @@ func SysctlsFromAssemblyAnnotations(a map[string]string) ([]v1.Sysctl, []v1.Sysc
 	// if err != nil {
 	// 	return nil, nil, err
 	// }
- sysctls := make([]v1.Sysctl, 0)
+	sysctls := make([]v1.Sysctl, 0)
 	return sysctls, sysctls, nil // safe, unsafe, nil
 }
 

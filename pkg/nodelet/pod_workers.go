@@ -8,17 +8,17 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 )
 
 // OnCompleteFunc is a function that is invoked when an operation completes.

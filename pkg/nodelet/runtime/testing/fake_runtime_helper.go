@@ -17,9 +17,9 @@ limitations under the License.
 package testing
 
 import (
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"k8s.io/api/core/v1"
 	riotypes "k8s.io/apimachinery/pkg/types"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // FakeRuntimeHelper implements RuntimeHelper interfaces for testing purposes.

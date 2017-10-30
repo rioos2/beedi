@@ -18,7 +18,6 @@ func (c *FakeAssemblys) PatchStatus(assemblyName string, data []byte) (*v1.Assem
 	return obj.(*v1.Assembly), err
 }
 
-
 func (c *FakeAssemblys) Bind(binding *v1.Binding) error {
 	action := core.CreateActionImpl{}
 	action.Verb = "create"

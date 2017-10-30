@@ -17,10 +17,10 @@ limitations under the License.
 package quota
 
 import (
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apiserver/pkg/admission"
-	"gitlab.com/rioos/beedi/pkg/api"
 )
 
 // UsageStatsOptions is an options structs that describes how stats should be calculated

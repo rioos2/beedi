@@ -24,12 +24,12 @@ import (
 
 	"github.com/coreos/go-systemd/dbus"
 	rktapi "github.com/coreos/rkt/api/v1alpha"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	riotypes "k8s.io/apimachinery/pkg/types"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // fakeRktInterface mocks the rktapi.PublicAPIClient interface for testing purpose.

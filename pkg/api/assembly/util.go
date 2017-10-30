@@ -102,53 +102,53 @@ func visitContainerSecretNames(container *api.Container, visitor Visitor) bool {
 // Transitive references (e.g. assembly -> pvc -> pv -> secret) are not visited.
 // Returns true if visiting completed, false if visiting was short-circuited.
 func VisitAssemblyConfigmapNames(assembly *api.Assembly, visitor Visitor) bool {
-// 	for i := range assembly.Spec.InitContainers {
-// 		if !visitContainerConfigmapNames(&assembly.Spec.InitContainers[i], visitor) {
-// 			return false
-// 		}
-// 	}
-// 	for i := range assembly.Spec.Containers {
-// 		if !visitContainerConfigmapNames(&assembly.Spec.Containers[i], visitor) {
-// 			return false
-// 		}
-// 	}
-// 	var source *api.VolumeSource
-// 	for i := range assembly.Spec.Volumes {
-// 		source = &assembly.Spec.Volumes[i].VolumeSource
-// 		switch {
-// 		case source.Projected != nil:
-// 			for j := range source.Projected.Sources {
-// 				if source.Projected.Sources[j].ConfigMap != nil {
-// 					if !visitor(source.Projected.Sources[j].ConfigMap.Name) {
-// 						return false
-// 					}
-// 				}
-// 			}
-// 		case source.ConfigMap != nil:
-// 			if !visitor(source.ConfigMap.Name) {
-// 				return false
-// 			}
-// 		}
-// 	}
-// 	return true
-// }
-//
-// func visitContainerConfigmapNames(container *api.Container, visitor Visitor) bool {
-// 	for _, env := range container.EnvFrom {
-// 		if env.ConfigMapRef != nil {
-// 			if !visitor(env.ConfigMapRef.Name) {
-// 				return false
-// 			}
-// 		}
-// 	}
-// 	for _, envVar := range container.Env {
-// 		if envVar.ValueFrom != nil && envVar.ValueFrom.ConfigMapKeyRef != nil {
-// 			if !visitor(envVar.ValueFrom.ConfigMapKeyRef.Name) {
-// 				return false
-// 			}
-// 		}
-// 	}
- 	return true
+	// 	for i := range assembly.Spec.InitContainers {
+	// 		if !visitContainerConfigmapNames(&assembly.Spec.InitContainers[i], visitor) {
+	// 			return false
+	// 		}
+	// 	}
+	// 	for i := range assembly.Spec.Containers {
+	// 		if !visitContainerConfigmapNames(&assembly.Spec.Containers[i], visitor) {
+	// 			return false
+	// 		}
+	// 	}
+	// 	var source *api.VolumeSource
+	// 	for i := range assembly.Spec.Volumes {
+	// 		source = &assembly.Spec.Volumes[i].VolumeSource
+	// 		switch {
+	// 		case source.Projected != nil:
+	// 			for j := range source.Projected.Sources {
+	// 				if source.Projected.Sources[j].ConfigMap != nil {
+	// 					if !visitor(source.Projected.Sources[j].ConfigMap.Name) {
+	// 						return false
+	// 					}
+	// 				}
+	// 			}
+	// 		case source.ConfigMap != nil:
+	// 			if !visitor(source.ConfigMap.Name) {
+	// 				return false
+	// 			}
+	// 		}
+	// 	}
+	// 	return true
+	// }
+	//
+	// func visitContainerConfigmapNames(container *api.Container, visitor Visitor) bool {
+	// 	for _, env := range container.EnvFrom {
+	// 		if env.ConfigMapRef != nil {
+	// 			if !visitor(env.ConfigMapRef.Name) {
+	// 				return false
+	// 			}
+	// 		}
+	// 	}
+	// 	for _, envVar := range container.Env {
+	// 		if envVar.ValueFrom != nil && envVar.ValueFrom.ConfigMapKeyRef != nil {
+	// 			if !visitor(envVar.ValueFrom.ConfigMapKeyRef.Name) {
+	// 				return false
+	// 			}
+	// 		}
+	// 	}
+	return true
 }
 
 // IsAssemblyReady returns true if a assembly is ready; false otherwise.

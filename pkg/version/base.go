@@ -3,6 +3,7 @@
 package version
 
 import "time"
+
 // Base version information.
 //
 // This is the fallback data used when version information from git is not
@@ -45,23 +46,22 @@ var (
 	buildDate string = "1970-01-01T00:00:00Z" // build date in ISO8601 format, output of $(date -u +'%Y-%m-%dT%H:%M:%SZ')
 )
 
-
 func Set(version, pkg, commit string) {
-  setVersion(version,pkg)
+	setVersion(version, pkg)
 	setGitCommit(commit)
 	setBuildDate()
 }
 
 func setVersion(version, pkg string) {
 	if pkg != "" {
-			gitVersion =  pkg  + "-" + version
+		gitVersion = pkg + "-" + version
 	} else {
-			gitVersion = "RioBeedi" + "-" + version
+		gitVersion = "RioBeedi" + "-" + version
 	}
 }
 
 func setGitCommit(commit string) {
-  gitCommit = commit
+	gitCommit = commit
 }
 
 func setBuildDate() {

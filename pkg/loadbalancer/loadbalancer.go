@@ -32,7 +32,7 @@ type LoadBalancer interface {
 	// DeleteFrontend(Frontend) error
 	// // NewBackend(*kubernetes.Resource) (Backend, error)
 	// GetBackend(string) (Backend, error)
-	// UpsertBackend(Backend) error 
+	// UpsertBackend(Backend) error
 	// DeleteBackend(Backend) error
 	// // NewServers(*kubernetes.Resource) ([]Server, error)
 	// GetServers(string) ([]Server, error)

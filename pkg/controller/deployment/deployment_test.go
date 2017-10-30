@@ -7,8 +7,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	clientv1 "k8s.io/api/core/v1"
+	"strconv"
 	"testing"
- "strconv"
 )
 
 func TestDeploymentSync(t *testing.T) {
@@ -27,11 +27,11 @@ func TestDeploymentSync(t *testing.T) {
 		assembly.Name = assemblyFactory.Name
 		// assembly.ParentId = key
 		assembly.Status.Phase = clientv1.AssemblyPending
-  fakeClient := &fake.Clientset{}
+		fakeClient := &fake.Clientset{}
 
 		for i := 0; i < assemblyFactory.Replicas; i++ {
 			assembly.Name = assembly.Name + strconv.Itoa(i)
-			assembly.Tags = append(assembly.Tags, assemblyFactory.Name + strconv.Itoa(i))
+			assembly.Tags = append(assembly.Tags, assemblyFactory.Name+strconv.Itoa(i))
 			fakeClient.CoreV1().Assemblys().Create(&assembly)
 		}
 		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializied

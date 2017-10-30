@@ -10,7 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/nodelet/storagehandshake"
-  vol "gitlab.com/rioos/beedi/pkg/volume"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"math/rand"
 	"time"
 )
@@ -21,7 +21,6 @@ type storageContext struct {
 	aranClient            clientset.Interface
 	statusUpdateFrequency time.Duration
 }
-
 
 func newStorageContext(s *options.NodeletServer) (*storageContext, error) {
 	aranClient, err := getAranClient(s)
@@ -53,7 +52,7 @@ func (s *storageContext) runStorageConnector(stop <-chan struct{}) error {
 
 	go dc.Run(stop)
 
-  return nil
+	return nil
 }
 
 // resyncPeriod computes the time interval a shared informer waits before resyncing with the api server

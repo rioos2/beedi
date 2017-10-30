@@ -4,8 +4,8 @@ package assembly
 
 import (
 	"fmt"
-	"time"
 	"strings"
+	"time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -15,21 +15,21 @@ import (
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	// slisters "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
 	// dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/util/clone"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	clientv1 "k8s.io/api/core/v1"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/api/core/v1"
-	sv1 "k8s.io/api/storage/v1"
+	clientv1 "k8s.io/api/core/v1"
 	dcv1 "k8s.io/api/datacenter/v1"
+	sv1 "k8s.io/api/storage/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/util/clone"
 )
 
 const (
@@ -64,19 +64,19 @@ type AssemblyController struct {
 	// Controllers that need to be synced
 	queue workqueue.RateLimitingInterface
 
-	volumePluginMgr         vol.VolumePluginMgr
+	volumePluginMgr vol.VolumePluginMgr
 
 	createProvisionedStorageRetryCount int
 
-	createProvisionedStorageInterval   time.Duration
+	createProvisionedStorageInterval time.Duration
 
-	cloner  clone.Interface
+	cloner clone.Interface
 }
 
 // NewAssemblyController configures a replica set controller with the specified event recorder
 func NewAssemblyController(
 	assemblyInformer coreinformers.AssemblyInformer,
-	volumePlugins             []vol.VolumePlugin,
+	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
 	burstReplicas int) (*AssemblyController, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
@@ -196,7 +196,7 @@ func (acc *AssemblyController) processNextWorkItem() bool {
 }
 
 func (ac *AssemblyController) syncAssembly(key string) error {
-	glog.V(4).Infof("sync assembly (%s) for assembly controller",key)
+	glog.V(4).Infof("sync assembly (%s) for assembly controller", key)
 	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err
@@ -211,7 +211,7 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 	}
 
 	if assembly.IsContainer() {
-		glog.V(4).Infof("sync  assembly (%s) storage skip for container ",assembly.Name)
+		glog.V(4).Infof("sync  assembly (%s) storage skip for container ", assembly.Name)
 		return nil
 	}
 
@@ -220,16 +220,16 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 		dest, err := ac.createAssemblyStorage(assembly)
 		if err != nil {
 
-			glog.V(4).Infof("Error create assembly (%s) storage : %v ",assembly.Name, err)
+			glog.V(4).Infof("Error create assembly (%s) storage : %v ", assembly.Name, err)
 			cond := &v1.AssemblyCondition{
 				ConditionType: v1.AssemblyStorageReady,
-				Status: v1.ConditionFalse,
-				Message: "error creating vm storage",
-				Reason: err.Error(),
+				Status:        v1.ConditionFalse,
+				Message:       "error creating vm storage",
+				Reason:        err.Error(),
 			}
 			assembly.RemoveOldCondition(v1.AssemblyStorageReady)
-      if err := ac.UpdateAssemblyConditionStatus(assembly, cond); err != nil {
-			  glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",assembly.Name, cond.ConditionType, err)
+			if err := ac.UpdateAssemblyConditionStatus(assembly, cond); err != nil {
+				glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ", assembly.Name, cond.ConditionType, err)
 				return err
 			}
 			return err
@@ -245,23 +245,23 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 			assembly.Volumes = vols
 		}
 
-	//  assembly.ObjectMeta.Labels = map[string]string{"root-disk": dest}
-	 assembly.Status.Phase = v1.AssemblyLaunchable
-   cond := &v1.AssemblyCondition{
+		//  assembly.ObjectMeta.Labels = map[string]string{"root-disk": dest}
+		assembly.Status.Phase = v1.AssemblyLaunchable
+		cond := &v1.AssemblyCondition{
 			ConditionType: v1.AssemblyStorageReady,
-			Status: v1.ConditionTrue,
-			Message: "Assembly storage created",
-			Reason: "Storage Available",
+			Status:        v1.ConditionTrue,
+			Message:       "Assembly storage created",
+			Reason:        "Storage Available",
 		}
 		assembly.RemoveOldCondition(v1.AssemblyStorageReady)
 		err = ac.UpdateAssemblyConditionStatus(assembly, cond)
 		if err != nil {
-			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",assembly.Name, cond.ConditionType, err)
+			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ", assembly.Name, cond.ConditionType, err)
 		}
 
 		err = ac.updateAssemblyAPI(assembly)
 		if err != nil {
-			glog.V(4).Infof("Error updating assembly (%s) : %v ",assembly.Name, err)
+			glog.V(4).Infof("Error updating assembly (%s) : %v ", assembly.Name, err)
 		}
 		return nil
 	}
@@ -269,39 +269,39 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 	return nil
 }
 
-func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (string , error) {
+func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (string, error) {
 	region := assembly.Region()
 	dc, err := ac.getDatacenter(region)
 	if err != nil {
-		glog.V(4).Infof("****************getDC******cannot find**************%s ",region)
+		glog.V(4).Infof("****************getDC******cannot find**************%s ", region)
 		return "", err
 	}
 	storageId := dc.Storage
 	storage, err := ac.getStorage(storageId)
 	if err != nil {
-		glog.V(4).Infof("****************getStorage******cannot find**************%s ",storage.Name)
+		glog.V(4).Infof("****************getStorage******cannot find**************%s ", storage.Name)
 		return "", err
 	}
 
-  stgPool,err := ac.filerStoragePools(storageId, assembly.Storage())
+	stgPool, err := ac.filerStoragePools(storageId, assembly.Storage())
 	if err != nil {
-		glog.V(4).Infof("****************filerStoragePools******cannot find**************%s ",storage.Name)
+		glog.V(4).Infof("****************filerStoragePools******cannot find**************%s ", storage.Name)
 		return "", err
 	}
 
-  plugin, err :=  ac.findProvisionablePlugin(storage.StorageType.String())
+	plugin, err := ac.findProvisionablePlugin(storage.StorageType.String())
 	if err != nil {
-		glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ",storage.Name)
+		glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ", storage.Name)
 		return "", err
 	}
 	conn, err := plugin.NewConnector(&vol.Spec{Storage: storage, StoragePool: stgPool})
 	src := assembly.GetImageName()
 	if err := conn.IsExist(src); err != nil {
-		glog.V(4).Infof("****************source image ******cannot find**************%s ",src)
+		glog.V(4).Infof("****************source image ******cannot find**************%s ", src)
 		return "", err
 	}
 	root_disk := "disk-0"
-  // assembly.Status.Phase = clientv1.AssemblyInitializing
+	// assembly.Status.Phase = clientv1.AssemblyInitializing
 	// cond := &v1.AssemblyCondition{
 	// 	 ConditionType: v1.AssemblyStorageReady,
 	// 	 Status: v1.ConditionFalse,
@@ -314,27 +314,27 @@ func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (stri
 	//  }
 	dest, err := conn.Clone(src, root_disk, assembly.Id)
 	if err != nil {
-    glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ",storage.Name)
-    return "", err
+		glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ", storage.Name)
+		return "", err
 	}
-  return dest, err
+	return dest, err
 }
 
 func (ac *AssemblyController) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
 	stroagePools, err := ac.getStoragePools(storageId)
 	if err != nil {
-		glog.V(4).Infof("****************getStoragePoolList******cannot find**************%s ",storageId)
+		glog.V(4).Infof("****************getStoragePoolList******cannot find**************%s ", storageId)
 		return nil, err
 	}
 	if len(stroagePools.Items) < 1 {
-    return nil, fmt.Errorf("storage (%s) doesn't have any pool",storageId)
+		return nil, fmt.Errorf("storage (%s) doesn't have any pool", storageId)
 	}
 	for _, item := range stroagePools.Items {
-     if ac.isStorageAvail(item, requireSize) {
-			 return &item, nil
-		 }
+		if ac.isStorageAvail(item, requireSize) {
+			return &item, nil
+		}
 	}
-  return nil, fmt.Errorf("storage doesn't have sufficient storage")
+	return nil, fmt.Errorf("storage doesn't have sufficient storage")
 }
 
 func (ac *AssemblyController) isStorageAvail(pool sv1.StoragePool, requireSize string) bool {
@@ -343,17 +343,17 @@ func (ac *AssemblyController) isStorageAvail(pool sv1.StoragePool, requireSize s
 
 func (ac *AssemblyController) UpdateAssemblyConditionStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
 	assembly.Status.Conditions = append(assembly.Status.Conditions, *cond)
-  return ac.updateAssemblyStatus(assembly)
+	return ac.updateAssemblyStatus(assembly)
 }
 
 func (ac *AssemblyController) updateAssemblyAPI(assembly *v1.Assembly) error {
 	_, err := ac.aranClient.CoreV1().Assemblys().Update(assembly)
-  return err
+	return err
 }
 
 func (ac *AssemblyController) updateAssemblyStatus(assembly *v1.Assembly) error {
 	_, err := ac.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
-  return err
+	return err
 }
 
 func (ac *AssemblyController) getDatacenter(id string) (*dcv1.Datacenter, error) {
@@ -361,7 +361,7 @@ func (ac *AssemblyController) getDatacenter(id string) (*dcv1.Datacenter, error)
 	if err != nil {
 		return nil, err
 	}
-  return dc, nil
+	return dc, nil
 }
 
 func (ac *AssemblyController) getStorage(id string) (*sv1.Storage, error) {
@@ -369,16 +369,16 @@ func (ac *AssemblyController) getStorage(id string) (*sv1.Storage, error) {
 	if err != nil {
 		return nil, err
 	}
-  return storage, nil
+	return storage, nil
 }
 
 func (ac *AssemblyController) getStoragePools(id string) (*sv1.StoragePoolList, error) {
-  return ac.aranClient.StorageV1().StoragePools().List(id)
+	return ac.aranClient.StorageV1().StoragePools().List(id)
 }
 
 func (ac *AssemblyController) findProvisionablePlugin(stype string) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
-	glog.V(4).Infof("****************findProvisionablePlugin********************%s ",stype)
+	glog.V(4).Infof("****************findProvisionablePlugin********************%s ", stype)
 	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
 		if !strings.HasPrefix(stype, "riocorp.io/") {

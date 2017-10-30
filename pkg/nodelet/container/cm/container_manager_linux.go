@@ -33,12 +33,6 @@ import (
 	"github.com/opencontainers/runc/libcontainer/cgroups"
 	"github.com/opencontainers/runc/libcontainer/cgroups/fs"
 	"github.com/opencontainers/runc/libcontainer/configs"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	cmutil "gitlab.com/rioos/beedi/pkg/nodelet/container/cm/util"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
@@ -48,6 +42,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/procfs"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	"k8s.io/apimachinery/pkg/util/sets"
+	"k8s.io/apimachinery/pkg/util/wait"
+	"k8s.io/client-go/tools/record"
 )
 
 const (

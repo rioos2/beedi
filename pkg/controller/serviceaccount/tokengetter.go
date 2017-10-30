@@ -5,10 +5,10 @@ package serviceaccount
 import (
 	"k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-//	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
+	//	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
 	"k8s.io/apiserver/pkg/registry/generic"
 	"k8s.io/apiserver/pkg/storage/storagebackend"
-//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/registry/core/secret"
 	secretstore "gitlab.com/rioos/beedi/pkg/registry/core/secret/storage"
@@ -68,7 +68,7 @@ func (r *registryGetter) GetSecret(namespace, name string) (*v1.Secret, error) {
 	v1Secret := v1.Secret{}
 	//err = k8s_api_v1.Convert_api_Secret_To_v1_Secret(internalSecret, &v1Secret, nil)
 	//return &v1Secret, err
-  return &v1Secret, nil
+	return &v1Secret, nil
 }
 
 // NewGetterFromStorageInterface returns a ServiceAccountTokenGetter that

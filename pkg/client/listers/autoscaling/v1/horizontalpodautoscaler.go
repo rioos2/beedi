@@ -7,10 +7,9 @@ package v1
 import (
 	v2 "k8s.io/api/autoscaling/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
+	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"
-	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
 	// "fmt"
 )
 
@@ -28,7 +27,7 @@ func NewHorizontalLister(indexer cache.Indexer) HorizontalLister {
 }
 
 func (s *horizontalLister) List(selector labels.Selector) (ret []*v2.HorizontalScaler, err error) {
-	 err = cache.ListAll(s.indexer, selector, func(m interface{}) {
+	err = cache.ListAll(s.indexer, selector, func(m interface{}) {
 		ret = append(ret, m.(*v2.HorizontalScaler))
 	})
 	return ret, err

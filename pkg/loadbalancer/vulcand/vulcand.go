@@ -11,13 +11,12 @@ import (
 
 	// "github.com/albertrdixon/gearbox/logger"
 	// "github.com/albertrdixon/gearbox/url"
-	 "github.com/timelinelabs/vulcand/api"
+	"github.com/timelinelabs/vulcand/api"
 	// "github.com/timelinelabs/vulcand/engine"
 	// "github.com/timelinelabs/vulcand/plugin"
 	// "github.com/timelinelabs/vulcand/plugin/registry"
 	// vroute "github.com/vulcand/route"
 	"golang.org/x/net/context"
-
 	// "github.com/timelinelabs/romulus/kubernetes"
 	// "github.com/timelinelabs/romulus/loadbalancer"
 	// "k8s.io/kubernetes/pkg/api/resource"
@@ -49,7 +48,7 @@ func New(vulcanURL string) (*vulcan, error) {
 }
 
 type vulcan struct {
-	 api.Client
+	api.Client
 	c context.Context
 }
 
@@ -62,7 +61,6 @@ func (v *vulcan) Delete() error {
 
 	return nil
 }
-
 
 // func (v *vulcan) Kind() string {
 // 	return "vulcand"

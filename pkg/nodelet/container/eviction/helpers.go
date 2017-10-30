@@ -24,9 +24,6 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	"k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
@@ -34,6 +31,9 @@ import (
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	"gitlab.com/rioos/beedi/pkg/quota/evaluator/core"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	"k8s.io/apimachinery/pkg/util/sets"
 )
 
 const (

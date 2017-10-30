@@ -40,6 +40,21 @@ import (
 	rktapi "github.com/coreos/rkt/api/v1alpha"
 	"github.com/docker/docker/pkg/term"
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/credentialprovider"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hairpin"
+	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/securitycontext"
+	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/pkg/util/selinux"
+	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
 	"k8s.io/api/core/v1"
@@ -51,21 +66,6 @@ import (
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/tools/remotecommand"
 	"k8s.io/client-go/util/flowcontrol"
-	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hairpin"
-	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	"gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/securitycontext"
-	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
-	"gitlab.com/rioos/beedi/pkg/util/selinux"
-	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 )
 
 const (
@@ -81,8 +81,8 @@ const (
 	rktDataDir        = "/var/lib/rkt"
 	rktLocalConfigDir = "/etc/rkt"
 
-	rioosUnitPrefix    = "k8s_"
-	unitRioosSection   = "X-Rioos"
+	rioosUnitPrefix         = "k8s_"
+	unitRioosSection        = "X-Rioos"
 	unitPodUID              = "PodUID"
 	unitPodName             = "PodName"
 	unitPodNamespace        = "PodNamespace"
@@ -1797,7 +1797,7 @@ func (r *Runtime) Status() (*rioruntime.RuntimeStatus, error) {
 	return nil, r.checkVersion(minimumRktBinVersion, minimumRktApiVersion, minimumSystemdVersion)
 }
 
-func (r *Runtime) SyncAssembly(assembly *v1.Assembly,/* assemblyStatus *rioruntime.AssemblyStatus, */ pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result rioruntime.AssemblySyncResult) {
+func (r *Runtime) SyncAssembly(assembly *v1.Assembly /* assemblyStatus *rioruntime.AssemblyStatus, */, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result rioruntime.AssemblySyncResult) {
 	return
 }
 

@@ -3,54 +3,53 @@
 package bridge
 
 import (
-  "k8s.io/api/core/v1"
-  "fmt"
-  "runtime"
-  "gitlab.com/rioos/beedi/pkg/util/exec"
-  "github.com/golang/glog"
+	"fmt"
+	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
+	"k8s.io/api/core/v1"
+	"runtime"
 )
 
 type ovsBridge struct {
 }
 
 const (
-  OpenVSwitchPluginName = "riocorp.io/openvswitch"
+	OpenVSwitchPluginName = "riocorp.io/openvswitch"
 )
 
 func ProbeOVSBridgePlugin() BridgePlugin {
 	return &ovsBridge{}
 }
 
-
 var _ BridgeProvisionable = &ovsBridge{}
 var _ BridgePlugin = &ovsBridge{}
 var _ BridgeGetter = &ovsBridge{}
 
 func (l *ovsBridge) NewBridgeGetter() BridgeGetter {
-  return l.new()
+	return l.new()
 }
 
 func (l *ovsBridge) new() *ovsBridge {
-  return &ovsBridge{}
+	return &ovsBridge{}
 }
 
 func (l *ovsBridge) GetBridges() ([]v1.Bridge, error) {
-  brs := make([]v1.Bridge, 0)
-  return brs, fmt.Errorf("not yet implemented")
+	brs := make([]v1.Bridge, 0)
+	return brs, fmt.Errorf("not yet implemented")
 }
 
 func (l *ovsBridge) GetPluginName() string {
-  return OpenVSwitchPluginName
+	return OpenVSwitchPluginName
 }
 
 func (l *ovsBridge) IsNodeSupport() bool {
-  exe := exec.New()
-  switch runtime.GOOS {
-  case "linux":
-    if _, err := exe.Command("/bin/ls", "/usr/bin/ovs-vsctl").CombinedOutput(); err != nil {
-      glog.V(4).Infof("Required binary /usr/bin/ovs-vsctl is missing : %v",err)
-      return false
-    }
-  }
-  return true
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		if _, err := exe.Command("/bin/ls", "/usr/bin/ovs-vsctl").CombinedOutput(); err != nil {
+			glog.V(4).Infof("Required binary /usr/bin/ovs-vsctl is missing : %v", err)
+			return false
+		}
+	}
+	return true
 }

@@ -50,6 +50,8 @@ var (
 	StorageNFS StorageType = "nfs"
 
 	StorageCephRBD StorageType = "rbd"
+
+	LocalStorage StorageType = "local"
 )
 
 func (s StorageType) String() string {
@@ -60,6 +62,8 @@ func (s StorageType) String() string {
 		return "riocorp.io/nfs"
 	case StorageCephRBD:
 		return "riocorp.io/rbd"
+	case LocalStorage:
+		return "riocorp.io/local"
 	default:
 		return string(s)
 	}

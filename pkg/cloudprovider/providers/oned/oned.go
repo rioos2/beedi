@@ -77,17 +77,18 @@ type Opennebula struct {
 }
 
 type Config struct {
-  Regions []Region
+	Regions []Region
 }
 
 type Region struct {
-	Endpoint    string `gcfg:"auth-url"`
-	Username   string
-	UserId     string `gcfg:"user-id"`
-	Port       string
-	Password   string
-	Region     string
+	Endpoint string `gcfg:"auth-url"`
+	Username string
+	UserId   string `gcfg:"user-id"`
+	Port     string
+	Password string
+	Region   string
 }
+
 func init() {
 	// RegisterMetrics()
 
@@ -308,7 +309,6 @@ func (on *Opennebula) ScrubDNS(nameServers, searches []string) ([]string, []stri
 	return nameServers, searches
 }
 
-
 func isNotFound(err error) bool {
 	// e, ok := err.(*api.ErrUnexpectedResponseCode)
 	// return ok && e.Actual == http.StatusNotFound
@@ -334,7 +334,6 @@ func (on *Opennebula) GetZone() (cloudprovider.Zone, error) {
 
 	return zone, nil
 }
-
 
 // // Implementation of sort interface for blockstorage version probing
 // type APIVersionsByID []apiversions_v1.APIVersion

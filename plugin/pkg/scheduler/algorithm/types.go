@@ -1,4 +1,3 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package algorithm
@@ -7,9 +6,9 @@ import (
 	// apps "k8s.io/api/apps/v1beta1"
 	"k8s.io/api/core/v1"
 	// extensions "k8s.io/api/extensions/v1beta1"
-	"k8s.io/apimachinery/pkg/labels"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/apimachinery/pkg/labels"
 )
 
 // FitPredicate is a function that indicates if a assembly fits into an existing node.
@@ -74,7 +73,7 @@ type ServiceLister interface {
 	// Lists all the services
 	List(labels.Selector) ([]*v1.Service, error)
 	// // Gets the services for the given assembly
-  // GetAssemblyServices(*v1.Assembly) ([]*v1.Service, error)
+	// GetAssemblyServices(*v1.Assembly) ([]*v1.Service, error)
 }
 
 // StatefulSetLister interface represents anything that can produce a list of StatefulSet; the list is consumed by a scheduler.
@@ -88,7 +87,7 @@ type ControllerLister interface {
 	// Lists all the replication controllers
 	List(labels.Selector) ([]*v1.ReplicationController, error)
 	// Gets the services for the given assembly
-//  GetAssemblyControllers(*v1.Assembly) ([]*v1.ReplicationController, error)
+	//  GetAssemblyControllers(*v1.Assembly) ([]*v1.ReplicationController, error)
 }
 
 // ReplicaSetLister interface represents anything that can produce a list of ReplicaSet; the list is consumed by a scheduler.
@@ -122,12 +121,12 @@ type EmptyReplicaSetLister struct{}
 // 	return nil, nil
 // }
 
-
 //
 var _ StatefulSetLister = &EmptyStatefulSetLister{}
 
 // EmptyStatefulSetLister implements StatefulSetLister on []apps.StatefulSet returning empty data.
 type EmptyStatefulSetLister struct{}
+
 //
 // // GetAssemblyStatefulSets of EmptyStatefulSetLister returns nil.
 // func (f EmptyStatefulSetLister) GetAssemblyStatefulSets(assembly *v1.Assembly) (sss []*apps.StatefulSet, err error) {

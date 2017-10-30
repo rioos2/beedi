@@ -797,26 +797,26 @@ func (nlet *Nodelet) setupDockerRuntime(
 	imageBackOff *flowcontrol.Backoff,
 	containerRefManager *nodecontainer.RefManager) error {
 
-		nlet.networkPlugin = nil
-		// TODO: These need to become arguments to a standalone docker shim.
-		binDir := crOptions.CNIBinDir
-		if binDir == "" {
-			binDir = crOptions.NetworkPluginDir
-		}
-		pluginSettings := dockershim.NetworkPluginSettings{
-			HairpinMode:       hairpinMode,
-			NonMasqueradeCIDR: nodeCfg.NonMasqueradeCIDR,
-			PluginName:        crOptions.NetworkPluginName,
-			PluginConfDir:     crOptions.CNIConfDir,
-			PluginBinDir:      binDir,
-			MTU:               int(crOptions.NetworkPluginMTU),
-		}
+	nlet.networkPlugin = nil
+	// TODO: These need to become arguments to a standalone docker shim.
+	binDir := crOptions.CNIBinDir
+	if binDir == "" {
+		binDir = crOptions.NetworkPluginDir
+	}
+	pluginSettings := dockershim.NetworkPluginSettings{
+		HairpinMode:       hairpinMode,
+		NonMasqueradeCIDR: nodeCfg.NonMasqueradeCIDR,
+		PluginName:        crOptions.NetworkPluginName,
+		PluginConfDir:     crOptions.CNIConfDir,
+		PluginBinDir:      binDir,
+		MTU:               int(crOptions.NetworkPluginMTU),
+	}
 
-		// Remote runtime shim just cannot talk back to nodelet, so it doesn't
-		// support bandwidth shaping or hostports till #35457. To enable legacy
-		// features, replace with networkHost.
-		var nl *NoOpLegacyHost
-		pluginSettings.LegacyRuntimeHost = nl
+	// Remote runtime shim just cannot talk back to nodelet, so it doesn't
+	// support bandwidth shaping or hostports till #35457. To enable legacy
+	// features, replace with networkHost.
+	var nl *NoOpLegacyHost
+	pluginSettings.LegacyRuntimeHost = nl
 
 	switch nodeCfg.ContainerRuntime {
 	case nodetypes.DockerContainerRuntime:

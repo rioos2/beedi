@@ -30,12 +30,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	remotecommandconsts "k8s.io/apimachinery/pkg/util/remotecommand"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	"k8s.io/client-go/tools/remotecommand"
 	"gitlab.com/rioos/beedi/pkg/api"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	nodeletportforward "gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
+	remotecommandconsts "k8s.io/apimachinery/pkg/util/remotecommand"
+	"k8s.io/client-go/tools/remotecommand"
 )
 
 const (

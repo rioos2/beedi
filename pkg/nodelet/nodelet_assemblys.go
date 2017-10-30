@@ -3,13 +3,13 @@
 package nodelet
 
 import (
-  "fmt"
-  "k8s.io/api/core/v1"
-  	"github.com/golang/glog"
-    	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-  assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
-  virtruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-    // riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
+	"fmt"
+	"github.com/golang/glog"
+	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
+	virtruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"k8s.io/api/core/v1"
+	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
 
 // // One of the following arguments must be non-nil: runningAssembly, status.
@@ -33,7 +33,6 @@ import (
 // 	// }
 // 	return nil
 // }
-
 
 // generateAPIAssemblyStatus creates the final API assembly status for a assembly, given the
 // internal assembly status.
@@ -67,8 +66,8 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 		s.Conditions = append(s.Conditions, *oldAssemblyScheduled)
 	}
 	assemblyutil.UpdateAssemblyCondition(assembly.Status, &v1.AssemblyCondition{
-		ConditionType:   v1.AssemblyScheduled,
-		Status: v1.ConditionTrue,
+		ConditionType: v1.AssemblyScheduled,
+		Status:        v1.ConditionTrue,
 	})
 
 	if !kl.standaloneMode {
@@ -76,7 +75,7 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 		if err != nil {
 			glog.V(4).Infof("Cannot get host IP: %v", err)
 		} else {
-      fmt.Println("Host IP :",hostIP.String())
+			fmt.Println("Host IP :", hostIP.String())
 			s.AssemblyIP = hostIP.String()
 			// if riovirt.IsHostNetworkAssembly(assembly) && len(assembly.IPs) == 0 {
 			// 	 s.AssemblyIP = hostIP.String()
@@ -95,7 +94,7 @@ func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assem
 	// apiAssemblyStatus.AssemblyIP = assemblyStatus.IP
 	// // set status for Assemblys created on versions of rio older than 1.6
 	// apiAssemblyStatus.QOSClass = v1qos.GetAssemblyQOS(assembly)
-  //
+	//
 	// apiAssemblyStatus.ContainerStatuses = kl.convertToAPIContainerStatuses(
 	// 	assembly, assemblyStatus,
 	// 	assembly.Status.ContainerStatuses,

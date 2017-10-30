@@ -3,11 +3,11 @@
 package manager
 
 import (
+	"fmt"
+	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"k8s.io/apimachinery/pkg/types"
 	"sync"
 	"time"
-   "fmt"
-	"k8s.io/apimachinery/pkg/types"
- 	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 // Cache stores the runtime.AssemblyStatus for the assemblys. It represents *all* the visible

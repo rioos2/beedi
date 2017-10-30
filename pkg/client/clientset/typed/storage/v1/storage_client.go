@@ -4,9 +4,9 @@ package v1
 
 import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "k8s.io/api/storage/v1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
-	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 type StorageV1Interface interface {
@@ -23,7 +23,6 @@ type StorageV1Client struct {
 func (c *StorageV1Client) Storages() StorageInterface {
 	return newStorages(c)
 }
-
 
 func (c *StorageV1Client) StoragePools() StoragePoolInterface {
 	return newStoragePools(c)

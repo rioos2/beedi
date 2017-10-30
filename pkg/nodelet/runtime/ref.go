@@ -19,9 +19,9 @@ package runtime
 import (
 	"fmt"
 
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
+	"k8s.io/api/core/v1"
 )
 
 var ImplicitContainerPrefix string = "implicitly required container "

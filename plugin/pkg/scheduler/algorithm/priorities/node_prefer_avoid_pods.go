@@ -1,4 +1,3 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package priorities
@@ -6,11 +5,11 @@ package priorities
 import (
 	"fmt"
 
-	"k8s.io/api/core/v1"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
 )
 
 func CalculateNodePreferAvoidAssemblysPriorityMap(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {

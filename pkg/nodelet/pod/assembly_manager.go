@@ -5,13 +5,12 @@ package pod
 import (
 	// "sync"
 
+	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/secret"
-  // "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 )
-
 
 // Set the internal assemblys based on the new assemblys.
 func (pm *basicManager) SetAssemblys(newAssemblys []*v1.Assembly) {
@@ -58,12 +57,12 @@ func (pm *basicManager) updateAssemblysInternal(assemblys ...*v1.Assembly) {
 		// 		pm.translationByUID[assembly.UID] = p.UID
 		// 	}
 		// } else {
-			pm.assemblyByUID[assembly.UID] = assembly
-			pm.assemblyByFullName[assemblyFullName] = assembly
-			// if mirror, ok := pm.mirrorAssemblyByFullName[assemblyFullName]; ok {
-			// 	pm.translationByUID[mirror.UID] = assembly.UID
-			// }
-	//	}
+		pm.assemblyByUID[assembly.UID] = assembly
+		pm.assemblyByFullName[assemblyFullName] = assembly
+		// if mirror, ok := pm.mirrorAssemblyByFullName[assemblyFullName]; ok {
+		// 	pm.translationByUID[mirror.UID] = assembly.UID
+		// }
+		//	}
 	}
 }
 
@@ -82,9 +81,9 @@ func (pm *basicManager) DeleteAssembly(assembly *v1.Assembly) {
 	// 	delete(pm.mirrorAssemblyByFullName, assemblyFullName)
 	// 	delete(pm.translationByUID, assembly.UID)
 	// } else {
-		delete(pm.assemblyByUID, assembly.UID)
-		delete(pm.assemblyByFullName, assemblyFullName)
-  //	}
+	delete(pm.assemblyByUID, assembly.UID)
+	delete(pm.assemblyByFullName, assemblyFullName)
+	//	}
 }
 
 func (pm *basicManager) GetAssemblys() []*v1.Assembly {

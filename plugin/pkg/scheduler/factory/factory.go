@@ -13,12 +13,6 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	//"k8s.io/apimachinery/pkg/fields"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/client-go/tools/cache"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -33,6 +27,12 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/core"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/apimachinery/pkg/util/sets"
+	"k8s.io/client-go/tools/cache"
 )
 
 const (
@@ -101,17 +101,17 @@ func NewConfigFactory(
 	schedulerCache := schedulercache.New(30*time.Second, stopEverything)
 
 	c := &ConfigFactory{
-		client:                         client,
+		client:                              client,
 		assemblyLister:                      schedulerCache,
 		assemblyQueue:                       cache.NewFIFO(cache.MetaNamespaceKeyFunc),
-		pVLister:                       pvInformer.Lister(),
-		pVCLister:                      pvcInformer.Lister(),
-		serviceLister:                  serviceInformer.Lister(),
-		controllerLister:               replicationControllerInformer.Lister(),
-		replicaSetLister:               replicaSetInformer.Lister(),
-		schedulerCache:                 schedulerCache,
-		StopEverything:                 stopEverything,
-		schedulerName:                  schedulerName,
+		pVLister:                            pvInformer.Lister(),
+		pVCLister:                           pvcInformer.Lister(),
+		serviceLister:                       serviceInformer.Lister(),
+		controllerLister:                    replicationControllerInformer.Lister(),
+		replicaSetLister:                    replicaSetInformer.Lister(),
+		schedulerCache:                      schedulerCache,
+		StopEverything:                      stopEverything,
+		schedulerName:                       schedulerName,
 		hardAssemblyAffinitySymmetricWeight: hardAssemblyAffinitySymmetricWeight,
 	}
 
@@ -409,9 +409,9 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 	return &scheduler.Config{
 		SchedulerCache: f.schedulerCache,
 		// The scheduler only needs to consider schedulable nodes.
-		NodeLister:          &nodePredicateLister{f.nodeLister},
-		Algorithm:           algo,
-		Binder:              f.getBinder(extenders),
+		NodeLister: &nodePredicateLister{f.nodeLister},
+		Algorithm:  algo,
+		Binder:     f.getBinder(extenders),
 		AssemblyConditionUpdater: &assemblyConditionUpdater{f.client},
 		WaitForCacheSync: func() bool {
 			return cache.WaitForCacheSync(f.StopEverything, f.scheduledAssemblysHasSynced)
@@ -421,8 +421,7 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 		},
 		Error:          f.MakeDefaultErrorFunc(assemblyBackoff, f.assemblyQueue),
 		StopEverything: f.StopEverything,
-		ApiClient: f.GetClient(),
-
+		ApiClient:      f.GetClient(),
 	}, nil
 }
 
@@ -471,10 +470,10 @@ func (f *ConfigFactory) GetPredicates(predicateKeys sets.String) (map[string]alg
 
 func (f *ConfigFactory) getPluginArgs() (*PluginFactoryArgs, error) {
 	return &PluginFactoryArgs{
-		AssemblyLister:    f.assemblyLister,
-		ServiceLister:     f.serviceLister,
-		ControllerLister:  f.controllerLister,
-		ReplicaSetLister:  f.replicaSetLister,
+		AssemblyLister:   f.assemblyLister,
+		ServiceLister:    f.serviceLister,
+		ControllerLister: f.controllerLister,
+		ReplicaSetLister: f.replicaSetLister,
 		// All fit predicates only need to consider schedulable nodes.
 		NodeLister: &nodePredicateLister{f.nodeLister},
 		NodeInfo:   &predicates.CachedNodeInfo{NodeLister: f.nodeLister},
@@ -495,7 +494,7 @@ func (f *ConfigFactory) getNextAssembly() *v1.Assembly {
 }
 
 func (f *ConfigFactory) ResponsibleForAssembly(assembly *v1.Assembly) bool {
-	return assembly != nil  // f.schedulerName == assembly.Spec.SchedulerName
+	return assembly != nil // f.schedulerName == assembly.Spec.SchedulerName
 }
 
 func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
@@ -553,7 +552,6 @@ func assignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
 type assignedAssemblyLister struct {
 	corelisters.AssemblyLister
 }
-
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, error) {
@@ -658,7 +656,7 @@ func (factory *ConfigFactory) MakeDefaultErrorFunc(backoff *util.AssemblyBackoff
 			}
 			// Get the assembly again; it may have changed/been scheduled already.
 			getBackoff := initialGetBackoff
-			for {  //assemblyID.Namespace
+			for { //assemblyID.Namespace
 				assembly, err := factory.client.Core().Assemblys().Get(assemblyID.Name, metav1.GetOptions{})
 				if err == nil {
 					if len(assembly.NodeName) == 0 {

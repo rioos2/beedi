@@ -19,9 +19,9 @@ package cm
 import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	// TODO: Migrate nodelet to either use its own internal objects or client library.
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
+	"k8s.io/api/core/v1"
 
 	"fmt"
 	"strconv"
@@ -82,10 +82,10 @@ type NodeConfig struct {
 }
 
 type NodeAllocatableConfig struct {
-	RioReservedCgroupName   string
+	RioReservedCgroupName    string
 	SystemReservedCgroupName string
 	EnforceNodeAllocatable   sets.String
-	RioReserved             v1.ResourceList
+	RioReserved              v1.ResourceList
 	SystemReserved           v1.ResourceList
 	HardEvictionThresholds   []evictionapi.Threshold
 }
@@ -99,7 +99,7 @@ const (
 	// Uer visible keys for managing node allocatable enforcement on the node.
 	NodeAllocatableEnforcementKey = "pods"
 	SystemReservedEnforcementKey  = "system-reserved"
-	RioReservedEnforcementKey    = "rio-reserved"
+	RioReservedEnforcementKey     = "rio-reserved"
 )
 
 // containerManager for the nodelet is currently an injected dependency.

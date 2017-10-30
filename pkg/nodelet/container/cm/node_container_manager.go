@@ -25,12 +25,12 @@ import (
 
 	"github.com/golang/glog"
 
+	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 )
 
 const (

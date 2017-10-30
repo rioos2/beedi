@@ -9,15 +9,15 @@ import (
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	utilio "gitlab.com/rioos/beedi/pkg/util/io"
+	"io/ioutil"
 	"k8s.io/apimachinery/pkg/fields"
 	"os"
 	"os/exec"
-	"io/ioutil"
 	"path/filepath"
-	"strings"
 	"strconv"
+	"strings"
 	"time"
-	utilio "gitlab.com/rioos/beedi/pkg/util/io"
 
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
@@ -73,7 +73,6 @@ func (ds *domainSettings) init() {
 		ds.setupOtherParams,
 	}
 }
-
 
 func (ds *domainSettings) defaultDomain() *libvirtxml.Domain {
 	domainType := defaultDomainType
@@ -164,28 +163,28 @@ func (ds *domainSettings) createDomain(config *VMConfig) *libvirtxml.Domain {
 }
 
 func (ds *domainSettings) setupInterfaces(config *VMConfig, domainDef *libvirtxml.Domain) error {
-      // <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x0'/>
-		mac := config.ContainerLabels["mac"]
-		bridge := config.ContainerLabels["bridge_name"]
-		bridge_type := config.ContainerLabels["bridge_type"]
-		iface := libvirtxml.DomainInterface{
-			Type: "bridge",
-			MAC: &libvirtxml.DomainInterfaceMAC{Address: mac},
-			Source: &libvirtxml.DomainInterfaceSource{Bridge: bridge},
-			Model: &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
-			Target: &libvirtxml.DomainInterfaceTarget{Dev: "rio"},
-			Alias: &libvirtxml.DomainInterfaceAlias{Name: "net0"},
-			Address: &libvirtxml.DomainAddress{Type: "pci"},
-		}
-		if bridge_type != "" {
-			iface.Virtualport = &libvirtxml.DomainInterfaceVirtualport{Type: bridge_type}
-		}
-		devIface := domainDef.Devices.Interfaces
-		if devIface != nil {
-			devIface = append(devIface, iface)
-			domainDef.Devices.Interfaces = devIface
-		}
-  return nil
+	// <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x0'/>
+	mac := config.ContainerLabels["mac"]
+	bridge := config.ContainerLabels["bridge_name"]
+	bridge_type := config.ContainerLabels["bridge_type"]
+	iface := libvirtxml.DomainInterface{
+		Type:    "bridge",
+		MAC:     &libvirtxml.DomainInterfaceMAC{Address: mac},
+		Source:  &libvirtxml.DomainInterfaceSource{Bridge: bridge},
+		Model:   &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
+		Target:  &libvirtxml.DomainInterfaceTarget{Dev: "rio"},
+		Alias:   &libvirtxml.DomainInterfaceAlias{Name: "net0"},
+		Address: &libvirtxml.DomainAddress{Type: "pci"},
+	}
+	if bridge_type != "" {
+		iface.Virtualport = &libvirtxml.DomainInterfaceVirtualport{Type: bridge_type}
+	}
+	devIface := domainDef.Devices.Interfaces
+	if devIface != nil {
+		devIface = append(devIface, iface)
+		domainDef.Devices.Interfaces = devIface
+	}
+	return nil
 }
 
 func (ds *domainSettings) setupControllers(config *VMConfig, domainDef *libvirtxml.Domain) error {
@@ -194,50 +193,50 @@ func (ds *domainSettings) setupControllers(config *VMConfig, domainDef *libvirtx
 
 func (ds *domainSettings) setupGraphics(config *VMConfig, domainDef *libvirtxml.Domain) error {
 	//    <graphics type='vnc' port='5902' autoport='yes' listen='0.0.0.0'>
-  //      <listen type='address' address='0.0.0.0'/>
-  //    </graphics>
+	//      <listen type='address' address='0.0.0.0'/>
+	//    </graphics>
 	port, _ := strconv.Atoi(config.ContainerLabels["vnc_port"])
-	grp :=	 libvirtxml.DomainGraphic{
-		Type: "vnc",
-		Port: port,
-		AutoPort: "yes",
-		Listen: "0.0.0.0",
-		Listeners: []libvirtxml.DomainGraphicListener{ libvirtxml.DomainGraphicListener{Type: "address", Address: "0.0.0.0"}},
+	grp := libvirtxml.DomainGraphic{
+		Type:      "vnc",
+		Port:      port,
+		AutoPort:  "yes",
+		Listen:    "0.0.0.0",
+		Listeners: []libvirtxml.DomainGraphicListener{libvirtxml.DomainGraphicListener{Type: "address", Address: "0.0.0.0"}},
 	}
 	devGrp := domainDef.Devices.Graphics
 	if devGrp != nil {
 		devGrp = append(devGrp, grp)
 		domainDef.Devices.Graphics = devGrp
 	}
-  return nil
+	return nil
 }
 
 func (ds *domainSettings) setupInputsVideo(config *VMConfig, domainDef *libvirtxml.Domain) error {
 	// `   <input type='mouse' bus='ps2'>
-  //      <alias name='input0'/>
-  //    </input>
-  //    <input type='keyboard' bus='ps2'>
-  //      <alias name='input1'/>
-  //    </input>
+	//      <alias name='input0'/>
+	//    </input>
+	//    <input type='keyboard' bus='ps2'>
+	//      <alias name='input1'/>
+	//    </input>
 
-  //    <video>
-  //      <model type='cirrus' vram='16384' heads='1' primary='yes'/>
-  //      <alias name='video0'/>
-  //      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x0'/>
-  //    </video>
-  //    <memballoon model='virtio'>
-  //      <alias name='balloon0'/>
-  //      <address type='pci' domain='0x0000' bus='0x00' slot='0x06' function='0x0'/>
-  //    </memballoon>`
+	//    <video>
+	//      <model type='cirrus' vram='16384' heads='1' primary='yes'/>
+	//      <alias name='video0'/>
+	//      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x0'/>
+	//    </video>
+	//    <memballoon model='virtio'>
+	//      <alias name='balloon0'/>
+	//      <address type='pci' domain='0x0000' bus='0x00' slot='0x06' function='0x0'/>
+	//    </memballoon>`
 
 	dvideo := libvirtxml.DomainVideo{
-		Model: libvirtxml.DomainVideoModel{Type: "cirrus"},
+		Model:   libvirtxml.DomainVideoModel{Type: "cirrus"},
 		Address: &libvirtxml.DomainAddress{Type: "pci"},
 	}
 
 	dInputs := []libvirtxml.DomainInput{
-		{Type: "keyboard",	Bus: "ps2"},
-		{Type: "mouse",	Bus: "ps2"},
+		{Type: "keyboard", Bus: "ps2"},
+		{Type: "mouse", Bus: "ps2"},
 	}
 
 	devInputs := domainDef.Devices.Inputs
@@ -254,19 +253,17 @@ func (ds *domainSettings) setupInputsVideo(config *VMConfig, domainDef *libvirtx
 	return nil
 }
 
-
 func (ds *domainSettings) setupOtherParams(config *VMConfig, domainDef *libvirtxml.Domain) error {
 	// `   <seclabel type='dynamic' model='apparmor' relabel='yes'>
-  //    <label>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</label>
-  //    <imagelabel>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</imagelabel>
-  //  </seclabel>
-  //  <seclabel type='dynamic' model='dac' relabel='yes'>
-  //    <label>+0:+0</label>
-  //    <imagelabel>+0:+0</imagelabel>
-  //  </seclabel>`
-	 return nil
+	//    <label>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</label>
+	//    <imagelabel>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</imagelabel>
+	//  </seclabel>
+	//  <seclabel type='dynamic' model='dac' relabel='yes'>
+	//    <label>+0:+0</label>
+	//    <imagelabel>+0:+0</imagelabel>
+	//  </seclabel>`
+	return nil
 }
-
 
 func canUseKvm() bool {
 	if os.Getenv("VIRTLET_DISABLE_KVM") != "" {
@@ -293,22 +290,22 @@ type VirtualizationTool struct {
 var _ VolumeOwner = &VirtualizationTool{}
 
 func NewVirtualizationTool(domainConn virt.VirtDomainConnection, storageConn virt.VirtStorageConnection, imageManager ImageManager,
-	volumePoolName, rawDevices,contextDir string, volumeSource VMVolumeSource) (*VirtualizationTool, error) {
+	volumePoolName, rawDevices, contextDir string, volumeSource VMVolumeSource) (*VirtualizationTool, error) {
 
 	volumePool, err := ensureStoragePool(storageConn, volumePoolName)
 	if err != nil {
 		return nil, err
 	}
 	return &VirtualizationTool{
-		domainConn: domainConn,
-	  volumePool:    volumePool,
+		domainConn:   domainConn,
+		volumePool:   volumePool,
 		imageManager: imageManager,
 		clock:        clockwork.NewRealClock(),
 		// FIXME: nodelet's --root-dir may be something other than /var/lib/nodelet
 		// Need to remove it from daemonset mounts (both dev and non-dev)
 		// Use 'nsenter -t 1 -m -- tar ...' or something to grab the path
 		// from root namespace
-		contextDir: contextDir,
+		contextDir:     contextDir,
 		nodeletRootDir: defaultNodeletRootDir,
 		rawDevices:     strings.Split(rawDevices, ","),
 		volumeSource:   volumeSource,
@@ -330,8 +327,6 @@ func (v *VirtualizationTool) SetNodeletRootDir(nodeletRootDir string) {
 func (v *VirtualizationTool) getVMVolumes(config *VMConfig) ([]VMVolume, error) {
 	return v.volumeSource(config, v)
 }
-
-
 
 func (v *VirtualizationTool) setupVolumes(config *VMConfig, domainDef *libvirtxml.Domain) error {
 	vmVols, err := v.getVMVolumes(config)
@@ -471,11 +466,11 @@ func (v *VirtualizationTool) setupvolumes(isoPath string, config *VMConfig, doma
 
 	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
 	if err != nil {
-		return  err
+		return err
 	}
 	driver, err := diskDriverFactory(0)
 	if err != nil {
-		return  err
+		return err
 	}
 
 	diskDef.Target = driver.target()
@@ -483,7 +478,7 @@ func (v *VirtualizationTool) setupvolumes(isoPath string, config *VMConfig, doma
 	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
 	driver, err = diskDriverFactory(1)
 	if err != nil {
-		return  err
+		return err
 	}
 
 	isoDef.Target = driver.target()
@@ -495,9 +490,9 @@ func (v *VirtualizationTool) setupvolumes(isoPath string, config *VMConfig, doma
 func (v *VirtualizationTool) writeContext(contextPath string, labels map[string]string) error {
 	lines := []string{}
 	for key, value := range labels {
-    lines = append(lines,fmt.Sprintf(`%s="%s\n"`,key, value))
+		lines = append(lines, fmt.Sprintf(`%s="%s\n"`, key, value))
 	}
-  return utilio.WriteLines(lines, contextPath)
+	return utilio.WriteLines(lines, contextPath)
 }
 
 func (v *VirtualizationTool) mkdir(path string) error {
@@ -513,12 +508,12 @@ func (v *VirtualizationTool) contextFiles() []string {
 	contextFiles := []string{}
 	files, err := ioutil.ReadDir(v.contextDir)
 	if err != nil {
-			glog.V(4).Infof("%v",err)
+		glog.V(4).Infof("%v", err)
 	}
 	for _, f := range files {
-     contextFiles = append(contextFiles, v.contextDir + f.Name())
-	 }
-	 return contextFiles
+		contextFiles = append(contextFiles, v.contextDir+f.Name())
+	}
+	return contextFiles
 }
 
 func (v *VirtualizationTool) createISO(vmdir string, labels map[string]string) (string, error) {
@@ -532,8 +527,8 @@ func (v *VirtualizationTool) createISO(vmdir string, labels map[string]string) (
 	contextFiles := v.contextFiles()
 	contextFiles = append(contextFiles, contextPath)
 	// genisoimage -V CONTEXT -o iso_outputname -r context.sh init.sh gulpd VERSION
-	args := []string{"-V", "CONTEXT" ,"-o",outPath ,"-r" }
-  cmdArgs := append(args, contextFiles...)
+	args := []string{"-V", "CONTEXT", "-o", outPath, "-r"}
+	cmdArgs := append(args, contextFiles...)
 	cmd := exec.Command("genisoimage", cmdArgs...)
 	out, err := cmd.Output()
 	if err != nil {
@@ -572,7 +567,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 		netFdKey:      netFdKey,
 		vmLogLocation: vmLogLocation(),
 	}
-  settings.init()
+	settings.init()
 	// cloneName := "virtlet_root_" + settings.domainUUID
 	settings.vcpuNum = config.ParsedAnnotations.VCPUCount
 	settings.memory = int(config.MemoryLimitInBytes)
@@ -586,7 +581,6 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 		settings.memory = defaultMemory
 		settings.memoryUnit = defaultMemoryUnit
 	}
-
 
 	settings.useKvm = v.forceKVM || canUseKvm()
 	domainConf := settings.createDomain(config)
@@ -606,9 +600,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 		return "", err
 	}
 
-
-  v.setupvolumes(isoPath, config, domainConf)
-
+	v.setupvolumes(isoPath, config, domainConf)
 
 	// ok := false
 	// defer func() {
@@ -648,7 +640,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 		// FIXME: do we really need this?
 		// (this causes an GetInfo() call on the domain in case of libvirt)
 		res, err := domain.State()
-		glog.V(4).Infof("domain state response %#v, err %v ",res,err)
+		glog.V(4).Infof("domain state response %#v, err %v ", res, err)
 	}
 
 	// if err == nil {
