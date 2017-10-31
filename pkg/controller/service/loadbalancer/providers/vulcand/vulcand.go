@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"net/url"
 
 	"github.com/golang/glog"
-	"github.com/albertrdixon/gearbox/url"
 	"github.com/timelinelabs/vulcand/api"
 	"github.com/timelinelabs/vulcand/engine"
 	"github.com/timelinelabs/vulcand/plugin"
@@ -42,8 +42,11 @@ const (
 	MaintenanceID = "maintenance"
 )
 
+// URL is an Unmarshallable url type
+type URL url.URL
+
 func New(vulcanURL string, reg *plugin.Registry, ctx context.Context) (*vulcan, error) {
-	if _, er := url.Parse(vulcanURL); er != nil {
+	if _, er := parse(vulcanURL); er != nil {
 		return nil, er
 	}
 
@@ -319,6 +322,14 @@ func (v *vulcan) GetServers(backendID string) ([]loadbalancer.Server, error) {
 		servers = append(servers, newServer(&s))
 	}
 	return servers, nil
+}
+
+func parse(raw string) (*URL, error) {
+	u, er := url.Parse(raw)
+	if er != nil {
+		return nil, er
+	}
+	return (*URL)(u), nil
 }
 
 func (v *vulcan) DeleteFrontend(fr loadbalancer.Frontend) error {
