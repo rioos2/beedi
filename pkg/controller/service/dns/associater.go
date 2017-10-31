@@ -36,7 +36,7 @@ func (a *associater) ExecClaim() (bool, error) {
 			rec := utils.DnsRecord{
 				Fqdn:    a.ch.service.Spec.Names[i],
 				Records: []string{eip.IP},
-				Type:    "AA", //this only works for ipv4
+				Type:    "A", //this only works for ipv4
 				TTL:     DefaultTimeToLease,
 			}
 			if err := a.ch.pr.AddRecord(rec); err != nil {

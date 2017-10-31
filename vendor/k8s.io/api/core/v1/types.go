@@ -3708,9 +3708,9 @@ type ServiceSpec struct {
 
 	LoadBalancerIP string `json:"loadbalancer_ip,omitempty" protobuf:"bytes,8,opt,name=loadBalancerIP"`
 
-	Names map[string]string `json:"name,omitempty" protobuf:"bytes,10,opt,name=Name"`
+	Names map[string]string `json:"name,omitempty" protobuf:"bytes,10,opt,name=internalNames"`
 
-	ExternalName map[string]string `json:"external_name,omitempty" protobuf:"bytes,10,opt,name=externalName"`
+	ExternalNames map[string]string `json:"external_name,omitempty" protobuf:"bytes,10,opt,name=externalNames"`
 
 	ClusterIP string `json:"clusterIP,omitempty" protobuf:"bytes,3,opt,name=clusterIP"`
 
