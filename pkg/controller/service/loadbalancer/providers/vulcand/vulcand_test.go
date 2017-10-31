@@ -1,7 +1,5 @@
 package vulcand
 
-<<<<<<< HEAD
-=======
 /*
 >>>>>>> origin/master
 import (
