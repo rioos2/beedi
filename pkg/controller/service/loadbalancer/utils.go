@@ -7,7 +7,7 @@ package loadbalancer
 
 import (
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
 	"k8s.io/apimachinery/pkg/util/uuid"
 )
 

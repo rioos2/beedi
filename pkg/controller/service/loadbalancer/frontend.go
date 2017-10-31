@@ -3,7 +3,7 @@ package loadbalancer
 import (
 	"fmt"
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
 	clientv1 "k8s.io/api/core/v1"
 )
 
@@ -31,7 +31,7 @@ func (b *frontend) ExecClaim() (String, error) {
 		return true, nil
 	default:
 		glog.Infof("Skip frontend attach claim")
-		return false, nil 
+		return false, nil
 	}
 }
 
