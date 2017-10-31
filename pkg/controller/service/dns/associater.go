@@ -26,7 +26,7 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 func (a *associater) ExecClaim() (bool, error) {
 	fqdn := a.ch.service.Spec
 	switch service.Status.Phase {
-	case corev1.Service.DNSUpdateReady:
+	case clientv1.Service.ServiceInitialized:
 		dns := a.ch.pr
 
   	for i, backEnd := range a.ips {
