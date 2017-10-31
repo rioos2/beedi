@@ -1,9 +1,8 @@
 package dns
 
 import (
-	"fmt"
-	"github.com/golang/glog"
 	clientv1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 )
 
 type InitClaimFunc func(c *claimHandler) *DNSClaimr
@@ -19,8 +18,8 @@ type ClaimAttacher interface {
 
 type claimHandler struct {
 	client  string
-	service Service
-	pr      Provider
+	service *clientv1.Service
+	pr      providers.Provider
 }
 
 //Used to claim a loadbalancer frontend or backend.

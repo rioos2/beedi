@@ -1,7 +1,6 @@
 package dns
 
 import (
-	"fmt"
 	"github.com/golang/glog"
 	clientv1 "k8s.io/api/core/v1"
 )
