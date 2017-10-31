@@ -27,15 +27,16 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 }
 
 func (a *associater) ExecClaim() (bool, error) {
-	switch a.ch.service.Status.Phase {
-	case corev1.Service.DNSUpdateReady:
+	fqdn := a.ch.service.Spec
+	switch service.Status.Phase {
+	case clientv1.Service.DNSUpdateReady:
 		dns := a.ch.pr
 
-		for i, backEnd := range a.ips {
+  	for i, backEnd := range a.ips {
 			rec := utils.DnsRecord{}
-			if err := dns.AddRecord(rec); err != nil {
-				return false, err
-			}
+			if err = dns.AddRecord(fqdn.names,"","",86400); err != nil {
+        return nil,err
+      }
 		}
 		return true, nil
 	default:
