@@ -274,9 +274,40 @@ type Assembly struct {
 
 	Spec *AssemblySpec `json:"spec"`
 
+	Endpoint Endpoint `json:"endpoint"`
+
 	UpdatedAt string `json:"updated_at"`
 
 	CreatedAt string `json:"created_at"`
+}
+
+type Endpoint struct {
+	TargetRef string `json:"target_ref"`
+	Subsets   Subset `json:"subsets"`
+}
+
+type Address struct {
+	Name            string `json:"name"`
+	ProtocolVersion string `json:"protocol_version"`
+	IP              string `json:"ip"`
+}
+
+type NotReadyAddresse struct {
+	Name            string `json:"name"`
+	ProtocolVersion string `json:"protocol_version"`
+	IP              string `json:"ip"`
+}
+
+type Port struct {
+	Name     string `json:"name"`
+	Port     string `json:"port"`
+	Protocol string `json:"protocol"`
+}
+
+type Subset struct {
+	Addresses []Address `json:"addresses"`
+	NotReadyAddresses []NotReadyAddresse `json:"not_ready_addresses"`
+	Ports []Port `json:"ports"`
 }
 
 type MetricsList map[string]Metrics
@@ -3734,7 +3765,7 @@ type ServicePort struct {
 // will answer requests sent through the proxy.
 type Service struct {
 	Id string `json:"id"`
-	
+
 	metav1.TypeMeta `json:",inline"`
 	// Standard object's metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
