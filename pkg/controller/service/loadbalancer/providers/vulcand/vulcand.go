@@ -40,6 +40,8 @@ const (
 	MaintenanceID = "maintenance"
 )
 
+type URL url.URL
+
 type vulcan struct {
 	api.Client
 	c context.Context
