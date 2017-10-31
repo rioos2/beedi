@@ -3,6 +3,7 @@ package dns
 import (
 	"github.com/golang/glog"
 	clientv1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/service"
 )
 
 type associater struct {
@@ -12,7 +13,7 @@ type associater struct {
 
 //Used to claim a loadbalancer frontend or backend.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	usables := service.NewUsableEndpoints(ch.clientset, ch.service.id).FilterReady()
+	usables := service.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.id).FilterReady()
 	if usables == nil {
 		return nil
 	}

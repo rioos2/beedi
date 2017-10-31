@@ -40,6 +40,12 @@ const (
 	MaintenanceID = "maintenance"
 )
 
+type vulcan struct {
+	api.Client
+	c context.Context
+}
+
+
 func New(vulcanURL string, reg *plugin.Registry, ctx context.Context) (*vulcan, error) {
 	if _, er := parseURL(vulcanURL); er != nil {
 		return nil, er
@@ -63,7 +69,7 @@ func (v *vulcan) Status() error {
 	return v.GetStatus()
 }
 
-func (v *vulcan) NewFrontend(rsc *Resource) (loadbalancer.Frontend, error) {
+func (v *vulcan) NewFrontend(rsc *loadbalancer.Resource) (loadbalancer.Frontend, error) {
 	var (
 		s = engine.HTTPFrontendSettings{
 			PassHostHeader:     loadbalancer.DefaultPassHostHeader,
@@ -124,7 +130,7 @@ func (v *vulcan) NewFrontend(rsc *Resource) (loadbalancer.Frontend, error) {
 	return newFrontend(f), nil
 }
 
-func (v *vulcan) NewBackend(rsc *Resource) (loadbalancer.Backend, error) {
+func (v *vulcan) NewBackend(rsc *loadbalancer.Resource) (loadbalancer.Backend, error) {
 	s := engine.HTTPBackendSettings{
 		Timeouts:  engine.HTTPBackendTimeouts{},
 		KeepAlive: engine.HTTPBackendKeepAlive{},
@@ -164,7 +170,7 @@ func (v *vulcan) NewBackend(rsc *Resource) (loadbalancer.Backend, error) {
 	return newBackend(b), nil
 }
 
-func (v *vulcan) NewServers(rsc *Resource) ([]loadbalancer.EndpointServer, error) {
+func (v *vulcan) NewServers(rsc *loadbalancer.Resource) ([]loadbalancer.EndpointServer, error) {
 	list := make([]loadbalancer.EndpointServer, 0, 1)
 	for _, server := range rsc.Servers() {
 		s, er := engine.NewServer(server.ID(), server.URL().String())
@@ -176,7 +182,7 @@ func (v *vulcan) NewServers(rsc *Resource) ([]loadbalancer.EndpointServer, error
 	return list, nil
 }
 
-func (v *vulcan) NewMiddlewares(rsc *Resource) ([]loadbalancer.Middleware, error) {
+func (v *vulcan) NewMiddlewares(rsc *loadbalancer.Resource) ([]loadbalancer.Middleware, error) {
 	mids := make([]loadbalancer.Middleware, 0, 1)
 	for key, def := range DefaultMiddleware {
 		if val, ok := rsc.GetAnnotation(key); ok && len(val) > 0 {
