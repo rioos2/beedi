@@ -3,9 +3,8 @@ package dns
 import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
+	//"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 	corev1 "k8s.io/api/core/v1"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
-
 )
 
 type associater struct {
@@ -27,17 +26,18 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 }
 
 func (a *associater) ExecClaim() (bool, error) {
-	fqdn := a.ch.service.Spec
 	switch a.ch.service.Status.Phase {
-	case corev1.Service.DNSUpdateReady:
+	case corev1.ServiceInitialized:
 		dns := a.ch.pr
 
-  	for i, backEnd := range a.ips {
-			rec := utils.DnsRecord{}
-			if err = dns.AddRecord(fqdn.names,"","",86400); err != nil {
-        return nil,err
-      }
-		}
+		/*
+				fqdn := a.ch.service.Spec
+				for i, backEnd := range a.ips {
+					rec := utils.DnsRecord{}
+					if err := dns.AddRecord(fqdn.names,"","",86400); err != nil {
+		        return nil,err
+		      }
+				}*/
 		return true, nil
 	default:
 		glog.Infof("Skip dnsassociate claim")
@@ -46,6 +46,15 @@ func (a *associater) ExecClaim() (bool, error) {
 }
 
 //send the next status
-func (b *associater) PostExecClaim() string {
-	return clientv1.Service.DnsCreated
+func (b *associater) PostExecClaim() corev1.ServicePhase {
+	return corev1.DnsCreated
 }
+
+/*func (b *associater) convertAsDnsRecord() []utils.DnsRecord {
+	for i, backEnd := range a.ips {
+		rec := utils.DnsRecord{}
+		if err = dns.AddRecord(fqdn.names,"","",86400); err != nil {
+			return nil,err
+		}
+	}
+}*/
