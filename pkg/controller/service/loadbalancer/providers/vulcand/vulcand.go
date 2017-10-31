@@ -166,7 +166,11 @@ func (v *vulcan) NewBackend(rsc *rioos.Resource) (loadbalancer.Backend, error) {
 	return newBackend(b), nil
 }
 
+<<<<<<< HEAD
 func (v *vulcan) NewServers(rsc *rioos.Resource) ([]loadbalancer.Server, error) {
+=======
+func (v *vulcan) NewServers(rsc *kubernetes.Resource) ([]loadbalancer.Server, error) {
+>>>>>>> origin/master
 	list := make([]loadbalancer.Server, 0, 1)
 	for _, server := range rsc.Servers() {
 		s, er := engine.NewServer(server.ID(), server.URL().String())
@@ -212,8 +216,8 @@ func (v *vulcan) NewMiddlewares(rsc *rioos.Resource) ([]loadbalancer.Middleware,
 
 			m, er := engine.MiddlewareFromJSON([]byte(def), v.Registry.GetSpec, key)
 			if er != nil {
-				logger.Warnf("Failed to parse Middleware %s: %v", key, er)
-				logger.Debugf("%q", def)
+				glog.Warningf("Failed to parse Middleware %s: %v", key, er)
+				glog.Fatalf("%q", def)
 				continue
 			}
 			mids = append(mids, newMiddleware(m))
@@ -268,14 +272,14 @@ func (v *vulcan) UpsertBackend(ba loadbalancer.Backend) error {
 		extra[ss[i].GetId()] = &server{ss[i]}
 	}
 	for _, srv := range b.servers {
-		logger.Infof("Upserting %v", srv)
+		glog.Info("Upserting %v", srv)
 		if er := v.UpsertServer(b, srv); er != nil {
 			return er
 		}
 		delete(extra, srv.GetID())
 	}
 	for _, srv := range extra {
-		logger.Infof("Removing %v", srv)
+		glog.Info("Removing %v", srv)
 		v.DeleteServer(b, srv)
 	}
 	return nil
@@ -295,10 +299,10 @@ func (v *vulcan) GetFrontend(frontendID string) (loadbalancer.Frontend, error) {
 }
 
 func (v *vulcan) GetBackend(backendID string) (loadbalancer.Backend, error) {
-	logger.Debugf("Lookup Backend: %q", backendID)
+	glog.Fatalf("Lookup Backend: %q", backendID)
 	b, er := v.Client.GetBackend(engine.BackendKey{Id: backendID})
 	if er != nil {
-		logger.Debugf("Lookup failed: %v", er)
+		glog.Fatalf("Lookup failed: %v", er)
 		return nil, er
 	}
 	return newBackend(b), nil

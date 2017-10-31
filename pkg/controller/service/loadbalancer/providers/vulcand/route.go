@@ -125,12 +125,6 @@ func (r *route) String() string {
 func (r *routePart) String() string {
 	var val string
 
-	// if r.regex {
-	// 	kind = fmt.Sprintf("%sRegexp", r.part)
-	// } else {
-	// 	kind = r.part
-	// }
-
 	if r.header != "" {
 		val = fmt.Sprintf("`%s`, `%s`", r.header, r.val)
 	} else {

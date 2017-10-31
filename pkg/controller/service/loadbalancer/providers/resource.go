@@ -13,9 +13,8 @@ import (
 	"k8s.io/kubernetes/pkg/apis/extensions"
 	"k8s.io/kubernetes/pkg/client/unversioned"
 
-
-	"github.com/golang/glog"
 	"github.com/albertrdixon/gearbox/url"
+	"github.com/golang/glog"
 )
 
 // NewResource returns a Resource pointer given an id, annotations and an annotations namespace which
@@ -80,34 +79,33 @@ func NewRoute(id string, anno annotations) *Route {
 					continue
 				}
 				if er := rt.AddHeader(bits[0], bits[1]); er != nil {
-					logger.Warnf("[%v] Failed to add header(%q) matcher: %v", id, bits[0], er)
+					glog.Warningf("[%v] Failed to add header(%q) matcher: %v", id, bits[0], er)
 				}
 			}
 		case MethodsKey:
 			vals := strings.Fields(strings.Replace(val, ";", "", -1))
 			for _, v := range vals {
 				if er := rt.AddMethod(strings.ToUpper(v)); er != nil {
-					logger.Warnf("[%v] Failed to add method matcher: %v", id, er)
+					glog.Warningf("[%v] Failed to add method matcher: %v", id, er)
 				}
 			}
 		case HostKey:
 			if er := rt.AddHost(val); er != nil {
-				logger.Warnf("[%v] Failed to add host matcher: %v", id, er)
+				glog.Warningf("[%v] Failed to add host matcher: %v", id, er)
 			}
 		case PathKey:
 			if er := rt.AddPath(val); er != nil {
-				logger.Warnf("[%v] Failed to add patch matcher: %v", id, er)
+				glog.Warningf("[%v] Failed to add patch matcher: %v", id, er)
 			}
 		case PrefixKey:
 			if er := rt.AddPrefix(val); er != nil {
-				logger.Warnf("[%v] Failed to app prefix matcher: %v", id, er)
+				glog.Warningf("[%v] Failed to app prefix matcher: %v", id, er)
 			}
 		}
 	}
 
 	return rt
 }
-
 
 /*func resourcesFromService(store *Cache, client SuperClient, svc *api.Service) ResourceList {
 	var (
@@ -118,10 +116,10 @@ func NewRoute(id string, anno annotations) *Route {
 		name      = svc.GetName()
 	)
 
-	logger.Debugf("Generate Resources from %v", s)
+	glog.Fatalf("Generate Resources from %v", s)
 	en, er := store.GetEndpoints(client, namespace, name)
 	if er != nil {
-		logger.Warnf("No Endpoints for %v", s)
+		glog.Warningf("No Endpoints for %v", s)
 	}
 
 	for _, port := range svc.Spec.Ports {
@@ -147,10 +145,10 @@ func resourcesFromEndpoints(store *Cache, client SuperClient, en *api.Endpoints)
 		name      = en.GetName()
 	)
 
-	logger.Debugf("Generate Resources from %v", e)
+	glog.Fatalf("Generate Resources from %v", e)
 	svc, er := store.GetService(client, namespace, name)
 	if er != nil {
-		logger.Errorf("Unable to find Service for %v", e)
+		glog.Errorf("Unable to find Service for %v", e)
 		return list
 	}
 
@@ -173,7 +171,7 @@ func AddServers(rsc *Resource, svc *api.Service, en *api.Endpoints, port api.Ser
 		addServersFromEndpoints(rsc, en, port)
 	}
 	if rsc.NoServers() {
-		logger.Warnf("[%v] No servers added from Endpoints, falling back to Service", rsc.id)
+		glog.Warningf("[%v] No servers added from Endpoints, falling back to Service", rsc.id)
 		addServersFromService(rsc, svc, port)
 	}
 }
@@ -187,7 +185,7 @@ func addServersFromService(r *Resource, svc *api.Service, p api.ServicePort) {
 		valid     = regexp.MustCompile(`(?:wss?|https?)`)
 	)
 
-	logger.Debugf("[%v] Adding Servers from %v", r.id, s)
+	glog.Fatalf("[%v] Adding Servers from %v", r.id, s)
 	if HasServiceIP(svc) {
 		ips = append(ips, svc.Spec.ClusterIP)
 	} else if len(svc.Spec.ExternalIPs) > 0 {
@@ -219,15 +217,15 @@ func addServersFromEndpoints(r *Resource, en *api.Endpoints, p api.ServicePort) 
 		end       = Endpoints(*en)
 	)
 
-	logger.Debugf("[%v] Adding Servers from %v", r.id, end)
+	glog.Fatalf("[%v] Adding Servers from %v", r.id, end)
 	for _, sub := range subs {
-		logger.Debugf("[%v] Subset(Ports=%+v, Addrs=%+v)", r.id, sub.Ports, sub.Addresses)
+		glog.Fatalf("[%v] Subset(Ports=%+v, Addrs=%+v)", r.id, sub.Ports, sub.Addresses)
 		for _, port := range sub.Ports {
 			if !matchPort(p, port) {
 				continue
 			}
 
-			logger.Debugf(`[%v] Found Port("%d") in %v`, r.id, p.Port, end)
+			glog.Fatalf(`[%v] Found Port("%d") in %v`, r.id, p.Port, end)
 			for _, addr := range sub.Addresses {
 				id := GenServerID(namespace, name, addr.IP, port.Port)
 				// scheme := string(port.Protocol)
@@ -265,6 +263,7 @@ func routePartsFromIngress(rt *Route, ing *extensions.Ingress, name string, port
 		}
 	}
 }
+*/
 
 func (r *Resource) AddServer(id, scheme, ip string, port int) {
 	if r.servers == nil {
@@ -278,9 +277,9 @@ func (r *Resource) AddServer(id, scheme, ip string, port int) {
 		port:      port,
 		websocket: (scheme == "ws" || scheme == "wss"),
 	}
-	logger.Debugf("[%v] Adding %v", r.id, server)
+	glog.Fatalf("[%v] Adding %v", r.id, server)
 	r.servers = append(r.servers, server)
-}*/
+}
 
 func (r *Resource) ID() string          { return r.id }
 func (r *Resource) Servers() ServerList { return r.servers }
@@ -293,7 +292,7 @@ func (r *Resource) GetAnnotations(expr string) (map[string]string, error) {
 		return matches, er
 	}
 
-	logger.Debugf("[%v] Looking up annotations with %v", r.id, rgx)
+	glog.Fatalf("[%v] Looking up annotations with %v", r.id, rgx)
 	for key, value := range r.annotations {
 		if rgx.MatchString(key) {
 			matches[key] = value
@@ -303,7 +302,7 @@ func (r *Resource) GetAnnotations(expr string) (map[string]string, error) {
 }
 
 func (r *Resource) GetAnnotation(key string) (val string, ok bool) {
-	logger.Debugf("[%v] Looking up annotation key=%q", r.id, key)
+	glog.Fatalf("[%v] Looking up annotation key=%q", r.id, key)
 	val, ok = r.annotations[key]
 	return
 }
@@ -315,7 +314,7 @@ func (r *Resource) NoServers() bool {
 func (s *Server) URL() *url.URL {
 	ur, er := url.Parse(fmt.Sprintf("%s://%s:%d", s.scheme, s.ip, s.port))
 	if er != nil {
-		logger.Warnf("Failed to create URL for Server(%s): %v", s.id, er)
+		glog.Warningf("Failed to create URL for Server(%s): %v", s.id, er)
 	}
 	return ur
 }
