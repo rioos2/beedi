@@ -32,6 +32,8 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns"
 	dnproviders "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	lbproviders "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
