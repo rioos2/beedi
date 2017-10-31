@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"net/url"
 
 	"github.com/golang/glog"
 	loadbalancer "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
