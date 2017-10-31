@@ -3,7 +3,7 @@ package loadbalancer
 import (
 	"fmt"
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
 	clientv1 "k8s.io/api/core/v1"
 )
 
