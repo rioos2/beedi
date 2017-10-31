@@ -1,7 +1,6 @@
 package providers
 
 import (
-	"errors"
 	"fmt"
 	"path"
 	"regexp"
@@ -14,6 +13,37 @@ import (
 
 // URL is an Unmarshallable url type
 type URL url.URL
+
+const (
+	hashLen  = 8
+	cacheTTL = 48 * time.Hour
+
+	Add    = "ADD"
+	Update = "UPDATE"
+	Delete = "DELETE"
+
+	ServiceKind   = "service"
+	ServicesKind  = "services"
+	IngressKind   = "ingress"
+	IngressesKind = "ingresses"
+	EndpointsKind = "endpoints"
+
+	HostPart   = "host"
+	PathPart   = "path"
+	PrefixPart = "prefix"
+	MethodPart = "method"
+	HeaderPart = "header"
+
+	HostKey    = "host"
+	PathKey    = "path"
+	PrefixKey  = "prefix"
+	MethodsKey = "methods"
+	HeadersKey = "headers"
+
+	HTTP  = "http"
+	HTTPS = "https"
+	TCP   = "tcp"
+)
 
 // NewResource returns a Resource pointer given an id, annotations and an annotations namespace which
 // should be ServicePort.Name
@@ -54,7 +84,7 @@ func NewResource(id, namespace string, anno annotations) *Resource {
 		id:          id,
 		Route:       NewRoute(id, an),
 		annotations: an,
-		servers:     make([]*Server, 0, 1),
+		servers:     make([]*EndpointServer, 0, 1),
 		websocket:   websocket,
 	}
 }
