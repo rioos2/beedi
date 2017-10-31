@@ -1,14 +1,14 @@
 package vulcand
 
-/*
 import (
 	"os"
 	"testing"
 
-	"github.com/albertrdixon/gearbox/logger"
+	"github.com/golang/glog"
 	"github.com/stretchr/testify/assert"
-	"github.com/timelinelabs/romulus/kubernetes"
+	rioos "gitlab.com/rioos/beedi/pkg/controllers/service/loadbalancer/providers"
 	vroute "github.com/vulcand/route"
+
 )
 
 func TestBuildRoute(te *testing.T) {
@@ -38,10 +38,9 @@ func TestBuildRoute(te *testing.T) {
 	}
 
 	for _, t := range tests {
-		rt := kubernetes.NewRoute("foo", t.annotations)
+		rt := rioos.NewRoute("foo", t.annotations)
 		actual := NewRoute(rt).String()
 		is.Equal(t.expected, actual)
 		is.True(vroute.IsValid(actual))
 	}
 }
-*/

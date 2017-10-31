@@ -6,7 +6,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/timelinelabs/romulus/kubernetes"
+	rioos "gitlab.com/rioos/beedi/pkg/controllers/service/loadbalancer/providers"
+
 )
 
 const (
@@ -20,7 +21,7 @@ const (
 	HeaderRegexPart = "HeaderRegexp"
 )
 
-func NewRoute(rt *kubernetes.Route) *route {
+func NewRoute(rt *rioos.Route) *route {
 	var (
 		r      = &route{methods: make([]*routePart, 0, 1), headers: make([]*routePart, 0, 1)}
 		prefix = false
@@ -33,7 +34,7 @@ func NewRoute(rt *kubernetes.Route) *route {
 	for _, part := range rt.Parts() {
 		rp := &routePart{val: part.Value()}
 		switch part.Type() {
-		case kubernetes.HostPart:
+		case rioos.HostPart:
 			// r.host = &routePart{part: "Host", val: part.Value(), regex: part.IsRegex()}
 			if part.IsRegex() {
 				rp.part = HostRegexPart
@@ -41,14 +42,14 @@ func NewRoute(rt *kubernetes.Route) *route {
 				rp.part = HostPart
 			}
 			r.host = rp
-		case kubernetes.MethodPart:
+		case rioos.MethodPart:
 			if part.IsRegex() {
 				rp.part = MethodRegexPart
 			} else {
 				rp.part = MethodPart
 			}
 			r.methods = append(r.methods, rp)
-		case kubernetes.HeaderPart:
+		case rioos.HeaderPart:
 			if part.IsRegex() {
 				rp.part = HeaderRegexPart
 			} else {
@@ -56,7 +57,7 @@ func NewRoute(rt *kubernetes.Route) *route {
 			}
 			rp.header = part.Header()
 			r.headers = append(r.headers, rp)
-		case kubernetes.PathPart:
+		case rioos.PathPart:
 			if part.IsRegex() {
 				rp.part = PathRegexPart
 			} else {
@@ -65,7 +66,7 @@ func NewRoute(rt *kubernetes.Route) *route {
 			if !prefix {
 				r.path = rp
 			}
-		case kubernetes.PrefixPart:
+		case rioos.PrefixPart:
 			rp.part = PathRegexPart
 			rp.val = fmt.Sprintf("%s.*", part.Value())
 			r.path = rp
@@ -123,12 +124,6 @@ func (r *route) String() string {
 
 func (r *routePart) String() string {
 	var val string
-
-	// if r.regex {
-	// 	kind = fmt.Sprintf("%sRegexp", r.part)
-	// } else {
-	// 	kind = r.part
-	// }
 
 	if r.header != "" {
 		val = fmt.Sprintf("`%s`, `%s`", r.header, r.val)

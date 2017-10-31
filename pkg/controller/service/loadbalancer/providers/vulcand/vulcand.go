@@ -18,9 +18,8 @@ import (
 	vroute "github.com/vulcand/route"
 	"golang.org/x/net/context"
 
-	"github.com/timelinelabs/romulus/kubernetes"
-	"github.com/timelinelabs/romulus/loadbalancer"
-	"k8s.io/kubernetes/pkg/api/resource"
+	rioos "gitlab.com/rioos/beedi/pkg/controllers/service/loadbalancer/providers"
+	"k8s.io/rioos/pkg/api/resource"
 )
 
 const (
@@ -69,7 +68,7 @@ func (v *vulcan) Status() error {
 	return v.GetStatus()
 }
 
-func (v *vulcan) NewFrontend(rsc *kubernetes.Resource) (loadbalancer.Frontend, error) {
+func (v *vulcan) NewFrontend(rsc *rioos.Resource) (loadbalancer.Frontend, error) {
 	var (
 		s = engine.HTTPFrontendSettings{
 			PassHostHeader:     loadbalancer.DefaultPassHostHeader,
@@ -104,7 +103,7 @@ func (v *vulcan) NewFrontend(rsc *kubernetes.Resource) (loadbalancer.Frontend, e
 			limits.MaxBodyBytes = q.Value()
 			limits.MaxMemBodyBytes = q.Value()
 		} else {
-			glog.Warningf("Failed to parse request limits: %v", er)
+			logger.Warnf("Failed to parse request limits: %v", er)
 		}
 	}
 	if val, ok := rsc.GetAnnotation(loadbalancer.MaxRespSizeKey); ok {
@@ -112,25 +111,25 @@ func (v *vulcan) NewFrontend(rsc *kubernetes.Resource) (loadbalancer.Frontend, e
 			limits.MaxRespBodyBytes = q.Value()
 			limits.MaxRespMemBodyBytes = q.Value()
 		} else {
-			glog.Warningf("Failed to parse response limits: %v", er)
+			logger.Warnf("Failed to parse response limits: %v", er)
 		}
 	}
 	s.Limits = limits
 
 	if val, ok := rsc.GetAnnotation(loadbalancer.FrontendSettingsKey); ok {
 		if er := json.Unmarshal([]byte(val), &s); er != nil {
-			glog.Warningf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
+			logger.Warnf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
 		}
 	}
 
-	f, er := engine.NewHTTPFrontend(vroute.NewMux(), rsc.ID, rsc.ID, rt.String(), s)
+	f, er := engine.NewHTTPFrontend(vroute.NewMux(), rsc.ID(), rsc.ID(), rt.String(), s)
 	if er != nil {
 		return nil, er
 	}
 	return newFrontend(f), nil
 }
 
-func (v *vulcan) NewBackend(rsc *kubernetes.Resource) (loadbalancer.Backend, error) {
+func (v *vulcan) NewBackend(rsc *rioos.Resource) (loadbalancer.Backend, error) {
 	s := engine.HTTPBackendSettings{
 		Timeouts:  engine.HTTPBackendTimeouts{},
 		KeepAlive: engine.HTTPBackendKeepAlive{},
@@ -139,14 +138,14 @@ func (v *vulcan) NewBackend(rsc *kubernetes.Resource) (loadbalancer.Backend, err
 		if t, er := time.ParseDuration(val); er == nil {
 			s.Timeouts.Dial = t.String()
 		} else {
-			glog.Warningf("Failed to parse dial timeout: %v", er)
+			logger.Warnf("Failed to parse dial timeout: %v", er)
 		}
 	}
 	if val, ok := rsc.GetAnnotation(ReadTimeoutKey); ok {
 		if t, er := time.ParseDuration(val); er == nil {
 			s.Timeouts.Read = t.String()
 		} else {
-			glog.Warningf("Failed to parse read timeout: %v", er)
+			logger.Warnf("Failed to parse read timeout: %v", er)
 		}
 	}
 	if val, ok := rsc.GetAnnotation(MaxIdleConnsKey); ok {
@@ -156,11 +155,11 @@ func (v *vulcan) NewBackend(rsc *kubernetes.Resource) (loadbalancer.Backend, err
 	}
 	if val, ok := rsc.GetAnnotation(loadbalancer.BackendSettingsKey); ok {
 		if er := json.Unmarshal([]byte(val), &s); er != nil {
-			glog.Warningf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
+			logger.Warnf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
 		}
 	}
 
-	b, er := engine.NewHTTPBackend(rsc.ID, s)
+	b, er := engine.NewHTTPBackend(rsc.ID(), s)
 	if er != nil {
 		return nil, er
 	}
@@ -170,10 +169,14 @@ func (v *vulcan) NewBackend(rsc *kubernetes.Resource) (loadbalancer.Backend, err
 	return newBackend(b), nil
 }
 
+<<<<<<< HEAD
+func (v *vulcan) NewServers(rsc *rioos.Resource) ([]loadbalancer.Server, error) {
+=======
 func (v *vulcan) NewServers(rsc *kubernetes.Resource) ([]loadbalancer.Server, error) {
+>>>>>>> origin/master
 	list := make([]loadbalancer.Server, 0, 1)
 	for _, server := range rsc.Servers() {
-		s, er := engine.NewServer(server.ID, server.URL().String())
+		s, er := engine.NewServer(server.ID(), server.URL().String())
 		if er != nil {
 			return list, er
 		}
@@ -182,7 +185,7 @@ func (v *vulcan) NewServers(rsc *kubernetes.Resource) ([]loadbalancer.Server, er
 	return list, nil
 }
 
-func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middleware, error) {
+func (v *vulcan) NewMiddlewares(rsc *rioos.Resource) ([]loadbalancer.Middleware, error) {
 	mids := make([]loadbalancer.Middleware, 0, 1)
 	for key, def := range DefaultMiddleware {
 		if val, ok := rsc.GetAnnotation(key); ok && len(val) > 0 {
@@ -195,7 +198,7 @@ func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middle
 				re := regexp.MustCompile(`\s+`)
 				list, er := json.Marshal(strings.Split(re.ReplaceAllString(val, ""), ","))
 				if er != nil || string(list) == "" {
-					glog.Warningf("Unable to json-ify trace headers: %v", er)
+					logger.Warnf("Unable to json-ify trace headers: %v", er)
 					list = []byte("[]")
 				}
 				def = fmt.Sprintf(def, string(list), string(list))
@@ -207,7 +210,7 @@ func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middle
 				case 2:
 					def = fmt.Sprintf(def, bits[0], bits[1])
 				default:
-					glog.Errorf("Failed to parse provided basic auth, using default (admin:admin)")
+					logger.Errorf("Failed to parse provided basic auth, using default (admin:admin)")
 					def = fmt.Sprintf(def, "admin", "admin")
 				}
 			case MaintenanceID:
@@ -231,7 +234,7 @@ func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middle
 			id := match[1]
 			m, er := engine.MiddlewareFromJSON([]byte(val), v.Registry.GetSpec, id)
 			if er != nil {
-				glog.Warningf("Failed to parse Middleware %s: %v", id, er)
+				logger.Warnf("Failed to parse Middleware %s: %v", id, er)
 				continue
 			}
 			mids = append(mids, newMiddleware(m))
@@ -251,7 +254,7 @@ func (v *vulcan) UpsertFrontend(fr loadbalancer.Frontend) error {
 	}
 	for _, mid := range f.middlewares {
 		if er := v.UpsertMiddleware(f.GetKey(), mid.Middleware, 0); er != nil {
-			glog.Warningf("Failed to upsert Middleware %s for frontend %s: %v", mid.GetID(), f.GetID(), er)
+			logger.Warnf("Failed to upsert Middleware %s for frontend %s: %v", mid.GetID(), f.GetID(), er)
 		}
 	}
 	return nil

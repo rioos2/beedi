@@ -1,4 +1,4 @@
-package kubernetes
+package providers
 
 import (
 	"errors"
@@ -12,8 +12,9 @@ import (
 	"k8s.io/kubernetes/pkg/api/endpoints"
 	"k8s.io/kubernetes/pkg/apis/extensions"
 	"k8s.io/kubernetes/pkg/client/unversioned"
-	"github.com/golang/glog"
+
 	"github.com/albertrdixon/gearbox/url"
+	"github.com/golang/glog"
 )
 
 // NewResource returns a Resource pointer given an id, annotations and an annotations namespace which
@@ -106,100 +107,7 @@ func NewRoute(id string, anno annotations) *Route {
 	return rt
 }
 
-// GenResources parses a given kubernetes object and returns a ResourceList or an error if the object is not
-// a Service, Endpoints or Ingress. Returned ResourceList can be empty.
-func GenResources(store *Cache, client SuperClient, obj interface{}) (ResourceList, error) {
-	var (
-		list ResourceList = make([]*Resource, 0, 1)
-
-		po interface{}
-	)
-
-	switch t := obj.(type) {
-	default:
-		return list, errors.New("Unsupported type")
-	case *extensions.Ingress:
-		list = resourcesFromIngress(store, client, t)
-		po = Ingress(*t)
-	case *api.Service:
-		list = resourcesFromService(store, client, t)
-		po = Service(*t)
-	case *api.Endpoints:
-		list = resourcesFromEndpoints(store, client, t)
-		po = Endpoints(*t)
-	}
-	Sort(list, ByID)
-	glog.Fatalf("Resources from %v: %v", po, list)
-	return list, nil
-}
-
-func resourcesFromIngress(store *Cache, client unversioned.Interface, in *extensions.Ingress) ResourceList {
-	var (
-		list ResourceList = make([]*Resource, 0, 1)
-		i    Ingress      = Ingress(*in)
-
-		namespace = in.GetNamespace()
-	)
-
-	glog.Fatalf("Generate Resources from %v", i)
-	if in.Spec.Backend != nil {
-		name := in.Spec.Backend.ServiceName
-		svc, er := store.GetService(client, namespace, name)
-		if er != nil {
-			glog.Warningf(er.Error())
-			goto Rules
-		}
-
-		store.MapServiceToIngress(namespace, svc.GetName(), in.GetName())
-		port, ok := GetServicePort(svc, in.Spec.Backend.ServicePort)
-		if !ok {
-			goto Rules
-		}
-
-		id := GenResourceID(namespace, name, intstrFromPort(port.Name, port.Port))
-		r := NewResource(id, port.Name, svc.ObjectMeta.Annotations)
-		r.Route.parts = nil
-		en, _ := store.GetEndpoints(client, namespace, name)
-		AddServers(r, svc, en, port)
-
-		list = append(list, r)
-	}
-
-Rules:
-	for _, rule := range in.Spec.Rules {
-		for _, path := range rule.HTTP.Paths {
-			name := path.Backend.ServiceName
-			svc, er := store.GetService(client, namespace, name)
-			if er != nil {
-				continue
-			}
-			store.MapServiceToIngress(namespace, svc.GetName(), in.GetName())
-			port, ok := GetServicePort(svc, path.Backend.ServicePort)
-			if !ok {
-				continue
-			}
-
-			id := GenResourceID(namespace, name, intstrFromPort(port.Name, port.Port))
-			r := NewResource(id, port.Name, svc.ObjectMeta.Annotations)
-			en, _ := store.GetEndpoints(client, namespace, name)
-			AddServers(r, svc, en, port)
-
-			if rule.Host != "" {
-				r.Route.delete(HostPart)
-				r.Route.AddHost(rule.Host)
-			}
-			if path.Path != "" {
-				r.Route.delete(PathPart)
-				r.Route.AddPath(path.Path)
-			}
-			list = append(list, r)
-		}
-	}
-
-	return list
-}
-
-func resourcesFromService(store *Cache, client SuperClient, svc *api.Service) ResourceList {
+/*func resourcesFromService(store *Cache, client SuperClient, svc *api.Service) ResourceList {
 	var (
 		list ResourceList = make([]*Resource, 0, 1)
 		s    Service      = Service(*svc)
@@ -355,6 +263,7 @@ func routePartsFromIngress(rt *Route, ing *extensions.Ingress, name string, port
 		}
 	}
 }
+*/
 
 func (r *Resource) AddServer(id, scheme, ip string, port int) {
 	if r.servers == nil {
