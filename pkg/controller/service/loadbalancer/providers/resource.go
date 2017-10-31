@@ -14,6 +14,8 @@ import (
 // URL is an Unmarshallable url type
 type URL url.URL
 
+var Keyspace string
+
 const (
 	Add    = "ADD"
 	Update = "UPDATE"
