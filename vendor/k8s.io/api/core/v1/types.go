@@ -3663,10 +3663,9 @@ const (
 	ServiceBackendInitializing ServicePhase   									= "backendinitializing"
 	ServiceNeedToUpdateBackend ServicePhase            = "needtoupdatebackend"
 	ServiceBackendcreated ServicePhase                 = "backendcreated"
-	ServiceNeedtoupdate ServicePhase                   = "needtoupdate"
-	ServiceDnsCreated ServicePhase                     = "dnscreated"
-	ServiceDnsUpdated ServicePhase                     = "dnsupdated"
-	ServiceDnsRemoved ServicePhase                     = "dnsremoved"
+	DnsCreated ServicePhase                            = "dnscreated"
+	DnsUpdated ServicePhase                            = "dnsupdated"
+	DnsRemoved ServicePhase                            = "dnsremoved"
 )
 
 type ServiceConditionType string
