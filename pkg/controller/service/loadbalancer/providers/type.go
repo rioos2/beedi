@@ -2,7 +2,7 @@ package providers
 
 type Resource struct {
 	*Route
-	id          string
+	ID          string
 	annotations annotations
 	servers     ServerList
 	websocket   bool
@@ -11,7 +11,7 @@ type Resource struct {
 type ResourceList []*Resource
 
 type EndpointServer struct {
-	id, scheme, ip string
+	ID, scheme, ip string
 	port           int
 	websocket      bool
 }

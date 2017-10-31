@@ -120,7 +120,7 @@ func (v *vulcan) NewFrontend(rsc *loadbalancer.Resource) (loadbalancer.Frontend,
 		}
 	}
 
-	f, er := engine.NewHTTPFrontend(vroute.NewMux(), rsc.ID(), rsc.ID(), rt.String(), s)
+	f, er := engine.NewHTTPFrontend(vroute.NewMux(), rsc.ID, rsc.ID, rt.String(), s)
 	if er != nil {
 		return nil, er
 	}
@@ -157,7 +157,7 @@ func (v *vulcan) NewBackend(rsc *loadbalancer.Resource) (loadbalancer.Backend, e
 		}
 	}
 
-	b, er := engine.NewHTTPBackend(rsc.ID(), s)
+	b, er := engine.NewHTTPBackend(rsc.ID, s)
 	if er != nil {
 		return nil, er
 	}
@@ -170,7 +170,7 @@ func (v *vulcan) NewBackend(rsc *loadbalancer.Resource) (loadbalancer.Backend, e
 func (v *vulcan) NewServers(rsc *loadbalancer.Resource) ([]loadbalancer.EndpointServer, error) {
 	list := make([]loadbalancer.EndpointServer, 0, 1)
 	for _, server := range rsc.Servers() {
-		s, er := engine.NewServer(server.ID(), server.URL().String())
+		s, er := engine.NewServer(server.ID, server.URL().String())
 		if er != nil {
 			return list, er
 		}

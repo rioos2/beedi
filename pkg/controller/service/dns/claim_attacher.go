@@ -33,7 +33,7 @@ func NewClaimAttacher(provider string, clientset string, service *corev1.Service
 }
 
 func (c *claimHandler) Attach() error {
-	for i, runclaim := range newClaimInitializers() {
+	for _, runclaim := range newClaimInitializers() {
 		cl := runclaim(c)
 
 		ok, err := cl.ExecClaim()
