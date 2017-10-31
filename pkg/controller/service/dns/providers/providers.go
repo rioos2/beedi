@@ -2,7 +2,7 @@ package providers
 
 import (
 	"fmt"
-	"github.com/Sirupsen/logrus"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 )
 
@@ -32,7 +32,7 @@ func GetProvider(name, rootDomainName string) (Provider, error) {
 
 func RegisterProvider(name string, provider Provider) {
 	if _, exists := providers[name]; exists {
-		logrus.Fatalf("Provider '%s' tried to register twice", name)
+		glog.Fatalf("Provider '%s' tried to register twice", name)
 	}
 	providers[name] = provider
 }
