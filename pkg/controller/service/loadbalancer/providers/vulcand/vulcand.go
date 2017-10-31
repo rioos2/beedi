@@ -40,6 +40,11 @@ const (
 	MaintenanceID = "maintenance"
 )
 
+type vulcan struct {
+	api.Client
+	c context.Context
+}
+
 func New(vulcanURL string, reg *plugin.Registry, ctx context.Context) (*vulcan, error) {
 	if _, er := parseURL(vulcanURL); er != nil {
 		return nil, er
