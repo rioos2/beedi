@@ -15,9 +15,6 @@ import (
 type URL url.URL
 
 const (
-	hashLen  = 8
-	cacheTTL = 48 * time.Hour
-
 	Add    = "ADD"
 	Update = "UPDATE"
 	Delete = "DELETE"
