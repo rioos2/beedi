@@ -7,15 +7,18 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"net/url"
 
 	"k8s.io/kubernetes/pkg/api"
 	"k8s.io/kubernetes/pkg/api/endpoints"
 	"k8s.io/kubernetes/pkg/apis/extensions"
 	"k8s.io/kubernetes/pkg/client/unversioned"
 
-	"github.com/albertrdixon/gearbox/url"
 	"github.com/golang/glog"
 )
+
+// URL is an Unmarshallable url type
+type URL url.URL
 
 // NewResource returns a Resource pointer given an id, annotations and an annotations namespace which
 // should be ServicePort.Name
@@ -311,12 +314,20 @@ func (r *Resource) NoServers() bool {
 	return r.servers == nil || len(r.servers) < 1
 }
 
-func (s *Server) URL() *url.URL {
-	ur, er := url.Parse(fmt.Sprintf("%s://%s:%d", s.scheme, s.ip, s.port))
+func (s *Server) URL() *URL {
+	ur, er := Parse(fmt.Sprintf("%s://%s:%d", s.scheme, s.ip, s.port))
 	if er != nil {
 		glog.Warningf("Failed to create URL for Server(%s): %v", s.id, er)
 	}
 	return ur
+}
+
+func Parse(raw string) (*URL, error) {
+	u, er := url.Parse(raw)
+	if er != nil {
+		return nil, er
+	}
+	return (*URL)(u), nil
 }
 
 func (s *Server) ID() string        { return s.id }
