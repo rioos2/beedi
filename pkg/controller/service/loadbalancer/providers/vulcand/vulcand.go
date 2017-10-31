@@ -8,17 +8,19 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"net/url"
 
 	"github.com/golang/glog"
-	loadbalancer "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
+	"github.com/albertrdixon/gearbox/url"
 	"github.com/timelinelabs/vulcand/api"
 	"github.com/timelinelabs/vulcand/engine"
 	"github.com/timelinelabs/vulcand/plugin"
 	"github.com/timelinelabs/vulcand/plugin/registry"
 	vroute "github.com/vulcand/route"
 	"golang.org/x/net/context"
-	"k8s.io/apimachinery/pkg/api/resource"
+
+	"github.com/timelinelabs/romulus/kubernetes"
+	"github.com/timelinelabs/romulus/loadbalancer"
+	"k8s.io/kubernetes/pkg/api/resource"
 )
 
 const (
@@ -41,10 +43,8 @@ const (
 	MaintenanceID = "maintenance"
 )
 
-type URL url.URL
-
 func New(vulcanURL string, reg *plugin.Registry, ctx context.Context) (*vulcan, error) {
-	if _, er := parseURL(vulcanURL); er != nil {
+	if _, er := url.Parse(vulcanURL); er != nil {
 		return nil, er
 	}
 
@@ -66,7 +66,7 @@ func (v *vulcan) Status() error {
 	return v.GetStatus()
 }
 
-func (v *vulcan) NewFrontend(rsc *loadbalancer.Resource) (loadbalancer.Frontend, error) {
+func (v *vulcan) NewFrontend(rsc *kubernetes.Resource) (loadbalancer.Frontend, error) {
 	var (
 		s = engine.HTTPFrontendSettings{
 			PassHostHeader:     loadbalancer.DefaultPassHostHeader,
@@ -127,7 +127,7 @@ func (v *vulcan) NewFrontend(rsc *loadbalancer.Resource) (loadbalancer.Frontend,
 	return newFrontend(f), nil
 }
 
-func (v *vulcan) NewBackend(rsc *loadbalancer.Resource) (loadbalancer.Backend, error) {
+func (v *vulcan) NewBackend(rsc *kubernetes.Resource) (loadbalancer.Backend, error) {
 	s := engine.HTTPBackendSettings{
 		Timeouts:  engine.HTTPBackendTimeouts{},
 		KeepAlive: engine.HTTPBackendKeepAlive{},
@@ -167,8 +167,8 @@ func (v *vulcan) NewBackend(rsc *loadbalancer.Resource) (loadbalancer.Backend, e
 	return newBackend(b), nil
 }
 
-func (v *vulcan) NewServers(rsc *loadbalancer.Resource) ([]loadbalancer.EndpointServer, error) {
-	list := make([]loadbalancer.EndpointServer, 0, 1)
+func (v *vulcan) NewServers(rsc *kubernetes.Resource) ([]loadbalancer.Server, error) {
+	list := make([]loadbalancer.Server, 0, 1)
 	for _, server := range rsc.Servers() {
 		s, er := engine.NewServer(server.ID, server.URL().String())
 		if er != nil {
@@ -179,7 +179,7 @@ func (v *vulcan) NewServers(rsc *loadbalancer.Resource) ([]loadbalancer.Endpoint
 	return list, nil
 }
 
-func (v *vulcan) NewMiddlewares(rsc *loadbalancer.Resource) ([]loadbalancer.Middleware, error) {
+func (v *vulcan) NewMiddlewares(rsc *kubernetes.Resource) ([]loadbalancer.Middleware, error) {
 	mids := make([]loadbalancer.Middleware, 0, 1)
 	for key, def := range DefaultMiddleware {
 		if val, ok := rsc.GetAnnotation(key); ok && len(val) > 0 {
@@ -214,7 +214,7 @@ func (v *vulcan) NewMiddlewares(rsc *loadbalancer.Resource) ([]loadbalancer.Midd
 			m, er := engine.MiddlewareFromJSON([]byte(def), v.Registry.GetSpec, key)
 			if er != nil {
 				glog.Warningf("Failed to parse Middleware %s: %v", key, er)
-				glog.Infof("%q", def)
+				glog.Fatalf("%q", def)
 				continue
 			}
 			mids = append(mids, newMiddleware(m))
@@ -263,26 +263,26 @@ func (v *vulcan) UpsertBackend(ba loadbalancer.Backend) error {
 		return er
 	}
 
-	extra := make(map[string]loadbalancer.EndpointServer)
+	extra := make(map[string]loadbalancer.Server)
 	ss, _ := v.Client.GetServers(engine.BackendKey{Id: b.GetID()})
 	for i := range ss {
 		extra[ss[i].GetId()] = &server{ss[i]}
 	}
 	for _, srv := range b.servers {
-		glog.Infof("Upserting %v", srv)
+		glog.Info("Upserting %v", srv)
 		if er := v.UpsertServer(b, srv); er != nil {
 			return er
 		}
 		delete(extra, srv.GetID())
 	}
 	for _, srv := range extra {
-		glog.Infof("Removing %v", srv)
+		glog.Info("Removing %v", srv)
 		v.DeleteServer(b, srv)
 	}
 	return nil
 }
 
-func (v *vulcan) UpsertServer(backend loadbalancer.Backend, srv loadbalancer.EndpointServer) error {
+func (v *vulcan) UpsertServer(backend loadbalancer.Backend, srv loadbalancer.Server) error {
 	return v.Client.UpsertServer(engine.BackendKey{Id: backend.GetID()}, srv.(*server).Server, 0)
 }
 
@@ -296,34 +296,26 @@ func (v *vulcan) GetFrontend(frontendID string) (loadbalancer.Frontend, error) {
 }
 
 func (v *vulcan) GetBackend(backendID string) (loadbalancer.Backend, error) {
-	glog.Infof("Lookup Backend: %q", backendID)
+	glog.Fatalf("Lookup Backend: %q", backendID)
 	b, er := v.Client.GetBackend(engine.BackendKey{Id: backendID})
 	if er != nil {
-		glog.Infof("Lookup failed: %v", er)
+		glog.Fatalf("Lookup failed: %v", er)
 		return nil, er
 	}
 	return newBackend(b), nil
 }
 
-func (v *vulcan) GetServers(backendID string) ([]loadbalancer.EndpointServer, error) {
+func (v *vulcan) GetServers(backendID string) ([]loadbalancer.Server, error) {
 	srvs, er := v.Client.GetServers(engine.BackendKey{Id: backendID})
 	if er != nil {
-		return []loadbalancer.EndpointServer{}, er
+		return []loadbalancer.Server{}, er
 	}
 
-	servers := make([]loadbalancer.EndpointServer, 0, len(srvs))
+	servers := make([]loadbalancer.Server, 0, len(srvs))
 	for _, s := range srvs {
 		servers = append(servers, newServer(&s))
 	}
 	return servers, nil
-}
-
-func parseURL(raw string) (*URL, error) {
-	u, er := url.Parse(raw)
-	if er != nil {
-		return nil, er
-	}
-	return (*URL)(u), nil
 }
 
 func (v *vulcan) DeleteFrontend(fr loadbalancer.Frontend) error {
@@ -334,7 +326,7 @@ func (v *vulcan) DeleteBackend(ba loadbalancer.Backend) error {
 	return v.Client.DeleteBackend(engine.BackendKey{Id: ba.GetID()})
 }
 
-func (v *vulcan) DeleteServer(ba loadbalancer.Backend, srv loadbalancer.EndpointServer) error {
+func (v *vulcan) DeleteServer(ba loadbalancer.Backend, srv loadbalancer.Server) error {
 	return v.Client.DeleteServer(
 		engine.ServerKey{BackendKey: engine.BackendKey{Id: ba.GetID()}, Id: srv.GetID()},
 	)
@@ -343,7 +335,7 @@ func (v *vulcan) DeleteServer(ba loadbalancer.Backend, srv loadbalancer.Endpoint
 func (b *backend) GetID() string             { return b.GetId() }
 func (b *backend) GetKey() engine.BackendKey { return engine.BackendKey{Id: b.GetID()} }
 
-func (b *backend) AddServer(srv loadbalancer.EndpointServer) {
+func (b *backend) AddServer(srv loadbalancer.Server) {
 	if b.servers == nil {
 		b.servers = make([]*server, 0, 1)
 	}
