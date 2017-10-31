@@ -1050,7 +1050,7 @@ func Service() *clientv1.Service {
 		Spec: clientv1.ServiceSpec{
 			Selector: map[string]string{},
 			Names: map[string]string{},
-			ExternalName: map[string]string{},
+			ExternalNames: map[string]string{},
 			LoadBalancerIP: "",
 			Type: "",
 		},

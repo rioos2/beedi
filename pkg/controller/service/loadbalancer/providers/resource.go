@@ -292,10 +292,10 @@ func routePartsFromIngress(rt *Route, ing *extensions.Ingress, name string, port
 
 func (r *Resource) AddServer(id, scheme, ip string, port int) {
 	if r.servers == nil {
-		r.servers = make([]*Server, 0, 1)
+		r.servers = make([]*EndpointServer, 0, 1)
 	}
 
-	server := &Server{
+	server := &EndpointServer{
 		id:        id,
 		scheme:    scheme,
 		ip:        ip,
@@ -336,7 +336,7 @@ func (r *Resource) NoServers() bool {
 	return r.servers == nil || len(r.servers) < 1
 }
 
-func (s *Server) URL() *URL {
+func (s *EndpointServer) URL() *URL {
 	ur, er := Parse(fmt.Sprintf("%s://%s:%d", s.scheme, s.ip, s.port))
 	if er != nil {
 		glog.Warningf("Failed to create URL for Server(%s): %v", s.id, er)
@@ -352,8 +352,8 @@ func Parse(raw string) (*URL, error) {
 	return (*URL)(u), nil
 }
 
-func (s *Server) ID() string        { return s.id }
-func (s *Server) IsWebsocket() bool { return s.websocket }
+func (s *EndpointServer) ID() string        { return s.id }
+func (s *EndpointServer) IsWebsocket() bool { return s.websocket }
 
 func (r *Route) Empty() bool {
 	return r.parts == nil || len(r.parts) < 1
@@ -408,6 +408,10 @@ func (r *Route) delete(kind string) {
 
 	r.parts = cp
 	return
+}
+
+func isRegexp(expr string) bool {
+	return strings.HasPrefix(expr, "|") && strings.HasSuffix(expr, "|")
 }
 
 func (r *Route) Parts() []*routePart {

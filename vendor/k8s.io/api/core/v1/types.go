@@ -3699,7 +3699,7 @@ type LoadBalancerIngress struct {
 	Hostname string `json:"hostname,omitempty" protobuf:"bytes,2,opt,name=hostname"`
 }
 
-// ServiceSpec describes the attributes that a user creates on a service.
+//  describes the attributes that a user creates on a service.
 type ServiceSpec struct {
 
 	Selector map[string]string `json:"selector,omitempty" protobuf:"bytes,2,rep,name=selector"`
