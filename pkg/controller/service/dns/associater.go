@@ -32,9 +32,9 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 func (a *associater) ExecClaim() (bool, error) {
 	switch a.ch.service.Status.Phase {
 	case corev1.ServiceInitialized:
-		for i, eip := range a.ips {
+		for _, eip := range a.ips {
 			rec := utils.DnsRecord{
-				Fqdn:    a.ch.service.Spec.Names[i],
+				Fqdn:    a.ch.service.Spec.Names[eip.IP],
 				Records: []string{eip.IP},
 				Type:    "AA", //this only works for ipv4
 				TTL:     DefaultTimeToLease,
@@ -52,5 +52,5 @@ func (a *associater) ExecClaim() (bool, error) {
 
 //send the next status
 func (b *associater) PostExecClaim() corev1.ServicePhase {
-	return corev1.DnsCreated
+	return corev1.ServiceDnsCreated
 }
