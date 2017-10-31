@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	rioos "gitlab.com/rioos/beedi/pkg/controllers/service/loadbalancer/providers"
+	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 
 )
 

@@ -18,8 +18,8 @@ import (
 	vroute "github.com/vulcand/route"
 	"golang.org/x/net/context"
 
-	rioos "gitlab.com/rioos/beedi/pkg/controllers/service/loadbalancer/providers"
-	"k8s.io/rioos/pkg/api/resource"
+	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 const (
