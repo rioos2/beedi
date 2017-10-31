@@ -10,13 +10,13 @@ type Resource struct {
 
 type ResourceList []*Resource
 
-type Server struct {
+type EndPointServer struct {
 	id, scheme, ip string
 	port           int
 	websocket      bool
 }
 
-type ServerList []*Server
+type ServerList []*EndPointServer
 
 type Route struct {
 	parts []*routePart

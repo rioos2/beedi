@@ -56,7 +56,7 @@ type Frontend interface {
 type Backend interface {
 	LoadbalancerObject
 	AddServer(srv Server)
-	GetServers() []Server
+	GetServers() []EndPointServer
 }
 type Server interface {
 	LoadbalancerObject
