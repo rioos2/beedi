@@ -5,16 +5,18 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
 	clientv1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/api/endpoints"
+
 )
 
 type backend struct {
 	ch  *claimHandler
-	ips []api.EndpointAddress
+	ips []clientv1.EndpointAddress
 }
 
 //Used to claim a loadbalancer frontend or backend.
 func NewBackEnd(claim_handler *claimHandler) *LoadBalancerClaim {
-	usables := NewUsableEndpoints(ch.clientset, ch.service.id).FilterReady()
+	usables := endpoints.NewUsableEndpoints(ch.clientset, ch.service.id).FilterReady()
 	if usables == nil {
 		return nil
 	}

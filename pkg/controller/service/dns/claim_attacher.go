@@ -33,11 +33,10 @@ func NewClaimAttacher(provider string, clientset string, service *clientv1.Servi
 }
 
 func (c *claimHandler) Attach() error {
-	var err Error
 	for i, runclaim := range newClaimInitializers() {
 		cl := runclaim(c)
 
-		ok, err = cl.ExecClaim()
+		ok, err := cl.ExecClaim()
 		if err != nil {
 			return err
 		}
@@ -61,6 +60,6 @@ func newClaimInitializers() map[string]InitClaimFunc {
 	return claims
 }
 
-func loadClaimForAssociater(c *claimHandler) *DNSClaimr {
+func loadClaimForAssociater(c *claimHandler) DNSClaimr {
 	dns.NewAssociaterClaim(c)
 }

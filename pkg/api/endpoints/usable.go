@@ -1,0 +1,33 @@
+package endpoints
+
+import (
+	clientv1 "k8s.io/api/core/v1"
+)
+
+type UsableEndpoints struct {
+	clientset string
+	serviceid string
+}
+
+func NewUsableEndpoints(clientset string, serviceid string) *UsableEndpoints {
+	return &UsableEndpoints {
+		clientset: clientset,
+		serviceid: serviceid,
+	}
+}
+
+//default filter by READY enum
+func (u *UsableEndpoints) FilterReady(serviceid string) []clientv1.EndpointAddress {
+	/*als, err := u.clientset.Client.CoreV1().Assemblys().GetServices(serviceid)
+	if err != nil {
+		return nil, err
+	}
+
+	repackedSubsets := RepackSubsets(als.Endpoints)
+
+	if repackedSubsets != nil {
+		return repackedSubsets.ReadyAddress
+	}*/
+
+	return nil
+}
