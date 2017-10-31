@@ -40,11 +40,6 @@ const (
 	MaintenanceID = "maintenance"
 )
 
-type vulcan struct {
-	api.Client
-	c context.Context
-}
-
 func New(vulcanURL string, reg *plugin.Registry, ctx context.Context) (*vulcan, error) {
 	if _, er := parseURL(vulcanURL); er != nil {
 		return nil, er
@@ -169,8 +164,8 @@ func (v *vulcan) NewBackend(rsc *Resource) (loadbalancer.Backend, error) {
 	return newBackend(b), nil
 }
 
-func (v *vulcan) NewServers(rsc *Resource) ([]loadbalancer.EndPointServer, error) {
-	list := make([]loadbalancer.EndPointServer, 0, 1)
+func (v *vulcan) NewServers(rsc *Resource) ([]loadbalancer.EndpointServer, error) {
+	list := make([]loadbalancer.EndpointServer, 0, 1)
 	for _, server := range rsc.Servers() {
 		s, er := engine.NewServer(server.ID(), server.URL().String())
 		if er != nil {
@@ -265,7 +260,7 @@ func (v *vulcan) UpsertBackend(ba loadbalancer.Backend) error {
 		return er
 	}
 
-	extra := make(map[string]loadbalancer.EndPointServer)
+	extra := make(map[string]loadbalancer.EndpointServer)
 	ss, _ := v.Client.GetServers(engine.BackendKey{Id: b.GetID()})
 	for i := range ss {
 		extra[ss[i].GetId()] = &server{ss[i]}
@@ -284,7 +279,7 @@ func (v *vulcan) UpsertBackend(ba loadbalancer.Backend) error {
 	return nil
 }
 
-func (v *vulcan) UpsertServer(backend loadbalancer.Backend, srv loadbalancer.EndPointServer) error {
+func (v *vulcan) UpsertServer(backend loadbalancer.Backend, srv loadbalancer.EndpointServer) error {
 	return v.Client.UpsertServer(engine.BackendKey{Id: backend.GetID()}, srv.(*server).Server, 0)
 }
 
@@ -307,13 +302,13 @@ func (v *vulcan) GetBackend(backendID string) (loadbalancer.Backend, error) {
 	return newBackend(b), nil
 }
 
-func (v *vulcan) GetServers(backendID string) ([]loadbalancer.EndPointServer, error) {
+func (v *vulcan) GetServers(backendID string) ([]loadbalancer.EndpointServer, error) {
 	srvs, er := v.Client.GetServers(engine.BackendKey{Id: backendID})
 	if er != nil {
-		return []loadbalancer.EndPointServer{}, er
+		return []loadbalancer.EndpointServer{}, er
 	}
 
-	servers := make([]loadbalancer.EndPointServer, 0, len(srvs))
+	servers := make([]loadbalancer.EndpointServer, 0, len(srvs))
 	for _, s := range srvs {
 		servers = append(servers, newServer(&s))
 	}
@@ -336,7 +331,7 @@ func (v *vulcan) DeleteBackend(ba loadbalancer.Backend) error {
 	return v.Client.DeleteBackend(engine.BackendKey{Id: ba.GetID()})
 }
 
-func (v *vulcan) DeleteServer(ba loadbalancer.Backend, srv loadbalancer.EndPointServer) error {
+func (v *vulcan) DeleteServer(ba loadbalancer.Backend, srv loadbalancer.EndpointServer) error {
 	return v.Client.DeleteServer(
 		engine.ServerKey{BackendKey: engine.BackendKey{Id: ba.GetID()}, Id: srv.GetID()},
 	)
@@ -345,7 +340,7 @@ func (v *vulcan) DeleteServer(ba loadbalancer.Backend, srv loadbalancer.EndPoint
 func (b *backend) GetID() string             { return b.GetId() }
 func (b *backend) GetKey() engine.BackendKey { return engine.BackendKey{Id: b.GetID()} }
 
-func (b *backend) AddServer(srv loadbalancer.EndPointServer) {
+func (b *backend) AddServer(srv loadbalancer.EndpointServer) {
 	if b.servers == nil {
 		b.servers = make([]*server, 0, 1)
 	}

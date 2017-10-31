@@ -1,4 +1,4 @@
-package loadbalancer
+package providers
 
 import (
 	"errors"
@@ -34,10 +34,10 @@ type LoadBalancer interface {
 	GetBackend(string) (Backend, error)
 	UpsertBackend(Backend) error
 	DeleteBackend(Backend) error
-	NewServers(*Resource) ([]Server, error)
-	GetServers(string) ([]Server, error)
-	UpsertServer(Backend, Server) error
-	DeleteServer(Backend, Server) error
+	NewServers(*Resource) ([]EndpointServer, error)
+	GetServers(string) ([]EndpointServer, error)
+	UpsertServer(Backend, EndpointServer) error
+	DeleteServer(Backend, EndpointServer) error
 	NewMiddlewares(*Resource) ([]Middleware, error)
 
 	Kind() string
@@ -55,9 +55,10 @@ type Frontend interface {
 }
 type Backend interface {
 	LoadbalancerObject
-	AddServer(srv Server)
-	GetServers() []EndPointServer
+	AddServer(srv EndpointServer)
+	GetServers() []EndpointServer
 }
+
 type Server interface {
 	LoadbalancerObject
 }
@@ -65,4 +66,4 @@ type Middleware interface {
 	LoadbalancerObject
 }
 
-type ServerMap map[string]Server
+type ServerMap map[string]EndpointServer

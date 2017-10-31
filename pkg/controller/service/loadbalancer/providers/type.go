@@ -1,4 +1,4 @@
-package loadbalancer
+package providers
 
 type Resource struct {
 	*Route
@@ -10,13 +10,13 @@ type Resource struct {
 
 type ResourceList []*Resource
 
-type EndPointServer struct {
+type EndpointServer struct {
 	id, scheme, ip string
 	port           int
 	websocket      bool
 }
 
-type ServerList []*EndPointServer
+type ServerList []*EndpointServer
 
 type Route struct {
 	parts []*routePart

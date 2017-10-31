@@ -19,11 +19,15 @@ func (u *UsableEndpoints) FilterReady(serviceid string) []EndpointAddress {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	repackedSubsets := RepackSubsets(als.Endpoints)
+=======
+	/*repackedSubsets := RepackSubsets(als.Endpoints)
+>>>>>>> origin/master
 
 	if repackedSubsets != nil {
 		return repackedSubsets.ReadyAddress
-	}
+	}*/
 
 	return nil
 }
