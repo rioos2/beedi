@@ -232,7 +232,7 @@ func (s *ServiceController) syncService(key string) error {
 		}
 	case clientv1.ServiceTypeExternalName:
 		glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
-		if err := dns.NewClaimAttacher("", s.loadbalancer, service).Attach(); err != nil {
+		if err := dns.NewClaimAttacher("", s.externalName, service).Attach(); err != nil {
 			return err
 		}
 	default:
