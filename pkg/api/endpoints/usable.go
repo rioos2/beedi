@@ -10,7 +10,7 @@ type UsableEndpoints struct {
 }
 
 func NewUsableEndpoints(clientset string, serviceid string) *UsableEndpoints {
-	return &UsableEndpoints{
+	return &UsableEndpoints {
 		clientset: clientset,
 		serviceid: serviceid,
 	}

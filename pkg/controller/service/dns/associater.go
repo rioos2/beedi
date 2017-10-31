@@ -3,17 +3,19 @@ package dns
 import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
-	clientv1 "k8s.io/api/core/v1"
+	corev1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
+
 )
 
 type associater struct {
 	ch  *claimHandler
-	ips []clientv1.EndpointAddress
+	ips []corev1.EndpointAddress
 }
 
 //Used to claim a loadbalancer frontend or backend.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.id).FilterReady()
+	usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.Id).FilterReady("")
 	if usables == nil {
 		return nil
 	}
@@ -25,15 +27,14 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 }
 
 func (a *associater) ExecClaim() (bool, error) {
-	switch service.Status.Phase {
-	case clientv1.Service.DNSUpdateReady:
+	switch a.ch.service.Status.Phase {
+	case corev1.Service.DNSUpdateReady:
 		dns := a.ch.pr
 
 		for i, backEnd := range a.ips {
-			//rajesh create the record
-			rec := DNSRecord{}
-			if err = dns.AddRecord(rec); err != nil {
-				return nil, err
+			rec := utils.DnsRecord{}
+			if err := dns.AddRecord(rec); err != nil {
+				return false, err
 			}
 		}
 		return true, nil
