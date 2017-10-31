@@ -11,7 +11,6 @@ import (
 
 	"github.com/golang/glog"
 	"github.com/timelinelabs/romulus/loadbalancer"
-	// loadbalancer "pkg/controller/service/loadbalancer/providers"
 	"github.com/timelinelabs/vulcand/api"
 	"github.com/timelinelabs/vulcand/engine"
 	"github.com/timelinelabs/vulcand/plugin"
