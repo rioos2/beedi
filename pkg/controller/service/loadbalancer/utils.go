@@ -29,7 +29,7 @@ func ConvertServiceToResource(string loadbalancerIP, endpoints map[string]InitFu
 	servers = make([]*Server, 0, 1)
 
 	for i, endpoint := range endpoints {
-		server := &EndPointServer{
+		server := &EndpointServer{
 			id:        uuid.NewUUID(),
 			scheme:    endpoint.Scheme(),
 			ip:        endpoint.IP(),
