@@ -1,14 +1,14 @@
 package loadbalancer
 
 import (
-	clientv1 "k8s.io/api/core/v1"
+	corev1 "k8s.io/api/core/v1"
 )
 
 type InitClaimFunc func(c *claimHandler) *LoadBalancerClaimr
 
 type LoadbalancerClaimr interface {
 	ExecClaim() (bool, error)
-	PostExecClaim() string
+	PostExecClaim() corev1.ServicePhase
 }
 
 type ClaimAttacher interface {
@@ -22,7 +22,7 @@ type claimHandler struct {
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewClaimAttacher(provider string, clientset string, service *clientv1.Service) *ClaimAttacher {
+func NewClaimAttacher(provider string, clientset string, service *corev1.Service) *ClaimAttacher {
 	return &claimHandler{
 		clientset: string,
 		service:   service,
@@ -44,7 +44,7 @@ func (c *claimHandler) Attach() error {
 	return nil
 }
 
-func (c *claimHandler) setStatus(status string) error {
+func (c *claimHandler) setStatus(status corev1.ServicePhase) error {
 	toUpdate := c.service
 	//update status in toUpdate
 	//c.clientset.Update()

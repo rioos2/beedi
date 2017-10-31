@@ -3656,13 +3656,17 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
-	ServiceInitialized ServicePhase       = "initialized"
-	ServiceFrontendcreated ServicePhase   = "frontendcreated"
-	ServiceLbupdated ServicePhase         = "lbupdated"
-	ServiceNeedtoupdate ServicePhase      = "needtoupdate"
-	DnsCreated ServicePhase        = "dnscreated"
-	DnsUpdated ServicePhase        = "dnsupdated"
-	DnsRemoved ServicePhase        = "dnsremoved"
+	ServiceInitialized ServicePhase                    = "initialized"
+	ServiceFrontendInitializing ServicePhase           = "frontendinitializing"
+	ServiceFrontendReady ServicePhase   															= "frontendready"
+	ServiceFrontendcreated ServicePhase   													= "frontendcreated"
+	ServiceBackendInitializing ServicePhase   									= "backendinitializing"
+	ServiceNeedToUpdateBackend ServicePhase            = "needtoupdatebackend"
+	ServiceBackendcreated ServicePhase                 = "backendcreated"
+	ServiceNeedtoupdate ServicePhase                   = "needtoupdate"
+	ServiceDnsCreated ServicePhase                     = "dnscreated"
+	ServiceDnsUpdated ServicePhase                     = "dnsupdated"
+	ServiceDnsRemoved ServicePhase                     = "dnsremoved"
 )
 
 type ServiceConditionType string

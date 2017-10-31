@@ -2,39 +2,46 @@ package dns
 
 import (
 	"github.com/golang/glog"
-	clientv1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/api/endpoints"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
+	corev1 "k8s.io/api/core/v1"
+)
+
+const (
+	DefaultTimeToLease int = 86400
 )
 
 type associater struct {
 	ch  *claimHandler
-	ips []clientv1.EndpointAddress
+	ips []corev1.EndpointAddress
 }
 
 //Used to claim a loadbalancer frontend or backend.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	usables := service.NewUsableEndpoints(ch.clientset, ch.service.id).FilterReady()
+	usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.Id).FilterReady("")
 	if usables == nil {
 		return nil
 	}
 
-	return &associater {
+	return &associater{
 		ch:  claim_handler,
 		ips: usables,
 	}
 }
 
 func (a *associater) ExecClaim() (bool, error) {
-	fqdn := a.ch.service.Spec
-	switch service.Status.Phase {
-	case clientv1.Service.ServiceInitialized:
-		dns := a.ch.pr
-
-  	for i, backEnd := range a.ips {
-			//rajesh create the record
-			rec := DNSRecord{}
-			if err = dns.AddRecord(fqdn.names,"","",86400); err != nil {
-        return nil,err
-      }
+	switch a.ch.service.Status.Phase {
+	case corev1.ServiceInitialized:
+		for i, eip := range a.ips {
+			rec := utils.DnsRecord{
+				Fqdn:    a.ch.service.Spec.Names[i],
+				Records: []string{eip.IP},
+				Type:    "AA", //this only works for ipv4
+				TTL:     DefaultTimeToLease,
+			}
+			if err := a.ch.pr.AddRecord(rec); err != nil {
+				return false, err
+			}
 		}
 		return true, nil
 	default:
@@ -44,6 +51,6 @@ func (a *associater) ExecClaim() (bool, error) {
 }
 
 //send the next status
-func (b *associater) PostExecClaim() string {
-	return clientv1.Service.DnsCreated
+func (b *associater) PostExecClaim() corev1.ServicePhase {
+	return corev1.DnsCreated
 }
