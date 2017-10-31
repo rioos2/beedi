@@ -8,16 +8,16 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"net/url"
 
 	"github.com/golang/glog"
-	loadbalancer "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"github.com/timelinelabs/vulcand/api"
 	"github.com/timelinelabs/vulcand/engine"
 	"github.com/timelinelabs/vulcand/plugin"
 	"github.com/timelinelabs/vulcand/plugin/registry"
 	vroute "github.com/vulcand/route"
 	"golang.org/x/net/context"
+
+	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
@@ -41,10 +41,8 @@ const (
 	MaintenanceID = "maintenance"
 )
 
-type URL url.URL
-
 func New(vulcanURL string, reg *plugin.Registry, ctx context.Context) (*vulcan, error) {
-	if _, er := parseURL(vulcanURL); er != nil {
+	if _, er := rioos.Parse(vulcanURL); er != nil {
 		return nil, er
 	}
 
@@ -66,11 +64,11 @@ func (v *vulcan) Status() error {
 	return v.GetStatus()
 }
 
-func (v *vulcan) NewFrontend(rsc *loadbalancer.Resource) (loadbalancer.Frontend, error) {
+func (v *vulcan) NewFrontend(rsc *rioos.Resource) (rioos.Frontend, error) {
 	var (
 		s = engine.HTTPFrontendSettings{
-			PassHostHeader:     loadbalancer.DefaultPassHostHeader,
-			TrustForwardHeader: loadbalancer.DefaultTrustForwardHeaders,
+			PassHostHeader:     rioos.DefaultPassHostHeader,
+			TrustForwardHeader: rioos.DefaultTrustForwardHeaders,
 		}
 		limits = engine.HTTPFrontendLimits{
 			MaxBodyBytes:        int64(1048576),
@@ -84,19 +82,19 @@ func (v *vulcan) NewFrontend(rsc *loadbalancer.Resource) (loadbalancer.Frontend,
 	if rt.host != nil && rt.host.val != "" {
 		s.Hostname = rt.host.val
 	}
-	if val, ok := rsc.GetAnnotation(loadbalancer.PassHostHeaderKey); ok {
+	if val, ok := rsc.GetAnnotation(rioos.PassHostHeaderKey); ok {
 		b, _ := strconv.ParseBool(val)
 		s.PassHostHeader = b
 	}
-	if val, ok := rsc.GetAnnotation(loadbalancer.TrustForwardHeadersKey); ok {
+	if val, ok := rsc.GetAnnotation(rioos.TrustForwardHeadersKey); ok {
 		b, _ := strconv.ParseBool(val)
 		s.TrustForwardHeader = b
 	}
-	if val, ok := rsc.GetAnnotation(loadbalancer.FailoverExpressionKey); ok {
+	if val, ok := rsc.GetAnnotation(rioos.FailoverExpressionKey); ok {
 		s.FailoverPredicate = val
 	}
 
-	if val, ok := rsc.GetAnnotation(loadbalancer.MaxReqSizeKey); ok {
+	if val, ok := rsc.GetAnnotation(rioos.MaxReqSizeKey); ok {
 		if q, er := resource.ParseQuantity(val); er == nil {
 			limits.MaxBodyBytes = q.Value()
 			limits.MaxMemBodyBytes = q.Value()
@@ -104,7 +102,7 @@ func (v *vulcan) NewFrontend(rsc *loadbalancer.Resource) (loadbalancer.Frontend,
 			glog.Warningf("Failed to parse request limits: %v", er)
 		}
 	}
-	if val, ok := rsc.GetAnnotation(loadbalancer.MaxRespSizeKey); ok {
+	if val, ok := rsc.GetAnnotation(rioos.MaxRespSizeKey); ok {
 		if q, er := resource.ParseQuantity(val); er == nil {
 			limits.MaxRespBodyBytes = q.Value()
 			limits.MaxRespMemBodyBytes = q.Value()
@@ -114,7 +112,7 @@ func (v *vulcan) NewFrontend(rsc *loadbalancer.Resource) (loadbalancer.Frontend,
 	}
 	s.Limits = limits
 
-	if val, ok := rsc.GetAnnotation(loadbalancer.FrontendSettingsKey); ok {
+	if val, ok := rsc.GetAnnotation(rioos.FrontendSettingsKey); ok {
 		if er := json.Unmarshal([]byte(val), &s); er != nil {
 			glog.Warningf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
 		}
@@ -127,7 +125,7 @@ func (v *vulcan) NewFrontend(rsc *loadbalancer.Resource) (loadbalancer.Frontend,
 	return newFrontend(f), nil
 }
 
-func (v *vulcan) NewBackend(rsc *loadbalancer.Resource) (loadbalancer.Backend, error) {
+func (v *vulcan) NewBackend(rsc *rioos.Resource) (rioos.Backend, error) {
 	s := engine.HTTPBackendSettings{
 		Timeouts:  engine.HTTPBackendTimeouts{},
 		KeepAlive: engine.HTTPBackendKeepAlive{},
@@ -151,7 +149,7 @@ func (v *vulcan) NewBackend(rsc *loadbalancer.Resource) (loadbalancer.Backend, e
 			s.KeepAlive.MaxIdleConnsPerHost = i
 		}
 	}
-	if val, ok := rsc.GetAnnotation(loadbalancer.BackendSettingsKey); ok {
+	if val, ok := rsc.GetAnnotation(rioos.BackendSettingsKey); ok {
 		if er := json.Unmarshal([]byte(val), &s); er != nil {
 			glog.Warningf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
 		}
@@ -167,8 +165,8 @@ func (v *vulcan) NewBackend(rsc *loadbalancer.Resource) (loadbalancer.Backend, e
 	return newBackend(b), nil
 }
 
-func (v *vulcan) NewServers(rsc *loadbalancer.Resource) ([]loadbalancer.EndpointServer, error) {
-	list := make([]loadbalancer.EndpointServer, 0, 1)
+func (v *vulcan) NewServers(rsc *rioos.Resource) ([]rioos.Server, error) {
+	list := make([]rioos.Server, 0, 1)
 	for _, server := range rsc.Servers() {
 		s, er := engine.NewServer(server.ID(), server.URL().String())
 		if er != nil {
@@ -179,8 +177,8 @@ func (v *vulcan) NewServers(rsc *loadbalancer.Resource) ([]loadbalancer.Endpoint
 	return list, nil
 }
 
-func (v *vulcan) NewMiddlewares(rsc *loadbalancer.Resource) ([]loadbalancer.Middleware, error) {
-	mids := make([]loadbalancer.Middleware, 0, 1)
+func (v *vulcan) NewMiddlewares(rsc *rioos.Resource) ([]rioos.Middleware, error) {
+	mids := make([]rioos.Middleware, 0, 1)
 	for key, def := range DefaultMiddleware {
 		if val, ok := rsc.GetAnnotation(key); ok && len(val) > 0 {
 			switch key {
@@ -214,7 +212,7 @@ func (v *vulcan) NewMiddlewares(rsc *loadbalancer.Resource) ([]loadbalancer.Midd
 			m, er := engine.MiddlewareFromJSON([]byte(def), v.Registry.GetSpec, key)
 			if er != nil {
 				glog.Warningf("Failed to parse Middleware %s: %v", key, er)
-				glog.Infof("%q", def)
+				glog.Fatalf("%q", def)
 				continue
 			}
 			mids = append(mids, newMiddleware(m))
@@ -238,10 +236,10 @@ func (v *vulcan) NewMiddlewares(rsc *loadbalancer.Resource) ([]loadbalancer.Midd
 	return mids, nil
 }
 
-func (v *vulcan) UpsertFrontend(fr loadbalancer.Frontend) error {
+func (v *vulcan) UpsertFrontend(fr rioos.Frontend) error {
 	f, ok := fr.(*frontend)
 	if !ok {
-		return loadbalancer.ErrUnexpectedFrontendType
+		return rioos.ErrUnexpectedFrontendType
 	}
 	if er := v.Client.UpsertFrontend(f.Frontend, 0); er != nil {
 		return er
@@ -254,39 +252,39 @@ func (v *vulcan) UpsertFrontend(fr loadbalancer.Frontend) error {
 	return nil
 }
 
-func (v *vulcan) UpsertBackend(ba loadbalancer.Backend) error {
+func (v *vulcan) UpsertBackend(ba rioos.Backend) error {
 	b, ok := ba.(*backend)
 	if !ok {
-		return loadbalancer.ErrUnexpectedBackendType
+		return rioos.ErrUnexpectedBackendType
 	}
 	if er := v.Client.UpsertBackend(b.Backend); er != nil {
 		return er
 	}
 
-	extra := make(map[string]loadbalancer.EndpointServer)
+	extra := make(map[string]rioos.Server)
 	ss, _ := v.Client.GetServers(engine.BackendKey{Id: b.GetID()})
 	for i := range ss {
 		extra[ss[i].GetId()] = &server{ss[i]}
 	}
 	for _, srv := range b.servers {
-		glog.Infof("Upserting %v", srv)
+		glog.Info("Upserting %v", srv)
 		if er := v.UpsertServer(b, srv); er != nil {
 			return er
 		}
 		delete(extra, srv.GetID())
 	}
 	for _, srv := range extra {
-		glog.Infof("Removing %v", srv)
+		glog.Info("Removing %v", srv)
 		v.DeleteServer(b, srv)
 	}
 	return nil
 }
 
-func (v *vulcan) UpsertServer(backend loadbalancer.Backend, srv loadbalancer.EndpointServer) error {
+func (v *vulcan) UpsertServer(backend rioos.Backend, srv rioos.Server) error {
 	return v.Client.UpsertServer(engine.BackendKey{Id: backend.GetID()}, srv.(*server).Server, 0)
 }
 
-func (v *vulcan) GetFrontend(frontendID string) (loadbalancer.Frontend, error) {
+func (v *vulcan) GetFrontend(frontendID string) (rioos.Frontend, error) {
 	f, er := v.Client.GetFrontend(engine.FrontendKey{Id: frontendID})
 	if er != nil {
 		return nil, er
@@ -295,46 +293,38 @@ func (v *vulcan) GetFrontend(frontendID string) (loadbalancer.Frontend, error) {
 	return newFrontend(f), nil
 }
 
-func (v *vulcan) GetBackend(backendID string) (loadbalancer.Backend, error) {
-	glog.Infof("Lookup Backend: %q", backendID)
+func (v *vulcan) GetBackend(backendID string) (rioos.Backend, error) {
+	glog.Fatalf("Lookup Backend: %q", backendID)
 	b, er := v.Client.GetBackend(engine.BackendKey{Id: backendID})
 	if er != nil {
-		glog.Infof("Lookup failed: %v", er)
+		glog.Fatalf("Lookup failed: %v", er)
 		return nil, er
 	}
 	return newBackend(b), nil
 }
 
-func (v *vulcan) GetServers(backendID string) ([]loadbalancer.EndpointServer, error) {
+func (v *vulcan) GetServers(backendID string) ([]rioos.Server, error) {
 	srvs, er := v.Client.GetServers(engine.BackendKey{Id: backendID})
 	if er != nil {
-		return []loadbalancer.EndpointServer{}, er
+		return []rioos.Server{}, er
 	}
 
-	servers := make([]loadbalancer.EndpointServer, 0, len(srvs))
+	servers := make([]rioos.Server, 0, len(srvs))
 	for _, s := range srvs {
 		servers = append(servers, newServer(&s))
 	}
 	return servers, nil
 }
 
-func parseURL(raw string) (*URL, error) {
-	u, er := url.Parse(raw)
-	if er != nil {
-		return nil, er
-	}
-	return (*URL)(u), nil
-}
-
-func (v *vulcan) DeleteFrontend(fr loadbalancer.Frontend) error {
+func (v *vulcan) DeleteFrontend(fr rioos.Frontend) error {
 	return v.Client.DeleteFrontend(engine.FrontendKey{Id: fr.GetID()})
 }
 
-func (v *vulcan) DeleteBackend(ba loadbalancer.Backend) error {
+func (v *vulcan) DeleteBackend(ba rioos.Backend) error {
 	return v.Client.DeleteBackend(engine.BackendKey{Id: ba.GetID()})
 }
 
-func (v *vulcan) DeleteServer(ba loadbalancer.Backend, srv loadbalancer.EndpointServer) error {
+func (v *vulcan) DeleteServer(ba rioos.Backend, srv rioos.Server) error {
 	return v.Client.DeleteServer(
 		engine.ServerKey{BackendKey: engine.BackendKey{Id: ba.GetID()}, Id: srv.GetID()},
 	)
@@ -343,7 +333,7 @@ func (v *vulcan) DeleteServer(ba loadbalancer.Backend, srv loadbalancer.Endpoint
 func (b *backend) GetID() string             { return b.GetId() }
 func (b *backend) GetKey() engine.BackendKey { return engine.BackendKey{Id: b.GetID()} }
 
-func (b *backend) AddServer(srv loadbalancer.EndpointServer) {
+func (b *backend) AddServer(srv rioos.Server) {
 	if b.servers == nil {
 		b.servers = make([]*server, 0, 1)
 	}
@@ -352,7 +342,7 @@ func (b *backend) AddServer(srv loadbalancer.EndpointServer) {
 
 func (f *frontend) GetID() string { return f.GetId() }
 
-func (f *frontend) AddMiddleware(mid loadbalancer.Middleware) {
+func (f *frontend) AddMiddleware(mid rioos.Middleware) {
 	if f.middlewares == nil {
 		f.middlewares = make([]*middleware, 0, 1)
 	}
