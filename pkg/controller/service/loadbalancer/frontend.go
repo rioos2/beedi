@@ -19,7 +19,7 @@ func NewFrontEnd(claim_handler *claimHandler) *LoadBalancerClaim {
 }
 
 func (b *frontend) ExecClaim() (String, error) {
-	switch service.Status.Phase {
+	switch b.ch.service.Status.Phase {
 	case clientv1.Service.LoadBalancerReady:
 		if  frontEnd, err := b.ch.lb.NewFrontend(util.ConvertServiceToResource(b.ch.service)); err != nil {
 			return nil, err

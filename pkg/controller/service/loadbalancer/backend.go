@@ -29,7 +29,7 @@ func NewBackEnd(claim_handler *claimHandler) *LoadBalancerClaim {
 
 func (b *backend) ExecClaim() (bool, error) {
 	//Rathish. Will the Phase get updated or Conditions ?
-	switch service.Status.Phase {
+	switch b.ch.service.Status.Phase {
 	case clientv1.Server.LoadbalanceBackEndUp:
 		if backEnd, err := b.ch.lb.NewBackEnd(util.ConvertServiceToResource(b.ch.service)); err != nil {
 			return nil, err
