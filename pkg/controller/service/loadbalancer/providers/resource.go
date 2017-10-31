@@ -9,11 +9,6 @@ import (
 	"strings"
 	"net/url"
 
-	"k8s.io/kubernetes/pkg/api"
-	"k8s.io/kubernetes/pkg/api/endpoints"
-	"k8s.io/kubernetes/pkg/apis/extensions"
-	"k8s.io/kubernetes/pkg/client/unversioned"
-
 	"github.com/golang/glog"
 )
 
