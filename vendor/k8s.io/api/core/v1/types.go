@@ -3660,6 +3660,9 @@ const (
 	ServiceFrontendcreated ServicePhase   = "frontendcreated"
 	ServiceLbupdated ServicePhase         = "lbupdated"
 	ServiceNeedtoupdate ServicePhase      = "needtoupdate"
+	ServiceDnsCreated ServicePhase        = "dnscreated"
+	ServiceDnsUpdated ServicePhase        = "dnsupdated"
+	ServiceDnsRemoved ServicePhase        = "dnsremoved"
 )
 
 type ServiceConditionType string
