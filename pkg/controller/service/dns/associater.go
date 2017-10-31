@@ -45,5 +45,5 @@ func (a *associater) ExecClaim() (bool, error) {
 
 //send the next status
 func (b *associater) PostExecClaim() string {
-	return corev1.Service.DNSUpdated
+	return clientv1.Service.DnsCreated
 }
