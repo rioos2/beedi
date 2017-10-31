@@ -5,7 +5,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 )
 
-type InitClaimFunc func(c *claimHandler) *DNSClaimr
+type InitClaimFunc func(c *claimHandler) DNSClaimr
 
 type DNSClaimr interface {
 	ExecClaim() (bool, error)
@@ -41,7 +41,7 @@ func (c *claimHandler) Attach() error {
 			return err
 		}
 		if ok {
-			c.setStatus(cl.PostExecClaim)
+			c.setStatus(cl.PostExecClaim())
 		}
 	}
 	return nil
@@ -51,6 +51,7 @@ func (c *claimHandler) setStatus(status string) error {
 	toUpdate := c.service
 	//update status in toUpdate
 	//c.clientset.Update()
+	return nil
 }
 
 // newClaimInitializers is a public map of named dns claim groups
@@ -61,5 +62,5 @@ func newClaimInitializers() map[string]InitClaimFunc {
 }
 
 func loadClaimForAssociater(c *claimHandler) DNSClaimr {
-	dns.NewAssociaterClaim(c)
+	return NewAssociaterClaim(c)
 }
