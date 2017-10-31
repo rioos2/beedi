@@ -7,7 +7,7 @@ import (
 
 type associater struct {
 	ch  *claimHandler
-	ips []api.EndpointAddress
+	ips []clientv1.EndpointAddress
 }
 
 //Used to claim a loadbalancer frontend or backend.
@@ -43,6 +43,6 @@ func (a *associater) ExecClaim() (bool, error) {
 }
 
 //send the next status
-func (b *bacnkend) PostExecClaim() string {
+func (b *backend) PostExecClaim() string {
 	return corev1.Service.DNSUpdated
 }
