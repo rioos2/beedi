@@ -17,23 +17,24 @@ type ClaimAttacher interface {
 }
 
 type claimHandler struct {
-	client  string
+	clientset  string
 	service *clientv1.Service
 	pr      providers.Provider
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewClaimAttacher(provider string, clientset string, service *clientv1.Service) *ClaimAttacher {
+func NewClaimAttacher(provider string, clientset string, service *clientv1.Service) ClaimAttacher {
+  provider, _ := providers.GetProvider(provider, "root_domain_name")
 	return &claimHandler{
 		clientset: string,
 		service:   service,
-		pr:        providers.GetProvider(provider, "root_domain_name"),
+		pr:        provider,
 	}
 }
 
 func (c *claimHandler) Attach() error {
 	var err Error
-	for i, runclaim := range newClaimInitializers(c) {
+	for i, runclaim := range newClaimInitializers() {
 		cl := runclaim(c)
 
 		ok, err = cl.ExecClaim()
