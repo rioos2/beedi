@@ -7,11 +7,11 @@ import (
 
 type associater struct {
 	ch  *claimHandler
-	ips []api.EndpointAddress
+	ips []clientv1.EndpointAddress
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewAssociaterClaim(claim_handler *claimHandler) *DNSClaimr {
+func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 	usables := service.NewUsableEndpoints(ch.clientset, ch.service.id).FilterReady()
 	if usables == nil {
 		return nil
@@ -43,6 +43,6 @@ func (a *associater) ExecClaim() (bool, error) {
 }
 
 //send the next status
-func (b *bacnkend) PostExecClaim() string {
+func (b *associater) PostExecClaim() string {
 	return corev1.Service.DNSUpdated
 }
