@@ -17,7 +17,7 @@ type ClaimAttacher interface {
 }
 
 type claimHandler struct {
-	clientset  string
+	clientset  clientset.Interface
 	service *corev1.Service
 	pr      providers.Provider
 }

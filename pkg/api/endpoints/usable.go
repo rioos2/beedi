@@ -5,11 +5,11 @@ import (
 )
 
 type UsableEndpoints struct {
-	clientset string
+	clientset clientset.Interface
 	serviceid string
 }
 
-func NewUsableEndpoints(clientset string, serviceid string) *UsableEndpoints {
+func NewUsableEndpoints(clientset clientset.Interface, serviceid string) *UsableEndpoints {
 	return &UsableEndpoints {
 		clientset: clientset,
 		serviceid: serviceid,
@@ -17,8 +17,8 @@ func NewUsableEndpoints(clientset string, serviceid string) *UsableEndpoints {
 }
 
 //default filter by READY enum
-func (u *UsableEndpoints) FilterReady(serviceid string) []clientv1.EndpointAddress {
-	/*als, err := u.clientset.Client.CoreV1().Assemblys().GetServices(serviceid)
+func (u *UsableEndpoints) FilterReady() []clientv1.EndpointAddress {
+	als, err := u.clientset.CoreV1().Assemblys().GetServices(serviceid)
 	if err != nil {
 		return nil, err
 	}
@@ -27,7 +27,7 @@ func (u *UsableEndpoints) FilterReady(serviceid string) []clientv1.EndpointAddre
 
 	if repackedSubsets != nil {
 		return repackedSubsets.ReadyAddress
-	}*/
+	}
 
 	return nil
 }

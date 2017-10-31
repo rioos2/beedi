@@ -21,6 +21,7 @@ func init() {
 
 func (d *PdnsProvider) Init(rootDomainName string) error {
 	var url, apiKey string
+// loading from config file.
 	if url = os.Getenv("POWERDNS_URL"); len(url) == 0 {
 		return fmt.Errorf("POWERDNS_URL is not set")
 	}

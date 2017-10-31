@@ -18,7 +18,7 @@ type associater struct {
 
 //Used to claim a loadbalancer frontend or backend.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.Id).FilterReady("")
+	usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.Id).FilterReady()
 	if usables == nil {
 		return nil
 	}
@@ -52,5 +52,5 @@ func (a *associater) ExecClaim() (bool, error) {
 
 //send the next status
 func (b *associater) PostExecClaim() corev1.ServicePhase {
-	return corev1.DnsCreated
+	return corev1.ServiceDnsCreated
 }

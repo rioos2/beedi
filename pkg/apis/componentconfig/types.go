@@ -720,7 +720,7 @@ type RioControllerManagerConfiguration struct {
 	// Dns provider is the provider for External name.
 	DnsProvider string
 	// External name endpoint.
-	DnsProviderServer string
+	DnsEndpoint string
 	// cloudConfigFile is the path to the cloud provider configuration file.
 	CloudConfigFile string
 	// concurrentEndpointSyncs is the number of endpoint syncing operations
