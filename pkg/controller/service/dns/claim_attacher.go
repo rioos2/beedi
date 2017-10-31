@@ -13,7 +13,7 @@ type DNSClaimr interface {
 }
 
 type ClaimAttacher interface {
-	Attach()
+	Attach() error
 }
 
 type claimHandler struct {
@@ -24,20 +24,19 @@ type claimHandler struct {
 
 //Used to claim a loadbalancer frontend or backend.
 func NewClaimAttacher(provider string, clientset string, service *clientv1.Service) ClaimAttacher {
-  provider, _ := providers.GetProvider(provider, "root_domain_name")
+  loadedDNS, _ := providers.GetProvider(provider, "root_domain_name")
 	return &claimHandler{
-		clientset: string,
+		clientset: "testing",
 		service:   service,
-		pr:        provider,
+		pr:        loadedDNS,
 	}
 }
 
 func (c *claimHandler) Attach() error {
-	var err Error
 	for i, runclaim := range newClaimInitializers() {
 		cl := runclaim(c)
 
-		ok, err = cl.ExecClaim()
+		ok, err := cl.ExecClaim()
 		if err != nil {
 			return err
 		}
@@ -61,6 +60,6 @@ func newClaimInitializers() map[string]InitClaimFunc {
 	return claims
 }
 
-func loadClaimForAssociater(c *claimHandler) *DNSClaimr {
+func loadClaimForAssociater(c *claimHandler) DNSClaimr {
 	dns.NewAssociaterClaim(c)
 }
