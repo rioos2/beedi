@@ -2,7 +2,7 @@ package loadbalancer
 
 import (
 	"errors"
-)
+	)
 
 var (
 	ErrUnexpectedFrontendType = errors.New("Frontend is of unexpected type")
