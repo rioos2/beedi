@@ -354,6 +354,11 @@ func Parse(raw string) (*URL, error) {
 	return (*URL)(u), nil
 }
 
+// String returns the string representation
+func (u *URL) String() string {
+	return (*url.URL)(u).String()
+}
+
 func (s *EndpointServer) ID() string        { return s.id }
 func (s *EndpointServer) IsWebsocket() bool { return s.websocket }
 
