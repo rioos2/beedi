@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"net/url"
 
 	"github.com/golang/glog"
 	loadbalancer "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
@@ -39,6 +40,8 @@ const (
 	AuthID        = "auth"
 	MaintenanceID = "maintenance"
 )
+
+type URL url.URL
 
 type vulcan struct {
 	api.Client
