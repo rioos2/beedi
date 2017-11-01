@@ -46,16 +46,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
-	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer"
-	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
 	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
-	"github.com/golang/glog"
-	"github.com/prometheus/client_golang/prometheus"
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	// "golang.org/x/net/context"
 )
 
@@ -241,9 +234,9 @@ type ControllerContext struct {
 
 	//LoadBalancer is the loadbalancer name
 	// LoadBalancer *clientv1.LoadBalancerDetails
-	LoadBalancer loadbalancer.LoadBalancer
+	LoadBalancer string
 
-	ExternalName providers.Provider
+	ExternalName string
 	// Stop is the stop channel
 	Stop <-chan struct{}
 }
@@ -447,11 +440,8 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 		// Initialize the cloud provider with a reference to the clientBuilder
 		cloud.Initialize(rootClientBuilder)
 	}
-	// loadbalancer, err := getLoadBalanceDetails(s)
-	loadbalancer, err := s.LoadBalanceProvider
-	if err != nil {
-		return ControllerContext{}, fmt.Errorf("loadbalancer provider could not be initialized: %v", err)
-	}
+
+	loadbalancer := s.LoadBalanceProvider
 
 	ctx := ControllerContext{
 		ClientBuilder:      clientBuilder,
