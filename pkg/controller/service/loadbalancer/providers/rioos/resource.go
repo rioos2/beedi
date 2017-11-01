@@ -1,4 +1,4 @@
-package providers
+package rioos
 
 import (
 	"fmt"
@@ -83,7 +83,7 @@ func NewResource(id, namespace string, anno annotations) *Resource {
 		id:          id,
 		Route:       NewRoute(id, an),
 		annotations: an,
-		servers:     make([]*EndpointServer, 0, 1),
+		servers:     make([]*Server, 0, 1),
 		websocket:   websocket,
 	}
 }
@@ -294,10 +294,10 @@ func routePartsFromIngress(rt *Route, ing *extensions.Ingress, name string, port
 
 func (r *Resource) AddServer(id, scheme, ip string, port int) {
 	if r.servers == nil {
-		r.servers = make([]*EndpointServer, 0, 1)
+		r.servers = make([]*Server, 0, 1)
 	}
 
-	server := &EndpointServer{
+	server := &Server{
 		id:        id,
 		scheme:    scheme,
 		ip:        ip,
@@ -338,7 +338,7 @@ func (r *Resource) NoServers() bool {
 	return r.servers == nil || len(r.servers) < 1
 }
 
-func (s *EndpointServer) URL() *URL {
+func (s *Server) URL() *URL {
 	ur, er := Parse(fmt.Sprintf("%s://%s:%d", s.scheme, s.ip, s.port))
 	if er != nil {
 		glog.Warningf("Failed to create URL for Server(%s): %v", s.id, er)
@@ -359,8 +359,8 @@ func (u *URL) String() string {
 	return (*url.URL)(u).String()
 }
 
-func (s *EndpointServer) ID() string        { return s.id }
-func (s *EndpointServer) IsWebsocket() bool { return s.websocket }
+func (s *Server) ID() string        { return s.id }
+func (s *Server) IsWebsocket() bool { return s.websocket }
 
 func (r *Route) Empty() bool {
 	return r.parts == nil || len(r.parts) < 1
