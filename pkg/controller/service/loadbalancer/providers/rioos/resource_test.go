@@ -1,4 +1,4 @@
-package providers
+package rioos
 
 import (
 	"os"
