@@ -26,7 +26,18 @@ type EndpointsSubsetPorted struct {
 }
 
 type EndpointsFlattener interface {
+	Ready() EndpointsAddressGroups
+	Unready() EndpointsAddressGroups
+	//flattens a ready group.
 	Flatten() addressSet
+}
+
+func (ep *EndpointsSubsetPorted) Ready() EndpointsAddressGroups {
+	return ep.ready
+}
+
+func (ep *EndpointsSubsetPorted) Unready() EndpointsAddressGroups {
+	return ep.unready
 }
 
 //flattens to a ready map of (groupname -> map(port, []endpointaddress)) to

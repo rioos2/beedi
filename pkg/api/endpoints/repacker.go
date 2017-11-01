@@ -20,7 +20,7 @@ func NewRepackEndpoints(clientset clientset.Interface) *RepackEndpoints {
 	}
 }
 
-func (r *repackEndpoints) Repack(id string, prefix []string) (EndpointsAddressGroups, error) {
+func (r *repackEndpoints) Repack(id string, prefix []string) (EndpointsFlattener, error) {
 	assembly, err := r.clientset.CoreV1().Assemblys().GetServices(id)
 	if err != nil {
 		return nil, err
