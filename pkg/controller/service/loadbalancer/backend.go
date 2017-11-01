@@ -38,15 +38,6 @@ func (b *backend) ExecClaim() (bool, error) {
 			return false, err
 		}
 
-		// for i, backEndIp := range b.ips {
-		// 	server := rioos.Server{
-		// 		ip: backEndIp.IP,
-		// 		port: 8080,
-		// 		websocket: false,
-		// 	}
-		// 	if err = b.ch.lb.UpsertServer(backEnd, server); err != nil {
-		// 	}
-		// }
 		return true, nil
 	default:
 		glog.Infof("Skip backend attach claim")

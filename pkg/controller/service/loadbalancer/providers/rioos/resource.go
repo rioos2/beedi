@@ -2,11 +2,11 @@ package rioos
 
 import (
 	"fmt"
+	"net/url"
 	"path"
 	"regexp"
 	"strconv"
 	"strings"
-	"net/url"
 
 	"github.com/golang/glog"
 )
@@ -138,9 +138,10 @@ func NewRioRoute(ip string) *Route {
 	var (
 		rt = &Route{parts: make([]*routePart, 0, 1)}
 	)
-	 rt.AddHost(ip);
+	rt.AddHost(ip)
 	return rt
 }
+
 /*func resourcesFromService(store *Cache, client SuperClient, svc *api.Service) ResourceList {
 	var (
 		list ResourceList = make([]*Resource, 0, 1)
