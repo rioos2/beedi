@@ -13,35 +13,39 @@ const (
 )
 
 type associater struct {
-	ch  *claimHandler
-	ips []corev1.EndpointAddress
+	ch            *claimHandler
+	groupAddrsMap []corev1.EndpointAddress
 }
 
 //Used to claim a loadbalancer frontend or backend.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.Id).FilterReady()
-	if usables == nil {
+	repack := endpoints.NewRepackager(claim_handler.clientset).Repack(claim_handler.service.Id)
+	if repack == nil {
 		return nil
 	}
 
 	return &associater{
-		ch:  claim_handler,
-		ips: usables,
+		ch:            claim_handler,
+		groupAddrsMap: repack,
 	}
 }
 
 func (a *associater) ExecClaim() (bool, error) {
 	switch a.ch.service.Status.Phase {
 	case corev1.ServiceInitialized:
-		for _, eip := range a.ips {
-			rec := utils.DnsRecord{
-				Fqdn:    a.ch.service.Spec.Names[eip.IP],
-				Records: []string{eip.IP},
-				Type:    "A", //this only works for ipv4
-				TTL:     DefaultTimeToLease,
-			}
-			if err := a.ch.pr.AddRecord(rec); err != nil {
-				return false, err
+		for k, v := range a.groupAddrsMap {
+			// k private_ipv4 ...
+			// v map[corev1.EndpointPort][]corev1.EndpointAddress
+			for port, addresses := range v {
+				rec := utils.DnsRecord{
+					Fqdn:    a.ch.service.Spec.Names[eip.IP],
+					Records: []string{eip.IP},
+					Type:    "A", //this only works for ipv4
+					TTL:     DefaultTimeToLease,
+				}
+				if err := a.ch.pr.AddRecord(rec); err != nil {
+					return false, err
+				}
 			}
 		}
 		return true, nil
