@@ -4,7 +4,6 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
 	clientv1 "k8s.io/api/core/v1"
-	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
 )
 
 type backend struct {
@@ -31,7 +30,7 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 func (b *backend) ExecClaim() (bool, error) {
 	switch b.ch.service.Status.Phase {
 	case clientv1.ServiceNeedToUpdateBackend:
-		backEnd, err := b.ch.lb.NewBackend(ConvertServiceToResource(b.ch.service));
+		backEnd, err := b.ch.lb.NewBackend(ConvertServiceToResource(b.ch.service.Spec.LoadBalancerIP));
 		if err != nil {
 			return false, err
 		}
@@ -39,15 +38,6 @@ func (b *backend) ExecClaim() (bool, error) {
 			return false, err
 		}
 
-		for i, backEndIp := range b.ips {
-			server := rioos.Server{
-				ip: backEndIp.IP,
-				port: 8080,
-				websocket: false,
-			}
-			if err = b.ch.lb.UpsertServer(backEnd, server); err != nil {
-			}
-		}
 		return true, nil
 	default:
 		glog.Infof("Skip backend attach claim")
