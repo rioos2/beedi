@@ -8,10 +8,12 @@ package loadbalancer
 import (
 	// corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
+	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"k8s.io/apimachinery/pkg/util/uuid"
 )
 
-func LoadProvider(provider string,loadBalancerIP string) (*LoadBalancer, err) {
+func LoadProvider(provider string,loadBalancerIP string) (*providers.LoadBalancer, err) {
 	switch provider {
 	default:
 		return nil, fmt.Errorf("Un supported load balancer [%s], try vulcand", provider)
@@ -22,14 +24,14 @@ func LoadProvider(provider string,loadBalancerIP string) (*LoadBalancer, err) {
 }
 
 //Converts a servicecontext to a loadbalancer Resource
-func ConvertServiceToResource(loadbalancerIP string, endpoints map[string]InitFunc) *Resource {
-	rt = &Route{parts: make([]*routePart, 0, 1)}
+func ConvertServiceToResource(loadbalancerIP string, endpoints map[string]InitFunc) *rioos.Resource {
+	rt = &rioos.Route{parts: make([]*routePart, 0, 1)}
 	rt.Add(&routePart{kind: "host", value: loadbalancerIP})
 
-	servers = make([]*Server, 0, 1)
+	servers = make([]*rioos.Server, 0, 1)
 
 	for i, endpoint := range endpoints {
-		server := &Server{
+		server := &rioos.Server{
 			id:        uuid.NewUUID(),
 			scheme:    endpoint.Scheme(),
 			ip:        endpoint.IP(),
@@ -38,7 +40,7 @@ func ConvertServiceToResource(loadbalancerIP string, endpoints map[string]InitFu
 		}
 		servers = append(servers, server)
 	}
-	return &Resource{
+	return &rioos.Resource{
 		Route:     rt,
 		servers:   serverList,
 		websocket: false,
