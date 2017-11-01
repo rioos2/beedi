@@ -224,7 +224,7 @@ func (acc *DeploymentController) makeAssemblyFromAssemblyFactory(assemblyFactory
 		Name:     assemblyFactory.Name,
 		ParentId: assemblyFactory.Id,
 		Urls:     map[string]string{"console": ""},
-		IPs:      map[string][]string{"pri": []string{}},
+	// Add Endpoint Entry here.
 		Volumes:  []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
 		Status: &clientv1.AssemblyStatus{
 			Conditions: []clientv1.AssemblyCondition{},

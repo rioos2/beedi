@@ -2,6 +2,7 @@ package endpoints
 
 import (
 	clientv1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
 type UsableEndpoints struct {
@@ -18,7 +19,7 @@ func NewUsableEndpoints(clientset clientset.Interface, serviceid string) *Usable
 
 //default filter by READY enum
 func (u *UsableEndpoints) FilterReady() []clientv1.EndpointAddress {
-	als, err := u.clientset.CoreV1().Assemblys().GetServices(serviceid)
+	als, err := u.clientset.CoreV1().Assemblys().GetServices(u.serviceid)
 	if err != nil {
 		return nil, err
 	}
@@ -26,7 +27,7 @@ func (u *UsableEndpoints) FilterReady() []clientv1.EndpointAddress {
 	repackedSubsets := RepackSubsets(als.Endpoints)
 
 	if repackedSubsets != nil {
-		return repackedSubsets.ReadyAddress
+		return repackedSubsets.Addresses
 	}
 
 	return nil

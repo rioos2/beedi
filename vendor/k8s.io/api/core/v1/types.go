@@ -312,7 +312,7 @@ type Endpoints struct {
 	// subsets for the different ports. No address will appear in both Addresses and
 	// NotReadyAddresses in the same subset.
 	// Sets of addresses and ports that comprise a service.
-	Subsets   Subset `json:"subsets"`
+	Subsets EndpointSubset `json:"subsets"`
 }
 
 type EndpointAddress struct {

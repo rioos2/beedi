@@ -61,7 +61,7 @@ func (d *PdnsProvider) parseName(record utils.DnsRecord) string {
 }
 
 func (d *PdnsProvider) AddRecord(record utils.DnsRecord) error {
-	glog.Debugf("Called AddRecord with: %v\n", record)
+	glog.V(4).Infof("Called AddRecord with: %v\n", record)
 	name := d.parseName(record)
 	err := d.client.AddRecord(name, record.Type, record.TTL, record.Records)
 	if err != nil {
@@ -80,7 +80,7 @@ func (d *PdnsProvider) findRecords(record utils.DnsRecord) ([]powerdns.Record, e
 
 	name := d.parseName(record)
 	// utils.DnsRecord.Fqdn has a trailing. | powerdns.Record.Name doesn't
-	glog.Debugf("Parsed Name is %s\n", name)
+	glog.V(4).Infof("Parsed Name is %s\n", name)
 	for _, rec := range resp {
 		if rec.Name == name && rec.Type == record.Type {
 			records = append(records, rec)
@@ -91,7 +91,7 @@ func (d *PdnsProvider) findRecords(record utils.DnsRecord) ([]powerdns.Record, e
 }
 
 func (d *PdnsProvider) UpdateRecord(record utils.DnsRecord) error {
-	glog.Debugf("Called UpdateRecord with: %v\n", record)
+	glog.V(4).Infof("Called UpdateRecord with: %v\n", record)
 
 	err := d.RemoveRecord(record)
 	if err != nil {
@@ -103,7 +103,7 @@ func (d *PdnsProvider) UpdateRecord(record utils.DnsRecord) error {
 
 // RemoveRecord ... Might be able to do this with out the for loop
 func (d *PdnsProvider) RemoveRecord(record utils.DnsRecord) error {
-	glog.Debugf("Called RemoveRecord with: %v\n", record)
+	glog.V(4).Infof("Called RemoveRecord with: %v\n", record)
 
 	records, err := d.findRecords(record)
 	if err != nil {
@@ -122,7 +122,7 @@ func (d *PdnsProvider) RemoveRecord(record utils.DnsRecord) error {
 }
 
 func (d *PdnsProvider) GetRecords() ([]utils.DnsRecord, error) {
-	glog.Debug("Called GetRecords")
+	glog.V(4).Info("Called GetRecords")
 	var records []utils.DnsRecord
 
 	pdnsRecords, err := d.client.GetRecords()
@@ -131,7 +131,7 @@ func (d *PdnsProvider) GetRecords() ([]utils.DnsRecord, error) {
 	}
 
 	for _, rec := range pdnsRecords {
-		glog.Debugf("%v\n", rec)
+		glog.V(4).Infof("%v\n", rec)
 		if rec.Disabled == true {
 			continue
 		}
