@@ -5,24 +5,12 @@ Copyright 2017 The RioOS Authors.
 package endpoints
 
 import (
-	"bytes"
-	"crypto/md5"
-	"encoding/hex"
-	"hash"
-	"sort"
-
-	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	corev1 "k8s.io/api/core/v1"
 )
 
-type addrReady struct {
-	addr  *corev1.EndpointAddress
-	ready bool
-}
-
 type addressSet map[corev1.EndpointPort][]corev1.EndpointAddress
 
-//This is a map of  ready address group names, with thier ports/addresses
+//This is a map of  group names -> (map of ports -> addresses)
 //                         group_name: private_ipv4         group_name:public_ipv4
 //                                |                                |
 //                          *------------*                   *------------*
@@ -31,14 +19,21 @@ type addressSet map[corev1.EndpointPort][]corev1.EndpointAddress
 //                (x.ip, y.ip, z.ip)    (a.ip, b.ip, c.ip)  (x.ip, y.ip, z.ip)    (a.ip, b.ip, c.ip)
 type EndpointsAddressGroups map[string]addressSet
 
-type EndpointsSubsetPorted interface {
+//the final results are stored here.
+type EndpointsSubsetPorted struct {
+	ready   EndpointsAddressGroups
+	unready EndpointsAddressGroups
+}
+
+type EndpointsFlattener interface {
 	Flatten() addressSet
 }
 
-//flattens to a map of (port, []endpointaddress)
-func (eg *EndpointsAddressGroups) Flatten() addressSet {
+//flattens to a ready map of (groupname -> map(port, []endpointaddress)) to
+//                           port -> []endpointaddress
+func (ep *EndpointsSubsetPorted) Flatten() addressSet {
 	flattened := addressSet{}
-	for _, v := range eg {
+	for _, v := range ep.ready {
 		for p, addr := range v {
 			old := flattened[p]
 			if old != nil {
@@ -51,10 +46,9 @@ func (eg *EndpointsAddressGroups) Flatten() addressSet {
 }
 
 // RepackSubsets takes a slice of EndpointSubset objects, expands it to the full
-// representation, and then repacks that into the ports/addresses.
-func RepackSubsets(subsets corev1.EndpointSubset, prefix []string) EndpointsSubsetPorted {
-	// First map each unique port definition to the sets of addresses that
-	// offer it.
+// representation, and then repacks that into the ports/addresses based on a prefix
+// Refer the EndpointsAddressGroups struct for more information.
+func RepackSubsets(subsets corev1.EndpointSubset, prefix []string) EndpointsFlattener {
 	readyGroups := EndpointsAddressGroups{}
 	unReadyGroups := EndpointsAddressGroups{}
 	portToAddrReadyMap := addressSet{}
@@ -71,11 +65,10 @@ func RepackSubsets(subsets corev1.EndpointSubset, prefix []string) EndpointsSubs
 				portToAddrUnReadyMap, unreadyGroups)
 		}
 	}
-	return EndpointsSubsetPorted{readyPortAddrMap: readyGroups, unreadyGroups: unreadyGroups}
+	return EndpointsSubsetPorted{ready: readyGroups, unready: unreadyGroups}
 }
 
-// mapAddressByPort adds an address into a map by its ports, registering the address with a unique pointer, a
-// and preserving any existing ready state.
+// mapAddressByPort adds an address into a map by its ports, registering the address to its ports.
 // the changes are recorded in portToAddrReadyMap
 func mapAddressByPort(addr *api.EndpointAddress, port api.EndpointPort, portToAddrMap addressSet,
 	groupToPortAddrMap *EndpointsAddressGroups) {
@@ -93,7 +86,7 @@ func mapAddressByPort(addr *api.EndpointAddress, port api.EndpointPort, portToAd
 	// state was ready, write the current ready state. not ready always trumps
 	// ready.
 	if wasReady, found := portToAddrMap[port][addr]; !found || !wasReady {
-		append(portToAddrMap[port], addr)
+		portToAddrMap[port] = append(portToAddrMap[port], addr)
 	}
 
 	//since we keep the copies in portToAddrReadyMap, we just replace the "Name key in the group map"
