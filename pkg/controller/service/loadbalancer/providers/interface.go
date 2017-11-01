@@ -37,8 +37,8 @@ type LoadBalancer interface {
 	DeleteBackend(Backend) error
 	NewServers(*rioos.Resource) ([]Server, error)
 	GetServers(string) ([]Server, error)
-	UpsertServer(Backend, Server) error
-	DeleteServer(Backend, Server) error
+	UpsertServer(Backend, rioos.Server) error
+	DeleteServer(Backend, rioos.Server) error
 	NewMiddlewares(*rioos.Resource) ([]Middleware, error)
 
 	Kind() string

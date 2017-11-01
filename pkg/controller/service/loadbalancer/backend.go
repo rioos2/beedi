@@ -29,20 +29,23 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 }
 
 func (b *backend) ExecClaim() (bool, error) {
-	//Rathish. Will the Phase get updated or Conditions ?
 	switch b.ch.service.Status.Phase {
 	case clientv1.ServiceNeedToUpdateBackend:
-		if backEnd, err := b.ch.lb.NewBackend(ConvertServiceToResource(b.ch.service)); err != nil {
+		backEnd, err := b.ch.lb.NewBackend(ConvertServiceToResource(b.ch.service));
+		if err != nil {
 			return false, err
 		}
-		if uperr := backEnd.UpsertBackEnd(backEnd); uperr != nil {
-			return false, uperr
+		if err = b.ch.lb.UpsertBackend(backEnd); err != nil {
+			return false, err
 		}
 
 		for i, backEndIp := range b.ips {
-			//Rathish, update the Server {}
-			server := rioos.Server{}
-			if err = lbBackEnd.UpsertServer(lbBackEnd, server); err != nil {
+			server := rioos.Server{
+				ip: backEndIp.IP,
+				port: 8080,
+				websocket: false,
+			}
+			if err = b.ch.lb.UpsertServer(backEnd, server); err != nil {
 			}
 		}
 		return true, nil
