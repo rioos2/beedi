@@ -18,12 +18,12 @@ type ClaimAttacher interface {
 
 type claimHandler struct {
 	clientset string
-	service   corev1.Service
+	service   *corev1.Service
 	lb        providers.LoadBalancer
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewClaimAttacher(provider string, clientset string, service corev1.Service) ClaimAttacher {
+func NewClaimAttacher(provider string, clientset string, service *corev1.Service) ClaimAttacher {
 	loadbalancer, _ := LoadProvider(provider, service.Spec.LoadBalancerIP)
 	return &claimHandler{
 		clientset: "",
@@ -33,7 +33,7 @@ func NewClaimAttacher(provider string, clientset string, service corev1.Service)
 }
 
 func (c *claimHandler) Attach() error {
-	for i, runclaim := range newClaimInitializers() {
+	for _, runclaim := range newClaimInitializers() {
 		cl := runclaim(c)
 		ok, err := cl.ExecClaim()
 		if err != nil {
@@ -47,7 +47,7 @@ func (c *claimHandler) Attach() error {
 }
 
 func (c *claimHandler) setStatus(status corev1.ServicePhase) error {
-	toUpdate := c.service
+	// toUpdate := c.service
 	//update status in toUpdate
 	//c.clientset.Update()
 	return nil
@@ -62,9 +62,9 @@ func newClaimInitializers() map[string]InitClaimFunc {
 }
 
 func loadClaimForFrontEnd(c *claimHandler) LoadbalancerClaimr {
-	return NewFrontendClaim(c)
+	return NewFrontEnd(c)
 }
 
 func loadClaimForBackEnd(c *claimHandler) LoadbalancerClaimr {
-	return NewBackEndClaim(c)
+	return NewBackEnd(c)
 }

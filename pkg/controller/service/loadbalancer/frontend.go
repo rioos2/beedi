@@ -10,21 +10,22 @@ type frontend struct {
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewFrontEnd(claim_handler *claimHandler) *LoadbalancerClaimr {
+func NewFrontEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 	return &backend{
 		ch: claim_handler,
 	}
 }
 
-func (b *frontend) ExecClaim() (string, error) {
+func (b *frontend) ExecClaim() (bool, error) {
 	switch b.ch.service.Status.Phase {
-	case clientv1.Service.LoadBalancerReady:
-		if  frontEnd, err := b.ch.lb.NewFrontend(util.ConvertServiceToResource(b.ch.service)); err != nil {
-			return nil, err
+	case clientv1.ServiceFrontendReady:
+	  frontEnd, err := b.ch.lb.NewFrontend(ConvertServiceToResource(b.ch.service.Spec.LoadBalancerIP));
+			if err != nil {
+			return false, err
 		}
 
-		if err = frontEnd.UpsertFrontend(frontEnd); err != nil {
-			return nil, err
+		if err = b.ch.lb.UpsertFrontend(frontEnd); err != nil {
+			return false, err
 		}
 		return true, nil
 	default:
@@ -34,6 +35,6 @@ func (b *frontend) ExecClaim() (string, error) {
 }
 
 //send the next status
-func (b *frontend) PostExecClaim() string {
-	return clientv1.Service.LoadBalancerFrontEndUpdated
+func (b *frontend) PostExecClaim() clientv1.ServicePhase {
+	return clientv1.ServiceFrontendcreated
 }

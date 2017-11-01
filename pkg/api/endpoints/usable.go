@@ -11,6 +11,7 @@ const (
 	Privatev4 string = "private_ipv4"
 	Privatev6 string = "private_ipv6"
 )
+
 type addressSet map[corev1.EndpointPort][]corev1.EndpointAddress
 
 type UsableEndpoints struct {
