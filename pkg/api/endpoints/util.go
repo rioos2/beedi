@@ -6,6 +6,8 @@ package endpoints
 
 import (
 	corev1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/api"
+
 )
 
 type addressSet map[corev1.EndpointPort][]corev1.EndpointAddress
@@ -64,19 +66,20 @@ func RepackSubsets(subsets corev1.EndpointSubset, prefix []string) EndpointsFlat
 	unReadyGroups := EndpointsAddressGroups{}
 	portToAddrReadyMap := addressSet{}
 	portToAddrUnReadyMap := addressSet{}
-
-	for _, port := range subsets[i].Ports {
-		for k := range subsets[i].Addresses {
-			mapAddressByPort(&subsets[i].Addresses[k], port,
-				portToAddrReadyMap,
-				readyGroups)
-		}
-		for k := range subsets[i].NotReadyAddresses {
-			mapAddressByPort(&subsets[i].NotReadyAddresses[k], port,
-				portToAddrUnReadyMap, unreadyGroups)
+	for i := range subsets {
+		for _, port := range subsets[i].Ports {
+			for k := range subsets[i].Addresses {
+				mapAddressByPort(&subsets[i].Addresses[k], port,
+					portToAddrReadyMap,
+					readyGroups)
+			}
+			for k := range subsets[i].NotReadyAddresses {
+				mapAddressByPort(&subsets[i].NotReadyAddresses[k], port,
+					portToAddrUnReadyMap, unreadyGroups)
+			}
 		}
 	}
-	return EndpointsSubsetPorted{ready: readyGroups, unready: unreadyGroups}
+	return EndpointsFlattener{ready: readyGroups, unready: unreadyGroups}
 }
 
 // mapAddressByPort adds an address into a map by its ports, registering the address to its ports.

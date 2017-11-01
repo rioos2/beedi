@@ -17,8 +17,10 @@ import (
 func startServiceController(ctx ControllerContext) (bool, error) {
 	glog.V(4).Infof("Start service controller :")
 	serviceController, err := servicecontroller.New(
-		ctx.ExternalName,
-		ctx.LoadBalancer,
+		ctx.Options.DnsProvider,
+		// DnsEndpoint load from config
+		ctx.Options.DnsEndpoint,
+		ctx.Options.LoadBalanceProvider,
 		ctx.ClientBuilder.ClientOrDie("service-controller"),
 		ctx.InformerFactory.Core().V1().Services(),
 		ctx.InformerFactory.Core().V1().Nodes(),

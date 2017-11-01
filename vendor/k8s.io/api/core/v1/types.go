@@ -262,9 +262,6 @@ type Assembly struct {
 
 	NodeName string `json:"node"`
 
-// 	IPs map[string][]string `json:"ips"`
-// // Remove IPs
-
 	Plan string `json:"plan"`
 
 	Urls map[string]string `json:"urls"`
