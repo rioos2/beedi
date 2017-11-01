@@ -3,7 +3,6 @@ package providers
 import (
 	"fmt"
 	"github.com/golang/glog"
-	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 )
 

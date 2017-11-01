@@ -72,7 +72,7 @@ func RepackSubsets(subsets []api.EndpointSubset) []api.EndpointSubset {
 				notReadyAddrs = append(notReadyAddrs, *addr)
 			}
 		}
-		final = append(final, api.EndpointSubset{Addresses: readyAddrs, NotReadyAddresses: notReadyAddrs, Ports: ports})
+		final = append(final, api.EndpointSubset{Addresses: readyAddrs, UnReadyAddresses: notReadyAddrs, EndpointPorts: ports})
 	}
 
 	// Finally, sort it.

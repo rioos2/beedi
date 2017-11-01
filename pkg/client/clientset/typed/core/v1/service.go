@@ -198,10 +198,7 @@ func fakeResult() *v1.ServiceList {
 				},
 				Type: v1.ServiceTypeLoadBalancer,
 				LoadBalancerIP:"",
-<<<<<<< HEAD
 				Names:map[string]string{},
-=======
->>>>>>> origin/master
 				ExternalNames:map[string]string{},
 			},
 			Status: v1.ServiceStatus{
