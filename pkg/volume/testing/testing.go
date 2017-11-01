@@ -2,7 +2,7 @@
 
 package testing
 
-/*
+
 import (
 	"fmt"
 	"net"
@@ -766,5 +766,3 @@ func MetricsEqualIgnoreTimestamp(a *Metrics, b *Metrics) bool {
 	inodesUsed := a.InodesUsed == b.InodesUsed
 	return available && capacity && used && inodes && inodesFree && inodesUsed
 }
-
-*/

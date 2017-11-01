@@ -273,31 +273,26 @@ func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (stri
 	region := assembly.Region()
 	dc, err := ac.getDatacenter(region)
 	if err != nil {
-		glog.V(4).Infof("****************getDC******cannot find**************%s ", region)
 		return "", err
 	}
 	storageId := dc.Storage
 	storage, err := ac.getStorage(storageId)
 	if err != nil {
-		glog.V(4).Infof("****************getStorage******cannot find**************%s ", storage.Name)
 		return "", err
 	}
 
 	stgPool, err := ac.filerStoragePools(storageId, assembly.Storage())
 	if err != nil {
-		glog.V(4).Infof("****************filerStoragePools******cannot find**************%s ", storage.Name)
 		return "", err
 	}
 
-	plugin, err := ac.findProvisionablePlugin(storage.StorageType.String())
+	plugin, err := ac.findProvisionablePlugin(storage.Type.String())
 	if err != nil {
-		glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ", storage.Name)
 		return "", err
 	}
 	conn, err := plugin.NewConnector(&vol.Spec{Storage: storage, StoragePool: stgPool})
 	src := assembly.GetImageName()
 	if err := conn.IsExist(src); err != nil {
-		glog.V(4).Infof("****************source image ******cannot find**************%s ", src)
 		return "", err
 	}
 	root_disk := "disk-0"
@@ -314,7 +309,6 @@ func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (stri
 	//  }
 	dest, err := conn.Clone(src, root_disk, assembly.Id)
 	if err != nil {
-		glog.V(4).Infof("****************StoragePlugin******cannot find**************%s ", storage.Name)
 		return "", err
 	}
 	return dest, err
@@ -323,7 +317,6 @@ func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (stri
 func (ac *AssemblyController) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
 	stroagePools, err := ac.getStoragePools(storageId)
 	if err != nil {
-		glog.V(4).Infof("****************getStoragePoolList******cannot find**************%s ", storageId)
 		return nil, err
 	}
 	if len(stroagePools.Items) < 1 {

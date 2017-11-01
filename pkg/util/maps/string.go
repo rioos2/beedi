@@ -15,7 +15,7 @@ func CopySS(m map[string]string) map[string]string {
 }
 
 func ContainsValue(m map[string]string, val string) bool {
-	for k, v := range m {
+	for _, v := range m {
 		if v == val {
 			return true
 		}
@@ -24,6 +24,6 @@ func ContainsValue(m map[string]string, val string) bool {
 }
 
 func ContainsKey(m map[string]string, key string) bool {
-  _, found := m[k]
+  _, found := m[key]
 	return found
 }

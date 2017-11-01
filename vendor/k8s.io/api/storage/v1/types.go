@@ -126,7 +126,8 @@ type StorageSettings struct {
 type Disk struct {
 	Disk  string `json:"disk"`
 	Type  string `json:"disk_type"`
-	Point string `json:"point"`
+	Point string `json:"point"` // have to remove
+	Mounted string `json:"mounted"`
 	Size  string `json:"size"`
 }
 
@@ -176,6 +177,8 @@ const (
 	// PodInitialized means that all init containers in the pod have started successfully.
 	StoragePoolInitialized PhaseType = "Initialized"
 
+	StorageUnschedulable PhaseType = "Unschedulable"
+
 	StoragePoolReasonUnschedulable = "Unschedulable"
 )
 
@@ -194,7 +197,7 @@ const (
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	StoragePoolAccessReady StorageConditionType = "AccessReady"
-	
+
 	DiskClusterReady StorageConditionType = "DiskClusterReady"
 )
 

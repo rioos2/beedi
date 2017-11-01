@@ -10,7 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	"gitlab.com/rioos/beedi/pkg/storlet"
+	"gitlab.com/rioos/beedi/pkg/a_storlet"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apiserver/pkg/server/healthz"
@@ -131,6 +131,7 @@ func runStorletConnectorManager(s *storageContext, stop <-chan struct{}) error {
 		"host-ip", //  find ip by common method for both func
 		s.statusUpdateFrequency,
 		s.updates,
+		0,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to bootstrap storage server: %v", err)

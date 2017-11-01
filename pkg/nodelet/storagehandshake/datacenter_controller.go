@@ -262,10 +262,10 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		glog.V(4).Infof("Error create storagepool (%s) storage : %v ", storage.Name, err)
 		cond.Status = v1.ConditionFalse
 		cond.Reason = errorStr
-		cond.Message = fmt.Sprintf("failed to connect storage pools %s ", string(storage.StorageType))
+		cond.Message = fmt.Sprintf("failed to connect storage pools %s ", string(storage.Type))
 	} else {
 		cond.Status = v1.ConditionTrue
-		cond.Reason = fmt.Sprintf("Storage connector (%s) works well", string(storage.StorageType))
+		cond.Reason = fmt.Sprintf("Storage connector (%s) works well", string(storage.Type))
 		cond.Message = fmt.Sprintf("successfully storage connection created to Node (%s)", storage.HostIP)
 	}
 
@@ -278,7 +278,7 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 }
 
 func (ctrl *StorageHandshakeManager) connectToStorageServer(stg *sv1.Storage, stgPool *sv1.StoragePool) error {
-	plugin, err := ctrl.findProvisionablePlugin(stg.StorageType)
+	plugin, err := ctrl.findProvisionablePlugin(stg.Type)
 	if err != nil {
 		// ac.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
 		// The controller will retry provisioning the volume in every
@@ -366,7 +366,7 @@ func (ac *StorageHandshakeManager) findProvisionablePlugin(stgtype sv1.StorageTy
 }
 
 func storageToStorageKey(stg *sv1.Storage) string {
-	return toKey(stg.HostIP, string(stg.StorageType))
+	return toKey(stg.HostIP, string(stg.Type))
 }
 
 func toKey(host, name string) string {

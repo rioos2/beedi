@@ -4,7 +4,7 @@ package fake
 
 import (
 	v1 "k8s.io/api/storage/v1"
-	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	labels "k8s.io/apimachinery/pkg/labels"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	types "k8s.io/apimachinery/pkg/types"
@@ -48,29 +48,29 @@ func (c *FakeStorages) UpdateStatus(storage *v1.Storage) (result *v1.Storage, er
 	return obj.(*v1.Storage), err
 }
 
-func (c *FakeStorages) Delete(name string, options *meta_v1.DeleteOptions) error {
+func (c *FakeStorages) Delete(name string, options *metav1.DeleteOptions) error {
 	_, err := c.Fake.
 		Invokes(testing.NewRootDeleteAction(storagesResource, name), &v1.Storage{})
 	return err
 }
 
-func (c *FakeStorages) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
+func (c *FakeStorages) DeleteCollection(options *metav1.DeleteOptions, listOptions metav1.ListOptions) error {
 	action := testing.NewRootDeleteCollectionAction(storagesResource, listOptions)
 
 	_, err := c.Fake.Invokes(action, &v1.StorageList{})
 	return err
 }
 
-func (c *FakeStorages) Get(name string, options meta_v1.GetOptions) (result *v1.Storage, err error) {
+func (c *FakeStorages) Get(name string, options metav1.GetOptions) (result *v1.Storage, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootGetAction(storagesResource, name), &v1.Storage{})
+		Invokes(testing.NewRootGetAction(storagesResource, name), &v1.Storage{ObjectMeta: metav1.ObjectMeta{Name:"123"},Id: "123"})
 	if obj == nil {
 		return nil, err
 	}
 	return obj.(*v1.Storage), err
 }
 
-func (c *FakeStorages) List(opts meta_v1.ListOptions) (result *v1.StorageList, err error) {
+func (c *FakeStorages) List(opts metav1.ListOptions) (result *v1.StorageList, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewRootListAction(storagesResource, storagesKind, opts), &v1.StorageList{})
 	if obj == nil {
@@ -91,7 +91,7 @@ func (c *FakeStorages) List(opts meta_v1.ListOptions) (result *v1.StorageList, e
 }
 
 // Watch returns a watch.Interface that watches the requested storages.
-func (c *FakeStorages) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
+func (c *FakeStorages) Watch(opts metav1.ListOptions) (watch.Interface, error) {
 	return c.Fake.
 		InvokesWatch(testing.NewRootWatchAction(storagesResource, opts))
 }
