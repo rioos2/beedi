@@ -70,6 +70,8 @@ type DatacenterConditionType string
 const (
 	// DatacenterScheduled represents status of the scheduling process for this pod.
 	DatacenterScheduled DatacenterConditionType = "DatacenterScheduled"
+
+	StorageAccessReady  DatacenterConditionType = "StorageAccessReady"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	DatacenterReady DatacenterConditionType = "Ready"

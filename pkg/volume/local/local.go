@@ -313,7 +313,7 @@ func (n *localVolumeMounter) Connect() (bool, error) {
 	return false, fmt.Errorf("not yet implemented")
 }
 
-func (n *localVolumeMounter) GrandAccess(hostIP string) error {
+func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {
 	// access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hostIP, LinuxPermissionString)
 	// switch runtime.GOOS {
 	// case "linux":
@@ -329,6 +329,16 @@ func (n *localVolumeMounter) GrandAccess(hostIP string) error {
 	// }
 	// return n.restart()
 	return fmt.Errorf("not yet implemented")
+}
+
+// checks storage connector status
+func (c *localVolumePlugin) State() (bool, string) {
+	return true, "active ok"
+}
+
+// checks storage pool status
+func (c *localVolumeMounter) HealthState() (bool, string) {
+ return true, "pool connection ok"
 }
 
 func (n *localVolumeMounter) Clone(image, vmdisk, id string) (string, error) {

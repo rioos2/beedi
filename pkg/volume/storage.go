@@ -1,5 +1,9 @@
 package volume
 
+import (
+	"fmt"
+)
+
 // Provisioner is an interface that creates templates for PersistentVolumes
 // and can create the volume as a new resource in the infrastructure provider.
 type Connector interface {
@@ -17,12 +21,11 @@ type Connector interface {
 	IsExist(source string) error
 
 	DiskCluster() error
-	//
-	// CanSupportServer() bool
-	//
-	// CanSupportClient() bool
 
-	GrandAccess(host string) error
+	GrandAccess(hostIPs []string) error
+  // checks storagepool health state
+	HealthState() (bool, string)
+
 }
 
 // Provisioner is an interface that creates templates for PersistentVolumes
@@ -38,4 +41,46 @@ type Cloner interface {
 	// - spec: The v1.Volume spec
 	// - pod: The enclosing pod
 
+}
+
+
+// ProvisionableVolumePlugin is an extended interface of VolumePlugin and is
+// used to create volumes for the cluster.
+type ProvisionableStoragePlugin interface {
+	// StoragePlugin
+	VolumePlugin
+	// NewProvisioner creates a new volume.Provisioner which knows how to
+	// create PersistentVolumes in accordance with the plugin's underlying
+	// storage provider
+	// NewConnector(options StorageOptions) (Connector, error)
+	NewConnector(spec *Spec) (Connector, error)
+
+	CanSupportServer() bool
+
+	CanSupportClient() bool
+
+	State() (bool, string)
+}
+
+
+
+// FindStoragePluginByName fetches  a persistent volume plugin by name.  If
+// no plugin is found, returns error.
+func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableStoragePlugin, error) {
+	volumePlugin, err := pm.FindPluginByName(name)
+	if err != nil {
+		return nil, err
+	}
+	if provisionableVolumePlugin, ok := volumePlugin.(ProvisionableStoragePlugin); ok {
+		return provisionableVolumePlugin, nil
+	}
+	return nil, fmt.Errorf("no provisionable volume plugin matched")
+}
+
+func (pm *VolumePluginMgr) GetStoragePlugins() []string {
+	plugins := []string{}
+	for key, _ := range pm.plugins {
+		plugins = append(plugins, key)
+	}
+	return plugins
 }

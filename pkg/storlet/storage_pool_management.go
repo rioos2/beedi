@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"reflect"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -14,7 +15,8 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/controller"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
-	"gitlab.com/rioos/beedi/pkg/util/slice"
+	// "gitlab.com/rioos/beedi/pkg/util/slice"
+		"k8s.io/apimachinery/pkg/conversion"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	sv1 "k8s.io/api/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -23,6 +25,7 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
+	"gitlab.com/rioos/beedi/pkg/action"
 )
 
 // StorletPoolManager is responsible for synchronizing ReplicaSet objects stored
@@ -42,6 +45,8 @@ type StorletPoolManager struct {
 	// Added as a member to the struct to allow injection for testing.
 	storagePoolListerSynced cache.InformerSynced
 
+	tasks map[string][]*action.Action
+
 	// Controllers that need to be synced
 	queue workqueue.RateLimitingInterface
 
@@ -53,7 +58,11 @@ type StorletPoolManager struct {
 
 	statusUpdateFrequency time.Duration
 
+	apiStorageConnectorIds map[sv1.StorageType]string
+
 	hostIP string
+
+	updates <-chan StorageUpdate
 
 	hostname string
 }
@@ -64,7 +73,8 @@ func NewStorletPoolManager(
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
 	hostIP string,
-	statusUpdateFrequency time.Duration) (*StorletPoolManager, error) {
+	statusUpdateFrequency time.Duration,
+	updates <-chan StorageUpdate) (*StorletPoolManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("storagepool_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -76,6 +86,7 @@ func NewStorletPoolManager(
 		aranClient:            aranClient,
 		statusUpdateFrequency: statusUpdateFrequency,
 		hostIP:                hostIP,
+		updates:               updates,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
 	}
@@ -97,40 +108,47 @@ func NewStorletPoolManager(
 }
 
 // Run begins watching and syncing.
-func (sp *StorletPoolManager) Run(stopCh <-chan struct{}) {
-
+func (spm *StorletPoolManager) Run(stopCh <-chan struct{}) {
+	glog.V(4).Infof("starting storage pool manager...")
 	defer utilruntime.HandleCrash()
-	defer sp.queue.ShutDown()
+	defer spm.queue.ShutDown()
 	defer glog.Infof("Shutting down  storagepool controller")
 
 	glog.Infof("Starting storage pool server")
+	go wait.Until(func() { spm.listen(spm.updates) }, 0, wait.NeverStop)
+	// wait for some time to register update
+	time.Sleep(5 * time.Second)
 
-	if !WaitForCacheSync("storagepool", stopCh, sp.storagePoolListerSynced) {
+	if len(spm.apiStorageConnectorIds) == 0 {
+		glog.V(4).Infof("wait until storage connector cache sync")
+		return
+	}
+	if !WaitForCacheSync("storagepool", stopCh, spm.storagePoolListerSynced) {
 		return
 	}
 
-	go wait.Until(sp.worker, time.Second, stopCh)
+	go wait.Until(spm.worker, time.Second, stopCh)
 
-	go wait.Until(sp.syncStoragePoolStatus, sp.statusUpdateFrequency, wait.NeverStop)
+	go wait.Until(spm.syncStoragePoolStatus, spm.statusUpdateFrequency, wait.NeverStop)
 
 	<-stopCh
 }
 
 // callback when RS is updated
-func (sp *StorletPoolManager) updateStoragePool(old, cur interface{}) {
-	sp.enqueueStoragePool(cur)
+func (spm *StorletPoolManager) updateStoragePool(old, cur interface{}) {
+	spm.enqueueStoragePool(cur)
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (sp *StorletPoolManager) enqueueStoragePool(obj interface{}) {
+func (spm *StorletPoolManager) enqueueStoragePool(obj interface{}) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
 	}*/
 
-	if asm, ok := obj.(*sv1.StoragePool); ok {
-		sp.queue.Add(asm.Id)
+	if sp, ok := obj.(*sv1.StoragePool); ok {
+		spm.queue.Add(sp.Id)
 	} else {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v", obj))
 		return
@@ -181,8 +199,91 @@ func (sp *StorletPoolManager) processNextWorkItem() bool {
 	return true
 }
 
-func (ac *StorletPoolManager) syncStoragePoolStatus() {
+func (spm *StorletPoolManager) syncStoragePoolStatus() {
+	if spm.aranClient == nil || len(spm.apiStorageConnectorIds) == 0 {
+		return
+	}
+	tempScs := spm.apiStorageConnectorIds
+	for _, scId := range tempScs {
+		if err := spm.updateStoragePoolsStatus(scId); err != nil {
+			glog.Errorf("Unable to update node status: %v", err)
+		}
+	}
+}
 
+func (spm *StorletPoolManager) updateStoragePoolsStatus(scId string) error {
+	var errlist []error
+	spoolList, err := spm.getStoragePools(scId)
+	if err != nil {
+		glog.V(4).Infof("error getting storagepool for the connector %s")
+	}
+	for _, spool := range spoolList.Items {
+		if err = spm.healthStatus(&spool); err != nil {
+			errlist = append(errlist, err)
+			glog.V(4).Infof("error updating health status of storagepool %s  : %v", spool.Id, err)
+		}
+	}
+	if len(errlist) > 0 {
+		return fmt.Errorf("error on status update [ERROR]: %v", errlist)
+	}
+	return nil
+}
+
+func (spm *StorletPoolManager) checkHealthz(spool *sv1.StoragePool) error {
+	clonedSpool, err := conversion.NewCloner().DeepCopy(spool)
+	if err != nil {
+		return fmt.Errorf("error clone node %q: %v", spm.hostIP, err)
+	}
+
+	originalSpool, ok := clonedSpool.(*sv1.StoragePool)
+	if !ok || originalSpool == nil {
+		return fmt.Errorf("failed to cast %q node object %#v to v1.Node", spm.hostIP, clonedSpool)
+	}
+
+	if err = spm.healthStatus(originalSpool); err != nil {
+		return err
+	}
+
+	if reflect.DeepEqual(spool, originalSpool) {
+		glog.V(4).Infof("no changes in health, so no need to update api")
+		return nil
+	}
+
+	return spm.updateStoragePoolStatus(originalSpool)
+}
+
+func (spm *StorletPoolManager) healthStatus(spool *sv1.StoragePool) error {
+	storage, err := spm.getStorage(spool.ConnectorId)
+	if err != nil {
+		glog.V(4).Infof("****************getStorage******cannot find**************%s ", storage.Name)
+		return err
+	}
+
+	if !spm.isStorageConnectorReady(storage) {
+		spm.updateStoragePoolStatus(spool)
+		return fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
+	}
+
+	plugin, err := spm.findProvisionablePlugin(storage.Type)
+	if err != nil {
+		return err
+	}
+
+	conn, err := plugin.NewConnector(&vol.Spec{Storage: storage, StoragePool: spool})
+	if err != nil {
+		return err
+	}
+
+	if ok, status := conn.HealthState(); ok {
+		spool.Status.Phase = "Ready"
+		spool.Status.Reason = status
+	} else {
+		spool.Status.Phase = "NotReady"
+		spool.Status.Reason = status
+		spm.updateStoragePoolStatus(spool)
+	}
+
+	return nil
 }
 
 func (ac *StorletPoolManager) syncStoragePool(key string) error {
@@ -192,40 +293,9 @@ func (ac *StorletPoolManager) syncStoragePool(key string) error {
 		return err
 	}
 
-	if stgPool.Status.Phase == "pending" && !ac.isStoragePoolCreated(stgPool) && slice.ContainsString(WatchableStorageConnectors, stgPool.ConnectorId) {
-		err = ac.createStoragePool(stgPool)
-		if err != nil {
-			glog.V(4).Infof("Error create storagepool (%s) storage : %v ", stgPool.Name, err)
-			cond := &sv1.Condition{
-				ConditionType: sv1.StorageReady,
-				Status:        sv1.ConditionFalse,
-				Message:       "error creating vm storage storage pool",
-				Reason:        err.Error(),
-			}
-			if err := ac.UpdateStorageConditionStatus(stgPool, cond); err != nil {
-				glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ", stgPool.Name, cond.ConditionType, err)
-				return err
-			}
-			return err
-		}
-
-		stgPool.Status.Phase = string(sv1.StoragePoolReady)
-		cond := &sv1.Condition{
-			ConditionType: sv1.StorageReady,
-			Status:        sv1.ConditionTrue,
-			Message:       "Storage Pool created",
-			Reason:        "Storage Pool Available",
-		}
-		err = ac.UpdateStorageConditionStatus(stgPool, cond)
-		if err != nil {
-			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ", stgPool.Name, cond.ConditionType, err)
-		}
-
-		err = ac.updateStoragePoolAPI(stgPool)
-		if err != nil {
-			glog.V(4).Infof("Error updating assembly (%s) : %v ", stgPool.Name, err)
-		}
-		return nil
+	if stgPool.Status.Phase == "pending" && !ac.isStoragePoolCreated(stgPool) && containsValue(ac.apiStorageConnectorIds, stgPool.ConnectorId) {
+			glog.V(4).Infof("creating storagepool (%s) storage : %v ", stgPool.Name)
+			return ac.createStoragePool(stgPool)
 	}
 
 	return nil
@@ -233,7 +303,7 @@ func (ac *StorletPoolManager) syncStoragePool(key string) error {
 
 func (ac *StorletPoolManager) isStoragePoolCreated(stgPool *sv1.StoragePool) bool {
 	for _, cond := range stgPool.Status.Conditions {
-		if cond.ConditionType == sv1.StorageReady && cond.Status == sv1.ConditionTrue {
+		if cond.ConditionType == sv1.DiskClusterReady && cond.Status == sv1.ConditionTrue {
 			return true
 		}
 	}
@@ -241,70 +311,57 @@ func (ac *StorletPoolManager) isStoragePoolCreated(stgPool *sv1.StoragePool) boo
 }
 
 func (ac *StorletPoolManager) isStorageConnectorReady(storage *sv1.Storage) bool {
-	return storage.Status.Phase == "ready"
+	return strings.ToLower(string(storage.Status.Phase)) == "ready"
 }
 
-func (ac *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error {
-	// region := assembly.Region()
-	// dc, err := ac.getDatacenter(region)
-	// if err != nil {
-	// 	glog.V(4).Infof("****************getDC******cannot find**************%s ",region)
-	// 	return  err
-	// }
-	storage, err := ac.getStorage(stgPool.ConnectorId)
+func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error {
+	task := STORAGE_POOL_CREATE
+	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+	storage, err := spm.getStorage(stgPool.ConnectorId)
 	if err != nil {
 		glog.V(4).Infof("****************getStorage******cannot find**************%s ", storage.Name)
 		return err
 	}
 
-	if !ac.isStorageConnectorReady(storage) {
+	if !spm.isStorageConnectorReady(storage) {
 		return fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
 	}
 
-	//
-	// stgPool,err := ac.filerStoragePools(storageId, assembly.Storage())
-	// if err != nil {
-	// 	glog.V(4).Infof("****************filerStoragePools******cannot find**************%s ",storage.Name)
-	// 	return  err
-	// }
-
-	plugin, err := ac.findProvisionablePlugin(storage.StorageType)
+	plugin, err := spm.findProvisionablePlugin(storage.Type)
 	if err != nil {
 		return err
 	}
 
-	conn, err := plugin.NewConnector(&vol.Spec{Storage: storage, StoragePool: stgPool})
+	actions, err := spm.getTask(task)
 	if err != nil {
 		return err
 	}
-	// root_disk := "/dev/sdb1"
-	return conn.DiskCluster()
+
+	pipeline := action.NewPipeline(actions...)
+	args := runActionsArgs{
+		storage:     storage,
+		storagePool: stgPool,
+		provisioner: plugin,
+	}
+
+	err = pipeline.Execute(args)
+	if err != nil {
+		glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
+		return err
+	}
+
+	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+	return nil
 }
 
-// func (ac *StorletPoolManager) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
-// 	storagePools, err := ac.getStoragePools(storageId)
-// 	if err != nil {
-// 		glog.V(4).Infof("****************getStoragePoolList******cannot find**************%s ",storageId)
-// 		return nil, err
-// 	}
-// 	if len(storagePools.Items) > 0 {
-//     return nil, fmt.Errorf("storage (%s) doesn't have any pool",storageId)
-// 	}
-// 	for _, item := range storagePools.Items {
-//      if ac.isStorageAvail(item, requireSize) {
-// 			 return &item, nil
-// 		 }
-// 	}
-//   return nil, fmt.Errorf("storage doesn't have sufficient storage")
-// }
-//
-// func (ac *StorletPoolManager) isStorageAvail(pool sv1.StoragePool, requireSize string) bool {
-// 	return true
-// }
-
-func (ac *StorletPoolManager) UpdateStorageConditionStatus(spool *sv1.StoragePool, cond *sv1.Condition) error {
-	spool.Status.Conditions = append(spool.Status.Conditions, *cond)
-	return ac.updateStoragePoolStatus(spool)
+func (spm *StorletPoolManager) getTask(name string) ([]*action.Action, error) {
+	var ok bool
+	actions := make([]*action.Action, 0)
+	actions, ok = spm.tasks[name]
+	if !ok {
+		return actions, fmt.Errorf("No such task (%s) group initialized", name)
+	}
+	return actions, nil
 }
 
 func (ac *StorletPoolManager) updateStoragePoolAPI(spool *sv1.StoragePool) error {
@@ -325,8 +382,8 @@ func (ac *StorletPoolManager) getStorage(id string) (*sv1.Storage, error) {
 	return storage, nil
 }
 
-func (ac *StorletPoolManager) getStoragePools(id string) (*sv1.StoragePoolList, error) {
-	return ac.aranClient.StorageV1().StoragePools().List(id)
+func (ac *StorletPoolManager) getStoragePools(scid string) (*sv1.StoragePoolList, error) {
+	return ac.aranClient.StorageV1().StoragePools().List(scid)
 }
 
 func (ac *StorletPoolManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
@@ -350,4 +407,53 @@ func storageToStorageKey(stg *sv1.Storage) string {
 
 func toKey(namespace, name string) string {
 	return fmt.Sprintf("%s/%s", namespace, name)
+}
+
+func containsValue(m map[sv1.StorageType]string, val string) bool {
+	for _, v := range m {
+		if v == val {
+			return true
+		}
+	}
+	return false
+}
+
+func (sc *StorletPoolManager) getStorageId(stype sv1.StorageType) string {
+	// sc.mutex.Lock()
+	// defer sc.mutex.Unlock()
+	if id, found := sc.apiStorageConnectorIds[stype]; found {
+		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
+		return id
+	}
+
+	return ""
+}
+
+func (spm *StorletPoolManager) setStorageId(id string, stype sv1.StorageType) {
+	// spm.mutex.Lock()
+	// defer spm.mutex.Unlock()
+	oldid := spm.getStorageId(stype)
+	if oldid != "" {
+		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
+		return
+	}
+	spm.apiStorageConnectorIds[stype] = id
+	glog.V(1).Infof("Loaded storage plugin %q", stype)
+}
+
+func (scs *StorletPoolManager) listen(listenChannel <-chan StorageUpdate) {
+	for updates := range listenChannel {
+		glog.V(4).Infof("storage pool manager listener receives an storage update")
+		for _, sc := range updates.StorageConnectors {
+			if id := scs.getStorageId(sc.Type); id == "" {
+				scs.Merge(sc.Id, sc.Type)
+			}
+		}
+
+	}
+}
+
+//
+func (spm *StorletPoolManager) Merge(id string, stype sv1.StorageType) {
+	spm.setStorageId(id, stype)
 }

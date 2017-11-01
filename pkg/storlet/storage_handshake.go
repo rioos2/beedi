@@ -15,6 +15,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+	 "gitlab.com/rioos/beedi/pkg/util/slice"
 	"k8s.io/api/core/v1"
 	dcv1 "k8s.io/api/datacenter/v1"
 	sv1 "k8s.io/api/storage/v1"
@@ -24,7 +25,7 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
-	// "gitlab.com/rioos/beedi/pkg/util/clone"
+	"gitlab.com/rioos/beedi/pkg/action"
 )
 
 const (
@@ -62,13 +63,15 @@ type StorletHanshakeManager struct {
 
 	createProvisionedStorageInterval time.Duration
 
-	storageType sv1.StorageType
+	updates <-chan StorageUpdate
 
 	hostIP string
 
 	hostname string
 
-	apiStorageConnectorId string
+	tasks map[string][]*action.Action
+
+	apiStorageConnectorIds map[sv1.StorageType]string
 }
 
 // NewStorletHanshakeManager configures a replica set controller with the specified event recorder
@@ -76,7 +79,8 @@ func NewStorletHanshakeManager(
 	datacenterInformer dcinformers.DatacenterInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
-	statusUpdateFrequency time.Duration) (*StorletHanshakeManager, error) {
+	statusUpdateFrequency time.Duration,
+	updates <-chan StorageUpdate) (*StorletHanshakeManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("datacenter_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -88,6 +92,7 @@ func NewStorletHanshakeManager(
 		aranClient: aranClient,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "datacenter"),
+		updates: updates,
 	}
 
 	if err := sp.volumePluginMgr.InitPlugins(volumePlugins, sp); err != nil {
@@ -109,23 +114,24 @@ func NewStorletHanshakeManager(
 }
 
 // Run begins watching and syncing.
-func (sp *StorletHanshakeManager) Run(stopCh <-chan struct{}) {
+func (shm *StorletHanshakeManager) Run(stopCh <-chan struct{}) {
+	glog.Infof("Starting datacenter server")
 	defer utilruntime.HandleCrash()
-	defer sp.queue.ShutDown()
+	defer shm.queue.ShutDown()
 	defer glog.Infof("Shutting down  datacenter controller")
 
-	glog.Infof("Starting datacenter server")
-
-	if !controller.WaitForCacheSync("datacenter", stopCh, sp.datacenterListerSynced) {
+	if !controller.WaitForCacheSync("datacenter", stopCh, shm.datacenterListerSynced) {
 		return
 	}
 
-	if RioApiStorageConnectorID == "" {
-		glog.V(4).Infof("storage controller not yet ready wait untill storage ready ")
+	go wait.Until(func() { shm.listen(shm.updates) }, 0, wait.NeverStop)
+
+	if len(shm.apiStorageConnectorIds) == 0 {
+		glog.V(4).Infof("wait until storage connector cache sync")
 		return
 	}
 
-	go wait.Until(sp.worker, time.Second, stopCh)
+	go wait.Until(shm.worker, time.Second, stopCh)
 
 	<-stopCh
 }
@@ -206,7 +212,7 @@ func (dc *StorletHanshakeManager) filterDataCenterNodes(ids []string) ([]v1.Node
 		return nodes, err
 	}
 	for _, node := range nodelist.Items {
-		if stringContaines(ids, node.Id) {
+		if slice.ContainsString(ids, node.Id) {
 			nodes = append(nodes, node)
 		}
 	}
@@ -214,15 +220,6 @@ func (dc *StorletHanshakeManager) filterDataCenterNodes(ids []string) ([]v1.Node
 		return nodes, fmt.Errorf("node matches found in api server")
 	}
 	return nodes, nil
-}
-
-func stringContaines(slice []string, item string) bool {
-	for _, str := range slice {
-		if str == item {
-			return true
-		}
-	}
-	return false
 }
 
 func (dc *StorletHanshakeManager) getAllNodes() (*v1.NodeList, error) {
@@ -236,148 +233,190 @@ func (ac *StorletHanshakeManager) syncDatacenterStorage(key string) error {
 	if err != nil {
 		return err
 	}
+	if dc.Status.Phase == "pending" {
+		cond := &dcv1.DatacenterCondition{
+			ConditionType: dcv1.StorageAccessReady,
+			Status:        dcv1.ConditionFalse,
+		}
+		err = ac.doHandShake(dc)
+		if err != nil {
+			cond.Message = "failed to grand access to nodes"
+			cond.Reason = err.Error()
+		} else {
+			cond.Status = dcv1.ConditionTrue
+			cond.Message = "failed to grand access to nodes"
+		}
+    dc.Status.Phase = "initializing"  //
+		return ac.updateDatacenterCondition(dc, cond)
+	} else {
+		glog.V(4).Infof("Unable to handle %s state of datacenter", dc.Status.Phase)
+	}
 
-	if !ac.isMyStorage(dc.Storage) {
-		glog.V(4).Infof("sync datacenter (%s) doesn't belongs this storage server", key)
+	return nil
+}
+
+func (shm *StorletHanshakeManager) doHandShake(dc *dcv1.Datacenter) error {
+	if !shm.isMyStorage(dc.Storage) {
+		glog.V(4).Infof("sync datacenter (%s) doesn't belongs this storage server", dc.Name)
 		return nil
 	}
 
-	storage, err := ac.getStorage(dc.Storage)
+	storage, err := shm.getStorage(dc.Storage)
 	if err != nil {
 		glog.V(4).Infof("Error get storage connector %s : %v ", dc.Storage, err)
 		return err
 	}
 
-	stgPools, err := ac.getStoragePools(dc.Storage)
+	stgPools, err := shm.getStoragePools(dc.Storage)
 	if err != nil {
 		glog.V(4).Infof("Error get storage connector's (%s) pools : %v ", dc.Storage, err)
 		return err
 	}
-	nodes, err := ac.filterDataCenterNodes(dc.Nodes)
+	nodes, err := shm.filterDataCenterNodes(dc.Nodes)
 	if err != nil {
 		glog.V(4).Infof("Error filter nodes belongs to the datacenter (%s) : %v ", dc.Id, err)
 		return err
 	}
 
 	var errorList []error
-	var errorStr string
-	cond := v1.NodeCondition{
-		Type:   v1.NodeStorageAccessReady,
-		Status: v1.ConditionFalse,
+
+	for _, stgpool := range stgPools.Items {
+		err = shm.provideStorageAccessToNode(storage, &stgpool, nodes)
+		if err != nil {
+			errorList = append(errorList, err)
+		}
 	}
-	for _, node := range nodes {
-		for _, stgpool := range stgPools.Items {
-			err = ac.provideStorageAccessToNode(storage, &stgpool, node.InternalIP())
-			if err != nil {
-				errorList = append(errorList, err)
-				errorStr = strings.Join([]string{errorStr, err.Error()}, ", ")
-			}
-		}
-
-		if len(errorList) > 0 {
-			glog.V(4).Infof("Error create storagepool (%s) storage : %v ", storage.Name, err)
-			cond.Status = v1.ConditionFalse
-			cond.Reason = errorStr
-			cond.Message = fmt.Sprintf("failed to connect storage pools %s ", string(storage.StorageType))
-		} else {
-			cond.Status = v1.ConditionTrue
-			cond.Reason = fmt.Sprintf("Storage connector (%s) works well", string(storage.StorageType))
-			cond.Message = fmt.Sprintf("successfully storage access granted to Node (%s)", node.InternalIP())
-		}
-
-		if err := ac.UpdateNodeConditionStatus(&node, cond); err != nil {
-			glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ", storage.Name, cond.Type, err)
-			//  return err
-		}
-
+	if len(errorList) > 0 {
+		return fmt.Errorf("%s", fmt.Sprintf("%v", errorList))
 	}
 
 	return nil
 }
 
-func (ctrl *StorletHanshakeManager) provideStorageAccessToNode(stg *sv1.Storage, stgPool *sv1.StoragePool, hostIP string) error {
-	plugin, err := ctrl.findProvisionablePlugin(stg.StorageType)
+func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Storage, stgPool *sv1.StoragePool, nodes []v1.Node) error {
+	task := STORAGE_HANDSHAKE_CREATE
+	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+
+	hostIps := []string{}
+	nodeIDs := []string{}
+	for _, node := range nodes {
+		hostIps = append(hostIps, node.InternalIP())
+		nodeIDs = append(nodeIDs, node.Id)
+	}
+
+	plugin, err := shm.findProvisionablePlugin(storage.Type)
 	if err != nil {
-		// ac.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
-		// The controller will retry provisioning the volume in every
-		// syncVolume() call.
-		return fmt.Errorf("error finding provisioning plugin for storage %s: %v", storageToStorageKey(stg), err)
+		return err
 	}
-	// fmt.Println(storageClass)
-	connector, err := plugin.NewConnector(&vol.Spec{Storage: stg, StoragePool: stgPool})
+
+	actions, err := shm.getTask(task)
 	if err != nil {
-		return fmt.Errorf("error get new storage connector %s: %v", storageToStorageKey(stg), err)
-	}
-	// ok, err := connector.IsAlreadyMountPoint()
-	// if !ok {
-	//  return ErrAlreadyMounted
-	// }
-	var connectErr error
-	for i := 0; i < ctrl.createProvisionedStorageRetryCount; i++ {
-		connectErr = connector.GrandAccess(hostIP)
-		if connectErr == nil {
-			// Delete succeeded
-			glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
-			return nil
-		} else {
-			// This is unreachable code, the volume was provisioned by an
-			// internal plugin and therefore there MUST be an internal
-			// plugin that deletes it.
-			glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
-			break
-		}
-		// Delete failed, try again after a while.
-		glog.V(3).Infof("failed to delete volume %q: %v", stg.Name, connectErr)
-		time.Sleep(ctrl.createProvisionedStorageInterval)
+		return err
 	}
 
-	return fmt.Errorf("failed to delete volume %q: %v", stg.Name, connectErr)
+	pipeline := action.NewPipeline(actions...)
+	args := runActionsArgs{
+		storage:     storage,
+		storagePool: stgPool,
+		nodeIPs:     hostIps,
+		nodeIDs:     nodeIDs,
+		provisioner: plugin,
+		phase:       stgPool.Status.Phase,
+	}
+
+	err = pipeline.Execute(args)
+	if err != nil {
+		glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
+		return err
+	}
+
+	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+	return nil
 }
 
-func (ac *StorletHanshakeManager) UpdateDatacenterConditionStatus(dc *dcv1.Datacenter, cond dcv1.DatacenterCondition) error {
-	dc.Status.Conditions = append(dc.Status.Conditions, cond)
-	return ac.updateDatacenterStatus(dc)
+func (shm *StorletHanshakeManager) updateDatacenterCondition(dc *dcv1.Datacenter, cond *dcv1.DatacenterCondition) error {
+	if cond != nil {
+		dc.RemoveCondition(cond.ConditionType)
+	}
+	dc.Status.Conditions = append(dc.Status.Conditions, *cond)
+	return shm.updateDatacenterStatus(dc)
 }
 
-func (ac *StorletHanshakeManager) updateDatacenterAPI(dc *dcv1.Datacenter) error {
-	_, err := ac.aranClient.DatacenterV1().Datacenters().Update(dc)
+func (shm *StorletHanshakeManager) updateDatacenterAPI(dc *dcv1.Datacenter) error {
+	_, err := shm.aranClient.DatacenterV1().Datacenters().Update(dc)
 	return err
 }
 
-func (ac *StorletHanshakeManager) updateDatacenterStatus(dc *dcv1.Datacenter) error {
-	_, err := ac.aranClient.DatacenterV1().Datacenters().UpdateStatus(dc)
+func (shm *StorletHanshakeManager) updateDatacenterStatus(dc *dcv1.Datacenter) error {
+	_, err := shm.aranClient.DatacenterV1().Datacenters().UpdateStatus(dc)
 	return err
 }
 
-func (ac *StorletHanshakeManager) UpdateNodeConditionStatus(node *v1.Node, cond v1.NodeCondition) error {
-	node.Status.Conditions = append(node.Status.Conditions, cond)
-	return ac.updateNodeStatus(node)
+func (shm *StorletHanshakeManager) getStorage(id string) (*sv1.Storage, error) {
+	return shm.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
 }
 
-func (ac *StorletHanshakeManager) updateNodeStatus(node *v1.Node) error {
-	_, err := ac.aranClient.CoreV1().Nodes().UpdateStatus(node)
-	return err
+func (shm *StorletHanshakeManager) getStoragePools(connector_id string) (*sv1.StoragePoolList, error) {
+	return shm.aranClient.StorageV1().StoragePools().List(connector_id)
 }
 
-func (ac *StorletHanshakeManager) getStorage(id string) (*sv1.Storage, error) {
-	return ac.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
-}
-
-func (ac *StorletHanshakeManager) getStoragePools(connector_id string) (*sv1.StoragePoolList, error) {
-	return ac.aranClient.StorageV1().StoragePools().List(connector_id)
-}
-
-func (ac *StorletHanshakeManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
-	// Find a plugin for the class
+func (shm *StorletHanshakeManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	stype := stgtype.String()
-	glog.V(4).Infof("****************findProvisionablePlugin********************%s ", stype)
-	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stype)
+	plugin, err := shm.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
 		if !strings.HasPrefix(stype, "riocorp.io/") {
-			// External provisioner is requested, do not report error
 			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
 		}
 		return nil, err
 	}
 	return plugin, nil
+}
+
+func (sc *StorletHanshakeManager) getStorageId(stype sv1.StorageType) string {
+	// sc.mutex.Lock()
+	// defer sc.mutex.Unlock()
+	if id, found := sc.apiStorageConnectorIds[stype]; found {
+		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
+		return id
+	}
+
+	return ""
+}
+
+func (shm *StorletHanshakeManager) setStorageId(id string, stype sv1.StorageType) {
+	// shm.mutex.Lock()
+	// defer shm.mutex.Unlock()
+	oldid := shm.getStorageId(stype)
+	if oldid != "" {
+		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
+		return
+	}
+	shm.apiStorageConnectorIds[stype] = id
+	glog.V(1).Infof("Loaded storage plugin %q", stype)
+}
+
+func (spm *StorletHanshakeManager) listen(listenChannel <-chan StorageUpdate) {
+	for updates := range listenChannel {
+		glog.V(4).Infof("storage pool manager listener receives an storage update")
+		for _, sc := range updates.StorageConnectors {
+			if id := spm.getStorageId(sc.Type); id == "" {
+				spm.Merge(sc.Id, sc.Type)
+			}
+		}
+	}
+}
+
+//
+func (shm *StorletHanshakeManager) Merge(id string, stype sv1.StorageType) {
+	shm.setStorageId(id, stype)
+}
+
+func (shm *StorletHanshakeManager) getTask(name string) ([]*action.Action, error) {
+	var ok bool
+	actions := make([]*action.Action, 0)
+	actions, ok = shm.tasks[name]
+	if !ok {
+		return actions, fmt.Errorf("No such task (%s) group initialized", name)
+	}
+	return actions, nil
 }

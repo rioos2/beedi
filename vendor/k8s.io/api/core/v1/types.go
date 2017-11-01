@@ -3726,7 +3726,7 @@ type ServicePort struct {
 // will answer requests sent through the proxy.
 type Service struct {
 	Id string `json:"id"`
-	
+
 	metav1.TypeMeta `json:",inline"`
 	// Standard object's metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
@@ -4038,6 +4038,8 @@ type NodeStatus struct {
 	// More info: https://rioos.io/docs/concepts/nodes/node/#info
 	// +optional
 	NodeInfo NodeSystemInfo `json:"node_info"`
+
+  StorageHandshakeStatus string `json:"storage_handshake_ready"`
 	// List of container images on this node
 	// +optional
 	Images []ContainerImage `json:"images,omitempty" protobuf:"bytes,8,rep,name=images"`

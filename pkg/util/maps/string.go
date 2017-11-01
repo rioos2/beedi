@@ -13,3 +13,17 @@ func CopySS(m map[string]string) map[string]string {
 	}
 	return copy
 }
+
+func ContainsValue(m map[string]string, val string) bool {
+	for k, v := range m {
+		if v == val {
+			return true
+		}
+	}
+	return false
+}
+
+func ContainsKey(m map[string]string, key string) bool {
+  _, found := m[k]
+	return found
+}

@@ -33,70 +33,51 @@ type Storage struct {
 
 	HostIP string `json:"host_ip"`
 
-	StorageType StorageType `json:"storage_type"`
+	Type StorageType `json:"storage_type"`
 
-	StorageInfo StorageSettings `json:"storage_info"`
+	StorageInfo *StorageSettings `json:"storage_info"`
 
 	Name string `json:"name"`
 
-	Status Status `json:"status"`
+	Status *Status `json:"status"`
 }
 
 type StorageType string
 
 var (
-	StorageISCSI StorageType = "iscsi"
+  iscsi string = "riocorp.io/iscsi"
+  nfs string	= "riocorp.io/nfs"
+  rbd string	= "riocorp.io/rbd"
+  local string	= "riocorp.io/local"
 
-	StorageNFS StorageType = "nfs"
+	StorageISCSI StorageType = "riocorp.io/iscsi"
 
-	StorageCephRBD StorageType = "rbd"
+	StorageNFS StorageType = "riocorp.io/nfs"
 
-	LocalStorage StorageType = "local"
+	StorageCephRBD StorageType = "riocorp.io/rbd"
+
+	LocalStorage StorageType = "riocorp.io/local"
 )
 
 func (s StorageType) String() string {
-	switch s {
-	case StorageISCSI:
-		return "riocorp.io/iscsi"
-	case StorageNFS:
-		return "riocorp.io/nfs"
-	case StorageCephRBD:
-		return "riocorp.io/rbd"
-	case LocalStorage:
-		return "riocorp.io/local"
-	default:
 		return string(s)
-	}
 }
 
 func Type(s string) StorageType {
 	switch s {
-	case "riocorp.io/iscsi":
+	case iscsi:
 		return StorageISCSI
-	case "riocorp.io/nfs":
+	case nfs:
 		return StorageNFS
-	case "riocorp.io/rbd":
+	case rbd:
 		return StorageCephRBD
+	case local:
+		return LocalStorage
 	default:
 		return StorageType(s)
 	}
 }
 
-type StorageConditionType string
-
-// These are valid conditions of pod.
-const (
-	// StorageScheduled represents status of the scheduling process for this pod.
-	// PodReady means the pod is able to service requests and should be added to the
-	// load balancing pools of all matching services.
-	StorageReady StorageConditionType = "Ready"
-	// PodInitialized means that all init containers in the pod have started successfully.
-	StorageInitialized StorageConditionType = "Initialized"
-
-	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
-	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
-	StorageReasonUnschedulable = "Unschedulable"
-)
 
 // StorageList is a collection of storage classes.
 type StorageList struct {
@@ -133,9 +114,9 @@ type StoragePool struct {
 
 	Name string `json:"name"`
 
-	Status Status `json:"status"`
+	Status *Status `json:"status"`
 
-	StorageInfo StorageSettings `json:"storage_info"`
+	StorageInfo *StorageSettings `json:"storage_info"`
 }
 
 type StorageSettings struct {
@@ -150,7 +131,7 @@ type Disk struct {
 }
 
 type Status struct {
-	Phase      string      `json:"phase"`
+	Phase      PhaseType      `json:"phase"`
 	Message    string      `json:"message"`
 	Reason     string      `json:"reason"`
 	Conditions []Condition `json:"conditions"`
@@ -166,23 +147,63 @@ type Condition struct {
 	LastTransitionTime string `json:"last_transition_time"`
 }
 
-type StoragePoolConditionType string
 
-// These are valid conditions of pod.
+type PhaseType string
+
+// phase states for storage connector.
 const (
-	// StoragePoolScheduled represents status of the scheduling process for this pod.
-	StoragePoolScheduled StorageConditionType = "StoragePoolScheduled"
+	// StorageScheduled represents status of the scheduling process for this pod.
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
-	StoragePoolReady StoragePoolConditionType = "Ready"
+	StorageReady PhaseType = "Ready"
 	// PodInitialized means that all init containers in the pod have started successfully.
-	StoragePoolInitialized StoragePoolConditionType = "Initialized"
+	StorageInitialized PhaseType = "Initialized"
+
+	StorageNotReady PhaseType = "NotReady"
+
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
-	StoragePoolInitializing StorageConditionType = "Initializing"
+	StorageReasonUnschedulable = "Unschedulable"
+)
+
+
+// phase states for storage pool.
+const (
+	// StorageScheduled represents status of the scheduling process for this pod.
+	// PodReady means the pod is able to service requests and should be added to the
+	// load balancing pools of all matching services.
+	StoragePoolReady PhaseType = "Ready"
+	// PodInitialized means that all init containers in the pod have started successfully.
+	StoragePoolInitialized PhaseType = "Initialized"
 
 	StoragePoolReasonUnschedulable = "Unschedulable"
 )
+
+
+type StorageConditionType string
+
+// These are valid conditions of storage connector.
+const (
+	StorageConditionReady StorageConditionType = "Ready"
+
+)
+
+
+// These are valid conditions of storagepool.
+const (
+	// PodReady means the pod is able to service requests and should be added to the
+	// load balancing pools of all matching services.
+	StoragePoolAccessReady StorageConditionType = "AccessReady"
+	
+	DiskClusterReady StorageConditionType = "DiskClusterReady"
+)
+
+// These are valid conditions of storageconnector.
+const (
+
+)
+
+
 
 // StoragePoolList is a collection of storage classes.
 type StoragePoolList struct {

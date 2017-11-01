@@ -39,6 +39,7 @@ type storageContext struct {
 	registerStorage       bool
 	statusUpdateFrequency time.Duration
 	storletManagers       map[string]storletFun
+	updates chan storlet.StorageUpdate
 }
 
 func Run(s *options.StorletServer) error {
@@ -83,13 +84,14 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 	}
 
 	sharedInformers := informers.NewSharedInformerFactory(aranClient, resyncPeriod(s)())
-
+	updates := make(chan storlet.StorageUpdate, 10)
 	ctx := &storageContext{
 		informerFactory:       sharedInformers,
 		volumePlugins:         ProbeVolumePlugins(),
 		aranClient:            aranClient,
 		registerStorage:       s.RegisterStorage,
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
+		updates: updates,
 	}
 
 	storletManagers := make(map[string]storletFun, 0)
@@ -108,6 +110,7 @@ func runStorletPoolManager(s *storageContext, stop <-chan struct{}) error {
 		s.aranClient,
 		"host-ip", //  find ip by common method for both func
 		s.statusUpdateFrequency,
+		s.updates,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to bootstrap storage server: %v", err)
@@ -127,6 +130,7 @@ func runStorletConnectorManager(s *storageContext, stop <-chan struct{}) error {
 		s.registerStorage,
 		"host-ip", //  find ip by common method for both func
 		s.statusUpdateFrequency,
+		s.updates,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to bootstrap storage server: %v", err)
@@ -142,6 +146,7 @@ func runStorletHanshakeManager(s *storageContext, stop <-chan struct{}) error {
 		s.volumePlugins,
 		s.aranClient,
 		s.statusUpdateFrequency,
+		s.updates,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to bootstrap datacenter node storage manager: %v", err)

@@ -182,22 +182,6 @@ type StoragePlugin interface {
 
 }
 
-// ProvisionableVolumePlugin is an extended interface of VolumePlugin and is
-// used to create volumes for the cluster.
-type ProvisionableStoragePlugin interface {
-	// StoragePlugin
-	VolumePlugin
-	// NewProvisioner creates a new volume.Provisioner which knows how to
-	// create PersistentVolumes in accordance with the plugin's underlying
-	// storage provider
-	// NewConnector(options StorageOptions) (Connector, error)
-	NewConnector(spec *Spec) (Connector, error)
-
-	CanSupportServer() bool
-
-	CanSupportClient() bool
-}
-
 // AttachableVolumePlugin is an extended interface of VolumePlugin and is used for volumes that require attachment
 // to a node before mounting.
 type AttachableVolumePlugin interface {
@@ -506,26 +490,6 @@ func (pm *VolumePluginMgr) FindProvisionablePluginByName(name string) (Provision
 	return nil, fmt.Errorf("no provisionable volume plugin matched")
 }
 
-// FindStoragePluginByName fetches  a persistent volume plugin by name.  If
-// no plugin is found, returns error.
-func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableStoragePlugin, error) {
-	volumePlugin, err := pm.FindPluginByName(name)
-	if err != nil {
-		return nil, err
-	}
-	if provisionableVolumePlugin, ok := volumePlugin.(ProvisionableStoragePlugin); ok {
-		return provisionableVolumePlugin, nil
-	}
-	return nil, fmt.Errorf("no provisionable volume plugin matched")
-}
-
-func (pm *VolumePluginMgr) GetStoragePlugins() []string {
-	plugins := []string{}
-	for key, _ := range pm.plugins {
-		plugins = append(plugins, key)
-	}
-	return plugins
-}
 
 // FindDeletablePluginBySppec fetches a persistent volume plugin by spec.  If
 // no plugin is found, returns error.
