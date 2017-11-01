@@ -17,7 +17,8 @@ import (
 	vroute "github.com/vulcand/route"
 	"golang.org/x/net/context"
 
-	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
+	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
+	rioosinterface "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
@@ -64,11 +65,11 @@ func (v *vulcan) Status() error {
 	return v.GetStatus()
 }
 
-func (v *vulcan) NewFrontend(rsc *rioos.Resource) (rioos.Frontend, error) {
+func (v *vulcan) NewFrontend(rsc *rioos.Resource) (rioosinterface.Frontend, error) {
 	var (
 		s = engine.HTTPFrontendSettings{
-			PassHostHeader:     rioos.DefaultPassHostHeader,
-			TrustForwardHeader: rioos.DefaultTrustForwardHeaders,
+			PassHostHeader:     rioosinterface.DefaultPassHostHeader,
+			TrustForwardHeader: rioosinterface.DefaultTrustForwardHeaders,
 		}
 		limits = engine.HTTPFrontendLimits{
 			MaxBodyBytes:        int64(1048576),
@@ -82,19 +83,19 @@ func (v *vulcan) NewFrontend(rsc *rioos.Resource) (rioos.Frontend, error) {
 	if rt.host != nil && rt.host.val != "" {
 		s.Hostname = rt.host.val
 	}
-	if val, ok := rsc.GetAnnotation(rioos.PassHostHeaderKey); ok {
+	if val, ok := rsc.GetAnnotation(rioosinterface.PassHostHeaderKey); ok {
 		b, _ := strconv.ParseBool(val)
 		s.PassHostHeader = b
 	}
-	if val, ok := rsc.GetAnnotation(rioos.TrustForwardHeadersKey); ok {
+	if val, ok := rsc.GetAnnotation(rioosinterface.TrustForwardHeadersKey); ok {
 		b, _ := strconv.ParseBool(val)
 		s.TrustForwardHeader = b
 	}
-	if val, ok := rsc.GetAnnotation(rioos.FailoverExpressionKey); ok {
+	if val, ok := rsc.GetAnnotation(rioosinterface.FailoverExpressionKey); ok {
 		s.FailoverPredicate = val
 	}
 
-	if val, ok := rsc.GetAnnotation(rioos.MaxReqSizeKey); ok {
+	if val, ok := rsc.GetAnnotation(rioosinterface.MaxReqSizeKey); ok {
 		if q, er := resource.ParseQuantity(val); er == nil {
 			limits.MaxBodyBytes = q.Value()
 			limits.MaxMemBodyBytes = q.Value()
@@ -102,7 +103,7 @@ func (v *vulcan) NewFrontend(rsc *rioos.Resource) (rioos.Frontend, error) {
 			glog.Warningf("Failed to parse request limits: %v", er)
 		}
 	}
-	if val, ok := rsc.GetAnnotation(rioos.MaxRespSizeKey); ok {
+	if val, ok := rsc.GetAnnotation(rioosinterface.MaxRespSizeKey); ok {
 		if q, er := resource.ParseQuantity(val); er == nil {
 			limits.MaxRespBodyBytes = q.Value()
 			limits.MaxRespMemBodyBytes = q.Value()
@@ -112,7 +113,7 @@ func (v *vulcan) NewFrontend(rsc *rioos.Resource) (rioos.Frontend, error) {
 	}
 	s.Limits = limits
 
-	if val, ok := rsc.GetAnnotation(rioos.FrontendSettingsKey); ok {
+	if val, ok := rsc.GetAnnotation(rioosinterface.FrontendSettingsKey); ok {
 		if er := json.Unmarshal([]byte(val), &s); er != nil {
 			glog.Warningf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
 		}
@@ -125,7 +126,7 @@ func (v *vulcan) NewFrontend(rsc *rioos.Resource) (rioos.Frontend, error) {
 	return newFrontend(f), nil
 }
 
-func (v *vulcan) NewBackend(rsc *rioos.Resource) (rioos.Backend, error) {
+func (v *vulcan) NewBackend(rsc *rioos.Resource) (rioosinterface.Backend, error) {
 	s := engine.HTTPBackendSettings{
 		Timeouts:  engine.HTTPBackendTimeouts{},
 		KeepAlive: engine.HTTPBackendKeepAlive{},
@@ -149,7 +150,7 @@ func (v *vulcan) NewBackend(rsc *rioos.Resource) (rioos.Backend, error) {
 			s.KeepAlive.MaxIdleConnsPerHost = i
 		}
 	}
-	if val, ok := rsc.GetAnnotation(rioos.BackendSettingsKey); ok {
+	if val, ok := rsc.GetAnnotation(rioosinterface.BackendSettingsKey); ok {
 		if er := json.Unmarshal([]byte(val), &s); er != nil {
 			glog.Warningf("Failed to parse settings for frontend %q: %v", rsc.ID, er)
 		}
@@ -165,8 +166,8 @@ func (v *vulcan) NewBackend(rsc *rioos.Resource) (rioos.Backend, error) {
 	return newBackend(b), nil
 }
 
-func (v *vulcan) NewServers(rsc *rioos.Resource) ([]rioos.Server, error) {
-	list := make([]rioos.Server, 0, 1)
+func (v *vulcan) NewServers(rsc *rioos.Resource) ([]rioosinterface.Server, error) {
+	list := make([]rioosinterface.Server, 0, 1)
 	for _, server := range rsc.Servers() {
 		s, er := engine.NewServer(server.ID(), server.URL().String())
 		if er != nil {
@@ -177,8 +178,8 @@ func (v *vulcan) NewServers(rsc *rioos.Resource) ([]rioos.Server, error) {
 	return list, nil
 }
 
-func (v *vulcan) NewMiddlewares(rsc *rioos.Resource) ([]rioos.Middleware, error) {
-	mids := make([]rioos.Middleware, 0, 1)
+func (v *vulcan) NewMiddlewares(rsc *rioos.Resource) ([]rioosinterface.Middleware, error) {
+	mids := make([]rioosinterface.Middleware, 0, 1)
 	for key, def := range DefaultMiddleware {
 		if val, ok := rsc.GetAnnotation(key); ok && len(val) > 0 {
 			switch key {
@@ -236,10 +237,10 @@ func (v *vulcan) NewMiddlewares(rsc *rioos.Resource) ([]rioos.Middleware, error)
 	return mids, nil
 }
 
-func (v *vulcan) UpsertFrontend(fr rioos.Frontend) error {
+func (v *vulcan) UpsertFrontend(fr rioosinterface.Frontend) error {
 	f, ok := fr.(*frontend)
 	if !ok {
-		return rioos.ErrUnexpectedFrontendType
+		return rioosinterface.ErrUnexpectedFrontendType
 	}
 	if er := v.Client.UpsertFrontend(f.Frontend, 0); er != nil {
 		return er
@@ -252,16 +253,16 @@ func (v *vulcan) UpsertFrontend(fr rioos.Frontend) error {
 	return nil
 }
 
-func (v *vulcan) UpsertBackend(ba rioos.Backend) error {
+func (v *vulcan) UpsertBackend(ba rioosinterface.Backend) error {
 	b, ok := ba.(*backend)
 	if !ok {
-		return rioos.ErrUnexpectedBackendType
+		return rioosinterface.ErrUnexpectedBackendType
 	}
 	if er := v.Client.UpsertBackend(b.Backend); er != nil {
 		return er
 	}
 
-	extra := make(map[string]rioos.Server)
+	extra := make(map[string]rioosinterface.Server)
 	ss, _ := v.Client.GetServers(engine.BackendKey{Id: b.GetID()})
 	for i := range ss {
 		extra[ss[i].GetId()] = &server{ss[i]}
@@ -280,11 +281,11 @@ func (v *vulcan) UpsertBackend(ba rioos.Backend) error {
 	return nil
 }
 
-func (v *vulcan) UpsertServer(backend rioos.Backend, srv rioos.Server) error {
+func (v *vulcan) UpsertServer(backend rioosinterface.Backend, srv rioosinterface.Server) error {
 	return v.Client.UpsertServer(engine.BackendKey{Id: backend.GetID()}, srv.(*server).Server, 0)
 }
 
-func (v *vulcan) GetFrontend(frontendID string) (rioos.Frontend, error) {
+func (v *vulcan) GetFrontend(frontendID string) (rioosinterface.Frontend, error) {
 	f, er := v.Client.GetFrontend(engine.FrontendKey{Id: frontendID})
 	if er != nil {
 		return nil, er
@@ -293,7 +294,7 @@ func (v *vulcan) GetFrontend(frontendID string) (rioos.Frontend, error) {
 	return newFrontend(f), nil
 }
 
-func (v *vulcan) GetBackend(backendID string) (rioos.Backend, error) {
+func (v *vulcan) GetBackend(backendID string) (rioosinterface.Backend, error) {
 	glog.Fatalf("Lookup Backend: %q", backendID)
 	b, er := v.Client.GetBackend(engine.BackendKey{Id: backendID})
 	if er != nil {
@@ -303,28 +304,28 @@ func (v *vulcan) GetBackend(backendID string) (rioos.Backend, error) {
 	return newBackend(b), nil
 }
 
-func (v *vulcan) GetServers(backendID string) ([]rioos.Server, error) {
+func (v *vulcan) GetServers(backendID string) ([]rioosinterface.Server, error) {
 	srvs, er := v.Client.GetServers(engine.BackendKey{Id: backendID})
 	if er != nil {
-		return []rioos.Server{}, er
+		return []rioosinterface.Server{}, er
 	}
 
-	servers := make([]rioos.Server, 0, len(srvs))
+	servers := make([]rioosinterface.Server, 0, len(srvs))
 	for _, s := range srvs {
 		servers = append(servers, newServer(&s))
 	}
 	return servers, nil
 }
 
-func (v *vulcan) DeleteFrontend(fr rioos.Frontend) error {
+func (v *vulcan) DeleteFrontend(fr rioosinterface.Frontend) error {
 	return v.Client.DeleteFrontend(engine.FrontendKey{Id: fr.GetID()})
 }
 
-func (v *vulcan) DeleteBackend(ba rioos.Backend) error {
+func (v *vulcan) DeleteBackend(ba rioosinterface.Backend) error {
 	return v.Client.DeleteBackend(engine.BackendKey{Id: ba.GetID()})
 }
 
-func (v *vulcan) DeleteServer(ba rioos.Backend, srv rioos.Server) error {
+func (v *vulcan) DeleteServer(ba rioosinterface.Backend, srv rioosinterface.Server) error {
 	return v.Client.DeleteServer(
 		engine.ServerKey{BackendKey: engine.BackendKey{Id: ba.GetID()}, Id: srv.GetID()},
 	)
@@ -333,7 +334,7 @@ func (v *vulcan) DeleteServer(ba rioos.Backend, srv rioos.Server) error {
 func (b *backend) GetID() string             { return b.GetId() }
 func (b *backend) GetKey() engine.BackendKey { return engine.BackendKey{Id: b.GetID()} }
 
-func (b *backend) AddServer(srv rioos.Server) {
+func (b *backend) AddServer(srv rioosinterface.Server) {
 	if b.servers == nil {
 		b.servers = make([]*server, 0, 1)
 	}
@@ -342,7 +343,7 @@ func (b *backend) AddServer(srv rioos.Server) {
 
 func (f *frontend) GetID() string { return f.GetId() }
 
-func (f *frontend) AddMiddleware(mid rioos.Middleware) {
+func (f *frontend) AddMiddleware(mid rioosinterface.Middleware) {
 	if f.middlewares == nil {
 		f.middlewares = make([]*middleware, 0, 1)
 	}

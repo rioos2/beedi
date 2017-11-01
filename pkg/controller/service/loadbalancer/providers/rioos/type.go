@@ -1,4 +1,4 @@
-package providers
+package rioos
 
 type Resource struct {
 	*Route
@@ -10,13 +10,13 @@ type Resource struct {
 
 type ResourceList []*Resource
 
-type EndpointServer struct {
+type Server struct {
 	id, scheme, ip string
 	port           int
 	websocket      bool
 }
 
-type ServerList []*EndpointServer
+type ServerList []*Server
 
 type Route struct {
 	parts []*routePart

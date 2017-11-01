@@ -2,6 +2,7 @@ package providers
 
 import (
 	"errors"
+ "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
 	)
 
 var (
@@ -26,19 +27,19 @@ const (
 )
 
 type LoadBalancer interface {
-	NewFrontend(*Resource) (Frontend, error)
+	NewFrontend(*rioos.Resource) (Frontend, error)
 	GetFrontend(string) (Frontend, error)
 	UpsertFrontend(Frontend) error
 	DeleteFrontend(Frontend) error
-	NewBackend(*Resource) (Backend, error)
+	NewBackend(*rioos.Resource) (Backend, error)
 	GetBackend(string) (Backend, error)
 	UpsertBackend(Backend) error
 	DeleteBackend(Backend) error
-	NewServers(*Resource) ([]EndpointServer, error)
-	GetServers(string) ([]EndpointServer, error)
-	UpsertServer(Backend, EndpointServer) error
-	DeleteServer(Backend, EndpointServer) error
-	NewMiddlewares(*Resource) ([]Middleware, error)
+	NewServers(*rioos.Resource) ([]Server, error)
+	GetServers(string) ([]Server, error)
+	UpsertServer(Backend, Server) error
+	DeleteServer(Backend, Server) error
+	NewMiddlewares(*rioos.Resource) ([]Middleware, error)
 
 	Kind() string
 	Status() error
@@ -51,12 +52,12 @@ type LoadbalancerObject interface {
 type Frontend interface {
 	LoadbalancerObject
 	AddMiddleware(mid Middleware)
-	GetRoute() string
+	// GetRoute() string
 }
 type Backend interface {
 	LoadbalancerObject
-	AddServer(srv EndpointServer)
-	GetServers() []EndpointServer
+	AddServer(srv Server)
+	// GetServers() []Server
 }
 
 type Server interface {
@@ -66,4 +67,4 @@ type Middleware interface {
 	LoadbalancerObject
 }
 
-type ServerMap map[string]EndpointServer
+type ServerMap map[string]Server
