@@ -13,7 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/uuid"
 )
 
-func LoadProvider(provider string,loadBalancerIP string) (*providers.LoadBalancer, err) {
+func LoadProvider(provider string,loadBalancerIP string) (providers.LoadBalancer, error) {
 	switch provider {
 	default:
 		return nil, fmt.Errorf("Un supported load balancer [%s], try vulcand", provider)
