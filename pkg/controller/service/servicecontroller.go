@@ -92,8 +92,8 @@ type ServiceController struct {
 // New returns a new service controller to keep loadbalancer provider service resources
 // (like load balancers) in sync with the registry.
 func New(
-	externalName dnproviders.Provider,
 	loadbalancer string,
+	externalName dnproviders.Provider,
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	nodeInformer coreinformers.NodeInformer,

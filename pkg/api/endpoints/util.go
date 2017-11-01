@@ -28,11 +28,11 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 )
 
-// RepackSubsets takes a slice of EndpointSubset objects, expands it to the full
+// Repack takes a slice of EndpointSubset objects, expands it to the full
 // representation, and then repacks that into the canonical layout.  This
 // ensures that code which operates on these objects can rely on the common
 // form for things like comparison.  The result is a newly allocated slice.
-func RepackSubsets(subsets []api.EndpointSubset) []api.EndpointSubset {
+func Repack(subsets []api.EndpointSubset) []api.EndpointSubset {
 	// First map each unique port definition to the sets of hosts that
 	// offer it.
 	allAddrs := map[addressKey]*api.EndpointAddress{}
@@ -42,8 +42,8 @@ func RepackSubsets(subsets []api.EndpointSubset) []api.EndpointSubset {
 			for k := range subsets[i].Addresses {
 				mapAddressByPort(&subsets[i].Addresses[k], port, true, allAddrs, portToAddrReadyMap)
 			}
-			for k := range subsets[i].NotReadyAddresses {
-				mapAddressByPort(&subsets[i].NotReadyAddresses[k], port, false, allAddrs, portToAddrReadyMap)
+			for k := range subsets[i].UnReadyAddresses {
+				mapAddressByPort(&subsets[i].UnReadyAddresses[k], port, false, allAddrs, portToAddrReadyMap)
 			}
 		}
 	}

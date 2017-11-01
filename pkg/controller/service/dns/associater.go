@@ -10,6 +10,7 @@ import (
 
 const (
 	DefaultTimeToLease int = 86400
+	fqdn string = "InternalName"
 )
 
 type associater struct {
@@ -19,7 +20,7 @@ type associater struct {
 
 //Used to claim a loadbalancer frontend or backend.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.Id).FilterReady()
+	usables := endpoints.NewUsableEndpoints(claim_handler.clientset).FilterReady()
 	if usables == nil {
 		return nil
 	}
@@ -33,9 +34,15 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 func (a *associater) ExecClaim() (bool, error) {
 	switch a.ch.service.Status.Phase {
 	case corev1.ServiceInitialized:
+		var IP, name string
+		name = a.ch.service.Spec.Name[fdqn]
+		lb_IP := a.ch.service.Spec.LoadBalancerIP
+		if lb_IP != "" {
+			IP = lb_IP
+		}
 		for _, eip := range a.ips {
 			rec := utils.DnsRecord{
-				Fqdn:    a.ch.service.Spec.Names[eip.IP],
+				Fqdn:    a.ch.service.Spec.Names[fqdn],
 				Records: []string{eip.IP},
 				Type:    "A", //this only works for ipv4
 				TTL:     DefaultTimeToLease,
