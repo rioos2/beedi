@@ -19,7 +19,7 @@ func getProvider(t *testing.T) (string, providers.LoadBalancer) {
 }
 
 //Send a fake Service object
-func getTestService(readOnly bool, path string) *volume.Spec {
+func getFakeSeviceStatusFronteEndNotDone(readOnly bool, path string) *volume.Spec {
 	//Rathish, write a fake service
 	sv := &v1.Service {
 		ObjectMeta: metav1.ObjectMeta{
@@ -35,6 +35,25 @@ func getTestService(readOnly bool, path string) *volume.Spec {
 	}
 	return volume.NewSpecFromPersistentVolume(pv, readOnly)
 }
+
+//Send a fake Service object
+func getFakeSeviceStatusFronteEndDone(readOnly bool, path string) *volume.Spec {
+	//Rathish, write a fake service
+	sv := &v1.Service {
+		ObjectMeta: metav1.ObjectMeta{
+			Name: testPVName,
+		},
+		Spec: v1.PersistentVolumeSpec{
+			PersistentVolumeSource: v1.PersistentVolumeSource{
+				Local: &v1.LocalVolumeSource{
+					Path: path,
+				},
+			},
+		},
+	}
+	return volume.NewSpecFromPersistentVolume(pv, readOnly)
+}
+
 
 func TestCanSupport(t *testing.T) {
 	provider, lb := getProvider(t)
