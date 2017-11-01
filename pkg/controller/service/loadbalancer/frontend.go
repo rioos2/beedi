@@ -1,9 +1,7 @@
 package loadbalancer
 
 import (
-	"fmt"
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
 	clientv1 "k8s.io/api/core/v1"
 )
 
@@ -12,13 +10,13 @@ type frontend struct {
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewFrontEnd(claim_handler *claimHandler) *LoadBalancerClaim {
+func NewFrontEnd(claim_handler *claimHandler) *LoadbalancerClaimr {
 	return &backend{
 		ch: claim_handler,
 	}
 }
 
-func (b *frontend) ExecClaim() (String, error) {
+func (b *frontend) ExecClaim() (string, error) {
 	switch b.ch.service.Status.Phase {
 	case clientv1.Service.LoadBalancerReady:
 		if  frontEnd, err := b.ch.lb.NewFrontend(util.ConvertServiceToResource(b.ch.service)); err != nil {

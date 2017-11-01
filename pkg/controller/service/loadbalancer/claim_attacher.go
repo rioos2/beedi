@@ -2,9 +2,10 @@ package loadbalancer
 
 import (
 	corev1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 )
 
-type InitClaimFunc func(c *claimHandler) *LoadBalancerClaimr
+type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr
 
 type LoadbalancerClaimr interface {
 	ExecClaim() (bool, error)
@@ -16,9 +17,9 @@ type ClaimAttacher interface {
 }
 
 type claimHandler struct {
-	client  string
-	service Service
-	lb      LoadBalancer
+	clientset  string
+	service corev1.Service
+	lb      providers.LoadBalancer
 }
 
 //Used to claim a loadbalancer frontend or backend.
@@ -58,10 +59,10 @@ func newClaimInitializers() map[string]InitClaimFunc {
 	return lbclaims
 }
 
-func loadClaimForFrontEnd(c *claimHandler) *LoadBalancerClaimr {
+func loadClaimForFrontEnd(c *claimHandler) LoadbalancerClaimr {
 	loadbalancer.NewFrontendClaim(c)
 }
 
-func loadClaimForBackEnd(c *claimHandler) *LoadBalancerClaimr {
+func loadClaimForBackEnd(c *claimHandler) LoadbalancerClaimr {
 	loadbalancer.NewBackEndClaim(c)
 }

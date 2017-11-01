@@ -6,12 +6,12 @@ Utilities, load loadbalancer provider, and converts a resource from Service to R
 package loadbalancer
 
 import (
-	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	// corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
 	"k8s.io/apimachinery/pkg/util/uuid"
 )
 
-func LoadProvider(string provider, string loadBalancerIP) (*LoadBalancer, err) {
+func LoadProvider(provider string,loadBalancerIP string) (*LoadBalancer, err) {
 	switch provider {
 	default:
 		return nil, fmt.Errorf("Un supported load balancer [%s], try vulcand", provider)
@@ -22,14 +22,14 @@ func LoadProvider(string provider, string loadBalancerIP) (*LoadBalancer, err) {
 }
 
 //Converts a servicecontext to a loadbalancer Resource
-func ConvertServiceToResource(string loadbalancerIP, endpoints map[string]InitFunc) *Resource {
+func ConvertServiceToResource(loadbalancerIP string, endpoints map[string]InitFunc) *Resource {
 	rt = &Route{parts: make([]*routePart, 0, 1)}
 	rt.Add(&routePart{kind: "host", value: loadbalancerIP})
 
 	servers = make([]*Server, 0, 1)
 
 	for i, endpoint := range endpoints {
-		server := &EndpointServer{
+		server := &Server{
 			id:        uuid.NewUUID(),
 			scheme:    endpoint.Scheme(),
 			ip:        endpoint.IP(),
