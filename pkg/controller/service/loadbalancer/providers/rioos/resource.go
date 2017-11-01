@@ -134,6 +134,13 @@ func NewRoute(id string, anno annotations) *Route {
 	return rt
 }
 
+func NewRioRoute(ip string) *Route {
+	var (
+		rt = &Route{parts: make([]*routePart, 0, 1)}
+	)
+	 rt.AddHost(ip);
+	return rt
+}
 /*func resourcesFromService(store *Cache, client SuperClient, svc *api.Service) ResourceList {
 	var (
 		list ResourceList = make([]*Resource, 0, 1)

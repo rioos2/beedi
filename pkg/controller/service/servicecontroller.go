@@ -34,7 +34,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns"
-	dnproviders "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
+	// dnproviders "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	lbproviders "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
@@ -73,7 +73,7 @@ type serviceCache struct {
 }
 
 type ServiceController struct {
-	externalName        dnproviders.Provider
+	externalName        string
 	loadbalancer        string
 	knownHosts          []*v1.Node
 	servicesToUpdate    []*v1.Service
@@ -92,7 +92,7 @@ type ServiceController struct {
 // New returns a new service controller to keep loadbalancer provider service resources
 // (like load balancers) in sync with the registry.
 func New(
-	externalName dnproviders.Provider,
+	externalName string,
 	loadbalancer string,
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
@@ -202,7 +202,7 @@ func (s *ServiceController) worker() {
 func (s *ServiceController) init() error {
 	if s.loadbalancer == "" {
 		return fmt.Errorf("WARNING: no loadbalancer provider provided, services of type LoadBalancer will fail.")
-	} else if s.externalName == nil {
+	} else if s.externalName == "" {
 		return fmt.Errorf("WARNING: no ExternalName provider given, services of type ExternalName will fail.")
 	}
 	return nil
