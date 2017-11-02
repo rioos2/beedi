@@ -2,8 +2,8 @@ package providers
 
 import (
 	"errors"
- "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
-	)
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
+)
 
 var (
 	ErrUnexpectedFrontendType = errors.New("Frontend is of unexpected type")

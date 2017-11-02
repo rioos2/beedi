@@ -21,10 +21,10 @@ import (
 	"net"
 	"os"
 	"regexp"
-	"sync"
 	"runtime"
 	goruntime "runtime"
 	"strings"
+	"sync"
 	"time"
 	// "k8s.io/apimachinery/pkg/api/resource"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/events"
@@ -51,7 +51,7 @@ var RioApiStorageConnectorID string = ""
 var WatchableStorageConnectors = []string{}
 
 type StorageConnector struct {
-	mutex sync.Mutex
+	mutex             sync.Mutex
 	StorageConnectors map[sv1.StorageType]*sv1.Storage
 }
 
@@ -110,7 +110,7 @@ func NewStorletConnectorManager(
 		connectUpdateFrequency: statusUpdateFrequency, // have to change
 		hostIP:                 hostIP,
 		apiStorageConnectorIds: make(map[sv1.StorageType]string, 0),
-		updates: make(chan sv1.StorageType, 50),
+		updates:                make(chan sv1.StorageType, 50),
 	}
 	// have to change use comman volume manager struct
 
@@ -138,8 +138,8 @@ func (scs *StorletConnectorServer) Run(stopCh <-chan struct{}) {
 
 	go wait.Until(scs.syncStorageConnectors, scs.connectUpdateFrequency, wait.NeverStop)
 	go wait.Until(func() { scs.listen(scs.updates) }, 0, wait.NeverStop)
-  // wait for some time to register
-  time.Sleep(5 * time.Second)
+	// wait for some time to register
+	time.Sleep(5 * time.Second)
 	go wait.Until(scs.syncStorageStatus, scs.statusUpdateFrequency, wait.NeverStop)
 
 	<-stopCh
@@ -164,14 +164,14 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
 
 		// storage.StorageTypes = append(storage.StorageTypes, stgType)
-			glog.Infof("Attempting to register storage Server %s:%s", storage.HostIP)
-			id, registered := scs.tryRegisterWithApiServer(storage)
-			if registered && id != "" {
-				glog.Infof("Successfully registered node %s    %s", storage.HostIP, id)
-				// scs.setStorageId(stgType, id)
-				scs.setNewStorage(stgType)
-				return
-			}
+		glog.Infof("Attempting to register storage Server %s:%s", storage.HostIP)
+		id, registered := scs.tryRegisterWithApiServer(storage)
+		if registered && id != "" {
+			glog.Infof("Successfully registered node %s    %s", storage.HostIP, id)
+			// scs.setStorageId(stgType, id)
+			scs.setNewStorage(stgType)
+			return
+		}
 	}
 }
 
@@ -231,7 +231,7 @@ func (scs *StorletConnectorServer) getSupportedPlugins() []sv1.StorageType {
 }
 
 func (scs *StorletConnectorServer) getStorageId(stype sv1.StorageType) string {
-	if storage := scs.SCs.getStorage(stype); storage !=nil {
+	if storage := scs.SCs.getStorage(stype); storage != nil {
 		return storage.Id
 	}
 	return ""
@@ -246,7 +246,6 @@ func (scs *StorletConnectorServer) setStorage(storage *sv1.Storage) {
 	scs.SCs.setStorage(storage)
 	glog.V(1).Infof("Loaded storage plugin %q", storage.Id)
 }
-
 
 func (sc *StorageConnector) getStorage(stype sv1.StorageType) *sv1.Storage {
 	sc.mutex.Lock()
@@ -269,7 +268,6 @@ func (sc *StorageConnector) setStorage(storage *sv1.Storage) {
 	sc.StorageConnectors[stype] = storage
 	glog.V(1).Infof("Loaded storage plugin %q", stype)
 }
-
 
 // tryRegisterWithApiServer makes an attempt to register the given node with
 // the API server, returning a boolean indicating whether the attempt was
@@ -431,7 +429,7 @@ func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.Stor
 		glog.V(4).Infof("error getting storage connector %q: %v", scs.hostIP, err)
 	}
 
-  for _, plugin := range installedPlugins {
+	for _, plugin := range installedPlugins {
 		glog.V(4).Infof("attem to register storage server %v", plugin)
 		scs.registerWithApiServer(plugin)
 	}
@@ -454,13 +452,12 @@ func (scs *StorletConnectorServer) syncStorageStatus() {
 		return
 	}
 	tempIds := scs.apiStorageConnectorIds
-	for _,id := range tempIds {
+	for _, id := range tempIds {
 		if err := scs.updateStorageStatus(id); err != nil {
 			glog.Errorf("Unable to update node status: %v", err)
 		}
 	}
 }
-
 
 // updateStorageStatus updates node status to master with retries.
 func (scs *StorletConnectorServer) updateStorageStatus(id string) error {
@@ -748,7 +745,6 @@ func (scs *StorletConnectorServer) setStorageReadyCondition(storage *sv1.Storage
 	storage.Status.Conditions = append(storage.Status.Conditions, newNodeReadyCondition)
 }
 
-
 func (scs *StorletConnectorServer) setNewStorage(stype sv1.StorageType) {
 	scs.updates <- stype
 }
@@ -756,12 +752,12 @@ func (scs *StorletConnectorServer) setNewStorage(stype sv1.StorageType) {
 func (scs *StorletConnectorServer) listen(listenChannel <-chan sv1.StorageType) {
 	for update := range listenChannel {
 		if id := scs.getStorageId(update); id != "" {
-					scs.Merge(id, update)
+			scs.Merge(id, update)
 		}
 	}
 }
 
 //
 func (scs *StorletConnectorServer) Merge(id string, stype sv1.StorageType) {
-  WatchableStorageConnectors = append(WatchableStorageConnectors,id)
+	WatchableStorageConnectors = append(WatchableStorageConnectors, id)
 }

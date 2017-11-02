@@ -85,9 +85,9 @@ func NewCMServer() *CMServer {
 			ReconcilerSyncLoopPeriod:              metav1.Duration{Duration: 60 * time.Second},
 			EnableTaintManager:                    true,
 			HorizontalPodAutoscalerUseRESTClients: false,
-			LoadBalanceProvider: "vulcand",
-			DnsProvider: "powerdns",
-			DnsEndpoint: "127.0.0.1",
+			LoadBalanceProvider:                   "vulcand",
+			DnsProvider:                           "powerdns",
+			DnsEndpoint:                           "127.0.0.1",
 		},
 	}
 	s.LeaderElection.LeaderElect = false
@@ -113,7 +113,7 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.StringVar(&s.LoadBalanceProvider, "load-balance-provider", s.LoadBalanceProvider, "Load balancer name")
 	fs.StringVar(&s.DnsProvider, "dns-provider", s.DnsProvider, "Dns name")
 	fs.StringVar(&s.DnsEndpoint, "dns-endpoint", s.DnsEndpoint, "Dns EndpointAddress")
-  //REQUIRED: END
+	//REQUIRED: END
 
 	//START: NEEDS discussion
 	fs.DurationVar(&s.ServiceSyncPeriod.Duration, "service-sync-period", s.ServiceSyncPeriod.Duration, "The period for syncing services with their external load balancers")

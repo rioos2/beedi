@@ -4,10 +4,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/golang/glog"
 	"k8s.io/kubernetes/pkg/api"
 	"k8s.io/kubernetes/pkg/apis/extensions"
 	"k8s.io/kubernetes/pkg/client/cache"
-	"github.com/golang/glog"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

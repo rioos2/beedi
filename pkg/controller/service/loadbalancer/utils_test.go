@@ -2,7 +2,6 @@
 
 package loadbalancer
 
-
 import (
 	"os"
 	"path"
@@ -13,15 +12,16 @@ import (
 )
 
 func getProvider(t *testing.T) (string, providers.LoadBalancer) {
-  provider := "vulcand"
-  lbip     : "192.168.1.12"
+	provider := "vulcand"
+lbip:
+	"192.168.1.12"
 	return provider, LoadProvider(provider, lbip)
 }
 
 //Send a fake Service object
 func getFakeSeviceStatusFronteEndNotDone(readOnly bool, path string) *volume.Spec {
 	//Rathish, write a fake service
-	sv := &v1.Service {
+	sv := &v1.Service{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: testPVName,
 		},
@@ -39,7 +39,7 @@ func getFakeSeviceStatusFronteEndNotDone(readOnly bool, path string) *volume.Spe
 //Send a fake Service object
 func getFakeSeviceStatusFronteEndDone(readOnly bool, path string) *volume.Spec {
 	//Rathish, write a fake service
-	sv := &v1.Service {
+	sv := &v1.Service{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: testPVName,
 		},
@@ -53,7 +53,6 @@ func getFakeSeviceStatusFronteEndDone(readOnly bool, path string) *volume.Spec {
 	}
 	return volume.NewSpecFromPersistentVolume(pv, readOnly)
 }
-
 
 func TestCanSupport(t *testing.T) {
 	provider, lb := getProvider(t)

@@ -1022,8 +1022,8 @@ func Assembly() *clientv1.Assembly {
 		ParentId: "",
 		Urls:     map[string]string{"console": ""},
 		// Add Endpoint Entry here.
-		Tags:     []string{},
-		Volumes:  []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
+		Tags:    []string{},
+		Volumes: []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
 		Status: &clientv1.AssemblyStatus{
 			Conditions: []clientv1.AssemblyCondition{},
 			Phase:      clientv1.AssemblyPending,
@@ -1040,7 +1040,7 @@ func Service() *clientv1.Service {
 				APIVersion:         "v1",
 				BlockOwnerDeletion: &BlockOwnerDeletion,
 				Kind:               "Service",
-				Name:              	"",
+				Name:               "",
 				UID:                "",
 			},
 			},
@@ -1048,11 +1048,11 @@ func Service() *clientv1.Service {
 			Labels:      map[string]string{"group": "service", "key2": "value2"},
 		},
 		Spec: clientv1.ServiceSpec{
-			Selector: map[string]string{},
-			Names: map[string]string{},
-			ExternalNames: map[string]string{},
+			Selector:       map[string]string{},
+			Names:          map[string]string{},
+			ExternalNames:  map[string]string{},
 			LoadBalancerIP: "",
-			Type: "",
+			Type:           "",
 		},
 		Status: clientv1.ServiceStatus{
 			Conditions: []clientv1.ServiceCondition{},

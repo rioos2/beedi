@@ -6,45 +6,47 @@ import (
 	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 	corev1 "k8s.io/api/core/v1"
+	nv1 "k8s.io/api/networking/v1"
 )
 
 const (
-	DefaultTimeToLease int = 86400
+	DefaultTimeToLease = 86400
 )
 
 type associater struct {
-	ch            *claimHandler
-	groupAddrsMap []corev1.EndpointAddress
+	ch      *claimHandler
+	subsets map[string]endpoints.EndpointsFlattener
 }
 
 //Used to claim a loadbalancer frontend or backend.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	repack := endpoints.NewRepackager(claim_handler.clientset).Repack(claim_handler.service.Id)
-	if repack == nil {
+	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Id, nv1.NetworkPrivateTypes)
+	if err != nil {
 		return nil
 	}
 
 	return &associater{
-		ch:            claim_handler,
-		groupAddrsMap: repack,
+		ch:      claim_handler,
+		subsets: repacks,
 	}
 }
 
 func (a *associater) ExecClaim() (bool, error) {
 	switch a.ch.service.Status.Phase {
 	case corev1.ServiceInitialized:
-		for k, v := range a.groupAddrsMap {
-			// k private_ipv4 ...
-			// v map[corev1.EndpointPort][]corev1.EndpointAddress
-			for port, addresses := range v {
-				rec := utils.DnsRecord{
-					Fqdn:    a.ch.service.Spec.Names[eip.IP],
-					Records: []string{eip.IP},
-					Type:    "A", //this only works for ipv4
-					TTL:     DefaultTimeToLease,
-				}
-				if err := a.ch.pr.AddRecord(rec); err != nil {
-					return false, err
+		for asm_id, subset := range a.subsets {
+			for _, addresses := range subset.Flatten() {
+				IPtypes := a.convertToIPs(addresses)
+				for iptype, addr := range IPtypes {
+					rec := utils.DnsRecord{
+						Fqdn:    a.ch.service.Spec.Names[asm_id],
+						Records: addr,
+						Type:    iptype,
+						TTL:     DefaultTimeToLease,
+					}
+					if err := a.ch.pr.AddRecord(rec); err != nil {
+						return false, err
+					}
 				}
 			}
 		}
@@ -53,6 +55,18 @@ func (a *associater) ExecClaim() (bool, error) {
 		glog.Infof("Skip dnsassociate claim")
 		return false, nil
 	}
+}
+
+func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string][]string {
+	var IPtypes map[string][]string
+	for _, addr := range addresses {
+		if addr.ProtocolVersion == "v4" {
+			IPtypes["A"] = append(IPtypes["A"], addr.IP)
+		} else {
+			IPtypes["AAAA"] = append(IPtypes["AAAA"], addr.IP)
+		}
+	}
+	return IPtypes
 }
 
 //send the next status

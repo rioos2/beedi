@@ -232,11 +232,6 @@ type ControllerContext struct {
 	// It must be initialized and ready to use.
 	Cloud cloudprovider.Interface
 
-	//LoadBalancer is the loadbalancer name
-	// LoadBalancer *clientv1.LoadBalancerDetails
-	LoadBalancer string
-
-	ExternalName string
 	// Stop is the stop channel
 	Stop <-chan struct{}
 }
@@ -441,15 +436,12 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 		cloud.Initialize(rootClientBuilder)
 	}
 
-	loadbalancer := s.LoadBalanceProvider
-
 	ctx := ControllerContext{
 		ClientBuilder:      clientBuilder,
 		InformerFactory:    sharedInformers,
 		Options:            *s,
 		AvailableResources: availableResources,
 		Cloud:              cloud,
-		LoadBalancer:       loadbalancer,
 		Stop:               stop,
 	}
 	return ctx, nil

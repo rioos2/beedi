@@ -7,7 +7,6 @@ import (
 	"unicode"
 
 	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
-
 )
 
 const (

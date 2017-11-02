@@ -39,8 +39,8 @@ type StorletServer struct {
 }
 
 func NewStorletServer() *StorletServer {
-  config := componentconfig.StorletConfiguration{}
- 	componentconfig.SetDefaults_StorletConfiguration(&config)
+	config := componentconfig.StorletConfiguration{}
+	componentconfig.SetDefaults_StorletConfiguration(&config)
 	server := &StorletServer{
 		StorletConfiguration: config,
 	}

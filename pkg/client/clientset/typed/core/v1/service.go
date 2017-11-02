@@ -141,10 +141,10 @@ func fakeResultGet() *v1.Service {
 			Selector: map[string]string{
 				"rioos_assembly_factory_id": "1010101",
 			},
-			Type: v1.ServiceTypeLoadBalancer,
-			LoadBalancerIP:"",
-			Names:map[string]string{},
-			ExternalNames:map[string]string{},
+			Type:           v1.ServiceTypeLoadBalancer,
+			LoadBalancerIP: "",
+			Names:          map[string]string{},
+			ExternalNames:  map[string]string{},
 		},
 		Status: v1.ServiceStatus{
 			Phase:      v1.ServiceInitialized,
@@ -196,10 +196,10 @@ func fakeResult() *v1.ServiceList {
 				Selector: map[string]string{
 					"rioos_assembly_factory_id": "1010101",
 				},
-				Type: v1.ServiceTypeLoadBalancer,
-				LoadBalancerIP:"",
-				Names:map[string]string{},
-				ExternalNames:map[string]string{},
+				Type:           v1.ServiceTypeLoadBalancer,
+				LoadBalancerIP: "",
+				Names:          map[string]string{},
+				ExternalNames:  map[string]string{},
 			},
 			Status: v1.ServiceStatus{
 				Phase:      v1.ServiceInitialized,

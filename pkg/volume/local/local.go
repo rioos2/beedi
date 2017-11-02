@@ -8,8 +8,8 @@ import (
 
 	"github.com/golang/glog"
 
-	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
@@ -33,7 +33,7 @@ var _ volume.PersistentVolumePlugin = &localVolumePlugin{}
 
 const (
 	localVolumePluginName = "riocorp.io/local"
-	defaultLocalPath = "/var/lib/rioos/storages/local/default/"
+	defaultLocalPath      = "/var/lib/rioos/storages/local/default/"
 )
 
 func (plugin *localVolumePlugin) Init(host volume.VolumeHost) error {
@@ -283,8 +283,6 @@ func (plugin *localVolumePlugin) CanSupportClient() bool {
 	return true
 }
 
-
-
 func (plugin *localVolumePlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
 	return plugin.newConnectorInternal(spec, plugin.host.GetMounter(), clone.New())
 }
@@ -299,10 +297,9 @@ func (plugin *localVolumePlugin) newConnectorInternal(spec *volume.Spec, mounter
 		localVolume: &localVolume{
 			globalPath: defaultLocalPath,
 		},
-		readOnly:     false,
+		readOnly: false,
 	}, nil
 }
-
 
 func (n *localVolumeMounter) Connect() (bool, error) {
 	// a := int64(0)
@@ -335,10 +332,10 @@ func (n *localVolumeMounter) Clone(image, vmdisk, id string) (string, error) {
 	return "", fmt.Errorf("not yet implemented")
 }
 
-func (n *localVolumeMounter)  IsExist(source string) error {
+func (n *localVolumeMounter) IsExist(source string) error {
 	return fmt.Errorf("not yet implemented")
 }
 
-func (n *localVolumeMounter)  DiskCluster() error {
+func (n *localVolumeMounter) DiskCluster() error {
 	return fmt.Errorf("not yet implemented")
 }
