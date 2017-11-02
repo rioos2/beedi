@@ -153,7 +153,9 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
 
-	r.SetHeader("Authorization", "Bearer y6AnHPCqOb8tUl0s6U")
+	//r.SetHeader("Authorization", "Bearer y6AnHPCqOb8tUl0s6U")
+	//r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
+	r.SetHeader("Authorization", "Bearer 5zYDbLrFbF8IAVulBp")
 	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
 
 	return r

@@ -25,6 +25,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"reflect"
 	//	"rioos/client-go/pkg/api"
 	apiv1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/cache"
@@ -146,9 +147,14 @@ const (
 )
 
 func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
+	//endpoints := apiv1.Endpoints{}
+	//if(!IsEmpty(assembly.Endpoints)) {
+	//	endpoints = assembly.Endpoints
+	//}
+
 	ls := model.LabelSet{
 		assemblyIdLabel:        lv(assembly.ObjectMeta.Name),
-		assemblyIPLabel:        lv(getAvailableIp(assembly.IPs, port)),
+		assemblyIPLabel:        lv(getAvailableIp(assembly.Endpoints, port)),
 		assemblyFactoryIdLabel: lv(assembly.ParentId),
 		//assemblyGroupLabel: lv(assembly.ObjectMeta.Name),
 		assemblyReadyLabel:    assemblyReady(assembly),
@@ -170,22 +176,22 @@ func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 }
 
 func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
-	// During startup the assembly may not have an IP yet. This does not even allow
-	// for an up metric, so we skip the target.
-	//if len(assembly.IP) == 0 {
-	//	return nil
-	//}
+	
 	tg := &config.TargetGroup{
 		Source: assemblySource(assembly),
 	}
 	tg.Labels = assemblyLabels(assembly, p.metricPort)
 	tg.Labels[namespaceLabel] = lv(assembly.ObjectMeta.Namespace)
 
-	addr := getAvailableIp(assembly.IPs, p.metricPort)
-	//addr := "127.0.0.1"
+    //endpoints := apiv1.Endpoints{}
+	//if(!IsEmpty(assembly.Endpoints)) {
+	//	endpoints = assembly.Endpoints
+	//}
+
+	addr := getAvailableIp(assembly.Endpoints, p.metricPort)
 	port, _ := strconv.ParseInt(p.metricPort, 10, 64)
 	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(port), 10))
-
+    
 	//addr = net.JoinHostPort(addr, strconv.FormatInt(int64(assembly.Port), 10))
 
 	t := model.LabelSet{
@@ -209,13 +215,13 @@ func assemblyReady(assembly *apiv1.Assembly) model.LabelValue {
 	return lv(strings.ToLower(string(apiv1.ConditionUnknown)))
 }
 
-func getAvailableIp(ips map[string][]string, port string) string {
-	for k := range ips {
-		for _, ip := range ips[k] {
-			if isReachable(ip, port) {
-				return ip
+func getAvailableIp(endpoints apiv1.Endpoints, port string) string {
+	for k := range endpoints.Subsets.Addresses {
+		if endpoints.Subsets.Addresses[k].IP != "" {
+			if isReachable(endpoints.Subsets.Addresses[k].IP, port) {
+				return endpoints.Subsets.Addresses[k].IP
 			}
-		}
+		}			
 	}
 	return ""
 }
@@ -232,4 +238,9 @@ func isReachable(hostname string, port string) bool {
 		return false
 	}
 	return true
+}
+
+
+func IsEmpty(endpoints apiv1.Endpoints) bool {
+  return reflect.DeepEqual(endpoints,apiv1.Endpoints{})
 }
