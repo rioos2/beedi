@@ -135,6 +135,7 @@ func New(
 		},
 		serviceSyncPeriod,
 	)
+
 	s.serviceLister = serviceInformer.Lister()
 	s.serviceListerSynced = serviceInformer.Informer().HasSynced
 
