@@ -16,6 +16,7 @@ limitations under the License.
 
 package endpoint
 
+/*
 import (
 	"fmt"
 
@@ -104,3 +105,5 @@ func MatchEndpoints(label labels.Selector, field fields.Selector) pkgstorage.Sel
 func EndpointsToSelectableFields(endpoints *api.Endpoints) fields.Set {
 	return generic.ObjectMetaFieldsSet(&endpoints.ObjectMeta, true)
 }
+
+*/

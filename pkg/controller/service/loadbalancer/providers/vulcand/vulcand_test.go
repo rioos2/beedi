@@ -1,18 +1,13 @@
 package vulcand
 
 /*
->>>>>>> origin/master
 import (
 	"os"
 	"testing"
 
 	"github.com/golang/glog"
 	"github.com/stretchr/testify/assert"
-<<<<<<< HEAD
 	rioos "gitlab.com/rioos/beedi/pkg/controllers/service/loadbalancer/providers"
-=======
-	"github.com/timelinelabs/romulus/kubernetes"
->>>>>>> origin/master
 	"github.com/timelinelabs/vulcand/api"
 	"github.com/timelinelabs/vulcand/plugin/registry"
 )
@@ -22,17 +17,10 @@ func TestNewFrontend(te *testing.T) {
 		is    = assert.New(te)
 		v     = new(vulcan)
 		tests = []struct {
-<<<<<<< HEAD
-			resource   *rioos.Resource
-			assertions func(*frontend)
-		}{
-			{rioos.NewResource("foo", "", map[string]string{
-=======
 			resource   *kubernetes.Resource
 			assertions func(*frontend)
 		}{
 			{kubernetes.NewResource("foo", "", map[string]string{
->>>>>>> origin/master
 				"romulus/max_resp_size": "10Mi",
 				"romulus/max_req_size":  "3Mi",
 			}), func(f *frontend) {
@@ -40,11 +28,7 @@ func TestNewFrontend(te *testing.T) {
 				is.Equal(int64(3145728), f.HTTPSettings().Limits.MaxMemBodyBytes)
 				is.Equal("foo", f.GetID())
 			}},
-<<<<<<< HEAD
 			{rioos.NewResource("foo", "", map[string]string{
-=======
-			{kubernetes.NewResource("foo", "", map[string]string{
->>>>>>> origin/master
 				"romulus/pass_host_header":      "true",
 				"romulus/trust_forward_headers": "true",
 			}), func(f *frontend) {
@@ -52,21 +36,13 @@ func TestNewFrontend(te *testing.T) {
 				is.True(f.HTTPSettings().PassHostHeader)
 				is.True(f.HTTPSettings().TrustForwardHeader)
 			}},
-<<<<<<< HEAD
 			{rioos.NewResource("foo", "", map[string]string{
-=======
-			{kubernetes.NewResource("foo", "", map[string]string{
->>>>>>> origin/master
 				"romulus/failover_expression": `RequestMethod() == "GET" && ResponseCode() == 408`,
 			}), func(f *frontend) {
 				is.Equal("foo", f.GetID())
 				is.Equal(`RequestMethod() == "GET" && ResponseCode() == 408`, f.HTTPSettings().FailoverPredicate)
 			}},
-<<<<<<< HEAD
 			{rioos.NewResource("foo", "", map[string]string{
-=======
-			{kubernetes.NewResource("foo", "", map[string]string{
->>>>>>> origin/master
 				"romulus/pass_host_header":      "true",
 				"romulus/trust_forward_headers": "true",
 				"romulus/frontend_settings":     `{"Limits":{"MaxMemBodyBytes":12},"TrustForwardHeader":false}`,
@@ -97,17 +73,10 @@ func TestNewBackend(te *testing.T) {
 		is    = assert.New(te)
 		v     = new(vulcan)
 		tests = []struct {
-<<<<<<< HEAD
 			resource   *rioos.Resource
 			assertions func(*backend)
 		}{
 			{rioos.NewResource("foo", "", map[string]string{
-=======
-			resource   *kubernetes.Resource
-			assertions func(*backend)
-		}{
-			{kubernetes.NewResource("foo", "", map[string]string{
->>>>>>> origin/master
 				"romulus/dial_timeout":            "50m",
 				"romulus/read_timeout":            "50m",
 				"romulus/max_idle_conns_per_host": "15",
@@ -117,11 +86,7 @@ func TestNewBackend(te *testing.T) {
 				is.Equal("50m0s", b.HTTPSettings().Timeouts.Read)
 				is.Equal(15, b.HTTPSettings().KeepAlive.MaxIdleConnsPerHost)
 			}},
-<<<<<<< HEAD
 			{rioos.NewResource("foo", "", map[string]string{
-=======
-			{kubernetes.NewResource("foo", "", map[string]string{
->>>>>>> origin/master
 				"romulus/dial_timeout":            "50s",
 				"romulus/read_timeout":            "50s",
 				"romulus/max_idle_conns_per_host": "15",
@@ -160,57 +125,34 @@ func TestNewMiddleware(te *testing.T) {
 		client = api.NewClient("localhost", registry.GetRegistry())
 		v      = &vulcan{Client: *client}
 		tests  = []struct {
-<<<<<<< HEAD
 			resource   *rioos.Resource
 			assertions func(*middleware)
 		}{
 			{rioos.NewResource("rewrite", "", map[string]string{
-=======
-			resource   *kubernetes.Resource
-			assertions func(*middleware)
-		}{
-			{kubernetes.NewResource("rewrite", "", map[string]string{
->>>>>>> origin/master
 				"romulus/" + RedirectSSLID: "true",
 			}), func(m *middleware) {
 				is.Equal(RedirectSSLID, m.GetID())
 				is.Equal("rewrite", m.Type)
 			}},
-<<<<<<< HEAD
-			{rioos.NewResource("trace", "", map[string]string{
-=======
-			{kubernetes.NewResource("trace", "", map[string]string{
->>>>>>> origin/master
+			{rioos.NewResource("trace", "", map[string]string
 				"romulus/" + TraceID: `["X-Foo", "X-Bar"]`,
 			}), func(m *middleware) {
 				is.Equal(TraceID, m.GetID())
 				is.Equal("trace", m.Type)
 			}},
-<<<<<<< HEAD
 			{rioos.NewResource("auth", "", map[string]string{
-=======
-			{kubernetes.NewResource("auth", "", map[string]string{
->>>>>>> origin/master
 				"romulus/" + AuthID: "username:password",
 			}), func(m *middleware) {
 				is.Equal(AuthID, m.GetID())
 				is.Equal("auth", m.Type)
 			}},
-<<<<<<< HEAD
 			{rioos.NewResource("maintenance", "", map[string]string{
-=======
-			{kubernetes.NewResource("maintenance", "", map[string]string{
->>>>>>> origin/master
 				"romulus/" + MaintenanceID: "Hello World!",
 			}), func(m *middleware) {
 				is.Equal(MaintenanceID, m.GetID())
 				is.Equal("cbreaker", m.Type)
 			}},
-<<<<<<< HEAD
 			{rioos.NewResource("custom", "", map[string]string{
-=======
-			{kubernetes.NewResource("custom", "", map[string]string{
->>>>>>> origin/master
 				"romulus/middleware.foo": `{"Type":"ratelimit","Middleware":{"Requests":1,"PeriodSeconds":1,"Burst":3,"Variable":"client.ip"}}`,
 			}), func(m *middleware) {
 				is.Equal("foo", m.GetID())
@@ -227,7 +169,4 @@ func TestNewMiddleware(te *testing.T) {
 		}
 	}
 }
-<<<<<<< HEAD
-=======
 */
->>>>>>> origin/master

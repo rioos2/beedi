@@ -3,6 +3,7 @@ package loadbalancer
 import (
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	corev1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
 type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr
@@ -17,16 +18,16 @@ type ClaimAttacher interface {
 }
 
 type claimHandler struct {
-	clientset string
+	clientset clientset.Interface
 	service   *corev1.Service
 	lb        providers.LoadBalancer
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewClaimAttacher(provider string, clientset string, service *corev1.Service) ClaimAttacher {
+func NewClaimAttacher(provider string, clientset clientset.Interface, service *corev1.Service) ClaimAttacher {
 	loadbalancer, _ := LoadProvider(provider, service.Spec.LoadBalancerIP)
 	return &claimHandler{
-		clientset: "",
+		clientset: clientset,
 		service:   service,
 		lb:        loadbalancer,
 	}

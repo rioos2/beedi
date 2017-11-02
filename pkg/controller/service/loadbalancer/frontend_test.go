@@ -3,71 +3,94 @@
 package loadbalancer
 
 import (
-	"os"
-	"path"
 	"testing"
-
-	"k8s.io/api/core/v1"
-	utiltesting "k8s.io/client-go/util/testing"
+ clientv1 "k8s.io/api/core/v1"
+ "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 )
 
-func getFakeNotDoneClaimHandler(t *testing.T) (string, providers.LoadBalancer) {
-	&claimHandler{
-		clientset: "",
-		service:   getFakeSeviceStatusFronteEndNotDone(),
-		lb:        getFakeProvider(),
-	}
+func getFakeNotDoneClaimHandler(t *testing.T) LoadbalancerClaimr {
+ _, fp := getFakeProvider(t)
+fakeAranClient := &fake.Clientset{}
+	return &frontend{
+  ch: &claimHandler{
+		clientset: fakeAranClient,
+		service:   getTestServiceWithFrontEndReady(t),
+		lb:        fp,
+	},
+}
 }
 
-func getFakeDoneClaimHandler(t *testing.T) (string, providers.LoadBalancer) {
-	&claimHandler{
-		clientset: "",
-		service:   getFakeSeviceStatusFrontEndDone(),
-		lb:        getFakeProvider(),
-	}
+func getFakeDoneClaimHandler(t *testing.T) LoadbalancerClaimr {
+  _, fp := getFakeProvider(t)
+  fakeAranClient := &fake.Clientset{}
+	return &frontend{
+  ch: &claimHandler{
+		clientset: fakeAranClient,
+		service:   getTestServiceWithFrontEndCreated(t),
+		lb:        fp,
+	},
+}
 }
 
 
 func TestNewFrontEndInstance(t *testing.T) {
-  f =  NewFrontEnd(getFakeNotDoneClaimHandler())
+  f :=  getFakeNotDoneClaimHandler(t)
   if f !=nil {
-    //errror
+    t.Errorf("NewFrontEnd instance not found")
   }
 }
 
 func TestUpsertFrontEnd(t *testing.T) {
-  ch := getFakeNotDoneClaimHandler()
 
-  f =  NewFrontEnd(ch)
-  if f !=nil {
-    //errror
+  f :=  getFakeNotDoneClaimHandler(t)
+  if f != nil {
+    t.Errorf("NewFrontEnd instance not found")
   }
-  u := f.ExecClaim()
-  //check the status of u
 
+  done, _ := f.ExecClaim()
+  if !done {
+   t.Errorf("Went wrong while upserting frontend")
+  }
+
+  // t.Errorf("Done result: %+v", done)
+
+  //fe := ch.lb.GetUpsertFrontEnd()
   //check if upsert is done using GetUpsertFrontEnd() from ch.lb
 
-  p := f.PostExecClaim()
-  //check the data in p is as per the status
-
-
+  if p := f.PostExecClaim(); clientv1.ServiceFrontendcreated == p {
+   t.Errorf("Frontend status isn't created")
+  }
 }
 
 
 func TestUpsertFrontEndDone(t *testing.T) {
-  f =  NewFrontEnd(getFakeDoneClaimHandler())
+  f :=  getFakeDoneClaimHandler(t)
+
   if f !=nil {
-    //errror
+   t.Errorf("Frontend status isn't created")
   }
 
+  if done, err := f.ExecClaim(); !done && err == nil{
+   t.Errorf("Already frontEnd created")
+  }
 }
 
 func TestUpsertFrontEndDuplicate(t *testing.T) {
-  f =  NewFrontEnd(getFakeNotDoneClaimHandler())
+
+  f :=  getFakeNotDoneClaimHandler(t)
   if f !=nil {
-    //errror
+   t.Errorf("NewFrontEnd instance not found")
   }
-  f.upsert
-  //f.
-  //heck if upsert is done ? GetUpsert
+  if _, err := f.ExecClaim(); err != nil {
+   t.Errorf("Error while doing upserting frontend, Err: %q", err)
+  }
 }
+
+// func TestUpsertFrontEndDuplicate(t *testing.T) {
+//
+//   f :=  getFakeNotDoneClaimHandler()
+//   if f !=nil {
+//    t.Errorf("NewFrontEnd instance not found")
+//   }
+//   addFrontEnd := f.lb.NewFrontend()
+// }

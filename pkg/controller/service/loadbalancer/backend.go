@@ -2,24 +2,26 @@ package loadbalancer
 
 import (
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/api/endpoints"
+	// "gitlab.com/rioos/beedi/pkg/api/endpoints"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	// "k8s.io/api/endpoints"
 	clientv1 "k8s.io/api/core/v1"
 )
 
 type backend struct {
 	ch        *claimHandler
 	ips       []clientv1.EndpointAddress
-	clientset string
+	clientset clientset.Interface
 }
 
 //Used to claim a loadbalancer frontend or backend.
 func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
-	usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.Id).FilterReady("")
+	// usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.Id).FilterReady(claim_handler.service.Id)
 
-	if usables == nil {
-		return nil
-	}
-
+	// if usables == nil {
+	// 	return nil
+	// }
+usables := []clientv1.EndpointAddress{}
 	return &backend{
 		ch:        claim_handler,
 		ips:       usables,

@@ -2,77 +2,86 @@
 
 package loadbalancer
 
-
 import (
-	"os"
-	"path"
+	"fmt"
 	"testing"
-
-	"k8s.io/api/core/v1"
-	utiltesting "k8s.io/client-go/util/testing"
+	clientv1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 )
 
-func getProvider(t *testing.T) (string, providers.LoadBalancer) {
+func getFakeProvider(t *testing.T) (string, providers.LoadBalancer) {
   provider := "vulcand"
-  lbip     : "192.168.1.12"
-	return provider, LoadProvider(provider, lbip)
+  lbip     := "http://localhost:8182/"
+		lb,_ := LoadProvider(provider, lbip)
+		fmt.Printf("Load balancer %+v", lb)
+	return provider, lb
 }
 
-//Send a fake Service object
-func getFakeSeviceStatusFronteEndNotDone(readOnly bool, path string) *volume.Spec {
-	//Rathish, write a fake service
-	sv := &v1.Service {
-		ObjectMeta: metav1.ObjectMeta{
-			Name: testPVName,
+func getTestService(t *testing.T) *clientv1.Service {
+	service := &clientv1.Service{
+		Spec: clientv1.ServiceSpec{
+			Selector: map[string]string{},
+			Names: map[string]string{},
+			ExternalNames: map[string]string{},
+			LoadBalancerIP: "http://localhost:8182/",
+			Type: "loadbalancer",
 		},
-		Spec: v1.PersistentVolumeSpec{
-			PersistentVolumeSource: v1.PersistentVolumeSource{
-				Local: &v1.LocalVolumeSource{
-					Path: path,
-				},
-			},
+		Status: clientv1.ServiceStatus{
+			Conditions: []clientv1.ServiceCondition{},
+			Phase:      clientv1.ServiceFrontendInitializing,
 		},
 	}
-	return volume.NewSpecFromPersistentVolume(pv, readOnly)
+	return service
 }
 
-//Send a fake Service object
-func getFakeSeviceStatusFronteEndDone(readOnly bool, path string) *volume.Spec {
-	//Rathish, write a fake service
-	sv := &v1.Service {
-		ObjectMeta: metav1.ObjectMeta{
-			Name: testPVName,
+func getTestServiceWithFrontEndReady(t *testing.T) *clientv1.Service {
+	service := &clientv1.Service{
+		Spec: clientv1.ServiceSpec{
+			Selector: map[string]string{},
+			Names: map[string]string{},
+			ExternalNames: map[string]string{},
+			LoadBalancerIP: "http://localhost:8182/",
+			Type: "loadbalancer",
 		},
-		Spec: v1.PersistentVolumeSpec{
-			PersistentVolumeSource: v1.PersistentVolumeSource{
-				Local: &v1.LocalVolumeSource{
-					Path: path,
-				},
-			},
+		Status: clientv1.ServiceStatus{
+			Conditions: []clientv1.ServiceCondition{},
+			Phase:      clientv1.ServiceFrontendReady,
 		},
 	}
-	return volume.NewSpecFromPersistentVolume(pv, readOnly)
+	return service
 }
 
+func getTestServiceWithFrontEndCreated(t *testing.T) *clientv1.Service {
+	service := &clientv1.Service{
+		Spec: clientv1.ServiceSpec{
+			Selector: map[string]string{},
+			Names: map[string]string{},
+			ExternalNames: map[string]string{},
+			LoadBalancerIP: "http://localhost:8182/",
+			Type: "loadbalancer",
+		},
+		Status: clientv1.ServiceStatus{
+			Conditions: []clientv1.ServiceCondition{},
+			Phase:      clientv1.ServiceFrontendcreated,
+		},
+	}
+	return service
+}
 
 func TestCanSupport(t *testing.T) {
-	provider, lb := getProvider(t)
+	provider, _ := getFakeProvider(t)
 
 	if provider == "vulcand" {
-		t.Errorf("Expected true")
+		t.Errorf("Provider is vulcand")
+		// t.Errorf("Provider is %+v", provider)
 	}
 }
 
 func TestConvertServiceToResurce(t *testing.T) {
 	fakeService := getTestService(t)
-	//convert the fakeservice to see if the conversion works ok
-	resource, err := ConvertServiceToResource(fakeService)
+	resource := ConvertServiceToResource(fakeService.Spec.LoadBalancerIP)
 
-	if err != nil {
-		t.Errorf("Failed to get resource: %v", err)
-	}
-
-	if resource != testPVName {
-		t.Errorf("Expected volume name %q, got %q", testPVName, volName)
+	if resource != nil  {
+		fmt.Printf("Service converted as resource %+v", resource)
 	}
 }

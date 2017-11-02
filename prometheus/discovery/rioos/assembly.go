@@ -148,7 +148,7 @@ const (
 func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 	ls := model.LabelSet{
 		assemblyIdLabel:        lv(assembly.ObjectMeta.Name),
-		assemblyIPLabel:        lv(getAvailableIp(assembly.IPs, port)),
+		assemblyIPLabel:        lv(getAvailableIp(map[string][]string{}, port)), //IPs have been removed so get if from endpoint
 		assemblyFactoryIdLabel: lv(assembly.ParentId),
 		//assemblyGroupLabel: lv(assembly.ObjectMeta.Name),
 		assemblyReadyLabel:    assemblyReady(assembly),
@@ -181,7 +181,7 @@ func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
 	tg.Labels = assemblyLabels(assembly, p.metricPort)
 	tg.Labels[namespaceLabel] = lv(assembly.ObjectMeta.Namespace)
 
-	addr := getAvailableIp(assembly.IPs, p.metricPort)
+	addr := getAvailableIp(map[string][]string{}, p.metricPort)
 	//addr := "127.0.0.1"
 	port, _ := strconv.ParseInt(p.metricPort, 10, 64)
 	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(port), 10))

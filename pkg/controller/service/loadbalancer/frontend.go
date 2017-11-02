@@ -11,7 +11,7 @@ type frontend struct {
 
 //Used to claim a loadbalancer frontend or backend.
 func NewFrontEnd(claim_handler *claimHandler) LoadbalancerClaimr {
-	return &backend{
+	return &frontend{
 		ch: claim_handler,
 	}
 }

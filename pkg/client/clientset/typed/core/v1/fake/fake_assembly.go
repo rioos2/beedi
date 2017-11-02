@@ -125,3 +125,8 @@ func (c *FakeAssemblys) ListMetrics(hpaid string) (result *v1.AssemblyList, err 
 	}
 	return list, err
 }
+
+func (c *FakeAssemblys) GetServices(serviceid string) (result *v1.ServiceList, err error) {
+	list := &v1.ServiceList{}
+	return list, nil
+}

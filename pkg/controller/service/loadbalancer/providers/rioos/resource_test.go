@@ -1,6 +1,6 @@
 package rioos
 
-import (
+/*import (
 	"os"
 	"testing"
 
@@ -39,3 +39,4 @@ func TestRoute(te *testing.T) {
 		is.Equal(t.expected, r.String())
 	}
 }
+*/

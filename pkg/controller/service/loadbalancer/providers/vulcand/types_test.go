@@ -1,5 +1,6 @@
 package vulcand
 
+/*
 import (
 	"testing"
 
@@ -13,4 +14,4 @@ func TestInterface(t *testing.T) {
 	assert.Implements(t, (*loadbalancer.Backend)(nil), new(backend))
 	assert.Implements(t, (*loadbalancer.Server)(nil), new(server))
 	assert.Implements(t, (*loadbalancer.Middleware)(nil), new(middleware))
-}
+}*/
