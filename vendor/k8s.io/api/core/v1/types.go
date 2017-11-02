@@ -364,7 +364,7 @@ type EndpointSubset struct {
 	UnReadyAddresses []EndpointAddress `json:"unready_addresses"`
 	// Port numbers available on the related IP addresses.
 	// +optional
-	EndpointPorts []EndpointPort `json:"endpointports"`
+	EndpointPorts []EndpointPort `json:"ports"`
 }
 
 type MetricsList map[string]Metrics

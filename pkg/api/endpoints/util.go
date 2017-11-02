@@ -5,9 +5,8 @@ Copyright 2017 The RioOS Authors.
 package endpoints
 
 import (
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 	corev1 "k8s.io/api/core/v1"
-	"gitlab.com/rioos/beedi/pkg/api"
-
 )
 
 type addressSet map[corev1.EndpointPort][]corev1.EndpointAddress
@@ -23,22 +22,22 @@ type EndpointsAddressGroups map[string]addressSet
 
 //the final results are stored here.
 type EndpointsSubsetPorted struct {
-	ready   EndpointsAddressGroups
-	unready EndpointsAddressGroups
+	ready   *EndpointsAddressGroups
+	unready *EndpointsAddressGroups
 }
 
 type EndpointsFlattener interface {
-	Ready() EndpointsAddressGroups
-	Unready() EndpointsAddressGroups
+	Ready() *EndpointsAddressGroups
+	Unready() *EndpointsAddressGroups
 	//flattens a ready group.
 	Flatten() addressSet
 }
 
-func (ep *EndpointsSubsetPorted) Ready() EndpointsAddressGroups {
+func (ep *EndpointsSubsetPorted) Ready() *EndpointsAddressGroups {
 	return ep.ready
 }
 
-func (ep *EndpointsSubsetPorted) Unready() EndpointsAddressGroups {
+func (ep *EndpointsSubsetPorted) Unready() *EndpointsAddressGroups {
 	return ep.unready
 }
 
@@ -46,11 +45,11 @@ func (ep *EndpointsSubsetPorted) Unready() EndpointsAddressGroups {
 //                           port -> []endpointaddress
 func (ep *EndpointsSubsetPorted) Flatten() addressSet {
 	flattened := addressSet{}
-	for _, v := range ep.ready {
+	for _, v := range *ep.ready {
 		for p, addr := range v {
 			old := flattened[p]
 			if old != nil {
-				old = append(old, addr)
+				old = append(old, addr...)
 			}
 			flattened[p] = old
 		}
@@ -61,48 +60,46 @@ func (ep *EndpointsSubsetPorted) Flatten() addressSet {
 // RepackSubsets takes a slice of EndpointSubset objects, expands it to the full
 // representation, and then repacks that into the ports/addresses based on a prefix
 // Refer the EndpointsAddressGroups struct for more information.
-func RepackSubsets(subsets corev1.EndpointSubset, prefix []string) EndpointsFlattener {
-	readyGroups := EndpointsAddressGroups{}
-	unReadyGroups := EndpointsAddressGroups{}
+func RepackSubsets(subset corev1.EndpointSubset, prefix []string) EndpointsFlattener {
+	readyGroups := &EndpointsAddressGroups{}
+	unreadyGroups := &EndpointsAddressGroups{}
 	portToAddrReadyMap := addressSet{}
 	portToAddrUnReadyMap := addressSet{}
-	for i := range subsets {
-		for _, port := range subsets[i].Ports {
-			for k := range subsets[i].Addresses {
-				mapAddressByPort(&subsets[i].Addresses[k], port,
+		for _, port := range subset.EndpointPorts {
+			for k := range subset.Addresses {
+				mapAddressByPort(prefix, &subset.Addresses[k], port,
 					portToAddrReadyMap,
 					readyGroups)
 			}
-			for k := range subsets[i].NotReadyAddresses {
-				mapAddressByPort(&subsets[i].NotReadyAddresses[k], port,
+			for k := range subset.UnReadyAddresses {
+				mapAddressByPort(prefix, &subset.UnReadyAddresses[k], port,
 					portToAddrUnReadyMap, unreadyGroups)
 			}
 		}
-	}
-	return EndpointsFlattener{ready: readyGroups, unready: unreadyGroups}
+	return &EndpointsSubsetPorted{ready: readyGroups, unready: unreadyGroups}
 }
 
 // mapAddressByPort adds an address into a map by its ports, registering the address to its ports.
 // the changes are recorded in portToAddrReadyMap
-func mapAddressByPort(addr *api.EndpointAddress, port api.EndpointPort, portToAddrMap addressSet,
+func mapAddressByPort(prefix []string, addr *corev1.EndpointAddress, port corev1.EndpointPort, portToAddrMap addressSet,
 	groupToPortAddrMap *EndpointsAddressGroups) {
 
-	if !prefix.Contains(addr.Name) {
+	if !slice.ContainsString(prefix, addr.Name) {
 		return
 	}
 
 	// Remember that this port maps to an array of address.
 	if _, found := portToAddrMap[port]; !found {
-		portToAddrMap[port] = make([]corev1.EndpointAddress)
+		portToAddrMap[port] = make([]corev1.EndpointAddress, 0)
 	}
 
 	// if we have not yet recorded this port for this address, or if the previous
 	// state was ready, write the current ready state. not ready always trumps
 	// ready.
-	if wasReady, found := portToAddrMap[port][addr]; !found || !wasReady {
-		portToAddrMap[port] = append(portToAddrMap[port], addr)
+	if found := portToAddrMap[port]; len(found) >= 0 {
+		portToAddrMap[port] = append(portToAddrMap[port], *addr)
 	}
 
 	//since we keep the copies in portToAddrReadyMap, we just replace the "Name key in the group map"
-	groupToPortAddrMap[addr.Name] = portToAddrReadyMap
+	(*groupToPortAddrMap)[addr.Name] = portToAddrMap
 }

@@ -32,8 +32,8 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer"
 	// dnproviders "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	lbproviders "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
@@ -74,6 +74,7 @@ type serviceCache struct {
 
 type ServiceController struct {
 	externalName        string
+	dnsendpoint					string
 	loadbalancer        string
 	knownHosts          []*v1.Node
 	servicesToUpdate    []*v1.Service
@@ -93,7 +94,8 @@ type ServiceController struct {
 // (like load balancers) in sync with the registry.
 func New(
 	loadbalancer string,
-	externalName dnproviders.Provider,
+	externalName string,
+	dnsendpoint string,
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	nodeInformer coreinformers.NodeInformer,
@@ -110,6 +112,7 @@ func New(
 	s := &ServiceController{
 		loadbalancer:     loadbalancer,
 		externalName:     externalName,
+		dnsendpoint:      dnsendpoint,
 		aranClient:       aranClient,
 		clusterName:      clusterName,
 		cache:            &serviceCache{serviceMap: make(map[string]*cachedService)},
@@ -209,7 +212,7 @@ func (s *ServiceController) init() error {
 }
 
 func (s *ServiceController) nodeSyncLoop() {
-//rathish, why is this empty
+	//rathish, why is this empty
 }
 
 func (s *ServiceController) syncService(key string) error {
@@ -227,12 +230,12 @@ func (s *ServiceController) syncService(key string) error {
 	switch service.Spec.Type {
 	case clientv1.ServiceTypeLoadBalancer:
 		glog.Infof("Service type is: %v", clientv1.ServiceTypeLoadBalancer)
-		if err := loadbalancer.NewClaimAttacher("", s.loadbalancer, service).Attach(); err != nil {
+		if err := loadbalancer.NewClaimAttacher(s.aranClient, s.loadbalancer, service).Attach(); err != nil {
 			return err
 		}
 	case clientv1.ServiceTypeExternalName:
 		glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
-		if err := dns.NewClaimAttacher("", s.externalName, service).Attach(); err != nil {
+		if err := dns.NewClaimAttacher(s.aranClient, s.externalName, s.dnsendpoint, service).Attach(); err != nil {
 			return err
 		}
 	default:

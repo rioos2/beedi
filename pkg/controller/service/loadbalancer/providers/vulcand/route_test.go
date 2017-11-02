@@ -6,9 +6,8 @@ import (
 
 	"github.com/golang/glog"
 	"github.com/stretchr/testify/assert"
-	rioos "gitlab.com/rioos/beedi/pkg/controllers/service/loadbalancer/providers"
 	vroute "github.com/vulcand/route"
-
+	rioos "gitlab.com/rioos/beedi/pkg/controllers/service/loadbalancer/providers"
 )
 
 func TestBuildRoute(te *testing.T) {

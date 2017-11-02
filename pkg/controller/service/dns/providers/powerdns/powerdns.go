@@ -5,9 +5,9 @@ import (
 	"os"
 
 	"github.com/golang/glog"
-  "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 	"github.com/waynz0r/go-powerdns"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 )
 
 type PdnsProvider struct {
@@ -19,13 +19,15 @@ func init() {
 	providers.RegisterProvider("powerdns", &PdnsProvider{})
 }
 
-func (d *PdnsProvider) Init(rootDomainName string) error {
+func (d *PdnsProvider) Init(endpoint, rootDomainName string) error {
 	var url, apiKey string
-// loading from config file.
-	if url = os.Getenv("POWERDNS_URL"); len(url) == 0 {
-		return fmt.Errorf("POWERDNS_URL is not set")
+	// apikey loading from config file.
+	if (endpoint == "") {
+		if url = os.Getenv("POWERDNS_URL"); len(url) == 0 {
+			return fmt.Errorf("POWERDNS_URL is not set")
+		}
 	}
-
+	url = endpoint
 	if apiKey = os.Getenv("POWERDNS_API_KEY"); len(apiKey) == 0 {
 		return fmt.Errorf("POWERDNS_API_KEY is not set")
 	}

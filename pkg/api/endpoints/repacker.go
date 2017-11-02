@@ -3,8 +3,9 @@
 package endpoints
 
 import (
-	corev1 "k8s.io/api/core/v1"
+	"fmt"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	// corev1 "k8s.io/api/core/v1"
 )
 
 type RepackEndpoints interface {
@@ -21,19 +22,22 @@ func NewRepackEndpoints(clientset clientset.Interface) *repackEndpoints {
 	}
 }
 
-func (r *repackEndpoints) Repack(id string, prefix []string) (EndpointsFlattener, error) {
-	var subsets []corev1.EndpointSubset
+func (r *repackEndpoints) Repack(id string, prefix []string) (map[string]EndpointsFlattener, error) {
+	flatterns := make(map[string]EndpointsFlattener, 0)
 	assemblyList, err := r.clientset.CoreV1().Assemblys().GetServices(id)
 	if err != nil {
 		return nil, err
 	}
 
 	for _, assembly := range assemblyList.Items {
-		subsets = append(subsets, assembly.Endpoints.Subsets)
-	}
-	if repacked := RepackSubsets(subsets, prefix); repacked != nil {
-		return repacked, nil
+		if repacked := RepackSubsets(assembly.Endpoints.Subsets, prefix); repacked != nil {
+			flatterns[assembly.Id]= repacked
+		}
 	}
 
-	return nil, err
+	if len(flatterns) == 0 {
+		return nil, fmt.Errorf("Service Endpoint is Empty")
+	}
+
+	return flatterns, err
 }

@@ -2,27 +2,29 @@ package loadbalancer
 
 import (
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
 	clientv1 "k8s.io/api/core/v1"
+	nv1 "k8s.io/api/networking/v1"
 )
 
 type backend struct {
-	ch        *claimHandler
-	ips       []clientv1.EndpointAddress
-	clientset string
+	ch *claimHandler
+	subsets map[string]endpoints.EndpointsFlattener
+	clientset clientset.Interface
 }
 
 //Used to claim a loadbalancer frontend or backend.
 func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
-	usables := endpoints.NewUsableEndpoints(claim_handler.clientset, claim_handler.service.Id).FilterReady("")
+	repack, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Id, nv1.NetworkPrivateTypes)
 
-	if usables == nil {
+	if err != nil {
 		return nil
 	}
 
 	return &backend{
-		ch:        claim_handler,
-		ips:       usables,
+		ch: claim_handler,
+		subsets: repack,
 		clientset: claim_handler.clientset,
 	}
 }
@@ -30,7 +32,7 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 func (b *backend) ExecClaim() (bool, error) {
 	switch b.ch.service.Status.Phase {
 	case clientv1.ServiceNeedToUpdateBackend:
-		backEnd, err := b.ch.lb.NewBackend(ConvertServiceToResource(b.ch.service.Spec.LoadBalancerIP));
+		backEnd, err := b.ch.lb.NewBackend(ConvertServiceToResource(b.ch.service.Spec.LoadBalancerIP))
 		if err != nil {
 			return false, err
 		}
