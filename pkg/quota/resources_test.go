@@ -19,8 +19,8 @@ package quota
 import (
 	"testing"
 
-	"k8s.io/apimachinery/pkg/api/resource"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 func TestEquals(t *testing.T) {

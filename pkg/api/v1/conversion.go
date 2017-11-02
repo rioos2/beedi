@@ -32,7 +32,7 @@ func addFastPathConversionFuncs(scheme *runtime.Scheme) error {
 				return true, Convert_api_Pod_To_v1_Pod(a, b, s)
 			}
 
-	   /*MEGAM*/
+			/*MEGAM*/
 		/*case *v1.Event:
 			switch b := objB.(type) {
 			case *api.Event:
@@ -273,7 +273,7 @@ func Convert_v1_ReplicationControllerSpec_To_api_ReplicationControllerSpec(in *v
 }
 
 func Convert_api_PodStatusResult_To_v1_PodStatusResult(in *api.PodStatusResult, out *v1.PodStatusResult, s conversion.Scope) error {
-  /*MEGAM*/
+	/*MEGAM*/
 	/*if err := autoConvert_api_PodStatusResult_To_v1_PodStatusResult(in, out, s); err != nil {
 		return err
 	}*/
@@ -323,7 +323,7 @@ func Convert_v1_PodStatusResult_To_api_PodStatusResult(in *v1.PodStatusResult, o
 		in.Status.InitContainerStatuses = values
 	}
 
- /*MEGAM*/
+	/*MEGAM*/
 	/*if err := autoConvert_v1_PodStatusResult_To_api_PodStatusResult(in, out, s); err != nil {
 		return err
 	}*/
@@ -340,7 +340,7 @@ func Convert_v1_PodStatusResult_To_api_PodStatusResult(in *v1.PodStatusResult, o
 }
 
 func Convert_api_PodTemplateSpec_To_v1_PodTemplateSpec(in *api.PodTemplateSpec, out *v1.PodTemplateSpec, s conversion.Scope) error {
-  /*MEGAM*/
+	/*MEGAM*/
 	/*if err := autoConvert_api_PodTemplateSpec_To_v1_PodTemplateSpec(in, out, s); err != nil {
 		return err
 	}*/

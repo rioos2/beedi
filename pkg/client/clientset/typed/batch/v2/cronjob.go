@@ -4,11 +4,11 @@ package v2
 
 import (
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v2 "k8s.io/api/batch/v2"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
-	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // CronJobsGetter has a method to return a CronJobInterface.

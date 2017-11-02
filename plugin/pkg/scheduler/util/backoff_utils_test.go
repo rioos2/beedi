@@ -1,4 +1,3 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package util
@@ -21,30 +20,30 @@ func TestBackoff(t *testing.T) {
 	clock := fakeClock{}
 	backoff := CreateAssemblyBackoffWithClock(1*time.Second, 60*time.Second, &clock)
 	tests := []struct {
-		assemblyID            ktypes.NamespacedName
+		assemblyID       ktypes.NamespacedName
 		expectedDuration time.Duration
 		advanceClock     time.Duration
 	}{
 		{
-			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
+			assemblyID:       ktypes.NamespacedName{Namespace: "default", Name: "foo"},
 			expectedDuration: 1 * time.Second,
 		},
 		{
-			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
+			assemblyID:       ktypes.NamespacedName{Namespace: "default", Name: "foo"},
 			expectedDuration: 2 * time.Second,
 		},
 		{
-			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
+			assemblyID:       ktypes.NamespacedName{Namespace: "default", Name: "foo"},
 			expectedDuration: 4 * time.Second,
 		},
 		{
-			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "bar"},
+			assemblyID:       ktypes.NamespacedName{Namespace: "default", Name: "bar"},
 			expectedDuration: 1 * time.Second,
 			advanceClock:     120 * time.Second,
 		},
 		// 'foo' should have been gc'd here.
 		{
-			assemblyID:            ktypes.NamespacedName{Namespace: "default", Name: "foo"},
+			assemblyID:       ktypes.NamespacedName{Namespace: "default", Name: "foo"},
 			expectedDuration: 1 * time.Second,
 		},
 	}

@@ -21,6 +21,8 @@ import (
 	"io/ioutil"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"k8s.io/api/core/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -29,8 +31,6 @@ import (
 	runtimejson "k8s.io/apimachinery/pkg/runtime/serializer/json"
 	"k8s.io/apimachinery/pkg/runtime/serializer/streaming"
 	"k8s.io/apimachinery/pkg/watch"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
-	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 )
 
 // getEncoder mimics how gitlab.com/rioos/beedi/pkg/client/rest.createSerializers creates a encoder

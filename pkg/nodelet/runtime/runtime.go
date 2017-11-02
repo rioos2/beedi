@@ -11,12 +11,12 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	"gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/remotecommand"
 	"k8s.io/client-go/util/flowcontrol"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	"gitlab.com/rioos/beedi/pkg/volume"
 )
 
 type Version interface {
@@ -75,7 +75,7 @@ type Runtime interface {
 	// Syncs the running pod into the desired pod.
 	// SyncPod(pod *v1.Pod, podStatus *PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) PodSyncResult
 
-  SyncAssembly(assembly *v1.Assembly , pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) AssemblySyncResult
+	SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) AssemblySyncResult
 
 	// KillPod kills all the containers of a pod. Pod may be nil, running pod must not be.
 	// TODO(random-liu): Return PodSyncResult in KillPod.
@@ -206,7 +206,6 @@ type InstanceID struct {
 	ID string
 }
 
-
 func BuildContainerID(typ, ID string) ContainerID {
 	return ContainerID{Type: typ, ID: ID}
 }
@@ -246,7 +245,6 @@ func (c *ContainerID) UnmarshalJSON(data []byte) error {
 	return c.ParseString(string(data))
 }
 
-
 func BuildInstanceID(typ, ID string) InstanceID {
 	return InstanceID{Type: typ, ID: ID}
 }
@@ -285,9 +283,6 @@ func (c *InstanceID) MarshalJSON() ([]byte, error) {
 func (c *InstanceID) UnmarshalJSON(data []byte) error {
 	return c.ParseString(string(data))
 }
-
-
-
 
 // DockerID is an ID of docker container. It is a type to make it clear when we're working with docker container Ids
 type DockerID string
@@ -358,8 +353,6 @@ type AssemblyStatus struct {
 	// SandboxStatuses []*runtimeapi.AssemblySandboxStatus
 }
 
-
-
 // PodStatus represents the status of the pod and its containers.
 // v1.PodStatus can be derived from examining PodStatus and v1.Pod.
 type PodStatus struct {
@@ -409,7 +402,6 @@ type ContainerStatus struct {
 	// TerminationMessagePath).
 	Message string
 }
-
 
 // ContainerStatus represents the status of a container.
 type InstanceStatus struct {

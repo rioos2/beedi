@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-  "encoding/json"
+	"encoding/json"
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -20,9 +20,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	utilnet "k8s.io/apimachinery/pkg/util/net"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
-//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
+	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-//	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	//	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
@@ -67,7 +67,7 @@ func (kl *Nodelet) registerWithApiServer() {
 			glog.Errorf("Unable to construct v1.Node object for nodelet: %v", err)
 			continue
 		}
-    nodejson, err := json.Marshal(node)
+		nodejson, err := json.Marshal(node)
 		if err != nil {
 			glog.V(4).Infof("Marshaling node json node err %s", err.Error())
 		} else {
@@ -113,7 +113,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 		glog.Errorf("Unable to register node %q with API server: no node instance returned", kl.nodeName)
 		return "", false
 	}
-   nid :=  existingNode.Id
+	nid := existingNode.Id
 	clonedNode, err := conversion.NewCloner().DeepCopy(existingNode)
 	if err != nil {
 		glog.Errorf("Unable to clone %q node object %#v: %v", kl.nodeName, existingNode, err)
@@ -125,7 +125,6 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 		glog.Errorf("Unable to cast %q node object %#v to v1.Node", kl.nodeName, clonedNode)
 		return nid, false
 	}
-
 
 	if existingNode.Spec.ExternalID == node.Spec.ExternalID {
 		glog.Infof("Node %s was previously registered", kl.nodeName)
@@ -327,7 +326,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 		}
 	}
 
-  glog.V(4).Infof("************nodeset status**************")
+	glog.V(4).Infof("************nodeset status**************")
 	// update nodeinfo and status
 	kl.setNodeStatus(node)
 	glog.V(4).Infof("************nodeset status*****e*********")
@@ -336,15 +335,15 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 	// nodeTaints := make([]v1.Taint, 0)
 	ownerReferences := make([]metav1.OwnerReference, 0)
 	taint := v1.Taint{
-		Key:    "",
-		Value:  "",
-		Effect: v1.TaintEffect(""),
+		Key:       "",
+		Value:     "",
+		Effect:    v1.TaintEffect(""),
 		TimeAdded: metav1.Now(),
 	}
-		var trueVar = false
+	var trueVar = false
 	owner_ref := metav1.OwnerReference{
-		Kind: "",
-		APIVersion: "",
+		Kind:               "",
+		APIVersion:         "",
 		BlockOwnerDeletion: &trueVar,
 	}
 	// bridges := make([]v1.Bridge, 0)
@@ -355,17 +354,15 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 
 	nodeTaints = append(nodeTaints, taint)
 	ownerReferences = append(ownerReferences, owner_ref)
-	node.Status.Capacity[v1.ResourceStorage] = 	resource.MustParse("0Gi")
-	node.Status.Allocatable[v1.ResourceStorage] = 	resource.MustParse("0Gi")
-  node.ObjectMeta.OwnerReferences = ownerReferences
+	node.Status.Capacity[v1.ResourceStorage] = resource.MustParse("0Gi")
+	node.Status.Allocatable[v1.ResourceStorage] = resource.MustParse("0Gi")
+	node.ObjectMeta.OwnerReferences = ownerReferences
 	if len(nodeTaints) > 0 {
 		node.Spec.Taints = nodeTaints
 	}
 
 	return node, nil
 }
-
-
 
 // syncNodeStatus should be called periodically from a goroutine.
 // It synchronizes node status to master, registering the nodelet first if
@@ -460,47 +457,47 @@ func (kl *Nodelet) setNodeAddress(node *v1.Node) error {
 		return nil
 	} else if kl.cloud != nil {
 		/*
-		instances, ok := kl.cloud.Instances()
-		if !ok {
-			return fmt.Errorf("failed to get instances from cloud provider")
-		}
-		// TODO(roberthbailey): Can we do this without having credentials to talk
-		// to the cloud provider?
-		// TODO(justinsb): We can if CurrentNodeName() was actually CurrentNode() and returned an interface
-		// TODO: If IP addresses couldn't be fetched from the cloud provider, should nodelet fallback on the other methods for getting the IP below?
-		nodeAddresses, err := instances.NodeAddresses(kl.nodeName)
-		if err != nil {
-			return fmt.Errorf("failed to get node address from cloud provider: %v", err)
-		}
-		if kl.nodeIP != nil {
-			for _, nodeAddress := range nodeAddresses {
-				if nodeAddress.Address == kl.nodeIP.String() {
-					node.Status.Addresses = []v1.NodeAddress{
-						{Type: nodeAddress.Type, Address: nodeAddress.Address},
-						{Type: v1.NodeHostName, Address: kl.GetHostname()},
+			instances, ok := kl.cloud.Instances()
+			if !ok {
+				return fmt.Errorf("failed to get instances from cloud provider")
+			}
+			// TODO(roberthbailey): Can we do this without having credentials to talk
+			// to the cloud provider?
+			// TODO(justinsb): We can if CurrentNodeName() was actually CurrentNode() and returned an interface
+			// TODO: If IP addresses couldn't be fetched from the cloud provider, should nodelet fallback on the other methods for getting the IP below?
+			nodeAddresses, err := instances.NodeAddresses(kl.nodeName)
+			if err != nil {
+				return fmt.Errorf("failed to get node address from cloud provider: %v", err)
+			}
+			if kl.nodeIP != nil {
+				for _, nodeAddress := range nodeAddresses {
+					if nodeAddress.Address == kl.nodeIP.String() {
+						node.Status.Addresses = []v1.NodeAddress{
+							{Type: nodeAddress.Type, Address: nodeAddress.Address},
+							{Type: v1.NodeHostName, Address: kl.GetHostname()},
+						}
+						return nil
 					}
-					return nil
+				}
+				return fmt.Errorf("failed to get node address from cloud provider that matches ip: %v", kl.nodeIP)
+			}
+
+			// Only add a NodeHostName address if the cloudprovider did not specify one
+			// (we assume the cloudprovider knows best)
+			var addressNodeHostName *v1.NodeAddress
+			for i := range nodeAddresses {
+				if nodeAddresses[i].Type == v1.NodeHostName {
+					addressNodeHostName = &nodeAddresses[i]
+					break
 				}
 			}
-			return fmt.Errorf("failed to get node address from cloud provider that matches ip: %v", kl.nodeIP)
-		}
-
-		// Only add a NodeHostName address if the cloudprovider did not specify one
-		// (we assume the cloudprovider knows best)
-		var addressNodeHostName *v1.NodeAddress
-		for i := range nodeAddresses {
-			if nodeAddresses[i].Type == v1.NodeHostName {
-				addressNodeHostName = &nodeAddresses[i]
-				break
+			if addressNodeHostName == nil {
+				hostnameAddress := v1.NodeAddress{Type: v1.NodeHostName, Address: kl.GetHostname()}
+				nodeAddresses = append(nodeAddresses, hostnameAddress)
+			} else {
+				glog.V(2).Infof("Using Node Hostname from cloudprovider: %q", addressNodeHostName.Address)
 			}
-		}
-		if addressNodeHostName == nil {
-			hostnameAddress := v1.NodeAddress{Type: v1.NodeHostName, Address: kl.GetHostname()}
-			nodeAddresses = append(nodeAddresses, hostnameAddress)
-		} else {
-			glog.V(2).Infof("Using Node Hostname from cloudprovider: %q", addressNodeHostName.Address)
-		}
-		node.Status.Addresses = nodeAddresses*/
+			node.Status.Addresses = nodeAddresses*/
 	} else {
 		var ipAddr net.IP
 		var err error

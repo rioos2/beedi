@@ -6,56 +6,61 @@ package app
 import (
 	"fmt"
 	"github.com/golang/glog"
-  "gitlab.com/rioos/beedi/cmd/rio-storlet/app/options"
+	"gitlab.com/rioos/beedi/cmd/rio-storlet/app/options"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/storlet"
-	"k8s.io/client-go/tools/clientcmd"
-  vol "gitlab.com/rioos/beedi/pkg/volume"
-	clientauth "k8s.io/client-go/tools/auth"
-	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/apimachinery/pkg/util/wait"
+	"k8s.io/apiserver/pkg/server/healthz"
+	clientauth "k8s.io/client-go/tools/auth"
+	"k8s.io/client-go/tools/clientcmd"
+	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	"math/rand"
-	"time"
 	"net"
 	"net/http"
 	"strconv"
-	"k8s.io/apiserver/pkg/server/healthz"
+	"time"
 	// "net/http/pprof"
 )
+
+const (
+	// Jitter used when starting controller managers
+	ManagerStartJitter = 1.0
+)
+
+type storletFun func(s *storageContext, stop <-chan struct{}) error
 
 type storageContext struct {
 	informerFactory       informers.SharedInformerFactory
 	volumePlugins         []vol.VolumePlugin
 	aranClient            clientset.Interface
-	registerStorage    bool
+	registerStorage       bool
 	statusUpdateFrequency time.Duration
+	storletManagers       map[string]storletFun
 }
 
-
 func Run(s *options.StorletServer) error {
-  glog.V(4).Infof("==============================================")
-  glog.V(4).Infof("           StorageServer starting....  ")
-  glog.V(4).Infof("==============================================")
-  ctx, err := newStorageContext(s)
+	ctx, err := newStorageContext(s)
 	if err != nil {
 		return fmt.Errorf("failed to initialize storage context : %v", err)
 	}
 
-  var stop <-chan struct{} = nil
+	var stop <-chan struct{} = nil
 
-		err = ctx.runStorelet(stop)
+	for managerName, fn := range ctx.storletManagers {
+		time.Sleep(wait.Jitter(3*time.Second, ManagerStartJitter))
+		glog.V(1).Infof("Starting %q", managerName)
+		err = fn(ctx, stop)
 		if err != nil {
-			glog.V(4).Infof("failed to start storage server controller %v",err)
+			glog.Errorf("Error starting %q", managerName)
 			return err
 		}
-		if err := ctx.runDatacenterController(stop); err != nil {
-			glog.V(4).Infof("failed to start datacenter node storage manager %v",err)
-			return err
-		}
+		glog.Infof("Started %q", managerName)
+	}
 
-  ctx.informerFactory.Start(stop)
+	ctx.informerFactory.Start(stop)
 	time.Sleep(wait.Jitter(5*time.Second, 1))
 
 	if s.HealthzPort > 0 {
@@ -68,7 +73,7 @@ func Run(s *options.StorletServer) error {
 		}, 5*time.Second, wait.NeverStop)
 	}
 
-  return nil
+	return nil
 }
 
 func newStorageContext(s *options.StorletServer) (*storageContext, error) {
@@ -83,33 +88,55 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		informerFactory:       sharedInformers,
 		volumePlugins:         ProbeVolumePlugins(),
 		aranClient:            aranClient,
-		registerStorage:     	 s.RegisterStorage,
+		registerStorage:       s.RegisterStorage,
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
 	}
+
+	storletManagers := make(map[string]storletFun, 0)
+	storletManagers["connectormanager"] = runStorletConnectorManager
+	storletManagers["poolmanager"] = runStorletPoolManager
+	storletManagers["handshakemanager"] = runStorletHanshakeManager
+	ctx.storletManagers = storletManagers
 	return ctx, nil
 }
 
-func (s *storageContext) runStorelet(stop <-chan struct{}) error {
-	glog.V(4).Infof("==============================================")
-	glog.V(4).Infof("           StorageServer starting....  ")
-	glog.V(4).Infof("==============================================")
-
-	sps, err := storlet.NewStorletServer(
+func runStorletPoolManager(s *storageContext, stop <-chan struct{}) error {
+	glog.V(4).Infof("storage pool manager starting....  ")
+	sps, err := storlet.NewStorletPoolManager(
 		s.informerFactory.Storage().V1().StoragePools(),
 		s.volumePlugins,
 		s.aranClient,
-		s.registerStorage,
+		"host-ip", //  find ip by common method for both func
 		s.statusUpdateFrequency,
 	)
 	if err != nil {
-		return fmt.Errorf("failed to bootstrap stroage server: %v", err)
+		return fmt.Errorf("failed to bootstrap storage server: %v", err)
+	}
+	go sps.Run(stop)
+	return nil
+}
+
+func runStorletConnectorManager(s *storageContext, stop <-chan struct{}) error {
+	glog.V(4).Infof("==============================================")
+	glog.V(4).Infof("           StorletServer starting....  ")
+	glog.V(4).Infof("==============================================")
+
+	sps, err := storlet.NewStorletConnectorManager(
+		s.volumePlugins,
+		s.aranClient,
+		s.registerStorage,
+		"host-ip", //  find ip by common method for both func
+		s.statusUpdateFrequency,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to bootstrap storage server: %v", err)
 	}
 	go sps.Run(stop)
 
-  return nil
+	return nil
 }
 
-func (s *storageContext) runDatacenterController(stop <-chan struct{}) error {
+func runStorletHanshakeManager(s *storageContext, stop <-chan struct{}) error {
 	dc, err := storlet.NewStorletHanshakeManager(
 		s.informerFactory.Datacenter().V1().Datacenters(),
 		s.volumePlugins,
@@ -122,7 +149,7 @@ func (s *storageContext) runDatacenterController(stop <-chan struct{}) error {
 
 	go dc.Run(stop)
 
-  return nil
+	return nil
 }
 
 // resyncPeriod computes the time interval a shared informer waits before resyncing with the api server
@@ -132,8 +159,6 @@ func resyncPeriod(s *options.StorletServer) func() time.Duration {
 		return time.Duration(float64(s.ResyncPeriod.Nanoseconds()) * factor)
 	}
 }
-
-
 
 func getAranClient(s *options.StorletServer) (*clientset.Clientset, error) {
 	clientConfig, err := CreateAPIServerClientConfig(s)
@@ -146,7 +171,6 @@ func getAranClient(s *options.StorletServer) (*clientset.Clientset, error) {
 	}
 	return nil, err
 }
-
 
 func rioconfigClientConfig(s *options.StorletServer) (*restclient.Config, error) {
 	if s.RequireRioConfig {
@@ -161,7 +185,6 @@ func rioconfigClientConfig(s *options.StorletServer) (*restclient.Config, error)
 		&clientcmd.ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: s.APIServer}},
 	).ClientConfig()
 }
-
 
 // createClientConfig creates a client configuration from the command line
 // arguments. If --rioconfig is explicitly set, it will be used. If it is

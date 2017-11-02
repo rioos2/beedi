@@ -10,6 +10,8 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -19,8 +21,6 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apimachinery/pkg/watch"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
 )

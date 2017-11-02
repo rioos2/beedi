@@ -3,11 +3,19 @@
 package serviceaccount
 
 import (
-	"strings"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	listersv1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/registry/core/secret"
+	"gitlab.com/rioos/beedi/pkg/serviceaccount"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -18,14 +26,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
-	listersv1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/registry/core/secret"
-	"gitlab.com/rioos/beedi/pkg/serviceaccount"
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 // RemoveTokenBackoff is the recommended (empirical) retry interval for removing
@@ -548,7 +548,7 @@ func (e *TokensController) generateTokenIfNeeded(serviceAccount *v1.ServiceAccou
 	}
 	// Set the namespace
 	if needsNamespace {
-			liveSecret.Data[v1.ServiceAccountNamespaceKey] = liveSecret.Namespace
+		liveSecret.Data[v1.ServiceAccountNamespaceKey] = liveSecret.Namespace
 	}
 
 	// Generate the token

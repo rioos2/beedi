@@ -20,8 +20,6 @@ import (
 	"fmt"
 	"net"
 
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
@@ -29,6 +27,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // NewInitializedVolumePluginMgr returns a new instance of

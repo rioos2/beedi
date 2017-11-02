@@ -29,16 +29,16 @@ import (
 	"net"
 	"strings"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/proxy"
 	"gitlab.com/rioos/beedi/pkg/util/async"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
 	iptablestest "gitlab.com/rioos/beedi/pkg/util/iptables/testing"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/intstr"
+	"k8s.io/apimachinery/pkg/util/sets"
 )
 
 func checkAllLines(t *testing.T, table utiliptables.Table, save []byte, expectedLines map[utiliptables.Chain]string) {
@@ -156,11 +156,11 @@ func TestGetChainLinesMultipleTables(t *testing.T) {
 	COMMIT
 	`
 	expected := map[utiliptables.Chain]string{
-		utiliptables.ChainPrerouting:                    ":PREROUTING ACCEPT [2:138]",
-		utiliptables.Chain("INPUT"):                     ":INPUT ACCEPT [0:0]",
-		utiliptables.Chain("OUTPUT"):                    ":OUTPUT ACCEPT [0:0]",
-		utiliptables.ChainPostrouting:                   ":POSTROUTING ACCEPT [0:0]",
-		utiliptables.Chain("DOCKER"):                    ":DOCKER - [0:0]",
+		utiliptables.ChainPrerouting:                   ":PREROUTING ACCEPT [2:138]",
+		utiliptables.Chain("INPUT"):                    ":INPUT ACCEPT [0:0]",
+		utiliptables.Chain("OUTPUT"):                   ":OUTPUT ACCEPT [0:0]",
+		utiliptables.ChainPostrouting:                  ":POSTROUTING ACCEPT [0:0]",
+		utiliptables.Chain("DOCKER"):                   ":DOCKER - [0:0]",
 		utiliptables.Chain("RIO-NODEPORT-CONTAINER"):   ":RIO-NODEPORT-CONTAINER - [0:0]",
 		utiliptables.Chain("RIO-NODEPORT-HOST"):        ":RIO-NODEPORT-HOST - [0:0]",
 		utiliptables.Chain("RIO-PORTALS-CONTAINER"):    ":RIO-PORTALS-CONTAINER - [0:0]",

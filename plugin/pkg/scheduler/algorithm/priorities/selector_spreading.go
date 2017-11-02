@@ -1,6 +1,4 @@
-
 // Copyright (c) 2017 RioCorp Inc.
-
 
 package priorities
 
@@ -10,12 +8,12 @@ import (
 	"github.com/golang/glog"
 	"k8s.io/api/core/v1"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/client-go/util/workqueue"
 	utilnode "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/client-go/util/workqueue"
 )
 
 // The maximum priority value to give to a node
@@ -180,16 +178,16 @@ func (s *SelectorSpread) CalculateSpreadPriority(assembly *v1.Assembly, nodeName
 }
 
 type ServiceAntiAffinity struct {
-	assemblyLister     algorithm.AssemblyLister
-	serviceLister algorithm.ServiceLister
-	label         string
+	assemblyLister algorithm.AssemblyLister
+	serviceLister  algorithm.ServiceLister
+	label          string
 }
 
 func NewServiceAntiAffinityPriority(assemblyLister algorithm.AssemblyLister, serviceLister algorithm.ServiceLister, label string) algorithm.PriorityFunction {
 	antiAffinity := &ServiceAntiAffinity{
-		assemblyLister:     assemblyLister,
-		serviceLister: serviceLister,
-		label:         label,
+		assemblyLister: assemblyLister,
+		serviceLister:  serviceLister,
+		label:          label,
 	}
 	return antiAffinity.CalculateAntiAffinityPriority
 }

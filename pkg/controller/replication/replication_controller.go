@@ -26,6 +26,14 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
@@ -34,17 +42,9 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	utiltrace "k8s.io/apiserver/pkg/util/trace"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/api"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
-	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 const (
@@ -64,7 +64,7 @@ var controllerKind = v1.SchemeGroupVersion.WithKind("ReplicationController")
 // NOTE: using this name to distinguish this type from API object "ReplicationController"; will
 //       not fix it right now. Refer to #41459 for more detail.
 type ReplicationManager struct {
-	rioClient clientset.Interface
+	rioClient  clientset.Interface
 	podControl controller.PodControlInterface
 
 	// An rc is temporarily suspended after creating/deleting these many replicas.

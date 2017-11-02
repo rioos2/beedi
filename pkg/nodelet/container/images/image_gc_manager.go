@@ -24,16 +24,16 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"k8s.io/api/core/v1"
 	clientv1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
-	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 )
 
 // Manages lifecycle of all images.

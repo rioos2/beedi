@@ -7,12 +7,6 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/features"
 	kevents "gitlab.com/rioos/beedi/pkg/nodelet/events"
@@ -20,6 +14,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
+	"k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	"k8s.io/client-go/tools/record"
 )
 
 var _ OperationGenerator = &operationGenerator{}
@@ -49,7 +49,7 @@ func NewOperationGenerator(rioClient clientset.Interface,
 	checkNodeCapabilitiesBeforeMount bool) OperationGenerator {
 
 	return &operationGenerator{
-		rioClient:      rioClient,
+		rioClient:       rioClient,
 		volumePluginMgr: volumePluginMgr,
 		recorder:        recorder,
 		checkNodeCapabilitiesBeforeMount: checkNodeCapabilitiesBeforeMount,

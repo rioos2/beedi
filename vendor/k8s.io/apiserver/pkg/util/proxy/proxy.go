@@ -42,7 +42,7 @@ func findServicePort(svc *v1.Service, port intstr.IntOrString) (*v1.ServicePort,
 
 // ResourceLocation returns a URL to which one can send traffic for the specified service.
 func ResolveEndpoint(services listersv1.ServiceLister, endpoints listersv1.EndpointsLister, namespace, id string) (*url.URL, error) {
-	svc, err := services.Services(namespace).Get(id)
+	svc, err := services.Services().Get(id)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func ResolveEndpoint(services listersv1.ServiceLister, endpoints listersv1.Endpo
 }
 
 func ResolveCluster(services listersv1.ServiceLister, namespace, id string) (*url.URL, error) {
-	svc, err := services.Services(namespace).Get(id)
+	svc, err := services.Services().Get(id)
 	if err != nil {
 		return nil, err
 	}

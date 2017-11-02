@@ -19,15 +19,15 @@ package generic
 import (
 	"fmt"
 
+	"gitlab.com/rioos/beedi/pkg/api"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/quota"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apiserver/pkg/admission"
-	"gitlab.com/rioos/beedi/pkg/api"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	"gitlab.com/rioos/beedi/pkg/quota"
 )
 
 // ListResourceUsingInformerFunc returns a listing function based on the shared informer factory for the specified resource.

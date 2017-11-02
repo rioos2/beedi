@@ -6,13 +6,13 @@ import (
 	//	"encoding/json"
 	"fmt"
 	//	"io"
-	"os"
-	"io/ioutil"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"io/ioutil"
 	clientv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"net/http"
+	"os"
 	"sync"
 )
 
@@ -88,7 +88,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	}
 
 	secretPubKey := secret.Data["rsa_pub"]
-	if (secretPubKey == "") {
+	if secretPubKey == "" {
 		return boot.setStatus(clientv1.AssemblySecretGetFailed, af, err)
 	}
 

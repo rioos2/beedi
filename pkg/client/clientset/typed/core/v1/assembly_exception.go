@@ -3,11 +3,10 @@
 package v1
 
 import (
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
-	policy "k8s.io/api/policy/v1beta1"
 	"github.com/golang/glog"
-
+	"k8s.io/api/core/v1"
+	policy "k8s.io/api/policy/v1beta1"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // The AssemblyExpansion interface allows manually adding extra methods to the AssemblyInterface.

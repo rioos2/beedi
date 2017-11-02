@@ -1,4 +1,3 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package schedulercache
@@ -40,7 +39,7 @@ type schedulerCache struct {
 	assumedAssemblys map[string]bool
 	// a map from assembly key to assemblyState.
 	assemblyStates map[string]*assemblyState
-	nodes     map[string]*NodeInfo
+	nodes          map[string]*NodeInfo
 }
 
 type assemblyState struct {
@@ -57,7 +56,7 @@ func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedul
 		period: period,
 		stop:   stop,
 
-		nodes:       make(map[string]*NodeInfo),
+		nodes:            make(map[string]*NodeInfo),
 		assumedAssemblys: make(map[string]bool),
 		assemblyStates:   make(map[string]*assemblyState),
 	}
@@ -106,8 +105,7 @@ func (cache *schedulerCache) AssumeAssembly(assembly *v1.Assembly) error {
 	} else {
 		glog.V(4).Infof("******************AssumeAssembly*******first time****%%%%%%%%%%%%%%%%%%%%%%%%%%%*****")
 	}
-		glog.V(4).Infof("******************AssumeAssembly*******add****%%%%%%%%%%%%%%%%%%%%%%%%%%%*****")
-
+	glog.V(4).Infof("******************AssumeAssembly*******add****%%%%%%%%%%%%%%%%%%%%%%%%%%%*****")
 
 	cache.addAssembly(assembly)
 	ps := &assemblyState{

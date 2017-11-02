@@ -24,11 +24,11 @@ import (
 	"sync"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/httpstream"
 	"k8s.io/apimachinery/pkg/util/httpstream/spdy"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"gitlab.com/rioos/beedi/pkg/api"
 
 	"github.com/golang/glog"
 )

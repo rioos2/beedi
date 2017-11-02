@@ -1,4 +1,3 @@
-
 // Copyright (c) 2017 RioCorp Inc.
 
 package predicates
@@ -16,8 +15,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	// utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/client-go/util/workqueue"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -27,6 +24,8 @@ import (
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
+	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	"k8s.io/client-go/util/workqueue"
 	"k8s.io/metrics/pkg/client/clientset_generated/clientset"
 )
 
@@ -105,7 +104,7 @@ type predicateMetadata struct {
 	assemblyBestEffort                      bool
 	assemblyRequest                         *schedulercache.Resource
 	assemblyPorts                           map[int]bool
-	matchingAntiAffinityTerms          []matchingAssemblyAntiAffinityTerm
+	matchingAntiAffinityTerms               []matchingAssemblyAntiAffinityTerm
 	serviceAffinityMatchingAssemblyList     []*v1.Assembly
 	serviceAffinityMatchingAssemblyServices []*v1.Service
 }
@@ -488,7 +487,7 @@ func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 func GetResourceRequest(assembly *v1.Assembly) *schedulercache.Resource {
 	result := &schedulercache.Resource{
 		MilliCPU: 1,
-		Memory: 1073741824,
+		Memory:   1073741824,
 		// StorageScratch: 0,
 		// StorageOverlay: 0,
 		// AllowedAssemblyNumber: 0,
@@ -558,14 +557,14 @@ func assemblyName(assembly *v1.Assembly) string {
 // First return value indicates whether a node has sufficient resources to run a assembly while the second return value indicates the
 // predicate failure reasons if the node has insufficient resources to run the assembly.
 func AssemblyFitsResources(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-		var predicateFails []algorithm.PredicateFailureReason
+	var predicateFails []algorithm.PredicateFailureReason
 	//
 	// glog.V(4).Infof("********AssemblyFitsResources****************")
 	// node := nodeInfo.Node()
 	// if node == nil {
 	// 	return false, nil, fmt.Errorf("node not found")
 	// }
-  // glog.V(4).Infof("********AssemblyFitsResources*********nodeInfo*******%v",node)
+	// glog.V(4).Infof("********AssemblyFitsResources*********nodeInfo*******%v",node)
 	//
 	// allowedAssemblyNumber := nodeInfo.AllowedAssemblyNumber()
 	// // if len(nodeInfo.Assemblys())+1 > allowedAssemblyNumber {
@@ -761,10 +760,10 @@ func (n *NodeLabelChecker) CheckNodeLabelPresence(assembly *v1.Assembly, meta in
 }
 
 type ServiceAffinity struct {
-	assemblyLister     algorithm.AssemblyLister
-	serviceLister algorithm.ServiceLister
-	nodeInfo      NodeInfo
-	labels        []string
+	assemblyLister algorithm.AssemblyLister
+	serviceLister  algorithm.ServiceLister
+	nodeInfo       NodeInfo
+	labels         []string
 }
 
 // serviceAffinityPrecomputation should be run once by the scheduler before looping through the Predicate.  It is a helper function that
@@ -778,7 +777,7 @@ func (s *ServiceAffinity) serviceAffinityPrecomputation(pm *predicateMetadata) {
 	var errSvc, errList error
 	// Store services which match the assembly.
 	// ss := make([]*v1.Service, 0)
-  //  pm.serviceAffinityMatchingAssemblyServices, errSvc = ss, nil // s.serviceLister.GetAssemblyServices(pm.assembly)
+	//  pm.serviceAffinityMatchingAssemblyServices, errSvc = ss, nil // s.serviceLister.GetAssemblyServices(pm.assembly)
 	selector := CreateSelectorFromLabels(pm.assembly.Labels)
 	// consider only the assemblys that belong to the same namespace
 	allMatches, errList := s.assemblyLister.List(selector)
@@ -792,10 +791,10 @@ func (s *ServiceAffinity) serviceAffinityPrecomputation(pm *predicateMetadata) {
 
 func NewServiceAffinityPredicate(assemblyLister algorithm.AssemblyLister, serviceLister algorithm.ServiceLister, nodeInfo NodeInfo, labels []string) (algorithm.FitPredicate, PredicateMetadataModifier) {
 	affinity := &ServiceAffinity{
-		assemblyLister:     assemblyLister,
-		serviceLister: serviceLister,
-		nodeInfo:      nodeInfo,
-		labels:        labels,
+		assemblyLister: assemblyLister,
+		serviceLister:  serviceLister,
+		nodeInfo:       nodeInfo,
+		labels:         labels,
 	}
 	return affinity.checkServiceAffinity, affinity.serviceAffinityPrecomputation
 }
@@ -974,13 +973,13 @@ func EssentialPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *sche
 }
 
 type AssemblyAffinityChecker struct {
-	info      NodeInfo
+	info           NodeInfo
 	assemblyLister algorithm.AssemblyLister
 }
 
 func NewAssemblyAffinityPredicate(info NodeInfo, assemblyLister algorithm.AssemblyLister) algorithm.FitPredicate {
 	checker := &AssemblyAffinityChecker{
-		info:      info,
+		info:           info,
 		assemblyLister: assemblyLister,
 	}
 	return checker.InterAssemblyAffinityMatches

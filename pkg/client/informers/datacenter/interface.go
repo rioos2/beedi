@@ -5,8 +5,8 @@
 package storage
 
 import (
-	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v1 "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
+	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 )
 
 // Interface provides access to each of this group's versions.

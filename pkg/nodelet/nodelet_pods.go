@@ -19,6 +19,24 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/api/v1/resource"
+	"gitlab.com/rioos/beedi/pkg/api/v1/validation"
+	"gitlab.com/rioos/beedi/pkg/fieldpath"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/envvars"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
+	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	"gitlab.com/rioos/beedi/pkg/util"
+	"gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -28,26 +46,8 @@ import (
 	utilvalidation "k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 	"k8s.io/client-go/tools/remotecommand"
-	"gitlab.com/rioos/beedi/pkg/api"
-	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	"gitlab.com/rioos/beedi/pkg/api/v1/resource"
-	"gitlab.com/rioos/beedi/pkg/api/v1/validation"
-	"gitlab.com/rioos/beedi/pkg/fieldpath"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/envvars"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
-	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/util"
-	"gitlab.com/rioos/beedi/pkg/volume"
 	// "gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-//	volumevalidation "gitlab.com/rioos/beedi/pkg/volume/validation"
+	//	volumevalidation "gitlab.com/rioos/beedi/pkg/volume/validation"
 	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 )
 
@@ -329,7 +329,7 @@ func (kl *Nodelet) GenerateAssemblyHostNameAndDomain(assembly *v1.Assembly) (str
 	// 	if msgs := utilvalidation.IsDNS1123Label(pod.Spec.Subdomain); len(msgs) != 0 {
 	// 		return "", "", fmt.Errorf("Pod Subdomain %q is not a valid DNS label: %s", pod.Spec.Subdomain, strings.Join(msgs, ";"))
 	// 	}
-		hostDomain := fmt.Sprintf("%s.%s.svc.%s", assembly.Domain(), assembly.Namespace, clusterDomain)
+	hostDomain := fmt.Sprintf("%s.%s.svc.%s", assembly.Domain(), assembly.Namespace, clusterDomain)
 	// }
 
 	return hostname, hostDomain, nil
@@ -762,7 +762,6 @@ func (kl *Nodelet) getPullSecretsForPod(pod *v1.Pod) []v1.Secret {
 
 	return pullSecrets
 }
-
 
 // getPullSecretsForAssembly inspects the Pod and retrieves the referenced pull
 // secrets.

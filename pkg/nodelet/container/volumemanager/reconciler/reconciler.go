@@ -26,10 +26,6 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
@@ -42,6 +38,10 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
+	"k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/wait"
 )
 
 // Reconciler runs a periodic loop to reconcile the desired state of the world
@@ -102,7 +102,7 @@ func NewReconciler(
 	volumePluginMgr *volumepkg.VolumePluginMgr,
 	nodeletPodsDir string) Reconciler {
 	return &reconciler{
-		rioClient:                    rioClient,
+		rioClient:                     rioClient,
 		controllerAttachDetachEnabled: controllerAttachDetachEnabled,
 		loopSleepDuration:             loopSleepDuration,
 		syncDuration:                  syncDuration,
@@ -120,7 +120,7 @@ func NewReconciler(
 }
 
 type reconciler struct {
-	rioClient                    clientset.Interface
+	rioClient                     clientset.Interface
 	controllerAttachDetachEnabled bool
 	loopSleepDuration             time.Duration
 	syncDuration                  time.Duration

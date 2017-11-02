@@ -5,13 +5,12 @@ package v1
 import (
 	// "fmt"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v2 "k8s.io/api/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"
-	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-//	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-
+	//	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // HorizontalScalersGetter has a method to return a HorizontalScalerInterface.
@@ -122,6 +121,7 @@ func (c *horizontalScalers) Get(name string, options v1.GetOptions) (result *v2.
 
 	return
 }
+
 /*
 func (c *horizontalScalers) Get(name string, options v1.GetOptions) (*v2.HorizontalScaler, error) {
 	return fakeResult(), nil
@@ -207,6 +207,7 @@ func (c *horizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScal
 		Into(result)
 	return
 }
+
 /*
 func (c *horizontalScalers) List(opts v1.ListOptions) (result *v2.HorizontalScalerList, err error) {
 	return fakeListResult(), nil

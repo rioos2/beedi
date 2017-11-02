@@ -26,10 +26,10 @@ func GetPodNamespace(labels map[string]string) string {
 }
 
 const (
-	RioOSAssemblyNameLabel       = "io.rioos.assembly.name"
-	RioOSAssemblyNamespaceLabel  = "io.rioos.assembly.namespace"
-	RioOSAssemblyUIDLabel        = "io.rioos.assembly.uid"
-	RioOSInstanceNameLabel = "io.rioos.instance.name"
+	RioOSAssemblyNameLabel      = "io.rioos.assembly.name"
+	RioOSAssemblyNamespaceLabel = "io.rioos.assembly.namespace"
+	RioOSAssemblyUIDLabel       = "io.rioos.assembly.uid"
+	RioOSInstanceNameLabel      = "io.rioos.instance.name"
 )
 
 func GetInstanceName(labels map[string]string) string {

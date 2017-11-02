@@ -22,8 +22,8 @@ import (
 	"time"
 
 	"github.com/prometheus/common/model"
-	"gitlab.com/rioos/beedi/prometheus/pkg/labels"
 	"github.com/stretchr/testify/require"
+	"gitlab.com/rioos/beedi/prometheus/pkg/labels"
 )
 
 var testExpr = []struct {

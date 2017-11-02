@@ -10,19 +10,19 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	clientv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
-	"k8s.io/apimachinery/pkg/types"
 )
 
 const (
@@ -214,7 +214,7 @@ func (acc *DeploymentController) makeAssemblyFromAssemblyFactory(assemblyFactory
 				APIVersion:         "v1",
 				BlockOwnerDeletion: &BlockOwnerDeletion,
 				Kind:               "AssemblyFactory",
-				Name:              	assemblyFactory.Name,
+				Name:               assemblyFactory.Name,
 				UID:                types.UID(assemblyFactory.Id),
 			},
 			},
@@ -223,9 +223,9 @@ func (acc *DeploymentController) makeAssemblyFromAssemblyFactory(assemblyFactory
 		},
 		Name:     assemblyFactory.Name,
 		ParentId: assemblyFactory.Id,
-		Urls: map[string]string{"console":""},
-		IPs: map[string][]string{"pri":[]string{}},
-		Volumes: []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
+		Urls:     map[string]string{"console": ""},
+	// Add Endpoint Entry here.
+		Volumes:  []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
 		Status: &clientv1.AssemblyStatus{
 			Conditions: []clientv1.AssemblyCondition{},
 			Phase:      clientv1.AssemblyPending,

@@ -1,6 +1,5 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-
 package informers
 
 import (
@@ -13,18 +12,18 @@ import (
 	extensions "gitlab.com/rioos/beedi/pkg/client/informers/extensions"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	// networking "gitlab.com/rioos/beedi/pkg/client/informers/networking"
+	"github.com/golang/glog"
+	dc "gitlab.com/rioos/beedi/pkg/client/informers/datacenter"
 	policy "gitlab.com/rioos/beedi/pkg/client/informers/policy"
 	rbac "gitlab.com/rioos/beedi/pkg/client/informers/rbac"
 	settings "gitlab.com/rioos/beedi/pkg/client/informers/settings"
 	storage "gitlab.com/rioos/beedi/pkg/client/informers/storage"
-	dc "gitlab.com/rioos/beedi/pkg/client/informers/datacenter"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	cache "k8s.io/client-go/tools/cache"
 	reflect "reflect"
 	sync "sync"
 	time "time"
-	"github.com/golang/glog"
 )
 
 type sharedInformerFactory struct {
@@ -52,11 +51,11 @@ func NewSharedInformerFactory(client clientset.Interface, defaultResync time.Dur
 func (f *sharedInformerFactory) Start(stopCh <-chan struct{}) {
 	f.lock.Lock()
 	defer f.lock.Unlock()
-	glog.V(4).Infof("**********sharedInformerFactory*******Start************* %#v ",f.informers)
+	glog.V(4).Infof("**********sharedInformerFactory*******Start************* %#v ", f.informers)
 	for informerType, informer := range f.informers {
 		if !f.startedInformers[informerType] {
 			go informer.Run(stopCh)
-			glog.V(4).Infof("********sharedInformerFactory**Start***************************** %#v  \n --  ----- %#v ",informerType, informer)
+			glog.V(4).Infof("********sharedInformerFactory**Start***************************** %#v  \n --  ----- %#v ", informerType, informer)
 			f.startedInformers[informerType] = true
 		}
 	}

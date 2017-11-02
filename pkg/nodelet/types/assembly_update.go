@@ -5,18 +5,18 @@ package types
 import (
 	"fmt"
 
-	 rioapi "gitlab.com/rioos/beedi/pkg/api"
+	rioapi "gitlab.com/rioos/beedi/pkg/api"
 	"k8s.io/api/core/v1"
-	 metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (
-	ConfigSourceAnnotationKey    = "rioos.io/config.source"
-	ConfigMirrorAnnotationKey    = v1.MirrorPodAnnotationKey
-	ConfigFirstSeenAnnotationKey = "rioos.io/config.seen"
-	ConfigHashAnnotationKey      = "rioos.io/config.hash"
-	CriticalPodAnnotationKey     = "scheduler.alpha.rioos.io/critical-pod"
-	CriticalAssemblyAnnotationKey     = "scheduler.alpha.rioos.io/critical-assembly"
+	ConfigSourceAnnotationKey     = "rioos.io/config.source"
+	ConfigMirrorAnnotationKey     = v1.MirrorPodAnnotationKey
+	ConfigFirstSeenAnnotationKey  = "rioos.io/config.seen"
+	ConfigHashAnnotationKey       = "rioos.io/config.hash"
+	CriticalPodAnnotationKey      = "scheduler.alpha.rioos.io/critical-pod"
+	CriticalAssemblyAnnotationKey = "scheduler.alpha.rioos.io/critical-assembly"
 )
 
 // AssemblyOperation defines what changes will be made on a assembly configuration.
@@ -60,7 +60,7 @@ const (
 // functionally similar, this helps our unit tests properly check that the correct AssemblyUpdates
 // are generated.
 type AssemblyUpdate struct {
-	Assemblys      []*v1.Assembly
+	Assemblys []*v1.Assembly
 	Op        AssemblyOperation
 	Source    string
 }

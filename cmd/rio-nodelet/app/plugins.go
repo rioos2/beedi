@@ -6,9 +6,9 @@ package app
 import (
 	// Network plugins
 	// Volume plugins
-	"gitlab.com/rioos/beedi/pkg/volume"
-  "gitlab.com/rioos/beedi/pkg/volume/nfs"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/volume/nfs"
 	// "gitlab.com/rioos/beedi/pkg/volume/iscsi"
 	// "gitlab.com/rioos/beedi/pkg/volume/local"
 	// "gitlab.com/rioos/beedi/pkg/volume/rbd"
@@ -43,7 +43,7 @@ func ProbeBridgePlugins() []bridge.BridgePlugin {
 
 	// for each existing plugin, add to the list
 	allPlugins = append(allPlugins, bridge.ProbeLinuxBridgePlugin())
-	allPlugins = append(allPlugins, bridge.ProbeOVSBridgePlugin()) // OpenVSwitch 
+	allPlugins = append(allPlugins, bridge.ProbeOVSBridgePlugin()) // OpenVSwitch
 
 	return allPlugins
 }

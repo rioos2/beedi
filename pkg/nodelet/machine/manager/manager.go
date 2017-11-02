@@ -23,8 +23,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/libvirttools"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
-	"k8s.io/apimachinery/pkg/api/resource"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/client-go/util/flowcontrol"
 )
 
@@ -293,7 +293,7 @@ func (r *runtimeManager) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Se
 	glog.V(4).Infof("primary disk not available for assembly (%s)", srcImage)
 	mem := assembly.Memory()
 	quantity := resource.MustParse(mem)
-  memoryLimit := quantity.Value()
+	memoryLimit := quantity.Value()
 	in := &runtimeapi.CreateContainerRequest{
 		PodSandboxId: assembly.Id,
 		Config: &runtimeapi.ContainerConfig{

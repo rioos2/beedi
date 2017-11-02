@@ -21,12 +21,12 @@ import (
 
 	dockerref "github.com/docker/distribution/reference"
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/util/parsers"
 	"k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/flowcontrol"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	"gitlab.com/rioos/beedi/pkg/util/parsers"
 )
 
 // imageManager provides the functionalities for image pulling.
@@ -107,11 +107,11 @@ func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Co
 	}
 
 	present := imageRef != ""
-		if present {
-			msg := fmt.Sprintf("Container image %q already present on machine", container.Image)
-			m.logIt(ref, v1.EventTypeNormal, events.PulledImage, logPrefix, msg, glog.Info)
-			return imageRef, "", nil
-		}
+	if present {
+		msg := fmt.Sprintf("Container image %q already present on machine", container.Image)
+		m.logIt(ref, v1.EventTypeNormal, events.PulledImage, logPrefix, msg, glog.Info)
+		return imageRef, "", nil
+	}
 
 	backOffKey := fmt.Sprintf("%s_%s", assembly.UID, container.Image)
 	if m.backOff.IsInBackOffSinceUpdate(backOffKey, m.backOff.Clock.Now()) {
@@ -137,8 +137,6 @@ func (m *imageManager) EnsureImageExists(assembly *v1.Assembly, container *v1.Co
 	m.backOff.GC()
 	return imagePullResult.imageRef, "", nil
 }
-
-
 
 // applyDefaultImageTag parses a docker image string, if it doesn't contain any tag or digest,
 // a default tag will be applied.

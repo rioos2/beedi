@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -45,7 +46,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/net"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/watch"
-	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"k8s.io/client-go/tools/metrics"
 	"k8s.io/client-go/util/flowcontrol"
 
@@ -103,8 +103,8 @@ type Request struct {
 	headers    http.Header
 
 	// structural elements of the request that are part of the Rioos API conventions
-	origin    string
-	originSet bool
+	origin       string
+	originSet    bool
 	resource     string
 	resourceName string
 	subresource  string
@@ -562,7 +562,7 @@ func (r *Request) Body(obj interface{}) *Request {
 		data, err := runtime.Encode(r.serializers.Encoder, t)
 		if err != nil {
 			r.err = err
-			glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("==> Request.Create:<ENCODER_ERROR>... %s (%s)",err.Error(), r.content.ContentType), "red", "", "bold"))
+			glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("==> Request.Create:<ENCODER_ERROR>... %s (%s)", err.Error(), r.content.ContentType), "red", "", "bold"))
 			return r
 		}
 		glogBody("Request Body", data)
@@ -927,7 +927,7 @@ func (r *Request) Do() Result {
 		result = r.transformResponse(resp, req)
 	})
 	if err != nil {
-		glog.V(4).Infof("%s  :  Error :  %s   ",pp.Colorfy(fmt.Sprintf(" *********************do [%s] request (%s)  : ", r.verb, r.URL()), "green", "", "bold"), err.Error())
+		glog.V(4).Infof("%s  :  Error :  %s   ", pp.Colorfy(fmt.Sprintf(" *********************do [%s] request (%s)  : ", r.verb, r.URL()), "green", "", "bold"), err.Error())
 		return Result{err: err}
 	}
 
@@ -1151,7 +1151,7 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
-	 glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
+	glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {
@@ -1189,7 +1189,7 @@ func (r Result) Into(obj runtime.Object) error {
 		return r.Error()
 	}
 
-	glog.V(4).Infof("==> Result.Into:<START>:Decoding... %#v",r.decoder)
+	glog.V(4).Infof("==> Result.Into:<START>:Decoding... %#v", r.decoder)
 
 	// glog.V(4).Infof("==> Result.********************.%s",string(r.body))
 	if r.decoder == nil {

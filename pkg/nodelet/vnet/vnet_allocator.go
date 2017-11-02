@@ -6,12 +6,11 @@ import (
 	"fmt"
 	"net"
 
-	"k8s.io/apimachinery/pkg/util/runtime"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
-
+	"k8s.io/apimachinery/pkg/util/runtime"
 )
 
 type IPAllocator struct {
@@ -38,7 +37,7 @@ func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *I
 
 func (c *IPAllocator) Allocate() (net.IP, error) {
 	ip, err := c.alloc.AllocateNext()
-  if err != nil {
+	if err != nil {
 		switch err {
 		case ipallocator.ErrAllocated:
 			// cluster IP is duplicate

@@ -21,8 +21,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"k8s.io/api/core/v1"
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
+	"k8s.io/api/core/v1"
 )
 
 type fakeSocket struct {

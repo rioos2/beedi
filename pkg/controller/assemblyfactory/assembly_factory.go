@@ -18,9 +18,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	// "k8s.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/pkg/api"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
@@ -33,7 +33,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
-
 
 const (
 	// Realistic value of the burstReplica field for the replica set manager based off
@@ -85,7 +84,7 @@ func NewAssemblyFactoryController(assemblyfactoryInformer coreinformers.Assembly
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
 	rsc := &AssemblyFactoryController{
-		aranClient: aranClient,
+		aranClient:    aranClient,
 		burstReplicas: burstReplicas,
 		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyfactory"),
@@ -196,7 +195,7 @@ func (rsc *AssemblyFactoryController) processNextWorkItem() bool {
 	}
 	defer rsc.queue.Done(key)
 
-	err := rsc.syncHandler(key.(string))// namespace/name
+	err := rsc.syncHandler(key.(string)) // namespace/name
 	if err == nil {
 		rsc.queue.Forget(key)
 		return true
@@ -221,7 +220,7 @@ func (rsc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 		return err
 	}*/
 
-  /*MEGAM*/
+	/*MEGAM*/
 	/* when we get assemblies filter by namespace then using following lister*/
 	//assemblyFactory, err := rsc.assemblyFactoryLister.AssemblyFactorys(namespace).Get(name)
 	assemblyFactory, err := rsc.assemblyFactoryLister.Get(key)
@@ -229,7 +228,7 @@ func (rsc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 		return err
 	}
 
-	if (assemblyFactory.Status.Phase == clientv1.AssemblyFactoryPending) {
+	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryPending {
 		copy, err := api.Scheme.DeepCopy(assemblyFactory)
 		if err != nil {
 			return err

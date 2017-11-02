@@ -3,11 +3,11 @@
 package app
 
 import (
- "gitlab.com/rioos/beedi/pkg/gulpd/assemblyup"
- "gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
- "net/http"
-// "fmt"
-//	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/pkg/gulpd/assemblyup"
+	"gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
+	"net/http"
+	// "fmt"
+	//	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 type mux interface {
@@ -22,12 +22,12 @@ func assemblyUP(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().AssemblyFactorys(),
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.ClientBuilder.ClientOrDie("assemblyup-controller"),
-	//).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
-  ).Run(ctx.Config.AssemblyId)
+		//).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+	).Run(ctx.Config.AssemblyId)
 	return true, nil
 }
 
 func assemblyBootstrap(m mux, id string, ctx ControllerContext) {
 	m.Handle("/assembly/bootstrap", bootstrap.Handler(id,
-    ctx.ClientBuilder.ClientOrDie("bootstrap")))
+		ctx.ClientBuilder.ClientOrDie("bootstrap")))
 }

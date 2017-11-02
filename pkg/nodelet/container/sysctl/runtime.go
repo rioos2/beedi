@@ -20,8 +20,8 @@ import (
 	"fmt"
 
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 const (

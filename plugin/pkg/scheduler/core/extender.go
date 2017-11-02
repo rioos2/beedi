@@ -10,12 +10,12 @@ import (
 	"net/http"
 	"time"
 
-	"k8s.io/api/core/v1"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"k8s.io/api/core/v1"
+	utilnet "k8s.io/apimachinery/pkg/util/net"
 )
 
 const (
@@ -110,7 +110,7 @@ func (h *HTTPExtender) Filter(assembly *v1.Assembly, nodes []*v1.Node, nodeNameT
 	}
 
 	args = &schedulerapi.ExtenderArgs{
-		Assembly:       *assembly,
+		Assembly:  *assembly,
 		Nodes:     nodeList,
 		NodeNames: nodeNames,
 	}
@@ -170,7 +170,7 @@ func (h *HTTPExtender) Prioritize(assembly *v1.Assembly, nodes []*v1.Node) (*sch
 	}
 
 	args = &schedulerapi.ExtenderArgs{
-		Assembly:       *assembly,
+		Assembly:  *assembly,
 		Nodes:     nodeList,
 		NodeNames: nodeNames,
 	}
@@ -192,7 +192,7 @@ func (h *HTTPExtender) Bind(binding *v1.Binding) error {
 		AssemblyName:      binding.Name,
 		AssemblyNamespace: binding.Namespace,
 		AssemblyUID:       binding.UID,
-		Node:         binding.Target.Name,
+		Node:              binding.Target.Name,
 	}
 	if err := h.send(h.bindVerb, &req, &result); err != nil {
 		return err

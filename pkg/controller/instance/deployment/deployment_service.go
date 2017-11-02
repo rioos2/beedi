@@ -10,12 +10,9 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	clientv1 "k8s.io/api/core/v1"
-  "k8s.io/apimachinery/pkg/labels"
-  "k8s.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
@@ -25,13 +22,16 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/reconciler"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/statusupdater"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/util"
+	"gitlab.com/rioos/beedi/pkg/instance"
+	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
+	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
+	"k8s.io/api/core/v1"
+	clientv1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/runtime"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	kcache "k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/instance"
-	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
-  "gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 )
 
 // TimerConfig contains configuration of internal deploy/detach timers and
@@ -303,64 +303,64 @@ func (adc *deploymentService) getNodeInstanceId(
 func (adc *deploymentService) populateDesiredStateOfWorld() error {
 	glog.V(5).Infof("Populating DesiredStateOfworld")
 
-	  assemblys, err := adc.assemblyLister.List(labels.Everything())
-		if err != nil {
-			glog.Errorf("Error to list assemblys from assemblyLister: %v",	err)
-			return err
-		}
+	assemblys, err := adc.assemblyLister.List(labels.Everything())
+	if err != nil {
+		glog.Errorf("Error to list assemblys from assemblyLister: %v", err)
+		return err
+	}
 	// for _, asmfactory := range asmFactorys {
 	// 	asmFactoryToAdd := asmfactory
 
-		for _, assembly := range assemblys {
-			 adc.assemblyAdd(&assembly)
-			asmFactoryToAdd := assembly.Spec.AssemblyFactory
-			// The instance specs present in the ActualStateOfWorld are nil, let's replace those
-			// with the correct ones found on pods. The present in the ASW with no corresponding
-			// pod will be detached and the spec is irrelevant.
-			instanceSpec, err := util.CreateInstanceSpec(assembly, &adc.cloudPluginMgr /* listers*/)
+	for _, assembly := range assemblys {
+		adc.assemblyAdd(&assembly)
+		asmFactoryToAdd := assembly.Spec.AssemblyFactory
+		// The instance specs present in the ActualStateOfWorld are nil, let's replace those
+		// with the correct ones found on pods. The present in the ASW with no corresponding
+		// pod will be detached and the spec is irrelevant.
+		instanceSpec, err := util.CreateInstanceSpec(assembly, &adc.cloudPluginMgr /* listers*/)
+		if err != nil {
+			glog.Errorf(
+				"Error creating spec for instance %q, pod %q/%q: %v",
+				assembly.Name,
+				asmFactoryToAdd.Namespace,
+				asmFactoryToAdd.Name,
+				err)
+			continue
+		}
+		nodeName := types.NodeName(assembly.NodeName)
+		plugin, err := adc.cloudPluginMgr.FindDeployablePluginBySpec(instanceSpec)
+		if err != nil || plugin == nil {
+			glog.V(10).Infof(
+				"Skipping instance %q for pod %q/%q: it does not implement deployer interface. err=%v",
+				assembly.Name,
+				asmFactoryToAdd.Namespace,
+				asmFactoryToAdd.Name,
+				err)
+			continue
+		}
+		//give name as pluginName/instanceName as UniqueInstanceName type
+		instanceName, err := cloudhelper.GetUniqueInstanceNameFromSpec(plugin, instanceSpec)
+		if err != nil {
+			glog.Errorf(
+				"Failed to find unique name for instance %q, pod %q/%q: %v",
+				assembly.Name,
+				asmFactoryToAdd.Namespace,
+				asmFactoryToAdd.Name,
+				err)
+			continue
+		}
+		if adc.actualStateOfWorld.InstanceNodeExists(instanceName, nodeName) {
+			vmId, err := adc.getNodeInstanceId(instanceName, nodeName)
 			if err != nil {
-				glog.Errorf(
-					"Error creating spec for instance %q, pod %q/%q: %v",
-					assembly.Name,
-					asmFactoryToAdd.Namespace,
-					asmFactoryToAdd.Name,
-					err)
+				glog.Errorf("Failed to find vm id : %v", err)
 				continue
 			}
-			nodeName := types.NodeName(assembly.NodeName)
-			plugin, err := adc.cloudPluginMgr.FindDeployablePluginBySpec(instanceSpec)
-			if err != nil || plugin == nil {
-				glog.V(10).Infof(
-					"Skipping instance %q for pod %q/%q: it does not implement deployer interface. err=%v",
-					assembly.Name,
-					asmFactoryToAdd.Namespace,
-					asmFactoryToAdd.Name,
-					err)
-				continue
-			}
-			//give name as pluginName/instanceName as UniqueInstanceName type
-			instanceName, err := cloudhelper.GetUniqueInstanceNameFromSpec(plugin, instanceSpec)
+			err = adc.actualStateOfWorld.MarkInstanceAsDeployed(instanceName, instanceSpec, nodeName, vmId)
 			if err != nil {
-				glog.Errorf(
-					"Failed to find unique name for instance %q, pod %q/%q: %v",
-					assembly.Name,
-					asmFactoryToAdd.Namespace,
-					asmFactoryToAdd.Name,
-					err)
-				continue
-			}
-			if adc.actualStateOfWorld.InstanceNodeExists(instanceName, nodeName) {
-				vmId, err := adc.getNodeInstanceId(instanceName, nodeName)
-				if err != nil {
-					glog.Errorf("Failed to find vm id : %v", err)
-					continue
-				}
-				err = adc.actualStateOfWorld.MarkInstanceAsDeployed(instanceName, instanceSpec, nodeName, vmId)
-				if err != nil {
-					glog.Errorf("Failed to update instance spec for node %s: %v", nodeName, err)
-				}
+				glog.Errorf("Failed to update instance spec for node %s: %v", nodeName, err)
 			}
 		}
+	}
 	// }
 
 	return nil

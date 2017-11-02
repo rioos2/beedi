@@ -21,12 +21,12 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/runtime"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 // worker handles the periodic probing of its assigned container. Each worker has a go-routine

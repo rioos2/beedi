@@ -13,20 +13,20 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	// "k8s.io/apimachinery/pkg/labels"
 	// sv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 	"k8s.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storage/v1"
 	// storagelisters "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-  "gitlab.com/rioos/beedi/pkg/util/mount"
 
 	"github.com/golang/glog"
 )
@@ -38,7 +38,7 @@ import (
 // ControllerParameters contains arguments for creation of a new
 // PersistentVolume controller.
 type ControllerParameters struct {
-	RioClient                clientset.Interface
+	RioClient                 clientset.Interface
 	SyncPeriod                time.Duration
 	VolumePlugins             []vol.VolumePlugin
 	Cloud                     cloudprovider.Interface
@@ -46,7 +46,7 @@ type ControllerParameters struct {
 	ClassInformer             storageinformers.StoragePoolInformer
 	EventRecorder             record.EventRecorder
 	EnableDynamicProvisioning bool
-	Mounter  mount.Interface
+	Mounter                   mount.Interface
 }
 
 // NewController creates a new PersistentVolume controller
@@ -54,7 +54,7 @@ func NewController(p ControllerParameters) (*StorageController, error) {
 	eventRecorder := p.EventRecorder
 	if eventRecorder == nil {
 		broadcaster := record.NewBroadcaster()
-	//	broadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: clientv1.New(p.RioClient.Core().RESTClient()).Events("")})
+		//	broadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: clientv1.New(p.RioClient.Core().RESTClient()).Events("")})
 		eventRecorder = broadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "storage-controller"})
 	}
 
@@ -64,12 +64,12 @@ func NewController(p ControllerParameters) (*StorageController, error) {
 		eventRecorder:     eventRecorder,
 		runningOperations: goroutinemap.NewGoRoutineMap(true /* exponentialBackOffOnError */),
 		cloud:             p.Cloud,
-		enableDynamicProvisioning:     p.EnableDynamicProvisioning,
-		clusterName:                   p.ClusterName,
+		enableDynamicProvisioning:          p.EnableDynamicProvisioning,
+		clusterName:                        p.ClusterName,
 		createProvisionedStorageRetryCount: createProvisionedStorageRetryCount,
 		createProvisionedStorageInterval:   createProvisionedStorageInterval,
-		storageQueue:                   workqueue.NewNamed("storagepools"),
-		mounter:   mount.New(""),
+		storageQueue:                       workqueue.NewNamed("storagepools"),
+		mounter:                            mount.New(""),
 	}
 
 	if err := controller.volumePluginMgr.InitPlugins(p.VolumePlugins, controller); err != nil {
@@ -160,6 +160,7 @@ func (ctrl *StorageController) updateStorage(storage *sv1.StoragePool) {
 		}
 	}
 }
+
 //
 // // deleteClaim runs in worker thread and handles "claim deleted" event.
 // func (ctrl *StorageController) deleteClaim(claim *v1.PersistentVolumeClaim) {

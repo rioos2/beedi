@@ -5,6 +5,7 @@
 package v1
 
 import (
+	"github.com/golang/glog"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v1 "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
@@ -14,7 +15,6 @@ import (
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
 	time "time"
-	"github.com/golang/glog"
 )
 
 // StoragePoolInformer provides access to a shared informer and lister for
@@ -33,7 +33,7 @@ func newStoragePoolInformer(client clientset.Interface, resyncPeriod time.Durati
 		&cache.ListWatch{
 			ListFunc: func(options meta_v1.ListOptions) (runtime.Object, error) {
 				obj, err := client.StorageV1().StoragePools().ListAll(options)
-        glog.V(4).Infof("Listed storages %#v    error : %v",obj, err)
+				glog.V(4).Infof("Listed storages %#v    error : %v", obj, err)
 				return obj, err
 			},
 			WatchFunc: func(options meta_v1.ListOptions) (watch.Interface, error) {

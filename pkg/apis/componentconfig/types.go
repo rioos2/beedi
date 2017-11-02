@@ -182,7 +182,7 @@ type NodeletConfiguration struct {
 	ManifestURLHeader string
 	// enableServer enables the Nodelet's server
 	EnableServer bool
-  // EnableVirtlet enables virtualmachine manger
+	// EnableVirtlet enables virtualmachine manger
 	EnableVirtlet bool
 	// address is the IP address for the Nodelet to serve on (set to 0.0.0.0
 	// for all interfaces)
@@ -500,9 +500,8 @@ type NodeletConfiguration struct {
 	ExperimentalNodeAllocatableIgnoreEvictionThreshold bool
 }
 
-
 type StorletConfiguration struct {
-  // optional default json
+	// optional default json
 	ContentType string
 
 	SkipStorageTypes []string
@@ -531,7 +530,7 @@ type StorletConfiguration struct {
 	// syncFrequency is the max period between synchronizing running
 	// containers and config
 	SyncFrequency metav1.Duration
-	TLSCertFile string
+	TLSCertFile   string
 	// tlsPrivateKeyFile is the ile containing x509 private key matching
 	// tlsCertFile.
 	TLSPrivateKeyFile string
@@ -718,6 +717,10 @@ type RioControllerManagerConfiguration struct {
 	LoadBalanceProvider string
 	// Load balance provider end point.
 	LoadBalanceProviderServer string
+	// Dns provider is the provider for External name.
+	DnsProvider string
+	// External name endpoint.
+	DnsEndpoint string
 	// cloudConfigFile is the path to the cloud provider configuration file.
 	CloudConfigFile string
 	// concurrentEndpointSyncs is the number of endpoint syncing operations

@@ -1,6 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package testapi
+
 /*
 import (
 	"encoding/json"

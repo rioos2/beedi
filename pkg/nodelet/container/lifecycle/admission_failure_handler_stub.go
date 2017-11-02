@@ -17,8 +17,8 @@ limitations under the License.
 package lifecycle
 
 import (
-	"k8s.io/api/core/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	"k8s.io/api/core/v1"
 )
 
 // AdmissionFailureHandlerStub is an AdmissionFailureHandler that does not perform any handling of admission failure.

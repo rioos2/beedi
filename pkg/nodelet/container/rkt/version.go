@@ -29,7 +29,7 @@ import (
 type versions struct {
 	sync.RWMutex
 	binVersion     *utilversion.Version
-	api_version     *utilversion.Version
+	api_version    *utilversion.Version
 	systemdVersion systemdVersion
 }
 

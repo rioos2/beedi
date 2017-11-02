@@ -24,15 +24,19 @@ import (
 
 	"k8s.io/apiserver/pkg/server/healthz"
 
-	clientv1 "k8s.io/api/core/v1"
-	"k8s.io/client-go/discovery"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	clientv1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 	certutil "k8s.io/client-go/util/cert"
 
+	"github.com/golang/glog"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"gitlab.com/rioos/beedi/cmd/rio-controller-manager/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -40,25 +44,18 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	"gitlab.com/rioos/beedi/pkg/loadbalancer/vulcand"
- "gitlab.com/rioos/beedi/pkg/loadbalancer"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
-	"github.com/golang/glog"
-	"github.com/prometheus/client_golang/prometheus"
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
 	// "golang.org/x/net/context"
-
 )
 
 const (
 	// Jitter used when starting controller managers
 	ControllerStartJitter = 1.0
-	VULCAND = "vulcand"
+	VULCAND               = "vulcand"
 )
 
 // NewControllerManagerCommand creates a *cobra.Command object with default parameters
@@ -170,7 +167,7 @@ func Run(s *options.CMServer) error {
 			glog.Fatalf("error building controller context: %v", err)
 		}
 		saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
-		glog.V(1).Infof("started serviceAccount token controllers");
+		glog.V(1).Infof("started serviceAccount token controllers")
 
 		if err := StartControllers(ctx, saTokenControllerInitFunc, NewControllerInitializers()); err != nil {
 			glog.Fatalf("error starting controllers: %v", err)
@@ -235,10 +232,11 @@ type ControllerContext struct {
 	// It must be initialized and ready to use.
 	Cloud cloudprovider.Interface
 
-//LoadBalancer is the loadbalancer name
-// LoadBalancer *clientv1.LoadBalancerDetails
-	LoadBalancer loadbalancer.LoadBalancer
+	//LoadBalancer is the loadbalancer name
+	// LoadBalancer *clientv1.LoadBalancerDetails
+	LoadBalancer string
 
+	ExternalName string
 	// Stop is the stop channel
 	Stop <-chan struct{}
 }
@@ -442,10 +440,8 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 		// Initialize the cloud provider with a reference to the clientBuilder
 		cloud.Initialize(rootClientBuilder)
 	}
-	loadbalancer, err := getLoadBalanceDetails(s)
-	if err != nil {
-		return ControllerContext{}, fmt.Errorf("loadbalancer provider could not be initialized: %v", err)
-	}
+
+	loadbalancer := s.LoadBalanceProvider
 
 	ctx := ControllerContext{
 		ClientBuilder:      clientBuilder,
@@ -459,14 +455,14 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	return ctx, nil
 }
 
-func getLoadBalanceDetails(s *options.CMServer) (loadbalancer.LoadBalancer,error) {
-	switch s.LoadBalanceProvider {
-	case VULCAND:
-		return vulcand.New(s.LoadBalanceProviderServer)
-	default:
-		return nil, fmt.Errorf("Unknown LB type")
-	}
-}
+// func getLoadBalanceDetails(s *options.CMServer) (loadbalancer.LoadBalancer,error) {
+// 	switch s.LoadBalanceProvider {
+// 	case "vulcand":
+// 		return vulcand.New(s.LoadBalanceProviderServer)
+// 	default:
+// 		return nil, fmt.Errorf("Unknown LB type")
+// 	}
+// }
 
 func StartControllers(ctx ControllerContext, startSATokenController InitFunc, controllers map[string]InitFunc) error {
 	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest

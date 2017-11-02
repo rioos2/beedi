@@ -1,0 +1,70 @@
+package loadbalancer
+
+import (
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
+	corev1 "k8s.io/api/core/v1"
+)
+
+type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr
+
+type LoadbalancerClaimr interface {
+	ExecClaim() (bool, error)
+	PostExecClaim() corev1.ServicePhase
+}
+
+type ClaimAttacher interface {
+	Attach() error
+}
+
+type claimHandler struct {
+	clientset string
+	service   *corev1.Service
+	lb        providers.LoadBalancer
+}
+
+//Used to claim a loadbalancer frontend or backend.
+func NewClaimAttacher(provider string, clientset string, service *corev1.Service) ClaimAttacher {
+	loadbalancer, _ := LoadProvider(provider, service.Spec.LoadBalancerIP)
+	return &claimHandler{
+		clientset: "",
+		service:   service,
+		lb:        loadbalancer,
+	}
+}
+
+func (c *claimHandler) Attach() error {
+	for _, runclaim := range newClaimInitializers() {
+		cl := runclaim(c)
+		ok, err := cl.ExecClaim()
+		if err != nil {
+			return err
+		}
+		if ok {
+			c.setStatus(cl.PostExecClaim())
+		}
+	}
+	return nil
+}
+
+func (c *claimHandler) setStatus(status corev1.ServicePhase) error {
+	// toUpdate := c.service
+	//update status in toUpdate
+	//c.clientset.Update()
+	return nil
+}
+
+// newClaimInitializers is a public map of named loadbalancer claim groups
+func newClaimInitializers() map[string]InitClaimFunc {
+	lbclaims := map[string]InitClaimFunc{}
+	lbclaims["frontend"] = loadClaimForFrontEnd
+	lbclaims["backend"] = loadClaimForBackEnd
+	return lbclaims
+}
+
+func loadClaimForFrontEnd(c *claimHandler) LoadbalancerClaimr {
+	return NewFrontEnd(c)
+}
+
+func loadClaimForBackEnd(c *claimHandler) LoadbalancerClaimr {
+	return NewBackEnd(c)
+}
