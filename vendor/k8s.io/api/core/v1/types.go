@@ -262,9 +262,6 @@ type Assembly struct {
 
 	NodeName string `json:"node"`
 
-// 	IPs map[string][]string `json:"ips"`
-// // Remove IPs
-
 	Plan string `json:"plan"`
 
 	Urls map[string]string `json:"urls"`
@@ -367,7 +364,7 @@ type EndpointSubset struct {
 	UnReadyAddresses []EndpointAddress `json:"unready_addresses"`
 	// Port numbers available on the related IP addresses.
 	// +optional
-	EndpointPorts []EndpointPort `json:"endpointports"`
+	EndpointPorts []EndpointPort `json:"ports"`
 }
 
 type MetricsList map[string]Metrics

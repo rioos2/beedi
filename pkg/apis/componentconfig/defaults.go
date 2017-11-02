@@ -391,15 +391,15 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 
 func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 	if obj.ContentType == "" {
-		obj.ContentType =  "application/json"
+		obj.ContentType = "application/json"
 	}
 
-	obj.ResyncPeriod =  metav1.Duration{Duration: 12 * time.Hour}
+	obj.ResyncPeriod = metav1.Duration{Duration: 12 * time.Hour}
 	obj.StorletStatusUpdateFrequency = metav1.Duration{Duration: 30 * time.Second}
 
 	obj.RegisterStorage = true
 	if obj.HealthzBindAddress == "" {
-		obj.HealthzBindAddress =  "0.0.0.0"
+		obj.HealthzBindAddress = "0.0.0.0"
 	}
 	if obj.HealthzPort == 0 {
 		obj.HealthzPort = ports.StorletPort

@@ -32,7 +32,6 @@ func getFakeDoneClaimHandler(t *testing.T) LoadbalancerClaimr {
 }
 }
 
-
 func TestNewFrontEndInstance(t *testing.T) {
   f :=  getFakeNotDoneClaimHandler(t)
   if f !=nil {
@@ -61,7 +60,6 @@ func TestUpsertFrontEnd(t *testing.T) {
    t.Errorf("Frontend status isn't created")
   }
 }
-
 
 func TestUpsertFrontEndDone(t *testing.T) {
   f :=  getFakeDoneClaimHandler(t)

@@ -24,7 +24,7 @@ type claimHandler struct {
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewClaimAttacher(provider string, clientset clientset.Interface, service *corev1.Service) ClaimAttacher {
+func NewClaimAttacher(clientset clientset.Interface, provider string, service *corev1.Service) ClaimAttacher {
 	loadbalancer, _ := LoadProvider(provider, service.Spec.LoadBalancerIP)
 	return &claimHandler{
 		clientset: clientset,

@@ -17,8 +17,8 @@ import (
 	vroute "github.com/vulcand/route"
 	"golang.org/x/net/context"
 
-	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
 	rioosinterface "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
+	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 

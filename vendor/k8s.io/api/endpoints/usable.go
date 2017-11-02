@@ -5,12 +5,23 @@ import (
 "gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
+const (
+	Publicv4 string = "public_ipv4"
+	Publicv6 string = "public_ipv6"
+	Privatev4 string = "private_ipv4"
+	Privatev6 string = "private_ipv6"
+)
+
+type addressSet map[corev1.EndpointPort][]corev1.EndpointAddress
+
 type UsableEndpoints struct {
 	clientset clientset.Interface
 	serviceid string
 }
 
-func NewUsableEndpoints(clientset clientset.Interface, serviceid string) *UsableEndpoints {
+EndpointsAddressGroups map[string]addressSet
+
+func NewUsableEndpoints(clientset clientset.Interface) *UsableEndpoints {
 	return &UsableEndpoints {
 		clientset: clientset,
 		serviceid: serviceid,
@@ -24,7 +35,7 @@ func (u *UsableEndpoints) FilterReady(serviceid string) []clientv1.EndpointAddre
 		return nil, err
 	}
 
-	repackedSubsets := RepackSubsets(als.Endpoints)
+	repackedSubsets := Repack(als.Endpoints)
 
 	if repackedSubsets != nil {
 		return repackedSubsets.ReadyAddress

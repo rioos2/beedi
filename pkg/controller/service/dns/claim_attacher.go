@@ -1,8 +1,9 @@
 package dns
 
 import (
-	corev1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
+	corev1 "k8s.io/api/core/v1"
 )
 
 type InitClaimFunc func(c *claimHandler) DNSClaimr
@@ -17,16 +18,16 @@ type ClaimAttacher interface {
 }
 
 type claimHandler struct {
-	clientset  clientset.Interface
-	service *corev1.Service
-	pr      providers.Provider
+	clientset clientset.Interface
+	service   *corev1.Service
+	pr        providers.Provider
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewClaimAttacher(provider string, clientset string, service *corev1.Service) ClaimAttacher {
-  loadedDNS, _ := providers.GetProvider(provider, "root_domain_name")
+func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) ClaimAttacher {
+	loadedDNS, _ := providers.GetProvider(provider, endpoint, "root_domain_name")
 	return &claimHandler{
-		clientset: "testing",
+		clientset: clientset,
 		service:   service,
 		pr:        loadedDNS,
 	}
