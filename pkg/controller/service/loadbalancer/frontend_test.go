@@ -33,17 +33,29 @@ func getFakeDoneClaimHandler(t *testing.T) LoadbalancerClaimr {
 }
 }
 
+func wrongProvider(t *testing.T) LoadbalancerClaimr {
+  _, fp := getFakeProviderNotWorking(t)
+  fakeAranClient := &fake.Clientset{}
+	return &frontend{
+  ch: &claimHandler{
+		clientset: fakeAranClient,
+		service:   getTestServiceWithFrontEndReady(t),
+		lb:        fp,
+	},
+}
+}
+
 func TestNewFrontEndInstance(t *testing.T) {
   f :=  getFakeNotDoneClaimHandler(t)
-  if f !=nil {
+  if f == nil {
     t.Errorf("NewFrontEnd instance not found")
   }
 }
 
-func TestUpsertFrontEnd(t *testing.T) {
+func TestUpsertBackEndAndFrontEnd(t *testing.T) {
 
   f :=  getFakeNotDoneClaimHandler(t)
-  if f != nil {
+  if f == nil {
     t.Errorf("NewFrontEnd instance not found")
   }
 
@@ -52,20 +64,16 @@ func TestUpsertFrontEnd(t *testing.T) {
    t.Errorf("Went wrong while upserting frontend")
   }
 
-  // t.Errorf("Done result: %+v", done)
-
-  //fe := ch.lb.GetUpsertFrontEnd()
-  //check if upsert is done using GetUpsertFrontEnd() from ch.lb
-
-  if p := f.PostExecClaim(); clientv1.ServiceConditionType == p {
+//Need to update status when call postexecclaim over frontend.go
+  if p := f.PostExecClaim(); clientv1.ServiceFrontEndReady == p {
    t.Errorf("Frontend status isn't created")
   }
 }
 
-func TestUpsertFrontEndDone(t *testing.T) {
-  f :=  getFakeDoneClaimHandler(t)
+func TestUpsertWithWrongProvider(t *testing.T) {
+  f :=  wrongProvider(t)
 
-  if f !=nil {
+  if f == nil {
    t.Errorf("Frontend status isn't created")
   }
 
@@ -74,22 +82,14 @@ func TestUpsertFrontEndDone(t *testing.T) {
   }
 }
 
-func TestUpsertFrontEndDuplicate(t *testing.T) {
+func TestUpsertWithCreatedState(t *testing.T) {
+  f :=  getFakeDoneClaimHandler(t)
 
-  f :=  getFakeNotDoneClaimHandler(t)
-  if f !=nil {
-   t.Errorf("NewFrontEnd instance not found")
+  if f == nil {
+   t.Errorf("Frontend status isn't created")
   }
-  if _, err := f.ExecClaim(); err != nil {
-   t.Errorf("Error while doing upserting frontend, Err: %q", err)
+
+  if done, err := f.ExecClaim(); done && err == nil{
+   t.Errorf("Already frontEnd created")
   }
 }
-
-// func TestUpsertFrontEndDuplicate(t *testing.T) {
-//
-//   f :=  getFakeNotDoneClaimHandler()
-//   if f !=nil {
-//    t.Errorf("NewFrontEnd instance not found")
-//   }
-//   addFrontEnd := f.lb.NewFrontend()
-// }
