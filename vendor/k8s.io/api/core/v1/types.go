@@ -273,7 +273,7 @@ type Assembly struct {
 	Spec *AssemblySpec `json:"spec"`
 
 	Endpoints Endpoints `json:"endpoints"`
-// Rename Endpoint as Endpoints.
+	// Rename Endpoint as Endpoints.
 
 	UpdatedAt string `json:"updated_at"`
 
@@ -314,7 +314,7 @@ type Endpoints struct {
 
 type EndpointAddress struct {
 	// Name of the subnet configured example : public_ipv4, private_ipv4
-	Name            string `json:"name"`
+	Name string `json:"name"`
 	// Version of IP like ipv4, ipv6
 	ProtocolVersion string `json:"protocol_version"`
 	// The IP of this endpoint.
@@ -323,7 +323,7 @@ type EndpointAddress struct {
 	// IPv6 is also accepted but not fully supported on all platforms. Also, certain
 	// rioos components, like rio-proxy, are not IPv6 ready.
 	// TODO: This should allow hostname or IP, See #4447.
-	IP              string `json:"ip"`
+	IP string `json:"ip"`
 }
 
 // EndpointPort is a tuple that describes a single port.
@@ -332,9 +332,9 @@ type EndpointPort struct {
 	// Must be a DNS_LABEL.
 	// Optional only if one port is defined.
 	// +optional
-	Name     string `json:"name"`
+	Name string `json:"name"`
 	// The port number of the endpoint.
-	Port     string `json:"port"`
+	Port string `json:"port"`
 	// The IP protocol for this port.
 	// Must be UDP or TCP.
 	// Default is TCP.
@@ -3685,10 +3685,10 @@ const (
 
 // ServiceStatus represents the current status of a service.
 type ServiceStatus struct {
-		Phase      ServicePhase       `json:"phase"`
-		Message    string              `json:"message"`
-		Reason     string              `json:"reason"`
-		Conditions []ServiceCondition `json:"conditions"`
+	Phase      ServicePhase       `json:"phase"`
+	Message    string             `json:"message"`
+	Reason     string             `json:"reason"`
+	Conditions []ServiceCondition `json:"conditions"`
 }
 
 type ServiceCondition struct {
@@ -3713,25 +3713,22 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
-	ServiceInitialized ServicePhase                    = "initialized"
-	ServiceFrontendInitializing ServicePhase           = "frontendinitializing"
-	ServiceFrontendReady ServicePhase   															= "frontendready"
-	ServiceFrontendcreated ServicePhase   													= "frontendcreated"
-	ServiceBackendInitializing ServicePhase   									= "backendinitializing"
-	ServiceNeedToUpdateBackend ServicePhase            = "needtoupdatebackend"
-	ServiceBackendcreated ServicePhase                 = "backendcreated"
-	ServiceNeedtoupdate ServicePhase                   = "needtoupdate"
-	ServiceDnsCreated ServicePhase                     = "dnscreated"
-	ServiceDnsUpdated ServicePhase                     = "dnsupdated"
-	ServiceDnsRemoved ServicePhase                     = "dnsremoved"
+	ServiceInitialized          ServicePhase = "initialized"
+	ServiceDnsCreated           ServicePhase = "dnscreated"
+	ServiceDnsUpdated           ServicePhase = "dnsupdated"
+	ServiceDnsRemoved           ServicePhase = "dnsremoved"
 )
 
 type ServiceConditionType string
 
 // These are valid conditions of pod.
 const (
-
-	ServiceOkay ServiceConditionType = "ServiceOkay"
+	ServiceFrontEndInitializing ServiceConditionType = "ServiceFrontEndInitializing"
+	ServiceBackEndInitializing  ServiceConditionType = "ServiceBackEndInitializing"
+	ServiceFrontEndReady        ServiceConditionType = "ServiceFrontendReady"
+	ServiceNeedToUpdateBackend  ServiceConditionType = "ServiceNeedToUpdateBackend"
+	ServiceFrontEndCreated      ServiceConditionType = "ServiceOkay"
+	ServiceBackEndCreated       ServiceConditionType = "ServiceOkay"
 )
 
 // LoadBalancerStatus represents the status of a load-balancer.
@@ -3758,7 +3755,6 @@ type LoadBalancerIngress struct {
 
 // ServiceSpec describes the attributes that a user creates on a service.
 type ServiceSpec struct {
-
 	Selector map[string]string `json:"selector,omitempty" protobuf:"bytes,2,rep,name=selector"`
 
 	Type ServiceType `json:"service_type,omitempty" protobuf:"bytes,4,opt,name=type,casttype=ServiceType"`
@@ -3773,16 +3769,15 @@ type ServiceSpec struct {
 
 	HealthCheckNodePort int32 `json:"healthCheckNodePort,omitempty" protobuf:"bytes,12,opt,name=healthCheckNodePort"`
 
- 	Ports []ServicePort `json:"ports,omitempty" patchStrategy:"merge" patchMergeKey:"port" protobuf:"bytes,1,rep,name=ports"`
+	Ports []ServicePort `json:"ports,omitempty" patchStrategy:"merge" patchMergeKey:"port" protobuf:"bytes,1,rep,name=ports"`
 
- 	ExternalIPs []string `json:"externalIPs,omitempty" protobuf:"bytes,5,rep,name=externalIPs"`
+	ExternalIPs []string `json:"externalIPs,omitempty" protobuf:"bytes,5,rep,name=externalIPs"`
 
- 	SessionAffinity ServiceAffinity `json:"sessionAffinity,omitempty" protobuf:"bytes,7,opt,name=sessionAffinity,casttype=ServiceAffinity"`
+	SessionAffinity ServiceAffinity `json:"sessionAffinity,omitempty" protobuf:"bytes,7,opt,name=sessionAffinity,casttype=ServiceAffinity"`
 
- 	LoadBalancerSourceRanges []string `json:"loadBalancerSourceRanges,omitempty" protobuf:"bytes,9,opt,name=loadBalancerSourceRanges"`
+	LoadBalancerSourceRanges []string `json:"loadBalancerSourceRanges,omitempty" protobuf:"bytes,9,opt,name=loadBalancerSourceRanges"`
 
- 	ExternalTrafficPolicy ServiceExternalTrafficPolicyType `json:"externalTrafficPolicy,omitempty" protobuf:"bytes,11,opt,name=externalTrafficPolicy"`
-
+	ExternalTrafficPolicy ServiceExternalTrafficPolicyType `json:"externalTrafficPolicy,omitempty" protobuf:"bytes,11,opt,name=externalTrafficPolicy"`
 }
 
 // ServicePort contains information on service's port.
@@ -3868,11 +3863,11 @@ type ServiceList struct {
 }
 
 type LoadBalancerDetails struct {
-
 	LbProviderName string
 
 	LbServerAddress string
 }
+
 // +genclient=true
 
 // ServiceAccount binds together:

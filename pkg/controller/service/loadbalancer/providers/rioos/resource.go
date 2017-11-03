@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/golang/glog"
+	"k8s.io/apimachinery/pkg/util/uuid"
 )
 
 // URL is an Unmarshallable url type
@@ -140,6 +141,14 @@ func NewRioRoute(ip string) *Route {
 	)
 	rt.AddHost(ip)
 	return rt
+}
+
+func NewRioResource(ip string) *Resource {
+ rt := NewRioRoute(ip)
+	return &Resource{
+		 id: 		string(uuid.NewUUID()),
+			Route: rt,
+		}
 }
 
 /*func resourcesFromService(store *Cache, client SuperClient, svc *api.Service) ResourceList {
@@ -337,7 +346,7 @@ func (r *Resource) GetAnnotations(expr string) (map[string]string, error) {
 }
 
 func (r *Resource) GetAnnotation(key string) (val string, ok bool) {
-	glog.Fatalf("[%v] Looking up annotation key=%q", r.id, key)
+	// glog.Fatalf("[%v] Looking up annotation key=%q", r.id, key)
 	val, ok = r.annotations[key]
 	return
 }
