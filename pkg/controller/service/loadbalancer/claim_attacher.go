@@ -10,7 +10,7 @@ type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr
 
 type LoadbalancerClaimr interface {
 	ExecClaim() (bool, error)
-	PostExecClaim() corev1.ServicePhase
+	PostExecClaim() corev1.ServiceConditionType
 }
 
 type ClaimAttacher interface {
@@ -47,10 +47,11 @@ func (c *claimHandler) Attach() error {
 	return nil
 }
 
-func (c *claimHandler) setStatus(status corev1.ServicePhase) error {
+func (c *claimHandler) setStatus(status corev1.ServiceConditionType) error {
 	// toUpdate := c.service
 	//update status in toUpdate
 	//c.clientset.Update()
+	// c.clientset.CoreV1().Services().UpdateStatus(b.ch.service)
 	return nil
 }
 

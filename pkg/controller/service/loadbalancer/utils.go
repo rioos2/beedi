@@ -28,8 +28,6 @@ func LoadProvider(provider string, loadBalancerIP string) (providers.LoadBalance
 
 //Converts a servicecontext to a loadbalancer Resource
 func ConvertServiceToResource(loadbalancerIP string) *rioos.Resource {
-	rt := rioos.NewRioRoute(loadbalancerIP)
-	return &rioos.Resource{
-		Route: rt,
-	}
+	r := rioos.NewRioResource(loadbalancerIP)
+	return r
 }
