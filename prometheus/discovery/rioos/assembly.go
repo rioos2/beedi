@@ -176,7 +176,7 @@ func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 }
 
 func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
-	
+
 	tg := &config.TargetGroup{
 		Source: assemblySource(assembly),
 	}
@@ -191,7 +191,7 @@ func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
 	addr := getAvailableIp(assembly.Endpoints, p.metricPort)
 	port, _ := strconv.ParseInt(p.metricPort, 10, 64)
 	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(port), 10))
-    
+
 	//addr = net.JoinHostPort(addr, strconv.FormatInt(int64(assembly.Port), 10))
 
 	t := model.LabelSet{
@@ -221,7 +221,7 @@ func getAvailableIp(endpoints apiv1.Endpoints, port string) string {
 			if isReachable(endpoints.Subsets.Addresses[k].IP, port) {
 				return endpoints.Subsets.Addresses[k].IP
 			}
-		}			
+		}
 	}
 	return ""
 }

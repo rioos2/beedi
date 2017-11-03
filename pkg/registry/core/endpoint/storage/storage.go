@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package storage
-
+/*
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/registry/cachesize"
@@ -58,3 +58,5 @@ var _ rest.ShortNamesProvider = &REST{}
 func (r *REST) ShortNames() []string {
 	return []string{"ep"}
 }
+
+*/
