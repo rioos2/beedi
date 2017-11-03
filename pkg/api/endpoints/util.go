@@ -7,8 +7,8 @@ package endpoints
 import (
 	// "bytes"
 	// "sort"
-	"gitlab.com/rioos/beedi/pkg/util/slice"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 )
 
 type addressSet map[corev1.EndpointPort][]corev1.EndpointAddress
@@ -97,7 +97,6 @@ func mapAddressByPort(prefix []string, addr *corev1.EndpointAddress, port corev1
 	if found := portToAddrMap[port]; len(found) >= 0 {
 		portToAddrMap[port] = append(portToAddrMap[port], *addr)
 	}
-
 	//since we keep the copies in portToAddrReadyMap, we just replace the "Name key in the group map"
 	(*groupToPortAddrMap)[addr.Name] = portToAddrMap
 }

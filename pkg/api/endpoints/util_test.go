@@ -4,13 +4,12 @@ package endpoints
 
 import (
 	"fmt"
-	corev1 "k8s.io/api/core/v1"
+	"github.com/davecgh/go-spew/spew"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"reflect"
 	"testing"
-	// "k8s.io/apimachinery/pkg/types"
-	"github.com/davecgh/go-spew/spew"
-	"github.com/stretchr/testify/assert"
-	nv1 "k8s.io/api/networking/v1"
+	// "github.com/stretchr/testify/assert"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 )
 
 const (
@@ -18,17 +17,16 @@ const (
 	IPv6 = "v6"
 )
 
-// func podRef(uid string) *corev1.ObjectReference {
-// 	ref := corev1.ObjectReference{UID: types.UID(uid)}
-// 	return &ref
-// }
+func (a addressSet) append(port corev1.EndpointPort, addr []corev1.EndpointAddress) addressSet {
+	a[port] = addr
+	return a
+}
 
-func newAddressSet(port corev1.EndpointPort, addr []corev1.EndpointAddress) addressSet {
-	return addressSet{port: addr}
+func newAddressSet() addressSet {
+	return addressSet{}
 }
 
 func TestPackSubsets(t *testing.T) {
-	// The downside of table-driven tests is that some things have to live outside the table.
 	testCases := []struct {
 		name   string
 		given  []corev1.EndpointSubset
@@ -56,35 +54,54 @@ func TestPackSubsets(t *testing.T) {
 				Addresses:     []corev1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "1.2.3.4"}},
 				EndpointPorts: []corev1.EndpointPort{{Port: "111"}},
 			}},
-			expect: newAddressSet(
+			expect: newAddressSet().append(
 				corev1.EndpointPort{Port: "111"},
-				[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "1.2.3.4"}},
-			),
+				[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "1.2.3.4"}}),
 		}, {
 			name: "one set, one ip, one port (IPv6)",
 			given: []corev1.EndpointSubset{{
 				Addresses:     []corev1.EndpointAddress{{Name: nv1.NetworkPrivateIPv6, IP: "beef::1:2:3:4"}},
 				EndpointPorts: []corev1.EndpointPort{{Port: "111"}},
 			}},
-			expect: newAddressSet(
+			expect: newAddressSet().append(
 				corev1.EndpointPort{Port: "111"},
 				[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv6, IP: "beef::1:2:3:4"}},
 			),
+		}, {
+			name: "two sets, two ip,  two ports (IPv4)",
+			given: []corev1.EndpointSubset{{
+				Addresses:     []corev1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "1.2.3.4"}, {Name: nv1.NetworkPrivateIPv4, IP: "5.6.7.8"}},
+				EndpointPorts: []corev1.EndpointPort{{Port: "111"}, {Port: "222"}},
+			}},
+			expect: newAddressSet().append(
+				corev1.EndpointPort{Port: "111"},
+				[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "1.2.3.4"}}).
+				append(corev1.EndpointPort{Port: "222"},
+					[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "5.6.7.8"}}),
+		}, {
+			name: "two sets, two ip,  two ports (IPv6)",
+			given: []corev1.EndpointSubset{{
+				Addresses:     []corev1.EndpointAddress{{Name: nv1.NetworkPrivateIPv6, IP: "beef::1.2.3.4"}, {Name: nv1.NetworkPrivateIPv6, IP: "beef::5.6.7.8"}},
+				EndpointPorts: []corev1.EndpointPort{{Port: "111"}, {Port: "222"}},
+			}},
+			expect: newAddressSet().append(
+				corev1.EndpointPort{Port: "111"},
+				[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv6, IP: "beef::1.2.3.4"}}).
+				append(corev1.EndpointPort{Port: "222"},
+					[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv6, IP: "beef::5.6.7.8"}}),
 		},
 	}
 	for _, tc := range testCases {
-		for n, subset := range tc.given {
-			fmt.Printf("--testing %#v\n", n)
+		for _, subset := range tc.given {
 			result := RepackSubsets(subset, nv1.NetworkPrivateTypes)
 			resflat := result.Flatten()
 			for k, v := range resflat {
 				fmt.Printf("Key %#v\n", k)
 				fmt.Printf(" Value %#v\n", v)
 				fmt.Println("--------- \n", k)
-				assert.Empty(t, v)
 			}
-			if !reflect.DeepEqual(result, SortSubsets(tc.expect)) {
-				t.Errorf("case %q: expected %s, got %s", tc.name, spew.Sprintf("%#v", SortSubsets(tc.expect)), spew.Sprintf("%#v", result))
+			if !reflect.DeepEqual(resflat, tc.expect) {
+				t.Errorf("case %q: expected %s, got %s", tc.name, spew.Sprintf("%#v", tc.expect), spew.Sprintf("%#v", resflat))
 			}
 		}
 	}
