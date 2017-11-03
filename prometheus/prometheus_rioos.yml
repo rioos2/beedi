@@ -26,13 +26,32 @@ scrape_configs:
   - role: 'assembly'
 
     api_server: 'http://localhost:9636'
-
+   
     metric_port: '10252'
 
-  relabel_configs:
+  relabel_configs:  
   - source_labels: [__meta_rioos_assembly_id]
     action: replace
     target_label: rioos_assembly_id
   - source_labels: [__meta_rioos_assemblyfactory_id]
     action: replace
     target_label: rioos_assemblyfactory_id
+
+- job_name: 'rioos-nodes'
+ 
+  rioos_sd_configs:
+  - role: 'node'
+  
+    api_server: 'http://localhost:9636'
+   
+    metric_port: '10252'
+
+  relabel_configs:  
+  - source_labels: [__meta_rioos_node_name]
+    action: replace
+    target_label: rioos_node_name
+  - source_labels: [__meta_rioos_node_address]
+    action: replace
+    target_label: rioos_node_address
+  - action: labelmap
+    regex: __meta_rioos_node_address_(.+)
