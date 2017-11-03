@@ -5,6 +5,8 @@ import (
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
+const SUCCESS = "success"
+
 type frontend struct {
 	ch *claimHandler
 }
@@ -16,40 +18,40 @@ func NewFrontEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 	}
 }
 
-func (b *frontend) ExecClaim() (bool, error) {
+/// This claim executes to create a new backed only. The  same id of the backend created is provided to the frontend.
+/// At this proint nothing is attached in the loadbalancer. It just readies everything for the backed to be added.
+/// Upon adding the frontend/backend, the id is stored in the Service.Spec.Selector[LoadBalancerBackendId]
+func (b *frontend) ExecClaim() (ClaimResult, error) {
 
 	for _, condition := range b.ch.service.Status.Conditions {
-		//Use conditions from service conditions data
 		switch {
 		case condition.ConditionType == clientv1.ServiceFrontEndReady:
 			resource := ConvertServiceToResource(b.ch.service.Spec.LoadBalancerIP)
-			//update Backend process
+
 			backEnd, err := b.ch.lb.NewBackend(resource)
 			if err != nil {
-				return false, err
+				return nil, err
 			}
 			if err = b.ch.lb.UpsertBackend(backEnd); err != nil {
-				return false, err
+				return nil, err
 			}
-			//Update frontend process
-			frontEnd, ferr := b.ch.lb.NewFrontend(resource)
-			if ferr != nil {
-				return false, ferr
+
+			frontEnd, err := b.ch.lb.NewFrontend(resource)
+			if err != nil {
+				return nil, err
 			}
 			if err = b.ch.lb.UpsertFrontend(frontEnd); err != nil {
 				return false, err
 			}
-			// backendId := map[string]string{"backendId": backEnd.GetID()}
-			// b.ch.service.Spec.Selector = append(b.ch.service.Spec.Selector, backendId)
-			// b.ch.clientset.CoreV1().Services().Update(b.ch.service)
 
-			return true, nil
+			return ClaimResult{backEnd.GetID()}, nil
+
 		default:
 			glog.Infof("Skip frontend attach claim")
-			return false, nil
+			return nil, nil
 		}
 	}
-	return false, nil
+	return nil, nil
 }
 
 //send the next status

@@ -28,11 +28,11 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 	}
 }
 
-func (b *backend) ExecClaim() (bool, error) {
+func (b *backend) ExecClaim() (ClaimResult, error) {
 	for _, condition := range b.ch.service.Status.Conditions {
 		switch {
 		case condition.ConditionType == clientv1.ServiceNeedToUpdateBackend:
-			id := b.ch.service.selector[LoadBalancerBackendId]
+			id := b.ch.service.Spec.Selector[LoadBalancerBackendId]
 
 			for asm_id, subset := range a.subsets {
 				for port, addresses := range subset.Flatten() {
@@ -45,24 +45,23 @@ func (b *backend) ExecClaim() (bool, error) {
 						}
 
 						if err := a.ch.lb.NewServer(); err != nil {
-							return false, err
+							return nil, err
 						}
 
 						if err := a.ch.lb.UpsertServer(server); err != nil {
-							return false, err
+							return nil, err
 						}
 					}
 
 				}
 			}
-			return true, nil
+			return ClaimResult{}, nil
 		default:
 			glog.Infof("Skip frontend attach claim")
-			return false, nil
+			return nil, nil
 		}
 	}
-	return false, nil
-
+	return nil, nil
 }
 
 //send the next status
