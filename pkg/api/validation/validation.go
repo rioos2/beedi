@@ -25,7 +25,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	"k8s.io/apimachinery/pkg/api/resource"
 	apimachineryvalidation "k8s.io/apimachinery/pkg/api/validation"

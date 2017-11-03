@@ -3,7 +3,7 @@
 package fake
 
 import (
-	v1beta1 "k8s.io/api/certificates/v1beta1"
+	v1beta1 "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	labels "k8s.io/apimachinery/pkg/labels"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"

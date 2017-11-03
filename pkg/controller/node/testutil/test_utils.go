@@ -19,14 +19,14 @@ import (
 	"k8s.io/apimachinery/pkg/watch"
 
 	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
-	clientv1 "k8s.io/api/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/util/clock"
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	utilnode "gitlab.com/rioos/beedi/pkg/util/node"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"github.com/evanphx/json-patch"
 	"github.com/golang/glog"

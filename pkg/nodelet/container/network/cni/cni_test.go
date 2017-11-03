@@ -42,7 +42,7 @@ import (
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	utiltesting "k8s.io/client-go/util/testing"
 )
 

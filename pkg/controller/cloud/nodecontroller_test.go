@@ -9,7 +9,7 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
@@ -19,7 +19,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/node/testutil"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
-	clientv1 "k8s.io/api/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"

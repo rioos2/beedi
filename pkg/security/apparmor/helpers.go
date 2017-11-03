@@ -5,7 +5,7 @@ package apparmor
 import (
 	"strings"
 
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // TODO: Move these values into the API package.

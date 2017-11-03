@@ -5,7 +5,7 @@ package bridge
 import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"runtime"
 	"strings"
 )

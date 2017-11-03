@@ -25,7 +25,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
-	api "k8s.io/api/core/v1"
+	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/net"

@@ -5,7 +5,7 @@
 package v1alpha1
 
 import (
-	v1alpha1 "k8s.io/api/imagepolicy/v1alpha1"
+	v1alpha1 "gitlab.com/rioos/beedi/pkg/apis/imagepolicy/v1alpha1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"

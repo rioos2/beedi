@@ -5,7 +5,7 @@
 package v1
 
 import (
-	v1 "k8s.io/api/authentication/v1"
+	v1 "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"

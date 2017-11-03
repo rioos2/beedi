@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilnode "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"

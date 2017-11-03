@@ -8,7 +8,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/util/clock"
 	"k8s.io/client-go/tools/record"
 )

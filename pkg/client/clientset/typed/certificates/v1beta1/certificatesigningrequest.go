@@ -5,7 +5,7 @@ package v1beta1
 import (
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1beta1 "k8s.io/api/certificates/v1beta1"
+	v1beta1 "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
 	watch "k8s.io/apimachinery/pkg/watch"

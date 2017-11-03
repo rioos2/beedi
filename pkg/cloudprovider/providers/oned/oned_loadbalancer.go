@@ -26,7 +26,7 @@ package oned
 // 	neutronports "github.com/gophercloud/gophercloud/openstack/networking/v2/ports"
 // 	"github.com/gophercloud/gophercloud/pagination"
 //
-// 	"k8s.io/api/core/v1"
+// 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 // 	"k8s.io/apimachinery/pkg/util/wait"
 // 	"gitlab.com/rioos/beedi/pkg/api/v1/service"
 // 	"gitlab.com/rioos/beedi/pkg/cloudprovider"

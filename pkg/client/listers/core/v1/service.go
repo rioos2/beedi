@@ -5,7 +5,7 @@
 package v1
 
 import (
-	v1 "k8s.io/api/core/v1"
+	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/tools/cache"

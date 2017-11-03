@@ -29,7 +29,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	k8sv1 "k8s.io/api/core/v1"
+	k8sv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 

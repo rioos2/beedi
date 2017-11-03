@@ -18,7 +18,7 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/util/slice"
 		"k8s.io/apimachinery/pkg/conversion"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	sv1 "k8s.io/api/storage/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"

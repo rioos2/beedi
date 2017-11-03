@@ -14,9 +14,9 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	//	autoscaling "k8s.io/api/autoscaling/v2"
-	"k8s.io/api/core/v1"
-	clientgov1 "k8s.io/api/core/v1"
+	//	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v2"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientgov1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 )

@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	autoscalingapi "k8s.io/api/autoscaling/v2"
-	"k8s.io/api/core/v1"
-	kv1 "k8s.io/api/core/v1"
+	autoscalingapi "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v2"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	kv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"

@@ -19,7 +19,7 @@ import (
 	"gopkg.in/gcfg.v1"
 
 	"github.com/golang/glog"
-	// "k8s.io/api/core/v1"
+	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// "k8s.io/apimachinery/pkg/types"
 	// netutil "k8s.io/apimachinery/pkg/util/net"
 	// certutil "k8s.io/client-go/util/cert"

@@ -3,9 +3,9 @@
 package algorithm
 
 import (
-	// apps "k8s.io/api/apps/v1beta1"
-	"k8s.io/api/core/v1"
-	// extensions "k8s.io/api/extensions/v1beta1"
+	// apps "gitlab.com/rioos/beedi/pkg/apis/apps/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"k8s.io/apimachinery/pkg/labels"

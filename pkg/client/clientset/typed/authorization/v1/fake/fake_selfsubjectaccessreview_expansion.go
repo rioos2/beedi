@@ -3,7 +3,7 @@
 package fake
 
 import (
-	authorizationapi "k8s.io/api/authorization/v1"
+	authorizationapi "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
 	core "k8s.io/client-go/testing"
 )
 

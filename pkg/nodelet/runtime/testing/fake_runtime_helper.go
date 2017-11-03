@@ -18,7 +18,7 @@ package testing
 
 import (
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	riotypes "k8s.io/apimachinery/pkg/types"
 )
 

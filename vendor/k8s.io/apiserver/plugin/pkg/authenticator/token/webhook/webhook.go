@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"time"
 
-	authentication "k8s.io/api/authentication/v1"
+	authentication "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/cache"

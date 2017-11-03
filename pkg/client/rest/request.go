@@ -35,7 +35,7 @@ import (
 
 	"github.com/golang/glog"
 	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"

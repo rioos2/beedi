@@ -42,7 +42,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/procfs"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apimachinery/pkg/util/sets"

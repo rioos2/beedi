@@ -29,7 +29,7 @@ import (
 	"golang.org/x/exp/inotify"
 
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 type podEventType int

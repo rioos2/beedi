@@ -4,7 +4,7 @@ package serviceaccount
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apiserverserviceaccount "k8s.io/apiserver/pkg/authentication/serviceaccount"
 	"k8s.io/apiserver/pkg/authentication/user"
 )

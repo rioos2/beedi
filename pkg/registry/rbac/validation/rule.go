@@ -8,8 +8,8 @@ import (
 
 	"github.com/golang/glog"
 
-	// rbac "k8s.io/api/rbac/v1beta1"
-	rbac "k8s.io/api/rbac/v1beta1"
+	// rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apiserver/pkg/authentication/serviceaccount"

@@ -4,7 +4,7 @@ package validation
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	rbac "k8s.io/api/rbac/v1beta1"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	"k8s.io/apimachinery/pkg/api/validation/path"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 )

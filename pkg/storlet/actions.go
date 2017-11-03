@@ -2,13 +2,13 @@ package storlet
 
 import (
 	"time"
-	dv1 "k8s.io/api/datacenter/v1"
-	sv1 "k8s.io/api/storage/v1"
+	dv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/action"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	corev1 "k8s.io/api/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"fmt"
 
 )

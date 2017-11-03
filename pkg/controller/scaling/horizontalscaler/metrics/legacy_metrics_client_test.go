@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	"k8s.io/api/core/v1"
-	clientv1 "k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"

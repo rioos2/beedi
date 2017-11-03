@@ -22,7 +22,7 @@ import (
 //  "fmt"
 	"github.com/golang/glog"
 
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 )

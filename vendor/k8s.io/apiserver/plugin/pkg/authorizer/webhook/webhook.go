@@ -24,7 +24,7 @@ import (
 
 	"github.com/golang/glog"
 
-	authorization "k8s.io/api/authorization/v1"
+	authorization "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
 	"k8s.io/apimachinery/pkg/apimachinery/registered"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/cache"

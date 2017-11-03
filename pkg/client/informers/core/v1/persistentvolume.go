@@ -8,7 +8,7 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	core_v1 "k8s.io/api/core/v1"
+	core_v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	watch "k8s.io/apimachinery/pkg/watch"

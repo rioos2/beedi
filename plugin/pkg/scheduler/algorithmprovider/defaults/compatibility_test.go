@@ -10,7 +10,7 @@ package defaults
 //
 // 	"net/http/httptest"
 //
-// 	"k8s.io/api/core/v1"
+// 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 // 	"k8s.io/apimachinery/pkg/runtime"
 // 	"k8s.io/apimachinery/pkg/util/sets"
 // 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"

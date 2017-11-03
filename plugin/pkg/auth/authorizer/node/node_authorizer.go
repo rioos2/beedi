@@ -12,7 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/auth/authorizer/rbac"
 	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
 	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph/traverse"
-	rbacapi "k8s.io/api/rbac/v1beta1"
+	rbacapi "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apiserver/pkg/authorization/authorizer"
 )

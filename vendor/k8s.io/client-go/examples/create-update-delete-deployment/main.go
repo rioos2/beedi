@@ -23,8 +23,8 @@ import (
 	"fmt"
 	"os"
 
-	appsv1beta1 "k8s.io/api/apps/v1beta1"
-	apiv1 "k8s.io/api/core/v1"
+	appsv1beta1 "gitlab.com/rioos/beedi/pkg/apis/apps/v1beta1"
+	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"

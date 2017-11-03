@@ -10,12 +10,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaling/horizontalscaler/metrics"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/sets"
-	// autoscalingv2 "k8s.io/api/autoscaling/v1"
-	scalingv1 "k8s.io/api/autoscaling/v1"
-	clientv1 "k8s.io/api/core/v1"
+	// autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	scalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 type ReplicaCalculator struct {

@@ -19,7 +19,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/registry/core/endpoint"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
-	corev1 "k8s.io/api/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metainternalversion "k8s.io/apimachinery/pkg/apis/meta/internalversion"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

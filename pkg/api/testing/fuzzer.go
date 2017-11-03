@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/gofuzz"
 
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	apitesting "k8s.io/apimachinery/pkg/api/testing"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -27,7 +27,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	"gitlab.com/rioos/beedi/pkg/apis/batch"
 	"gitlab.com/rioos/beedi/pkg/apis/certificates"
-	extensions "k8s.io/api/extensions/v1beta1"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/apis/policy"
 	"gitlab.com/rioos/beedi/pkg/apis/rbac"

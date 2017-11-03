@@ -16,7 +16,7 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
-	api "k8s.io/api/core/v1"
+	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"golang.org/x/net/context"
 )

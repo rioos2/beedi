@@ -13,9 +13,9 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	k8s_batchv2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
-	batchv2 "k8s.io/api/batch/v2"
-	apiv1 "k8s.io/api/core/v1"
-	extensionsv1beta1 "k8s.io/api/extensions/v1beta1"
+	batchv2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
+	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	apitesting "k8s.io/apimachinery/pkg/api/testing"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"

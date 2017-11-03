@@ -29,7 +29,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
 	"gitlab.com/rioos/beedi/pkg/apis/batch"
 	"gitlab.com/rioos/beedi/pkg/apis/certificates"
-	extensions "k8s.io/api/extensions/v1beta1"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/apis/imagepolicy"
 	"gitlab.com/rioos/beedi/pkg/apis/networking"
 	"gitlab.com/rioos/beedi/pkg/apis/policy"

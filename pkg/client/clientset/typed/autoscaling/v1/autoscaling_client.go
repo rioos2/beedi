@@ -5,7 +5,7 @@ package v1
 import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v2 "k8s.io/api/autoscaling/v1"
+	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 )
 

@@ -8,7 +8,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/pod"
 	// "gitlab.com/rioos/beedi/pkg/apis/batch"
-	extensions "k8s.io/api/extensions/v1beta1"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	// batchclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
 	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	extensionsclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"

@@ -3,7 +3,7 @@
 package v1beta1
 
 import (
-	certificates "k8s.io/api/certificates/v1beta1"
+	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 )
 
 type CertificateSigningRequestExpansion interface {

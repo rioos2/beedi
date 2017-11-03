@@ -3,7 +3,7 @@
 package fake
 
 import (
-	"k8s.io/api/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	core "k8s.io/client-go/testing"
 )

@@ -3,7 +3,7 @@
 package v1
 
 import (
-	authorizationapi "k8s.io/api/authorization/v1"
+	authorizationapi "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
 )
 
 type LocalSubjectAccessReviewExpansion interface {

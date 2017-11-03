@@ -5,7 +5,7 @@ package bridge
 import (
 	"fmt"
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	utilerrors "k8s.io/apimachinery/pkg/util/errors"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"strings"

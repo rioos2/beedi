@@ -3,7 +3,7 @@
 package fake
 
 import (
-	v2 "k8s.io/api/autoscaling/v1"
+	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	//	labels "k8s.io/apimachinery/pkg/labels"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"

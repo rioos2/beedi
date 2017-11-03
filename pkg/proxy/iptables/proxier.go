@@ -47,7 +47,7 @@ import (
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
-	clientv1 "k8s.io/api/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"

@@ -2,7 +2,7 @@ package loadbalancer
 
 import (
 	"github.com/golang/glog"
-	clientv1 "k8s.io/api/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 type frontend struct {

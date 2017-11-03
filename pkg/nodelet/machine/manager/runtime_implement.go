@@ -8,7 +8,7 @@ import (
 	"fmt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"io"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 )
 

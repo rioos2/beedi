@@ -23,7 +23,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // Check whether we have the capabilities to run the specified pod.

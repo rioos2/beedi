@@ -17,7 +17,7 @@ limitations under the License.
 package v1alpha1
 
 import (
-	authnv1 "k8s.io/api/authentication/v1"
+	authnv1 "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"

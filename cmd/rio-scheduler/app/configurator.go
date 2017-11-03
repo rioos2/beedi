@@ -21,7 +21,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/record"
 
-	clientv1 "k8s.io/api/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler"
 	_ "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithmprovider"

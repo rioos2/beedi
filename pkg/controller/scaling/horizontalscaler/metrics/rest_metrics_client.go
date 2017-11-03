@@ -8,9 +8,9 @@ import (
 
 	"github.com/golang/glog"
 
-	//	autoscaling "k8s.io/api/autoscaling/v2"
-	"k8s.io/api/core/v1"
-	clientv1 "k8s.io/api/core/v1"
+	//	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v2"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime/schema"

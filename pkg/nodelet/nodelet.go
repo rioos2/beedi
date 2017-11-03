@@ -22,9 +22,9 @@ import (
 
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
-	certificates "k8s.io/api/certificates/v1beta1"
-	"k8s.io/api/core/v1"
-	clientv1 "k8s.io/api/core/v1"
+	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/labels"

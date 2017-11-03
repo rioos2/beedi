@@ -5,7 +5,7 @@ package vnet
 import (
 	"fmt"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"net"
 )
 

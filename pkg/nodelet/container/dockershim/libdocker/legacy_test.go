@@ -24,7 +24,7 @@ import (
 
 	dockertypes "github.com/docker/engine-api/types"
 	"github.com/stretchr/testify/assert"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 )

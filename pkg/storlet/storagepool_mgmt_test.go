@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"k8s.io/api/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	// apierrors "k8s.io/apimachinery/pkg/api/errors"
 	// "k8s.io/apimachinery/pkg/api/resource"

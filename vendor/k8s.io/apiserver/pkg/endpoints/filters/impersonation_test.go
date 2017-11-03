@@ -25,7 +25,7 @@ import (
 	"sync"
 	"testing"
 
-	authenticationapi "k8s.io/api/authentication/v1"
+	authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/apiserver/pkg/authentication/user"

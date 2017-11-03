@@ -21,7 +21,7 @@ import (
 
 	"strconv"
 
-	api "k8s.io/api/core/v1"
+	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/util/net"
 	"k8s.io/apimachinery/pkg/util/sets"
 )

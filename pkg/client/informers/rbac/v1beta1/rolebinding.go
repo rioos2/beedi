@@ -8,7 +8,7 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v1beta1 "gitlab.com/rioos/beedi/pkg/client/listers/rbac/v1beta1"
-	rbac_v1beta1 "k8s.io/api/rbac/v1beta1"
+	rbac_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 	watch "k8s.io/apimachinery/pkg/watch"

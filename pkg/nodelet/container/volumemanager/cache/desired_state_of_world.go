@@ -28,7 +28,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
 	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // DesiredStateOfWorld defines a set of thread-safe operations for the nodelet

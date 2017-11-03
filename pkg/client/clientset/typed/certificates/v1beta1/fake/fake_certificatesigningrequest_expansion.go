@@ -3,7 +3,7 @@
 package fake
 
 import (
-	certificates "k8s.io/api/certificates/v1beta1"
+	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	core "k8s.io/client-go/testing"
 )
 

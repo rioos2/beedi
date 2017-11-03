@@ -5,7 +5,7 @@ package v1beta1
 import (
 	"fmt"
 
-	extensions "k8s.io/api/extensions/v1beta1"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 )

@@ -5,11 +5,11 @@ package endpoints
 import (
 	// "reflect"
 	 "fmt"
-	corev1 "k8s.io/api/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"testing"
 	// "k8s.io/apimachinery/pkg/types"
 	// "github.com/stretchr/testify/assert"
-	nv1 "k8s.io/api/networking/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	// "github.com/davecgh/go-spew/spew"
 )
 

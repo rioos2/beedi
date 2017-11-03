@@ -4,7 +4,7 @@ package reconciliation
 
 import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
-	rbac "k8s.io/api/rbac/v1beta1"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 )

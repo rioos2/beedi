@@ -24,7 +24,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 type fakeNetworkHost struct {

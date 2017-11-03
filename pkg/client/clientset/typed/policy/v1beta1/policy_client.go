@@ -5,7 +5,7 @@ package v1beta1
 import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1beta1 "k8s.io/api/policy/v1beta1"
+	v1beta1 "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
 	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
 )
 

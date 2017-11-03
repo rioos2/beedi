@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 	 "gitlab.com/rioos/beedi/pkg/volume/nfs"
 	// _ "gitlab.com/rioos/beedi/pkg/volume/local"
-	"k8s.io/api/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/strategicpatch"
 	"gitlab.com/rioos/beedi/pkg/volume"

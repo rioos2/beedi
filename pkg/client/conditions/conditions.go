@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/watch"
