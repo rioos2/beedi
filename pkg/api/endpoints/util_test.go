@@ -32,34 +32,32 @@ func TestPackSubsets(t *testing.T) {
 		name   string
 		given  []corev1.EndpointSubset
 		expect []corev1.EndpointSubset
-	}{
+	} {
 		{
 			name:   "empty everything",
 			given:  []corev1.EndpointSubset{{Addresses: []corev1.EndpointAddress{}, EndpointPorts: []corev1.EndpointPort{}}},
-			expect: []corev1.EndpointSubset{},
+			expect: addressSet{},
 		}, {
 			name:   "empty addresses",
 			given:  []corev1.EndpointSubset{{Addresses: []corev1.EndpointAddress{}, EndpointPorts: []corev1.EndpointPort{{Port: "111"}}}},
-			expect: []corev1.EndpointSubset{},
+			expect: addressSet{},
 		}, {
 			name:   "empty ports",
 			given:  []corev1.EndpointSubset{{Addresses: []corev1.EndpointAddress{{IP: "1.2.3.4"}}, EndpointPorts: []corev1.EndpointPort{}}},
-			expect: []corev1.EndpointSubset{},
+			expect: addressSet{},
 		}, {
 			name:   "empty ports",
 			given:  []corev1.EndpointSubset{{UnReadyAddresses: []corev1.EndpointAddress{{IP: "1.2.3.4"}}, EndpointPorts: []corev1.EndpointPort{}}},
-			expect: []corev1.EndpointSubset{},
+			expect: addressSet{},
 		}, {
 			name: "one set, one ip, one port",
 			given: []corev1.EndpointSubset{{
-				Addresses:     []corev1.EndpointAddress{{IP: "1.2.3.4"}},
+				Addresses:     []corev1.EndpointAddress{{Name: nv1.NetworkPrivateIPV4, IP: "1.2.3.4"}},
 				EndpointPorts: []corev1.EndpointPort{{Port: "111"}},
 			}},
-			expect: []corev1.EndpointSubset{{
-				Addresses:     []corev1.EndpointAddress{{IP: "1.2.3.4"}},
-				EndpointPorts: []corev1.EndpointPort{{Port: "111"}},
-			}},
-		}, {
+			expect: addressSet { [corev1.EndpointPort{Port: "111"}: []corev1.EndpointAddress{{Name: nv1.NetworkPrivateIPV4, IP: "1.2.3.4"}}] },
+		}	
+		/*, {
 			name: "one set, one ip, one port (IPv6)",
 			given: []corev1.EndpointSubset{{
 				Addresses:     []corev1.EndpointAddress{{IP: "beef::1:2:3:4"}},
@@ -447,13 +445,22 @@ func TestPackSubsets(t *testing.T) {
 		// 		EndpointPorts:             []corev1.EndpointPort{{Port: 222}, {Port: 333}},
 		// 	}},
 		//	},
+		*/
 	}
 
 	for _, tc := range testCases {
-		for _, subset := range tc.given {
+		for n, subset := range tc.given {
+			fmt.Println("--testing %#v\n",n)
+
 			result := RepackSubsets(subset, nv1.NetworkPrivateTypes)
+			resflat: = result.Flatten()
+			for k, v := range resflat {
+				fmt.Println("--- %#v\n",k)
+				fmt.Printf("%#v\n", v)	
+				fmt.Println("--------- \n",k)
+			}
 			// assert.Empty(t, result)
-			fmt.Printf("Flatten Value %#v", result)
+			
 			// if !reflect.DeepEqual(result, SortSubsets(tc.expect)) {
 			// 	t.Errorf("case %q: expected %s, got %s", tc.name, spew.Sprintf("%#v", SortSubsets(tc.expect)), spew.Sprintf("%#v", result))
 			// }
