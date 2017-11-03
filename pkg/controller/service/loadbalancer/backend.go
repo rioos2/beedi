@@ -25,7 +25,7 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 	// if usables == nil {
 	// 	return nil
 	// }
-usables := []clientv1.EndpointAddress{}
+// usables := []clientv1.EndpointAddress{}
 	return &backend{
 		ch: claim_handler,
 		subsets: repack,

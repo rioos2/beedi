@@ -1,7 +1,7 @@
 /* Copyright (c) 2017 RioCorp Inc.*/
 
 package endpoints
-
+/*
 import (
 	"reflect"
 	"testing"
@@ -448,3 +448,4 @@ func TestPackSubsets(t *testing.T) {
 		}
 	}
 }
+*/
