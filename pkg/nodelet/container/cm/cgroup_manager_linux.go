@@ -30,7 +30,7 @@ import (
 	cgroupsystemd "github.com/opencontainers/runc/libcontainer/cgroups/systemd"
 	libcontainerconfigs "github.com/opencontainers/runc/libcontainer/configs"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
-	"k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 // libcontainerCgroupManagerType defines how to interface with libcontainer

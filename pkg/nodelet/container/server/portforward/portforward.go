@@ -21,9 +21,9 @@ import (
 	"net/http"
 	"time"
 
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apiserver/pkg/util/wsstream"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/wsstream"
 )
 
 // PortForwarder knows how to forward content from a data stream to/from a port

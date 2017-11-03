@@ -9,11 +9,11 @@ package assembly
 // 	"testing"
 // 	"time"
 //
-// 	"k8s.io/api/core/v1"
-// 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-// 	// "k8s.io/apimachinery/pkg/util/intstr"
-// 	"k8s.io/apimachinery/pkg/util/sets"
-// 	"k8s.io/apimachinery/pkg/util/validation/field"
+// 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+// 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+// 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 // )
 //
 // func TestFindPort(t *testing.T) {

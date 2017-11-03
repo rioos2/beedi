@@ -12,7 +12,7 @@ import (
 	goruntime "runtime"
 	"strconv"
 
-	"k8s.io/apiserver/pkg/server/healthz"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 
 	"gitlab.com/rioos/beedi/cmd/rio-scheduler/app/options"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"

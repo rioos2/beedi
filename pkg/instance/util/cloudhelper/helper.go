@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// "gitlab.com/rioos/beedi/pkg/instance"
 	instance "gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/types"

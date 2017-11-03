@@ -5,7 +5,7 @@ package loadbalancer
 
 import (
 	"testing"
- clientv1 "k8s.io/api/core/v1"
+ clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
  "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 )
 

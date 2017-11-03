@@ -16,13 +16,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	// "gitlab.com/rioos/beedi/pkg/api/testapi"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
-	"k8s.io/api/core/v1"
-	extensions "k8s.io/api/extensions/v1beta1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/clock"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/apimachinery/pkg/util/uuid"
-	"k8s.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // NewFakeControllerExpectationsLookup creates a fake store for PodExpectations.

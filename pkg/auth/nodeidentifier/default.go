@@ -5,7 +5,7 @@ package nodeidentifier
 import (
 	"strings"
 
-	"k8s.io/apiserver/pkg/authentication/user"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 )
 
 // NewDefaultNodeIdentifier returns a default NodeIdentifier implementation,

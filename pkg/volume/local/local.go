@@ -14,9 +14,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
 	"gitlab.com/rioos/beedi/pkg/volume/validation"
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // This is the primary entrypoint for volume plugins.
@@ -171,6 +171,7 @@ func (m *localVolumeMounter) CanMount() error {
 
 // SetUp bind mounts the directory to the volume path
 func (m *localVolumeMounter) SetUp(fsGroup *int64) error {
+	fmt.Println("setup getpath **** : ",m.GetPath())
 	return m.SetUpAt(m.GetPath(), fsGroup)
 }
 
@@ -180,6 +181,8 @@ func (m *localVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 		err := fmt.Errorf("LocalVolume volume %q path is empty", m.volName)
 		return err
 	}
+
+	fmt.Println("m.globalPath   :",m.globalPath)
 
 	err := validation.ValidatePathNoBacksteps(m.globalPath)
 	if err != nil {
@@ -310,7 +313,7 @@ func (n *localVolumeMounter) Connect() (bool, error) {
 	return false, fmt.Errorf("not yet implemented")
 }
 
-func (n *localVolumeMounter) GrandAccess(hostIP string) error {
+func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {
 	// access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hostIP, LinuxPermissionString)
 	// switch runtime.GOOS {
 	// case "linux":
@@ -326,6 +329,16 @@ func (n *localVolumeMounter) GrandAccess(hostIP string) error {
 	// }
 	// return n.restart()
 	return fmt.Errorf("not yet implemented")
+}
+
+// checks storage connector status
+func (c *localVolumePlugin) State() (bool, string) {
+	return true, "active ok"
+}
+
+// checks storage pool status
+func (c *localVolumeMounter) HealthState() (bool, string) {
+ return true, "pool connection ok"
 }
 
 func (n *localVolumeMounter) Clone(image, vmdisk, id string) (string, error) {

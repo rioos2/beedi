@@ -3,7 +3,7 @@
 package v1
 
 import (
-	authenticationapi "k8s.io/api/authentication/v1"
+	authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 )
 
 type TokenReviewExpansion interface {

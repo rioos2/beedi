@@ -13,7 +13,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 const (

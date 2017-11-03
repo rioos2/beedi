@@ -19,7 +19,7 @@ import (
 
 	rioosinterface "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
-	"k8s.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 )
 
 const (

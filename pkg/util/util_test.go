@@ -5,7 +5,7 @@ package util
 import (
 	"testing"
 
-	"k8s.io/apimachinery/pkg/util/diff"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
 )
 
 func TestStringDiff(t *testing.T) {

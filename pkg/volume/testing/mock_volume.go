@@ -2,7 +2,7 @@
 
 package testing
 
-/*
+
 import (
 	"github.com/stretchr/testify/mock"
 	. "gitlab.com/rioos/beedi/pkg/volume"
@@ -50,5 +50,3 @@ func (_m *MockVolume) GetMetrics() (*Metrics, error) {
 
 	return r0, r1
 }
-
-*/

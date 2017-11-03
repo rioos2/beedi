@@ -19,7 +19,7 @@ package runtime
 import (
 	"sync"
 
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // RefManager manages the references for the containers.

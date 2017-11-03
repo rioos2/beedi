@@ -20,9 +20,9 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/clock"
-	"k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 func newTestBasicWorkQueue() (*basicWorkQueue, *clock.FakeClock) {

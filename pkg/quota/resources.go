@@ -18,9 +18,9 @@ package quota
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	"k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 // Equals returns true if the two lists are equivalent

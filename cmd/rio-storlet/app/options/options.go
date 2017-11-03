@@ -5,8 +5,8 @@ package options
 import (
 	"github.com/spf13/pflag"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apiserver/pkg/util/flag"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 )
 
 // A configuration field should go in StorletFlags instead of StorletConfiguration if any of these are true:

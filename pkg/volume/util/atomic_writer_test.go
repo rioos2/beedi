@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/util/sets"
-	utiltesting "k8s.io/client-go/util/testing"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
 
 func TestNewAtomicWriter(t *testing.T) {

@@ -30,10 +30,10 @@ import (
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
-	"k8s.io/api/core/v1"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
-	utilsets "k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
+	utilsets "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 const (

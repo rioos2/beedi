@@ -19,7 +19,7 @@ package cache
 import (
 	"time"
 
-	expirationcache "k8s.io/client-go/tools/cache"
+	expirationcache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // ObjectCache is a simple wrapper of expiration cache that

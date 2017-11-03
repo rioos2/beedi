@@ -7,7 +7,7 @@ package oned
 // 	"net"
 // 	"testing"
 //
-// 	"k8s.io/apimachinery/pkg/types"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 // 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 // )
 //

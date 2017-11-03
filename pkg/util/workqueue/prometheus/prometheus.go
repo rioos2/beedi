@@ -3,7 +3,7 @@
 package prometheus
 
 import (
-	"k8s.io/client-go/util/workqueue"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
 
 	"github.com/prometheus/client_golang/prometheus"
 )

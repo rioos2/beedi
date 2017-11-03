@@ -27,9 +27,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	riotypes "k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 
 	"github.com/golang/glog"
 

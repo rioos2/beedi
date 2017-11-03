@@ -5,7 +5,7 @@ package podautoscaler
 import (
 	"time"
 
-	"k8s.io/client-go/util/workqueue"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
 )
 
 // FixedItemIntervalRateLimiter limits items to a fixed-rate interval

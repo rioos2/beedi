@@ -13,12 +13,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"k8s.io/api/core/v1"
-	sv1 "k8s.io/api/storage/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	"k8s.io/apimachinery/pkg/util/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 )
 
 // VolumeOptions contains option information about a volume.
@@ -180,22 +180,6 @@ type StoragePlugin interface {
 	// const.
 	// CanSupport(spec *Spec) bool
 
-}
-
-// ProvisionableVolumePlugin is an extended interface of VolumePlugin and is
-// used to create volumes for the cluster.
-type ProvisionableStoragePlugin interface {
-	// StoragePlugin
-	VolumePlugin
-	// NewProvisioner creates a new volume.Provisioner which knows how to
-	// create PersistentVolumes in accordance with the plugin's underlying
-	// storage provider
-	// NewConnector(options StorageOptions) (Connector, error)
-	NewConnector(spec *Spec) (Connector, error)
-
-	CanSupportServer() bool
-
-	CanSupportClient() bool
 }
 
 // AttachableVolumePlugin is an extended interface of VolumePlugin and is used for volumes that require attachment
@@ -431,28 +415,6 @@ func (pm *VolumePluginMgr) FindPluginBySpec(spec *Spec) (VolumePlugin, error) {
 	return pm.plugins[matches[0]], nil
 }
 
-// FindPluginByName fetches a plugin by name or by legacy name.  If no plugin
-// is found, returns error.
-func (pm *VolumePluginMgr) FindPluginByName(name string) (VolumePlugin, error) {
-	pm.mutex.Lock()
-	defer pm.mutex.Unlock()
-
-	// Once we can get rid of legacy names we can reduce this to a map lookup.
-	matches := []string{}
-	for k, v := range pm.plugins {
-		if v.GetPluginName() == name {
-			matches = append(matches, k)
-		}
-	}
-	if len(matches) == 0 {
-		return nil, fmt.Errorf("no volume plugin matched")
-	}
-	if len(matches) > 1 {
-		return nil, fmt.Errorf("multiple volume plugins matched: %s", strings.Join(matches, ","))
-	}
-	return pm.plugins[matches[0]], nil
-}
-
 // FindPersistentPluginBySpec looks for a persistent volume plugin that can
 // support a given volume specification.  If no plugin is found, return an
 // error
@@ -506,26 +468,6 @@ func (pm *VolumePluginMgr) FindProvisionablePluginByName(name string) (Provision
 	return nil, fmt.Errorf("no provisionable volume plugin matched")
 }
 
-// FindStoragePluginByName fetches  a persistent volume plugin by name.  If
-// no plugin is found, returns error.
-func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableStoragePlugin, error) {
-	volumePlugin, err := pm.FindPluginByName(name)
-	if err != nil {
-		return nil, err
-	}
-	if provisionableVolumePlugin, ok := volumePlugin.(ProvisionableStoragePlugin); ok {
-		return provisionableVolumePlugin, nil
-	}
-	return nil, fmt.Errorf("no provisionable volume plugin matched")
-}
-
-func (pm *VolumePluginMgr) GetStoragePlugins() []string {
-	plugins := []string{}
-	for key, _ := range pm.plugins {
-		plugins = append(plugins, key)
-	}
-	return plugins
-}
 
 // FindDeletablePluginBySppec fetches a persistent volume plugin by spec.  If
 // no plugin is found, returns error.

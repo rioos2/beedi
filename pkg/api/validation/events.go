@@ -7,11 +7,11 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	apiutil "gitlab.com/rioos/beedi/pkg/api/util"
-	"k8s.io/apimachinery/pkg/api/meta"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apimachinery/pkg/util/validation"
-	"k8s.io/apimachinery/pkg/util/validation/field"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 )
 
 // ValidateEvent makes sure that the event makes sense.

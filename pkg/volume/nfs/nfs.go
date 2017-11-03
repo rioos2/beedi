@@ -6,18 +6,19 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strings"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"gitlab.com/rioos/beedi/pkg/util/strings"
+	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
-	"k8s.io/api/core/v1"
-	sv1 "k8s.io/api/storage/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // This is the primary entrypoint for volume plugins.
@@ -225,7 +226,7 @@ type nfs struct {
 
 func (nfsVolume *nfs) GetPath() string {
 	name := nfsPluginName
-	return nfsVolume.plugin.host.GetPodVolumeDir(nfsVolume.pod.UID, strings.EscapeQualifiedNameForDisk(name), nfsVolume.volName)
+	return nfsVolume.plugin.host.GetPodVolumeDir(nfsVolume.pod.UID, utilstrings.EscapeQualifiedNameForDisk(name), nfsVolume.volName)
 }
 
 // Checks prior to mount operations to verify that the required components (binaries, etc.)
@@ -416,8 +417,9 @@ func (n *nfsMounter) restart() error {
 	return nil
 }
 
-func (n *nfsMounter) GrandAccess(hostIP string) error {
-	access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hostIP, LinuxPermissionString)
+func (n *nfsMounter) GrandAccess(hostIPs []string) error {
+	hosts := strings.Join(hostIPs, ",")
+	access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hosts, LinuxPermissionString)
 	switch runtime.GOOS {
 	case "linux":
 		if err := appendStringToFile(LinuxExportsFile, access); err != nil {
@@ -495,6 +497,15 @@ func (c *nfsUnmounter) TearDown() error {
 
 func (c *nfsUnmounter) TearDownAt(dir string) error {
 	return util.UnmountPath(dir, c.mounter)
+}
+// checks storage connector status
+func (c *nfsPlugin)  State() (bool, string) {
+	return true, "active running"
+}
+
+// checks storage pool status
+func (c *nfsMounter) HealthState() (bool, string) {
+ return true, "pool connection ok"
 }
 
 func getVolumeSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {

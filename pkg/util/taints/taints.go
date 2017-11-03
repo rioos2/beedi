@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/util/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 )
 
 // ParseTaint parses a taint from a string. Taint must be of the format '<key>=<value>:<effect>'.

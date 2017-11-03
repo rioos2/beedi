@@ -21,8 +21,8 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/client-go/util/flowcontrol"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 // Set of resp. Codes that we backoff for.

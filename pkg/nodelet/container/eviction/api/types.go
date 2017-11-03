@@ -19,7 +19,7 @@ package api
 import (
 	"time"
 
-	"k8s.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 )
 
 // Signal defines a signal that can trigger eviction of pods on a node.

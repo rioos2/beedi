@@ -5,8 +5,8 @@ package validation
 import (
 	"strings"
 
-	// rbac "k8s.io/api/rbac/v1beta1"
-	rbac "k8s.io/api/rbac/v1beta1"
+	// rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 )
 
 // Covers determines whether or not the ownerRules cover the servantRules in terms of allowed actions.

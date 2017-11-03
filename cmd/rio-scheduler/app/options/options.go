@@ -12,7 +12,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 
 	// add the rioos feature gates
 	_ "gitlab.com/rioos/beedi/pkg/features"

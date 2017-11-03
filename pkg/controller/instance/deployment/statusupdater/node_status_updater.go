@@ -10,10 +10,10 @@ import (
 	//
 	// "github.com/golang/glog"
 	//
-	// "k8s.io/api/core/v1"
-	// "k8s.io/apimachinery/pkg/api/errors"
-	// "k8s.io/apimachinery/pkg/types"
-	// "k8s.io/apimachinery/pkg/util/strategicpatch"
+	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/strategicpatch"
 	// "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"

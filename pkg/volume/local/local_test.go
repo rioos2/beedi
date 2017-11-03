@@ -2,23 +2,24 @@
 
 package local
 
-/*
+
 import (
 	"os"
 	"path"
 	"testing"
 
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	utiltesting "k8s.io/client-go/util/testing"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+  // sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
 )
 
 const (
 	testPVName    = "pvA"
-	testMountPath = "pods/poduid/volumes/riocorp.io~local-volume/pvA"
+	testMountPath = "pods/poduid/volumes/riocorp.io~local/pvA"
 	testNodeName  = "fakeNodeName"
 )
 
@@ -155,11 +156,10 @@ func TestMountUnmount(t *testing.T) {
 	if mounter == nil {
 		t.Fatalf("Got a nil Mounter")
 	}
-
 	volPath := path.Join(tmpDir, testMountPath)
 	path := mounter.GetPath()
 	if path != volPath {
-		t.Errorf("Got unexpected path: %s", path)
+		t.Errorf("Expected %s - Got unexpected path: %s",volPath,  path)
 	}
 
 	if err := mounter.SetUp(nil); err != nil {
@@ -290,4 +290,3 @@ func TestUnsupportedPlugins(t *testing.T) {
 		t.Errorf("Provisionable plugin found, expected none")
 	}
 }
-*/

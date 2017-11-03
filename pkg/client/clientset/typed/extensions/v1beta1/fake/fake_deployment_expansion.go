@@ -3,8 +3,8 @@
 package fake
 
 import (
-	"k8s.io/api/extensions/v1beta1"
-	core "k8s.io/client-go/testing"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 func (c *FakeDeployments) Rollback(deploymentRollback *v1beta1.DeploymentRollback) error {

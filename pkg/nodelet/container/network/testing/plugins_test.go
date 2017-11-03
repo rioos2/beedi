@@ -25,7 +25,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	utilsets "k8s.io/apimachinery/pkg/util/sets"
+	utilsets "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 
 	"github.com/golang/mock/gomock"
 )

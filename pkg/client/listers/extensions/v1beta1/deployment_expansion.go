@@ -5,9 +5,9 @@ package v1beta1
 import (
 	"fmt"
 
-	extensions "k8s.io/api/extensions/v1beta1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 
 // DeploymentListerExpansion allows custom methods to be added to

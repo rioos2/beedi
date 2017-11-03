@@ -25,7 +25,7 @@ import (
 	"sync"
 	"time"
 
-	"k8s.io/apimachinery/pkg/util/clock"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 )
 
 var (

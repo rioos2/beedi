@@ -25,8 +25,8 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	listers "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/client-go/tools/cache"
+	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // ServiceHandler is an abstract interface of objects which receive

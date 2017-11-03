@@ -18,14 +18,14 @@ import (
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
-	"k8s.io/api/core/v1"
-	clientv1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/tools/cache"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 var UpdateNodeSpecBackoff = wait.Backoff{

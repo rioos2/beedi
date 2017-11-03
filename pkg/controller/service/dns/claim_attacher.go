@@ -3,7 +3,7 @@ package dns
 import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
-	corev1 "k8s.io/api/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 type InitClaimFunc func(c *claimHandler) DNSClaimr

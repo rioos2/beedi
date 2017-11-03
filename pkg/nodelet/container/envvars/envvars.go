@@ -23,7 +23,7 @@ import (
 	"strings"
 
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // FromServices builds environment variables that a container is started with,

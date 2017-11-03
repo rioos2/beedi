@@ -21,7 +21,7 @@ import (
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	apivalidation "gitlab.com/rioos/beedi/pkg/api/validation"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"regexp"
 	"strings"
 )

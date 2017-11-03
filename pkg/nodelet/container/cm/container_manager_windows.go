@@ -23,8 +23,8 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"k8s.io/api/core/v1"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 type containerManagerImpl struct {

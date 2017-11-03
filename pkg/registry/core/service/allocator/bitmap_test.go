@@ -5,7 +5,7 @@ package allocator
 import (
 	"testing"
 
-	"k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 func TestAllocate(t *testing.T) {

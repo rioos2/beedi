@@ -33,9 +33,9 @@ import (
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
 	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
-	"k8s.io/apimachinery/pkg/types"
-	remotecommandconsts "k8s.io/apimachinery/pkg/util/remotecommand"
-	"k8s.io/client-go/tools/remotecommand"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	remotecommandconsts "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/remotecommand"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 )
 
 // The library interface to serve the stream requests.

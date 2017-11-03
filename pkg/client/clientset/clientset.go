@@ -19,8 +19,8 @@ import (
 	settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/settings/v1alpha1"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	discovery "k8s.io/client-go/discovery"
-	flowcontrol "k8s.io/client-go/util/flowcontrol"
+	discovery "gitlab.com/rioos/beedi/rio.io/client-go/discovery"
+	flowcontrol "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 type Interface interface {

@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/util/diff"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 

@@ -7,8 +7,8 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 
 	"github.com/megamsys/opennebula-go/api"
 )

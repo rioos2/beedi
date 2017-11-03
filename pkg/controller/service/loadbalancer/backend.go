@@ -4,8 +4,8 @@ import (
 	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
-	clientv1 "k8s.io/api/core/v1"
-	nv1 "k8s.io/api/networking/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 )
 
 type backend struct {

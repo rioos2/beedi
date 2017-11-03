@@ -7,8 +7,8 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
-	"k8s.io/api/core/v1"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	"strconv"
 )
 

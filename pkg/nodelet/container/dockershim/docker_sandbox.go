@@ -32,7 +32,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 )
 
 const (

@@ -3,8 +3,8 @@
 package features
 
 import (
-	genericfeatures "k8s.io/apiserver/pkg/features"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	genericfeatures "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/features"
+	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 )
 
 const (

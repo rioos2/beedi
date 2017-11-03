@@ -23,7 +23,7 @@ import (
 	"testing"
 
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 type ruleMatch struct {

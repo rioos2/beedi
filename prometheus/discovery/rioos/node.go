@@ -25,9 +25,9 @@ import (
 	"gitlab.com/rioos/beedi/prometheus/config"
 	"gitlab.com/rioos/beedi/prometheus/util/strutil"
 	"golang.org/x/net/context"
-	//"k8s.io/client-go/pkg/api"
-	apiv1 "k8s.io/api/core/v1"
-	"k8s.io/client-go/tools/cache"
+	//"gitlab.com/rioos/beedi/rio.io/client-go/pkg/api"
+	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // Node discovers Kubernetes nodes.

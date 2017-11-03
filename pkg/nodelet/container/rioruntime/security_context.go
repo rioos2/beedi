@@ -22,7 +22,7 @@ import (
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // determineEffectiveSecurityContext gets container's security context from v1.Pod and v1.Container.

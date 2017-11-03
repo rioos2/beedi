@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/golang/glog"
-	"k8s.io/apimachinery/pkg/util/uuid"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 )
 
 // URL is an Unmarshallable url type

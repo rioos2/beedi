@@ -20,7 +20,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/version"
 	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
-	"k8s.io/apiserver/pkg/util/flag"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 )
 
 var (
@@ -46,8 +46,7 @@ func main() {
 			os.Exit(1)
 		}
 	}
-
-	glog.Infof("*************s.NodeletConfiguration********************", s.NodeletConfiguration)
+	
 	if err := app.Run(s, nil); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
