@@ -32,7 +32,7 @@ func (b *frontend) ExecClaim() (bool, error) {
 				return false, err
 			}
 			//Update frontend process
-		 frontEnd, ferr := b.ch.lb.NewFrontend(resource)
+			frontEnd, ferr := b.ch.lb.NewFrontend(resource)
 			if ferr != nil {
 				return false, ferr
 			}
@@ -40,10 +40,10 @@ func (b *frontend) ExecClaim() (bool, error) {
 				return false, err
 			}
 			// backendId := map[string]string{"backendId": backEnd.GetID()}
-						// b.ch.service.Spec.Selector = append(b.ch.service.Spec.Selector, backendId)
-					  // b.ch.clientset.CoreV1().Services().Update(b.ch.service)
+			// b.ch.service.Spec.Selector = append(b.ch.service.Spec.Selector, backendId)
+			// b.ch.clientset.CoreV1().Services().Update(b.ch.service)
 
-						return true, nil
+			return true, nil
 		default:
 			glog.Infof("Skip frontend attach claim")
 			return false, nil
