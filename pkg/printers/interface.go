@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"k8s.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 )
 
 // ResourcePrinter is an interface that knows how to print runtime objects.

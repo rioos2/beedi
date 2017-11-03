@@ -5,8 +5,8 @@ package v1
 import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1 "k8s.io/api/storage/v1"
-	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
+	v1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 )
 
 type StorageV1Interface interface {

@@ -10,12 +10,12 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	// "k8s.io/api/core/v1"
+	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/cache"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/statusupdater"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	// "gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 )

@@ -22,11 +22,11 @@ import (
 	"net/http"
 	"time"
 
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/client-go/tools/remotecommand"
+	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 )
 
 // Attacher knows how to attach to a running container in a pod.

@@ -14,7 +14,7 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
-	"k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 // PluginFactoryArgs are passed to all plugin factory functions.

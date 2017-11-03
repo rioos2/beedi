@@ -19,7 +19,7 @@ package winuserspace
 import (
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // ServicePortPortalName carries a namespace + name + portname + portalip.  This is the unique

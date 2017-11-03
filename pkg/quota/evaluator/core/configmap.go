@@ -21,8 +21,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/quota"
 	"gitlab.com/rioos/beedi/pkg/quota/generic"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 )
 
 // NewConfigMapEvaluator returns an evaluator that can evaluate configMaps

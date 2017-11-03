@@ -3,8 +3,8 @@
 package fake
 
 import (
-	"k8s.io/api/core/v1"
-	core "k8s.io/client-go/testing"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 func (c *FakeNodes) PatchStatus(nodeName string, data []byte) (*v1.Node, error) {

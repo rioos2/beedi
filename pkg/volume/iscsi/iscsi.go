@@ -13,8 +13,8 @@ import (
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	ioutil "gitlab.com/rioos/beedi/pkg/volume/util"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // This is the primary entrypoint for volume plugins.

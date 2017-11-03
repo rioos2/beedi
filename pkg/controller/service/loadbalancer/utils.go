@@ -11,8 +11,8 @@ import (
 	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/vulcand"
 	"golang.org/x/net/context"
-	clientv1 "k8s.io/api/core/v1"
-	// "k8s.io/apimachinery/pkg/util/uuid"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 )
 
 func LoadProvider(provider string, loadBalancerIP string) (providers.LoadBalancer, error) {

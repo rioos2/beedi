@@ -7,7 +7,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
 	"net/http"
 	// "fmt"
-	//	"k8s.io/apimachinery/pkg/runtime/schema"
+	//	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
 type mux interface {

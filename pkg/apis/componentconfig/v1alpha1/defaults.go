@@ -16,8 +16,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	kruntime "k8s.io/apimachinery/pkg/runtime"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	kruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 )
 
 const (

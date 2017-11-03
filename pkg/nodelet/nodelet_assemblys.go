@@ -8,7 +8,7 @@ import (
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	virtruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 )
 

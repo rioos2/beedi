@@ -13,10 +13,10 @@ import (
 	certificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/csr"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/client-go/tools/clientcmd"
-	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
-	certutil "k8s.io/client-go/util/cert"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
+	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
+	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 )
 
 const (

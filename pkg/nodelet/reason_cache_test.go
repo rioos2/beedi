@@ -6,7 +6,7 @@ package nodelet
 import (
 	"testing"
 
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 

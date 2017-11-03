@@ -7,8 +7,8 @@ import (
 	"io/ioutil"
 	"os"
 
-	"k8s.io/apimachinery/pkg/api/meta"
-	"k8s.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 )
 
 // GetStandardPrinter takes a format type, an optional format argument. It will return

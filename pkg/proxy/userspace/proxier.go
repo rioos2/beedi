@@ -29,15 +29,15 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	"gitlab.com/rioos/beedi/pkg/proxy"
-	"k8s.io/apimachinery/pkg/types"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 
 	utilproxy "gitlab.com/rioos/beedi/pkg/proxy/util"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/iptables"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	"k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apimachinery/pkg/util/sets"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 type portal struct {

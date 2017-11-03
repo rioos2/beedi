@@ -2,7 +2,7 @@ package loadbalancer
 
 import (
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
-	corev1 "k8s.io/api/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 

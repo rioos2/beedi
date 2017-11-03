@@ -1,0 +1,235 @@
+// Copyright (c) 2017 RioCorp Inc.
+
+package v1
+
+import (
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+)
+
+// +genclient=true
+// +nonNamespaced=true
+
+// Storage describes the parameters for a class of storage for
+// which PersistentVolumes can be dynamically provisioned.
+//
+// Storages are non-namespaced; the name of the storage class
+// according to etcd is in ObjectMeta.Name.
+type Storage struct {
+	metav1.TypeMeta `json:"type_meta"`
+	// Standard object's metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
+	// +optional
+	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
+
+	// Provisioner indicates the type of the provisioner.
+	Provisioner string `json:"provisioner" protobuf:"bytes,2,opt,name=provisioner"`
+
+	// Parameters holds the parameters for the provisioner that should
+	// create volumes of this storage class.
+	// +optional
+	Parameters map[string]string `json:"parameters,omitempty" protobuf:"bytes,3,rep,name=parameters"`
+
+	Id string `json:"id"`
+
+	HostIP string `json:"host_ip"`
+
+	Type StorageType `json:"storage_type"`
+
+	StorageInfo *StorageSettings `json:"storage_info"`
+
+	Name string `json:"name"`
+
+	Status *Status `json:"status"`
+}
+
+type StorageType string
+
+var (
+  iscsi string = "riocorp.io/iscsi"
+  nfs string	= "riocorp.io/nfs"
+  rbd string	= "riocorp.io/rbd"
+  local string	= "riocorp.io/local"
+
+	StorageISCSI StorageType = "riocorp.io/iscsi"
+
+	StorageNFS StorageType = "riocorp.io/nfs"
+
+	StorageCephRBD StorageType = "riocorp.io/rbd"
+
+	LocalStorage StorageType = "riocorp.io/local"
+)
+
+func (s StorageType) String() string {
+		return string(s)
+}
+
+func Type(s string) StorageType {
+	switch s {
+	case iscsi:
+		return StorageISCSI
+	case nfs:
+		return StorageNFS
+	case rbd:
+		return StorageCephRBD
+	case local:
+		return LocalStorage
+	default:
+		return StorageType(s)
+	}
+}
+
+
+// StorageList is a collection of storage classes.
+type StorageList struct {
+	metav1.TypeMeta `json:"type_meta"`
+	// Standard list metadata
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
+	// +optional
+	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	// Items is the list of Storages
+	Items []Storage `json:"items" protobuf:"bytes,2,rep,name=items"`
+}
+
+// StoragePool describes the parameters for a class of storage for
+// which PersistentVolumes can be dynamically provisioned.
+//
+// StoragePools are non-namespaced; the name of the storage class
+// according to etcd is in ObjectMeta.Name.
+type StoragePool struct {
+	metav1.TypeMeta `json:"type_meta"`
+	// Standard object's metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
+	// +optional
+	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
+
+	// Parameters holds the parameters for the provisioner that should
+	// create volumes of this storage class.
+	// +optional
+	Parameters map[string]string `json:"parameters,omitempty" protobuf:"bytes,3,rep,name=parameters"`
+
+	Id string `json:"id"`
+
+	ConnectorId string `json:"connector_id"`
+
+	Name string `json:"name"`
+
+	Status *Status `json:"status"`
+
+	StorageInfo *StorageSettings `json:"storage_info"`
+}
+
+type StorageSettings struct {
+	Disks []Disk `json:"disks"`
+}
+
+type Disk struct {
+	Disk  string `json:"disk"`
+	Type  string `json:"disk_type"`
+	Point string `json:"point"` // have to remove
+	Mounted string `json:"mounted"`
+	Size  string `json:"size"`
+}
+
+type Status struct {
+	Phase      PhaseType      `json:"phase"`
+	Message    string      `json:"message"`
+	Reason     string      `json:"reason"`
+	Conditions []Condition `json:"conditions"`
+}
+
+type Condition struct {
+	ConditionType StorageConditionType `json:"condition_type"`
+	Message       string               `json:"message"`
+	Reason        string               `json:"reason"`
+	Status        ConditionStatus      `json:"status"`
+	LastProbeTime string               `json:"last_probe_time"`
+	// +optional
+	LastTransitionTime string `json:"last_transition_time"`
+}
+
+
+type PhaseType string
+
+// phase states for storage connector.
+const (
+	// StorageScheduled represents status of the scheduling process for this pod.
+	// PodReady means the pod is able to service requests and should be added to the
+	// load balancing pools of all matching services.
+	StorageReady PhaseType = "Ready"
+	// PodInitialized means that all init containers in the pod have started successfully.
+	StorageInitialized PhaseType = "Initialized"
+
+	StorageNotReady PhaseType = "NotReady"
+
+	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
+	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
+	StorageReasonUnschedulable = "Unschedulable"
+)
+
+
+// phase states for storage pool.
+const (
+	// StorageScheduled represents status of the scheduling process for this pod.
+	// PodReady means the pod is able to service requests and should be added to the
+	// load balancing pools of all matching services.
+	StoragePoolReady PhaseType = "Ready"
+	// PodInitialized means that all init containers in the pod have started successfully.
+	StoragePoolInitialized PhaseType = "Initialized"
+
+	StorageUnschedulable PhaseType = "Unschedulable"
+
+	StoragePoolReasonUnschedulable = "Unschedulable"
+)
+
+
+type StorageConditionType string
+
+// These are valid conditions of storage connector.
+const (
+	StorageConditionReady StorageConditionType = "Ready"
+
+)
+
+
+// These are valid conditions of storagepool.
+const (
+	// PodReady means the pod is able to service requests and should be added to the
+	// load balancing pools of all matching services.
+	StoragePoolAccessReady StorageConditionType = "AccessReady"
+
+	DiskClusterReady StorageConditionType = "DiskClusterReady"
+)
+
+// These are valid conditions of storageconnector.
+const (
+
+)
+
+
+
+// StoragePoolList is a collection of storage classes.
+type StoragePoolList struct {
+	metav1.TypeMeta `json:"type_meta"`
+	// Standard list metadata
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
+	// +optional
+	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	// Items is the list of StoragePools
+	Items []StoragePool `json:"items" protobuf:"bytes,2,rep,name=items"`
+}
+
+// The below types are used by rio_client and api_server.
+
+type ConditionStatus string
+
+// These are valid condition statuses. "ConditionTrue" means a resource is in the condition;
+// "ConditionFalse" means a resource is not in the condition; "ConditionUnknown" means rioos
+// can't decide if a resource is in the condition or not. In the future, we could add other
+// intermediate conditions, e.g. ConditionDegraded.
+const (
+	ConditionTrue    ConditionStatus = "True"
+	ConditionFalse   ConditionStatus = "False"
+	ConditionUnknown ConditionStatus = "Unknown"
+)

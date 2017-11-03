@@ -23,7 +23,7 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 func Test(t *testing.T) {

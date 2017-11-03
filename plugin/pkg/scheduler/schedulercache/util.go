@@ -2,7 +2,7 @@
 
 package schedulercache
 
-import "k8s.io/api/core/v1"
+import "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 // CreateNodeNameToInfoMap obtains a list of assemblys and pivots that list into a map where the keys are node names
 // and the values are the aggregated information for that node.

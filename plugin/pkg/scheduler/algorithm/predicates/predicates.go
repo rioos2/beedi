@@ -10,11 +10,11 @@ import (
 	// "time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	// utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	// utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -24,9 +24,9 @@ import (
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/client-go/util/workqueue"
-	"k8s.io/metrics/pkg/client/clientset_generated/clientset"
+	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
+	"gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset"
 )
 
 // predicatePrecomputations: Helper types/variables...

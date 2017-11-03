@@ -3,8 +3,8 @@ package vnet
 import (
 	"net"
 
-	"k8s.io/api/core/v1"
-	nv1 "k8s.io/api/networking/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 )
 
 // NetworkMapping represents a network  (pub/private) selected in the UI for a machine or container

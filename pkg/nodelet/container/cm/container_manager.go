@@ -17,11 +17,11 @@ limitations under the License.
 package cm
 
 import (
-	"k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	// TODO: Migrate nodelet to either use its own internal objects or client library.
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"fmt"
 	"strconv"

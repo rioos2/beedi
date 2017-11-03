@@ -22,7 +22,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/quota"
-	"k8s.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 )
 
 func TestPodConstraintsFunc(t *testing.T) {

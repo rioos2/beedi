@@ -18,9 +18,9 @@ package quota
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apiserver/pkg/admission"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/admission"
 )
 
 // UsageStatsOptions is an options structs that describes how stats should be calculated

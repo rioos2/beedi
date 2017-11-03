@@ -5,7 +5,7 @@ package fake
 import (
 	v1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	testing "k8s.io/client-go/testing"
+	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 type FakeExtensionsV1beta1 struct {

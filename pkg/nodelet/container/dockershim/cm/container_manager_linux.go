@@ -31,7 +31,7 @@ import (
 	riocm "gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
-	"k8s.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 )

@@ -2,7 +2,7 @@
 
 package v1
 
-import "k8s.io/api/core/v1"
+import "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 // The NamespaceExpansion interface allows manually adding extra methods to the NamespaceInterface.
 type NamespaceExpansion interface {

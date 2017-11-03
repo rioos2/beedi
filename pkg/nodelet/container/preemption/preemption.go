@@ -16,9 +16,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
-	"k8s.io/api/core/v1"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 const message = "Preempted in order to admit critical pod"

@@ -20,8 +20,8 @@ import (
 	"sync"
 
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // Manager provides a probe results cache and channel of updates.

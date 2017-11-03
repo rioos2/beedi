@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
-	"k8s.io/apiserver/pkg/util/flag"
-	utilflag "k8s.io/apiserver/pkg/util/flag"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
+	utilflag "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 	// "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	// Need to make sure the componentconfig api is installed so defaulting funcs work

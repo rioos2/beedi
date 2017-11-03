@@ -9,7 +9,7 @@ package app
 import (
 	"testing"
 
-	"k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 func TestIsControllerEnabled(t *testing.T) {

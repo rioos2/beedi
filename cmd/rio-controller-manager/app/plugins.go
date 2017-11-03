@@ -16,7 +16,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/nfs"
-	// sv1 "k8s.io/api/storage/v1"
+	// sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	// "gitlab.com/rioos/beedi/pkg/volume/rbd"
 )
 

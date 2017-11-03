@@ -19,9 +19,9 @@ import (
 
 	"github.com/prometheus/common/model"
 	"gitlab.com/rioos/beedi/prometheus/config"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/pkg/api/v1"
-	"k8s.io/client-go/tools/cache"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/client-go/pkg/api/v1"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 func endpointsStoreKeyFunc(obj interface{}) (string, error) {

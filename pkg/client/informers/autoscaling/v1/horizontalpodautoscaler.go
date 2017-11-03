@@ -8,11 +8,11 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v2 "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
-	autoscaling_v2 "k8s.io/api/autoscaling/v1"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	runtime "k8s.io/apimachinery/pkg/runtime"
-	watch "k8s.io/apimachinery/pkg/watch"
-	cache "k8s.io/client-go/tools/cache"
+	autoscaling_v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	cache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	time "time"
 )
 

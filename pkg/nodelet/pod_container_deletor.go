@@ -7,7 +7,7 @@ import (
 
 	"github.com/golang/glog"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"k8s.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 const (

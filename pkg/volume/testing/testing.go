@@ -2,7 +2,7 @@
 
 package testing
 
-/*
+
 import (
 	"fmt"
 	"net"
@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/uuid"
-	utiltesting "k8s.io/client-go/util/testing"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
@@ -156,7 +156,9 @@ type FakeVolumePlugin struct {
 	LastProvisionerOptions VolumeOptions
 	NewAttacherCallCount   int
 	NewDetacherCallCount   int
-
+	// based on FakeVolumePlugin create produce result if Positive or negative
+	// ex:- State() if Positive == true return true, Ready if false , return false, NotReady
+  Positive 	 bool
 	Mounters   []*FakeVolume
 	Unmounters []*FakeVolume
 	Attachers  []*FakeVolume
@@ -168,6 +170,7 @@ var _ RecyclableVolumePlugin = &FakeVolumePlugin{}
 var _ DeletableVolumePlugin = &FakeVolumePlugin{}
 var _ ProvisionableVolumePlugin = &FakeVolumePlugin{}
 var _ AttachableVolumePlugin = &FakeVolumePlugin{}
+var _ ProvisionableStoragePlugin = &FakeVolumePlugin{}
 
 func (plugin *FakeVolumePlugin) getFakeVolume(list *[]*FakeVolume) *FakeVolume {
 	volume := &FakeVolume{}
@@ -195,6 +198,28 @@ func (plugin *FakeVolumePlugin) GetVolumeName(spec *Spec) (string, error) {
 func (plugin *FakeVolumePlugin) CanSupport(spec *Spec) bool {
 	// TODO: maybe pattern-match on spec.Name() to decide?
 	return true
+}
+
+func (plugin *FakeVolumePlugin) CanSupportClient() bool {
+	// TODO: maybe pattern-match on spec.Name() to decide?
+	return true
+}
+
+func (plugin *FakeVolumePlugin) CanSupportServer() bool {
+	// TODO: maybe pattern-match on spec.Name() to decide?
+	return true
+}
+
+func (plugin *FakeVolumePlugin) State() (bool, string) {
+  return true, "Ready"
+}
+
+func (plugin *FakeVolumePlugin) NewConnector(spec *Spec) (Connector, error) {
+	return &FakeConnector{"/attributesTransferredFromSpec"}, nil
+}
+
+func (plugin *FakeVolumePlugin) FindStoragePluginByName(name string) (ProvisionableStoragePlugin, error) {
+	return plugin, nil
 }
 
 func (plugin *FakeVolumePlugin) RequiresRemount() bool {
@@ -766,5 +791,3 @@ func MetricsEqualIgnoreTimestamp(a *Metrics, b *Metrics) bool {
 	inodesUsed := a.InodesUsed == b.InodesUsed
 	return available && capacity && used && inodes && inodesFree && inodesUsed
 }
-
-*/

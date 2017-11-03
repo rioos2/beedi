@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	utiltesting "k8s.io/client-go/util/testing"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 	. "gitlab.com/rioos/beedi/pkg/volume"
 	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
 )

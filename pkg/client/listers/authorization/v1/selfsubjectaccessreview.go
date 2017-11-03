@@ -5,11 +5,11 @@
 package v1
 
 import (
-	v1 "k8s.io/api/authorization/v1"
-	"k8s.io/apimachinery/pkg/api/errors"
-	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/client-go/tools/cache"
+	v1 "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // SelfSubjectAccessReviewLister helps list SelfSubjectAccessReviews.

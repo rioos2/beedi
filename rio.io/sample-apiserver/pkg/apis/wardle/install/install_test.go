@@ -1,0 +1,27 @@
+/*
+Copyright 2017 The Rioos Authors.
+
+
+
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package install
+
+import (
+	"testing"
+
+	apitesting "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/testing"
+)
+
+func TestRoundTripTypes(t *testing.T) {
+	apitesting.RoundTripTestForAPIGroup(t, Install, nil)
+}

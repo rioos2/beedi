@@ -2,7 +2,7 @@
 
 package v1beta1
 
-import "k8s.io/api/extensions/v1beta1"
+import "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 
 // The DeploymentExpansion interface allows manually adding extra methods to the DeploymentInterface.
 type DeploymentExpansion interface {

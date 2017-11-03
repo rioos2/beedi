@@ -8,7 +8,7 @@ import (
 	// "bytes"
 	// "sort"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
-	corev1 "k8s.io/api/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 type addressSet map[corev1.EndpointPort][]corev1.EndpointAddress

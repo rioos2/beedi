@@ -5,10 +5,10 @@ package v1beta1
 import (
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1beta1 "k8s.io/api/rbac/v1beta1"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	types "k8s.io/apimachinery/pkg/types"
-	watch "k8s.io/apimachinery/pkg/watch"
+	v1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 )
 
 // ClusterRolesGetter has a method to return a ClusterRoleInterface.

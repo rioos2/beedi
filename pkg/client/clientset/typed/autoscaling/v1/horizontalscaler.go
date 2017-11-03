@@ -6,11 +6,11 @@ import (
 	// "fmt"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v2 "k8s.io/api/autoscaling/v1"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	types "k8s.io/apimachinery/pkg/types"
-	watch "k8s.io/apimachinery/pkg/watch"
-	//	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	//	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // HorizontalScalersGetter has a method to return a HorizontalScalerInterface.

@@ -2,7 +2,7 @@
 
 package util
 
-import "k8s.io/api/core/v1"
+import "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 // For each of these resources, a assembly that doesn't request the resource explicitly
 // will be treated as having requested the amount indicated below, for the purpose

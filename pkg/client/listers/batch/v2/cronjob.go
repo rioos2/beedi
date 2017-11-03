@@ -5,10 +5,10 @@
 package v2
 
 import (
-	v2 "k8s.io/api/batch/v2"
-	"k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/client-go/tools/cache"
+	v2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // CronJobLister helps list CronJobs.

@@ -5,7 +5,7 @@ package config
 import (
 	"sync"
 
-	"k8s.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 type Merger interface {

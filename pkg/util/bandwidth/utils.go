@@ -5,7 +5,7 @@ package bandwidth
 import (
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 )
 
 var minRsrc = resource.MustParse("1k")

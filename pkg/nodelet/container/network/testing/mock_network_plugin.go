@@ -25,7 +25,7 @@ import (
 	componentconfig "gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	network "gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	sets "k8s.io/apimachinery/pkg/util/sets"
+	sets "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 // Mock of NetworkPlugin interface

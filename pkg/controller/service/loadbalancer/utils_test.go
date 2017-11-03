@@ -5,11 +5,19 @@ package loadbalancer
 import (
 	"fmt"
 	"testing"
-	clientv1 "k8s.io/api/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 )
 
 func getFakeProvider(t *testing.T) (string, providers.LoadBalancer) {
+  provider := "vulcand"
+  lbip     := "http://localhost:8182"
+		lb,_ := LoadProvider(provider, lbip)
+		fmt.Printf("Load balancer %+v", lb)
+	return provider, lb
+}
+
+func getFakeProviderNotWorking(t *testing.T) (string, providers.LoadBalancer) {
   provider := "vulcand"
   lbip     := "http://localhost:8182/"
 		lb,_ := LoadProvider(provider, lbip)
@@ -23,12 +31,14 @@ func getTestService(t *testing.T) *clientv1.Service {
 			Selector: map[string]string{},
 			Names: map[string]string{},
 			ExternalNames: map[string]string{},
-			LoadBalancerIP: "http://localhost:8182/",
+			LoadBalancerIP: "http://localhost:8182",
 			Type: "loadbalancer",
 		},
 		Status: clientv1.ServiceStatus{
-			Conditions: []clientv1.ServiceCondition{},
-			Phase:      clientv1.ServiceFrontendInitializing,
+			Conditions: []clientv1.ServiceCondition{{
+				ConditionType: clientv1.ServiceFrontEndInitializing,
+			},
+			},
 		},
 	}
 	return service
@@ -40,12 +50,15 @@ func getTestServiceWithFrontEndReady(t *testing.T) *clientv1.Service {
 			Selector: map[string]string{},
 			Names: map[string]string{},
 			ExternalNames: map[string]string{},
-			LoadBalancerIP: "http://localhost:8182/",
+			LoadBalancerIP: "http://localhost:8182",
 			Type: "loadbalancer",
 		},
 		Status: clientv1.ServiceStatus{
-			Conditions: []clientv1.ServiceCondition{},
-			Phase:      clientv1.ServiceFrontendReady,
+			Conditions: []clientv1.ServiceCondition{
+				{
+					ConditionType: clientv1.ServiceFrontEndReady,
+				},
+			},
 		},
 	}
 	return service
@@ -57,12 +70,15 @@ func getTestServiceWithFrontEndCreated(t *testing.T) *clientv1.Service {
 			Selector: map[string]string{},
 			Names: map[string]string{},
 			ExternalNames: map[string]string{},
-			LoadBalancerIP: "http://localhost:8182/",
+			LoadBalancerIP: "http://localhost:8182",
 			Type: "loadbalancer",
 		},
 		Status: clientv1.ServiceStatus{
-			Conditions: []clientv1.ServiceCondition{},
-			Phase:      clientv1.ServiceFrontendcreated,
+			Conditions: []clientv1.ServiceCondition{
+				{
+					ConditionType: clientv1.ServiceFrontEndCreated,
+				},
+			},
 		},
 	}
 	return service
@@ -71,9 +87,8 @@ func getTestServiceWithFrontEndCreated(t *testing.T) *clientv1.Service {
 func TestCanSupport(t *testing.T) {
 	provider, _ := getFakeProvider(t)
 
-	if provider == "vulcand" {
+	if !(provider == "vulcand") {
 		t.Errorf("Provider is vulcand")
-		// t.Errorf("Provider is %+v", provider)
 	}
 }
 
@@ -81,7 +96,7 @@ func TestConvertServiceToResurce(t *testing.T) {
 	fakeService := getTestService(t)
 	resource := ConvertServiceToResource(fakeService.Spec.LoadBalancerIP)
 
-	if resource != nil  {
-		fmt.Printf("Service converted as resource %+v", resource)
+	if (resource == nil)  {
+		fmt.Printf("Went error while try to convert service to resource")
 	}
 }

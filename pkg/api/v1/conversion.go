@@ -6,13 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/conversion"
-	"k8s.io/apimachinery/pkg/runtime"
-	// "k8s.io/apimachinery/pkg/util/validation/field"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 )
 
 // This is a "fast-path" that avoids reflection for common types. It focuses on the objects that are

@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 )
 
 // ValidatePolicy checks for errors in the Config

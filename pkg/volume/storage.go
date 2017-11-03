@@ -1,5 +1,11 @@
 package volume
 
+import (
+	"fmt"
+	"strings"
+	"reflect"
+)
+
 // Provisioner is an interface that creates templates for PersistentVolumes
 // and can create the volume as a new resource in the infrastructure provider.
 type Connector interface {
@@ -17,12 +23,11 @@ type Connector interface {
 	IsExist(source string) error
 
 	DiskCluster() error
-	//
-	// CanSupportServer() bool
-	//
-	// CanSupportClient() bool
 
-	GrandAccess(host string) error
+	GrandAccess(hostIPs []string) error
+  // checks storagepool health state
+	HealthState() (bool, string)
+
 }
 
 // Provisioner is an interface that creates templates for PersistentVolumes
@@ -38,4 +43,79 @@ type Cloner interface {
 	// - spec: The v1.Volume spec
 	// - pod: The enclosing pod
 
+}
+
+
+// ProvisionableVolumePlugin is an extended interface of VolumePlugin and is
+// used to create volumes for the cluster.
+type ProvisionableStoragePlugin interface {
+	// StoragePlugin
+	VolumePlugin
+	// NewProvisioner creates a new volume.Provisioner which knows how to
+	// create PersistentVolumes in accordance with the plugin's underlying
+	// storage provider
+	// NewConnector(options StorageOptions) (Connector, error)
+	NewConnector(spec *Spec) (Connector, error)
+
+	CanSupportServer() bool
+
+	CanSupportClient() bool
+
+	State() (bool, string)
+}
+
+
+
+// FindStoragePluginByName fetches  a persistent volume plugin by name.  If
+// no plugin is found, returns error.
+func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableStoragePlugin, error) {
+	volumePlugin, err := pm.FindPluginByName(name)
+	if err != nil {
+		return nil, err
+	}
+	fmt.Println("****************volumePlugin************** %v",volumePlugin)
+	if reflect.ValueOf(volumePlugin).IsNil() {
+		fmt.Println("****************reflect**************",volumePlugin)
+		return nil, fmt.Errorf("storage %s plugin nil",name)
+	}
+
+	if provisionableVolumePlugin, ok := volumePlugin.(ProvisionableStoragePlugin); ok {
+		return provisionableVolumePlugin, nil
+	}
+	return nil, fmt.Errorf("no provisionable volume plugin matched")
+}
+
+func (pm *VolumePluginMgr) GetStoragePlugins() []string {
+	plugins := []string{}
+	for key, _ := range pm.plugins {
+		plugins = append(plugins, key)
+	}
+	return plugins
+}
+
+
+// FindPluginByName fetches a plugin by name or by legacy name.  If no plugin
+// is found, returns error.
+func (pm *VolumePluginMgr) FindPluginByName(name string) (VolumePlugin, error) {
+	pm.mutex.Lock()
+	defer pm.mutex.Unlock()
+
+	// Once we can get rid of legacy names we can reduce this to a map lookup.
+	matches := []string{}
+	for k, v := range pm.plugins {
+		if v.GetPluginName() == name {
+			matches = append(matches, k)
+		}
+	}
+	if len(matches) == 0 {
+		return nil, fmt.Errorf("no volume plugin matched")
+	}
+	if len(matches) > 1 {
+		return nil, fmt.Errorf("multiple volume plugins matched: %s", strings.Join(matches, ","))
+	}
+	plug, ok := pm.plugins[matches[0]]
+	if ok {
+		return plug, nil
+	}
+	return nil, fmt.Errorf("there is no no matche plugin %s",name)
 }

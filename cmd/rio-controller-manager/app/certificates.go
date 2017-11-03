@@ -8,7 +8,7 @@ package app
 // import (
 // 	"github.com/golang/glog"
 //
-// 	"k8s.io/apimachinery/pkg/runtime/schema"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 // 	"gitlab.com/rioos/beedi/pkg/controller/certificates/approver"
 // 	"gitlab.com/rioos/beedi/pkg/controller/certificates/signer"
 // )

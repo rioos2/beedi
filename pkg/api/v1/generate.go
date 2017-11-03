@@ -4,9 +4,9 @@ package v1
 
 import (
 	"fmt"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
-	utilrand "k8s.io/apimachinery/pkg/util/rand"
+	utilrand "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/rand"
 )
 
 // NameGenerator generates names for objects. Some backends may have more information

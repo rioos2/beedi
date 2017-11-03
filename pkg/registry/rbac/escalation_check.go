@@ -5,11 +5,11 @@ package rbac
 import (
 	"fmt"
 
-	rbac "k8s.io/api/rbac/v1beta1"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apiserver/pkg/authentication/user"
-	"k8s.io/apiserver/pkg/authorization/authorizer"
-	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
+	genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
 )
 
 func EscalationAllowed(ctx genericapirequest.Context) bool {

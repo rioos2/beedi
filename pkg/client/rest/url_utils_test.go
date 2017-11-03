@@ -20,7 +20,7 @@ import (
 	"path"
 	"testing"
 
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 func TestValidatesHostParameter(t *testing.T) {

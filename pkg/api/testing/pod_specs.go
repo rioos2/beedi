@@ -4,7 +4,7 @@ package testing
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // DeepEqualSafePodSpec returns a PodSpec which is ready to be used with apiequality.Semantic.DeepEqual

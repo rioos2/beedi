@@ -4,7 +4,7 @@ package fake
 
 import (
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	core "k8s.io/client-go/testing"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 func (c *FakeServices) ProxyGet(scheme, name, port, path string, params map[string]string) restclient.ResponseWrapper {
