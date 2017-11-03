@@ -45,3 +45,5 @@ _testmain.go
 *.prof
 *.deb
 *.*~
+*.sublime-project
+*.sublime-workspace
