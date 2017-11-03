@@ -9,7 +9,7 @@ import (
 type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr
 
 type LoadbalancerClaimr interface {
-	ExecClaim() (ClaimResult, error)
+	ExecClaim() (*ClaimResult, error)
 	PostExecClaim() corev1.ServiceConditionType
 }
 
@@ -51,7 +51,7 @@ func (c *claimHandler) Attach() error {
 	return nil
 }
 
-func (c *claimHandler) setStatus(result ClaimResult, status corev1.ServiceConditionType) error {
+func (c *claimHandler) setStatus(result *ClaimResult, status corev1.ServiceConditionType) error {
 	//b.ch.service.Spec.Selector = append(b.ch.service.Spec.Selector, result.result)
 	// b.ch.clientset.CoreV1().Services().Update(b.ch.service)
 

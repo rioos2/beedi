@@ -21,7 +21,7 @@ func NewFrontEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 /// This claim executes to create a new backed only. The  same id of the backend created is provided to the frontend.
 /// At this proint nothing is attached in the loadbalancer. It just readies everything for the backed to be added.
 /// Upon adding the frontend/backend, the id is stored in the Service.Spec.Selector[LoadBalancerBackendId]
-func (b *frontend) ExecClaim() (ClaimResult, error) {
+func (b *frontend) ExecClaim() (*ClaimResult, error) {
 
 	for _, condition := range b.ch.service.Status.Conditions {
 		switch {
@@ -41,10 +41,10 @@ func (b *frontend) ExecClaim() (ClaimResult, error) {
 				return nil, err
 			}
 			if err = b.ch.lb.UpsertFrontend(frontEnd); err != nil {
-				return false, err
+				return nil, err
 			}
 
-			return ClaimResult{backEnd.GetID()}, nil
+			return &ClaimResult{result: backEnd.GetID()}, nil
 
 		default:
 			glog.Infof("Skip frontend attach claim")

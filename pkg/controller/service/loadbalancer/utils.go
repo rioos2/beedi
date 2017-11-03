@@ -31,3 +31,12 @@ func ConvertServiceToResource(loadbalancerIP string) *rioos.Resource {
 	r := rioos.NewRioResource(loadbalancerIP)
 	return r
 }
+
+//Converts a servicecontext to a loadbalancer Resource
+func rioServer(scheme string, ip string, port int) *rioos.Server {
+	return rioos.NewRioServer(scheme,ip,port)
+}
+
+func ConvertServerListToResource(loadbalancerIP string, serverlist rioos.ServerList) *rioos.Resource {
+ return rioos.NewRioResourceWithServers(loadbalancerIP, serverlist)
+}
