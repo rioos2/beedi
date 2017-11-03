@@ -36,6 +36,10 @@ func UsingSystemdInitSystem() bool {
 	return false
 }
 
+func IsNil(v interface{}) bool {
+	return reflect.ValueOf(v).IsNil()
+}
+
 // Tests whether all pointer fields in a struct are nil.  This is useful when,
 // for example, an API struct is handled by plugins which need to distinguish
 // "no plugin accepted this spec" from "this spec is empty".

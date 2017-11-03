@@ -2,6 +2,8 @@ package volume
 
 import (
 	"fmt"
+	"strings"
+	"reflect"
 )
 
 // Provisioner is an interface that creates templates for PersistentVolumes
@@ -71,6 +73,12 @@ func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableSt
 	if err != nil {
 		return nil, err
 	}
+	fmt.Println("****************volumePlugin************** %v",volumePlugin)
+	if reflect.ValueOf(volumePlugin).IsNil() {
+		fmt.Println("****************reflect**************",volumePlugin)
+		return nil, fmt.Errorf("storage %s plugin nil",name)
+	}
+
 	if provisionableVolumePlugin, ok := volumePlugin.(ProvisionableStoragePlugin); ok {
 		return provisionableVolumePlugin, nil
 	}
@@ -83,4 +91,31 @@ func (pm *VolumePluginMgr) GetStoragePlugins() []string {
 		plugins = append(plugins, key)
 	}
 	return plugins
+}
+
+
+// FindPluginByName fetches a plugin by name or by legacy name.  If no plugin
+// is found, returns error.
+func (pm *VolumePluginMgr) FindPluginByName(name string) (VolumePlugin, error) {
+	pm.mutex.Lock()
+	defer pm.mutex.Unlock()
+
+	// Once we can get rid of legacy names we can reduce this to a map lookup.
+	matches := []string{}
+	for k, v := range pm.plugins {
+		if v.GetPluginName() == name {
+			matches = append(matches, k)
+		}
+	}
+	if len(matches) == 0 {
+		return nil, fmt.Errorf("no volume plugin matched")
+	}
+	if len(matches) > 1 {
+		return nil, fmt.Errorf("multiple volume plugins matched: %s", strings.Join(matches, ","))
+	}
+	plug, ok := pm.plugins[matches[0]]
+	if ok {
+		return plug, nil
+	}
+	return nil, fmt.Errorf("there is no no matche plugin %s",name)
 }

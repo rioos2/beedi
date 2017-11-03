@@ -146,7 +146,7 @@ func NewStorletConnectorManager(
 // storlet - used by VolumeHost methods to expose nodelet specific parameters
 // plugins - used to initialize volumePluginMgr
 func (storlet *StorletConnectorServer) newInitializedVolumePluginMgr(plugins []vol.VolumePlugin) error {
-	storlet.volumePluginMgr =  vol.VolumePluginMgr{}
+	// storlet.volumePluginMgr =  vol.VolumePluginMgr{}
 	if err := storlet.volumePluginMgr.InitPlugins(plugins, storlet); err != nil {
 		return fmt.Errorf(
 			"Could not initialize volume plugins for StorletConnectorServer VolumePluginMgr: %v",
@@ -173,7 +173,7 @@ func (scs *StorletConnectorServer) Run(stopCh <-chan struct{}) {
 }
 
 func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType) {
-
+ glog.Infof("Attempting to register storage Server %s:%v", scs.hostIP, stgType)
 	step := 100 * time.Millisecond
 	for {
 		time.Sleep(step)
@@ -201,10 +201,12 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 }
 
 func (scs *StorletConnectorServer) healthStatus(pluginName sv1.StorageType) (sv1.PhaseType, string, string) {
+	fmt.Println("find plugin for ",pluginName)
 	plugin, err := scs.volumePluginMgr.FindStoragePluginByName(pluginName.String())
-	if err != nil {
+	if err != nil || plugin == nil {
 		glog.V(4).Infof("cannot find storage plugin (%v) ", pluginName)
 	}
+	fmt.Printf(" %v******************plugin %#v",pluginName, plugin)
 	ok, status := plugin.State()
 	if ok {
 		return sv1.StorageReady, "running perfectly", status
@@ -393,7 +395,6 @@ func (scs *StorletConnectorServer) initialStorage() (*sv1.Storage, error) {
 	// update nodeinfo and status
 	scs.setStorageStatus(storage)
 
-	scs.setHealthStatus(storage)
 	// TODO: only taints added for node register on aran apiserver, have to remove
 	// owner_references, capacity, allocatable
 	// nodeTaints := make([]v1.Taint, 0)
@@ -504,6 +505,8 @@ func (scs *StorletConnectorServer) updateStorageStatus(stype sv1.StorageType) er
 // tryupdateStorageStatus tries to update node status to master. If ReconcileCBR0
 // is set, this function will also confirm that cbr0 is configured correctly.
 func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType, tryNumber int) error {
+		glog.V(4).Infof("try updating storage connector status for Plugin: %v", stype)
+  fmt.Println("try updating storage connector status for Plugin:", stype)
 	// In large clusters, GET and PUT operations on Node objects coming
 	// from here are the majority of load on apiserver and etcd.
 	// To reduce the load on etcd, we are serving GET operations from
@@ -538,6 +541,7 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 	}
 
 	scs.setStorageStatus(storage)
+	scs.setHealthStatus(storage)
 
 	if reflect.DeepEqual(storage, originalStorage) {
 		glog.V(4).Infof("no changes in health, so no need to update api/local cache")
@@ -545,6 +549,7 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 	}
   // update current local cache
   scs.setStorage(storage)
+	fmt.Println("update api server &&&&&&&&  :", stype)
 	return scs.updateAPIStorageStatus(storage)
 }
 
@@ -728,7 +733,7 @@ func (scs *StorletConnectorServer) validateNodeIP() error {
 		return nil
 	}
 
-	// Honor IP limitations set in setStorageStatus()
+
 	if scs.nodeIP.IsLoopback() {
 		return fmt.Errorf("nodeIP can't be loopback address")
 	}
@@ -761,7 +766,9 @@ func (scs *StorletConnectorServer) setStorageReadyCondition(storage *sv1.Storage
 	// This is due to an issue with version skewed nodelet and master components.
 	// ref: https://github.com/rioos/rioos/issues/16961
 	currentTime := time.Now() // metav1.NewTime(time.Now())
-
+  if storage.Status == nil {
+		storage.Status = &sv1.Status{Conditions: make([]sv1.Condition, 0)}
+	}
 	newNodeReadyCondition := sv1.Condition{
 		ConditionType: sv1.StorageConditionReady,
 		Status:        sv1.ConditionTrue,

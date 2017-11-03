@@ -156,7 +156,9 @@ type FakeVolumePlugin struct {
 	LastProvisionerOptions VolumeOptions
 	NewAttacherCallCount   int
 	NewDetacherCallCount   int
-
+	// based on FakeVolumePlugin create produce result if Positive or negative
+	// ex:- State() if Positive == true return true, Ready if false , return false, NotReady
+  Positive 	 bool
 	Mounters   []*FakeVolume
 	Unmounters []*FakeVolume
 	Attachers  []*FakeVolume
@@ -168,6 +170,7 @@ var _ RecyclableVolumePlugin = &FakeVolumePlugin{}
 var _ DeletableVolumePlugin = &FakeVolumePlugin{}
 var _ ProvisionableVolumePlugin = &FakeVolumePlugin{}
 var _ AttachableVolumePlugin = &FakeVolumePlugin{}
+var _ ProvisionableStoragePlugin = &FakeVolumePlugin{}
 
 func (plugin *FakeVolumePlugin) getFakeVolume(list *[]*FakeVolume) *FakeVolume {
 	volume := &FakeVolume{}
@@ -195,6 +198,28 @@ func (plugin *FakeVolumePlugin) GetVolumeName(spec *Spec) (string, error) {
 func (plugin *FakeVolumePlugin) CanSupport(spec *Spec) bool {
 	// TODO: maybe pattern-match on spec.Name() to decide?
 	return true
+}
+
+func (plugin *FakeVolumePlugin) CanSupportClient() bool {
+	// TODO: maybe pattern-match on spec.Name() to decide?
+	return true
+}
+
+func (plugin *FakeVolumePlugin) CanSupportServer() bool {
+	// TODO: maybe pattern-match on spec.Name() to decide?
+	return true
+}
+
+func (plugin *FakeVolumePlugin) State() (bool, string) {
+  return true, "Ready"
+}
+
+func (plugin *FakeVolumePlugin) NewConnector(spec *Spec) (Connector, error) {
+	return &FakeConnector{"/attributesTransferredFromSpec"}, nil
+}
+
+func (plugin *FakeVolumePlugin) FindStoragePluginByName(name string) (ProvisionableStoragePlugin, error) {
+	return plugin, nil
 }
 
 func (plugin *FakeVolumePlugin) RequiresRemount() bool {

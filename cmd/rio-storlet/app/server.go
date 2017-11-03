@@ -10,7 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	"gitlab.com/rioos/beedi/pkg/a_storlet"
+	"gitlab.com/rioos/beedi/pkg/storlet"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/apiserver/pkg/server/healthz"

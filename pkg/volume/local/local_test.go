@@ -19,7 +19,7 @@ import (
 
 const (
 	testPVName    = "pvA"
-	testMountPath = "pods/poduid/volumes/riocorp.io~local-volume/pvA"
+	testMountPath = "pods/poduid/volumes/riocorp.io~local/pvA"
 	testNodeName  = "fakeNodeName"
 )
 
@@ -156,12 +156,8 @@ func TestMountUnmount(t *testing.T) {
 	if mounter == nil {
 		t.Fatalf("Got a nil Mounter")
 	}
-// /tmp/localVolumeTest106678504/pods/poduid/volumes/riocorp.io~local/pvA
-//                              pods/poduid/volumes/riocorp.io~local-volume/pvA
-
 	volPath := path.Join(tmpDir, testMountPath)
 	path := mounter.GetPath()
-  // fmt.Println()
 	if path != volPath {
 		t.Errorf("Expected %s - Got unexpected path: %s",volPath,  path)
 	}

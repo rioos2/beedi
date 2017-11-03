@@ -41,7 +41,7 @@ func (c *FakeStorages) Update(storage *v1.Storage) (result *v1.Storage, err erro
 
 func (c *FakeStorages) UpdateStatus(storage *v1.Storage) (result *v1.Storage, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootUpdateAction(storagesResource, storage), &v1.Storage{})
+		Invokes(testing.NewRootUpdateSubresourceAction(storagesResource, "status", storage), &v1.Storage{})
 	if obj == nil {
 		return nil, err
 	}
