@@ -1,15 +1,15 @@
 package loadbalancer
 
 import (
-	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 )
 
 type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr
 
 type LoadbalancerClaimr interface {
-	ExecClaim() (bool, error)
+	ExecClaim() (ClaimResult, error)
 	PostExecClaim() corev1.ServiceConditionType
 }
 
@@ -21,6 +21,10 @@ type claimHandler struct {
 	clientset clientset.Interface
 	service   *corev1.Service
 	lb        providers.LoadBalancer
+}
+
+type ClaimResult struct {
+	result string
 }
 
 //Used to claim a loadbalancer frontend or backend.
@@ -36,18 +40,21 @@ func NewClaimAttacher(clientset clientset.Interface, provider string, service *c
 func (c *claimHandler) Attach() error {
 	for _, runclaim := range newClaimInitializers() {
 		cl := runclaim(c)
-		ok, err := cl.ExecClaim()
+		result, err := cl.ExecClaim()
 		if err != nil {
 			return err
 		}
-		if ok {
-			c.setStatus(cl.PostExecClaim())
+		if result != nil {
+			c.setStatus(result, cl.PostExecClaim())
 		}
 	}
 	return nil
 }
 
-func (c *claimHandler) setStatus(status corev1.ServiceConditionType) error {
+func (c *claimHandler) setStatus(result ClaimResult, status corev1.ServiceConditionType) error {
+	//b.ch.service.Spec.Selector = append(b.ch.service.Spec.Selector, result.result)
+	// b.ch.clientset.CoreV1().Services().Update(b.ch.service)
+
 	// toUpdate := c.service
 	//update status in toUpdate
 	//c.clientset.Update()

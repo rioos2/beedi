@@ -2,15 +2,15 @@ package loadbalancer
 
 import (
 	// "github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
 type backend struct {
-	ch *claimHandler
-	subsets map[string]endpoints.EndpointsFlattener
+	ch        *claimHandler
+	subsets   map[string]endpoints.EndpointsFlattener
 	clientset clientset.Interface
 }
 
@@ -22,30 +22,46 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 		return nil
 	}
 	return &backend{
-		ch: claim_handler,
-		subsets: repack,
+		ch:        claim_handler,
+		subsets:   repack,
 		clientset: claim_handler.clientset,
 	}
 }
 
-func (b *backend) ExecClaim() (bool, error) {
-	// switch b.ch.service.Status.Phase {
-	// case clientv1.ServiceNeedToUpdateBackend:
-	// 	backEnd, err := b.ch.lb.NewBackend(ConvertServiceToResource(b.ch.service.Spec.LoadBalancerIP))
-	// 	if err != nil {
-	// 		return false, err
-	// 	}
-	// 	if err = b.ch.lb.UpsertBackend(backEnd); err != nil {
-	// 		return false, err
-	// 	}
-	//
-	// 	return true, nil
-	// default:
-	// 	glog.Infof("Skip backend attach claim")
-	// 	return false, nil
-	// }
-	return false, nil
+func (b *backend) ExecClaim() (ClaimResult, error) {
+	for _, condition := range b.ch.service.Status.Conditions {
+		switch {
+		case condition.ConditionType == clientv1.ServiceNeedToUpdateBackend:
+			id := b.ch.service.Spec.Selector[LoadBalancerBackendId]
 
+			for asm_id, subset := range a.subsets {
+				for port, addresses := range subset.Flatten() {
+					for _, address := range addresses {
+						server := Server{
+							Id:     id,
+							port:   port.Port,
+							Scheme: port.Protocol,
+							IP:     address.IP,
+						}
+
+						if err := a.ch.lb.NewServer(); err != nil {
+							return nil, err
+						}
+
+						if err := a.ch.lb.UpsertServer(server); err != nil {
+							return nil, err
+						}
+					}
+
+				}
+			}
+			return ClaimResult{}, nil
+		default:
+			glog.Infof("Skip frontend attach claim")
+			return nil, nil
+		}
+	}
+	return nil, nil
 }
 
 //send the next status
