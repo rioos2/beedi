@@ -153,7 +153,9 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
 
-	r.SetHeader("Authorization", "Bearer y6AnHPCqOb8tUl0s6U")
+	//r.SetHeader("Authorization", "Bearer y6AnHPCqOb8tUl0s6U")
+	//r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
+	r.SetHeader("Authorization", "Bearer 5zYDbLrFbF8IAVulBp")
 	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
 
 	return r
@@ -823,8 +825,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 
 	for {
 		url := r.URL().String()
-		fmt.Println("-----------------------------------------------------------")
-		fmt.Println(url)
+
 		req, err := http.NewRequest(r.verb, url, r.body)
 		if err != nil {
 			return err
@@ -852,7 +853,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		}
 
 		resp, err := client.Do(req)
-		fmt.Printf("%#v", resp)
 		updateURLMetrics(r, resp, err)
 		if err != nil {
 			r.backoffMgr.UpdateBackoff(r.URL(), err, 0)

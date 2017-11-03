@@ -28,6 +28,7 @@ type AssemblyInterface interface {
 	Get(name string, options metav1.GetOptions) (*v1.Assembly, error)
 	List(opts metav1.ListOptions) (*v1.AssemblyList, error)
 	ListMetrics(hpaid string) (*v1.AssemblyList, error)
+	GetServices(serviceid string) (*v1.AssemblyList, error)
 	Watch(opts metav1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Assembly, err error)
 	AssemblyExpansion
@@ -74,8 +75,6 @@ func (c *assemblys) Update(assembly *v1.Assembly) (result *v1.Assembly, err erro
 // Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
 
 func (c *assemblys) UpdateStatus(assembly *v1.Assembly) (result *v1.Assembly, err error) {
-	glog.V(4).Infof("######################assembly Update status###+++++++++++++++############ %s  %s  %v", assembly.Id, assembly.Name, assembly.Status.Phase)
-
 	result = &v1.Assembly{}
 	err = c.client.Put().
 		Resource("assemblys").
@@ -138,6 +137,18 @@ func (c *assemblys) ListMetrics(hpaid string) (result *v1.AssemblyList, err erro
 		Resource("assemblys").
 		Name(hpaid).
 		SubResource("metrics").
+		Do().
+		Into(result)
+	return
+}
+
+//GetServices list all service which belogs to particular assembly
+func (c *assemblys) GetServices(serviceid string) (result *v1.AssemblyList, err error) {
+	result = &v1.AssemblyList{}
+	err = c.client.Get().
+		Resource("assemblys").
+		Name(serviceid).
+		SubResource("services").
 		Do().
 		Into(result)
 	return

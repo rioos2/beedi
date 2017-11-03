@@ -392,6 +392,33 @@ func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalSca
 	return true
 }
 
+// func (a *HorizontalScalerController) handleService(serviceList *v1.ServiceList)(serviceLbFound bool, serviceRes *v1.Service, error) {
+// 	var serviceLbFound bool
+// 	var serviceRes v1.Service
+// 	var err error
+// 	for _, service := range serviceList.Items {
+// 		if service.Type == clientv1.ServiceTypeLoadBalancer {
+// 			serviceLbFound = true
+// 			service.Status.Phase = clientv1.ServiceNeedtoupdate
+// 			//update service
+// 		 serviceRes, err = a.aranClient.CoreV1().Services().UpdateStatus(service)
+// 				if err != nil {
+// 					return true, nil, err
+// 				}
+// 			break
+// 		}
+// 	}
+// 	if !serviceLbFound {
+// 		//Create service
+//
+// 		serviceRes, err = a.aranClient.CoreV1().Services().Create(service)
+// 		if err != nil {
+// 			return false, nil, err
+// 		}
+// 	}
+// 	// return false,nil,
+// }
+
 // setCurrentReplicasInStatus sets the current replica count in the status of the HPA.
 func (a *HorizontalScalerController) setCurrentReplicasInStatus(hs *autoscalingv2.HorizontalScaler, currentReplicas int32) {
 	a.setStatus(hs, currentReplicas, hs.Status.DesiredReplicas, false)

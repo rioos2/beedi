@@ -1,0 +1,75 @@
+package dns
+
+import (
+	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api/endpoints"
+	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
+	corev1 "k8s.io/api/core/v1"
+	nv1 "k8s.io/api/networking/v1"
+)
+
+const (
+	DefaultTimeToLease = 86400
+)
+
+type associater struct {
+	ch      *claimHandler
+	subsets map[string]endpoints.EndpointsFlattener
+}
+
+//Used to claim a loadbalancer frontend or backend.
+func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
+	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Id, nv1.NetworkPrivateTypes)
+	if err != nil {
+		return nil
+	}
+
+	return &associater{
+		ch:      claim_handler,
+		subsets: repacks,
+	}
+}
+
+func (a *associater) ExecClaim() (bool, error) {
+	switch a.ch.service.Status.Phase {
+	case corev1.ServiceInitialized:
+		for asm_id, subset := range a.subsets {
+			for _, addresses := range subset.Flatten() {
+				IPtypes := a.convertToIPs(addresses)
+				for iptype, addr := range IPtypes {
+					rec := utils.DnsRecord{
+						Fqdn:    a.ch.service.Spec.Names[asm_id],
+						Records: addr,
+						Type:    iptype,
+						TTL:     DefaultTimeToLease,
+					}
+					if err := a.ch.pr.AddRecord(rec); err != nil {
+						return false, err
+					}
+				}
+			}
+		}
+		return true, nil
+	default:
+		glog.Infof("Skip dnsassociate claim")
+		return false, nil
+	}
+}
+
+func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string][]string {
+	var IPtypes map[string][]string
+	for _, addr := range addresses {
+		if addr.ProtocolVersion == "v4" {
+			IPtypes["A"] = append(IPtypes["A"], addr.IP)
+		} else {
+			IPtypes["AAAA"] = append(IPtypes["AAAA"], addr.IP)
+		}
+	}
+	return IPtypes
+}
+
+//send the next status
+func (b *associater) PostExecClaim() corev1.ServicePhase {
+	return corev1.ServiceDnsCreated
+}

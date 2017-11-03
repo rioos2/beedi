@@ -195,7 +195,6 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		id, registered := scs.tryRegisterWithApiServer(storage)
 		if registered && id != "" {
 			glog.Infof("Successfully registered node %s    %s", storage.HostIP, id)
-			// scs.setStorageId(stgType, id)
 			return
 		}
 	}

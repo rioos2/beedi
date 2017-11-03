@@ -1,0 +1,43 @@
+/* Copyright (c) 2017 RioCorp Inc.*/
+
+package endpoints
+
+import (
+	"fmt"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	// corev1 "k8s.io/api/core/v1"
+)
+
+type RepackEndpoints interface {
+	Repack(id string, prefix []string) (EndpointsAddressGroups, error)
+}
+
+type repackEndpoints struct {
+	clientset clientset.Interface
+}
+
+func NewRepackEndpoints(clientset clientset.Interface) *repackEndpoints {
+	return &repackEndpoints{
+		clientset: clientset,
+	}
+}
+
+func (r *repackEndpoints) Repack(id string, prefix []string) (map[string]EndpointsFlattener, error) {
+	flatterns := make(map[string]EndpointsFlattener, 0)
+	assemblyList, err := r.clientset.CoreV1().Assemblys().GetServices(id)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, assembly := range assemblyList.Items {
+		if repacked := RepackSubsets(assembly.Endpoints.Subsets, prefix); repacked != nil {
+			flatterns[assembly.Id]= repacked
+		}
+	}
+
+	if len(flatterns) == 0 {
+		return nil, fmt.Errorf("Service Endpoint is Empty")
+	}
+
+	return flatterns, err
+}
