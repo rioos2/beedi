@@ -13,11 +13,11 @@
 
 package rioos
 
-/*
+
 import (
 	"fmt"
 	"net"
-	"strconv"
+	//"strconv"
 
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
@@ -25,8 +25,8 @@ import (
 	"gitlab.com/rioos/beedi/prometheus/config"
 	"gitlab.com/rioos/beedi/prometheus/util/strutil"
 	"golang.org/x/net/context"
-	"k8s.io/client-go/pkg/api"
-	apiv1 "k8s.io/client-go/pkg/api/v1"
+	//"k8s.io/client-go/pkg/api"
+	apiv1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/cache"
 )
 
@@ -35,14 +35,15 @@ type Node struct {
 	logger   log.Logger
 	informer cache.SharedInformer
 	store    cache.Store
+	metricPort string
 }
 
 // NewNode returns a new node discovery.
-func NewNode(l log.Logger, inf cache.SharedInformer) *Node {
+func NewNode(l log.Logger, inf cache.SharedInformer, metricPort string) *Node {
 	if l == nil {
 		l = log.NewNopLogger()
 	}
-	return &Node{logger: l, informer: inf, store: inf.GetStore()}
+	return &Node{logger: l, informer: inf, store: inf.GetStore(), metricPort: metricPort,}
 }
 
 // Run implements the TargetProvider interface.
@@ -134,7 +135,7 @@ const (
 func nodeLabels(n *apiv1.Node) model.LabelSet {
 	ls := make(model.LabelSet, len(n.Labels)+len(n.Annotations)+1)
 
-	ls[nodeNameLabel] = lv(n.Name)
+	ls[nodeNameLabel] = lv(n.ObjectMeta.Name)
 
 	for k, v := range n.Labels {
 		ln := strutil.SanitizeLabelName(nodeLabelPrefix + k)
@@ -159,7 +160,7 @@ func (n *Node) buildNode(node *apiv1.Node) *config.TargetGroup {
 		level.Warn(n.logger).Log("msg", "No node address found", "err", err)
 		return nil
 	}
-	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(node.Status.DaemonEndpoints.KubeletEndpoint.Port), 10))
+	addr = net.JoinHostPort(addr, n.metricPort)
 
 	t := model.LabelSet{
 		model.AddressLabel:  lv(addr),
@@ -171,7 +172,7 @@ func (n *Node) buildNode(node *apiv1.Node) *config.TargetGroup {
 		t[model.LabelName(ln)] = lv(a[0])
 	}
 	tg.Targets = append(tg.Targets, t)
-
+	
 	return tg
 }
 
@@ -194,12 +195,12 @@ func nodeAddress(node *apiv1.Node) (string, map[apiv1.NodeAddressType][]string, 
 	if addresses, ok := m[apiv1.NodeExternalIP]; ok {
 		return addresses[0], m, nil
 	}
-	if addresses, ok := m[apiv1.NodeAddressType(api.NodeLegacyHostIP)]; ok {
-		return addresses[0], m, nil
-	}
+	//if addresses, ok := m[apiv1.NodeAddressType(api.NodeLegacyHostIP)]; ok {
+	//	return addresses[0], m, nil
+	//}
 	if addresses, ok := m[apiv1.NodeHostName]; ok {
 		return addresses[0], m, nil
 	}
 	return "", m, fmt.Errorf("host address unknown")
 }
-*/
+
