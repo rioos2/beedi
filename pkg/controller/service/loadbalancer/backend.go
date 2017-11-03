@@ -1,7 +1,7 @@
 package loadbalancer
 
 import (
-	"github.com/golang/glog"
+	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
 	clientv1 "k8s.io/api/core/v1"
@@ -21,11 +21,6 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 	if err != nil {
 		return nil
 	}
-
-	// if usables == nil {
-	// 	return nil
-	// }
-// usables := []clientv1.EndpointAddress{}
 	return &backend{
 		ch: claim_handler,
 		subsets: repack,
@@ -34,24 +29,26 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 }
 
 func (b *backend) ExecClaim() (bool, error) {
-	switch b.ch.service.Status.Phase {
-	case clientv1.ServiceNeedToUpdateBackend:
-		backEnd, err := b.ch.lb.NewBackend(ConvertServiceToResource(b.ch.service.Spec.LoadBalancerIP))
-		if err != nil {
-			return false, err
-		}
-		if err = b.ch.lb.UpsertBackend(backEnd); err != nil {
-			return false, err
-		}
+	// switch b.ch.service.Status.Phase {
+	// case clientv1.ServiceNeedToUpdateBackend:
+	// 	backEnd, err := b.ch.lb.NewBackend(ConvertServiceToResource(b.ch.service.Spec.LoadBalancerIP))
+	// 	if err != nil {
+	// 		return false, err
+	// 	}
+	// 	if err = b.ch.lb.UpsertBackend(backEnd); err != nil {
+	// 		return false, err
+	// 	}
+	//
+	// 	return true, nil
+	// default:
+	// 	glog.Infof("Skip backend attach claim")
+	// 	return false, nil
+	// }
+	return false, nil
 
-		return true, nil
-	default:
-		glog.Infof("Skip backend attach claim")
-		return false, nil
-	}
 }
 
 //send the next status
-func (b *backend) PostExecClaim() clientv1.ServicePhase {
-	return clientv1.ServiceBackendcreated
+func (b *backend) PostExecClaim() clientv1.ServiceConditionType {
+	return clientv1.ServiceFrontEndCreated
 }

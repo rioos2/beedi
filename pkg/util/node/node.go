@@ -15,7 +15,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	//metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/strategicpatch"
 )
@@ -126,7 +126,8 @@ func SetNodeCondition(c clientset.Interface, node types.NodeName, condition v1.N
 		}
 		return []byte(fmt.Sprintf(`{"status":{"conditions":%s}}`, raw)), nil
 	}
-	condition.LastHeartbeatTime = metav1.NewTime(time.Now())
+	//condition.LastHeartbeatTime = metav1.NewTime(time.Now())
+	condition.LastHeartbeatTime = time.Now().String()
 	patch, err := generatePatch(condition)
 	if err != nil {
 		return nil

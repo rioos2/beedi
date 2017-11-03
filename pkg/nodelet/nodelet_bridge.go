@@ -8,7 +8,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"k8s.io/api/core/v1"
 	networking "k8s.io/api/networking/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	//metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"net"
 )
 
@@ -48,7 +48,8 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 			bridge.NetworkType = findNetworkType(ips)
 		}
 	}
-	currentTime := metav1.NewTime(kl.clock.Now())
+	//currentTime := metav1.NewTime(kl.clock.Now())
+	currentTime := kl.clock.Now().String()
 	cond := v1.NodeCondition{Type: v1.NodeNetworkReady}
 	if len(finalBridges) > 0 {
 		cond.Status = v1.ConditionTrue

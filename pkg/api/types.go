@@ -2590,7 +2590,8 @@ type Taint struct {
 	// TimeAdded represents the time at which the taint was added.
 	// It is only written for NoExecute taints.
 	// +optional
-	TimeAdded metav1.Time
+	//TimeAdded metav1.Time
+	TimeAdded string
 }
 
 type TaintEffect string
@@ -3570,9 +3571,11 @@ type NodeCondition struct {
 	Type   NodeConditionType
 	Status ConditionStatus
 	// +optional
-	LastHeartbeatTime metav1.Time
+	//LastHeartbeatTime metav1.Time
+	LastHeartbeatTime string
 	// +optional
-	LastTransitionTime metav1.Time
+	//LastTransitionTime metav1.Time
+	LastTransitionTime string
 	// +optional
 	Reason string
 	// +optional
@@ -3648,17 +3651,26 @@ type ResourceList map[ResourceName]resource.Quantity
 // Node is a worker node in Rioos
 // The name of the node according to etcd is in ObjectMeta.Name.
 type Node struct {
-	metav1.TypeMeta
+	metav1.TypeMeta `json:"type_meta"`
+	// Standard object's metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
 	// +optional
-	metav1.ObjectMeta
+	metav1.ObjectMeta `json:"object_meta"`
 
 	// Spec defines the behavior of a node.
+	// https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status
 	// +optional
-	Spec NodeSpec
+	Spec NodeSpec `json:"spec"`
 
-	// Status describes the current status of a Node
+	// Most recently observed status of the node.
+	// Populated by the system.
+	// Read-only.
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status
 	// +optional
-	Status NodeStatus
+	Status NodeStatus `json:"status"`
+
+	Id        string `json:"id"`
+	CreatedAt string `json:"created_at"`
 }
 
 // NodeList is a list of nodes.

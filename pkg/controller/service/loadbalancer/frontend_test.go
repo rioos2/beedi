@@ -2,6 +2,7 @@
 
 package loadbalancer
 
+
 import (
 	"testing"
  clientv1 "k8s.io/api/core/v1"
@@ -56,7 +57,7 @@ func TestUpsertFrontEnd(t *testing.T) {
   //fe := ch.lb.GetUpsertFrontEnd()
   //check if upsert is done using GetUpsertFrontEnd() from ch.lb
 
-  if p := f.PostExecClaim(); clientv1.ServiceFrontendcreated == p {
+  if p := f.PostExecClaim(); clientv1.ServiceConditionType == p {
    t.Errorf("Frontend status isn't created")
   }
 }
