@@ -231,7 +231,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 			Status:             v1.ConditionTrue,
 			Reason:             "NoRouteCreated",
 			Message:            "Node created without a route",
-			LastTransitionTime: metav1.NewTime(kl.clock.Now()),
+			LastTransitionTime: kl.clock.Now().String(),
 		})
 	}
 
@@ -338,7 +338,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 		Key:       "",
 		Value:     "",
 		Effect:    v1.TaintEffect(""),
-		TimeAdded: metav1.Now(),
+		TimeAdded: metav1.Now().String(),
 	}
 	var trueVar = false
 	owner_ref := metav1.OwnerReference{
@@ -704,7 +704,8 @@ func (kl *Nodelet) setNodeReadyCondition(node *v1.Node) {
 	// NOTE(aaronlevy): NodeReady condition needs to be the last in the list of node conditions.
 	// This is due to an issue with version skewed nodelet and master components.
 	// ref: https://github.com/rioos/rioos/issues/16961
-	currentTime := metav1.NewTime(kl.clock.Now())
+	//currentTime := metav1.NewTime(kl.clock.Now().String())
+	currentTime := kl.clock.Now().String()
 	var newNodeReadyCondition v1.NodeCondition
 	rs := append(kl.runtimeState.runtimeErrors(), kl.runtimeState.networkErrors()...)
 	if len(rs) == 0 {
@@ -770,7 +771,8 @@ func (kl *Nodelet) setNodeReadyCondition(node *v1.Node) {
 // setNodeMemoryPressureCondition for the node.
 // TODO: this needs to move somewhere centralized...
 func (kl *Nodelet) setNodeMemoryPressureCondition(node *v1.Node) {
-	currentTime := metav1.NewTime(kl.clock.Now())
+	//currentTime := metav1.NewTime(kl.clock.Now())
+	currentTime := kl.clock.Now().String()
 	var condition *v1.NodeCondition
 
 	// Check if NodeMemoryPressure condition already exists and if it does, just pick it up for update.
@@ -828,7 +830,8 @@ func (kl *Nodelet) setNodeMemoryPressureCondition(node *v1.Node) {
 // setNodeDiskPressureCondition for the node.
 // TODO: this needs to move somewhere centralized...
 func (kl *Nodelet) setNodeDiskPressureCondition(node *v1.Node) {
-	currentTime := metav1.NewTime(kl.clock.Now())
+	//currentTime := metav1.NewTime(kl.clock.Now())
+	currentTime := kl.clock.Now().String()
 	var condition *v1.NodeCondition
 
 	// Check if NodeDiskPressure condition already exists and if it does, just pick it up for update.
@@ -885,7 +888,8 @@ func (kl *Nodelet) setNodeDiskPressureCondition(node *v1.Node) {
 
 // Set OODCondition for the node.
 func (kl *Nodelet) setNodeOODCondition(node *v1.Node) {
-	currentTime := metav1.NewTime(kl.clock.Now())
+	//currentTime := metav1.NewTime(kl.clock.Now())
+	currentTime := kl.clock.Now().String()
 	var nodeOODCondition *v1.NodeCondition
 
 	// Check if NodeOutOfDisk condition already exists and if it does, just pick it up for update.
@@ -930,7 +934,9 @@ func (kl *Nodelet) setNodeOODCondition(node *v1.Node) {
 			// Update the out of disk condition when the condition status is unknown even if we
 			// are within the outOfDiskTransitionFrequency duration. We do this to set the
 			// condition status correctly at nodelet startup.
-			if nodeOODCondition.Status == v1.ConditionUnknown || kl.clock.Since(nodeOODCondition.LastTransitionTime.Time) >= kl.outOfDiskTransitionFrequency {
+            t, _ := time.Parse(time.RFC3339, nodeOODCondition.LastTransitionTime)
+            
+			if nodeOODCondition.Status == v1.ConditionUnknown || kl.clock.Since(t) >= kl.outOfDiskTransitionFrequency {
 				nodeOODCondition.Status = v1.ConditionFalse
 				nodeOODCondition.Reason = "NodeletHasSufficientDisk"
 				nodeOODCondition.Message = "nodelet has sufficient disk space available"
