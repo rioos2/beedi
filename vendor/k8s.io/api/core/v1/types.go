@@ -3055,7 +3055,8 @@ type Taint struct {
 	// TimeAdded represents the time at which the taint was added.
 	// It is only written for NoExecute taints.
 	// +optional
-	TimeAdded metav1.Time `json:"time_added" protobuf:"bytes,4,opt,name=timeAdded"`
+	//TimeAdded metav1.Time `json:"time_added" protobuf:"bytes,4,opt,name=timeAdded"`
+	TimeAdded string `json:"time_added" protobuf:"bytes,4,opt,name=timeAdded"`
 }
 
 type TaintEffect string
@@ -4160,10 +4161,12 @@ type NodeCondition struct {
 	Status ConditionStatus `json:"status" protobuf:"bytes,2,opt,name=status,casttype=ConditionStatus"`
 	// Last time we got an update on a given condition.
 	// +optional  // last_probe_time
-	LastHeartbeatTime metav1.Time `json:"last_probe_time" protobuf:"bytes,3,opt,name=lastHeartbeatTime"`
+	//LastHeartbeatTime metav1.Time `json:"last_probe_time" protobuf:"bytes,3,opt,name=lastHeartbeatTime"`
+	LastHeartbeatTime string `json:"last_probe_time" protobuf:"bytes,3,opt,name=lastHeartbeatTime"`
 	// Last time the condition transit from one status to another.
 	// +optional
-	LastTransitionTime metav1.Time `json:"last_transition_time" protobuf:"bytes,4,opt,name=lastTransitionTime"`
+	//LastTransitionTime metav1.Time `json:"last_transition_time" protobuf:"bytes,4,opt,name=lastTransitionTime"`
+	LastTransitionTime string `json:"last_transition_time" protobuf:"bytes,4,opt,name=lastTransitionTime"`
 	// (brief) reason for the condition's last transition.
 	// +optional
 	Reason string `json:"reason" protobuf:"bytes,5,opt,name=reason"`

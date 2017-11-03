@@ -17,7 +17,6 @@ import (
 	"io/ioutil"
 	"sync"
 	"time"
-
 	"github.com/prometheus/client_golang/prometheus"
 	"gitlab.com/rioos/beedi/prometheus/config"
 
@@ -256,19 +255,20 @@ func (d *Discovery) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				ingress.Run(ctx, ch)
 			}()
 		}
-		wg.Wait()
+		wg.Wait()*/
 	case "node":
-		nlw := cache.NewListWatchFromClient(rclient, "nodes", api.NamespaceAll, nil)
+		nlw := cache.NewListWatchFromClient(rclient, "nodes", apiv1.NamespaceAll, nil)
 		node := NewNode(
 			log.With(d.logger, "role", "node"),
 			cache.NewSharedInformer(nlw, &apiv1.Node{}, resyncPeriod),
+			d.metricPort,
 		)
 		go node.informer.Run(ctx.Done())
 
 		for !node.informer.HasSynced() {
 			time.Sleep(100 * time.Millisecond)
 		}
-		node.Run(ctx, ch)*/
+		node.Run(ctx, ch)
 
 	default:
 		level.Error(d.logger).Log("msg", "unknown Rioos discovery kind", "role", d.role)
