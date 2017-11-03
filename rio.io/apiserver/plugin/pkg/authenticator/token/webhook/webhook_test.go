@@ -30,7 +30,7 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/rioos/beedi/pkg/apis/authentication/v1beta1"
+	authv1 "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/v1"
@@ -40,7 +40,7 @@ import (
 type Service interface {
 	// Review looks at the TokenReviewSpec and provides an authentication
 	// response in the TokenReviewStatus.
-	Review(*v1beta1.TokenReview)
+	Review(*authv1.TokenReview)
 	HTTPStatusCode() int
 }
 
@@ -76,14 +76,14 @@ func NewTestServer(s Service, cert, key, caCert []byte) (*httptest.Server, error
 			return
 		}
 
-		var review v1beta1.TokenReview
+		var review authv1.TokenReview
 		bodyData, _ := ioutil.ReadAll(r.Body)
 		if err := json.Unmarshal(bodyData, &review); err != nil {
 			http.Error(w, fmt.Sprintf("failed to decode body: %v", err), http.StatusBadRequest)
 			return
 		}
 		// ensure we received the serialized tokenreview as expected
-		if review.APIVersion != "authentication.k8s.io/v1beta1" {
+		if review.APIVersion != "authentication.k8s.io/authv1" {
 			http.Error(w, fmt.Sprintf("wrong api version: %s", string(bodyData)), http.StatusBadRequest)
 			return
 		}
@@ -118,7 +118,7 @@ func NewTestServer(s Service, cert, key, caCert []byte) (*httptest.Server, error
 			Status     status `json:"status"`
 		}{
 			Kind:       "TokenReview",
-			APIVersion: v1beta1.SchemeGroupVersion.String(),
+			APIVersion: authv1.SchemeGroupVersion.String(),
 			Status: status{
 				review.Status.Authenticated,
 				userInfo{
@@ -152,7 +152,7 @@ type mockService struct {
 	called     int
 }
 
-func (m *mockService) Review(r *v1beta1.TokenReview) {
+func (m *mockService) Review(r *authv1.TokenReview) {
 	m.called++
 	r.Status.Authenticated = m.allow
 	if m.allow {
@@ -284,11 +284,11 @@ func TestTLSConfig(t *testing.T) {
 // recorderService records all token review requests, and responds with the
 // provided TokenReviewStatus.
 type recorderService struct {
-	lastRequest v1beta1.TokenReview
-	response    v1beta1.TokenReviewStatus
+	lastRequest authv1.TokenReview
+	response    authv1.TokenReviewStatus
 }
 
-func (rec *recorderService) Review(r *v1beta1.TokenReview) {
+func (rec *recorderService) Review(r *authv1.TokenReview) {
 	rec.lastRequest = *r
 	r.Status = rec.response
 }
@@ -310,20 +310,20 @@ func TestWebhookTokenAuthenticator(t *testing.T) {
 	}
 
 	expTypeMeta := metav1.TypeMeta{
-		APIVersion: "authentication.k8s.io/v1beta1",
+		APIVersion: "authentication.k8s.io/authv1",
 		Kind:       "TokenReview",
 	}
 
 	tests := []struct {
-		serverResponse        v1beta1.TokenReviewStatus
+		serverResponse        authv1.TokenReviewStatus
 		expectedAuthenticated bool
 		expectedUser          *user.DefaultInfo
 	}{
 		// Successful response should pass through all user info.
 		{
-			serverResponse: v1beta1.TokenReviewStatus{
+			serverResponse: authv1.TokenReviewStatus{
 				Authenticated: true,
-				User: v1beta1.UserInfo{
+				User: authv1.UserInfo{
 					Username: "somebody",
 				},
 			},
@@ -333,13 +333,13 @@ func TestWebhookTokenAuthenticator(t *testing.T) {
 			},
 		},
 		{
-			serverResponse: v1beta1.TokenReviewStatus{
+			serverResponse: authv1.TokenReviewStatus{
 				Authenticated: true,
-				User: v1beta1.UserInfo{
+				User: authv1.UserInfo{
 					Username: "person@place.com",
 					UID:      "abcd-1234",
 					Groups:   []string{"stuff-dev", "main-eng"},
-					Extra:    map[string]v1beta1.ExtraValue{"foo": {"bar", "baz"}},
+					Extra:    map[string]authv1.ExtraValue{"foo": {"bar", "baz"}},
 				},
 			},
 			expectedAuthenticated: true,
@@ -352,9 +352,9 @@ func TestWebhookTokenAuthenticator(t *testing.T) {
 		},
 		// Unauthenticated shouldn't even include extra provided info.
 		{
-			serverResponse: v1beta1.TokenReviewStatus{
+			serverResponse: authv1.TokenReviewStatus{
 				Authenticated: false,
-				User: v1beta1.UserInfo{
+				User: authv1.UserInfo{
 					Username: "garbage",
 					UID:      "abcd-1234",
 					Groups:   []string{"not-actually-used"},
@@ -364,7 +364,7 @@ func TestWebhookTokenAuthenticator(t *testing.T) {
 			expectedUser:          nil,
 		},
 		{
-			serverResponse: v1beta1.TokenReviewStatus{
+			serverResponse: authv1.TokenReviewStatus{
 				Authenticated: false,
 			},
 			expectedAuthenticated: false,
@@ -398,7 +398,7 @@ func TestWebhookTokenAuthenticator(t *testing.T) {
 	}
 }
 
-type authenticationUserInfo v1beta1.UserInfo
+type authenticationUserInfo authv1.UserInfo
 
 func (a *authenticationUserInfo) GetName() string     { return a.Username }
 func (a *authenticationUserInfo) GetUID() string      { return a.UID }
@@ -416,7 +416,7 @@ func (a *authenticationUserInfo) GetExtra() map[string][]string {
 	return ret
 }
 
-// Ensure v1beta1.UserInfo contains the fields necessary to implement the
+// Ensure authv1.UserInfo contains the fields necessary to implement the
 // user.Info interface.
 var _ user.Info = (*authenticationUserInfo)(nil)
 
