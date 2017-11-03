@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/apimachinery/pkg/api/resource"
-	"k8s.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 
 func TestSemantic(t *testing.T) {

@@ -26,7 +26,7 @@ import (
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
 
 // worker handles the periodic probing of its assigned container. Each worker has a go-routine

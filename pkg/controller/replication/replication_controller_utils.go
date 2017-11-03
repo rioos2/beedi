@@ -26,8 +26,8 @@ import (
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 
 // updateReplicationControllerStatus attempts to update the Status.Replicas of the given controller, with a single GET/PUT retry.

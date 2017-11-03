@@ -6,8 +6,8 @@ import (
 	"fmt"
 
 	cs "gitlab.com/rioos/beedi/pkg/client/clientset"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/tools/record"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 const (

@@ -19,10 +19,10 @@ package versioned
 import (
 	"encoding/json"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/runtime/serializer/streaming"
-	"k8s.io/apimachinery/pkg/watch"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer/streaming"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 )
 
 // Encoder serializes watch.Events into io.Writer. The internal objects

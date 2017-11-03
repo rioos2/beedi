@@ -23,16 +23,16 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/watch"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	core "k8s.io/client-go/testing"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 
-	heapster "k8s.io/heapster/metrics/api/v1/types"
-	metricsapi "k8s.io/metrics/pkg/apis/metrics/v1alpha1"
+	heapster "gitlab.com/rioos/beedi/rio.io/heapster/metrics/api/v1/types"
+	metricsapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/metrics/v1alpha1"
 
 	"github.com/stretchr/testify/assert"
 

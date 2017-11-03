@@ -13,10 +13,10 @@ import (
 	"io/ioutil"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apiserver/pkg/authentication/authenticator"
-	apiserverserviceaccount "k8s.io/apiserver/pkg/authentication/serviceaccount"
-	"k8s.io/apiserver/pkg/authentication/user"
-	"k8s.io/client-go/util/cert"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/authenticator"
+	apiserverserviceaccount "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/serviceaccount"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 
 	jwt "github.com/dgrijalva/jwt-go"
 	"github.com/golang/glog"

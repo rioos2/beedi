@@ -31,9 +31,9 @@ import (
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
-	utilsets "k8s.io/apimachinery/pkg/util/sets"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
+	utilsets "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 const (

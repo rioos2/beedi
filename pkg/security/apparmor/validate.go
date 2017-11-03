@@ -14,7 +14,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 )
 
 // Whether AppArmor should be disabled by default.

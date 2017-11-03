@@ -11,12 +11,12 @@ import (
 	//	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v2"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	//	customapi "k8s.io/metrics/pkg/apis/custom_metrics/v1alpha1"
-	resourceclient "k8s.io/metrics/pkg/client/clientset_generated/clientset/typed/metrics/v1alpha1"
-	customclient "k8s.io/metrics/pkg/client/custom_metrics"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	//	customapi "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/custom_metrics/v1alpha1"
+	resourceclient "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/typed/metrics/v1alpha1"
+	customclient "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/custom_metrics"
 )
 
 func NewRESTMetricsClient(resourceClient resourceclient.PodMetricsesGetter, customClient customclient.CustomMetricsClient) MetricsClient {

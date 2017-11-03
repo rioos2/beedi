@@ -27,10 +27,10 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 
 	"github.com/golang/glog"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 type sourceURL struct {

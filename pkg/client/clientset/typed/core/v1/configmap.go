@@ -6,9 +6,9 @@ import (
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	meta_v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	types "k8s.io/apimachinery/pkg/types"
-	watch "k8s.io/apimachinery/pkg/watch"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 )
 
 // ConfigMapsGetter has a method to return a ConfigMapInterface.

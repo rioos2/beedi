@@ -13,13 +13,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset_generated/internalclientset"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/fields"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/watch"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	. "k8s.io/client-go/tools/cache"
-	utiltesting "k8s.io/client-go/util/testing"
+	. "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
 
 func parseSelectorOrDie(s string) fields.Selector {

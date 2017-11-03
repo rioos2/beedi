@@ -15,7 +15,7 @@ import (
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 )
 
 const (

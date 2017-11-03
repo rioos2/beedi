@@ -6,7 +6,7 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/networking/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 type VirtualNetworks struct {

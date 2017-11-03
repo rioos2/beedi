@@ -25,14 +25,14 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/httpstream"
-	"k8s.io/apimachinery/pkg/util/httpstream/spdy"
-	remotecommandconsts "k8s.io/apimachinery/pkg/util/remotecommand"
-	"k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apiserver/pkg/util/wsstream"
-	"k8s.io/client-go/tools/remotecommand"
+	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/httpstream"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/httpstream/spdy"
+	remotecommandconsts "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/remotecommand"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/wsstream"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 
 	"github.com/golang/glog"
 )

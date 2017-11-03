@@ -16,7 +16,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 	"gitlab.com/rioos/beedi/pkg/instance/util/types"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	k8stypes "k8s.io/apimachinery/pkg/types"
+	k8stypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // DesiredStateOfWorld defines a set of thread-safe operations supported on

@@ -15,11 +15,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment/util"
 	"gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
-	"k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/labels"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apimachinery/pkg/util/wait"
-	kcache "k8s.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	kcache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // DesiredStateOfWorldPopulator periodically verifies that the pods in the

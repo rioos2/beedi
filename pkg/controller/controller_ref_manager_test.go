@@ -8,10 +8,10 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apimachinery/pkg/types"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 var (

@@ -7,7 +7,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 func role(rules []rbac.PolicyRule, labels map[string]string, annotations map[string]string) *rbac.ClusterRole {

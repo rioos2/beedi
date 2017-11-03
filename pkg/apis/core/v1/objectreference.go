@@ -3,7 +3,7 @@
 package v1
 
 import (
-	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
 // IsAnAPIObject allows clients to preemptively get a reference to an API object and pass it to places that

@@ -1,5 +1,5 @@
 {
-	"ImportPath": "k8s.io/api",
+	"ImportPath": "gitlab.com/rioos/beedi/rio.io/api",
 	"GoVersion": "go1.8",
 	"GodepVersion": "v79",
 	"Packages": [

@@ -16,11 +16,11 @@ import (
 	batchv2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
 	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	apitesting "k8s.io/apimachinery/pkg/api/testing"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apimachinery/pkg/util/diff"
+	apitesting "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/testing"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
 )
 
 type orderedGroupVersionKinds []schema.GroupVersionKind

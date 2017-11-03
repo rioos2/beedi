@@ -4,7 +4,7 @@ package v1
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 
 // AssemblyConditionPredicate is a function that indicates whether the given assembly's conditions meet

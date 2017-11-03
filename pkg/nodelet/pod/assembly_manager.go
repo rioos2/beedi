@@ -7,7 +7,7 @@ import (
 
 	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 )

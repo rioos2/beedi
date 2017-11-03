@@ -43,11 +43,11 @@ import (
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 const (

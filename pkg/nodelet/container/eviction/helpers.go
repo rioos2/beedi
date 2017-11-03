@@ -32,8 +32,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	"gitlab.com/rioos/beedi/pkg/quota/evaluator/core"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	"k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 const (

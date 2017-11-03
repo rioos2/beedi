@@ -36,8 +36,8 @@ import (
 	tcprobe "gitlab.com/rioos/beedi/pkg/probe/tcp"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 
 	"github.com/golang/glog"
 )

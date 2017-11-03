@@ -4,7 +4,7 @@ package fake
 
 import (
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
-	core "k8s.io/client-go/testing"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 func (c *FakeCertificateSigningRequests) UpdateApproval(certificateSigningRequest *certificates.CertificateSigningRequest) (result *certificates.CertificateSigningRequest, err error) {

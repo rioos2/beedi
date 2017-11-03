@@ -10,11 +10,11 @@ import (
 
 	// rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	"k8s.io/apiserver/pkg/authentication/serviceaccount"
-	"k8s.io/apiserver/pkg/authentication/user"
-	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
+	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/serviceaccount"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
+	genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
 )
 
 type AuthorizationRuleResolver interface {

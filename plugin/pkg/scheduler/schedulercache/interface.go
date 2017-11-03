@@ -4,7 +4,7 @@ package schedulercache
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 
 // Cache collects assemblys' information and provides node-level aggregated information.

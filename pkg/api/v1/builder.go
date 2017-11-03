@@ -4,7 +4,7 @@ package v1
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
 var (

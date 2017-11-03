@@ -20,7 +20,7 @@ package cm
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 type unsupportedPodContainerManager struct {

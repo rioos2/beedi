@@ -7,7 +7,7 @@ import (
 	 "fmt"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"testing"
-	// "k8s.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "github.com/stretchr/testify/assert"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	// "github.com/davecgh/go-spew/spew"

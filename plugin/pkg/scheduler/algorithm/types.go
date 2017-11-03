@@ -8,7 +8,7 @@ import (
 	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"k8s.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 
 // FitPredicate is a function that indicates if a assembly fits into an existing node.

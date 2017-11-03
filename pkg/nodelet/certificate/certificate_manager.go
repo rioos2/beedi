@@ -16,11 +16,11 @@ import (
 
 	certificatesclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/fields"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/apimachinery/pkg/watch"
-	"k8s.io/client-go/util/cert"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 )
 
 const (

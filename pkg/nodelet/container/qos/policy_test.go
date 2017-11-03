@@ -8,7 +8,7 @@ package qos
 // 	"testing"
 //
 // 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-// 	"k8s.io/apimachinery/pkg/api/resource"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 // )
 //
 // const (

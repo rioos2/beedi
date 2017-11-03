@@ -4,12 +4,12 @@ package manager
 
 import (
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
-	// "k8s.io/client-go/util/flowcontrol"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	"fmt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"io"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 var ErrNotYetImplemented error = fmt.Errorf("virtlet manager not implemented this method")

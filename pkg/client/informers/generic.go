@@ -18,8 +18,8 @@ import (
 	rbac_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	settings_v1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
 	storage_v1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	schema "k8s.io/apimachinery/pkg/runtime/schema"
-	cache "k8s.io/client-go/tools/cache"
+	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	cache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // GenericInformer is type of SharedIndexInformer which will locate and delegate to other

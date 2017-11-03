@@ -11,9 +11,9 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	apiequality "k8s.io/apimachinery/pkg/api/equality"
-	"k8s.io/apimachinery/pkg/api/resource"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 func TestPodResourceLimitsDefaulting(t *testing.T) {

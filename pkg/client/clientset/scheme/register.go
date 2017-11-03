@@ -17,10 +17,10 @@ import (
 	rbacv1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
 	storagev1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	runtime "k8s.io/apimachinery/pkg/runtime"
-	schema "k8s.io/apimachinery/pkg/runtime/schema"
-	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
+	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 )
 
 var Scheme = runtime.NewScheme()
@@ -37,8 +37,8 @@ func init() {
 //
 //   import (
 //     "gitlab.com/rioos/beedi/pkg/client/clientset"
-//     clientsetscheme "k8s.io/client-go/riorentes/scheme"
-//     aggregatorclientsetscheme "k8s.io/rio-aggregator/pkg/client/clientset_generated/clientset/scheme"
+//     clientsetscheme "gitlab.com/rioos/beedi/rio.io/client-go/riorentes/scheme"
+//     aggregatorclientsetscheme "gitlab.com/rioos/beedi/rio.io/rio-aggregator/pkg/client/clientset_generated/clientset/scheme"
 //   )
 //
 //   kclientset, _ := rioos.NewForConfig(c)

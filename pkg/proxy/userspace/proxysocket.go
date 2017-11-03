@@ -28,7 +28,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/proxy"
-	"k8s.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
 
 // Abstraction over TCP/UDP sockets which are proxied.

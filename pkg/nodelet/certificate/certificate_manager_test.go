@@ -14,8 +14,8 @@ import (
 
 	certificatesclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	watch "k8s.io/apimachinery/pkg/watch"
+	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 )
 
 type certificateData struct {

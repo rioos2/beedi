@@ -34,11 +34,11 @@ import (
 	fakesettingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/settings/v1alpha1/fake"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
 	fakestoragev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1/fake"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/watch"
-	"k8s.io/client-go/discovery"
-	fakediscovery "k8s.io/client-go/discovery/fake"
-	"k8s.io/client-go/testing"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
+	fakediscovery "gitlab.com/rioos/beedi/rio.io/client-go/discovery/fake"
+	"gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 // NewSimpleClientset returns a clientset that will respond with the provided objects.

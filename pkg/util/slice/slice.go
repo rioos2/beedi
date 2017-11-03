@@ -6,7 +6,7 @@ package slice
 import (
 	"sort"
 
-	utilrand "k8s.io/apimachinery/pkg/util/rand"
+	utilrand "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/rand"
 )
 
 // CopyStrings copies the contents of the specified string slice

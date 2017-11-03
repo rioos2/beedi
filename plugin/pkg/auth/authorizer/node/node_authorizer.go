@@ -13,8 +13,8 @@ import (
 	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
 	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph/traverse"
 	rbacapi "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apiserver/pkg/authorization/authorizer"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
 )
 
 // NodeAuthorizer authorizes requests from nodelets, with the following logic:

@@ -29,7 +29,7 @@ import (
 	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	//	extensionsv1beta1 "rioos/client-go/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
-	"k8s.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 const (

@@ -28,7 +28,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riotypes "k8s.io/apimachinery/pkg/types"
+	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // createPodSandbox creates a pod sandbox and returns (podSandBoxID, message, error).

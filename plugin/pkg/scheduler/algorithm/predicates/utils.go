@@ -4,7 +4,7 @@ package predicates
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 
 // FindLabelsInSet gets as many key/value pairs as possible out of a label set.

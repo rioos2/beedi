@@ -20,7 +20,7 @@ import (
 	"reflect"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/util/net"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 )
 
 func TestRangeAllocatorEmpty(t *testing.T) {

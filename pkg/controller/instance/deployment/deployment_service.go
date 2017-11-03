@@ -27,11 +27,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/runtime"
-	kcache "k8s.io/client-go/tools/cache"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	kcache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 // TimerConfig contains configuration of internal deploy/detach timers and

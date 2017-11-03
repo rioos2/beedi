@@ -4,12 +4,12 @@ package fake
 
 import (
 	v1alpha1 "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/v1alpha1"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	labels "k8s.io/apimachinery/pkg/labels"
-	schema "k8s.io/apimachinery/pkg/runtime/schema"
-	types "k8s.io/apimachinery/pkg/types"
-	watch "k8s.io/apimachinery/pkg/watch"
-	testing "k8s.io/client-go/testing"
+	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 // FakeExternalAdmissionHookConfigurations implements ExternalAdmissionHookConfigurationInterface

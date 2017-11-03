@@ -5,7 +5,7 @@ package fake
 import (
 	v2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	testing "k8s.io/client-go/testing"
+	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 type FakeBatchv2 struct {

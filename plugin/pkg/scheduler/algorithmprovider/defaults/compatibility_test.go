@@ -11,10 +11,10 @@ package defaults
 // 	"net/http/httptest"
 //
 // 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-// 	"k8s.io/apimachinery/pkg/runtime"
-// 	"k8s.io/apimachinery/pkg/util/sets"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 // 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-// 	utiltesting "k8s.io/client-go/util/testing"
+// 	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 // 	"gitlab.com/rioos/beedi/pkg/api"
 // 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 // 	informers "gitlab.com/rioos/beedi/pkg/client/informers"

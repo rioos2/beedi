@@ -7,7 +7,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/action"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	// dv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"github.com/golang/glog"
 )

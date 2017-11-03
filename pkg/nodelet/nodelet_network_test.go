@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 func TestNodeIPParam(t *testing.T) {

@@ -6,9 +6,9 @@ import (
 	"time"
 
 	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// "k8s.io/apimachinery/pkg/api/resource"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // Instance represents a image used by vms or containers on a node. All method

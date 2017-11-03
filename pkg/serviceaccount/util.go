@@ -5,8 +5,8 @@ package serviceaccount
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	apiserverserviceaccount "k8s.io/apiserver/pkg/authentication/serviceaccount"
-	"k8s.io/apiserver/pkg/authentication/user"
+	apiserverserviceaccount "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/serviceaccount"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 )
 
 // UserInfo returns a user.Info interface for the given namespace, service account name and UID

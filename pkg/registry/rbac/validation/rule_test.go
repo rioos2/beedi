@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/diff"
-	"k8s.io/apiserver/pkg/authentication/user"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 )
 
 // compute a hash of a policy rule so we can sort in a deterministic order

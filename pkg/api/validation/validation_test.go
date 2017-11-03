@@ -14,12 +14,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/apimachinery/pkg/util/validation/field"
-	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
+	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 )
 
 const (
@@ -10166,8 +10166,8 @@ func TestValidateFlexVolumeSource(t *testing.T) {
 					"alpha.rioos.io/foo": "A",
 
 					"k8s.io":     "A",
-					"k8s.io/":    "A",
-					"k8s.io/foo": "A",
+					"gitlab.com/rioos/beedi/rio.io/":    "A",
+					"gitlab.com/rioos/beedi/rio.io/foo": "A",
 
 					"alpha.k8s.io":     "A",
 					"alpha.k8s.io/":    "A",

@@ -10,7 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	// rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
 func TestCompactRules(t *testing.T) {

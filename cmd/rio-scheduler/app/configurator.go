@@ -12,14 +12,14 @@ import (
 	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/extensions/v1beta1"
 
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	"k8s.io/client-go/tools/clientcmd"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 

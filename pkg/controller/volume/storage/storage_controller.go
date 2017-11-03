@@ -15,13 +15,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	"k8s.io/client-go/tools/cache"
-	"k8s.io/client-go/tools/record"
-	"k8s.io/client-go/util/workqueue"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
 	// "gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/golang/glog"
 )

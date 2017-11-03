@@ -11,10 +11,10 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// "k8s.io/apimachinery/pkg/api/resource"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	// "gitlab.com/rioos/beedi/pkg/util/exec"
-	// "k8s.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/pkg/util/mount"
 	// "gitlab.com/rioos/beedi/pkg/util/strings"
 	"github.com/megamsys/opennebula-go/compute"

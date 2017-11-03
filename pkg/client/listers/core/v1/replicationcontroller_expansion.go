@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 
 // ReplicationControllerListerExpansion allows custom methods to be added to

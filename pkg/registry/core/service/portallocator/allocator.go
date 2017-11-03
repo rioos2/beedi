@@ -22,7 +22,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/util/net"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 
 	"github.com/golang/glog"
 )

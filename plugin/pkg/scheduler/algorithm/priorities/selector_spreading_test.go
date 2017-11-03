@@ -11,7 +11,7 @@ package priorities
 // 	apps "gitlab.com/rioos/beedi/pkg/apis/apps/v1beta1"
 // 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 // 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-// 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+// 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 // 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 // 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"

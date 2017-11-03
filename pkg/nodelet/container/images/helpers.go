@@ -21,7 +21,7 @@ import (
 
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/client-go/util/flowcontrol"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 // throttleImagePulling wraps riocontainer.ImageService to throttle image

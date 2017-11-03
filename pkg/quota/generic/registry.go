@@ -18,7 +18,7 @@ package generic
 
 import (
 	"gitlab.com/rioos/beedi/pkg/quota"
-	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
 // Ensure it implements the required interface

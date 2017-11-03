@@ -8,10 +8,10 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/apimachinery/pkg/util/validation"
-	"k8s.io/apimachinery/pkg/util/validation/field"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 )
 
 const isNegativeErrorMsg string = `must be greater than or equal to 0`

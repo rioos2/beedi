@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/validation/field"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 )
 
 func TestValidateClusterRoleBinding(t *testing.T) {

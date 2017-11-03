@@ -8,7 +8,7 @@ import (
 	"io"
 	"text/template"
 
-	"k8s.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 )
 
 // TemplatePrinter is an implementation of ResourcePrinter which formats data with a Go Template.

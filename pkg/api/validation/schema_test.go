@@ -16,9 +16,9 @@ import (
 	// kapitesting "gitlab.com/rioos/beedi/pkg/api/testing"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	// apitesting "k8s.io/apimachinery/pkg/api/testing"
-	// "k8s.io/apimachinery/pkg/runtime"
-	k8syaml "k8s.io/apimachinery/pkg/util/yaml"
+	// apitesting "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/testing"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	k8syaml "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/yaml"
 
 	"github.com/ghodss/yaml"
 )

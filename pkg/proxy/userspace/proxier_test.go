@@ -33,9 +33,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/proxy"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	ipttest "gitlab.com/rioos/beedi/pkg/util/iptables/testing"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/runtime"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
 
 const (

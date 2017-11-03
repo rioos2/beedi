@@ -4,7 +4,7 @@ def version_x_defs():
   stamp_pkgs = [
       "gitlab.com/rioos/beedi/pkg/version",
       # In hack/lib/version.sh, this has a vendor/ prefix. That isn't needed here?
-      "k8s.io/client-go/pkg/version",
+      "gitlab.com/rioos/beedi/rio.io/client-go/pkg/version",
       ]
   # This should match the list of vars in rioos::version::ldflags
   # It should also match the list of vars set in hack/print-workspace-status.sh.

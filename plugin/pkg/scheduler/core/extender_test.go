@@ -9,8 +9,8 @@ package core
 // 	"time"
 //
 // 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-// 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-// 	"k8s.io/apimachinery/pkg/util/wait"
+// 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 // 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"

@@ -5,8 +5,8 @@ package validation
 import (
 	"gitlab.com/rioos/beedi/pkg/api/validation"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	"k8s.io/apimachinery/pkg/api/validation/path"
-	"k8s.io/apimachinery/pkg/util/validation/field"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/validation/path"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 )
 
 // Minimal validation of names for roles and bindings. Identical to the validation for Openshift. See:

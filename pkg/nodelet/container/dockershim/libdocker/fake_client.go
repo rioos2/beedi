@@ -33,7 +33,7 @@ import (
 	dockercontainer "github.com/docker/engine-api/types/container"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/util/clock"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 )
 
 type calledDetail struct {

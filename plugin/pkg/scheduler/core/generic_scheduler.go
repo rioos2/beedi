@@ -17,9 +17,9 @@ import (
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/util/errors"
-	utiltrace "k8s.io/apiserver/pkg/util/trace"
-	"k8s.io/client-go/util/workqueue"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	utiltrace "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/trace"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
 
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 )

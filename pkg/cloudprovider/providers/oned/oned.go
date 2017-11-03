@@ -20,9 +20,9 @@ import (
 
 	"github.com/golang/glog"
 	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// "k8s.io/apimachinery/pkg/types"
-	// netutil "k8s.io/apimachinery/pkg/util/net"
-	// certutil "k8s.io/client-go/util/cert"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	// netutil "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
+	// certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 	// v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"

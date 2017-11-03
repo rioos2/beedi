@@ -3,7 +3,7 @@
 package util
 
 import (
-	ktypes "k8s.io/apimachinery/pkg/types"
+	ktypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"testing"
 	"time"
 )

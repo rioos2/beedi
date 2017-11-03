@@ -14,8 +14,8 @@ import (
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	// kruntime "k8s.io/apimachinery/pkg/runtime"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// kruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	// "github.com/golang/glog"
 )
 

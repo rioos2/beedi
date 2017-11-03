@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
-	"k8s.io/apimachinery/pkg/util/clock"
-	expirationcache "k8s.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
+	expirationcache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 type testObject struct {

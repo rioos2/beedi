@@ -18,7 +18,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/instance/util/types"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	k8sRuntime "k8s.io/apimachinery/pkg/util/runtime"
+	k8sRuntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
 
 const (

@@ -11,7 +11,7 @@ import (
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	utilio "gitlab.com/rioos/beedi/pkg/util/io"
 	"io/ioutil"
-	"k8s.io/apimachinery/pkg/fields"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"os"
 	"os/exec"
 	"path/filepath"

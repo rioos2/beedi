@@ -25,14 +25,14 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	apiequality "k8s.io/apimachinery/pkg/api/equality"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/runtime/serializer"
-	runtimejson "k8s.io/apimachinery/pkg/runtime/serializer/json"
-	"k8s.io/apimachinery/pkg/runtime/serializer/streaming"
-	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/apimachinery/pkg/watch"
+	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
+	runtimejson "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer/json"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer/streaming"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 )
 
 // getDecoder mimics how gitlab.com/rioos/beedi/pkg/client/rest.createSerializers creates a decoder

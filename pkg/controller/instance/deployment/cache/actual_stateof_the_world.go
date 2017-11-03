@@ -18,7 +18,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // ActualStateOfWorld defines a set of thread-safe operations supported on

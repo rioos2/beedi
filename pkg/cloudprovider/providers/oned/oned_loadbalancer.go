@@ -27,7 +27,7 @@ package oned
 // 	"github.com/gophercloud/gophercloud/pagination"
 //
 // 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-// 	"k8s.io/apimachinery/pkg/util/wait"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 // 	"gitlab.com/rioos/beedi/pkg/api/v1/service"
 // 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 // )

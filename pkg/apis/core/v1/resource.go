@@ -3,7 +3,7 @@
 package v1
 
 import (
-	"k8s.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 )
 
 // Returns string version of ResourceName.

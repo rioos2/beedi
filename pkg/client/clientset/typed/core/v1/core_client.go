@@ -6,7 +6,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	serializer "k8s.io/apimachinery/pkg/runtime/serializer"
+	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 )
 
 type CoreV1Interface interface {

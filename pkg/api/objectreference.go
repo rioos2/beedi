@@ -6,7 +6,7 @@
 package api
 
 import (
-	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
 func (obj *ObjectReference) SetGroupVersionKind(gvk schema.GroupVersionKind) {

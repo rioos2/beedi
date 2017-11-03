@@ -43,7 +43,7 @@ import (
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	utiltesting "k8s.io/client-go/util/testing"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
 
 func installPluginUnderTest(t *testing.T, testVendorCNIDirPrefix, testNetworkConfigPath, vendorName string, plugName string) {

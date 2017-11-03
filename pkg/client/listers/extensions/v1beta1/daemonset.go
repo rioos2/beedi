@@ -6,9 +6,9 @@ package v1beta1
 
 import (
 	v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	"k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // DaemonSetLister helps list DaemonSets.

@@ -29,7 +29,7 @@ import (
 
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
-	"k8s.io/client-go/tools/remotecommand"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 )

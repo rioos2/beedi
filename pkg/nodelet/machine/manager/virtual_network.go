@@ -8,7 +8,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	"strconv"
 )
 

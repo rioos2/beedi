@@ -8,8 +8,8 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	"k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 type RoleBindingModifier interface {

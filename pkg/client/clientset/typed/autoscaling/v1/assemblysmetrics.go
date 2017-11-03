@@ -6,11 +6,11 @@ import (
 	// "fmt"
 	// scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-	// v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	// types "k8s.io/apimachinery/pkg/types"
-	// watch "k8s.io/apimachinery/pkg/watch"
+	// v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	// watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 type AssemblysmetricsGetter interface {

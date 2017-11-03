@@ -4,7 +4,7 @@ package fake
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	core "k8s.io/client-go/testing"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 func (c *FakeNamespaces) Finalize(namespace *v1.Namespace) (*v1.Namespace, error) {

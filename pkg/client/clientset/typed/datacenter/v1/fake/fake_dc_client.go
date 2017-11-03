@@ -5,7 +5,7 @@ package fake
 import (
 	v1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	testing "k8s.io/client-go/testing"
+	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 type FakeDatacenterV1 struct {

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	"net"
 	"os"
 	"syscall"
@@ -24,8 +24,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"k8s.io/apimachinery/pkg/api/resource"
-	"k8s.io/client-go/util/flowcontrol"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 const (

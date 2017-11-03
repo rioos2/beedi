@@ -15,7 +15,7 @@ package operationexecutor
 // 	"github.com/golang/glog"
 //
 // 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-// 	"k8s.io/apimachinery/pkg/types"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 // 	"gitlab.com/rioos/beedi/pkg/util/mount"
 // 	"gitlab.com/rioos/beedi/pkg/volume"
 // 	"gitlab.com/rioos/beedi/pkg/volume/util/nestedpendingoperations"

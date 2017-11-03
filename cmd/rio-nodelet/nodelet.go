@@ -20,7 +20,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/version"
 	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
-	"k8s.io/apiserver/pkg/util/flag"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 )
 
 var (

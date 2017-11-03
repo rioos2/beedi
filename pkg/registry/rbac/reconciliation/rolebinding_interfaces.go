@@ -7,9 +7,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
+	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 type RoleBindingAdapter struct {
