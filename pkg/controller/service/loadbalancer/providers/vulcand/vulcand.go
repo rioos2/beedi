@@ -83,10 +83,13 @@ func (v *vulcan) NewFrontend(rsc *rioos.Resource) (rioosinterface.Frontend, erro
 	if rt.host != nil && rt.host.val != "" {
 		s.Hostname = rt.host.val
 	}
+	fmt.Printf("00000000000000000000000000000000000000000000000000000000000000000000000000")
 	if val, ok := rsc.GetAnnotation(rioosinterface.PassHostHeaderKey); ok {
 		b, _ := strconv.ParseBool(val)
 		s.PassHostHeader = b
 	}
+	fmt.Printf("00000000000000000000000000000000000000000000000011")
+
 	if val, ok := rsc.GetAnnotation(rioosinterface.TrustForwardHeadersKey); ok {
 		b, _ := strconv.ParseBool(val)
 		s.TrustForwardHeader = b

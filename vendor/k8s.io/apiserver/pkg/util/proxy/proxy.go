@@ -16,6 +16,7 @@ limitations under the License.
 
 package proxy
 
+/*
 import (
 	"fmt"
 	"math/rand"
@@ -125,3 +126,4 @@ func ResolveCluster(services listersv1.ServiceLister, namespace, id string) (*ur
 		return nil, fmt.Errorf("unsupported service type %q", svc.Spec.Type)
 	}
 }
+*/
