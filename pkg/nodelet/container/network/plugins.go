@@ -29,11 +29,11 @@ import (
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
-	"k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	utilsets "k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/apimachinery/pkg/util/validation"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	utilsets "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 )
 
 const DefaultPluginName = "rioos.io/no-op"

@@ -21,10 +21,10 @@ import (
 	"strings"
 
 	"github.com/golang/glog"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apiserver/pkg/authentication/authenticator"
-	"k8s.io/apiserver/pkg/authentication/user"
-	"k8s.io/apiserver/pkg/authorization/authorizer"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/authenticator"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
 )
 
 // NodeletAuth implements AuthInterface

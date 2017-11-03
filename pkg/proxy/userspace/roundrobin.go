@@ -29,7 +29,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/proxy"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 var (

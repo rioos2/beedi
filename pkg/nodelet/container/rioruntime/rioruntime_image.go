@@ -22,8 +22,8 @@ import (
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util/parsers"
-	"k8s.io/api/core/v1"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 )
 
 // PullImage pulls an image from the network to local storage using the supplied

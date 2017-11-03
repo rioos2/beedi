@@ -3,8 +3,8 @@
 package v1alpha1
 
 import (
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
 // GroupName is the group name use in this package

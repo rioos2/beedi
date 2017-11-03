@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	rioapi "gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // PodOperation defines what changes will be made on a pod configuration.

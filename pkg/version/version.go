@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"runtime"
 
-	apimachineryversion "k8s.io/apimachinery/pkg/version"
+	apimachineryversion "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/version"
 )
 
 // Get returns the overall codebase version. It's for detecting

@@ -28,16 +28,16 @@ import (
 	"github.com/golang/glog"
 
 	certificatesclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
-	certhelper "k8s.io/api/certificates/v1beta1"
-	certificates "k8s.io/api/certificates/v1beta1"
-	"k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/fields"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/watch"
-	"k8s.io/client-go/tools/cache"
-	certutil "k8s.io/client-go/util/cert"
+	certhelper "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
+	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 )
 
 // RequestNodeCertificate will create a certificate signing request for a node

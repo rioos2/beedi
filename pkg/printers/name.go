@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"io"
 
-	"k8s.io/apimachinery/pkg/api/meta"
-	"k8s.io/apimachinery/pkg/runtime"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 )
 
 // NamePrinter is an implementation of ResourcePrinter which outputs "resource/name" pair of an object.

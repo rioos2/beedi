@@ -10,8 +10,8 @@ package assembly
 // 	"strings"
 //
 // 	"gitlab.com/rioos/beedi/pkg/api"
-// 	"k8s.io/apimachinery/pkg/util/sets"
-// 	"k8s.io/apimachinery/pkg/util/validation/field"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 // )
 //
 // func TestAssemblySecrets(t *testing.T) {

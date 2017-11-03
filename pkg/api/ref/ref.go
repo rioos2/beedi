@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/apimachinery/pkg/api/meta"
-	"k8s.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 )
 
 var (

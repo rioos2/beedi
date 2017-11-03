@@ -10,8 +10,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/beautify"
 	vers "gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
-	"k8s.io/apiserver/pkg/util/flag"
-	"k8s.io/apiserver/pkg/util/logs"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/logs"
 )
 
 var (

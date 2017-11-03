@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"io"
 
-	"k8s.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 
 	"github.com/ghodss/yaml"
 )

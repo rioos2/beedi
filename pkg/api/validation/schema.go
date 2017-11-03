@@ -14,9 +14,9 @@ import (
 	ejson "github.com/exponent-io/jsonpath"
 	"github.com/golang/glog"
 	apiutil "gitlab.com/rioos/beedi/pkg/api/util"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
-	"k8s.io/apimachinery/pkg/util/yaml"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/yaml"
 )
 
 type InvalidTypeError struct {

@@ -19,7 +19,7 @@ package proxy
 import (
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // ProxyProvider is the interface provided by proxier implementations.

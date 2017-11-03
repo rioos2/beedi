@@ -10,7 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
-	"k8s.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
 
 type IPAllocator struct {

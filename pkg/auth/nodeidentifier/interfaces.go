@@ -3,7 +3,7 @@
 package nodeidentifier
 
 import (
-	"k8s.io/apiserver/pkg/authentication/user"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 )
 
 // NodeIdentifier determines node information from a given user

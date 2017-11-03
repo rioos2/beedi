@@ -6,16 +6,16 @@ import (
 	"fmt"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	rbac "k8s.io/api/rbac/v1beta1"
-	"k8s.io/api/rbac/validation"
-	"k8s.io/apimachinery/pkg/fields"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/util/validation/field"
-	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
-	"k8s.io/apiserver/pkg/registry/rest"
-	apistorage "k8s.io/apiserver/pkg/storage"
-	"k8s.io/apiserver/pkg/storage/names"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/apis/rbac/validation"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
+	genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/rest"
+	apistorage "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/names"
 )
 
 // strategy implements behavior for RoleBindings

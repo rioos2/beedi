@@ -3,9 +3,9 @@
 package v1beta1
 
 import (
-	"k8s.io/api/extensions/v1beta1"
-	"k8s.io/apimachinery/pkg/api/meta"
-	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
 // The ScaleExpansion interface allows manually adding extra methods to the ScaleInterface.

@@ -34,8 +34,8 @@ import (
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	nodeletportforward "gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
-	remotecommandconsts "k8s.io/apimachinery/pkg/util/remotecommand"
-	"k8s.io/client-go/tools/remotecommand"
+	remotecommandconsts "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/remotecommand"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 )
 
 const (

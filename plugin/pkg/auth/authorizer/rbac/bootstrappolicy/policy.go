@@ -3,11 +3,11 @@
 package bootstrappolicy
 
 import (
-	rbac "k8s.io/api/rbac/v1beta1"
-	"k8s.io/apimachinery/pkg/api/meta"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apiserver/pkg/authentication/user"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 )
 
 var (

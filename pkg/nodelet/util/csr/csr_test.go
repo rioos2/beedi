@@ -21,12 +21,12 @@ import (
 	"fmt"
 	"testing"
 
-	certificates "k8s.io/api/certificates/v1beta1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	watch "k8s.io/apimachinery/pkg/watch"
+	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	certificatesclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
-	certutil "k8s.io/client-go/util/cert"
+	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 )
 
 func TestRequestNodeCertificateNoKeyData(t *testing.T) {

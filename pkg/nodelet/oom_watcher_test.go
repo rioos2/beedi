@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"k8s.io/api/core/v1"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	cadvisortest "gitlab.com/rioos/beedi/pkg/nodelet/container/cadvisor/testing"
 )
 

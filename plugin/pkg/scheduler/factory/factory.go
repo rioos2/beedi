@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	//"k8s.io/apimachinery/pkg/fields"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -27,12 +27,12 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/core"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/apimachinery/pkg/util/sets"
-	"k8s.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 const (

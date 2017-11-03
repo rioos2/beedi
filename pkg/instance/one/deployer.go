@@ -10,8 +10,8 @@ import (
 
 	"github.com/golang/glog"
 	"github.com/megamsys/opennebula-go/compute"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	// "gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/instance"
 	insutil "gitlab.com/rioos/beedi/pkg/instance/util"

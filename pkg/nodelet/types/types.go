@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // TODO: Reconcile custom types in nodelet/types and this subpackage

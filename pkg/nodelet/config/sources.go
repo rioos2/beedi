@@ -20,7 +20,7 @@ package config
 import (
 	"sync"
 
-	"k8s.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 // SourcesReadyFn is function that returns true if the specified sources have been seen.

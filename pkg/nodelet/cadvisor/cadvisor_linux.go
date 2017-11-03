@@ -24,7 +24,7 @@ import (
 	"github.com/google/cadvisor/metrics"
 	"github.com/google/cadvisor/utils/sysfs"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"k8s.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
 
 type cadvisorClient struct {

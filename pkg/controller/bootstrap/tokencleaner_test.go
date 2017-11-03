@@ -10,9 +10,9 @@ import (
 	"github.com/davecgh/go-spew/spew"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	"k8s.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	core "k8s.io/client-go/testing"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 func init() {

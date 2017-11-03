@@ -18,8 +18,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume/util/nestedpendingoperations"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // OperationExecutor defines a set of operations for attaching, detaching,

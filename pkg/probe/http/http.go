@@ -26,7 +26,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/probe"
 	"gitlab.com/rioos/beedi/pkg/version"
-	utilnet "k8s.io/apimachinery/pkg/util/net"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 
 	"github.com/golang/glog"
 )

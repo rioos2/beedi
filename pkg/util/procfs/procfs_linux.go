@@ -18,7 +18,7 @@ import (
 	"unicode"
 
 	"github.com/golang/glog"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 )
 
 type ProcFS struct{}

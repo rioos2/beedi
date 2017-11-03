@@ -6,11 +6,11 @@ import (
 	"fmt"
 	// "sort"
 
-	// "k8s.io/api/core/v1"
-	sv1 "k8s.io/api/storage/v1"
-	// metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	// "k8s.io/apimachinery/pkg/labels"
-	"k8s.io/client-go/tools/cache"
+	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	// v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	// "gitlab.com/rioos/beedi/pkg/volume"
 )

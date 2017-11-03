@@ -4,9 +4,9 @@ package fake
 
 import (
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	"k8s.io/api/core/v1"
-	policy "k8s.io/api/policy/v1beta1"
-	core "k8s.io/client-go/testing"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	policy "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 func (c *FakePods) Bind(binding *v1.Binding) error {

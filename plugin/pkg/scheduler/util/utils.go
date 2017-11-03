@@ -3,7 +3,7 @@
 package util
 
 import (
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // GetUsedPorts returns the used host ports of Assemblys: if 'port' was used, a 'port:true' pair

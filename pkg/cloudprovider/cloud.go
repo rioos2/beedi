@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/controller"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // Interface is an abstract, pluggable interface for cloud providers.

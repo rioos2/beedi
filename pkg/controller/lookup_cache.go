@@ -6,7 +6,7 @@ import (
 	"github.com/golang/groupcache/lru"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"hash/fnv"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"sync"
 )
 

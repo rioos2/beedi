@@ -5,7 +5,7 @@ package nodeidentifier
 import (
 	"testing"
 
-	"k8s.io/apiserver/pkg/authentication/user"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 )
 
 func TestDefaultNodeIdentifier_NodeIdentity(t *testing.T) {

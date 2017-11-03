@@ -16,9 +16,9 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/api"
 	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	listercorev1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apiserver/pkg/authentication/user"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 )
 
 // TODO: A few methods in this package is copied from other sources. Either

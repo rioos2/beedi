@@ -27,8 +27,8 @@ import (
 	cadvisortest "gitlab.com/rioos/beedi/pkg/nodelet/cadvisor/testing"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
-	"k8s.io/apimachinery/pkg/util/clock"
-	"k8s.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 var zero time.Time

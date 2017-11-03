@@ -7,9 +7,9 @@ package core
 // 	"reflect"
 // 	"testing"
 //
-// 	"k8s.io/api/core/v1"
-// 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-// 	"k8s.io/apimachinery/pkg/util/sets"
+// 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+// 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 // 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 // )

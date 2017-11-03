@@ -4,7 +4,7 @@ package fake
 
 import (
 	// "testing"
-	v2 "k8s.io/api/autoscaling/v1"
+	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 )
 
 type FakeAssemblysmetric struct {

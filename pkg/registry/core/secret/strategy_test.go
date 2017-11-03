@@ -9,9 +9,9 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	apitesting "gitlab.com/rioos/beedi/pkg/api/testing"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
 )
 
 func TestExportSecret(t *testing.T) {

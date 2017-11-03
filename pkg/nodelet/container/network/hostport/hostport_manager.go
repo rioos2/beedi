@@ -29,7 +29,7 @@ import (
 	utildbus "gitlab.com/rioos/beedi/pkg/util/dbus"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
-	utilerrors "k8s.io/apimachinery/pkg/util/errors"
+	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 )
 
 // HostPortManager is an interface for adding and removing hostport for a given pod sandbox.

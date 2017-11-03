@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"reflect"
 
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apiserver/pkg/authentication/authenticator"
-	"k8s.io/apiserver/pkg/authentication/authenticatorfactory"
-	"k8s.io/apiserver/pkg/authorization/authorizer"
-	"k8s.io/apiserver/pkg/authorization/authorizerfactory"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/authenticator"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/authenticatorfactory"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizerfactory"
 
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"

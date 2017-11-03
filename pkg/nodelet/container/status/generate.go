@@ -21,7 +21,7 @@ import (
 	"strings"
 
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	"k8s.io/api/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 const (

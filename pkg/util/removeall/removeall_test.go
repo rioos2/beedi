@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/util/mount"
-	utiltesting "k8s.io/client-go/util/testing"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
 
 type fakeMounter struct{}

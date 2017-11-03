@@ -10,10 +10,10 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
-	"k8s.io/apimachinery/pkg/runtime"
-	genericapirequest "k8s.io/apiserver/pkg/endpoints/request"
-	genericrest "k8s.io/apiserver/pkg/registry/generic/rest"
-	"k8s.io/apiserver/pkg/registry/rest"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
+	genericrest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/generic/rest"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/rest"
 )
 
 // ProxyREST implements the proxy subresource for a Service

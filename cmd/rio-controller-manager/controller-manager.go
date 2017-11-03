@@ -20,9 +20,9 @@ import (
 	vers "gitlab.com/rioos/beedi/pkg/version"
 	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
-	"k8s.io/apiserver/pkg/server/healthz"
-	"k8s.io/apiserver/pkg/util/flag"
-	"k8s.io/apiserver/pkg/util/logs"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/logs"
 )
 
 var (

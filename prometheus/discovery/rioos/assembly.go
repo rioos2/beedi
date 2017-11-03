@@ -27,8 +27,8 @@ import (
 	"time"
 	"reflect"
 	//	"rioos/client-go/pkg/api"
-	apiv1 "k8s.io/api/core/v1"
-	"k8s.io/client-go/tools/cache"
+	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
 // Assembly discovers new assembly targets.
