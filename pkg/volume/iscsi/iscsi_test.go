@@ -2,7 +2,7 @@
 
 package iscsi
 
-/*
+
 import (
 	"fmt"
 	"os"
@@ -283,4 +283,3 @@ func TestPortalMounter(t *testing.T) {
 		t.Errorf("wrong portal: %s", portal)
 	}
 }
-*/

@@ -2,13 +2,14 @@
 
 package local
 
-/*
+
 import (
 	"os"
 	"path"
 	"testing"
 
 	"k8s.io/api/core/v1"
+  // sv1 "k8s.io/api/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	utiltesting "k8s.io/client-go/util/testing"
@@ -155,11 +156,14 @@ func TestMountUnmount(t *testing.T) {
 	if mounter == nil {
 		t.Fatalf("Got a nil Mounter")
 	}
+// /tmp/localVolumeTest106678504/pods/poduid/volumes/riocorp.io~local/pvA
+//                              pods/poduid/volumes/riocorp.io~local-volume/pvA
 
 	volPath := path.Join(tmpDir, testMountPath)
 	path := mounter.GetPath()
+  // fmt.Println()
 	if path != volPath {
-		t.Errorf("Got unexpected path: %s", path)
+		t.Errorf("Expected %s - Got unexpected path: %s",volPath,  path)
 	}
 
 	if err := mounter.SetUp(nil); err != nil {
@@ -290,4 +294,3 @@ func TestUnsupportedPlugins(t *testing.T) {
 		t.Errorf("Provisionable plugin found, expected none")
 	}
 }
-*/

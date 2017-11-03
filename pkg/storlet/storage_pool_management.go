@@ -449,7 +449,6 @@ func (scs *StorletPoolManager) listen(listenChannel <-chan StorageUpdate) {
 				scs.Merge(sc.Id, sc.Type)
 			}
 		}
-
 	}
 }
 

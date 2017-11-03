@@ -9,6 +9,7 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+	"reflect"
 	// "k8s.io/api/core/v1"
 	sv1 "k8s.io/api/storage/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -483,16 +484,16 @@ func (scs *StorletConnectorServer) syncStorageStatus() {
 	}
 	tempScs := scs.apiStorageConnectors
 	for _, storage := range tempScs {
-		if err := scs.updateStorageStatus(storage.Id); err != nil {
+		if err := scs.updateStorageStatus(storage.Type); err != nil {
 			glog.Errorf("Unable to update node status: %v", err)
 		}
 	}
 }
 
 // updateStorageStatus updates node status to master with retries.
-func (scs *StorletConnectorServer) updateStorageStatus(id string) error {
+func (scs *StorletConnectorServer) updateStorageStatus(stype sv1.StorageType) error {
 	for i := 0; i < statusUpdateRetries; i++ {
-		if err := scs.tryupdateStorageStatus(id, i); err != nil {
+		if err := scs.tryupdateStorageStatus(stype, i); err != nil {
 			glog.Errorf("Error updating storage connector status, will retry: %v", err)
 		} else {
 			return nil
@@ -503,44 +504,49 @@ func (scs *StorletConnectorServer) updateStorageStatus(id string) error {
 
 // tryupdateStorageStatus tries to update node status to master. If ReconcileCBR0
 // is set, this function will also confirm that cbr0 is configured correctly.
-func (scs *StorletConnectorServer) tryupdateStorageStatus(id string, tryNumber int) error {
+func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType, tryNumber int) error {
 	// In large clusters, GET and PUT operations on Node objects coming
 	// from here are the majority of load on apiserver and etcd.
 	// To reduce the load on etcd, we are serving GET operations from
 	// apiserver cache (the data might be slightly delayed but it doesn't
 	// seem to cause more conflict - the delays are pretty small).
 	// If it result in a conflict, all retries are served directly from etcd.
-	opts := metav1.GetOptions{}
+
 	if tryNumber == 0 {
 		// util.FromApiserverCache(&opts)
 	}
-	storage, err := scs.aranClient.StorageV1().Storages().Get(id, opts)
-	if err != nil {
-		return fmt.Errorf("error getting storage %q: %v", id, err)
-	}
-  // only need to clone when we get from informer cache
-	// clonedStorage, err := conversion.NewCloner().DeepCopy(storage)
+	// opts := metav1.GetOptions{}
+	// we don't need to get it from storage
+	// storage, err := scs.aranClient.StorageV1().Storages().Get(id, opts)
 	// if err != nil {
-	// 	return fmt.Errorf("error clone storage %q: %v", storage.Name, err)
+	// 	return fmt.Errorf("error getting storage %q: %v", id, err)
 	// }
-	//
-	// originalStorage, ok := clonedStorage.(*sv1.Storage)
-	// if !ok || originalStorage == nil {
-	// 	return fmt.Errorf("failed to cast %q node object %#v to v1.Node", scs.hostIP, clonedStorage)
-	// }
+  storage := scs.getStorage(stype)
+  if storage == nil {
+		err := fmt.Sprintf("no such %v storage connector register in cache",stype)
+		glog.V(4).Infof(err)
+    return fmt.Errorf("%v",err)
+	}
+
+	clonedStorage, err := conversion.NewCloner().DeepCopy(storage)
+	if err != nil {
+		return fmt.Errorf("error clone stroage %q: %v", storage.Name, err)
+	}
+
+	originalStorage, ok := clonedStorage.(*sv1.Storage)
+	if !ok || originalStorage == nil {
+		return fmt.Errorf("failed to cast %q stroage object %#v to sv1.Storage", storage.Name, clonedStorage)
+	}
 
 	scs.setStorageStatus(storage)
 
+	if reflect.DeepEqual(storage, originalStorage) {
+		glog.V(4).Infof("no changes in health, so no need to update api/local cache")
+		return nil
+	}
+  // update current local cache
   scs.setStorage(storage)
-	// // Patch the current status on the API server
-	// updatedNode, err := nodeutil.PatchNodeStatus(scs.aranClient, types.NodeName(scs.hostIP), originalSpool, storage)
-	// if err != nil {
-	// 	return err
-	// }
-	// // If update finishes successfully, mark the volumeInUse as reportedInUse to indicate
-	// // those volumes are already updated in the node's status
-	// scs.volumeManager.MarkVolumesAsReportedInUse(updatedNode.Status.VolumesInUse)
-	return nil
+	return scs.updateAPIStorageStatus(storage)
 }
 
 // // recordNodeStatusEvent records an event of the given type with the given
@@ -605,20 +611,12 @@ func (scs *StorletConnectorServer) setStorageStatusInfo(storage *sv1.Storage) {
 
 func (scs *StorletConnectorServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
 	sout, _ := diskInfo()
-	glog.V(4).Infof("*************setStorage StatusMachineInfo***************  %s", sout)
 	disks := parselsblk(strings.Split(sout, "\n"))
-	glog.V(4).Infof("*************setStorage StatusMachineInfo*********lines******  %v", disks)
-	// disks := make([]sv1.Disk, 0)
-	// disk := sv1.Disk{
-	//   Disk: "/dev/sdb",
-	//   Type: "part",
-	//   Point: "",
-	//   Size: "459Gi",
-	// }
-	// disks = append(disks, disk)
-	storage.StorageInfo.Disks = disks
-	// stypes := getStorageTypes()
-	// spc.storageType = stypes[0]
+	if storage.StorageInfo == nil {
+		storage.StorageInfo = &sv1.StorageSettings{Disks: disks}
+	} else {
+		storage.StorageInfo.Disks = disks
+	}
 }
 
 func diskInfo() (string, error) {
@@ -700,7 +698,7 @@ func (scs *StorletConnectorServer) defaultStorageStatusFuncs() []func(*sv1.Stora
 		withoutError(scs.setStorageStatusInfo),
 		// withoutError(scs.setNodeMemoryPressureCondition),
 		// withoutError(scs.setStorageType),
-		withoutError(scs.setStorageReadyCondition),
+		withoutError(scs.setStorageReadyCondition),  //
 		// withoutError(scs.setNodeVolumesInUseStatus),
 
 	}
@@ -793,4 +791,9 @@ func (scs *StorletConnectorServer) listen(listenChannel <-chan StorageUpdate) {
 //
 func (scs *StorletConnectorServer) Merge(storage *sv1.Storage) {
 	scs.setStorage(storage)
+}
+
+func (ac *StorletConnectorServer) updateAPIStorageStatus(stg *sv1.Storage) error {
+	_, err := ac.aranClient.StorageV1().Storages().UpdateStatus(stg)
+	return err
 }
