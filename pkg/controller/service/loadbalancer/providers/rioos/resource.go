@@ -151,6 +151,25 @@ func NewRioResource(ip string) *Resource {
 		}
 }
 
+func NewRioResourceWithServers(ip string, serverlist ServerList) *Resource {
+ rt := NewRioRoute(ip)
+	return &Resource{
+		 id: 		string(uuid.NewUUID()),
+			Route: rt,
+			servers: serverlist,
+		}
+}
+
+func NewRioServer(scheme string, ip string, port int) *Server {
+	return &Server{
+		id: string(uuid.NewUUID()),
+		scheme: scheme,
+		ip: ip,
+		port: port,
+		websocket: false,
+		}
+}
+
 /*func resourcesFromService(store *Cache, client SuperClient, svc *api.Service) ResourceList {
 	var (
 		list ResourceList = make([]*Resource, 0, 1)

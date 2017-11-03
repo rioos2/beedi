@@ -3674,6 +3674,10 @@ const (
 	ServiceProviderVulcand ServiceProviderType = "vulcand"
 )
 
+const (
+	LoadBalancerBackendId string = "loadbalancerBackendId"
+)
+
 // Service External Traffic Policy Type string
 type ServiceExternalTrafficPolicyType string
 
@@ -3728,8 +3732,8 @@ const (
 	ServiceBackEndInitializing  ServiceConditionType = "ServiceBackEndInitializing"
 	ServiceFrontEndReady        ServiceConditionType = "ServiceFrontendReady"
 	ServiceNeedToUpdateBackend  ServiceConditionType = "ServiceNeedToUpdateBackend"
-	ServiceFrontEndCreated      ServiceConditionType = "ServiceOkay"
-	ServiceBackEndCreated       ServiceConditionType = "ServiceOkay"
+	ServiceFrontEndCreated      ServiceConditionType = "ServiceFrontEndCreated"
+	ServiceBackEndCreated       ServiceConditionType = "ServiceBackEndCreated"
 )
 
 // LoadBalancerStatus represents the status of a load-balancer.

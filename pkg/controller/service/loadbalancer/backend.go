@@ -1,11 +1,14 @@
 package loadbalancer
 
 import (
-	// "github.com/golang/glog"
+"strconv"
+
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
 )
 
 type backend struct {
@@ -28,34 +31,38 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 	}
 }
 
-func (b *backend) ExecClaim() (ClaimResult, error) {
+func (b *backend) ExecClaim() (*ClaimResult, error) {
 	for _, condition := range b.ch.service.Status.Conditions {
 		switch {
 		case condition.ConditionType == clientv1.ServiceNeedToUpdateBackend:
-			id := b.ch.service.Spec.Selector[LoadBalancerBackendId]
+			id := b.ch.service.Spec.Selector[clientv1.LoadBalancerBackendId]
 
-			for asm_id, subset := range a.subsets {
+			serverList := rioos.ServerList{}
+			for _, subset := range b.subsets {
 				for port, addresses := range subset.Flatten() {
 					for _, address := range addresses {
-						server := Server{
-							Id:     id,
-							port:   port.Port,
-							Scheme: port.Protocol,
-							IP:     address.IP,
-						}
-
-						if err := a.ch.lb.NewServer(); err != nil {
-							return nil, err
-						}
-
-						if err := a.ch.lb.UpsertServer(server); err != nil {
-							return nil, err
-						}
+						iport, _ := strconv.Atoi(port.Protocol)
+						server := rioServer(port.Protocol, address.IP, iport)
+      serverList = append(serverList,server)
 					}
-
 				}
 			}
-			return ClaimResult{}, nil
+			resource := ConvertServerListToResource(b.ch.service.Spec.LoadBalancerIP, serverList)
+			lbserverlist, err := b.ch.lb.NewServers(resource)
+			if err != nil {
+				return nil, err
+			}
+   backend, err := b.ch.lb.GetBackend(id)
+			if err != nil {
+				return nil, err
+			}
+			for _, srv := range lbserverlist {
+				glog.Infof("Upserting %v", srv)
+				if err := b.ch.lb.UpsertServer(backend, srv); err != nil {
+					return nil, err
+				}
+			}
+			return &ClaimResult{result: "okay"}, nil
 		default:
 			glog.Infof("Skip frontend attach claim")
 			return nil, nil
@@ -66,5 +73,5 @@ func (b *backend) ExecClaim() (ClaimResult, error) {
 
 //send the next status
 func (b *backend) PostExecClaim() clientv1.ServiceConditionType {
-	return clientv1.ServiceFrontEndCreated
+	return clientv1.ServiceBackEndCreated
 }
