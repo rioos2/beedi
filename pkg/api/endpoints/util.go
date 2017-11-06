@@ -5,8 +5,6 @@ Copyright 2017 The RioOS Authors.
 package endpoints
 
 import (
-	// "bytes"
-	// "sort"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 )

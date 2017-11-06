@@ -3718,10 +3718,8 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
-	ServiceInitialized          ServicePhase = "initialized"
-	ServiceDnsCreated           ServicePhase = "dnscreated"
-	ServiceDnsUpdated           ServicePhase = "dnsupdated"
-	ServiceDnsRemoved           ServicePhase = "dnsremoved"
+	ServiceInitialized  ServicePhase = "initialized"
+	ServiceDnsCreated   ServicePhase = "dnscreated"
 )
 
 type ServiceConditionType string
@@ -3734,6 +3732,11 @@ const (
 	ServiceNeedToUpdateBackend  ServiceConditionType = "ServiceNeedToUpdateBackend"
 	ServiceFrontEndCreated      ServiceConditionType = "ServiceFrontEndCreated"
 	ServiceBackEndCreated       ServiceConditionType = "ServiceBackEndCreated"
+	ServiceDnsInitializing      ServiceConditionType = "ServiceInitializing"
+	ServiceDnsInitialized       ServiceConditionType = "ServiceInitialized"
+	DnsCreated                  ServiceConditionType = "dnscreated"
+	DnsUpdated                  ServiceConditionType = "ServiceDnsUpdated"
+	Removed                     ServiceConditionType = "ServiceDnsRemoved"
 )
 
 // LoadBalancerStatus represents the status of a load-balancer.
@@ -4054,7 +4057,7 @@ type NodeStatus struct {
 	// +optional
 	NodeInfo NodeSystemInfo `json:"node_info"`
 
-  StorageHandshakeStatus string `json:"storage_handshake_ready"`
+	StorageHandshakeStatus string `json:"storage_handshake_ready"`
 	// List of container images on this node
 	// +optional
 	Images []ContainerImage `json:"images,omitempty" protobuf:"bytes,8,rep,name=images"`

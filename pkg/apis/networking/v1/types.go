@@ -29,9 +29,9 @@ type Network struct {
 
 	SubnetIP string `json:"subnet_ip"`
 
- 	Netmask  string `json:"netmask"`
+	Netmask string `json:"netmask"`
 
-	Gateway  string `json:"gateway"`
+	Gateway string `json:"gateway"`
 
 	BridgeHostsMap map[string]string `json:"bridge_hosts"`
 
@@ -39,12 +39,11 @@ type Network struct {
 }
 
 type NetworkStatus struct {
-	Phase string `json:"phase"`
-	Message string `json:"message"`
-	Reason  string `json:"reason"`
+	Phase      string             `json:"phase"`
+	Message    string             `json:"message"`
+	Reason     string             `json:"reason"`
 	Conditions []NetworkCondition `json:"conditions"`
 }
-
 
 var (
 	NetworkPublicIPv4 string = "public_ipv4"
@@ -53,22 +52,24 @@ var (
 
 	NetworkPrivateIPv4 string = "private_ipv4"
 
- 	NetworkPrivateIPv6 string = "private_ipv6"
+	NetworkPrivateIPv6 string = "private_ipv6"
 
 	NetworkAllTypes = []string{NetworkPublicIPv4, NetworkPublicIPv6, NetworkPrivateIPv4, NetworkPrivateIPv6}
 
 	NetworkPrivateTypes = []string{NetworkPrivateIPv4, NetworkPrivateIPv6}
 
 	NetworkPublicTypes = []string{NetworkPublicIPv4, NetworkPublicIPv6}
-
 )
-
-
 
 type NetworkConditionType string
 
 // These are valid conditions of pod.
 const (
+	DefaultTimeToLease = 86400
+	IP4Version         = "v4"
+	IP4type            = "A"
+	IP6type            = "AAAA"
+
 	// NetworkScheduled represents status of the scheduling process for this pod.
 	NetworkScheduled NetworkConditionType = "NetworkScheduled"
 	// PodReady means the pod is able to service requests and should be added to the
@@ -111,7 +112,6 @@ const (
 	ConditionFalse   ConditionStatus = "False"
 	ConditionUnknown ConditionStatus = "Unknown"
 )
-
 
 // NetworkList is a collection of datacenter classes.
 type NetworkList struct {
