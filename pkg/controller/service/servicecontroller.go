@@ -74,7 +74,7 @@ type serviceCache struct {
 
 type ServiceController struct {
 	externalName        string
-	dnsendpoint					string
+	dnsendpoint         string
 	loadbalancer        string
 	knownHosts          []*v1.Node
 	servicesToUpdate    []*v1.Service
