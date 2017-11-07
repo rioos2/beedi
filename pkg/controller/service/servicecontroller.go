@@ -212,9 +212,11 @@ func (s *ServiceController) syncService(key string) error {
 		}
 	case clientv1.ServiceTypeExternalName:
 		glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
-		if err := dns.NewClaimAttacher(s.aranClient, s.externalName, s.dnsendpoint, service).Attach(); err != nil {
+		claimattacher, err := dns.NewClaimAttacher(s.aranClient, s.externalName, s.dnsendpoint, service)
+		if err != nil {
 			return err
 		}
+		return claimattacher.Attach()
 	default:
 		glog.Infof("Service type is empty")
 		return nil
