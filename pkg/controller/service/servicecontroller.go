@@ -20,7 +20,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer"
-	lbproviders "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
