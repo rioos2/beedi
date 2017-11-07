@@ -175,7 +175,9 @@ type AssemblyFactory struct {
 
 	ComponentCollection *ComponentCollection `json:"component_collection,omitempty"`
 
-	Plan *Plan `json:"plan,omitempty"`
+	Plan *Plan `json:"plan_data,omitempty"`
+
+	PlanUri string `json:"plan"`
 
 	Status *AssemblyFactoryStatus `json:"status,omitempty"`
 
@@ -227,8 +229,11 @@ const (
 	HDD_HOURLY_COST string = "hdd_cost_hour"
 )
 
+
 type Plan struct {
 	Name        string        `json:"name"`
+	GroupName   string        `json:"group_name,omitempty"`
+	Url         string        `json:"url,omitempty"`
 	Description string        `json:"description"`
 	Tags        []string      `json:"tags"`
 	Origin      string        `json:"origin"`
