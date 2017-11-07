@@ -4,6 +4,7 @@ package loadbalancer
 
 import (
 	"strconv"
+	"fmt"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
@@ -34,6 +35,7 @@ func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
 }
 
 func (b *backend) ExecClaim() (*ClaimResult, error) {
+
 	for _, condition := range b.ch.service.Status.Conditions {
 		switch {
 		case condition.ConditionType == clientv1.ServiceNeedToUpdateBackend:
@@ -43,11 +45,14 @@ func (b *backend) ExecClaim() (*ClaimResult, error) {
 			for _, subset := range b.subsets {
 				for port, addresses := range subset.Flatten() {
 					for _, address := range addresses {
-						iport, _ := strconv.Atoi(port.Protocol)
+						iport, _ := strconv.Atoi(port.Port)
 						server := rioServer(port.Protocol, address.IP, iport)
 						serverList = append(serverList, server)
 					}
 				}
+			}
+			if len(serverList) == 0 {
+				return nil, fmt.Errorf("Server list is empty")
 			}
 			resource := ConvertServerListToResource(b.ch.service.Spec.LoadBalancerIP, serverList)
 			lbserverlist, err := b.ch.lb.NewServers(resource)
