@@ -1,12 +1,14 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
 package dns
 
 import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
-	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 )
 
 const (

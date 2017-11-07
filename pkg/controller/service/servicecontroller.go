@@ -6,37 +6,27 @@ package service
 
 import (
 	"fmt"
-	// "sort"
 	"sync"
 	"time"
 
-	// "reflect"
-
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	// v1core "gitlab.com/rioos/beedi/rio.io/client-go/rioos/typed/core/v1"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	// "gitlab.com/rioos/beedi/rio.io/rioos/cmd/kubeadm/app/constants"
-	"gitlab.com/rioos/beedi/pkg/api"
-	// v1helper "gitlab.com/rioos/beedi/rio.io/rioos/pkg/api/v1/helper"
-	// "rioos/pkg/client/clientset"
-	// coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/informers_generated/externalversions/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer"
-	// dnproviders "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	lbproviders "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
 )
 
 const (
@@ -76,11 +66,9 @@ type ServiceController struct {
 	externalName        string
 	dnsendpoint         string
 	loadbalancer        string
-	knownHosts          []*v1.Node
 	servicesToUpdate    []*v1.Service
 	aranClient          clientset.Interface
 	clusterName         string
-	balancer            lbproviders.LoadBalancer
 	cache               *serviceCache
 	serviceLister       corelisters.ServiceLister
 	serviceListerSynced cache.InformerSynced
@@ -90,8 +78,8 @@ type ServiceController struct {
 	workingQueue workqueue.DelayingInterface
 }
 
-// New returns a new service controller to keep loadbalancer provider service resources
-// (like load balancers) in sync with the registry.
+// New returns a new service controller to keep loadbalancer provider, dns provider service resources
+// (like load balancers, dns record) in sync with the registry.
 func New(
 	loadbalancer string,
 	externalName string,
@@ -150,18 +138,13 @@ func (s *ServiceController) needsUpdate(oldService *v1.Service, newService *v1.S
 }
 
 // obj could be an *v1.Service, or a DeletionFinalStateUnknown marker item.
+// obj is casted to the *v1.Service and we get the id from it.
+// the id is posted in workding queue.
 func (s *ServiceController) enqueueService(obj interface{}) {
-	/*key, err := controller.KeyFunc(obj)
-	if err != nil {
-		glog.Errorf("Couldn't get key for object %#v: %v", obj, err)
-		return
-	}
-	s.workingQueue.Add(key)*/
-
 	if ser, ok := obj.(*clientv1.Service); ok {
 		s.workingQueue.Add(ser.Id)
 	} else {
-		glog.Errorf("couldn't get key for object %#v", obj)
+		glog.Errorf("couldn't get the object %#v", obj)
 		return
 	}
 }
@@ -179,8 +162,6 @@ func (s *ServiceController) Run(stopCh <-chan struct{}, workers int) {
 	for i := 0; i < workers; i++ {
 		go wait.Until(s.worker, time.Second, stopCh)
 	}
-	//rathish, whys is this commented ?
-	//go wait.Until(s.nodeSyncLoop, nodeSyncPeriod, stopCh)
 
 	<-stopCh
 }
@@ -205,15 +186,11 @@ func (s *ServiceController) worker() {
 
 func (s *ServiceController) init() error {
 	if s.loadbalancer == "" {
-		return fmt.Errorf("WARNING: no loadbalancer provider provided, services of type LoadBalancer will fail.")
+		return fmt.Errorf("WARNING: no loadbalancer provider given, services of type LoadBalancer will fail.")
 	} else if s.externalName == "" {
 		return fmt.Errorf("WARNING: no ExternalName provider given, services of type ExternalName will fail.")
 	}
 	return nil
-}
-
-func (s *ServiceController) nodeSyncLoop() {
-	//rathish, why is this empty
 }
 
 func (s *ServiceController) syncService(key string) error {
