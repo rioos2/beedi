@@ -10,6 +10,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/core"
@@ -259,6 +260,11 @@ func (sched *Scheduler) scheduleAssembly() {
 		glog.V(1).Infof("Failed to update assembly stauts update : %v/%v", assembly.Name, assembly.Status.Phase)
 	}
 
+	if err := sched.createJob(sched.newAssemblyJob(assembly)); err != nil {
+		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
+		return
+	}
+
 	if err := sched.config.SchedulerCache.FinishAssemblyBinding(assembly); err != nil {
 		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
 	}
@@ -323,10 +329,53 @@ func (sched *Scheduler) scheduleService() {
 		glog.V(1).Infof("Failed to update service stauts update : %v/%v", service.Name, service.Status.Phase)
 	}
 
+	if err := sched.createJob(sched.newServiceJob(service)); err != nil {
+		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
+		return
+	}
+
 	if err := sched.config.SchedulerCache.FinishServiceBinding(service); err != nil {
 		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
 	}
 	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
 	sched.config.Recorder.Eventf(service, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", service.Name, suggestedHost)
 	return
+}
+
+func (sched *Scheduler) createJob(job *jobv1.Job) error {
+	_, err := sched.config.ApiClient.JobV1().Jobs().Create(job)
+	if err != nil {
+		glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
+	}
+  return err
+}
+
+func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
+  return &jobv1.Job{
+		Spec: &jobv1.Spec{
+			GroupType: jobv1.AssemblyJob,
+			Action: jobv1.ActionDeploy,
+			NodeID: assembly.NodeName,
+			TargetRef: assembly.Id,
+		},
+		Status: &jobv1.JobStatus{
+			Phase: jobv1.JobInitializing,
+			Message: "new job process initialzing",
+		},
+	}
+}
+
+func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
+  return &jobv1.Job{
+		Spec: &jobv1.Spec{
+			GroupType: jobv1.ServiceJob,
+			Action: jobv1.ActionDeploy,
+			NodeID: service.Spec.Selector[v1.NodeID],
+			TargetRef: service.Id,
+		},
+		Status: &jobv1.JobStatus{
+			Phase: jobv1.JobInitializing,
+			Message: "new job process initialzing",
+		},
+	}
 }
