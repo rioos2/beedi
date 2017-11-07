@@ -133,6 +133,7 @@ func convertToAssembly(o interface{}) (*apiv1.Assembly, error) {
 const (
 	assemblyIdLabel                    = metaLabelPrefix + "assembly_id"
 	assemblyGroupLabel                 = metaLabelPrefix + "group"
+	assemblyOsNameLabel                = metaLabelPrefix + "os_name"
 	assemblyFactoryIdLabel             = metaLabelPrefix + "assemblyfactory_id"
 	assemblyIPLabel                    = metaLabelPrefix + "assembly_ip"
 	assemblyContainerNameLabel         = metaLabelPrefix + "assembly_container_name"
@@ -153,13 +154,14 @@ func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 	//}
 
 	ls := model.LabelSet{
-		assemblyIdLabel:        lv(assembly.ObjectMeta.Name),
-		assemblyIPLabel:        lv(getAvailableIp(assembly.Endpoints, port)),
-		assemblyFactoryIdLabel: lv(assembly.ParentId),
-		//assemblyGroupLabel: lv(assembly.ObjectMeta.Name),
-		assemblyReadyLabel:    assemblyReady(assembly),
-		assemblyNodeNameLabel: lv(assembly.NodeName),
-		//	assemblyHostIPLabel:   lv(assembly.Status.HostIP),
+		assemblyIdLabel:        	lv(assembly.ObjectMeta.Name),
+		assemblyIPLabel:        	lv(getAvailableIp(assembly.Endpoints, port)),
+		assemblyFactoryIdLabel: 	lv(assembly.ParentId),
+		assemblyOsNameLabel:    	lv(parserGroupName(assembly.Spec.Plan.GroupName)),
+		//assemblyGroupLabel: 		lv(assembly.ObjectMeta.Name),
+		assemblyReadyLabel:    		assemblyReady(assembly),
+		assemblyNodeNameLabel: 		lv(assembly.NodeName),
+		//	assemblyHostIPLabel:    lv(assembly.Status.HostIP),
 	}
 
 	for k, v := range assembly.Labels {
@@ -204,6 +206,10 @@ func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
 
 func assemblySource(assembly *apiv1.Assembly) string {
 	return "assembly/" + assembly.ObjectMeta.Namespace + "/" + assembly.Name
+}
+
+func parserGroupName(name string) string {	
+	return strings.Split(name, "_")[2]
 }
 
 func assemblyReady(assembly *apiv1.Assembly) model.LabelValue {

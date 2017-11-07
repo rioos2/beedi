@@ -13,7 +13,7 @@ import (
 	"net"
 	"net/http"
 	_ "net/http/pprof"
-	"net/url"
+	//"net/url"
 	"os"
 	"path"
 	"strconv"
@@ -59,13 +59,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
+	//"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
-	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
+	//dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
+	//"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
@@ -277,22 +277,22 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 // Otherwise, the caller is assumed to have set up the NodeletDeps object and a default one will
 // not be generated.
 func Run(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
-	ctx, err := newStorageContext(s)
+	/*ctx, err := newStorageContext(s)
 	if err != nil {
 		return fmt.Errorf("failed to initialize storage context : %v", err)
-	}
+	}*/
 
-	var stop <-chan struct{} = nil
+	//var stop <-chan struct{} = nil
 
 	if err := runNodelet(s, nodeDeps); err != nil {
 		return fmt.Errorf("failed to run Nodelet: %v", err)
 	}
-	if err := ctx.runStorageConnector(stop); err != nil {
+	/*if err := ctx.runStorageConnector(stop); err != nil {
 		glog.V(4).Infof("failed to start datacenter node storage manager %v", err)
 		return err
-	}
+	}*/
 
-	ctx.informerFactory.Start(stop)
+	//ctx.informerFactory.Start(stop)
 	time.Sleep(wait.Jitter(5*time.Second, 1))
 	return nil
 }
@@ -994,7 +994,7 @@ func parseResourceList(m componentconfig.ConfigurationMap) (v1.ResourceList, err
 // TODO(random-liu): Move this to a separate binary.
 func RunDockershim(c *componentconfig.NodeletConfiguration, r *options.ContainerRuntimeOptions) error {
 	// Create docker client.
-	dockerClient := libdocker.ConnectToDockerOrDie(r.DockerEndpoint, c.RuntimeRequestTimeout.Duration,
+	/*dockerClient := libdocker.ConnectToDockerOrDie(r.DockerEndpoint, c.RuntimeRequestTimeout.Duration,
 		r.ImagePullProgressDeadline.Duration)
 
 	// Initialize network plugin settings.
@@ -1042,4 +1042,6 @@ func RunDockershim(c *componentconfig.NodeletConfiguration, r *options.Container
 	// Start the streaming server
 	addr := net.JoinHostPort(c.Address, strconv.Itoa(int(c.Port)))
 	return http.ListenAndServe(addr, ds)
+	*/
+	return nil
 }

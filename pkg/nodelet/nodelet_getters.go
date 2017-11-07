@@ -30,7 +30,8 @@ func (kl *Nodelet) getRootDir() string {
 // getPodsDir returns the full path to the directory under which pod
 // directories are created.
 func (kl *Nodelet) getPodsDir() string {
-	return filepath.Join(kl.getRootDir(), options.DefaultNodeletPodsDirName)
+	//return filepath.Join(kl.getRootDir(), options.DefaultNodeletPodsDirName)
+	return filepath.Join(kl.getRootDir(), "")
 }
 
 // getPluginsDir returns the full path to the directory under which plugin

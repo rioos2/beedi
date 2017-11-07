@@ -22,10 +22,10 @@ import (
 )
 
 const (
-	DefaultNodeletPodsDirName       = "pods"
-	DefaultNodeletVolumesDirName    = "volumes"
-	DefaultNodeletPluginsDirName    = "plugins"
-	DefaultNodeletContainersDirName = "containers"
+	DefaultNodeletAssemblysDirName       = "assemblys"
+	DefaultNodeletVolumesDirName         = "volumes"
+	DefaultNodeletPluginsDirName         = "plugins"
+	DefaultNodeletContainersDirName      = "containers"
 )
 
 // A configuration field should go in NodeletFlags instead of NodeletConfiguration if any of these are true:
@@ -66,8 +66,12 @@ type NodeletFlags struct {
 	ProviderID string
 
 	EnableStorelet bool
+
 	// Container-runtime-specific options.
 	ContainerRuntimeOptions
+
+    // Machine-runtime-specific options.
+	MachineRuntimeOptions
 }
 
 // NodeletServer encapsulates all of the parameters necessary for starting up
@@ -91,6 +95,7 @@ func NewNodeletServer() *NodeletServer {
 			RequireRioConfig:        false,
 			EnableStorelet:          false,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
+            MachineRuntimeOptions:   *NewMachineRuntimeOptions(),
 		},
 		NodeletConfiguration: config,
 	}
@@ -108,10 +113,10 @@ func (s *NodeletServer) AddFlags(fs *pflag.FlagSet) {
 // AddFlags adds flags for a specific NodeletFlags to the specified FlagSet
 func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 	f.ContainerRuntimeOptions.AddFlags(fs)
+    f.MachineRuntimeOptions.AddFlags(fs)
 
 	fs.Var(&f.RioConfig, "rioconfig", "Path to a rioconfig file, specifying how to connect to the API server. --api-servers will be used for the location unless --require-rioconfig is set.")
 	fs.BoolVar(&f.RequireRioConfig, "require-rioconfig", f.RequireRioConfig, "If true the Nodelet will exit if there are configuration errors, and will ignore the value of --api-servers in favor of the server defined in the rioconfig file.")
-	fs.BoolVar(&f.EnableStorelet, "enable-storelet", f.EnableStorelet, "If true the Nodelet will run as storage server.")
 
 	fs.MarkDeprecated("experimental-bootstrap-rioconfig", "Use --bootstrap-rioconfig")
 	fs.StringVar(&f.BootstrapRioconfig, "experimental-bootstrap-rioconfig", f.BootstrapRioconfig, "deprecated: use --bootstrap-rioconfig")
@@ -138,10 +143,9 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 
 // addFlags adds flags for a specific componentconfig.NodeletConfiguration to the specified FlagSet
 func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
-	// TODO(#34726:1.8.0): Remove the opt-in for failing when swap is enabled.
-	fs.BoolVar(&c.EnableVirtlet, "enable-virtlet", c.EnableVirtlet, "If true the Nodelet will manage virtualmachines (default true).")
+
 	fs.BoolVar(&c.ExperimentalFailSwapOn, "experimental-fail-swap-on", c.ExperimentalFailSwapOn, "Makes the Nodelet fail to start if swap is enabled on the node. This is a temporary opton to maintain legacy behavior, failing due to swap enabled will happen by default in v1.6.")
-	fs.StringVar(&c.PodManifestPath, "pod-manifest-path", c.PodManifestPath, "Path to to the directory containing pod manifest files to run, or the path to a single pod manifest file. Files starting with dots will be ignored.")
+	//fs.StringVar(&c.AssemblyManifestPath, "assembly-manifest-path", c.AssemblyManifestPath, "Path to to the directory containing assembly manifest files to run, or the path to a single assembly manifest file. Files starting with dots will be ignored.")
 	fs.DurationVar(&c.SyncFrequency.Duration, "sync-frequency", c.SyncFrequency.Duration, "Max period between synchronizing running containers and config")
 	fs.DurationVar(&c.FileCheckFrequency.Duration, "file-check-frequency", c.FileCheckFrequency.Duration, "Duration between checking config files for new data")
 	fs.DurationVar(&c.HTTPCheckFrequency.Duration, "http-check-frequency", c.HTTPCheckFrequency.Duration, "Duration between checking http for new data")
@@ -200,7 +204,6 @@ func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
 	fs.MarkDeprecated("maximum-dead-containers-per-container", "Use --eviction-hard or --eviction-soft instead. Will be removed in a future version.")
 	fs.Int32Var(&c.MaxContainerCount, "maximum-dead-containers", c.MaxContainerCount, "Maximum number of old instances of containers to retain globally.  Each container takes up some disk space. To disable, set to a negative number.")
 	fs.MarkDeprecated("maximum-dead-containers", "Use --eviction-hard or --eviction-soft instead. Will be removed in a future version.")
-	fs.Int32Var(&c.CAdvisorPort, "cadvisor-port", c.CAdvisorPort, "The port of the localhost cAdvisor endpoint")
 	fs.Int32Var(&c.HealthzPort, "healthz-port", c.HealthzPort, "The port of the localhost healthz endpoint")
 	fs.Var(componentconfig.IPVar{Val: &c.HealthzBindAddress}, "healthz-bind-address", "The IP address for the healthz server to serve on. (set to 0.0.0.0 for all interfaces)")
 	fs.Int32Var(&c.OOMScoreAdj, "oom-score-adj", c.OOMScoreAdj, "The oom-score-adj value for nodelet process. Values must be within the range [-1000, 1000]")
@@ -232,16 +235,16 @@ func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
 	fs.BoolVar(&c.CgroupsPerQOS, "cgroups-per-qos", c.CgroupsPerQOS, "Enable creation of QoS cgroup hierarchy, if true top level QoS and pod cgroups are created.")
 	fs.StringVar(&c.CgroupDriver, "cgroup-driver", c.CgroupDriver, "Driver that the nodelet uses to manipulate cgroups on the host.  Possible values: 'cgroupfs', 'systemd'")
 	fs.StringVar(&c.CgroupRoot, "cgroup-root", c.CgroupRoot, "Optional root cgroup to use for pods. This is handled by the container runtime on a best effort basis. Default: '', which means use the container runtime default.")
-	fs.StringVar(&c.ContainerRuntime, "container-runtime", c.ContainerRuntime, "The container runtime to use. Possible values: 'docker', 'rkt'.")
+
 	fs.DurationVar(&c.RuntimeRequestTimeout.Duration, "runtime-request-timeout", c.RuntimeRequestTimeout.Duration, "Timeout of all runtime requests except long running request - pull, logs, exec and attach. When timeout exceeded, nodelet will cancel the request, throw out an error and retry later.")
 	fs.StringVar(&c.LockFilePath, "lock-file", c.LockFilePath, "<Warning: Alpha feature> The path to file for nodelet to use as a lock file.")
 	fs.BoolVar(&c.ExitOnLockContention, "exit-on-lock-contention", c.ExitOnLockContention, "Whether nodelet should exit upon lock-file contention.")
 	fs.StringVar(&c.ExperimentalMounterPath, "experimental-mounter-path", c.ExperimentalMounterPath, "[Experimental] Path of mounter binary. Leave empty to use the default mount.")
 	fs.StringVar(&c.HairpinMode, "hairpin-mode", c.HairpinMode, "How should the nodelet setup hairpin NAT. This allows endpoints of a Service to loadbalance back to themselves if they should try to access their own Service. Valid values are \"promiscuous-bridge\", \"hairpin-veth\" and \"none\".")
-	fs.Int32Var(&c.MaxPods, "max-pods", c.MaxPods, "Number of Pods that can run on this Nodelet.")
+	//fs.Int32Var(&c.MaxPods, "max-assemblys", c.MaxAssemblys, "Number of Assemblys that can run on this Nodelet.")
 	fs.StringVar(&c.NonMasqueradeCIDR, "non-masquerade-cidr", c.NonMasqueradeCIDR, "Traffic to IPs outside this range will use IP masquerade. Set to '0.0.0.0/0' to never masquerade.")
 	fs.MarkDeprecated("non-masquerade-cidr", "will be removed in a future version")
-	fs.StringVar(&c.PodCIDR, "pod-cidr", "", "The CIDR to use for pod IP addresses, only used in standalone mode.  In cluster mode, this is obtained from the master.")
+	//fs.StringVar(&c.AssemblyCIDR, "assembly-cidr", "", "The CIDR to use for assembly IP addresses, only used in standalone mode.  In cluster mode, this is obtained from the master.")
 	fs.StringVar(&c.ResolverConfig, "resolv-conf", c.ResolverConfig, "Resolver configuration file used as the basis for the container DNS resolution configuration.")
 	fs.BoolVar(&c.CPUCFSQuota, "cpu-cfs-quota", c.CPUCFSQuota, "Enable CPU CFS quota enforcement for containers that specify CPU limits")
 	fs.BoolVar(&c.EnableControllerAttachDetach, "enable-controller-attach-detach", c.EnableControllerAttachDetach, "Enables the Attach/Detach controller to manage attachment/detachment of volumes scheduled to this node, and disables nodelet from executing any attach/detach operations")
