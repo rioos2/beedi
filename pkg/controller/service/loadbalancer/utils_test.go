@@ -112,7 +112,7 @@ func getTestServiceWithFrontEndCreated(t *testing.T) *clientv1.Service {
 func getTestServiceWithNeedToUpdateBackend(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
 		Spec: clientv1.ServiceSpec{
-			Selector:       map[string]string{clientv1.LoadBalancerBackendId:"04078368-c096-11e7-80f8-2c600cb668d1"}, //Backend ip
+			Selector:       map[string]string{clientv1.LoadBalancerBackendId: "04078368-c096-11e7-80f8-2c600cb668d1"}, //Backend ip
 			Names:          map[string]string{},
 			ExternalNames:  map[string]string{},
 			LoadBalancerIP: "localhost:8182",
@@ -132,7 +132,7 @@ func getTestServiceWithNeedToUpdateBackend(t *testing.T) *clientv1.Service {
 func getTestServiceWithBackEndCreated(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
 		Spec: clientv1.ServiceSpec{
-			Selector:       map[string]string{clientv1.LoadBalancerBackendId:"01234"},
+			Selector:       map[string]string{clientv1.LoadBalancerBackendId: "01234"},
 			Names:          map[string]string{},
 			ExternalNames:  map[string]string{},
 			LoadBalancerIP: "localhost:8182",
@@ -172,7 +172,7 @@ func getTestServiceWithNeedToUpdateBackendWithoutSelector(t *testing.T) *clientv
 func TestCanSupport(t *testing.T) {
 	provider, _ := getFakeProvider(t)
 
-	if !(provider == "vulcand") {
+	if provider == "vulcand" {
 		t.Errorf("Provider is vulcand")
 	}
 }
@@ -193,19 +193,19 @@ func TestConvertServerListToResource(t *testing.T) {
 	fakeService := getTestService(t)
 
 	serverList := rioos.ServerList{}
-			for i := 0; i < 2; i++  {
-				server := rioServer("http", "1.1.1."+string(i), i)
-				serverList = append(serverList,server)
+	for i := 0; i < 2; i++ {
+		server := rioServer("http", "1.1.1."+string(i), i)
+		serverList = append(serverList, server)
 	}
 	resource := ConvertServerListToResource(fakeService.Spec.LoadBalancerIP, serverList)
 
 	if resource == nil {
 		fmt.Printf("Went error while try to convert serviceList to resource")
 	}
-	if len(resource.ID()) > 0{
+	if len(resource.ID()) > 0 {
 		fmt.Printf("Went error while try to convert serviceList to resource")
 	}
-	if len(resource.Servers()) > 0  {
+	if len(resource.Servers()) > 0 {
 		fmt.Printf("Went error while try to convert serviceList to resource")
 	}
 
