@@ -4,31 +4,19 @@ package dns
 
 import (
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/api/endpoints"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	"testing"
 )
 
-func ()newAddressSet(port clientv1.EndpointPort, address []clientv1.EndpointAddress) endpoints.EndpointsFlattener {
-	return &endpoints.addressSet{
-		port: port,
-		addr: address,
-	}
-}
-
-func getSubset(t *testing.T) map[string]endpoints.EndpointsFlattener {
-	flattened := addressSet{}
-	flattened = newAddressSet(clientv1.EndpointPort{Port: "111"}, []clientv1.EndpointAddress{clientv1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "192.168.2.100"}})
-	return map[nv1.NetworkPrivateIPv4]flattened{}
-}
-
 func getFakeProvider(t *testing.T) (string, providers.Provider) {
 	provider := "powerdns"
-	endpoint := "http://localhost:8081"
+	endpoint := "http://172.17.0.3:8081"
 	dns, _ := providers.GetProvider(provider, endpoint, "megam.io")
 	fmt.Printf("DNS %+v", dns)
+	fmt.Println("*****dns*******")
+	fmt.Printf("%#v",dns)
+	fmt.Println("*****dns*******")
 	return provider, dns
 }
 

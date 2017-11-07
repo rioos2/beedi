@@ -35,11 +35,15 @@ func (d *PdnsProvider) Init(endpoint, rootDomainName string) error {
 	var err error
 	d.root = utils.UnFqdn(rootDomainName)
 	d.client, err = powerdns.New(url, "", d.root, apiKey)
+	fmt.Println("---client----")
+	fmt.Printf("%#v",d.client)
+	fmt.Println("---client----")
 	if err != nil {
 		return fmt.Errorf("Failed to initialize provider for '%s': %v", d.root, err)
 	}
 
 	_, err = d.client.GetRecords()
+	fmt.Println("---error----",err)
 	if err != nil {
 		return fmt.Errorf("Failed to list records for '%s': %v", d.root, err)
 	}
@@ -128,6 +132,8 @@ func (d *PdnsProvider) GetRecords() ([]utils.DnsRecord, error) {
 	var records []utils.DnsRecord
 
 	pdnsRecords, err := d.client.GetRecords()
+	fmt.Println("pdns records",pdnsRecords)
+
 	if err != nil {
 		return records, fmt.Errorf("PowerDNS API call has failed: %v", err)
 	}

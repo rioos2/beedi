@@ -17,7 +17,7 @@ func getFakeNotDoneClaimHandler(t *testing.T) DNSClaimr {
 			service:   getTestService(t),
 			pr:        fp,
 		},
-		subsets: getSubset(t),
+		subsets: NewTestClaimCollector(t),
 	}
 }
 
@@ -30,7 +30,7 @@ func getFakeDoneClaimHandler(t *testing.T) DNSClaimr {
 			service:   getTestServiceInitialized(t),
 			pr:        fp,
 		},
-		subsets: getSubset(t),
+		subsets: NewTestClaimCollector(t),
 	}
 }
 
@@ -44,7 +44,7 @@ func wrongProvider(t *testing.T) DNSClaimr {
 			service:   getTestServiceInitialized(t),
 			pr:        fp,
 		},
-		subsets: getSubset(t),
+		subsets: NewTestClaimCollector(t),
 	}
 }
 
@@ -56,17 +56,16 @@ func TestNewAssociatorInstance(t *testing.T) {
 }
 
 func TestDnsRecordCreation(t *testing.T) {
-	f := getFakeNotDoneClaimHandler(t)
+	f := getFakeDoneClaimHandler(t)
 	if f == nil {
 		t.Errorf("New DnsRecord instance not found")
 	}
-
 	done, _ := f.ExecClaim()
 	if !done {
 		t.Errorf("Went wrong while creating DnsRecord")
 	}
 
-	//Need to update status when call postexecclaim over frontend.go
+	//Need to update status when call postexecclaim over associater.go
 	if p := f.PostExecClaim(); clientv1.ServiceDnsCreated == p {
 		t.Errorf("DnsRecord status isn't created")
 	}
@@ -80,6 +79,6 @@ func TestDnsRecordCreationWithWrongProvider(t *testing.T) {
 	}
 
 	if done, err := f.ExecClaim(); !done && err == nil {
-		t.Errorf("Already frontEnd created")
+		t.Errorf("Dns record already created")
 	}
 }
