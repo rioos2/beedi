@@ -491,6 +491,8 @@ const (
 
 type Plan struct {
 	Name        string        `json:"name,omitempty"`
+	GroupName   string        `json:"group_name,omitempty"`
+	Url         string        `json:"url,omitempty"`
 	Description string        `json:"description,omitempty"`
 	Tags        []string      `json:"tags,omitempty"`
 	Origin      string        `json:"origin,omitempty"`

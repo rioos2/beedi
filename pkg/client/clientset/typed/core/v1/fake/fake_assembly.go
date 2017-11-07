@@ -10,6 +10,7 @@ import (
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	testing "gitlab.com/rioos/beedi/rio.io/client-go/testing"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 )
 
 // FakeAssemblys implements AssemblyInterface
@@ -127,6 +128,30 @@ func (c *FakeAssemblys) ListMetrics(hpaid string) (result *v1.AssemblyList, err 
 }
 
 func (c *FakeAssemblys) GetServices(serviceid string) (result *v1.AssemblyList, err error) {
-	list := &v1.AssemblyList{}
-	return list, nil
+	asmList := &v1.AssemblyList{
+  Items: []v1.Assembly{
+			{
+				Id:"A001",
+				Endpoints: v1.Endpoints{
+       Subsets: v1.EndpointSubset{
+
+								Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv6, IP: "1.1.1.1"}},
+								EndpointPorts: []v1.EndpointPort{{Port: "8888", Protocol: "http"}},
+						},
+				},
+			},
+			{
+				Id:"A002",
+				Endpoints: v1.Endpoints{
+							Subsets: v1.EndpointSubset{
+
+								Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv6, IP: "1.1.1.2"}},
+								EndpointPorts: []v1.EndpointPort{{Port: "1111", Protocol: "http"}},
+
+						},
+				},
+			},
+		},
+	}
+	return asmList, nil
 }

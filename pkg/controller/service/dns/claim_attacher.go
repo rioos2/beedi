@@ -26,13 +26,13 @@ type claimHandler struct {
 }
 
 //Used to claim a loadbalancer frontend or backend.
-func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) ClaimAttacher {
-	loadedDNS, _ := providers.GetProvider(provider, endpoint, "root_domain_name")
+func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) (ClaimAttacher, error) {
+	loadedDNS, err := providers.GetProvider(provider, endpoint, "root_domain_name")
 	return &claimHandler{
 		clientset: clientset,
 		service:   service,
 		pr:        loadedDNS,
-	}
+	}, err
 }
 
 func (c *claimHandler) Attach() error {
