@@ -172,7 +172,7 @@ func getTestServiceWithNeedToUpdateBackendWithoutSelector(t *testing.T) *clientv
 func TestCanSupport(t *testing.T) {
 	provider, _ := getFakeProvider(t)
 
-	if provider == "vulcand" {
+	if provider != "vulcand" {
 		t.Errorf("Provider is vulcand")
 	}
 }
