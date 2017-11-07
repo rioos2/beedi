@@ -15,15 +15,15 @@ type priorityMetadata struct {
 }
 
 // PriorityMetadata is a MetadataProducer.  Node info can be nil.
-func PriorityMetadata(assembly *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo) interface{} {
+func PriorityMetadata(assemblyfactory *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo) interface{} {
 	// If we cannot compute metadata, just return nil
-	if assembly == nil {
+	if assemblyfactory == nil {
 		return nil
 	}
-	tolerationsPreferNoSchedule := getAllTolerationPreferNoSchedule(assembly.Spec.Tolerations)
+	tolerationsPreferNoSchedule := getAllTolerationPreferNoSchedule(assemblyfactory.Spec.Tolerations)
 	return &priorityMetadata{
-		nonZeroRequest:      getNonZeroRequests(assembly),
+		nonZeroRequest:      getNonZeroRequests(assemblyfactory),
 		assemblyTolerations: tolerationsPreferNoSchedule,
-		affinity:            assembly.Spec.Affinity,
+		affinity:            assemblyfactory.Spec.Affinity,
 	}
 }

@@ -100,22 +100,22 @@ type matchingAssemblyAntiAffinityTerm struct {
 }
 
 type predicateMetadata struct {
-	assembly                                *v1.Assembly
+	assemblyFactory													*v1.AssemblyFactory
 	assemblyBestEffort                      bool
 	assemblyRequest                         *schedulercache.Resource
 	assemblyPorts                           map[int]bool
 	matchingAntiAffinityTerms               []matchingAssemblyAntiAffinityTerm
-	serviceAffinityMatchingAssemblyList     []*v1.Assembly
+	serviceAffinityMatchingAssemblyList     []*v1.AssemblyFactory
 	serviceAffinityMatchingAssemblyServices []*v1.Service
 }
 
-func isVolumeConflict(volume v1.Volume, assembly *v1.Assembly) bool {
+func isVolumeConflict(volume v1.Volume, assemblyfactory *v1.AssemblyFactory) bool {
 	// fast path if there is no conflict checking targets.
 	if volume.GCEPersistentDisk == nil && volume.AWSElasticBlockStore == nil && volume.RBD == nil && volume.ISCSI == nil {
 		return false
 	}
 
-	// for _, existingVolume := range assembly.Spec.Volumes {
+	// for _, existingVolume := range assemblyfactory.Spec.Volumes {
 	// 	// Same GCE disk mounted by multiple assemblys conflicts unless all assemblys mount it read-only.
 	// 	if volume.GCEPersistentDisk != nil && existingVolume.GCEPersistentDisk != nil {
 	// 		disk, existingDisk := volume.GCEPersistentDisk, existingVolume.GCEPersistentDisk
@@ -156,8 +156,8 @@ func isVolumeConflict(volume v1.Volume, assembly *v1.Assembly) bool {
 	return false
 }
 
-// NoDiskConflict evaluates if a assembly can fit due to the volumes it requests, and those that
-// are already mounted. If there is already a volume mounted on that node, another assembly that uses the same volume
+// NoDiskConflict evaluates if a assemblyfactory can fit due to the volumes it requests, and those that
+// are already mounted. If there is already a volume mounted on that node, another assemblyfactory that uses the same volume
 // can't be scheduled there.
 // This is GCE, Amazon EBS, and Ceph RBD specific for now:
 // - GCE PD allows multiple mounts as long as they're all read-only
@@ -165,8 +165,8 @@ func isVolumeConflict(volume v1.Volume, assembly *v1.Assembly) bool {
 // - Ceph RBD forbids if any two assemblys share at least same monitor, and match pool and image.
 // - ISCSI forbids if any two assemblys share at least same IQN, LUN and Target
 // TODO: migrate this into some per-volume specific code?
-func NoDiskConflict(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	// for _, v := range assembly.Spec.Volumes {
+func NoDiskConflict(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	// for _, v := range assemblyfactory.Spec.Volumes {
 	// 	for _, ev := range nodeInfo.Assemblys() {
 	// 		if isVolumeConflict(v, ev) {
 	// 			return false, []algorithm.PredicateFailureReason{ErrDiskConflict}, nil
@@ -190,12 +190,12 @@ type VolumeFilter struct {
 	FilterPersistentVolume func(pv *v1.PersistentVolume) (id string, relevant bool)
 }
 
-// NewMaxPDVolumeCountPredicate creates a predicate which evaluates whether a assembly can fit based on the
+// NewMaxPDVolumeCountPredicate creates a predicate which evaluates whether a assemblyfactory can fit based on the
 // number of volumes which match a filter that it requests, and those that are already present.  The
 // maximum number is configurable to accommodate different systems.
 //
 // The predicate looks for both volumes used directly, as well as PVC volumes that are backed by relevant volume
-// types, counts the number of unique volumes, and rejects the new assembly if it would place the total count over
+// types, counts the number of unique volumes, and rejects the new assemblyfactory if it would place the total count over
 // the maximum.
 func NewMaxPDVolumeCountPredicate(filter VolumeFilter, maxVolumes int, pvInfo PersistentVolumeInfo, pvcInfo PersistentVolumeClaimInfo) algorithm.FitPredicate {
 	c := &MaxPDVolumeCountChecker{
@@ -263,15 +263,15 @@ func (c *MaxPDVolumeCountChecker) filterVolumes(volumes []v1.Volume, namespace s
 	return nil
 }
 
-func (c *MaxPDVolumeCountChecker) predicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	// // If a assembly doesn't have any volume attached to it, the predicate will always be true.
+func (c *MaxPDVolumeCountChecker) predicate(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	// // If a assemblyfactory doesn't have any volume attached to it, the predicate will always be true.
 	// // Thus we make a fast path for it, to avoid unnecessary computations in this case.
-	// if len(assembly.Spec.Volumes) == 0 {
+	// if len(assemblyfactory.Spec.Volumes) == 0 {
 	// 	return true, nil, nil
 	// }
 	//
 	// newVolumes := make(map[string]bool)
-	// if err := c.filterVolumes(assembly.Spec.Volumes, assembly.Namespace, newVolumes); err != nil {
+	// if err := c.filterVolumes(assemblyfactory.Spec.Volumes, assemblyfactory.Namespace, newVolumes); err != nil {
 	// 	return false, nil, err
 	// }
 	//
@@ -362,7 +362,7 @@ type VolumeZoneChecker struct {
 	pvcInfo PersistentVolumeClaimInfo
 }
 
-// VolumeZonePredicate evaluates if a assembly can fit due to the volumes it requests, given
+// VolumeZonePredicate evaluates if a assemblyfactory can fit due to the volumes it requests, given
 // that some volumes may have zone scheduling constraints.  The requirement is that any
 // volume zone-labels must match the equivalent zone-labels on the node.  It is OK for
 // the node to have more zone-label constraints (for example, a hypothetical replicated
@@ -371,7 +371,7 @@ type VolumeZoneChecker struct {
 // Currently this is only supported with PersistentVolumeClaims, and looks to the labels
 // only on the bound PersistentVolume.
 //
-// Working with volumes declared inline in the assembly specification (i.e. not
+// Working with volumes declared inline in the assemblyfactory specification (i.e. not
 // using a PersistentVolume) is likely to be harder, as it would require
 // determining the zone of a volume during scheduling, and that is likely to
 // require calling out to the cloud provider.  It seems that we are moving away
@@ -384,10 +384,10 @@ func NewVolumeZonePredicate(pvInfo PersistentVolumeInfo, pvcInfo PersistentVolum
 	return c.predicate
 }
 
-func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	// If a assembly doesn't have any volume attached to it, the predicate will always be true.
+func (c *VolumeZoneChecker) predicate(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	// If a assemblyfactory doesn't have any volume attached to it, the predicate will always be true.
 	// Thus we make a fast path for it, to avoid unnecessary computations in this case.
-	// if len(assembly.Spec.Volumes) == 0 {
+	// if len(assemblyfactory.Spec.Volumes) == 0 {
 	// 	return true, nil, nil
 	// }
 
@@ -411,8 +411,8 @@ func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 		return true, nil, nil
 	}
 
-	// namespace := assembly.Namespace
-	// manifest := &(assembly.Spec)
+	// namespace := assemblyfactory.Namespace
+	// manifest := &(assemblyfactory.Spec)
 	// for i := range manifest.Volumes {
 	// 	volume := &manifest.Volumes[i]
 	// 	if volume.PersistentVolumeClaim != nil {
@@ -449,7 +449,7 @@ func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 	// 			}
 	// 			nodeV, _ := nodeConstraints[k]
 	// 			if v != nodeV {
-	// 				glog.V(10).Infof("Won't schedule assembly %q onto node %q due to volume %q (mismatch on %q)", assembly.Name, node.Name, pvName, k)
+	// 				glog.V(10).Infof("Won't schedule assemblyfactory %q onto node %q due to volume %q (mismatch on %q)", assemblyfactory.Name, node.Name, pvName, k)
 	// 				return false, []algorithm.PredicateFailureReason{ErrVolumeZoneConflict}, nil
 	// 			}
 	// 		}
@@ -484,7 +484,7 @@ func (c *VolumeZoneChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 //
 // Result: CPU: 3, Memory: 3G
 // TODO: have change get resources form AssemblyFactory flavor instead of Default
-func GetResourceRequest(assembly *v1.Assembly) *schedulercache.Resource {
+func GetResourceRequest(assemblyfactory *v1.AssemblyFactory) *schedulercache.Resource {
 	result := &schedulercache.Resource{
 		MilliCPU: 1,
 		Memory:   1073741824,
@@ -503,20 +503,20 @@ func GetResourceRequest(assembly *v1.Assembly) *schedulercache.Resource {
 	// AllowedAssemblyNumber   int
 	// OpaqueIntResources map[v1.ResourceName]int64
 
-	// for _, container := range assembly.Spec.Containers {
+	// for _, container := range assemblyfactory.Spec.Containers {
 	// 	result.Add(container.Resources.Requests)
 	// }
 	//
 	// // Account for storage requested by emptydir volumes
 	// // If the storage medium is memory, should exclude the size
-	// for _, vol := range assembly.Spec.Volumes {
+	// for _, vol := range assemblyfactory.Spec.Volumes {
 	// 	if vol.EmptyDir != nil && vol.EmptyDir.Medium != v1.StorageMediumMemory {
 	// 		result.StorageScratch += vol.EmptyDir.SizeLimit.Value()
 	// 	}
 	// }
 	//
 	// // take max_resource(sum_assembly, any_init_container)
-	// for _, container := range assembly.Spec.InitContainers {
+	// for _, container := range assemblyfactory.Spec.InitContainers {
 	// 	for rName, rQuantity := range container.Resources.Requests {
 	// 		switch rName {
 	// 		case v1.ResourceMemory:
@@ -549,14 +549,14 @@ func GetResourceRequest(assembly *v1.Assembly) *schedulercache.Resource {
 	return result
 }
 
-func assemblyName(assembly *v1.Assembly) string {
-	return assembly.Namespace + "/" + assembly.Name
+func assemblyfactoryName(assemblyfactory *v1.AssemblyFactory) string {
+	return assemblyfactory.Namespace + "/" + assemblyfactory.Name
 }
 
-// AssemblyFitsResources checks if a node has sufficient resources, such as cpu, memory, gpu, opaque int resources etc to run a assembly.
-// First return value indicates whether a node has sufficient resources to run a assembly while the second return value indicates the
-// predicate failure reasons if the node has insufficient resources to run the assembly.
-func AssemblyFitsResources(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// AssemblyFitsResources checks if a node has sufficient resources, such as cpu, memory, gpu, opaque int resources etc to run a assemblyfactory.
+// First return value indicates whether a node has sufficient resources to run a assemblyfactory while the second return value indicates the
+// predicate failure reasons if the node has insufficient resources to run the assemblyfactory.
+func AssemblyFitsResources(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var predicateFails []algorithm.PredicateFailureReason
 	//
 	// glog.V(4).Infof("********AssemblyFitsResources****************")
@@ -576,7 +576,7 @@ func AssemblyFitsResources(assembly *v1.Assembly, meta interface{}, nodeInfo *sc
 	// 	assemblyRequest = predicateMeta.assemblyRequest
 	// } else {
 	// 	// We couldn't parse metadata - fallback to computing it.
-	// 	assemblyRequest = GetResourceRequest(assembly)
+	// 	assemblyRequest = GetResourceRequest(assemblyfactory)
 	// }
 	// 	glog.V(4).Infof("********AssemblyFitsResources*********assemblyRequest*******",assemblyRequest)
 	// if assemblyRequest.MilliCPU == 0 && assemblyRequest.Memory == 0 && assemblyRequest.NvidiaGPU == 0 && assemblyRequest.StorageOverlay == 0 && assemblyRequest.StorageScratch == 0 && len(assemblyRequest.OpaqueIntResources) == 0 {
@@ -621,10 +621,10 @@ func AssemblyFitsResources(assembly *v1.Assembly, meta interface{}, nodeInfo *sc
 	// 		// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 	// 		// not logged. There is visible performance gain from it.
 	// 		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, Node is running only %v out of %v Assemblys.",
-	// 			assemblyName(assembly), node.Name, len(nodeInfo.Assemblys()), allowedAssemblyNumber)
+	// 			assemblyfactoryName(assemblyfactory), node.Name, len(nodeInfo.Assemblys()), allowedAssemblyNumber)
 	// 	}
 	// }
-	// glog.V(4).Infof("***********Schedule Assembly*****not fit assembly resource*****predicateFails********%v",predicateFails)
+	// glog.V(4).Infof("***********Schedule Assembly*****not fit assemblyfactory resource*****predicateFails********%v",predicateFails)
 	return len(predicateFails) == 0, predicateFails, nil
 }
 
@@ -644,11 +644,11 @@ func nodeMatchesNodeSelectorTerms(node *v1.Node, nodeSelectorTerms []v1.NodeSele
 	return false
 }
 
-// The assembly can only schedule onto nodes that satisfy requirements in both NodeAffinity and nodeSelector.
-func assemblyMatchesNodeLabels(assembly *v1.Assembly, node *v1.Node) bool {
-	// Check if node.Labels match assembly.Spec.NodeSelector.
-	if len(assembly.Spec.NodeSelector) > 0 {
-		selector := labels.SelectorFromSet(assembly.Spec.NodeSelector)
+// The assemblyfactory can only schedule onto nodes that satisfy requirements in both NodeAffinity and nodeSelector.
+func assemblyMatchesNodeLabels(assemblyfactory *v1.AssemblyFactory, node *v1.Node) bool {
+	// Check if node.Labels match assemblyfactory.Spec.NodeSelector.
+	if len(assemblyfactory.Spec.NodeSelector) > 0 {
+		selector := labels.SelectorFromSet(assemblyfactory.Spec.NodeSelector)
 		if !selector.Matches(labels.Set(node.Labels)) {
 			return false
 		}
@@ -661,7 +661,7 @@ func assemblyMatchesNodeLabels(assembly *v1.Assembly, node *v1.Node) bool {
 	// 5. zero-length non-nil []NodeSelectorRequirement matches no nodes also, just for simplicity
 	// 6. non-nil empty NodeSelectorRequirement is not allowed
 	nodeAffinityMatches := true
-	affinity := assembly.Spec.Affinity
+	affinity := assemblyfactory.Spec.Affinity
 	if affinity != nil && affinity.NodeAffinity != nil {
 		nodeAffinity := affinity.NodeAffinity
 		// if no required NodeAffinity requirements, will do no-op, means select all nodes.
@@ -690,31 +690,32 @@ func assemblyMatchesNodeLabels(assembly *v1.Assembly, node *v1.Node) bool {
 	return nodeAffinityMatches
 }
 
-// AssemblyMatchNodeSelector checks if a assembly node selector matches the node label.
-func AssemblyMatchNodeSelector(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// AssemblyMatchNodeSelector checks if a assemblyfactory node selector matches the node label.
+func AssemblyMatchNodeSelector(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
-	if assemblyMatchesNodeLabels(assembly, node) {
+	if assemblyMatchesNodeLabels(assemblyfactory, node) {
 		return true, nil, nil
 	}
 	return false, []algorithm.PredicateFailureReason{ErrNodeSelectorNotMatch}, nil
 }
 
-// AssemblyFitsHost checks if a assembly spec node name matches the current node.
-func AssemblyFitsHost(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	if len(assembly.NodeName) == 0 {
-		return true, nil, nil
-	}
-	node := nodeInfo.Node()
-	if node == nil {
-		return false, nil, fmt.Errorf("node not found")
-	}
-	if assembly.NodeName == node.Name {
-		return true, nil, nil
-	}
-	return false, []algorithm.PredicateFailureReason{ErrAssemblyNotMatchHostName}, nil
+// AssemblyFitsHost checks if a assemblyfactory spec node name matches the current node.
+func AssemblyFitsHost(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	// if len(assemblyfactory.NodeName) == 0 {
+	// 	return true, nil, nil
+	// }
+	// node := nodeInfo.Node()
+	// if node == nil {
+	// 	return false, nil, fmt.Errorf("node not found")
+	// }
+	// if assemblyfactory.NodeName == node.Name {
+	// 	return true, nil, nil
+	// }
+	// return false, []algorithm.PredicateFailureReason{ErrAssemblyNotMatchHostName}, nil
+	return true, nil, nil
 }
 
 type NodeLabelChecker struct {
@@ -742,7 +743,7 @@ func NewNodeLabelPredicate(labels []string, presence bool) algorithm.FitPredicat
 // Alternately, eliminating nodes that have a certain label, regardless of value, is also useful
 // A node may have a label with "retiring" as key and the date as the value
 // and it may be desirable to avoid scheduling new assemblys on this node
-func (n *NodeLabelChecker) CheckNodeLabelPresence(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func (n *NodeLabelChecker) CheckNodeLabelPresence(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
@@ -762,6 +763,7 @@ func (n *NodeLabelChecker) CheckNodeLabelPresence(assembly *v1.Assembly, meta in
 type ServiceAffinity struct {
 	assemblyLister algorithm.AssemblyLister
 	serviceLister  algorithm.ServiceLister
+	assemblyFactoryLister  algorithm.AssemblyFactoryLister
 	nodeInfo       NodeInfo
 	labels         []string
 }
@@ -769,30 +771,31 @@ type ServiceAffinity struct {
 // serviceAffinityPrecomputation should be run once by the scheduler before looping through the Predicate.  It is a helper function that
 // only should be referenced by NewServiceAffinityPredicate.
 func (s *ServiceAffinity) serviceAffinityPrecomputation(pm *predicateMetadata) {
-	if pm.assembly == nil {
-		glog.Errorf("Cannot precompute service affinity, a assembly is required to calculate service affinity.")
+	if pm.assemblyFactory == nil {
+		glog.Errorf("Cannot precompute service affinity, a assemblyfactory is required to calculate service affinity.")
 		return
 	}
 
 	var errSvc, errList error
-	// Store services which match the assembly.
+	// Store services which match the assemblyfactory.
 	// ss := make([]*v1.Service, 0)
-	//  pm.serviceAffinityMatchingAssemblyServices, errSvc = ss, nil // s.serviceLister.GetAssemblyServices(pm.assembly)
-	selector := CreateSelectorFromLabels(pm.assembly.Labels)
+	//  pm.serviceAffinityMatchingAssemblyServices, errSvc = ss, nil // s.serviceLister.GetAssemblyServices(pm.assemblyfactory)
+	selector := CreateSelectorFromLabels(pm.assemblyFactory.Labels)
 	// consider only the assemblys that belong to the same namespace
-	allMatches, errList := s.assemblyLister.List(selector)
+	allMatches, errList := s.assemblyFactoryLister.List(selector)
 
 	// In the future maybe we will return them as part of the function.
 	if errSvc != nil || errList != nil {
 		glog.Errorf("Some Error were found while precomputing svc affinity: \nservices:%v , \nassemblys:%v", errSvc, errList)
 	}
-	pm.serviceAffinityMatchingAssemblyList = FilterAssemblysByNamespace(allMatches, pm.assembly.Namespace)
+	pm.serviceAffinityMatchingAssemblyList = FilterAssemblysByNamespace(allMatches, pm.assemblyFactory.Namespace)
 }
 
-func NewServiceAffinityPredicate(assemblyLister algorithm.AssemblyLister, serviceLister algorithm.ServiceLister, nodeInfo NodeInfo, labels []string) (algorithm.FitPredicate, PredicateMetadataModifier) {
+func NewServiceAffinityPredicate(assemblyLister algorithm.AssemblyLister,asmFactoryLister algorithm.AssemblyFactoryLister, serviceLister algorithm.ServiceLister, nodeInfo NodeInfo, labels []string) (algorithm.FitPredicate, PredicateMetadataModifier) {
 	affinity := &ServiceAffinity{
 		assemblyLister: assemblyLister,
 		serviceLister:  serviceLister,
+		assemblyFactoryLister: asmFactoryLister,
 		nodeInfo:       nodeInfo,
 		labels:         labels,
 	}
@@ -801,19 +804,19 @@ func NewServiceAffinityPredicate(assemblyLister algorithm.AssemblyLister, servic
 
 // checkServiceAffinity is a predicate which matches nodes in such a way to force that
 // ServiceAffinity.labels are homogenous for assemblys that are scheduled to a node.
-// (i.e. it returns true IFF this assembly can be added to this node such that all other assemblys in
+// (i.e. it returns true IFF this assemblyfactory can be added to this node such that all other assemblys in
 // the same service are running on nodes with
 // the exact same ServiceAffinity.label values).
 //
 // For example:
-// If the first assembly of a service was scheduled to a node with label "region=foo",
+// If the first assemblyfactory of a service was scheduled to a node with label "region=foo",
 // all the other subsequent assemblys belong to the same service will be schedule on
 // nodes with the same "region=foo" label.
 //
 // Details:
 //
-// If (the svc affinity labels are not a subset of assembly's label selectors )
-// 	The assembly has all information necessary to check affinity, the assembly's label selector is sufficient to calculate
+// If (the svc affinity labels are not a subset of assemblyfactory's label selectors )
+// 	The assemblyfactory has all information necessary to check affinity, the assemblyfactory's label selector is sufficient to calculate
 // 	the match.
 // Otherwise:
 // 	Create an "implicit selector" which guarantees assemblys will land on nodes with similar values
@@ -822,34 +825,34 @@ func NewServiceAffinityPredicate(assemblyLister algorithm.AssemblyLister, servic
 // 	To do this, we "reverse engineer" a selector by introspecting existing assemblys running under the same service+namespace.
 //	These backfilled labels in the selector "L" are defined like so:
 // 		- L is a label that the ServiceAffinity object needs as a matching constraints.
-// 		- L is not defined in the assembly itself already.
-// 		- and SOME assembly, from a service, in the same namespace, ALREADY scheduled onto a node, has a matching value.
+// 		- L is not defined in the assemblyfactory itself already.
+// 		- and SOME assemblyfactory, from a service, in the same namespace, ALREADY scheduled onto a node, has a matching value.
 //
 // WARNING: This Predicate is NOT guaranteed to work if some of the predicateMetadata data isn't precomputed...
 // For that reason it is not exported, i.e. it is highly coupled to the implementation of the FitPredicate construction.
-func (s *ServiceAffinity) checkServiceAffinity(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func (s *ServiceAffinity) checkServiceAffinity(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var services []*v1.Service
-	var assemblys []*v1.Assembly
+	var assemblyfactorys []*v1.AssemblyFactory
 	if pm, ok := meta.(*predicateMetadata); ok && (pm.serviceAffinityMatchingAssemblyList != nil || pm.serviceAffinityMatchingAssemblyServices != nil) {
 		services = pm.serviceAffinityMatchingAssemblyServices
-		assemblys = pm.serviceAffinityMatchingAssemblyList
+		assemblyfactorys = pm.serviceAffinityMatchingAssemblyList
 	} else {
 		// Make the predicate resilient in case metadata is missing.
-		pm = &predicateMetadata{assembly: assembly}
+		pm = &predicateMetadata{assemblyFactory: assemblyfactory}
 		s.serviceAffinityPrecomputation(pm)
-		assemblys, services = pm.serviceAffinityMatchingAssemblyList, pm.serviceAffinityMatchingAssemblyServices
+		assemblyfactorys, services = pm.serviceAffinityMatchingAssemblyList, pm.serviceAffinityMatchingAssemblyServices
 	}
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
-	// check if the assembly being scheduled has the affinity labels specified in its NodeSelector
-	affinityLabels := FindLabelsInSet(s.labels, labels.Set(assembly.Spec.NodeSelector))
+	// check if the assemblyfactory being scheduled has the affinity labels specified in its NodeSelector
+	affinityLabels := FindLabelsInSet(s.labels, labels.Set(assemblyfactory.Spec.NodeSelector))
 	// Step 1: If we don't have all constraints, introspect nodes to find the missing constraints.
 	if len(s.labels) > len(affinityLabels) {
 		if len(services) > 0 {
-			if len(assemblys) > 0 {
-				nodeWithAffinityLabels, err := s.nodeInfo.GetNodeInfo(assemblys[0].NodeName)
+			if len(assemblyfactorys) > 0 {
+				nodeWithAffinityLabels, err := s.nodeInfo.GetNodeInfo("")// assemblys[0].NodeName
 				if err != nil {
 					return false, nil, err
 				}
@@ -864,14 +867,14 @@ func (s *ServiceAffinity) checkServiceAffinity(assembly *v1.Assembly, meta inter
 	return false, []algorithm.PredicateFailureReason{ErrServiceAffinityViolated}, nil
 }
 
-// AssemblyFitsHostPorts checks if a node has free ports for the requested assembly ports.
-func AssemblyFitsHostPorts(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// AssemblyFitsHostPorts checks if a node has free ports for the requested assemblyfactory ports.
+func AssemblyFitsHostPorts(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var wantPorts map[int]bool
 	if predicateMeta, ok := meta.(*predicateMetadata); ok {
 		wantPorts = predicateMeta.assemblyPorts
 	} else {
 		// We couldn't parse metadata - fallback to computing it.
-		wantPorts = schedutil.GetUsedPorts(assembly)
+		wantPorts = schedutil.GetUsedPorts(assemblyfactory)
 	}
 	if len(wantPorts) == 0 {
 		return true, nil, nil
@@ -906,9 +909,9 @@ func haveSame(a1, a2 []string) bool {
 
 // GeneralPredicates checks whether noncriticalPredicates and EssentialPredicates pass. noncriticalPredicates are the predicates
 // that only non-critical assemblys need and EssentialPredicates are the predicates that all assemblys, including critical assemblys, need
-func GeneralPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func GeneralPredicates(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var predicateFails []algorithm.PredicateFailureReason
-	fit, reasons, err := noncriticalPredicates(assembly, meta, nodeInfo)
+	fit, reasons, err := noncriticalPredicates(assemblyfactory, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -916,7 +919,7 @@ func GeneralPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *schedu
 		predicateFails = append(predicateFails, reasons...)
 	}
 
-	fit, reasons, err = EssentialPredicates(assembly, meta, nodeInfo)
+	fit, reasons, err = EssentialPredicates(assemblyfactory, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -928,9 +931,9 @@ func GeneralPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *schedu
 }
 
 // noncriticalPredicates are the predicates that only non-critical assemblys need
-func noncriticalPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func noncriticalPredicates(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var predicateFails []algorithm.PredicateFailureReason
-	fit, reasons, err := AssemblyFitsResources(assembly, meta, nodeInfo)
+	fit, reasons, err := AssemblyFitsResources(assemblyfactory, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -942,9 +945,9 @@ func noncriticalPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *sc
 }
 
 // EssentialPredicates are the predicates that all assemblys, including critical assemblys, need
-func EssentialPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func EssentialPredicates(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var predicateFails []algorithm.PredicateFailureReason
-	fit, reasons, err := AssemblyFitsHost(assembly, meta, nodeInfo)
+	fit, reasons, err := AssemblyFitsHost(assemblyfactory, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -954,7 +957,7 @@ func EssentialPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *sche
 
 	// TODO: AssemblyFitsHostPorts is essential for now, but nodelet should ideally
 	//       preempt assemblys to free up host ports too
-	fit, reasons, err = AssemblyFitsHostPorts(assembly, meta, nodeInfo)
+	fit, reasons, err = AssemblyFitsHostPorts(assemblyfactory, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -962,7 +965,7 @@ func EssentialPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *sche
 		predicateFails = append(predicateFails, reasons...)
 	}
 
-	fit, reasons, err = AssemblyMatchNodeSelector(assembly, meta, nodeInfo)
+	fit, reasons, err = AssemblyMatchNodeSelector(assemblyfactory, meta, nodeInfo)
 	if err != nil {
 		return false, predicateFails, err
 	}
@@ -974,66 +977,68 @@ func EssentialPredicates(assembly *v1.Assembly, meta interface{}, nodeInfo *sche
 
 type AssemblyAffinityChecker struct {
 	info           NodeInfo
+	assemblyFactoryLister algorithm.AssemblyFactoryLister
 	assemblyLister algorithm.AssemblyLister
 }
 
-func NewAssemblyAffinityPredicate(info NodeInfo, assemblyLister algorithm.AssemblyLister) algorithm.FitPredicate {
+func NewAssemblyAffinityPredicate(info NodeInfo, assemblyLister algorithm.AssemblyLister,assemblyFactoryLister algorithm.AssemblyFactoryLister) algorithm.FitPredicate {
 	checker := &AssemblyAffinityChecker{
 		info:           info,
 		assemblyLister: assemblyLister,
+		assemblyFactoryLister: assemblyFactoryLister,
 	}
 	return checker.InterAssemblyAffinityMatches
 }
 
-// InterAssemblyAffinityMatches checks if a assembly can be scheduled on the specified node with assembly affinity/anti-affinity configuration.
-// First return value indicates whether a assembly can be scheduled on the specified node while the second return value indicates the
-// predicate failure reasons if the assembly cannot be scheduled on the specified node.
-func (c *AssemblyAffinityChecker) InterAssemblyAffinityMatches(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+// InterAssemblyAffinityMatches checks if a assemblyfactory can be scheduled on the specified node with assemblyfactory affinity/anti-affinity configuration.
+// First return value indicates whether a assemblyfactory can be scheduled on the specified node while the second return value indicates the
+// predicate failure reasons if the assemblyfactory cannot be scheduled on the specified node.
+func (c *AssemblyAffinityChecker) InterAssemblyAffinityMatches(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return false, nil, fmt.Errorf("node not found")
 	}
-	if !c.satisfiesExistingAssemblysAntiAffinity(assembly, meta, node) {
+	if !c.satisfiesExistingAssemblysAntiAffinity(assemblyfactory, meta, node) {
 		return false, []algorithm.PredicateFailureReason{ErrAssemblyAffinityNotMatch}, nil
 	}
 
-	// Now check if <assembly> requirements will be satisfied on this node.
-	affinity := assembly.Spec.Affinity
+	// Now check if <assemblyfactory> requirements will be satisfied on this node.
+	affinity := assemblyfactory.Spec.Affinity
 	if affinity == nil || (affinity.AssemblyAffinity == nil && affinity.AssemblyAntiAffinity == nil) {
 		return true, nil, nil
 	}
-	if !c.satisfiesAssemblysAffinityAntiAffinity(assembly, node, affinity) {
+	if !c.satisfiesAssemblysAffinityAntiAffinity(assemblyfactory, node, affinity) {
 		return false, []algorithm.PredicateFailureReason{ErrAssemblyAffinityNotMatch}, nil
 	}
 
 	if glog.V(10) {
 		// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 		// not logged. There is visible performance gain from it.
-		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, assembly (anti)affinity constraints satisfied",
-			assemblyName(assembly), node.Name)
+		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, assemblyfactory (anti)affinity constraints satisfied",
+			assemblyfactoryName(assemblyfactory), node.Name)
 	}
 	return true, nil, nil
 }
 
 // anyAssemblyMatchesAssemblyAffinityTerm checks if any of given assemblys can match the specific assemblyAffinityTerm.
-// First return value indicates whether a matching assembly exists on a node that matches the topology key,
-// while the second return value indicates whether a matching assembly exists anywhere.
-// TODO: Do we really need any assembly matching, or all assemblys matching? I think the latter.
-func (c *AssemblyAffinityChecker) anyAssemblyMatchesAssemblyAffinityTerm(assembly *v1.Assembly, allAssemblys []*v1.Assembly, node *v1.Node, term *v1.AssemblyAffinityTerm) (bool, bool, error) {
+// First return value indicates whether a matching assemblyfactory exists on a node that matches the topology key,
+// while the second return value indicates whether a matching assemblyfactory exists anywhere.
+// TODO: Do we really need any assemblyfactory matching, or all assemblys matching? I think the latter.
+func (c *AssemblyAffinityChecker) anyAssemblyMatchesAssemblyAffinityTerm(assemblyfactory *v1.AssemblyFactory, allAssemblyFactorys []*v1.AssemblyFactory, node *v1.Node, term *v1.AssemblyAffinityTerm) (bool, bool, error) {
 	if len(term.TopologyKey) == 0 {
-		return false, false, fmt.Errorf("empty topologyKey is not allowed except for PreferredDuringScheduling assembly anti-affinity")
+		return false, false, fmt.Errorf("empty topologyKey is not allowed except for PreferredDuringScheduling assemblyfactory anti-affinity")
 	}
 	matchingAssemblyExists := false
-	namespaces := priorityutil.GetNamespacesFromAssemblyAffinityTerm(assembly, term)
+	namespaces := priorityutil.GetNamespacesFromAssemblyFactoryAffinityTerm(assemblyfactory, term)
 	selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 	if err != nil {
 		return false, false, err
 	}
-	for _, existingAssembly := range allAssemblys {
-		match := priorityutil.AssemblyMatchesTermsNamespaceAndSelector(existingAssembly, namespaces, selector)
+	for _, existingAssembly := range allAssemblyFactorys {
+		match := priorityutil.FactoryMatchesTermsNamespaceAndSelector(existingAssembly, namespaces, selector)
 		if match {
 			matchingAssemblyExists = true
-			existingAssemblyNode, err := c.info.GetNodeInfo(existingAssembly.NodeName)
+			existingAssemblyNode, err := c.info.GetNodeInfo("") // existingAssembly.NodeName
 			if err != nil {
 				return false, matchingAssemblyExists, err
 			}
@@ -1071,7 +1076,7 @@ func getAssemblyAntiAffinityTerms(assemblyAntiAffinity *v1.AssemblyAntiAffinity)
 	return terms
 }
 
-func getMatchingAntiAffinityTerms(assembly *v1.Assembly, nodeInfoMap map[string]*schedulercache.NodeInfo) ([]matchingAssemblyAntiAffinityTerm, error) {
+func getMatchingAntiAffinityTerms(assemblyfactory *v1.AssemblyFactory, nodeInfoMap map[string]*schedulercache.NodeInfo) ([]matchingAssemblyAntiAffinityTerm, error) {
 	allNodeNames := make([]string, 0, len(nodeInfoMap))
 	for name := range nodeInfoMap {
 		allNodeNames = append(allNodeNames, name)
@@ -1101,19 +1106,19 @@ func getMatchingAntiAffinityTerms(assembly *v1.Assembly, nodeInfoMap map[string]
 			return
 		}
 		var nodeResult []matchingAssemblyAntiAffinityTerm
-		for _, existingAssembly := range nodeInfo.AssemblysWithAffinity() {
+		for _, existingAssembly := range nodeInfo.AssemblyFactorysWithAffinity() {
 			affinity := existingAssembly.Spec.Affinity
 			if affinity == nil {
 				continue
 			}
 			for _, term := range getAssemblyAntiAffinityTerms(affinity.AssemblyAntiAffinity) {
-				namespaces := priorityutil.GetNamespacesFromAssemblyAffinityTerm(existingAssembly, &term)
+				namespaces := priorityutil.GetNamespacesFromAssemblyFactoryAffinityTerm(existingAssembly, &term)
 				selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 				if err != nil {
 					catchError(err)
 					return
 				}
-				if priorityutil.AssemblyMatchesTermsNamespaceAndSelector(assembly, namespaces, selector) {
+				if priorityutil.FactoryMatchesTermsNamespaceAndSelector(assemblyfactory, namespaces, selector) {
 					nodeResult = append(nodeResult, matchingAssemblyAntiAffinityTerm{term: &term, node: node})
 				}
 			}
@@ -1126,22 +1131,22 @@ func getMatchingAntiAffinityTerms(assembly *v1.Assembly, nodeInfoMap map[string]
 	return result, firstError
 }
 
-func (c *AssemblyAffinityChecker) getMatchingAntiAffinityTerms(assembly *v1.Assembly, allAssemblys []*v1.Assembly) ([]matchingAssemblyAntiAffinityTerm, error) {
+func (c *AssemblyAffinityChecker) getMatchingAntiAffinityTerms(assemblyfactory *v1.AssemblyFactory, allAssemblyFactorys []*v1.AssemblyFactory) ([]matchingAssemblyAntiAffinityTerm, error) {
 	var result []matchingAssemblyAntiAffinityTerm
-	for _, existingAssembly := range allAssemblys {
+	for _, existingAssembly := range allAssemblyFactorys {
 		affinity := existingAssembly.Spec.Affinity
 		if affinity != nil && affinity.AssemblyAntiAffinity != nil {
-			existingAssemblyNode, err := c.info.GetNodeInfo(existingAssembly.NodeName)
+			existingAssemblyNode, err := c.info.GetNodeInfo("") // existingAssembly.NodeName
 			if err != nil {
 				return nil, err
 			}
 			for _, term := range getAssemblyAntiAffinityTerms(affinity.AssemblyAntiAffinity) {
-				namespaces := priorityutil.GetNamespacesFromAssemblyAffinityTerm(existingAssembly, &term)
+				namespaces := priorityutil.GetNamespacesFromAssemblyFactoryAffinityTerm(existingAssembly, &term)
 				selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 				if err != nil {
 					return nil, err
 				}
-				if priorityutil.AssemblyMatchesTermsNamespaceAndSelector(assembly, namespaces, selector) {
+				if priorityutil.FactoryMatchesTermsNamespaceAndSelector(assemblyfactory, namespaces, selector) {
 					result = append(result, matchingAssemblyAntiAffinityTerm{term: &term, node: existingAssemblyNode})
 				}
 			}
@@ -1150,31 +1155,31 @@ func (c *AssemblyAffinityChecker) getMatchingAntiAffinityTerms(assembly *v1.Asse
 	return result, nil
 }
 
-// Checks if scheduling the assembly onto this node would break any anti-affinity
+// Checks if scheduling the assemblyfactory onto this node would break any anti-affinity
 // rules indicated by the existing assemblys.
-func (c *AssemblyAffinityChecker) satisfiesExistingAssemblysAntiAffinity(assembly *v1.Assembly, meta interface{}, node *v1.Node) bool {
+func (c *AssemblyAffinityChecker) satisfiesExistingAssemblysAntiAffinity(assemblyfactory *v1.AssemblyFactory, meta interface{}, node *v1.Node) bool {
 	var matchingTerms []matchingAssemblyAntiAffinityTerm
 	if predicateMeta, ok := meta.(*predicateMetadata); ok {
 		matchingTerms = predicateMeta.matchingAntiAffinityTerms
 	} else {
-		allAssemblys, err := c.assemblyLister.List(labels.Everything())
+		allAssemblyfactorys, err := c.assemblyFactoryLister.List(labels.Everything())
 		if err != nil {
 			glog.Errorf("Failed to get all assemblys, %+v", err)
 			return false
 		}
-		if matchingTerms, err = c.getMatchingAntiAffinityTerms(assembly, allAssemblys); err != nil {
-			glog.Errorf("Failed to get all terms that assembly %+v matches, err: %+v", assemblyName(assembly), err)
+		if matchingTerms, err = c.getMatchingAntiAffinityTerms(assemblyfactory, allAssemblyfactorys); err != nil {
+			glog.Errorf("Failed to get all terms that assemblyfactory %+v matches, err: %+v", assemblyfactoryName(assemblyfactory), err)
 			return false
 		}
 	}
 	for _, term := range matchingTerms {
 		if len(term.term.TopologyKey) == 0 {
-			glog.Error("Empty topologyKey is not allowed except for PreferredDuringScheduling assembly anti-affinity")
+			glog.Error("Empty topologyKey is not allowed except for PreferredDuringScheduling assemblyfactory anti-affinity")
 			return false
 		}
 		if priorityutil.NodesHaveSameTopologyKey(node, term.node, term.term.TopologyKey) {
-			glog.V(10).Infof("Cannot schedule assembly %+v onto node %v,because of AssemblyAntiAffinityTerm %v",
-				assemblyName(assembly), node.Name, term.term)
+			glog.V(10).Infof("Cannot schedule assemblyfactory %+v onto node %v,because of AssemblyAntiAffinityTerm %v",
+				assemblyfactoryName(assemblyfactory), node.Name, term.term)
 			return false
 		}
 	}
@@ -1182,46 +1187,46 @@ func (c *AssemblyAffinityChecker) satisfiesExistingAssemblysAntiAffinity(assembl
 		// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 		// not logged. There is visible performance gain from it.
 		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, existing assemblys anti-affinity rules satisfied.",
-			assemblyName(assembly), node.Name)
+			assemblyfactoryName(assemblyfactory), node.Name)
 	}
 	return true
 }
 
-// Checks if scheduling the assembly onto this node would break any rules of this assembly.
-func (c *AssemblyAffinityChecker) satisfiesAssemblysAffinityAntiAffinity(assembly *v1.Assembly, node *v1.Node, affinity *v1.Affinity) bool {
-	allAssemblys, err := c.assemblyLister.List(labels.Everything())
+// Checks if scheduling the assemblyfactory onto this node would break any rules of this assemblyfactory.
+func (c *AssemblyAffinityChecker) satisfiesAssemblysAffinityAntiAffinity(assemblyfactory *v1.AssemblyFactory, node *v1.Node, affinity *v1.Affinity) bool {
+	allAssemblyfactorys, err := c.assemblyFactoryLister.List(labels.Everything())
 	if err != nil {
 		return false
 	}
 
 	// Check all affinity terms.
 	for _, term := range getAssemblyAffinityTerms(affinity.AssemblyAffinity) {
-		termMatches, matchingAssemblyExists, err := c.anyAssemblyMatchesAssemblyAffinityTerm(assembly, allAssemblys, node, &term)
+		termMatches, matchingAssemblyExists, err := c.anyAssemblyMatchesAssemblyAffinityTerm(assemblyfactory, allAssemblyfactorys, node, &term)
 		if err != nil {
-			glog.Errorf("Cannot schedule assembly %+v onto node %v,because of AssemblyAffinityTerm %v, err: %v",
-				assemblyName(assembly), node.Name, term, err)
+			glog.Errorf("Cannot schedule assemblyfactory %+v onto node %v,because of AssemblyAffinityTerm %v, err: %v",
+				assemblyfactoryName(assemblyfactory), node.Name, term, err)
 			return false
 		}
 		if !termMatches {
-			// If the requirement matches a assembly's own labels are namespace, and there are
+			// If the requirement matches a assemblyfactory's own labels are namespace, and there are
 			// no other such assemblys, then disregard the requirement. This is necessary to
-			// not block forever because the first assembly of the collection can't be scheduled.
+			// not block forever because the first assemblyfactory of the collection can't be scheduled.
 			if matchingAssemblyExists {
-				glog.V(10).Infof("Cannot schedule assembly %+v onto node %v,because of AssemblyAffinityTerm %v, err: %v",
-					assemblyName(assembly), node.Name, term, err)
+				glog.V(10).Infof("Cannot schedule assemblyfactory %+v onto node %v,because of AssemblyAffinityTerm %v, err: %v",
+					assemblyfactoryName(assemblyfactory), node.Name, term, err)
 				return false
 			}
-			namespaces := priorityutil.GetNamespacesFromAssemblyAffinityTerm(assembly, &term)
+			namespaces := priorityutil.GetNamespacesFromAssemblyFactoryAffinityTerm(assemblyfactory, &term)
 			selector, err := metav1.LabelSelectorAsSelector(term.LabelSelector)
 			if err != nil {
-				glog.Errorf("Cannot parse selector on term %v for assembly %v. Details %v",
-					term, assemblyName(assembly), err)
+				glog.Errorf("Cannot parse selector on term %v for assemblyfactory %v. Details %v",
+					term, assemblyfactoryName(assemblyfactory), err)
 				return false
 			}
-			match := priorityutil.AssemblyMatchesTermsNamespaceAndSelector(assembly, namespaces, selector)
+			match := priorityutil.FactoryMatchesTermsNamespaceAndSelector(assemblyfactory, namespaces, selector)
 			if !match {
-				glog.V(10).Infof("Cannot schedule assembly %+v onto node %v,because of AssemblyAffinityTerm %v, err: %v",
-					assemblyName(assembly), node.Name, term, err)
+				glog.V(10).Infof("Cannot schedule assemblyfactory %+v onto node %v,because of AssemblyAffinityTerm %v, err: %v",
+					assemblyfactoryName(assemblyfactory), node.Name, term, err)
 				return false
 			}
 		}
@@ -1229,10 +1234,10 @@ func (c *AssemblyAffinityChecker) satisfiesAssemblysAffinityAntiAffinity(assembl
 
 	// Check all anti-affinity terms.
 	for _, term := range getAssemblyAntiAffinityTerms(affinity.AssemblyAntiAffinity) {
-		termMatches, _, err := c.anyAssemblyMatchesAssemblyAffinityTerm(assembly, allAssemblys, node, &term)
+		termMatches, _, err := c.anyAssemblyMatchesAssemblyAffinityTerm(assemblyfactory, allAssemblyfactorys, node, &term)
 		if err != nil || termMatches {
-			glog.V(10).Infof("Cannot schedule assembly %+v onto node %v,because of AssemblyAntiAffinityTerm %v, err: %v",
-				assemblyName(assembly), node.Name, term, err)
+			glog.V(10).Infof("Cannot schedule assemblyfactory %+v onto node %v,because of AssemblyAntiAffinityTerm %v, err: %v",
+				assemblyfactoryName(assemblyfactory), node.Name, term, err)
 			return false
 		}
 	}
@@ -1240,55 +1245,55 @@ func (c *AssemblyAffinityChecker) satisfiesAssemblysAffinityAntiAffinity(assembl
 	if glog.V(10) {
 		// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 		// not logged. There is visible performance gain from it.
-		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, assembly afinnity/anti-affinity constraints satisfied.",
-			assemblyName(assembly), node.Name)
+		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, assemblyfactory afinnity/anti-affinity constraints satisfied.",
+			assemblyfactoryName(assemblyfactory), node.Name)
 	}
 	return true
 }
 
-// AssemblyToleratesNodeTaints checks if a assembly tolertaions can tolerate the node taints
-func AssemblyToleratesNodeTaints(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	return assemblyToleratesNodeTaints(assembly, nodeInfo, func(t *v1.Taint) bool {
+// AssemblyToleratesNodeTaints checks if a assemblyfactory tolertaions can tolerate the node taints
+func AssemblyToleratesNodeTaints(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	return assemblyToleratesNodeTaints(assemblyfactory, nodeInfo, func(t *v1.Taint) bool {
 		// AssemblyToleratesNodeTaints is only interested in NoSchedule and NoExecute taints.
 		return t.Effect == v1.TaintEffectNoSchedule || t.Effect == v1.TaintEffectNoExecute
 	})
 }
 
-// AssemblyToleratesNodeNoExecuteTaints checks if a assembly tolertaions can tolerate the node's NoExecute taints
-func AssemblyToleratesNodeNoExecuteTaints(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
-	return assemblyToleratesNodeTaints(assembly, nodeInfo, func(t *v1.Taint) bool {
+// AssemblyToleratesNodeNoExecuteTaints checks if a assemblyfactory tolertaions can tolerate the node's NoExecute taints
+func AssemblyToleratesNodeNoExecuteTaints(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+	return assemblyToleratesNodeTaints(assemblyfactory, nodeInfo, func(t *v1.Taint) bool {
 		return t.Effect == v1.TaintEffectNoExecute
 	})
 }
 
-func assemblyToleratesNodeTaints(assembly *v1.Assembly, nodeInfo *schedulercache.NodeInfo, filter func(t *v1.Taint) bool) (bool, []algorithm.PredicateFailureReason, error) {
+func assemblyToleratesNodeTaints(assemblyfactory *v1.AssemblyFactory, nodeInfo *schedulercache.NodeInfo, filter func(t *v1.Taint) bool) (bool, []algorithm.PredicateFailureReason, error) {
 	taints, err := nodeInfo.Taints()
 	if err != nil {
 		return false, nil, err
 	}
 
-	if v1helper.TolerationsTolerateTaintsWithFilter(assembly.Spec.Tolerations, taints, filter) {
+	if v1helper.TolerationsTolerateTaintsWithFilter(assemblyfactory.Spec.Tolerations, taints, filter) {
 		return true, nil, nil
 	}
 	return false, []algorithm.PredicateFailureReason{ErrTaintsTolerationsNotMatch}, nil
 }
 
-// isAssemblyBestEffort checks if assembly is scheduled with best-effort QoS
-func isAssemblyBestEffort(assembly *v1.Assembly) bool {
-	return v1qos.GetAssemblyQOS(assembly) == v1.AssemblyQOSBestEffort
+// isAssemblyBestEffort checks if assemblyfactory is scheduled with best-effort QoS
+func isAssemblyBestEffort(assemblyfactory *v1.AssemblyFactory) bool {
+	return v1qos.GetAssemblyFactoryQOS(assemblyfactory) == v1.AssemblyQOSBestEffort
 }
 
-// CheckNodeMemoryPressurePredicate checks if a assembly can be scheduled on a node
+// CheckNodeMemoryPressurePredicate checks if a assemblyfactory can be scheduled on a node
 // reporting memory pressure condition.
-func CheckNodeMemoryPressurePredicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func CheckNodeMemoryPressurePredicate(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var assemblyBestEffort bool
 	if predicateMeta, ok := meta.(*predicateMetadata); ok {
 		assemblyBestEffort = predicateMeta.assemblyBestEffort
 	} else {
 		// We couldn't parse metadata - fallback to computing it.
-		assemblyBestEffort = isAssemblyBestEffort(assembly)
+		assemblyBestEffort = isAssemblyBestEffort(assemblyfactory)
 	}
-	// assembly is not BestEffort assembly
+	// assemblyfactory is not BestEffort assemblyfactory
 	if !assemblyBestEffort {
 		return true, nil, nil
 	}
@@ -1300,9 +1305,9 @@ func CheckNodeMemoryPressurePredicate(assembly *v1.Assembly, meta interface{}, n
 	return true, nil, nil
 }
 
-// CheckNodeDiskPressurePredicate checks if a assembly can be scheduled on a node
+// CheckNodeDiskPressurePredicate checks if a assemblyfactory can be scheduled on a node
 // reporting disk pressure condition.
-func CheckNodeDiskPressurePredicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func CheckNodeDiskPressurePredicate(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	// check if node is under disk preasure
 	if nodeInfo.DiskPressureCondition() == v1.ConditionTrue {
 		return false, []algorithm.PredicateFailureReason{ErrNodeUnderDiskPressure}, nil
@@ -1316,9 +1321,9 @@ type VolumeNodeChecker struct {
 	client  clientset.Interface
 }
 
-// VolumeNodeChecker evaluates if a assembly can fit due to the volumes it requests, given
+// VolumeNodeChecker evaluates if a assemblyfactory can fit due to the volumes it requests, given
 // that some volumes have node topology constraints, particularly when using Local PVs.
-// The requirement is that any assembly that uses a PVC that is bound to a PV with topology constraints
+// The requirement is that any assemblyfactory that uses a PVC that is bound to a PV with topology constraints
 // must be scheduled to a node that satisfies the PV's topology labels.
 func NewVolumeNodePredicate(pvInfo PersistentVolumeInfo, pvcInfo PersistentVolumeClaimInfo, client clientset.Interface) algorithm.FitPredicate {
 	c := &VolumeNodeChecker{
@@ -1329,14 +1334,14 @@ func NewVolumeNodePredicate(pvInfo PersistentVolumeInfo, pvcInfo PersistentVolum
 	return c.predicate
 }
 
-func (c *VolumeNodeChecker) predicate(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
+func (c *VolumeNodeChecker) predicate(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	if !utilfeature.DefaultFeatureGate.Enabled(features.PersistentLocalVolumes) {
 		return true, nil, nil
 	}
 
-	// If a assembly doesn't have any volume attached to it, the predicate will always be true.
+	// If a assemblyfactory doesn't have any volume attached to it, the predicate will always be true.
 	// Thus we make a fast path for it, to avoid unnecessary computations in this case.
-	// if len(assembly.Spec.Volumes) == 0 {
+	// if len(assemblyfactory.Spec.Volumes) == 0 {
 	// 	return true, nil, nil
 	// }
 
@@ -1346,8 +1351,8 @@ func (c *VolumeNodeChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 	}
 
 	// glog.V(2).Infof("Checking for prebound volumes with node affinity")
-	// namespace := assembly.Namespace
-	// manifest := &(assembly.Spec)
+	// namespace := assemblyfactory.Namespace
+	// manifest := &(assemblyfactory.Spec)
 	// for i := range manifest.Volumes {
 	// 	volume := &manifest.Volumes[i]
 	// 	if volume.PersistentVolumeClaim == nil {
@@ -1380,10 +1385,10 @@ func (c *VolumeNodeChecker) predicate(assembly *v1.Assembly, meta interface{}, n
 	//
 	// 	// err = volumeutil.CheckNodeAffinity(pv, node.Labels)
 	// 	// if err != nil {
-	// 	// 	glog.V(2).Infof("Won't schedule assembly %q onto node %q due to volume %q node mismatch: %v", assembly.Name, node.Name, pvName, err.Error())
+	// 	// 	glog.V(2).Infof("Won't schedule assemblyfactory %q onto node %q due to volume %q node mismatch: %v", assemblyfactory.Name, node.Name, pvName, err.Error())
 	// 	// 	return false, []algorithm.PredicateFailureReason{ErrVolumeNodeConflict}, nil
 	// 	// }
-	// 	glog.V(4).Infof("VolumeNode predicate allows node %q for assembly %q due to volume %q", node.Name, assembly.Name, pvName)
+	// 	glog.V(4).Infof("VolumeNode predicate allows node %q for assemblyfactory %q due to volume %q", node.Name, assemblyfactory.Name, pvName)
 	// }
 	return true, nil, nil
 }

@@ -4,6 +4,7 @@ package priorities
 
 import (
 	"sync"
+	"fmt"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -46,7 +47,7 @@ func NewSelectorSpreadPriority(
 }
 
 // Returns selectors of services, RCs and RSs matching the given assembly.
-func getSelectors(assembly *v1.Assembly, sl algorithm.ServiceLister, cl algorithm.ControllerLister, rsl algorithm.ReplicaSetLister, ssl algorithm.StatefulSetLister) []labels.Selector {
+func getSelectors(assemblyfactory *v1.AssemblyFactory, sl algorithm.ServiceLister, cl algorithm.ControllerLister, rsl algorithm.ReplicaSetLister, ssl algorithm.StatefulSetLister) []labels.Selector {
 	var selectors []labels.Selector
 	// if services, err := sl.GetAssemblyServices(assembly); err == nil {
 	// 	for _, service := range services {
@@ -75,8 +76,8 @@ func getSelectors(assembly *v1.Assembly, sl algorithm.ServiceLister, cl algorith
 	return selectors
 }
 
-func (s *SelectorSpread) getSelectors(assembly *v1.Assembly) []labels.Selector {
-	return getSelectors(assembly, s.serviceLister, s.controllerLister, s.replicaSetLister, s.statefulSetLister)
+func (s *SelectorSpread) getSelectors(assemblyfactory *v1.AssemblyFactory) []labels.Selector {
+	return getSelectors(assemblyfactory, s.serviceLister, s.controllerLister, s.replicaSetLister, s.statefulSetLister)
 }
 
 // CalculateSpreadPriority spreads assemblys across hosts and zones, considering assemblys belonging to the same service or replication controller.
@@ -85,8 +86,8 @@ func (s *SelectorSpread) getSelectors(assembly *v1.Assembly) []labels.Selector {
 // i.e. it pushes the scheduler towards a node where there's the smallest number of
 // assemblys which match the same service, RC or RS selectors as the assembly being scheduled.
 // Where zone information is included on the nodes, it favors nodes in zones with fewer existing matching assemblys.
-func (s *SelectorSpread) CalculateSpreadPriority(assembly *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
-	selectors := s.getSelectors(assembly)
+func (s *SelectorSpread) CalculateSpreadPriority(assemblyfactory *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+	selectors := s.getSelectors(assemblyfactory)
 
 	// Count similar assemblys by node
 	countsByNodeName := make(map[string]float32, len(nodes))
@@ -98,21 +99,21 @@ func (s *SelectorSpread) CalculateSpreadPriority(assembly *v1.Assembly, nodeName
 		processNodeFunc := func(i int) {
 			nodeName := nodes[i].Name
 			count := float32(0)
-			for _, nodeAssembly := range nodeNameToInfo[nodeName].Assemblys() {
-				if assembly.Namespace != nodeAssembly.Namespace {
+			for _, nodeAssemblyFactory := range nodeNameToInfo[nodeName].AssemblyFactorys() {
+				if assemblyfactory.Namespace != nodeAssemblyFactory.Namespace {
 					continue
 				}
 				// When we are replacing a failed assembly, we often see the previous
 				// deleted version while scheduling the replacement.
 				// Ignore the previous deleted version for spreading purposes
 				// (it can still be considered for resource restrictions etc.)
-				if nodeAssembly.DeletionTimestamp != nil {
-					glog.V(4).Infof("skipping pending-deleted assembly: %s/%s", nodeAssembly.Namespace, nodeAssembly.Name)
+				if nodeAssemblyFactory.DeletionTimestamp != nil {
+					glog.V(4).Infof("skipping pending-deleted assembly: %s/%s", nodeAssemblyFactory.Namespace, nodeAssemblyFactory.Name)
 					continue
 				}
 				matches := false
 				for _, selector := range selectors {
-					if selector.Matches(labels.Set(nodeAssembly.ObjectMeta.Labels)) {
+					if selector.Matches(labels.Set(nodeAssemblyFactory.ObjectMeta.Labels)) {
 						matches = true
 						break
 					}
@@ -170,7 +171,7 @@ func (s *SelectorSpread) CalculateSpreadPriority(assembly *v1.Assembly, nodeName
 			// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 			// not logged. There is visible performance gain from it.
 			glog.V(10).Infof(
-				"%v -> %v: SelectorSpreadPriority, Score: (%d)", assembly.Name, node.Name, int(fScore),
+				"%v -> %v: SelectorSpreadPriority, Score: (%d)", assemblyfactory.Name, node.Name, int(fScore),
 			)
 		}
 	}
@@ -210,8 +211,8 @@ func (s *ServiceAntiAffinity) getNodeClassificationByLabels(nodes []*v1.Node) (m
 // CalculateAntiAffinityPriority spreads assemblys by minimizing the number of assemblys belonging to the same service
 // on machines with the same value for a particular label.
 // The label to be considered is provided to the struct (ServiceAntiAffinity).
-func (s *ServiceAntiAffinity) CalculateAntiAffinityPriority(assembly *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
-	var nsServiceAssemblys []*v1.Assembly
+func (s *ServiceAntiAffinity) CalculateAntiAffinityPriority(assemblyfactory *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+	var nsServiceAssemblyFactorys []*v1.AssemblyFactory
 	// if services, err := s.serviceLister.GetAssemblyServices(assembly); err == nil && len(services) > 0 {
 	// 	// just use the first service and get the other assemblys within the service
 	// 	// TODO: a separate predicate can be created that tries to handle all services for the assembly
@@ -231,14 +232,15 @@ func (s *ServiceAntiAffinity) CalculateAntiAffinityPriority(assembly *v1.Assembl
 	// separate out the nodes that have the label from the ones that don't
 	labeledNodes, nonLabeledNodes := s.getNodeClassificationByLabels(nodes)
 	assemblyCounts := map[string]int{}
-	for _, assembly := range nsServiceAssemblys {
-		label, exists := labeledNodes[assembly.NodeName]
+	for _, assemblyfactory := range nsServiceAssemblyFactorys {
+		fmt.Println("have to get assembly nodename if exists",assemblyfactory)
+		label, exists := labeledNodes[""] //assemblyfactory.NodeName
 		if !exists {
 			continue
 		}
 		assemblyCounts[label]++
 	}
-	numServiceAssemblys := len(nsServiceAssemblys)
+	numServiceAssemblys := len(nsServiceAssemblyFactorys)
 	result := []schedulerapi.HostPriority{}
 	//score int - scale of 0-maxPriority
 	// 0 being the lowest priority and maxPriority being the highest

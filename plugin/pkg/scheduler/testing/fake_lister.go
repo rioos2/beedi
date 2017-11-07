@@ -28,7 +28,7 @@ var _ AssemblyLister = &FakeAssemblyLister{}
 type FakeAssemblyLister []*v1.Assembly
 
 // List returns []*v1.Assembly matching a query.
-func (f FakeAssemblyLister) List(s labels.Selector) (selected []*v1.Assembly, err error) {
+func (f FakeAssemblyLister) ListAssembly(s labels.Selector) (selected []*v1.Assembly, err error) {
 	for _, assembly := range f {
 		if s.Matches(labels.Set(assembly.Labels)) {
 			selected = append(selected, assembly)

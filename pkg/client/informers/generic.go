@@ -18,6 +18,7 @@ import (
 	rbac_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	settings_v1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
 	storage_v1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	job_v1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	cache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
@@ -145,6 +146,11 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 		// Group=Storage, Version=V1
 	case storage_v1.SchemeGroupVersion.WithResource("storages"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Storage().V1().Storages().Informer()}, nil
+
+		// Group=Job, Version=V1
+	case job_v1.SchemeGroupVersion.WithResource("jobs"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Job().V1().Jobs().Informer()}, nil
+
 
 		// Group=Datacenter, Version=V1
 	case dc_v1.SchemeGroupVersion.WithResource("datacenters"):

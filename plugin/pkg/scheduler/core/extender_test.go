@@ -2,320 +2,325 @@
 
 package core
 
-//
-// import (
-// 	"fmt"
-// 	"testing"
-// 	"time"
-//
-// 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-// 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-// 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-// 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
-// 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
-// 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-// 	schedulertesting "gitlab.com/rioos/beedi/plugin/pkg/scheduler/testing"
-// )
-//
-// type fitPredicate func(assembly *v1.Assembly, node *v1.Node) (bool, error)
-// type priorityFunc func(assembly *v1.Assembly, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error)
-//
-// type priorityConfig struct {
-// 	function priorityFunc
-// 	weight   int
-// }
-//
-// func errorPredicateExtender(assembly *v1.Assembly, node *v1.Node) (bool, error) {
-// 	return false, fmt.Errorf("Some error")
-// }
-//
-// func falsePredicateExtender(assembly *v1.Assembly, node *v1.Node) (bool, error) {
-// 	return false, nil
-// }
-//
-// func truePredicateExtender(assembly *v1.Assembly, node *v1.Node) (bool, error) {
-// 	return true, nil
-// }
-//
-// func machine1PredicateExtender(assembly *v1.Assembly, node *v1.Node) (bool, error) {
-// 	if node.Name == "machine1" {
-// 		return true, nil
-// 	}
-// 	return false, nil
-// }
-//
-// func machine2PredicateExtender(assembly *v1.Assembly, node *v1.Node) (bool, error) {
-// 	if node.Name == "machine2" {
-// 		return true, nil
-// 	}
-// 	return false, nil
-// }
-//
-// func errorPrioritizerExtender(assembly *v1.Assembly, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
-// 	return &schedulerapi.HostPriorityList{}, fmt.Errorf("Some error")
-// }
-//
-// func machine1PrioritizerExtender(assembly *v1.Assembly, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
-// 	result := schedulerapi.HostPriorityList{}
-// 	for _, node := range nodes {
-// 		score := 1
-// 		if node.Name == "machine1" {
-// 			score = 10
-// 		}
-// 		result = append(result, schedulerapi.HostPriority{Host: node.Name, Score: score})
-// 	}
-// 	return &result, nil
-// }
-//
-// func machine2PrioritizerExtender(assembly *v1.Assembly, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
-// 	result := schedulerapi.HostPriorityList{}
-// 	for _, node := range nodes {
-// 		score := 1
-// 		if node.Name == "machine2" {
-// 			score = 10
-// 		}
-// 		result = append(result, schedulerapi.HostPriority{Host: node.Name, Score: score})
-// 	}
-// 	return &result, nil
-// }
-//
-// func machine2Prioritizer(_ *v1.Assembly, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
-// 	result := []schedulerapi.HostPriority{}
-// 	for _, node := range nodes {
-// 		score := 1
-// 		if node.Name == "machine2" {
-// 			score = 10
-// 		}
-// 		result = append(result, schedulerapi.HostPriority{Host: node.Name, Score: score})
-// 	}
-// 	return result, nil
-// }
-//
-// type FakeExtender struct {
-// 	predicates       []fitPredicate
-// 	prioritizers     []priorityConfig
-// 	weight           int
-// 	nodeCacheCapable bool
-// 	filteredNodes    []*v1.Node
-// }
-//
-// func (f *FakeExtender) Filter(assembly *v1.Assembly, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) ([]*v1.Node, schedulerapi.FailedNodesMap, error) {
-// 	filtered := []*v1.Node{}
-// 	failedNodesMap := schedulerapi.FailedNodesMap{}
-// 	for _, node := range nodes {
-// 		fits := true
-// 		for _, predicate := range f.predicates {
-// 			fit, err := predicate(assembly, node)
-// 			if err != nil {
-// 				return []*v1.Node{}, schedulerapi.FailedNodesMap{}, err
-// 			}
-// 			if !fit {
-// 				fits = false
-// 				break
-// 			}
-// 		}
-// 		if fits {
-// 			filtered = append(filtered, node)
-// 		} else {
-// 			failedNodesMap[node.Name] = "FakeExtender failed"
-// 		}
-// 	}
-//
-// 	f.filteredNodes = filtered
-// 	if f.nodeCacheCapable {
-// 		return filtered, failedNodesMap, nil
-// 	}
-// 	return filtered, failedNodesMap, nil
-// }
-//
-// func (f *FakeExtender) Prioritize(assembly *v1.Assembly, nodes []*v1.Node) (*schedulerapi.HostPriorityList, int, error) {
-// 	result := schedulerapi.HostPriorityList{}
-// 	combinedScores := map[string]int{}
-// 	for _, prioritizer := range f.prioritizers {
-// 		weight := prioritizer.weight
-// 		if weight == 0 {
-// 			continue
-// 		}
-// 		priorityFunc := prioritizer.function
-// 		prioritizedList, err := priorityFunc(assembly, nodes)
-// 		if err != nil {
-// 			return &schedulerapi.HostPriorityList{}, 0, err
-// 		}
-// 		for _, hostEntry := range *prioritizedList {
-// 			combinedScores[hostEntry.Host] += hostEntry.Score * weight
-// 		}
-// 	}
-// 	for host, score := range combinedScores {
-// 		result = append(result, schedulerapi.HostPriority{Host: host, Score: score})
-// 	}
-// 	return &result, f.weight, nil
-// }
-//
-// func (f *FakeExtender) Bind(binding *v1.Binding) error {
-// 	if len(f.filteredNodes) != 0 {
-// 		for _, node := range f.filteredNodes {
-// 			if node.Name == binding.Target.Name {
-// 				f.filteredNodes = nil
-// 				return nil
-// 			}
-// 		}
-// 		err := fmt.Errorf("Node %v not in filtered nodes %v", binding.Target.Name, f.filteredNodes)
-// 		f.filteredNodes = nil
-// 		return err
-// 	}
-// 	return nil
-// }
-//
-// func (f *FakeExtender) IsBinder() bool {
-// 	return true
-// }
-//
-// func TestGenericSchedulerWithExtenders(t *testing.T) {
-// 	tests := []struct {
-// 		name                 string
-// 		predicates           map[string]algorithm.FitPredicate
-// 		prioritizers         []algorithm.PriorityConfig
-// 		extenders            []FakeExtender
-// 		extenderPredicates   []fitPredicate
-// 		extenderPrioritizers []priorityConfig
-// 		nodes                []string
-// 		expectedHost         string
-// 		expectsErr           bool
-// 	}{
-// 		{
-// 			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
-// 			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
-// 			extenders: []FakeExtender{
-// 				{
-// 					predicates: []fitPredicate{truePredicateExtender},
-// 				},
-// 				{
-// 					predicates: []fitPredicate{errorPredicateExtender},
-// 				},
-// 			},
-// 			nodes:      []string{"machine1", "machine2"},
-// 			expectsErr: true,
-// 			name:       "test 1",
-// 		},
-// 		{
-// 			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
-// 			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
-// 			extenders: []FakeExtender{
-// 				{
-// 					predicates: []fitPredicate{truePredicateExtender},
-// 				},
-// 				{
-// 					predicates: []fitPredicate{falsePredicateExtender},
-// 				},
-// 			},
-// 			nodes:      []string{"machine1", "machine2"},
-// 			expectsErr: true,
-// 			name:       "test 2",
-// 		},
-// 		{
-// 			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
-// 			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
-// 			extenders: []FakeExtender{
-// 				{
-// 					predicates: []fitPredicate{truePredicateExtender},
-// 				},
-// 				{
-// 					predicates: []fitPredicate{machine1PredicateExtender},
-// 				},
-// 			},
-// 			nodes:        []string{"machine1", "machine2"},
-// 			expectedHost: "machine1",
-// 			name:         "test 3",
-// 		},
-// 		{
-// 			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
-// 			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
-// 			extenders: []FakeExtender{
-// 				{
-// 					predicates: []fitPredicate{machine2PredicateExtender},
-// 				},
-// 				{
-// 					predicates: []fitPredicate{machine1PredicateExtender},
-// 				},
-// 			},
-// 			nodes:      []string{"machine1", "machine2"},
-// 			expectsErr: true,
-// 			name:       "test 4",
-// 		},
-// 		{
-// 			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
-// 			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
-// 			extenders: []FakeExtender{
-// 				{
-// 					predicates:   []fitPredicate{truePredicateExtender},
-// 					prioritizers: []priorityConfig{{errorPrioritizerExtender, 10}},
-// 					weight:       1,
-// 				},
-// 			},
-// 			nodes:        []string{"machine1"},
-// 			expectedHost: "machine1",
-// 			name:         "test 5",
-// 		},
-// 		{
-// 			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
-// 			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
-// 			extenders: []FakeExtender{
-// 				{
-// 					predicates:   []fitPredicate{truePredicateExtender},
-// 					prioritizers: []priorityConfig{{machine1PrioritizerExtender, 10}},
-// 					weight:       1,
-// 				},
-// 				{
-// 					predicates:   []fitPredicate{truePredicateExtender},
-// 					prioritizers: []priorityConfig{{machine2PrioritizerExtender, 10}},
-// 					weight:       5,
-// 				},
-// 			},
-// 			nodes:        []string{"machine1", "machine2"},
-// 			expectedHost: "machine2",
-// 			name:         "test 6",
-// 		},
-// 		{
-// 			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
-// 			prioritizers: []algorithm.PriorityConfig{{Function: machine2Prioritizer, Weight: 20}},
-// 			extenders: []FakeExtender{
-// 				{
-// 					predicates:   []fitPredicate{truePredicateExtender},
-// 					prioritizers: []priorityConfig{{machine1PrioritizerExtender, 10}},
-// 					weight:       1,
-// 				},
-// 			},
-// 			nodes:        []string{"machine1", "machine2"},
-// 			expectedHost: "machine2", // machine2 has higher score
-// 			name:         "test 7",
-// 		},
-// 	}
-//
-// 	for _, test := range tests {
-// 		extenders := []algorithm.SchedulerExtender{}
-// 		for ii := range test.extenders {
-// 			extenders = append(extenders, &test.extenders[ii])
-// 		}
-// 		cache := schedulercache.New(time.Duration(0), wait.NeverStop)
-// 		for _, name := range test.nodes {
-// 			cache.AddNode(&v1.Node{ObjectMeta: metav1.ObjectMeta{Name: name}})
-// 		}
-// 		scheduler := NewGenericScheduler(
-// 			cache, nil, test.predicates, algorithm.EmptyMetadataProducer, test.prioritizers, algorithm.EmptyMetadataProducer, extenders)
-// 		assemblyIgnored := &v1.Assembly{}
-// 		machine, err := scheduler.Schedule(assemblyIgnored, schedulertesting.FakeNodeLister(makeNodeList(test.nodes)))
-// 		if test.expectsErr {
-// 			if err == nil {
-// 				t.Errorf("Unexpected non-error for %s, machine %s", test.name, machine)
-// 			}
-// 		} else {
-// 			if err != nil {
-// 				t.Errorf("Unexpected error: %v", err)
-// 				continue
-// 			}
-// 			if test.expectedHost != machine {
-// 				t.Errorf("Failed : %s, Expected: %s, Saw: %s", test.name, test.expectedHost, machine)
-// 			}
-// 		}
-// 	}
-// }
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
+	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	schedulertesting "gitlab.com/rioos/beedi/plugin/pkg/scheduler/testing"
+)
+
+type fitPredicate func(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error)
+type priorityFunc func(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error)
+
+type priorityConfig struct {
+	function priorityFunc
+	weight   int
+}
+
+func errorPredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+	return false, fmt.Errorf("Some error")
+}
+
+func falsePredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+	return false, nil
+}
+
+func truePredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+	return true, nil
+}
+
+func machine1PredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+	if node.Name == "machine1" {
+		return true, nil
+	}
+	return false, nil
+}
+
+func machine2PredicateExtender(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error) {
+	if node.Name == "machine2" {
+		return true, nil
+	}
+	return false, nil
+}
+
+func errorPrioritizerExtender(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
+	return &schedulerapi.HostPriorityList{}, fmt.Errorf("Some error")
+}
+
+func machine1PrioritizerExtender(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
+	result := schedulerapi.HostPriorityList{}
+	for _, node := range nodes {
+		score := 1
+		if node.Name == "machine1" {
+			score = 10
+		}
+		result = append(result, schedulerapi.HostPriority{Host: node.Name, Score: score})
+	}
+	return &result, nil
+}
+
+func machine2PrioritizerExtender(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, error) {
+	result := schedulerapi.HostPriorityList{}
+	for _, node := range nodes {
+		score := 1
+		if node.Name == "machine2" {
+			score = 10
+		}
+		result = append(result, schedulerapi.HostPriority{Host: node.Name, Score: score})
+	}
+	return &result, nil
+}
+
+func machine2Prioritizer(_ *v1.AssemblyFactory, nodeNameToInfo map[string]*schedulercache.NodeInfo, nodes []*v1.Node) (schedulerapi.HostPriorityList, error) {
+	result := []schedulerapi.HostPriority{}
+	for _, node := range nodes {
+		score := 1
+		if node.Name == "machine2" {
+			score = 10
+		}
+		result = append(result, schedulerapi.HostPriority{Host: node.Name, Score: score})
+	}
+	return result, nil
+}
+
+type FakeExtender struct {
+	predicates       []fitPredicate
+	prioritizers     []priorityConfig
+	weight           int
+	nodeCacheCapable bool
+	filteredNodes    []*v1.Node
+}
+
+func (f *FakeExtender) Filter(assembly *v1.AssemblyFactory, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) ([]*v1.Node, schedulerapi.FailedNodesMap, error) {
+	filtered := []*v1.Node{}
+	failedNodesMap := schedulerapi.FailedNodesMap{}
+	for _, node := range nodes {
+		fits := true
+		for _, predicate := range f.predicates {
+			fit, err := predicate(assembly, node)
+			if err != nil {
+				return []*v1.Node{}, schedulerapi.FailedNodesMap{}, err
+			}
+			if !fit {
+				fits = false
+				break
+			}
+		}
+		if fits {
+			filtered = append(filtered, node)
+		} else {
+			failedNodesMap[node.Name] = "FakeExtender failed"
+		}
+	}
+
+	f.filteredNodes = filtered
+	if f.nodeCacheCapable {
+		return filtered, failedNodesMap, nil
+	}
+	return filtered, failedNodesMap, nil
+}
+
+func (f *FakeExtender) Prioritize(assembly *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, int, error) {
+	result := schedulerapi.HostPriorityList{}
+	combinedScores := map[string]int{}
+	for _, prioritizer := range f.prioritizers {
+		weight := prioritizer.weight
+		if weight == 0 {
+			continue
+		}
+		priorityFunc := prioritizer.function
+		prioritizedList, err := priorityFunc(assembly, nodes)
+		if err != nil {
+			return &schedulerapi.HostPriorityList{}, 0, err
+		}
+		for _, hostEntry := range *prioritizedList {
+			combinedScores[hostEntry.Host] += hostEntry.Score * weight
+		}
+	}
+	for host, score := range combinedScores {
+		result = append(result, schedulerapi.HostPriority{Host: host, Score: score})
+	}
+	return &result, f.weight, nil
+}
+
+func (f *FakeExtender) Bind(binding *v1.Binding) error {
+	if len(f.filteredNodes) != 0 {
+		for _, node := range f.filteredNodes {
+			if node.Name == binding.Target.Name {
+				f.filteredNodes = nil
+				return nil
+			}
+		}
+		err := fmt.Errorf("Node %v not in filtered nodes %v", binding.Target.Name, f.filteredNodes)
+		f.filteredNodes = nil
+		return err
+	}
+	return nil
+}
+
+func (f *FakeExtender) IsBinder() bool {
+	return true
+}
+
+func TestGenericSchedulerWithExtenders(t *testing.T) {
+	tests := []struct {
+		name                 string
+		predicates           map[string]algorithm.FitPredicate
+		prioritizers         []algorithm.PriorityConfig
+		extenders            []FakeExtender
+		extenderPredicates   []fitPredicate
+		extenderPrioritizers []priorityConfig
+		nodes                []string
+		expectedHost         string
+		expectsErr           bool
+	}{
+		{
+			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
+			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
+			extenders: []FakeExtender{
+				{
+					predicates: []fitPredicate{truePredicateExtender},
+				},
+				{
+					predicates: []fitPredicate{errorPredicateExtender},
+				},
+			},
+			nodes:      []string{"machine1", "machine2"},
+			expectsErr: true,
+			name:       "test 1",
+		},
+		{
+			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
+			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
+			extenders: []FakeExtender{
+				{
+					predicates: []fitPredicate{truePredicateExtender},
+				},
+				{
+					predicates: []fitPredicate{falsePredicateExtender},
+				},
+			},
+			nodes:      []string{"machine1", "machine2"},
+			expectsErr: true,
+			name:       "test 2",
+		},
+		{
+			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
+			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
+			extenders: []FakeExtender{
+				{
+					predicates: []fitPredicate{truePredicateExtender},
+				},
+				{
+					predicates: []fitPredicate{machine1PredicateExtender},
+				},
+			},
+			nodes:        []string{"machine1", "machine2"},
+			expectedHost: "machine1",
+			name:         "test 3",
+		},
+		{
+			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
+			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
+			extenders: []FakeExtender{
+				{
+					predicates: []fitPredicate{machine2PredicateExtender},
+				},
+				{
+					predicates: []fitPredicate{machine1PredicateExtender},
+				},
+			},
+			nodes:      []string{"machine1", "machine2"},
+			expectsErr: true,
+			name:       "test 4",
+		},
+		{
+			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
+			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
+			extenders: []FakeExtender{
+				{
+					predicates:   []fitPredicate{truePredicateExtender},
+					prioritizers: []priorityConfig{{errorPrioritizerExtender, 10}},
+					weight:       1,
+				},
+			},
+			nodes:        []string{"machine1"},
+			expectedHost: "machine1",
+			name:         "test 5",
+		},
+		{
+			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
+			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
+			extenders: []FakeExtender{
+				{
+					predicates:   []fitPredicate{truePredicateExtender},
+					prioritizers: []priorityConfig{{machine1PrioritizerExtender, 10}},
+					weight:       1,
+				},
+				{
+					predicates:   []fitPredicate{truePredicateExtender},
+					prioritizers: []priorityConfig{{machine2PrioritizerExtender, 10}},
+					weight:       5,
+				},
+			},
+			nodes:        []string{"machine1", "machine2"},
+			expectedHost: "machine2",
+			name:         "test 6",
+		},
+		{
+			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate},
+			prioritizers: []algorithm.PriorityConfig{{Function: machine2Prioritizer, Weight: 20}},
+			extenders: []FakeExtender{
+				{
+					predicates:   []fitPredicate{truePredicateExtender},
+					prioritizers: []priorityConfig{{machine1PrioritizerExtender, 10}},
+					weight:       1,
+				},
+			},
+			nodes:        []string{"machine1", "machine2"},
+			expectedHost: "machine2", // machine2 has higher score
+			name:         "test 7",
+		},
+	}
+
+	for _, test := range tests {
+		extenders := []algorithm.SchedulerExtender{}
+		for ii := range test.extenders {
+			extenders = append(extenders, &test.extenders[ii])
+		}
+		cache := schedulercache.New(time.Duration(0), wait.NeverStop)
+		for _, name := range test.nodes {
+			cache.AddNode(&v1.Node{ObjectMeta: metav1.ObjectMeta{Name: name}})
+		}
+		scheduler := NewGenericScheduler(
+			cache, nil, test.predicates, algorithm.EmptyMetadataProducer, test.prioritizers, algorithm.EmptyMetadataProducer, extenders)
+		assemblyIgnored := &v1.Assembly{
+      ObjectMeta: metav1.ObjectMeta{Name:"123"},
+      Spec: &v1.AssemblySpec{
+        AssemblyFactory: &v1.AssemblyFactory{},
+      },
+    }
+		machine, err := scheduler.Schedule(assemblyIgnored.Spec.AssemblyFactory, schedulertesting.FakeNodeLister(makeNodeList(test.nodes)))
+		if test.expectsErr {
+			if err == nil {
+				t.Errorf("Unexpected non-error for %s, machine %s", test.name, machine)
+			}
+		} else {
+			if err != nil {
+				t.Errorf("Unexpected error: %v", err)
+				continue
+			}
+			if test.expectedHost != machine {
+				t.Errorf("Failed : %s, Expected: %s, Saw: %s", test.name, test.expectedHost, machine)
+			}
+		}
+	}
+}

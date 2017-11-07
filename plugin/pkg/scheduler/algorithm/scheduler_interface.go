@@ -15,12 +15,12 @@ type SchedulerExtender interface {
 	// Filter based on extender-implemented predicate functions. The filtered list is
 	// expected to be a subset of the supplied list. failedNodesMap optionally contains
 	// the list of failed nodes and failure reasons.
-	Filter(assembly *v1.Assembly, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) (filteredNodes []*v1.Node, failedNodesMap schedulerapi.FailedNodesMap, err error)
+	Filter(assemblyfactory *v1.AssemblyFactory, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) (filteredNodes []*v1.Node, failedNodesMap schedulerapi.FailedNodesMap, err error)
 
 	// Prioritize based on extender-implemented priority functions. The returned scores & weight
 	// are used to compute the weighted score for an extender. The weighted scores are added to
 	// the scores computed  by Rioos scheduler. The total scores are used to do the host selection.
-	Prioritize(assembly *v1.Assembly, nodes []*v1.Node) (hostPriorities *schedulerapi.HostPriorityList, weight int, err error)
+	Prioritize(assemblyfactory *v1.AssemblyFactory, nodes []*v1.Node) (hostPriorities *schedulerapi.HostPriorityList, weight int, err error)
 
 	// Bind delegates the action of binding a assembly to a node to the extender.
 	Bind(binding *v1.Binding) error
@@ -32,7 +32,7 @@ type SchedulerExtender interface {
 // ScheduleAlgorithm is an interface implemented by things that know how to schedule assemblys
 // onto machines.
 type ScheduleAlgorithm interface {
-	Schedule(*v1.Assembly, NodeLister) (selectedMachine string, err error)
+	Schedule(*v1.AssemblyFactory, NodeLister) (selectedMachine string, err error)
 	// Predicates() returns a pointer to a map of predicate functions. This is
 	// exposed for testing.
 	Predicates() map[string]FitPredicate

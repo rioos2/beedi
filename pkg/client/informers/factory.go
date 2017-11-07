@@ -18,6 +18,7 @@ import (
 	rbac "gitlab.com/rioos/beedi/pkg/client/informers/rbac"
 	settings "gitlab.com/rioos/beedi/pkg/client/informers/settings"
 	storage "gitlab.com/rioos/beedi/pkg/client/informers/storage"
+	job "gitlab.com/rioos/beedi/pkg/client/informers/job"
 	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	cache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -118,6 +119,7 @@ type SharedInformerFactory interface {
 	Settings() settings.Interface
 	Storage() storage.Interface
 	Datacenter() dc.Interface
+	Job() job.Interface
 }
 
 func (f *sharedInformerFactory) Admissionregistration() admissionregistration.Interface {
@@ -162,6 +164,10 @@ func (f *sharedInformerFactory) Settings() settings.Interface {
 
 func (f *sharedInformerFactory) Storage() storage.Interface {
 	return storage.New(f)
+}
+
+func (f *sharedInformerFactory) Job() job.Interface {
+	return job.New(f)
 }
 
 func (f *sharedInformerFactory) Datacenter() dc.Interface {

@@ -18,6 +18,7 @@ import (
 	rbacv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/settings/v1alpha1"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
+	jobv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/job/v1"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	discovery "gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	flowcontrol "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
@@ -66,6 +67,8 @@ type Interface interface {
 	// Deprecated: please explicitly pick a version if possible.
 	Storage() storagev1.StorageV1Interface
 
+	JobV1() jobv1.JobV1Interface
+
 	DatacenterV1() dc.DatacenterV1Interface
 }
 
@@ -86,6 +89,7 @@ type Clientset struct {
 	*rbacv1beta1.RbacV1beta1Client
 	*settingsv1alpha1.SettingsV1alpha1Client
 	*storagev1.StorageV1Client
+	*jobv1.JobV1Client
 	*dc.DatacenterV1Client
 }
 
@@ -301,6 +305,13 @@ func (c *Clientset) DatacenterV1() dc.DatacenterV1Interface {
 	return c.DatacenterV1Client
 }
 
+func (c *Clientset) JobV1() jobv1.JobV1Interface {
+	if c == nil {
+		return nil
+	}
+	return c.JobV1Client
+}
+
 // Discovery retrieves the DiscoveryClient
 func (c *Clientset) Discovery() discovery.DiscoveryInterface {
 	if c == nil {
@@ -376,6 +387,10 @@ func NewForConfig(c *rest.Config) (*Clientset, error) {
 	if err != nil {
 		return nil, err
 	}
+	cs.JobV1Client, err = jobv1.NewForConfig(&configShallowCopy)
+	if err != nil {
+		return nil, err
+	}
 	cs.DiscoveryClient, err = discovery.NewDiscoveryClientForConfig(&configShallowCopy)
 	if err != nil {
 		glog.Errorf("failed to create the DiscoveryClient: %v", err)
@@ -401,6 +416,7 @@ func NewForConfigOrDie(c *rest.Config) *Clientset {
 	cs.RbacV1beta1Client = rbacv1beta1.NewForConfigOrDie(c)
 	cs.SettingsV1alpha1Client = settingsv1alpha1.NewForConfigOrDie(c)
 	cs.StorageV1Client = storagev1.NewForConfigOrDie(c)
+	cs.JobV1Client = jobv1.NewForConfigOrDie(c)
 	cs.DatacenterV1Client = dc.NewForConfigOrDie(c)
 
 	cs.DiscoveryClient = discovery.NewDiscoveryClientForConfigOrDie(c)
@@ -423,6 +439,7 @@ func New(c rest.Interface) *Clientset {
 	cs.RbacV1beta1Client = rbacv1beta1.New(c)
 	cs.SettingsV1alpha1Client = settingsv1alpha1.New(c)
 	cs.StorageV1Client = storagev1.New(c)
+	cs.JobV1Client = jobv1.New(c)
 	cs.DatacenterV1Client = dc.New(c)
 
 	cs.DiscoveryClient = discovery.NewDiscoveryClient(c)

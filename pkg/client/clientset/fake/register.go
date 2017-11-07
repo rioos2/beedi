@@ -18,6 +18,7 @@ import (
 	rbacv1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
 	storagev1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
@@ -62,5 +63,6 @@ func AddToScheme(scheme *runtime.Scheme) {
 	rbacv1beta1.AddToScheme(scheme)
 	settingsv1alpha1.AddToScheme(scheme)
 	storagev1.AddToScheme(scheme)
+	jobv1.AddToScheme(scheme)
 	dcv1.AddToScheme(scheme)
 }

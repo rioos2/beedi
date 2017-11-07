@@ -7,12 +7,12 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func GetControllerRef(assembly *v1.Assembly) *metav1.OwnerReference {
-	if len(assembly.OwnerReferences) == 0 {
+func GetControllerRef(assemblyfactory *v1.AssemblyFactory) *metav1.OwnerReference {
+	if len(assemblyfactory.OwnerReferences) == 0 {
 		return nil
 	}
-	for i := range assembly.OwnerReferences {
-		ref := &assembly.OwnerReferences[i]
+	for i := range assemblyfactory.OwnerReferences {
+		ref := &assemblyfactory.OwnerReferences[i]
 		if ref.Controller != nil && *ref.Controller {
 			return ref
 		}

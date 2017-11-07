@@ -444,11 +444,21 @@ type AssemblyFactory struct {
 
 	Status *AssemblyFactoryStatus `json:"status"`
 
+	Spec *AssemblyFactorySpec `json:"-"`
+
 	OperationSettings *OperationSettings `json:"opssettings"`
 
 	UpdatedAt string `json:"updated_at"`
 
 	CreatedAt string `json:"created_at"`
+}
+
+type AssemblyFactorySpec struct {
+	Affinity *Affinity `json:"affinity,omitempty"`
+
+	Tolerations []Toleration `json:"tolerations,omitempty"`
+
+	NodeSelector map[string]string `json:"nodeselector,omitempty"`
 }
 
 type AssemblyFactoryStatus struct {
@@ -810,16 +820,17 @@ const (
 	AssemblyInitialized AssemblyPhase = "Initialized"
 
 	AssemblyLaunchable AssemblyPhase = "AssemblyLaunchable"
+	// AssemblyScheduled represents status of the scheduling process for this pod.
+	AssemblyScheduled AssemblyPhase = "AssemblyScheduled"
 )
 
 type AssemblyConditionType string
 
 // These are valid conditions of pod.
 const (
-	// AssemblyScheduled represents status of the scheduling process for this pod.
-	AssemblyScheduled AssemblyConditionType = "AssemblyScheduled"
-
 	AssemblyStorageReady AssemblyConditionType = "AssemblyStorageReady"
+
+	AssemblyNetworkReady AssemblyConditionType = "AssemblyNetworkReady"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	AssemblyReady AssemblyConditionType = "Ready"
@@ -3645,6 +3656,10 @@ const (
 
 	// ServiceAffinityNone - no session affinity.
 	ServiceAffinityNone ServiceAffinity = "None"
+
+	NodeName = "node_name"
+
+	NodeID = "node_id"
 )
 
 // Service Type string describes ingress methods for a service
@@ -3720,6 +3735,8 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
+	ServiceScheduled   ServicePhase = "ServiceScheduled"
+	ServiceFailed      ServicePhase = "Failed"
 	ServiceInitialized  ServicePhase = "initialized"
 	ServiceDnsCreated   ServicePhase = "dnscreated"
 )

@@ -18,7 +18,7 @@ import (
 // it will a get an add of preferredSchedulingTerm.Weight. Thus, the more preferredSchedulingTerms
 // the node satisfies and the more the preferredSchedulingTerm that is satisfied weights, the higher
 // score the node gets.
-func CalculateNodeAffinityPriorityMap(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func CalculateNodeAffinityPriorityMap(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
@@ -29,7 +29,7 @@ func CalculateNodeAffinityPriorityMap(assembly *v1.Assembly, meta interface{}, n
 		affinity = priorityMeta.affinity
 	} else {
 		// We couldn't parse metadata - fallback to the assemblyspec.
-		affinity = assembly.Spec.Affinity
+		affinity = assemblyfactory.Spec.Affinity
 	}
 
 	var count int32
@@ -61,7 +61,7 @@ func CalculateNodeAffinityPriorityMap(assembly *v1.Assembly, meta interface{}, n
 	}, nil
 }
 
-func CalculateNodeAffinityPriorityReduce(assembly *v1.Assembly, meta interface{}, nodeNameToInfo map[string]*schedulercache.NodeInfo, result schedulerapi.HostPriorityList) error {
+func CalculateNodeAffinityPriorityReduce(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeNameToInfo map[string]*schedulercache.NodeInfo, result schedulerapi.HostPriorityList) error {
 	var maxCount int
 	for i := range result {
 		if result[i].Score > maxCount {
@@ -80,7 +80,7 @@ func CalculateNodeAffinityPriorityReduce(assembly *v1.Assembly, meta interface{}
 		if glog.V(10) {
 			// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
 			// not logged. There is visible performance gain from it.
-			glog.Infof("%v -> %v: NodeAffinityPriority, Score: (%d)", assembly.Name, result[i].Host, int(fScore))
+			glog.Infof("%v -> %v: NodeAffinityPriority, Score: (%d)", assemblyfactory.Name, result[i].Host, int(fScore))
 		}
 		result[i].Score = int(fScore)
 	}

@@ -79,6 +79,10 @@ func GetPodQOS(pod *v1.Pod) v1.PodQOSClass {
 	return v1.PodQOSBurstable
 }
 
+func GetAssemblyFactoryQOS(assembly *v1.AssemblyFactory) v1.AssemblyQOSClass {
+		return v1.AssemblyQOSBurstable
+}
+
 // GetAssemblyQOS returns the QoS class of a assembly.
 // A assembly is besteffort if none of its containers have specified any requests or limits.
 // A assembly is guaranteed only when requests and limits are specified for all the containers and they are equal.
