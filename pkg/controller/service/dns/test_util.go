@@ -8,10 +8,10 @@ import (
 
 )
 
-func NewTestClaimCollector(t *testing.T) map[string]endpoints.EndpointsFlattener {
+func NewTestEndpointsFlattenerMap(t *testing.T) map[string]endpoints.EndpointsFlattener {
 	subset := corev1.EndpointSubset{
 		Addresses:     []corev1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "192.168.2.100"}},
-		EndpointPorts: []corev1.EndpointPort{{Port: "1000"}},
+		EndpointPorts: []corev1.EndpointPort{{Port: "7777",Protocol: "http"}},
 	}
 
 	flattener := endpoints.RepackSubsets(subset, []string{nv1.NetworkPrivateIPv4})

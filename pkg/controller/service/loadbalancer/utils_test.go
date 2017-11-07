@@ -4,6 +4,7 @@ package loadbalancer
 
 import (
 	"fmt"
+
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
 	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
@@ -29,6 +30,7 @@ func getFakeProviderNotWorking(t *testing.T) (string, providers.LoadBalancer) {
 
 func getTestService(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
+		Id: "001",
 		Spec: clientv1.ServiceSpec{
 			Selector:       map[string]string{},
 			Names:          map[string]string{},
@@ -48,6 +50,7 @@ func getTestService(t *testing.T) *clientv1.Service {
 
 func getTestServiceWithFrontEndReady(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
+		Id: "001",
 		Spec: clientv1.ServiceSpec{
 			Selector:       map[string]string{},
 			Names:          map[string]string{},
@@ -68,6 +71,7 @@ func getTestServiceWithFrontEndReady(t *testing.T) *clientv1.Service {
 
 func getTestServiceBothReady(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
+		Id: "001",
 		Spec: clientv1.ServiceSpec{
 			Selector:       map[string]string{},
 			Names:          map[string]string{},
@@ -91,6 +95,7 @@ func getTestServiceBothReady(t *testing.T) *clientv1.Service {
 
 func getTestServiceWithFrontEndCreated(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
+		Id: "001",
 		Spec: clientv1.ServiceSpec{
 			Selector:       map[string]string{},
 			Names:          map[string]string{},
@@ -111,11 +116,12 @@ func getTestServiceWithFrontEndCreated(t *testing.T) *clientv1.Service {
 
 func getTestServiceWithNeedToUpdateBackend(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
+		Id: "001",
 		Spec: clientv1.ServiceSpec{
-			Selector:       map[string]string{clientv1.LoadBalancerBackendId: "04078368-c096-11e7-80f8-2c600cb668d1"}, //Backend ip
+			Selector:       map[string]string{clientv1.LoadBalancerBackendId: "f2b837bd-c3b9-11e7-b8c6-2c600cb668d1"}, //Backend ip
 			Names:          map[string]string{},
 			ExternalNames:  map[string]string{},
-			LoadBalancerIP: "localhost:8182",
+			LoadBalancerIP: "http://localhost:8182",
 			Type:           clientv1.ServiceTypeLoadBalancer,
 		},
 		Status: clientv1.ServiceStatus{
@@ -131,11 +137,12 @@ func getTestServiceWithNeedToUpdateBackend(t *testing.T) *clientv1.Service {
 
 func getTestServiceWithBackEndCreated(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
+		Id: "001",
 		Spec: clientv1.ServiceSpec{
 			Selector:       map[string]string{clientv1.LoadBalancerBackendId: "01234"},
 			Names:          map[string]string{},
 			ExternalNames:  map[string]string{},
-			LoadBalancerIP: "localhost:8182",
+			LoadBalancerIP: "http://localhost:8182",
 			Type:           clientv1.ServiceTypeLoadBalancer,
 		},
 		Status: clientv1.ServiceStatus{
@@ -149,19 +156,20 @@ func getTestServiceWithBackEndCreated(t *testing.T) *clientv1.Service {
 	return service
 }
 
-func getTestServiceWithNeedToUpdateBackendWithoutSelector(t *testing.T) *clientv1.Service {
+func getTestServiceWithoutSelector(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
+		Id: "001",
 		Spec: clientv1.ServiceSpec{
 			Selector:       map[string]string{},
 			Names:          map[string]string{},
 			ExternalNames:  map[string]string{},
-			LoadBalancerIP: "localhost:8182",
+			LoadBalancerIP: "http://localhost:8182",
 			Type:           clientv1.ServiceTypeLoadBalancer,
 		},
 		Status: clientv1.ServiceStatus{
 			Conditions: []clientv1.ServiceCondition{
 				{
-					ConditionType: clientv1.ServiceNeedToUpdateBackend,
+					ConditionType: clientv1.ServiceBackEndInitializing,
 				},
 			},
 		},
@@ -194,7 +202,7 @@ func TestConvertServerListToResource(t *testing.T) {
 
 	serverList := rioos.ServerList{}
 	for i := 0; i < 2; i++ {
-		server := rioServer("http", "1.1.1."+string(i), i)
+		server := rioServer("http", "1.1.1.1", i)
 		serverList = append(serverList, server)
 	}
 	resource := ConvertServerListToResource(fakeService.Spec.LoadBalancerIP, serverList)
@@ -202,10 +210,10 @@ func TestConvertServerListToResource(t *testing.T) {
 	if resource == nil {
 		fmt.Printf("Went error while try to convert serviceList to resource")
 	}
-	if len(resource.ID()) > 0 {
+	if resource.ID() == "" {
 		fmt.Printf("Went error while try to convert serviceList to resource")
 	}
-	if len(resource.Servers()) > 0 {
+	if len(resource.Servers()) == 0 {
 		fmt.Printf("Went error while try to convert serviceList to resource")
 	}
 

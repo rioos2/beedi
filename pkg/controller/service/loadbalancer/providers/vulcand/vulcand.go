@@ -169,7 +169,11 @@ func (v *vulcan) NewBackend(rsc *rioos.Resource) (rioosinterface.Backend, error)
 func (v *vulcan) NewServers(rsc *rioos.Resource) ([]rioosinterface.Server, error) {
 	list := make([]rioosinterface.Server, 0, 1)
 	for _, server := range rsc.Servers() {
-		s, er := engine.NewServer(server.ID(), server.URL().String())
+		 url := server.URL()
+			if url == nil {
+				return nil, fmt.Errorf("Malformed backend server url: %s",url)
+			}
+		s, er := engine.NewServer(server.ID(), url.String())
 		if er != nil {
 			return list, er
 		}
@@ -295,10 +299,10 @@ func (v *vulcan) GetFrontend(frontendID string) (rioosinterface.Frontend, error)
 }
 
 func (v *vulcan) GetBackend(backendID string) (rioosinterface.Backend, error) {
-	glog.Fatalf("Lookup Backend: %q", backendID)
+	// glog.Fatalf("Lookup Backend: %q", backendID)
 	b, er := v.Client.GetBackend(engine.BackendKey{Id: backendID})
 	if er != nil {
-		glog.Fatalf("Lookup failed: %v", er)
+		// glog.Fatalf("Lookup failed: %v", er)
 		return nil, er
 	}
 	return newBackend(b), nil

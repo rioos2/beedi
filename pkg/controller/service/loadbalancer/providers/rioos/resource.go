@@ -317,19 +317,3 @@ func (r ResourceList) Map() map[string]*Resource {
 	}
 	return m
 }
-
-// func (r ResourceList) Eql(l ResourceList) bool {
-// 	if len(r) != len(l) {
-// 		return false
-// 	}
-
-// 	Sort(r, ByID)
-// 	Sort(l, ByID)
-// 	for i := range l {
-
-// 	}
-// }
-
-// func (r *Resource) Eql(o *Resource) bool {
-// 	return r.id == o.id && r.uid == o.uid && r.Route.String() == o.Route.String()
-// }
