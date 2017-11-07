@@ -139,17 +139,10 @@ func (c *Client) DeleteFrontend(fk engine.FrontendKey) error {
 }
 
 func (c *Client) UpsertBackend(b engine.Backend) error {
-	fmt.Printf("step into UpsertBackend request area ==============================================================>1\n")
 	if b.Id == "" {
 		return fmt.Errorf("frontend id and middleware id can not be empty")
 	}
-	fmt.Printf("step into UpsertBackend request area ==============================================================>2\n")
-d := c.endpoint("backends")
-	val, err := c.Post(c.endpoint("backends"), backendPack{Backend: b})
-	fmt.Printf("step into UpsertBackend request area ==============================================================>3:%#v\n",val)
-	fmt.Printf("step into UpsertBackend request area ==============================================================>4:%#v\n",err)
-	fmt.Printf("step into UpsertBackend request area ==============================================================>5:%#v\n",d)
-
+	_, err := c.Post(c.endpoint("backends"), backendPack{Backend: b})
 	return err
 }
 
