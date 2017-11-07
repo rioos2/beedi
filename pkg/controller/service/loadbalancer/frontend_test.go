@@ -58,7 +58,7 @@ func TestUpsertBackEndAndFrontEnd(t *testing.T) {
   }
 
   done, _ := f.ExecClaim()
-  if !done {
+  if done == nil {
     t.Errorf("Went wrong while upserting frontend")
   }
 
@@ -75,8 +75,8 @@ func TestUpsertWithWrongProvider(t *testing.T) {
     t.Errorf("Frontend status isn't created")
   }
 
-  if done, err := f.ExecClaim(); !done && err == nil {
-    t.Errorf("Already frontEnd created")
+  if done, err := f.ExecClaim(); done == nil && err == nil {
+    t.Errorf("Went wrong while frontEnd created")
   }
 }
 
@@ -87,7 +87,7 @@ func TestUpsertWithCreatedState(t *testing.T) {
     t.Errorf("Frontend status isn't created")
   }
 
-  if done, err := f.ExecClaim(); done && err == nil {
-    t.Errorf("Already frontEnd created")
+  if done, err := f.ExecClaim(); done == nil && err == nil {
+    t.Errorf("Went wrong while frontEnd created")
   }
 }

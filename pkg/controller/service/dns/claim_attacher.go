@@ -1,9 +1,11 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
 package dns
 
 import (
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
-	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 type InitClaimFunc func(c *claimHandler) DNSClaimr

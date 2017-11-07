@@ -6,10 +6,9 @@ import (
 	"fmt"
 	"github.com/davecgh/go-spew/spew"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"reflect"
 	"testing"
-	// "github.com/stretchr/testify/assert"
-	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 )
 
 func (a addressSet) append(port corev1.EndpointPort, addr []corev1.EndpointAddress) addressSet {
@@ -92,10 +91,6 @@ func TestPackSubsets(t *testing.T) {
 		for _, subset := range tc.given {
 			result := RepackSubsets(subset, nv1.NetworkPrivateTypes)
 			resflat := result.Flatten()
-			for k, v := range resflat {
-				fmt.Println("%#v \n", k)
-				fmt.Println("%#v \n", v)
-			}
 			if !reflect.DeepEqual(resflat, tc.expect) {
 				t.Errorf("case %q: expected %s, got %s", tc.name, spew.Sprintf("%#v", tc.expect), spew.Sprintf("%#v", resflat))
 			}

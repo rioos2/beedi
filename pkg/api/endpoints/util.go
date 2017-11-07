@@ -1,6 +1,4 @@
-/*
-Copyright 2017 The RioOS Authors.
-*/
+/// Copyright 2017 The RioOS Authors.
 
 package endpoints
 

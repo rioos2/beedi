@@ -55,7 +55,6 @@ import (
 const (
 	// Jitter used when starting controller managers
 	ControllerStartJitter = 1.0
-	VULCAND               = "vulcand"
 )
 
 // NewControllerManagerCommand creates a *cobra.Command object with default parameters
