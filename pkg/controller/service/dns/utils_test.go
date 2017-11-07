@@ -11,15 +11,15 @@ import (
 	"testing"
 )
 
-func ()newAddressSet(port clientv1.EndpointPort, address []clientv1.EndpointAddress) endpoints.EndpointsFlattener {
+func newAddressSet(port clientv1.EndpointPort, address []clientv1.EndpointAddress) endpoints.EndpointsFlattener {
 	return &endpoints.addressSet{
 		port: port,
-		addr: address,
+		address: address,
 	}
 }
 
 func getSubset(t *testing.T) map[string]endpoints.EndpointsFlattener {
-	flattened := addressSet{}
+	flattened := endpoints.addressSet{}
 	flattened = newAddressSet(clientv1.EndpointPort{Port: "111"}, []clientv1.EndpointAddress{clientv1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "192.168.2.100"}})
 	return map[nv1.NetworkPrivateIPv4]flattened{}
 }
