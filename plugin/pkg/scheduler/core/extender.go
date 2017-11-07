@@ -83,7 +83,7 @@ func NewHTTPExtender(config *schedulerapi.ExtenderConfig) (algorithm.SchedulerEx
 // Filter based on extender implemented predicate functions. The filtered list is
 // expected to be a subset of the supplied list. failedNodesMap optionally contains
 // the list of failed nodes and failure reasons.
-func (h *HTTPExtender) Filter(assembly *v1.Assembly, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) ([]*v1.Node, schedulerapi.FailedNodesMap, error) {
+func (h *HTTPExtender) Filter(assemblyfactory *v1.AssemblyFactory, nodes []*v1.Node, nodeNameToInfo map[string]*schedulercache.NodeInfo) ([]*v1.Node, schedulerapi.FailedNodesMap, error) {
 	var (
 		result     schedulerapi.ExtenderFilterResult
 		nodeList   *v1.NodeList
@@ -110,7 +110,7 @@ func (h *HTTPExtender) Filter(assembly *v1.Assembly, nodes []*v1.Node, nodeNameT
 	}
 
 	args = &schedulerapi.ExtenderArgs{
-		Assembly:  *assembly,
+		AssemblyFactory:  *assemblyfactory,
 		Nodes:     nodeList,
 		NodeNames: nodeNames,
 	}
@@ -140,7 +140,7 @@ func (h *HTTPExtender) Filter(assembly *v1.Assembly, nodes []*v1.Node, nodeNameT
 // Prioritize based on extender implemented priority functions. Weight*priority is added
 // up for each such priority function. The returned score is added to the score computed
 // by Rioos scheduler. The total score is used to do the host selection.
-func (h *HTTPExtender) Prioritize(assembly *v1.Assembly, nodes []*v1.Node) (*schedulerapi.HostPriorityList, int, error) {
+func (h *HTTPExtender) Prioritize(assemblyfactory *v1.AssemblyFactory, nodes []*v1.Node) (*schedulerapi.HostPriorityList, int, error) {
 	var (
 		result    schedulerapi.HostPriorityList
 		nodeList  *v1.NodeList
@@ -170,7 +170,7 @@ func (h *HTTPExtender) Prioritize(assembly *v1.Assembly, nodes []*v1.Node) (*sch
 	}
 
 	args = &schedulerapi.ExtenderArgs{
-		Assembly:  *assembly,
+		AssemblyFactory:  *assemblyfactory,
 		Nodes:     nodeList,
 		NodeNames: nodeNames,
 	}

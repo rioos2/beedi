@@ -12,13 +12,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
-func CalculateNodePreferAvoidAssemblysPriorityMap(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func CalculateNodePreferAvoidAssemblysPriorityMap(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
 	}
 
-	controllerRef := priorityutil.GetControllerRef(assembly)
+	controllerRef := priorityutil.GetControllerRef(assemblyfactory)
 	if controllerRef != nil {
 		// Ignore assemblys that are owned by other controller than ReplicationController
 		// or ReplicaSet.

@@ -48,7 +48,7 @@ type Cache interface {
 	AssumeAssembly(assembly *v1.Assembly) error
 
 	// FinishBinding signals that cache for assumed assembly can be expired
-	FinishBinding(assembly *v1.Assembly) error
+	FinishAssemblyBinding(assembly *v1.Assembly) error
 
 	// ForgetAssembly removes an assumed assembly from cache.
 	ForgetAssembly(assembly *v1.Assembly) error
@@ -78,5 +78,29 @@ type Cache interface {
 	UpdateNodeNameToInfoMap(infoMap map[string]*NodeInfo) error
 
 	// List lists all cached assemblys (including assumed ones).
-	List(labels.Selector) ([]*v1.Assembly, error)
+	ListAssembly(labels.Selector) ([]*v1.Assembly, error)
+
+	// List lists all cached assemblys (including assumed ones).
+	ListService(labels.Selector) ([]*v1.Service, error)
+
+	// AssumeService assumes a service scheduled and aggregates the service's information into its node.
+	// The implementation also decides the policy to expire service before being confirmed (receiving Add event).
+	// After expiration, its information would be subtracted.
+	AssumeService(service *v1.Service) error
+
+	// FinishBinding signals that cache for assumed service can be expired
+	FinishServiceBinding(service *v1.Service) error
+
+	// ForgetService removes an assumed service from cache.
+	ForgetService(service *v1.Service) error
+
+	// AddService either confirms a service if it's assumed, or adds it back if it's expired.
+	// If added back, the service's information would be added again.
+	AddService(service *v1.Service) error
+
+	// UpdateService removes oldService's information and adds newService's information.
+	UpdateService(oldService, newService *v1.Service) error
+
+	// RemoveService removes a service. The service's information would be subtracted from assigned node.
+	RemoveService(service *v1.Service) error
 }

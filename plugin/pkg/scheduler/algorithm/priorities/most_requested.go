@@ -13,18 +13,18 @@ import (
 )
 
 // MostRequestedPriority is a priority function that favors nodes with most requested resources.
-// It calculates the percentage of memory and CPU requested by assemblys scheduled on the node, and prioritizes
+// It calculates the percentage of memory and CPU requested by assemblyfactorys scheduled on the node, and prioritizes
 // based on the maximum of the average of the fraction of requested to capacity.
 // Details: (cpu(10 * sum(requested) / capacity) + memory(10 * sum(requested) / capacity)) / 2
-func MostRequestedPriorityMap(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func MostRequestedPriorityMap(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	var nonZeroRequest *schedulercache.Resource
 	if priorityMeta, ok := meta.(*priorityMetadata); ok {
 		nonZeroRequest = priorityMeta.nonZeroRequest
 	} else {
 		// We couldn't parse metadatat - fallback to computing it.
-		nonZeroRequest = getNonZeroRequests(assembly)
+		nonZeroRequest = getNonZeroRequests(assemblyfactory)
 	}
-	return calculateUsedPriority(assembly, nonZeroRequest, nodeInfo)
+	return calculateUsedPriority(assemblyfactory, nonZeroRequest, nodeInfo)
 }
 
 // The used capacity is calculated on a scale of 0-10
@@ -39,7 +39,7 @@ func calculateUsedScore(requested int64, capacity int64, node string) int64 {
 		return 0
 	}
 	if requested > capacity {
-		glog.V(10).Infof("Combined requested resources %d from existing assemblys exceeds capacity %d on node %s",
+		glog.V(10).Infof("Combined requested resources %d from existing assemblyfactorys exceeds capacity %d on node %s",
 			requested, capacity, node)
 		return 0
 	}
@@ -47,15 +47,15 @@ func calculateUsedScore(requested int64, capacity int64, node string) int64 {
 }
 
 // Calculate the resource used on a node.  'node' has information about the resources on the node.
-// 'assemblys' is a list of assemblys currently scheduled on the node.
-func calculateUsedPriority(assembly *v1.Assembly, assemblyRequests *schedulercache.Resource, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+// 'assemblyfactorys' is a list of assemblyfactorys currently scheduled on the node.
+func calculateUsedPriority(assemblyfactory *v1.AssemblyFactory, assemblyfactoryRequests *schedulercache.Resource, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
 	}
 
 	allocatableResources := nodeInfo.AllocatableResource()
-	totalResources := *assemblyRequests
+	totalResources := *assemblyfactoryRequests
 	totalResources.MilliCPU += nodeInfo.NonZeroRequest().MilliCPU
 	totalResources.Memory += nodeInfo.NonZeroRequest().Memory
 
@@ -66,7 +66,7 @@ func calculateUsedPriority(assembly *v1.Assembly, assemblyRequests *schedulercac
 		// not logged. There is visible performance gain from it.
 		glog.V(10).Infof(
 			"%v -> %v: Most Requested Priority, capacity %d millicores %d memory bytes, total request %d millicores %d memory bytes, score %d CPU %d memory",
-			assembly.Name, node.Name,
+			assemblyfactory.Name, node.Name,
 			allocatableResources.MilliCPU, allocatableResources.Memory,
 			totalResources.MilliCPU, totalResources.Memory,
 			cpuScore, memoryScore,

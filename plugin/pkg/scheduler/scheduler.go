@@ -7,8 +7,7 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/api"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
@@ -17,7 +16,6 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/metrics"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -101,6 +99,12 @@ type Config struct {
 	// stale while they sit in a channel.
 	NextAssembly func() *v1.Assembly
 
+	// NextService should be a function that blocks until the next service
+	// is available. We don't use a channel for this, because scheduling
+	// a service may take some amount of time and we don't want services to get
+	// stale while they sit in a channel.
+	NextService func() *v1.Service
+
 	// WaitForCacheSync waits for scheduler cache to populate.
 	// It returns true if it was successful, false if the controller should shutdown.
 	WaitForCacheSync func() bool
@@ -141,7 +145,10 @@ func (sched *Scheduler) Run() {
 		return
 	}
 
-	go wait.Until(sched.scheduleOne, 0, sched.config.StopEverything)
+	go wait.Until(sched.scheduleAssembly, 0, sched.config.StopEverything)
+
+	go wait.Until(sched.scheduleService, 0, sched.config.StopEverything)
+
 }
 
 // Config return scheduler's config pointer. It is exposed for testing purposes.
@@ -150,24 +157,24 @@ func (sched *Scheduler) Config() *Config {
 }
 
 // schedule implements the scheduling algorithm and returns the suggested host.
-func (sched *Scheduler) schedule(assembly *v1.Assembly) (string, error) {
-	host, err := sched.config.Algorithm.Schedule(assembly, sched.config.NodeLister)
+func (sched *Scheduler) schedule(assemblyfactory *v1.AssemblyFactory) (string, error) {
+	host, err := sched.config.Algorithm.Schedule(assemblyfactory, sched.config.NodeLister)
 	if err != nil {
-		glog.V(1).Infof("Failed to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
-		copied, cerr := api.Scheme.Copy(assembly)
-		if cerr != nil {
-			runtime.HandleError(err)
-			return "", err
-		}
-		assembly = copied.(*v1.Assembly)
-		sched.config.Error(assembly, err)
-		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "%v", err)
-		sched.config.AssemblyConditionUpdater.Update(assembly, &v1.AssemblyCondition{
-			ConditionType: v1.AssemblyScheduled,
-			Status:        v1.ConditionFalse,
-			Reason:        v1.AssemblyReasonUnschedulable,
-			Message:       err.Error(),
-		})
+		glog.V(1).Infof("Failed to schedule assembly: %v/%v", assemblyfactory.Namespace, assemblyfactory.Name)
+		// copied, cerr := api.Scheme.Copy(assemblyfactory)
+		// if cerr != nil {
+		// 	runtime.HandleError(err)
+		// 	return "", err
+		// }
+		// assembly = copied.(*v1.assemblyfactory)
+		// sched.config.Error(assembly, err)
+		// sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "%v", err)
+		// sched.config.AssemblyConditionUpdater.Update(assembly, &v1.AssemblyCondition{
+		// 	ConditionType: v1.AssemblyScheduled,
+		// 	Status:        v1.ConditionFalse,
+		// 	Reason:        v1.AssemblyReasonUnschedulable,
+		// 	Message:       err.Error(),
+		// })
 		return "", err
 	}
 	return host, err
@@ -181,7 +188,7 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	// immediately.
 	assumed := *assembly
 	assumed.NodeName = host
-	assumed.Status.Phase = v1.AssemblySucceeded
+	assumed.Status.Phase = v1.AssemblyScheduled
 	if err := sched.config.SchedulerCache.AssumeAssembly(&assumed); err != nil {
 		glog.Errorf("scheduler cache AssumeAssembly failed: %v", err)
 		// TODO: This means that a given assembly is already in cache (which means it
@@ -203,39 +210,8 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	return nil
 }
 
-// bind binds a assembly to a given node defined in a binding object.  We expect this to run asynchronously, so we
-// handle binding metrics internally.
-func (sched *Scheduler) bind(assumed *v1.Assembly, b *v1.Binding) error {
-	glog.V(4).Infof("***********bind****************************asm name****%v", assumed.Name)
-	bindingStart := time.Now()
-	// If binding succeeded then AssemblyScheduled condition will be updated in apiserver so that
-	// it's atomic with setting host.
-	err := sched.config.Binder.Bind(b)
-
-	if err := sched.config.SchedulerCache.FinishBinding(assumed); err != nil {
-		return fmt.Errorf("scheduler cache FinishBinding failed: %v", err)
-	}
-	if err != nil {
-		glog.V(1).Infof("Failed to bind assembly: %v/%v", assumed.Namespace, assumed.Name)
-		if err := sched.config.SchedulerCache.ForgetAssembly(assumed); err != nil {
-			return fmt.Errorf("scheduler cache ForgetAssembly failed: %v", err)
-		}
-		sched.config.Error(assumed, err)
-		sched.config.Recorder.Eventf(assumed, v1.EventTypeWarning, "FailedScheduling", "Binding rejected: %v", err)
-		sched.config.AssemblyConditionUpdater.Update(assumed, &v1.AssemblyCondition{
-			ConditionType: v1.AssemblyScheduled,
-			Status:        v1.ConditionFalse,
-			Reason:        "BindingRejected",
-		})
-		return err
-	}
-	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
-	sched.config.Recorder.Eventf(assumed, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", assumed.Name, b.Target.Name)
-	return nil
-}
-
 // scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
-func (sched *Scheduler) scheduleOne() {
+func (sched *Scheduler) scheduleAssembly() {
 	assembly := sched.config.NextAssembly()
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "red", "", "bold"))
 	if assembly.DeletionTimestamp != nil {
@@ -249,14 +225,14 @@ func (sched *Scheduler) scheduleOne() {
 	}
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "green", "", "bold"))
 	glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
-	if assembly.IsStorageReady() {
-		glog.V(4).Infof("primary storage for machine (%s) is not ready", assembly.Name)
-		return
-	}
+	// if assembly.IsStorageReady() {
+	// 	glog.V(4).Infof("primary storage for machine (%s) is not ready", assembly.Name)
+	// 	return
+	// }
 
 	// Synchronously attempt to find a fit for the assembly.
 	start := time.Now()
-	suggestedHost, err := sched.schedule(assembly)
+	suggestedHost, err := sched.schedule(assembly.Spec.AssemblyFactory)
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
 		return
@@ -275,33 +251,82 @@ func (sched *Scheduler) scheduleOne() {
 	if err != nil {
 		glog.V(1).Infof("Failed to update assembly suggested Host : %v/%v", assembly.Name, suggestedHost)
 	}
-	assembly.Status.Phase = v1.AssemblySucceeded
-	assembly.Status.Reason = "assembly binded to [%s] host"
-	assembly.Status.Message = "assembly successfully binded to [%s] host"
+	assembly.Status.Phase = v1.AssemblyScheduled
+	assembly.Status.Reason = fmt.Sprintf("assembly binded to [%s] host", suggestedHost)
+	assembly.Status.Message = fmt.Sprintf("assembly successfully binded to [%s] host", suggestedHost)
 	_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
 	if err != nil {
 		glog.V(1).Infof("Failed to update assembly stauts update : %v/%v", assembly.Name, assembly.Status.Phase)
 	}
 
-	if err := sched.config.SchedulerCache.FinishBinding(assembly); err != nil {
+	if err := sched.config.SchedulerCache.FinishAssemblyBinding(assembly); err != nil {
 		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
 	}
 	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
 	sched.config.Recorder.Eventf(assembly, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", assembly.Name, suggestedHost)
 	return
+}
 
-	// // bind the assembly to its host asynchronously (we can do this b/c of the assumption step above).
-	// go func() {
-	// 	err := sched.bind(assembly, &v1.Binding{
-	// 		ObjectMeta: metav1.ObjectMeta{Namespace: assembly.Namespace, Name: assembly.Name, UID: assembly.UID},
-	// 		Target: v1.ObjectReference{
-	// 			Kind: "Node",
-	// 			Name: suggestedHost,
-	// 		},
-	// 	})
-	// 	metrics.E2eSchedulingLatency.Observe(metrics.SinceInMicroseconds(start))
-	// 	if err != nil {
-	// 		glog.Errorf("Internal error binding assembly: (%v)", err)
-	// 	}
-	// }()
+// scheduleOne does the entire scheduling workflow for a single service.  It is serialized on the scheduling algorithm's host fitting.
+func (sched *Scheduler) scheduleService() {
+	service := sched.config.NextService()
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule service %v", service.Name), "red", "", "bold"))
+	if service.DeletionTimestamp != nil {
+		sched.config.Recorder.Eventf(service, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting service: %v/%v", service.Namespace, service.Name)
+		glog.V(3).Infof("Skip schedule deleting service: %v/%v", service.Namespace, service.Name)
+		return
+	}
+	if service.Status.Phase == v1.ServiceScheduled {
+		glog.V(3).Infof("Skip schedule service: %v/%v because of state  %v", service.Namespace, service.Name, service.Status.Phase)
+		return
+	}
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule service %v", service.Name), "green", "", "bold"))
+	glog.V(3).Infof("Attempting to schedule service: %v/%v", service.Namespace, service.Name)
+	// if service.IsStorageReady() {
+	// 	glog.V(4).Infof("primary storage for machine (%s) is not ready", service.Name)
+	// 	return
+	// }
+
+	// Synchronously attempt to find a fit for the service.
+	start := time.Now()
+	factory_id := service.Spec.Selector["assembly_factory_id"]
+	assemblyfactory, err := sched.config.ApiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
+	if err != nil {
+		glog.V(4).Infof("Error getting assembly factory from service %s ", service.Name)
+		return
+	}
+
+	suggestedHost, err := sched.schedule(assemblyfactory)
+	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
+	if err != nil {
+		return
+	}
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))
+	// Tell the cache to assume that a service now is running on a given node, even though it hasn't been bound yet.
+	// This allows us to keep scheduling without waiting on binding to occur.
+	// err = sched.assume(service, suggestedHost)
+	// if err != nil {
+	// 	return
+	// }
+	bindingStart := time.Now()
+	service.Spec.Selector["node_id"] = suggestedHost
+
+	_, err = sched.config.ApiClient.Core().Services().Update(service)
+	if err != nil {
+		glog.V(1).Infof("Failed to update service suggested Host : %v/%v", service.Name, suggestedHost)
+	}
+	service.Status.Phase = v1.ServiceScheduled
+	service.Status.Reason = fmt.Sprintf("service binded to [%s] host", suggestedHost)
+	service.Status.Message = fmt.Sprintf("service successfully binded to [%s] host", suggestedHost)
+	_, err = sched.config.ApiClient.Core().Services().UpdateStatus(service)
+	if err != nil {
+		glog.V(1).Infof("Failed to update service stauts update : %v/%v", service.Name, service.Status.Phase)
+	}
+
+	if err := sched.config.SchedulerCache.FinishServiceBinding(service); err != nil {
+		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
+	}
+	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
+	sched.config.Recorder.Eventf(service, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", service.Name, suggestedHost)
+	return
 }

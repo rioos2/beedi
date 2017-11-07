@@ -22,7 +22,7 @@ const (
 
 // Also used in most/least_requested nad metadata.
 // TODO: despaghettify it
-func getNonZeroRequests(assembly *v1.Assembly) *schedulercache.Resource {
+func getNonZeroRequests(assemblyfactory *v1.AssemblyFactory) *schedulercache.Resource {
 	result := &schedulercache.Resource{}
 	// for i := range assembly.Spec.Containers {
 	// 	container := &assembly.Spec.Containers[i]
@@ -33,7 +33,7 @@ func getNonZeroRequests(assembly *v1.Assembly) *schedulercache.Resource {
 	return result
 }
 
-func calculateBalancedResourceAllocation(assembly *v1.Assembly, assemblyRequests *schedulercache.Resource, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func calculateBalancedResourceAllocation(assemblyfactory *v1.AssemblyFactory, assemblyRequests *schedulercache.Resource, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	node := nodeInfo.Node()
 	if node == nil {
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
@@ -63,7 +63,7 @@ func calculateBalancedResourceAllocation(assembly *v1.Assembly, assemblyRequests
 		// not logged. There is visible performance gain from it.
 		glog.V(10).Infof(
 			"%v -> %v: Balanced Resource Allocation, capacity %d millicores %d memory bytes, total request %d millicores %d memory bytes, score %d",
-			assembly.Name, node.Name,
+			assemblyfactory.Name, node.Name,
 			allocatableResources.MilliCPU, allocatableResources.Memory,
 			totalResources.MilliCPU, totalResources.Memory,
 			score,
@@ -89,13 +89,13 @@ func fractionOfCapacity(requested, capacity int64) float64 {
 // close the two metrics are to each other.
 // Detail: score = 10 - abs(cpuFraction-memoryFraction)*10. The algorithm is partly inspired by:
 // "Wei Huang et al. An Energy Efficient Virtual Machine Placement Algorithm with Balanced Resource Utilization"
-func BalancedResourceAllocationMap(assembly *v1.Assembly, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
+func BalancedResourceAllocationMap(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {
 	var nonZeroRequest *schedulercache.Resource
 	if priorityMeta, ok := meta.(*priorityMetadata); ok {
 		nonZeroRequest = priorityMeta.nonZeroRequest
 	} else {
 		// We couldn't parse metadatat - fallback to computing it.
-		nonZeroRequest = getNonZeroRequests(assembly)
+		nonZeroRequest = getNonZeroRequests(assemblyfactory)
 	}
-	return calculateBalancedResourceAllocation(assembly, nonZeroRequest, nodeInfo)
+	return calculateBalancedResourceAllocation(assemblyfactory, nonZeroRequest, nodeInfo)
 }

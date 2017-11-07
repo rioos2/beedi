@@ -2,20 +2,20 @@
 
 # exit on any error
 set -e
-echo "===============Add host of cluster  from opennebula master=============="
+echo "=============== Start RioOS Services =============="
 ROOT=$(dirname "${BASH_SOURCE}")
 # source $ROOT/"../lib/init.sh"
 # source $ROOT/"create-node.sh"
 
 function start_server_usage() {
-  echo "Usage:  start-server[OPTION]"
+  echo "Usage:  start.sh[OPTION]"
   echo
   echo "Options:"
   echo " --package | -p  <specify the cluster id> "
   echo " --api-server  <specify the host id> "
   echo " --config  <specify the host id> "
   echo " --help"
-  echo
+  echo "defualt logger level -v=4"
 }
 
 #check host parameters are present or not

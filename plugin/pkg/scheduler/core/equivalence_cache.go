@@ -52,7 +52,7 @@ func NewEquivalenceCache(getEquivalenceAssemblyFunc algorithm.GetEquivalenceAsse
 }
 
 // UpdateCachedPredicateItem updates assembly predicate for equivalence class
-func (ec *EquivalenceCache) UpdateCachedPredicateItem(assembly *v1.Assembly, nodeName, predicateKey string, fit bool, reasons []algorithm.PredicateFailureReason, equivalenceHash uint64) {
+func (ec *EquivalenceCache) UpdateCachedPredicateItem(assemblyfactory *v1.AssemblyFactory, nodeName, predicateKey string, fit bool, reasons []algorithm.PredicateFailureReason, equivalenceHash uint64) {
 	ec.Lock()
 	defer ec.Unlock()
 	if _, exist := ec.algorithmCache[nodeName]; !exist {
@@ -73,7 +73,7 @@ func (ec *EquivalenceCache) UpdateCachedPredicateItem(assembly *v1.Assembly, nod
 				equivalenceHash: predicateItem,
 			})
 	}
-	glog.V(5).Infof("Updated cached predicate: %v for assembly: %v on node: %s, with item %v", predicateKey, assembly.GetName(), nodeName, predicateItem)
+	glog.V(5).Infof("Updated cached predicate: %v for assembly: %v on node: %s, with item %v", predicateKey, assemblyfactory.GetName(), nodeName, predicateItem)
 }
 
 // PredicateWithECache returns:
@@ -81,10 +81,10 @@ func (ec *EquivalenceCache) UpdateCachedPredicateItem(assembly *v1.Assembly, nod
 // 2. reasons if not fit
 // 3. if this cache is invalid
 // based on cached predicate results
-func (ec *EquivalenceCache) PredicateWithECache(assembly *v1.Assembly, nodeName, predicateKey string, equivalenceHash uint64) (bool, []algorithm.PredicateFailureReason, bool) {
+func (ec *EquivalenceCache) PredicateWithECache(assemblyfactory *v1.AssemblyFactory, nodeName, predicateKey string, equivalenceHash uint64) (bool, []algorithm.PredicateFailureReason, bool) {
 	ec.RLock()
 	defer ec.RUnlock()
-	glog.V(5).Infof("Begin to calculate predicate: %v for assembly: %s on node: %s based on equivalence cache", predicateKey, assembly.GetName(), nodeName)
+	glog.V(5).Infof("Begin to calculate predicate: %v for assembly: %s on node: %s based on equivalence cache", predicateKey, assemblyfactory.GetName(), nodeName)
 	if algorithmCache, exist := ec.algorithmCache[nodeName]; exist {
 		if cachePredicate, exist := algorithmCache.predicatesCache.Get(predicateKey); exist {
 			predicateMap := cachePredicate.(PredicateMap)
@@ -149,7 +149,7 @@ func (ec *EquivalenceCache) InvalidateCachedPredicateItemForAssembly(nodeName st
 	if len(predicateKeys) == 0 {
 		return
 	}
-	equivalenceHash := ec.getHashEquivalenceAssembly(assembly)
+	equivalenceHash := ec.getHashEquivalenceAssembly(assembly.Spec.AssemblyFactory)
 	if equivalenceHash == 0 {
 		// no equivalence assembly found, just return
 		return
@@ -190,11 +190,11 @@ func (ec *EquivalenceCache) InvalidateCachedPredicateItemForAssemblyAdd(assembly
 
 // getHashEquivalenceAssembly returns the hash of equivalence assembly.
 // if no equivalence assembly found, return 0
-func (ec *EquivalenceCache) getHashEquivalenceAssembly(assembly *v1.Assembly) uint64 {
-	equivalenceAssembly := ec.getEquivalenceAssembly(assembly)
-	if equivalenceAssembly != nil {
+func (ec *EquivalenceCache) getHashEquivalenceAssembly(assemblyfactory *v1.AssemblyFactory) uint64 {
+	equivalenceAssemblyFactory := ec.getEquivalenceAssembly(assemblyfactory)
+	if equivalenceAssemblyFactory != nil {
 		hash := fnv.New32a()
-		hashutil.DeepHashObject(hash, equivalenceAssembly)
+		hashutil.DeepHashObject(hash, equivalenceAssemblyFactory)
 		return uint64(hash.Sum32())
 	}
 	return 0

@@ -20,6 +20,7 @@ import (
 // PluginFactoryArgs are passed to all plugin factory functions.
 type PluginFactoryArgs struct {
 	AssemblyLister                      algorithm.AssemblyLister
+	AssemblyFactoryLister               algorithm.AssemblyFactoryLister
 	ServiceLister                       algorithm.ServiceLister
 	ControllerLister                    algorithm.ControllerLister
 	ReplicaSetLister                    algorithm.ReplicaSetLister
@@ -109,6 +110,7 @@ func RegisterCustomFitPredicate(policy schedulerapi.PredicatePolicy) string {
 			predicateFactory = func(args PluginFactoryArgs) algorithm.FitPredicate {
 				predicate, precomputationFunction := predicates.NewServiceAffinityPredicate(
 					args.AssemblyLister,
+					args.AssemblyFactoryLister,
 					args.ServiceLister,
 					args.NodeInfo,
 					policy.Argument.ServiceAffinity.Labels,

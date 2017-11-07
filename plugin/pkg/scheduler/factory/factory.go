@@ -46,6 +46,8 @@ type ConfigFactory struct {
 	client clientset.Interface
 	// queue for assemblys that need scheduling
 	assemblyQueue *cache.FIFO
+	// queue for services that need scheduling
+	serviceQueue *cache.FIFO
 	// a means to list all known scheduled assemblys.
 	scheduledAssemblyLister corelisters.AssemblyLister
 	// a means to list all known scheduled assemblys and assemblys assumed to have been scheduled.
@@ -58,6 +60,8 @@ type ConfigFactory struct {
 	pVCLister corelisters.PersistentVolumeClaimLister
 	// a means to list all services
 	serviceLister corelisters.ServiceLister
+	// a means to list all known scheduled services.
+	scheduledServiceLister corelisters.ServiceLister
 	// a means to list all controllers
 	controllerLister corelisters.ReplicationControllerLister
 	// a means to list all replicasets
@@ -67,6 +71,8 @@ type ConfigFactory struct {
 	StopEverything chan struct{}
 
 	scheduledAssemblysHasSynced cache.InformerSynced
+
+	scheduledServicesHasSynced  cache.InformerSynced
 
 	schedulerCache schedulercache.Cache
 
@@ -104,6 +110,7 @@ func NewConfigFactory(
 		client:                              client,
 		assemblyLister:                      schedulerCache,
 		assemblyQueue:                       cache.NewFIFO(cache.MetaNamespaceKeyFunc),
+		serviceQueue:                        cache.NewFIFO(cache.MetaNamespaceKeyFunc),
 		pVLister:                            pvInformer.Lister(),
 		pVCLister:                           pvcInformer.Lister(),
 		serviceLister:                       serviceInformer.Lister(),
@@ -178,6 +185,70 @@ func NewConfigFactory(
 		},
 		0,
 	)
+	c.scheduledServicesHasSynced = serviceInformer.Informer().HasSynced
+	// scheduled service cache
+	serviceInformer.Informer().AddEventHandler(
+		cache.FilteringResourceEventHandler{
+			FilterFunc: func(obj interface{}) bool {
+				switch t := obj.(type) {
+				case *v1.Service:
+					return assignedNonTerminatedService(t)
+				default:
+					runtime.HandleError(fmt.Errorf("unable to handle object in %T: %T", c, obj))
+					return false
+				}
+			},
+			Handler: cache.ResourceEventHandlerFuncs{
+				AddFunc:    c.addServiceToCache,
+				UpdateFunc: c.updateServiceInCache,
+				DeleteFunc: c.deleteServiceFromCache,
+			},
+		},
+	)
+	// unscheduled service queue
+	serviceInformer.Informer().AddEventHandler(
+		cache.FilteringResourceEventHandler{
+			FilterFunc: func(obj interface{}) bool {
+				switch t := obj.(type) {
+				case *v1.Service:
+					return unassignedNonTerminatedService(t)
+				default:
+					runtime.HandleError(fmt.Errorf("unable to handle object in %T: %T", c, obj))
+					return false
+				}
+			},
+			Handler: cache.ResourceEventHandlerFuncs{
+				AddFunc: func(obj interface{}) {
+					if err := c.serviceQueue.Add(obj); err != nil {
+						runtime.HandleError(fmt.Errorf("unable to queue %T: %v", obj, err))
+					}
+				},
+				UpdateFunc: func(oldObj, newObj interface{}) {
+					if err := c.serviceQueue.Update(newObj); err != nil {
+						runtime.HandleError(fmt.Errorf("unable to update %T: %v", newObj, err))
+					}
+				},
+				DeleteFunc: func(obj interface{}) {
+					if err := c.serviceQueue.Delete(obj); err != nil {
+						runtime.HandleError(fmt.Errorf("unable to dequeue %T: %v", obj, err))
+					}
+				},
+			},
+		},
+	)
+	// ScheduledServiceLister is something we provide to plug-in functions that
+	// they may need to call.
+	c.scheduledServiceLister = assignedServiceLister{serviceInformer.Lister()}
+	// Only nodes in the "Ready" condition with status == "True" are schedulable
+	nodeInformer.Informer().AddEventHandlerWithResyncPeriod(
+		cache.ResourceEventHandlerFuncs{
+			AddFunc:    c.addNodeToCache,
+			UpdateFunc: c.updateNodeInCache,
+			DeleteFunc: c.deleteNodeFromCache,
+		},
+		0,
+	)
+
 	c.nodeLister = nodeInformer.Lister()
 
 	// TODO(harryz) need to fill all the handlers here and below for equivalence cache
@@ -258,6 +329,59 @@ func (c *ConfigFactory) deleteAssemblyFromCache(obj interface{}) {
 		glog.Errorf("scheduler cache RemoveAssembly failed: %v", err)
 	}
 }
+
+
+// TODO(resouer) need to update all the handlers here and below for equivalence cache
+func (c *ConfigFactory) addServiceToCache(obj interface{}) {
+	service, ok := obj.(*v1.Service)
+	if !ok {
+		glog.Errorf("cannot convert to *v1.Service: %v", obj)
+		return
+	}
+
+	if err := c.schedulerCache.AddService(service); err != nil {
+		glog.Errorf("scheduler cache AddService failed: %v", err)
+	}
+}
+
+func (c *ConfigFactory) updateServiceInCache(oldObj, newObj interface{}) {
+	oldService, ok := oldObj.(*v1.Service)
+	if !ok {
+		glog.Errorf("cannot convert oldObj to *v1.Service: %v", oldObj)
+		return
+	}
+	newService, ok := newObj.(*v1.Service)
+	if !ok {
+		glog.Errorf("cannot convert newObj to *v1.Service: %v", newObj)
+		return
+	}
+
+	if err := c.schedulerCache.UpdateService(oldService, newService); err != nil {
+		glog.Errorf("scheduler cache UpdateService failed: %v", err)
+	}
+}
+
+func (c *ConfigFactory) deleteServiceFromCache(obj interface{}) {
+	var service *v1.Service
+	switch t := obj.(type) {
+	case *v1.Service:
+		service = t
+	case cache.DeletedFinalStateUnknown:
+		var ok bool
+		service, ok = t.Obj.(*v1.Service)
+		if !ok {
+			glog.Errorf("cannot convert to *v1.Service: %v", t.Obj)
+			return
+		}
+	default:
+		glog.Errorf("cannot convert to *v1.Service: %v", t)
+		return
+	}
+	if err := c.schedulerCache.RemoveService(service); err != nil {
+		glog.Errorf("scheduler cache RemoveService failed: %v", err)
+	}
+}
+
 
 func (c *ConfigFactory) addNodeToCache(obj interface{}) {
 	node, ok := obj.(*v1.Node)
@@ -419,6 +543,9 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 		NextAssembly: func() *v1.Assembly {
 			return f.getNextAssembly()
 		},
+		NextService: func() *v1.Service {
+			return f.getNextService()
+		},
 		Error:          f.MakeDefaultErrorFunc(assemblyBackoff, f.assemblyQueue),
 		StopEverything: f.StopEverything,
 		ApiClient:      f.GetClient(),
@@ -492,9 +619,24 @@ func (f *ConfigFactory) getNextAssembly() *v1.Assembly {
 		}
 	}
 }
-
+// ** RioOS ** have to decide assembly can proceed or not. that may based on status
 func (f *ConfigFactory) ResponsibleForAssembly(assembly *v1.Assembly) bool {
 	return assembly != nil // f.schedulerName == assembly.Spec.SchedulerName
+}
+
+func (f *ConfigFactory) getNextService() *v1.Service {
+	for {
+		service := cache.Pop(f.assemblyQueue).(*v1.Service)
+		if f.ResponsibleForService(service) {
+			glog.V(4).Infof("About to try and schedule assembly %v", service.Name)
+			return service
+		}
+	}
+}
+
+// ** RioOS ** have to decide service can proceed or not. that may based on status
+func (f *ConfigFactory) ResponsibleForService(service *v1.Service) bool {
+	return service != nil // f.schedulerName == service.Spec.SchedulerName
 }
 
 func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
@@ -625,6 +767,109 @@ func NewAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration)
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "assemblys", metav1.NamespaceAll, nil)
 	return &assemblyInformer{
 		informer: cache.NewSharedIndexInformer(lw, &v1.Assembly{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
+	}
+}
+
+// unassignedNonTerminatedService selects services that are unassigned and non-terminal.
+func unassignedNonTerminatedService(service *v1.Service) bool {
+	if len(service.Spec.Selector[v1.NodeID]) != 0 {
+		return false
+	}
+	if service.Status.Phase == v1.ServiceScheduled || service.Status.Phase == v1.ServiceFailed {
+		return false
+	}
+	return true
+}
+
+// assignedNonTerminatedService selects services that are assigned and non-terminal (scheduled and running).
+func assignedNonTerminatedService(service *v1.Service) bool {
+	if len(service.Spec.Selector[v1.NodeID]) == 0 {
+		return false
+	}
+	if service.Status.Phase == v1.ServiceScheduled || service.Status.Phase == v1.ServiceFailed {
+		return false
+	}
+	return true
+}
+
+// assignedServiceLister filters the services returned from a ServiceLister to
+// only include those that have a node name set.
+type assignedServiceLister struct {
+	corelisters.ServiceLister
+}
+
+// List lists all Services in the indexer for a given namespace.
+func (l assignedServiceLister) List(selector labels.Selector) ([]*v1.Service, error) {
+	list, err := l.ServiceLister.List(selector)
+	if err != nil {
+		return nil, err
+	}
+	filtered := make([]*v1.Service, 0, len(list))
+	for _, service := range list {
+		if len(service.Spec.Selector[v1.NodeID]) > 0 {
+			filtered = append(filtered, service)
+		}
+	}
+	return filtered, nil
+}
+
+// List lists all Services in the indexer for a given namespace.
+func (l assignedServiceLister) Services() corelisters.ServiceNamespaceLister {
+	return assignedServiceNamespaceLister{l.ServiceLister.Services()}
+}
+
+// assignedServiceNamespaceLister filters the services returned from a ServiceNamespaceLister to
+// only include those that have a node name set.
+type assignedServiceNamespaceLister struct {
+	corelisters.ServiceNamespaceLister
+}
+
+// List lists all Services in the indexer for a given namespace.
+func (l assignedServiceNamespaceLister) List(selector labels.Selector) (ret []*v1.Service, err error) {
+	list, err := l.ServiceNamespaceLister.List(selector)
+	if err != nil {
+		return nil, err
+	}
+	filtered := make([]*v1.Service, 0, len(list))
+	for _, service := range list {
+		if len(service.Spec.Selector[v1.NodeID]) > 0 {
+			filtered = append(filtered, service)
+		}
+	}
+	return filtered, nil
+}
+
+// Get retrieves the Service from the indexer for a given namespace and name.
+func (l assignedServiceNamespaceLister) Get(name string) (*v1.Service, error) {
+	service, err := l.ServiceNamespaceLister.Get(name)
+	if err != nil {
+		return nil, err
+	}
+	if len(service.Spec.Selector[v1.NodeID]) > 0 {
+		return service, nil
+	}
+	return nil, errors.NewNotFound(schema.GroupResource{Resource: "services"}, name)
+}
+
+type serviceInformer struct {
+	informer cache.SharedIndexInformer
+}
+
+func (i *serviceInformer) Informer() cache.SharedIndexInformer {
+	return i.informer
+}
+
+func (i *serviceInformer) Lister() corelisters.ServiceLister {
+	return corelisters.NewServiceLister(i.informer.GetIndexer())
+}
+
+// NewServiceInformer creates a shared index informer that returns only non-terminal services.
+func NewServiceInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.ServiceInformer {
+	// we don't need any selector
+	//selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.ServiceSucceeded) + ",status.phase!=" + string(v1.ServiceFailed))
+	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "services", metav1.NamespaceAll, nil)
+	return &serviceInformer{
+		informer: cache.NewSharedIndexInformer(lw, &v1.Service{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),
 	}
 }
 

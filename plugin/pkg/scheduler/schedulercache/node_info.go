@@ -23,6 +23,13 @@ type NodeInfo struct {
 
 	assemblys             []*v1.Assembly
 	assemblysWithAffinity []*v1.Assembly
+
+	services             	[]*v1.Service
+	servicesWithAffinity 	[]*v1.Service
+
+	assemblyFactorys             []*v1.AssemblyFactory
+	assemblyFactorysWithAffinity []*v1.AssemblyFactory
+
 	usedPorts             map[int]bool
 
 	// Total requested resource of all assemblys on this node.
@@ -173,6 +180,23 @@ func (n *NodeInfo) Assemblys() []*v1.Assembly {
 	return n.assemblys
 }
 
+// Assemblys return all assemblys scheduled (including assumed to be) on this node.
+func (n *NodeInfo) AssemblyFactorys() []*v1.AssemblyFactory {
+	if n == nil {
+		return nil
+	}
+	return n.assemblyFactorys
+}
+
+
+// Services return all assemblys scheduled (including assumed to be) on this node.
+func (n *NodeInfo) Services() []*v1.Service {
+	if n == nil {
+		return nil
+	}
+	return n.services
+}
+
 func (n *NodeInfo) UsedPorts() map[int]bool {
 	if n == nil {
 		return nil
@@ -186,6 +210,14 @@ func (n *NodeInfo) AssemblysWithAffinity() []*v1.Assembly {
 		return nil
 	}
 	return n.assemblysWithAffinity
+}
+
+// AssemblysWithAffinity return all assemblys with (anti)affinity constraints on this node.
+func (n *NodeInfo) AssemblyFactorysWithAffinity() []*v1.AssemblyFactory {
+	if n == nil {
+		return nil
+	}
+	return n.assemblyFactorysWithAffinity
 }
 
 func (n *NodeInfo) AllowedAssemblyNumber() int {
@@ -255,6 +287,12 @@ func (n *NodeInfo) Clone() *NodeInfo {
 	if len(n.assemblys) > 0 {
 		clone.assemblys = append([]*v1.Assembly(nil), n.assemblys...)
 	}
+	if len(n.services) > 0 {
+		clone.services = append([]*v1.Service(nil), n.services...)
+	}
+	if len(n.servicesWithAffinity) > 0 {
+		clone.servicesWithAffinity = append([]*v1.Service(nil), n.servicesWithAffinity...)
+	}
 	if len(n.usedPorts) > 0 {
 		for k, v := range n.usedPorts {
 			clone.usedPorts[k] = v
@@ -275,11 +313,22 @@ func (n *NodeInfo) String() string {
 	for i, assembly := range n.assemblys {
 		assemblyKeys[i] = assembly.Name
 	}
-	return fmt.Sprintf("&NodeInfo{Assemblys:%v, RequestedResource:%#v, NonZeroRequest: %#v, UsedPort: %#v, AllocatableResource:%#v}",
-		assemblyKeys, n.requestedResource, n.nonzeroRequest, n.usedPorts, n.allocatableResource)
+	serviceKeys := make([]string, len(n.services))
+	for i, service := range n.services {
+		serviceKeys[i] = service.Name
+	}
+	return fmt.Sprintf("&NodeInfo{Assemblys:%v, Services:%v RequestedResource:%#v, NonZeroRequest: %#v, UsedPort: %#v, AllocatableResource:%#v}",
+		assemblyKeys, serviceKeys, n.requestedResource, n.nonzeroRequest, n.usedPorts, n.allocatableResource)
 }
 
 func hasAssemblyAffinityConstraints(assembly *v1.Assembly) bool {
+	/*MEGAM*/
+	//affinity := assembly.Spec.Affinity
+	//return affinity != nil && (affinity.AssemblyAffinity != nil || affinity.AssemblyAntiAffinity != nil)
+	return false
+}
+
+func hasServiceAffinityConstraints(service *v1.Service) bool {
 	/*MEGAM*/
 	//affinity := assembly.Spec.Affinity
 	//return affinity != nil && (affinity.AssemblyAffinity != nil || affinity.AssemblyAntiAffinity != nil)
@@ -308,7 +357,8 @@ func (n *NodeInfo) addAssembly(assembly *v1.Assembly) {
 	}
 
 	// Consume ports when assemblys added.
-	n.updateUsedPorts(assembly, true)
+	// have to send assembly used ports
+	n.updateUsedPorts([]int{}, true)
 
 	n.generation++
 }
@@ -359,7 +409,8 @@ func (n *NodeInfo) removeAssembly(assembly *v1.Assembly) error {
 			n.nonzeroRequest.Memory -= non0_mem
 
 			// Release ports when remove Assemblys.
-			n.updateUsedPorts(assembly, false)
+			// have to send assembly used ports
+			n.updateUsedPorts([]int{}, false)
 
 			n.generation++
 
@@ -368,6 +419,93 @@ func (n *NodeInfo) removeAssembly(assembly *v1.Assembly) error {
 	}
 	return fmt.Errorf("no corresponding assembly %s in assemblys of node %s", assembly.Name, n.node.Name)
 }
+
+
+// addService adds service information to this NodeInfo.
+func (n *NodeInfo) addService(service *v1.Service) {
+	res, non0_cpu, non0_mem := calculateServiceResource(service)
+	n.requestedResource.MilliCPU += res.MilliCPU
+	n.requestedResource.Memory += res.Memory
+	n.requestedResource.NvidiaGPU += res.NvidiaGPU
+	n.requestedResource.StorageOverlay += res.StorageOverlay
+	n.requestedResource.StorageScratch += res.StorageScratch
+	if n.requestedResource.OpaqueIntResources == nil && len(res.OpaqueIntResources) > 0 {
+		n.requestedResource.OpaqueIntResources = map[v1.ResourceName]int64{}
+	}
+	for rName, rQuant := range res.OpaqueIntResources {
+		n.requestedResource.OpaqueIntResources[rName] += rQuant
+	}
+	n.nonzeroRequest.MilliCPU += non0_cpu
+	n.nonzeroRequest.Memory += non0_mem
+	n.services = append(n.services, service)
+	if hasServiceAffinityConstraints(service) {
+		n.servicesWithAffinity = append(n.servicesWithAffinity, service)
+	}
+
+	// Consume ports when services added.
+	// have to send service used ports
+	n.updateUsedPorts([]int{}, true)
+
+	n.generation++
+}
+
+// removeService subtracts service information to this NodeInfo.
+func (n *NodeInfo) removeService(service *v1.Service) error {
+	k1, err := getServiceKey(service)
+	if err != nil {
+		return err
+	}
+
+	for i := range n.servicesWithAffinity {
+		k2, err := getServiceKey(n.servicesWithAffinity[i])
+		if err != nil {
+			glog.Errorf("Cannot get service key, err: %v", err)
+			continue
+		}
+		if k1 == k2 {
+			// delete the element
+			n.servicesWithAffinity[i] = n.servicesWithAffinity[len(n.servicesWithAffinity)-1]
+			n.servicesWithAffinity = n.servicesWithAffinity[:len(n.servicesWithAffinity)-1]
+			break
+		}
+	}
+	for i := range n.services {
+		k2, err := getServiceKey(n.services[i])
+		if err != nil {
+			glog.Errorf("Cannot get service key, err: %v", err)
+			continue
+		}
+		if k1 == k2 {
+			// delete the element
+			n.services[i] = n.services[len(n.services)-1]
+			n.services = n.services[:len(n.services)-1]
+			// reduce the resource data
+			res, non0_cpu, non0_mem := calculateServiceResource(service)
+
+			n.requestedResource.MilliCPU -= res.MilliCPU
+			n.requestedResource.Memory -= res.Memory
+			n.requestedResource.NvidiaGPU -= res.NvidiaGPU
+			if len(res.OpaqueIntResources) > 0 && n.requestedResource.OpaqueIntResources == nil {
+				n.requestedResource.OpaqueIntResources = map[v1.ResourceName]int64{}
+			}
+			for rName, rQuant := range res.OpaqueIntResources {
+				n.requestedResource.OpaqueIntResources[rName] -= rQuant
+			}
+			n.nonzeroRequest.MilliCPU -= non0_cpu
+			n.nonzeroRequest.Memory -= non0_mem
+
+			// Release ports when remove Services.
+			// have to send service used ports
+			n.updateUsedPorts([]int{}, false)
+
+			n.generation++
+
+			return nil
+		}
+	}
+	return fmt.Errorf("no corresponding service %s in services of node %s", service.Name, n.node.Name)
+}
+
 
 func calculateResource(assembly *v1.Assembly) (res Resource, non0_cpu int64, non0_mem int64) {
 	// resPtr := &res
@@ -391,7 +529,30 @@ func calculateResource(assembly *v1.Assembly) (res Resource, non0_cpu int64, non
 	return
 }
 
-func (n *NodeInfo) updateUsedPorts(assembly *v1.Assembly, used bool) {
+func calculateServiceResource(service *v1.Service) (res Resource, non0_cpu int64, non0_mem int64) {
+	// resPtr := &res
+	// for _, c := range assembly.Spec.Containers {
+	// 	resPtr.Add(c.Resources.Requests)
+	//
+	// 	non0_cpu_req, non0_mem_req := priorityutil.GetNonzeroRequests(&c.Resources.Requests)
+	// 	non0_cpu += non0_cpu_req
+	// 	non0_mem += non0_mem_req
+	// 	// No non-zero resources for GPUs or opaque resources.
+	// }
+	//
+	// // Account for storage requested by emptydir volumes
+	// // If the storage medium is memory, should exclude the size
+	// for _, vol := range assembly.Spec.Volumes {
+	// 	if vol.EmptyDir != nil && vol.EmptyDir.Medium != v1.StorageMediumMemory {
+	// 		res.StorageScratch += vol.EmptyDir.SizeLimit.Value()
+	// 	}
+	// }
+
+	return
+}
+
+
+func (n *NodeInfo) updateUsedPorts(ports []int/*assembly *v1.Assembly*/, used bool) {
 	// for j := range assembly.Spec.Containers {
 	// 	container := &assembly.Spec.Containers[j]
 	// 	for k := range container.Ports {
@@ -403,6 +564,10 @@ func (n *NodeInfo) updateUsedPorts(assembly *v1.Assembly, used bool) {
 	// 		}
 	// 	}
 	// }
+	for _, port := range ports {
+			n.usedPorts[port] = used
+	}
+
 }
 
 // Sets the overall node information.
@@ -445,4 +610,9 @@ func (n *NodeInfo) RemoveNode(node *v1.Node) error {
 // getAssemblyKey returns the string key of a assembly.
 func getAssemblyKey(assembly *v1.Assembly) (string, error) {
 	return clientcache.MetaNamespaceKeyFunc(assembly)
+}
+
+// getServiceKey returns the string key of a service.
+func getServiceKey(service *v1.Service) (string, error) {
+	return clientcache.MetaNamespaceKeyFunc(service)
 }
