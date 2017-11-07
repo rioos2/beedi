@@ -5,7 +5,7 @@ package nodelet
 import (
 	"fmt"
 	"github.com/golang/glog"
-	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
+	// assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	virtruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -62,13 +62,13 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 	// s (the AssemblyStatus we are creating) will not have a AssemblyScheduled condition yet, because converStatusToAPIStatus()
 	// does not create one. If the existing AssemblyStatus has a AssemblyScheduled condition, then copy it into s and make sure
 	// it is set to true. If the existing AssemblyStatus does not have a AssemblyScheduled condition, then create one that is set to true.
-	if _, oldAssemblyScheduled := assemblyutil.GetAssemblyCondition(assembly.Status, v1.AssemblyScheduled); oldAssemblyScheduled != nil {
-		s.Conditions = append(s.Conditions, *oldAssemblyScheduled)
-	}
-	assemblyutil.UpdateAssemblyCondition(assembly.Status, &v1.AssemblyCondition{
-		ConditionType: v1.AssemblyScheduled,
-		Status:        v1.ConditionTrue,
-	})
+	// if _, oldAssemblyScheduled := assemblyutil.GetAssemblyCondition(assembly.Status, v1.AssemblyScheduled); oldAssemblyScheduled != nil {
+	// 	s.Conditions = append(s.Conditions, *oldAssemblyScheduled)
+	// }
+	// assemblyutil.UpdateAssemblyCondition(assembly.Status, &v1.AssemblyCondition{
+	// 	ConditionType: v1.AssemblyScheduled,
+	// 	Status:        v1.ConditionTrue,
+	// })
 
 	if !kl.standaloneMode {
 		hostIP, err := kl.getHostIPAnyWay()

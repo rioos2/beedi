@@ -9,7 +9,7 @@
 // 3. Register the types you need, from the announced.APIGroupAnnouncementManager.
 package testapi
 
-/*
+
 import (
 	"fmt"
 	"mime"
@@ -23,37 +23,18 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer/recognizer"
 	//"gitlab.com/rioos/beedi/federation/apis/federation"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/admission"
-	"gitlab.com/rioos/beedi/pkg/apis/admissionregistration"
-	"gitlab.com/rioos/beedi/pkg/apis/authorization"
-	"gitlab.com/rioos/beedi/pkg/apis/autoscaling"
-	"gitlab.com/rioos/beedi/pkg/apis/batch"
-	"gitlab.com/rioos/beedi/pkg/apis/certificates"
+	admissionregistration "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/v1alpha1"
+	authorization "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
+	autoscaling "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	batch "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
+	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	"gitlab.com/rioos/beedi/pkg/apis/imagepolicy"
-	"gitlab.com/rioos/beedi/pkg/apis/networking"
-	"gitlab.com/rioos/beedi/pkg/apis/policy"
-	"gitlab.com/rioos/beedi/pkg/apis/rbac"
-	"gitlab.com/rioos/beedi/pkg/apis/settings"
-	"gitlab.com/rioos/beedi/pkg/apis/storage"
-
-	//_ "gitlab.com/rioos/beedi/federation/apis/federation/install"
-	_ "gitlab.com/rioos/beedi/pkg/api/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/admission/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/authentication/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/authorization/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/autoscaling/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/batch/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/certificates/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/componentconfig/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/extensions/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/imagepolicy/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/networking/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/policy/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/rbac/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/settings/install"
-	_ "gitlab.com/rioos/beedi/pkg/apis/storage/install"
+	imagepolicy "gitlab.com/rioos/beedi/pkg/apis/imagepolicy/v1alpha1"
+	networking "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	policy "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	settings "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
+	storage "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 )
 
 var (
@@ -199,17 +180,6 @@ func init() {
 		}
 	}
 
-	// // federation group
-	// if _, ok := Groups[federation.GroupName]; !ok {
-	// 	externalGroupVersion := schema.GroupVersion{Group: federation.GroupName, Version: api.Registry.GroupOrDie(federation.GroupName).GroupVersion.Version}
-	// 	Groups[federation.GroupName] = TestGroup{
-	// 		externalGroupVersion: externalGroupVersion,
-	// 		internalGroupVersion: federation.SchemeGroupVersion,
-	// 		internalTypes:        api.Scheme.KnownTypes(federation.SchemeGroupVersion),
-	// 		externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
-	// 	}
-	// }
-
 	if _, ok := Groups[rbac.GroupName]; !ok {
 		externalGroupVersion := schema.GroupVersion{Group: rbac.GroupName, Version: api.Registry.GroupOrDie(rbac.GroupName).GroupVersion.Version}
 		Groups[rbac.GroupName] = TestGroup{
@@ -273,15 +243,6 @@ func init() {
 			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
 		}
 	}
-	if _, ok := Groups[admission.GroupName]; !ok {
-		externalGroupVersion := schema.GroupVersion{Group: admission.GroupName, Version: api.Registry.GroupOrDie(admission.GroupName).GroupVersion.Version}
-		Groups[admission.GroupName] = TestGroup{
-			externalGroupVersion: externalGroupVersion,
-			internalGroupVersion: admission.SchemeGroupVersion,
-			internalTypes:        api.Scheme.KnownTypes(admission.SchemeGroupVersion),
-			externalTypes:        api.Scheme.KnownTypes(externalGroupVersion),
-		}
-	}
 	if _, ok := Groups[networking.GroupName]; !ok {
 		externalGroupVersion := schema.GroupVersion{Group: networking.GroupName, Version: api.Registry.GroupOrDie(networking.GroupName).GroupVersion.Version}
 		Groups[networking.GroupName] = TestGroup{
@@ -304,7 +265,6 @@ func init() {
 	Storage = Groups[storage.GroupName]
 	ImagePolicy = Groups[imagepolicy.GroupName]
 	Authorization = Groups[authorization.GroupName]
-	Admission = Groups[admission.GroupName]
 	Networking = Groups[networking.GroupName]
 }
 
@@ -502,4 +462,3 @@ func GetCodecForObject(obj runtime.Object) (runtime.Codec, error) {
 func NewTestGroup(external, internal schema.GroupVersion, internalTypes map[string]reflect.Type, externalTypes map[string]reflect.Type) TestGroup {
 	return TestGroup{external, internal, internalTypes, externalTypes}
 }
-*/

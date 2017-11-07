@@ -5,6 +5,7 @@ package testing
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // DeepEqualSafePodSpec returns a PodSpec which is ready to be used with apiequality.Semantic.DeepEqual
@@ -16,6 +17,16 @@ func DeepEqualSafePodSpec() api.PodSpec {
 		TerminationGracePeriodSeconds: &grace,
 		SecurityContext:               &api.PodSecurityContext{},
 		SchedulerName:                 api.DefaultSchedulerName,
+	}
+}
+
+// DeepEqualSafePodSpec returns a PodSpec which is ready to be used with apiequality.Semantic.DeepEqual
+func V1DeepEqualSafeAssemblySpec() *v1.AssemblySpec {
+	return &v1.AssemblySpec{
+     AssemblyFactory: &v1.AssemblyFactory{
+			 ObjectMeta: metav1.ObjectMeta{Name: "123"},
+			 Id: "123",
+		 },
 	}
 }
 

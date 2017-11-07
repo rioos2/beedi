@@ -3736,6 +3736,7 @@ const (
 	ServiceScheduled   ServicePhase = "ServiceScheduled"
 	ServiceFailed      ServicePhase = "Failed"
 	ServiceInitialized  ServicePhase = "initialized"
+	ServiceDnsCreated   ServicePhase = "dnscreated"
 )
 
 type ServiceConditionType string

@@ -25,7 +25,7 @@ import (
 	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	rioclient "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 
@@ -47,7 +47,7 @@ func main() {
 		panic(err)
 	}
 
-	clientset, err := rioos.NewForConfig(config)
+	clientset, err := rioclient.NewForConfig(config)
 	if err != nil {
 		panic(err)
 	}

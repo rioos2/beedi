@@ -21,6 +21,14 @@ func (p AssemblysToCache) UpdateAssembly(oldAssembly, newAssembly *v1.Assembly) 
 
 func (p AssemblysToCache) RemoveAssembly(assembly *v1.Assembly) error { return nil }
 
+func (p AssemblysToCache) ForgetService(assembly *v1.Service) error { return nil }
+
+func (p AssemblysToCache) AddService(assembly *v1.Service) error { return nil }
+
+func (p AssemblysToCache) UpdateService(oldAssembly, newAssembly *v1.Service) error { return nil }
+
+func (p AssemblysToCache) RemoveService(assembly *v1.Service) error { return nil }
+
 func (p AssemblysToCache) AddNode(node *v1.Node) error { return nil }
 
 func (p AssemblysToCache) UpdateNode(oldNode, newNode *v1.Node) error { return nil }
