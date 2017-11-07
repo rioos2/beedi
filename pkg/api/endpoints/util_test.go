@@ -3,18 +3,11 @@
 package endpoints
 
 import (
-	"fmt"
 	"github.com/davecgh/go-spew/spew"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"reflect"
 	"testing"
-	// "github.com/stretchr/testify/assert"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
-)
-
-const (
-	IPv4 = "v4"
-	IPv6 = "v6"
 )
 
 func (a addressSet) append(port corev1.EndpointPort, addr []corev1.EndpointAddress) addressSet {
@@ -75,9 +68,9 @@ func TestPackSubsets(t *testing.T) {
 			}},
 			expect: newAddressSet().append(
 				corev1.EndpointPort{Port: "111"},
-				[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "1.2.3.4"}}).
+				[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "1.2.3.4"}, corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "5.6.7.8"}}).
 				append(corev1.EndpointPort{Port: "222"},
-					[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "5.6.7.8"}}),
+					[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "1.2.3.4"}, corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "5.6.7.8"}}),
 		}, {
 			name: "two sets, two ip,  two ports (IPv6)",
 			given: []corev1.EndpointSubset{{
@@ -86,20 +79,15 @@ func TestPackSubsets(t *testing.T) {
 			}},
 			expect: newAddressSet().append(
 				corev1.EndpointPort{Port: "111"},
-				[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv6, IP: "beef::1.2.3.4"}}).
+				[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv6, IP: "beef::1.2.3.4"}, corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv6, IP: "beef::5.6.7.8"}}).
 				append(corev1.EndpointPort{Port: "222"},
-					[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv6, IP: "beef::5.6.7.8"}}),
+					[]corev1.EndpointAddress{corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv6, IP: "beef::1.2.3.4"}, corev1.EndpointAddress{Name: nv1.NetworkPrivateIPv6, IP: "beef::5.6.7.8"}}),
 		},
 	}
 	for _, tc := range testCases {
 		for _, subset := range tc.given {
 			result := RepackSubsets(subset, nv1.NetworkPrivateTypes)
 			resflat := result.Flatten()
-			for k, v := range resflat {
-				fmt.Printf("Key %#v\n", k)
-				fmt.Printf(" Value %#v\n", v)
-				fmt.Println("--------- \n", k)
-			}
 			if !reflect.DeepEqual(resflat, tc.expect) {
 				t.Errorf("case %q: expected %s, got %s", tc.name, spew.Sprintf("%#v", tc.expect), spew.Sprintf("%#v", resflat))
 			}

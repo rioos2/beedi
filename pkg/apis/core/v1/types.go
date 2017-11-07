@@ -3733,12 +3733,9 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
-	ServiceInitialized ServicePhase = "initialized"
-	ServiceDnsCreated  ServicePhase = "dnscreated"
-	ServiceDnsUpdated  ServicePhase = "dnsupdated"
-	ServiceDnsRemoved  ServicePhase = "dnsremoved"
 	ServiceScheduled   ServicePhase = "ServiceScheduled"
 	ServiceFailed      ServicePhase = "Failed"
+	ServiceInitialized  ServicePhase = "initialized"
 )
 
 type ServiceConditionType string
@@ -3751,6 +3748,11 @@ const (
 	ServiceNeedToUpdateBackend  ServiceConditionType = "ServiceNeedToUpdateBackend"
 	ServiceFrontEndCreated      ServiceConditionType = "ServiceFrontEndCreated"
 	ServiceBackEndCreated       ServiceConditionType = "ServiceBackEndCreated"
+	ServiceDnsInitializing      ServiceConditionType = "ServiceInitializing"
+	ServiceDnsInitialized       ServiceConditionType = "ServiceInitialized"
+	DnsCreated                  ServiceConditionType = "dnscreated"
+	DnsUpdated                  ServiceConditionType = "ServiceDnsUpdated"
+	Removed                     ServiceConditionType = "ServiceDnsRemoved"
 )
 
 // LoadBalancerStatus represents the status of a load-balancer.

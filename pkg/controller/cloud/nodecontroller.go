@@ -10,6 +10,8 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	nodeutilv1 "gitlab.com/rioos/beedi/pkg/api/v1/node"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -18,8 +20,6 @@ import (
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -306,7 +306,7 @@ func (cnc *CloudNodeController) AddCloudNode(obj interface{}) {
 				Status:             v1.ConditionTrue,
 				Reason:             "NoRouteCreated",
 				Message:            "Node created without a route",
-				LastTransitionTime: metav1.Now(),
+				LastTransitionTime: metav1.Now().String(),
 			})
 		}
 
