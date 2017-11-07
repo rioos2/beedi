@@ -5,9 +5,10 @@ package endpoints
 import (
 	"fmt"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	// corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
+///Responsible for repacking EndpointsSubset to several EndpointsAddressGroups.
+///Refer util for the format of EndpointAddressGroup structure.
 type RepackEndpoints interface {
 	Repack(id string, prefix []string) (EndpointsAddressGroups, error)
 }
@@ -31,12 +32,12 @@ func (r *repackEndpoints) Repack(id string, prefix []string) (map[string]Endpoin
 
 	for _, assembly := range assemblyList.Items {
 		if repacked := RepackSubsets(assembly.Endpoints.Subsets, prefix); repacked != nil {
-			flatterns[assembly.Id]= repacked
+			flatterns[assembly.Id] = repacked
 		}
 	}
 
 	if len(flatterns) == 0 {
-		return nil, fmt.Errorf("Service Endpoint is Empty")
+		return nil, fmt.Errorf("EndpointSubsets is Empty")
 	}
 
 	return flatterns, err
