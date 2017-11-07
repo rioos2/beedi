@@ -2,6 +2,7 @@
 
 package nodelet
 
+
 import (
 	"crypto/tls"
 	"crypto/x509"
@@ -59,7 +60,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
-	dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
+	//dockerremote "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/remote"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu/nvidia"
@@ -819,7 +820,7 @@ func (nlet *Nodelet) setupDockerRuntime(
 	pluginSettings.LegacyRuntimeHost = nl
 
 	switch nodeCfg.ContainerRuntime {
-	case nodetypes.DockerContainerRuntime:
+	/*case nodetypes.DockerContainerRuntime:
 		// Create and start the CRI shim running as a grpc server.
 		streamingConfig := getStreamingConfig(nodeCfg, nodeDeps)
 		ds, err := dockershim.NewDockerService(nodeDeps.DockerClient, nodeCfg.SeccompProfileRoot, crOptions.PodSandboxImage,
@@ -847,7 +848,7 @@ func (nlet *Nodelet) setupDockerRuntime(
 			glog.V(4).Infof("Remote Docker Service Start Error : %v", err)
 			return err
 		}
-
+     */
 	case nodetypes.RemoteContainerRuntime:
 		// No-op.
 		break

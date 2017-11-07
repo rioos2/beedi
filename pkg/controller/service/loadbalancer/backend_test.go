@@ -3,20 +3,21 @@
 package loadbalancer
 
 import (
-  clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
   "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
   "testing"
+  "gitlab.com/rioos/beedi/pkg/controller/service/dns"
 )
 
 func getServiceWithNeedToUpdateBackends(t *testing.T) LoadbalancerClaimr {
  _, fp := getFakeProvider(t)
  fakeAranClient := &fake.Clientset{}
  return &backend{
-  ch: &claimHandler{
+   ch: &claimHandler{
    clientset: fakeAranClient,
    service:   getTestServiceWithNeedToUpdateBackend(t),
    lb:        fp,
   },
+  subsets: dns.NewTestEndpointsFlattenerMap(t),
  }
 }
 
@@ -24,23 +25,26 @@ func getServiceWithNeedToUpdateBackendWithoutSelector(t *testing.T) Loadbalancer
  _, fp := getFakeProvider(t)
  fakeAranClient := &fake.Clientset{}
  return &backend{
-  ch: &claimHandler{
+   ch: &claimHandler{
    clientset: fakeAranClient,
-   service:   getTestServiceWithNeedToUpdateBackendWithoutSelector(t),
+   service:   getTestServiceWithoutSelector(t),
    lb:        fp,
   },
+		subsets: dns.NewTestEndpointsFlattenerMap(t),
  }
 }
+
 
 func wrongServerProvider(t *testing.T) LoadbalancerClaimr {
   _, fp := getFakeProviderNotWorking(t)
   fakeAranClient := &fake.Clientset{}
   return &backend{
     ch: &claimHandler{
-      clientset: fakeAranClient,
-      service:   getTestServiceWithNeedToUpdateBackend(t),
-      lb:        fp,
-    },
+    clientset: fakeAranClient,
+    service:   getTestServiceWithNeedToUpdateBackend(t),
+    lb:        fp,
+   },
+ 		subsets: dns.NewTestEndpointsFlattenerMap(t),
   }
 }
 
@@ -59,8 +63,8 @@ func TestServerUpsertWithWrongProvider(t *testing.T) {
     t.Errorf("NewBackEnd instance not found")
   }
 
-  if done, err := f.ExecClaim(); done == nil && err == nil {
-    t.Errorf("Went wrong while server upserting")
+  if _, err := f.ExecClaim(); err != nil {
+    t.Errorf("Went wrong while server upserting ERR:%s", err)
   }
 }
 
@@ -71,8 +75,8 @@ func TestServiceSelectorIsEmpty(t *testing.T) {
     t.Errorf("NewBackEnd instance not found")
   }
 
-  if done, err := f.ExecClaim(); done == nil && err == nil {
-    t.Errorf("Went wrong while server upserting")
+  if _, err := f.ExecClaim(); err != nil {
+    t.Errorf("Went wrong while server upserting ERR:%s", err)
   }
 }
 
@@ -83,24 +87,7 @@ func TestServiceSelectorHasBackEndID(t *testing.T) {
     t.Errorf("NewBackEnd instance not found")
   }
 
-  if done, err := f.ExecClaim(); done != nil && err == nil {
-    t.Errorf("Went wrong while server upserting")
-  }
-}
-
-//success case
-func TestServerUpserting(t *testing.T) {
-  f := getServiceWithNeedToUpdateBackends(t)
-  if f == nil {
-    t.Errorf("NewBackEnd instance not found")
-  }
-
-  done, _ := f.ExecClaim()
-  if done == nil {
-    t.Errorf("Went wrong while server upserting")
-  }
-
-  if p := f.PostExecClaim(); clientv1.ServiceNeedToUpdateBackend == p {
-    t.Errorf("Server status isn't updated")
+  if _, err := f.ExecClaim(); err != nil {
+    t.Errorf("Went wrong while server upserting ERR:%s", err)
   }
 }

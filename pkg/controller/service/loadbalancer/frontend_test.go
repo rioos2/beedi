@@ -87,7 +87,7 @@ func TestUpsertWithCreatedState(t *testing.T) {
     t.Errorf("Frontend status isn't created")
   }
 
-  if done, err := f.ExecClaim(); done == nil && err == nil {
+  if done, err := f.ExecClaim(); done != nil && err != nil {
     t.Errorf("Went wrong while frontEnd created")
   }
 }
