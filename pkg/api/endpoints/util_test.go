@@ -12,11 +12,6 @@ import (
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 )
 
-const (
-	IPv4 = "v4"
-	IPv6 = "v6"
-)
-
 func (a addressSet) append(port corev1.EndpointPort, addr []corev1.EndpointAddress) addressSet {
 	fmt.Println("Port: ", port)
 	fmt.Println("Address : ", addr)

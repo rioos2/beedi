@@ -67,6 +67,7 @@ type NetworkConditionType string
 const (
 	DefaultTimeToLease = 86400
 	IP4Version         = "v4"
+	IP6Version         = "v6"
 	IP4type            = "A"
 	IP6type            = "AAAA"
 

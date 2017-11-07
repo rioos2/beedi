@@ -6,26 +6,22 @@ import (
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"testing"
-  "gitlab.com/rioos/beedi/pkg/api/endpoints"
 )
 
 func getFakeNotDoneClaimHandler(t *testing.T) DNSClaimr {
-
-
-	_, fp := getFakeProvider(t)
 	fakeAranClient := &fake.Clientset{}
+	_, fp := getFakeProvider(t)
 	return &associater{
 		ch: &claimHandler{
 			clientset: fakeAranClient,
 			service:   getTestService(t),
 			pr:        fp,
 		},
-		subsets: ,
+		subsets: getSubset(t),
 	}
 }
 
 func getFakeDoneClaimHandler(t *testing.T) DNSClaimr {
-
 	_, fp := getFakeProvider(t)
 	fakeAranClient := &fake.Clientset{}
 	return &associater{
@@ -34,12 +30,12 @@ func getFakeDoneClaimHandler(t *testing.T) DNSClaimr {
 			service:   getTestServiceInitialized(t),
 			pr:        fp,
 		},
-		subsets: ,
+		subsets: getSubset(t),
 	}
 }
 
+// Test faulty provider.
 func wrongProvider(t *testing.T) DNSClaimr {
-
 	_, fp := getFakeProviderNotWorking(t)
 	fakeAranClient := &fake.Clientset{}
 	return &associater{
@@ -48,7 +44,7 @@ func wrongProvider(t *testing.T) DNSClaimr {
 			service:   getTestServiceInitialized(t),
 			pr:        fp,
 		},
-		subsets: ,
+		subsets: getSubset(t),
 	}
 }
 

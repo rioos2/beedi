@@ -11,16 +11,17 @@ import (
 	"testing"
 )
 
-func getSubset(t *testing.T) addressSet {
-	flattened := addressSet{}
-	port := []clientv1.EndpointPort{}
-	addr := []clientv1.EndpointAddress{}
-	p := "111"
-	ip := "192.168.2.100"
-	names := "dns.megam.io"
+func ()newAddressSet(port clientv1.EndpointPort, address []clientv1.EndpointAddress) endpoints.EndpointsFlattener {
+	return &endpoints.addressSet{
+		port: port,
+		addr: address,
+	}
+}
 
-	flattened[p] = append(flattened[p], addr...)
-	return subset.Flatten()
+func getSubset(t *testing.T) map[string]endpoints.EndpointsFlattener {
+	flattened := addressSet{}
+	flattened = newAddressSet(clientv1.EndpointPort{Port: "111"}, []clientv1.EndpointAddress{clientv1.EndpointAddress{Name: nv1.NetworkPrivateIPv4, IP: "192.168.2.100"}})
+	return map[nv1.NetworkPrivateIPv4]flattened{}
 }
 
 func getFakeProvider(t *testing.T) (string, providers.Provider) {
@@ -31,10 +32,10 @@ func getFakeProvider(t *testing.T) (string, providers.Provider) {
 	return provider, dns
 }
 
-/// This provider has a faulty url with a slash at the end.
+/// This provider name is faulty
 func getFakeProviderNotWorking(t *testing.T) (string, providers.Provider) {
 	provider := "power"
-	endpoint := "http://localhost:8081/"
+	endpoint := "http://localhost:8081"
 	dns, _ := providers.GetProvider(provider, endpoint, "megam.io")
 	fmt.Printf("DNS %+v", dns)
 	return provider, dns
