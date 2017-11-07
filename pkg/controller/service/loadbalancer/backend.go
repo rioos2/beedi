@@ -1,7 +1,9 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
 package loadbalancer
 
 import (
-"strconv"
+	"strconv"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
@@ -43,7 +45,7 @@ func (b *backend) ExecClaim() (*ClaimResult, error) {
 					for _, address := range addresses {
 						iport, _ := strconv.Atoi(port.Protocol)
 						server := rioServer(port.Protocol, address.IP, iport)
-      serverList = append(serverList,server)
+						serverList = append(serverList, server)
 					}
 				}
 			}
@@ -52,19 +54,18 @@ func (b *backend) ExecClaim() (*ClaimResult, error) {
 			if err != nil {
 				return nil, err
 			}
-   backend, err := b.ch.lb.GetBackend(id)
+			backend, err := b.ch.lb.GetBackend(id)
 			if err != nil {
 				return nil, err
 			}
 			for _, srv := range lbserverlist {
-				glog.Infof("Upserting %v", srv)
 				if err := b.ch.lb.UpsertServer(backend, srv); err != nil {
 					return nil, err
 				}
 			}
 			return &ClaimResult{result: "okay"}, nil
 		default:
-			glog.Infof("Skip frontend attach claim")
+			glog.Infof("Skip backend attach claim")
 			return nil, nil
 		}
 	}
