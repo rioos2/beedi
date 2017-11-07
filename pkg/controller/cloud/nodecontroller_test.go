@@ -8,10 +8,11 @@ import (
 
 	"github.com/golang/glog"
 
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	fakecloud "gitlab.com/rioos/beedi/pkg/cloudprovider/providers/fake"
@@ -19,7 +20,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/node/testutil"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -77,8 +77,8 @@ func TestNodeDeleted(t *testing.T) {
 						{
 							Type:               v1.NodeReady,
 							Status:             v1.ConditionUnknown,
-							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
-							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
+							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
+							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
 						},
 					},
 				},
@@ -127,8 +127,8 @@ func TestNodeInitialized(t *testing.T) {
 						{
 							Type:               v1.NodeReady,
 							Status:             v1.ConditionUnknown,
-							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
-							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
+							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
+							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
 						},
 					},
 				},
@@ -207,8 +207,8 @@ func TestNodeIgnored(t *testing.T) {
 						{
 							Type:               v1.NodeReady,
 							Status:             v1.ConditionUnknown,
-							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
-							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
+							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
+							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
 						},
 					},
 				},
@@ -274,8 +274,8 @@ func TestGCECondition(t *testing.T) {
 						{
 							Type:               v1.NodeReady,
 							Status:             v1.ConditionUnknown,
-							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
-							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
+							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
+							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
 						},
 					},
 				},
@@ -366,8 +366,8 @@ func TestZoneInitialized(t *testing.T) {
 						{
 							Type:               v1.NodeReady,
 							Status:             v1.ConditionUnknown,
-							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
-							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
+							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
+							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
 						},
 					},
 				},
@@ -459,8 +459,8 @@ func TestNodeAddresses(t *testing.T) {
 						{
 							Type:               v1.NodeReady,
 							Status:             v1.ConditionUnknown,
-							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
-							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
+							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
+							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
 						},
 					},
 				},
@@ -572,8 +572,8 @@ func TestNodeProvidedIPAddresses(t *testing.T) {
 						{
 							Type:               v1.NodeReady,
 							Status:             v1.ConditionUnknown,
-							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
-							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC),
+							LastHeartbeatTime:  metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
+							LastTransitionTime: metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC).String(),
 						},
 					},
 					Addresses: []v1.NodeAddress{

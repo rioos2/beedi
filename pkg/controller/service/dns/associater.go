@@ -11,10 +11,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
 )
 
-const (
-	DefaultTimeToLease = 86400
-)
-
 type associater struct {
 	ch      *claimHandler
 	subsets map[string]endpoints.EndpointsFlattener
@@ -44,7 +40,7 @@ func (a *associater) ExecClaim() (bool, error) {
 						Fqdn:    a.ch.service.Spec.Names[asm_id],
 						Records: addr,
 						Type:    iptype,
-						TTL:     DefaultTimeToLease,
+						TTL:     nv1.DefaultTimeToLease,
 					}
 					if err := a.ch.pr.AddRecord(rec); err != nil {
 						return false, err
@@ -62,10 +58,10 @@ func (a *associater) ExecClaim() (bool, error) {
 func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string][]string {
 	var IPtypes map[string][]string
 	for _, addr := range addresses {
-		if addr.ProtocolVersion == "v4" {
-			IPtypes["A"] = append(IPtypes["A"], addr.IP)
+		if addr.ProtocolVersion == nv1.IP4Version {
+			IPtypes[nv1.IP4type] = append(IPtypes[nv1.IP4type], addr.IP)
 		} else {
-			IPtypes["AAAA"] = append(IPtypes["AAAA"], addr.IP)
+			IPtypes[nv1.IP6type] = append(IPtypes[nv1.IP6type], addr.IP)
 		}
 	}
 	return IPtypes
