@@ -4,6 +4,7 @@ package loadbalancer
 
 import (
 	"github.com/golang/glog"
+	serviceutil "gitlab.com/rioos/beedi/pkg/api/service"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
@@ -55,18 +56,19 @@ func (b *frontend) ExecClaim() (*ClaimResult, error) {
 }
 
 //Update the current condition to false, and the next condition as true
-func (b *frontend) PostExecClaim() (clientv1.ServiceCondition, clientv1.ServiceCondition) {
-	return clientv1.ServiceCondition{
+func (b *frontend) PostExecClaim() serviceutil.ServiceConditionPairs {
+	return serviceutil.ServiceConditionPairs{
+		Current: clientv1.ServiceCondition{
 			ConditionType: clientv1.ServiceFrontEndReady,
 			Status:        clientv1.ConditionFalse,
 			Reason:        "ServiceFrontEndReady",
-			Message:       "Frontend ready for " + b.ch.Service.Spec.LoadBalancerIP,
+			Message:       "Frontend ready for " + b.ch.service.Spec.LoadBalancerIP,
 		},
-		clientv1.ServiceCondition{
+		ToUpdate: clientv1.ServiceCondition{
 			ConditionType: clientv1.ServiceFrontEndCreated,
 			Status:        clientv1.ConditionTrue,
 			Reason:        "ServiceFrontEndCreated",
-			Message:       "Frontend created for " + b.ch.Service.Spec.LoadBalancerIP,
-		}
-
+			Message:       "Frontend created for " + b.ch.service.Spec.LoadBalancerIP,
+		},
+	}
 }

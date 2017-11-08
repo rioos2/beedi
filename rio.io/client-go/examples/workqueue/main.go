@@ -156,7 +156,7 @@ func main() {
 	}
 
 	// creates the clientset
-	clientset, err := rioos.NewForConfig(config)
+	clientset, err := clientset.NewForConfig(config)
 	if err != nil {
 		glog.Fatal(err)
 	}

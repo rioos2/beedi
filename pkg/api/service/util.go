@@ -8,7 +8,9 @@ import (
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/golang/glog"
 )
@@ -16,6 +18,12 @@ import (
 const (
 	defaultLoadBalancerSourceRanges = "0.0.0.0/0"
 )
+
+// Used to update current and updated status
+type ServiceConditionPairs struct {
+	Current clientv1.ServiceCondition
+	ToUpdate clientv1.ServiceCondition
+}
 
 // IsAllowAll checks whether the netsets.IPNet allows traffic from 0.0.0.0/0
 func IsAllowAll(ipnets netsets.IPNet) bool {
@@ -133,6 +141,28 @@ func SetServiceHealthCheckNodePort(service *api.Service, hcNodePort int32) {
 	service.Spec.HealthCheckNodePort = hcNodePort
 }
 
+func IsFrontEndAvailable(service *clientv1.Service) bool {
+	if !IsServiceReady(service) {
+		return false
+	}
+
+	return false
+}
+
+func IsServiceReady(service *clientv1.Service) bool {
+	return IsServiceReadyConditionTrue(service.Status)
+}
+
+func IsServiceReadyConditionTrue(status clientv1.ServiceStatus) bool {
+	condition := GetServiceReadyCondition(status)
+	return condition != nil && condition.Status == clientv1.ConditionTrue
+}
+
+func GetServiceReadyCondition(status clientv1.ServiceStatus) *clientv1.ServiceCondition {
+	_, condition := GetServiceCondition(&status, clientv1.ServiceFrontEndReady)
+	return condition
+}
+
 func GetServiceCondition(status *clientv1.ServiceStatus, conditionType clientv1.ServiceConditionType) (int, *clientv1.ServiceCondition) {
 	if status == nil {
 		return -1, nil
@@ -148,7 +178,7 @@ func GetServiceCondition(status *clientv1.ServiceStatus, conditionType clientv1.
 func UpdateServiceCondition(status *clientv1.ServiceStatus, condition *clientv1.ServiceCondition) bool {
 	condition.LastTransitionTime = metav1.Now().String()
 
-	conditionIndex, oldCondition := GetAssemblyCondition(status, condition.ConditionType)
+	conditionIndex, oldCondition := GetServiceCondition(status, condition.ConditionType)
 
 	if oldCondition == nil {
 		// We are adding new service condition.

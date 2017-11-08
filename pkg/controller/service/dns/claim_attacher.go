@@ -3,7 +3,9 @@
 package dns
 
 import (
-	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"fmt"
+	"gitlab.com/rioos/beedi/pkg/api/service"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 )
@@ -14,7 +16,7 @@ type InitClaimFunc func(c *claimHandler) DNSClaimr
 
 type DNSClaimr interface {
 	ExecClaim() (bool, error)
-	PostExecClaim() corev1.ServiceConditionType
+	PostExecClaim() service.ServiceConditionPairs
 }
 
 type ClaimAttacher interface {
@@ -38,6 +40,7 @@ func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, 
 	} else {
 		return nil, err
 	}
+
 }
 
 func (c *claimHandler) Attach() error {
@@ -55,17 +58,19 @@ func (c *claimHandler) Attach() error {
 	return nil
 }
 
-func (c *claimHandler) setStatus(condPair corev1.ServiceConditionPairs) error {
-	done := service.UpdateServiceCondition(condPair.Current) && service.UpdateServiceCondition(condPair.ToUpdate)
+//update the status.
+func (c *claimHandler) setStatus(status service.ServiceConditionPairs) error {
+	newCondition := &status.Current
+	oldCondition := &status.ToUpdate
+
+	done := service.UpdateServiceCondition(&c.service.Status, oldCondition) && service.UpdateServiceCondition(&c.service.Status, newCondition)
 
 	if done {
 		_, err := c.clientset.CoreV1().Services().Update(c.service)
-
 		if err != nil {
-			return fmt.Errorf("Service not updated, err:%s", err)
+			return fmt.Errorf("Service not updated, err:%v", err)
 		}
 	}
-
 	return nil
 }
 

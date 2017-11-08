@@ -8,13 +8,14 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
+	serviceutil "gitlab.com/rioos/beedi/pkg/api/service"
 )
 
 type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr
 
 type LoadbalancerClaimr interface {
 	ExecClaim() (*ClaimResult, error)
-	PostExecClaim() (corev1.ServiceCondition, corev1.ServiceCondition)
+	PostExecClaim() serviceutil.ServiceConditionPairs
 }
 
 type ClaimAttacher interface {
@@ -55,20 +56,21 @@ func (c *claimHandler) Attach() error {
 	return nil
 }
 
-func (c *claimHandler) setStatus(out *ClaimResult, conditions corev1.ServiceCondition) error {
-	newCondition, oldCondition := conditions
+func (c *claimHandler) setStatus(out *ClaimResult, conditions serviceutil.ServiceConditionPairs) error {
+	newCondition := &conditions.Current
+	oldCondition := &conditions.ToUpdate
 
 	if len(out.result) > 0 {
 		c.service.Spec.Selector[corev1.LoadBalancerBackendId] = out.result
 	}
 
-	done := len(out.result > 0) && service.UpdateServiceCondition(oldCondition) && service.UpdateServiceCondition(newCondition)
+	done := len(out.result) > 0 && serviceutil.UpdateServiceCondition(&c.service.Status, oldCondition) && serviceutil.UpdateServiceCondition(&c.service.Status, newCondition)
 
 	if done {
 		_, err := c.clientset.CoreV1().Services().Update(c.service)
 
 		if err != nil {
-			return fmt.Errorf("Service not updated, err:%s", err)
+			return fmt.Errorf("Service not updated, err:%v", err)
 		}
 	}
 
