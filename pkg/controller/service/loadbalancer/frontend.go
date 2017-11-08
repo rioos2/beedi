@@ -7,8 +7,6 @@ import (
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
-const SUCCESS = "success"
-
 type frontend struct {
 	ch *claimHandler
 }
@@ -56,7 +54,19 @@ func (b *frontend) ExecClaim() (*ClaimResult, error) {
 	return nil, nil
 }
 
-//send the next status
-func (b *frontend) PostExecClaim() (clientv1.ServiceConditionType, clientv1.ServiceConditionType) {
-	return clientv1.ServiceFrontEndCreated, clientv1.ServiceFrontEndReady
+//Update the current condition to false, and the next condition as true
+func (b *frontend) PostExecClaim() (clientv1.ServiceCondition, clientv1.ServiceCondition) {
+	return clientv1.ServiceCondition{
+			ConditionType: clientv1.ServiceFrontEndReady,
+			Status:        clientv1.ConditionFalse,
+			Reason:        "ServiceFrontEndReady",
+			Message:       "Frontend ready for " + b.ch.Service.Spec.LoadBalancerIP,
+		},
+		clientv1.ServiceCondition{
+			ConditionType: clientv1.ServiceFrontEndCreated,
+			Status:        clientv1.ConditionTrue,
+			Reason:        "ServiceFrontEndCreated",
+			Message:       "Frontend created for " + b.ch.Service.Spec.LoadBalancerIP,
+		}
+
 }
