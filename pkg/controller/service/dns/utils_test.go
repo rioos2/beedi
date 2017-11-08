@@ -9,24 +9,19 @@ import (
 	"testing"
 )
 
-func getFakeProvider(t *testing.T) (string, providers.Provider) {
-	provider := "powerdns"
-	endpoint := "http://172.17.0.3:8081"
-	dns, err := providers.GetProvider(provider, endpoint, "megam.io")
-	if err != nil {
-		fmt.Println("Provider is nil: ", err)
+func getFakeProviderAccess(t *testing.T) ZoneAccess {
+	return ZoneAccess{
+		name:     "powerdns",
+		endpoint: "http://172.17.0.3:8081",
 	}
-	fmt.Printf("DNS %+v", dns)
-	return provider, dns
 }
 
-/// This provider name is faulty
-// func getFakeProviderNotWorking(t *testing.T) (providers.Provider, error) {
-// 	provider := "power"
-// 	endpoint := "http://172.17.0.3:8081"
-// 	dns, err := providers.GetProvider(provider, endpoint, "megam.io")
-// 	return dns, err
-// }
+func getFakeProviderAccessBad(t *testing.T) ZoneAccess {
+	return ZoneAccess{
+		name:     "power",
+		endpoint: "http://172.17.0.3:8081",
+	}
+}
 
 // func getTestService(t *testing.T) *clientv1.Service {
 // 	Names := make(map[string]string)
