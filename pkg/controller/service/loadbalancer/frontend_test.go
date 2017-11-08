@@ -56,7 +56,7 @@ func TestUpsertBackEndAndFrontEnd(t *testing.T) {
 	if f == nil {
 		t.Errorf("NewFrontEnd instance not found")
 	}
- 
+
  if _, err := f.ExecClaim(); err != nil {
   t.Errorf("Went wrong while server upserting ERR:%s", err)
  }

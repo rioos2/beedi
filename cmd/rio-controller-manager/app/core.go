@@ -23,7 +23,6 @@ func startServiceController(ctx ControllerContext) (bool, error) {
 		ctx.Options.DnsEndpoint,
 		ctx.ClientBuilder.ClientOrDie("service-controller"),
 		ctx.InformerFactory.Core().V1().Services(),
-		ctx.InformerFactory.Core().V1().Nodes(),
 		ctx.Options.ClusterName,
 	)
 	if err != nil {
