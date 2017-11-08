@@ -21,12 +21,12 @@ func getFakeProvider(t *testing.T) (string, providers.Provider) {
 }
 
 /// This provider name is faulty
-func getFakeProviderNotWorking(t *testing.T) (providers.Provider, error) {
-	provider := "power"
-	endpoint := "http://172.17.0.3:8081"
-	dns, err := providers.GetProvider(provider, endpoint, "megam.io")
-	return dns, err
-}
+// func getFakeProviderNotWorking(t *testing.T) (providers.Provider, error) {
+// 	provider := "power"
+// 	endpoint := "http://172.17.0.3:8081"
+// 	dns, err := providers.GetProvider(provider, endpoint, "megam.io")
+// 	return dns, err
+// }
 
 func getTestService(t *testing.T) *clientv1.Service {
 	Names := make(map[string]string)
@@ -49,7 +49,7 @@ func getTestService(t *testing.T) *clientv1.Service {
 	return service
 }
 
-func getTestServiceDnsCreated(t *testing.T) *clientv1.Service {
+func getTestServiceDnsInitialized(t *testing.T) *clientv1.Service {
 	Names := make(map[string]string)
 	Names["ASM001"] = "dns.megam.io"
 	service := &clientv1.Service{

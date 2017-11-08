@@ -3,6 +3,7 @@
 package dns
 
 import (
+	"strings"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
@@ -27,6 +28,13 @@ type claimHandler struct {
 
 //Used to Register Dns Provider.
 func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) (ClaimAttacher, error) {
+	fqdn := service.Spec.Names
+	rootDomainName := []string{}
+	for _, name := range fqdn{
+		rootDomainName = strings.Split(name, ".")
+	}
+	fmt.Println()
+
 	loadedDNS, err := providers.GetProvider(provider, endpoint, "root_domain_name")
 	return &claimHandler{
 		clientset: clientset,

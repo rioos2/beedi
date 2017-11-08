@@ -3,7 +3,7 @@
 package dns
 
 import (
-	"fmt"
+	// "fmt"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"testing"
@@ -30,7 +30,7 @@ func getFakeDoneClaimHandler(t *testing.T) DNSClaimr {
 	return &associater{
 		ch: &claimHandler{
 			clientset: fakeAranClient,
-			service:   getTestServiceDnsCreated(t),
+			service:   getTestServiceDnsInitialized(t),
 			pr:        fp,
 		},
 		subsets: NewTestEndpointsFlattenerMap(t),
@@ -63,9 +63,9 @@ func TestDnsRecordCreation(t *testing.T) {
 }
 
 // Test with wrong provider
-func TestDnsRecordCreationWithWrongProvider(t *testing.T) {
-	fp, _ := getFakeProviderNotWorking(t)
-	if fp != nil {
-		fmt.Errorf("Loaded a wrong provider")
-	}
-}
+// func TestDnsRecordCreationWithWrongProvider(t *testing.T) {
+// 	fp, _ := getFakeProviderNotWorking(t)
+// 	if fp != nil {
+// 		fmt.Errorf("Loaded a wrong provider")
+// 	}
+// }
