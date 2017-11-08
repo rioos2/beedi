@@ -5,12 +5,9 @@ package dns
 import (
 	"fmt"
 	"gitlab.com/rioos/beedi/pkg/api/service"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	 corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 )
-
-type Zone string
 
 type InitClaimFunc func(c *claimHandler) DNSClaimr
 
@@ -20,18 +17,18 @@ type DNSClaimr interface {
 }
 
 type ClaimAttacher interface {
-	Attach(zone Zone) error
+	Attach() error
 }
 
 type claimHandler struct {
 	clientset clientset.Interface
 	service   *corev1.Service
-	zonesMap  ZoneMap
+	zonesMap  ZonesMap
 }
 
 //Used to Register Dns Provider.
 func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) (ClaimAttacher, error) {
-	if zm, err := createsZonesMap(provider, endpoint, service.Spec.Names); err == nil {
+	if zm, err := createZonesMap(provider, endpoint, service.Spec.Names); err == nil {
 		return &claimHandler{
 			clientset: clientset,
 			service:   service,
@@ -77,7 +74,7 @@ func (c *claimHandler) setStatus(status service.ServiceConditionPairs) error {
 // create a zones to provider map
 func createZonesMap(provider string, endpoint string, fqdns map[string]string) (ZonesMap, error) {
 	zm, err := NewZoneMapper(
-		ZoneAccess{
+		&ZoneAccess{
 			name:     provider,
 			endpoint: endpoint}, fqdns)
 
