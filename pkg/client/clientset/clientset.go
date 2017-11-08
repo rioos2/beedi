@@ -70,6 +70,7 @@ type Interface interface {
 	JobV1() jobv1.JobV1Interface
 
 	DatacenterV1() dc.DatacenterV1Interface
+	IsNil() bool
 }
 
 // Clientset contains the clients for groups. Each group has exactly one
@@ -91,6 +92,11 @@ type Clientset struct {
 	*storagev1.StorageV1Client
 	*jobv1.JobV1Client
 	*dc.DatacenterV1Client
+}
+
+
+func (c *Clientset) IsNil() bool {
+	return c == nil
 }
 
 // AdmissionregistrationV1alpha1 retrieves the AdmissionregistrationV1alpha1Client

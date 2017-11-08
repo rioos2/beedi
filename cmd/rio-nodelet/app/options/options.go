@@ -22,10 +22,10 @@ import (
 )
 
 const (
-	DefaultNodeletAssemblysDirName       = "assemblys"
-	DefaultNodeletVolumesDirName         = "volumes"
-	DefaultNodeletPluginsDirName         = "plugins"
-	DefaultNodeletContainersDirName      = "containers"
+	DefaultNodeletAssemblysDirName  = "assemblys"
+	DefaultNodeletVolumesDirName    = "volumes"
+	DefaultNodeletPluginsDirName    = "plugins"
+	DefaultNodeletContainersDirName = "containers"
 )
 
 // A configuration field should go in NodeletFlags instead of NodeletConfiguration if any of these are true:
@@ -70,7 +70,7 @@ type NodeletFlags struct {
 	// Container-runtime-specific options.
 	ContainerRuntimeOptions
 
-    // Machine-runtime-specific options.
+	// Machine-runtime-specific options.
 	MachineRuntimeOptions
 }
 
@@ -95,7 +95,7 @@ func NewNodeletServer() *NodeletServer {
 			RequireRioConfig:        false,
 			EnableStorelet:          false,
 			ContainerRuntimeOptions: *NewContainerRuntimeOptions(),
-            MachineRuntimeOptions:   *NewMachineRuntimeOptions(),
+			MachineRuntimeOptions:   *NewMachineRuntimeOptions(),
 		},
 		NodeletConfiguration: config,
 	}
@@ -113,7 +113,7 @@ func (s *NodeletServer) AddFlags(fs *pflag.FlagSet) {
 // AddFlags adds flags for a specific NodeletFlags to the specified FlagSet
 func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 	f.ContainerRuntimeOptions.AddFlags(fs)
-    f.MachineRuntimeOptions.AddFlags(fs)
+	f.MachineRuntimeOptions.AddFlags(fs)
 
 	fs.Var(&f.RioConfig, "rioconfig", "Path to a rioconfig file, specifying how to connect to the API server. --api-servers will be used for the location unless --require-rioconfig is set.")
 	fs.BoolVar(&f.RequireRioConfig, "require-rioconfig", f.RequireRioConfig, "If true the Nodelet will exit if there are configuration errors, and will ignore the value of --api-servers in favor of the server defined in the rioconfig file.")

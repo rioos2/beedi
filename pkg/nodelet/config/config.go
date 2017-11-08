@@ -1,20 +1,6 @@
-/*
-Copyright 2014 The Rioos Authors.
+/* Copyright (c) 2017 RioCorp Inc. */
 
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-
-package config
+package jobs
 
 import (
 	"fmt"
@@ -23,70 +9,57 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
-	"gitlab.com/rioos/beedi/pkg/api/validation"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioapi "gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util/config"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
-// PodConfigNotificationMode describes how changes are sent to the update channel.
-type PodConfigNotificationMode int
-
 const (
-	// PodConfigNotificationUnknown is the default value for
-	// PodConfigNotificationMode when uninitialized.
-	PodConfigNotificationUnknown = iota
-	// PodConfigNotificationSnapshot delivers the full configuration as a SET whenever
-	// any change occurs.
-	PodConfigNotificationSnapshot
-	// PodConfigNotificationSnapshotAndUpdates delivers an UPDATE and DELETE message whenever pods are
-	// changed, and a SET message if there are any additions or removals.
-	PodConfigNotificationSnapshotAndUpdates
-	// PodConfigNotificationIncremental delivers ADD, UPDATE, DELETE, REMOVE, RECONCILE to the update channel.
-	PodConfigNotificationIncremental
+	ConfigSourceAnnotationKey    = "rioos.io/config.source"
+	ConfigFirstSeenAnnotationKey = "rioos.io/config.seen"
 )
 
-// PodConfig is a configuration mux that merges many sources of pod configuration into a single
+// JobConfigNotificationMode describes how changes are sent to the update channel.
+type JobConfigNotificationMode int
+
+// JobConfig is a configuration mux that merges many sources of job configuration into a single
 // consistent structure, and then delivers incremental change notifications to listeners
 // in order.
-type PodConfig struct {
-	pods *podStorage
+type JobConfig struct {
+	jobs *jobStorage
 	mux  *config.Mux
 
 	// the channel of denormalized changes passed to listeners
-	updates chan nodetypes.PodUpdate
-
+	updates chan nodetypes.JobUpdate
 	// contains the list of all configured sources
 	sourcesLock sync.Mutex
 	sources     sets.String
 }
 
-// NewPodConfig creates an object that can merge many configuration sources into a stream
-// of normalized updates to a pod configuration.
-func NewPodConfig(mode PodConfigNotificationMode, recorder record.EventRecorder) *PodConfig {
-	updates := make(chan nodetypes.PodUpdate, 50)
-	storage := newPodStorage(updates, mode, recorder)
-	podConfig := &PodConfig{
-		pods:    storage,
+// NewJobConfig creates an object that can merge many configuration sources into a stream
+// of normalized updates to a job configuration.
+func NewJobConfig(mode JobConfigNotificationMode, recorder record.EventRecorder) *JobConfig {
+	updates := make(chan nodetypes.JobUpdate, 50)
+	storage := newJobStorage(updates, mode, recorder)
+	jobConfig := &JobConfig{
+		jobs:    storage,
 		mux:     config.NewMux(storage),
 		updates: updates,
 		sources: sets.String{},
 	}
-	return podConfig
+	return jobConfig
 }
 
 // Channel creates or returns a config source channel.  The channel
-// only accepts PodUpdates
-func (c *PodConfig) Channel(source string) chan<- interface{} {
+// only accepts nodetypes.JobUpdates
+func (c *JobConfig) Channel(source string) chan<- interface{} {
 	c.sourcesLock.Lock()
 	defer c.sourcesLock.Unlock()
 	c.sources.Insert(source)
@@ -95,38 +68,38 @@ func (c *PodConfig) Channel(source string) chan<- interface{} {
 
 // SeenAllSources returns true if seenSources contains all sources in the
 // config, and also this config has received a SET message from each source.
-func (c *PodConfig) SeenAllSources(seenSources sets.String) bool {
-	if c.pods == nil {
+func (c *JobConfig) SeenAllSources(seenSources sets.String) bool {
+	if c.jobs == nil {
 		return false
 	}
 	glog.V(6).Infof("Looking for %v, have seen %v", c.sources.List(), seenSources)
-	return seenSources.HasAll(c.sources.List()...) && c.pods.seenSources(c.sources.List()...)
+	return seenSources.HasAll(c.sources.List()...) && c.jobs.seenSources(c.sources.List()...)
 }
 
 // Updates returns a channel of updates to the configuration, properly denormalized.
-func (c *PodConfig) Updates() <-chan nodetypes.PodUpdate {
+func (c *JobConfig) Updates() <-chan nodetypes.JobUpdate {
 	return c.updates
 }
 
 // Sync requests the full configuration be delivered to the update channel.
-func (c *PodConfig) Sync() {
-	c.pods.Sync()
+func (c *JobConfig) Sync() {
+	c.jobs.Sync()
 }
 
-// podStorage manages the current pod state at any point in time and ensures updates
+// jobStorage manages the current job state at any point in time and ensures updates
 // to the channel are delivered in order.  Note that this object is an in-memory source of
 // "truth" and on creation contains zero entries.  Once all previously read sources are
 // available, then this object should be considered authoritative.
-type podStorage struct {
-	podLock sync.RWMutex
-	// map of source name to pod uid to pod reference
-	pods map[string]map[types.UID]*v1.Pod
-	mode PodConfigNotificationMode
+type jobStorage struct {
+	jobLock sync.RWMutex
+	// map of source name to job uid to job reference
+	jobs map[string]map[types.UID]*v1.Job
+	mode JobConfigNotificationMode
 
 	// ensures that updates are delivered in strict order
 	// on the updates channel
 	updateLock sync.Mutex
-	updates    chan<- nodetypes.PodUpdate
+	updates    chan<- nodetypes.JobUpdate
 
 	// contains the set of all sources that have sent at least one SET
 	sourcesSeenLock sync.RWMutex
@@ -136,12 +109,12 @@ type podStorage struct {
 	recorder record.EventRecorder
 }
 
-// TODO: PodConfigNotificationMode could be handled by a listener to the updates channel
+// TODO: JobConfigNotificationMode could be handled by a listener to the updates channel
 // in the future, especially with multiple listeners.
 // TODO: allow initialization of the current state of the store with snapshotted version.
-func newPodStorage(updates chan<- nodetypes.PodUpdate, mode PodConfigNotificationMode, recorder record.EventRecorder) *podStorage {
-	return &podStorage{
-		pods:        make(map[string]map[types.UID]*v1.Pod),
+func newJobStorage(updates chan<- nodetypes.JobUpdate, mode JobConfigNotificationMode, recorder record.EventRecorder) *jobStorage {
+	return &jobStorage{
+		jobs:        make(map[string]map[types.UID]*v1.Job),
 		mode:        mode,
 		updates:     updates,
 		sourcesSeen: sets.String{},
@@ -149,377 +122,201 @@ func newPodStorage(updates chan<- nodetypes.PodUpdate, mode PodConfigNotificatio
 	}
 }
 
-// Merge normalizes a set of incoming changes from different sources into a map of all Pods
+// Merge normalizes a set of incoming changes from different sources into a map of all Jobs
 // and ensures that redundant changes are filtered out, and then pushes zero or more minimal
 // updates onto the update channel.  Ensures that updates are delivered in order.
-func (s *podStorage) Merge(source string, change interface{}) error {
+func (jc *JobController) Merge(source string, change interface{}) error {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
 	seenBefore := s.sourcesSeen.Has(source)
 	adds, updates, deletes, removes, reconciles := s.merge(source, change)
 	firstSet := !seenBefore && s.sourcesSeen.Has(source)
 	// deliver update notifications
-	switch s.mode {
-	case PodConfigNotificationIncremental:
-		if len(removes.Pods) > 0 {
-			s.updates <- *removes
-		}
-		if len(adds.Pods) > 0 {
+	update := change.(nodetypes.JobUpdate)
+	if len(updates.Jobs) > 0 {
+		s.updates <- *update
+	}
+
+	switch jc.mode {
+	case JobConfigNotificationIncremental:
+
+		if len(adds.Jobs) > 0 {
 			s.updates <- *adds
 		}
-		if len(updates.Pods) > 0 {
+		if len(updates.Jobs) > 0 {
 			s.updates <- *updates
 		}
-		if len(deletes.Pods) > 0 {
+		if len(deletes.Jobs) > 0 {
 			s.updates <- *deletes
 		}
-		if firstSet && len(adds.Pods) == 0 && len(updates.Pods) == 0 && len(deletes.Pods) == 0 {
+		if firstSet && len(adds.Jobs) == 0 && len(updates.Jobs) == 0 && len(deletes.Jobs) == 0 {
 			// Send an empty update when first seeing the source and there are
-			// no ADD or UPDATE or DELETE pods from the source. This signals nodelet that
+			// no ADD or UPDATE or DELETE jobs from the source. This signals nodelet that
 			// the source is ready.
 			s.updates <- *adds
 		}
 		// Only add reconcile support here, because nodelet doesn't support Snapshot update now.
-		if len(reconciles.Pods) > 0 {
+		if len(reconciles.Jobs) > 0 {
 			s.updates <- *reconciles
 		}
 
-	case PodConfigNotificationSnapshotAndUpdates:
-		if len(removes.Pods) > 0 || len(adds.Pods) > 0 || firstSet {
-			s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET_POD, Source: source}
+	case JobConfigNotificationSnapshotAndUpdates:
+		if len(removes.Jobs) > 0 || len(adds.Jobs) > 0 || firstSet {
+			s.updates <- JobUpdate{Jobs: s.MergedState().([]*v1.Job), Op: SET, Source: source}
 		}
-		if len(updates.Pods) > 0 {
+		if len(updates.Jobs) > 0 {
 			s.updates <- *updates
 		}
-		if len(deletes.Pods) > 0 {
+		if len(deletes.Jobs) > 0 {
 			s.updates <- *deletes
 		}
 
-	case PodConfigNotificationSnapshot:
-		if len(updates.Pods) > 0 || len(deletes.Pods) > 0 || len(adds.Pods) > 0 || len(removes.Pods) > 0 || firstSet {
-			s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET_POD, Source: source}
+	case JobConfigNotificationSnapshot:
+		if len(updates.Jobs) > 0 || len(deletes.Jobs) > 0 || len(adds.Jobs) > 0 || len(removes.Jobs) > 0 || firstSet {
+			s.updates <- JobUpdate{Jobs: s.MergedState().([]*v1.Job), Op: SET, Source: source}
 		}
 
-	case PodConfigNotificationUnknown:
+	case JobConfigNotificationUnknown:
 		fallthrough
 	default:
-		panic(fmt.Sprintf("unsupported PodConfigNotificationMode: %#v", s.mode))
+		panic(fmt.Sprintf("unsupported JobConfigNotificationMode: %#v", s.mode))
 	}
 
 	return nil
 }
 
-func (s *podStorage) merge(source string, change interface{}) (adds, updates, deletes, removes, reconciles *nodetypes.PodUpdate) {
-	s.podLock.Lock()
-	defer s.podLock.Unlock()
+func (s *jobStorage) merge(source string, change interface{}) (adds, updates, deletes, removes, reconciles *nodetypes.JobUpdate) {
+	s.jobLock.Lock()
+	defer s.jobLock.Unlock()
 
-	addPods := []*v1.Pod{}
-	updatePods := []*v1.Pod{}
-	deletePods := []*v1.Pod{}
-	removePods := []*v1.Pod{}
-	reconcilePods := []*v1.Pod{}
+	addJobs := []*v1.Job{}
+	updateJobs := []*v1.Job{}
 
-	pods := s.pods[source]
-	if pods == nil {
-		pods = make(map[types.UID]*v1.Pod)
+	jobs := s.jobs[source]
+	if jobs == nil {
+		jobs = make(map[types.UID]*v1.Job)
 	}
 
-	// updatePodFunc is the local function which updates the pod cache *oldPods* with new pods *newPods*.
-	// After updated, new pod will be stored in the pod cache *pods*.
-	// Notice that *pods* and *oldPods* could be the same cache.
-	updatePodsFunc := func(newPods []*v1.Pod, oldPods, pods map[types.UID]*v1.Pod) {
-		filtered := filterInvalidPods(newPods, source, s.recorder)
+	// updateJobFunc is the local function which updates the job cache *oldJobs* with new jobs *newJobs*.
+	// After updated, new job will be stored in the job cache *jobs*.
+	// Notice that *jobs* and *oldJobs* could be the same cache.
+	updateJobsFunc := func(newJobs []*v1.Job, oldJobs, jobs map[types.UID]*v1.Job) {
+		filtered := filterInvalidJobs(newJobs, source, s.recorder)
 		for _, ref := range filtered {
-			// Annotate the pod with the source before any comparison.
-			if ref.Annotations == nil {
-				ref.Annotations = make(map[string]string)
-			}
-			ref.Annotations[nodetypes.ConfigSourceAnnotationKey] = source
-			if existing, found := oldPods[ref.UID]; found {
-				pods[ref.UID] = existing
-				needUpdate, needReconcile, needGracefulDelete := checkAndUpdatePod(existing, ref)
+			if existing, found := oldJobs[ref.UID]; found {
+				jobs[ref.Id] = existing
+				needUpdate := checkAndUpdateJob(existing, ref)
 				if needUpdate {
-					updatePods = append(updatePods, existing)
-				} else if needReconcile {
-					reconcilePods = append(reconcilePods, existing)
-				} else if needGracefulDelete {
-					deletePods = append(deletePods, existing)
+					updateJobs = append(updateJobs, existing)
 				}
 				continue
 			}
-			recordFirstSeenTime(ref)
-			pods[ref.UID] = ref
-			addPods = append(addPods, ref)
+			recordJobFirstSeenTime(ref)
+			jobs[ref.Id] = ref
+			addJobs = append(addJobs, ref)
 		}
 	}
 
-	update := change.(nodetypes.PodUpdate)
-	// The InitContainers and InitContainerStatuses fields are lost during
-	// serialization and deserialization. They are conveyed via Annotations.
-	// Setting these fields here so that nodelet doesn't have to check for
-	// annotations.
-	if source == nodetypes.ApiserverSource {
-		for _, pod := range update.Pods {
-			if err := podutil.SetInitContainersAndStatuses(pod); err != nil {
-				glog.Error(err)
-			}
-		}
-	}
-	switch update.Op {
-	case nodetypes.ADD_POD, nodetypes.UPDATE_POD, nodetypes.DELETE_POD:
-		if update.Op == nodetypes.ADD_POD {
-			glog.V(4).Infof("Adding new pods from source %s : %v", source, update.Pods)
-		} else if update.Op == nodetypes.DELETE_POD {
-			glog.V(4).Infof("Graceful deleting pods from source %s : %v", source, update.Pods)
-		} else {
-			glog.V(4).Infof("Updating pods from source %s : %v", source, update.Pods)
-		}
-		updatePodsFunc(update.Pods, pods, pods)
+	update := change.(nodetypes.JobUpdate)
 
-	case nodetypes.REMOVE_POD:
-		glog.V(4).Infof("Removing pods from source %s : %v", source, update.Pods)
-		for _, value := range update.Pods {
-			if existing, found := pods[value.UID]; found {
-				// this is a delete
-				delete(pods, value.UID)
-				removePods = append(removePods, existing)
-				continue
-			}
-			// this is a no-op
-		}
+	updateJobsFunc(update.Jobs, jobs, jobs)
 
-	case nodetypes.SET_POD:
-		glog.V(4).Infof("Setting pods for source %s", source)
-		s.markSourceSet(source)
-		// Clear the old map entries by just creating a new map
-		oldPods := pods
-		pods = make(map[types.UID]*v1.Pod)
-		updatePodsFunc(update.Pods, oldPods, pods)
-		for uid, existing := range oldPods {
-			if _, found := pods[uid]; !found {
-				// this is a delete
-				removePods = append(removePods, existing)
-			}
-		}
+	s.jobs[source] = jobs
 
-	default:
-		glog.Warningf("Received invalid update type: %v", update)
+	adds = &nodetypes.JobUpdate{Op: nodetypes.ADD, Jobs: copyJobs(addJobs), Source: source}
+	updates = &nodetypes.JobUpdate{Op: nodetypes.UPDATE, Jobs: copyJobs(updateJobs), Source: source}
 
-	}
-
-	s.pods[source] = pods
-
-	adds = &nodetypes.PodUpdate{Op: nodetypes.ADD_POD, Pods: copyPods(addPods), Source: source}
-	updates = &nodetypes.PodUpdate{Op: nodetypes.UPDATE_POD, Pods: copyPods(updatePods), Source: source}
-	deletes = &nodetypes.PodUpdate{Op: nodetypes.DELETE_POD, Pods: copyPods(deletePods), Source: source}
-	removes = &nodetypes.PodUpdate{Op: nodetypes.REMOVE_POD, Pods: copyPods(removePods), Source: source}
-	reconciles = &nodetypes.PodUpdate{Op: nodetypes.RECONCILE_POD, Pods: copyPods(reconcilePods), Source: source}
-
-	return adds, updates, deletes, removes, reconciles
+	all = append(all, adds...)
+	all = append(all, updates...)
+	return all
 }
 
-func (s *podStorage) markSourceSet(source string) {
+func (s *jobStorage) markSourceSet(source string) {
 	s.sourcesSeenLock.Lock()
 	defer s.sourcesSeenLock.Unlock()
 	s.sourcesSeen.Insert(source)
 }
 
-func (s *podStorage) seenSources(sources ...string) bool {
+func (s *jobStorage) seenSources(sources ...string) bool {
 	s.sourcesSeenLock.RLock()
 	defer s.sourcesSeenLock.RUnlock()
 	return s.sourcesSeen.HasAll(sources...)
 }
 
-func filterInvalidPods(pods []*v1.Pod, source string, recorder record.EventRecorder) (filtered []*v1.Pod) {
+func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecorder) (filtered []*v1.Job) {
 	names := sets.String{}
-	for i, pod := range pods {
+	for i, job := range jobs {
+		glog.Infof("validating Job[%d] (%s) from %s : %v", i+1, job.Name /* format.Job(job)*/, source)
 		var errlist field.ErrorList
-		// TODO: remove the conversion when validation is performed on versioned objects.
-		internalPod := &api.Pod{}
-		if err := k8s_api_v1.Convert_v1_Pod_To_api_Pod(pod, internalPod, nil); err != nil {
-			glog.Warningf("Pod[%d] (%s) from %s failed to convert to v1, ignoring: %v", i+1, format.Pod(pod), source, err)
-			recorder.Eventf(pod, v1.EventTypeWarning, "FailedConversion", "Error converting pod %s from %s, ignoring: %v", format.Pod(pod), source, err)
-			continue
-		}
-		if errs := validation.ValidatePod(internalPod); len(errs) != 0 {
-			errlist = append(errlist, errs...)
-			// If validation fails, don't trust it any further -
-			// even Name could be bad.
+		/** RioOS  we dont need conversion **/
+		// if errs := validation.ValidateJob(internalJob); len(errs) != 0 {
+		// 	errlist = append(errlist, errs...)
+		// 	// If validation fails, don't trust it any further -
+		// 	// even Name could be bad.
+		// } else {
+		name := string(job.Id)
+		if names.Has(name) {
+			// TODO: when validation becomes versioned, this gets a bit
+			// more complicated.
+			errlist = append(errlist, field.Duplicate(field.NewPath("metadata", "name"), job.Name))
 		} else {
-			name := riocontainer.GetPodFullName(pod)
-			if names.Has(name) {
-				// TODO: when validation becomes versioned, this gets a bit
-				// more complicated.
-				errlist = append(errlist, field.Duplicate(field.NewPath("metadata", "name"), pod.Name))
-			} else {
-				names.Insert(name)
-			}
+			names.Insert(name)
 		}
-		if len(errlist) > 0 {
-			err := errlist.ToAggregate()
-			glog.Warningf("Pod[%d] (%s) from %s failed validation, ignoring: %v", i+1, format.Pod(pod), source, err)
-			recorder.Eventf(pod, v1.EventTypeWarning, events.FailedValidation, "Error validating pod %s from %s, ignoring: %v", format.Pod(pod), source, err)
-			continue
-		}
-		filtered = append(filtered, pod)
+
+		filtered = append(filtered, job)
 	}
 	return
 }
 
-// // Annotations that the nodelet adds to the pod.
-// var localAnnotations = []string{
-// 	nodetypes.ConfigSourceAnnotationKey,
-// 	nodetypes.ConfigMirrorAnnotationKey,
-// 	nodetypes.ConfigFirstSeenAnnotationKey,
-// }
-//
-// func isLocalAnnotationKey(key string) bool {
-// 	for _, localKey := range localAnnotations {
-// 		if key == localKey {
-// 			return true
-// 		}
-// 	}
-// 	return false
-// }
-//
-// // isAnnotationMapEqual returns true if the existing annotation Map is equal to candidate except
-// // for local annotations.
-// func isAnnotationMapEqual(existingMap, candidateMap map[string]string) bool {
-// 	if candidateMap == nil {
-// 		candidateMap = make(map[string]string)
-// 	}
-// 	for k, v := range candidateMap {
-// 		if isLocalAnnotationKey(k) {
-// 			continue
-// 		}
-// 		if existingValue, ok := existingMap[k]; ok && existingValue == v {
-// 			continue
-// 		}
-// 		return false
-// 	}
-// 	for k := range existingMap {
-// 		if isLocalAnnotationKey(k) {
-// 			continue
-// 		}
-// 		// stale entry in existing map.
-// 		if _, exists := candidateMap[k]; !exists {
-// 			return false
-// 		}
-// 	}
-// 	return true
-// }
-
-// recordFirstSeenTime records the first seen time of this pod.
-func recordFirstSeenTime(pod *v1.Pod) {
-	glog.V(4).Infof("Receiving a new pod %q", format.Pod(pod))
-	pod.Annotations[nodetypes.ConfigFirstSeenAnnotationKey] = nodetypes.NewTimestamp().GetString()
+// recordJobFirstSeenTime records the first seen time of this job.
+func recordJobFirstSeenTime(job *v1.Job) {
+	glog.V(4).Infof("Receiving a new job %q", format.Job(job))
 }
 
-// updateAnnotations returns an Annotation map containing the api annotation map plus
-// locally managed annotations
-func updateAnnotations(existing, ref *v1.Pod) {
-	annotations := make(map[string]string, len(ref.Annotations)+len(localAnnotations))
-	for k, v := range ref.Annotations {
-		annotations[k] = v
-	}
-	for _, k := range localAnnotations {
-		if v, ok := existing.Annotations[k]; ok {
-			annotations[k] = v
-		}
-	}
-	existing.Annotations = annotations
-}
-
-func podsDifferSemantically(existing, ref *v1.Pod) bool {
-	if reflect.DeepEqual(existing.Spec, ref.Spec) &&
-		reflect.DeepEqual(existing.Labels, ref.Labels) &&
-		reflect.DeepEqual(existing.DeletionTimestamp, ref.DeletionTimestamp) &&
-		reflect.DeepEqual(existing.DeletionGracePeriodSeconds, ref.DeletionGracePeriodSeconds) &&
-		isAnnotationMapEqual(existing.Annotations, ref.Annotations) {
-		return false
-	}
-	return true
-}
-
-// checkAndUpdatePod updates existing, and:
-//   * if ref makes a meaningful change, returns needUpdate=true
-//   * if ref makes a meaningful change, and this change is graceful deletion, returns needGracefulDelete=true
-//   * if ref makes no meaningful change, but changes the pod status, returns needReconcile=true
-//   * else return all false
-//   Now, needUpdate, needGracefulDelete and needReconcile should never be both true
-func checkAndUpdatePod(existing, ref *v1.Pod) (needUpdate, needReconcile, needGracefulDelete bool) {
-
-	// 1. this is a reconcile
-	// TODO: it would be better to update the whole object and only preserve certain things
-	//       like the source annotation or the UID (to ensure safety)
-	if !podsDifferSemantically(existing, ref) {
-		// this is not an update
-		// Only check reconcile when it is not an update, because if the pod is going to
-		// be updated, an extra reconcile is unnecessary
-		if !reflect.DeepEqual(existing.Status, ref.Status) {
-			// Pod with changed pod status needs reconcile, because nodelet should
-			// be the source of truth of pod status.
+// checkAndUpdateJob updates existing, and:
+// * if any changes in spec or status
+func checkAndUpdateJob(existing, ref *v1.Job) (needUpdate bool) {
+	if !(reflect.DeepEqual(existing.Spec, ref.Spec) && reflect.DeepEqual(existing.Status, ref.Status)) { //
+		  existing.Spec = ref.Spec
 			existing.Status = ref.Status
-			needReconcile = true
-		}
-		return
+			needUpdate = true
 	}
-
-	// Overwrite the first-seen time with the existing one. This is our own
-	// internal annotation, there is no need to update.
-	ref.Annotations[nodetypes.ConfigFirstSeenAnnotationKey] = existing.Annotations[nodetypes.ConfigFirstSeenAnnotationKey]
-
-	existing.Spec = ref.Spec
-	existing.Labels = ref.Labels
-	existing.DeletionTimestamp = ref.DeletionTimestamp
-	existing.DeletionGracePeriodSeconds = ref.DeletionGracePeriodSeconds
-	existing.Status = ref.Status
-	updateAnnotations(existing, ref)
-
-	// 2. this is an graceful delete
-	if ref.DeletionTimestamp != nil {
-		needGracefulDelete = true
-	} else {
-		// 3. this is an update
-		needUpdate = true
-	}
-
 	return
 }
 
 // Sync sends a copy of the current state through the update channel.
-func (s *podStorage) Sync() {
+func (s *jobStorage) Sync() {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
-	s.updates <- nodetypes.PodUpdate{Pods: s.MergedState().([]*v1.Pod), Op: nodetypes.SET_POD, Source: nodetypes.AllSource}
+	s.updates <- nodetypes.JobUpdate{Jobs: s.MergedState().([]*v1.Job), Op: SET, Source: nodetypes.AllSource}
 }
 
 // Object implements config.Accessor
-func (s *podStorage) MergedState() interface{} {
-	s.podLock.RLock()
-	defer s.podLock.RUnlock()
-	pods := make([]*v1.Pod, 0)
-	for _, sourcePods := range s.pods {
-		for _, podRef := range sourcePods {
-			pod, err := api.Scheme.Copy(podRef)
+func (s *jobStorage) MergedState() interface{} {
+	s.jobLock.RLock()
+	defer s.jobLock.RUnlock()
+	jobs := make([]*v1.Job, 0)
+	for _, sourceJobs := range s.jobs {
+		for _, jobRef := range sourceJobs {
+			job, err := api.Scheme.Copy(jobRef)
 			if err != nil {
-				glog.Errorf("unable to copy pod: %v", err)
+				glog.Errorf("unable to copy job: %v", err)
 			}
-			pods = append(pods, pod.(*v1.Pod))
+			jobs = append(jobs, job.(*v1.Job))
 		}
 	}
-	return pods
+	return jobs
 }
 
-func copyPods(sourcePods []*v1.Pod) []*v1.Pod {
-	pods := []*v1.Pod{}
-	for _, source := range sourcePods {
+func copyJobs(sourceJobs []*v1.Job) []*v1.Job {
+	jobs := []*v1.Job{}
+	for _, source := range sourceJobs {
 		// Use a deep copy here just in case
-		pod, err := api.Scheme.Copy(source)
+		job, err := api.Scheme.Copy(source)
 		if err != nil {
-			glog.Errorf("unable to copy pod: %v", err)
+			glog.Errorf("unable to copy job: %v", err)
 		}
-		pods = append(pods, pod.(*v1.Pod))
+		jobs = append(jobs, job.(*v1.Job))
 	}
-	return pods
+	return jobs
 }

@@ -2,7 +2,6 @@
 
 package nodelet
 
-
 import (
 	"crypto/tls"
 	"crypto/x509"
@@ -55,7 +54,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	nodecontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/virtruntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim"
@@ -73,7 +72,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/remote"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/rioruntime"
+  cruntime "gitlab.com/rioos/beedi/pkg/nodelet/container/rioruntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/rkt"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
@@ -169,14 +168,10 @@ const (
 	pool = "virtimages"
 
 	imageDownloadProtocol = "https"
-	// storageBackend := "dir"
 
-	// boltPath := "/var/lib/virtlet/virtlet.db"
 	listen = "/run/virtlet.sock"
 	// cniPluginsDir = "/opt/cni/bin"
 	// cniConfigsDir =  "/etc/cni/net.d"
-
-	DefaultContextDirectory = "/var/lib/rioos/context"
 
 	rawDevices = "loop*"
 )
@@ -204,6 +199,7 @@ type NodeletBootstrap interface {
 	ListenAndServe(address net.IP, port uint, tlsOptions *server.TLSOptions, auth server.AuthInterface, enableDebuggingHandlers, enableContentionProfiling bool)
 	Run(<-chan nodetypes.AssemblyUpdate)
 	RunOnce(<-chan nodetypes.PodUpdate) ([]RunPodResult, error)
+	GetNodelet() *Nodelet
 }
 
 // create and initialize a Nodelet instance
@@ -232,7 +228,7 @@ type NodeletDeps struct {
 	//                Options to add additional node conditions that are updated as part of the
 	//                Nodelet lifecycle (see https://github.com/rioos/rioos/pull/21521).
 	//                We should think about providing more explicit ways of doing these things.
-	ContainerRuntimeOptions []nodecontainer.Option
+	ContainerRuntimeOptions []rioruntime.Option
 	Options                 []Option
 
 	// Injected Dependencies
@@ -246,79 +242,13 @@ type NodeletDeps struct {
 	Mounter           mount.Interface
 	NetworkPlugins    []network.NetworkPlugin
 	OOMAdjuster       *oom.OOMAdjuster
-	OSInterface       nodecontainer.OSInterface
-	PodConfig         *config.PodConfig
+	OSInterface       rioruntime.OSInterface
 	Recorder          record.EventRecorder
 	Writer            nodeio.Writer
 	VolumePlugins     []volume.VolumePlugin
 	BridgePlugins     []bridge.BridgePlugin
 	TLSOptions        *server.TLSOptions
-
-	AssemblyConfig *config.AssemblyConfig
-}
-
-// makePodSourceConfig creates a config.PodConfig from the given
-// NodeletConfiguration or returns an error.
-func makePodSourceConfig(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, nodeName types.NodeName) (*config.PodConfig, error) {
-	manifestURLHeader := make(http.Header)
-	if nodeCfg.ManifestURLHeader != "" {
-		pieces := strings.Split(nodeCfg.ManifestURLHeader, ":")
-		if len(pieces) != 2 {
-			return nil, fmt.Errorf("manifest-url-header must have a single ':' key-value separator, got %q", nodeCfg.ManifestURLHeader)
-		}
-		manifestURLHeader.Set(pieces[0], pieces[1])
-	}
-
-	// source of all configuration
-	cfg := config.NewPodConfig(config.PodConfigNotificationIncremental, nodeDeps.Recorder)
-	// // define file config source
-	// if nodeCfg.PodManifestPath != "" {
-	// 	glog.Infof("Adding manifest file: %v", nodeCfg.PodManifestPath)
-	// 	config.NewSourceFile(nodeCfg.PodManifestPath, nodeName, nodeCfg.FileCheckFrequency.Duration, cfg.Channel(nodetypes.FileSource))
-	// }
-
-	// // define url config source
-	// if nodeCfg.ManifestURL != "" {
-	// 	glog.Infof("Adding manifest url %q with HTTP header %v", nodeCfg.ManifestURL, manifestURLHeader)
-	// 	config.NewSourceURL(nodeCfg.ManifestURL, manifestURLHeader, nodeName, nodeCfg.HTTPCheckFrequency.Duration, cfg.Channel(nodetypes.HTTPSource))
-	// }
-	// if nodeDeps.AranClient != nil {
-	// 	glog.Infof("Watching apiserver")
-	// 	config.NewSourceApiserver(nodeDeps.AranClient, nodeName, cfg.Channel(nodetypes.ApiserverSource))
-	// }
-	return cfg, nil
-}
-
-// makeAssemblySourceConfig creates a config.AssemblyConfig from the given
-// NodeletConfiguration or returns an error.
-func makeAssemblySourceConfig(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, nodeName types.NodeName) (*config.AssemblyConfig, error) {
-	manifestURLHeader := make(http.Header)
-	if nodeCfg.ManifestURLHeader != "" {
-		pieces := strings.Split(nodeCfg.ManifestURLHeader, ":")
-		if len(pieces) != 2 {
-			return nil, fmt.Errorf("manifest-url-header must have a single ':' key-value separator, got %q", nodeCfg.ManifestURLHeader)
-		}
-		manifestURLHeader.Set(pieces[0], pieces[1])
-	}
-
-	// source of all configuration
-	acfg := config.NewAssemblyConfig(config.AssemblyConfigNotificationIncremental, nodeDeps.Recorder)
-	// // define file config source
-	// if nodeCfg.AssemblyManifestPath != "" {
-	// 	glog.Infof("Adding manifest file: %v", nodeCfg.PodManifestPath)
-	// 	config.NewSourceFile(nodeCfg.AssemblyManifestPath, nodeName, nodeCfg.FileCheckFrequency.Duration, cfg.Channel(nodetypes.FileSource))
-	// }
-
-	// // define url config source
-	// if nodeCfg.ManifestURL != "" {
-	// 	glog.Infof("Adding manifest url %q with HTTP header %v", nodeCfg.ManifestURL, manifestURLHeader)
-	// 	config.NewSourceURL(nodeCfg.ManifestURL, manifestURLHeader, nodeName, nodeCfg.HTTPCheckFrequency.Duration, cfg.Channel(nodetypes.HTTPSource))
-	// }
-	if nodeDeps.AranClient != nil {
-		glog.Infof("Watching apiserver")
-		config.NewSourceApiserver(nodeDeps.AranClient, nodeName, acfg.Channel(nodetypes.ApiserverSource))
-	}
-	return acfg, nil
+	AssemblyConfig    *config.AssemblyConfig
 }
 
 func getRuntimeAndImageServices(config *componentconfig.NodeletConfiguration) (internalapi.RuntimeService, internalapi.ImageManagerService, error) {
@@ -335,17 +265,20 @@ func getRuntimeAndImageServices(config *componentconfig.NodeletConfiguration) (i
 
 // NewMainNodelet instantiates a new Nodelet object along with all the required internal modules.
 // No initialization of Nodelet and its modules should happen here.
-func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (*Nodelet, error) {
+func NewMainNodelet(
+	nodeCfg *componentconfig.NodeletConfiguration,
+	nodeDeps *NodeletDeps,
+	crOptions *options.ContainerRuntimeOptions,
+	mcOptions *options.MachineRuntimeOptions,
+	standaloneMode bool,
+	hostnameOverride, nodeIP, providerID string,
+	) (*Nodelet, error) {
 
 	if nodeCfg.RootDirectory == "" {
 		return nil, fmt.Errorf("invalid root directory %q", nodeCfg.RootDirectory)
 	}
 	if nodeCfg.SyncFrequency.Duration <= 0 {
 		return nil, fmt.Errorf("invalid sync frequency %d", nodeCfg.SyncFrequency.Duration)
-	}
-
-	if nodeCfg.MachineContextDirectory == "" {
-		nodeCfg.MachineContextDirectory = DefaultContextDirectory
 	}
 
 	if nodeCfg.MakeIPTablesUtilChains {
@@ -366,23 +299,8 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	cloudIPs := []net.IP{}
 	cloudNames := []string{}
 
-	if nodeDeps.PodConfig == nil {
-		var err error
-		nodeDeps.PodConfig, err = makePodSourceConfig(nodeCfg, nodeDeps, nodeName)
-		if err != nil {
-			return nil, err
-		}
-	}
 
-	if nodeDeps.AssemblyConfig == nil {
-		var err error
-		nodeDeps.AssemblyConfig, err = makeAssemblySourceConfig(nodeCfg, nodeDeps, nodeName)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	containerGCPolicy := nodecontainer.ContainerGCPolicy{
+	containerGCPolicy := rioruntime.ContainerGCPolicy{
 		MinAge:             nodeCfg.MinimumGCAge.Duration,
 		MaxPerPodContainer: int(nodeCfg.MaxPerPodContainerCount),
 		MaxContainers:      int(nodeCfg.MaxContainerCount),
@@ -450,7 +368,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize disk manager: %v", err)
 	}
-	containerRefManager := nodecontainer.NewRefManager()
+	containerRefManager := rioruntime.NewRefManager()
 
 	oomWatcher := NewOOMWatcher(nodeDeps.CAdvisorInterface, nodeDeps.Recorder)
 
@@ -516,7 +434,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	}
 
 	if nlet.runtime == nil {
-		nlet.runtime = make(map[v1.VirtualizationManger]nodecontainer.Runtime, 0)
+		nlet.runtime = make(map[v1.VirtualizationManger]rioruntime.Runtime, 0)
 	}
 
 	secretManager := secret.NewCachingSecretManager(
@@ -564,7 +482,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 
 	nlet.livenessManager = proberesults.NewManager()
 
-	nlet.podCache = nodecontainer.NewCache()
+	nlet.podCache = rioruntime.NewCache()
 
 	nlet.assemblyCache = virtmanager.NewCache()
 	// podManager is also responsible for keeping secretManager and configMapManager contents up-to-date.
@@ -578,18 +496,19 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	}
 
 	// rktnetes cannot be run with CRI.
-	if nodeCfg.ContainerRuntime != nodetypes.RktContainerRuntime {
+	if nodeCfg.ContainerRuntime == nodetypes.DockerContainerRuntime {
 		if err := nlet.setupDockerRuntime(nodeCfg, nodeDeps, crOptions, hairpinMode, imageBackOff, containerRefManager); err != nil {
 			return nil, err
 		}
-	} else {
+	}
+	if nodeCfg.ContainerRuntime == nodetypes.RktContainerRuntime {
 		if err := nlet.setupRktRuntime(nodeCfg, nodeDeps, crOptions, hairpinMode, imageBackOff, containerRefManager); err != nil {
 			return nil, err
 		}
 	}
 
 	if nodeCfg.EnableVirtlet {
-		if err := nlet.setupVirtletRuntime(nodeCfg.MachineContextDirectory, nodeDeps.AranClient); err != nil {
+		if err := nlet.setupVirtletRuntime(mcOptions, nodeDeps.AranClient); err != nil {
 			return nil, err
 		}
 	}
@@ -601,7 +520,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nlet.runtimeState.addHealthCheck("PLEG", nlet.pleg.Healthy)
 	nlet.updatePodCIDR(nodeCfg.PodCIDR)
 	// setup containerGC
-	containerGC, err := nodecontainer.NewContainerGC(nlet.runtime[v1.DockerEngine], containerGCPolicy, nlet.sourcesReady)
+	containerGC, err := rioruntime.NewContainerGC(nlet.runtime[v1.DockerEngine], containerGCPolicy, nlet.sourcesReady)
 	if err != nil {
 		return nil, err
 	}
@@ -684,7 +603,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 		nodeDeps.Recorder,
 		nodeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount,
 		nodeCfg.KeepTerminatedPodVolumes)
-	runtimeCache, err := nodecontainer.NewRuntimeCache(nlet.runtime[v1.DockerEngine])
+	runtimeCache, err := rioruntime.NewRuntimeCache(nlet.runtime[v1.DockerEngine])
 	if err != nil {
 		return nil, err
 	}
@@ -696,7 +615,7 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	nlet.assemblyWorkers = newAssemblyWorkers(nlet.syncAssembly, nodeDeps.Recorder, nlet.workQueue, nlet.resyncInterval, backOffPeriod, nlet.assemblyCache)
 
 	nlet.backOff = flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
-	nlet.podKillingCh = make(chan *nodecontainer.PodPair, podKillingChannelCapacity)
+	nlet.podKillingCh = make(chan *rioruntime.PodPair, podKillingChannelCapacity)
 	nlet.setNodeStatusFuncs = nlet.defaultNodeStatusFuncs()
 
 	// setup eviction manager
@@ -765,12 +684,15 @@ func NewMainNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *Nod
 	return nlet, nil
 }
 
-func (nlet *Nodelet) setupVirtletRuntime(contextdir string, aranClient clientset.Interface) error {
+func (nlet *Nodelet) setupVirtletRuntime(
+	options *options.MachineRuntimeOptions,
+	aranClient clientset.Interface,
+	) error {
 	var nodeip string
 	if nlet.nodeIP != nil {
 		nodeip = nlet.nodeIP.String()
 	}
-	server, err := virtmanager.NewVirtletRuntimeManager(libvirtUri, pool, imageDownloadProtocol, nodeip, rawDevices, contextdir, aranClient)
+	server, err := virtmanager.NewVirtletRuntimeManager(libvirtUri, pool, imageDownloadProtocol, nodeip, rawDevices, options.MachineContextDirectory, aranClient)
 	if err != nil {
 		glog.Errorf("Initializing server failed: %v", err)
 		os.Exit(1)
@@ -796,7 +718,7 @@ func (nlet *Nodelet) setupDockerRuntime(
 	crOptions *options.ContainerRuntimeOptions,
 	hairpinMode componentconfig.HairpinMode,
 	imageBackOff *flowcontrol.Backoff,
-	containerRefManager *nodecontainer.RefManager) error {
+	containerRefManager *rioruntime.RefManager) error {
 
 	nlet.networkPlugin = nil
 	// TODO: These need to become arguments to a standalone docker shim.
@@ -819,41 +741,32 @@ func (nlet *Nodelet) setupDockerRuntime(
 	var nl *NoOpLegacyHost
 	pluginSettings.LegacyRuntimeHost = nl
 
-	switch nodeCfg.ContainerRuntime {
-	/*case nodetypes.DockerContainerRuntime:
-		// Create and start the CRI shim running as a grpc server.
-		streamingConfig := getStreamingConfig(nodeCfg, nodeDeps)
-		ds, err := dockershim.NewDockerService(nodeDeps.DockerClient, nodeCfg.SeccompProfileRoot, crOptions.PodSandboxImage,
-			streamingConfig, &pluginSettings, nodeCfg.RuntimeCgroups, nodeCfg.CgroupDriver, crOptions.DockerExecHandlerName,
-			crOptions.DockershimRootDirectory, crOptions.DockerDisableSharedPID)
-		if err != nil {
-			return err
-		}
-		if err := ds.Start(); err != nil {
-			glog.V(4).Infof("DockerService start Error : %v", err)
-			return err
+	// Create and start the CRI shim running as a grpc server.
+	streamingConfig := getStreamingConfig(nodeCfg, nodeDeps)
+	ds, err := dockershim.NewDockerService(nodeDeps.DockerClient, nodeCfg.SeccompProfileRoot, crOptions.PodSandboxImage,
+		streamingConfig, &pluginSettings, nodeCfg.RuntimeCgroups, nodeCfg.CgroupDriver, crOptions.DockerExecHandlerName,
+		crOptions.DockershimRootDirectory, crOptions.DockerDisableSharedPID)
+	if err != nil {
+		return err
+	}
+	if err := ds.Start(); err != nil {
+		glog.V(4).Infof("DockerService start Error : %v", err)
+		return err
 
-		}
-		// For now, the CRI shim redirects the streaming requests to the
-		// nodelet, which handles the requests using DockerService..
-		nlet.criHandler = ds
+	}
+	// For now, the CRI shim redirects the streaming requests to the
+	// nodelet, which handles the requests using DockerService..
+	nlet.criHandler = ds
 
-		// The unix socket for nodelet <-> dockershim communication.
-		glog.V(5).Infof("RemoteRuntimeEndpoint: %q, RemoteImageEndpoint: %q",
-			nodeCfg.RemoteRuntimeEndpoint,
-			nodeCfg.RemoteImageEndpoint)
-		glog.V(2).Infof("Starting the GRPC server for the docker CRI shim.")
-		server := dockerremote.NewDockerServer(nodeCfg.RemoteRuntimeEndpoint, ds)
-		if err := server.Start(); err != nil {
-			glog.V(4).Infof("Remote Docker Service Start Error : %v", err)
-			return err
-		}
-     */
-	case nodetypes.RemoteContainerRuntime:
-		// No-op.
-		break
-	default:
-		return fmt.Errorf("unsupported CRI runtime: %q", nodeCfg.ContainerRuntime)
+	// The unix socket for nodelet <-> dockershim communication.
+	glog.V(5).Infof("RemoteRuntimeEndpoint: %q, RemoteImageEndpoint: %q",
+		nodeCfg.RemoteRuntimeEndpoint,
+		nodeCfg.RemoteImageEndpoint)
+	glog.V(2).Infof("Starting the GRPC server for the docker CRI shim.")
+	server := dockerremote.NewDockerServer(nodeCfg.RemoteRuntimeEndpoint, ds)
+	if err := server.Start(); err != nil {
+		glog.V(4).Infof("Remote Docker Service Start Error : %v", err)
+		return err
 	}
 
 	runtimeService, imageService, err := getRuntimeAndImageServices(nodeCfg)
@@ -862,9 +775,9 @@ func (nlet *Nodelet) setupDockerRuntime(
 	}
 
 	httpClient := &http.Client{}
-	runtime, err := rioruntime.NewRioGenericRuntimeManager(
+	runtime, err := cruntime.NewRioGenericRuntimeManager(
 		nodeDeps.AranClient,
-		nodecontainer.FilterEventRecorder(nodeDeps.Recorder),
+		rioruntime.FilterEventRecorder(nodeDeps.Recorder),
 		nlet.livenessManager,
 		containerRefManager,
 		nlet.machineInfo,
@@ -897,7 +810,7 @@ func (nlet *Nodelet) setupRktRuntime(
 	crOptions *options.ContainerRuntimeOptions,
 	hairpinMode componentconfig.HairpinMode,
 	imageBackOff *flowcontrol.Backoff,
-	containerRefManager *nodecontainer.RefManager) error {
+	containerRefManager *rioruntime.RefManager) error {
 	// rkt uses the legacy, non-CRI, integration. Configure it the old way.
 	// TODO: Include hairpin mode settings in rkt?
 	conf := &rkt.Config{
@@ -918,7 +831,7 @@ func (nlet *Nodelet) setupRktRuntime(
 		nlet.networkPlugin,
 		hairpinMode == componentconfig.HairpinVeth,
 		utilexec.New(),
-		nodecontainer.RealOS{},
+		rioruntime.RealOS{},
 		imageBackOff,
 		nodeCfg.SerializeImagePulls,
 		float32(nodeCfg.RegistryPullQPS),
@@ -929,9 +842,18 @@ func (nlet *Nodelet) setupRktRuntime(
 		return err
 	}
 	nlet.runtime[v1.RktEngine] = runtime
-	nlet.runner = nodecontainer.DirectStreamingRunner(runtime)
+	nlet.runner = rioruntime.DirectStreamingRunner(runtime)
 	return nil
 }
+
+func (nlet *Nodelet) GetNodelet() *Nodelet {
+	return nlet
+}
+
+func (nlet *Nodelet) Runtime() map[v1.VirtualizationManger]rioruntime.Runtime {
+	return nlet.runtime
+}
+
 
 type serviceLister interface {
 	List(labels.Selector) ([]*v1.Service, error)
@@ -943,7 +865,7 @@ type Nodelet struct {
 
 	hostname      string
 	nodeName      types.NodeName
-	runtimeCache  nodecontainer.RuntimeCache
+	runtimeCache  rioruntime.RuntimeCache
 	aranClient    clientset.Interface
 	iptClient     utilipt.Interface
 	rootDirectory string
@@ -970,7 +892,7 @@ type Nodelet struct {
 	// Optional, defaults to /logs/ from /var/log
 	logServer http.Handler
 	// Optional, defaults to simple Docker implementation
-	runner nodecontainer.ContainerCommandRunner
+	runner rioruntime.ContainerCommandRunner
 
 	// cAdvisor used for container information.
 	cadvisor cadvisor.Interface
@@ -1028,7 +950,7 @@ type Nodelet struct {
 	recorder record.EventRecorder
 
 	// Policy for handling garbage collection of dead containers.
-	containerGC nodecontainer.ContainerGC
+	containerGC rioruntime.ContainerGC
 
 	// Manager for image garbage collection.
 	imageManager images.ImageGCManager
@@ -1068,11 +990,11 @@ type Nodelet struct {
 	nodeRef *clientv1.ObjectReference
 
 	// Container runtime.
-	containerRuntime nodecontainer.Runtime
+	containerRuntime rioruntime.Runtime
 
-	// machineRuntime nodecontainer.Runtime
+	// machineRuntime rioruntime.Runtime
 
-	runtime map[v1.VirtualizationManger]nodecontainer.Runtime
+	runtime map[v1.VirtualizationManger]rioruntime.Runtime
 	// reasonCache caches the failure reason of the last creation of all containers, which is
 	// used for generating ContainerStatus.
 	reasonCache *ReasonCache
@@ -1093,14 +1015,14 @@ type Nodelet struct {
 	// Generates pod events.
 	pleg pleg.PodLifecycleEventGenerator
 
-	// Store nodecontainer.PodStatus for all pods.
-	podCache nodecontainer.Cache
+	// Store rioruntime.PodStatus for all pods.
+	podCache rioruntime.Cache
 
 	// Store vritruntime.AssemblyStatus for all assemblys.
 	assemblyCache virtmanager.Cache
 
 	// os is a facade for various syscalls that need to be mocked during testing.
-	os nodecontainer.OSInterface
+	os rioruntime.OSInterface
 
 	// Watcher of out of memory events.
 	oomWatcher OOMWatcher
@@ -1133,7 +1055,7 @@ type Nodelet struct {
 	backOff *flowcontrol.Backoff
 
 	// Channel for sending pods to kill.
-	podKillingCh chan *nodecontainer.PodPair
+	podKillingCh chan *rioruntime.PodPair
 
 	// The configuration file used as the base to generate the container's
 	// DNS resolver configuration file. This can be used in conjunction with
@@ -1491,7 +1413,7 @@ func (kl *Nodelet) GetClusterDNS(pod *v1.Pod) ([]string, []string, bool, error) 
 			return nil, nil, false, err
 		}
 	}
-	useClusterFirstPolicy := ((pod.Spec.DNSPolicy == v1.DNSClusterFirst && !nodecontainer.IsHostNetworkPod(pod)) || pod.Spec.DNSPolicy == v1.DNSClusterFirstWithHostNet)
+	useClusterFirstPolicy := ((pod.Spec.DNSPolicy == v1.DNSClusterFirst && !rioruntime.IsHostNetworkPod(pod)) || pod.Spec.DNSPolicy == v1.DNSClusterFirstWithHostNet)
 	if useClusterFirstPolicy && len(kl.clusterDNS) == 0 {
 		// clusterDNS is not known.
 		// pod with ClusterDNSFirst Policy cannot be created
@@ -1703,7 +1625,7 @@ func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
 	//
 	// // Create Mirror Assembly for Static Assembly if it doesn't already exist
 	// if rioassembly.IsStaticAssembly(assembly) {
-	// 	assemblyFullName := nodecontainer.GetAssemblyFullName(assembly)
+	// 	assemblyFullName := rioruntime.GetAssemblyFullName(assembly)
 	// 	deleted := false
 	// 	if mirrorAssembly != nil {
 	// 		if mirrorAssembly.DeletionTimestamp != nil || !kl.assemblyManager.IsMirrorAssemblyOf(mirrorAssembly, assembly) {
@@ -1756,7 +1678,7 @@ func (kl *Nodelet) syncAssembly(o syncAssemblyOptions) error {
 	return nil
 }
 
-func (kl *Nodelet) getRuntimeProvisioner(instanceType v1.VirtualizationManger) (nodecontainer.Runtime, error) {
+func (kl *Nodelet) getRuntimeProvisioner(instanceType v1.VirtualizationManger) (rioruntime.Runtime, error) {
 	// if provision, ok := kl.runtime[instanceType]; ok {
 	// 	return provision, nil
 	// }
@@ -1814,11 +1736,11 @@ func (kl *Nodelet) deletePod(pod *v1.Pod) error {
 	if err != nil {
 		return fmt.Errorf("error listing containers: %v", err)
 	}
-	runningPod := nodecontainer.Pods(runningPods).FindPod("", pod.UID)
+	runningPod := rioruntime.Pods(runningPods).FindPod("", pod.UID)
 	if runningPod.IsEmpty() {
 		return fmt.Errorf("pod not found")
 	}
-	podPair := nodecontainer.PodPair{APIPod: pod, RunningPod: &runningPod}
+	podPair := rioruntime.PodPair{APIPod: pod, RunningPod: &runningPod}
 
 	kl.podKillingCh <- &podPair
 	// TODO: delete the mirror pod here?
@@ -2303,7 +2225,7 @@ func (kl *Nodelet) updateRuntimeUp() {
 		// TODO(random-liu): Consider to send node event when optional
 		// condition is unmet.
 		glog.V(4).Infof("Container runtime status: %v", s)
-		networkReady := s.GetRuntimeCondition(nodecontainer.NetworkReady)
+		networkReady := s.GetRuntimeCondition(rioruntime.NetworkReady)
 		if networkReady == nil || !networkReady.Status {
 			glog.Errorf("Container runtime network not ready: %v", networkReady)
 			kl.runtimeState.setNetworkState(fmt.Errorf("runtime network not ready: %v", networkReady))
@@ -2314,7 +2236,7 @@ func (kl *Nodelet) updateRuntimeUp() {
 		// TODO(random-liu): Add runtime error in runtimeState, and update it
 		// when runtime is not ready, so that the information in RuntimeReady
 		// condition will be propagated to NodeReady condition.
-		runtimeReady := s.GetRuntimeCondition(nodecontainer.RuntimeReady)
+		runtimeReady := s.GetRuntimeCondition(rioruntime.RuntimeReady)
 		// If RuntimeReady is not set or is false, report an error.
 		if runtimeReady == nil || !runtimeReady.Status {
 			glog.Errorf("Container runtime not ready: %v", runtimeReady)
