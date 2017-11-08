@@ -3,91 +3,95 @@
 package loadbalancer
 
 import (
-  "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-  "testing"
-  "gitlab.com/rioos/beedi/pkg/controller/service/dns"
+	"testing"
+
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/controller/service/dns"
 )
 
 func getServiceWithNeedToUpdateBackends(t *testing.T) LoadbalancerClaimr {
- _, fp := getFakeProvider(t)
- fakeAranClient := &fake.Clientset{}
- return &backend{
-   ch: &claimHandler{
-   clientset: fakeAranClient,
-   service:   getTestServiceWithNeedToUpdateBackend(t),
-   lb:        fp,
-  },
-  subsets: dns.NewTestEndpointsFlattenerMap(t),
- }
+	_, fp := getFakeProvider(t)
+	fakeAranClient := &fake.Clientset{}
+	return &backend{
+		ch: &claimHandler{
+			clientset: fakeAranClient,
+			service:   getTestServiceWithNeedToUpdateBackend(t),
+			lb:        fp,
+		},
+		subsets: dns.NewTestEndpointsFlattenerMap(t),
+	}
 }
 
 func getServiceWithNeedToUpdateBackendWithoutSelector(t *testing.T) LoadbalancerClaimr {
- _, fp := getFakeProvider(t)
- fakeAranClient := &fake.Clientset{}
- return &backend{
-   ch: &claimHandler{
-   clientset: fakeAranClient,
-   service:   getTestServiceWithoutSelector(t),
-   lb:        fp,
-  },
+	_, fp := getFakeProvider(t)
+	fakeAranClient := &fake.Clientset{}
+	return &backend{
+		ch: &claimHandler{
+			clientset: fakeAranClient,
+			service:   getTestServiceWithoutSelector(t),
+			lb:        fp,
+		},
 		subsets: dns.NewTestEndpointsFlattenerMap(t),
- }
+	}
 }
-
 
 func wrongServerProvider(t *testing.T) LoadbalancerClaimr {
-  _, fp := getFakeProviderNotWorking(t)
-  fakeAranClient := &fake.Clientset{}
-  return &backend{
-    ch: &claimHandler{
-    clientset: fakeAranClient,
-    service:   getTestServiceWithNeedToUpdateBackend(t),
-    lb:        fp,
-   },
- 		subsets: dns.NewTestEndpointsFlattenerMap(t),
-  }
+	_, fp := getFakeProviderNotWorking(t)
+	fakeAranClient := &fake.Clientset{}
+	return &backend{
+		ch: &claimHandler{
+			clientset: fakeAranClient,
+			service:   getTestServiceWithNeedToUpdateBackend(t),
+			lb:        fp,
+		},
+		subsets: dns.NewTestEndpointsFlattenerMap(t),
+	}
 }
 
-
 func TestNewBackEndInstance(t *testing.T) {
-  f := getServiceWithNeedToUpdateBackends(t)
-  if f == nil {
-    t.Errorf("NewBackEnd instance not found")
-  }
+	f := getServiceWithNeedToUpdateBackends(t)
+	if f == nil {
+		t.Errorf("NewBackEnd instance not found")
+	}
 }
 
 func TestServerUpsertWithWrongProvider(t *testing.T) {
-  f := wrongServerProvider(t)
+	f := wrongServerProvider(t)
 
-  if f == nil {
-    t.Errorf("NewBackEnd instance not found")
-  }
+	if f == nil {
+		t.Errorf("NewBackEnd instance not found")
+	}
 
-  if _, err := f.ExecClaim(); err != nil {
-    t.Errorf("Went wrong while server upserting ERR:%s", err)
-  }
+	if _, err := f.ExecClaim(); err != nil {
+		t.Errorf("Went wrong while server upserting ERR:%s", err)
+	}
 }
 
 func TestServiceSelectorIsEmpty(t *testing.T) {
-  f := getServiceWithNeedToUpdateBackendWithoutSelector(t)
+	f := getServiceWithNeedToUpdateBackendWithoutSelector(t)
 
-  if f == nil {
-    t.Errorf("NewBackEnd instance not found")
-  }
+	if f == nil {
+		t.Errorf("NewBackEnd instance not found")
+	}
 
-  if _, err := f.ExecClaim(); err != nil {
-    t.Errorf("Went wrong while server upserting ERR:%s", err)
-  }
+	if _, err := f.ExecClaim(); err != nil {
+		t.Errorf("Went wrong while server upserting ERR:%s", err)
+	}
 }
 
 func TestServiceSelectorHasBackEndID(t *testing.T) {
-  f := getServiceWithNeedToUpdateBackends(t)
+	f := getServiceWithNeedToUpdateBackends(t)
 
-  if f == nil {
-    t.Errorf("NewBackEnd instance not found")
-  }
+	if f == nil {
+		t.Errorf("NewBackEnd instance not found")
+	}
 
-  if _, err := f.ExecClaim(); err != nil {
-    t.Errorf("Went wrong while server upserting ERR:%s", err)
-  }
+	if _, err := f.ExecClaim(); err != nil {
+		t.Errorf("Went wrong while server upserting ERR:%s", err)
+	}
+
+	if p := f.PostExecClaim(); clientv1.ConditionTrue != p.ToUpdate.Status {
+		t.Errorf("Backend status isn't updated")
+	}
 }

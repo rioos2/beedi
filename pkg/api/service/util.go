@@ -8,7 +8,9 @@ import (
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/golang/glog"
 )
@@ -131,4 +133,64 @@ func SetServiceHealthCheckNodePort(service *api.Service, hcNodePort int32) {
 		return
 	}
 	service.Spec.HealthCheckNodePort = hcNodePort
+}
+
+func IsFrontEndAvailable(service *clientv1.Service) bool {
+	if !IsServiceReady(service) {
+		return false
+	}
+
+	return false
+}
+
+func IsServiceReady(service *clientv1.Service) bool {
+	return IsServiceReadyConditionTrue(service.Status)
+}
+
+func IsServiceReadyConditionTrue(status clientv1.ServiceStatus) bool {
+	condition := GetServiceReadyCondition(status)
+	return condition != nil && condition.Status == clientv1.ConditionTrue
+}
+
+func GetServiceReadyCondition(status clientv1.ServiceStatus) *clientv1.ServiceCondition {
+	_, condition := GetServiceCondition(&status, clientv1.ServiceFrontEndReady)
+	return condition
+}
+
+func GetServiceCondition(status *clientv1.ServiceStatus, conditionType clientv1.ServiceConditionType) (int, *clientv1.ServiceCondition) {
+	if status == nil {
+		return -1, nil
+	}
+	for i := range status.Conditions {
+		if status.Conditions[i].ConditionType == conditionType {
+			return i, &status.Conditions[i]
+		}
+	}
+	return -1, nil
+}
+
+func UpdateServiceCondition(status *clientv1.ServiceStatus, condition *clientv1.ServiceCondition) bool {
+	condition.LastTransitionTime = metav1.Now().String()
+
+	conditionIndex, oldCondition := GetServiceCondition(status, condition.ConditionType)
+
+	if oldCondition == nil {
+		// We are adding new service condition.
+		status.Conditions = append(status.Conditions, *condition)
+		return true
+	}
+	// We are updating an existing condition, so we need to check if it has changed.
+	if condition.Status == oldCondition.Status {
+		condition.LastTransitionTime = oldCondition.LastTransitionTime
+	}
+
+	isEqual := condition.Status == oldCondition.Status &&
+		condition.Reason == oldCondition.Reason &&
+		condition.Message == oldCondition.Message &&
+		condition.LastProbeTime == oldCondition.LastProbeTime &&
+		condition.LastTransitionTime == oldCondition.LastTransitionTime
+
+	status.Conditions[conditionIndex] = *condition
+	// Return true if one of the fields have changed.
+	return !isEqual
 }
