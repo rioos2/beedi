@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-package converters
+package containers
 
 type Rocket struct {
 	//client configuation values
@@ -8,5 +8,5 @@ type Rocket struct {
 
 
 func Convert() {
-	return nil
+	return 
 }
