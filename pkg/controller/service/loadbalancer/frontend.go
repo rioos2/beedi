@@ -57,6 +57,6 @@ func (b *frontend) ExecClaim() (*ClaimResult, error) {
 }
 
 //send the next status
-func (b *frontend) PostExecClaim() clientv1.ServiceConditionType {
-	return clientv1.ServiceFrontEndCreated
+func (b *frontend) PostExecClaim() (clientv1.ServiceConditionType, clientv1.ServiceConditionType) {
+	return clientv1.ServiceFrontEndCreated, clientv1.ServiceFrontEndReady
 }

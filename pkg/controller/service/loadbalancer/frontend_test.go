@@ -63,7 +63,7 @@ func TestUpsertBackEndAndFrontEnd(t *testing.T) {
   }
 
   //Need to update status when call postexecclaim over frontend.go
-  if p := f.PostExecClaim(); clientv1.ServiceFrontEndReady == p {
+  if newStatus, _ := f.PostExecClaim(); clientv1.ServiceFrontEndCreated != newStatus {
     t.Errorf("Frontend status isn't created")
   }
 }
