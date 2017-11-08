@@ -19,6 +19,12 @@ const (
 	defaultLoadBalancerSourceRanges = "0.0.0.0/0"
 )
 
+// Used to update current and updated status
+type ServiceConditionPairs struct {
+	Current clientv1.ServiceCondition
+	ToUpdate clientv1.ServiceCondition
+}
+
 // IsAllowAll checks whether the netsets.IPNet allows traffic from 0.0.0.0/0
 func IsAllowAll(ipnets netsets.IPNet) bool {
 	for _, s := range ipnets.StringSlice() {

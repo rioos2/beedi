@@ -6,7 +6,7 @@ type Rocket struct {
 	//client configuation values
 }
 
-
-func Convert() {
-	return
-}
+// Redeclared in this block
+// func Convert() {
+// 	return
+// }

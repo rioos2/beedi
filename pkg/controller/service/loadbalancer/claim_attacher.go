@@ -15,7 +15,7 @@ type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr
 
 type LoadbalancerClaimr interface {
 	ExecClaim() (*ClaimResult, error)
-	PostExecClaim() ServiceConditionPairs
+	PostExecClaim() serviceutil.ServiceConditionPairs
 }
 
 type ClaimAttacher interface {
@@ -56,7 +56,7 @@ func (c *claimHandler) Attach() error {
 	return nil
 }
 
-func (c *claimHandler) setStatus(out *ClaimResult, conditions ServiceConditionPairs) error {
+func (c *claimHandler) setStatus(out *ClaimResult, conditions serviceutil.ServiceConditionPairs) error {
 	newCondition := &conditions.Current
 	oldCondition := &conditions.ToUpdate
 

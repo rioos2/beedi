@@ -12,6 +12,7 @@ import (
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
+	serviceutil "gitlab.com/rioos/beedi/pkg/api/service"
 )
 
 type backend struct {
@@ -77,8 +78,8 @@ func (b *backend) ExecClaim() (*ClaimResult, error) {
 	return nil, nil
 }
 
-func (b *backend) PostExecClaim() ServiceConditionPairs {
-	return ServiceConditionPairs{
+func (b *backend) PostExecClaim() serviceutil.ServiceConditionPairs {
+	return serviceutil.ServiceConditionPairs{
 		Current: clientv1.ServiceCondition{
 			ConditionType: clientv1.ServiceNeedToUpdateBackend,
 			Status:        clientv1.ConditionFalse,
