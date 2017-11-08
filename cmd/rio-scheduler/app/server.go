@@ -59,20 +59,21 @@ func Run(s *options.SchedulerServer) error {
 	recorder := createRecorder(arancli, s)
 
 	dummyinformerFactory := informers.NewSharedInformerFactory(arancli, 0)
-	informerFactorynode := informers.NewSharedInformerFactory(arancli, 0)
+	
+	informerFactorynodeService := informers.NewSharedInformerFactory(arancli, 0)
 	// cache only non-terminal assemblys
 	assemblyInformer := factory.NewAssemblyInformer(arancli, 0)
 
 	sched, err := CreateScheduler(
 		s,
 		arancli,
-		dummyinformerFactory.Core().V1().Nodes(),
+		informerFactorynodeService.Core().V1().Nodes(),
 		assemblyInformer,
 		dummyinformerFactory.Core().V1().PersistentVolumes(),
 		dummyinformerFactory.Core().V1().PersistentVolumeClaims(),
 		dummyinformerFactory.Core().V1().ReplicationControllers(),
 		dummyinformerFactory.Extensions().V1beta1().ReplicaSets(),
-		dummyinformerFactory.Core().V1().Services(),
+		informerFactorynodeService.Core().V1().Services(),
 		recorder,
 	)
 	if err != nil {
@@ -83,11 +84,11 @@ func Run(s *options.SchedulerServer) error {
 	stop := make(chan struct{})
 	defer close(stop)
 	go assemblyInformer.Informer().Run(stop)
-	informerFactorynode.Start(stop)
+	informerFactorynodeService.Start(stop)
 	// we dont need these informers to start
 	// informerFactory.Start(stop)
 	// Waiting for all cache to sync before scheduling.
-	dummyinformerFactory.WaitForCacheSync(stop)
+	informerFactorynodeService.WaitForCacheSync(stop)
 	controller.WaitForCacheSync("scheduler", stop, assemblyInformer.Informer().HasSynced)
 	run := func(_ <-chan struct{}) {
 		sched.Run()

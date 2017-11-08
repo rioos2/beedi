@@ -34,6 +34,8 @@ import (
 	fakesettingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/settings/v1alpha1/fake"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
 	fakestoragev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1/fake"
+	jobv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/job/v1"
+	fakejobv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/job/v1/fake"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
@@ -197,6 +199,11 @@ func (c *Clientset) Settings() settingsv1alpha1.SettingsV1alpha1Interface {
 // StorageV1 retrieves the StorageV1Client
 func (c *Clientset) StorageV1() storagev1.StorageV1Interface {
 	return &fakestoragev1.FakeStorageV1{Fake: &c.Fake}
+}
+
+// JobV1 retrieves the JobV1Client
+func (c *Clientset) JobV1() jobv1.JobV1Interface {
+	return &fakejobv1.FakeJobV1{Fake: &c.Fake}
 }
 
 // DatacenterV1 retrieves the DatacenterV1Client

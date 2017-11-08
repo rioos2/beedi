@@ -67,7 +67,7 @@ func (fc *FakeConfigurator) GetNodeLister() corelisters.NodeLister {
 
 // GetClient is not implemented yet.
 func (fc *FakeConfigurator) GetClient() clientset.Interface {
-	return nil
+	return fc.Config.ApiClient
 }
 
 // GetScheduledAssemblyLister is not implemented yet.

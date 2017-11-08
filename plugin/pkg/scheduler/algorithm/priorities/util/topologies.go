@@ -21,6 +21,20 @@ func GetNamespacesFromAssemblyAffinityTerm(assembly *v1.Assembly, assemblyAffini
 	return names
 }
 
+
+// GetNamespacesFromAssemblyAffinityTerm returns a set of names
+// according to the namespaces indicated in assemblyAffinityTerm.
+// If namespaces is empty it considers the given assembly's namespace.
+func GetNamespacesFromAssemblyFactoryAffinityTerm(assemblyfactory *v1.AssemblyFactory, assemblyAffinityTerm *v1.AssemblyAffinityTerm) sets.String {
+	names := sets.String{}
+	if len(assemblyAffinityTerm.Namespaces) == 0 {
+		names.Insert(assemblyfactory.Namespace)
+	} else {
+		names.Insert(assemblyAffinityTerm.Namespaces...)
+	}
+	return names
+}
+
 // AssemblyMatchesTermsNamespaceAndSelector returns true if the given <assembly>
 // matches the namespace and selector defined by <affinityAssembly>`s <term>.
 func AssemblyMatchesTermsNamespaceAndSelector(assembly *v1.Assembly, namespaces sets.String, selector labels.Selector) bool {
@@ -34,6 +48,18 @@ func AssemblyMatchesTermsNamespaceAndSelector(assembly *v1.Assembly, namespaces 
 	return true
 }
 
+// FactoryMatchesTermsNamespaceAndSelector returns true if the given <assembly>
+// matches the namespace and selector defined by <affinityAssembly>`s <term>.
+func FactoryMatchesTermsNamespaceAndSelector(assemblyfactory *v1.AssemblyFactory, namespaces sets.String, selector labels.Selector) bool {
+	if !namespaces.Has(assemblyfactory.Namespace) {
+		return false
+	}
+
+	if !selector.Matches(labels.Set(assemblyfactory.Labels)) {
+		return false
+	}
+	return true
+}
 // NodesHaveSameTopologyKey checks if nodeA and nodeB have same label value with given topologyKey as label key.
 // Returns false if topologyKey is empty.
 func NodesHaveSameTopologyKey(nodeA, nodeB *v1.Node, topologyKey string) bool {

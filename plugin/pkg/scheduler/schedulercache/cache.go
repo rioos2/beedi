@@ -39,7 +39,12 @@ type schedulerCache struct {
 	assumedAssemblys map[string]bool
 	// a map from assembly key to assemblyState.
 	assemblyStates map[string]*assemblyState
+
 	nodes          map[string]*NodeInfo
+	// The key could further be used to get an entry in serviceStates.
+	assumedServices map[string]bool
+	// a map from assembly key to assemblyState.
+	serviceStates map[string]*serviceState
 }
 
 type assemblyState struct {
@@ -50,6 +55,15 @@ type assemblyState struct {
 	bindingFinished bool
 }
 
+type serviceState struct {
+	service *v1.Service
+	// Used by assumedAssembly to determinate expiration.
+	deadline *time.Time
+	// Used to block cache from expiring assumedService if binding still runs
+	bindingFinished bool
+}
+
+
 func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedulerCache {
 	return &schedulerCache{
 		ttl:    ttl,
@@ -59,6 +73,8 @@ func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedul
 		nodes:            make(map[string]*NodeInfo),
 		assumedAssemblys: make(map[string]bool),
 		assemblyStates:   make(map[string]*assemblyState),
+		assumedServices: make(map[string]bool),
+		serviceStates:   make(map[string]*serviceState),
 	}
 }
 
@@ -78,7 +94,7 @@ func (cache *schedulerCache) UpdateNodeNameToInfoMap(nodeNameToInfo map[string]*
 	return nil
 }
 
-func (cache *schedulerCache) List(selector labels.Selector) ([]*v1.Assembly, error) {
+func (cache *schedulerCache) ListAssembly(selector labels.Selector) ([]*v1.Assembly, error) {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 	var assemblys []*v1.Assembly
@@ -117,7 +133,7 @@ func (cache *schedulerCache) AssumeAssembly(assembly *v1.Assembly) error {
 	return nil
 }
 
-func (cache *schedulerCache) FinishBinding(assembly *v1.Assembly) error {
+func (cache *schedulerCache) FinishAssemblyBinding(assembly *v1.Assembly) error {
 	return cache.finishBinding(assembly, time.Now())
 }
 
@@ -335,6 +351,7 @@ func (cache *schedulerCache) RemoveNode(node *v1.Node) error {
 
 func (cache *schedulerCache) run() {
 	go wait.Until(cache.cleanupExpiredAssumedAssemblys, cache.period, cache.stop)
+	go wait.Until(cache.cleanupExpiredAssumedServices, cache.period, cache.stop)
 }
 
 func (cache *schedulerCache) cleanupExpiredAssumedAssemblys() {

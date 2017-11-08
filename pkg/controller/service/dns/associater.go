@@ -16,7 +16,7 @@ type associater struct {
 	subsets map[string]endpoints.EndpointsFlattener
 }
 
-//Used to claim a loadbalancer frontend or backend.
+//Used to claim a EndpointsFlattener.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Id, nv1.NetworkPrivateTypes)
 	if err != nil {
@@ -29,34 +29,39 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 	}
 }
 
+//Create Dns Record in Dns Provider(powerdns).
 func (a *associater) ExecClaim() (bool, error) {
-	switch a.ch.service.Status.Phase {
-	case corev1.ServiceInitialized:
-		for asm_id, subset := range a.subsets {
-			for _, addresses := range subset.Flatten() {
-				IPtypes := a.convertToIPs(addresses)
-				for iptype, addr := range IPtypes {
-					rec := utils.DnsRecord{
-						Fqdn:    a.ch.service.Spec.Names[asm_id],
-						Records: addr,
-						Type:    iptype,
-						TTL:     nv1.DefaultTimeToLease,
-					}
-					if err := a.ch.pr.AddRecord(rec); err != nil {
-						return false, err
+	for _, condition := range a.ch.service.Status.Conditions {
+		switch {
+		case condition.ConditionType == corev1.ServiceDnsInitialized:
+			for asm_id, subset := range a.subsets {
+				for _, addresses := range subset.Flatten() {
+					IPtypes := a.splitIPs(addresses)
+					for iptype, addr := range IPtypes {
+						rec := utils.DnsRecord{
+							Fqdn:    a.ch.service.Spec.Names[asm_id],
+							Records: addr,
+							Type:    iptype,
+							TTL:     nv1.DefaultTimeToLease,
+						}
+						if err := a.ch.pr.AddRecord(rec); err != nil {
+							return false, err
+						}
 					}
 				}
 			}
+			return true, nil
+		default:
+			glog.Infof("Skip dnsassociate claim")
+			return false, nil
 		}
-		return true, nil
-	default:
-		glog.Infof("Skip dnsassociate claim")
-		return false, nil
 	}
+	return false, nil
 }
 
-func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string][]string {
-	var IPtypes map[string][]string
+// Split IPtype to IPs.
+func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]string {
+	IPtypes := make(map[string][]string, 0)
 	for _, addr := range addresses {
 		if addr.ProtocolVersion == nv1.IP4Version {
 			IPtypes[nv1.IP4type] = append(IPtypes[nv1.IP4type], addr.IP)
@@ -68,6 +73,6 @@ func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string
 }
 
 //send the next status
-func (b *associater) PostExecClaim() corev1.ServicePhase {
-	return corev1.ServiceDnsCreated
+func (b *associater) PostExecClaim() corev1.ServiceConditionType {
+	return corev1.DnsCreated
 }

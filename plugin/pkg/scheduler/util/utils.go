@@ -8,9 +8,9 @@ import (
 
 // GetUsedPorts returns the used host ports of Assemblys: if 'port' was used, a 'port:true' pair
 // will be in the result; but it does not resolve port conflict.
-func GetUsedPorts(assemblys ...*v1.Assembly) map[int]bool {
+func GetUsedPorts(assemblyfactorys ...*v1.AssemblyFactory) map[int]bool {
 	ports := make(map[int]bool)
-	for _, _ = range assemblys {
+	for _, _ = range assemblyfactorys {
 		// for j := range assembly.Spec.Containers {
 		// 	container := &assembly.Spec.Containers[j]
 		// 	for k := range container.Ports {

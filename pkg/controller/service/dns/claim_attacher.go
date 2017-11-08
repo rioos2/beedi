@@ -12,7 +12,7 @@ type InitClaimFunc func(c *claimHandler) DNSClaimr
 
 type DNSClaimr interface {
 	ExecClaim() (bool, error)
-	PostExecClaim() corev1.ServicePhase
+	PostExecClaim() corev1.ServiceConditionType
 }
 
 type ClaimAttacher interface {
@@ -25,14 +25,14 @@ type claimHandler struct {
 	pr        providers.Provider
 }
 
-//Used to claim a loadbalancer frontend or backend.
-func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) ClaimAttacher {
-	loadedDNS, _ := providers.GetProvider(provider, endpoint, "root_domain_name")
+//Used to Register Dns Provider.
+func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) (ClaimAttacher, error) {
+	loadedDNS, err := providers.GetProvider(provider, endpoint, "root_domain_name")
 	return &claimHandler{
 		clientset: clientset,
 		service:   service,
 		pr:        loadedDNS,
-	}
+	}, err
 }
 
 func (c *claimHandler) Attach() error {
@@ -50,7 +50,8 @@ func (c *claimHandler) Attach() error {
 	return nil
 }
 
-func (c *claimHandler) setStatus(status corev1.ServicePhase) error {
+// check status update.
+func (c *claimHandler) setStatus(status corev1.ServiceConditionType) error {
 	//toUpdate := c.service
 	//update status in toUpdate
 	//c.clientset.Update()
@@ -64,6 +65,7 @@ func newClaimInitializers() map[string]InitClaimFunc {
 	return claims
 }
 
+// To call associaterclaim
 func loadClaimForAssociater(c *claimHandler) DNSClaimr {
 	return NewAssociaterClaim(c)
 }
