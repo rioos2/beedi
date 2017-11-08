@@ -34,6 +34,5 @@ func RegisterProvider(name string, provider Provider) {
 	if _, exists := providers[name]; exists {
 		glog.Fatalf("Provider '%s' tried to register twice", name)
 	}
-	fmt.Printf("Register %#v",provider)
 	providers[name] = provider
 }

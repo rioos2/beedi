@@ -1,6 +1,6 @@
 // Copyright (c) 2017 RioCorp Inc.
 
-package converters
+package containers
 
 type Docker struct {
 	//client configuation values

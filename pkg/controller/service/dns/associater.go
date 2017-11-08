@@ -3,7 +3,6 @@
 package dns
 
 import (
-	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -17,7 +16,7 @@ type associater struct {
 	subsets map[string]endpoints.EndpointsFlattener
 }
 
-//Used to claim a loadbalancer frontend or backend.
+//Used to claim a EndpointsFlattener.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Id, nv1.NetworkPrivateTypes)
 	if err != nil {
@@ -30,25 +29,21 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 	}
 }
 
+//Create Dns Record in Dns Provider(powerdns).
 func (a *associater) ExecClaim() (bool, error) {
 	for _, condition := range a.ch.service.Status.Conditions {
 		switch {
 		case condition.ConditionType == corev1.ServiceDnsInitialized:
 			for asm_id, subset := range a.subsets {
-				fmt.Printf("assembly id %#v", asm_id)
 				for _, addresses := range subset.Flatten() {
-					IPtypes := a.convertToIPs(addresses)
+					IPtypes := a.splitIPs(addresses)
 					for iptype, addr := range IPtypes {
-						fmt.Printf("Names %#v", a.ch.service.Spec.Names)
 						rec := utils.DnsRecord{
 							Fqdn:    a.ch.service.Spec.Names[asm_id],
 							Records: addr,
 							Type:    iptype,
 							TTL:     nv1.DefaultTimeToLease,
 						}
-						fmt.Println("----record ExecClaim----")
-						fmt.Printf("%#v", rec)
-						fmt.Println("----record ExecClaim----")
 						if err := a.ch.pr.AddRecord(rec); err != nil {
 							return false, err
 						}
@@ -61,10 +56,11 @@ func (a *associater) ExecClaim() (bool, error) {
 			return false, nil
 		}
 	}
-	return true, nil
+	return false, nil
 }
 
-func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string][]string {
+// Split IPtype to IPs.
+func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]string {
 	IPtypes := make(map[string][]string, 0)
 	for _, addr := range addresses {
 		if addr.ProtocolVersion == nv1.IP4Version {
@@ -77,6 +73,6 @@ func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string
 }
 
 //send the next status
-func (b *associater) PostExecClaim() corev1.ServicePhase {
+func (b *associater) PostExecClaim() corev1.ServiceConditionType {
 	return corev1.DnsCreated
 }

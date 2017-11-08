@@ -3,7 +3,7 @@
 package dns
 
 import (
-	"fmt"
+	// "fmt"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"testing"
@@ -18,15 +18,12 @@ import (
 // 			service:   getTestService(t),
 // 			pr:        fp,
 // 		},
-// 		subsets: NewTestClaimCollector(t),
+// 		subsets: NewTestEndpointsFlattenerMap(t),
 // 	}
 // }
 
 func getFakeDoneClaimHandler(t *testing.T) DNSClaimr {
 	_, fp := getFakeProvider(t)
-	fmt.Println("----fake provider-----")
-	fmt.Printf("%#v",fp)
-	fmt.Println("----fake provider-----")
 	fakeAranClient := &fake.Clientset{}
 	return &associater{
 		ch: &claimHandler{
@@ -34,7 +31,7 @@ func getFakeDoneClaimHandler(t *testing.T) DNSClaimr {
 			service:   getTestServiceDnsCreated(t),
 			pr:        fp,
 		},
-		subsets: NewTestClaimCollector(t),
+		subsets: NewTestEndpointsFlattenerMap(t),
 	}
 }
 
@@ -48,7 +45,7 @@ func getFakeDoneClaimHandler(t *testing.T) DNSClaimr {
 // 			service:   getTestServiceInitialized(t),
 // 			pr:        fp,
 // 		},
-// 		subsets: NewTestClaimCollector(t),
+// 		subsets: NewTestEndpointsFlattenerMap(t),
 // 	}
 // }
 
@@ -70,8 +67,8 @@ func TestDnsRecordCreation(t *testing.T) {
 	}
 
 	//Need to update status when call postexecclaim over associater.go
-	if p := f.PostExecClaim(); clientv1.ServiceDnsCreated == p {
-		t.Errorf("DnsRecord status isn't created")
+	if p := f.PostExecClaim(); clientv1.DnsCreated != p {
+		t.Errorf("DnsRecord status is n't created")
 	}
 }
 
