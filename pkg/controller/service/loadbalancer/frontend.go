@@ -27,7 +27,7 @@ func (b *frontend) ExecClaim() (*ClaimResult, error) {
 
 	for _, condition := range b.ch.service.Status.Conditions {
 		switch {
-		case condition.ConditionType == clientv1.ServiceFrontEndReady:
+		case condition.ConditionType == clientv1.ServiceFrontEndReady && condition.Status == clientv1.ConditionTrue:
 			resource := ConvertServiceToResource(b.ch.service.Spec.LoadBalancerIP)
 
 			backEnd, err := b.ch.lb.NewBackend(resource)
@@ -57,6 +57,6 @@ func (b *frontend) ExecClaim() (*ClaimResult, error) {
 }
 
 //send the next status
-func (b *frontend) PostExecClaim() clientv1.ServiceConditionType {
-	return clientv1.ServiceFrontEndCreated
+func (b *frontend) PostExecClaim() (clientv1.ServiceConditionType, clientv1.ServiceConditionType) {
+	return clientv1.ServiceFrontEndCreated, clientv1.ServiceFrontEndReady
 }

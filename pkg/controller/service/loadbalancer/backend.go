@@ -38,7 +38,7 @@ func (b *backend) ExecClaim() (*ClaimResult, error) {
 
 	for _, condition := range b.ch.service.Status.Conditions {
 		switch {
-		case condition.ConditionType == clientv1.ServiceNeedToUpdateBackend:
+		case condition.ConditionType == clientv1.ServiceNeedToUpdateBackend && condition.Status == clientv1.ConditionTrue:
 			id := b.ch.service.Spec.Selector[clientv1.LoadBalancerBackendId]
 
 			serverList := rioos.ServerList{}
@@ -68,7 +68,7 @@ func (b *backend) ExecClaim() (*ClaimResult, error) {
 					return nil, err
 				}
 			}
-			return &ClaimResult{result: "okay"}, nil
+			return &ClaimResult{result: ""}, nil
 		default:
 			glog.Infof("Skip backend attach claim")
 			return nil, nil
@@ -78,6 +78,6 @@ func (b *backend) ExecClaim() (*ClaimResult, error) {
 }
 
 //send the next status
-func (b *backend) PostExecClaim() clientv1.ServiceConditionType {
-	return clientv1.ServiceBackEndCreated
+func (b *backend) PostExecClaim() (clientv1.ServiceConditionType, clientv1.ServiceConditionType) {
+	return clientv1.ServiceBackEndCreated, clientv1.ServiceNeedToUpdateBackend
 }
