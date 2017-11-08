@@ -1,3 +1,5 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
 package dns
 
 import (
@@ -9,7 +11,7 @@ import (
 
 func NewTestEndpointsFlattenerMap(t *testing.T) map[string]endpoints.EndpointsFlattener {
 	subset := corev1.EndpointSubset{
-		Addresses:     []corev1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "192.168.2.100", ProtocolVersion: "v4"}},
+		Addresses:     []corev1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "127.0.0.1", ProtocolVersion: "v4"}},
 		EndpointPorts: []corev1.EndpointPort{{Port: "7777", Protocol: "http"}},
 	}
 

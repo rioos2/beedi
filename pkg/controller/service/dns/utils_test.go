@@ -28,26 +28,26 @@ func getFakeProvider(t *testing.T) (string, providers.Provider) {
 // 	return dns, err
 // }
 
-func getTestService(t *testing.T) *clientv1.Service {
-	Names := make(map[string]string)
-	Names["ASM001"] = "dns.megam.io"
-	service := &clientv1.Service{
-		Spec: clientv1.ServiceSpec{
-			Selector:       map[string]string{},
-			Names:          Names,
-			ExternalNames:  map[string]string{},
-			LoadBalancerIP: "http://172.17.0.3:8081",
-			Type:           clientv1.ServiceTypeExternalName,
-		},
-		Status: clientv1.ServiceStatus{
-			Conditions: []clientv1.ServiceCondition{{
-				ConditionType: clientv1.ServiceDnsInitializing,
-			},
-			},
-		},
-	}
-	return service
-}
+// func getTestService(t *testing.T) *clientv1.Service {
+// 	Names := make(map[string]string)
+// 	Names["ASM001"] = "dns.megam.io"
+// 	service := &clientv1.Service{
+// 		Spec: clientv1.ServiceSpec{
+// 			Selector:       map[string]string{},
+// 			Names:          Names,
+// 			ExternalNames:  map[string]string{},
+// 			LoadBalancerIP: "http://172.17.0.3:8081",
+// 			Type:           clientv1.ServiceTypeExternalName,
+// 		},
+// 		Status: clientv1.ServiceStatus{
+// 			Conditions: []clientv1.ServiceCondition{{
+// 				ConditionType: clientv1.ServiceDnsInitializing,
+// 			},
+// 			},
+// 		},
+// 	}
+// 	return service
+// }
 
 func getTestServiceDnsInitialized(t *testing.T) *clientv1.Service {
 	Names := make(map[string]string)
@@ -63,6 +63,7 @@ func getTestServiceDnsInitialized(t *testing.T) *clientv1.Service {
 		Status: clientv1.ServiceStatus{
 			Conditions: []clientv1.ServiceCondition{{
 				ConditionType: clientv1.ServiceDnsInitialized,
+				Status:        clientv1.ConditionTrue,
 			},
 			},
 		},
