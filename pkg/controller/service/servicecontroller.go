@@ -85,7 +85,6 @@ func New(
 	dnsendpoint string,
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
-	nodeInformer coreinformers.NodeInformer,
 	clusterName string,
 ) (*ServiceController, error) {
 	broadcaster := record.NewBroadcaster()
@@ -197,12 +196,19 @@ func (s *ServiceController) syncService(key string) error {
 	if err != nil {
 		return err
 	}
-
 	glog.Infof("Service type is: %v", namespace)
 	service, serr := s.serviceLister.Services().Get(name)
 	if serr != nil {
 		return serr
 	}
+	err = s.checkService(service)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *ServiceController) checkService(service *clientv1.Service) error {
 
 	switch service.Spec.Type {
 	case clientv1.ServiceTypeLoadBalancer:
