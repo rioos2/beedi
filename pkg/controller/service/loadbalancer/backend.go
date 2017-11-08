@@ -77,7 +77,20 @@ func (b *backend) ExecClaim() (*ClaimResult, error) {
 	return nil, nil
 }
 
-//send the next status
-func (b *backend) PostExecClaim() (clientv1.ServiceConditionType, clientv1.ServiceConditionType) {
-	return clientv1.ServiceBackEndCreated, clientv1.ServiceNeedToUpdateBackend
+func (b *backend) PostExecClaim() ServiceConditionPairs {
+	return ServiceConditionPairs{
+		Current: clientv1.ServiceCondition{
+			ConditionType: clientv1.ServiceNeedToUpdateBackend,
+			Status:        clientv1.ConditionFalse,
+			Reason:        "ServiceNeedToUpdateBackend",
+			Message:       "Backend servers are to be updated for " + b.ch.service.Spec.LoadBalancerIP,
+		},
+		ToUpdate: clientv1.ServiceCondition{
+			ConditionType: clientv1.ServiceBackEndCreated,
+			Status:        clientv1.ConditionTrue,
+			Reason:        "ServiceBackEndCreated",
+			Message:       "Backend servers are updated" + b.ch.service.Spec.LoadBalancerIP,
+		},
+		}
+
 }

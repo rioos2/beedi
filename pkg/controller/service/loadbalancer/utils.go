@@ -14,6 +14,11 @@ import (
 	"golang.org/x/net/context"
 )
 
+type ServiceConditionPairs struct {
+	Current clientv1.ServiceCondition
+	ToUpdate clientv1.ServiceCondition
+}
+
 //Loads the default vulcand provider.
 func LoadProvider(provider string, loadBalancerIP string) (providers.LoadBalancer, error) {
 	switch provider {

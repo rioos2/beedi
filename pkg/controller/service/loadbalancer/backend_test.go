@@ -91,7 +91,7 @@ func TestServiceSelectorHasBackEndID(t *testing.T) {
 		t.Errorf("Went wrong while server upserting ERR:%s", err)
 	}
 
-	if newStatus, _ := f.PostExecClaim(); clientv1.ServiceBackEndCreated != newStatus {
+	if p := f.PostExecClaim(); clientv1.ConditionTrue != p.ToUpdate.Status {
 		t.Errorf("Backend status isn't updated")
 	}
 }
