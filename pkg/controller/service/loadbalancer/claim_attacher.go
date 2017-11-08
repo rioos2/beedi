@@ -49,26 +49,19 @@ func (c *claimHandler) Attach() error {
 			return err
 		}
 		if result != nil {
-			newStatus, oldStatus := cl.PostExecClaim()
-			c.setStatus(result, newStatus, oldStatus)
+			c.setStatus(result, cl.PostExecClaim())
 		}
 	}
 	return nil
 }
 
-func (c *claimHandler) setStatus(result *ClaimResult, newStatus corev1.ServiceConditionType, oldStatus corev1.ServiceConditionType) error {
-
-	if result.result != "" {
-		c.service.Spec.Selector[corev1.LoadBalancerBackendId] = result.result
+func (c *claimHandler) setStatus(out *ClaimResult, status (corev1.ServiceConditionType, corev1.ServiceConditionType)) error {
+  newCondition, oldCondition := status
+	if out.result != "" {
+		c.service.Spec.Selector[corev1.LoadBalancerBackendId] = out.result
 	}
-	for _, condition := range c.service.Status.Conditions {
-		if condition.ConditionType == newStatus {
-			condition.Status = corev1.ConditionTrue
-		}
-		if condition.ConditionType == oldStatus {
-			condition.Status = corev1.ConditionFalse
-		}
-	}
+	//Need to rewrite
+ // done := service.UpdateServiceCondition(c.service.Status, newCondition) &&
 	_, err := c.clientset.CoreV1().Services().Update(c.service)
 	if err != nil {
 		return fmt.Errorf("Service not updated, something went wrong")
