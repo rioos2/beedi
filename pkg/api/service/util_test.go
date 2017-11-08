@@ -4,13 +4,13 @@ package service
 
 import (
 	"testing"
-
 	"fmt"
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"github.com/davecgh/go-spew/spew"
 )
@@ -402,57 +402,47 @@ func TestSetServiceHealthCheckNodePort(t *testing.T) {
 	}
 }
 
-// func newService(now metav1.Time, ready bool, beforeSec int) *v1.Assembly {
-// 	conditionStatus := v1.ConditionFalse
-// 	if ready {
-// 		conditionStatus = v1.ConditionTrue
-// 	}
-// 	return &v1.Service{
-// 		Status: v1.ServiceStatus{
-// 			Conditions: []v1.ServiceCondition{
-// 				{
-// 					Type:               v1.ServiceFrontEndReady,
-// 					LastTransitionTime: metav1.NewTime(now.Time.Add(-1 * time.Duration(beforeSec) * time.Second)),
-// 					Status:             conditionStatus,
-// 				},
-// 			},
-// 		},
-// 	}
-// }
-//
-// func TestIsFrontEndAvailable(t *testing.T) {
-// 	now := metav1.Now()
-// 	tests := []struct {
-// 		assembly             *v1.Service
-// 		minReadySeconds int32
-// 		expected        bool
-// 	}{
-// 		{
-// 			assembly:             newService(now, false, 0),
-// 			minReadySeconds: 0,
-// 			expected:        false,
-// 		},
-// 		{
-// 			assembly:             newAssembly(now, true, 0),
-// 			minReadySeconds: 1,
-// 			expected:        false,
-// 		},
-// 		{
-// 			assembly:             newService(now, true, 0),
-// 			minReadySeconds: 0,
-// 			expected:        true,
-// 		},
-// 		{
-// 			assembly:             newService(now, true, 51),
-// 			minReadySeconds: 50,
-// 			expected:        true,
-// 		},
-// 	}
-//
-// 	for i, test := range tests {
-// 		isAvailable := IsFrontEndAvailable(test.assembly, test.minReadySeconds, now)
-// 		if isAvailable != test.expected {
-// 			t.Errorf("[tc #%d] expected available assembly: %t, got: %t", i, test.expected, isAvailable)
-// 		}
-// 	}
-// }
+
+func newService(now metav1.Time, ready bool, beforeSec int) *v1.Service {
+	conditionStatus := v1.ConditionFalse
+	if ready {
+		conditionStatus = v1.ConditionTrue
+	}
+	return &v1.Service{
+		Status: v1.ServiceStatus{
+			Conditions: []v1.ServiceCondition{
+				{
+					ConditionType:               v1.ServiceFrontEndReady,
+					Status:             conditionStatus,
+				},
+			},
+		},
+	}
+}
+
+func TestIsFrontEndAvailable(t *testing.T) {
+	now := metav1.Now()
+	tests := []struct {
+		service             *v1.Service
+		minReadySeconds int32
+		expected        bool
+	}{
+		{
+			service:             newService(now, false, 0),
+			minReadySeconds: 0,
+			expected:        false,
+		},
+		{
+			service:             newService(now, true, 0),
+			minReadySeconds: 1,
+			expected:        false,
+		},
+	}
+
+	for i, test := range tests {
+		isAvailable := IsFrontEndAvailable(test.service)
+		if isAvailable != test.expected {
+			t.Errorf("[tc #%d] expected available service: %t, got: %t", i, test.expected, isAvailable)
+		}
+	}
+}
