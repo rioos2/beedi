@@ -3,8 +3,7 @@
 package dns
 
 import (
-	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"fmt"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	"strings"
 )
@@ -16,9 +15,7 @@ type ZoneAccess struct {
 	properties  map[string]string
 }
 
-type Zone string
-
-type ZonesMap map[Zone]providers.Provider
+type ZonesMap map[string]providers.Provider
 
 /// The interface that sends a ZonesMap which is a string to a loaded provider
 /// eg: (megam.io &PDNSProvider)
@@ -30,11 +27,11 @@ type ZoneMapper interface {
 //This contains the fully qualified domain names and the access information.
 type zoneMapper struct {
 	domains []string
-	access  ZoneAccess
+	access  *ZoneAccess
 }
 
 //Feed a map of Names from Services, you will get a ZonesMap
-func NewZoneMapper(credentials ZoneAccess, fqDomainNames map[string]string) (ZoneMapper, error) {
+func NewZoneMapper(credentials *ZoneAccess, fqDomainNames map[string]string) (ZoneMapper, error) {
 	zm := &zoneMapper{
 		access: credentials,
 	}
@@ -46,9 +43,9 @@ func NewZoneMapper(credentials ZoneAccess, fqDomainNames map[string]string) (Zon
 }
 
 func (zm *zoneMapper) Mapped() (ZonesMap, error) {
-	zonesMapped := make(map[Zone]providers.Provider, 0)
+	zonesMapped := make(map[string]providers.Provider, 0)
 
-	for domain := range zm.domains {
+	for _, domain := range zm.domains {
 		provider, err := zm.createIfNotExists(domain)
 
 		if err != nil {
@@ -68,7 +65,7 @@ func (zm *zoneMapper) stripDomains(fqDomainNames map[string]string) []string {
 	domainNames := make([]string, 0)
 
 	for _, str := range fqDomainNames {
-		_, domain = splitFQDN(str)
+		_, domain := splitFQDN(str)
 		domainNames = append(domainNames, domain)
 	}
 
@@ -87,14 +84,14 @@ func (zm *zoneMapper) createIfNotExists(domain string) (providers.Provider, erro
 	return p, nil
 }
 
-func getProviderForFQDN(str string, zmap ZonesMap) *providers.Provider {
+func getProviderForFQDN(str string, zmap ZonesMap) providers.Provider {
 	_, domain := splitFQDN(str)
-	return &zmap[domain]
+	return zmap[domain]
 }
 
 /// This is in't in the receiver. This can be used inside the package.
 func splitFQDN(str string) (string, string) {
-	parts := strings.Split(str, ".")
+	parts := strings.SplitAfterN(str, ".", 2)
 	if len(parts) < 2 {
 		return "", str
 	}

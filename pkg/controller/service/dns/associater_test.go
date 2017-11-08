@@ -25,25 +25,17 @@ import (
 
 // Get Provider with Service status Initialized
 func getFakeDoneClaimHandler(t *testing.T) DNSClaimr {
-	_, fp := getFakeProvider(t)
+	fp := getFakeProviderAccess(t)
 	fakeAranClient := &fake.Clientset{}
 	return &associater{
 		ch: &claimHandler{
 			clientset: fakeAranClient,
 			service:   getTestServiceDnsInitialized(t),
-			pr:        fp,
+			zonesMap:  fp,
 		},
 		subsets: NewTestEndpointsFlattenerMap(t),
 	}
 }
-
-// service status is initializing
-// func TestNewAssociatorInstance(t *testing.T) {
-// 	f := getFakeNotDoneClaimHandler(t)
-// 	if f == nil {
-// 		t.Errorf("NewAssociator instance not found")
-// 	}
-// }
 
 // Dns Record Creation with Good provider
 func TestDnsRecordCreation(t *testing.T) {

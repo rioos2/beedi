@@ -3,10 +3,11 @@
 package dns
 
 import (
+	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
 	"gitlab.com/rioos/beedi/pkg/api/service"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
@@ -34,7 +35,7 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 func (a *associater) ExecClaim() (bool, error) {
 	for _, condition := range a.ch.service.Status.Conditions {
 		switch {
-		case condition.ConditionType == clientv1.ServiceDnsInitialized && condition.Status == clientv1.ConditionTrue:
+		case condition.ConditionType == corev1.ServiceDnsInitialized && condition.Status == corev1.ConditionTrue:
 			for asm_id, subset := range a.subsets {
 				for _, addresses := range subset.Flatten() {
 					IPtypes := a.splitIPs(addresses)
@@ -70,7 +71,7 @@ func (a *associater) ExecClaim() (bool, error) {
 }
 
 // Split IPtype to IPs.
-func (b *associater) splitIPs(addresses []clientv1.EndpointAddress) map[string][]string {
+func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]string {
 	IPtypes := make(map[string][]string, 0)
 	for _, addr := range addresses {
 		if addr.ProtocolVersion == nv1.IP4Version {
@@ -85,15 +86,15 @@ func (b *associater) splitIPs(addresses []clientv1.EndpointAddress) map[string][
 //send the next status
 func (b *associater) PostExecClaim() service.ServiceConditionPairs {
 	return service.ServiceConditionPairs{
-		Current: clientv1.ServiceCondition{
-			ConditionType: clientv1.ServiceDnsInitialized,
-			Status:        clientv1.ConditionFalse,
+		Current: corev1.ServiceCondition{
+			ConditionType: corev1.ServiceDnsInitialized,
+			Status:        corev1.ConditionFalse,
 			Reason:        "ServiceDnsInitialized",
 			Message:       "Dns is Initialized",
 		},
-		ToUpdate: clientv1.ServiceCondition{
-			ConditionType: clientv1.DnsCreated,
-			Status:        clientv1.ConditionTrue,
+		ToUpdate: corev1.ServiceCondition{
+			ConditionType: corev1.DnsCreated,
+			Status:        corev1.ConditionTrue,
 			Reason:        "ServiceFrontEndCreated",
 			Message:       "Dns Records Created",
 		},
