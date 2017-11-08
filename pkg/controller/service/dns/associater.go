@@ -38,15 +38,22 @@ func (a *associater) ExecClaim() (bool, error) {
 				for _, addresses := range subset.Flatten() {
 					IPtypes := a.splitIPs(addresses)
 					for iptype, addr := range IPtypes {
+						fqdn := a.ch.service.Spec.Names[asm_id]
 						rec := utils.DnsRecord{
-							Fqdn:    a.ch.service.Spec.Names[asm_id],
+							Fqdn:    fqdn,
 							Records: addr,
 							Type:    iptype,
 							TTL:     nv1.DefaultTimeToLease,
 						}
-						if err := a.ch.pr.AddRecord(rec); err != nil {
-							return false, err
+
+						if provider := getProviderForFQDN(fqdn, a.ch.zonesMap); provider != nil {
+							if err := provider.AddRecord(rec); err != nil {
+								return false, err
+							}
+						} else {
+							return false, fmt.Errorf("DNS provider not found for %s", fqdn)
 						}
+
 					}
 				}
 			}

@@ -8,6 +8,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 )
 
+type Zone string
+
 type InitClaimFunc func(c *claimHandler) DNSClaimr
 
 type DNSClaimr interface {
@@ -16,23 +18,26 @@ type DNSClaimr interface {
 }
 
 type ClaimAttacher interface {
-	Attach() error
+	Attach(zone Zone) error
 }
 
 type claimHandler struct {
 	clientset clientset.Interface
 	service   *corev1.Service
-	pr        providers.Provider
+	zonesMap  ZoneMap
 }
 
 //Used to Register Dns Provider.
 func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) (ClaimAttacher, error) {
-	loadedDNS, err := providers.GetProvider(provider, endpoint, "root_domain_name")
-	return &claimHandler{
-		clientset: clientset,
-		service:   service,
-		pr:        loadedDNS,
-	}, err
+	if zm, err := createsZonesMap(provider, endpoint, service.Spec.Names); err == nil {
+		return &claimHandler{
+			clientset: clientset,
+			service:   service,
+			zonesMap:  zm,
+		}, err
+	} else {
+		return nil, err
+	}
 }
 
 func (c *claimHandler) Attach() error {
@@ -50,12 +55,32 @@ func (c *claimHandler) Attach() error {
 	return nil
 }
 
-// check status update.
-func (c *claimHandler) setStatus(status corev1.ServiceConditionType) error {
-	//toUpdate := c.service
-	//update status in toUpdate
-	//c.clientset.Update()
+func (c *claimHandler) setStatus(condPair corev1.ServiceConditionPairs) error {
+	done := service.UpdateServiceCondition(condPair.Current) && service.UpdateServiceCondition(condPair.ToUpdate)
+
+	if done {
+		_, err := c.clientset.CoreV1().Services().Update(c.service)
+
+		if err != nil {
+			return fmt.Errorf("Service not updated, err:%s", err)
+		}
+	}
+
 	return nil
+}
+
+// create a zones to provider map
+func createZonesMap(provider string, endpoint string, fqdns map[string]string) (ZonesMap, error) {
+	zm, err := NewZoneMapper(
+		ZoneAccess{
+			name:     provider,
+			endpoint: endpoint}, fqdns)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return zm.Mapped()
 }
 
 // newClaimInitializers is a public map of named dns claim groups
