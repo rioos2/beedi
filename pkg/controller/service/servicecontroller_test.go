@@ -5,8 +5,8 @@
 package service
 
 import (
-	"testing"
 	"fmt"
+	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
@@ -31,26 +31,26 @@ func newFixture(t *testing.T) *fixture {
 
 func newService(name string, uid types.UID, serviceType v1.ServiceType) *v1.Service {
 	return &v1.Service{
-				Id: "001",
-				ObjectMeta: metav1.ObjectMeta{
-					Name: name,
-					Namespace: "default"},
-				Spec: v1.ServiceSpec{
-					Selector:       map[string]string{},
-					Names:          map[string]string{},
-					ExternalNames:  map[string]string{},
-					LoadBalancerIP: "http://localhost:8182",
-					Type:           v1.ServiceTypeLoadBalancer,
+		Id: "001",
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      name,
+			Namespace: "default"},
+		Spec: v1.ServiceSpec{
+			Selector:       map[string]string{},
+			Names:          map[string]string{},
+			ExternalNames:  map[string]string{},
+			LoadBalancerIP: "http://localhost:8182",
+			Type:           v1.ServiceTypeLoadBalancer,
+		},
+		Status: v1.ServiceStatus{
+			Conditions: []v1.ServiceCondition{
+				{
+					ConditionType: v1.ServiceFrontEndReady,
+					Status:        v1.ConditionTrue,
 				},
-				Status: v1.ServiceStatus{
-					Conditions: []v1.ServiceCondition{
-						{
-							ConditionType: v1.ServiceFrontEndReady,
-							Status: v1.ConditionTrue,
-						},
-					},
-				},
-			}
+			},
+		},
+	}
 }
 
 //Wrap newService so that you dont have to call default argumetns again and again.
@@ -81,93 +81,97 @@ func (f *fixture) newController() (*ServiceController, *fake.Clientset, informer
 }
 
 func TestServiceHandlingPlan(t *testing.T) {
+	Names := make(map[string]string)
+	Names["A001"] = "rioos.megam.io"
+	Names["A002"] = "demo.megam.io"
 	table := &v1.ServiceList{
-Items: []v1.Service{
+		Items: []v1.Service{
 			{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "no-external-balancer",
-						Namespace: "default",
-					},
-					Id: "001",
-					Spec: v1.ServiceSpec{
-						Selector:       map[string]string{},
-						Names:          map[string]string{},
-						ExternalNames:  map[string]string{},
-						LoadBalancerIP: "http://localhost:8182",
-						Type:           v1.ServiceTypeLoadBalancer,
-					},
-					Status: v1.ServiceStatus{
-						Conditions: []v1.ServiceCondition{
-							{
-								ConditionType: v1.ServiceFrontEndReady,
-								Status: v1.ConditionTrue,
-							},
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "no-external-balancer",
+					Namespace: "default",
+				},
+				Id: "001",
+				Spec: v1.ServiceSpec{
+					Selector:       map[string]string{},
+					Names:          map[string]string{},
+					ExternalNames:  map[string]string{},
+					LoadBalancerIP: "http://localhost:8182",
+					Type:           v1.ServiceTypeLoadBalancer,
+				},
+				Status: v1.ServiceStatus{
+					Conditions: []v1.ServiceCondition{
+						{
+							ConditionType: v1.ServiceFrontEndReady,
+							Status:        v1.ConditionTrue,
 						},
 					},
+				},
 			},
 			{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "udp-service",
-						Namespace: "default",
-					},
-					Id: "001",
-					Spec: v1.ServiceSpec{
-						Selector:       map[string]string{},
-						Names:          map[string]string{},
-						ExternalNames:  map[string]string{},
-						LoadBalancerIP: "http://localhost:8182",
-						Type:           v1.ServiceTypeLoadBalancer,
-					},
-					Status: v1.ServiceStatus{
-						Conditions: []v1.ServiceCondition{
-							{
-								ConditionType: v1.ServiceFrontEndReady,
-								Status: v1.ConditionTrue,
-							},
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "udp-service",
+					Namespace: "default",
+				},
+				Id: "001",
+				Spec: v1.ServiceSpec{
+					Selector:       map[string]string{},
+					Names:          map[string]string{},
+					ExternalNames:  map[string]string{},
+					LoadBalancerIP: "http://localhost:8182",
+					Type:           v1.ServiceTypeLoadBalancer,
+				},
+				Status: v1.ServiceStatus{
+					Conditions: []v1.ServiceCondition{
+						{
+							ConditionType: v1.ServiceFrontEndReady,
+							Status:        v1.ConditionTrue,
 						},
 					},
+				},
 			},
 			{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "0001",
-						Namespace: "default",
-					},
-					Id: "001",
-					Spec: v1.ServiceSpec{
-						Selector:       map[string]string{v1.LoadBalancerBackendId: "e6422d7d-c48a-11e7-b126-2c600cb668d1"},
-						Names:          map[string]string{},
-						ExternalNames:  map[string]string{},
-						LoadBalancerIP: "http://localhost:8182",
-						Type:           v1.ServiceTypeLoadBalancer,
-					},
-					Status: v1.ServiceStatus{
-						Conditions: []v1.ServiceCondition{
-							{
-								ConditionType: v1.ServiceNeedToUpdateBackend,
-								Status: v1.ConditionTrue,
-							},
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "0001",
+					Namespace: "default",
+				},
+				Id: "001",
+				Spec: v1.ServiceSpec{
+					Selector:       map[string]string{v1.LoadBalancerBackendId: "e6422d7d-c48a-11e7-b126-2c600cb668d1"},
+					Names:          map[string]string{},
+					ExternalNames:  map[string]string{},
+					LoadBalancerIP: "http://localhost:8182",
+					Type:           v1.ServiceTypeLoadBalancer,
+				},
+				Status: v1.ServiceStatus{
+					Conditions: []v1.ServiceCondition{
+						{
+							ConditionType: v1.ServiceNeedToUpdateBackend,
+							Status:        v1.ConditionTrue,
 						},
 					},
+				},
 			},
 			{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "ExternalDns",
-						Namespace: "default",
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "ExternalDns",
+					Namespace: "default",
+				},
+				Id: "A001",
+				Spec: v1.ServiceSpec{
+					Selector:       map[string]string{},
+					Names:          Names,
+					ExternalNames:  map[string]string{},
+					LoadBalancerIP: "http://localhost:8081",
+					Type:           v1.ServiceTypeExternalName,
+				},
+				Status: v1.ServiceStatus{
+					Conditions: []v1.ServiceCondition{{
+						ConditionType: v1.ServiceDnsInitialized,
+						Status:        v1.ConditionTrue,
 					},
-					Id: "007",
-					Spec: v1.ServiceSpec{
-						Selector:       map[string]string{},
-						Names:          map[string]string{"ASM001":"dns.megam.io"},
-						ExternalNames:  map[string]string{},
-						LoadBalancerIP: "http://localhost:8081",
-						Type:           v1.ServiceTypeExternalName,
 					},
-					Status: v1.ServiceStatus{
-						Conditions: []v1.ServiceCondition{{
-							ConditionType: v1.ServiceDnsInitialized,
-						},
-						},
-					},
+				},
 			},
 		},
 	}
@@ -175,11 +179,10 @@ Items: []v1.Service{
 	for _, item := range table.Items {
 		controller, _, _ := f.newController()
 		if err := controller.serviceHandlingPlan(&item); err != nil {
-			t.Errorf("unexpected error: %v", err)
+			t.Errorf("unexpected error: %#v", err)
 		}
 	}
 }
-
 
 func TestSyncServiceNotFound(t *testing.T) {
 	f := newFixture(t)
@@ -215,7 +218,7 @@ func TestSyncServiceNotFound(t *testing.T) {
 			key:      "external-balancer",
 			updateFn: func() {
 				testSvc := defaultExternalService()
-				controller, _,_ = f.newController()
+				controller, _, _ = f.newController()
 				controller.enqueueService(testSvc)
 				svc := controller.cache.getOrCreate("/external-balancer")
 				svc.state = testSvc

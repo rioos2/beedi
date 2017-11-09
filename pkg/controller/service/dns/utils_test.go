@@ -10,7 +10,7 @@ import (
 func getFakeProviderAccess(t *testing.T) *ZoneAccess {
 	return &ZoneAccess{
 		name:     "powerdns",
-		endpoint: "http://172.17.0.4:8081",
+		endpoint: "http://localhost:8081",
 	}
 }
 
@@ -23,7 +23,7 @@ func getFakeZoneMap(t *testing.T) (ZonesMap, error) {
 func getFakeProviderAccessBad(t *testing.T) *ZoneAccess {
 	return &ZoneAccess{
 		name:     "power",
-		endpoint: "http://172.17.0.4:8081",
+		endpoint: "http://localhost:8081",
 	}
 }
 

@@ -9,7 +9,7 @@ import (
 
 var (
 	provider string = "powerdns"
-	endpoint string = "http://172.17.0.4:8081"
+	endpoint string = "http://localhost:8081"
 )
 
 func TestDnsRecordService(t *testing.T) {
