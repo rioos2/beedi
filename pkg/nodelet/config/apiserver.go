@@ -10,7 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 
 )
@@ -28,7 +28,7 @@ func newSourceApiserverFromLW(lw cache.ListerWatcher, updates chan<- interface{}
 		for _, o := range objs {
 			jobs = append(jobs, o.(*v1.Job))
 		}
-		updates <- nodetypes.JobUpdate{Jobs: jobs, Op: SET, Source: nodetypes.ApiserverSource}
+		updates <- nodetypes.JobUpdate{Jobs: jobs, Op: v1.UnknownJobs, Source: nodetypes.ApiserverSource}
 	}
 	cache.NewReflector(lw, &v1.Job{}, cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc), 0).Run()
 }

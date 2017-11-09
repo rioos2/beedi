@@ -9,10 +9,10 @@ import (
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	"gitlab.com/rioos/beedi/pkg/api/v1/resource"
 	"gitlab.com/rioos/beedi/pkg/features"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
@@ -31,17 +31,17 @@ const message = "Preempted in order to admit critical pod"
 // minimal impact is defined as follows: fewest pods evicted > fewest total requests of pods.
 // finding the fewest total requests of pods is considered besteffort.
 type CriticalPodAdmissionHandler struct {
-	getPodsFunc eviction.ActivePodsFunc
-	killPodFunc eviction.KillPodFunc
+	// getPodsFunc eviction.ActivePodsFunc
+	// killPodFunc eviction.KillPodFunc
 	recorder    record.EventRecorder
 }
 
 var _ lifecycle.AdmissionFailureHandler = &CriticalPodAdmissionHandler{}
 
-func NewCriticalPodAdmissionHandler(getPodsFunc eviction.ActivePodsFunc, killPodFunc eviction.KillPodFunc, recorder record.EventRecorder) *CriticalPodAdmissionHandler {
+func NewCriticalPodAdmissionHandler(/*getPodsFunc eviction.ActivePodsFunc, killPodFunc eviction.KillPodFunc ,*/ recorder record.EventRecorder) *CriticalPodAdmissionHandler {
 	return &CriticalPodAdmissionHandler{
-		getPodsFunc: getPodsFunc,
-		killPodFunc: killPodFunc,
+		// getPodsFunc: getPodsFunc,
+		// killPodFunc: killPodFunc,
 		recorder:    recorder,
 	}
 }
@@ -49,7 +49,8 @@ func NewCriticalPodAdmissionHandler(getPodsFunc eviction.ActivePodsFunc, killPod
 // HandleAdmissionFailure gracefully handles admission rejection, and, in some cases,
 // to allow admission of the pod despite its previous failure.
 func (c *CriticalPodAdmissionHandler) HandleAdmissionFailure(pod *v1.Pod, failureReasons []algorithm.PredicateFailureReason) (bool, []algorithm.PredicateFailureReason, error) {
-	if !riotypes.IsCriticalPod(pod) || !utilfeature.DefaultFeatureGate.Enabled(features.ExperimentalCriticalPodAnnotation) {
+	/*!riotypes.IsCriticalPod(pod) || */
+	if !utilfeature.DefaultFeatureGate.Enabled(features.ExperimentalCriticalPodAnnotation) {
 		return false, failureReasons, nil
 	}
 	// InsufficientResourceError is not a reason to reject a critical pod.
@@ -79,7 +80,7 @@ func (c *CriticalPodAdmissionHandler) HandleAdmissionFailure(pod *v1.Pod, failur
 // based on requests.  For example, if the only insufficient resource is 200Mb of memory, this function could
 // evict a pod with request=250Mb.
 func (c *CriticalPodAdmissionHandler) evictPodsToFreeRequests(insufficientResources admissionRequirementList) error {
-	podsToPreempt, err := getPodsToPreempt(c.getPodsFunc(), insufficientResources)
+	podsToPreempt, err := getPodsToPreempt([]*v1.Pod{}, insufficientResources)
 	if err != nil {
 		return fmt.Errorf("preemption: error finding a set of pods to preempt: %v", err)
 	}
@@ -90,13 +91,14 @@ func (c *CriticalPodAdmissionHandler) evictPodsToFreeRequests(insufficientResour
 			Message: message,
 			Reason:  events.PreemptContainer,
 		}
+		fmt.Println(status)
 		// record that we are evicting the pod
 		c.recorder.Eventf(pod, v1.EventTypeWarning, events.PreemptContainer, message)
 		// this is a blocking call and should only return when the pod and its containers are killed.
-		err := c.killPodFunc(pod, status, nil)
-		if err != nil {
-			return fmt.Errorf("preemption: pod %s failed to evict %v", format.Pod(pod), err)
-		}
+		// err := c.killPodFunc(pod, status, nil)
+		// if err != nil {
+		// 	return fmt.Errorf("preemption: pod %s failed to evict %v", format.Pod(pod), err)
+		// }
 		glog.Infof("preemption: pod %s evicted successfully", format.Pod(pod))
 	}
 	return nil
@@ -215,7 +217,7 @@ func (a admissionRequirementList) toString() string {
 // returns lists containing non-critical besteffort, burstable, and guaranteed pods
 func sortPodsByQOS(pods []*v1.Pod) (bestEffort, burstable, guaranteed []*v1.Pod) {
 	for _, pod := range pods {
-		if !riotypes.IsCriticalPod(pod) {
+		if true { // !riotypes.IsCriticalPod(pod)
 			switch v1qos.GetPodQOS(pod) {
 			case v1.PodQOSBestEffort:
 				bestEffort = append(bestEffort, pod)

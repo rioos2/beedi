@@ -23,7 +23,7 @@ import (
 
 	"github.com/golang/glog"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
@@ -41,7 +41,7 @@ type RunPodResult struct {
 }
 
 // RunOnce polls from one configuration update and run the associated pods.
-func (kl *Nodelet) RunOnce(updates <-chan riotypes.PodUpdate) ([]RunPodResult, error) {
+func (kl *Nodelet) RunOnce() ([]RunPodResult, error) {
 	// Setup filesystem directories.
 	if err := kl.setupDataDirs(); err != nil {
 		return nil, err
@@ -120,12 +120,12 @@ func (kl *Nodelet) runPod(pod *v1.Pod, retryDelay time.Duration) error {
 		}
 		glog.Infof("pod %q containers not running: syncing", format.Pod(pod))
 
-		glog.Infof("Creating a mirror pod for static pod %q", format.Pod(pod))
-		if err := kl.podManager.CreateMirrorPod(pod); err != nil {
-			glog.Errorf("Failed creating a mirror pod %q: %v", format.Pod(pod), err)
-		}
-		mirrorPod, _ := kl.podManager.GetMirrorPodByPod(pod)
-		fmt.Println(mirrorPod)
+		// glog.Infof("Creating a mirror pod for static pod %q", format.Pod(pod))
+		// if err := kl.assemblyManager.CreateMirrorPod(pod); err != nil {
+		// 	glog.Errorf("Failed creating a mirror pod %q: %v", format.Pod(pod), err)
+		// }
+		// mirrorPod, _ := kl.assemblyManager.GetMirrorPodByPod(pod)
+		// fmt.Println(mirrorPod)
 		// if err = kl.syncPod(syncPodOptions{
 		// 	pod:        pod,
 		// 	mirrorPod:  mirrorPod,

@@ -142,12 +142,13 @@ func (w *worker) doProbe() (keepGoing bool) {
 	defer func() { recover() }() // Actually eat panics (HandleCrash takes care of logging)
 	defer runtime.HandleCrash(func(_ interface{}) { keepGoing = true })
 
-	status, ok := w.probeManager.statusManager.GetPodStatus(w.pod.UID)
-	if !ok {
-		// Either the pod has not been created yet, or it was already deleted.
-		glog.V(3).Infof("No status for pod: %v", format.Pod(w.pod))
-		return true
-	}
+	// status, ok := w.probeManager.statusManager.GetPodStatus(w.pod.UID)
+	// if !ok {
+	// 	// Either the pod has not been created yet, or it was already deleted.
+	// 	glog.V(3).Infof("No status for pod: %v", format.Pod(w.pod))
+	// 	return true
+	// }
+	status := v1.PodStatus{}
 
 	// Worker should terminate if pod is terminated.
 	if status.Phase == v1.PodFailed || status.Phase == v1.PodSucceeded {

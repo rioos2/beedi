@@ -218,7 +218,7 @@ func newTestStorletWithImageList(
 	storlet.secretManager = secretManager
 	configMapManager := configmap.NewSimpleConfigMapManager(storlet.aranClient)
 	storlet.configMapManager = configMapManager
-	storlet.podManager = riopod.NewBasicPodManager(fakeMirrorClient, storlet.secretManager, storlet.configMapManager)
+	storlet.podManager = riopod.NewBasicAssemblyManager(fakeMirrorClient, storlet.secretManager, storlet.configMapManager)
 	storlet.statusManager = status.NewManager(fakeAranClient, storlet.podManager, &statustest.FakePodDeletionSafetyProvider{})
 	diskSpaceManager, err := newDiskSpaceManager(mockCadvisor, DiskSpacePolicy{})
 	if err != nil {

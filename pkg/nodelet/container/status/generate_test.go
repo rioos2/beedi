@@ -24,37 +24,37 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
-func TestGeneratePodReadyCondition(t *testing.T) {
+func TestGenerateAssemblyReadyCondition(t *testing.T) {
 	tests := []struct {
-		spec              *v1.PodSpec
+		spec              *v1.AssemblySpec
 		containerStatuses []v1.ContainerStatus
-		podPhase          v1.PodPhase
-		expected          v1.PodCondition
+		assemblyPhase          v1.AssemblyPhase
+		expected          v1.AssemblyCondition
 	}{
 		{
 			spec:              nil,
 			containerStatuses: nil,
-			podPhase:          v1.PodRunning,
+			assemblyPhase:          v1.AssemblyRunning,
 			expected:          getReadyCondition(false, UnknownContainerStatuses, ""),
 		},
 		{
-			spec:              &v1.PodSpec{},
+			spec:              &v1.AssemblySpec{},
 			containerStatuses: []v1.ContainerStatus{},
-			podPhase:          v1.PodRunning,
+			assemblyPhase:          v1.AssemblyRunning,
 			expected:          getReadyCondition(true, "", ""),
 		},
 		{
-			spec: &v1.PodSpec{
+			spec: &v1.AssemblySpec{
 				Containers: []v1.Container{
 					{Name: "1234"},
 				},
 			},
 			containerStatuses: []v1.ContainerStatus{},
-			podPhase:          v1.PodRunning,
+			assemblyPhase:          v1.AssemblyRunning,
 			expected:          getReadyCondition(false, ContainersNotReady, "containers with unknown status: [1234]"),
 		},
 		{
-			spec: &v1.PodSpec{
+			spec: &v1.AssemblySpec{
 				Containers: []v1.Container{
 					{Name: "1234"},
 					{Name: "5678"},
@@ -64,11 +64,11 @@ func TestGeneratePodReadyCondition(t *testing.T) {
 				getReadyStatus("1234"),
 				getReadyStatus("5678"),
 			},
-			podPhase: v1.PodRunning,
+			assemblyPhase: v1.AssemblyRunning,
 			expected: getReadyCondition(true, "", ""),
 		},
 		{
-			spec: &v1.PodSpec{
+			spec: &v1.AssemblySpec{
 				Containers: []v1.Container{
 					{Name: "1234"},
 					{Name: "5678"},
@@ -77,11 +77,11 @@ func TestGeneratePodReadyCondition(t *testing.T) {
 			containerStatuses: []v1.ContainerStatus{
 				getReadyStatus("1234"),
 			},
-			podPhase: v1.PodRunning,
+			assemblyPhase: v1.AssemblyRunning,
 			expected: getReadyCondition(false, ContainersNotReady, "containers with unknown status: [5678]"),
 		},
 		{
-			spec: &v1.PodSpec{
+			spec: &v1.AssemblySpec{
 				Containers: []v1.Container{
 					{Name: "1234"},
 					{Name: "5678"},
@@ -91,11 +91,11 @@ func TestGeneratePodReadyCondition(t *testing.T) {
 				getReadyStatus("1234"),
 				getNotReadyStatus("5678"),
 			},
-			podPhase: v1.PodRunning,
+			assemblyPhase: v1.AssemblyRunning,
 			expected: getReadyCondition(false, ContainersNotReady, "containers with unready status: [5678]"),
 		},
 		{
-			spec: &v1.PodSpec{
+			spec: &v1.AssemblySpec{
 				Containers: []v1.Container{
 					{Name: "1234"},
 				},
@@ -103,43 +103,43 @@ func TestGeneratePodReadyCondition(t *testing.T) {
 			containerStatuses: []v1.ContainerStatus{
 				getNotReadyStatus("1234"),
 			},
-			podPhase: v1.PodSucceeded,
-			expected: getReadyCondition(false, PodCompleted, ""),
+			assemblyPhase: v1.AssemblySucceeded,
+			expected: getReadyCondition(false, AssemblyCompleted, ""),
 		},
 	}
 
 	for i, test := range tests {
-		condition := GeneratePodReadyCondition(test.spec, test.containerStatuses, test.podPhase)
+		condition := GenerateAssemblyReadyCondition(test.spec, test.containerStatuses, test.assemblyPhase)
 		if !reflect.DeepEqual(condition, test.expected) {
 			t.Errorf("On test case %v, expected:\n%+v\ngot\n%+v\n", i, test.expected, condition)
 		}
 	}
 }
 
-func TestGeneratePodInitializedCondition(t *testing.T) {
-	noInitContainer := &v1.PodSpec{}
-	oneInitContainer := &v1.PodSpec{
+func TestGenerateAssemblyInitializedCondition(t *testing.T) {
+	noInitContainer := &v1.AssemblySpec{}
+	oneInitContainer := &v1.AssemblySpec{
 		InitContainers: []v1.Container{
 			{Name: "1234"},
 		},
 	}
-	twoInitContainer := &v1.PodSpec{
+	twoInitContainer := &v1.AssemblySpec{
 		InitContainers: []v1.Container{
 			{Name: "1234"},
 			{Name: "5678"},
 		},
 	}
 	tests := []struct {
-		spec              *v1.PodSpec
+		spec              *v1.AssemblySpec
 		containerStatuses []v1.ContainerStatus
-		podPhase          v1.PodPhase
-		expected          v1.PodCondition
+		assemblyPhase          v1.AssemblyPhase
+		expected          v1.AssemblyCondition
 	}{
 		{
 			spec:              twoInitContainer,
 			containerStatuses: nil,
-			podPhase:          v1.PodRunning,
-			expected: v1.PodCondition{
+			assemblyPhase:          v1.AssemblyRunning,
+			expected: v1.AssemblyCondition{
 				Status: v1.ConditionFalse,
 				Reason: UnknownContainerStatuses,
 			},
@@ -147,8 +147,8 @@ func TestGeneratePodInitializedCondition(t *testing.T) {
 		{
 			spec:              noInitContainer,
 			containerStatuses: []v1.ContainerStatus{},
-			podPhase:          v1.PodRunning,
-			expected: v1.PodCondition{
+			assemblyPhase:          v1.AssemblyRunning,
+			expected: v1.AssemblyCondition{
 				Status: v1.ConditionTrue,
 				Reason: "",
 			},
@@ -156,8 +156,8 @@ func TestGeneratePodInitializedCondition(t *testing.T) {
 		{
 			spec:              oneInitContainer,
 			containerStatuses: []v1.ContainerStatus{},
-			podPhase:          v1.PodRunning,
-			expected: v1.PodCondition{
+			assemblyPhase:          v1.AssemblyRunning,
+			expected: v1.AssemblyCondition{
 				Status: v1.ConditionFalse,
 				Reason: ContainersNotInitialized,
 			},
@@ -168,8 +168,8 @@ func TestGeneratePodInitializedCondition(t *testing.T) {
 				getReadyStatus("1234"),
 				getReadyStatus("5678"),
 			},
-			podPhase: v1.PodRunning,
-			expected: v1.PodCondition{
+			assemblyPhase: v1.AssemblyRunning,
+			expected: v1.AssemblyCondition{
 				Status: v1.ConditionTrue,
 				Reason: "",
 			},
@@ -179,8 +179,8 @@ func TestGeneratePodInitializedCondition(t *testing.T) {
 			containerStatuses: []v1.ContainerStatus{
 				getReadyStatus("1234"),
 			},
-			podPhase: v1.PodRunning,
-			expected: v1.PodCondition{
+			assemblyPhase: v1.AssemblyRunning,
+			expected: v1.AssemblyCondition{
 				Status: v1.ConditionFalse,
 				Reason: ContainersNotInitialized,
 			},
@@ -191,8 +191,8 @@ func TestGeneratePodInitializedCondition(t *testing.T) {
 				getReadyStatus("1234"),
 				getNotReadyStatus("5678"),
 			},
-			podPhase: v1.PodRunning,
-			expected: v1.PodCondition{
+			assemblyPhase: v1.AssemblyRunning,
+			expected: v1.AssemblyCondition{
 				Status: v1.ConditionFalse,
 				Reason: ContainersNotInitialized,
 			},
@@ -202,17 +202,17 @@ func TestGeneratePodInitializedCondition(t *testing.T) {
 			containerStatuses: []v1.ContainerStatus{
 				getReadyStatus("1234"),
 			},
-			podPhase: v1.PodSucceeded,
-			expected: v1.PodCondition{
+			assemblyPhase: v1.AssemblySucceeded,
+			expected: v1.AssemblyCondition{
 				Status: v1.ConditionTrue,
-				Reason: PodCompleted,
+				Reason: AssemblyCompleted,
 			},
 		},
 	}
 
 	for _, test := range tests {
-		test.expected.Type = v1.PodInitialized
-		condition := GeneratePodInitializedCondition(test.spec, test.containerStatuses, test.podPhase)
+		test.expected.Type = v1.AssemblyInitialized
+		condition := GenerateAssemblyInitializedCondition(test.spec, test.containerStatuses, test.assemblyPhase)
 		assert.Equal(t, test.expected.Type, condition.Type)
 		assert.Equal(t, test.expected.Status, condition.Status)
 		assert.Equal(t, test.expected.Reason, condition.Reason)
@@ -220,13 +220,13 @@ func TestGeneratePodInitializedCondition(t *testing.T) {
 	}
 }
 
-func getReadyCondition(ready bool, reason, message string) v1.PodCondition {
+func getReadyCondition(ready bool, reason, message string) v1.AssemblyCondition {
 	status := v1.ConditionFalse
 	if ready {
 		status = v1.ConditionTrue
 	}
-	return v1.PodCondition{
-		Type:    v1.PodReady,
+	return v1.AssemblyCondition{
+		Type:    v1.AssemblyReady,
 		Status:  status,
 		Reason:  reason,
 		Message: message,

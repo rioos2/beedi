@@ -1,27 +1,16 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package jobs
+package types
 
 import (
 	"fmt"
-	"reflect"
-	"sync"
-
-	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/api"
 	rioapi "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/util/config"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 const (
+	ConfigHashAnnotationKey = ""
 	CriticalJobAnnotationKey     = "scheduler.alpha.rioos.io/critical-job"
 )
 
@@ -31,10 +20,6 @@ type JobGroup int
 const (
 	// This is the current job configuration
 	SET JobGroup = iota
-	ASSEMBLY
-	SERVICE
-	VOLUME
-	SNAPSHOT
 
 	// These constants identify the sources of jobs
 	// Updates from a file
@@ -45,8 +30,6 @@ const (
 	ApiserverSource = "api"
 	// Updates from all sources
 	AllSource = "*"
-
-	NamespaceDefault = metav1.NamespaceDefault
 )
 
 // JobUpdate defines an operation sent on the channel. You can add or remove single services by
@@ -60,7 +43,7 @@ const (
 // are generated.
 type JobUpdate struct {
 	Jobs    []*v1.Job
-	Op     JobGroup
+	Op     v1.JobGroupType
 	Source string
 }
 
@@ -96,4 +79,48 @@ func IsCriticalJob(job *v1.Job) bool {
 		return true
 	}
 	return false
+}
+
+
+func IsCriticalAssembly(assembly *corev1.Assembly) bool {
+	// Critical jobs are restricted to "rioos-system" namespace as of now.
+	if assembly.Namespace != rioapi.NamespaceSystem {
+		return false
+	}
+	val, ok := assembly.Annotations[CriticalJobAnnotationKey]
+	if ok && val == "" {
+		return true
+	}
+	return false
+}
+
+
+// SyncAssemblyType classifies pod updates, eg: create, update.
+type SyncAssemblyType int
+
+const (
+	// SyncAssemblySync is when the pod is synced to ensure desired state
+	SyncAssemblySync SyncAssemblyType = iota
+	// SyncAssemblyUpdate is when the pod is updated from source
+	SyncAssemblyUpdate
+	// SyncAssemblyCreate is when the pod is created from source
+	SyncAssemblyCreate
+	// SyncAssemblyKill is when the pod is killed based on a trigger internal to the kubelet for eviction.
+	// If a SyncAssemblyKill request is made to pod workers, the request is never dropped, and will always be processed.
+	SyncAssemblyKill
+)
+
+func (sp SyncAssemblyType) String() string {
+	switch sp {
+	case SyncAssemblyCreate:
+		return "create"
+	case SyncAssemblyUpdate:
+		return "update"
+	case SyncAssemblySync:
+		return "sync"
+	case SyncAssemblyKill:
+		return "kill"
+	default:
+		return "unknown"
+	}
 }

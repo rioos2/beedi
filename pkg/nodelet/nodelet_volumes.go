@@ -47,6 +47,18 @@ func (kl *Nodelet) podVolumesExist(podUID types.UID) bool {
 	return false
 }
 
+// assemblyVolumesExist checks with the volume manager and returns true any of the
+// assemblys for the specified volume are mounted.
+func (kl *Nodelet) assemblyVolumesExist(podUID types.UID) bool {
+	// if mountedVolumes :=
+	// 	kl.volumeManager.GetMountedVolumesForPod(
+	// 		volumetypes.UniquePodName(podUID)); len(mountedVolumes) > 0 {
+	// 	return true
+	// }
+
+	return false
+}
+
 // newVolumeMounterFromPlugins attempts to find a plugin by volume spec, pod
 // and volume options and then creates a Mounter.
 // Returns a valid mounter or an error.

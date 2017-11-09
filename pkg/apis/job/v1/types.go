@@ -39,6 +39,7 @@ const (
   ServiceJob JobGroupType =  "service"
 	BackupJob JobGroupType = "backup"
 	SnapshotJob JobGroupType = "snapshot"
+	UnknownJobs JobGroupType = "unknown"
 )
 
 type ActionType string
@@ -49,7 +50,7 @@ const (
 )
 
 type Spec struct {
-		GroupType  JobGroupType `json:"group"`
+		Group  JobGroupType `json:"group"`
     Action ActionType  `json:"action"`
 	  NodeID string `json:"node_id"`
 	  TargetRef string `json:"target_ref"`
@@ -61,6 +62,7 @@ type JobPhase string
 const (
 	JobInitialized JobPhase = "initialized"
 	JobInitializing JobPhase = "initializing"
+	JobPending JobPhase = "Pending"
 	// ServiceCreate
 )
 

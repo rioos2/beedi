@@ -23,7 +23,7 @@ func defaultContainerRuntimeOptions(obj *ContainerRuntimeOptions) {
 	obj.ExperimentalDockershim = false
 }
 
-func defaultMachineRuntimeOptions(obj *ContainerRuntimeOptions) {
+func defaultMachineRuntimeOptions(obj *MachineRuntimeOptions) {
 	obj.EnableMachine = true
 	obj.MachineRuntime = "virtlet"
 	obj.MachineContextDirectory = "/var/lib/rioos/context"

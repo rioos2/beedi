@@ -20,15 +20,15 @@ import (
 type containerGC struct {
 	client    internalapi.RuntimeService
 	manager   *rioGenericRuntimeManager
-	podGetter podGetter
+	assemblyGetter assemblyGetter
 }
 
 // NewContainerGC creates a new containerGC.
-func NewContainerGC(client internalapi.RuntimeService, podGetter podGetter, manager *rioGenericRuntimeManager) *containerGC {
+func NewContainerGC(client internalapi.RuntimeService, assemblyGetter assemblyGetter, manager *rioGenericRuntimeManager) *containerGC {
 	return &containerGC{
 		client:    client,
 		manager:   manager,
-		podGetter: podGetter,
+		assemblyGetter: assemblyGetter,
 	}
 }
 
@@ -145,9 +145,9 @@ func (cgc *containerGC) removeSandbox(sandboxID string) {
 	}
 }
 
-// isPodDeleted returns true if the pod is already deleted.
-func (cgc *containerGC) isPodDeleted(podUID types.UID) bool {
-	_, found := cgc.podGetter.GetPodByUID(podUID)
+// isAssemblyDeleted returns true if the pod is already deleted.
+func (cgc *containerGC) isAssemblyDeleted(podUID types.UID) bool {
+	_, found := cgc.assemblyGetter.GetAssemblyByUID(podUID)
 	return !found
 }
 
@@ -205,7 +205,7 @@ func (cgc *containerGC) evictContainers(gcPolicy riocontainer.ContainerGCPolicy,
 	// Remove deleted pod containers if all sources are ready.
 	if allSourcesReady {
 		for key, unit := range evictUnits {
-			if cgc.isPodDeleted(key.uid) || evictNonDeletedPods {
+			if cgc.isAssemblyDeleted(key.uid) || evictNonDeletedPods {
 				cgc.removeOldestN(unit, len(unit)) // Remove all.
 				delete(evictUnits, key)
 			}
@@ -293,7 +293,7 @@ func (cgc *containerGC) evictSandboxes(evictNonDeletedPods bool) error {
 	}
 
 	for podUID, sandboxes := range sandboxesByPod {
-		if cgc.isPodDeleted(podUID) || evictNonDeletedPods {
+		if cgc.isAssemblyDeleted(podUID) || evictNonDeletedPods {
 			// Remove all evictable sandboxes if the pod has been removed.
 			// Note that the latest dead sandbox is also removed if there is
 			// already an active one.
@@ -319,7 +319,7 @@ func (cgc *containerGC) evictPodLogsDirectories(allSourcesReady bool) error {
 		for _, dir := range dirs {
 			name := dir.Name()
 			podUID := types.UID(name)
-			if !cgc.isPodDeleted(podUID) {
+			if !cgc.isAssemblyDeleted(podUID) {
 				continue
 			}
 			err := osInterface.RemoveAll(filepath.Join(podLogsRootDirectory, name))

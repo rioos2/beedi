@@ -24,13 +24,13 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/api"
+	// "gitlab.com/rioos/beedi/pkg/api"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
-	"gitlab.com/rioos/beedi/pkg/quota/evaluator/core"
+	// "gitlab.com/rioos/beedi/pkg/quota/evaluator/core"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
@@ -381,27 +381,27 @@ func memoryUsage(memStats *statsapi.MemoryStats) *resource.Quantity {
 	return resource.NewQuantity(usage, resource.BinarySI)
 }
 
-// localVolumeNames returns the set of volumes for the pod that are local
+// localVolumeNames returns the set of volumes for the assembly that are local
 // TODO: sumamry API should report what volumes consume local storage rather than hard-code here.
-func localVolumeNames(pod *v1.Pod) []string {
+func localVolumeNames(assembly *v1.Assembly) []string {
 	result := []string{}
-	for _, volume := range pod.Spec.Volumes {
-		if volume.HostPath != nil ||
-			(volume.EmptyDir != nil && volume.EmptyDir.Medium != v1.StorageMediumMemory) ||
-			volume.ConfigMap != nil ||
-			volume.GitRepo != nil {
-			result = append(result, volume.Name)
-		}
-	}
+	// for _, volume := range assembly.Spec.Volumes {
+	// 	if volume.HostPath != nil ||
+	// 		(volume.EmptyDir != nil && volume.EmptyDir.Medium != v1.StorageMediumMemory) ||
+	// 		volume.ConfigMap != nil ||
+	// 		volume.GitRepo != nil {
+	// 		result = append(result, volume.Name)
+	// 	}
+	// }
 	return result
 }
 
-// podDiskUsage aggregates pod disk usage and inode consumption for the specified stats to measure.
-func podDiskUsage(podStats statsapi.PodStats, pod *v1.Pod, statsToMeasure []fsStatsType) (v1.ResourceList, error) {
+// assemblyDiskUsage aggregates assembly disk usage and inode consumption for the specified stats to measure.
+func assemblyDiskUsage(assemblyStats statsapi.AssemblyStats, assembly *v1.Assembly, statsToMeasure []fsStatsType) (v1.ResourceList, error) {
 	disk := resource.Quantity{Format: resource.BinarySI}
 	inodes := resource.Quantity{Format: resource.BinarySI}
 	overlay := resource.Quantity{Format: resource.BinarySI}
-	for _, container := range podStats.Containers {
+	for _, container := range assemblyStats.Containers {
 		if hasFsStatsType(statsToMeasure, fsStatsRoot) {
 			disk.Add(*diskUsage(container.Rootfs))
 			inodes.Add(*inodeUsage(container.Rootfs))
@@ -413,9 +413,9 @@ func podDiskUsage(podStats statsapi.PodStats, pod *v1.Pod, statsToMeasure []fsSt
 		}
 	}
 	if hasFsStatsType(statsToMeasure, fsStatsLocalVolumeSource) {
-		volumeNames := localVolumeNames(pod)
+		volumeNames := localVolumeNames(assembly)
 		for _, volumeName := range volumeNames {
-			for _, volumeStats := range podStats.VolumeStats {
+			for _, volumeStats := range assemblyStats.VolumeStats {
 				if volumeStats.Name == volumeName {
 					disk.Add(*diskUsage(&volumeStats.FsStats))
 					inodes.Add(*inodeUsage(&volumeStats.FsStats))
@@ -431,11 +431,11 @@ func podDiskUsage(podStats statsapi.PodStats, pod *v1.Pod, statsToMeasure []fsSt
 	}, nil
 }
 
-// podMemoryUsage aggregates pod memory usage.
-func podMemoryUsage(podStats statsapi.PodStats) (v1.ResourceList, error) {
+// assemblyMemoryUsage aggregates assembly memory usage.
+func assemblyMemoryUsage(assemblyStats statsapi.AssemblyStats) (v1.ResourceList, error) {
 	disk := resource.Quantity{Format: resource.BinarySI}
 	memory := resource.Quantity{Format: resource.BinarySI}
-	for _, container := range podStats.Containers {
+	for _, container := range assemblyStats.Containers {
 		// disk usage (if known)
 		for _, fsStats := range []*statsapi.FsStats{container.Rootfs, container.Logs} {
 			disk.Add(*diskUsage(fsStats))
@@ -462,14 +462,14 @@ func formatThresholdValue(value evictionapi.ThresholdValue) string {
 	return fmt.Sprintf("%f%%", value.Percentage*float32(100))
 }
 
-// cachedStatsFunc returns a statsFunc based on the provided pod stats.
-func cachedStatsFunc(podStats []statsapi.PodStats) statsFunc {
-	uid2PodStats := map[string]statsapi.PodStats{}
-	for i := range podStats {
-		uid2PodStats[podStats[i].PodRef.UID] = podStats[i]
+// cachedStatsFunc returns a statsFunc based on the provided assembly stats.
+func cachedStatsFunc(assemblyStats []statsapi.AssemblyStats) statsFunc {
+	uid2AssemblyStats := map[string]statsapi.AssemblyStats{}
+	for i := range assemblyStats {
+		uid2AssemblyStats[assemblyStats[i].AssemblyRef.UID] = assemblyStats[i]
 	}
-	return func(pod *v1.Pod) (statsapi.PodStats, bool) {
-		stats, found := uid2PodStats[string(pod.UID)]
+	return func(assembly *v1.Assembly) (statsapi.AssemblyStats, bool) {
+		stats, found := uid2AssemblyStats[string(assembly.UID)]
 		return stats, found
 	}
 }
@@ -480,17 +480,17 @@ func cachedStatsFunc(podStats []statsapi.PodStats) statsFunc {
 //    0 if p1 == p2
 //   +1 if p1 >  p2
 //
-type cmpFunc func(p1, p2 *v1.Pod) int
+type cmpFunc func(p1, p2 *v1.Assembly) int
 
 // multiSorter implements the Sort interface, sorting changes within.
 type multiSorter struct {
-	pods []*v1.Pod
+	assemblys []*v1.Assembly
 	cmp  []cmpFunc
 }
 
 // Sort sorts the argument slice according to the less functions passed to OrderedBy.
-func (ms *multiSorter) Sort(pods []*v1.Pod) {
-	ms.pods = pods
+func (ms *multiSorter) Sort(assemblys []*v1.Assembly) {
+	ms.assemblys = assemblys
 	sort.Sort(ms)
 }
 
@@ -504,17 +504,17 @@ func orderedBy(cmp ...cmpFunc) *multiSorter {
 
 // Len is part of sort.Interface.
 func (ms *multiSorter) Len() int {
-	return len(ms.pods)
+	return len(ms.assemblys)
 }
 
 // Swap is part of sort.Interface.
 func (ms *multiSorter) Swap(i, j int) {
-	ms.pods[i], ms.pods[j] = ms.pods[j], ms.pods[i]
+	ms.assemblys[i], ms.assemblys[j] = ms.assemblys[j], ms.assemblys[i]
 }
 
 // Less is part of sort.Interface.
 func (ms *multiSorter) Less(i, j int) bool {
-	p1, p2 := ms.pods[i], ms.pods[j]
+	p1, p2 := ms.assemblys[i], ms.assemblys[j]
 	var k int
 	for k = 0; k < len(ms.cmp)-1; k++ {
 		cmpResult := ms.cmp[k](p1, p2)
@@ -532,21 +532,21 @@ func (ms *multiSorter) Less(i, j int) bool {
 	return ms.cmp[k](p1, p2) < 0
 }
 
-// qosComparator compares pods by QoS (BestEffort < Burstable < Guaranteed)
-func qosComparator(p1, p2 *v1.Pod) int {
-	qosP1 := v1qos.GetPodQOS(p1)
-	qosP2 := v1qos.GetPodQOS(p2)
+// qosComparator compares assemblys by QoS (BestEffort < Burstable < Guaranteed)
+func qosComparator(p1, p2 *v1.Assembly) int {
+	qosP1 := v1qos.GetAssemblyQOS(p1)
+	qosP2 := v1qos.GetAssemblyQOS(p2)
 	// its a tie
 	if qosP1 == qosP2 {
 		return 0
 	}
 	// if p1 is best effort, we know p2 is burstable or guaranteed
-	if qosP1 == v1.PodQOSBestEffort {
+	if qosP1 == v1.AssemblyQOSBestEffort {
 		return -1
 	}
 	// we know p1 and p2 are not besteffort, so if p1 is burstable, p2 must be guaranteed
-	if qosP1 == v1.PodQOSBurstable {
-		if qosP2 == v1.PodQOSGuaranteed {
+	if qosP1 == v1.AssemblyQOSBurstable {
+		if qosP2 == v1.AssemblyQOSGuaranteed {
 			return -1
 		}
 		return 1
@@ -555,9 +555,9 @@ func qosComparator(p1, p2 *v1.Pod) int {
 	return 1
 }
 
-// memory compares pods by largest consumer of memory relative to request.
+// memory compares assemblys by largest consumer of memory relative to request.
 func memory(stats statsFunc) cmpFunc {
-	return func(p1, p2 *v1.Pod) int {
+	return func(p1, p2 *v1.Assembly) int {
 		p1Stats, found := stats(p1)
 		// if we have no usage stats for p1, we want p2 first
 		if !found {
@@ -569,41 +569,41 @@ func memory(stats statsFunc) cmpFunc {
 			return 1
 		}
 		// if we cant get usage for p1 measured, we want p2 first
-		p1Usage, err := podMemoryUsage(p1Stats)
+		p1Usage, err := assemblyMemoryUsage(p1Stats)
 		if err != nil {
 			return -1
 		}
 		// if we cant get usage for p2 measured, we want p1 first
-		p2Usage, err := podMemoryUsage(p2Stats)
+		p2Usage, err := assemblyMemoryUsage(p2Stats)
 		if err != nil {
 			return 1
 		}
 
 		// adjust p1, p2 usage relative to the request (if any)
 		p1Memory := p1Usage[v1.ResourceMemory]
-		p1Spec, err := core.PodUsageFunc(p1)
-		if err != nil {
-			return -1
-		}
-		p1Request := p1Spec[api.ResourceRequestsMemory]
-		p1Memory.Sub(p1Request)
-
+		// p1Spec, err := core.AssemblyUsageFunc(p1)
+		// if err != nil {
+		// 	return -1
+		// }
+		// p1Request := p1Spec[api.ResourceRequestsMemory]
+		// p1Memory.Sub(p1Request)
+		//
 		p2Memory := p2Usage[v1.ResourceMemory]
-		p2Spec, err := core.PodUsageFunc(p2)
-		if err != nil {
-			return 1
-		}
-		p2Request := p2Spec[api.ResourceRequestsMemory]
-		p2Memory.Sub(p2Request)
+		// p2Spec, err := core.AssemblyUsageFunc(p2)
+		// if err != nil {
+		// 	return 1
+		// }
+		// p2Request := p2Spec[api.ResourceRequestsMemory]
+		// p2Memory.Sub(p2Request)
 
 		// if p2 is using more than p1, we want p2 first
 		return p2Memory.Cmp(p1Memory)
 	}
 }
 
-// disk compares pods by largest consumer of disk relative to request for the specified disk resource.
+// disk compares assemblys by largest consumer of disk relative to request for the specified disk resource.
 func disk(stats statsFunc, fsStatsToMeasure []fsStatsType, diskResource v1.ResourceName) cmpFunc {
-	return func(p1, p2 *v1.Pod) int {
+	return func(p1, p2 *v1.Assembly) int {
 		p1Stats, found := stats(p1)
 		// if we have no usage stats for p1, we want p2 first
 		if !found {
@@ -615,12 +615,12 @@ func disk(stats statsFunc, fsStatsToMeasure []fsStatsType, diskResource v1.Resou
 			return 1
 		}
 		// if we cant get usage for p1 measured, we want p2 first
-		p1Usage, err := podDiskUsage(p1Stats, p1, fsStatsToMeasure)
+		p1Usage, err := assemblyDiskUsage(p1Stats, p1, fsStatsToMeasure)
 		if err != nil {
 			return -1
 		}
 		// if we cant get usage for p2 measured, we want p1 first
-		p2Usage, err := podDiskUsage(p2Stats, p2, fsStatsToMeasure)
+		p2Usage, err := assemblyDiskUsage(p2Stats, p2, fsStatsToMeasure)
 		if err != nil {
 			return 1
 		}
@@ -634,15 +634,15 @@ func disk(stats statsFunc, fsStatsToMeasure []fsStatsType, diskResource v1.Resou
 	}
 }
 
-// rankMemoryPressure orders the input pods for eviction in response to memory pressure.
-func rankMemoryPressure(pods []*v1.Pod, stats statsFunc) {
-	orderedBy(qosComparator, memory(stats)).Sort(pods)
+// rankMemoryPressure orders the input assemblys for eviction in response to memory pressure.
+func rankMemoryPressure(assemblys []*v1.Assembly, stats statsFunc) {
+	orderedBy(qosComparator, memory(stats)).Sort(assemblys)
 }
 
 // rankDiskPressureFunc returns a rankFunc that measures the specified fs stats.
 func rankDiskPressureFunc(fsStatsToMeasure []fsStatsType, diskResource v1.ResourceName) rankFunc {
-	return func(pods []*v1.Pod, stats statsFunc) {
-		orderedBy(qosComparator, disk(stats, fsStatsToMeasure, diskResource)).Sort(pods)
+	return func(assemblys []*v1.Assembly, stats statsFunc) {
+		orderedBy(qosComparator, disk(stats, fsStatsToMeasure, diskResource)).Sort(assemblys)
 	}
 }
 
@@ -658,7 +658,7 @@ func (a byEvictionPriority) Less(i, j int) bool {
 }
 
 // makeSignalObservations derives observations using the specified summary provider.
-func makeSignalObservations(summaryProvider stats.SummaryProvider, nodeProvider NodeProvider, pods []*v1.Pod, withImageFs bool) (signalObservations, statsFunc, error) {
+func makeSignalObservations(summaryProvider stats.SummaryProvider, nodeProvider NodeProvider, assemblys []*v1.Assembly, withImageFs bool) (signalObservations, statsFunc, error) {
 	summary, err := summaryProvider.Get()
 	if err != nil {
 		return nil, nil, err
@@ -667,9 +667,9 @@ func makeSignalObservations(summaryProvider stats.SummaryProvider, nodeProvider 
 	if err != nil {
 		return nil, nil, err
 	}
-
-	// build the function to work against for pod stats
-	statsFunc := cachedStatsFunc(summary.Pods)
+  
+	// build the function to work against for assembly stats
+	statsFunc := cachedStatsFunc([]statsapi.AssemblyStats{})
 	// build an evaluation context for current eviction signals
 	result := signalObservations{}
 
@@ -716,8 +716,9 @@ func makeSignalObservations(summaryProvider stats.SummaryProvider, nodeProvider 
 	}
 	if memoryAllocatableCapacity, ok := node.Status.Allocatable[v1.ResourceMemory]; ok {
 		memoryAllocatableAvailable := memoryAllocatableCapacity.Copy()
-		for _, pod := range summary.Pods {
-			mu, err := podMemoryUsage(pod)
+		sumAssembly := []statsapi.AssemblyStats{}
+		for _, assembly := range sumAssembly {
+			mu, err := assemblyMemoryUsage(assembly)
 			if err == nil {
 				memoryAllocatableAvailable.Sub(mu[v1.ResourceMemory])
 			}
@@ -730,15 +731,15 @@ func makeSignalObservations(summaryProvider stats.SummaryProvider, nodeProvider 
 
 	if storageScratchAllocatableCapacity, ok := node.Status.Allocatable[v1.ResourceStorage]; ok {
 		storageScratchAllocatable := storageScratchAllocatableCapacity.Copy()
-		for _, pod := range pods {
-			podStat, ok := statsFunc(pod)
+		for _, assembly := range assemblys {
+			assemblyStat, ok := statsFunc(assembly)
 			if !ok {
 				continue
 			}
 
-			usage, err := podDiskUsage(podStat, pod, []fsStatsType{fsStatsLogs, fsStatsLocalVolumeSource, fsStatsRoot})
+			usage, err := assemblyDiskUsage(assemblyStat, assembly, []fsStatsType{fsStatsLogs, fsStatsLocalVolumeSource, fsStatsRoot})
 			if err != nil {
-				glog.Warningf("eviction manager: error getting pod disk usage %v", err)
+				glog.Warningf("eviction manager: error getting assembly disk usage %v", err)
 				continue
 			}
 			// If there is a seperate imagefs set up for container runtimes, the scratch disk usage from nodefs should exclude the overlay usage
@@ -996,14 +997,14 @@ func buildResourceToRankFunc(withImageFs bool) map[v1.ResourceName]rankFunc {
 	}
 	// usage of an imagefs is optional
 	if withImageFs {
-		// with an imagefs, nodefs pod rank func for eviction only includes logs and local volumes
+		// with an imagefs, nodefs assembly rank func for eviction only includes logs and local volumes
 		resourceToRankFunc[resourceNodeFs] = rankDiskPressureFunc([]fsStatsType{fsStatsLogs, fsStatsLocalVolumeSource}, resourceDisk)
 		resourceToRankFunc[resourceNodeFsInodes] = rankDiskPressureFunc([]fsStatsType{fsStatsLogs, fsStatsLocalVolumeSource}, resourceInodes)
-		// with an imagefs, imagefs pod rank func for eviction only includes rootfs
+		// with an imagefs, imagefs assembly rank func for eviction only includes rootfs
 		resourceToRankFunc[resourceImageFs] = rankDiskPressureFunc([]fsStatsType{fsStatsRoot}, resourceDisk)
 		resourceToRankFunc[resourceImageFsInodes] = rankDiskPressureFunc([]fsStatsType{fsStatsRoot}, resourceInodes)
 	} else {
-		// without an imagefs, nodefs pod rank func for eviction looks at all fs stats.
+		// without an imagefs, nodefs assembly rank func for eviction looks at all fs stats.
 		// since imagefs and nodefs share a common device, they share common ranking functions.
 		resourceToRankFunc[resourceNodeFs] = rankDiskPressureFunc([]fsStatsType{fsStatsRoot, fsStatsLogs, fsStatsLocalVolumeSource}, resourceDisk)
 		resourceToRankFunc[resourceNodeFsInodes] = rankDiskPressureFunc([]fsStatsType{fsStatsRoot, fsStatsLogs, fsStatsLocalVolumeSource}, resourceInodes)
@@ -1013,9 +1014,9 @@ func buildResourceToRankFunc(withImageFs bool) map[v1.ResourceName]rankFunc {
 	return resourceToRankFunc
 }
 
-// PodIsEvicted returns true if the reported pod status is due to an eviction.
-func PodIsEvicted(podStatus v1.PodStatus) bool {
-	return podStatus.Phase == v1.PodFailed && podStatus.Reason == reason
+// AssemblyIsEvicted returns true if the reported assembly status is due to an eviction.
+func AssemblyIsEvicted(assemblyStatus v1.AssemblyStatus) bool {
+	return assemblyStatus.Phase == v1.AssemblyFailed && assemblyStatus.Reason == reason
 }
 
 // buildResourceToNodeReclaimFuncs returns reclaim functions associated with resources.

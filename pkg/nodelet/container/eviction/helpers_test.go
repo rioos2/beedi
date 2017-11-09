@@ -438,257 +438,257 @@ func thresholdEqual(a evictionapi.Threshold, b evictionapi.Threshold) bool {
 
 // TestOrderedByQoS ensures we order BestEffort < Burstable < Guaranteed
 func TestOrderedByQoS(t *testing.T) {
-	bestEffort := newPod("best-effort", []v1.Container{
+	bestEffort := newAssembly("best-effort", []v1.Container{
 		newContainer("best-effort", newResourceList("", ""), newResourceList("", "")),
 	}, nil)
-	burstable := newPod("burstable", []v1.Container{
+	burstable := newAssembly("burstable", []v1.Container{
 		newContainer("burstable", newResourceList("100m", "100Mi"), newResourceList("200m", "200Mi")),
 	}, nil)
-	guaranteed := newPod("guaranteed", []v1.Container{
+	guaranteed := newAssembly("guaranteed", []v1.Container{
 		newContainer("guaranteed", newResourceList("200m", "200Mi"), newResourceList("200m", "200Mi")),
 	}, nil)
 
-	pods := []*v1.Pod{guaranteed, burstable, bestEffort}
-	orderedBy(qosComparator).Sort(pods)
+	assemblys := []*v1.Assembly{guaranteed, burstable, bestEffort}
+	orderedBy(qosComparator).Sort(assemblys)
 
-	expected := []*v1.Pod{bestEffort, burstable, guaranteed}
+	expected := []*v1.Assembly{bestEffort, burstable, guaranteed}
 	for i := range expected {
-		if pods[i] != expected[i] {
-			t.Errorf("Expected pod: %s, but got: %s", expected[i].Name, pods[i].Name)
+		if assemblys[i] != expected[i] {
+			t.Errorf("Expected assembly: %s, but got: %s", expected[i].Name, assemblys[i].Name)
 		}
 	}
 }
 
 func TestOrderedbyDisk(t *testing.T) {
-	testOrderedByResource(t, resourceDisk, newPodDiskStats)
+	testOrderedByResource(t, resourceDisk, newAssemblyDiskStats)
 }
 
 func TestOrderedbyInodes(t *testing.T) {
-	testOrderedByResource(t, resourceInodes, newPodInodeStats)
+	testOrderedByResource(t, resourceInodes, newAssemblyInodeStats)
 }
 
-// testOrderedByDisk ensures we order pods by greediest resource consumer
+// testOrderedByDisk ensures we order assemblys by greediest resource consumer
 func testOrderedByResource(t *testing.T, orderedByResource v1.ResourceName,
-	newPodStatsFunc func(pod *v1.Pod, rootFsUsed, logsUsed, perLocalVolumeUsed resource.Quantity) statsapi.PodStats) {
-	pod1 := newPod("best-effort-high", []v1.Container{
+	newAssemblyStatsFunc func(assembly *v1.Assembly, rootFsUsed, logsUsed, perLocalVolumeUsed resource.Quantity) statsapi.AssemblyStats) {
+	assembly1 := newAssembly("best-effort-high", []v1.Container{
 		newContainer("best-effort-high", newResourceList("", ""), newResourceList("", "")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod2 := newPod("best-effort-low", []v1.Container{
+	assembly2 := newAssembly("best-effort-low", []v1.Container{
 		newContainer("best-effort-low", newResourceList("", ""), newResourceList("", "")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod3 := newPod("burstable-high", []v1.Container{
+	assembly3 := newAssembly("burstable-high", []v1.Container{
 		newContainer("burstable-high", newResourceList("100m", "100Mi"), newResourceList("200m", "1Gi")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod4 := newPod("burstable-low", []v1.Container{
+	assembly4 := newAssembly("burstable-low", []v1.Container{
 		newContainer("burstable-low", newResourceList("100m", "100Mi"), newResourceList("200m", "1Gi")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod5 := newPod("guaranteed-high", []v1.Container{
+	assembly5 := newAssembly("guaranteed-high", []v1.Container{
 		newContainer("guaranteed-high", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod6 := newPod("guaranteed-low", []v1.Container{
+	assembly6 := newAssembly("guaranteed-low", []v1.Container{
 		newContainer("guaranteed-low", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	stats := map[*v1.Pod]statsapi.PodStats{
-		pod1: newPodStatsFunc(pod1, resource.MustParse("50Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")),  // 200Mi
-		pod2: newPodStatsFunc(pod2, resource.MustParse("100Mi"), resource.MustParse("150Mi"), resource.MustParse("50Mi")), // 300Mi
-		pod3: newPodStatsFunc(pod3, resource.MustParse("200Mi"), resource.MustParse("150Mi"), resource.MustParse("50Mi")), // 400Mi
-		pod4: newPodStatsFunc(pod4, resource.MustParse("300Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 450Mi
-		pod5: newPodStatsFunc(pod5, resource.MustParse("400Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 550Mi
-		pod6: newPodStatsFunc(pod6, resource.MustParse("500Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 650Mi
+	stats := map[*v1.Assembly]statsapi.AssemblyStats{
+		assembly1: newAssemblyStatsFunc(assembly1, resource.MustParse("50Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")),  // 200Mi
+		assembly2: newAssemblyStatsFunc(assembly2, resource.MustParse("100Mi"), resource.MustParse("150Mi"), resource.MustParse("50Mi")), // 300Mi
+		assembly3: newAssemblyStatsFunc(assembly3, resource.MustParse("200Mi"), resource.MustParse("150Mi"), resource.MustParse("50Mi")), // 400Mi
+		assembly4: newAssemblyStatsFunc(assembly4, resource.MustParse("300Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 450Mi
+		assembly5: newAssemblyStatsFunc(assembly5, resource.MustParse("400Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 550Mi
+		assembly6: newAssemblyStatsFunc(assembly6, resource.MustParse("500Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 650Mi
 	}
-	statsFn := func(pod *v1.Pod) (statsapi.PodStats, bool) {
-		result, found := stats[pod]
+	statsFn := func(assembly *v1.Assembly) (statsapi.AssemblyStats, bool) {
+		result, found := stats[assembly]
 		return result, found
 	}
-	pods := []*v1.Pod{pod1, pod2, pod3, pod4, pod5, pod6}
-	orderedBy(disk(statsFn, []fsStatsType{fsStatsRoot, fsStatsLogs, fsStatsLocalVolumeSource}, orderedByResource)).Sort(pods)
-	expected := []*v1.Pod{pod6, pod5, pod4, pod3, pod2, pod1}
+	assemblys := []*v1.Assembly{assembly1, assembly2, assembly3, assembly4, assembly5, assembly6}
+	orderedBy(disk(statsFn, []fsStatsType{fsStatsRoot, fsStatsLogs, fsStatsLocalVolumeSource}, orderedByResource)).Sort(assemblys)
+	expected := []*v1.Assembly{assembly6, assembly5, assembly4, assembly3, assembly2, assembly1}
 	for i := range expected {
-		if pods[i] != expected[i] {
-			t.Errorf("Expected pod[%d]: %s, but got: %s", i, expected[i].Name, pods[i].Name)
+		if assemblys[i] != expected[i] {
+			t.Errorf("Expected assembly[%d]: %s, but got: %s", i, expected[i].Name, assemblys[i].Name)
 		}
 	}
 }
 
 func TestOrderedbyQoSDisk(t *testing.T) {
-	testOrderedByQoSResource(t, resourceDisk, newPodDiskStats)
+	testOrderedByQoSResource(t, resourceDisk, newAssemblyDiskStats)
 }
 
 func TestOrderedbyQoSInodes(t *testing.T) {
-	testOrderedByQoSResource(t, resourceInodes, newPodInodeStats)
+	testOrderedByQoSResource(t, resourceInodes, newAssemblyInodeStats)
 }
 
-// testOrderedByQoSDisk ensures we order pods by qos and then greediest resource consumer
+// testOrderedByQoSDisk ensures we order assemblys by qos and then greediest resource consumer
 func testOrderedByQoSResource(t *testing.T, orderedByResource v1.ResourceName,
-	newPodStatsFunc func(pod *v1.Pod, rootFsUsed, logsUsed, perLocalVolumeUsed resource.Quantity) statsapi.PodStats) {
-	pod1 := newPod("best-effort-high", []v1.Container{
+	newAssemblyStatsFunc func(assembly *v1.Assembly, rootFsUsed, logsUsed, perLocalVolumeUsed resource.Quantity) statsapi.AssemblyStats) {
+	assembly1 := newAssembly("best-effort-high", []v1.Container{
 		newContainer("best-effort-high", newResourceList("", ""), newResourceList("", "")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod2 := newPod("best-effort-low", []v1.Container{
+	assembly2 := newAssembly("best-effort-low", []v1.Container{
 		newContainer("best-effort-low", newResourceList("", ""), newResourceList("", "")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod3 := newPod("burstable-high", []v1.Container{
+	assembly3 := newAssembly("burstable-high", []v1.Container{
 		newContainer("burstable-high", newResourceList("100m", "100Mi"), newResourceList("200m", "1Gi")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod4 := newPod("burstable-low", []v1.Container{
+	assembly4 := newAssembly("burstable-low", []v1.Container{
 		newContainer("burstable-low", newResourceList("100m", "100Mi"), newResourceList("200m", "1Gi")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod5 := newPod("guaranteed-high", []v1.Container{
+	assembly5 := newAssembly("guaranteed-high", []v1.Container{
 		newContainer("guaranteed-high", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	pod6 := newPod("guaranteed-low", []v1.Container{
+	assembly6 := newAssembly("guaranteed-low", []v1.Container{
 		newContainer("guaranteed-low", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi")),
 	}, []v1.Volume{
 		newVolume("local-volume", v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}),
 	})
-	stats := map[*v1.Pod]statsapi.PodStats{
-		pod1: newPodStatsFunc(pod1, resource.MustParse("50Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")),  // 200Mi
-		pod2: newPodStatsFunc(pod2, resource.MustParse("100Mi"), resource.MustParse("150Mi"), resource.MustParse("50Mi")), // 300Mi
-		pod3: newPodStatsFunc(pod3, resource.MustParse("200Mi"), resource.MustParse("150Mi"), resource.MustParse("50Mi")), // 400Mi
-		pod4: newPodStatsFunc(pod4, resource.MustParse("300Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 450Mi
-		pod5: newPodStatsFunc(pod5, resource.MustParse("400Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 550Mi
-		pod6: newPodStatsFunc(pod6, resource.MustParse("500Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 650Mi
+	stats := map[*v1.Assembly]statsapi.AssemblyStats{
+		assembly1: newAssemblyStatsFunc(assembly1, resource.MustParse("50Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")),  // 200Mi
+		assembly2: newAssemblyStatsFunc(assembly2, resource.MustParse("100Mi"), resource.MustParse("150Mi"), resource.MustParse("50Mi")), // 300Mi
+		assembly3: newAssemblyStatsFunc(assembly3, resource.MustParse("200Mi"), resource.MustParse("150Mi"), resource.MustParse("50Mi")), // 400Mi
+		assembly4: newAssemblyStatsFunc(assembly4, resource.MustParse("300Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 450Mi
+		assembly5: newAssemblyStatsFunc(assembly5, resource.MustParse("400Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 550Mi
+		assembly6: newAssemblyStatsFunc(assembly6, resource.MustParse("500Mi"), resource.MustParse("100Mi"), resource.MustParse("50Mi")), // 650Mi
 	}
-	statsFn := func(pod *v1.Pod) (statsapi.PodStats, bool) {
-		result, found := stats[pod]
+	statsFn := func(assembly *v1.Assembly) (statsapi.AssemblyStats, bool) {
+		result, found := stats[assembly]
 		return result, found
 	}
-	pods := []*v1.Pod{pod1, pod2, pod3, pod4, pod5, pod6}
-	orderedBy(qosComparator, disk(statsFn, []fsStatsType{fsStatsRoot, fsStatsLogs, fsStatsLocalVolumeSource}, orderedByResource)).Sort(pods)
-	expected := []*v1.Pod{pod2, pod1, pod4, pod3, pod6, pod5}
+	assemblys := []*v1.Assembly{assembly1, assembly2, assembly3, assembly4, assembly5, assembly6}
+	orderedBy(qosComparator, disk(statsFn, []fsStatsType{fsStatsRoot, fsStatsLogs, fsStatsLocalVolumeSource}, orderedByResource)).Sort(assemblys)
+	expected := []*v1.Assembly{assembly2, assembly1, assembly4, assembly3, assembly6, assembly5}
 	for i := range expected {
-		if pods[i] != expected[i] {
-			t.Errorf("Expected pod[%d]: %s, but got: %s", i, expected[i].Name, pods[i].Name)
+		if assemblys[i] != expected[i] {
+			t.Errorf("Expected assembly[%d]: %s, but got: %s", i, expected[i].Name, assemblys[i].Name)
 		}
 	}
 }
 
-// TestOrderedByMemory ensures we order pods by greediest memory consumer relative to request.
+// TestOrderedByMemory ensures we order assemblys by greediest memory consumer relative to request.
 func TestOrderedByMemory(t *testing.T) {
-	pod1 := newPod("best-effort-high", []v1.Container{
+	assembly1 := newAssembly("best-effort-high", []v1.Container{
 		newContainer("best-effort-high", newResourceList("", ""), newResourceList("", "")),
 	}, nil)
-	pod2 := newPod("best-effort-low", []v1.Container{
+	assembly2 := newAssembly("best-effort-low", []v1.Container{
 		newContainer("best-effort-low", newResourceList("", ""), newResourceList("", "")),
 	}, nil)
-	pod3 := newPod("burstable-high", []v1.Container{
+	assembly3 := newAssembly("burstable-high", []v1.Container{
 		newContainer("burstable-high", newResourceList("100m", "100Mi"), newResourceList("200m", "1Gi")),
 	}, nil)
-	pod4 := newPod("burstable-low", []v1.Container{
+	assembly4 := newAssembly("burstable-low", []v1.Container{
 		newContainer("burstable-low", newResourceList("100m", "100Mi"), newResourceList("200m", "1Gi")),
 	}, nil)
-	pod5 := newPod("guaranteed-high", []v1.Container{
+	assembly5 := newAssembly("guaranteed-high", []v1.Container{
 		newContainer("guaranteed-high", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi")),
 	}, nil)
-	pod6 := newPod("guaranteed-low", []v1.Container{
+	assembly6 := newAssembly("guaranteed-low", []v1.Container{
 		newContainer("guaranteed-low", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi")),
 	}, nil)
-	stats := map[*v1.Pod]statsapi.PodStats{
-		pod1: newPodMemoryStats(pod1, resource.MustParse("500Mi")), // 500 relative to request
-		pod2: newPodMemoryStats(pod2, resource.MustParse("300Mi")), // 300 relative to request
-		pod3: newPodMemoryStats(pod3, resource.MustParse("800Mi")), // 700 relative to request
-		pod4: newPodMemoryStats(pod4, resource.MustParse("300Mi")), // 200 relative to request
-		pod5: newPodMemoryStats(pod5, resource.MustParse("800Mi")), // -200 relative to request
-		pod6: newPodMemoryStats(pod6, resource.MustParse("200Mi")), // -800 relative to request
+	stats := map[*v1.Assembly]statsapi.AssemblyStats{
+		assembly1: newAssemblyMemoryStats(assembly1, resource.MustParse("500Mi")), // 500 relative to request
+		assembly2: newAssemblyMemoryStats(assembly2, resource.MustParse("300Mi")), // 300 relative to request
+		assembly3: newAssemblyMemoryStats(assembly3, resource.MustParse("800Mi")), // 700 relative to request
+		assembly4: newAssemblyMemoryStats(assembly4, resource.MustParse("300Mi")), // 200 relative to request
+		assembly5: newAssemblyMemoryStats(assembly5, resource.MustParse("800Mi")), // -200 relative to request
+		assembly6: newAssemblyMemoryStats(assembly6, resource.MustParse("200Mi")), // -800 relative to request
 	}
-	statsFn := func(pod *v1.Pod) (statsapi.PodStats, bool) {
-		result, found := stats[pod]
+	statsFn := func(assembly *v1.Assembly) (statsapi.AssemblyStats, bool) {
+		result, found := stats[assembly]
 		return result, found
 	}
-	pods := []*v1.Pod{pod1, pod2, pod3, pod4, pod5, pod6}
-	orderedBy(memory(statsFn)).Sort(pods)
-	expected := []*v1.Pod{pod3, pod1, pod2, pod4, pod5, pod6}
+	assemblys := []*v1.Assembly{assembly1, assembly2, assembly3, assembly4, assembly5, assembly6}
+	orderedBy(memory(statsFn)).Sort(assemblys)
+	expected := []*v1.Assembly{assembly3, assembly1, assembly2, assembly4, assembly5, assembly6}
 	for i := range expected {
-		if pods[i] != expected[i] {
-			t.Errorf("Expected pod[%d]: %s, but got: %s", i, expected[i].Name, pods[i].Name)
+		if assemblys[i] != expected[i] {
+			t.Errorf("Expected assembly[%d]: %s, but got: %s", i, expected[i].Name, assemblys[i].Name)
 		}
 	}
 }
 
 // TestOrderedByQoSMemory ensures we order by qosComparator and then memory consumption relative to request.
 func TestOrderedByQoSMemory(t *testing.T) {
-	pod1 := newPod("best-effort-high", []v1.Container{
+	assembly1 := newAssembly("best-effort-high", []v1.Container{
 		newContainer("best-effort-high", newResourceList("", ""), newResourceList("", "")),
 	}, nil)
-	pod2 := newPod("best-effort-low", []v1.Container{
+	assembly2 := newAssembly("best-effort-low", []v1.Container{
 		newContainer("best-effort-low", newResourceList("", ""), newResourceList("", "")),
 	}, nil)
-	pod3 := newPod("burstable-high", []v1.Container{
+	assembly3 := newAssembly("burstable-high", []v1.Container{
 		newContainer("burstable-high", newResourceList("100m", "100Mi"), newResourceList("200m", "1Gi")),
 	}, nil)
-	pod4 := newPod("burstable-low", []v1.Container{
+	assembly4 := newAssembly("burstable-low", []v1.Container{
 		newContainer("burstable-low", newResourceList("100m", "100Mi"), newResourceList("200m", "1Gi")),
 	}, nil)
-	pod5 := newPod("guaranteed-high", []v1.Container{
+	assembly5 := newAssembly("guaranteed-high", []v1.Container{
 		newContainer("guaranteed-high", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi")),
 	}, nil)
-	pod6 := newPod("guaranteed-low", []v1.Container{
+	assembly6 := newAssembly("guaranteed-low", []v1.Container{
 		newContainer("guaranteed-low", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi")),
 	}, nil)
-	stats := map[*v1.Pod]statsapi.PodStats{
-		pod1: newPodMemoryStats(pod1, resource.MustParse("500Mi")), // 500 relative to request
-		pod2: newPodMemoryStats(pod2, resource.MustParse("50Mi")),  // 50 relative to request
-		pod3: newPodMemoryStats(pod3, resource.MustParse("50Mi")),  // -50 relative to request
-		pod4: newPodMemoryStats(pod4, resource.MustParse("300Mi")), // 200 relative to request
-		pod5: newPodMemoryStats(pod5, resource.MustParse("800Mi")), // -200 relative to request
-		pod6: newPodMemoryStats(pod6, resource.MustParse("200Mi")), // -800 relative to request
+	stats := map[*v1.Assembly]statsapi.AssemblyStats{
+		assembly1: newAssemblyMemoryStats(assembly1, resource.MustParse("500Mi")), // 500 relative to request
+		assembly2: newAssemblyMemoryStats(assembly2, resource.MustParse("50Mi")),  // 50 relative to request
+		assembly3: newAssemblyMemoryStats(assembly3, resource.MustParse("50Mi")),  // -50 relative to request
+		assembly4: newAssemblyMemoryStats(assembly4, resource.MustParse("300Mi")), // 200 relative to request
+		assembly5: newAssemblyMemoryStats(assembly5, resource.MustParse("800Mi")), // -200 relative to request
+		assembly6: newAssemblyMemoryStats(assembly6, resource.MustParse("200Mi")), // -800 relative to request
 	}
-	statsFn := func(pod *v1.Pod) (statsapi.PodStats, bool) {
-		result, found := stats[pod]
+	statsFn := func(assembly *v1.Assembly) (statsapi.AssemblyStats, bool) {
+		result, found := stats[assembly]
 		return result, found
 	}
-	pods := []*v1.Pod{pod1, pod2, pod3, pod4, pod5, pod6}
-	expected := []*v1.Pod{pod1, pod2, pod4, pod3, pod5, pod6}
-	orderedBy(qosComparator, memory(statsFn)).Sort(pods)
+	assemblys := []*v1.Assembly{assembly1, assembly2, assembly3, assembly4, assembly5, assembly6}
+	expected := []*v1.Assembly{assembly1, assembly2, assembly4, assembly3, assembly5, assembly6}
+	orderedBy(qosComparator, memory(statsFn)).Sort(assemblys)
 	for i := range expected {
-		if pods[i] != expected[i] {
-			t.Errorf("Expected pod[%d]: %s, but got: %s", i, expected[i].Name, pods[i].Name)
+		if assemblys[i] != expected[i] {
+			t.Errorf("Expected assembly[%d]: %s, but got: %s", i, expected[i].Name, assemblys[i].Name)
 		}
 	}
 }
@@ -701,18 +701,18 @@ func (f *fakeSummaryProvider) Get() (*statsapi.Summary, error) {
 	return f.result, nil
 }
 
-// newPodStats returns a pod stat where each container is using the specified working set
-// each pod must have a Name, UID, Namespace
-func newPodStats(pod *v1.Pod, containerWorkingSetBytes int64) statsapi.PodStats {
-	result := statsapi.PodStats{
-		PodRef: statsapi.PodReference{
-			Name:      pod.Name,
-			Namespace: pod.Namespace,
-			UID:       string(pod.UID),
+// newAssemblyStats returns a assembly stat where each container is using the specified working set
+// each assembly must have a Name, UID, Namespace
+func newAssemblyStats(assembly *v1.Assembly, containerWorkingSetBytes int64) statsapi.AssemblyStats {
+	result := statsapi.AssemblyStats{
+		AssemblyRef: statsapi.AssemblyReference{
+			Name:      assembly.Name,
+			Namespace: assembly.Namespace,
+			UID:       string(assembly.UID),
 		},
 	}
 	val := uint64(containerWorkingSetBytes)
-	for range pod.Spec.Containers {
+	for range assembly.Spec.Containers {
 		result.Containers = append(result.Containers, statsapi.ContainerStats{
 			Memory: &statsapi.MemoryStats{
 				WorkingSetBytes: &val,
@@ -723,18 +723,18 @@ func newPodStats(pod *v1.Pod, containerWorkingSetBytes int64) statsapi.PodStats 
 }
 
 func TestMakeSignalObservations(t *testing.T) {
-	podMaker := func(name, namespace, uid string, numContainers int) *v1.Pod {
-		pod := &v1.Pod{}
-		pod.Name = name
-		pod.Namespace = namespace
-		pod.UID = types.UID(uid)
-		pod.Spec = v1.PodSpec{}
+	assemblyMaker := func(name, namespace, uid string, numContainers int) *v1.Assembly {
+		assembly := &v1.Assembly{}
+		assembly.Name = name
+		assembly.Namespace = namespace
+		assembly.UID = types.UID(uid)
+		assembly.Spec = v1.AssemblySpec{}
 		for i := 0; i < numContainers; i++ {
-			pod.Spec.Containers = append(pod.Spec.Containers, v1.Container{
+			assembly.Spec.Containers = append(assembly.Spec.Containers, v1.Container{
 				Name: fmt.Sprintf("ctr%v", i),
 			})
 		}
-		return pod
+		return assembly
 	}
 	nodeAvailableBytes := uint64(1024 * 1024 * 1024)
 	nodeWorkingSetBytes := uint64(1024 * 1024 * 1024)
@@ -768,19 +768,19 @@ func TestMakeSignalObservations(t *testing.T) {
 				Inodes:         &nodeFsInodes,
 			},
 		},
-		Pods: []statsapi.PodStats{},
+		Assemblys: []statsapi.AssemblyStats{},
 	}
 	provider := &fakeSummaryProvider{
 		result: fakeStats,
 	}
-	pods := []*v1.Pod{
-		podMaker("pod1", "ns1", "uuid1", 1),
-		podMaker("pod1", "ns2", "uuid2", 1),
-		podMaker("pod3", "ns3", "uuid3", 1),
+	assemblys := []*v1.Assembly{
+		assemblyMaker("assembly1", "ns1", "uuid1", 1),
+		assemblyMaker("assembly1", "ns2", "uuid2", 1),
+		assemblyMaker("assembly3", "ns3", "uuid3", 1),
 	}
 	containerWorkingSetBytes := int64(1024 * 1024 * 1024)
-	for _, pod := range pods {
-		fakeStats.Pods = append(fakeStats.Pods, newPodStats(pod, containerWorkingSetBytes))
+	for _, assembly := range assemblys {
+		fakeStats.Assemblys = append(fakeStats.Assemblys, newAssemblyStats(assembly, containerWorkingSetBytes))
 	}
 	res := quantityMustParse("5Gi")
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *res})
@@ -788,7 +788,7 @@ func TestMakeSignalObservations(t *testing.T) {
 	if res.CmpInt64(int64(allocatableMemoryCapacity)) != 0 {
 		t.Errorf("Expected Threshold %v to be equal to value %v", res.Value(), allocatableMemoryCapacity)
 	}
-	actualObservations, statsFunc, err := makeSignalObservations(provider, nodeProvider, pods, false)
+	actualObservations, statsFunc, err := makeSignalObservations(provider, nodeProvider, assemblys, false)
 	if err != nil {
 		t.Errorf("Unexpected err: %v", err)
 	}
@@ -852,12 +852,12 @@ func TestMakeSignalObservations(t *testing.T) {
 	if expected := int64(imageFsInodes); imageFsInodesQuantity.capacity.Value() != expected {
 		t.Errorf("Expected %v, actual: %v", expected, imageFsInodesQuantity.capacity.Value())
 	}
-	for _, pod := range pods {
-		podStats, found := statsFunc(pod)
+	for _, assembly := range assemblys {
+		assemblyStats, found := statsFunc(assembly)
 		if !found {
-			t.Errorf("Pod stats were not found for pod %v", pod.UID)
+			t.Errorf("Assembly stats were not found for assembly %v", assembly.UID)
 		}
-		for _, container := range podStats.Containers {
+		for _, container := range assemblyStats.Containers {
 			actual := int64(*container.Memory.WorkingSetBytes)
 			if containerWorkingSetBytes != actual {
 				t.Errorf("Container working set expected %v, actual: %v", containerWorkingSetBytes, actual)
@@ -1511,16 +1511,16 @@ func testCompareThresholdValue(t *testing.T) {
 	}
 }
 
-// newPodInodeStats returns stats with specified usage amounts.
-func newPodInodeStats(pod *v1.Pod, rootFsInodesUsed, logsInodesUsed, perLocalVolumeInodesUsed resource.Quantity) statsapi.PodStats {
-	result := statsapi.PodStats{
-		PodRef: statsapi.PodReference{
-			Name: pod.Name, Namespace: pod.Namespace, UID: string(pod.UID),
+// newAssemblyInodeStats returns stats with specified usage amounts.
+func newAssemblyInodeStats(assembly *v1.Assembly, rootFsInodesUsed, logsInodesUsed, perLocalVolumeInodesUsed resource.Quantity) statsapi.AssemblyStats {
+	result := statsapi.AssemblyStats{
+		AssemblyRef: statsapi.AssemblyReference{
+			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.UID),
 		},
 	}
 	rootFsUsed := uint64(rootFsInodesUsed.Value())
 	logsUsed := uint64(logsInodesUsed.Value())
-	for range pod.Spec.Containers {
+	for range assembly.Spec.Containers {
 		result.Containers = append(result.Containers, statsapi.ContainerStats{
 			Rootfs: &statsapi.FsStats{
 				InodesUsed: &rootFsUsed,
@@ -1532,7 +1532,7 @@ func newPodInodeStats(pod *v1.Pod, rootFsInodesUsed, logsInodesUsed, perLocalVol
 	}
 
 	perLocalVolumeUsed := uint64(perLocalVolumeInodesUsed.Value())
-	for _, volumeName := range localVolumeNames(pod) {
+	for _, volumeName := range localVolumeNames(assembly) {
 		result.VolumeStats = append(result.VolumeStats, statsapi.VolumeStats{
 			Name: volumeName,
 			FsStats: statsapi.FsStats{
@@ -1543,17 +1543,17 @@ func newPodInodeStats(pod *v1.Pod, rootFsInodesUsed, logsInodesUsed, perLocalVol
 	return result
 }
 
-// newPodDiskStats returns stats with specified usage amounts.
-func newPodDiskStats(pod *v1.Pod, rootFsUsed, logsUsed, perLocalVolumeUsed resource.Quantity) statsapi.PodStats {
-	result := statsapi.PodStats{
-		PodRef: statsapi.PodReference{
-			Name: pod.Name, Namespace: pod.Namespace, UID: string(pod.UID),
+// newAssemblyDiskStats returns stats with specified usage amounts.
+func newAssemblyDiskStats(assembly *v1.Assembly, rootFsUsed, logsUsed, perLocalVolumeUsed resource.Quantity) statsapi.AssemblyStats {
+	result := statsapi.AssemblyStats{
+		AssemblyRef: statsapi.AssemblyReference{
+			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.UID),
 		},
 	}
 
 	rootFsUsedBytes := uint64(rootFsUsed.Value())
 	logsUsedBytes := uint64(logsUsed.Value())
-	for range pod.Spec.Containers {
+	for range assembly.Spec.Containers {
 		result.Containers = append(result.Containers, statsapi.ContainerStats{
 			Rootfs: &statsapi.FsStats{
 				UsedBytes: &rootFsUsedBytes,
@@ -1565,7 +1565,7 @@ func newPodDiskStats(pod *v1.Pod, rootFsUsed, logsUsed, perLocalVolumeUsed resou
 	}
 
 	perLocalVolumeUsedBytes := uint64(perLocalVolumeUsed.Value())
-	for _, volumeName := range localVolumeNames(pod) {
+	for _, volumeName := range localVolumeNames(assembly) {
 		result.VolumeStats = append(result.VolumeStats, statsapi.VolumeStats{
 			Name: volumeName,
 			FsStats: statsapi.FsStats{
@@ -1577,13 +1577,13 @@ func newPodDiskStats(pod *v1.Pod, rootFsUsed, logsUsed, perLocalVolumeUsed resou
 	return result
 }
 
-func newPodMemoryStats(pod *v1.Pod, workingSet resource.Quantity) statsapi.PodStats {
-	result := statsapi.PodStats{
-		PodRef: statsapi.PodReference{
-			Name: pod.Name, Namespace: pod.Namespace, UID: string(pod.UID),
+func newAssemblyMemoryStats(assembly *v1.Assembly, workingSet resource.Quantity) statsapi.AssemblyStats {
+	result := statsapi.AssemblyStats{
+		AssemblyRef: statsapi.AssemblyReference{
+			Name: assembly.Name, Namespace: assembly.Namespace, UID: string(assembly.UID),
 		},
 	}
-	for range pod.Spec.Containers {
+	for range assembly.Spec.Containers {
 		workingSetBytes := uint64(workingSet.Value())
 		result.Containers = append(result.Containers, statsapi.ContainerStats{
 			Memory: &statsapi.MemoryStats{
@@ -1626,14 +1626,14 @@ func newVolume(name string, volumeSource v1.VolumeSource) v1.Volume {
 	}
 }
 
-// newPod uses the name as the uid.  Make names unique for testing.
-func newPod(name string, containers []v1.Container, volumes []v1.Volume) *v1.Pod {
-	return &v1.Pod{
+// newAssembly uses the name as the uid.  Make names unique for testing.
+func newAssembly(name string, containers []v1.Container, volumes []v1.Volume) *v1.Assembly {
+	return &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: name,
 			UID:  types.UID(name),
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			Containers: containers,
 			Volumes:    volumes,
 		},

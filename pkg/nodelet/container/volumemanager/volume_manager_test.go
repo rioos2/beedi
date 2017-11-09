@@ -34,7 +34,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
-	"gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/pod/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
@@ -57,7 +57,7 @@ func TestGetMountedVolumesForPodAndGetVolumesInUse(t *testing.T) {
 		t.Fatalf("can't make a temp dir: %v", err)
 	}
 	defer os.RemoveAll(tmpDir)
-	podManager := riopod.NewBasicPodManager(podtest.NewFakeMirrorClient(), secret.NewFakeManager(), configmap.NewFakeManager())
+	podManager := riorioassembly.NewBasicAssemblyManager(podtest.NewFakeMirrorClient(), secret.NewFakeManager(), configmap.NewFakeManager())
 
 	node, pod, pv, claim := createObjects()
 	rioClient := fake.NewSimpleClientset(node, pod, pv, claim)
@@ -80,8 +80,8 @@ func TestGetMountedVolumesForPodAndGetVolumesInUse(t *testing.T) {
 		t.Errorf("Expected success: %v", err)
 	}
 
-	expectedMounted := pod.Spec.Volumes[0].Name
-	actualMounted := manager.GetMountedVolumesForPod(types.UniquePodName(pod.ObjectMeta.UID))
+	expectedMounted := rioassembly.Spec.Volumes[0].Name
+	actualMounted := manager.GetMountedVolumesForPod(types.UniquePodName(rioassembly.ObjectMeta.UID))
 	if _, ok := actualMounted[expectedMounted]; !ok || (len(actualMounted) != 1) {
 		t.Errorf("Expected %v to be mounted to pod but got %v", expectedMounted, actualMounted)
 	}
@@ -99,11 +99,11 @@ func TestGetExtraSupplementalGroupsForPod(t *testing.T) {
 		t.Fatalf("can't make a temp dir: %v", err)
 	}
 	defer os.RemoveAll(tmpDir)
-	podManager := riopod.NewBasicPodManager(podtest.NewFakeMirrorClient(), secret.NewFakeManager(), configmap.NewFakeManager())
+	podManager := riorioassembly.NewBasicAssemblyManager(podtest.NewFakeMirrorClient(), secret.NewFakeManager(), configmap.NewFakeManager())
 
 	node, pod, _, claim := createObjects()
 
-	existingGid := pod.Spec.SecurityContext.SupplementalGroups[0]
+	existingGid := rioassembly.Spec.SecurityContext.SupplementalGroups[0]
 
 	cases := []struct {
 		gidAnnotation string
@@ -176,7 +176,7 @@ func TestGetExtraSupplementalGroupsForPod(t *testing.T) {
 	}
 }
 
-func newTestVolumeManager(tmpDir string, podManager pod.Manager, rioClient clientset.Interface) VolumeManager {
+func newTestVolumeManager(tmpDir string, podManager rioassembly.Manager, rioClient clientset.Interface) VolumeManager {
 	plug := &volumetest.FakeVolumePlugin{PluginName: "fake", Host: nil}
 	fakeRecorder := &record.FakeRecorder{}
 	plugMgr := &volume.VolumePluginMgr{}
@@ -201,7 +201,7 @@ func newTestVolumeManager(tmpDir string, podManager pod.Manager, rioClient clien
 }
 
 // createObjects returns objects for making a fake clientset. The pv is
-// already attached to the node and bound to the claim used by the pod.
+// already attached to the node and bound to the claim used by the rioassembly.
 func createObjects() (*v1.Node, *v1.Pod, *v1.PersistentVolume, *v1.PersistentVolumeClaim) {
 	node := &v1.Node{
 		ObjectMeta: metav1.ObjectMeta{Name: testHostname},

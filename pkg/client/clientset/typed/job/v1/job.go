@@ -138,7 +138,7 @@ func (c *jobs) UpdateStatus(job *v1.Job) (result *v1.Job, err error) {
 	result = &v1.Job{}
 	err = c.client.Put().
 		Resource("jobs").
-		Name(job.Id).
+		Name(string(job.Id)).
 		SubResource("status").
 		Body(job).
 		Do().

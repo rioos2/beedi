@@ -16,7 +16,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Reads the pod configuration from file or a directory of files.
+// Reads the job configuration from file or a directory of files.
 package config
 
 import (
@@ -29,15 +29,15 @@ import (
 	"golang.org/x/exp/inotify"
 
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 )
 
-type podEventType int
+type jobEventType int
 
 const (
-	podAdd podEventType = iota
-	podModify
-	podDelete
+	jobAdd jobEventType = iota
+	jobModify
+	jobDelete
 )
 
 func (s *sourceFile) watch() error {
@@ -46,8 +46,8 @@ func (s *sourceFile) watch() error {
 		if !os.IsNotExist(err) {
 			return err
 		}
-		// Emit an update with an empty PodList to allow FileSource to be marked as seen
-		s.updates <- riotypes.PodUpdate{Pods: []*v1.Pod{}, Op: riotypes.SET_POD, Source: riotypes.FileSource}
+		// Emit an update with an empty JobList to allow FileSource to be marked as seen
+		s.updates <- riotypes.JobUpdate{Jobs: []*v1.Job{}, Op: v1.UnknownJobs, Source: riotypes.FileSource}
 		return fmt.Errorf("path does not exist, ignoring")
 	}
 
@@ -83,24 +83,24 @@ func (s *sourceFile) watch() error {
 func (s *sourceFile) processEvent(e *inotify.Event) error {
 	// Ignore file start with dots
 	if strings.HasPrefix(filepath.Base(e.Name), ".") {
-		glog.V(4).Infof("Ignored pod manifest: %s, because it starts with dots", e.Name)
+		glog.V(4).Infof("Ignored job manifest: %s, because it starts with dots", e.Name)
 		return nil
 	}
-	var eventType podEventType
+	var eventType jobEventType
 	switch {
 	case (e.Mask & inotify.IN_ISDIR) > 0:
 		glog.V(1).Infof("Not recursing into config path %q", s.path)
 		return nil
 	case (e.Mask & inotify.IN_CREATE) > 0:
-		eventType = podAdd
+		eventType = jobAdd
 	case (e.Mask & inotify.IN_MOVED_TO) > 0:
-		eventType = podAdd
+		eventType = jobAdd
 	case (e.Mask & inotify.IN_MODIFY) > 0:
-		eventType = podModify
+		eventType = jobModify
 	case (e.Mask & inotify.IN_DELETE) > 0:
-		eventType = podDelete
+		eventType = jobDelete
 	case (e.Mask & inotify.IN_MOVED_FROM) > 0:
-		eventType = podDelete
+		eventType = jobDelete
 	case (e.Mask & inotify.IN_DELETE_SELF) > 0:
 		return fmt.Errorf("the watched path is deleted")
 	default:
@@ -109,21 +109,21 @@ func (s *sourceFile) processEvent(e *inotify.Event) error {
 	}
 
 	switch eventType {
-	case podAdd, podModify:
-		if pod, err := s.extractFromFile(e.Name); err != nil {
+	case jobAdd, jobModify:
+		if job, err := s.extractFromFile(e.Name); err != nil {
 			glog.Errorf("can't process config file %q: %v", e.Name, err)
 		} else {
-			return s.store.Add(pod)
+			return s.store.Add(job)
 		}
-	case podDelete:
+	case jobDelete:
 		if objKey, keyExist := s.fileKeyMapping[e.Name]; keyExist {
-			pod, podExist, err := s.store.GetByKey(objKey)
+			job, jobExist, err := s.store.GetByKey(objKey)
 			if err != nil {
 				return err
-			} else if !podExist {
-				return fmt.Errorf("the pod with key %s doesn't exist in cache", objKey)
+			} else if !jobExist {
+				return fmt.Errorf("the job with key %s doesn't exist in cache", objKey)
 			} else {
-				return s.store.Delete(pod)
+				return s.store.Delete(job)
 			}
 		}
 	}

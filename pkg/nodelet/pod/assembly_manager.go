@@ -3,14 +3,114 @@
 package pod
 
 import (
-	// "sync"
+	"sync"
 
 	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/secret"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/configmap"
+	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 )
+
+// Manager stores and manages access to pods, maintaining the mappings
+// between static pods and mirror pods.
+//
+// The nodelet discovers pod updates from 3 sources: file, http, and
+// apiserver. Pods from non-apiserver sources are called static pods, and API
+// server is not aware of the existence of static pods. In order to monitor
+// the status of such pods, the nodelet creates a mirror pod for each static
+// pod via the API server.
+//
+// A mirror pod has the same pod full name (name and namespace) as its static
+// counterpart (albeit different metadata such as UID, etc). By leveraging the
+// fact that the nodelet reports the pod status using the pod full name, the
+// status of the mirror pod always reflects the actual status of the static
+// pod. When a static pod gets deleted, the associated orphaned mirror pod
+// will also be removed.
+type Manager interface {
+
+	// MirrorClient
+
+	// GetAssemblys returns the regular assemblys bound to the nodelet and their spec.
+	GetAssemblys() []*v1.Assembly
+	// GetAssemblyByName returns the (non-mirror) assembly that matches full name, as well as
+	// whether the assembly was found.
+	GetAssemblyByFullName(assemblyFullName string) (*v1.Assembly, bool)
+	// GetAssemblyByName provides the (non-mirror) assembly that matches namespace and
+	// name, as well as whether the assembly was found.
+	GetAssemblyByName(namespace, name string) (*v1.Assembly, bool)
+	// GetAssemblyByUID provides the (non-mirror) assembly that matches assembly UID, as well as
+	// whether the assembly is found.
+	GetAssemblyByUID(types.UID) (*v1.Assembly, bool)
+	// // GetAssemblyByMirrorAssembly returns the static assembly for the given mirror assembly and
+	// // whether it was known to the assembly manger.
+	// GetAssemblyByMirrorAssembly(*v1.Assembly) (*v1.Assembly, bool)
+	// // GetMirrorAssemblyByAssembly returns the mirror assembly for the given static assembly and
+	// // whether it was known to the assembly manager.
+	// GetMirrorAssemblyByAssembly(*v1.Assembly) (*v1.Assembly, bool)
+	// // GetAssemblysAndMirrorAssemblys returns the both regular and mirror assemblys.
+	// GetAssemblysAndMirrorAssemblys() ([]*v1.Assembly, []*v1.Assembly)
+	// SetAssemblys replaces the internal assemblys with the new assemblys.
+	// It is currently only used for testing.
+	SetAssemblys(assemblys []*v1.Assembly)
+	// AddAssembly adds the given assembly to the manager.
+	AddAssembly(assembly *v1.Assembly)
+	// UpdateAssembly updates the given assembly in the manager.
+	UpdateAssembly(assembly *v1.Assembly)
+	// DeleteAssembly deletes the given assembly from the manager.  For mirror assemblys,
+	// this means deleting the mappings related to mirror assemblys.  For non-
+	// mirror assemblys, this means deleting from indexes for all non-mirror assemblys.
+	DeleteAssembly(assembly *v1.Assembly)
+	// // DeleteOrphanedMirrorAssemblys deletes all mirror assemblys which do not have
+	// // associated static assemblys. This method sends deletion requests to the API
+	// // server, but does NOT modify the internal assembly storage in basicManager.
+	DeleteOrphanedMirrorAssemblys()
+	// // TranslateAssemblyUID returns the actual UID of a assembly. If the UID belongs to
+	// // a mirror assembly, returns the UID of its static assembly. Otherwise, returns the
+	// // original UID.
+	// //
+	// // All public-facing functions should perform this translation for UIDs
+	// // because user may provide a mirror assembly UID, which is not recognized by
+	// // internal Nodelet functions.
+	TranslateAssemblyUID(uid types.UID) types.UID
+	// // GetUIDTranslations returns the mappings of static assembly UIDs to mirror assembly
+	// // UIDs and mirror assembly UIDs to static assembly UIDs.
+	GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[types.UID]types.UID)
+
+}
+
+// basicManager is a functional Manger.
+//
+// All fields in basicManager are read-only and are updated calling SetPods,
+// AddPod, UpdatePod, or DeletePod.
+type basicManager struct {
+	// Protects all internal maps.
+	lock sync.RWMutex
+
+	// Mirror pod UID to pod UID map.
+	translationByUID map[types.UID]types.UID
+
+	// basicManager is keeping secretManager and configMapManager up-to-date.
+	secretManager    secret.Manager
+	configMapManager configmap.Manager
+
+	// A mirror pod client to create/delete mirror pods.
+	// MirrorClient
+
+	assemblyByFullName map[string]*v1.Assembly
+
+	assemblyByUID map[types.UID]*v1.Assembly
+}
+
+// NewBasicAssemblyManager returns a functional Manager.
+func NewBasicAssemblyManager(secretManager secret.Manager, configMapManager configmap.Manager) Manager {
+	pm := &basicManager{}
+	pm.secretManager = secretManager
+	pm.configMapManager = configMapManager
+	pm.SetAssemblys(nil)
+	return pm
+}
+
 
 // Set the internal assemblys based on the new assemblys.
 func (pm *basicManager) SetAssemblys(newAssemblys []*v1.Assembly) {
@@ -111,62 +211,66 @@ func (pm *basicManager) GetAssemblyByFullName(assemblyFullName string) (*v1.Asse
 	return assembly, ok
 }
 
-// func (pm *basicManager) TranslateAssemblyUID(uid types.UID) types.UID {
-// 	if uid == "" {
-// 		return uid
-// 	}
-//
-// 	pm.lock.RLock()
-// 	defer pm.lock.RUnlock()
-// 	if translated, ok := pm.translationByUID[uid]; ok {
-// 		return translated
-// 	}
-// 	return uid
-// }
+func (pm *basicManager) TranslateAssemblyUID(uid types.UID) types.UID {
+	if uid == "" {
+		return uid
+	}
 
-// func (pm *basicManager) GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[types.UID]types.UID) {
-// 	pm.lock.RLock()
-// 	defer pm.lock.RUnlock()
-//
-// 	assemblyToMirror = make(map[types.UID]types.UID, len(pm.translationByUID))
-// 	mirrorToAssembly = make(map[types.UID]types.UID, len(pm.translationByUID))
-// 	// Insert empty translation mapping for all static assemblys.
-// 	for uid, assembly := range pm.assemblyByUID {
-// 		if !IsStaticAssembly(assembly) {
-// 			continue
-// 		}
-// 		assemblyToMirror[uid] = ""
-// 	}
-// 	// Fill in translations. Notice that if there is no mirror assembly for a
-// 	// static assembly, its uid will be translated into empty string "". This
-// 	// is WAI, from the caller side we can know that the static assembly doesn't
-// 	// have a corresponding mirror assembly instead of using static assembly uid directly.
-// 	for k, v := range pm.translationByUID {
-// 		mirrorToAssembly[k] = v
-// 		assemblyToMirror[v] = k
-// 	}
-// 	return assemblyToMirror, mirrorToAssembly
-// }
+	pm.lock.RLock()
+	defer pm.lock.RUnlock()
+	if translated, ok := pm.translationByUID[uid]; ok {
+		return translated
+	}
+	return uid
+}
 
-// func (pm *basicManager) getOrphanedMirrorAssemblyNames() []string {
-// 	pm.lock.RLock()
-// 	defer pm.lock.RUnlock()
-// 	var assemblyFullNames []string
-// 	for assemblyFullName := range pm.mirrorAssemblyByFullName {
-// 		if _, ok := pm.assemblyByFullName[assemblyFullName]; !ok {
-// 			assemblyFullNames = append(assemblyFullNames, assemblyFullName)
-// 		}
-// 	}
-// 	return assemblyFullNames
-// }
-//
-// func (pm *basicManager) DeleteOrphanedMirrorAssemblys() {
-// 	assemblyFullNames := pm.getOrphanedMirrorAssemblyNames()
-// 	for _, assemblyFullName := range assemblyFullNames {
-// 		pm.MirrorClient.DeleteMirrorAssembly(assemblyFullName)
-// 	}
-// }
-//
+func (pm *basicManager) GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[types.UID]types.UID) {
+	pm.lock.RLock()
+	defer pm.lock.RUnlock()
+
+	assemblyToMirror = make(map[types.UID]types.UID, len(pm.translationByUID))
+	mirrorToAssembly = make(map[types.UID]types.UID, len(pm.translationByUID))
+	// Insert empty translation mapping for all static assemblys.
+	for uid, assembly := range pm.assemblyByUID {
+		if !IsStaticAssembly(assembly) {
+			continue
+		}
+		assemblyToMirror[uid] = ""
+	}
+	// Fill in translations. Notice that if there is no mirror assembly for a
+	// static assembly, its uid will be translated into empty string "". This
+	// is WAI, from the caller side we can know that the static assembly doesn't
+	// have a corresponding mirror assembly instead of using static assembly uid directly.
+	for k, v := range pm.translationByUID {
+		mirrorToAssembly[k] = v
+		assemblyToMirror[v] = k
+	}
+	return assemblyToMirror, mirrorToAssembly
+}
+
+func IsStaticAssembly(a *v1.Assembly) bool {
+	return false
+}
+
+func (pm *basicManager) getOrphanedMirrorAssemblyNames() []string {
+	pm.lock.RLock()
+	defer pm.lock.RUnlock()
+	var assemblyFullNames []string
+	// for assemblyFullName := range pm.mirrorAssemblyByFullName {
+	// 	if _, ok := pm.assemblyByFullName[assemblyFullName]; !ok {
+	// 		assemblyFullNames = append(assemblyFullNames, assemblyFullName)
+	// 	}
+	// }
+	return assemblyFullNames
+}
+
+func (pm *basicManager) DeleteOrphanedMirrorAssemblys() {
+	// assemblyFullNames := pm.getOrphanedMirrorAssemblyNames()
+	// for _, assemblyFullName := range assemblyFullNames {
+	// 	pm.MirrorClient.DeleteMirrorAssembly(assemblyFullName)
+	// }
+}
+
 // func (pm *basicManager) IsMirrorAssemblyOf(mirrorAssembly, assembly *v1.Assembly) bool {
 // 	// Check name and namespace first.
 // 	if assembly.Name != mirrorAssembly.Name || assembly.Namespace != mirrorAssembly.Namespace {

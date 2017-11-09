@@ -1,20 +1,17 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package jobs
+package config
 
 import (
-	"fmt"
 	"reflect"
 	"sync"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	rioapi "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util/config"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
@@ -22,6 +19,7 @@ import (
 )
 
 const (
+	ConfigHashAnnotationKey      = "rioos.io/config.common"
 	ConfigSourceAnnotationKey    = "rioos.io/config.source"
 	ConfigFirstSeenAnnotationKey = "rioos.io/config.seen"
 )
@@ -45,9 +43,9 @@ type JobConfig struct {
 
 // NewJobConfig creates an object that can merge many configuration sources into a stream
 // of normalized updates to a job configuration.
-func NewJobConfig(mode JobConfigNotificationMode, recorder record.EventRecorder) *JobConfig {
+func NewJobConfig(recorder record.EventRecorder) *JobConfig {
 	updates := make(chan nodetypes.JobUpdate, 50)
-	storage := newJobStorage(updates, mode, recorder)
+	storage := newJobStorage(updates, recorder)
 	jobConfig := &JobConfig{
 		jobs:    storage,
 		mux:     config.NewMux(storage),
@@ -94,7 +92,6 @@ type jobStorage struct {
 	jobLock sync.RWMutex
 	// map of source name to job uid to job reference
 	jobs map[string]map[types.UID]*v1.Job
-	mode JobConfigNotificationMode
 
 	// ensures that updates are delivered in strict order
 	// on the updates channel
@@ -112,10 +109,9 @@ type jobStorage struct {
 // TODO: JobConfigNotificationMode could be handled by a listener to the updates channel
 // in the future, especially with multiple listeners.
 // TODO: allow initialization of the current state of the store with snapshotted version.
-func newJobStorage(updates chan<- nodetypes.JobUpdate, mode JobConfigNotificationMode, recorder record.EventRecorder) *jobStorage {
+func newJobStorage(updates chan<- nodetypes.JobUpdate, recorder record.EventRecorder) *jobStorage {
 	return &jobStorage{
 		jobs:        make(map[string]map[types.UID]*v1.Job),
-		mode:        mode,
 		updates:     updates,
 		sourcesSeen: sets.String{},
 		recorder:    recorder,
@@ -125,76 +121,65 @@ func newJobStorage(updates chan<- nodetypes.JobUpdate, mode JobConfigNotificatio
 // Merge normalizes a set of incoming changes from different sources into a map of all Jobs
 // and ensures that redundant changes are filtered out, and then pushes zero or more minimal
 // updates onto the update channel.  Ensures that updates are delivered in order.
-func (jc *JobController) Merge(source string, change interface{}) error {
+func (s *jobStorage) Merge(source string, change interface{}) error {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
 	seenBefore := s.sourcesSeen.Has(source)
-	adds, updates, deletes, removes, reconciles := s.merge(source, change)
+	allGroup := s.merge(source, change)
+
 	firstSet := !seenBefore && s.sourcesSeen.Has(source)
 	// deliver update notifications
-	update := change.(nodetypes.JobUpdate)
-	if len(updates.Jobs) > 0 {
-		s.updates <- *update
-	}
+	// update := change.(nodetypes.JobUpdate)
+	// if len(adds.Jobs) > 0 {
+	// 	s.updates <- *adds
+	// }
 
-	switch jc.mode {
-	case JobConfigNotificationIncremental:
-
-		if len(adds.Jobs) > 0 {
-			s.updates <- *adds
-		}
-		if len(updates.Jobs) > 0 {
-			s.updates <- *updates
-		}
-		if len(deletes.Jobs) > 0 {
-			s.updates <- *deletes
-		}
-		if firstSet && len(adds.Jobs) == 0 && len(updates.Jobs) == 0 && len(deletes.Jobs) == 0 {
+	for _, jobupdate := range allGroup {
+		if firstSet && len(jobupdate.Jobs) == 0 {
 			// Send an empty update when first seeing the source and there are
 			// no ADD or UPDATE or DELETE jobs from the source. This signals nodelet that
 			// the source is ready.
-			s.updates <- *adds
+			s.updates <- *jobupdate
 		}
-		// Only add reconcile support here, because nodelet doesn't support Snapshot update now.
-		if len(reconciles.Jobs) > 0 {
-			s.updates <- *reconciles
+		// Only add now.
+		if len(jobupdate.Jobs) > 0 {
+			s.updates <- *jobupdate
 		}
-
-	case JobConfigNotificationSnapshotAndUpdates:
-		if len(removes.Jobs) > 0 || len(adds.Jobs) > 0 || firstSet {
-			s.updates <- JobUpdate{Jobs: s.MergedState().([]*v1.Job), Op: SET, Source: source}
-		}
-		if len(updates.Jobs) > 0 {
-			s.updates <- *updates
-		}
-		if len(deletes.Jobs) > 0 {
-			s.updates <- *deletes
-		}
-
-	case JobConfigNotificationSnapshot:
-		if len(updates.Jobs) > 0 || len(deletes.Jobs) > 0 || len(adds.Jobs) > 0 || len(removes.Jobs) > 0 || firstSet {
-			s.updates <- JobUpdate{Jobs: s.MergedState().([]*v1.Job), Op: SET, Source: source}
-		}
-
-	case JobConfigNotificationUnknown:
-		fallthrough
-	default:
-		panic(fmt.Sprintf("unsupported JobConfigNotificationMode: %#v", s.mode))
 	}
+
+
 
 	return nil
 }
 
-func (s *jobStorage) merge(source string, change interface{}) (adds, updates, deletes, removes, reconciles *nodetypes.JobUpdate) {
+func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupType]*nodetypes.JobUpdate {
 	s.jobLock.Lock()
 	defer s.jobLock.Unlock()
-
-	addJobs := []*v1.Job{}
-	updateJobs := []*v1.Job{}
+	allGroup := make(map[v1.JobGroupType]*nodetypes.JobUpdate, 0)
+	assemblyJobs := []*v1.Job{}
+	serviceJobs := []*v1.Job{}
+	bakupJobs := []*v1.Job{}
+	snapJobs := []*v1.Job{}
+	unknownJobs := []*v1.Job{}
 
 	jobs := s.jobs[source]
 	if jobs == nil {
 		jobs = make(map[types.UID]*v1.Job)
+	}
+
+	add := func(ref *v1.Job) {
+		switch ref.Spec.Group {
+		case v1.AssemblyJob:
+			assemblyJobs = append(assemblyJobs, ref)
+		case v1.ServiceJob:
+			serviceJobs = append(serviceJobs, ref)
+		case v1.BackupJob:
+			bakupJobs = append(bakupJobs, ref)
+		case v1.SnapshotJob:
+			snapJobs = append(snapJobs, ref)
+		default:
+			unknownJobs = append(unknownJobs, ref)
+		}
 	}
 
 	// updateJobFunc is the local function which updates the job cache *oldJobs* with new jobs *newJobs*.
@@ -207,28 +192,36 @@ func (s *jobStorage) merge(source string, change interface{}) (adds, updates, de
 				jobs[ref.Id] = existing
 				needUpdate := checkAndUpdateJob(existing, ref)
 				if needUpdate {
-					updateJobs = append(updateJobs, existing)
+					add(ref)
 				}
 				continue
 			}
 			recordJobFirstSeenTime(ref)
 			jobs[ref.Id] = ref
-			addJobs = append(addJobs, ref)
+			add(ref)
 		}
 	}
 
 	update := change.(nodetypes.JobUpdate)
+if update.Op == v1.UnknownJobs {
+		updateJobsFunc(update.Jobs, jobs, jobs)
+} else {
+	glog.V(4).Infof("jobs already categorised")
+}
 
-	updateJobsFunc(update.Jobs, jobs, jobs)
 
 	s.jobs[source] = jobs
 
-	adds = &nodetypes.JobUpdate{Op: nodetypes.ADD, Jobs: copyJobs(addJobs), Source: source}
-	updates = &nodetypes.JobUpdate{Op: nodetypes.UPDATE, Jobs: copyJobs(updateJobs), Source: source}
+ if len(unknownJobs) > 0 {
+	 glog.V(4).Infof("received %d unknown jobs : %#v", len(unknownJobs), unknownJobs)
+ }
 
-	all = append(all, adds...)
-	all = append(all, updates...)
-	return all
+	allGroup[v1.AssemblyJob] = &nodetypes.JobUpdate{Op: v1.AssemblyJob, Jobs: copyJobs(assemblyJobs), Source: source}
+	allGroup[v1.ServiceJob] = &nodetypes.JobUpdate{Op: v1.ServiceJob, Jobs: copyJobs(serviceJobs), Source: source}
+	allGroup[v1.BackupJob] = &nodetypes.JobUpdate{Op: v1.BackupJob, Jobs: copyJobs(bakupJobs), Source: source}
+	allGroup[v1.SnapshotJob] = &nodetypes.JobUpdate{Op: v1.SnapshotJob, Jobs: copyJobs(snapJobs), Source: source}
+
+	return allGroup
 }
 
 func (s *jobStorage) markSourceSet(source string) {
@@ -270,16 +263,16 @@ func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecor
 
 // recordJobFirstSeenTime records the first seen time of this job.
 func recordJobFirstSeenTime(job *v1.Job) {
-	glog.V(4).Infof("Receiving a new job %q", format.Job(job))
+	glog.V(4).Infof("Receiving a new job %q  %v", job.Id, job.Spec.Group )
 }
 
 // checkAndUpdateJob updates existing, and:
 // * if any changes in spec or status
 func checkAndUpdateJob(existing, ref *v1.Job) (needUpdate bool) {
 	if !(reflect.DeepEqual(existing.Spec, ref.Spec) && reflect.DeepEqual(existing.Status, ref.Status)) { //
-		  existing.Spec = ref.Spec
-			existing.Status = ref.Status
-			needUpdate = true
+		existing.Spec = ref.Spec
+		existing.Status = ref.Status
+		needUpdate = true
 	}
 	return
 }
@@ -288,7 +281,7 @@ func checkAndUpdateJob(existing, ref *v1.Job) (needUpdate bool) {
 func (s *jobStorage) Sync() {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
-	s.updates <- nodetypes.JobUpdate{Jobs: s.MergedState().([]*v1.Job), Op: SET, Source: nodetypes.AllSource}
+	s.updates <- nodetypes.JobUpdate{Jobs: s.MergedState().([]*v1.Job), Op: v1.UnknownJobs, Source: nodetypes.AllSource}
 }
 
 // Object implements config.Accessor

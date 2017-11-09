@@ -3,36 +3,33 @@
 package assembly
 
 import (
-	"fmt"
-	"strings"
+	// "fmt"
 	"time"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet/client"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
+	// "gitlab.com/rioos/beedi/pkg/util/metrics"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
+	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
-var assemblyJob chan jobs.JobUpdate
+var assemblyJob chan nodetypes.JobUpdate
 
 func init() {
-	assemblyJob = make(chan jobs.JobUpdate, 50)
+	assemblyJob = make(chan nodetypes.JobUpdate, 50)
 }
 
 const (
@@ -53,7 +50,7 @@ type AssemblyJob struct {
 	// Added as a member to the struct to allow injection for testing.
 	assemblyListerSynced cache.InformerSynced
 
-	runtimes map[v1.VirtualizationManger]runtime.Runtime
+	runtimes map[corev1.VirtualizationManger]runtime.Runtime
 
 	volumePluginMgr vol.VolumePluginMgr
 
@@ -63,25 +60,16 @@ type AssemblyJob struct {
 
 	cloner clone.Interface
 	// job Controllers that need to be synced
-	queue chan<- JobUpdate
+	queue <-chan nodetypes.JobUpdate
 }
 
 func NewAssemblyJob(
 	aranClient clientset.Interface,
-	// assemblyLister corelisters.AssemblyLister,
-	runtimes map[v1.VirtualizationManger]runtime.Runtime,
+	assemblyLister corelisters.AssemblyLister,
+	runtimes map[corev1.VirtualizationManger]runtime.Runtime,
 ) jobs.JobInterface {
 
-	assemblyIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{})
-	if nodeDeps.AranClient != nil {
-		fieldSelector := fields.Set{api.ObjectNameField: string(nodeName)}.AsSelector()
-		nodeLW := cache.NewListWatchFromClient(nodeDeps.AranClient.Core().RESTClient(), "nodes", metav1.NamespaceAll, fieldSelector)
-		cache.NewReflector(nodeLW, &v1.Node{}, nodeIndexer, 0).Run()
-	}
-
-	assemblyLister := corelisters.NewAssemblyLister(assemblyIndexer)
-
-	assemblyJob := &AssemblyConfig{
+	assemblyJob := &AssemblyJob{
 		queue:          assemblyJob,
 		aranClient:     aranClient,
 		assemblyLister: assemblyLister,
@@ -94,7 +82,7 @@ func NewAssemblyJob(
 // Run begins watching and syncing.
 func (aj *AssemblyJob) Run(stopCh <-chan struct{}) {
 	defer utilruntime.HandleCrash()
-	defer aj.queue.Close()
+	// defer Close(aj.queue)
 
 	glog.Infof("Starting Deployment Job")
 
@@ -102,7 +90,7 @@ func (aj *AssemblyJob) Run(stopCh <-chan struct{}) {
 
 	//watch channel and if any data received then send to worker
 
-	if !controller.WaitForCacheSync("assembly", stopCh, aj.assemblyListerSynced) {
+	if !client.WaitForCacheSync("assembly", stopCh, aj.assemblyListerSynced) {
 		return
 	}
 	glog.Infof("Starting storage pool server")
@@ -116,14 +104,14 @@ func (aj *AssemblyJob) SyncJob() {
 	for updates := range aj.queue {
 		glog.V(4).Infof("Assembly worker received some jobs ")
 		for _, job := range updates.Jobs {
-			glog.V(4).Infof("Assembly worker job receives a job %v with action %v", updates.Group, updates.Action)
+			glog.V(4).Infof("Assembly worker job receives a job %v with action %v", job.Spec.Group, job.Spec.Action)
 			go aj.serve(job)
 		}
 	}
 }
 
-func (aj *AssemblyJob) SetJob(job *jobs.JobUpdate) {
-	assemblyJob <- job
+func (aj *AssemblyJob) SetJob(job *nodetypes.JobUpdate) {
+	assemblyJob <- *job
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
