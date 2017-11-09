@@ -30,7 +30,7 @@ func TestDnsRecordCreation(t *testing.T) {
 		t.Errorf("New DnsRecord instance not found")
 	}
 	done, err := f.ExecClaim()
-  
+
 	if err != nil {
 		fmt.Errorf("DNS record are n't created ", err)
 	}
