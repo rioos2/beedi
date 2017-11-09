@@ -11,6 +11,8 @@ import (
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
+	"net"
+	"strings"
 )
 
 type associater struct {
@@ -48,7 +50,6 @@ func (a *associater) ExecClaim() (bool, error) {
 							Type:    iptype,
 							TTL:     nv1.DefaultTimeToLease,
 						}
-
 						if provider := getProviderForFQDN(fqdn, a.ch.zonesMap); provider != nil {
 							if err := provider.AddRecord(rec); err != nil {
 								return false, err
@@ -64,19 +65,33 @@ func (a *associater) ExecClaim() (bool, error) {
 			return true, nil
 		default:
 			glog.Infof("Skip dnsassociate claim")
-			return false, nil
+			return true, nil
 		}
 	}
 	return false, nil
 }
 
-// Split IPtype to IPs.
+// Check IPs are Valid also split IPs into particular versions.
 func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]string {
 	IPtypes := make(map[string][]string, 0)
 	for _, addr := range addresses {
 		if addr.ProtocolVersion == nv1.IP4Version {
+			validIP := net.ParseIP(addr.IP)
+
+			if validIP.To4() == nil {
+				fmt.Errorf("%v is not a valid IPv4 address\n", validIP)
+			}
+
 			IPtypes[nv1.IP4type] = append(IPtypes[nv1.IP4type], addr.IP)
 		} else {
+
+			if strings.Contains(addr.IP, ":") == false {
+				fmt.Errorf("%v is not a valid IP address\n", addr.IP)
+			}
+			validIP := net.ParseIP(addr.IP)
+			if validIP.To16() == nil {
+				fmt.Errorf("%v is not a valid IP address\n", validIP)
+			}
 			IPtypes[nv1.IP6type] = append(IPtypes[nv1.IP6type], addr.IP)
 		}
 	}
