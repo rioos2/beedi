@@ -2,6 +2,7 @@
 
 package runtime
 
+
 import (
 	"fmt"
 	"io"
@@ -40,6 +41,7 @@ type ImageStats struct {
 	// Total amount of storage consumed by existing images.
 	TotalStorageBytes uint64
 }
+
 
 // Runtime interface defines the interfaces that should be implemented
 // by a container runtime.

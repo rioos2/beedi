@@ -1,6 +1,6 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package manager
+package machines
 
 import (
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
