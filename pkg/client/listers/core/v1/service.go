@@ -17,7 +17,7 @@ type ServiceLister interface {
 	List(selector labels.Selector) (ret []*v1.Service, err error)
 	// Services returns an object that can list and get Services.
 	// Services(namespace string) ServiceNamespaceLister
-	Services() ServiceNamespaceLister
+	Services(namespace string) ServiceNamespaceLister
 	ServiceListerExpansion
 }
 
@@ -40,8 +40,8 @@ func (s *serviceLister) List(selector labels.Selector) (ret []*v1.Service, err e
 }
 
 // Services returns an object that can list and get Services.
-func (s *serviceLister) Services() ServiceNamespaceLister {
-	return serviceNamespaceLister{indexer: s.indexer}
+func (s *serviceLister) Services(namespace string) ServiceNamespaceLister {
+	return serviceNamespaceLister{indexer: s.indexer, namespace: namespace}
 }
 
 // ServiceNamespaceLister helps list and get Services.

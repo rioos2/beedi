@@ -21,6 +21,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -139,12 +140,12 @@ func (s *ServiceController) needsUpdate(oldService *v1.Service, newService *v1.S
 // obj is casted to the *v1.Service and we get the id from it.
 // the id is posted in workding queue.
 func (s *ServiceController) enqueueService(obj interface{}) {
-	if ser, ok := obj.(*clientv1.Service); ok {
-		s.workingQueue.Add(ser.Id)
-	} else {
-		glog.Errorf("couldn't get the object %#v", obj)
+	key, err := controller.KeyFunc(obj)
+	if err != nil {
+		glog.Errorf("Couldn't get key for object %#v: %v", obj, err)
 		return
 	}
+	s.workingQueue.Add(key)
 }
 
 func (s *ServiceController) Run(stopCh <-chan struct{}, workers int) {
@@ -192,23 +193,32 @@ func (s *ServiceController) init() error {
 }
 
 func (s *ServiceController) syncService(key string) error {
+	startTime := time.Now()
+	defer func() {
+		glog.V(4).Infof("Finished syncing service %q (%v)", key, time.Now().Sub(startTime))
+	}()
 	namespace, name, err := cache.SplitMetaNamespaceKey(key)
 	if err != nil {
 		return err
 	}
 	glog.Infof("Service type is: %v", namespace)
-	service, serr := s.serviceLister.Services().Get(name)
-	if serr != nil {
-		return serr
-	}
-	err = s.checkService(service)
-	if err != nil {
+	service, err := s.serviceLister.Services(namespace).Get(name)
+	switch {
+	case errors.IsNotFound(err):
+		glog.Infof("Service has been deleted %v", key)
+		err = s.serviceHandlingPlanDetach(key)
+	case err != nil:
+		glog.Infof("Unable to retrieve service %v from store: %v", key, err)
+		s.workingQueue.Add(key)
 		return err
+	default:
+		s.cache.getOrCreate(key)
+		err = s.serviceHandlingPlan(service)
 	}
 	return nil
 }
 
-func (s *ServiceController) checkService(service *clientv1.Service) error {
+func (s *ServiceController) serviceHandlingPlan(service *clientv1.Service) error {
 
 	switch service.Spec.Type {
 	case clientv1.ServiceTypeLoadBalancer:
@@ -228,4 +238,33 @@ func (s *ServiceController) checkService(service *clientv1.Service) error {
 		return nil
 	}
 	return nil
+}
+
+func (s *ServiceController) serviceHandlingPlanDetach(key string) error {
+	s.cache.delete(key)
+	return nil
+}
+
+func (s *serviceCache) getOrCreate(serviceName string) *cachedService {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	service, ok := s.serviceMap[serviceName]
+	if !ok {
+		service = &cachedService{}
+		s.serviceMap[serviceName] = service
+	}
+	return service
+}
+
+func (s *serviceCache) get(serviceName string) (*cachedService, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	service, ok := s.serviceMap[serviceName]
+	return service, ok
+}
+
+func (s *serviceCache) delete(serviceName string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.serviceMap, serviceName)
 }
