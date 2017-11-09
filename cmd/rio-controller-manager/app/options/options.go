@@ -87,7 +87,7 @@ func NewCMServer() *CMServer {
 			HorizontalPodAutoscalerUseRESTClients: false,
 			LoadBalanceProvider:                   "vulcand",
 			DnsProvider:                           "powerdns",
-			DnsEndpoint:                           "127.0.0.1",
+			DnsEndpoint:                           "http://localhost:8081",
 		},
 	}
 	s.LeaderElection.LeaderElect = false
@@ -110,9 +110,9 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.Int32Var(&s.ConcurrentDeploymentSyncs, "concurrent-deployment-syncs", s.ConcurrentDeploymentSyncs, "The number of deployment objects that are allowed to sync concurrently. Larger number = more responsive deployments, but more CPU (and network) load")
 	fs.Int32Var(&s.ConcurrentNamespaceSyncs, "concurrent-namespace-syncs", s.ConcurrentNamespaceSyncs, "The number of namespace objects that are allowed to sync concurrently. Larger number = more responsive namespace termination, but more CPU (and network) load")
 	fs.Int32Var(&s.ConcurrentSATokenSyncs, "concurrent-serviceaccount-token-syncs", s.ConcurrentSATokenSyncs, "The number of service account token objects that are allowed to sync concurrently. Larger number = more responsive token generation, but more CPU (and network) load")
-	fs.StringVar(&s.LoadBalanceProvider, "load-balance-provider", s.LoadBalanceProvider, "Load balancer name")
-	fs.StringVar(&s.DnsProvider, "dns-provider", s.DnsProvider, "Dns name")
-	fs.StringVar(&s.DnsEndpoint, "dns-endpoint", s.DnsEndpoint, "Dns EndpointAddress")
+	fs.StringVar(&s.LoadBalanceProvider, "load-balance-provider", s.LoadBalanceProvider, "The provider of load balance services. Default vulcand")
+	fs.StringVar(&s.DnsProvider, "dns-provider", s.DnsProvider, "The provider of DNS services. Default powerDNS")
+	fs.StringVar(&s.DnsEndpoint, "dns-endpoint", s.DnsEndpoint, "The Provider DNS server endpoint. Default http://localhost:8081")
 	//REQUIRED: END
 
 	//START: NEEDS discussion
