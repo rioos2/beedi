@@ -5,21 +5,21 @@ package manager
 import (
 	"errors"
 	//"fmt"
+	"github.com/davecgh/go-spew/spew"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
-	"time"
+	"golang.org/x/net/context"
+	"google.golang.org/grpc"
 	"net"
 	"os"
 	"syscall"
-	"github.com/davecgh/go-spew/spew"
-	"github.com/golang/glog"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	"golang.org/x/net/context"
-	"google.golang.org/grpc"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"	
+	"time"
 )
 
 const (
@@ -31,11 +31,11 @@ const (
 )
 
 type Virtlet struct {
-	server *grpc.Server
+	server                    *grpc.Server
 	libvirtImageTool          *libvirttools.ImageTool
 	libvirtVirtualizationTool *libvirttools.VirtualizationTool
-	apiclient clientset.Interface
-	portMgr   *portAllocator
+	apiclient                 clientset.Interface
+	portMgr                   *portAllocator
 }
 
 //
@@ -61,7 +61,7 @@ func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, cont
 	libvirtImageTool, err := libvirttools.NewImageTool(conn, downloader, poolName)
 	if err != nil {
 		return &Virtlet{}, err
-	}	
+	}
 
 	// TODO: there should be easy-to-use VirtualizationTool (or at least VMVolumeSource) provider
 	volSrc := libvirttools.CombineVMVolumeSources(
@@ -89,9 +89,9 @@ func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, cont
 		libvirtImageTool:          libvirtImageTool,
 		libvirtVirtualizationTool: libvirtVirtualizationTool,
 		portMgr:                   NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, apiclient, hostIP, defaultVncProtocal),
-		apiclient: apiclient,
+		apiclient:                 apiclient,
 	}
-	
+
 	return virtlet, nil
 }
 
@@ -135,7 +135,6 @@ func (v *Virtlet) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*
 	}, nil
 }
 
-
 func (m *Virtlet) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	for _, vol := range vols {
 		if vol.Id == "disk-0" {
@@ -152,13 +151,13 @@ func (m *Virtlet) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 func (v *Virtlet) CreateMachine(in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error) {
 	config := in.GetConfig()
 	name := config.GetMetadata().Name
-	
+
 	vmConfig, err := libvirttools.GetVMConfig(in)
 	if err != nil {
 		glog.Errorf("Error getting vm config for machine %s: %v", name, err)
 		return nil, err
 	}
-	
+
 	uuid, err := v.libvirtVirtualizationTool.CreateContainer(vmConfig, "fdKey")
 	if err != nil {
 		glog.Errorf("Error creating machine %s: %v", name, err)
@@ -251,7 +250,7 @@ func (v *Virtlet) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtime
 }
 
 //
-// delete virtual machine 
+// delete virtual machine
 //
 func (v *Virtlet) ForceDeleteMachine() error {
 	glog.V(3).Infof("Machine ForceDelete not implemented")
@@ -333,7 +332,7 @@ func (v *Virtlet) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse,
 //
 
 func (v *Virtlet) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeapi.Image, error) {
-	
+
 	size, err := virtVolume.Size()
 	if err != nil {
 		return nil, err
@@ -383,7 +382,7 @@ func (v *Virtlet) ImageStatus(in *runtimeapi.ImageStatusRequest) (*runtimeapi.Im
 	if err != nil {
 		glog.Errorf("ImageStatus: error getting volume name for image %q: %v", imageName, err)
 		return nil, err
-	}	
+	}
 
 	volume, err := v.libvirtImageTool.ImageAsVolume(volumeName)
 	if err != nil {
@@ -436,7 +435,7 @@ func (v *Virtlet) RemoveImage(in *runtimeapi.RemoveImageRequest) (*runtimeapi.Re
 	if err = v.libvirtImageTool.RemoveImage(volumeName); err != nil {
 		glog.Errorf("Error when removing image %q with path %q: %v", imageName, volumeName, err)
 		return nil, err
-	}	
+	}
 
 	response := &runtimeapi.RemoveImageResponse{}
 	return response, nil

@@ -20,15 +20,15 @@ import (
 	"reflect"
 	"sync"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
-	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/probe"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )

@@ -31,14 +31,14 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
-	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -90,7 +90,7 @@ func NewDesiredStateOfWorldPopulator(
 		getPodStatusRetryDuration: getPodStatusRetryDuration,
 		podManager:                podManager,
 		// podStatusProvider:         podStatusProvider,
-		desiredStateOfWorld:       desiredStateOfWorld,
+		desiredStateOfWorld: desiredStateOfWorld,
 		pods: processedPods{
 			processedPods: make(map[volumetypes.UniquePodName]bool)},
 		rioContainerRuntime:      rioContainerRuntime,
@@ -106,13 +106,13 @@ type desiredStateOfWorldPopulator struct {
 	getPodStatusRetryDuration time.Duration
 	podManager                rioassembly.Manager
 	// podStatusProvider         status.PodStatusProvider
-	desiredStateOfWorld       cache.DesiredStateOfWorld
-	pods                      processedPods
-	rioContainerRuntime       riocontainer.Runtime
-	timeOfLastGetPodStatus    time.Time
-	keepTerminatedPodVolumes  bool
-	hasAddedPods              bool
-	hasAddedPodsLock          sync.RWMutex
+	desiredStateOfWorld      cache.DesiredStateOfWorld
+	pods                     processedPods
+	rioContainerRuntime      riocontainer.Runtime
+	timeOfLastGetPodStatus   time.Time
+	keepTerminatedPodVolumes bool
+	hasAddedPods             bool
+	hasAddedPodsLock         sync.RWMutex
 }
 
 type processedPods struct {

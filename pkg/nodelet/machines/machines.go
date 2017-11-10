@@ -1,10 +1,9 @@
-// Copyright (c) 2017 RioCorp Inc.
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package machines
 
-import (	
+import (
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	"golang.org/x/net/context"	
 )
 
 // Machines interface actually manage the Virtualmachines
@@ -18,12 +17,12 @@ type Machines interface {
 	ForceDeleteMachine() error
 	ForceStopMachine() error
 	CreateBackup() error
-    DeleteBackup() error
-    CreateSnapshot() error
-    DeleteSnapshot() error
-    RevertSnapshot() error
-    AttachNetwork() error
-    DettachNetwork() error
-    AttachDisk() error
-    DetachDisk() error    
+	DeleteBackup() error
+	CreateSnapshot() error
+	DeleteSnapshot() error
+	RevertSnapshot() error
+	AttachNetwork() error
+	DettachNetwork() error
+	AttachDisk() error
+	DetachDisk() error
 }

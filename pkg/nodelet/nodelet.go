@@ -82,7 +82,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	//virtletmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
-	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
@@ -204,7 +204,7 @@ type NodeletBootstrap interface {
 }
 
 // create and initialize a Nodelet instance
-type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions,mcOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
+type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, mcOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
 
 // NodeletDeps is a bin for things we might consider "injected dependencies" -- objects constructed
 // at runtime that are necessary for running the Nodelet. This is a temporary solution for grouping
@@ -337,7 +337,7 @@ func NewMainNodelet(
 		Thresholds:                    thresholds,
 		KernelMemcgNotification:       nodeCfg.ExperimentalKernelMemcgNotification,
 	}
-  fmt.Println(evictionConfig)
+	fmt.Println(evictionConfig)
 	// serviceIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
 	// if nodeDeps.AranClient != nil {
 	// 	serviceLW := cache.NewListWatchFromClient(nodeDeps.AranClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
@@ -612,7 +612,6 @@ func NewMainNodelet(
 	nlet.workQueue = queue.NewBasicWorkQueue(nlet.clock)
 	// nlet.podWorkers = newPodWorkers(nlet.syncPod, nodeDeps.Recorder, nlet.workQueue, nlet.resyncInterval, backOffPeriod, nlet.podCache)
 
-
 	nlet.backOff = flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
 	nlet.podKillingCh = make(chan *rioruntime.PodPair, podKillingChannelCapacity)
 	nlet.setNodeStatusFuncs = nlet.defaultNodeStatusFuncs()
@@ -698,7 +697,7 @@ func (nlet *Nodelet) setupVirtletRuntime(
 		glog.Errorf("Initializing server failed: %v", err)
 		os.Exit(1)
 		// return nil, err
-	}    
+	}
 
 	glog.V(1).Infof("Starting server on socket %s", listen)
 	if err = server.Serve(listen); err != nil {
@@ -707,21 +706,20 @@ func (nlet *Nodelet) setupVirtletRuntime(
 		return err
 	}
 
-
-    /*glog.V(1).Infof("=================================>Creating virtlet object")
-    virt, err := virtletmanager.NewVirtlet(libvirtUri, pool, imageDownloadProtocol, nodeip, rawDevices, contextdir, aranClient)
-	if err != nil {
-		glog.Errorf("Initializing server failed: %v", err)
-		os.Exit(1)
-		// return nil, err
-	}
-	glog.V(1).Infof("=================================>Created virtlet object: %v", virt)
-    glog.V(1).Infof("Starting server on socket %s", listen)
-	if err = virt.Serve(listen); err != nil {
-		glog.Errorf("Serving failed: %v", err)
-		// os.Exit(1)
-		return err
-	}*/
+	/*glog.V(1).Infof("=================================>Creating virtlet object")
+	    virt, err := virtletmanager.NewVirtlet(libvirtUri, pool, imageDownloadProtocol, nodeip, rawDevices, contextdir, aranClient)
+		if err != nil {
+			glog.Errorf("Initializing server failed: %v", err)
+			os.Exit(1)
+			// return nil, err
+		}
+		glog.V(1).Infof("=================================>Created virtlet object: %v", virt)
+	    glog.V(1).Infof("Starting server on socket %s", listen)
+		if err = virt.Serve(listen); err != nil {
+			glog.Errorf("Serving failed: %v", err)
+			// os.Exit(1)
+			return err
+		}*/
 
 	nlet.runtime[v1.LibvirtMachine] = server.Runtime()
 	return nil
@@ -1569,7 +1567,6 @@ func (kl *Nodelet) canAdmitPod(pods []*v1.Pod, pod *v1.Pod) (bool, string, strin
 
 	return true, "", ""
 }
-
 
 // LatestLoopEntryTime returns the last time in the sync loop monitor.
 func (kl *Nodelet) LatestLoopEntryTime() time.Time {

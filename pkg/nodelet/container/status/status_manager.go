@@ -26,11 +26,11 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
-	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -52,13 +52,13 @@ type versionedAssemblyStatus struct {
 
 type assemblyStatusSyncRequest struct {
 	assemblyUID types.UID
-	status versionedAssemblyStatus
+	status      versionedAssemblyStatus
 }
 
 // Updates assembly statuses in apiserver. Writes only when new status has changed.
 // All methods are thread-safe.
 type manager struct {
-	rioClient  clientset.Interface
+	rioClient       clientset.Interface
 	assemblyManager rioassembly.Manager
 	// Map from assembly UID to sync status of the corresponding assembly.
 	assemblyStatuses      map[types.UID]versionedAssemblyStatus
@@ -66,7 +66,7 @@ type manager struct {
 	assemblyStatusChannel chan assemblyStatusSyncRequest
 	// Map from (mirror) assembly UID to latest status version successfully sent to the API server.
 	// apiStatusVersions must only be accessed from the sync thread.
-	apiStatusVersions map[types.UID]uint64
+	apiStatusVersions      map[types.UID]uint64
 	assemblyDeletionSafety AssemblyDeletionSafetyProvider
 }
 
@@ -112,11 +112,11 @@ const syncPeriod = 10 * time.Second
 
 func NewManager(rioClient clientset.Interface, assemblyManager rioassembly.Manager, assemblyDeletionSafety AssemblyDeletionSafetyProvider) Manager {
 	return &manager{
-		rioClient:         rioClient,
+		rioClient:              rioClient,
 		assemblyManager:        assemblyManager,
 		assemblyStatuses:       make(map[types.UID]versionedAssemblyStatus),
 		assemblyStatusChannel:  make(chan assemblyStatusSyncRequest, 1000), // Buffer up to 1000 statuses
-		apiStatusVersions: make(map[types.UID]uint64),
+		apiStatusVersions:      make(map[types.UID]uint64),
 		assemblyDeletionSafety: assemblyDeletionSafety,
 	}
 }
@@ -325,8 +325,8 @@ func (m *manager) updateStatusInternal(assembly *v1.Assembly, status v1.Assembly
 	}
 
 	newStatus := versionedAssemblyStatus{
-		status:       status,
-		version:      cachedStatus.version + 1,
+		status:            status,
+		version:           cachedStatus.version + 1,
 		assemblyName:      assembly.Name,
 		assemblyNamespace: assembly.Namespace,
 	}
