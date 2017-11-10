@@ -10,20 +10,23 @@ type VMKeyValue struct {
 
 // VMMount denotes a host directory corresponding to a volume which is
 // to be mounted inside the VM
-type VMMount struct {
-	ContainerPath string
-	HostPath      string
+
+type Volume struct {
+  StorageType string
+  VolumePath string
+  SizeInMB int64
+  VolumeId int
 }
 
 // VMConfig contains the information needed to start create a VM
 // TODO: use this struct to store VM metadata
 type VMConfig struct {
 	// Id of the containing pod sandbox
-	PodSandboxId string
+	Id string
 	// Name of the containing pod sandbox
-	PodName string
+	Name string
 	// Namespace of the containing pod sandbox
-	PodNamespace string
+	Namespace string
 	// Name of the container (VM)
 	Name string
 	// Image to use for the VM
@@ -39,13 +42,9 @@ type VMConfig struct {
 	// CPU CFS (Completely Fair Scheduler) quota. Default: 0 (not specified)
 	CpuQuota int64
 	// Annotations for the containing pod
-	PodAnnotations map[string]string
-	// Annotations for the container
-	ContainerAnnotations map[string]string
+	Annotations map[string]string
 	// Labels for the container
-	ContainerLabels map[string]string
-	// Parsed representation of pod annotations. Populated by LoadAnnotations() call
-	ParsedAnnotations *VirtletAnnotations
+	Labels map[string]string
 	// Domain UUID (set by the CreateContainer)
 	// TODO: this field should be moved to VMStatus
 	DomainUUID string
@@ -53,7 +52,7 @@ type VMConfig struct {
 	Environment []*VMKeyValue
 	// Host directories corresponding to the volumes which are to
 	// be mounted inside the VM
-	Mounts []*VMMount
+	Volumes []*Volume
 }
 
 // LoadAnnotations parses pod annotations in the VM config an

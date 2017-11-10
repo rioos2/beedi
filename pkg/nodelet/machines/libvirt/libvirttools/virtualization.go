@@ -20,7 +20,6 @@ import (
 	"time"
 
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 )
 
@@ -556,9 +555,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 		return "", err
 	}
 
-	domainUUID := utils.NewUuid5(ContainerNsUuid, config.PodSandboxId)
-	// FIXME: this field should be moved to VMStatus struct (to be added)
-	config.DomainUUID = domainUUID
+
 	settings := domainSettings{
 		domainUUID: domainUUID,
 		// Note: using only first 13 characters because libvirt has an issue with handling

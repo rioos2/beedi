@@ -93,9 +93,7 @@ func NewAssemblyController(
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assembly"),
 	}
 
-	if err := acc.volumePluginMgr.InitPlugins(volumePlugins, acc); err != nil {
-		return nil, fmt.Errorf("Could not initialize volume plugins for PersistentVolume Controller: %v", err)
-	}
+
 
 	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    acc.enqueueAssembly,

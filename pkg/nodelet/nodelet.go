@@ -80,8 +80,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/sysctl"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
-	//virtletmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
+	// virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
+	virtletmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
+	runtimeinterface "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
@@ -698,7 +699,7 @@ func (nlet *Nodelet) setupVirtletRuntime(
 		glog.Errorf("Initializing server failed: %v", err)
 		os.Exit(1)
 		// return nil, err
-	}    
+	}
 
 	glog.V(1).Infof("Starting server on socket %s", listen)
 	if err = server.Serve(listen); err != nil {
@@ -723,7 +724,7 @@ func (nlet *Nodelet) setupVirtletRuntime(
 		return err
 	}*/
 
-	nlet.runtime[v1.LibvirtMachine] = server.Runtime()
+	nlet.runtime[runtimeinterface.LibvirtMachine] = server
 	return nil
 }
 
@@ -1007,7 +1008,7 @@ type Nodelet struct {
 
 	// machineRuntime rioruntime.Runtime
 
-	runtime map[v1.VirtualizationManger]rioruntime.Runtime
+	runtime map[runtimeinterface.Virtualization]rioruntime.Runtime
 	// reasonCache caches the failure reason of the last creation of all containers, which is
 	// used for generating ContainerStatus.
 	reasonCache *ReasonCache

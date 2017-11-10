@@ -1,6 +1,6 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package utils
+package uuid
 
 import (
 	"log"
@@ -8,7 +8,7 @@ import (
 	uuid "github.com/nu7hatch/gouuid"
 )
 
-func NewUuid() string {
+func New() string {
 	u, err := uuid.NewV4()
 	if err != nil {
 		log.Panicf("can't generate new uuid4: %v", err)

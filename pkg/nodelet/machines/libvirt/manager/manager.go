@@ -15,11 +15,12 @@ import (
 	"github.com/golang/glog"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	runtimeinterface "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"	
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 )
 
 const (
@@ -30,18 +31,21 @@ const (
 	defaultVncProtocal      = "http"
 )
 
-type Virtlet struct {
+type Libvirt struct {
 	server *grpc.Server
 	libvirtImageTool          *libvirttools.ImageTool
 	libvirtVirtualizationTool *libvirttools.VirtualizationTool
-	apiclient clientset.Interface
-	portMgr   *portAllocator
 }
+
+var _ runtimeinterface.Machines = &Libvirt
+var _ runtimeinterface.Runtime = &Libvirt
 
 //
 // Create new virtlet object with libvirt dependencies & aran api client
 //
-func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string, apiclient clientset.Interface) (*Virtlet, error) {
+func NewLibvirt(
+	libvirtUri, poolName, grpcListen, downloadProtocol, rawDevices, hostIP, contextDir string,
+	apiclient clientset.Interface) (*Libvirt, error) {
 
 	if downloadProtocol == "" {
 		downloadProtocol = defaultDownloadProtocol
@@ -55,13 +59,13 @@ func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, cont
 
 	conn, err := libvirttools.NewConnection(libvirtUri)
 	if err != nil {
-		return &Virtlet{}, err
+		return nil, err
 	}
 
 	libvirtImageTool, err := libvirttools.NewImageTool(conn, downloader, poolName)
 	if err != nil {
-		return &Virtlet{}, err
-	}	
+		return nil, err
+	}
 
 	// TODO: there should be easy-to-use VirtualizationTool (or at least VMVolumeSource) provider
 	volSrc := libvirttools.CombineVMVolumeSources(
@@ -74,7 +78,7 @@ func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, cont
 	// TODO: pool name should be passed like for imageTool
 	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices, contextDir, volSrc)
 	if err != nil {
-		return &Virtlet{}, err
+		return nil, err
 	}
 
 	if errors := libvirtVirtualizationTool.GarbageCollect(); errors != nil {
@@ -84,22 +88,20 @@ func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, cont
 		}
 	}
 
-	virtlet := &Virtlet{
+	virtlet := &Libvirt{
 		server:                    grpc.NewServer(),
 		libvirtImageTool:          libvirtImageTool,
 		libvirtVirtualizationTool: libvirtVirtualizationTool,
-		portMgr:                   NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, apiclient, hostIP, defaultVncProtocal),
-		apiclient: apiclient,
 	}
-	
+
 	return virtlet, nil
 }
 
-func (v *Virtlet) grpcServer() *grpc.Server {
+func (v *Libvirt) grpcServer() *grpc.Server {
 	return v.server
 }
 
-func (v *Virtlet) Serve(addr string) error {
+func (v *Libvirt) Serve(addr string) error {
 	if err := syscall.Unlink(addr); err != nil && !os.IsNotExist(err) {
 		return err
 	}
@@ -119,11 +121,13 @@ func (v *Virtlet) Serve(addr string) error {
 	return nil
 }
 
-func (v *Virtlet) Stop() {
+func (v *Libvirt) Stop() {
 	v.server.Stop()
 }
 
-func (v *Virtlet) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*runtimeapi.VersionResponse, error) {
+
+
+func (v *Libvirt) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*runtimeapi.VersionResponse, error) {
 	vRuntimeAPIVersion := runtimeAPIVersion
 	vRuntimeName := runtimeName
 	vRuntimeVersion := runtimeVersion
@@ -136,7 +140,7 @@ func (v *Virtlet) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*
 }
 
 
-func (m *Virtlet) getPrimaryVolume(vols []v1.AssemblyVolume) string {
+func (m *Libvirt) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	for _, vol := range vols {
 		if vol.Id == "disk-0" {
 			return vol.VolumeTarget
@@ -149,16 +153,16 @@ func (m *Virtlet) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 // Create a new virtual machine
 //
 
-func (v *Virtlet) CreateMachine(in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error) {
+func (v *Libvirt) CreateMachine(in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error) {
 	config := in.GetConfig()
 	name := config.GetMetadata().Name
-	
+
 	vmConfig, err := libvirttools.GetVMConfig(in)
 	if err != nil {
 		glog.Errorf("Error getting vm config for machine %s: %v", name, err)
 		return nil, err
 	}
-	
+
 	uuid, err := v.libvirtVirtualizationTool.CreateContainer(vmConfig, "fdKey")
 	if err != nil {
 		glog.Errorf("Error creating machine %s: %v", name, err)
@@ -173,7 +177,7 @@ func (v *Virtlet) CreateMachine(in *runtimeapi.CreateContainerRequest) (*runtime
 //
 // Start a virtual machine
 //
-func (v *Virtlet) StartMachine(in *runtimeapi.StartContainerRequest) (*runtimeapi.StartContainerResponse, error) {
+func (v *Libvirt) StartMachine(in *runtimeapi.StartContainerRequest) (*runtimeapi.StartContainerResponse, error) {
 	glog.V(2).Infof("Start machine called for machineID: %s", in.ContainerId)
 	glog.V(3).Infof("Start Machine: %s", spew.Sdump(in))
 
@@ -188,7 +192,7 @@ func (v *Virtlet) StartMachine(in *runtimeapi.StartContainerRequest) (*runtimeap
 //
 // Stop a virtual machine
 //
-func (v *Virtlet) StopMachine(in *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error) {
+func (v *Libvirt) StopMachine(in *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error) {
 	glog.V(2).Infof("StopMachine called for Machine ID: %s", in.ContainerId)
 	glog.V(3).Infof("StopMachine: %s", spew.Sdump(in))
 
@@ -204,7 +208,7 @@ func (v *Virtlet) StopMachine(in *runtimeapi.StopContainerRequest) (*runtimeapi.
 //
 // Delete a virtual machine
 //
-func (v *Virtlet) DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
+func (v *Libvirt) DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
 	glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
 	glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
 
@@ -220,7 +224,7 @@ func (v *Virtlet) DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtime
 //
 // List all virtual machines
 //
-func (v *Virtlet) ListMachines(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
+func (v *Libvirt) ListMachines(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
 	filter := in.GetFilter()
 	glog.V(3).Infof("Listing machines with filter: %s", spew.Sdump(filter))
 	glog.V(3).Infof("ListMachines: %s", spew.Sdump(in))
@@ -237,7 +241,7 @@ func (v *Virtlet) ListMachines(in *runtimeapi.ListContainersRequest) (*runtimeap
 //
 // Get a particular virtual machine status
 //
-func (v *Virtlet) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
+func (v *Libvirt) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
 	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
 	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
 	if err != nil {
@@ -251,64 +255,64 @@ func (v *Virtlet) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtime
 }
 
 //
-// delete virtual machine 
+// delete virtual machine
 //
-func (v *Virtlet) ForceDeleteMachine() error {
+func (v *Libvirt) ForceDeleteMachine() error {
 	glog.V(3).Infof("Machine ForceDelete not implemented")
 	return nil
 }
 
-func (v *Virtlet) ForceStopMachine() error {
+func (v *Libvirt) ForceStopMachine() error {
 	glog.V(3).Infof("Machine ForceStop not implemented")
 	return nil
 }
 
-func (v *Virtlet) CreateBackup() error {
+func (v *Libvirt) CreateBackup() error {
 	glog.V(3).Infof("CreateBackup was not implemented")
 	return nil
 }
 
-func (v *Virtlet) DeleteBackup() error {
+func (v *Libvirt) DeleteBackup() error {
 	glog.V(3).Infof("DeleteBackup was not implemented")
 	return nil
 }
 
-func (v *Virtlet) CreateSnapshot() error {
+func (v *Libvirt) CreateSnapshot() error {
 	glog.V(3).Infof("CreateSnapshot was not implemented")
 	return nil
 }
 
-func (v *Virtlet) DeleteSnapshot() error {
+func (v *Libvirt) DeleteSnapshot() error {
 	glog.V(3).Infof("DeleteSnapshot was not implemented")
 	return nil
 }
 
-func (v *Virtlet) RevertSnapshot() error {
+func (v *Libvirt) RevertSnapshot() error {
 	glog.V(3).Infof("RevertSnapshot was not implemented")
 	return nil
 }
 
-func (v *Virtlet) AttachNetwork() error {
+func (v *Libvirt) AttachNetwork() error {
 	glog.V(3).Infof("AttachNetwork was not implemented")
 	return nil
 }
 
-func (v *Virtlet) DetachNetwork() error {
+func (v *Libvirt) DetachNetwork() error {
 	glog.V(3).Infof("DetachNetwork was not implemented")
 	return nil
 }
 
-func (v *Virtlet) AttchDisk() error {
+func (v *Libvirt) AttchDisk() error {
 	glog.V(3).Infof("AttchDisk was not implemented")
 	return nil
 }
 
-func (v *Virtlet) DetachDisk() error {
+func (v *Libvirt) DetachDisk() error {
 	glog.V(3).Infof("DetachDisk was not implemented")
 	return nil
 }
 
-func (v *Virtlet) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
+func (v *Libvirt) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
 	ready := true
 	runtimeReadyStr := runtimeapi.RuntimeReady
 	networkReadyStr := runtimeapi.NetworkReady
@@ -332,8 +336,8 @@ func (v *Virtlet) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse,
 // Images
 //
 
-func (v *Virtlet) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeapi.Image, error) {
-	
+func (v *Libvirt) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeapi.Image, error) {
+
 	size, err := virtVolume.Size()
 	if err != nil {
 		return nil, err
@@ -346,7 +350,7 @@ func (v *Virtlet) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeap
 	}, nil
 }
 
-func (v *Virtlet) ListImages(in *runtimeapi.ListImagesRequest) (*runtimeapi.ListImagesResponse, error) {
+func (v *Libvirt) ListImages(in *runtimeapi.ListImagesRequest) (*runtimeapi.ListImagesResponse, error) {
 	virtVolumes, err := v.libvirtImageTool.ListVolumes()
 	if err != nil {
 		glog.Errorf("Error when listing images: %v", err)
@@ -377,13 +381,13 @@ func (v *Virtlet) ListImages(in *runtimeapi.ListImagesRequest) (*runtimeapi.List
 	return response, err
 }
 
-func (v *Virtlet) ImageStatus(in *runtimeapi.ImageStatusRequest) (*runtimeapi.ImageStatusResponse, error) {
+func (v *Libvirt) ImageStatus(in *runtimeapi.ImageStatusRequest) (*runtimeapi.ImageStatusResponse, error) {
 	imageName := in.GetImage().Image
 	volumeName, err := libvirttools.ImageNameToVolumeName(imageName)
 	if err != nil {
 		glog.Errorf("ImageStatus: error getting volume name for image %q: %v", imageName, err)
 		return nil, err
-	}	
+	}
 
 	volume, err := v.libvirtImageTool.ImageAsVolume(volumeName)
 	if err != nil {
@@ -404,7 +408,7 @@ func (v *Virtlet) ImageStatus(in *runtimeapi.ImageStatusRequest) (*runtimeapi.Im
 	return response, err
 }
 
-func (v *Virtlet) PullImage(in *runtimeapi.PullImageRequest) (*runtimeapi.PullImageResponse, error) {
+func (v *Libvirt) PullImage(in *runtimeapi.PullImageRequest) (*runtimeapi.PullImageResponse, error) {
 	imageName := in.GetImage().Image
 	glog.V(2).Infof("PullImage called for: %s", imageName)
 
@@ -423,7 +427,7 @@ func (v *Virtlet) PullImage(in *runtimeapi.PullImageRequest) (*runtimeapi.PullIm
 	return response, nil
 }
 
-func (v *Virtlet) RemoveImage(in *runtimeapi.RemoveImageRequest) (*runtimeapi.RemoveImageResponse, error) {
+func (v *Libvirt) RemoveImage(in *runtimeapi.RemoveImageRequest) (*runtimeapi.RemoveImageResponse, error) {
 	imageName := in.GetImage().Image
 	glog.V(2).Infof("RemoveImage called for: %s", imageName)
 
@@ -436,13 +440,13 @@ func (v *Virtlet) RemoveImage(in *runtimeapi.RemoveImageRequest) (*runtimeapi.Re
 	if err = v.libvirtImageTool.RemoveImage(volumeName); err != nil {
 		glog.Errorf("Error when removing image %q with path %q: %v", imageName, volumeName, err)
 		return nil, err
-	}	
+	}
 
 	response := &runtimeapi.RemoveImageResponse{}
 	return response, nil
 }
 
-func (v *Virtlet) ImageFsInfo(in *runtimeapi.ImageFsInfoRequest) (*runtimeapi.ImageFsInfoResponse, error) {
+func (v *Libvirt) ImageFsInfo(in *runtimeapi.ImageFsInfoRequest) (*runtimeapi.ImageFsInfoResponse, error) {
 	glog.V(2).Infof("ImageFsInfo: %s", spew.Sdump(in))
 	return nil, errors.New("ImageFsInfo() not implemented")
 }
