@@ -83,6 +83,28 @@ type PodStats struct {
 	VolumeStats []VolumeStats `json:"volume,omitempty" patchStrategy:"merge" patchMergeKey:"name"`
 }
 
+// AssemblyStats holds pod-level unprocessed sample stats.
+type AssemblyStats struct {
+	// Reference to the measured Pod.
+	AssemblyRef AssemblyReference `json:"podRef"`
+	// The time at which data collection for the pod-scoped (e.g. network) stats was (re)started.
+	StartTime metav1.Time `json:"startTime"`
+	// Stats of containers in the measured pod.
+	// +patchMergeKey=name
+	// +patchStrategy=merge
+	Containers []ContainerStats `json:"containers" patchStrategy:"merge" patchMergeKey:"name"`
+	// Stats pertaining to network resources.
+	// +optional
+	Network *NetworkStats `json:"network,omitempty"`
+	// Stats pertaining to volume usage of filesystem resources.
+	// VolumeStats.UsedBytes is the number of bytes used by the Volume
+	// +optional
+	// +patchMergeKey=name
+	// +patchStrategy=merge
+	VolumeStats []VolumeStats `json:"volume,omitempty" patchStrategy:"merge" patchMergeKey:"name"`
+}
+
+
 // ContainerStats holds container-level unprocessed sample stats.
 type ContainerStats struct {
 	// Reference to the measured container.
@@ -111,6 +133,13 @@ type ContainerStats struct {
 
 // PodReference contains enough information to locate the referenced pod.
 type PodReference struct {
+	Name      string `json:"name"`
+	Namespace string `json:"namespace"`
+	UID       string `json:"uid"`
+}
+
+// AssemblyReference contains enough information to locate the referenced pod.
+type AssemblyReference struct {
 	Name      string `json:"name"`
 	Namespace string `json:"namespace"`
 	UID       string `json:"uid"`

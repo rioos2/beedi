@@ -39,14 +39,14 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
-	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 const (
-	podCleanupTimeout  = 30 * time.Second
-	podCleanupPollFreq = time.Second
+	assemblyCleanupTimeout  = 30 * time.Second
+	assemblyCleanupPollFreq = time.Second
 )
 
 // managerImpl implements Manager
@@ -55,8 +55,8 @@ type managerImpl struct {
 	clock clock.Clock
 	// config is how the manager is configured
 	config Config
-	// the function to invoke to kill a pod
-	killPodFunc KillPodFunc
+	// the function to invoke to kill a assembly
+	killAssemblyFunc KillAssemblyFunc
 	// the interface that knows how to do image gc
 	imageGC ImageGC
 	// the interface that knows how to do image gc
@@ -96,15 +96,15 @@ var _ Manager = &managerImpl{}
 func NewManager(
 	summaryProvider stats.SummaryProvider,
 	config Config,
-	killPodFunc KillPodFunc,
+	killAssemblyFunc KillAssemblyFunc,
 	imageGC ImageGC,
 	containerGC ContainerGC,
 	recorder record.EventRecorder,
 	nodeRef *clientv1.ObjectReference,
-	clock clock.Clock) (Manager, lifecycle.PodAdmitHandler) {
+	clock clock.Clock) (Manager, lifecycle.AssemblyAdmitHandler) {
 	manager := &managerImpl{
 		clock:           clock,
-		killPodFunc:     killPodFunc,
+		killAssemblyFunc:     killAssemblyFunc,
 		imageGC:         imageGC,
 		containerGC:     containerGC,
 		config:          config,
@@ -118,29 +118,29 @@ func NewManager(
 	return manager, manager
 }
 
-// Admit rejects a pod if its not safe to admit for node stability.
-func (m *managerImpl) Admit(attrs *lifecycle.PodAdmitAttributes) lifecycle.PodAdmitResult {
+// Admit rejects a assembly if its not safe to admit for node stability.
+func (m *managerImpl) Admit(attrs *lifecycle.AssemblyAdmitAttributes) lifecycle.AssemblyAdmitResult {
 	m.RLock()
 	defer m.RUnlock()
 	if len(m.nodeConditions) == 0 {
-		return lifecycle.PodAdmitResult{Admit: true}
+		return lifecycle.AssemblyAdmitResult{Admit: true}
 	}
-	// Admit Critical pods even under resource pressure since they are required for system stability.
+	// Admit Critical assemblys even under resource pressure since they are required for system stability.
 	// https://github.com/rioos/rioos/issues/40573 has more details.
-	/*if utilfeature.DefaultFeatureGate.Enabled(features.ExperimentalCriticalPodAnnotation) && nodelettypes.IsCriticalPod(attrs.Pod) {
-		return lifecycle.PodAdmitResult{Admit: true}
+	/*if utilfeature.DefaultFeatureGate.Enabled(features.ExperimentalCriticalPodAnnotation) && nodelettypes.IsCriticalAssembly(attrs.Assembly) {
+		return lifecycle.AssemblyAdmitResult{Admit: true}
 	}
 	// the node has memory pressure, admit if not best-effort
 	if hasNodeCondition(m.nodeConditions, v1.NodeMemoryPressure) {
-		notBestEffort := v1.PodQOSBestEffort != v1qos.GetPodQOS(attrs.Pod)
+		notBestEffort := v1.AssemblyQOSBestEffort != v1qos.GetAssemblyQOS(attrs.Assembly)
 		if notBestEffort {
-			return lifecycle.PodAdmitResult{Admit: true}
+			return lifecycle.AssemblyAdmitResult{Admit: true}
 		}
 	}
 	*/
-	// reject pods when under memory pressure (if pod is best effort), or if under disk pressure.
-	//glog.Warningf("Failed to admit pod %s - node has conditions: %v", format.Pod(attrs.Pod), m.nodeConditions)
-	return lifecycle.PodAdmitResult{
+	// reject assemblys when under memory pressure (if assembly is best effort), or if under disk pressure.
+	//glog.Warningf("Failed to admit assembly %s - node has conditions: %v", format.Assembly(attrs.Assembly), m.nodeConditions)
+	return lifecycle.AssemblyAdmitResult{
 		Admit:   false,
 		Reason:  reason,
 		Message: fmt.Sprintf(message, m.nodeConditions),
@@ -148,13 +148,13 @@ func (m *managerImpl) Admit(attrs *lifecycle.PodAdmitAttributes) lifecycle.PodAd
 }
 
 // Start starts the control loop to observe and response to low compute resources.
-func (m *managerImpl) Start(diskInfoProvider DiskInfoProvider, podFunc ActivePodsFunc, podCleanedUpFunc PodCleanedUpFunc, nodeProvider NodeProvider, monitoringInterval time.Duration) {
+func (m *managerImpl) Start(diskInfoProvider DiskInfoProvider, assemblyFunc ActiveAssemblysFunc, assemblyCleanedUpFunc AssemblyCleanedUpFunc, nodeProvider NodeProvider, monitoringInterval time.Duration) {
 	// start the eviction manager monitoring
 	go func() {
 		for {
-			if evictedPods := m.synchronize(diskInfoProvider, podFunc, nodeProvider); evictedPods != nil {
-				glog.Infof("eviction manager: pods %s evicted, waiting for pod to be cleaned up", format.Pods(evictedPods))
-				m.waitForPodsCleanup(podCleanedUpFunc, evictedPods)
+			if evictedAssemblys := m.synchronize(diskInfoProvider, assemblyFunc, nodeProvider); evictedAssemblys != nil {
+				glog.Infof("eviction manager: assemblys %s evicted, waiting for assembly to be cleaned up", format.Assemblys(evictedAssemblys))
+				m.waitForAssemblysCleanup(assemblyCleanedUpFunc, evictedAssemblys)
 			} else {
 				time.Sleep(monitoringInterval)
 			}
@@ -210,8 +210,8 @@ func startMemoryThresholdNotifier(thresholds []evictionapi.Threshold, observatio
 }
 
 // synchronize is the main control loop that enforces eviction thresholds.
-// Returns the pod that was killed, or nil if no pod was killed.
-func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, podFunc ActivePodsFunc, nodeProvider NodeProvider) []*v1.Pod {
+// Returns the assembly that was killed, or nil if no assembly was killed.
+func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, assemblyFunc ActiveAssemblysFunc, nodeProvider NodeProvider) []*v1.Assembly {
 	// if we have nothing to do, just return
 	thresholds := m.config.Thresholds
 	if len(thresholds) == 0 {
@@ -231,9 +231,9 @@ func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, podFunc Act
 		m.resourceToNodeReclaimFuncs = buildResourceToNodeReclaimFuncs(m.imageGC, m.containerGC, hasImageFs)
 	}
 
-	activePods := podFunc()
-	// make observations and get a function to derive pod usage stats relative to those observations.
-	observations, statsFunc, err := makeSignalObservations(m.summaryProvider, nodeProvider, activePods, *m.dedicatedImageFs)
+	activeAssemblys := assemblyFunc()
+	// make observations and get a function to derive assembly usage stats relative to those observations.
+	observations, statsFunc, err := makeSignalObservations(m.summaryProvider, nodeProvider, activeAssemblys, *m.dedicatedImageFs)
 	if err != nil {
 		glog.Errorf("eviction manager: unexpected err: %v", err)
 		return nil
@@ -248,7 +248,7 @@ func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, podFunc Act
 		err = startMemoryThresholdNotifier(m.config.Thresholds, observations, false, func(desc string) {
 			glog.Infof("soft memory eviction threshold crossed at %s", desc)
 			// TODO wait grace period for soft memory limit
-			m.synchronize(diskInfoProvider, podFunc, nodeProvider)
+			m.synchronize(diskInfoProvider, assemblyFunc, nodeProvider)
 		})
 		if err != nil {
 			glog.Warningf("eviction manager: failed to create hard memory threshold notifier: %v", err)
@@ -256,7 +256,7 @@ func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, podFunc Act
 		// start hard memory notification
 		err = startMemoryThresholdNotifier(m.config.Thresholds, observations, true, func(desc string) {
 			glog.Infof("hard memory eviction threshold crossed at %s", desc)
-			m.synchronize(diskInfoProvider, podFunc, nodeProvider)
+			m.synchronize(diskInfoProvider, assemblyFunc, nodeProvider)
 		})
 		if err != nil {
 			glog.Warningf("eviction manager: failed to create soft memory threshold notifier: %v", err)
@@ -310,11 +310,11 @@ func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, podFunc Act
 	m.lastObservations = observations
 	m.Unlock()
 
-	// evict pods if there is a resource uage violation from local volume temporary storage
+	// evict assemblys if there is a resource uage violation from local volume temporary storage
 	// If eviction happenes in localVolumeEviction function, skip the rest of eviction action
 	if utilfeature.DefaultFeatureGate.Enabled(features.LocalStorageCapacityIsolation) {
-		if evictedPods := m.localStorageEviction(activePods); len(evictedPods) > 0 {
-			return evictedPods
+		if evictedAssemblys := m.localStorageEviction(activeAssemblys); len(evictedAssemblys) > 0 {
+			return evictedAssemblys
 		}
 	}
 
@@ -336,31 +336,31 @@ func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, podFunc Act
 	// record an event about the resources we are now attempting to reclaim via eviction
 	m.recorder.Eventf(m.nodeRef, v1.EventTypeWarning, "EvictionThresholdMet", "Attempting to reclaim %s", resourceToReclaim)
 
-	// check if there are node-level resources we can reclaim to reduce pressure before evicting end-user pods.
+	// check if there are node-level resources we can reclaim to reduce pressure before evicting end-user assemblys.
 	if m.reclaimNodeLevelResources(resourceToReclaim, observations) {
-		glog.Infof("eviction manager: able to reduce %v pressure without evicting pods.", resourceToReclaim)
+		glog.Infof("eviction manager: able to reduce %v pressure without evicting assemblys.", resourceToReclaim)
 		return nil
 	}
 
-	glog.Infof("eviction manager: must evict pod(s) to reclaim %v", resourceToReclaim)
+	glog.Infof("eviction manager: must evict assembly(s) to reclaim %v", resourceToReclaim)
 
-	// rank the pods for eviction
+	// rank the assemblys for eviction
 	rank, ok := m.resourceToRankFunc[resourceToReclaim]
 	if !ok {
 		glog.Errorf("eviction manager: no ranking function for resource %s", resourceToReclaim)
 		return nil
 	}
 
-	// the only candidates viable for eviction are those pods that had anything running.
-	if len(activePods) == 0 {
-		glog.Errorf("eviction manager: eviction thresholds have been met, but no pods are active to evict")
+	// the only candidates viable for eviction are those assemblys that had anything running.
+	if len(activeAssemblys) == 0 {
+		glog.Errorf("eviction manager: eviction thresholds have been met, but no assemblys are active to evict")
 		return nil
 	}
 
-	// rank the running pods for eviction for the specified resource
-	rank(activePods, statsFunc)
+	// rank the running assemblys for eviction for the specified resource
+	rank(activeAssemblys, statsFunc)
 
-	glog.Infof("eviction manager: pods ranked for eviction: %s", format.Pods(activePods))
+	glog.Infof("eviction manager: assemblys ranked for eviction: %s", format.Assemblys(activeAssemblys))
 
 	//record age of metrics for met thresholds that we are using for evictions.
 	for _, t := range thresholds {
@@ -370,53 +370,53 @@ func (m *managerImpl) synchronize(diskInfoProvider DiskInfoProvider, podFunc Act
 		}
 	}
 
-	// we kill at most a single pod during each eviction interval
-	for i := range activePods {
-		pod := activePods[i]
-		// If the pod is marked as critical and static, and support for critical pod annotations is enabled,
-		// do not evict such pods. Static pods are not re-admitted after evictions.
+	// we kill at most a single assembly during each eviction interval
+	for i := range activeAssemblys {
+		assembly := activeAssemblys[i]
+		// If the assembly is marked as critical and static, and support for critical assembly annotations is enabled,
+		// do not evict such assemblys. Static assemblys are not re-admitted after evictions.
 		// https://github.com/rioos/rioos/issues/40573 has more details.
 		if utilfeature.DefaultFeatureGate.Enabled(features.ExperimentalCriticalPodAnnotation) &&
-			nodelettypes.IsCriticalPod(pod) && riopod.IsStaticPod(pod) {
+			nodelettypes.IsCriticalAssembly(assembly) && rioassembly.IsStaticAssembly(assembly) {
 			continue
 		}
-		status := v1.PodStatus{
-			Phase:   v1.PodFailed,
+		status := v1.AssemblyStatus{
+			// Phase:   v1.AssemblyFailed,
 			Message: fmt.Sprintf(message, resourceToReclaim),
 			Reason:  reason,
 		}
-		// record that we are evicting the pod
-		m.recorder.Eventf(pod, v1.EventTypeWarning, reason, fmt.Sprintf(message, resourceToReclaim))
+		// record that we are evicting the assembly
+		m.recorder.Eventf(assembly, v1.EventTypeWarning, reason, fmt.Sprintf(message, resourceToReclaim))
 		gracePeriodOverride := int64(0)
 		if softEviction {
-			gracePeriodOverride = m.config.MaxPodGracePeriodSeconds
+			gracePeriodOverride = m.config.MaxAssemblyGracePeriodSeconds
 		}
-		// this is a blocking call and should only return when the pod and its containers are killed.
-		err := m.killPodFunc(pod, status, &gracePeriodOverride)
+		// this is a blocking call and should only return when the assembly and its containers are killed.
+		err := m.killAssemblyFunc(assembly, status, &gracePeriodOverride)
 		if err != nil {
-			glog.Warningf("eviction manager: error while evicting pod %s: %v", format.Pod(pod), err)
+			glog.Warningf("eviction manager: error while evicting assembly %s: %v", format.Assembly(assembly), err)
 		}
-		return []*v1.Pod{pod}
+		return []*v1.Assembly{assembly}
 	}
-	glog.Infof("eviction manager: unable to evict any pods from the node")
+	glog.Infof("eviction manager: unable to evict any assemblys from the node")
 	return nil
 }
 
-func (m *managerImpl) waitForPodsCleanup(podCleanedUpFunc PodCleanedUpFunc, pods []*v1.Pod) {
-	timeout := m.clock.NewTimer(podCleanupTimeout)
-	tick := m.clock.Tick(podCleanupPollFreq)
+func (m *managerImpl) waitForAssemblysCleanup(assemblyCleanedUpFunc AssemblyCleanedUpFunc, assemblys []*v1.Assembly) {
+	timeout := m.clock.NewTimer(assemblyCleanupTimeout)
+	tick := m.clock.Tick(assemblyCleanupPollFreq)
 	for {
 		select {
 		case <-timeout.C():
-			glog.Warningf("eviction manager: timed out waiting for pods %s to be cleaned up", format.Pods(pods))
+			glog.Warningf("eviction manager: timed out waiting for assemblys %s to be cleaned up", format.Assemblys(assemblys))
 			return
 		case <-tick:
-			for i, pod := range pods {
-				if !podCleanedUpFunc(pod) {
+			for i, assembly := range assemblys {
+				if !assemblyCleanedUpFunc(assembly) {
 					break
 				}
-				if i == len(pods)-1 {
-					glog.Infof("eviction manager: pods %s successfully cleaned up", format.Pods(pods))
+				if i == len(assemblys)-1 {
+					glog.Infof("eviction manager: assemblys %s successfully cleaned up", format.Assemblys(assemblys))
 					return
 				}
 			}
@@ -424,7 +424,7 @@ func (m *managerImpl) waitForPodsCleanup(podCleanedUpFunc PodCleanedUpFunc, pods
 	}
 }
 
-// reclaimNodeLevelResources attempts to reclaim node level resources.  returns true if thresholds were satisfied and no pod eviction is required.
+// reclaimNodeLevelResources attempts to reclaim node level resources.  returns true if thresholds were satisfied and no assembly eviction is required.
 func (m *managerImpl) reclaimNodeLevelResources(resourceToReclaim v1.ResourceName, observations signalObservations) bool {
 	nodeReclaimFuncs := m.resourceToNodeReclaimFuncs[resourceToReclaim]
 	for _, nodeReclaimFunc := range nodeReclaimFuncs {
@@ -451,69 +451,69 @@ func (m *managerImpl) reclaimNodeLevelResources(resourceToReclaim v1.ResourceNam
 	return false
 }
 
-// localStorageEviction checks the EmptyDir volume usage for each pod and determine whether it exceeds the specified limit and needs
-// to be evicted. It also checks every container in the pod, if the container overlay usage exceeds the limit, the pod will be evicted too.
-func (m *managerImpl) localStorageEviction(pods []*v1.Pod) []*v1.Pod {
+// localStorageEviction checks the EmptyDir volume usage for each assembly and determine whether it exceeds the specified limit and needs
+// to be evicted. It also checks every container in the assembly, if the container overlay usage exceeds the limit, the assembly will be evicted too.
+func (m *managerImpl) localStorageEviction(assemblys []*v1.Assembly) []*v1.Assembly {
 	summary, err := m.summaryProvider.Get()
 	if err != nil {
 		glog.Errorf("Could not get summary provider")
 		return nil
 	}
-
-	statsFunc := cachedStatsFunc(summary.Pods)
-	evicted := []*v1.Pod{}
-	for _, pod := range pods {
-		podStats, ok := statsFunc(pod)
+  fmt.Println(summary)
+	statsFunc := cachedStatsFunc([]statsapi.AssemblyStats{})
+	evicted := []*v1.Assembly{}
+	for _, assembly := range assemblys {
+		assemblyStats, ok := statsFunc(assembly)
 		if !ok {
 			continue
 		}
 
-		if m.emptyDirLimitEviction(podStats, pod) {
-			evicted = append(evicted, pod)
+		if m.emptyDirLimitEviction(assemblyStats, assembly) {
+			evicted = append(evicted, assembly)
 			continue
 		}
 
-		if m.containerOverlayLimitEviction(podStats, pod) {
-			evicted = append(evicted, pod)
+		if m.containerOverlayLimitEviction(assemblyStats, assembly) {
+			evicted = append(evicted, assembly)
 		}
 	}
 
 	return evicted
 }
 
-func (m *managerImpl) emptyDirLimitEviction(podStats statsapi.PodStats, pod *v1.Pod) bool {
-	podVolumeUsed := make(map[string]*resource.Quantity)
-	for _, volume := range podStats.VolumeStats {
-		podVolumeUsed[volume.Name] = resource.NewQuantity(int64(*volume.UsedBytes), resource.BinarySI)
+func (m *managerImpl) emptyDirLimitEviction(assemblyStats statsapi.AssemblyStats, assembly *v1.Assembly) bool {
+	assemblyVolumeUsed := make(map[string]*resource.Quantity)
+	for _, volume := range assemblyStats.VolumeStats {
+		assemblyVolumeUsed[volume.Name] = resource.NewQuantity(int64(*volume.UsedBytes), resource.BinarySI)
 	}
-	for i := range pod.Spec.Volumes {
-		source := &pod.Spec.Volumes[i].VolumeSource
-		if source.EmptyDir != nil {
-			size := source.EmptyDir.SizeLimit
-			used := podVolumeUsed[pod.Spec.Volumes[i].Name]
-			if used != nil && size.Sign() == 1 && used.Cmp(size) > 0 {
-				// the emptyDir usage exceeds the size limit, evict the pod
-				return m.evictPod(pod, v1.ResourceName("EmptyDir"), fmt.Sprintf("emptyDir usage exceeds the limit %q", size.String()))
-			}
-		}
-	}
+	// for i := range assembly.Spec.Volumes {
+	// 	source := &assembly.Spec.Volumes[i].VolumeSource
+	// 	if source.EmptyDir != nil {
+	// 		size := source.EmptyDir.SizeLimit
+	// 		used := assemblyVolumeUsed[assembly.Spec.Volumes[i].Name]
+	// 		if used != nil && size.Sign() == 1 && used.Cmp(size) > 0 {
+	// 			// the emptyDir usage exceeds the size limit, evict the assembly
+	// 			return m.evictAssembly(assembly, v1.ResourceName("EmptyDir"), fmt.Sprintf("emptyDir usage exceeds the limit %q", size.String()))
+	// 		}
+	// 	}
+	// }
 	return false
 }
 
-func (m *managerImpl) containerOverlayLimitEviction(podStats statsapi.PodStats, pod *v1.Pod) bool {
+func (m *managerImpl) containerOverlayLimitEviction(assemblyStats statsapi.AssemblyStats, assembly *v1.Assembly) bool {
 	thresholdsMap := make(map[string]*resource.Quantity)
-	for _, container := range pod.Spec.Containers {
-		overlayLimit := container.Resources.Limits.StorageOverlay()
-		if overlayLimit != nil && overlayLimit.Value() != 0 {
-			thresholdsMap[container.Name] = overlayLimit
-		}
-	}
+	// for _, container := range assembly.Spec.Containers {
+	// 	overlayLimit := container.Resources.Limits.StorageOverlay()
+	// 	if overlayLimit != nil && overlayLimit.Value() != 0 {
+	// 		thresholdsMap[container.Name] = overlayLimit
+	// 	}
+	// }
 
-	for _, containerStat := range podStats.Containers {
+	for _, containerStat := range assemblyStats.Containers {
 		rootfs := diskUsage(containerStat.Rootfs)
 		if overlayThreshold, ok := thresholdsMap[containerStat.Name]; ok {
 			if overlayThreshold.Cmp(*rootfs) < 0 {
-				return m.evictPod(pod, v1.ResourceName("containerOverlay"), fmt.Sprintf("container's overlay usage exceeds the limit %q", overlayThreshold.String()))
+				return m.evictAssembly(assembly, v1.ResourceName("containerOverlay"), fmt.Sprintf("container's overlay usage exceeds the limit %q", overlayThreshold.String()))
 
 			}
 		}
@@ -521,25 +521,25 @@ func (m *managerImpl) containerOverlayLimitEviction(podStats statsapi.PodStats, 
 	return false
 }
 
-func (m *managerImpl) evictPod(pod *v1.Pod, resourceName v1.ResourceName, evictMsg string) bool {
+func (m *managerImpl) evictAssembly(assembly *v1.Assembly, resourceName v1.ResourceName, evictMsg string) bool {
 	if utilfeature.DefaultFeatureGate.Enabled(features.ExperimentalCriticalPodAnnotation) &&
-		nodelettypes.IsCriticalPod(pod) && riopod.IsStaticPod(pod) {
-		glog.Errorf("eviction manager: cannot evict a critical pod %s", format.Pod(pod))
+		nodelettypes.IsCriticalAssembly(assembly) && rioassembly.IsStaticAssembly(assembly) {
+		glog.Errorf("eviction manager: cannot evict a critical assembly %s", format.Assembly(assembly))
 		return false
 	}
-	status := v1.PodStatus{
-		Phase:   v1.PodFailed,
+	status := v1.AssemblyStatus{
+		Phase:   v1.AssemblyFailed,
 		Message: fmt.Sprintf(message, resourceName),
 		Reason:  reason,
 	}
-	// record that we are evicting the pod
-	m.recorder.Eventf(pod, v1.EventTypeWarning, reason, evictMsg)
+	// record that we are evicting the assembly
+	m.recorder.Eventf(assembly, v1.EventTypeWarning, reason, evictMsg)
 	gracePeriod := int64(0)
-	err := m.killPodFunc(pod, status, &gracePeriod)
+	err := m.killAssemblyFunc(assembly, status, &gracePeriod)
 	if err != nil {
-		glog.Errorf("eviction manager: pod %s failed to evict %v", format.Pod(pod), err)
+		glog.Errorf("eviction manager: assembly %s failed to evict %v", format.Assembly(assembly), err)
 	} else {
-		glog.Infof("eviction manager: pod %s is evicted successfully", format.Pod(pod))
+		glog.Infof("eviction manager: assembly %s is evicted successfully", format.Assembly(assembly))
 	}
 	return true
 }

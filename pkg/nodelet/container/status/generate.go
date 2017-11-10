@@ -20,46 +20,46 @@ import (
 	"fmt"
 	"strings"
 
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	// assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 const (
 	UnknownContainerStatuses = "UnknownContainerStatuses"
-	PodCompleted             = "PodCompleted"
+	AssemblyCompleted             = "AssemblyCompleted"
 	ContainersNotReady       = "ContainersNotReady"
 	ContainersNotInitialized = "ContainersNotInitialized"
 )
 
-// GeneratePodReadyCondition returns ready condition if all containers in a pod are ready, else it
+// GenerateAssemblyReadyCondition returns ready condition if all containers in a assembly are ready, else it
 // returns an unready condition.
-func GeneratePodReadyCondition(spec *v1.PodSpec, containerStatuses []v1.ContainerStatus, podPhase v1.PodPhase) v1.PodCondition {
+func GenerateAssemblyReadyCondition(spec *v1.AssemblySpec, containerStatuses []v1.ContainerStatus, assemblyPhase v1.AssemblyPhase) v1.AssemblyCondition {
 	// Find if all containers are ready or not.
 	if containerStatuses == nil {
-		return v1.PodCondition{
-			Type:   v1.PodReady,
+		return v1.AssemblyCondition{
+			ConditionType:   v1.AssemblyNetworkReady,
 			Status: v1.ConditionFalse,
 			Reason: UnknownContainerStatuses,
 		}
 	}
 	unknownContainers := []string{}
 	unreadyContainers := []string{}
-	for _, container := range spec.Containers {
-		if containerStatus, ok := podutil.GetContainerStatus(containerStatuses, container.Name); ok {
-			if !containerStatus.Ready {
-				unreadyContainers = append(unreadyContainers, container.Name)
-			}
-		} else {
-			unknownContainers = append(unknownContainers, container.Name)
-		}
-	}
+	// for _, container := range spec.Containers {
+	// 	if containerStatus, ok := assemblyutil.GetContainerStatus(containerStatuses, container.Name); ok {
+	// 		if !containerStatus.Ready {
+	// 			unreadyContainers = append(unreadyContainers, container.Name)
+	// 		}
+	// 	} else {
+	// 		unknownContainers = append(unknownContainers, container.Name)
+	// 	}
+	// }
 
-	// If all containers are known and succeeded, just return PodCompleted.
-	if podPhase == v1.PodSucceeded && len(unknownContainers) == 0 {
-		return v1.PodCondition{
-			Type:   v1.PodReady,
+	// If all containers are known and succeeded, just return AssemblyCompleted.
+	if assemblyPhase == v1.AssemblySucceeded && len(unknownContainers) == 0 {
+		return v1.AssemblyCondition{
+			ConditionType:   v1.AssemblyNetworkReady,
 			Status: v1.ConditionFalse,
-			Reason: PodCompleted,
+			Reason: AssemblyCompleted,
 		}
 	}
 
@@ -72,49 +72,49 @@ func GeneratePodReadyCondition(spec *v1.PodSpec, containerStatuses []v1.Containe
 	}
 	unreadyMessage := strings.Join(unreadyMessages, ", ")
 	if unreadyMessage != "" {
-		return v1.PodCondition{
-			Type:    v1.PodReady,
+		return v1.AssemblyCondition{
+			ConditionType:    v1.AssemblyNetworkReady,
 			Status:  v1.ConditionFalse,
 			Reason:  ContainersNotReady,
 			Message: unreadyMessage,
 		}
 	}
 
-	return v1.PodCondition{
-		Type:   v1.PodReady,
+	return v1.AssemblyCondition{
+		ConditionType:   v1.AssemblyNetworkReady,
 		Status: v1.ConditionTrue,
 	}
 }
 
-// GeneratePodInitializedCondition returns initialized condition if all init containers in a pod are ready, else it
+// GenerateAssemblyConditionInitializedCondition returns initialized condition if all init containers in a assembly are ready, else it
 // returns an uninitialized condition.
-func GeneratePodInitializedCondition(spec *v1.PodSpec, containerStatuses []v1.ContainerStatus, podPhase v1.PodPhase) v1.PodCondition {
+func GenerateAssemblyConditionInitializedCondition(spec *v1.AssemblySpec, containerStatuses []v1.ContainerStatus, assemblyPhase v1.AssemblyPhase) v1.AssemblyCondition {
 	// Find if all containers are ready or not.
-	if containerStatuses == nil && len(spec.InitContainers) > 0 {
-		return v1.PodCondition{
-			Type:   v1.PodInitialized,
+	if containerStatuses == nil && len("") > 0 {
+		return v1.AssemblyCondition{
+			ConditionType:   v1.AssemblyConditionInitialized,
 			Status: v1.ConditionFalse,
 			Reason: UnknownContainerStatuses,
 		}
 	}
 	unknownContainers := []string{}
 	unreadyContainers := []string{}
-	for _, container := range spec.InitContainers {
-		if containerStatus, ok := podutil.GetContainerStatus(containerStatuses, container.Name); ok {
-			if !containerStatus.Ready {
-				unreadyContainers = append(unreadyContainers, container.Name)
-			}
-		} else {
-			unknownContainers = append(unknownContainers, container.Name)
-		}
-	}
+	// for _, container := range spec.InitContainers {
+	// 	if containerStatus, ok := assemblyutil.GetContainerStatus(containerStatuses, container.Name); ok {
+	// 		if !containerStatus.Ready {
+	// 			unreadyContainers = append(unreadyContainers, container.Name)
+	// 		}
+	// 	} else {
+	// 		unknownContainers = append(unknownContainers, container.Name)
+	// 	}
+	// }
 
-	// If all init containers are known and succeeded, just return PodCompleted.
-	if podPhase == v1.PodSucceeded && len(unknownContainers) == 0 {
-		return v1.PodCondition{
-			Type:   v1.PodInitialized,
+	// If all init containers are known and succeeded, just return AssemblyCompleted.
+	if assemblyPhase == v1.AssemblySucceeded && len(unknownContainers) == 0 {
+		return v1.AssemblyCondition{
+			ConditionType:   v1.AssemblyConditionInitialized,
 			Status: v1.ConditionTrue,
-			Reason: PodCompleted,
+			Reason: AssemblyCompleted,
 		}
 	}
 
@@ -127,16 +127,16 @@ func GeneratePodInitializedCondition(spec *v1.PodSpec, containerStatuses []v1.Co
 	}
 	unreadyMessage := strings.Join(unreadyMessages, ", ")
 	if unreadyMessage != "" {
-		return v1.PodCondition{
-			Type:    v1.PodInitialized,
+		return v1.AssemblyCondition{
+			ConditionType:    v1.AssemblyConditionInitialized,
 			Status:  v1.ConditionFalse,
 			Reason:  ContainersNotInitialized,
 			Message: unreadyMessage,
 		}
 	}
 
-	return v1.PodCondition{
-		Type:   v1.PodInitialized,
+	return v1.AssemblyCondition{
+		ConditionType:   v1.AssemblyConditionInitialized,
 		Status: v1.ConditionTrue,
 	}
 }

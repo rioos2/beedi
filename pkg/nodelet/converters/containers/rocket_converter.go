@@ -5,8 +5,3 @@ package containers
 type Rocket struct {
 	//client configuation values
 }
-
-// Redeclared in this block
-// func Convert() {
-// 	return
-// }

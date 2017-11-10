@@ -198,7 +198,7 @@ func newTestNodeletWithImageList(
 	nodelet.secretManager = secretManager
 	configMapManager := configmap.NewSimpleConfigMapManager(nodelet.rioClient)
 	nodelet.configMapManager = configMapManager
-	nodelet.podManager = riopod.NewBasicPodManager(fakeMirrorClient, nodelet.secretManager, nodelet.configMapManager)
+	nodelet.podManager = riopod.NewBasicAssemblyManager(fakeMirrorClient, nodelet.secretManager, nodelet.configMapManager)
 	nodelet.statusManager = status.NewManager(fakeRioClient, nodelet.podManager, &statustest.FakePodDeletionSafetyProvider{})
 	diskSpaceManager, err := newDiskSpaceManager(mockCadvisor, DiskSpacePolicy{})
 	if err != nil {
@@ -610,7 +610,7 @@ func TestPurgingObsoleteStatusMapEntries(t *testing.T) {
 		t.Fatalf("expected to have status cached for pod2")
 	}
 	// Sync with empty pods so that the entry in status map will be removed.
-	kl.podManager.SetPods([]*v1.Pod{})
+	kl.assemblyManager.SetPods([]*v1.Pod{})
 	kl.HandlePodCleanups()
 	if _, found := kl.statusManager.GetPodStatus(podToTest.UID); found {
 		t.Fatalf("expected to not have status cached for pod2")
@@ -758,7 +758,7 @@ func TestCreateMirrorPod(t *testing.T) {
 		pod := podWithUidNameNs("12345678", "bar", "foo")
 		pod.Annotations[riotypes.ConfigSourceAnnotationKey] = "file"
 		pods := []*v1.Pod{pod}
-		kl.podManager.SetPods(pods)
+		kl.assemblyManager.SetPods(pods)
 		err := kl.syncPod(syncPodOptions{
 			pod:        pod,
 			podStatus:  &riocontainer.PodStatus{},
@@ -799,7 +799,7 @@ func TestDeleteOutdatedMirrorPod(t *testing.T) {
 	mirrorPod.Annotations[riotypes.ConfigMirrorAnnotationKey] = "mirror"
 
 	pods := []*v1.Pod{pod, mirrorPod}
-	kl.podManager.SetPods(pods)
+	kl.assemblyManager.SetPods(pods)
 	err := kl.syncPod(syncPodOptions{
 		pod:        pod,
 		mirrorPod:  mirrorPod,
@@ -849,7 +849,7 @@ func TestDeleteOrphanedMirrorPods(t *testing.T) {
 		},
 	}
 
-	kl.podManager.SetPods(orphanPods)
+	kl.assemblyManager.SetPods(orphanPods)
 	// Sync with an empty pod list to delete all mirror pods.
 	kl.HandlePodCleanups()
 	assert.Len(t, manager.GetPods(), 0, "Expected 0 mirror pods")
@@ -1379,15 +1379,15 @@ func TestDeletePodDirsForDeletedPods(t *testing.T) {
 		podWithUidNameNs("12345679", "pod2", "ns"),
 	}
 
-	kl.podManager.SetPods(pods)
+	kl.assemblyManager.SetPods(pods)
 	// Sync to create pod directories.
-	kl.HandlePodSyncs(kl.podManager.GetPods())
+	kl.HandlePodSyncs(kl.assemblyManager.GetPods())
 	for i := range pods {
 		assert.True(t, dirExists(kl.getPodDir(pods[i].UID)), "Expected directory to exist for pod %d", i)
 	}
 
 	// Pod 1 has been deleted and no longer exists.
-	kl.podManager.SetPods([]*v1.Pod{pods[0]})
+	kl.assemblyManager.SetPods([]*v1.Pod{pods[0]})
 	kl.HandlePodCleanups()
 	assert.True(t, dirExists(kl.getPodDir(pods[0].UID)), "Expected directory to exist for pod 0")
 	assert.False(t, dirExists(kl.getPodDir(pods[1].UID)), "Expected directory to be deleted for pod 1")
@@ -1396,7 +1396,7 @@ func TestDeletePodDirsForDeletedPods(t *testing.T) {
 func syncAndVerifyPodDir(t *testing.T, testNodelet *TestNodelet, pods []*v1.Pod, podsToCheck []*v1.Pod, shouldExist bool) {
 	kl := testNodelet.nodelet
 
-	kl.podManager.SetPods(pods)
+	kl.assemblyManager.SetPods(pods)
 	kl.HandlePodSyncs(pods)
 	kl.HandlePodCleanups()
 	for i, pod := range podsToCheck {
@@ -2048,7 +2048,7 @@ func TestSyncPodKillPod(t *testing.T) {
 		},
 	}
 	pods := []*v1.Pod{pod}
-	kl.podManager.SetPods(pods)
+	kl.assemblyManager.SetPods(pods)
 	gracePeriodOverride := int64(0)
 	err := kl.syncPod(syncPodOptions{
 		pod:        pod,

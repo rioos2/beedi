@@ -24,11 +24,11 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/populator"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/reconciler"
-	"gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
@@ -146,8 +146,8 @@ type VolumeManager interface {
 func NewVolumeManager(
 	controllerAttachDetachEnabled bool,
 	nodeName k8stypes.NodeName,
-	podManager pod.Manager,
-	podStatusProvider status.PodStatusProvider,
+	podManager rioassembly.Manager,
+	// podStatusProvider status.PodStatusProvider,
 	rioClient clientset.Interface,
 	volumePluginMgr *volume.VolumePluginMgr,
 	rioContainerRuntime riocontainer.Runtime,
@@ -175,7 +175,7 @@ func NewVolumeManager(
 		desiredStateOfWorldPopulatorLoopSleepPeriod,
 		desiredStateOfWorldPopulatorGetPodStatusRetryDuration,
 		podManager,
-		podStatusProvider,
+		// podStatusProvider,
 		vm.desiredStateOfWorld,
 		rioContainerRuntime,
 		keepTerminatedPodVolumes)

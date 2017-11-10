@@ -160,7 +160,7 @@ type Runtime struct {
 	dockerKeyring credentialprovider.DockerKeyring
 
 	containerRefManager *rioruntime.RefManager
-	podGetter           podGetter
+	assemblyGetter           assemblyGetter
 	runtimeHelper       rioruntime.RuntimeHelper
 	recorder            record.EventRecorder
 	livenessManager     proberesults.Manager
@@ -201,9 +201,9 @@ type podServiceDirective struct {
 var _ rioruntime.Runtime = &Runtime{}
 var _ rioruntime.DirectStreamingRuntime = &Runtime{}
 
-// TODO(yifan): This duplicates the podGetter in dockertools.
-type podGetter interface {
-	GetPodByUID(riotypes.UID) (*v1.Pod, bool)
+// TODO(yifan): This duplicates the assemblyGetter in dockertools.
+type assemblyGetter interface {
+	GetAssemblyByUID(riotypes.UID) (*v1.Assembly, bool)
 }
 
 // cliInterface wrapps the command line calls for testing purpose.
@@ -228,7 +228,7 @@ func New(
 	runtimeHelper rioruntime.RuntimeHelper,
 	recorder record.EventRecorder,
 	containerRefManager *rioruntime.RefManager,
-	podGetter podGetter,
+	assemblyGetter assemblyGetter,
 	livenessManager proberesults.Manager,
 	httpClient types.HttpGetter,
 	networkPlugin network.NetworkPlugin,
@@ -285,7 +285,7 @@ func New(
 		config:              config,
 		dockerKeyring:       credentialprovider.NewDockerKeyring(),
 		containerRefManager: containerRefManager,
-		podGetter:           podGetter,
+		assemblyGetter:           assemblyGetter,
 		runtimeHelper:       runtimeHelper,
 		recorder:            recorder,
 		livenessManager:     livenessManager,
@@ -754,7 +754,7 @@ func podFinishedMarkCommand(touchPath, podDir, rktUID string) string {
 // podFinishedAt returns the time that a pod exited, or a zero time if it has
 // not.
 func (r *Runtime) podFinishedAt(podUID riotypes.UID, rktUID string) time.Time {
-	markerFile := podFinishedMarkerPath(r.runtimeHelper.GetPodDir(podUID), rktUID)
+	markerFile := podFinishedMarkerPath("r.runtimeHelper.GetPodDir(podUID)", rktUID)
 	stat, err := r.os.Stat(markerFile)
 	if err != nil {
 		if !os.IsNotExist(err) {
@@ -861,7 +861,7 @@ func (r *Runtime) newAppcRuntimeApp(pod *v1.Pod, podIP string, c v1.Container, r
 		mounts = append(mounts, *hostsMount, *resolvMount)
 	}
 
-	supplementalGids := r.runtimeHelper.GetExtraSupplementalGroupsForPod(pod)
+	supplementalGids := []int64{} // r.runtimeHelper.GetExtraSupplementalGroupsForPod(pod)
 	ctx := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, &c)
 
 	volumes, mountPoints := convertRioMounts(mounts)
@@ -1034,7 +1034,7 @@ func (r *Runtime) generateRunCommand(pod *v1.Pod, uuid, networkNamespaceID strin
 		}
 	} else {
 		// Setup DNS.
-		dnsServers, dnsSearches, _, err := r.runtimeHelper.GetClusterDNS(pod)
+		dnsServers, dnsSearches, _, err := r.runtimeHelper.GetClusterDNS(&v1.Assembly{})
 		if err != nil {
 			return "", err
 		}
@@ -1049,7 +1049,8 @@ func (r *Runtime) generateRunCommand(pod *v1.Pod, uuid, networkNamespaceID strin
 		}
 
 		// TODO(yifan): host domain is not being used.
-		hostname, _, err = r.runtimeHelper.GeneratePodHostNameAndDomain(pod)
+		// hostname, _, err = r.runtimeHelper.GeneratePodHostNameAndDomain(pod)
+		hostname = "testpod"
 		if err != nil {
 			return "", err
 		}
@@ -1225,7 +1226,7 @@ func (r *Runtime) preparePod(pod *v1.Pod, podIP string, pullSecrets []v1.Secret,
 	// TODO handle pod.Spec.HostIPC
 
 	// TODO per container finishedAt, not just per pod
-	markPodFinished := podFinishedMarkCommand(r.touchPath, r.runtimeHelper.GetPodDir(pod.UID), uuid)
+	markPodFinished := podFinishedMarkCommand(r.touchPath, "r.runtimeHelper.GetPodDir(pod.UID)", uuid)
 
 	hostNetwork := rioruntime.IsHostNetworkPod(pod)
 	units := []*unit.UnitOption{
@@ -2018,7 +2019,7 @@ func (r *Runtime) GarbageCollect(gcPolicy rioruntime.ContainerGCPolicy, allSourc
 				removeCandidates = append(removeCandidates, pod)
 				continue
 			}
-			_, found := r.podGetter.GetPodByUID(uid)
+			_, found := r.assemblyGetter.GetAssemblyByUID(uid)
 			if !found && allSourcesReady {
 				removeCandidates = append(removeCandidates, pod)
 				continue
@@ -2089,14 +2090,15 @@ func (r *Runtime) cleanupPodNetworkFromServiceFile(serviceFilePath string) error
 
 // Remove the touched file created by ExecStartPost in the systemd service file
 func (r *Runtime) removeFinishedMarkerFile(serviceName string) error {
-	serviceFile := serviceFilePath(serviceName)
-	podDetail, err := r.unitGetter.getRioosDirective(serviceFile)
-	if err != nil {
-		return err
-	}
-	podDir := r.runtimeHelper.GetPodDir(riotypes.UID(podDetail.id))
-	finishedFile := podFinishedMarkerPath(podDir, getRktUUIDFromServiceFileName(serviceName))
-	return r.os.Remove(finishedFile)
+	// serviceFile := serviceFilePath(serviceName)
+	// podDetail, err := r.unitGetter.getRioosDirective(serviceFile)
+	// if err != nil {
+	// 	return err
+	// }
+	// podDir := "/tmp/" //r.runtimeHelper.GetPodDir(riotypes.UID(podDetail.id))
+	// finishedFile := podFinishedMarkerPath(podDir, getRktUUIDFromServiceFileName(serviceName))
+	// return r.os.Remove(finishedFile)
+	return nil
 }
 
 // Iter over each container in the pod to delete its termination log file

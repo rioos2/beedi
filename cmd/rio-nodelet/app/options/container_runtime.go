@@ -4,7 +4,6 @@ package options
 
 import (
 	"runtime"
-	"time"
 
 	"github.com/spf13/pflag"
 
@@ -32,7 +31,7 @@ type ContainerRuntimeOptions struct {
 	EnableContainer bool
 
 	ContainerRuntime string
-	
+
 	// DockershimRootDirectory is the path to the dockershim root directory. Defaults to
 	// /var/lib/dockershim if unset. Exposed for integration testing (e.g. in OpenShift).
 	DockershimRootDirectory string
@@ -90,21 +89,9 @@ type ContainerRuntimeOptions struct {
 // NewContainerRuntimeOptions will create a new ContainerRuntimeOptions with
 // default values.
 func NewContainerRuntimeOptions() *ContainerRuntimeOptions {
-	dockerEndpoint := ""
-	if runtime.GOOS != "windows" {
-		dockerEndpoint = "unix:///var/run/docker.sock"
-	}
-
-	return &ContainerRuntimeOptions{
-		EnableContainer:           true,
-		ContainerRuntime:          "docker",
-		DockerEndpoint:            dockerEndpoint,
-		DockershimRootDirectory:   "/var/lib/dockershim",
-		DockerExecHandlerName:     "native",
-		ImagePullProgressDeadline: metav1.Duration{Duration: 1 * time.Minute},
-		RktAPIEndpoint:            defaultRktAPIServiceEndpoint,
-		ExperimentalDockershim:    false,
-	}
+	obj := &ContainerRuntimeOptions{}
+	defaultContainerRuntimeOptions(obj)
+	return obj
 }
 
 func (s *ContainerRuntimeOptions) AddFlags(fs *pflag.FlagSet) {

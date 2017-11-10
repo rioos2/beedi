@@ -30,9 +30,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
-	"gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/volume"
@@ -79,8 +79,8 @@ func NewDesiredStateOfWorldPopulator(
 	rioClient clientset.Interface,
 	loopSleepDuration time.Duration,
 	getPodStatusRetryDuration time.Duration,
-	podManager pod.Manager,
-	podStatusProvider status.PodStatusProvider,
+	podManager rioassembly.Manager,
+	// podStatusProvider status.PodStatusProvider,
 	desiredStateOfWorld cache.DesiredStateOfWorld,
 	rioContainerRuntime riocontainer.Runtime,
 	keepTerminatedPodVolumes bool) DesiredStateOfWorldPopulator {
@@ -89,7 +89,7 @@ func NewDesiredStateOfWorldPopulator(
 		loopSleepDuration:         loopSleepDuration,
 		getPodStatusRetryDuration: getPodStatusRetryDuration,
 		podManager:                podManager,
-		podStatusProvider:         podStatusProvider,
+		// podStatusProvider:         podStatusProvider,
 		desiredStateOfWorld:       desiredStateOfWorld,
 		pods: processedPods{
 			processedPods: make(map[volumetypes.UniquePodName]bool)},
@@ -104,8 +104,8 @@ type desiredStateOfWorldPopulator struct {
 	rioClient                 clientset.Interface
 	loopSleepDuration         time.Duration
 	getPodStatusRetryDuration time.Duration
-	podManager                pod.Manager
-	podStatusProvider         status.PodStatusProvider
+	podManager                rioassembly.Manager
+	// podStatusProvider         status.PodStatusProvider
 	desiredStateOfWorld       cache.DesiredStateOfWorld
 	pods                      processedPods
 	rioContainerRuntime       riocontainer.Runtime
@@ -167,23 +167,24 @@ func (dswp *desiredStateOfWorldPopulator) populatorLoopFunc() func() {
 }
 
 func (dswp *desiredStateOfWorldPopulator) isPodTerminated(pod *v1.Pod) bool {
-	podStatus, found := dswp.podStatusProvider.GetPodStatus(pod.UID)
-	if !found {
-		podStatus = pod.Status
-	}
-	return volumehelper.IsPodTerminated(pod, podStatus)
+	// podStatus, found := dswp.podStatusProvider.GetPodStatus(rioassembly.UID)
+	// if !found {
+	// 	podStatus = rioassembly.Status
+	// }
+	// return volumehelper.IsPodTerminated(pod, podStatus)
+	return false
 }
 
 // Iterate through all pods and add to desired state of world if they don't
 // exist but should
 func (dswp *desiredStateOfWorldPopulator) findAndAddNewPods() {
-	for _, pod := range dswp.podManager.GetPods() {
-		if dswp.isPodTerminated(pod) {
-			// Do not (re)add volumes for terminated pods
-			continue
-		}
-		dswp.processPodVolumes(pod)
-	}
+	// for _, pod := range dswp.podManager.GetPods() {
+	// 	if dswp.isPodTerminated(pod) {
+	// 		// Do not (re)add volumes for terminated pods
+	// 		continue
+	// 	}
+	// 	dswp.processPodVolumes(pod)
+	// }
 }
 
 // Iterate through all pods in desired state of world, and remove if they no
@@ -193,7 +194,9 @@ func (dswp *desiredStateOfWorldPopulator) findAndRemoveDeletedPods() {
 
 	runningPodsFetched := false
 	for _, volumeToMount := range dswp.desiredStateOfWorld.GetVolumesToMount() {
-		pod, podExists := dswp.podManager.GetPodByUID(volumeToMount.Pod.UID)
+		// pod, podExists := dswp.podManager.GetPodByUID(volumeToMount.Pod.UID)
+		pod := &v1.Pod{}
+		podExists := false
 		if podExists {
 			// Skip running pods
 			if !dswp.isPodTerminated(pod) {
@@ -260,37 +263,37 @@ func (dswp *desiredStateOfWorldPopulator) processPodVolumes(pod *v1.Pod) {
 		return
 	}
 
-	// Process volume spec for each volume defined in pod
-	for _, podVolume := range pod.Spec.Volumes {
-		volumeSpec, volumeGidValue, err :=
-			dswp.createVolumeSpec(podVolume, pod.Namespace)
-		if err != nil {
-			glog.Errorf(
-				"Error processing volume %q for pod %q: %v",
-				podVolume.Name,
-				format.Pod(pod),
-				err)
-			continue
-		}
-
-		// Add volume to desired state of world
-		_, err = dswp.desiredStateOfWorld.AddPodToVolume(
-			uniquePodName, pod, volumeSpec, podVolume.Name, volumeGidValue)
-		if err != nil {
-			glog.Errorf(
-				"Failed to add volume %q (specName: %q) for pod %q to desiredStateOfWorld. err=%v",
-				podVolume.Name,
-				volumeSpec.Name(),
-				uniquePodName,
-				err)
-		}
-
-		glog.V(10).Infof(
-			"Added volume %q (volSpec=%q) for pod %q to desired state.",
-			podVolume.Name,
-			volumeSpec.Name(),
-			uniquePodName)
-	}
+	// // Process volume spec for each volume defined in pod
+	// for _, podVolume := range rioassembly.Spec.Volumes {
+	// 	volumeSpec, volumeGidValue, err :=
+	// 		dswp.createVolumeSpec(podVolume, rioassembly.Namespace)
+	// 	if err != nil {
+	// 		glog.Errorf(
+	// 			"Error processing volume %q for pod %q: %v",
+	// 			podVolume.Name,
+	// 			format.Pod(pod),
+	// 			err)
+	// 		continue
+	// 	}
+	//
+	// 	// Add volume to desired state of world
+	// 	_, err = dswp.desiredStateOfWorld.AddPodToVolume(
+	// 		uniquePodName, pod, volumeSpec, podVolume.Name, volumeGidValue)
+	// 	if err != nil {
+	// 		glog.Errorf(
+	// 			"Failed to add volume %q (specName: %q) for pod %q to desiredStateOfWorld. err=%v",
+	// 			podVolume.Name,
+	// 			volumeSpec.Name(),
+	// 			uniquePodName,
+	// 			err)
+	// 	}
+	//
+	// 	glog.V(10).Infof(
+	// 		"Added volume %q (volSpec=%q) for pod %q to desired state.",
+	// 		podVolume.Name,
+	// 		volumeSpec.Name(),
+	// 		uniquePodName)
+	// }
 
 	dswp.markPodProcessed(uniquePodName)
 }

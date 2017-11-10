@@ -29,17 +29,17 @@ func (f *fakeHTTP) Get(url string) (*http.Response, error) {
 	return nil, f.err
 }
 
-type fakePodGetter struct {
-	pods map[types.UID]*v1.Pod
+type fakeAssemblyGetter struct {
+	assemblys map[types.UID]*v1.Assembly
 }
 
-func newFakePodGetter() *fakePodGetter {
-	return &fakePodGetter{make(map[types.UID]*v1.Pod)}
+func newFakeAssemblyGetter() *fakeAssemblyGetter {
+	return &fakeAssemblyGetter{make(map[types.UID]*v1.Assembly)}
 }
 
-func (f *fakePodGetter) GetPodByUID(uid types.UID) (*v1.Pod, bool) {
-	pod, found := f.pods[uid]
-	return pod, found
+func (f *fakeAssemblyGetter) GetAssemblyByUID(uid types.UID) (*v1.Assembly, bool) {
+	assembly, found := f.assemblys[uid]
+	return assembly, found
 }
 
 func NewFakeRioRuntimeManager(runtimeService internalapi.RuntimeService, imageService internalapi.ImageManagerService, machineInfo *cadvisorapi.MachineInfo, osInterface riocontainer.OSInterface, runtimeHelper riocontainer.RuntimeHelper, keyring credentialprovider.DockerKeyring) (*rioGenericRuntimeManager, error) {
@@ -62,7 +62,7 @@ func NewFakeRioRuntimeManager(runtimeService internalapi.RuntimeService, imageSe
 		return nil, err
 	}
 
-	rioRuntimeManager.containerGC = NewContainerGC(runtimeService, newFakePodGetter(), rioRuntimeManager)
+	rioRuntimeManager.containerGC = NewContainerGC(runtimeService, newFakeAssemblyGetter(), rioRuntimeManager)
 	rioRuntimeManager.runtimeName = typedVersion.RuntimeName
 	rioRuntimeManager.imagePuller = images.NewImageManager(
 		riocontainer.FilterEventRecorder(recorder),

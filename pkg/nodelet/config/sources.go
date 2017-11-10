@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package config implements the pod configuration readers.
+// Package config implements the job configuration readers.
 package config
 
 import (

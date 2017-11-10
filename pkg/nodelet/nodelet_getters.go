@@ -131,7 +131,7 @@ func (kl *Nodelet) getPodContainerDir(podUID types.UID, ctrName string) string {
 // GetPods returns all pods bound to the nodelet and their spec, and the mirror
 // pods.
 func (kl *Nodelet) GetPods() []*v1.Pod {
-	return kl.podManager.GetPods()
+	return []*v1.Pod{} // kl.assemblyManager.GetPods()
 }
 
 // GetRunningPods returns all pods running on nodelet from looking at the
@@ -154,13 +154,13 @@ func (kl *Nodelet) GetRunningPods() ([]*v1.Pod, error) {
 // GetPodByFullName gets the pod with the given 'full' name, which
 // incorporates the namespace as well as whether the pod was found.
 func (kl *Nodelet) GetPodByFullName(podFullName string) (*v1.Pod, bool) {
-	return kl.podManager.GetPodByFullName(podFullName)
+	return &v1.Pod{}, false // kl.assemblyManager.GetPodByFullName(podFullName)
 }
 
 // GetPodByName provides the first pod that matches namespace and name, as well
 // as whether the pod was found.
 func (kl *Nodelet) GetPodByName(namespace, name string) (*v1.Pod, bool) {
-	return kl.podManager.GetPodByName(namespace, name)
+	return &v1.Pod{}, false // kl.assemblyManager.GetPodByName(namespace, name)
 }
 
 // GetHostname Returns the hostname as the nodelet sees it.
@@ -224,7 +224,7 @@ func (kl *Nodelet) getHostIPAnyWay() (net.IP, error) {
 // supplemental groups for the Pod. These extra supplemental groups come
 // from annotations on persistent volumes that the pod depends on.
 func (kl *Nodelet) GetExtraSupplementalGroupsForPod(pod *v1.Pod) []int64 {
-	return kl.volumeManager.GetExtraSupplementalGroupsForPod(pod)
+	return []int64{}//kl.volumeManager.GetExtraSupplementalGroupsForPod(pod)
 }
 
 // getPodVolumePathListFromDisk returns a list of the volume paths by reading the

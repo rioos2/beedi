@@ -67,9 +67,10 @@ var (
 )
 
 // A subset of the pod.Manager interface extracted for garbage collection purposes.
-type podGetter interface {
-	GetPodByUID(riotypes.UID) (*v1.Pod, bool)
+type assemblyGetter interface {
+	GetAssemblyByUID(riotypes.UID) (*v1.Assembly, bool)
 }
+
 
 type rioGenericRuntimeManager struct {
 	runtimeName         string
@@ -124,7 +125,7 @@ func NewRioGenericRuntimeManager(
 	livenessManager proberesults.Manager,
 	containerRefManager *rioruntime.RefManager,
 	machineInfo *cadvisorapi.MachineInfo,
-	podGetter podGetter,
+	assemblyGetter assemblyGetter,
 	osInterface rioruntime.OSInterface,
 	runtimeHelper rioruntime.RuntimeHelper,
 	httpClient types.HttpGetter,
@@ -188,7 +189,7 @@ func NewRioGenericRuntimeManager(
 		imagePullQPS,
 		imagePullBurst)
 	rioRuntimeManager.runner = lifecycle.NewHandlerRunner(httpClient, rioRuntimeManager, rioRuntimeManager)
-	rioRuntimeManager.containerGC = NewContainerGC(runtimeService, podGetter, rioRuntimeManager)
+	rioRuntimeManager.containerGC = NewContainerGC(runtimeService, assemblyGetter, rioRuntimeManager)
 
 	rioRuntimeManager.versionCache = cache.NewObjectCache(
 		func() (interface{}, error) {
