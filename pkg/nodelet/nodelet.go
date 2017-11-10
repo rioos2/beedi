@@ -81,6 +81,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
+	//virtletmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
@@ -697,13 +698,31 @@ func (nlet *Nodelet) setupVirtletRuntime(
 		glog.Errorf("Initializing server failed: %v", err)
 		os.Exit(1)
 		// return nil, err
-	}
+	}    
+
 	glog.V(1).Infof("Starting server on socket %s", listen)
 	if err = server.Serve(listen); err != nil {
 		glog.Errorf("Serving failed: %v", err)
 		// os.Exit(1)
 		return err
 	}
+
+
+    /*glog.V(1).Infof("=================================>Creating virtlet object")
+    virt, err := virtletmanager.NewVirtlet(libvirtUri, pool, imageDownloadProtocol, nodeip, rawDevices, contextdir, aranClient)
+	if err != nil {
+		glog.Errorf("Initializing server failed: %v", err)
+		os.Exit(1)
+		// return nil, err
+	}
+	glog.V(1).Infof("=================================>Created virtlet object: %v", virt)
+    glog.V(1).Infof("Starting server on socket %s", listen)
+	if err = virt.Serve(listen); err != nil {
+		glog.Errorf("Serving failed: %v", err)
+		// os.Exit(1)
+		return err
+	}*/
+
 	nlet.runtime[v1.LibvirtMachine] = server.Runtime()
 	return nil
 }
