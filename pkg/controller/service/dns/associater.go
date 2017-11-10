@@ -6,10 +6,13 @@ import (
 	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
+	"gitlab.com/rioos/beedi/pkg/api/service"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
+	"net"
+	"strings"
 )
 
 type associater struct {
@@ -17,7 +20,7 @@ type associater struct {
 	subsets map[string]endpoints.EndpointsFlattener
 }
 
-//Used to claim a loadbalancer frontend or backend.
+//Used to claim a EndpointsFlattener.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Id, nv1.NetworkPrivateTypes)
 	if err != nil {
@@ -30,46 +33,65 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 	}
 }
 
+//Create Dns Record in Dns Provider(powerdns).
 func (a *associater) ExecClaim() (bool, error) {
 	for _, condition := range a.ch.service.Status.Conditions {
 		switch {
-		case condition.ConditionType == corev1.ServiceDnsInitialized:
+		case condition.ConditionType == corev1.ServiceDnsInitialized && condition.Status == corev1.ConditionTrue:
 			for asm_id, subset := range a.subsets {
-				fmt.Printf("assembly id %#v", asm_id)
 				for _, addresses := range subset.Flatten() {
-					IPtypes := a.convertToIPs(addresses)
+					IPtypes := a.splitIPs(addresses)
+
 					for iptype, addr := range IPtypes {
-						fmt.Printf("Names %#v", a.ch.service.Spec.Names)
+						fqdn := a.ch.service.Spec.Names[asm_id]
 						rec := utils.DnsRecord{
-							Fqdn:    a.ch.service.Spec.Names[asm_id],
+							Fqdn:    fqdn,
 							Records: addr,
 							Type:    iptype,
 							TTL:     nv1.DefaultTimeToLease,
 						}
-						fmt.Println("----record ExecClaim----")
-						fmt.Printf("%#v", rec)
-						fmt.Println("----record ExecClaim----")
-						if err := a.ch.pr.AddRecord(rec); err != nil {
-							return false, err
+						if provider := getProviderForFQDN(fqdn, a.ch.zonesMap); provider != nil {
+							if err := provider.AddRecord(rec); err != nil {
+								return false, err
+							}
+						} else {
+							return false, fmt.Errorf("DNS provider not found for %s", fqdn)
 						}
+
 					}
+
 				}
 			}
 			return true, nil
 		default:
 			glog.Infof("Skip dnsassociate claim")
-			return false, nil
+			return true, nil
 		}
 	}
-	return true, nil
+	return false, nil
 }
 
-func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string][]string {
+// Check IPs are Valid also split IPs into particular versions.
+func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]string {
 	IPtypes := make(map[string][]string, 0)
 	for _, addr := range addresses {
 		if addr.ProtocolVersion == nv1.IP4Version {
+			validIP := net.ParseIP(addr.IP)
+
+			if validIP.To4() == nil {
+				fmt.Errorf("%v is not a valid IPv4 address\n", validIP)
+			}
+
 			IPtypes[nv1.IP4type] = append(IPtypes[nv1.IP4type], addr.IP)
 		} else {
+
+			if strings.Contains(addr.IP, ":") == false {
+				fmt.Errorf("%v is not a valid IP address\n", addr.IP)
+			}
+			validIP := net.ParseIP(addr.IP)
+			if validIP.To16() == nil {
+				fmt.Errorf("%v is not a valid IP address\n", validIP)
+			}
 			IPtypes[nv1.IP6type] = append(IPtypes[nv1.IP6type], addr.IP)
 		}
 	}
@@ -77,6 +99,19 @@ func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string
 }
 
 //send the next status
-func (b *associater) PostExecClaim() corev1.ServicePhase {
-	return corev1.ServiceDnsCreated
+func (b *associater) PostExecClaim() service.ServiceConditionPairs {
+	return service.ServiceConditionPairs{
+		Current: corev1.ServiceCondition{
+			ConditionType: corev1.ServiceDnsInitialized,
+			Status:        corev1.ConditionFalse,
+			Reason:        "ServiceDnsInitialized",
+			Message:       "Dns is Initialized",
+		},
+		ToUpdate: corev1.ServiceCondition{
+			ConditionType: corev1.DnsCreated,
+			Status:        corev1.ConditionTrue,
+			Reason:        "ServiceFrontEndCreated",
+			Message:       "Dns Records Created",
+		},
+	}
 }

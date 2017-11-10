@@ -238,7 +238,7 @@ func NewConfigFactory(
 	)
 	// ScheduledServiceLister is something we provide to plug-in functions that
 	// they may need to call.
-	c.scheduledServiceLister = assignedServiceLister{serviceInformer.Lister()}
+	// c.scheduledServiceLister = assignedServiceLister{serviceInformer.Lister()}
 	// Only nodes in the "Ready" condition with status == "True" are schedulable
 	nodeInformer.Informer().AddEventHandlerWithResyncPeriod(
 		cache.ResourceEventHandlerFuncs{
@@ -814,9 +814,9 @@ func (l assignedServiceLister) List(selector labels.Selector) ([]*v1.Service, er
 }
 
 // List lists all Services in the indexer for a given namespace.
-func (l assignedServiceLister) Services() corelisters.ServiceNamespaceLister {
-	return assignedServiceNamespaceLister{l.ServiceLister.Services()}
-}
+// func (l assignedServiceLister) Services() corelisters.ServiceNamespaceLister {
+// 	return assignedServiceNamespaceLister{l.ServiceLister.Services()}
+// }
 
 // assignedServiceNamespaceLister filters the services returned from a ServiceNamespaceLister to
 // only include those that have a node name set.

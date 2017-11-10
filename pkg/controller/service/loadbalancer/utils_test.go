@@ -41,6 +41,7 @@ func getTestService(t *testing.T) *clientv1.Service {
 		Status: clientv1.ServiceStatus{
 			Conditions: []clientv1.ServiceCondition{{
 				ConditionType: clientv1.ServiceFrontEndInitializing,
+				Status: clientv1.ConditionTrue,
 			},
 			},
 		},
@@ -62,6 +63,7 @@ func getTestServiceWithFrontEndReady(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceFrontEndReady,
+					Status: clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -83,9 +85,11 @@ func getTestServiceBothReady(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceFrontEndReady,
+					Status: clientv1.ConditionTrue,
 				},
 				{
 					ConditionType: clientv1.ServiceNeedToUpdateBackend,
+					Status: clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -107,6 +111,7 @@ func getTestServiceWithFrontEndCreated(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceFrontEndCreated,
+					Status: clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -118,7 +123,7 @@ func getTestServiceWithNeedToUpdateBackend(t *testing.T) *clientv1.Service {
 	service := &clientv1.Service{
 		Id: "001",
 		Spec: clientv1.ServiceSpec{
-			Selector:       map[string]string{clientv1.LoadBalancerBackendId: "f2b837bd-c3b9-11e7-b8c6-2c600cb668d1"}, //Backend ip
+			Selector:       map[string]string{clientv1.LoadBalancerBackendId: "04078368-c096-11e7-80f8-2c600cb668d1"}, //Backend ip
 			Names:          map[string]string{},
 			ExternalNames:  map[string]string{},
 			LoadBalancerIP: "http://localhost:8182",
@@ -128,6 +133,7 @@ func getTestServiceWithNeedToUpdateBackend(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceNeedToUpdateBackend,
+					Status: clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -149,6 +155,7 @@ func getTestServiceWithBackEndCreated(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceBackEndCreated,
+					Status: clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -170,6 +177,7 @@ func getTestServiceWithoutSelector(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceBackEndInitializing,
+					Status: clientv1.ConditionTrue,
 				},
 			},
 		},

@@ -3755,7 +3755,7 @@ const (
 	ServiceBackEndCreated       ServiceConditionType = "ServiceBackEndCreated"
 	ServiceDnsInitializing      ServiceConditionType = "ServiceInitializing"
 	ServiceDnsInitialized       ServiceConditionType = "ServiceInitialized"
-	DnsCreated                  ServiceConditionType = "dnscreated"
+	DnsCreated                  ServiceConditionType = "ServiceDnsCreated"
 	DnsUpdated                  ServiceConditionType = "ServiceDnsUpdated"
 	Removed                     ServiceConditionType = "ServiceDnsRemoved"
 )

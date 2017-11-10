@@ -3,16 +3,17 @@
 package dns
 
 import (
+	"fmt"
+	"gitlab.com/rioos/beedi/pkg/api/service"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 )
 
 type InitClaimFunc func(c *claimHandler) DNSClaimr
 
 type DNSClaimr interface {
 	ExecClaim() (bool, error)
-	PostExecClaim() corev1.ServicePhase
+	PostExecClaim() service.ServiceConditionPairs
 }
 
 type ClaimAttacher interface {
@@ -22,17 +23,21 @@ type ClaimAttacher interface {
 type claimHandler struct {
 	clientset clientset.Interface
 	service   *corev1.Service
-	pr        providers.Provider
+	zonesMap  ZonesMap
 }
 
-//Used to claim a loadbalancer frontend or backend.
+//Used to Register Dns Provider.
 func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) (ClaimAttacher, error) {
-	loadedDNS, err := providers.GetProvider(provider, endpoint, "root_domain_name")
-	return &claimHandler{
-		clientset: clientset,
-		service:   service,
-		pr:        loadedDNS,
-	}, err
+	if zm, err := createZonesMap(provider, endpoint, service.Spec.Names); err == nil {
+		return &claimHandler{
+			clientset: clientset,
+			service:   service,
+			zonesMap:  zm,
+		}, err
+	} else {
+		return nil, err
+	}
+
 }
 
 func (c *claimHandler) Attach() error {
@@ -50,11 +55,34 @@ func (c *claimHandler) Attach() error {
 	return nil
 }
 
-func (c *claimHandler) setStatus(status corev1.ServicePhase) error {
-	//toUpdate := c.service
-	//update status in toUpdate
-	//c.clientset.Update()
+//update the status.
+func (c *claimHandler) setStatus(status service.ServiceConditionPairs) error {
+	newCondition := &status.Current
+	oldCondition := &status.ToUpdate
+
+	done := service.UpdateServiceCondition(&c.service.Status, oldCondition) && service.UpdateServiceCondition(&c.service.Status, newCondition)
+
+	if done {
+		_, err := c.clientset.CoreV1().Services().Update(c.service)
+		if err != nil {
+			return fmt.Errorf("Service not updated, err:%v", err)
+		}
+	}
 	return nil
+}
+
+// create a zones to provider map
+func createZonesMap(provider string, endpoint string, fqdns map[string]string) (ZonesMap, error) {
+	zm, err := NewZoneMapper(
+		&ZoneAccess{
+			name:     provider,
+			endpoint: endpoint}, fqdns)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return zm.Mapped()
 }
 
 // newClaimInitializers is a public map of named dns claim groups
@@ -64,6 +92,7 @@ func newClaimInitializers() map[string]InitClaimFunc {
 	return claims
 }
 
+// To call associaterclaim
 func loadClaimForAssociater(c *claimHandler) DNSClaimr {
 	return NewAssociaterClaim(c)
 }

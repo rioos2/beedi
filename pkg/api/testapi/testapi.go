@@ -9,7 +9,7 @@
 // 3. Register the types you need, from the announced.APIGroupAnnouncementManager.
 package testapi
 
-
+/*
 import (
 	"fmt"
 	"mime"
@@ -462,3 +462,4 @@ func GetCodecForObject(obj runtime.Object) (runtime.Codec, error) {
 func NewTestGroup(external, internal schema.GroupVersion, internalTypes map[string]reflect.Type, externalTypes map[string]reflect.Type) TestGroup {
 	return TestGroup{external, internal, internalTypes, externalTypes}
 }
+*/
