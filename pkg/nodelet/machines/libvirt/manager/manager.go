@@ -1,31 +1,25 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package machines
+package manager
 
 import (
 	"errors"
-	"fmt"
+	//"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
-	//"net"
-	//"os"
-	//"syscall"
 	"time"
-	// cnitypes "github.com/containernetworking/cni/pkg/types"
+	"net"
+	"os"
+	"syscall"
 	"github.com/davecgh/go-spew/spew"
 	"github.com/golang/glog"
-	// "github.com/jonboulle/clockwork"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/cni"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
-	//rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
-	//"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"	
 )
 
 const (
@@ -44,7 +38,10 @@ type Virtlet struct {
 	portMgr   *portAllocator
 }
 
-func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string, apiclient clientset.Interface) (Virtlet, error) {
+//
+// Create new virtlet object with libvirt dependencies & aran api client
+//
+func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string, apiclient clientset.Interface) (*Virtlet, error) {
 
 	if downloadProtocol == "" {
 		downloadProtocol = defaultDownloadProtocol
@@ -58,12 +55,12 @@ func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, cont
 
 	conn, err := libvirttools.NewConnection(libvirtUri)
 	if err != nil {
-		return nil, err
+		return &Virtlet{}, err
 	}
 
 	libvirtImageTool, err := libvirttools.NewImageTool(conn, downloader, poolName)
 	if err != nil {
-		return nil, err
+		return &Virtlet{}, err
 	}	
 
 	// TODO: there should be easy-to-use VirtualizationTool (or at least VMVolumeSource) provider
@@ -77,7 +74,7 @@ func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, cont
 	// TODO: pool name should be passed like for imageTool
 	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices, contextDir, volSrc)
 	if err != nil {
-		return nil, err
+		return &Virtlet{}, err
 	}
 
 	if errors := libvirtVirtualizationTool.GarbageCollect(); errors != nil {
@@ -95,7 +92,35 @@ func NewVirtlet(libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, cont
 		apiclient: apiclient,
 	}
 	
-	return &virtlet, nil
+	return virtlet, nil
+}
+
+func (v *Virtlet) grpcServer() *grpc.Server {
+	return v.server
+}
+
+func (v *Virtlet) Serve(addr string) error {
+	if err := syscall.Unlink(addr); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	ln, err := net.Listen("unix", addr)
+	if err != nil {
+		return err
+	}
+	// defer ln.Close()
+	go func() {
+		if err := v.grpcServer().Serve(ln); err != nil {
+			glog.Errorf("failed to start grpc serve: %v", err)
+			os.Exit(1)
+			return
+		}
+	}()
+
+	return nil
+}
+
+func (v *Virtlet) Stop() {
+	v.server.Stop()
 }
 
 func (v *Virtlet) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*runtimeapi.VersionResponse, error) {
@@ -110,94 +135,6 @@ func (v *Virtlet) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*
 	}, nil
 }
 
-//
-// Sandboxes
-//
-
-func (v *Virtlet) RunPodSandbox(ctx context.Context, in *runtimeapi.RunPodSandboxRequest) (*runtimeapi.RunPodSandboxResponse, error) {
-	config := in.GetConfig()
-	if config == nil {
-		glog.Errorf("No pod sandbox config passed to RunPodSandbox")
-		return nil, errors.New("no pod sandbox config passed to RunPodSandbox")
-	}
-	podName := "<no metadata>"
-	if config.Metadata != nil {
-		podName = config.Metadata.Name
-	}
-	if err := validatePodSandboxConfig(config); err != nil {
-		glog.Errorf("Invalid pod config while creating pod sandbox for pod %s: %v", podName, err)
-		return nil, err
-	}
-	podId := config.Metadata.Uid
-	podNs := config.Metadata.Namespace
-
-	glog.V(2).Infof("RunPodSandbox called for pod %s (%s) %s", podNs, podName, podId)
-	glog.V(3).Infof("RunPodSandbox: %s", spew.Sdump(in))
-	glog.V(2).Infof("Sandbox config annotations: %v", config.GetAnnotations())
-
-	if err := validatePodSandboxConfig(config); err != nil {
-		glog.Errorf("Invalid pod config while creating pod sandbox for pod %s (%s): %v", podName, podId, err)
-		return nil, err
-	}
-
-	// state := runtimeapi.PodSandboxState_SANDBOX_READY
-	// pnd := &tapmanager.PodNetworkDesc{
-	// 	PodId:   podId,
-	// 	PodNs:   podNs,
-	// 	PodName: podName,
-	// }
-	// Mimic nodelet's method of handling nameservers.
-	// As of k8s 1.5.2, nodelet doesn't use any nameserver information from CNI.
-	// (TODO: recheck this for 1.6)
-	// CNI is used just to configure the network namespace and CNI DNS
-	// info is ignored. Instead of this, DnsConfig from PodSandboxConfig
-	// is used to configure container's resolv.conf.
-	if config.DnsConfig != nil {
-		// pnd.DNS = &cnitypes.DNS{
-		// 	Nameservers: config.DnsConfig.Servers,
-		// 	Search:      config.DnsConfig.Searches,
-		// 	Options:     config.DnsConfig.Options,
-		// }
-	}
-	// netConfigBytes, err := v.fdManager.AddFD(podId, pnd)
-	// if err != nil {
-	// 	// this will cause nodelet to delete the pod sandbox and then retry
-	// 	// its creation
-	// 	state = runtimeapi.PodSandboxState_SANDBOX_NOTREADY
-	// 	glog.Errorf("Error when adding pod %s (%s) to CNI network: %v", podName, podId, err)
-	// }
-
-	// psi, err := metadata.NewPodSandboxInfo(config, netConfigBytes, state, clockwork.NewRealClock())
-	// if err != nil {
-	// 	glog.Errorf("Error serializing bod %q (%q) sandbox configuration: %v", podName, podId, err)
-	// 	return nil, err
-	// }
-
-	// sandbox := v.metadataStore.PodSandbox(config.Metadata.Uid)
-	// if storeErr := sandbox.Save(
-	// 	func(c *metadata.PodSandboxInfo) (*metadata.PodSandboxInfo, error) {
-	// 		return psi, nil
-	// 	},
-	// ); storeErr != nil {
-	// 	glog.Errorf("Error when creating pod sandbox for pod %s (%s): %v", podName, podId, storeErr)
-	// 	return nil, storeErr
-	// }
-
-	// If we don't return PodSandboxId upon RunPodSandbox, nodelet will not retry
-	// RunPodSandbox for this pod after CNI failure
-	return &runtimeapi.RunPodSandboxResponse{
-		PodSandboxId: podId,
-	}, nil //err
-}
-
-func validatePodSandboxConfig(config *runtimeapi.PodSandboxConfig) error {
-	metadata := config.GetMetadata()
-	if metadata == nil {
-		return fmt.Errorf("sandbox config is missing Metadata attribute: %s", spew.Sdump(config))
-	}
-
-	return nil
-}
 
 func (m *Virtlet) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	for _, vol := range vols {
@@ -208,135 +145,20 @@ func (m *Virtlet) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	return ""
 }
 
-func (v *Virtlet) StopPodSandbox(ctx context.Context, in *runtimeapi.StopPodSandboxRequest) (*runtimeapi.StopPodSandboxResponse, error) {
-	glog.V(2).Infof("StopPodSandbox called for pod %s", in.PodSandboxId)
-	glog.V(3).Infof("StopPodSandbox: %s", spew.Sdump(in))
-
-	response := &runtimeapi.StopPodSandboxResponse{}
-	return response, nil
-}
-
-func (v *Virtlet) RemovePodSandbox(ctx context.Context, in *runtimeapi.RemovePodSandboxRequest) (*runtimeapi.RemovePodSandboxResponse, error) {
-	podSandboxId := in.PodSandboxId
-	glog.V(2).Infof("RemovePodSandbox called for pod %s", podSandboxId)
-	glog.V(3).Infof("RemovePodSandbox: %s", spew.Sdump(in))
-
-	// if err := v.metadataStore.PodSandbox(podSandboxId).Save(
-	// 	func(c *metadata.PodSandboxInfo) (*metadata.PodSandboxInfo, error) {
-	// 		return nil, nil
-	// 	},
-	// ); err != nil {
-	// 	glog.Errorf("Error when removing pod sandbox %q: %v", podSandboxId, err)
-	// 	return nil, err
-	// }
-
-	if err := v.libvirtVirtualizationTool.RemoveLibvirtSandboxLog(podSandboxId); err != nil {
-		glog.Errorf("Error when removing vm log for pod sandbox %s: %v", podSandboxId, err)
-		return nil, err
-	}
-
-	response := &runtimeapi.RemovePodSandboxResponse{}
-	glog.V(3).Infof("RemovePodSandbox response: %s", spew.Sdump(response))
-	return response, nil
-}
-
-func (v *Virtlet) PodSandboxStatus(ctx context.Context, in *runtimeapi.PodSandboxStatusRequest) (*runtimeapi.PodSandboxStatusResponse, error) {
-	glog.V(3).Infof("PodSandboxStatusStatus: %s (%s)", in.PodSandboxId, spew.Sdump(in))
-	// podSandboxId := in.PodSandboxId
-
-	// sandbox := v.metadataStore.PodSandbox(podSandboxId)
-	// sandboxInfo, err := sandbox.Retrieve()
-	// if err != nil {
-	// 	glog.Errorf("Error when getting pod sandbox '%s': %v", podSandboxId, err)
-	// 	return nil, err
-	// }
-	// status := sandboxInfo.AsPodSandboxStatus()
-
-	// netResult, err := cni.BytesToResult([]byte(sandboxInfo.CNIConfig))
-	// if err != nil {
-	// 	glog.Errorf("Error when unmarshaling pod network configuration for sandbox '%s': %v", podSandboxId, err)
-	// 	return nil, err
-	// }
-	//
-	// ip := cni.GetPodIP(netResult)
-	// if ip != "" {
-	// 	status.Network = &runtimeapi.PodSandboxNetworkStatus{Ip: ip}
-	// }
-
-	response := &runtimeapi.PodSandboxStatusResponse{Status: &runtimeapi.PodSandboxStatus{}}
-	glog.V(3).Infof("PodSandboxStatus response: %s", spew.Sdump(response))
-	return response, nil
-}
-
-func (v *Virtlet) ListPodSandbox(ctx context.Context, in *runtimeapi.ListPodSandboxRequest) (*runtimeapi.ListPodSandboxResponse, error) {
-	// filter := in.GetFilter()
-	// glog.V(3).Infof("Listing sandboxes with filter: %s", spew.Sdump(filter))
-	// sandboxes, err := v.metadataStore.ListPodSandboxes(filter)
-	// if err != nil {
-	// 	glog.Errorf("Error when listing (with filter: %s) pod sandboxes: %v", spew.Sdump(filter), err)
-	// 	return nil, err
-	// }
-	var podSandboxList []*runtimeapi.PodSandbox
-	// for _, sandbox := range sandboxes {
-	// 	sandboxInfo, err := sandbox.Retrieve()
-	// 	if err != nil {
-	// 		glog.Errorf("Error retrieving pod sandbox %q", sandbox.GetID())
-	// 	}
-	// 	if sandboxInfo != nil {
-	// 		podSandboxList = append(podSandboxList, sandboxInfo.AsPodSandbox())
-	// 	}
-	// }
-	response := &runtimeapi.ListPodSandboxResponse{Items: podSandboxList}
-	glog.V(3).Infof("ListPodSandbox response: %s", spew.Sdump(response))
-	return response, nil
-}
-
 //
-// Containers
+// Create a new virtual machine
 //
 
-func (v *Virtlet) CreateMachine(ctx context.Context, in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error) {
+func (v *Virtlet) CreateMachine(in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error) {
 	config := in.GetConfig()
-	// podSandboxId := in.PodSandboxId
 	name := config.GetMetadata().Name
-
-	// glog.V(2).Infof("CreateContainer called for name: %s", name)
-	// glog.V(3).Infof("CreateContainer: %s", spew.Sdump(in))
-	// glog.V(3).Infof("CreateContainer config: %s", spew.Sdump(config))
-	//
-	// // Was a container already started in this sandbox?
-	// // NOTE: there is no distinction between lack of key and other types of
-	// // errors when accessing boltdb. This will be changed when we switch to
-	// // storing whole marshaled sandbox metadata as json.
-	// remainingContainers, err := v.metadataStore.ListPodContainers(podSandboxId)
-	// if err != nil {
-	// 	glog.V(3).Infof("Error retrieving pod %q containers", podSandboxId)
-	// } else {
-	// 	for _, container := range remainingContainers {
-	// 		glog.V(3).Infof("CreateContainer: there's already a container in the sandbox (id: %s), cleaning it up", container.GetID())
-	// 		if err := v.libvirtVirtualizationTool.RemoveContainer(container.GetID()); err != nil {
-	// 			glog.Errorf("Error cleaning up the old container with id %s: %v", container.GetID(), err)
-	// 			return nil, err
-	// 		}
-	// 	}
-	// }
-	//
-	// sandboxInfo, err := v.metadataStore.PodSandbox(podSandboxId).Retrieve()
-	// if err != nil {
-	// 	glog.Errorf("Error when retrieving pod network configuration for sandbox '%s': %v", podSandboxId, err)
-	// 	return nil, err
-	// }
-	//
-	// fdKey := podSandboxId
+	
 	vmConfig, err := libvirttools.GetVMConfig(in)
 	if err != nil {
 		glog.Errorf("Error getting vm config for machine %s: %v", name, err)
 		return nil, err
 	}
-	// if len(sandboxInfo.CNIConfig) == 0 {
-	// 	fdKey = ""
-	// }
-
+	
 	uuid, err := v.libvirtVirtualizationTool.CreateContainer(vmConfig, "fdKey")
 	if err != nil {
 		glog.Errorf("Error creating machine %s: %v", name, err)
@@ -348,7 +170,10 @@ func (v *Virtlet) CreateMachine(ctx context.Context, in *runtimeapi.CreateContai
 	return response, nil
 }
 
-func (v *Virtlet) StartMachine(ctx context.Context, in *runtimeapi.StartContainerRequest) (*runtimeapi.StartContainerResponse, error) {
+//
+// Start a virtual machine
+//
+func (v *Virtlet) StartMachine(in *runtimeapi.StartContainerRequest) (*runtimeapi.StartContainerResponse, error) {
 	glog.V(2).Infof("Start machine called for machineID: %s", in.ContainerId)
 	glog.V(3).Infof("Start Machine: %s", spew.Sdump(in))
 
@@ -360,7 +185,10 @@ func (v *Virtlet) StartMachine(ctx context.Context, in *runtimeapi.StartContaine
 	return response, nil
 }
 
-func (v *Virtlet) StopMachine(ctx context.Context, in *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error) {
+//
+// Stop a virtual machine
+//
+func (v *Virtlet) StopMachine(in *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error) {
 	glog.V(2).Infof("StopMachine called for Machine ID: %s", in.ContainerId)
 	glog.V(3).Infof("StopMachine: %s", spew.Sdump(in))
 
@@ -373,7 +201,10 @@ func (v *Virtlet) StopMachine(ctx context.Context, in *runtimeapi.StopContainerR
 	return response, nil
 }
 
-func (v *Virtlet) DeleteMachine(ctx context.Context, in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
+//
+// Delete a virtual machine
+//
+func (v *Virtlet) DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
 	glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
 	glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
 
@@ -386,7 +217,10 @@ func (v *Virtlet) DeleteMachine(ctx context.Context, in *runtimeapi.RemoveContai
 	return response, nil
 }
 
-func (v *Virtlet) ListMachines(ctx context.Context, in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
+//
+// List all virtual machines
+//
+func (v *Virtlet) ListMachines(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
 	filter := in.GetFilter()
 	glog.V(3).Infof("Listing machines with filter: %s", spew.Sdump(filter))
 	glog.V(3).Infof("ListMachines: %s", spew.Sdump(in))
@@ -400,7 +234,10 @@ func (v *Virtlet) ListMachines(ctx context.Context, in *runtimeapi.ListContainer
 	return response, nil
 }
 
-func (v *Virtlet) MachineStatus(ctx context.Context, in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
+//
+// Get a particular virtual machine status
+//
+func (v *Virtlet) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
 	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
 	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
 	if err != nil {
@@ -413,62 +250,65 @@ func (v *Virtlet) MachineStatus(ctx context.Context, in *runtimeapi.ContainerSta
 	return response, nil
 }
 
-func (v *Virtlet) ForceDeleteMachine(ctx context.Context) error {
+//
+// delete virtual machine 
+//
+func (v *Virtlet) ForceDeleteMachine() error {
 	glog.V(3).Infof("Machine ForceDelete not implemented")
 	return nil
 }
 
-func (v *Virtlet) ForceStopMachine(ctx context.Context) error {
+func (v *Virtlet) ForceStopMachine() error {
 	glog.V(3).Infof("Machine ForceStop not implemented")
 	return nil
 }
 
-func (v *Virtlet) CreateBackup(ctx context.Context) error {
+func (v *Virtlet) CreateBackup() error {
 	glog.V(3).Infof("CreateBackup was not implemented")
 	return nil
 }
 
-func (v *Virtlet) DeleteBackup(ctx context.Context) error {
+func (v *Virtlet) DeleteBackup() error {
 	glog.V(3).Infof("DeleteBackup was not implemented")
 	return nil
 }
 
-func (v *Virtlet) CreateSnapshot(ctx context.Context) error {
+func (v *Virtlet) CreateSnapshot() error {
 	glog.V(3).Infof("CreateSnapshot was not implemented")
 	return nil
 }
 
-func (v *Virtlet) DeleteSnapshot(ctx context.Context) error {
+func (v *Virtlet) DeleteSnapshot() error {
 	glog.V(3).Infof("DeleteSnapshot was not implemented")
 	return nil
 }
 
-func (v *Virtlet) RevertSnapshot(ctx context.Context) error {
+func (v *Virtlet) RevertSnapshot() error {
 	glog.V(3).Infof("RevertSnapshot was not implemented")
 	return nil
 }
 
-func (v *Virtlet) AttachNetwork(ctx context.Context) error {
+func (v *Virtlet) AttachNetwork() error {
 	glog.V(3).Infof("AttachNetwork was not implemented")
 	return nil
 }
 
-func (v *Virtlet) DetachNetwork(ctx context.Context) error {
+func (v *Virtlet) DetachNetwork() error {
 	glog.V(3).Infof("DetachNetwork was not implemented")
 	return nil
 }
 
-func (v *Virtlet) AttchDisk(ctx context.Context) error {
+func (v *Virtlet) AttchDisk() error {
 	glog.V(3).Infof("AttchDisk was not implemented")
 	return nil
 }
 
-func (v *Virtlet) DetachDisk(ctx context.Context) error {
+func (v *Virtlet) DetachDisk() error {
 	glog.V(3).Infof("DetachDisk was not implemented")
 	return nil
 }
 
-func (v *Virtlet) Status(context.Context, *runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
+func (v *Virtlet) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
 	ready := true
 	runtimeReadyStr := runtimeapi.RuntimeReady
 	networkReadyStr := runtimeapi.NetworkReady
@@ -493,17 +333,7 @@ func (v *Virtlet) Status(context.Context, *runtimeapi.StatusRequest) (*runtimeap
 //
 
 func (v *Virtlet) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeapi.Image, error) {
-	// imageName, err := v.metadataStore.GetImageName(virtVolume.Name())
-	// if err != nil {
-	// 	glog.Errorf("Error when checking for existing image with volume %q: %v", virtVolume.Name(), err)
-	// 	return nil, err
-	// }
-	//
-	// if imageName == "" {
-	// 	// the image doesn't exist
-	// 	return nil, nil
-	// }
-
+	
 	size, err := virtVolume.Size()
 	if err != nil {
 		return nil, err
@@ -516,7 +346,7 @@ func (v *Virtlet) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeap
 	}, nil
 }
 
-func (v *Virtlet) ListImages(ctx context.Context, in *runtimeapi.ListImagesRequest) (*runtimeapi.ListImagesResponse, error) {
+func (v *Virtlet) ListImages(in *runtimeapi.ListImagesRequest) (*runtimeapi.ListImagesResponse, error) {
 	virtVolumes, err := v.libvirtImageTool.ListVolumes()
 	if err != nil {
 		glog.Errorf("Error when listing images: %v", err)
@@ -547,29 +377,13 @@ func (v *Virtlet) ListImages(ctx context.Context, in *runtimeapi.ListImagesReque
 	return response, err
 }
 
-func (v *Virtlet) ImageStatus(ctx context.Context, in *runtimeapi.ImageStatusRequest) (*runtimeapi.ImageStatusResponse, error) {
+func (v *Virtlet) ImageStatus(in *runtimeapi.ImageStatusRequest) (*runtimeapi.ImageStatusResponse, error) {
 	imageName := in.GetImage().Image
 	volumeName, err := libvirttools.ImageNameToVolumeName(imageName)
 	if err != nil {
 		glog.Errorf("ImageStatus: error getting volume name for image %q: %v", imageName, err)
 		return nil, err
-	}
-
-	// FIXME: avoid this check by verifying ImageAsVolumeInfo() result instead
-	// (need to be able to distinguish between different libvirt errors for this)
-	// This query is also done in imageFromVolumeInfo() so images
-	// that have volumes but aren't in virtlet db will not be retuned
-	// anyway.
-	// existingImageName, err := v.metadataStore.GetImageName(volumeName)
-	// if err != nil {
-	// 	glog.Errorf("Error when checking for existing image with volume %q: %v", volumeName, err)
-	// 	return nil, err
-	// }
-	//
-	// if existingImageName == "" {
-	// 	glog.V(3).Infof("ImageStatus: image %q not found in db, returning empty response", imageName)
-	// 	return &runtimeapi.ImageStatusResponse{}, nil
-	// }
+	}	
 
 	volume, err := v.libvirtImageTool.ImageAsVolume(volumeName)
 	if err != nil {
@@ -590,7 +404,7 @@ func (v *Virtlet) ImageStatus(ctx context.Context, in *runtimeapi.ImageStatusReq
 	return response, err
 }
 
-func (v *Virtlet) PullImage(ctx context.Context, in *runtimeapi.PullImageRequest) (*runtimeapi.PullImageResponse, error) {
+func (v *Virtlet) PullImage(in *runtimeapi.PullImageRequest) (*runtimeapi.PullImageResponse, error) {
 	imageName := in.GetImage().Image
 	glog.V(2).Infof("PullImage called for: %s", imageName)
 
@@ -605,17 +419,11 @@ func (v *Virtlet) PullImage(ctx context.Context, in *runtimeapi.PullImageRequest
 		return nil, err
 	}
 
-	// err = v.metadataStore.SetImageName(volumeName, imageName)
-	// if err != nil {
-	// 	glog.Errorf("Error when setting image name %q for volume %q: %v", imageName, volumeName, err)
-	// 	return nil, err
-	// }
-
 	response := &runtimeapi.PullImageResponse{ImageRef: imageName}
 	return response, nil
 }
 
-func (v *Virtlet) RemoveImage(ctx context.Context, in *runtimeapi.RemoveImageRequest) (*runtimeapi.RemoveImageResponse, error) {
+func (v *Virtlet) RemoveImage(in *runtimeapi.RemoveImageRequest) (*runtimeapi.RemoveImageResponse, error) {
 	imageName := in.GetImage().Image
 	glog.V(2).Infof("RemoveImage called for: %s", imageName)
 
@@ -628,18 +436,13 @@ func (v *Virtlet) RemoveImage(ctx context.Context, in *runtimeapi.RemoveImageReq
 	if err = v.libvirtImageTool.RemoveImage(volumeName); err != nil {
 		glog.Errorf("Error when removing image %q with path %q: %v", imageName, volumeName, err)
 		return nil, err
-	}
-
-	// if err = v.metadataStore.RemoveImage(volumeName); err != nil {
-	// 	glog.Errorf("Error removing image %q from bolt: %v", imageName, volumeName, err)
-	// 	return nil, err
-	// }
+	}	
 
 	response := &runtimeapi.RemoveImageResponse{}
 	return response, nil
 }
 
-func (v *Virtlet) ImageFsInfo(ctx context.Context, in *runtimeapi.ImageFsInfoRequest) (*runtimeapi.ImageFsInfoResponse, error) {
+func (v *Virtlet) ImageFsInfo(in *runtimeapi.ImageFsInfoRequest) (*runtimeapi.ImageFsInfoResponse, error) {
 	glog.V(2).Infof("ImageFsInfo: %s", spew.Sdump(in))
 	return nil, errors.New("ImageFsInfo() not implemented")
 }

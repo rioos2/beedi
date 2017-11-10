@@ -1,7 +1,7 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package machines
-
+package manager
+/*
 import (
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
@@ -148,3 +148,4 @@ func (v *runtimeManager) RemoveImage(image rioruntime.ImageSpec) error {
 func (v *runtimeManager) ImageStats() (*rioruntime.ImageStats, error) {
 	return &rioruntime.ImageStats{}, ErrNotYetImplemented
 }
+*/

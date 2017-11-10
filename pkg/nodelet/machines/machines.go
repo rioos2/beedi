@@ -7,21 +7,23 @@ import (
 	"golang.org/x/net/context"	
 )
 
-
+// Machines interface actually manage the Virtualmachines
+// Virtualmachine manage tools implementing this interface
+// Noe Rio-nodelet support libvirt only
 type Machines interface {
-	CreateMachine(ctx context.Context, in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error)
-	StartMachine(ctx context.Context, in *runtimeapi.StartContainerRequest) (*runtimeapi.StartContainerResponse, error)
-	StopMachine(ctx context.Context, in *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error)
-	DeleteMachine(ctx context.Context, in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error)
-	ForceDeleteMachine(ctx context.Context) error
-	ForceStopMachine(ctx context.Context) error
-	CreateBackup(ctx context.Context) error
-    DeleteBackup(ctx context.Context) error
-    CreateSnapshot(ctx context.Context) error
-    DeleteSnapshot(ctx context.Context) error
-    RevertSnapshot(ctx context.Context) error
-    AttachNetwork(ctx context.Context) error
-    DettachNetwork(ctx context.Context) error
-    AttachDisk(ctx context.Context) error
-    DetachDisk(ctx context.Context) error    
+	CreateMachine(in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error)
+	StartMachine(in *runtimeapi.StartContainerRequest) (*runtimeapi.StartContainerResponse, error)
+	StopMachine(in *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error)
+	DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error)
+	ForceDeleteMachine() error
+	ForceStopMachine() error
+	CreateBackup() error
+    DeleteBackup() error
+    CreateSnapshot() error
+    DeleteSnapshot() error
+    RevertSnapshot() error
+    AttachNetwork() error
+    DettachNetwork() error
+    AttachDisk() error
+    DetachDisk() error    
 }
