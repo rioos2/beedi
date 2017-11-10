@@ -353,7 +353,7 @@ func (sched *Scheduler) createJob(job *jobv1.Job) error {
 func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
   return &jobv1.Job{
 		Spec: &jobv1.Spec{
-			GroupType: jobv1.AssemblyJob,
+			Group: jobv1.AssemblyJob,
 			Action: jobv1.ActionDeploy,
 			NodeID: assembly.NodeName,
 			TargetRef: assembly.Id,
@@ -368,7 +368,7 @@ func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
 func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
   return &jobv1.Job{
 		Spec: &jobv1.Spec{
-			GroupType: jobv1.ServiceJob,
+			Group: jobv1.ServiceJob,
 			Action: jobv1.ActionDeploy,
 			NodeID: service.Spec.Selector[v1.NodeID],
 			TargetRef: service.Id,

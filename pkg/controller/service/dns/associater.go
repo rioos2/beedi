@@ -78,5 +78,5 @@ func (b *associater) convertToIPs(addresses []corev1.EndpointAddress) map[string
 
 //send the next status
 func (b *associater) PostExecClaim() corev1.ServicePhase {
-	return corev1.DnsCreated
+	return corev1.ServiceDnsCreated
 }
