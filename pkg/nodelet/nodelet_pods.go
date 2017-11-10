@@ -51,27 +51,6 @@ import (
 	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 )
 
-// Get a list of pods that have data directories.
-func (kl *Nodelet) listPodsFromDisk() ([]types.UID, error) {
-	podInfos, err := ioutil.ReadDir(kl.getPodsDir())
-	if err != nil {
-		return nil, err
-	}
-	pods := []types.UID{}
-	for i := range podInfos {
-		if podInfos[i].IsDir() {
-			pods = append(pods, types.UID(podInfos[i].Name()))
-		}
-	}
-	return pods, nil
-}
-
-// GetActivePods returns non-terminal pods
-func (kl *Nodelet) GetActivePods() []*v1.Pod {
-	allPods := kl.assemblyManager.GetPods()
-	activePods := kl.filterOutTerminatedPods(allPods)
-	return activePods
-}
 
 // makeDevices determines the devices for the given container.
 // Experimental.
@@ -678,41 +657,6 @@ func (kl *Nodelet) getPullSecretsForAssembly(assembly *v1.Assembly) []v1.Secret 
 	return pullSecrets
 }
 
-
-// AssemblyResourcesAreReclaimed returns true if all required node-level resources that a pod was consuming have
-// been reclaimed by the nodelet.  Reclaiming resources is a prerequisite to deleting a pod from the API server.
-func (kl *Nodelet) AssemblyResourcesAreReclaimed(pod *v1.Assembly, status v1.AssemblyStatus) bool {
-	if !notRunning(status.ContainerStatuses) {
-		// We shouldnt delete pods that still have running containers
-		glog.V(3).Infof("Pod %q is terminated, but some containers are still running", format.Assembly(pod))
-		return false
-	}
-	if kl.assemblyVolumesExist(pod.UID) && !kl.nodeletConfiguration.KeepTerminatedPodVolumes {
-		// We shouldnt delete pods whose volumes have not been cleaned up if we are not keeping terminated pod volumes
-		glog.V(3).Infof("Pod %q is terminated, but some volumes have not been cleaned up", format.Pod(pod))
-		return false
-	}
-	// if kl.nodeletConfiguration.CgroupsPerQOS {
-	// 	pcm := kl.containerManager.NewPodContainerManager()
-	// 	if pcm.Exists(pod) {
-	// 		glog.V(3).Infof("Pod %q is terminated, but pod cgroup sandbox has not been cleaned up", format.Pod(pod))
-	// 		return false
-	// 	}
-	// }
-	return true
-}
-
-
-// notRunning returns true if every status is terminated or waiting, or the status list
-// is empty.
-func notRunning(statuses []v1.ContainerStatus) bool {
-	for _, status := range statuses {
-		if status.State.Terminated == nil && status.State.Waiting == nil {
-			return false
-		}
-	}
-	return true
-}
 
 // filterOutTerminatedPods returns the given pods which the status manager
 // does not consider failed or succeeded.

@@ -3,15 +3,29 @@
 package app
 
 import (
+	"net/http"
+	"strconv"
+	"net"
 	"fmt"
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
+	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	"gitlab.com/rioos/beedi/pkg/nodelet"
-	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
+	nodejob "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
+	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
+
+	// "gitlab.com/rioos/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
+		"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
+	//  "gitlab.com/rioos/beedi/pkg/util/flock"
+	"gitlab.com/rioos/beedi/pkg/version"
+
 	"math/rand"
 	"time"
 )
@@ -80,13 +94,14 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 // not be generated.
 func Run(s *options.NodeletServer) error {
 
-	var err error
-
-	ns := initialize(s)
+	ns, err := initialize(s)
+	if err != nil {
+		return fmt.Errorf("failed to initialize nodelet :  %v", err)
+	}
 
 	done := make(chan struct{})
 
-	if err := startNodelet(done); err != nil {
+	if err := ns.startNodelet(done); err != nil {
 		return fmt.Errorf("failed to start nodelet :  %v", err)
 	}
 
@@ -119,19 +134,17 @@ func Run(s *options.NodeletServer) error {
 	return nil
 }
 
-
-
 func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 	// start the nodelet server
-	conrollers := loadControllers()
+	controllers := ns.loadControllers()
 
 	for controllerName, initFunc := range controllers {
 		glog.V(4).Infof("starting nodelet controller %s ...  ", controllerName)
-		go func(done<-chan struct{}) {
+		go func(done <-chan struct{}) {
 			if err := initFunc(done); err != nil {
 				glog.V(4).Infof("failed to start nodelet controller %s : %v ", controllerName, err)
 			}
-		}()
+		}(done)
 	}
 
 	return nil
@@ -140,39 +153,41 @@ func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 func (ns *nodeServer) startNodeletServe(nodeCfg *componentconfig.NodeletConfiguration) {
 	// start the nodelet server
 	go wait.Until(func() {
-		nlb.ListenAndServe(net.ParseIP(nodeCfg.Address), uint(nodeCfg.Port), ns.nodeDeps.TLSOptions, ns.nodeDeps.Auth, nodeCfg.EnableDebuggingHandlers, nodeCfg.EnableContentionProfiling)
+		ns.bootstrap.ListenAndServe(net.ParseIP(nodeCfg.Address), uint(nodeCfg.Port), ns.nodeDeps.TLSOptions, ns.nodeDeps.Auth, nodeCfg.EnableDebuggingHandlers, nodeCfg.EnableContentionProfiling)
 	}, 0, wait.NeverStop)
 }
 
-func (ns *nodeServer) newJobWorkers() map[v1.JobGroupType]JobInterface {
-	runtimes := nlb.Runtime()
-	jobGroups := make(map[v1.JobGroupType]JobInterface, 0)
-	jobGroups[v1.AssemblyJob] = jobassembly.NewAssemblyJob(nodeDeps.AranClient, ns.informerFactory.runtimes)
+func (ns *nodeServer) newJobWorkers() map[v1.JobGroupType]nodejob.JobInterface {
+	runtimes := ns.bootstrap.Runtimes()
+	jobGroups := make(map[v1.JobGroupType]nodejob.JobInterface, 0)
+	jobGroups[v1.AssemblyJob] = jobassembly.NewAssemblyJob(
+		ns.nodeDeps.AranClient,
+		ns.informerFactory.Core().V1().Assemblys(),
+		runtimes)
 	return jobGroups
 }
 
 func (ns *nodeServer) loadControllers() map[string]InitFunc {
 	controllers := make(map[string]InitFunc, 0)
-	controllers["nodestatus"] = startNodeStatusController
-	controllers["jobscontroller"] = startJobControllers
-	controllers["storageclient"] = startStorageClientController
+	controllers["nodestatus"] = ns.startNodeStatusController
+	controllers["jobscontroller"] = ns.startJobControllers
+	controllers["storageclient"] = ns.startStorageClientController
 	return controllers
 }
 
 func (ns *nodeServer) startNodeStatusController(done <-chan struct{}) error {
-	go nlb.Run()
+	go ns.bootstrap.Run()
 	return nil
 }
 
 func (ns *nodeServer) startJobControllers(done <-chan struct{}) error {
-	go jobs.NewJobController(
+	go nodejob.NewJobController(
 		ns.aranClient,
 		ns.nodeDeps.Recorder,
-		getNodeName(nodeutil.GetHostname(s.HostnameOverride)),
-		newJobWorkers(ns.bootstrap)).Run(done)
+		getNodeName(nodeutil.GetHostname(ns.server.HostnameOverride)),
+		ns.newJobWorkers()).Run(done)
 	return nil
 }
-
 
 // resyncPeriod computes the time interval a shared informer waits before resyncing with the api server
 func resyncPeriod(s *options.NodeletServer) func() time.Duration {

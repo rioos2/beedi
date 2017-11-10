@@ -8,6 +8,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/client"
@@ -46,6 +47,8 @@ type AssemblyJob struct {
 	aranClient clientset.Interface
 	// A store of pods, populated by the shared informer passed to NewAssemblyController
 	assemblyLister corelisters.AssemblyLister
+
+	assemblyInformer coreinformers.AssemblyInformer
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	assemblyListerSynced cache.InformerSynced
@@ -65,14 +68,16 @@ type AssemblyJob struct {
 
 func NewAssemblyJob(
 	aranClient clientset.Interface,
-	assemblyLister corelisters.AssemblyLister,
+	assemblyInformer coreinformers.AssemblyInformer,
 	runtimes map[corev1.VirtualizationManger]runtime.Runtime,
 ) jobs.JobInterface {
 
 	assemblyJob := &AssemblyJob{
 		queue:          assemblyJob,
 		aranClient:     aranClient,
-		assemblyLister: assemblyLister,
+		assemblyInformer: assemblyInformer,
+		assemblyLister: assemblyInformer.Lister(),
+		assemblyListerSynced: assemblyInformer.Informer().HasSynced,
 		runtimes:       runtimes,
 	}
 

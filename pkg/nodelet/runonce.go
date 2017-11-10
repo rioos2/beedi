@@ -18,7 +18,7 @@ package nodelet
 
 import (
 	"fmt"
-	"os"
+	// "os"
 	"time"
 
 	"github.com/golang/glog"
@@ -42,27 +42,28 @@ type RunPodResult struct {
 
 // RunOnce polls from one configuration update and run the associated pods.
 func (kl *Nodelet) RunOnce() ([]RunPodResult, error) {
-	// Setup filesystem directories.
-	if err := kl.setupDataDirs(); err != nil {
-		return nil, err
-	}
-
-	// If the container logs directory does not exist, create it.
-	if _, err := os.Stat(ContainerLogsDir); err != nil {
-		if err := kl.os.MkdirAll(ContainerLogsDir, 0755); err != nil {
-			glog.Errorf("Failed to create directory %q: %v", ContainerLogsDir, err)
-		}
-	}
-
-	select {
-	case u := <-updates:
-		glog.Infof("processing manifest with %d pods", len(u.Pods))
-		result, err := kl.runOnce(u.Pods, runOnceRetryDelay)
-		glog.Infof("finished processing %d pods", len(u.Pods))
-		return result, err
-	case <-time.After(runOnceManifestDelay):
-		return nil, fmt.Errorf("no pod manifest update after %v", runOnceManifestDelay)
-	}
+	// // Setup filesystem directories.
+	// if err := kl.setupDataDirs(); err != nil {
+	// 	return nil, err
+	// }
+	//
+	// // If the container logs directory does not exist, create it.
+	// if _, err := os.Stat(ContainerLogsDir); err != nil {
+	// 	if err := kl.os.MkdirAll(ContainerLogsDir, 0755); err != nil {
+	// 		glog.Errorf("Failed to create directory %q: %v", ContainerLogsDir, err)
+	// 	}
+	// }
+	//
+	// select {
+	// case u := <-updates:
+	// 	glog.Infof("processing manifest with %d pods", len(u.Pods))
+	// 	result, err := kl.runOnce(u.Pods, runOnceRetryDelay)
+	// 	glog.Infof("finished processing %d pods", len(u.Pods))
+	// 	return result, err
+	// case <-time.After(runOnceManifestDelay):
+	// 	return nil, fmt.Errorf("no pod manifest update after %v", runOnceManifestDelay)
+	// }
+	return nil, fmt.Errorf("not changed to rioos")
 }
 
 // runOnce runs a given set of pods and returns their status.

@@ -8,7 +8,6 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	joblisters "gitlab.com/rioos/beedi/pkg/client/listers/job/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 
@@ -34,7 +33,6 @@ type JobController struct {
 func NewJobController(
 	aranClient clientset.Interface,
 	recorder record.EventRecorder,
-	jobLister joblisters.JobLister,
 	nodeName types.NodeName,
 	jobWorkers map[v1.JobGroupType]JobInterface,
 ) *JobController {

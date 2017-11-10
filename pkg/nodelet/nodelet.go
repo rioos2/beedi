@@ -199,10 +199,11 @@ type NodeletBootstrap interface {
 	Run()
 	// RunOnce(<-chan nodetypes.PodUpdate) ([]RunPodResult, error)
 	GetNodelet() *Nodelet
+	Runtimes() map[v1.VirtualizationManger]rioruntime.Runtime
 }
 
 // create and initialize a Nodelet instance
-type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
+type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions,mcOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
 
 // NodeletDeps is a bin for things we might consider "injected dependencies" -- objects constructed
 // at runtime that are necessary for running the Nodelet. This is a temporary solution for grouping
@@ -335,7 +336,7 @@ func NewMainNodelet(
 		Thresholds:                    thresholds,
 		KernelMemcgNotification:       nodeCfg.ExperimentalKernelMemcgNotification,
 	}
-
+  fmt.Println(evictionConfig)
 	// serviceIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
 	// if nodeDeps.AranClient != nil {
 	// 	serviceLW := cache.NewListWatchFromClient(nodeDeps.AranClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
@@ -626,6 +627,7 @@ func NewMainNodelet(
 	if err != nil {
 		return nil, err
 	}
+	fmt.Println(runtimeSupport)
 	//TODO Kishore
 	safeWhitelist, err := sysctl.NewWhitelist(sysctl.SafeSysctlWhitelist(), v1.SysctlsPodAnnotationKey)
 	if err != nil {
@@ -639,6 +641,7 @@ func NewMainNodelet(
 	if err != nil {
 		return nil, err
 	}
+	fmt.Println(safeWhitelist, unsafeWhitelist)
 	// nlet.admitHandlers.AddPodAdmitHandler(runtimeSupport)
 	// nlet.admitHandlers.AddPodAdmitHandler(safeWhitelist)
 	// nlet.admitHandlers.AddPodAdmitHandler(unsafeWhitelist)
@@ -847,7 +850,7 @@ func (nlet *Nodelet) GetNodelet() *Nodelet {
 	return nlet
 }
 
-func (nlet *Nodelet) Runtime() map[v1.VirtualizationManger]rioruntime.Runtime {
+func (nlet *Nodelet) Runtimes() map[v1.VirtualizationManger]rioruntime.Runtime {
 	return nlet.runtime
 }
 

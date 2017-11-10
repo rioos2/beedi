@@ -124,3 +124,35 @@ func (sp SyncAssemblyType) String() string {
 		return "unknown"
 	}
 }
+
+
+// GetPodSource returns the source of the pod based on the annotation.
+func GetPodSource(pod *corev1.Pod) (string, error) {
+	// if pod.Annotations != nil {
+	// 	if source, ok := pod.Annotations[ConfigSourceAnnotationKey]; ok {
+	// 		return source, nil
+	// 	}
+	// }
+	return "", fmt.Errorf("cannot get source of pod %q", pod.UID)
+}
+
+type SyncPodType int
+
+func (sp SyncPodType) String() string {
+   return "unknown"
+}
+
+// IsCriticalPod returns true if the pod bears the critical pod annotation
+// key. Both the rescheduler and the kubelet use this key to make admission
+// and scheduling decisions.
+func IsCriticalPod(pod *corev1.Pod) bool {
+	// // Critical pods are restricted to "kube-system" namespace as of now.
+	// if pod.Namespace != kubeapi.NamespaceSystem {
+	// 	return false
+	// }
+	// val, ok := pod.Annotations[CriticalPodAnnotationKey]
+	// if ok && val == "" {
+	// 	return true
+	// }
+	return false
+}

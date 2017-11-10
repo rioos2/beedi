@@ -162,7 +162,7 @@ func (kl *Nodelet) filterOutTerminatedAssemblys(assemblys []*v1.Assembly) []*v1.
 
 // Returns true if assembly is in the terminated state ("Failed" or "Succeeded").
 func (kl *Nodelet) assemblyIsTerminated(assembly *v1.Assembly) bool {
-	var status v1.AssemblyStatus
+	var status *v1.AssemblyStatus
 	// Check the cached assembly status which was set after the last sync.
 	status, ok := kl.statusManager.GetAssemblyStatus(assembly.UID)
 	if !ok {
@@ -171,7 +171,7 @@ func (kl *Nodelet) assemblyIsTerminated(assembly *v1.Assembly) bool {
 		// restarted.
 		status = assembly.Status
 	}
-	return status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning(status.ContainerStatuses))
+	return status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning(/*status.ContainerStatuses*/))
 }
 
 // assemblyResourcesAreReclaimed simply calls AssemblyResourcesAreReclaimed with the most up-to-date status.
@@ -180,8 +180,33 @@ func (kl *Nodelet) assemblyResourcesAreReclaimed(assembly *v1.Assembly) bool {
 	if !ok {
 		status = assembly.Status
 	}
-	return kl.AssemblyResourcesAreReclaimed(assembly, status)
+	return kl.AssemblyResourcesAreReclaimed(assembly, *status)
 }
+
+
+// AssemblyResourcesAreReclaimed returns true if all required node-level resources that a pod was consuming have
+// been reclaimed by the nodelet.  Reclaiming resources is a prerequisite to deleting a pod from the API server.
+func (kl *Nodelet) AssemblyResourcesAreReclaimed(pod *v1.Assembly, status v1.AssemblyStatus) bool {
+	// if !notRunning(status.ContainerStatuses) {
+	// 	// We shouldnt delete pods that still have running containers
+	// 	glog.V(3).Infof("Pod %q is terminated, but some containers are still running", format.Assembly(pod))
+	// 	return false
+	// }
+	// if kl.assemblyVolumesExist(pod.UID) && !kl.nodeletConfiguration.KeepTerminatedPodVolumes {
+	// 	// We shouldnt delete pods whose volumes have not been cleaned up if we are not keeping terminated pod volumes
+	// 	glog.V(3).Infof("Pod %q is terminated, but some volumes have not been cleaned up", format.Pod(pod))
+	// 	return false
+	// }
+	// if kl.nodeletConfiguration.CgroupsPerQOS {
+	// 	pcm := kl.containerManager.NewPodContainerManager()
+	// 	if pcm.Exists(pod) {
+	// 		glog.V(3).Infof("Pod %q is terminated, but pod cgroup sandbox has not been cleaned up", format.Pod(pod))
+	// 		return false
+	// 	}
+	// }
+	return true
+}
+
 
 
 
@@ -266,4 +291,16 @@ func (kl *Nodelet) GenerateRunContainerOptions(assembly *v1.Assembly, container 
 	// }
 
 	return opts, useClusterFirstPolicy, err
+}
+
+
+// notRunning returns true if every status is terminated or waiting, or the status list
+// is empty.
+func notRunning(/*statuses []v1.ContainerStatus*/) bool {
+	// for _, status := range statuses {
+	// 	if status.State.Terminated == nil && status.State.Waiting == nil {
+	// 		return false
+	// 	}
+	// }
+	return false
 }
