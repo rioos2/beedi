@@ -10,20 +10,27 @@ import (
 func getFakeProviderAccess(t *testing.T) *ZoneAccess {
 	return &ZoneAccess{
 		name:     "powerdns",
-		endpoint: "http://172.17.0.3:8081",
+		endpoint: "http://localhost:8081",
 	}
+}
+
+func getFakeZoneMap(t *testing.T) (ZonesMap, error) {
+	z, _ := NewZoneMapper(getFakeProviderAccess(t), map[string]string{"ASM0001": "levi.megam.io"})
+	zm, err := z.Mapped()
+	return zm, err
 }
 
 func getFakeProviderAccessBad(t *testing.T) *ZoneAccess {
 	return &ZoneAccess{
 		name:     "power",
-		endpoint: "http://172.17.0.3:8081",
+		endpoint: "http://localhost:8081",
 	}
 }
 
 func getTestServiceDnsInitialized(t *testing.T) *corev1.Service {
 	Names := make(map[string]string)
-	Names["ASM001"] = "dns.megam.io"
+	Names["A001"] = "console.megam.io"
+	Names["A002"] = "demo.megam.io"
 	service := &corev1.Service{
 		Spec: corev1.ServiceSpec{
 			Selector:       map[string]string{},

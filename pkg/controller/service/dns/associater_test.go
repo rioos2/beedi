@@ -3,29 +3,15 @@
 package dns
 
 import (
-	// "fmt"
+	"fmt"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"testing"
 )
 
-// Get Provider with Service status Initializing
-// func getFakeNotDoneClaimHandler(t *testing.T) DNSClaimr {
-// 	fakeAranClient := &fake.Clientset{}
-// 	_, fp := getFakeProvider(t)
-// 	return &associater{
-// 		ch: &claimHandler{
-// 			clientset: fakeAranClient,
-// 			service:   getTestService(t),
-// 			pr:        fp,
-// 		},
-// 		subsets: NewTestEndpointsFlattenerMap(t),
-// 	}
-// }
-
 // Get Provider with Service status Initialized
 func getFakeDoneClaimHandler(t *testing.T) DNSClaimr {
-	fp := getFakeProviderAccess(t)
+	fp, _ := getFakeZoneMap(t)
 	fakeAranClient := &fake.Clientset{}
 	return &associater{
 		ch: &claimHandler{
@@ -43,7 +29,11 @@ func TestDnsRecordCreation(t *testing.T) {
 	if f == nil {
 		t.Errorf("New DnsRecord instance not found")
 	}
-	done, _ := f.ExecClaim()
+	done, err := f.ExecClaim()
+
+	if err != nil {
+		fmt.Errorf("DNS record are n't created ", err)
+	}
 	if !done {
 		t.Errorf("Went wrong while creating DnsRecord")
 	}
@@ -53,6 +43,20 @@ func TestDnsRecordCreation(t *testing.T) {
 		t.Errorf("DnsRecord status is n't created")
 	}
 }
+
+// Get Provider with Service status Initializing
+// func getFakeNotDoneClaimHandler(t *testing.T) DNSClaimr {
+// 	fakeAranClient := &fake.Clientset{}
+// 	_, fp := getFakeProvider(t)
+// 	return &associater{
+// 		ch: &claimHandler{
+// 			clientset: fakeAranClient,
+// 			service:   getTestService(t),
+// 			pr:        fp,
+// 		},
+// 		subsets: NewTestEndpointsFlattenerMap(t),
+// 	}
+// }
 
 // Test with wrong provider
 // func TestDnsRecordCreationWithWrongProvider(t *testing.T) {
