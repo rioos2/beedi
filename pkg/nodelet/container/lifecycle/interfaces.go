@@ -121,3 +121,98 @@ type PodSyncHandlers []PodSyncHandler
 func (handlers *PodSyncHandlers) AddPodSyncHandler(a PodSyncHandler) {
 	*handlers = append(*handlers, a)
 }
+
+
+// AssemblyAdmitAttributes is the context for a assembly admission decision.
+// The member fields of this struct should never be mutated.
+type AssemblyAdmitAttributes struct {
+	// the assembly to evaluate for admission
+	Assembly *v1.Assembly
+	//Assembly *v1.Assembly
+	// all assemblys bound to the nodelet excluding the assembly being evaluated
+	OtherAssemblys []*v1.Assembly
+}
+
+// AssemblyAdmitResult provides the result of a assembly admission decision.
+type AssemblyAdmitResult struct {
+	// if true, the assembly should be admitted.
+	Admit bool
+	// a brief single-word reason why the assembly could not be admitted.
+	Reason string
+	// a brief message explaining why the assembly could not be admitted.
+	Message string
+}
+
+// AssemblyAdmitHandler is notified during assembly admission.
+type AssemblyAdmitHandler interface {
+	// Admit evaluates if a assembly can be admitted.
+	Admit(attrs *AssemblyAdmitAttributes) AssemblyAdmitResult
+}
+
+// AssemblyAdmitTarget maintains a list of handlers to invoke.
+type AssemblyAdmitTarget interface {
+	// AddAssemblyAdmitHandler adds the specified handler.
+	AddAssemblyAdmitHandler(a AssemblyAdmitHandler)
+}
+
+// AssemblySyncLoopHandler is invoked during each sync loop iteration.
+type AssemblySyncLoopHandler interface {
+	// ShouldSync returns true if the assembly needs to be synced.
+	// This operation must return immediately as its called for each assembly.
+	// The provided assembly should never be modified.
+	ShouldSync(assembly *v1.Assembly) bool
+}
+
+// AssemblySyncLoopTarget maintains a list of handlers to assembly sync loop.
+type AssemblySyncLoopTarget interface {
+	// AddAssemblySyncLoopHandler adds the specified handler.
+	AddAssemblySyncLoopHandler(a AssemblySyncLoopHandler)
+}
+
+// AssemblySyncHandler is invoked during each sync assembly operation.
+type AssemblySyncHandler interface {
+	// ShouldEvict is invoked during each sync assembly operation to determine
+	// if the assembly should be evicted from the nodelet.  If so, the assembly status
+	// is updated to mark its phase as failed with the provided reason and message,
+	// and the assembly is immediately killed.
+	// This operation must return immediately as its called for each sync assembly.
+	// The provided assembly should never be modified.
+	ShouldEvict(assembly *v1.Assembly) ShouldEvictResponse
+}
+
+// AssemblySyncTarget maintains a list of handlers to assembly sync.
+type AssemblySyncTarget interface {
+	// AddAssemblySyncHandler adds the specified handler
+	AddAssemblySyncHandler(a AssemblySyncHandler)
+}
+
+// AssemblyLifecycleTarget groups a set of lifecycle interfaces for convenience.
+type AssemblyLifecycleTarget interface {
+	AssemblyAdmitTarget
+	AssemblySyncLoopTarget
+	AssemblySyncTarget
+}
+
+// AssemblyAdmitHandlers maintains a list of handlers to assembly admission.
+type AssemblyAdmitHandlers []AssemblyAdmitHandler
+
+// AddAssemblyAdmitHandler adds the specified observer.
+func (handlers *AssemblyAdmitHandlers) AddAssemblyAdmitHandler(a AssemblyAdmitHandler) {
+	*handlers = append(*handlers, a)
+}
+
+// AssemblySyncLoopHandlers maintains a list of handlers to assembly sync loop.
+type AssemblySyncLoopHandlers []AssemblySyncLoopHandler
+
+// AddAssemblySyncLoopHandler adds the specified observer.
+func (handlers *AssemblySyncLoopHandlers) AddAssemblySyncLoopHandler(a AssemblySyncLoopHandler) {
+	*handlers = append(*handlers, a)
+}
+
+// AssemblySyncHandlers maintains a list of handlers to assembly sync.
+type AssemblySyncHandlers []AssemblySyncHandler
+
+// AddAssemblySyncHandler adds the specified handler.
+func (handlers *AssemblySyncHandlers) AddAssemblySyncHandler(a AssemblySyncHandler) {
+	*handlers = append(*handlers, a)
+}

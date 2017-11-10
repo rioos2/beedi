@@ -89,7 +89,7 @@ func (m *rioGenericRuntimeManager) generatePodSandboxConfig(pod *v1.Pod, attempt
 		Annotations: newPodAnnotations(pod),
 	}
 
-	dnsServers, dnsSearches, useClusterFirstPolicy, err := m.runtimeHelper.GetClusterDNS(pod)
+	dnsServers, dnsSearches, useClusterFirstPolicy, err := m.runtimeHelper.GetClusterDNS(&v1.Assembly{})
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +103,8 @@ func (m *rioGenericRuntimeManager) generatePodSandboxConfig(pod *v1.Pod, attempt
 
 	if !riocontainer.IsHostNetworkPod(pod) {
 		// TODO: Add domain support in new runtime interface
-		hostname, _, err := m.runtimeHelper.GeneratePodHostNameAndDomain(pod)
+		// hostname, _, err := m.runtimeHelper.GeneratePodHostNameAndDomain(pod)
+		hostname := "testpod"
 		if err != nil {
 			return nil, err
 		}
@@ -146,7 +147,7 @@ func (m *rioGenericRuntimeManager) generatePodSandboxConfig(pod *v1.Pod, attempt
 
 // generatePodSandboxLinuxConfig generates LinuxPodSandboxConfig from v1.Pod.
 func (m *rioGenericRuntimeManager) generatePodSandboxLinuxConfig(pod *v1.Pod) (*runtimeapi.LinuxPodSandboxConfig, error) {
-	cgroupParent := m.runtimeHelper.GetPodCgroupParent(pod)
+	cgroupParent := "" //m.runtimeHelper.GetPodCgroupParent(pod)
 	lc := &runtimeapi.LinuxPodSandboxConfig{
 		CgroupParent: cgroupParent,
 		SecurityContext: &runtimeapi.LinuxSandboxSecurityContext{
@@ -174,9 +175,9 @@ func (m *rioGenericRuntimeManager) generatePodSandboxLinuxConfig(pod *v1.Pod) (*
 		if sc.FSGroup != nil {
 			lc.SecurityContext.SupplementalGroups = append(lc.SecurityContext.SupplementalGroups, int64(*sc.FSGroup))
 		}
-		if groups := m.runtimeHelper.GetExtraSupplementalGroupsForPod(pod); len(groups) > 0 {
-			lc.SecurityContext.SupplementalGroups = append(lc.SecurityContext.SupplementalGroups, groups...)
-		}
+		// if groups := m.runtimeHelper.GetExtraSupplementalGroupsForPod(pod); len(groups) > 0 {
+		// 	lc.SecurityContext.SupplementalGroups = append(lc.SecurityContext.SupplementalGroups, groups...)
+		// }
 		if sc.SupplementalGroups != nil {
 			for _, sg := range sc.SupplementalGroups {
 				lc.SecurityContext.SupplementalGroups = append(lc.SecurityContext.SupplementalGroups, int64(sg))

@@ -8,6 +8,10 @@ const (
 	NodeUnschedulableField = "spec.unschedulable"
 	ObjectNameField        = "metadata.name"
 	PodHostField           = "spec.nodeName"
+	JobHostField           = "spec.node_id"
+	AssemblyHostIPField    = "node"
+
+	
 	PodStatusField         = "status.phase"
 	SecretTypeField        = "type"
 

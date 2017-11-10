@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Reads the pod configuration from file or a directory of files.
+// Reads the job configuration from file or a directory of files.
 package config
 
 import (
@@ -28,9 +28,8 @@ import (
 
 	"github.com/golang/glog"
 
-	"gitlab.com/rioos/beedi/pkg/api"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -55,11 +54,11 @@ func NewSourceFile(path string, nodeName types.NodeName, period time.Duration, u
 
 func new(path string, nodeName types.NodeName, period time.Duration, updates chan<- interface{}) *sourceFile {
 	send := func(objs []interface{}) {
-		var pods []*v1.Pod
+		var jobs []*v1.Job
 		for _, o := range objs {
-			pods = append(pods, o.(*v1.Pod))
+			jobs = append(jobs, o.(*v1.Job))
 		}
-		updates <- riotypes.PodUpdate{Pods: pods, Op: riotypes.SET_POD, Source: riotypes.FileSource}
+		updates <- riotypes.JobUpdate{Jobs: jobs, Op: v1.UnknownJobs, Source: riotypes.FileSource}
 	}
 	store := cache.NewUndeltaStore(send, cache.MetaNamespaceKeyFunc)
 	return &sourceFile{
@@ -77,8 +76,8 @@ func (s *sourceFile) run() {
 	}
 }
 
-func (s *sourceFile) applyDefaults(pod *api.Pod, source string) error {
-	return applyDefaults(pod, source, true, s.nodeName)
+func (s *sourceFile) applyDefaults(job *v1.Job, source string) error {
+	return applyDefaults(job, source, true, s.nodeName)
 }
 
 func (s *sourceFile) resetStoreFromPath() error {
@@ -88,48 +87,48 @@ func (s *sourceFile) resetStoreFromPath() error {
 		if !os.IsNotExist(err) {
 			return err
 		}
-		// Emit an update with an empty PodList to allow FileSource to be marked as seen
-		s.updates <- riotypes.PodUpdate{Pods: []*v1.Pod{}, Op: riotypes.SET_POD, Source: riotypes.FileSource}
+		// Emit an update with an empty JobList to allow FileSource to be marked as seen
+		s.updates <- riotypes.JobUpdate{Jobs: []*v1.Job{}, Op: v1.UnknownJobs, Source: riotypes.FileSource}
 		return fmt.Errorf("path does not exist, ignoring")
 	}
 
 	switch {
 	case statInfo.Mode().IsDir():
-		pods, err := s.extractFromDir(path)
+		jobs, err := s.extractFromDir(path)
 		if err != nil {
 			return err
 		}
-		if len(pods) == 0 {
-			// Emit an update with an empty PodList to allow FileSource to be marked as seen
-			s.updates <- riotypes.PodUpdate{Pods: pods, Op: riotypes.SET_POD, Source: riotypes.FileSource}
+		if len(jobs) == 0 {
+			// Emit an update with an empty JobList to allow FileSource to be marked as seen
+			s.updates <- riotypes.JobUpdate{Jobs: jobs, Op: v1.UnknownJobs, Source: riotypes.FileSource}
 			return nil
 		}
-		return s.replaceStore(pods...)
+		return s.replaceStore(jobs...)
 
 	case statInfo.Mode().IsRegular():
-		pod, err := s.extractFromFile(path)
+		job, err := s.extractFromFile(path)
 		if err != nil {
 			return err
 		}
-		return s.replaceStore(pod)
+		return s.replaceStore(job)
 
 	default:
 		return fmt.Errorf("path is not a directory or file")
 	}
 }
 
-// Get as many pod configs as we can from a directory. Return an error if and only if something
+// Get as many job configs as we can from a directory. Return an error if and only if something
 // prevented us from reading anything at all. Do not return an error if only some files
 // were problematic.
-func (s *sourceFile) extractFromDir(name string) ([]*v1.Pod, error) {
+func (s *sourceFile) extractFromDir(name string) ([]*v1.Job, error) {
 	dirents, err := filepath.Glob(filepath.Join(name, "[^.]*"))
 	if err != nil {
 		return nil, fmt.Errorf("glob failed: %v", err)
 	}
 
-	pods := make([]*v1.Pod, 0)
+	jobs := make([]*v1.Job, 0)
 	if len(dirents) == 0 {
-		return pods, nil
+		return jobs, nil
 	}
 
 	sort.Strings(dirents)
@@ -144,24 +143,24 @@ func (s *sourceFile) extractFromDir(name string) ([]*v1.Pod, error) {
 		case statInfo.Mode().IsDir():
 			glog.V(1).Infof("Not recursing into config path %q", path)
 		case statInfo.Mode().IsRegular():
-			pod, err := s.extractFromFile(path)
+			job, err := s.extractFromFile(path)
 			if err != nil {
 				glog.V(1).Infof("Can't process config file %q: %v", path, err)
 			} else {
-				pods = append(pods, pod)
+				jobs = append(jobs, job)
 			}
 		default:
 			glog.V(1).Infof("Config path %q is not a directory or file: %v", path, statInfo.Mode())
 		}
 	}
-	return pods, nil
+	return jobs, nil
 }
 
-func (s *sourceFile) extractFromFile(filename string) (pod *v1.Pod, err error) {
+func (s *sourceFile) extractFromFile(filename string) (job *v1.Job, err error) {
 	glog.V(3).Infof("Reading config file %q", filename)
 	defer func() {
-		if err == nil && pod != nil {
-			objKey, keyErr := cache.MetaNamespaceKeyFunc(pod)
+		if err == nil && job != nil {
+			objKey, keyErr := cache.MetaNamespaceKeyFunc(job)
 			if keyErr != nil {
 				err = keyErr
 				return
@@ -172,34 +171,34 @@ func (s *sourceFile) extractFromFile(filename string) (pod *v1.Pod, err error) {
 
 	file, err := os.Open(filename)
 	if err != nil {
-		return pod, err
+		return job, err
 	}
 	defer file.Close()
 
 	data, err := ioutil.ReadAll(file)
 	if err != nil {
-		return pod, err
+		return job, err
+	}
+	
+	defaultFn := func(job *v1.Job) error {
+		return s.applyDefaults(job, filename)
 	}
 
-	defaultFn := func(pod *api.Pod) error {
-		return s.applyDefaults(pod, filename)
-	}
-
-	parsed, pod, podErr := tryDecodeSinglePod(data, defaultFn)
+	parsed, job, jobErr := tryDecodeSingleJob(data, defaultFn)
 	if parsed {
-		if podErr != nil {
-			return pod, podErr
+		if jobErr != nil {
+			return job, jobErr
 		}
-		return pod, nil
+		return job, nil
 	}
 
-	return pod, fmt.Errorf("%v: couldn't parse as pod(%v), please check config file.\n", filename, podErr)
+	return job, fmt.Errorf("%v: couldn't parse as job(%v), please check config file.\n", filename)
 }
 
-func (s *sourceFile) replaceStore(pods ...*v1.Pod) (err error) {
+func (s *sourceFile) replaceStore(jobs ...*v1.Job) (err error) {
 	objs := []interface{}{}
-	for _, pod := range pods {
-		objs = append(objs, pod)
+	for _, job := range jobs {
+		objs = append(objs, job)
 	}
 	return s.store.Replace(objs, "")
 }

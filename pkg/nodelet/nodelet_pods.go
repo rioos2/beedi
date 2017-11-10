@@ -1,7 +1,7 @@
 /* Copyright (c) 2017 The RioCorp. */
 
 package nodelet
-
+/*
 import (
 	"bytes"
 	"fmt"
@@ -51,27 +51,6 @@ import (
 	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 )
 
-// Get a list of pods that have data directories.
-func (kl *Nodelet) listPodsFromDisk() ([]types.UID, error) {
-	podInfos, err := ioutil.ReadDir(kl.getPodsDir())
-	if err != nil {
-		return nil, err
-	}
-	pods := []types.UID{}
-	for i := range podInfos {
-		if podInfos[i].IsDir() {
-			pods = append(pods, types.UID(podInfos[i].Name()))
-		}
-	}
-	return pods, nil
-}
-
-// GetActivePods returns non-terminal pods
-func (kl *Nodelet) GetActivePods() []*v1.Pod {
-	allPods := kl.podManager.GetPods()
-	activePods := kl.filterOutTerminatedPods(allPods)
-	return activePods
-}
 
 // makeDevices determines the devices for the given container.
 // Experimental.
@@ -129,10 +108,10 @@ func makeMounts(pod *v1.Pod, podDir string, container *v1.Container, hostName, h
 				return nil, fmt.Errorf("error SubPath `%s` must not be an absolute path", mount.SubPath)
 			}
 
-			/*err = volumevalidation.ValidatePathNoBacksteps(mount.SubPath)
-			if err != nil {
-				return nil, fmt.Errorf("unable to provision SubPath `%s`: %v", mount.SubPath, err)
-			}*/
+			// err = volumevalidation.ValidatePathNoBacksteps(mount.SubPath)
+			// if err != nil {
+			// 	return nil, fmt.Errorf("unable to provision SubPath `%s`: %v", mount.SubPath, err)
+			// }
 
 			fileinfo, err := os.Lstat(hostPath)
 			if err != nil {
@@ -287,114 +266,11 @@ func (kl *Nodelet) GeneratePodHostNameAndDomain(pod *v1.Pod) (string, string, er
 	return hostname, hostDomain, nil
 }
 
-// truncateAssemblyHostnameIfNeeded truncates the pod hostname if it's longer than 63 chars.
-func truncateAssemblyHostnameIfNeeded(asmName, hostname string) (string, error) {
-	// Cap hostname at 63 chars (specification is 64bytes which is 63 chars and the null terminating char).
-	const hostnameMaxLen = 63
-	if len(hostname) <= hostnameMaxLen {
-		return hostname, nil
-	}
-	truncated := hostname[:hostnameMaxLen]
-	glog.Errorf("hostname for pod:%q was longer than %d. Truncated hostname to :%q", asmName, hostnameMaxLen, truncated)
-	// hostname should not end with '-' or '.'
-	truncated = strings.TrimRight(truncated, "-.")
-	if len(truncated) == 0 {
-		// This should never happen.
-		return "", fmt.Errorf("hostname for assembly %q was invalid: %q", asmName, hostname)
-	}
-	return truncated, nil
-}
-
-// GeneratePodHostNameAndDomain creates a hostname and domain name for a pod,
-// given that pod's spec and annotations or returns an error.
-func (kl *Nodelet) GenerateAssemblyHostNameAndDomain(assembly *v1.Assembly) (string, string, error) {
-	// TODO(vmarmol): Handle better.
-	clusterDomain := kl.clusterDomain
-
-	hostname := assembly.Name
-	if len(assembly.Name) > 0 {
-		if msgs := utilvalidation.IsDNS1123Label(assembly.Name); len(msgs) != 0 {
-			return "", "", fmt.Errorf("Pod Hostname %q is not a valid DNS label: %s", assembly.Name, strings.Join(msgs, ";"))
-		}
-		hostname = assembly.Name
-	}
-
-	hostname, err := truncateAssemblyHostnameIfNeeded(assembly.Name, hostname)
-	if err != nil {
-		return "", "", err
-	}
-
-	// hostDomain := assembly.Domain()
-	// if len(pod.Spec.Subdomain) > 0 {
-	// 	if msgs := utilvalidation.IsDNS1123Label(pod.Spec.Subdomain); len(msgs) != 0 {
-	// 		return "", "", fmt.Errorf("Pod Subdomain %q is not a valid DNS label: %s", pod.Spec.Subdomain, strings.Join(msgs, ";"))
-	// 	}
-	hostDomain := fmt.Sprintf("%s.%s.svc.%s", assembly.Domain(), assembly.Namespace, clusterDomain)
-	// }
-
-	return hostname, hostDomain, nil
-}
-
 // GetPodCgroupParent gets pod cgroup parent from container manager.
 func (kl *Nodelet) GetPodCgroupParent(pod *v1.Pod) string {
 	pcm := kl.containerManager.NewPodContainerManager()
 	_, cgroupParent := pcm.GetPodContainerName(pod)
 	return cgroupParent
-}
-
-// GenerateRunContainerOptions generates the RunContainerOptions, which can be used by
-// the container runtime to set parameters for launching a container.
-func (kl *Nodelet) GenerateRunContainerOptions(assembly *v1.Assembly, container *v1.Container, podIP string) (*riocontainer.RunContainerOptions, bool, error) {
-	var err error
-	useClusterFirstPolicy := false
-	// cgroupParent := kl.GetPodCgroupParent(pod)
-	opts := &riocontainer.RunContainerOptions{} //CgroupParent: cgroupParent
-	// hostname, hostDomainName, err := kl.GeneratePodHostNameAndDomain(pod)
-	// if err != nil {
-	// 	return nil, false, err
-	// }
-	// opts.Hostname = hostname
-	// podName := volumehelper.GetUniquePodName(pod)
-	// volumes := kl.volumeManager.GetMountedVolumesForPod(podName)
-	//
-	// opts.PortMappings = riocontainer.MakePortMappings(container)
-	// // TODO(random-liu): Move following convert functions into pkg/nodelet/container
-	// opts.Devices, err = kl.makeDevices(pod, container)
-	// if err != nil {
-	// 	return nil, false, err
-	// }
-	//
-	// opts.Mounts, err = makeMounts(pod, kl.getPodDir(pod.UID), container, hostname, hostDomainName, podIP, volumes)
-	// if err != nil {
-	// 	return nil, false, err
-	// }
-	// opts.Envs, err = kl.makeEnvironmentVariables(assembly, container, podIP)
-	// if err != nil {
-	// 	return nil, false, err
-	// }
-	//
-	// // Disabling adding TerminationMessagePath on Windows as these files would be mounted as docker volume and
-	// // Docker for Windows has a bug where only directories can be mounted
-	// if len(container.TerminationMessagePath) != 0 && runtime.GOOS != "windows" {
-	// 	p := kl.getPodContainerDir(pod.UID, container.Name)
-	// 	if err := os.MkdirAll(p, 0750); err != nil {
-	// 		glog.Errorf("Error on creating %q: %v", p, err)
-	// 	} else {
-	// 		opts.PodContainerDir = p
-	// 	}
-	// }
-	//
-	// opts.DNS, opts.DNSSearch, useClusterFirstPolicy, err = kl.GetClusterDNS(pod)
-	// if err != nil {
-	// 	return nil, false, err
-	// }
-	//
-	// // only do this check if the experimental behavior is enabled, otherwise allow it to default to false
-	// if kl.experimentalHostUserNamespaceDefaulting {
-	// 	opts.EnableHostUserNamespace = kl.enableHostUserNamespace(pod)
-	// }
-
-	return opts, useClusterFirstPolicy, err
 }
 
 var masterServices = sets.NewString("rioos")
@@ -781,62 +657,6 @@ func (kl *Nodelet) getPullSecretsForAssembly(assembly *v1.Assembly) []v1.Secret 
 	return pullSecrets
 }
 
-// Returns true if pod is in the terminated state ("Failed" or "Succeeded").
-func (kl *Nodelet) podIsTerminated(pod *v1.Pod) bool {
-	var status v1.PodStatus
-	// Check the cached pod status which was set after the last sync.
-	status, ok := kl.statusManager.GetPodStatus(pod.UID)
-	if !ok {
-		// If there is no cached status, use the status from the
-		// apiserver. This is useful if nodelet has recently been
-		// restarted.
-		status = pod.Status
-	}
-	return status.Phase == v1.PodFailed || status.Phase == v1.PodSucceeded || (pod.DeletionTimestamp != nil && notRunning(status.ContainerStatuses))
-}
-
-// PodResourcesAreReclaimed returns true if all required node-level resources that a pod was consuming have
-// been reclaimed by the nodelet.  Reclaiming resources is a prerequisite to deleting a pod from the API server.
-func (kl *Nodelet) PodResourcesAreReclaimed(pod *v1.Pod, status v1.PodStatus) bool {
-	if !notRunning(status.ContainerStatuses) {
-		// We shouldnt delete pods that still have running containers
-		glog.V(3).Infof("Pod %q is terminated, but some containers are still running", format.Pod(pod))
-		return false
-	}
-	if kl.podVolumesExist(pod.UID) && !kl.nodeletConfiguration.KeepTerminatedPodVolumes {
-		// We shouldnt delete pods whose volumes have not been cleaned up if we are not keeping terminated pod volumes
-		glog.V(3).Infof("Pod %q is terminated, but some volumes have not been cleaned up", format.Pod(pod))
-		return false
-	}
-	if kl.nodeletConfiguration.CgroupsPerQOS {
-		pcm := kl.containerManager.NewPodContainerManager()
-		if pcm.Exists(pod) {
-			glog.V(3).Infof("Pod %q is terminated, but pod cgroup sandbox has not been cleaned up", format.Pod(pod))
-			return false
-		}
-	}
-	return true
-}
-
-// podResourcesAreReclaimed simply calls PodResourcesAreReclaimed with the most up-to-date status.
-func (kl *Nodelet) podResourcesAreReclaimed(pod *v1.Pod) bool {
-	status, ok := kl.statusManager.GetPodStatus(pod.UID)
-	if !ok {
-		status = pod.Status
-	}
-	return kl.PodResourcesAreReclaimed(pod, status)
-}
-
-// notRunning returns true if every status is terminated or waiting, or the status list
-// is empty.
-func notRunning(statuses []v1.ContainerStatus) bool {
-	for _, status := range statuses {
-		if status.State.Terminated == nil && status.State.Waiting == nil {
-			return false
-		}
-	}
-	return true
-}
 
 // filterOutTerminatedPods returns the given pods which the status manager
 // does not consider failed or succeeded.
@@ -886,7 +706,7 @@ func (kl *Nodelet) HandlePodCleanups() error {
 		}
 	}
 
-	allPods, mirrorPods := kl.podManager.GetPodsAndMirrorPods()
+	allPods, mirrorPods := kl.assemblyManager.GetPodsAndMirrorPods()
 	// Pod phase progresses monotonically. Once a pod has reached a final state,
 	// it should never leave regardless of the restart policy. The statuses
 	// of such pods should not be changed, and there is no need to sync them.
@@ -943,7 +763,7 @@ func (kl *Nodelet) HandlePodCleanups() error {
 	}
 
 	// Remove any orphaned mirror pods.
-	kl.podManager.DeleteOrphanedMirrorPods()
+	kl.assemblyManager.DeleteOrphanedMirrorPods()
 
 	// Remove any cgroups in the hierarchy for pods that are no longer running.
 	if kl.cgroupsPerQOS {
@@ -1079,7 +899,7 @@ func (kl *Nodelet) GetNodeletContainerLogs(podFullName, containerName string, lo
 	}
 
 	podUID := pod.UID
-	if mirrorPod, ok := kl.podManager.GetMirrorPodByPod(pod); ok {
+	if mirrorPod, ok := kl.assemblyManager.GetMirrorPodByPod(pod); ok {
 		podUID = mirrorPod.UID
 	}
 	podStatus, found := kl.statusManager.GetPodStatus(podUID)
@@ -1456,7 +1276,7 @@ func (kl *Nodelet) findContainer(podFullName string, podUID types.UID, container
 	if err != nil {
 		return nil, err
 	}
-	podUID = kl.podManager.TranslatePodUID(podUID)
+	podUID = kl.assemblyManager.TranslatePodUID(podUID)
 	pod := riocontainer.Pods(pods).FindPod(podFullName, podUID)
 	return pod.FindContainerByName(containerName), nil
 }
@@ -1522,7 +1342,7 @@ func (kl *Nodelet) PortForward(podFullName string, podUID types.UID, port int32,
 	if err != nil {
 		return err
 	}
-	podUID = kl.podManager.TranslatePodUID(podUID)
+	podUID = kl.assemblyManager.TranslatePodUID(podUID)
 	pod := riocontainer.Pods(pods).FindPod(podFullName, podUID)
 	if pod.IsEmpty() {
 		return fmt.Errorf("pod not found (%q)", podFullName)
@@ -1595,7 +1415,7 @@ func (kl *Nodelet) GetPortForward(podName, podNamespace string, podUID types.UID
 		if err != nil {
 			return nil, err
 		}
-		podUID = kl.podManager.TranslatePodUID(podUID)
+		podUID = kl.assemblyManager.TranslatePodUID(podUID)
 		podFullName := riocontainer.BuildPodFullName(podName, podNamespace)
 		pod := riocontainer.Pods(pods).FindPod(podFullName, podUID)
 		if pod.IsEmpty() {
@@ -1717,3 +1537,4 @@ func (kl *Nodelet) hasHostMountPVC(pod *v1.Pod) bool {
 	}
 	return false
 }
+*/

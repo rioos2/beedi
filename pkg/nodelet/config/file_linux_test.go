@@ -30,7 +30,7 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
@@ -59,8 +59,8 @@ func TestUpdateOnNonExistentFile(t *testing.T) {
 	NewSourceFile("random_non_existent_path", "localhost", time.Millisecond, ch)
 	select {
 	case got := <-ch:
-		update := got.(riotypes.PodUpdate)
-		expected := CreatePodUpdate(riotypes.SET_POD, riotypes.FileSource)
+		update := got.(riotypes.JobUpdate)
+		expected := CreateJobUpdate(riotypes.SET_POD, riotypes.FileSource)
 		if !apiequality.Semantic.DeepDerivative(expected, update) {
 			t.Fatalf("expected %#v, Got %#v", expected, update)
 		}
@@ -70,7 +70,7 @@ func TestUpdateOnNonExistentFile(t *testing.T) {
 	}
 }
 
-func TestReadPodsFromFileExistAlready(t *testing.T) {
+func TestReadJobsFromFileExistAlready(t *testing.T) {
 	hostname := types.NodeName("random-test-hostname")
 	var testCases = getTestCases(hostname)
 
@@ -81,21 +81,21 @@ func TestReadPodsFromFileExistAlready(t *testing.T) {
 				t.Fatalf("unable to create temp dir: %v", err)
 			}
 			defer os.RemoveAll(dirName)
-			file := testCase.writeToFile(dirName, "test_pod_config", t)
+			file := testCase.writeToFile(dirName, "test_job_config", t)
 
 			ch := make(chan interface{})
 			NewSourceFile(file, hostname, time.Millisecond, ch)
 			select {
 			case got := <-ch:
-				update := got.(riotypes.PodUpdate)
-				for _, pod := range update.Pods {
+				update := got.(riotypes.JobUpdate)
+				for _, job := range update.Jobs {
 					// TODO: remove the conversion when validation is performed on versioned objects.
-					internalPod := &api.Pod{}
-					if err := k8s_api_v1.Convert_v1_Pod_To_api_Pod(pod, internalPod, nil); err != nil {
-						t.Fatalf("%s: Cannot convert pod %#v, %#v", testCase.desc, pod, err)
+					internalJob := &api.Job{}
+					if err := k8s_api_v1.Convert_v1_Job_To_api_Job(job, internalJob, nil); err != nil {
+						t.Fatalf("%s: Cannot convert job %#v, %#v", testCase.desc, job, err)
 					}
-					if errs := validation.ValidatePod(internalPod); len(errs) > 0 {
-						t.Fatalf("%s: Invalid pod %#v, %#v", testCase.desc, internalPod, errs)
+					if errs := validation.ValidateJob(internalJob); len(errs) > 0 {
+						t.Fatalf("%s: Invalid job %#v, %#v", testCase.desc, internalJob, errs)
 					}
 				}
 				if !apiequality.Semantic.DeepEqual(testCase.expected, update) {
@@ -108,19 +108,19 @@ func TestReadPodsFromFileExistAlready(t *testing.T) {
 	}
 }
 
-func TestReadPodsFromFileExistLater(t *testing.T) {
+func TestReadJobsFromFileExistLater(t *testing.T) {
 	watchFileAdded(false, t)
 }
 
-func TestReadPodsFromFileChanged(t *testing.T) {
+func TestReadJobsFromFileChanged(t *testing.T) {
 	watchFileChanged(false, t)
 }
 
-func TestReadPodsFromFileInDirAdded(t *testing.T) {
+func TestReadJobsFromFileInDirAdded(t *testing.T) {
 	watchFileAdded(true, t)
 }
 
-func TestReadPodsFromFileInDirChanged(t *testing.T) {
+func TestReadJobsFromFileInDirChanged(t *testing.T) {
 	watchFileChanged(true, t)
 }
 
@@ -131,7 +131,7 @@ func TestExtractFromBadDataFile(t *testing.T) {
 	}
 	defer os.RemoveAll(dirName)
 
-	fileName := filepath.Join(dirName, "test_pod_config")
+	fileName := filepath.Join(dirName, "test_job_config")
 	err = ioutil.WriteFile(fileName, []byte{1, 2, 3}, 0555)
 	if err != nil {
 		t.Fatalf("unable to write test file %#v", err)
@@ -160,8 +160,8 @@ func TestExtractFromEmptyDir(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	update := (<-ch).(riotypes.PodUpdate)
-	expected := CreatePodUpdate(riotypes.SET_POD, riotypes.FileSource)
+	update := (<-ch).(riotypes.JobUpdate)
+	expected := CreateJobUpdate(riotypes.SET_POD, riotypes.FileSource)
 	if !apiequality.Semantic.DeepEqual(expected, update) {
 		t.Fatalf("expected %#v, Got %#v", expected, update)
 	}
@@ -169,18 +169,18 @@ func TestExtractFromEmptyDir(t *testing.T) {
 
 type testCase struct {
 	desc     string
-	pod      runtime.Object
-	expected riotypes.PodUpdate
+	job      runtime.Object
+	expected riotypes.JobUpdate
 }
 
 func getTestCases(hostname types.NodeName) []*testCase {
 	grace := int64(30)
 	return []*testCase{
 		{
-			desc: "Simple pod",
-			pod: &v1.Pod{
+			desc: "Simple job",
+			job: &v1.Job{
 				TypeMeta: metav1.TypeMeta{
-					Kind:       "Pod",
+					Kind:       "Job",
 					APIVersion: "",
 				},
 				ObjectMeta: metav1.ObjectMeta{
@@ -188,16 +188,16 @@ func getTestCases(hostname types.NodeName) []*testCase {
 					UID:       "12345",
 					Namespace: "mynamespace",
 				},
-				Spec: v1.PodSpec{
+				Spec: v1.JobSpec{
 					Containers:      []v1.Container{{Name: "image", Image: "test/image", SecurityContext: securitycontext.ValidSecurityContextWithContainerDefaults()}},
-					SecurityContext: &v1.PodSecurityContext{},
+					SecurityContext: &v1.JobSecurityContext{},
 					SchedulerName:   api.DefaultSchedulerName,
 				},
-				Status: v1.PodStatus{
-					Phase: v1.PodPending,
+				Status: v1.JobStatus{
+					Phase: v1.JobPending,
 				},
 			},
-			expected: CreatePodUpdate(riotypes.SET_POD, riotypes.FileSource, &v1.Pod{
+			expected: CreateJobUpdate(riotypes.SET_POD, riotypes.FileSource, &v1.Job{
 				ObjectMeta: metav1.ObjectMeta{
 					Name:        "test-" + string(hostname),
 					UID:         "12345",
@@ -205,7 +205,7 @@ func getTestCases(hostname types.NodeName) []*testCase {
 					Annotations: map[string]string{riotypes.ConfigHashAnnotationKey: "12345"},
 					SelfLink:    getSelfLink("test-"+string(hostname), "mynamespace"),
 				},
-				Spec: v1.PodSpec{
+				Spec: v1.JobSpec{
 					NodeName:                      string(hostname),
 					RestartPolicy:                 v1.RestartPolicyAlways,
 					DNSPolicy:                     v1.DNSClusterFirst,
@@ -222,11 +222,11 @@ func getTestCases(hostname types.NodeName) []*testCase {
 						SecurityContext:          securitycontext.ValidSecurityContextWithContainerDefaults(),
 						TerminationMessagePolicy: v1.TerminationMessageReadFile,
 					}},
-					SecurityContext: &v1.PodSecurityContext{},
+					SecurityContext: &v1.JobSecurityContext{},
 					SchedulerName:   api.DefaultSchedulerName,
 				},
-				Status: v1.PodStatus{
-					Phase: v1.PodPending,
+				Status: v1.JobStatus{
+					Phase: v1.JobPending,
 				},
 			}),
 		},
@@ -234,14 +234,14 @@ func getTestCases(hostname types.NodeName) []*testCase {
 }
 
 func (tc *testCase) writeToFile(dir, name string, t *testing.T) string {
-	var versionedPod runtime.Object
-	err := testapi.Default.Converter().Convert(&tc.pod, &versionedPod, nil)
+	var versionedJob runtime.Object
+	err := testapi.Default.Converter().Convert(&tc.job, &versionedJob, nil)
 	if err != nil {
-		t.Fatalf("%s: error in versioning the pod: %v", tc.desc, err)
+		t.Fatalf("%s: error in versioning the job: %v", tc.desc, err)
 	}
-	fileContents, err := runtime.Encode(testapi.Default.Codec(), versionedPod)
+	fileContents, err := runtime.Encode(testapi.Default.Codec(), versionedJob)
 	if err != nil {
-		t.Fatalf("%s: error in encoding the pod: %v", tc.desc, err)
+		t.Fatalf("%s: error in encoding the job: %v", tc.desc, err)
 	}
 
 	fileName := filepath.Join(dir, name)
@@ -255,7 +255,7 @@ func watchFileAdded(watchDir bool, t *testing.T) {
 	hostname := types.NodeName("random-test-hostname")
 	var testCases = getTestCases(hostname)
 
-	fileNamePre := "test_pod_config"
+	fileNamePre := "test_job_config"
 	for index, testCase := range testCases {
 		func() {
 			dirName, err := utiltesting.MkTmpdir("dir-test")
@@ -293,7 +293,7 @@ func watchFileChanged(watchDir bool, t *testing.T) {
 	hostname := types.NodeName("random-test-hostname")
 	var testCases = getTestCases(hostname)
 
-	fileNamePre := "test_pod_config"
+	fileNamePre := "test_job_config"
 	for index, testCase := range testCases {
 		func() {
 			dirName, err := utiltesting.MkTmpdir("dir-test")
@@ -329,10 +329,10 @@ func watchFileChanged(watchDir bool, t *testing.T) {
 				lock.Lock()
 				defer lock.Unlock()
 
-				pod := testCase.pod.(*v1.Pod)
-				pod.Spec.Containers[0].Name = "image2"
+				job := testCase.job.(*v1.Job)
+				job.Spec.Containers[0].Name = "image2"
 
-				testCase.expected.Pods[0].Spec.Containers[0].Name = "image2"
+				testCase.expected.Jobs[0].Spec.Containers[0].Name = "image2"
 				testCase.writeToFile(dirName, fileName, t)
 			}
 
@@ -370,15 +370,15 @@ func expectUpdate(t *testing.T, ch chan interface{}, testCase *testCase) {
 	for {
 		select {
 		case got := <-ch:
-			update := got.(riotypes.PodUpdate)
-			for _, pod := range update.Pods {
+			update := got.(riotypes.JobUpdate)
+			for _, job := range update.Jobs {
 				// TODO: remove the conversion when validation is performed on versioned objects.
-				internalPod := &api.Pod{}
-				if err := k8s_api_v1.Convert_v1_Pod_To_api_Pod(pod, internalPod, nil); err != nil {
-					t.Fatalf("%s: Cannot convert pod %#v, %#v", testCase.desc, pod, err)
+				internalJob := &api.Job{}
+				if err := k8s_api_v1.Convert_v1_Job_To_api_Job(job, internalJob, nil); err != nil {
+					t.Fatalf("%s: Cannot convert job %#v, %#v", testCase.desc, job, err)
 				}
-				if errs := validation.ValidatePod(internalPod); len(errs) > 0 {
-					t.Fatalf("%s: Invalid pod %#v, %#v", testCase.desc, internalPod, errs)
+				if errs := validation.ValidateJob(internalJob); len(errs) > 0 {
+					t.Fatalf("%s: Invalid job %#v, %#v", testCase.desc, internalJob, errs)
 				}
 			}
 
@@ -397,8 +397,8 @@ func expectEmptyUpdate(t *testing.T, ch chan interface{}) {
 	for {
 		select {
 		case got := <-ch:
-			update := got.(riotypes.PodUpdate)
-			if len(update.Pods) != 0 {
+			update := got.(riotypes.JobUpdate)
+			if len(update.Jobs) != 0 {
 				t.Fatalf("expected empty update, got %#v", update)
 			}
 			return

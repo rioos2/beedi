@@ -48,26 +48,26 @@ func expectEmptyChannel(t *testing.T, ch <-chan interface{}) {
 	}
 }
 
-type sortedPods []*v1.Pod
+type sortedJobs []*v1.Job
 
-func (s sortedPods) Len() int {
+func (s sortedJobs) Len() int {
 	return len(s)
 }
-func (s sortedPods) Swap(i, j int) {
+func (s sortedJobs) Swap(i, j int) {
 	s[i], s[j] = s[j], s[i]
 }
-func (s sortedPods) Less(i, j int) bool {
+func (s sortedJobs) Less(i, j int) bool {
 	return s[i].Namespace < s[j].Namespace
 }
 
-func CreateValidPod(name, namespace string) *v1.Pod {
-	return &v1.Pod{
+func CreateValidJob(name, namespace string) *v1.Job {
+	return &v1.Job{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       types.UID(name + namespace), // for the purpose of testing, this is unique enough
 			Name:      name,
 			Namespace: namespace,
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.JobSpec{
 			RestartPolicy: v1.RestartPolicyAlways,
 			DNSPolicy:     v1.DNSClusterFirst,
 			Containers: []v1.Container{
@@ -83,46 +83,46 @@ func CreateValidPod(name, namespace string) *v1.Pod {
 	}
 }
 
-func CreatePodUpdate(op nodetypes.PodOperation, source string, pods ...*v1.Pod) nodetypes.PodUpdate {
-	return nodetypes.PodUpdate{Pods: pods, Op: op, Source: source}
+func CreateJobUpdate(op nodetypes.JobOperation, source string, jobs ...*v1.Job) nodetypes.JobUpdate {
+	return nodetypes.JobUpdate{Jobs: jobs, Op: op, Source: source}
 }
 
-func createPodConfigTester(mode PodConfigNotificationMode) (chan<- interface{}, <-chan nodetypes.PodUpdate, *PodConfig) {
+func createJobConfigTester(mode JobConfigNotificationMode) (chan<- interface{}, <-chan nodetypes.JobUpdate, *JobConfig) {
 	eventBroadcaster := record.NewBroadcaster()
-	config := NewPodConfig(mode, eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "nodelet"}))
+	config := NewJobConfig(mode, eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "nodelet"}))
 	channel := config.Channel(TestSource)
 	ch := config.Updates()
 	return channel, ch, config
 }
 
-func expectPodUpdate(t *testing.T, ch <-chan nodetypes.PodUpdate, expected ...nodetypes.PodUpdate) {
+func expectJobUpdate(t *testing.T, ch <-chan nodetypes.JobUpdate, expected ...nodetypes.JobUpdate) {
 	for i := range expected {
 		update := <-ch
-		sort.Sort(sortedPods(update.Pods))
-		sort.Sort(sortedPods(expected[i].Pods))
+		sort.Sort(sortedJobs(update.Jobs))
+		sort.Sort(sortedJobs(expected[i].Jobs))
 		// Make copies of the expected/actual update to compare all fields
-		// except for "Pods", which are compared separately below.
+		// except for "Jobs", which are compared separately below.
 		expectedCopy, updateCopy := expected[i], update
-		expectedCopy.Pods, updateCopy.Pods = nil, nil
+		expectedCopy.Jobs, updateCopy.Jobs = nil, nil
 		if !apiequality.Semantic.DeepEqual(expectedCopy, updateCopy) {
 			t.Fatalf("Expected %#v, Got %#v", expectedCopy, updateCopy)
 		}
 
-		if len(expected[i].Pods) != len(update.Pods) {
+		if len(expected[i].Jobs) != len(update.Jobs) {
 			t.Fatalf("Expected %#v, Got %#v", expected[i], update)
 		}
-		// Compare pods one by one. This is necessary because we don't want to
+		// Compare jobs one by one. This is necessary because we don't want to
 		// compare local annotations.
-		for j := range expected[i].Pods {
-			if podsDifferSemantically(expected[i].Pods[j], update.Pods[j]) || !reflect.DeepEqual(expected[i].Pods[j].Status, update.Pods[j].Status) {
-				t.Fatalf("Expected %#v, Got %#v", expected[i].Pods[j], update.Pods[j])
+		for j := range expected[i].Jobs {
+			if jobsDifferSemantically(expected[i].Jobs[j], update.Jobs[j]) || !reflect.DeepEqual(expected[i].Jobs[j].Status, update.Jobs[j].Status) {
+				t.Fatalf("Expected %#v, Got %#v", expected[i].Jobs[j], update.Jobs[j])
 			}
 		}
 	}
-	expectNoPodUpdate(t, ch)
+	expectNoJobUpdate(t, ch)
 }
 
-func expectNoPodUpdate(t *testing.T, ch <-chan nodetypes.PodUpdate) {
+func expectNoJobUpdate(t *testing.T, ch <-chan nodetypes.JobUpdate) {
 	select {
 	case update := <-ch:
 		t.Errorf("Expected no update in channel, Got %#v", update)
@@ -130,293 +130,293 @@ func expectNoPodUpdate(t *testing.T, ch <-chan nodetypes.PodUpdate) {
 	}
 }
 
-func TestNewPodAdded(t *testing.T) {
-	channel, ch, config := createPodConfigTester(PodConfigNotificationIncremental)
+func TestNewJobAdded(t *testing.T) {
+	channel, ch, config := createJobConfigTester(JobConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new")))
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "new")))
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidJob("foo", "new")))
 }
 
-func TestNewPodAddedInvalidNamespace(t *testing.T) {
-	channel, ch, config := createPodConfigTester(PodConfigNotificationIncremental)
+func TestNewJobAddedInvalidNamespace(t *testing.T) {
+	channel, ch, config := createJobConfigTester(JobConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", ""))
-	channel <- podUpdate
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", ""))
+	channel <- jobUpdate
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource))
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, nodetypes.AllSource))
 }
 
-func TestNewPodAddedDefaultNamespace(t *testing.T) {
-	channel, ch, config := createPodConfigTester(PodConfigNotificationIncremental)
+func TestNewJobAddedDefaultNamespace(t *testing.T) {
+	channel, ch, config := createJobConfigTester(JobConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "default"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "default")))
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "default"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "default")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "default")))
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidJob("foo", "default")))
 }
 
-func TestNewPodAddedDifferentNamespaces(t *testing.T) {
-	channel, ch, config := createPodConfigTester(PodConfigNotificationIncremental)
+func TestNewJobAddedDifferentNamespaces(t *testing.T) {
+	channel, ch, config := createJobConfigTester(JobConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "default"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "default")))
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "default"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "default")))
 
 	// see an update in another namespace
-	podUpdate = CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new")))
+	jobUpdate = CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "default"), CreateValidPod("foo", "new")))
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidJob("foo", "default"), CreateValidJob("foo", "new")))
 }
 
-func TestInvalidPodFiltered(t *testing.T) {
-	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
+func TestInvalidJobFiltered(t *testing.T) {
+	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
 
 	// see an update
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new")))
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new")))
 
 	// add an invalid update
-	podUpdate = CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "foo"}})
-	channel <- podUpdate
-	expectNoPodUpdate(t, ch)
+	jobUpdate = CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, &v1.Job{ObjectMeta: metav1.ObjectMeta{Name: "foo"}})
+	channel <- jobUpdate
+	expectNoJobUpdate(t, ch)
 }
 
-func TestNewPodAddedSnapshotAndUpdates(t *testing.T) {
-	channel, ch, config := createPodConfigTester(PodConfigNotificationSnapshotAndUpdates)
+func TestNewJobAddedSnapshotAndUpdates(t *testing.T) {
+	channel, ch, config := createJobConfigTester(JobConfigNotificationSnapshotAndUpdates)
 
 	// see an set
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo", "new")))
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, TestSource, CreateValidJob("foo", "new")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "new")))
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidJob("foo", "new")))
 
 	// container updates are separated as UPDATE
-	pod := *podUpdate.Pods[0]
-	pod.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	channel <- CreatePodUpdate(nodetypes.ADD_POD, TestSource, &pod)
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, &pod))
+	job := *jobUpdate.Jobs[0]
+	job.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
+	channel <- CreateJobUpdate(nodetypes.ADD_POD, TestSource, &job)
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, &job))
 }
 
-func TestNewPodAddedSnapshot(t *testing.T) {
-	channel, ch, config := createPodConfigTester(PodConfigNotificationSnapshot)
+func TestNewJobAddedSnapshot(t *testing.T) {
+	channel, ch, config := createJobConfigTester(JobConfigNotificationSnapshot)
 
 	// see an set
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo", "new")))
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, TestSource, CreateValidJob("foo", "new")))
 
 	config.Sync()
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidPod("foo", "new")))
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidJob("foo", "new")))
 
 	// container updates are separated as UPDATE
-	pod := *podUpdate.Pods[0]
-	pod.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	channel <- CreatePodUpdate(nodetypes.ADD_POD, TestSource, &pod)
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.SET_POD, TestSource, &pod))
+	job := *jobUpdate.Jobs[0]
+	job.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
+	channel <- CreateJobUpdate(nodetypes.ADD_POD, TestSource, &job)
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, TestSource, &job))
 }
 
-func TestNewPodAddedUpdatedREMOVE_PODd(t *testing.T) {
-	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
+func TestNewJobAddedUpdatedREMOVE_PODd(t *testing.T) {
+	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
 
 	// should register an add
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new")))
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new")))
 
 	// should ignore ADDs that are identical
-	expectNoPodUpdate(t, ch)
+	expectNoJobUpdate(t, ch)
 
 	// an nodetypes.ADD_POD should be converted to nodetypes.UPDATE_POD
-	pod := CreateValidPod("foo", "new")
-	pod.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	podUpdate = CreatePodUpdate(nodetypes.ADD_POD, TestSource, pod)
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
+	job := CreateValidJob("foo", "new")
+	job.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
+	jobUpdate = CreateJobUpdate(nodetypes.ADD_POD, TestSource, job)
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
 
-	podUpdate = CreatePodUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidPod("foo", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.REMOVE_POD, TestSource, pod))
+	jobUpdate = CreateJobUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidJob("foo", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.REMOVE_POD, TestSource, job))
 }
 
-func TestNewPodAddedDelete(t *testing.T) {
-	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
+func TestNewJobAddedDelete(t *testing.T) {
+	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
 
 	// should register an add
-	addedPod := CreateValidPod("foo", "new")
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, addedPod)
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, addedPod))
+	addedJob := CreateValidJob("foo", "new")
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, addedJob)
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, addedJob))
 
-	// mark this pod as deleted
+	// mark this job as deleted
 	timestamp := metav1.NewTime(time.Now())
-	deletedPod := CreateValidPod("foo", "new")
-	deletedPod.ObjectMeta.DeletionTimestamp = &timestamp
-	podUpdate = CreatePodUpdate(nodetypes.DELETE_POD, TestSource, deletedPod)
-	channel <- podUpdate
-	// the existing pod should be gracefully deleted
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.DELETE_POD, TestSource, addedPod))
+	deletedJob := CreateValidJob("foo", "new")
+	deletedJob.ObjectMeta.DeletionTimestamp = &timestamp
+	jobUpdate = CreateJobUpdate(nodetypes.DELETE_POD, TestSource, deletedJob)
+	channel <- jobUpdate
+	// the existing job should be gracefully deleted
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.DELETE_POD, TestSource, addedJob))
 }
 
-func TestNewPodAddedUpdatedSet(t *testing.T) {
-	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
+func TestNewJobAddedUpdatedSet(t *testing.T) {
+	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
 
 	// should register an add
-	podUpdate := CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"), CreateValidPod("foo2", "new"), CreateValidPod("foo3", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"), CreateValidPod("foo2", "new"), CreateValidPod("foo3", "new")))
+	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"), CreateValidJob("foo2", "new"), CreateValidJob("foo3", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"), CreateValidJob("foo2", "new"), CreateValidJob("foo3", "new")))
 
 	// should ignore ADDs that are identical
-	expectNoPodUpdate(t, ch)
+	expectNoJobUpdate(t, ch)
 
 	// should be converted to an nodetypes.ADD_POD, nodetypes.REMOVE_POD, and nodetypes.UPDATE_POD
-	pod := CreateValidPod("foo2", "new")
-	pod.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, pod, CreateValidPod("foo3", "new"), CreateValidPod("foo4", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch,
-		CreatePodUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidPod("foo", "new")),
-		CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo4", "new")),
-		CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
+	job := CreateValidJob("foo2", "new")
+	job.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
+	jobUpdate = CreateJobUpdate(nodetypes.SET_POD, TestSource, job, CreateValidJob("foo3", "new"), CreateValidJob("foo4", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch,
+		CreateJobUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidJob("foo", "new")),
+		CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo4", "new")),
+		CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
 }
 
-func TestNewPodAddedSetReconciled(t *testing.T) {
-	// Create and touch new test pods, return the new pods and touched pod. We should create new pod list
+func TestNewJobAddedSetReconciled(t *testing.T) {
+	// Create and touch new test jobs, return the new jobs and touched job. We should create new job list
 	// before touching to avoid data race.
-	newTestPods := func(touchStatus, touchSpec bool) ([]*v1.Pod, *v1.Pod) {
-		pods := []*v1.Pod{
-			CreateValidPod("changeable-pod-0", "new"),
-			CreateValidPod("constant-pod-1", "new"),
-			CreateValidPod("constant-pod-2", "new"),
+	newTestJobs := func(touchStatus, touchSpec bool) ([]*v1.Job, *v1.Job) {
+		jobs := []*v1.Job{
+			CreateValidJob("changeable-job-0", "new"),
+			CreateValidJob("constant-job-1", "new"),
+			CreateValidJob("constant-job-2", "new"),
 		}
 		if touchStatus {
-			pods[0].Status = v1.PodStatus{Message: strconv.Itoa(rand.Int())}
+			jobs[0].Status = v1.JobStatus{Message: strconv.Itoa(rand.Int())}
 		}
 		if touchSpec {
-			pods[0].Spec.Containers[0].Name = strconv.Itoa(rand.Int())
+			jobs[0].Spec.Containers[0].Name = strconv.Itoa(rand.Int())
 		}
-		return pods, pods[0]
+		return jobs, jobs[0]
 	}
-	for _, op := range []nodetypes.PodOperation{
+	for _, op := range []nodetypes.JobOperation{
 		nodetypes.ADD_POD,
 		nodetypes.SET_POD,
 	} {
-		var podWithStatusChange *v1.Pod
-		pods, _ := newTestPods(false, false)
-		channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
+		var jobWithStatusChange *v1.Job
+		jobs, _ := newTestJobs(false, false)
+		channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
 
 		// Use SET to initialize the config, especially initialize the source set
-		channel <- CreatePodUpdate(nodetypes.SET_POD, TestSource, pods...)
-		expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, pods...))
+		channel <- CreateJobUpdate(nodetypes.SET_POD, TestSource, jobs...)
+		expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, jobs...))
 
 		// If status is not changed, no reconcile should be triggered
-		channel <- CreatePodUpdate(op, TestSource, pods...)
-		expectNoPodUpdate(t, ch)
+		channel <- CreateJobUpdate(op, TestSource, jobs...)
+		expectNoJobUpdate(t, ch)
 
-		// If the pod status is changed and not updated, a reconcile should be triggered
-		pods, podWithStatusChange = newTestPods(true, false)
-		channel <- CreatePodUpdate(op, TestSource, pods...)
-		expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.RECONCILE_POD, TestSource, podWithStatusChange))
+		// If the job status is changed and not updated, a reconcile should be triggered
+		jobs, jobWithStatusChange = newTestJobs(true, false)
+		channel <- CreateJobUpdate(op, TestSource, jobs...)
+		expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.RECONCILE_POD, TestSource, jobWithStatusChange))
 
-		// If the pod status is changed, but the pod is also updated, no reconcile should be triggered
-		pods, podWithStatusChange = newTestPods(true, true)
-		channel <- CreatePodUpdate(op, TestSource, pods...)
-		expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, podWithStatusChange))
+		// If the job status is changed, but the job is also updated, no reconcile should be triggered
+		jobs, jobWithStatusChange = newTestJobs(true, true)
+		channel <- CreateJobUpdate(op, TestSource, jobs...)
+		expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, jobWithStatusChange))
 	}
 }
 
 func TestInitialEmptySet(t *testing.T) {
 	for _, test := range []struct {
-		mode PodConfigNotificationMode
-		op   nodetypes.PodOperation
+		mode JobConfigNotificationMode
+		op   nodetypes.JobOperation
 	}{
-		{PodConfigNotificationIncremental, nodetypes.ADD_POD},
-		{PodConfigNotificationSnapshot, nodetypes.SET_POD},
-		{PodConfigNotificationSnapshotAndUpdates, nodetypes.SET_POD},
+		{JobConfigNotificationIncremental, nodetypes.ADD_POD},
+		{JobConfigNotificationSnapshot, nodetypes.SET_POD},
+		{JobConfigNotificationSnapshotAndUpdates, nodetypes.SET_POD},
 	} {
-		channel, ch, _ := createPodConfigTester(test.mode)
+		channel, ch, _ := createJobConfigTester(test.mode)
 
-		// should register an empty PodUpdate operation
-		podUpdate := CreatePodUpdate(nodetypes.SET_POD, TestSource)
-		channel <- podUpdate
-		expectPodUpdate(t, ch, CreatePodUpdate(test.op, TestSource))
+		// should register an empty JobUpdate operation
+		jobUpdate := CreateJobUpdate(nodetypes.SET_POD, TestSource)
+		channel <- jobUpdate
+		expectJobUpdate(t, ch, CreateJobUpdate(test.op, TestSource))
 
 		// should ignore following empty sets
-		podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource)
-		channel <- podUpdate
-		podUpdate = CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo", "new"))
-		channel <- podUpdate
-		expectPodUpdate(t, ch, CreatePodUpdate(test.op, TestSource, CreateValidPod("foo", "new")))
+		jobUpdate = CreateJobUpdate(nodetypes.SET_POD, TestSource)
+		channel <- jobUpdate
+		jobUpdate = CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
+		channel <- jobUpdate
+		expectJobUpdate(t, ch, CreateJobUpdate(test.op, TestSource, CreateValidJob("foo", "new")))
 	}
 }
 
-func TestPodUpdateAnnotations(t *testing.T) {
-	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
+func TestJobUpdateAnnotations(t *testing.T) {
+	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
 
-	pod := CreateValidPod("foo2", "new")
-	pod.Annotations = make(map[string]string, 0)
-	pod.Annotations["rioos.io/blah"] = "blah"
+	job := CreateValidJob("foo2", "new")
+	job.Annotations = make(map[string]string, 0)
+	job.Annotations["rioos.io/blah"] = "blah"
 
-	clone, err := api.Scheme.DeepCopy(pod)
+	clone, err := api.Scheme.DeepCopy(job)
 	if err != nil {
 		t.Fatalf("%v", err)
 	}
 
-	podUpdate := CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), clone.(*v1.Pod), CreateValidPod("foo3", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new")))
+	jobUpdate := CreateJobUpdate(nodetypes.SET_POD, TestSource, CreateValidJob("foo1", "new"), clone.(*v1.Job), CreateValidJob("foo3", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo1", "new"), job, CreateValidJob("foo3", "new")))
 
-	pod.Annotations["Rioos.io/blah"] = "superblah"
-	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
+	job.Annotations["Rioos.io/blah"] = "superblah"
+	jobUpdate = CreateJobUpdate(nodetypes.SET_POD, TestSource, CreateValidJob("foo1", "new"), job, CreateValidJob("foo3", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
 
-	pod.Annotations["rioos.io/otherblah"] = "doh"
-	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
+	job.Annotations["rioos.io/otherblah"] = "doh"
+	jobUpdate = CreateJobUpdate(nodetypes.SET_POD, TestSource, CreateValidJob("foo1", "new"), job, CreateValidJob("foo3", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
 
-	delete(pod.Annotations, "rioos.io/blah")
-	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, CreateValidPod("foo1", "new"), pod, CreateValidPod("foo3", "new"))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
+	delete(job.Annotations, "rioos.io/blah")
+	jobUpdate = CreateJobUpdate(nodetypes.SET_POD, TestSource, CreateValidJob("foo1", "new"), job, CreateValidJob("foo3", "new"))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
 }
 
-func TestPodUpdateLabels(t *testing.T) {
-	channel, ch, _ := createPodConfigTester(PodConfigNotificationIncremental)
+func TestJobUpdateLabels(t *testing.T) {
+	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
 
-	pod := CreateValidPod("foo2", "new")
-	pod.Labels = make(map[string]string, 0)
-	pod.Labels["key"] = "value"
+	job := CreateValidJob("foo2", "new")
+	job.Labels = make(map[string]string, 0)
+	job.Labels["key"] = "value"
 
-	clone, err := api.Scheme.DeepCopy(pod)
+	clone, err := api.Scheme.DeepCopy(job)
 	if err != nil {
 		t.Fatalf("%v", err)
 	}
 
-	podUpdate := CreatePodUpdate(nodetypes.SET_POD, TestSource, clone.(*v1.Pod))
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.ADD_POD, TestSource, pod))
+	jobUpdate := CreateJobUpdate(nodetypes.SET_POD, TestSource, clone.(*v1.Job))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, job))
 
-	pod.Labels["key"] = "newValue"
-	podUpdate = CreatePodUpdate(nodetypes.SET_POD, TestSource, pod)
-	channel <- podUpdate
-	expectPodUpdate(t, ch, CreatePodUpdate(nodetypes.UPDATE_POD, TestSource, pod))
+	job.Labels["key"] = "newValue"
+	jobUpdate = CreateJobUpdate(nodetypes.SET_POD, TestSource, job)
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
 
 }
 */

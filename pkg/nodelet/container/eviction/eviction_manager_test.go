@@ -35,16 +35,16 @@ import (
 	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
-// mockPodKiller is used to testing which pod is killed
-type mockPodKiller struct {
-	pod                 *v1.Pod
-	status              v1.PodStatus
+// mockAssemblyKiller is used to testing which assembly is killed
+type mockAssemblyKiller struct {
+	assembly                 *v1.Assembly
+	status              v1.AssemblyStatus
 	gracePeriodOverride *int64
 }
 
-// killPodNow records the pod that was killed
-func (m *mockPodKiller) killPodNow(pod *v1.Pod, status v1.PodStatus, gracePeriodOverride *int64) error {
-	m.pod = pod
+// killAssemblyNow records the assembly that was killed
+func (m *mockAssemblyKiller) killAssemblyNow(assembly *v1.Assembly, status v1.AssemblyStatus, gracePeriodOverride *int64) error {
+	m.assembly = assembly
 	m.status = status
 	m.gracePeriodOverride = gracePeriodOverride
 	return nil
@@ -98,23 +98,23 @@ func (m *mockDiskGC) DeleteAllUnusedContainers() error {
 	return m.err
 }
 
-func makePodWithMemoryStats(name string, requests v1.ResourceList, limits v1.ResourceList, memoryWorkingSet string) (*v1.Pod, statsapi.PodStats) {
-	pod := newPod(name, []v1.Container{
+func makeAssemblyWithMemoryStats(name string, requests v1.ResourceList, limits v1.ResourceList, memoryWorkingSet string) (*v1.Assembly, statsapi.AssemblyStats) {
+	assembly := newAssembly(name, []v1.Container{
 		newContainer(name, requests, limits),
 	}, nil)
-	podStats := newPodMemoryStats(pod, resource.MustParse(memoryWorkingSet))
-	return pod, podStats
+	assemblyStats := newAssemblyMemoryStats(assembly, resource.MustParse(memoryWorkingSet))
+	return assembly, assemblyStats
 }
 
-func makePodWithDiskStats(name string, requests v1.ResourceList, limits v1.ResourceList, rootFsUsed, logsUsed, perLocalVolumeUsed string) (*v1.Pod, statsapi.PodStats) {
-	pod := newPod(name, []v1.Container{
+func makeAssemblyWithDiskStats(name string, requests v1.ResourceList, limits v1.ResourceList, rootFsUsed, logsUsed, perLocalVolumeUsed string) (*v1.Assembly, statsapi.AssemblyStats) {
+	assembly := newAssembly(name, []v1.Container{
 		newContainer(name, requests, limits),
 	}, nil)
-	podStats := newPodDiskStats(pod, parseQuantity(rootFsUsed), parseQuantity(logsUsed), parseQuantity(perLocalVolumeUsed))
-	return pod, podStats
+	assemblyStats := newAssemblyDiskStats(assembly, parseQuantity(rootFsUsed), parseQuantity(logsUsed), parseQuantity(perLocalVolumeUsed))
+	return assembly, assemblyStats
 }
 
-func makeMemoryStats(nodeAvailableBytes string, podStats map[*v1.Pod]statsapi.PodStats) *statsapi.Summary {
+func makeMemoryStats(nodeAvailableBytes string, assemblyStats map[*v1.Assembly]statsapi.AssemblyStats) *statsapi.Summary {
 	val := resource.MustParse(nodeAvailableBytes)
 	availableBytes := uint64(val.Value())
 	WorkingSetBytes := uint64(val.Value())
@@ -125,15 +125,15 @@ func makeMemoryStats(nodeAvailableBytes string, podStats map[*v1.Pod]statsapi.Po
 				WorkingSetBytes: &WorkingSetBytes,
 			},
 		},
-		Pods: []statsapi.PodStats{},
+		Assemblys: []statsapi.AssemblyStats{},
 	}
-	for _, podStat := range podStats {
-		result.Pods = append(result.Pods, podStat)
+	for _, assemblyStat := range assemblyStats {
+		result.Assemblys = append(result.Assemblys, assemblyStat)
 	}
 	return result
 }
 
-func makeDiskStats(rootFsAvailableBytes, imageFsAvailableBytes string, podStats map[*v1.Pod]statsapi.PodStats) *statsapi.Summary {
+func makeDiskStats(rootFsAvailableBytes, imageFsAvailableBytes string, assemblyStats map[*v1.Assembly]statsapi.AssemblyStats) *statsapi.Summary {
 	rootFsVal := resource.MustParse(rootFsAvailableBytes)
 	rootFsBytes := uint64(rootFsVal.Value())
 	rootFsCapacityBytes := uint64(rootFsVal.Value() * 2)
@@ -153,15 +153,15 @@ func makeDiskStats(rootFsAvailableBytes, imageFsAvailableBytes string, podStats 
 				},
 			},
 		},
-		Pods: []statsapi.PodStats{},
+		Assemblys: []statsapi.AssemblyStats{},
 	}
-	for _, podStat := range podStats {
-		result.Pods = append(result.Pods, podStat)
+	for _, assemblyStat := range assemblyStats {
+		result.Assemblys = append(result.Assemblys, assemblyStat)
 	}
 	return result
 }
 
-type podToMake struct {
+type assemblyToMake struct {
 	name                     string
 	requests                 v1.ResourceList
 	limits                   v1.ResourceList
@@ -176,9 +176,9 @@ type podToMake struct {
 
 // TestMemoryPressure
 func TestMemoryPressure(t *testing.T) {
-	podMaker := makePodWithMemoryStats
+	assemblyMaker := makeAssemblyWithMemoryStats
 	summaryStatsMaker := makeMemoryStats
-	podsToMake := []podToMake{
+	assemblysToMake := []assemblyToMake{
 		{name: "guaranteed-low", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), memoryWorkingSet: "200Mi"},
 		{name: "guaranteed-high", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), memoryWorkingSet: "800Mi"},
 		{name: "burstable-low", requests: newResourceList("100m", "100Mi"), limits: newResourceList("200m", "1Gi"), memoryWorkingSet: "300Mi"},
@@ -186,27 +186,27 @@ func TestMemoryPressure(t *testing.T) {
 		{name: "best-effort-low", requests: newResourceList("", ""), limits: newResourceList("", ""), memoryWorkingSet: "300Mi"},
 		{name: "best-effort-high", requests: newResourceList("", ""), limits: newResourceList("", ""), memoryWorkingSet: "500Mi"},
 	}
-	pods := []*v1.Pod{}
-	podStats := map[*v1.Pod]statsapi.PodStats{}
-	for _, podToMake := range podsToMake {
-		pod, podStat := podMaker(podToMake.name, podToMake.requests, podToMake.limits, podToMake.memoryWorkingSet)
-		pods = append(pods, pod)
-		podStats[pod] = podStat
+	assemblys := []*v1.Assembly{}
+	assemblyStats := map[*v1.Assembly]statsapi.AssemblyStats{}
+	for _, assemblyToMake := range assemblysToMake {
+		assembly, assemblyStat := assemblyMaker(assemblyToMake.name, assemblyToMake.requests, assemblyToMake.limits, assemblyToMake.memoryWorkingSet)
+		assemblys = append(assemblys, assembly)
+		assemblyStats[assembly] = assemblyStat
 	}
-	podToEvict := pods[5]
-	activePodsFunc := func() []*v1.Pod {
-		return pods
+	assemblyToEvict := assemblys[5]
+	activeAssemblysFunc := func() []*v1.Assembly {
+		return assemblys
 	}
 
 	fakeClock := clock.NewFakeClock(time.Now())
-	podKiller := &mockPodKiller{}
+	assemblyKiller := &mockAssemblyKiller{}
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	imageGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
 	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
 
 	config := Config{
-		MaxPodGracePeriodSeconds: 5,
+		MaxAssemblyGracePeriodSeconds: 5,
 		PressureTransitionPeriod: time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
@@ -226,10 +226,10 @@ func TestMemoryPressure(t *testing.T) {
 			},
 		},
 	}
-	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("2Gi", podStats)}
+	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("2Gi", assemblyStats)}
 	manager := &managerImpl{
 		clock:           fakeClock,
-		killPodFunc:     podKiller.killPodNow,
+		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
 		imageGC:         imageGC,
 		config:          config,
 		recorder:        &record.FakeRecorder{},
@@ -239,70 +239,70 @@ func TestMemoryPressure(t *testing.T) {
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
 
-	// create a best effort pod to test admission
-	bestEffortPodToAdmit, _ := podMaker("best-admit", newResourceList("", ""), newResourceList("", ""), "0Gi")
-	burstablePodToAdmit, _ := podMaker("burst-admit", newResourceList("100m", "100Mi"), newResourceList("200m", "200Mi"), "0Gi")
+	// create a best effort assembly to test admission
+	bestEffortAssemblyToAdmit, _ := assemblyMaker("best-admit", newResourceList("", ""), newResourceList("", ""), "0Gi")
+	burstableAssemblyToAdmit, _ := assemblyMaker("burst-admit", newResourceList("100m", "100Mi"), newResourceList("200m", "200Mi"), "0Gi")
 
 	// synchronize
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have memory pressure
 	if manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should not report memory pressure")
 	}
 
-	// try to admit our pods (they should succeed)
+	// try to admit our assemblys (they should succeed)
 	expected := []bool{true, true}
-	for i, pod := range []*v1.Pod{bestEffortPodToAdmit, burstablePodToAdmit} {
-		if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: pod}); expected[i] != result.Admit {
-			t.Errorf("Admit pod: %v, expected: %v, actual: %v", pod, expected[i], result.Admit)
+	for i, assembly := range []*v1.Assembly{bestEffortAssemblyToAdmit, burstableAssemblyToAdmit} {
+		if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assembly}); expected[i] != result.Admit {
+			t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assembly, expected[i], result.Admit)
 		}
 	}
 
 	// induce soft threshold
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("1500Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("1500Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure since soft threshold was met")
 	}
 
-	// verify no pod was yet killed because there has not yet been enough time passed.
-	if podKiller.pod != nil {
-		t.Errorf("Manager should not have killed a pod yet, but killed: %v", podKiller.pod.Name)
+	// verify no assembly was yet killed because there has not yet been enough time passed.
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager should not have killed a assembly yet, but killed: %v", assemblyKiller.assembly.Name)
 	}
 
 	// step forward in time pass the grace period
 	fakeClock.Step(3 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("1500Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("1500Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure since soft threshold was met")
 	}
 
-	// verify the right pod was killed with the right grace period.
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// verify the right assembly was killed with the right grace period.
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	if podKiller.gracePeriodOverride == nil {
-		t.Errorf("Manager chose to kill pod but should have had a grace period override.")
+	if assemblyKiller.gracePeriodOverride == nil {
+		t.Errorf("Manager chose to kill assembly but should have had a grace period override.")
 	}
-	observedGracePeriod := *podKiller.gracePeriodOverride
-	if observedGracePeriod != manager.config.MaxPodGracePeriodSeconds {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", manager.config.MaxPodGracePeriodSeconds, observedGracePeriod)
+	observedGracePeriod := *assemblyKiller.gracePeriodOverride
+	if observedGracePeriod != manager.config.MaxAssemblyGracePeriodSeconds {
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", manager.config.MaxAssemblyGracePeriodSeconds, observedGracePeriod)
 	}
 	// reset state
-	podKiller.pod = nil
-	podKiller.gracePeriodOverride = nil
+	assemblyKiller.assembly = nil
+	assemblyKiller.gracePeriodOverride = nil
 
 	// remove memory pressure
 	fakeClock.Step(20 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("3Gi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("3Gi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have memory pressure
 	if manager.IsUnderMemoryPressure() {
@@ -311,76 +311,76 @@ func TestMemoryPressure(t *testing.T) {
 
 	// induce memory pressure!
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("500Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("500Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure")
 	}
 
-	// check the right pod was killed
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// check the right assembly was killed
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	observedGracePeriod = *podKiller.gracePeriodOverride
+	observedGracePeriod = *assemblyKiller.gracePeriodOverride
 	if observedGracePeriod != int64(0) {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
 	}
 
-	// the best-effort pod should not admit, burstable should
+	// the best-effort assembly should not admit, burstable should
 	expected = []bool{false, true}
-	for i, pod := range []*v1.Pod{bestEffortPodToAdmit, burstablePodToAdmit} {
-		if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: pod}); expected[i] != result.Admit {
-			t.Errorf("Admit pod: %v, expected: %v, actual: %v", pod, expected[i], result.Admit)
+	for i, assembly := range []*v1.Assembly{bestEffortAssemblyToAdmit, burstableAssemblyToAdmit} {
+		if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assembly}); expected[i] != result.Admit {
+			t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assembly, expected[i], result.Admit)
 		}
 	}
 
 	// reduce memory pressure
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("2Gi", podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("2Gi", assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure (because transition period not yet met)
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
-	// the best-effort pod should not admit, burstable should
+	// the best-effort assembly should not admit, burstable should
 	expected = []bool{false, true}
-	for i, pod := range []*v1.Pod{bestEffortPodToAdmit, burstablePodToAdmit} {
-		if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: pod}); expected[i] != result.Admit {
-			t.Errorf("Admit pod: %v, expected: %v, actual: %v", pod, expected[i], result.Admit)
+	for i, assembly := range []*v1.Assembly{bestEffortAssemblyToAdmit, burstableAssemblyToAdmit} {
+		if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assembly}); expected[i] != result.Admit {
+			t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assembly, expected[i], result.Admit)
 		}
 	}
 
 	// move the clock past transition period to ensure that we stop reporting pressure
 	fakeClock.Step(5 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("2Gi", podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("2Gi", assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have memory pressure (because transition period met)
 	if manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should not report memory pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
-	// all pods should admit now
+	// all assemblys should admit now
 	expected = []bool{true, true}
-	for i, pod := range []*v1.Pod{bestEffortPodToAdmit, burstablePodToAdmit} {
-		if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: pod}); expected[i] != result.Admit {
-			t.Errorf("Admit pod: %v, expected: %v, actual: %v", pod, expected[i], result.Admit)
+	for i, assembly := range []*v1.Assembly{bestEffortAssemblyToAdmit, burstableAssemblyToAdmit} {
+		if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assembly}); expected[i] != result.Admit {
+			t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assembly, expected[i], result.Admit)
 		}
 	}
 }
@@ -394,9 +394,9 @@ func parseQuantity(value string) resource.Quantity {
 }
 
 func TestDiskPressureNodeFs(t *testing.T) {
-	podMaker := makePodWithDiskStats
+	assemblyMaker := makeAssemblyWithDiskStats
 	summaryStatsMaker := makeDiskStats
-	podsToMake := []podToMake{
+	assemblysToMake := []assemblyToMake{
 		{name: "guaranteed-low", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), rootFsUsed: "200Mi"},
 		{name: "guaranteed-high", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), rootFsUsed: "800Mi"},
 		{name: "burstable-low", requests: newResourceList("100m", "100Mi"), limits: newResourceList("200m", "1Gi"), logsFsUsed: "300Mi"},
@@ -404,27 +404,27 @@ func TestDiskPressureNodeFs(t *testing.T) {
 		{name: "best-effort-low", requests: newResourceList("", ""), limits: newResourceList("", ""), perLocalVolumeUsed: "300Mi"},
 		{name: "best-effort-high", requests: newResourceList("", ""), limits: newResourceList("", ""), rootFsUsed: "500Mi"},
 	}
-	pods := []*v1.Pod{}
-	podStats := map[*v1.Pod]statsapi.PodStats{}
-	for _, podToMake := range podsToMake {
-		pod, podStat := podMaker(podToMake.name, podToMake.requests, podToMake.limits, podToMake.rootFsUsed, podToMake.logsFsUsed, podToMake.perLocalVolumeUsed)
-		pods = append(pods, pod)
-		podStats[pod] = podStat
+	assemblys := []*v1.Assembly{}
+	assemblyStats := map[*v1.Assembly]statsapi.AssemblyStats{}
+	for _, assemblyToMake := range assemblysToMake {
+		assembly, assemblyStat := assemblyMaker(assemblyToMake.name, assemblyToMake.requests, assemblyToMake.limits, assemblyToMake.rootFsUsed, assemblyToMake.logsFsUsed, assemblyToMake.perLocalVolumeUsed)
+		assemblys = append(assemblys, assembly)
+		assemblyStats[assembly] = assemblyStat
 	}
-	podToEvict := pods[5]
-	activePodsFunc := func() []*v1.Pod {
-		return pods
+	assemblyToEvict := assemblys[5]
+	activeAssemblysFunc := func() []*v1.Assembly {
+		return assemblys
 	}
 
 	fakeClock := clock.NewFakeClock(time.Now())
-	podKiller := &mockPodKiller{}
+	assemblyKiller := &mockAssemblyKiller{}
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
 	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
 
 	config := Config{
-		MaxPodGracePeriodSeconds: 5,
+		MaxAssemblyGracePeriodSeconds: 5,
 		PressureTransitionPeriod: time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
@@ -444,10 +444,10 @@ func TestDiskPressureNodeFs(t *testing.T) {
 			},
 		},
 	}
-	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("16Gi", "200Gi", podStats)}
+	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("16Gi", "200Gi", assemblyStats)}
 	manager := &managerImpl{
 		clock:           fakeClock,
-		killPodFunc:     podKiller.killPodNow,
+		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
 		imageGC:         diskGC,
 		containerGC:     diskGC,
 		config:          config,
@@ -458,66 +458,66 @@ func TestDiskPressureNodeFs(t *testing.T) {
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
 
-	// create a best effort pod to test admission
-	podToAdmit, _ := podMaker("pod-to-admit", newResourceList("", ""), newResourceList("", ""), "0Gi", "0Gi", "0Gi")
+	// create a best effort assembly to test admission
+	assemblyToAdmit, _ := assemblyMaker("assembly-to-admit", newResourceList("", ""), newResourceList("", ""), "0Gi", "0Gi", "0Gi")
 
 	// synchronize
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure
 	if manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should not report disk pressure")
 	}
 
-	// try to admit our pod (should succeed)
-	if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: podToAdmit}); !result.Admit {
-		t.Errorf("Admit pod: %v, expected: %v, actual: %v", podToAdmit, true, result.Admit)
+	// try to admit our assembly (should succeed)
+	if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assemblyToAdmit}); !result.Admit {
+		t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assemblyToAdmit, true, result.Admit)
 	}
 
 	// induce soft threshold
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("1.5Gi", "200Gi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("1.5Gi", "200Gi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure
 	if !manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should report disk pressure since soft threshold was met")
 	}
 
-	// verify no pod was yet killed because there has not yet been enough time passed.
-	if podKiller.pod != nil {
-		t.Errorf("Manager should not have killed a pod yet, but killed: %v", podKiller.pod.Name)
+	// verify no assembly was yet killed because there has not yet been enough time passed.
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager should not have killed a assembly yet, but killed: %v", assemblyKiller.assembly.Name)
 	}
 
 	// step forward in time pass the grace period
 	fakeClock.Step(3 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("1.5Gi", "200Gi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("1.5Gi", "200Gi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure
 	if !manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should report disk pressure since soft threshold was met")
 	}
 
-	// verify the right pod was killed with the right grace period.
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// verify the right assembly was killed with the right grace period.
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	if podKiller.gracePeriodOverride == nil {
-		t.Errorf("Manager chose to kill pod but should have had a grace period override.")
+	if assemblyKiller.gracePeriodOverride == nil {
+		t.Errorf("Manager chose to kill assembly but should have had a grace period override.")
 	}
-	observedGracePeriod := *podKiller.gracePeriodOverride
-	if observedGracePeriod != manager.config.MaxPodGracePeriodSeconds {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", manager.config.MaxPodGracePeriodSeconds, observedGracePeriod)
+	observedGracePeriod := *assemblyKiller.gracePeriodOverride
+	if observedGracePeriod != manager.config.MaxAssemblyGracePeriodSeconds {
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", manager.config.MaxAssemblyGracePeriodSeconds, observedGracePeriod)
 	}
 	// reset state
-	podKiller.pod = nil
-	podKiller.gracePeriodOverride = nil
+	assemblyKiller.assembly = nil
+	assemblyKiller.gracePeriodOverride = nil
 
 	// remove disk pressure
 	fakeClock.Step(20 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure
 	if manager.IsUnderDiskPressure() {
@@ -526,76 +526,76 @@ func TestDiskPressureNodeFs(t *testing.T) {
 
 	// induce disk pressure!
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("500Mi", "200Gi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("500Mi", "200Gi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure
 	if !manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should report disk pressure")
 	}
 
-	// check the right pod was killed
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// check the right assembly was killed
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	observedGracePeriod = *podKiller.gracePeriodOverride
+	observedGracePeriod = *assemblyKiller.gracePeriodOverride
 	if observedGracePeriod != int64(0) {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
 	}
 
-	// try to admit our pod (should fail)
-	if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: podToAdmit}); result.Admit {
-		t.Errorf("Admit pod: %v, expected: %v, actual: %v", podToAdmit, false, result.Admit)
+	// try to admit our assembly (should fail)
+	if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assemblyToAdmit}); result.Admit {
+		t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assemblyToAdmit, false, result.Admit)
 	}
 
 	// reduce disk pressure
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure (because transition period not yet met)
 	if !manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should report disk pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
-	// try to admit our pod (should fail)
-	if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: podToAdmit}); result.Admit {
-		t.Errorf("Admit pod: %v, expected: %v, actual: %v", podToAdmit, false, result.Admit)
+	// try to admit our assembly (should fail)
+	if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assemblyToAdmit}); result.Admit {
+		t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assemblyToAdmit, false, result.Admit)
 	}
 
 	// move the clock past transition period to ensure that we stop reporting pressure
 	fakeClock.Step(5 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure (because transition period met)
 	if manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should not report disk pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
-	// try to admit our pod (should succeed)
-	if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: podToAdmit}); !result.Admit {
-		t.Errorf("Admit pod: %v, expected: %v, actual: %v", podToAdmit, true, result.Admit)
+	// try to admit our assembly (should succeed)
+	if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assemblyToAdmit}); !result.Admit {
+		t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assemblyToAdmit, true, result.Admit)
 	}
 }
 
 // TestMinReclaim verifies that min-reclaim works as desired.
 func TestMinReclaim(t *testing.T) {
-	podMaker := makePodWithMemoryStats
+	assemblyMaker := makeAssemblyWithMemoryStats
 	summaryStatsMaker := makeMemoryStats
-	podsToMake := []podToMake{
+	assemblysToMake := []assemblyToMake{
 		{name: "guaranteed-low", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), memoryWorkingSet: "200Mi"},
 		{name: "guaranteed-high", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), memoryWorkingSet: "800Mi"},
 		{name: "burstable-low", requests: newResourceList("100m", "100Mi"), limits: newResourceList("200m", "1Gi"), memoryWorkingSet: "300Mi"},
@@ -603,27 +603,27 @@ func TestMinReclaim(t *testing.T) {
 		{name: "best-effort-low", requests: newResourceList("", ""), limits: newResourceList("", ""), memoryWorkingSet: "300Mi"},
 		{name: "best-effort-high", requests: newResourceList("", ""), limits: newResourceList("", ""), memoryWorkingSet: "500Mi"},
 	}
-	pods := []*v1.Pod{}
-	podStats := map[*v1.Pod]statsapi.PodStats{}
-	for _, podToMake := range podsToMake {
-		pod, podStat := podMaker(podToMake.name, podToMake.requests, podToMake.limits, podToMake.memoryWorkingSet)
-		pods = append(pods, pod)
-		podStats[pod] = podStat
+	assemblys := []*v1.Assembly{}
+	assemblyStats := map[*v1.Assembly]statsapi.AssemblyStats{}
+	for _, assemblyToMake := range assemblysToMake {
+		assembly, assemblyStat := assemblyMaker(assemblyToMake.name, assemblyToMake.requests, assemblyToMake.limits, assemblyToMake.memoryWorkingSet)
+		assemblys = append(assemblys, assembly)
+		assemblyStats[assembly] = assemblyStat
 	}
-	podToEvict := pods[5]
-	activePodsFunc := func() []*v1.Pod {
-		return pods
+	assemblyToEvict := assemblys[5]
+	activeAssemblysFunc := func() []*v1.Assembly {
+		return assemblys
 	}
 
 	fakeClock := clock.NewFakeClock(time.Now())
-	podKiller := &mockPodKiller{}
+	assemblyKiller := &mockAssemblyKiller{}
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
 	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
 
 	config := Config{
-		MaxPodGracePeriodSeconds: 5,
+		MaxAssemblyGracePeriodSeconds: 5,
 		PressureTransitionPeriod: time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
@@ -638,10 +638,10 @@ func TestMinReclaim(t *testing.T) {
 			},
 		},
 	}
-	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("2Gi", podStats)}
+	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("2Gi", assemblyStats)}
 	manager := &managerImpl{
 		clock:           fakeClock,
-		killPodFunc:     podKiller.killPodNow,
+		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
 		imageGC:         diskGC,
 		containerGC:     diskGC,
 		config:          config,
@@ -653,7 +653,7 @@ func TestMinReclaim(t *testing.T) {
 	}
 
 	// synchronize
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have memory pressure
 	if manager.IsUnderMemoryPressure() {
@@ -662,80 +662,80 @@ func TestMinReclaim(t *testing.T) {
 
 	// induce memory pressure!
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("500Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("500Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure")
 	}
 
-	// check the right pod was killed
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// check the right assembly was killed
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	observedGracePeriod := *podKiller.gracePeriodOverride
+	observedGracePeriod := *assemblyKiller.gracePeriodOverride
 	if observedGracePeriod != int64(0) {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
 	}
 
 	// reduce memory pressure, but not below the min-reclaim amount
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("1.2Gi", podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("1.2Gi", assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure (because transition period not yet met)
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure")
 	}
 
-	// check the right pod was killed
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// check the right assembly was killed
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	observedGracePeriod = *podKiller.gracePeriodOverride
+	observedGracePeriod = *assemblyKiller.gracePeriodOverride
 	if observedGracePeriod != int64(0) {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
 	}
 
 	// reduce memory pressure and ensure the min-reclaim amount
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("2Gi", podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("2Gi", assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure (because transition period not yet met)
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
 	// move the clock past transition period to ensure that we stop reporting pressure
 	fakeClock.Step(5 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("2Gi", podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("2Gi", assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have memory pressure (because transition period met)
 	if manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should not report memory pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 }
 
 func TestNodeReclaimFuncs(t *testing.T) {
-	podMaker := makePodWithDiskStats
+	assemblyMaker := makeAssemblyWithDiskStats
 	summaryStatsMaker := makeDiskStats
-	podsToMake := []podToMake{
+	assemblysToMake := []assemblyToMake{
 		{name: "guaranteed-low", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), rootFsUsed: "200Mi"},
 		{name: "guaranteed-high", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), rootFsUsed: "800Mi"},
 		{name: "burstable-low", requests: newResourceList("100m", "100Mi"), limits: newResourceList("200m", "1Gi"), rootFsUsed: "300Mi"},
@@ -743,20 +743,20 @@ func TestNodeReclaimFuncs(t *testing.T) {
 		{name: "best-effort-low", requests: newResourceList("", ""), limits: newResourceList("", ""), rootFsUsed: "300Mi"},
 		{name: "best-effort-high", requests: newResourceList("", ""), limits: newResourceList("", ""), rootFsUsed: "500Mi"},
 	}
-	pods := []*v1.Pod{}
-	podStats := map[*v1.Pod]statsapi.PodStats{}
-	for _, podToMake := range podsToMake {
-		pod, podStat := podMaker(podToMake.name, podToMake.requests, podToMake.limits, podToMake.rootFsUsed, podToMake.logsFsUsed, podToMake.perLocalVolumeUsed)
-		pods = append(pods, pod)
-		podStats[pod] = podStat
+	assemblys := []*v1.Assembly{}
+	assemblyStats := map[*v1.Assembly]statsapi.AssemblyStats{}
+	for _, assemblyToMake := range assemblysToMake {
+		assembly, assemblyStat := assemblyMaker(assemblyToMake.name, assemblyToMake.requests, assemblyToMake.limits, assemblyToMake.rootFsUsed, assemblyToMake.logsFsUsed, assemblyToMake.perLocalVolumeUsed)
+		assemblys = append(assemblys, assembly)
+		assemblyStats[assembly] = assemblyStat
 	}
-	podToEvict := pods[5]
-	activePodsFunc := func() []*v1.Pod {
-		return pods
+	assemblyToEvict := assemblys[5]
+	activeAssemblysFunc := func() []*v1.Assembly {
+		return assemblys
 	}
 
 	fakeClock := clock.NewFakeClock(time.Now())
-	podKiller := &mockPodKiller{}
+	assemblyKiller := &mockAssemblyKiller{}
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	imageGcFree := resource.MustParse("700Mi")
@@ -764,7 +764,7 @@ func TestNodeReclaimFuncs(t *testing.T) {
 	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
 
 	config := Config{
-		MaxPodGracePeriodSeconds: 5,
+		MaxAssemblyGracePeriodSeconds: 5,
 		PressureTransitionPeriod: time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
@@ -779,10 +779,10 @@ func TestNodeReclaimFuncs(t *testing.T) {
 			},
 		},
 	}
-	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("16Gi", "200Gi", podStats)}
+	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("16Gi", "200Gi", assemblyStats)}
 	manager := &managerImpl{
 		clock:           fakeClock,
-		killPodFunc:     podKiller.killPodNow,
+		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
 		imageGC:         diskGC,
 		containerGC:     diskGC,
 		config:          config,
@@ -794,7 +794,7 @@ func TestNodeReclaimFuncs(t *testing.T) {
 	}
 
 	// synchronize
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure
 	if manager.IsUnderDiskPressure() {
@@ -803,8 +803,8 @@ func TestNodeReclaimFuncs(t *testing.T) {
 
 	// induce hard threshold
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker(".9Gi", "200Gi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker(".9Gi", "200Gi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure
 	if !manager.IsUnderDiskPressure() {
@@ -816,9 +816,9 @@ func TestNodeReclaimFuncs(t *testing.T) {
 		t.Errorf("Manager should have invoked image gc")
 	}
 
-	// verify no pod was killed because image gc was sufficient
-	if podKiller.pod != nil {
-		t.Errorf("Manager should not have killed a pod, but killed: %v", podKiller.pod.Name)
+	// verify no assembly was killed because image gc was sufficient
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager should not have killed a assembly, but killed: %v", assemblyKiller.assembly.Name)
 	}
 
 	// reset state
@@ -827,8 +827,8 @@ func TestNodeReclaimFuncs(t *testing.T) {
 
 	// remove disk pressure
 	fakeClock.Step(20 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure
 	if manager.IsUnderDiskPressure() {
@@ -837,8 +837,8 @@ func TestNodeReclaimFuncs(t *testing.T) {
 
 	// induce disk pressure!
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("400Mi", "200Gi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("400Mi", "200Gi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure
 	if !manager.IsUnderDiskPressure() {
@@ -850,22 +850,22 @@ func TestNodeReclaimFuncs(t *testing.T) {
 		t.Errorf("Manager should have invoked image gc")
 	}
 
-	// check the right pod was killed
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// check the right assembly was killed
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	observedGracePeriod := *podKiller.gracePeriodOverride
+	observedGracePeriod := *assemblyKiller.gracePeriodOverride
 	if observedGracePeriod != int64(0) {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
 	}
 
 	// reduce disk pressure
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", podStats)
+	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", assemblyStats)
 	diskGC.imageGCInvoked = false     // reset state
 	diskGC.containerGCInvoked = false // reset state
-	podKiller.pod = nil               // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	assemblyKiller.assembly = nil               // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure (because transition period not yet met)
 	if !manager.IsUnderDiskPressure() {
@@ -877,18 +877,18 @@ func TestNodeReclaimFuncs(t *testing.T) {
 		t.Errorf("Manager chose to perform image gc when it was not neeed")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
 	// move the clock past transition period to ensure that we stop reporting pressure
 	fakeClock.Step(5 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", podStats)
+	summaryProvider.result = summaryStatsMaker("16Gi", "200Gi", assemblyStats)
 	diskGC.imageGCInvoked = false     // reset state
 	diskGC.containerGCInvoked = false // reset state
-	podKiller.pod = nil               // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	assemblyKiller.assembly = nil               // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure (because transition period met)
 	if manager.IsUnderDiskPressure() {
@@ -900,21 +900,21 @@ func TestNodeReclaimFuncs(t *testing.T) {
 		t.Errorf("Manager chose to perform image gc when it was not neeed")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 }
 
 func TestInodePressureNodeFsInodes(t *testing.T) {
-	podMaker := func(name string, requests v1.ResourceList, limits v1.ResourceList, rootInodes, logInodes, volumeInodes string) (*v1.Pod, statsapi.PodStats) {
-		pod := newPod(name, []v1.Container{
+	assemblyMaker := func(name string, requests v1.ResourceList, limits v1.ResourceList, rootInodes, logInodes, volumeInodes string) (*v1.Assembly, statsapi.AssemblyStats) {
+		assembly := newAssembly(name, []v1.Container{
 			newContainer(name, requests, limits),
 		}, nil)
-		podStats := newPodInodeStats(pod, parseQuantity(rootInodes), parseQuantity(logInodes), parseQuantity(volumeInodes))
-		return pod, podStats
+		assemblyStats := newAssemblyInodeStats(assembly, parseQuantity(rootInodes), parseQuantity(logInodes), parseQuantity(volumeInodes))
+		return assembly, assemblyStats
 	}
-	summaryStatsMaker := func(rootFsInodesFree, rootFsInodes string, podStats map[*v1.Pod]statsapi.PodStats) *statsapi.Summary {
+	summaryStatsMaker := func(rootFsInodesFree, rootFsInodes string, assemblyStats map[*v1.Assembly]statsapi.AssemblyStats) *statsapi.Summary {
 		rootFsInodesFreeVal := resource.MustParse(rootFsInodesFree)
 		internalRootFsInodesFree := uint64(rootFsInodesFreeVal.Value())
 		rootFsInodesVal := resource.MustParse(rootFsInodes)
@@ -926,14 +926,14 @@ func TestInodePressureNodeFsInodes(t *testing.T) {
 					Inodes:     &internalRootFsInodes,
 				},
 			},
-			Pods: []statsapi.PodStats{},
+			Assemblys: []statsapi.AssemblyStats{},
 		}
-		for _, podStat := range podStats {
-			result.Pods = append(result.Pods, podStat)
+		for _, assemblyStat := range assemblyStats {
+			result.Assemblys = append(result.Assemblys, assemblyStat)
 		}
 		return result
 	}
-	podsToMake := []podToMake{
+	assemblysToMake := []assemblyToMake{
 		{name: "guaranteed-low", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), rootFsInodesUsed: "200Mi"},
 		{name: "guaranteed-high", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), rootFsInodesUsed: "800Mi"},
 		{name: "burstable-low", requests: newResourceList("100m", "100Mi"), limits: newResourceList("200m", "1Gi"), rootFsInodesUsed: "300Mi"},
@@ -941,27 +941,27 @@ func TestInodePressureNodeFsInodes(t *testing.T) {
 		{name: "best-effort-low", requests: newResourceList("", ""), limits: newResourceList("", ""), rootFsInodesUsed: "300Mi"},
 		{name: "best-effort-high", requests: newResourceList("", ""), limits: newResourceList("", ""), rootFsInodesUsed: "800Mi"},
 	}
-	pods := []*v1.Pod{}
-	podStats := map[*v1.Pod]statsapi.PodStats{}
-	for _, podToMake := range podsToMake {
-		pod, podStat := podMaker(podToMake.name, podToMake.requests, podToMake.limits, podToMake.rootFsInodesUsed, podToMake.logsFsInodesUsed, podToMake.perLocalVolumeInodesUsed)
-		pods = append(pods, pod)
-		podStats[pod] = podStat
+	assemblys := []*v1.Assembly{}
+	assemblyStats := map[*v1.Assembly]statsapi.AssemblyStats{}
+	for _, assemblyToMake := range assemblysToMake {
+		assembly, assemblyStat := assemblyMaker(assemblyToMake.name, assemblyToMake.requests, assemblyToMake.limits, assemblyToMake.rootFsInodesUsed, assemblyToMake.logsFsInodesUsed, assemblyToMake.perLocalVolumeInodesUsed)
+		assemblys = append(assemblys, assembly)
+		assemblyStats[assembly] = assemblyStat
 	}
-	podToEvict := pods[5]
-	activePodsFunc := func() []*v1.Pod {
-		return pods
+	assemblyToEvict := assemblys[5]
+	activeAssemblysFunc := func() []*v1.Assembly {
+		return assemblys
 	}
 
 	fakeClock := clock.NewFakeClock(time.Now())
-	podKiller := &mockPodKiller{}
+	assemblyKiller := &mockAssemblyKiller{}
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
 	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
 
 	config := Config{
-		MaxPodGracePeriodSeconds: 5,
+		MaxAssemblyGracePeriodSeconds: 5,
 		PressureTransitionPeriod: time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
@@ -981,10 +981,10 @@ func TestInodePressureNodeFsInodes(t *testing.T) {
 			},
 		},
 	}
-	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("3Mi", "4Mi", podStats)}
+	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("3Mi", "4Mi", assemblyStats)}
 	manager := &managerImpl{
 		clock:           fakeClock,
-		killPodFunc:     podKiller.killPodNow,
+		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
 		imageGC:         diskGC,
 		containerGC:     diskGC,
 		config:          config,
@@ -995,66 +995,66 @@ func TestInodePressureNodeFsInodes(t *testing.T) {
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
 
-	// create a best effort pod to test admission
-	podToAdmit, _ := podMaker("pod-to-admit", newResourceList("", ""), newResourceList("", ""), "0", "0", "0")
+	// create a best effort assembly to test admission
+	assemblyToAdmit, _ := assemblyMaker("assembly-to-admit", newResourceList("", ""), newResourceList("", ""), "0", "0", "0")
 
 	// synchronize
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure
 	if manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should not report inode pressure")
 	}
 
-	// try to admit our pod (should succeed)
-	if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: podToAdmit}); !result.Admit {
-		t.Errorf("Admit pod: %v, expected: %v, actual: %v", podToAdmit, true, result.Admit)
+	// try to admit our assembly (should succeed)
+	if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assemblyToAdmit}); !result.Admit {
+		t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assemblyToAdmit, true, result.Admit)
 	}
 
 	// induce soft threshold
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("1.5Mi", "4Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("1.5Mi", "4Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure
 	if !manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should report inode pressure since soft threshold was met")
 	}
 
-	// verify no pod was yet killed because there has not yet been enough time passed.
-	if podKiller.pod != nil {
-		t.Errorf("Manager should not have killed a pod yet, but killed: %v", podKiller.pod.Name)
+	// verify no assembly was yet killed because there has not yet been enough time passed.
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager should not have killed a assembly yet, but killed: %v", assemblyKiller.assembly.Name)
 	}
 
 	// step forward in time pass the grace period
 	fakeClock.Step(3 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("1.5Mi", "4Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("1.5Mi", "4Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure
 	if !manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should report inode pressure since soft threshold was met")
 	}
 
-	// verify the right pod was killed with the right grace period.
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// verify the right assembly was killed with the right grace period.
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	if podKiller.gracePeriodOverride == nil {
-		t.Errorf("Manager chose to kill pod but should have had a grace period override.")
+	if assemblyKiller.gracePeriodOverride == nil {
+		t.Errorf("Manager chose to kill assembly but should have had a grace period override.")
 	}
-	observedGracePeriod := *podKiller.gracePeriodOverride
-	if observedGracePeriod != manager.config.MaxPodGracePeriodSeconds {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", manager.config.MaxPodGracePeriodSeconds, observedGracePeriod)
+	observedGracePeriod := *assemblyKiller.gracePeriodOverride
+	if observedGracePeriod != manager.config.MaxAssemblyGracePeriodSeconds {
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", manager.config.MaxAssemblyGracePeriodSeconds, observedGracePeriod)
 	}
 	// reset state
-	podKiller.pod = nil
-	podKiller.gracePeriodOverride = nil
+	assemblyKiller.assembly = nil
+	assemblyKiller.gracePeriodOverride = nil
 
 	// remove inode pressure
 	fakeClock.Step(20 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("3Mi", "4Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("3Mi", "4Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure
 	if manager.IsUnderDiskPressure() {
@@ -1063,100 +1063,100 @@ func TestInodePressureNodeFsInodes(t *testing.T) {
 
 	// induce inode pressure!
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("0.5Mi", "4Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("0.5Mi", "4Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure
 	if !manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should report inode pressure")
 	}
 
-	// check the right pod was killed
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// check the right assembly was killed
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	observedGracePeriod = *podKiller.gracePeriodOverride
+	observedGracePeriod = *assemblyKiller.gracePeriodOverride
 	if observedGracePeriod != int64(0) {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
 	}
 
-	// try to admit our pod (should fail)
-	if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: podToAdmit}); result.Admit {
-		t.Errorf("Admit pod: %v, expected: %v, actual: %v", podToAdmit, false, result.Admit)
+	// try to admit our assembly (should fail)
+	if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assemblyToAdmit}); result.Admit {
+		t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assemblyToAdmit, false, result.Admit)
 	}
 
 	// reduce inode pressure
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("3Mi", "4Mi", podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("3Mi", "4Mi", assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have disk pressure (because transition period not yet met)
 	if !manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should report inode pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
-	// try to admit our pod (should fail)
-	if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: podToAdmit}); result.Admit {
-		t.Errorf("Admit pod: %v, expected: %v, actual: %v", podToAdmit, false, result.Admit)
+	// try to admit our assembly (should fail)
+	if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assemblyToAdmit}); result.Admit {
+		t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assemblyToAdmit, false, result.Admit)
 	}
 
 	// move the clock past transition period to ensure that we stop reporting pressure
 	fakeClock.Step(5 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("3Mi", "4Mi", podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("3Mi", "4Mi", assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have disk pressure (because transition period met)
 	if manager.IsUnderDiskPressure() {
 		t.Errorf("Manager should not report inode pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
-	// try to admit our pod (should succeed)
-	if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: podToAdmit}); !result.Admit {
-		t.Errorf("Admit pod: %v, expected: %v, actual: %v", podToAdmit, true, result.Admit)
+	// try to admit our assembly (should succeed)
+	if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assemblyToAdmit}); !result.Admit {
+		t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assemblyToAdmit, true, result.Admit)
 	}
 }
 
-// TestCriticalPodsAreNotEvicted
-func TestCriticalPodsAreNotEvicted(t *testing.T) {
-	podMaker := makePodWithMemoryStats
+// TestCriticalAssemblysAreNotEvicted
+func TestCriticalAssemblysAreNotEvicted(t *testing.T) {
+	assemblyMaker := makeAssemblyWithMemoryStats
 	summaryStatsMaker := makeMemoryStats
-	podsToMake := []podToMake{
+	assemblysToMake := []assemblyToMake{
 		{name: "critical", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), memoryWorkingSet: "800Mi"},
 	}
-	pods := []*v1.Pod{}
-	podStats := map[*v1.Pod]statsapi.PodStats{}
-	for _, podToMake := range podsToMake {
-		pod, podStat := podMaker(podToMake.name, podToMake.requests, podToMake.limits, podToMake.memoryWorkingSet)
-		pods = append(pods, pod)
-		podStats[pod] = podStat
+	assemblys := []*v1.Assembly{}
+	assemblyStats := map[*v1.Assembly]statsapi.AssemblyStats{}
+	for _, assemblyToMake := range assemblysToMake {
+		assembly, assemblyStat := assemblyMaker(assemblyToMake.name, assemblyToMake.requests, assemblyToMake.limits, assemblyToMake.memoryWorkingSet)
+		assemblys = append(assemblys, assembly)
+		assemblyStats[assembly] = assemblyStat
 	}
 
-	// Mark the pod as critical
-	pods[0].Annotations = map[string]string{
-		nodelettypes.CriticalPodAnnotationKey:  "",
+	// Mark the assembly as critical
+	assemblys[0].Annotations = map[string]string{
+		nodelettypes.CriticalAssemblyAnnotationKey:  "",
 		nodelettypes.ConfigSourceAnnotationKey: nodelettypes.FileSource,
 	}
-	pods[0].Namespace = rioapi.NamespaceSystem
+	assemblys[0].Namespace = rioapi.NamespaceSystem
 
-	podToEvict := pods[0]
-	activePodsFunc := func() []*v1.Pod {
-		return pods
+	assemblyToEvict := assemblys[0]
+	activeAssemblysFunc := func() []*v1.Assembly {
+		return assemblys
 	}
 
 	fakeClock := clock.NewFakeClock(time.Now())
-	podKiller := &mockPodKiller{}
+	assemblyKiller := &mockAssemblyKiller{}
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
@@ -1165,7 +1165,7 @@ func TestCriticalPodsAreNotEvicted(t *testing.T) {
 	}
 
 	config := Config{
-		MaxPodGracePeriodSeconds: 5,
+		MaxAssemblyGracePeriodSeconds: 5,
 		PressureTransitionPeriod: time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
@@ -1185,10 +1185,10 @@ func TestCriticalPodsAreNotEvicted(t *testing.T) {
 			},
 		},
 	}
-	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("2Gi", podStats)}
+	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker("2Gi", assemblyStats)}
 	manager := &managerImpl{
 		clock:           fakeClock,
-		killPodFunc:     podKiller.killPodNow,
+		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
 		imageGC:         diskGC,
 		containerGC:     diskGC,
 		config:          config,
@@ -1199,76 +1199,76 @@ func TestCriticalPodsAreNotEvicted(t *testing.T) {
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
 
-	// Enable critical pod annotation feature gate
-	utilfeature.DefaultFeatureGate.Set("ExperimentalCriticalPodAnnotation=True")
+	// Enable critical assembly annotation feature gate
+	utilfeature.DefaultFeatureGate.Set("ExperimentalCriticalAssemblyAnnotation=True")
 	// induce soft threshold
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("1500Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("1500Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure since soft threshold was met")
 	}
 
-	// verify no pod was yet killed because there has not yet been enough time passed.
-	if podKiller.pod != nil {
-		t.Errorf("Manager should not have killed a pod yet, but killed: %v", podKiller.pod.Name)
+	// verify no assembly was yet killed because there has not yet been enough time passed.
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager should not have killed a assembly yet, but killed: %v", assemblyKiller.assembly.Name)
 	}
 
 	// step forward in time pass the grace period
 	fakeClock.Step(3 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("1500Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("1500Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure since soft threshold was met")
 	}
 
-	// verify the right pod was killed with the right grace period.
-	if podKiller.pod == podToEvict {
-		t.Errorf("Manager chose to kill critical pod: %v, but should have ignored it", podKiller.pod.Name)
+	// verify the right assembly was killed with the right grace period.
+	if assemblyKiller.assembly == assemblyToEvict {
+		t.Errorf("Manager chose to kill critical assembly: %v, but should have ignored it", assemblyKiller.assembly.Name)
 	}
 	// reset state
-	podKiller.pod = nil
-	podKiller.gracePeriodOverride = nil
+	assemblyKiller.assembly = nil
+	assemblyKiller.gracePeriodOverride = nil
 
 	// remove memory pressure
 	fakeClock.Step(20 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("3Gi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("3Gi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have memory pressure
 	if manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should not report memory pressure")
 	}
 
-	// Disable critical pod annotation feature gate
-	utilfeature.DefaultFeatureGate.Set("ExperimentalCriticalPodAnnotation=False")
+	// Disable critical assembly annotation feature gate
+	utilfeature.DefaultFeatureGate.Set("ExperimentalCriticalAssemblyAnnotation=False")
 
 	// induce memory pressure!
 	fakeClock.Step(1 * time.Minute)
-	summaryProvider.result = summaryStatsMaker("500Mi", podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker("500Mi", assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure")
 	}
 
-	// check the right pod was killed
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// check the right assembly was killed
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
 }
 
 // TestAllocatableMemoryPressure
 func TestAllocatableMemoryPressure(t *testing.T) {
-	podMaker := makePodWithMemoryStats
+	assemblyMaker := makeAssemblyWithMemoryStats
 	summaryStatsMaker := makeMemoryStats
 	constantCapacity := "4Gi"
-	podsToMake := []podToMake{
+	assemblysToMake := []assemblyToMake{
 		{name: "guaranteed-low", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), memoryWorkingSet: "200Mi"},
 		{name: "guaranteed-high", requests: newResourceList("100m", "1Gi"), limits: newResourceList("100m", "1Gi"), memoryWorkingSet: "400Mi"},
 		{name: "burstable-low", requests: newResourceList("100m", "100Mi"), limits: newResourceList("200m", "1Gi"), memoryWorkingSet: "300Mi"},
@@ -1276,27 +1276,27 @@ func TestAllocatableMemoryPressure(t *testing.T) {
 		{name: "best-effort-low", requests: newResourceList("", ""), limits: newResourceList("", ""), memoryWorkingSet: "100Mi"},
 		{name: "best-effort-high", requests: newResourceList("", ""), limits: newResourceList("", ""), memoryWorkingSet: "200Mi"},
 	}
-	pods := []*v1.Pod{}
-	podStats := map[*v1.Pod]statsapi.PodStats{}
-	for _, podToMake := range podsToMake {
-		pod, podStat := podMaker(podToMake.name, podToMake.requests, podToMake.limits, podToMake.memoryWorkingSet)
-		pods = append(pods, pod)
-		podStats[pod] = podStat
+	assemblys := []*v1.Assembly{}
+	assemblyStats := map[*v1.Assembly]statsapi.AssemblyStats{}
+	for _, assemblyToMake := range assemblysToMake {
+		assembly, assemblyStat := assemblyMaker(assemblyToMake.name, assemblyToMake.requests, assemblyToMake.limits, assemblyToMake.memoryWorkingSet)
+		assemblys = append(assemblys, assembly)
+		assemblyStats[assembly] = assemblyStat
 	}
-	podToEvict := pods[5]
-	activePodsFunc := func() []*v1.Pod {
-		return pods
+	assemblyToEvict := assemblys[5]
+	activeAssemblysFunc := func() []*v1.Assembly {
+		return assemblys
 	}
 
 	fakeClock := clock.NewFakeClock(time.Now())
-	podKiller := &mockPodKiller{}
+	assemblyKiller := &mockAssemblyKiller{}
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
 	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
 
 	config := Config{
-		MaxPodGracePeriodSeconds: 5,
+		MaxAssemblyGracePeriodSeconds: 5,
 		PressureTransitionPeriod: time.Minute * 5,
 		Thresholds: []evictionapi.Threshold{
 			{
@@ -1308,10 +1308,10 @@ func TestAllocatableMemoryPressure(t *testing.T) {
 			},
 		},
 	}
-	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker(constantCapacity, podStats)}
+	summaryProvider := &fakeSummaryProvider{result: summaryStatsMaker(constantCapacity, assemblyStats)}
 	manager := &managerImpl{
 		clock:           fakeClock,
-		killPodFunc:     podKiller.killPodNow,
+		killAssemblyFunc:     assemblyKiller.killAssemblyNow,
 		imageGC:         diskGC,
 		containerGC:     diskGC,
 		config:          config,
@@ -1322,108 +1322,108 @@ func TestAllocatableMemoryPressure(t *testing.T) {
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 	}
 
-	// create a best effort pod to test admission
-	bestEffortPodToAdmit, _ := podMaker("best-admit", newResourceList("", ""), newResourceList("", ""), "0Gi")
-	burstablePodToAdmit, _ := podMaker("burst-admit", newResourceList("100m", "100Mi"), newResourceList("200m", "200Mi"), "0Gi")
+	// create a best effort assembly to test admission
+	bestEffortAssemblyToAdmit, _ := assemblyMaker("best-admit", newResourceList("", ""), newResourceList("", ""), "0Gi")
+	burstableAssemblyToAdmit, _ := assemblyMaker("burst-admit", newResourceList("100m", "100Mi"), newResourceList("200m", "200Mi"), "0Gi")
 
 	// synchronize
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have memory pressure
 	if manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should not report memory pressure")
 	}
 
-	// try to admit our pods (they should succeed)
+	// try to admit our assemblys (they should succeed)
 	expected := []bool{true, true}
-	for i, pod := range []*v1.Pod{bestEffortPodToAdmit, burstablePodToAdmit} {
-		if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: pod}); expected[i] != result.Admit {
-			t.Errorf("Admit pod: %v, expected: %v, actual: %v", pod, expected[i], result.Admit)
+	for i, assembly := range []*v1.Assembly{bestEffortAssemblyToAdmit, burstableAssemblyToAdmit} {
+		if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assembly}); expected[i] != result.Admit {
+			t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assembly, expected[i], result.Admit)
 		}
 	}
 
 	// induce memory pressure!
 	fakeClock.Step(1 * time.Minute)
-	pod, podStat := podMaker("guaranteed-high-2", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi"), "1Gi")
-	podStats[pod] = podStat
-	summaryProvider.result = summaryStatsMaker(constantCapacity, podStats)
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	assembly, assemblyStat := assemblyMaker("guaranteed-high-2", newResourceList("100m", "1Gi"), newResourceList("100m", "1Gi"), "1Gi")
+	assemblyStats[assembly] = assemblyStat
+	summaryProvider.result = summaryStatsMaker(constantCapacity, assemblyStats)
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure")
 	}
 
-	// check the right pod was killed
-	if podKiller.pod != podToEvict {
-		t.Errorf("Manager chose to kill pod: %v, but should have chosen %v", podKiller.pod.Name, podToEvict.Name)
+	// check the right assembly was killed
+	if assemblyKiller.assembly != assemblyToEvict {
+		t.Errorf("Manager chose to kill assembly: %v, but should have chosen %v", assemblyKiller.assembly.Name, assemblyToEvict.Name)
 	}
-	observedGracePeriod := *podKiller.gracePeriodOverride
+	observedGracePeriod := *assemblyKiller.gracePeriodOverride
 	if observedGracePeriod != int64(0) {
-		t.Errorf("Manager chose to kill pod with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
+		t.Errorf("Manager chose to kill assembly with incorrect grace period.  Expected: %d, actual: %d", 0, observedGracePeriod)
 	}
 	// reset state
-	podKiller.pod = nil
-	podKiller.gracePeriodOverride = nil
+	assemblyKiller.assembly = nil
+	assemblyKiller.gracePeriodOverride = nil
 
-	// the best-effort pod should not admit, burstable should
+	// the best-effort assembly should not admit, burstable should
 	expected = []bool{false, true}
-	for i, pod := range []*v1.Pod{bestEffortPodToAdmit, burstablePodToAdmit} {
-		if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: pod}); expected[i] != result.Admit {
-			t.Errorf("Admit pod: %v, expected: %v, actual: %v", pod, expected[i], result.Admit)
+	for i, assembly := range []*v1.Assembly{bestEffortAssemblyToAdmit, burstableAssemblyToAdmit} {
+		if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assembly}); expected[i] != result.Admit {
+			t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assembly, expected[i], result.Admit)
 		}
 	}
 
 	// reduce memory pressure
 	fakeClock.Step(1 * time.Minute)
-	for pod := range podStats {
-		if pod.Name == "guaranteed-high-2" {
-			delete(podStats, pod)
+	for assembly := range assemblyStats {
+		if assembly.Name == "guaranteed-high-2" {
+			delete(assemblyStats, assembly)
 		}
 	}
-	summaryProvider.result = summaryStatsMaker(constantCapacity, podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker(constantCapacity, assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should have memory pressure (because transition period not yet met)
 	if !manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should report memory pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
-	// the best-effort pod should not admit, burstable should
+	// the best-effort assembly should not admit, burstable should
 	expected = []bool{false, true}
-	for i, pod := range []*v1.Pod{bestEffortPodToAdmit, burstablePodToAdmit} {
-		if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: pod}); expected[i] != result.Admit {
-			t.Errorf("Admit pod: %v, expected: %v, actual: %v", pod, expected[i], result.Admit)
+	for i, assembly := range []*v1.Assembly{bestEffortAssemblyToAdmit, burstableAssemblyToAdmit} {
+		if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assembly}); expected[i] != result.Admit {
+			t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assembly, expected[i], result.Admit)
 		}
 	}
 
 	// move the clock past transition period to ensure that we stop reporting pressure
 	fakeClock.Step(5 * time.Minute)
-	summaryProvider.result = summaryStatsMaker(constantCapacity, podStats)
-	podKiller.pod = nil // reset state
-	manager.synchronize(diskInfoProvider, activePodsFunc, nodeProvider)
+	summaryProvider.result = summaryStatsMaker(constantCapacity, assemblyStats)
+	assemblyKiller.assembly = nil // reset state
+	manager.synchronize(diskInfoProvider, activeAssemblysFunc, nodeProvider)
 
 	// we should not have memory pressure (because transition period met)
 	if manager.IsUnderMemoryPressure() {
 		t.Errorf("Manager should not report memory pressure")
 	}
 
-	// no pod should have been killed
-	if podKiller.pod != nil {
-		t.Errorf("Manager chose to kill pod: %v when no pod should have been killed", podKiller.pod.Name)
+	// no assembly should have been killed
+	if assemblyKiller.assembly != nil {
+		t.Errorf("Manager chose to kill assembly: %v when no assembly should have been killed", assemblyKiller.assembly.Name)
 	}
 
-	// all pods should admit now
+	// all assemblys should admit now
 	expected = []bool{true, true}
-	for i, pod := range []*v1.Pod{bestEffortPodToAdmit, burstablePodToAdmit} {
-		if result := manager.Admit(&lifecycle.PodAdmitAttributes{Pod: pod}); expected[i] != result.Admit {
-			t.Errorf("Admit pod: %v, expected: %v, actual: %v", pod, expected[i], result.Admit)
+	for i, assembly := range []*v1.Assembly{bestEffortAssemblyToAdmit, burstableAssemblyToAdmit} {
+		if result := manager.Admit(&lifecycle.AssemblyAdmitAttributes{Assembly: assembly}); expected[i] != result.Admit {
+			t.Errorf("Admit assembly: %v, expected: %v, actual: %v", assembly, expected[i], result.Admit)
 		}
 	}
 }

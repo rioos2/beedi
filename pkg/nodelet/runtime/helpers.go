@@ -36,7 +36,7 @@ import (
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
@@ -49,16 +49,16 @@ type HandlerRunner interface {
 // able to get necessary informations like the RunContainerOptions, DNS settings, Host IP.
 type RuntimeHelper interface {
 	GenerateRunContainerOptions(assembly *v1.Assembly, container *v1.Container, assemblyIP string) (contOpts *RunContainerOptions, useClusterFirstPolicy bool, err error)
-	GetClusterDNS(pod *v1.Pod) (dnsServers []string, dnsSearches []string, useClusterFirstPolicy bool, err error)
-	// GetPodCgroupParent returns the the CgroupName identifer, and its literal cgroupfs form on the host
-	// of a pod.
-	GetPodCgroupParent(pod *v1.Pod) string
-	GetPodDir(podUID types.UID) string
-	GeneratePodHostNameAndDomain(pod *v1.Pod) (hostname string, hostDomain string, err error)
-	// GetExtraSupplementalGroupsForPod returns a list of the extra
-	// supplemental groups for the Pod. These extra supplemental groups come
-	// from annotations on persistent volumes that the pod depends on.
-	GetExtraSupplementalGroupsForPod(pod *v1.Pod) []int64
+	GetClusterDNS(assembly *v1.Assembly) (dnsServers []string, dnsSearches []string, useClusterFirstPolicy bool, err error)
+	// // GetPodCgroupParent returns the the CgroupName identifer, and its literal cgroupfs form on the host
+	// // of a pod.
+	// GetPodCgroupParent(pod *v1.Pod) string
+	// GetPodDir(podUID types.UID) string
+	GenerateAssemblyHostNameAndDomain(assembly *v1.Assembly) (hostname string, hostDomain string, err error)
+	// // GetExtraSupplementalGroupsForPod returns a list of the extra
+	// // supplemental groups for the Pod. These extra supplemental groups come
+	// // from annotations on persistent volumes that the pod depends on.
+	// GetExtraSupplementalGroupsForPod(pod *v1.Pod) []int64
 }
 
 // ShouldContainerBeRestarted checks whether a container needs to be restarted.

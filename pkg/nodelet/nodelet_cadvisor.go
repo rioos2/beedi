@@ -12,7 +12,7 @@ import (
 // GetContainerInfo returns stats (from Cadvisor) for a container.
 func (kl *Nodelet) GetContainerInfo(podFullName string, podUID types.UID, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
 
-	podUID = kl.podManager.TranslatePodUID(podUID)
+	// podUID = kl.assemblyManager.TranslatePodUID(podUID)
 
 	pods, err := kl.runtimeCache.GetPods()
 	if err != nil {

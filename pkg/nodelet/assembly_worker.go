@@ -22,9 +22,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/queue"
 )
 
-// // OnCompleteFunc is a function that is invoked when an operation completes.
-// // If err is non-nil, the operation did not complete successfully.
-// type OnCompleteFunc func(err error)
+// OnCompleteFunc is a function that is invoked when an operation completes.
+// If err is non-nil, the operation did not complete successfully.
+type OnCompleteFunc func(err error)
 
 // AssemblyStatusFunc is a function that is invoked to generate a assembly status.
 type AssemblyStatusFunc func(assembly *v1.Assembly, assemblyStatus *rioruntime.AssemblyStatus) v1.AssemblyStatus
@@ -79,13 +79,13 @@ type syncAssemblyOptions struct {
 // the function to invoke to perform a sync.
 type syncAssemblyFnType func(options syncAssemblyOptions) error
 
-// const (
-// 	// jitter factor for resyncInterval
-// 	workerResyncIntervalJitterFactor = 0.5
-//
-// 	// jitter factor for backOffPeriod
-// 	workerBackOffPeriodJitterFactor = 0.5
-// )
+const (
+	// jitter factor for resyncInterval
+	workerResyncIntervalJitterFactor = 0.5
+
+	// jitter factor for backOffPeriod
+	workerBackOffPeriodJitterFactor = 0.5
+)
 
 type assemblyWorkers struct {
 	// Protects all per worker fields.

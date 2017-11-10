@@ -56,58 +56,58 @@ func TestExtractFromHttpBadness(t *testing.T) {
 	expectEmptyChannel(t, ch)
 }
 
-func TestExtractInvalidPods(t *testing.T) {
+func TestExtractInvalidJobs(t *testing.T) {
 	var testCases = []struct {
 		desc string
-		pod  *v1.Pod
+		job  *v1.Job
 	}{
 		{
 			desc: "No version",
-			pod:  &v1.Pod{TypeMeta: metav1.TypeMeta{APIVersion: ""}},
+			job:  &v1.Job{TypeMeta: metav1.TypeMeta{APIVersion: ""}},
 		},
 		{
 			desc: "Invalid version",
-			pod:  &v1.Pod{TypeMeta: metav1.TypeMeta{APIVersion: "v1betta2"}},
+			job:  &v1.Job{TypeMeta: metav1.TypeMeta{APIVersion: "v1betta2"}},
 		},
 		{
 			desc: "Invalid volume name",
-			pod: &v1.Pod{
+			job: &v1.Job{
 				TypeMeta: metav1.TypeMeta{APIVersion: api.Registry.GroupOrDie(v1.GroupName).GroupVersion.String()},
-				Spec: v1.PodSpec{
+				Spec: v1.JobSpec{
 					Volumes: []v1.Volume{{Name: "_INVALID_"}},
 				},
 			},
 		},
 		{
 			desc: "Duplicate volume names",
-			pod: &v1.Pod{
+			job: &v1.Job{
 				TypeMeta: metav1.TypeMeta{APIVersion: api.Registry.GroupOrDie(v1.GroupName).GroupVersion.String()},
-				Spec: v1.PodSpec{
+				Spec: v1.JobSpec{
 					Volumes: []v1.Volume{{Name: "repeated"}, {Name: "repeated"}},
 				},
 			},
 		},
 		{
 			desc: "Unspecified container name",
-			pod: &v1.Pod{
+			job: &v1.Job{
 				TypeMeta: metav1.TypeMeta{APIVersion: api.Registry.GroupOrDie(v1.GroupName).GroupVersion.String()},
-				Spec: v1.PodSpec{
+				Spec: v1.JobSpec{
 					Containers: []v1.Container{{Name: ""}},
 				},
 			},
 		},
 		{
 			desc: "Invalid container name",
-			pod: &v1.Pod{
+			job: &v1.Job{
 				TypeMeta: metav1.TypeMeta{APIVersion: api.Registry.GroupOrDie(v1.GroupName).GroupVersion.String()},
-				Spec: v1.PodSpec{
+				Spec: v1.JobSpec{
 					Containers: []v1.Container{{Name: "_INVALID_"}},
 				},
 			},
 		},
 	}
 	for _, testCase := range testCases {
-		data, err := json.Marshal(testCase.pod)
+		data, err := json.Marshal(testCase.job)
 		if err != nil {
 			t.Fatalf("%s: Some weird json problem: %v", testCase.desc, err)
 		}
@@ -125,20 +125,20 @@ func TestExtractInvalidPods(t *testing.T) {
 	}
 }
 
-func TestExtractPodsFromHTTP(t *testing.T) {
+func TestExtractJobsFromHTTP(t *testing.T) {
 	nodeName := "different-value"
 
 	grace := int64(30)
 	var testCases = []struct {
 		desc     string
-		pods     runtime.Object
-		expected riotypes.PodUpdate
+		jobs     runtime.Object
+		expected riotypes.JobUpdate
 	}{
 		{
-			desc: "Single pod",
-			pods: &v1.Pod{
+			desc: "Single job",
+			jobs: &v1.Job{
 				TypeMeta: metav1.TypeMeta{
-					Kind:       "Pod",
+					Kind:       "Job",
 					APIVersion: "",
 				},
 				ObjectMeta: metav1.ObjectMeta{
@@ -146,19 +146,19 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 					UID:       "111",
 					Namespace: "mynamespace",
 				},
-				Spec: v1.PodSpec{
+				Spec: v1.JobSpec{
 					NodeName:        string(nodeName),
 					Containers:      []v1.Container{{Name: "1", Image: "foo", ImagePullPolicy: v1.PullAlways, TerminationMessagePolicy: v1.TerminationMessageReadFile}},
-					SecurityContext: &v1.PodSecurityContext{},
+					SecurityContext: &v1.JobSecurityContext{},
 					SchedulerName:   api.DefaultSchedulerName,
 				},
-				Status: v1.PodStatus{
-					Phase: v1.PodPending,
+				Status: v1.JobStatus{
+					Phase: v1.JobPending,
 				},
 			},
-			expected: CreatePodUpdate(riotypes.SET_POD,
+			expected: CreateJobUpdate(riotypes.SET_POD,
 				riotypes.HTTPSource,
-				&v1.Pod{
+				&v1.Job{
 					ObjectMeta: metav1.ObjectMeta{
 						UID:         "111",
 						Name:        "foo" + "-" + nodeName,
@@ -166,11 +166,11 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 						Annotations: map[string]string{riotypes.ConfigHashAnnotationKey: "111"},
 						SelfLink:    getSelfLink("foo-"+nodeName, "mynamespace"),
 					},
-					Spec: v1.PodSpec{
+					Spec: v1.JobSpec{
 						NodeName:                      nodeName,
 						RestartPolicy:                 v1.RestartPolicyAlways,
 						DNSPolicy:                     v1.DNSClusterFirst,
-						SecurityContext:               &v1.PodSecurityContext{},
+						SecurityContext:               &v1.JobSecurityContext{},
 						TerminationGracePeriodSeconds: &grace,
 						SchedulerName:                 api.DefaultSchedulerName,
 
@@ -182,32 +182,32 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 							TerminationMessagePolicy: v1.TerminationMessageReadFile,
 						}},
 					},
-					Status: v1.PodStatus{
-						Phase: v1.PodPending,
+					Status: v1.JobStatus{
+						Phase: v1.JobPending,
 					},
 				}),
 		},
 		{
-			desc: "Multiple pods",
-			pods: &v1.PodList{
+			desc: "Multiple jobs",
+			jobs: &v1.JobList{
 				TypeMeta: metav1.TypeMeta{
-					Kind:       "PodList",
+					Kind:       "JobList",
 					APIVersion: "",
 				},
-				Items: []v1.Pod{
+				Items: []v1.Job{
 					{
 						ObjectMeta: metav1.ObjectMeta{
 							Name: "foo",
 							UID:  "111",
 						},
-						Spec: v1.PodSpec{
+						Spec: v1.JobSpec{
 							NodeName:        nodeName,
 							Containers:      []v1.Container{{Name: "1", Image: "foo", ImagePullPolicy: v1.PullAlways, TerminationMessagePolicy: v1.TerminationMessageReadFile}},
-							SecurityContext: &v1.PodSecurityContext{},
+							SecurityContext: &v1.JobSecurityContext{},
 							SchedulerName:   api.DefaultSchedulerName,
 						},
-						Status: v1.PodStatus{
-							Phase: v1.PodPending,
+						Status: v1.JobStatus{
+							Phase: v1.JobPending,
 						},
 					},
 					{
@@ -215,21 +215,21 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 							Name: "bar",
 							UID:  "222",
 						},
-						Spec: v1.PodSpec{
+						Spec: v1.JobSpec{
 							NodeName:        nodeName,
 							Containers:      []v1.Container{{Name: "2", Image: "bar:bartag", ImagePullPolicy: "", TerminationMessagePolicy: v1.TerminationMessageReadFile}},
-							SecurityContext: &v1.PodSecurityContext{},
+							SecurityContext: &v1.JobSecurityContext{},
 							SchedulerName:   api.DefaultSchedulerName,
 						},
-						Status: v1.PodStatus{
-							Phase: v1.PodPending,
+						Status: v1.JobStatus{
+							Phase: v1.JobPending,
 						},
 					},
 				},
 			},
-			expected: CreatePodUpdate(riotypes.SET_POD,
+			expected: CreateJobUpdate(riotypes.SET_POD,
 				riotypes.HTTPSource,
-				&v1.Pod{
+				&v1.Job{
 					ObjectMeta: metav1.ObjectMeta{
 						UID:         "111",
 						Name:        "foo" + "-" + nodeName,
@@ -237,12 +237,12 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 						Annotations: map[string]string{riotypes.ConfigHashAnnotationKey: "111"},
 						SelfLink:    getSelfLink("foo-"+nodeName, metav1.NamespaceDefault),
 					},
-					Spec: v1.PodSpec{
+					Spec: v1.JobSpec{
 						NodeName:                      nodeName,
 						RestartPolicy:                 v1.RestartPolicyAlways,
 						DNSPolicy:                     v1.DNSClusterFirst,
 						TerminationGracePeriodSeconds: &grace,
-						SecurityContext:               &v1.PodSecurityContext{},
+						SecurityContext:               &v1.JobSecurityContext{},
 						SchedulerName:                 api.DefaultSchedulerName,
 
 						Containers: []v1.Container{{
@@ -253,11 +253,11 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 							TerminationMessagePolicy: v1.TerminationMessageReadFile,
 						}},
 					},
-					Status: v1.PodStatus{
-						Phase: v1.PodPending,
+					Status: v1.JobStatus{
+						Phase: v1.JobPending,
 					},
 				},
-				&v1.Pod{
+				&v1.Job{
 					ObjectMeta: metav1.ObjectMeta{
 						UID:         "222",
 						Name:        "bar" + "-" + nodeName,
@@ -265,12 +265,12 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 						Annotations: map[string]string{riotypes.ConfigHashAnnotationKey: "222"},
 						SelfLink:    getSelfLink("bar-"+nodeName, metav1.NamespaceDefault),
 					},
-					Spec: v1.PodSpec{
+					Spec: v1.JobSpec{
 						NodeName:                      nodeName,
 						RestartPolicy:                 v1.RestartPolicyAlways,
 						DNSPolicy:                     v1.DNSClusterFirst,
 						TerminationGracePeriodSeconds: &grace,
-						SecurityContext:               &v1.PodSecurityContext{},
+						SecurityContext:               &v1.JobSecurityContext{},
 						SchedulerName:                 api.DefaultSchedulerName,
 
 						Containers: []v1.Container{{
@@ -281,22 +281,22 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 							TerminationMessagePolicy: v1.TerminationMessageReadFile,
 						}},
 					},
-					Status: v1.PodStatus{
-						Phase: v1.PodPending,
+					Status: v1.JobStatus{
+						Phase: v1.JobPending,
 					},
 				}),
 		},
 	}
 
 	for _, testCase := range testCases {
-		var versionedPods runtime.Object
-		err := testapi.Default.Converter().Convert(&testCase.pods, &versionedPods, nil)
+		var versionedJobs runtime.Object
+		err := testapi.Default.Converter().Convert(&testCase.jobs, &versionedJobs, nil)
 		if err != nil {
-			t.Fatalf("%s: error in versioning the pods: %s", testCase.desc, err)
+			t.Fatalf("%s: error in versioning the jobs: %s", testCase.desc, err)
 		}
-		data, err := runtime.Encode(testapi.Default.Codec(), versionedPods)
+		data, err := runtime.Encode(testapi.Default.Codec(), versionedJobs)
 		if err != nil {
-			t.Fatalf("%s: error in encoding the pod: %v", testCase.desc, err)
+			t.Fatalf("%s: error in encoding the job: %v", testCase.desc, err)
 		}
 		fakeHandler := utiltesting.FakeHandler{
 			StatusCode:   200,
@@ -310,41 +310,41 @@ func TestExtractPodsFromHTTP(t *testing.T) {
 			t.Errorf("%s: Unexpected error: %v", testCase.desc, err)
 			continue
 		}
-		update := (<-ch).(riotypes.PodUpdate)
+		update := (<-ch).(riotypes.JobUpdate)
 
 		if !apiequality.Semantic.DeepEqual(testCase.expected, update) {
 			t.Errorf("%s: Expected: %#v, Got: %#v", testCase.desc, testCase.expected, update)
 		}
-		for _, pod := range update.Pods {
+		for _, job := range update.Jobs {
 			// TODO: remove the conversion when validation is performed on versioned objects.
-			internalPod := &api.Pod{}
-			if err := k8s_api_v1.Convert_v1_Pod_To_api_Pod(pod, internalPod, nil); err != nil {
-				t.Fatalf("%s: Cannot convert pod %#v, %#v", testCase.desc, pod, err)
+			internalJob := &api.Job{}
+			if err := k8s_api_v1.Convert_v1_Job_To_api_Job(job, internalJob, nil); err != nil {
+				t.Fatalf("%s: Cannot convert job %#v, %#v", testCase.desc, job, err)
 			}
-			if errs := validation.ValidatePod(internalPod); len(errs) != 0 {
-				t.Errorf("%s: Expected no validation errors on %#v, Got %v", testCase.desc, pod, errs.ToAggregate())
+			if errs := validation.ValidateJob(internalJob); len(errs) != 0 {
+				t.Errorf("%s: Expected no validation errors on %#v, Got %v", testCase.desc, job, errs.ToAggregate())
 			}
 		}
 	}
 }
 
 func TestURLWithHeader(t *testing.T) {
-	pod := &v1.Pod{
+	job := &v1.Job{
 		TypeMeta: metav1.TypeMeta{
 			APIVersion: api.Registry.GroupOrDie(v1.GroupName).GroupVersion.String(),
-			Kind:       "Pod",
+			Kind:       "Job",
 		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "foo",
 			UID:       "111",
 			Namespace: "mynamespace",
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.JobSpec{
 			NodeName:   "localhost",
 			Containers: []v1.Container{{Name: "1", Image: "foo", ImagePullPolicy: v1.PullAlways}},
 		},
 	}
-	data, err := json.Marshal(pod)
+	data, err := json.Marshal(job)
 	if err != nil {
 		t.Fatalf("Unexpected json marshalling error: %v", err)
 	}
@@ -361,14 +361,14 @@ func TestURLWithHeader(t *testing.T) {
 	if err := c.extractFromURL(); err != nil {
 		t.Fatalf("Unexpected error extracting from URL: %v", err)
 	}
-	update := (<-ch).(riotypes.PodUpdate)
+	update := (<-ch).(riotypes.JobUpdate)
 
 	headerVal := fakeHandler.RequestReceived.Header["Metadata-Flavor"]
 	if len(headerVal) != 1 || headerVal[0] != "Google" {
 		t.Errorf("Header missing expected entry %v. Got %v", header, fakeHandler.RequestReceived.Header)
 	}
-	if len(update.Pods) != 1 {
-		t.Errorf("Received wrong number of pods, expected one: %v", update.Pods)
+	if len(update.Jobs) != 1 {
+		t.Errorf("Received wrong number of jobs, expected one: %v", update.Jobs)
 	}
 }
 */

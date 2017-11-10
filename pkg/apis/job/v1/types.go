@@ -4,6 +4,7 @@ package v1
 
 import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // +genclient=true
@@ -21,7 +22,7 @@ type Job struct {
 	// +optional
 	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
 
-	Id string `json:"id"`
+	Id types.UID `json:"id"`
 
   Spec *Spec `json:"spec"`
 
@@ -38,6 +39,7 @@ const (
   ServiceJob JobGroupType =  "service"
 	BackupJob JobGroupType = "backup"
 	SnapshotJob JobGroupType = "snapshot"
+	UnknownJobs JobGroupType = "unknown"
 )
 
 type ActionType string
@@ -48,7 +50,7 @@ const (
 )
 
 type Spec struct {
-		GroupType  JobGroupType `json:"group"`
+		Group  JobGroupType `json:"group"`
     Action ActionType  `json:"action"`
 	  NodeID string `json:"node_id"`
 	  TargetRef string `json:"target_ref"`
@@ -60,6 +62,7 @@ type JobPhase string
 const (
 	JobInitialized JobPhase = "initialized"
 	JobInitializing JobPhase = "initializing"
+	JobPending JobPhase = "Pending"
 	// ServiceCreate
 )
 
@@ -79,7 +82,7 @@ const (
 	JobScheduled JobConditionType = "NetworkScheduled"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
-	JobReady JobConditionType = "Ready"	
+	JobReady JobConditionType = "Ready"
 )
 
 type JobCondition struct {

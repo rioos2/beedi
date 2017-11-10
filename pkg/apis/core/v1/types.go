@@ -830,6 +830,8 @@ type AssemblyConditionType string
 const (
 	AssemblyStorageReady AssemblyConditionType = "AssemblyStorageReady"
 
+	AssemblyConditionInitialized AssemblyConditionType = "Initialized"
+
 	AssemblyNetworkReady AssemblyConditionType = "AssemblyNetworkReady"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
