@@ -267,70 +267,8 @@ func (ac *AssemblyController) syncAssembly(key string) error {
 	return nil
 }
 
-func (ac *AssemblyController) createAssemblyStorage(assembly *v1.Assembly) (string, error) {
-	region := assembly.Region()
-	dc, err := ac.getDatacenter(region)
-	if err != nil {
-		return "", err
-	}
-	storageId := dc.Storage
-	storage, err := ac.getStorage(storageId)
-	if err != nil {
-		return "", err
-	}
 
-	stgPool, err := ac.filerStoragePools(storageId, assembly.Storage())
-	if err != nil {
-		return "", err
-	}
 
-	plugin, err := ac.findProvisionablePlugin(storage.Type.String())
-	if err != nil {
-		return "", err
-	}
-	conn, err := plugin.NewConnector(&vol.Spec{Storage: storage, StoragePool: stgPool})
-	src := assembly.GetImageName()
-	if err := conn.IsExist(src); err != nil {
-		return "", err
-	}
-	root_disk := "disk-0"
-	// assembly.Status.Phase = clientv1.AssemblyInitializing
-	// cond := &v1.AssemblyCondition{
-	// 	 ConditionType: v1.AssemblyStorageReady,
-	// 	 Status: v1.ConditionFalse,
-	// 	 Message: "Assembly storage tring to create",
-	// 	 Reason: "Storage Prologing",
-	//  }
-	//  err = ac.UpdateAssemblyConditionStatus(assembly, cond)
-	//  if err != nil {
-	// 	 glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ",assembly.Name, cond.ConditionType, err)
-	//  }
-	dest, err := conn.Clone(src, root_disk, assembly.Id)
-	if err != nil {
-		return "", err
-	}
-	return dest, err
-}
-
-func (ac *AssemblyController) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
-	stroagePools, err := ac.getStoragePools(storageId)
-	if err != nil {
-		return nil, err
-	}
-	if len(stroagePools.Items) < 1 {
-		return nil, fmt.Errorf("storage (%s) doesn't have any pool", storageId)
-	}
-	for _, item := range stroagePools.Items {
-		if ac.isStorageAvail(item, requireSize) {
-			return &item, nil
-		}
-	}
-	return nil, fmt.Errorf("storage doesn't have sufficient storage")
-}
-
-func (ac *AssemblyController) isStorageAvail(pool sv1.StoragePool, requireSize string) bool {
-	return true
-}
 
 func (ac *AssemblyController) UpdateAssemblyConditionStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
 	assembly.Status.Conditions = append(assembly.Status.Conditions, *cond)

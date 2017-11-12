@@ -66,6 +66,12 @@ func (asm *Assembly) GetFullName() string {
   return ""
 }
 
+// Build the assembly full name from assembly name and domain.
+func BuildAssemblyFullName(name, domain string) string {
+	return name + "-" + domain
+}
+
+
 func (asm *Assembly) factoryOk() bool {
   return (&asm.Spec != nil && &asm.Spec.AssemblyFactory != nil)
 }
@@ -122,6 +128,14 @@ func (asm *Assembly) Domain() string {
   return ""
 }
 
+func (asm *Assembly) provisionName() string {
+  af := asm.getFactory()
+  if af != nil {
+   return af.provisionName()
+  }
+  return ""
+}
+
 func (asm *Assembly) IsContainer() bool {
   af := asm.getFactory()
   if af != nil {
@@ -130,12 +144,34 @@ func (asm *Assembly) IsContainer() bool {
   return false
 }
 
-func (asm *Assembly) ProvisionerType() VirtualizationManger {
+func (asm *Assembly) IsMachine() bool {
+  af := asm.getFactory()
+  if af != nil {
+   return af.isMachine()
+  }
+  return false
+}
+
+func (asm *Assembly) IsBlockChain() bool {
+  af := asm.getFactory()
+  if af != nil {
+   return af.isBlockChain()
+  }
+  return false
+}
+
+
+func (asm *Assembly) ProvisionerType() string {
   // have to check provider engine type also
-  if asm.IsContainer() {
-    return DockerEngine
-  } else {
-    return LibvirtMachine
+  switch {
+  case asm.IsContainer():
+    return "docker"
+  case asm.IsMachine():
+    return "virtualmachine"
+  case asm.IsBlockChain():
+    return "blockchain"
+  default:
+    return asm.provisionName()
   }
 }
 
@@ -195,6 +231,31 @@ func (af *AssemblyFactory) isContainer() bool {
   }
   return false
 }
+
+func (af *AssemblyFactory) provisionName() string {
+  if af.Plan != nil && af.Plan.Name != "" {
+    names := strings.Split(af.Plan.Name, "_")
+    if len(names) > 0 {
+      return names[0]
+    }
+  }
+  return ""
+}
+
+func (af *AssemblyFactory) isMachine() bool {
+  if af.Plan != nil && af.Plan.Name != "" {
+    return strings.Contains(af.Plan.Name, "virtualmachine")
+  }
+  return false
+}
+
+func (af *AssemblyFactory) isBlockChain() bool {
+  if af.Plan != nil && af.Plan.Name != "" {
+    return strings.Contains(af.Plan.Name, "blockchain")
+  }
+  return false
+}
+
 
 func (af *AssemblyFactory) ImageName() string {
   /*MEGAM*/

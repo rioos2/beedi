@@ -9,14 +9,14 @@ import (
 	"strings"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
@@ -53,6 +53,7 @@ const (
 	LinuxExportsFile      = "/etc/exports"
 	LinuxPermissionString = "rw,sync,no_root_squash"
 	DarwinExportsFile     = "/etc/exports"
+	defaultDiskPrefix     = "disk-"
 )
 
 func (plugin *nfsPlugin) Init(host volume.VolumeHost) error {
@@ -332,7 +333,7 @@ func (n *nfsMounter) Connect() (bool, error) {
 	return true, nil
 }
 
-func (n *nfsMounter) Clone(image, vmdisk, id string) (string, error) {
+func (n *nfsMounter) Clone(image, id, vmdisk string) (string, error) {
 	dest := n.getDestinationPath(vmdisk, id)
 	if err := n.cloner.Clone(n.getSourcePath(image), dest); err != nil {
 		return "", err
@@ -446,7 +447,7 @@ func (n *nfsMounter) getDestinationPath(dest, id string) string {
 		glog.V(4).Infof("failed create dir %s %v", id, err)
 		return ""
 	}
-	return path + dest
+	return path + defaultDiskPrefix + dest
 }
 
 func (n *nfsMounter) IsExist(source string) error {
@@ -498,14 +499,15 @@ func (c *nfsUnmounter) TearDown() error {
 func (c *nfsUnmounter) TearDownAt(dir string) error {
 	return util.UnmountPath(dir, c.mounter)
 }
+
 // checks storage connector status
-func (c *nfsPlugin)  State() (bool, string) {
+func (c *nfsPlugin) State() (bool, string) {
 	return true, "active running"
 }
 
 // checks storage pool status
 func (c *nfsMounter) HealthState() (bool, string) {
- return true, "pool connection ok"
+	return true, "pool connection ok"
 }
 
 func getVolumeSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {

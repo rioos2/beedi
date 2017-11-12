@@ -4,7 +4,7 @@ package libvirttools
 
 import (
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 )
 
@@ -25,7 +25,7 @@ type VolumeOwner interface {
 }
 
 // VMVolumeSource is a function that provides `VMVolume`s for VMs
-type VMVolumeSource func(config *VMConfig, owner VolumeOwner) ([]VMVolume, error)
+type VMVolumeSource func(config *rioruntime.MachineConfig, owner VolumeOwner) ([]VMVolume, error)
 
 type VMVolume interface {
 	Uuid() string
@@ -34,12 +34,12 @@ type VMVolume interface {
 }
 
 type volumeBase struct {
-	config *VMConfig
+	config *rioruntime.MachineConfig
 	owner  VolumeOwner
 }
 
 func CombineVMVolumeSources(srcs ...VMVolumeSource) VMVolumeSource {
-	return func(config *VMConfig, owner VolumeOwner) ([]VMVolume, error) {
+	return func(config *rioruntime.MachineConfig, owner VolumeOwner) ([]VMVolume, error) {
 		var vols []VMVolume
 		for _, src := range srcs {
 			vs, err := src(config, owner)

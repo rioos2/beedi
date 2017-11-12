@@ -5,7 +5,7 @@ package libvirttools
 /*
 import (
 	"testing"
-
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt/fake"
 	"gitlab.com/rioos/pkg/nodelt/machine/tests/gm"
@@ -18,7 +18,7 @@ const (
 func TestRootVolumeNaming(t *testing.T) {
 	v := rootVolume{
 		volumeBase{
-			&VMConfig{DomainUUID: testUuid},
+			&rioruntime.MachineConfig{DomainUUID: testUuid},
 			nil,
 		},
 	}
@@ -42,7 +42,7 @@ func TestRootVolumeLifeCycle(t *testing.T) {
 	im := fake.NewFakeImageManager(rec.Child("image"), ipool)
 
 	volumes, err := GetRootVolume(
-		&VMConfig{DomainUUID: testUuid, Image: "rootfs image name"},
+		&rioruntime.MachineConfig{DomainUUID: testUuid, Image: "rootfs image name"},
 		newFakeVolumeOwner(spool, im),
 	)
 	if err != nil {

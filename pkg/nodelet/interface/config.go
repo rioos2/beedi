@@ -1,6 +1,6 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package libvirttools
+package runtime
 
 // VMKeyValue denotes a key-value pair
 type VMKeyValue struct {
@@ -13,22 +13,21 @@ type VMKeyValue struct {
 
 type Volume struct {
   StorageType string
+	VolumeType string
   VolumePath string
   SizeInMB int64
   VolumeId int
 }
 
-// VMConfig contains the information needed to start create a VM
-// TODO: use this struct to store VM metadata
-type VMConfig struct {
+type Object struct {
 	// Id of the containing pod sandbox
 	Id string
 	// Name of the containing pod sandbox
 	Name string
 	// Namespace of the containing pod sandbox
 	Namespace string
-	// Name of the container (VM)
-	Name string
+	// Name of the container/ (VM)
+	DomainName string
 	// Image to use for the VM
 	Image string
 	// Attempt is the number of container creation attempts before this one
@@ -49,19 +48,39 @@ type VMConfig struct {
 	// TODO: this field should be moved to VMStatus
 	DomainUUID string
 	// Environment variables to set in the VM
+}
+
+// ImageSpec is an internal representation of an image.  Currently, it wraps the
+// value of a Container's Image field, but in the future it will include more detailed
+// information about the different image types.
+type ImageSpec struct {
+	Image string
+}
+
+// VMConfig contains the information needed to start create a VM
+// TODO: use this struct to store VM metadata
+type ContainerConfig struct {
+  Object
+
 	Environment []*VMKeyValue
 	// Host directories corresponding to the volumes which are to
 	// be mounted inside the VM
 	Volumes []*Volume
+
+	ImageSpec *ImageSpec
+
 }
 
-// LoadAnnotations parses pod annotations in the VM config an
-// populates the ParsedAnnotations field.
-func (c *VMConfig) LoadAnnotations() error {
-	ann, err := LoadAnnotations(c.PodAnnotations)
-	if err != nil {
-		return err
-	}
-	c.ParsedAnnotations = ann
-	return nil
+
+// VMConfig contains the information needed to start create a VM
+// TODO: use this struct to store VM metadata
+type MachineConfig struct {
+  Object
+
+	Environment []*VMKeyValue
+	// Host directories corresponding to the volumes which are to
+	// be mounted inside the VM
+	Volumes []*Volume
+
+	ParsedAnnotations *VirtletAnnotations
 }

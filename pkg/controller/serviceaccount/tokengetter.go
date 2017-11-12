@@ -74,13 +74,13 @@ func (r *registryGetter) GetSecret(namespace, name string) (*v1.Secret, error) {
 // NewGetterFromStorageInterface returns a ServiceAccountTokenGetter that
 // uses the specified storage to retrieve service accounts and secrets.
 func NewGetterFromStorageInterface(
-	saConfig *storagebackend.Config,
+	// saConfig *storagebackend.Config,
 	saPrefix string,
-	secretConfig *storagebackend.Config,
+	// secretConfig *storagebackend.Config,
 	secretPrefix string) serviceaccount.ServiceAccountTokenGetter {
 
-	saOpts := generic.RESTOptions{StorageConfig: saConfig, Decorator: generic.UndecoratedStorage, ResourcePrefix: saPrefix}
-	secretOpts := generic.RESTOptions{StorageConfig: secretConfig, Decorator: generic.UndecoratedStorage, ResourcePrefix: secretPrefix}
+	saOpts := generic.RESTOptions{/*StorageConfig: saConfig,*/ Decorator: generic.UndecoratedStorage, ResourcePrefix: saPrefix}
+	secretOpts := generic.RESTOptions{/*StorageConfig: secretConfig,*/ Decorator: generic.UndecoratedStorage, ResourcePrefix: secretPrefix}
 	return NewGetterFromRegistries(
 		serviceaccountregistry.NewRegistry(serviceaccountstore.NewREST(saOpts)),
 		secret.NewRegistry(secretstore.NewREST(secretOpts)),

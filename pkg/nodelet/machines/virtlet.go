@@ -3,28 +3,23 @@
 package machines
 
 import (
-	"errors"
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
-	"net"
-	"os"
-	"syscall"
-	"time"
-	// cnitypes "github.com/containernetworking/cni/pkg/types"
-	"github.com/davecgh/go-spew/spew"
-	"github.com/golang/glog"
-	// "github.com/jonboulle/clockwork"
-	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters/machines"
+	"strings"
 
-  libvirtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/mananger"
+	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/action"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	"golang.org/x/net/context"
-	"google.golang.org/grpc"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
+	acs "gitlab.com/rioos/beedi/pkg/nodelet/actions"
+	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters/machines"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	libvirtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
@@ -37,218 +32,417 @@ const (
 )
 
 type VirtletManager struct {
-  runtimes   map[rioruntime.VirtServer]Machines
-  aranClient clientset.Interface
-  portMgr   *portAllocator
+	runtimes        map[rioruntime.VirtServer]rioruntime.Machines
+	aranClient      clientset.Interface
+	storageTasks    map[string][]*action.Action
+	portMgr         *portAllocator
 	volumePluginMgr vol.VolumePluginMgr
 }
 
 func NewMachineVirtletMananger(
-  aranClient clientset.Interface,
-  libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string,
+	aranClient clientset.Interface,
+	libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string,
 	volumePlugins []vol.VolumePlugin,
 ) (rioruntime.Runtime, error) {
 
-
-  server, err := libvirtmanager.NewVirtletRuntimeManager(libvirtUri, pool, imageDownloadProtocol, nodeip, rawDevices, options.MachineContextDirectory, aranClient)
-  if err != nil {
-    glog.Errorf("Initializing server failed: %v", err)
-    return nil, err
-  }
-  glog.V(1).Infof("Starting server on socket %s", listen)
-  if err = v.server.Serve(listen); err != nil {
-    glog.Errorf("Serving failed: %v", err)
-    // os.Exit(1)
-    return err
-  }
+	server, err := libvirtmanager.NewLibvirt(libvirtUri, poolName, downloadProtocol, hostIP, rawDevices, contextDir, aranClient)
+	if err != nil {
+		glog.Errorf("Initializing server failed: %v", err)
+		return nil, err
+	}
+	listen := ""
+	glog.V(1).Infof("Starting server on socket %s", listen)
+	if err = server.Serve(listen); err != nil {
+		glog.Errorf("Serving failed: %v", err)
+		// os.Exit(1)
+		return nil, err
+	}
 	virt := &VirtletManager{
-    aranClient: aranClient,
-    portMgr: NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, aranClient, hostIP, defaultVncProtocal),
-  }
+		aranClient: aranClient,
+		portMgr:    NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, aranClient, hostIP, defaultVncProtocal),
+		runtimes:   map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
+	}
 
 	if err := virt.volumePluginMgr.InitPlugins(volumePlugins, virt); err != nil {
 		return nil, fmt.Errorf("Could not initialize volume plugins for virtlet: %v", err)
 	}
 
-  return virt
+	return virt, nil
 }
 
-
-func (v *Libvirt) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (*runtimeapi.CreateContainerResponse, error) {
+func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 
 	glog.V(4).Infof("start virtlet mananger machine deploy : %v", assembly.Name)
 
+	machineConfig := converter.New().ConvertAssemblyToMachine(assembly)
 
- machine := converter.New().ConvertAssemblyToMachine()
+	if err := AddVirtualNetworkInAssembly(assembly, v.aranClient); err != nil {
+		//handle error
+		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
+	}
 
-if err := AddVirtualNetworkInAssembly(assembly, v.aranClient); err != nil {
-  //handle error
-  glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
+	if err := v.portMgr.AddVNCPortInAssembly(assembly); err != nil {
+		//handle error
+		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
+	}
+
+	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
+	glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
+	volumes, err := v.createPrimaryVolume(assembly)
+	if err != nil {
+		// return err
+	}
+	cond := &v1.AssemblyCondition{
+		ConditionType:      v1.AssemblyStorageReady,
+		Message:            "storage created successfully",
+		Status:             v1.ConditionTrue,
+		Reason:             "",
+		LastTransitionTime: metav1.Now().String(),
+		LastProbeTime:      metav1.Now().String(),
+	}
+	if err := v.updateAssemblyStatus(assembly, cond); err != nil {
+		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, v1.AssemblyStorageReady)
+	}
+
+	if len(volumes) == 0 {
+		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
+		return
+		// fmt.Errorf("cloud not create assembly with empty volume")
+	}
+
+	machineConfig.Volumes = volumes
+	machine, err := v.findMachineProvision("libvirt")
+	if err != nil {
+		// return err
+	}
+	vmid, err := machine.CreateMachine(machineConfig)
+	if err != nil {
+		assembly.Status.Phase = v1.AssemblyFailed
+		assembly.Status.Reason = err.Error()
+		// return err
+	} else {
+		assembly.InstanceId = vmid
+		assembly.Status.Phase = v1.AssemblySucceeded
+		assembly.Status.Reason = "assembly created successfully"
+		// update vmid assembly instance_id field
+		if err := v.updateAssembly(assembly); err != nil {
+			glog.V(4).Infof("failed to update assembly %s internalID %s : %v", assembly.Name, vmid , err)
+		}
+	}
+
+	if err := v.updateAssemblyStatus(assembly, nil); err != nil {
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, v1.AssemblySucceeded, err)
+	}
 }
 
-if err := r.manager.portMgr.AddVNCPortInAssembly(assembly); err != nil {
-  //handle error
-  glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
+func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machines, error) {
+	if prov, found := v.runtimes[rioruntime.Libvirt]; found {
+		return prov, nil
+	}
+	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
 }
 
-glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
-glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
-volumes, err := v.createVolumes(assembly)
+func (v *VirtletManager) createPrimaryVolume(assembly *v1.Assembly) ([]*rioruntime.Volume, error) {
+	task := acs.CLONE_IMAGE
+	volumes := make([]*rioruntime.Volume, 0)
+	region := assembly.Region()
+	dc, err := v.getDatacenter(region)
+	if err != nil {
+		return volumes, err
+	}
+	storageId := dc.Storage
+	storage, err := v.getStorage(storageId)
+	if err != nil {
+		return volumes, err
+	}
 
-if srcImage == "" {
-  glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
+	stgPool, err := v.filerStoragePools(storageId, assembly.Storage())
+	if err != nil {
+		return volumes, err
+	}
+
+	if !v.isStorageConnectorReady(storage) {
+		return volumes, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
+	}
+
+	plugin, err := v.findProvisionablePlugin(storage.Type)
+	if err != nil {
+		return volumes, err
+	}
+
+	actions, err := v.getTask(task)
+	if err != nil {
+		return volumes, err
+	}
+
+	pipeline := action.NewPipeline(actions...)
+	args := acs.RunActionsArgs{
+		Storage:     storage,
+		StoragePool: stgPool,
+		Provisioner: plugin,
+		Assembly:    assembly,
+	}
+
+	err = pipeline.Execute(args)
+	if err != nil {
+		glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
+		return volumes, err
+	}
+	storageType := plugin.GetPluginName()
+	for _, volume := range assembly.Volumes {
+		vlm := &rioruntime.Volume{
+			VolumeType:  volume.VolumeType,
+			StorageType: storageType,
+			VolumePath:  volume.VolumeTarget,
+			SizeInMB:    volume.SizeInMB,
+			VolumeId:    volume.Id,
+		}
+		volumes = append(volumes, vlm)
+	}
+
+	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+	return volumes, nil
 }
 
-	return response, nil
+func (v *VirtletManager) updateAssembly(assembly *v1.Assembly) error {
+	_, err := v.aranClient.CoreV1().Assemblys().Update(assembly)
+	return err
 }
 
-func (v *Libvirt) createPrimaryVolume(assembly *v1.Assembly) ([]rioruntime.Volume,  error) {
-
+func (v *VirtletManager) updateAssemblyStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
+	if cond != nil {
+		assembly.RemoveOldCondition(cond.ConditionType)
+		assembly.Status.Conditions = append(assembly.Status.Conditions, *cond)
+	}
+	_, err := v.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
+	return err
 }
 
-func (v *Libvirt) init() {
-  if v.tasks == nil {
-    v.tasks = make(map[string][]*action.Action, 0)
-  }
-// virtlet storage tasks
-  v.tasks[storage.CLONE_IMAGE] = []*action.Action{&MakeNewConnector, &CloneSourceImage,	&UpdateAssemblyVolume, &UpdateAssemblylCondition}
+func (v *VirtletManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
+	// Find a plugin for the class
+	stype := stgtype.String()
+	plugin, err := v.volumePluginMgr.FindStoragePluginByName(stype)
+	if err != nil {
+		if !strings.HasPrefix(stype, "riocorp.io/") {
+			// External provisioner is requested, do not report error
+			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
+		}
+		return nil, err
+	}
+	return plugin, nil
+}
 
-  // v.tasks[storage.DELETE_VOLUME] = []*action.Action{&MakeNewDeleter, &StorageVolumeRemove,	&UpdateAssemblyVolume, &RemoveApiVolume}
+func (v *VirtletManager) getStorage(id string) (*sv1.Storage, error) {
+	storage, err := v.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
+	if err != nil {
+		return nil, err
+	}
+	return storage, nil
+}
+
+func (v *VirtletManager) filerStoragePools(storageId, requireSize string) (*sv1.StoragePool, error) {
+	stroagePools, err := v.getStoragePools(storageId)
+	if err != nil {
+		return nil, err
+	}
+	if len(stroagePools.Items) < 1 {
+		return nil, fmt.Errorf("storage (%s) doesn't have any pool", storageId)
+	}
+	for _, item := range stroagePools.Items {
+		if v.isStorageAvail(item, requireSize) {
+			return &item, nil
+		}
+	}
+	return nil, fmt.Errorf("storage doesn't have sufficient storage")
+}
+
+func (v *VirtletManager) isStorageConnectorReady(storage *sv1.Storage) bool {
+	return strings.ToLower(string(storage.Status.Phase)) == "ready"
+}
+
+func (v *VirtletManager) isStorageAvail(pool sv1.StoragePool, requireSize string) bool {
+	return true
+}
+
+func (v *VirtletManager) getDatacenter(id string) (*dcv1.Datacenter, error) {
+	return v.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
+}
+
+func (v *VirtletManager) getStoragePools(scid string) (*sv1.StoragePoolList, error) {
+	return v.aranClient.StorageV1().StoragePools().List(scid)
+}
+
+func (v *VirtletManager) getTask(name string) ([]*action.Action, error) {
+	var ok bool
+	actions := make([]*action.Action, 0)
+	actions, ok = v.storageTasks[name]
+	if !ok {
+		return actions, fmt.Errorf("No such task (%s) group initialized", name)
+	}
+	return actions, nil
+}
+
+func (v *VirtletManager) init() {
+	if v.storageTasks == nil {
+		v.storageTasks = make(map[string][]*action.Action, 0)
+	}
+	// virtlet storage tasks
+	v.storageTasks[acs.CLONE_IMAGE] = []*action.Action{
+		&acs.MakeNewConnector,
+		&acs.CloneSourceImage,
+		&acs.UpdateAssemblyVolume,
+		&acs.UpdateAssemblylStatus,
+	}
+
+	// v.tasks[storage.DELETE_VOLUME] = []*action.Action{&MakeNewDeleter, &StorageVolumeRemove,	&UpdateAssemblyVolume, &RemoveApiVolume}
 
 }
 
 //
 // Start a virtual machine
 //
-func (v *Libvirt) Start(in string)  error {
+func (v *VirtletManager) Start(in string) error {
 
-	return response, nil
+	return nil
 }
 
-//
-// Stop a virtual machine
-//
-func (v *Libvirt) Stop(in string) (*runtimeapi.StopContainerResponse, error) {
-	glog.V(2).Infof("StopMachine called for Machine ID: %s", in.ContainerId)
-	glog.V(3).Infof("StopMachine: %s", spew.Sdump(in))
-
-	if err := v.libvirtVirtualizationTool.StopContainer(in.ContainerId, time.Duration(in.Timeout)*time.Second); err != nil {
-		glog.Errorf("Error when stopping machine %s: %v", in.ContainerId, err)
-		return nil, err
-	}
-	response := &runtimeapi.StopContainerResponse{}
-	glog.V(2).Info("Sending stop response for machineID: %s", in.ContainerId)
-	return response, nil
+func (v *VirtletManager) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.Secret) (string, error) {
+	return "", nil
 }
 
+// //
+// // Stop a virtual machine
+// //
+// func (v *VirtletManager) Stop(id string) (*runtimeapi.StopContainerResponse, error) {
+// 	glog.V(2).Infof("StopMachine called for Machine ID: %s", id)
+// 	glog.V(3).Infof("StopMachine: %s", spew.Sdump(in))
 //
-// Delete a virtual machine
+// 	if err := v.libvirtVirtualizationTool.StopContainer(id, time.Duration(in.Timeout)*time.Second); err != nil {
+// 		glog.Errorf("Error when stopping machine %s: %v", id, err)
+// 		return nil, err
+// 	}
+// 	response := &runtimeapi.StopContainerResponse{}
+// 	glog.V(2).Info("Sending stop response for machineID: %s", in.ContainerId)
+// 	return response, nil
+// }
 //
-func (v *Libvirt) DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
-	glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
-	glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
+// //
+// // Delete a virtual machine
+// //
+// func (v *VirtletManager) DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
+// 	glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
+// 	glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
+//
+// 	if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
+// 		glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
+// 		return nil, err
+// 	}
+//
+// 	response := &runtimeapi.RemoveContainerResponse{}
+// 	return response, nil
+// }
+//
+// //
+// // List all virtual machines
+// //
+// func (v *VirtletManager) ListMachines(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
+// 	filter := in.GetFilter()
+// 	glog.V(3).Infof("Listing machines with filter: %s", spew.Sdump(filter))
+// 	glog.V(3).Infof("ListMachines: %s", spew.Sdump(in))
+// 	containers, err := v.libvirtVirtualizationTool.ListContainers(filter)
+// 	if err != nil {
+// 		glog.Errorf("Error when listing machines with filter %s: %v", spew.Sdump(filter), err)
+// 		return nil, err
+// 	}
+// 	response := &runtimeapi.ListContainersResponse{Containers: containers}
+// 	glog.V(3).Infof("ListMachines response:\n%s\n", spew.Sdump(response))
+// 	return response, nil
+// }
+//
+// //
+// // Get a particular virtual machine status
+// //
+// func (v *VirtletManager) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
+// 	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
+// 	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
+// 	if err != nil {
+// 		glog.Errorf("Error when getting machine '%s' status: %v", in.ContainerId, err)
+// 		return nil, err
+// 	}
+//
+// 	response := &runtimeapi.ContainerStatusResponse{Status: status}
+// 	glog.V(3).Infof("MachineStatus response: %s", spew.Sdump(response))
+// 	return response, nil
+// }
 
-	if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
-		glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
-		return nil, err
-	}
-
-	response := &runtimeapi.RemoveContainerResponse{}
-	return response, nil
+func (v *VirtletManager) DeleteMachine(vmid *rioruntime.MachineConfig) error {
+	return nil
 }
-
-//
-// List all virtual machines
-//
-func (v *Libvirt) ListMachines(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
-	filter := in.GetFilter()
-	glog.V(3).Infof("Listing machines with filter: %s", spew.Sdump(filter))
-	glog.V(3).Infof("ListMachines: %s", spew.Sdump(in))
-	containers, err := v.libvirtVirtualizationTool.ListContainers(filter)
-	if err != nil {
-		glog.Errorf("Error when listing machines with filter %s: %v", spew.Sdump(filter), err)
-		return nil, err
-	}
-	response := &runtimeapi.ListContainersResponse{Containers: containers}
-	glog.V(3).Infof("ListMachines response:\n%s\n", spew.Sdump(response))
-	return response, nil
+func (v *VirtletManager) StartMachine(vmid string) error {
+	return nil
 }
-
-//
-// Get a particular virtual machine status
-//
-func (v *Libvirt) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
-	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
-	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
-	if err != nil {
-		glog.Errorf("Error when getting machine '%s' status: %v", in.ContainerId, err)
-		return nil, err
-	}
-
-	response := &runtimeapi.ContainerStatusResponse{Status: status}
-	glog.V(3).Infof("MachineStatus response: %s", spew.Sdump(response))
-	return response, nil
+func (v *VirtletManager) StopMachine(vmid string) error {
+	return nil
 }
 
 //
 // delete virtual machine
 //
-func (v *Libvirt) ForceDeleteMachine() error {
+func (v *VirtletManager) ForceDeleteMachine() error {
 	glog.V(3).Infof("Machine ForceDelete not implemented")
 	return nil
 }
 
-func (v *Libvirt) ForceStopMachine() error {
+func (v *VirtletManager) ForceStopMachine() error {
 	glog.V(3).Infof("Machine ForceStop not implemented")
 	return nil
 }
 
-func (v *Libvirt) CreateBackup() error {
+func (v *VirtletManager) CreateBackup() error {
 	glog.V(3).Infof("CreateBackup was not implemented")
 	return nil
 }
 
-func (v *Libvirt) DeleteBackup() error {
+func (v *VirtletManager) DeleteBackup() error {
 	glog.V(3).Infof("DeleteBackup was not implemented")
 	return nil
 }
 
-func (v *Libvirt) CreateSnapshot() error {
+func (v *VirtletManager) CreateSnapshot() error {
 	glog.V(3).Infof("CreateSnapshot was not implemented")
 	return nil
 }
 
-func (v *Libvirt) DeleteSnapshot() error {
+func (v *VirtletManager) DeleteSnapshot() error {
 	glog.V(3).Infof("DeleteSnapshot was not implemented")
 	return nil
 }
 
-func (v *Libvirt) RevertSnapshot() error {
+func (v *VirtletManager) RevertSnapshot() error {
 	glog.V(3).Infof("RevertSnapshot was not implemented")
 	return nil
 }
 
-func (v *Libvirt) AttachNetwork() error {
+func (v *VirtletManager) AttachNetwork() error {
 	glog.V(3).Infof("AttachNetwork was not implemented")
 	return nil
 }
 
-func (v *Libvirt) DetachNetwork() error {
+func (v *VirtletManager) DettachNetwork() error {
 	glog.V(3).Infof("DetachNetwork was not implemented")
 	return nil
 }
 
-func (v *Libvirt) AttchDisk() error {
+func (v *VirtletManager) AttachDisk() error {
 	glog.V(3).Infof("AttchDisk was not implemented")
 	return nil
 }
 
-func (v *Libvirt) DetachDisk() error {
+func (v *VirtletManager) DetachDisk() error {
 	glog.V(3).Infof("DetachDisk was not implemented")
 	return nil
 }
 
-
-func (v *VirtalManager) PullImage(image ImageSpec, pullSecrets []v1.Secret) (string, error) {
-	return "", nil
-}
+// func (v *VirtletManager) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.Secret) (string, error) {
+// 	return "", nil
+// }

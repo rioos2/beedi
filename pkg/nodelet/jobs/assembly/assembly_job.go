@@ -3,7 +3,7 @@
 package assembly
 
 import (
-	// "fmt"
+	"fmt"
 	"time"
 
 	"github.com/golang/glog"
@@ -17,14 +17,18 @@ import (
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
-	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
-	nodeinterface "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	// riomachines "gitlab.com/rioos/beedi/pkg/nodelet/machines"
+	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
+	nodeinterface "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
@@ -74,7 +78,7 @@ type AssemblyJob struct {
 func NewAssemblyJob(
 	aranClient clientset.Interface,
 	assemblyInformer coreinformers.AssemblyInformer,
-	runtimes map[corev1.VirtualizationManger]runtime.Runtime,
+	runtimes map[nodeinterface.Virtualization]nodeinterface.Runtime,
 ) jobs.JobInterface {
 
 	aj := &AssemblyJob{
@@ -86,10 +90,10 @@ func NewAssemblyJob(
 		runtimes:       runtimes,
 	}
   aj.actionHandlers = map[v1.ActionType]handlerFunc{
-		v1.DEPLOY: aj.handleDeploy,
-		v1.DELETE: aj.handleDelete,
+		v1.ActionDeploy: aj.handleDeploy,
+		v1.ActionDelete: aj.handleDelete,
 	}
-	return assemblyJob
+	return aj
 }
 
 // Run begins watching and syncing.
@@ -141,16 +145,16 @@ func (aj *AssemblyJob) ProvinableMachine() (nodeinterface.Machines, error) {
 	return nil, fmt.Errorf("could not convert to machine runtime")
 }
 
-func (aj *AssemblyJob) ProvinableContainer() (nodeinterface.Containers, error) {
-	runtime, err := aj.FindPluginByType(nodeinterface.CONTAINER)
-	if err != nil {
-		return nil, err
-	}
-	if machine, ok := runtime.(nodeinterface.Containers); ok {
-		return machine, nil
-	}
-	return nil, fmt.Errorf("could not convert to container runtime")
-}
+// func (aj *AssemblyJob) ProvinableContainer() (riocontainers.Containers, error) {
+// 	runtime, err := aj.FindPluginByType(nodeinterface.CONTAINER)
+// 	if err != nil {
+// 		return nil, err
+// 	}
+// 	if machine, ok := runtime.(nodeinterface.Containers); ok {
+// 		return machine, nil
+// 	}
+// 	return nil, fmt.Errorf("could not convert to container runtime")
+// }
 
 
 func (aj *AssemblyJob) SetJob(job *nodetypes.JobUpdate) {
@@ -158,14 +162,33 @@ func (aj *AssemblyJob) SetJob(job *nodetypes.JobUpdate) {
 }
 
 func (aj *AssemblyJob) handleDeploy(id types.UID) error {
-    assembly, err := getAssembly(string(id))
+    assembly, err := aj.getAssembly(string(id))
 		if err != nil {
 			return err
 		}
-		assembly.
+		pr := assembly.ProvisionerType()
+		switch pr {
+	  // case "docker":
+		// 	provisioner, err := aj.ProvinableContainer()
+		// 	if err != nil {
+		// 		return err
+		// 	}
+	  //   provisioner.DeployAssembly(assembly, []v1.Secret{}, &flowcontrol.Backoff{})
+	  case "machine":
+			provisioner, err := aj.ProvinableMachine()
+			if err != nil {
+				return err
+			}
+			provisioner.DeployAssembly(assembly, []corev1.Secret{}, &flowcontrol.Backoff{})
+	  case "blockchain":
+	    return fmt.Errorf("not yet implemented")
+	  default:
+	    return fmt.Errorf("unknown provision type %s",pr)
+	  }
+		return nil
 }
 
-func (aj *AssemblyJob) handleDeploy(id types.UID) error {
+func (aj *AssemblyJob) handleDelete(id types.UID) error {
  return nil
 }
 
@@ -173,9 +196,9 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	 action := job.Spec.Action
 	 ref := job.Spec.TargetRef
 	 switch action {
-	 case v1.DEPLOY,v1.DELETE:
+	 case v1.ActionDeploy,v1.ActionDelete:
 		 fn := aj.actionHandlers[action]
-      if err := aj.fn(ref); err != nil {
+      if err := fn(ref); err != nil {
 				glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v",ref, job.Id, action, err)
 			}
    default:

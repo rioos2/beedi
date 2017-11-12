@@ -1,15 +1,17 @@
- /* Copyright (c) 2017 RioCorp Inc. */
-package storlet
+/* Copyright (c) 2017 RioCorp Inc. */
+
+package actions
 
 import (
-	"time"
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/action"
+	"strconv"
+	"time"
+
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	// dv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"github.com/golang/glog"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (
@@ -27,7 +29,7 @@ const (
 )
 
 func (r *runtimeParams) diskClusterCreate() error {
-		var connectErr error
+	var connectErr error
 	for i := 0; i < r.retryCount; i++ {
 		connectErr = r.connector.DiskCluster()
 		if connectErr == nil {
@@ -65,10 +67,10 @@ func (r *runtimeParams) updateStorageStatus(storage *sv1.Storage, condition *sv1
 	return err
 }
 
-func (r *runtimeParams) updateAssemblyStatus(condition *corev1.AssemblyCondition) error {
-	if condition != nil {
-		r.assembly.RemoveOldCondition(condition.ConditionType)
-		r.assembly.Status.Conditions = append(r.assembly.Status.Conditions, *condition)
+func (r *runtimeParams) updateAssemblyStatus() error {
+	if r.assemblyCondition != nil {
+		r.assembly.RemoveOldCondition(r.assemblyCondition.ConditionType)
+		r.assembly.Status.Conditions = append(r.assembly.Status.Conditions, *r.assemblyCondition)
 	}
 	_, err := r.aranClient.CoreV1().Assemblys().UpdateStatus(r.assembly)
 	return err
@@ -78,11 +80,6 @@ func (r *runtimeParams) updateAssembly() error {
 	_, err := r.aranClient.CoreV1().Assemblys().Update(r.assembly)
 	return err
 }
-
-func (r *runtimeParams) getStorageName() string {
-	return r.connector.GetPluginName()
-}
-
 
 func (r *runtimeParams) provideAccess(hostIPs []string) error {
 	var connectErr error
@@ -100,15 +97,14 @@ func (r *runtimeParams) provideAccess(hostIPs []string) error {
 			break
 		}
 		// Delete failed, try again after a while.
-		glog.V(4).Infof("failed to provide access retry after (%v) nodes  %q: %v",r.createProvisionedStorageInterval, hostIPs, connectErr)
-		time.Sleep(r.createProvisionedStorageInterval)
+		glog.V(4).Infof("failed to provide access retry after (%v) nodes  %q: %v", r.retryInterval, hostIPs, connectErr)
+		time.Sleep(r.retryInterval)
 	}
 	return fmt.Errorf("failed to delete volume : %v", connectErr)
 }
 
-
 func (r *runtimeParams) updateNodeCondition(id string, cond *corev1.NodeCondition) error {
-  if node, err := r.getNode(id); err == nil {
+	if node, err := r.getNode(id); err == nil {
 		return r.updateNodeConditionStatus(node, cond)
 	} else {
 		return err
@@ -121,18 +117,17 @@ func (r *runtimeParams) replaceNodeStatusCondition(node *corev1.Node, cond *core
 }
 
 func (r *runtimeParams) updateAssemblyVolume() error {
-	if len(assembly.Volumes) == 0 {
-		r.assembly.Volumes = make([]*corev1.AssemblyVolume, 0)
+	if r.assembly.Volumes == nil {
+		r.assembly.Volumes = make([]corev1.AssemblyVolume, 0)
 	}
-		volume := corev1.AssemblyVolume{
-			VolumeTarget:    r.clonedPath,
-			Id: len(assembly.Volumes),
-			VolumeType: r.getStorageName(),
-		}
-		r.assembly.Volumes = append(r.assembly.Volumes, volume)
-		return r.updateAssembly()
+	volume := corev1.AssemblyVolume{
+		VolumeTarget: r.clonedPath,
+		Id:           len(r.assembly.Volumes),
+		VolumeType:   r.pluginName,
+	}
+	r.assembly.Volumes = append(r.assembly.Volumes, volume)
+	return r.updateAssembly()
 }
-
 
 func (r *runtimeParams) updateNodeConditionStatus(node *corev1.Node, cond *corev1.NodeCondition) error {
 	if cond != nil {
@@ -148,4 +143,24 @@ func (r *runtimeParams) updateNodeStatus(node *corev1.Node) error {
 
 func (r *runtimeParams) getNode(id string) (*corev1.Node, error) {
 	return r.aranClient.CoreV1().Nodes().Get(id, metav1.GetOptions{})
+}
+
+func (r *runtimeParams) cloneVolume() (string, error) {
+	var err error
+	var destination string
+	for i := 0; i < r.retryCount; i++ {
+		vmdisk := strconv.Itoa(len(r.assembly.Volumes))
+		destination, err = r.connector.Clone(r.assembly.GetImageName(), r.assembly.Id, vmdisk)
+		if err == nil {
+			// glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
+			return destination, nil
+		} else {
+			// glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
+			break
+		}
+		// Delete failed, try again after a while.
+		glog.V(3).Infof("failed to delete volume : %v", err)
+		time.Sleep(r.retryInterval)
+	}
+	return destination, fmt.Errorf("failed to delete volume : %v", err)
 }

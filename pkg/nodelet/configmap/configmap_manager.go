@@ -26,7 +26,7 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	storageetcd "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd"
+	// storageetcd "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd"
 
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -117,12 +117,12 @@ func newConfigMapStore(rioClient clientset.Interface, clock clock.Clock, getTTL 
 }
 
 func isConfigMapOlder(newConfigMap, oldConfigMap *v1.ConfigMap) bool {
-	if newConfigMap == nil || oldConfigMap == nil {
+	// if newConfigMap == nil || oldConfigMap == nil {
 		return false
-	}
-	newVersion, _ := storageetcd.Versioner.ObjectResourceVersion(newConfigMap)
-	oldVersion, _ := storageetcd.Versioner.ObjectResourceVersion(oldConfigMap)
-	return newVersion < oldVersion
+	// }
+	// newVersion, _ := storageetcd.Versioner.ObjectResourceVersion(newConfigMap)
+	// oldVersion, _ := storageetcd.Versioner.ObjectResourceVersion(oldConfigMap)
+	// return newVersion < oldVersion
 }
 
 func (s *configMapStore) Add(namespace, name string) {

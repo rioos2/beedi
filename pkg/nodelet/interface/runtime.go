@@ -7,12 +7,11 @@ import (
 	// "io"
 	// "net/url"
 	// "reflect"
-	// "strings"
+	"strings"
 	// "time"
 
 	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	// "gitlab.com/rioos/beedi/pkg/volume"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
@@ -36,6 +35,7 @@ type VirtServer string
 const (
 	Docker  VirtServer = "docker"
 	LXD     VirtServer = "lxd"
+
 	Libvirt VirtServer = "libvirt"
 )
 
@@ -49,23 +49,15 @@ const (
 // Thread safety is required from implementations of this interface.
 type Runtime interface {
 	// Type returns the type of the container runtime.
-	Type() string
+	// Type() string
 
 	// // Status returns the status of the runtime. An error is returned if the Status
 	// // function itself fails, nil otherwise.
-	Status() (*RuntimeStatus, error)
+	// Status() (*RuntimeStatus, error)
 
 	DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
 
 	ImageService
-}
-
-type MachineConfig struct {
-
-}
-
-type MachineResponse struct {
-
 }
 
 // RuntimeConditionType is the types of required runtime conditions.
@@ -110,6 +102,10 @@ type RuntimeCondition struct {
 	Reason string
 	// Message is human readable message indicating details about last transition.
 	Message string
+}
+
+func (rc RuntimeCondition) String() string {
+	return string(rc.Type)
 }
 
 // String formats the runtime status into human readable string.

@@ -18,18 +18,19 @@ package libvirttools
 
 import (
 	"bytes"
-	"encoding/base64"
+	// "encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
 	"os"
 	"path"
 	"path/filepath"
-	"strings"
+	// "strings"
 
 	"github.com/ghodss/yaml"
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
+	 rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/flexvolume"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
@@ -40,19 +41,19 @@ const (
 )
 
 type CloudInitGenerator struct {
-	config    *VMConfig
+	config    *rioruntime.MachineConfig
 	volumeMap map[string]string
 	isoDir    string
 }
 
-func NewCloudInitGenerator(config *VMConfig, volumeMap map[string]string, isoDir string) *CloudInitGenerator {
+func NewCloudInitGenerator(config *rioruntime.MachineConfig, volumeMap map[string]string, isoDir string) *CloudInitGenerator {
 	return &CloudInitGenerator{config: config, volumeMap: volumeMap, isoDir: isoDir}
 }
 
 func (g *CloudInitGenerator) generateMetaData() ([]byte, error) {
 	m := map[string]interface{}{
-		"instance-id":    fmt.Sprintf("%s.%s", g.config.PodName, g.config.PodNamespace),
-		"local-hostname": g.config.PodName,
+		"instance-id":    fmt.Sprintf("%s.%s", g.config.Name, g.config.Namespace),
+		"local-hostname": g.config.Name,
 	}
 	if len(g.config.ParsedAnnotations.SSHKeys) != 0 {
 		var keys []string
@@ -84,7 +85,7 @@ func (g *CloudInitGenerator) generateUserData() ([]byte, error) {
 	// TODO: use merge algorithm
 	g.addEnvVarsFileToWriteFiles(userData)
 
-	writeFilesManipulator := NewWriteFilesManipulator(userData, g.config.Mounts)
+	writeFilesManipulator := NewWriteFilesManipulator(userData) // , g.config.Mounts
 	writeFilesManipulator.AddSecrets()
 	writeFilesManipulator.AddConfigMapEntries()
 	writeFilesManipulator.AddFileLikeMounts()
@@ -231,13 +232,13 @@ func (g *CloudInitGenerator) addMounts(userData map[string]interface{}) {
 
 type WriteFilesManipulator struct {
 	userData map[string]interface{}
-	mounts   []*VMMount
+	// mounts   []*VMMount
 }
 
-func NewWriteFilesManipulator(userData map[string]interface{}, mounts []*VMMount) *WriteFilesManipulator {
+func NewWriteFilesManipulator(userData map[string]interface{}/*, mounts []*VMMount*/) *WriteFilesManipulator {
 	return &WriteFilesManipulator{
 		userData: userData,
-		mounts:   mounts,
+		// mounts:   mounts,
 	}
 }
 
@@ -250,44 +251,44 @@ func (m *WriteFilesManipulator) AddConfigMapEntries() {
 }
 
 func (m *WriteFilesManipulator) AddFileLikeMounts() {
-	m.processMounts(func(path string) bool {
-		fi, err := os.Stat(path)
-		switch {
-		case err != nil:
-			return false
-		case fi.Mode().IsRegular():
-			return true
-		}
-		return false
-	}, func(mount *VMMount) []interface{} {
-		content, err := ioutil.ReadFile(mount.HostPath)
-		if err != nil {
-			glog.Warningf("Error during reading content of '%s' file: %v", mount.HostPath, err)
-			return nil
-		}
-
-		glog.V(3).Infof("Adding file '%s' as volume: %s", mount.HostPath, mount.ContainerPath)
-		encodedContent := base64.StdEncoding.EncodeToString(content)
-		return []interface{}{map[string]interface{}{
-			"path":        mount.ContainerPath,
-			"content":     encodedContent,
-			"encoding":    "b64",
-			"permissions": "0644",
-		}}
-	})
+	// m.processMounts(func(path string) bool {
+	// 	fi, err := os.Stat(path)
+	// 	switch {
+	// 	case err != nil:
+	// 		return false
+	// 	case fi.Mode().IsRegular():
+	// 		return true
+	// 	}
+	// 	return false
+	// }, func(mount *VMMount) []interface{} {
+	// 	content, err := ioutil.ReadFile(mount.HostPath)
+	// 	if err != nil {
+	// 		glog.Warningf("Error during reading content of '%s' file: %v", mount.HostPath, err)
+	// 		return nil
+	// 	}
+	//
+	// 	glog.V(3).Infof("Adding file '%s' as volume: %s", mount.HostPath, mount.ContainerPath)
+	// 	encodedContent := base64.StdEncoding.EncodeToString(content)
+	// 	return []interface{}{map[string]interface{}{
+	// 		"path":        mount.ContainerPath,
+	// 		"content":     encodedContent,
+	// 		"encoding":    "b64",
+	// 		"permissions": "0644",
+	// 	}}
+	// })
 }
 
 func (m *WriteFilesManipulator) addFilesForVolumeType(suffix, permissions string) {
-	filter := "volumes/rioos.io~" + suffix + "/"
-
-	m.processMounts(func(path string) bool {
-		return strings.Contains(path, filter)
-	}, func(mount *VMMount) []interface{} {
-		return m.addFilesForMount(mount, permissions)
-	})
+	// filter := "volumes/rioos.io~" + suffix + "/"
+	//
+	// m.processMounts(func(path string) bool {
+	// 	return strings.Contains(path, filter)
+	// }, func(mount *VMMount) []interface{} {
+	// 	return m.addFilesForMount(mount, permissions)
+	// })
 }
 
-func (m *WriteFilesManipulator) processMounts(filter func(string) bool, generateEntries func(*VMMount) []interface{}) {
+func (m *WriteFilesManipulator) processMounts(filter func(string) bool, generateEntries func() []interface{}) {
 	var oldWriteFiles []interface{}
 	oldWriteFilesRaw, _ := m.userData["write_files"]
 	if oldWriteFilesRaw != nil {
@@ -300,13 +301,13 @@ func (m *WriteFilesManipulator) processMounts(filter func(string) bool, generate
 	}
 
 	var writeFiles []interface{}
-	for _, mount := range m.mounts {
-		if !filter(mount.HostPath) {
-			continue
-		}
-		entries := generateEntries(mount)
-		writeFiles = append(writeFiles, entries...)
-	}
+	// for _, mount := range m.mounts {
+	// 	if !filter(mount.HostPath) {
+	// 		continue
+	// 	}
+	// 	entries := generateEntries(mount)
+	// 	writeFiles = append(writeFiles, entries...)
+	// }
 	if writeFiles != nil {
 		m.userData["write_files"] = append(oldWriteFiles, writeFiles...)
 	}
@@ -365,32 +366,32 @@ func scanDirectory(dirPath string, callback func(string) error) error {
 	return nil
 }
 
-func (m *WriteFilesManipulator) addFilesForMount(mount *VMMount, permissions string) []interface{} {
+func (m *WriteFilesManipulator) addFilesForMount(permissions string) []interface{} {
 	var writeFiles []interface{}
-
-	addFileContent := func(fullPath string) error {
-		content, err := ioutil.ReadFile(fullPath)
-		if err != nil {
-			return err
-		}
-		relativePath := fullPath[len(mount.HostPath)+1:]
-
-		encodedContent := base64.StdEncoding.EncodeToString(content)
-		writeFiles = append(writeFiles, map[string]interface{}{
-			"path":        path.Join(mount.ContainerPath, relativePath),
-			"content":     encodedContent,
-			"encoding":    "b64",
-			"permissions": permissions,
-		})
-
-		return nil
-	}
-
-	glog.V(3).Infof("Scanning %s for files", mount.HostPath)
-	if err := scanDirectory(mount.HostPath, addFileContent); err != nil {
-		glog.Errorf("Error while scanning directory %s: %v", mount.HostPath, err)
-	}
-	glog.V(3).Infof("Found %d entries", len(writeFiles))
+	//
+	// addFileContent := func(fullPath string) error {
+	// 	content, err := ioutil.ReadFile(fullPath)
+	// 	if err != nil {
+	// 		return err
+	// 	}
+	// 	relativePath := fullPath[len(mount.HostPath)+1:]
+	//
+	// 	encodedContent := base64.StdEncoding.EncodeToString(content)
+	// 	writeFiles = append(writeFiles, map[string]interface{}{
+	// 		"path":        path.Join(mount.ContainerPath, relativePath),
+	// 		"content":     encodedContent,
+	// 		"encoding":    "b64",
+	// 		"permissions": permissions,
+	// 	})
+	//
+	// 	return nil
+	// }
+	//
+	// glog.V(3).Infof("Scanning %s for files", mount.HostPath)
+	// if err := scanDirectory(mount.HostPath, addFileContent); err != nil {
+	// 	glog.Errorf("Error while scanning directory %s: %v", mount.HostPath, err)
+	// }
+	// glog.V(3).Infof("Found %d entries", len(writeFiles))
 
 	return writeFiles
 }

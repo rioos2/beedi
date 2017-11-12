@@ -32,37 +32,3 @@ func startServiceController(ctx ControllerContext) (bool, error) {
 	go serviceController.Run(ctx.Stop, int(ctx.Options.ConcurrentServiceSyncs))
 	return true, nil
 }
-
-func startStorageController(ctx ControllerContext) (bool, error) {
-	glog.V(4).Infof("Start storage controller :")
-	params := storagecontroller.ControllerParameters{
-		RioClient:                 ctx.ClientBuilder.ClientOrDie("storage-controller"),
-		SyncPeriod:                ctx.Options.PVClaimBinderSyncPeriod.Duration,
-		VolumePlugins:             ProbeControllerVolumePlugins(ctx.Cloud, ctx.Options.VolumeConfiguration),
-		Cloud:                     ctx.Cloud,
-		ClusterName:               ctx.Options.ClusterName,
-		ClassInformer:             ctx.InformerFactory.Storage().V1().StoragePools(),
-		EnableDynamicProvisioning: ctx.Options.VolumeConfiguration.EnableDynamicProvisioning,
-	}
-	volumeController, volumeControllerErr := storagecontroller.NewController(params)
-	if volumeControllerErr != nil {
-		return true, fmt.Errorf("failed to construct persistentvolume controller: %v", volumeControllerErr)
-	}
-	go volumeController.Run(ctx.Stop)
-	return true, nil
-}
-
-func startAssemblyController(ctx ControllerContext) (bool, error) {
-	acc, err := assembly.NewAssemblyController(
-		ctx.InformerFactory.Core().V1().Assemblys(),
-		ProbeControllerVolumePlugins(ctx.Cloud, ctx.Options.VolumeConfiguration),
-		ctx.ClientBuilder.ClientOrDie("assembly-controller"),
-		assembly.BurstReplicas,
-	)
-	if err != nil {
-		return true, fmt.Errorf("failed to construct assembly controller: %v", err)
-	}
-	go acc.Run(1, ctx.Stop)
-	// ).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
-	return true, nil
-}

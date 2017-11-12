@@ -29,7 +29,8 @@ import (
 
 	"github.com/davecgh/go-spew/spew"
 	"github.com/ghodss/yaml"
-
+  
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
 	testutils "gitlab.com/rioos/beedi/pkg/nodelet/machine/utils/testing"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
@@ -75,7 +76,7 @@ func TestCloudInitGenerator(t *testing.T) {
 
 	for _, tc := range []struct {
 		name                string
-		config              *VMConfig
+		config              *rioruntime.MachineConfig
 		volumeMap           map[string]string
 		expectedMetaData    map[string]interface{}
 		expectedUserData    map[string]interface{}
@@ -83,7 +84,7 @@ func TestCloudInitGenerator(t *testing.T) {
 	}{
 		{
 			name: "plain pod",
-			config: &VMConfig{
+			config: &rioruntime.MachineConfig{
 				PodName:           "foo",
 				PodNamespace:      "default",
 				ParsedAnnotations: &VirtletAnnotations{},
@@ -96,7 +97,7 @@ func TestCloudInitGenerator(t *testing.T) {
 		},
 		{
 			name: "pod with ssh keys",
-			config: &VMConfig{
+			config: &rioruntime.MachineConfig{
 				PodName:      "foo",
 				PodNamespace: "default",
 				ParsedAnnotations: &VirtletAnnotations{
@@ -112,7 +113,7 @@ func TestCloudInitGenerator(t *testing.T) {
 		},
 		{
 			name: "pod with ssh keys and meta-data override",
-			config: &VMConfig{
+			config: &rioruntime.MachineConfig{
 				PodName:      "foo",
 				PodNamespace: "default",
 				ParsedAnnotations: &VirtletAnnotations{
@@ -131,7 +132,7 @@ func TestCloudInitGenerator(t *testing.T) {
 		},
 		{
 			name: "pod with user data",
-			config: &VMConfig{
+			config: &rioruntime.MachineConfig{
 				PodName:      "foo",
 				PodNamespace: "default",
 				ParsedAnnotations: &VirtletAnnotations{
@@ -160,7 +161,7 @@ func TestCloudInitGenerator(t *testing.T) {
 		},
 		{
 			name: "pod with env variables",
-			config: &VMConfig{
+			config: &rioruntime.MachineConfig{
 				PodName:           "foo",
 				PodNamespace:      "default",
 				ParsedAnnotations: &VirtletAnnotations{},
@@ -184,7 +185,7 @@ func TestCloudInitGenerator(t *testing.T) {
 		},
 		{
 			name: "pod with env variables and user data",
-			config: &VMConfig{
+			config: &rioruntime.MachineConfig{
 				PodName:      "foo",
 				PodNamespace: "default",
 				ParsedAnnotations: &VirtletAnnotations{
@@ -231,7 +232,7 @@ func TestCloudInitGenerator(t *testing.T) {
 		},
 		{
 			name: "pod with user data script",
-			config: &VMConfig{
+			config: &rioruntime.MachineConfig{
 				PodName:      "foo",
 				PodNamespace: "default",
 				ParsedAnnotations: &VirtletAnnotations{
@@ -248,7 +249,7 @@ func TestCloudInitGenerator(t *testing.T) {
 		},
 		{
 			name: "pod with volumes to mount",
-			config: &VMConfig{
+			config: &rioruntime.MachineConfig{
 				PodName:           "foo",
 				PodNamespace:      "default",
 				ParsedAnnotations: &VirtletAnnotations{},
@@ -334,7 +335,7 @@ func TestGenerateDisk(t *testing.T) {
 	}
 	defer os.RemoveAll(tmpDir)
 
-	g := NewCloudInitGenerator(&VMConfig{
+	g := NewCloudInitGenerator(&rioruntime.MachineConfig{
 		PodName:           "foo",
 		PodNamespace:      "default",
 		ParsedAnnotations: &VirtletAnnotations{},
@@ -366,7 +367,7 @@ func TestGenerateDisk(t *testing.T) {
 
 func TestEnvDataGeneration(t *testing.T) {
 	expected := "key=value\n"
-	g := NewCloudInitGenerator(&VMConfig{
+	g := NewCloudInitGenerator(&rioruntime.MachineConfig{
 		Environment: []*VMKeyValue{
 			{Key: "key", Value: "value"},
 		},

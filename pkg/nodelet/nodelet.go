@@ -80,8 +80,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/sysctl"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	// virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
-	virtletmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
+	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	runtimeinterface "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/pod"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
@@ -201,11 +200,11 @@ type NodeletBootstrap interface {
 	Run()
 	// RunOnce(<-chan nodetypes.PodUpdate) ([]RunPodResult, error)
 	GetNodelet() *Nodelet
-	Runtimes() map[v1.VirtualizationManger]rioruntime.Runtime
+	Runtimes() map[runtimeinterface.Virtualization]runtimeinterface.Runtime
 }
 
 // create and initialize a Nodelet instance
-type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions,mcOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
+type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions,mcOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string,volumePlugins []volume.VolumePlugin) (NodeletBootstrap, error)
 
 // NodeletDeps is a bin for things we might consider "injected dependencies" -- objects constructed
 // at runtime that are necessary for running the Nodelet. This is a temporary solution for grouping
@@ -274,6 +273,7 @@ func NewMainNodelet(
 	mcOptions *options.MachineRuntimeOptions,
 	standaloneMode bool,
 	hostnameOverride, nodeIP, providerID string,
+	volumePlugins []volume.VolumePlugin,
 ) (*Nodelet, error) {
 
 	if nodeCfg.RootDirectory == "" {
@@ -435,7 +435,7 @@ func NewMainNodelet(
 	}
 
 	if nlet.runtime == nil {
-		nlet.runtime = make(map[v1.VirtualizationManger]rioruntime.Runtime, 0)
+		nlet.runtime = make(map[runtimeinterface.Virtualization]rioruntime.Runtime, 0)
 	}
 
 	secretManager := secret.NewCachingSecretManager(
@@ -509,26 +509,26 @@ func NewMainNodelet(
 	}
 
 	if nodeCfg.EnableVirtlet {
-		if err := nlet.setupVirtletRuntime(mcOptions, nodeDeps.AranClient); err != nil {
+		if err := nlet.setupVirtletRuntime(mcOptions, nodeDeps.AranClient, volumePlugins); err != nil {
 			return nil, err
 		}
 	}
 
 	// TODO: Factor out "StatsProvider" from Nodelet so we don't have a cyclic dependency
 	nlet.resourceAnalyzer = stats.NewResourceAnalyzer(nlet, nodeCfg.VolumeStatsAggPeriod.Duration, nlet.containerRuntime)
-	nlet.pleg = pleg.NewGenericPLEG(nlet.runtime[v1.DockerEngine], plegChannelCapacity, plegRelistPeriod, nlet.podCache, clock.RealClock{})
+	nlet.pleg = pleg.NewGenericPLEG(nlet.runtime[runtimeinterface.CONTAINER], plegChannelCapacity, plegRelistPeriod, nlet.podCache, clock.RealClock{})
 	nlet.runtimeState = newRuntimeState(maxWaitForContainerRuntime)
 	nlet.runtimeState.addHealthCheck("PLEG", nlet.pleg.Healthy)
 	nlet.updatePodCIDR(nodeCfg.PodCIDR)
 	// setup containerGC
-	containerGC, err := rioruntime.NewContainerGC(nlet.runtime[v1.DockerEngine], containerGCPolicy, nlet.sourcesReady)
+	containerGC, err := rioruntime.NewContainerGC(nlet.runtime[runtimeinterface.CONTAINER], containerGCPolicy, nlet.sourcesReady)
 	if err != nil {
 		return nil, err
 	}
 	nlet.containerGC = containerGC
-	nlet.containerDeletor = newPodContainerDeletor(nlet.runtime[v1.DockerEngine], integer.IntMax(containerGCPolicy.MaxPerPodContainer, minDeadContainerInPod))
+	nlet.containerDeletor = newPodContainerDeletor(nlet.runtime[runtimeinterface.CONTAINER], integer.IntMax(containerGCPolicy.MaxPerPodContainer, minDeadContainerInPod))
 	// setup imageManager
-	imageManager, err := images.NewImageGCManager(nlet.runtime[v1.DockerEngine], nodeDeps.CAdvisorInterface, nodeDeps.Recorder, nodeRef, imageGCPolicy)
+	imageManager, err := images.NewImageGCManager(nlet.runtime[runtimeinterface.CONTAINER], nodeDeps.CAdvisorInterface, nodeDeps.Recorder, nodeRef, imageGCPolicy)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize image manager: %v", err)
 	}
@@ -598,13 +598,13 @@ func NewMainNodelet(
 		// nlet.statusManager,
 		nlet.aranClient,
 		nlet.volumePluginMgr,
-		nlet.runtime[v1.DockerEngine],
+		nlet.runtime[runtimeinterface.CONTAINER],
 		nodeDeps.Mounter,
 		nlet.getPodsDir(),
 		nodeDeps.Recorder,
 		nodeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount,
 		nodeCfg.KeepTerminatedPodVolumes)
-	runtimeCache, err := rioruntime.NewRuntimeCache(nlet.runtime[v1.DockerEngine])
+	runtimeCache, err := rioruntime.NewRuntimeCache(nlet.runtime[runtimeinterface.CONTAINER])
 	if err != nil {
 		return nil, err
 	}
@@ -625,7 +625,7 @@ func NewMainNodelet(
 	// nlet.admitHandlers.AddPodAdmitHandler(evictionAdmitHandler)
 
 	//TODO Kishore add sysctl admission
-	runtimeSupport, err := sysctl.NewRuntimeAdmitHandler(nlet.runtime[v1.DockerEngine])
+	runtimeSupport, err := sysctl.NewRuntimeAdmitHandler(nlet.runtime[runtimeinterface.CONTAINER])
 	if err != nil {
 		return nil, err
 	}
@@ -689,42 +689,25 @@ func NewMainNodelet(
 func (nlet *Nodelet) setupVirtletRuntime(
 	options *options.MachineRuntimeOptions,
 	aranClient clientset.Interface,
+	volumePlugins []volume.VolumePlugin,
 ) error {
 	var nodeip string
 	if nlet.nodeIP != nil {
 		nodeip = nlet.nodeIP.String()
 	}
-	server, err := virtmanager.NewVirtletRuntimeManager(libvirtUri, pool, imageDownloadProtocol, nodeip, rawDevices, options.MachineContextDirectory, aranClient)
+	server, err := virtmanager.NewMachineVirtletMananger(
+		aranClient, libvirtUri, pool, imageDownloadProtocol,
+		nodeip, rawDevices, options.MachineContextDirectory,
+		volumePlugins,
+	)
 	if err != nil {
 		glog.Errorf("Initializing server failed: %v", err)
 		os.Exit(1)
 		// return nil, err
 	}
 
-	glog.V(1).Infof("Starting server on socket %s", listen)
-	if err = server.Serve(listen); err != nil {
-		glog.Errorf("Serving failed: %v", err)
-		// os.Exit(1)
-		return err
-	}
+	nlet.runtimes[runtimeinterface.MACHINE] = server
 
-
-    /*glog.V(1).Infof("=================================>Creating virtlet object")
-    virt, err := virtletmanager.NewVirtlet(libvirtUri, pool, imageDownloadProtocol, nodeip, rawDevices, contextdir, aranClient)
-	if err != nil {
-		glog.Errorf("Initializing server failed: %v", err)
-		os.Exit(1)
-		// return nil, err
-	}
-	glog.V(1).Infof("=================================>Created virtlet object: %v", virt)
-    glog.V(1).Infof("Starting server on socket %s", listen)
-	if err = virt.Serve(listen); err != nil {
-		glog.Errorf("Serving failed: %v", err)
-		// os.Exit(1)
-		return err
-	}*/
-
-	nlet.runtime[runtimeinterface.LibvirtMachine] = server
 	return nil
 }
 
@@ -817,10 +800,10 @@ func (nlet *Nodelet) setupDockerRuntime(
 		return err
 	}
 
-	nlet.runtime[v1.DockerEngine] = runtime
-	nlet.containerRuntime = runtime
-	nlet.runner = runtime
-
+	// nlet.runtime[runtimeinterface.CONTAINER] = runtime
+	// nlet.containerRuntime = runtime
+	// nlet.runner = runtime
+	fmt.Println(runtime)
 	return nil
 }
 
@@ -861,8 +844,9 @@ func (nlet *Nodelet) setupRktRuntime(
 	if err != nil {
 		return err
 	}
-	nlet.runtime[v1.RktEngine] = runtime
-	nlet.runner = rioruntime.DirectStreamingRunner(runtime)
+	fmt.Println(runtime)
+	// nlet.runtime[v1.RktEngine] = runtime
+	// nlet.runner = rioruntime.DirectStreamingRunner(runtime)
 	return nil
 }
 
@@ -870,8 +854,8 @@ func (nlet *Nodelet) GetNodelet() *Nodelet {
 	return nlet
 }
 
-func (nlet *Nodelet) Runtimes() map[v1.VirtualizationManger]rioruntime.Runtime {
-	return nlet.runtime
+func (nlet *Nodelet) Runtimes() map[runtimeinterface.Virtualization]runtimeinterface.Runtime {
+	return nlet.runtimes
 }
 
 type serviceLister interface {
@@ -1009,6 +993,8 @@ type Nodelet struct {
 	// machineRuntime rioruntime.Runtime
 
 	runtime map[runtimeinterface.Virtualization]rioruntime.Runtime
+
+	runtimes map[runtimeinterface.Virtualization]runtimeinterface.Runtime
 	// reasonCache caches the failure reason of the last creation of all containers, which is
 	// used for generating ContainerStatus.
 	reasonCache *ReasonCache
@@ -1475,7 +1461,7 @@ func (kl *Nodelet) getRuntimeProvisioner(instanceType v1.VirtualizationManger) (
 	// 	return provision, nil
 	// }
 	// return nil, fmt.Errorf("can not found assembly virtualization type %v ",instanceType)
-	return kl.runtime[v1.DockerEngine], nil
+	return kl.runtime[runtimeinterface.CONTAINER], nil
 }
 
 // deletePod deletes the pod from the internal state of the nodelet by:
@@ -1586,7 +1572,7 @@ func (kl *Nodelet) LatestLoopEntryTime() time.Time {
 // and returns an error if the status check fails.  If the status check is OK,
 // update the container runtime uptime in the nodelet runtimeState.
 func (kl *Nodelet) updateRuntimeUp() {
-	s, err := kl.runtime[v1.DockerEngine].Status()
+	s, err := kl.runtime[runtimeinterface.CONTAINER].Status()
 	if err != nil {
 		glog.Errorf("Container runtime sanity check failed: %v", err)
 		return
@@ -1661,7 +1647,7 @@ func (kl *Nodelet) ResyncInterval() time.Duration {
 
 // ListenAndServe runs the nodelet HTTP server.
 func (kl *Nodelet) ListenAndServe(address net.IP, port uint, tlsOptions *server.TLSOptions, auth server.AuthInterface, enableDebuggingHandlers, enableContentionProfiling bool) {
-	server.ListenAndServeNodeletServer(kl, kl.resourceAnalyzer, address, port, tlsOptions, auth, enableDebuggingHandlers, enableContentionProfiling, kl.runtime[v1.DockerEngine], kl.criHandler)
+	server.ListenAndServeNodeletServer(kl, kl.resourceAnalyzer, address, port, tlsOptions, auth, enableDebuggingHandlers, enableContentionProfiling, kl.runtime[runtimeinterface.CONTAINER], kl.criHandler)
 }
 
 // Delete the eligible dead container instances in a pod. Depending on the configuration, the latest dead containers may be kept around.
@@ -1699,10 +1685,3 @@ func getStreamingConfig(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps 
 	}
 	return config
 }
-
-// func (kl *Nodelet) getRuntime(provision string)  noderuntime.Runtime {
-//    if provision != "" {
-//       return kl.runtime[provision]
-// 	 }
-// 	 return kl.runtime[DefaultRuntime]
-// }

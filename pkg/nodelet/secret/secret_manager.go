@@ -26,7 +26,7 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	storageetcd "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd"
+	// storageetcd "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd"
 
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -117,12 +117,12 @@ func newSecretStore(rioClient clientset.Interface, clock clock.Clock, getTTL Get
 }
 
 func isSecretOlder(newSecret, oldSecret *v1.Secret) bool {
-	if newSecret == nil || oldSecret == nil {
+	// if newSecret == nil || oldSecret == nil {
 		return false
-	}
-	newVersion, _ := storageetcd.Versioner.ObjectResourceVersion(newSecret)
-	oldVersion, _ := storageetcd.Versioner.ObjectResourceVersion(oldSecret)
-	return newVersion < oldVersion
+	// }
+	// newVersion, _ := storageetcd.Versioner.ObjectResourceVersion(newSecret)
+	// oldVersion, _ := storageetcd.Versioner.ObjectResourceVersion(oldSecret)
+	// return newVersion < oldVersion
 }
 
 func (s *secretStore) Add(namespace, name string) {

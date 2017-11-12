@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
-
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
@@ -30,7 +30,7 @@ type rawDeviceVolume struct {
 	opts *rawVolumeOptions
 }
 
-func newRawDeviceVolume(volumeName, configPath string, config *VMConfig, owner VolumeOwner) (VMVolume, error) {
+func newRawDeviceVolume(volumeName, configPath string, config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	var opts rawVolumeOptions
 	if err := utils.ReadJson(configPath, &opts); err != nil {
 		return nil, fmt.Errorf("failed to parse raw volume config %q: %v", configPath, err)

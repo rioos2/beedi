@@ -5,22 +5,23 @@ package manager
 import (
 	"errors"
 	//"fmt"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
-	"time"
-	"net"
-	"os"
-	"syscall"
 	"github.com/davecgh/go-spew/spew"
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	runtimeinterface "gitlab.com/rioos/beedi/pkg/nodelet/interface"
-	"golang.org/x/net/context"
-	"google.golang.org/grpc"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
+		"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	"golang.org/x/net/context"
+	"google.golang.org/grpc"
+	"net"
+	"os"
+	"syscall"
+	// "time"
 )
 
 const (
@@ -32,19 +33,19 @@ const (
 )
 
 type Libvirt struct {
-	server *grpc.Server
+	server                    *grpc.Server
 	libvirtImageTool          *libvirttools.ImageTool
 	libvirtVirtualizationTool *libvirttools.VirtualizationTool
 }
 
-var _ runtimeinterface.Machines = &Libvirt
-var _ runtimeinterface.Runtime = &Libvirt
+var _ rioruntime.Machines = &Libvirt{}
+var _ rioruntime.Runtime = &Libvirt{}
 
 //
 // Create new virtlet object with libvirt dependencies & aran api client
 //
 func NewLibvirt(
-	libvirtUri, poolName, grpcListen, downloadProtocol, rawDevices, hostIP, contextDir string,
+	libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string,
 	apiclient clientset.Interface) (*Libvirt, error) {
 
 	if downloadProtocol == "" {
@@ -125,8 +126,6 @@ func (v *Libvirt) Stop() {
 	v.server.Stop()
 }
 
-
-
 func (v *Libvirt) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*runtimeapi.VersionResponse, error) {
 	vRuntimeAPIVersion := runtimeAPIVersion
 	vRuntimeName := runtimeName
@@ -139,10 +138,9 @@ func (v *Libvirt) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*
 	}, nil
 }
 
-
 func (m *Libvirt) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 	for _, vol := range vols {
-		if vol.Id == "disk-0" {
+		if vol.Id == 0 {
 			return vol.VolumeTarget
 		}
 	}
@@ -152,107 +150,118 @@ func (m *Libvirt) getPrimaryVolume(vols []v1.AssemblyVolume) string {
 //
 // Create a new virtual machine
 //
+func (v *Libvirt) CreateMachine(conf *rioruntime.MachineConfig) (string, error) {
 
-func (v *Libvirt) CreateMachine(in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error) {
-	config := in.GetConfig()
-	name := config.GetMetadata().Name
-
+// func (v *Libvirt) CreateMachine(in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error) {
+	// config := in.GetConfig()
+	name := conf.Name
+  in := &runtimeapi.CreateContainerRequest{}
 	vmConfig, err := libvirttools.GetVMConfig(in)
 	if err != nil {
 		glog.Errorf("Error getting vm config for machine %s: %v", name, err)
-		return nil, err
+		return "nil", err
 	}
 
 	uuid, err := v.libvirtVirtualizationTool.CreateContainer(vmConfig, "fdKey")
 	if err != nil {
 		glog.Errorf("Error creating machine %s: %v", name, err)
-		return nil, err
+		return "nil", err
 	}
 
 	response := &runtimeapi.CreateContainerResponse{ContainerId: uuid}
 	glog.V(3).Infof("Create Machine response: %s", spew.Sdump(response))
-	return response, nil
+	return "response", nil
 }
 
-//
-// Start a virtual machine
-//
-func (v *Libvirt) StartMachine(in *runtimeapi.StartContainerRequest) (*runtimeapi.StartContainerResponse, error) {
-	glog.V(2).Infof("Start machine called for machineID: %s", in.ContainerId)
-	glog.V(3).Infof("Start Machine: %s", spew.Sdump(in))
 
-	if err := v.libvirtVirtualizationTool.StartContainer(in.ContainerId); err != nil {
-		glog.Errorf("Error when starting machine %s: %v", in.ContainerId, err)
-		return nil, err
-	}
-	response := &runtimeapi.StartContainerResponse{}
-	return response, nil
+func (v *Libvirt)  DeleteMachine(vmid *rioruntime.MachineConfig) error {
+	return nil
 }
-
-//
-// Stop a virtual machine
-//
-func (v *Libvirt) StopMachine(in *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error) {
-	glog.V(2).Infof("StopMachine called for Machine ID: %s", in.ContainerId)
-	glog.V(3).Infof("StopMachine: %s", spew.Sdump(in))
-
-	if err := v.libvirtVirtualizationTool.StopContainer(in.ContainerId, time.Duration(in.Timeout)*time.Second); err != nil {
-		glog.Errorf("Error when stopping machine %s: %v", in.ContainerId, err)
-		return nil, err
-	}
-	response := &runtimeapi.StopContainerResponse{}
-	glog.V(2).Info("Sending stop response for machineID: %s", in.ContainerId)
-	return response, nil
+func (v *Libvirt) StartMachine(vmid string) error {
+	return nil
 }
-
-//
-// Delete a virtual machine
-//
-func (v *Libvirt) DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
-	glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
-	glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
-
-	if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
-		glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
-		return nil, err
-	}
-
-	response := &runtimeapi.RemoveContainerResponse{}
-	return response, nil
+func (v *Libvirt)  StopMachine(vmid string) error {
+	return nil
 }
-
+// //
+// // Start a virtual machine
+// //
+// func (v *Libvirt) StartMachine(in *runtimeapi.StartContainerRequest) (*runtimeapi.StartContainerResponse, error) {
+// 	glog.V(2).Infof("Start machine called for machineID: %s", in.ContainerId)
+// 	glog.V(3).Infof("Start Machine: %s", spew.Sdump(in))
 //
-// List all virtual machines
+// 	if err := v.libvirtVirtualizationTool.StartContainer(in.ContainerId); err != nil {
+// 		glog.Errorf("Error when starting machine %s: %v", in.ContainerId, err)
+// 		return nil, err
+// 	}
+// 	response := &runtimeapi.StartContainerResponse{}
+// 	return response, nil
+// }
 //
-func (v *Libvirt) ListMachines(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
-	filter := in.GetFilter()
-	glog.V(3).Infof("Listing machines with filter: %s", spew.Sdump(filter))
-	glog.V(3).Infof("ListMachines: %s", spew.Sdump(in))
-	containers, err := v.libvirtVirtualizationTool.ListContainers(filter)
-	if err != nil {
-		glog.Errorf("Error when listing machines with filter %s: %v", spew.Sdump(filter), err)
-		return nil, err
-	}
-	response := &runtimeapi.ListContainersResponse{Containers: containers}
-	glog.V(3).Infof("ListMachines response:\n%s\n", spew.Sdump(response))
-	return response, nil
-}
-
+// //
+// // Stop a virtual machine
+// //
+// func (v *Libvirt) StopMachine(in *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error) {
+// 	glog.V(2).Infof("StopMachine called for Machine ID: %s", in.ContainerId)
+// 	glog.V(3).Infof("StopMachine: %s", spew.Sdump(in))
 //
-// Get a particular virtual machine status
+// 	if err := v.libvirtVirtualizationTool.StopContainer(in.ContainerId, time.Duration(in.Timeout)*time.Second); err != nil {
+// 		glog.Errorf("Error when stopping machine %s: %v", in.ContainerId, err)
+// 		return nil, err
+// 	}
+// 	response := &runtimeapi.StopContainerResponse{}
+// 	glog.V(2).Info("Sending stop response for machineID: %s", in.ContainerId)
+// 	return response, nil
+// }
 //
-func (v *Libvirt) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
-	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
-	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
-	if err != nil {
-		glog.Errorf("Error when getting machine '%s' status: %v", in.ContainerId, err)
-		return nil, err
-	}
-
-	response := &runtimeapi.ContainerStatusResponse{Status: status}
-	glog.V(3).Infof("MachineStatus response: %s", spew.Sdump(response))
-	return response, nil
-}
+// //
+// // Delete a virtual machine
+// //
+// func (v *Libvirt) DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
+// 	glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
+// 	glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
+//
+// 	if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
+// 		glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
+// 		return nil, err
+// 	}
+//
+// 	response := &runtimeapi.RemoveContainerResponse{}
+// 	return response, nil
+// }
+//
+// //
+// // List all virtual machines
+// //
+// func (v *Libvirt) ListMachines(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
+// 	filter := in.GetFilter()
+// 	glog.V(3).Infof("Listing machines with filter: %s", spew.Sdump(filter))
+// 	glog.V(3).Infof("ListMachines: %s", spew.Sdump(in))
+// 	containers, err := v.libvirtVirtualizationTool.ListContainers(filter)
+// 	if err != nil {
+// 		glog.Errorf("Error when listing machines with filter %s: %v", spew.Sdump(filter), err)
+// 		return nil, err
+// 	}
+// 	response := &runtimeapi.ListContainersResponse{Containers: containers}
+// 	glog.V(3).Infof("ListMachines response:\n%s\n", spew.Sdump(response))
+// 	return response, nil
+// }
+//
+// //
+// // Get a particular virtual machine status
+// //
+// func (v *Libvirt) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
+// 	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
+// 	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
+// 	if err != nil {
+// 		glog.Errorf("Error when getting machine '%s' status: %v", in.ContainerId, err)
+// 		return nil, err
+// 	}
+//
+// 	response := &runtimeapi.ContainerStatusResponse{Status: status}
+// 	glog.V(3).Infof("MachineStatus response: %s", spew.Sdump(response))
+// 	return response, nil
+// }
 
 //
 // delete virtual machine
@@ -297,12 +306,12 @@ func (v *Libvirt) AttachNetwork() error {
 	return nil
 }
 
-func (v *Libvirt) DetachNetwork() error {
+func (v *Libvirt) DettachNetwork() error {
 	glog.V(3).Infof("DetachNetwork was not implemented")
 	return nil
 }
 
-func (v *Libvirt) AttchDisk() error {
+func (v *Libvirt) AttachDisk() error {
 	glog.V(3).Infof("AttchDisk was not implemented")
 	return nil
 }
@@ -310,6 +319,11 @@ func (v *Libvirt) AttchDisk() error {
 func (v *Libvirt) DetachDisk() error {
 	glog.V(3).Infof("DetachDisk was not implemented")
 	return nil
+}
+
+func (v *Libvirt) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)  {
+
+
 }
 
 func (v *Libvirt) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {

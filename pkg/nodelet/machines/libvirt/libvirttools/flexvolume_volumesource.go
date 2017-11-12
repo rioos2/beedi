@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 
 	"github.com/golang/glog"
+	 rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 )
 
 const (
@@ -31,7 +32,7 @@ const (
 	flexvolumeDataFile = "virtlet-flexvolume.json"
 )
 
-type FlexvolumeSource func(volumeName, configPath string, config *VMConfig, owner VolumeOwner) (VMVolume, error)
+type FlexvolumeSource func(volumeName, configPath string, config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error)
 
 var flexvolumeTypeMap = map[string]FlexvolumeSource{}
 
@@ -40,8 +41,8 @@ func AddFlexvolumeSource(fvType string, source FlexvolumeSource) {
 	flexvolumeTypeMap[fvType] = source
 }
 
-func ScanFlexvolumes(config *VMConfig, owner VolumeOwner) ([]VMVolume, error) {
-	dir := filepath.Join(owner.NodeletRootDir(), config.PodSandboxId, flexvolumeSubdir)
+func ScanFlexvolumes(config *rioruntime.MachineConfig, owner VolumeOwner) ([]VMVolume, error) {
+	dir := filepath.Join(owner.NodeletRootDir(), config.Id, flexvolumeSubdir)
 	dataFilePath := filepath.Join(dir, "<volDirItem.Name()>", flexvolumeDataFile)
 	if _, err := os.Stat(dir); os.IsNotExist(err) {
 		glog.V(4).Infof("*******************************8 dir ,%s   : vm path %s", dir, dataFilePath)

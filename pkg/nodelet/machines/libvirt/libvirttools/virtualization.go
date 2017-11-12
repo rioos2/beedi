@@ -8,6 +8,7 @@ import (
 	"github.com/jonboulle/clockwork"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	utilio "gitlab.com/rioos/beedi/pkg/util/io"
 	"io/ioutil"
@@ -44,7 +45,7 @@ const (
 )
 
 // VMVolumeSource is a function that provides `VMVolume`s for VMs
-type domainFunc func(config *VMConfig, libvirt *libvirtxml.Domain) error
+type domainFunc func(config *rioruntime.MachineConfig, libvirt *libvirtxml.Domain) error
 
 type domainSettings struct {
 	useKvm           bool
@@ -152,7 +153,7 @@ func (ds *domainSettings) defaultDomain() *libvirtxml.Domain {
 	}
 }
 
-func (ds *domainSettings) createDomain(config *VMConfig) *libvirtxml.Domain {
+func (ds *domainSettings) createDomain(config *rioruntime.MachineConfig) *libvirtxml.Domain {
 	libDom := ds.defaultDomain()
 	for _, f := range ds.domainFuncs {
 		_ = f(config, libDom)
@@ -161,11 +162,11 @@ func (ds *domainSettings) createDomain(config *VMConfig) *libvirtxml.Domain {
 	return libDom
 }
 
-func (ds *domainSettings) setupInterfaces(config *VMConfig, domainDef *libvirtxml.Domain) error {
+func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
 	// <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x0'/>
-	mac := config.ContainerLabels["mac"]
-	bridge := config.ContainerLabels["bridge_name"]
-	bridge_type := config.ContainerLabels["bridge_type"]
+	mac := config.Labels["mac"]
+	bridge := config.Labels["bridge_name"]
+	bridge_type := config.Labels["bridge_type"]
 	iface := libvirtxml.DomainInterface{
 		Type:    "bridge",
 		MAC:     &libvirtxml.DomainInterfaceMAC{Address: mac},
@@ -186,15 +187,15 @@ func (ds *domainSettings) setupInterfaces(config *VMConfig, domainDef *libvirtxm
 	return nil
 }
 
-func (ds *domainSettings) setupControllers(config *VMConfig, domainDef *libvirtxml.Domain) error {
+func (ds *domainSettings) setupControllers(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
 	return nil
 }
 
-func (ds *domainSettings) setupGraphics(config *VMConfig, domainDef *libvirtxml.Domain) error {
+func (ds *domainSettings) setupGraphics(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
 	//    <graphics type='vnc' port='5902' autoport='yes' listen='0.0.0.0'>
 	//      <listen type='address' address='0.0.0.0'/>
 	//    </graphics>
-	port, _ := strconv.Atoi(config.ContainerLabels["vnc_port"])
+	port, _ := strconv.Atoi(config.Labels["vnc_port"])
 	grp := libvirtxml.DomainGraphic{
 		Type:      "vnc",
 		Port:      port,
@@ -210,7 +211,7 @@ func (ds *domainSettings) setupGraphics(config *VMConfig, domainDef *libvirtxml.
 	return nil
 }
 
-func (ds *domainSettings) setupInputsVideo(config *VMConfig, domainDef *libvirtxml.Domain) error {
+func (ds *domainSettings) setupInputsVideo(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
 	// `   <input type='mouse' bus='ps2'>
 	//      <alias name='input0'/>
 	//    </input>
@@ -252,7 +253,7 @@ func (ds *domainSettings) setupInputsVideo(config *VMConfig, domainDef *libvirtx
 	return nil
 }
 
-func (ds *domainSettings) setupOtherParams(config *VMConfig, domainDef *libvirtxml.Domain) error {
+func (ds *domainSettings) setupOtherParams(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
 	// `   <seclabel type='dynamic' model='apparmor' relabel='yes'>
 	//    <label>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</label>
 	//    <imagelabel>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</imagelabel>
@@ -323,11 +324,11 @@ func (v *VirtualizationTool) SetNodeletRootDir(nodeletRootDir string) {
 	v.nodeletRootDir = nodeletRootDir
 }
 
-func (v *VirtualizationTool) getVMVolumes(config *VMConfig) ([]VMVolume, error) {
+func (v *VirtualizationTool) getVMVolumes(config *rioruntime.MachineConfig) ([]VMVolume, error) {
 	return v.volumeSource(config, v)
 }
 
-func (v *VirtualizationTool) setupVolumes(config *VMConfig, domainDef *libvirtxml.Domain) error {
+func (v *VirtualizationTool) setupVolumes(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
 	vmVols, err := v.getVMVolumes(config)
 	if err != nil {
 		return err
@@ -368,7 +369,7 @@ func (v *VirtualizationTool) setupVolumes(config *VMConfig, domainDef *libvirtxm
 	return nil
 }
 
-func (v *VirtualizationTool) teardownVolumes(config *VMConfig) error {
+func (v *VirtualizationTool) teardownVolumes(config *rioruntime.MachineConfig) error {
 	vmVols, err := v.getVMVolumes(config)
 	if err != nil {
 		return err
@@ -448,7 +449,7 @@ func (v *VirtualizationTool) addSerialDevicesToDomain(sandboxId, containerName s
 	return nil
 }
 
-func (v *VirtualizationTool) setupvolumes(isoPath string, config *VMConfig, domainConf *libvirtxml.Domain) error {
+func (v *VirtualizationTool) setupvolumes(isoPath string, config *rioruntime.MachineConfig, domainConf *libvirtxml.Domain) error {
 	diskDef := &libvirtxml.DomainDisk{
 		Type:   "file",
 		Device: "disk",
@@ -550,17 +551,17 @@ func (v *VirtualizationTool) clone(src, dest string) error {
 	return nil
 }
 
-func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) (string, error) {
-	if err := config.LoadAnnotations(); err != nil {
-		return "", err
-	}
+func (v *VirtualizationTool) CreateContainer(config *rioruntime.MachineConfig, netFdKey string) (string, error) {
+	// if err := config.LoadAnnotations(); err != nil {
+	// 	return "", err
+	// }
 
 
 	settings := domainSettings{
-		domainUUID: domainUUID,
+		domainUUID: config.DomainUUID,
 		// Note: using only first 13 characters because libvirt has an issue with handling
 		// long path names for qemu monitor socket
-		domainName:    "nodelet-" + domainUUID[:5] + "-" + config.Name,
+		domainName:    config.DomainName,
 		netFdKey:      netFdKey,
 		vmLogLocation: vmLogLocation(),
 	}
@@ -585,14 +586,14 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	// if err := v.setupVolumes(config, domainConf); err != nil {
 	// 	return "", err
 	// }
-	vmdir := "/var/lib/rioos/vms/" + config.PodSandboxId
+	vmdir := "/var/lib/rioos/vms/" + config.Id
 	err := v.mkdir(vmdir)
 	if err != nil {
 		return "", err
 	}
 
-	config.ContainerLabels["ASSEMBLY_ID"] = config.PodSandboxId
-	isoPath, err := v.createISO(vmdir, config.ContainerLabels)
+	config.Labels["ASSEMBLY_ID"] = config.Id
+	isoPath, err := v.createISO(vmdir, config.Labels)
 	if err != nil {
 		return "", err
 	}
@@ -610,17 +611,17 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	// }()
 
 	containerAttempt := config.Attempt
-	if err := v.addSerialDevicesToDomain(config.PodSandboxId, config.Name, containerAttempt, domainConf, settings); err != nil {
+	if err := v.addSerialDevicesToDomain(config.Id, config.Name, containerAttempt, domainConf, settings); err != nil {
 		return "", err
 	}
 
 	labels := map[string]string{}
-	for k, v := range config.ContainerLabels {
+	for k, v := range config.Labels {
 		labels[k] = v
 	}
-	labels[riotypes.RioosPodNameLabel] = config.PodName
-	labels[riotypes.RioosPodNamespaceLabel] = config.PodNamespace
-	labels[riotypes.RioosPodUIDLabel] = config.PodSandboxId
+	labels[riotypes.RioosPodNameLabel] = config.Name
+	labels[riotypes.RioosPodNamespaceLabel] = config.Namespace
+	labels[riotypes.RioosPodUIDLabel] = config.Id
 	labels[riotypes.RioosContainerNameLabel] = config.Name
 
 	// bridge := "virbr0"
@@ -641,7 +642,7 @@ func (v *VirtualizationTool) CreateContainer(config *VMConfig, netFdKey string) 
 	}
 
 	// if err == nil {
-	// 	// FIXME: store VMConfig + VMStatus (to be added)
+	// 	// FIXME: store rioruntime.MachineConfig + VMStatus (to be added)
 	// 	err = v.metadataStore.Container(settings.domainUUID).Save(
 	// 		func(_ *metadata.ContainerInfo) (*metadata.ContainerInfo, error) {
 	// 			return &metadata.ContainerInfo{
@@ -796,7 +797,7 @@ func (v *VirtualizationTool) StopContainer(containerId string, timeout time.Dura
 	return err
 }
 
-func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*VMConfig, rioapi.ContainerState, error) {
+func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*rioruntime.MachineConfig, rioapi.ContainerState, error) {
 	// containerInfo, err := v.metadataStore.Container(containerId).Retrieve()
 	// if err != nil {
 	// 	glog.Errorf("Error when retrieving domain %q info from metadata store: %v", containerId, err)
@@ -807,26 +808,28 @@ func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*VMCon
 	// 	return nil, rioapi.ContainerState_CONTAINER_UNKNOWN, nil
 	// }
 
-	podAnnotations := map[string]string{}
+	annotations := map[string]string{}
 	// if containerInfo.SandboxID != "" {
 	// 	sandbox, err := v.metadataStore.PodSandbox(containerInfo.SandboxID).Retrieve()
 	// 	if err != nil {
 	// 		glog.Errorf("Error when retrieving sandbox %q info from metadata store: %v", containerInfo.SandboxID, err)
 	// 		return nil, rioapi.ContainerState_CONTAINER_UNKNOWN, nil
 	// 	}
-	// 	podAnnotations = sandbox.Annotations
+	// 	annotations = sandbox.Annotations
 	// }
 
-	// TODO: here we're using incomplete VMConfig to tear down the volumes
-	// What actually needs to be done is storing VMConfig and VMStatus (to be added)
-	config := &VMConfig{
+	// TODO: here we're using incomplete rioruntime.MachineConfig to tear down the volumes
+	// What actually needs to be done is storing rioruntime.MachineConfig and VMStatus (to be added)
+	config := &rioruntime.MachineConfig{
 		// PodSandboxId:         containerInfo.SandboxID,
 		// Name:                 containerInfo.Name,
 		// Image:                containerInfo.Image,
-		DomainUUID:     containerId,
-		PodAnnotations: podAnnotations,
-		// ContainerAnnotations: containerInfo.Annotations,
-		// ContainerLabels:      containerInfo.Labels,
+		Object: rioruntime.Object{
+			DomainUUID:     containerId,
+			Annotations: annotations,
+		},
+
+		// Labels:      containerInfo.Labels,
 	}
 
 	// if err := config.LoadAnnotations(); err != nil {
@@ -858,7 +861,7 @@ func (v *VirtualizationTool) cleanupVolumes(containerId string) error {
 	return nil
 }
 
-func (v *VirtualizationTool) removeDomain(containerId string, config *VMConfig, state rioapi.ContainerState, disallowVolumesTeardownFailure bool) error {
+func (v *VirtualizationTool) removeDomain(containerId string, config *rioruntime.MachineConfig, state rioapi.ContainerState, disallowVolumesTeardownFailure bool) error {
 	// Give a chance to gracefully stop domain
 	// TODO: handle errors - there could be e.g. lost connection error
 	domain, err := v.domainConn.LookupDomainByUUIDString(containerId)

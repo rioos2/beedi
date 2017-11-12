@@ -46,6 +46,7 @@ type ActionType string
 
 const (
 	ActionDeploy ActionType = "deploy"
+	ActionDelete ActionType = "delete"
 	// ServiceCreate
 )
 
