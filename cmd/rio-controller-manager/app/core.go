@@ -6,12 +6,9 @@
 package app
 
 import (
-	"fmt"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/controller/assembly"
 	servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
-	storagecontroller "gitlab.com/rioos/beedi/pkg/controller/volume/storage"
 )
 
 func startServiceController(ctx ControllerContext) (bool, error) {

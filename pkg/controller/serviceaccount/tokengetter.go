@@ -7,7 +7,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//	genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/generic"
-	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/storagebackend"
+	// "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/storagebackend"
 	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/registry/core/secret"
