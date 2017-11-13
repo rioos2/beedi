@@ -135,6 +135,10 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 	}
 }
 
+func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
+
+}
+
 func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machines, error) {
 	if prov, found := v.runtimes[rioruntime.Libvirt]; found {
 		return prov, nil
