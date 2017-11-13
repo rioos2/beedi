@@ -16,7 +16,6 @@ type ServiceLister interface {
 	// List lists all Services in the indexer.
 	List(selector labels.Selector) (ret []*v1.Service, err error)
 	// Services returns an object that can list and get Services.
-	// Services(namespace string) ServiceNamespaceLister
 	Services(namespace string) ServiceNamespaceLister
 	ServiceListerExpansion
 }
