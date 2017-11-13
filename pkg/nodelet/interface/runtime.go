@@ -57,8 +57,6 @@ type Runtime interface {
 
 	DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
 
-	DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
-
 	ImageService
 }
 

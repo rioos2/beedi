@@ -9,6 +9,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // ServiceLister helps list Services.
@@ -17,6 +18,8 @@ type ServiceLister interface {
 	List(selector labels.Selector) (ret []*v1.Service, err error)
 	// Services returns an object that can list and get Services.
 	Services(namespace string) ServiceNamespaceLister
+
+	Get(name string) (*v1.Service, error)
 	ServiceListerExpansion
 }
 
@@ -36,6 +39,19 @@ func (s *serviceLister) List(selector labels.Selector) (ret []*v1.Service, err e
 		ret = append(ret, m.(*v1.Service))
 	})
 	return ret, err
+}
+
+// Get retrieves the Service from the index for a given name.
+func (s *serviceLister) Get(name string) (*v1.Service, error) {
+	key := &v1.Service{ObjectMeta: meta_v1.ObjectMeta{Name: name}}
+	obj, exists, err := s.indexer.Get(key)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, errors.NewNotFound(v1.Resource("service"), name)
+	}
+	return obj.(*v1.Service), nil
 }
 
 // Services returns an object that can list and get Services.

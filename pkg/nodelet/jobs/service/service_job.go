@@ -14,15 +14,15 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/client"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
 	nodeinterface "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 var serviceJob chan nodetypes.JobUpdate
@@ -132,16 +132,16 @@ func (sj *ServiceJob) ProvinableMachine() (nodeinterface.Machines, error) {
 	return nil, fmt.Errorf("could not convert to machine runtime")
 }
 
-func (sj *ServiceJob) ProvinableContainer() (riocontainers.Containers, error) {
-	runtime, err := sj.FindPluginByType(nodeinterface.CONTAINER)
-	if err != nil {
-		return nil, err
-	}
-	if machine, ok := runtime.(nodeinterface.Containers); ok {
-		return machine, nil
-	}
-	return nil, fmt.Errorf("could not convert to container runtime")
-}
+// func (sj *ServiceJob) ProvinableContainer() (riocontainers.Containers, error) {
+// 	runtime, err := sj.FindPluginByType(nodeinterface.CONTAINER)
+// 	if err != nil {
+// 		return nil, err
+// 	}
+// 	if machine, ok := runtime.(nodeinterface.Containers); ok {
+// 		return machine, nil
+// 	}
+// 	return nil, fmt.Errorf("could not convert to container runtime")
+// }
 
 func (sj *ServiceJob) SetJob(job *nodetypes.JobUpdate) {
 	serviceJob <- *job
@@ -152,11 +152,13 @@ func (sj *ServiceJob) handleDeploy(id types.UID) error {
 	if err != nil {
 		return err
 	}
-	provisioner, err := sj.ProvinableContainer()
-	if err != nil {
-		return err
-	}
-	provisioner.DeployService(service, []v1.Secret{}, &flowcontrol.Backoff{})
+	glog.V(4).Infof("Service :%#v", service)
+
+	// provisioner, err := sj.ProvinableContainer()
+	// if err != nil {
+	// 	return err
+	// }
+	// provisioner.DeployService(service, []v1.Secret{}, &flowcontrol.Backoff{})
 
 	return nil
 }

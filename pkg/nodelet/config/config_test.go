@@ -39,7 +39,7 @@ import (
 const (
 	TestSource = "test"
 )
-/*
+
 func expectEmptyChannel(t *testing.T, ch <-chan interface{}) {
 	select {
 	case update := <-ch:
@@ -82,11 +82,11 @@ func CreateValidJob(name, namespace string) *v1.Job {
 		},
 	}
 }
-*/
+
 func CreateJobUpdate(op v1.JobGroupType, source string, jobs ...*v1.Job) nodetypes.JobUpdate {
 	return nodetypes.JobUpdate{Jobs: jobs, Op: op, Source: source}
 }
-/*
+
 
 func createJobConfigTester(mode JobConfigNotificationMode) (chan<- interface{}, <-chan nodetypes.JobUpdate, *JobConfig) {
 	eventBroadcaster := record.NewBroadcaster()
@@ -420,4 +420,3 @@ func TestJobUpdateLabels(t *testing.T) {
 	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
 
 }
-*/
