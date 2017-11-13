@@ -16,30 +16,30 @@ limitations under the License.
 
 package config
 
-/*
-import (
-	"math/rand"
-	"reflect"
-	"sort"
-	"strconv"
-	"testing"
-	"time"
 
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/api"
+import (
+	// "math/rand"
+	// "reflect"
+	// "sort"
+	// "strconv"
+	// "testing"
+	// "time"
+ //
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	// clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	// "gitlab.com/rioos/beedi/pkg/api"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/securitycontext"
+	// "gitlab.com/rioos/beedi/pkg/securitycontext"
 )
 
 const (
 	TestSource = "test"
 )
-
+/*
 func expectEmptyChannel(t *testing.T, ch <-chan interface{}) {
 	select {
 	case update := <-ch:
@@ -82,10 +82,11 @@ func CreateValidJob(name, namespace string) *v1.Job {
 		},
 	}
 }
-
-func CreateJobUpdate(op nodetypes.JobOperation, source string, jobs ...*v1.Job) nodetypes.JobUpdate {
+*/
+func CreateJobUpdate(op v1.JobGroupType, source string, jobs ...*v1.Job) nodetypes.JobUpdate {
 	return nodetypes.JobUpdate{Jobs: jobs, Op: op, Source: source}
 }
+/*
 
 func createJobConfigTester(mode JobConfigNotificationMode) (chan<- interface{}, <-chan nodetypes.JobUpdate, *JobConfig) {
 	eventBroadcaster := record.NewBroadcaster()
