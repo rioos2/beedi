@@ -3,7 +3,7 @@
 package assembly
 
 import (
-	// "fmt"
+	"fmt"
 	"time"
 
 	"github.com/golang/glog"
@@ -17,13 +17,18 @@ import (
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
-	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	// riomachines "gitlab.com/rioos/beedi/pkg/nodelet/machines"
+	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
+	nodeinterface "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
@@ -42,6 +47,8 @@ const (
 	statusUpdateRetries = 1
 )
 
+type handlerFunc func(id types.UID) error
+
 // AssemblyJob is responsible for actually launch a VM/container
 type AssemblyJob struct {
 	aranClient clientset.Interface
@@ -53,13 +60,15 @@ type AssemblyJob struct {
 	// Added as a member to the struct to allow injection for testing.
 	assemblyListerSynced cache.InformerSynced
 
-	runtimes map[corev1.VirtualizationManger]runtime.Runtime
+	runtimes map[nodeinterface.Virtualization]nodeinterface.Runtime
 
 	volumePluginMgr vol.VolumePluginMgr
 
 	createProvisionedStorageRetryCount int
 
 	createProvisionedStorageInterval time.Duration
+
+	actionHandlers map[v1.ActionType]handlerFunc
 
 	cloner clone.Interface
 	// job Controllers that need to be synced
@@ -69,10 +78,10 @@ type AssemblyJob struct {
 func NewAssemblyJob(
 	aranClient clientset.Interface,
 	assemblyInformer coreinformers.AssemblyInformer,
-	runtimes map[corev1.VirtualizationManger]runtime.Runtime,
+	runtimes map[nodeinterface.Virtualization]nodeinterface.Runtime,
 ) jobs.JobInterface {
 
-	assemblyJob := &AssemblyJob{
+	aj := &AssemblyJob{
 		queue:          assemblyJob,
 		aranClient:     aranClient,
 		assemblyInformer: assemblyInformer,
@@ -80,8 +89,11 @@ func NewAssemblyJob(
 		assemblyListerSynced: assemblyInformer.Informer().HasSynced,
 		runtimes:       runtimes,
 	}
-
-	return assemblyJob
+  aj.actionHandlers = map[v1.ActionType]handlerFunc{
+		v1.ActionDeploy: aj.handleDeploy,
+		v1.ActionDelete: aj.handleDelete,
+	}
+	return aj
 }
 
 // Run begins watching and syncing.
@@ -115,10 +127,90 @@ func (aj *AssemblyJob) SyncJob() {
 	}
 }
 
+func (aj *AssemblyJob) FindPluginByType(virt nodeinterface.Virtualization) (nodeinterface.Runtime, error) {
+	if runtime, found := aj.runtimes[virt]; found {
+		return runtime, nil
+	}
+	return nil, fmt.Errorf("could not find %v virtualization server or not registers ",virt)
+}
+
+func (aj *AssemblyJob) ProvinableMachine() (nodeinterface.Machines, error) {
+	runtime, err := aj.FindPluginByType(nodeinterface.MACHINE)
+	if err != nil {
+		return nil, err
+	}
+	if machine, ok := runtime.(nodeinterface.Machines); ok {
+		return machine, nil
+	}
+	return nil, fmt.Errorf("could not convert to machine runtime")
+}
+
+// func (aj *AssemblyJob) ProvinableContainer() (riocontainers.Containers, error) {
+// 	runtime, err := aj.FindPluginByType(nodeinterface.CONTAINER)
+// 	if err != nil {
+// 		return nil, err
+// 	}
+// 	if machine, ok := runtime.(nodeinterface.Containers); ok {
+// 		return machine, nil
+// 	}
+// 	return nil, fmt.Errorf("could not convert to container runtime")
+// }
+
+
 func (aj *AssemblyJob) SetJob(job *nodetypes.JobUpdate) {
 	assemblyJob <- *job
 }
 
-func (aj *AssemblyJob) serve(job *v1.Job) {
+func (aj *AssemblyJob) handleDeploy(id types.UID) error {
+    assembly, err := aj.getAssembly(string(id))
+		if err != nil {
+			return err
+		}
+		pr := assembly.ProvisionerType()
+		switch pr {
+	  // case "docker":
+		// 	provisioner, err := aj.ProvinableContainer()
+		// 	if err != nil {
+		// 		return err
+		// 	}
+	  //   provisioner.DeployAssembly(assembly, []v1.Secret{}, &flowcontrol.Backoff{})
+	  case "machine":
+			provisioner, err := aj.ProvinableMachine()
+			if err != nil {
+				return err
+			}
+			provisioner.DeployAssembly(assembly, []corev1.Secret{}, &flowcontrol.Backoff{})
+	  case "blockchain":
+	    return fmt.Errorf("not yet implemented")
+	  default:
+	    return fmt.Errorf("unknown provision type %s",pr)
+	  }
+		return nil
+}
 
+func (aj *AssemblyJob) handleDelete(id types.UID) error {
+ return nil
+}
+
+func (aj *AssemblyJob) serve(job *v1.Job) {
+	 action := job.Spec.Action
+	 ref := job.Spec.TargetRef
+	 switch action {
+	 case v1.ActionDeploy,v1.ActionDelete:
+		 fn := aj.actionHandlers[action]
+      if err := fn(ref); err != nil {
+				glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v",ref, job.Id, action, err)
+			}
+   default:
+	   glog.V(4).Infof("unsupported on process assembly(%v) job (%v) action (%v)",ref, job.Id, action)
+	 }
+}
+
+func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {
+	assembly, err := aj.assemblyLister.Get(id)
+	if  err != nil {
+		glog.V(4).Infof("failed get assembly (%s) from informer chache : %v",id, err)
+		return nil, err
+	}
+	return assembly, nil
 }

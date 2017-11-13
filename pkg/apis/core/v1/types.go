@@ -236,9 +236,11 @@ type Volume struct {
 type AssemblyVolume struct {
 	VolumeTarget string `json:"target"`
 
-	Id string `json:"id"`
+	Id int `json:"id"`
 
 	VolumeType string `json:"volume_type"`
+
+	SizeInMB int64
 }
 
 type Assembly struct {

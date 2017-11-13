@@ -31,6 +31,12 @@ const (
 	maxVirtioBlockDevChar = 'u'
 	maxScsiBlockDevChar   = 'z'
 )
+type DiskDriver string
+const (
+	DiskDriverVirtio                  DiskDriver = "virtio"
+	DiskDriverScsi                    DiskDriver = "scsi"
+)
+
 
 type diskDriver interface {
 	devPath() string

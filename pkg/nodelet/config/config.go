@@ -241,17 +241,18 @@ func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecor
 	for i, job := range jobs {
 		glog.Infof("validating Job[%d] (%s) from %s : %v", i+1, job.Name /* format.Job(job)*/, source)
 		var errlist field.ErrorList
-		/** RioOS  we dont need conversion **/
-		// if errs := validation.ValidateJob(internalJob); len(errs) != 0 {
-		// 	errlist = append(errlist, errs...)
-		// 	// If validation fails, don't trust it any further -
-		// 	// even Name could be bad.
-		// } else {
+
+		if job.Spec == nil || len(string(job.Spec.TargetRef)) == 0 {
+			glog.V(4).Infof("unable to process job without target reference id")
+			continue
+		}
+
 		name := string(job.Id)
 		if names.Has(name) {
 			// TODO: when validation becomes versioned, this gets a bit
 			// more complicated.
 			errlist = append(errlist, field.Duplicate(field.NewPath("metadata", "name"), job.Name))
+			continue
 		} else {
 			names.Insert(name)
 		}

@@ -9,7 +9,7 @@ import (
 
 	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
+	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"

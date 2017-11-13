@@ -8,7 +8,7 @@ import (
 	"strconv"
 
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 )
@@ -40,7 +40,7 @@ type qcow2Volume struct {
 	uuid         string
 }
 
-func newQCOW2Volume(volumeName, configPath string, config *VMConfig, owner VolumeOwner) (VMVolume, error) {
+func newQCOW2Volume(volumeName, configPath string, config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	var err error
 	var opts qcow2VolumeOptions
 	if err = utils.ReadJson(configPath, &opts); err != nil {

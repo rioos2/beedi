@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -356,7 +357,7 @@ func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
 			Group: jobv1.AssemblyJob,
 			Action: jobv1.ActionDeploy,
 			NodeID: assembly.NodeName,
-			TargetRef: assembly.Id,
+			TargetRef: types.UID(assembly.Id),
 		},
 		Status: &jobv1.JobStatus{
 			Phase: jobv1.JobInitializing,
@@ -371,7 +372,7 @@ func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
 			Group: jobv1.ServiceJob,
 			Action: jobv1.ActionDeploy,
 			NodeID: service.Spec.Selector[v1.NodeID],
-			TargetRef: service.Id,
+			TargetRef: types.UID(service.Id),
 		},
 		Status: &jobv1.JobStatus{
 			Phase: jobv1.JobInitializing,

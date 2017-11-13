@@ -25,6 +25,7 @@ import (
 
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 )
@@ -49,7 +50,7 @@ type cephVolume struct {
 	opts       *cephFlexvolumeOptions
 }
 
-func newCephVolume(volumeName, configPath string, config *VMConfig, owner VolumeOwner) (VMVolume, error) {
+func newCephVolume(volumeName, configPath string, config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	v := &cephVolume{
 		volumeBase: volumeBase{config, owner},
 	}
@@ -69,7 +70,7 @@ func newCephVolume(volumeName, configPath string, config *VMConfig, owner Volume
 }
 
 func (v *cephVolume) secretUsageName() string {
-	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.PodSandboxId) + "-" + v.volumeName
+	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.Id) + "-" + v.volumeName
 }
 
 func (v *cephVolume) secretDef() *libvirtxml.Secret {

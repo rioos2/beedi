@@ -46,6 +46,7 @@ type ActionType string
 
 const (
 	ActionDeploy ActionType = "deploy"
+	ActionDelete ActionType = "delete"
 	// ServiceCreate
 )
 
@@ -53,7 +54,7 @@ type Spec struct {
 		Group  JobGroupType `json:"group"`
     Action ActionType  `json:"action"`
 	  NodeID string `json:"node_id"`
-	  TargetRef string `json:"target_ref"`
+	  TargetRef types.UID `json:"target_ref"`
 		Selector map[string]string `json:"selector"`
 }
 
