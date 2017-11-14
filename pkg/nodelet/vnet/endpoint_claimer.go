@@ -1,3 +1,5 @@
+//Copyright 2017 The RioCorp Inc
+
 package vnet
 
 import (
@@ -55,8 +57,6 @@ func calcProtocolVersion(networkType string) string {
 	}
 	return iptype
 }
-
-func
 
 func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 	BlockOwnerDeletion := true
