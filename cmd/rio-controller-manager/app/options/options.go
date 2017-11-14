@@ -113,6 +113,7 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.StringVar(&s.LoadBalanceProvider, "load-balance-provider", s.LoadBalanceProvider, "The provider of load balance services. Default vulcand")
 	fs.StringVar(&s.DnsProvider, "dns-provider", s.DnsProvider, "The provider of DNS services. Default powerDNS")
 	fs.StringVar(&s.DnsEndpoint, "dns-endpoint", s.DnsEndpoint, "The Provider DNS server endpoint. Default http://localhost:8081")
+	fs.StringVar(&s.DnsApiKey, "dns-apikey", s.DnsApiKey , "The provider DNS server api key. Default rioos_api_key")
 	//REQUIRED: END
 
 	//START: NEEDS discussion

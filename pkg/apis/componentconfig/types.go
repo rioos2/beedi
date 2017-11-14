@@ -719,8 +719,10 @@ type RioControllerManagerConfiguration struct {
 	LoadBalanceProviderServer string
 	// Dns provider is the provider for External name.
 	DnsProvider string
-	// External name endpoint.
+	// Dns Provider endpoint.
 	DnsEndpoint string
+	// Dns Provider ApiKey.
+	DnsApiKey string
 	// cloudConfigFile is the path to the cloud provider configuration file.
 	CloudConfigFile string
 	// concurrentEndpointSyncs is the number of endpoint syncing operations

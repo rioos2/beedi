@@ -7,7 +7,7 @@ import (
 )
 
 type Provider interface {
-	Init(endpoint string, rootDomainName string) error
+	Init(endpoint, apikey, rootDomainName string) error
 	GetName() string
 	HealthCheck() error
 	AddRecord(record utils.DnsRecord) error
@@ -20,9 +20,9 @@ var (
 	providers = make(map[string]Provider)
 )
 
-func GetProvider(name, endpoint, rootDomainName string) (Provider, error) {
+func GetProvider(name, endpoint, apikey, rootDomainName string) (Provider, error) {
 	if provider, ok := providers[name]; ok {
-		if err := provider.Init(endpoint, rootDomainName); err != nil {
+		if err := provider.Init(endpoint, apikey, rootDomainName); err != nil {
 			return nil, err
 		}
 		return provider, nil
