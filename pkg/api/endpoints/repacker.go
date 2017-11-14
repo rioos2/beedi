@@ -25,7 +25,7 @@ func NewRepackEndpoints(clientset clientset.Interface) *repackEndpoints {
 
 func (r *repackEndpoints) Repack(id string, prefix []string) (map[string]EndpointsFlattener, error) {
 	flatterns := make(map[string]EndpointsFlattener, 0)
-	assemblyList, err := r.clientset.CoreV1().AssemblyFactory().List(id)
+	assemblyList, err := r.clientset.CoreV1().AssemblyFactorys().Describe(id)
 	if err != nil {
 		return nil, err
 	}
