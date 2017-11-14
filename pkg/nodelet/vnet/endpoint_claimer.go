@@ -35,7 +35,7 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, ipassigner map[string
         Name:            networkType,
         ProtocolVersion: calcProtocolVersion(networkType),
         IP:              ip,
-      },
+      }
       addresses = append(addresses, addr)
 		}
 	}
