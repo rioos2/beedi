@@ -22,7 +22,7 @@ type associater struct {
 
 //Used to claim a EndpointsFlattener.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Id, nv1.NetworkPrivateTypes)
+	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Spec.Selector["rioos_assembly_factory_id"], nv1.NetworkPrivateTypes)
 	if err != nil {
 		return nil
 	}

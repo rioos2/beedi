@@ -3739,16 +3739,18 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
-	ServiceScheduled   ServicePhase = "ServiceScheduled"
-	ServiceFailed      ServicePhase = "Failed"
+	ServiceScheduled    ServicePhase = "ServiceScheduled"
+	ServiceFailed       ServicePhase = "Failed"
 	ServiceInitialized  ServicePhase = "initialized"
 	ServiceDnsCreated   ServicePhase = "dnscreated"
+	ServiceSucceeded    ServicePhase = "Succeeded"
 )
 
 type ServiceConditionType string
 
 // These are valid conditions of pod.
 const (
+	ServiceInitializing         ServiceConditionType = "ServiceInitializing"
 	ServiceFrontEndInitializing ServiceConditionType = "ServiceFrontEndInitializing"
 	ServiceBackEndInitializing  ServiceConditionType = "ServiceBackEndInitializing"
 	ServiceFrontEndReady        ServiceConditionType = "ServiceFrontendReady"
