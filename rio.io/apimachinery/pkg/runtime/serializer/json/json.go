@@ -4,12 +4,12 @@ package json
 
 import (
 	"encoding/json"
+	//"fmt"
 	"io"
-//  "fmt"
 	// "github.com/golang/glog"
 	"github.com/ghodss/yaml"
-//	"github.com/ugorji/go/codec"
-//  "reflect"
+	//	"github.com/ugorji/go/codec"
+	//  "reflect"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer/recognizer"
@@ -109,8 +109,8 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 				return nil, actual, err
 			}*/
 			if err := json.Unmarshal(data, into); err != nil {
-	 			return nil, actual, err
-	   	}
+				return nil, actual, err
+			}
 			return into, actual, nil
 		case err != nil:
 			return nil, actual, err
@@ -145,9 +145,9 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		return nil, actual, err
 	}*/
 
-	 if err := json.Unmarshal(data, obj); err != nil {
-			return nil, actual, err
-  	}
+	if err := json.Unmarshal(data, obj); err != nil {
+		return nil, actual, err
+	}
 	return obj, actual, nil
 }
 
@@ -160,6 +160,7 @@ func (s *Serializer) NewDecode(originalData []byte, gvk *schema.GroupVersionKind
 		}
 		data = altered
 	}
+
 	actual, err := s.meta.Interpret(data)
 	if err != nil {
 		return nil, nil, err
@@ -189,8 +190,8 @@ func (s *Serializer) NewDecode(originalData []byte, gvk *schema.GroupVersionKind
 		switch {
 		case runtime.IsNotRegisteredError(err):
 			if err := json.Unmarshal(data, into); err != nil {
-	 			return nil, actual, err
-	   	}
+				return nil, actual, err
+			}
 			return into, actual, nil
 		case err != nil:
 			return nil, actual, err
@@ -215,9 +216,9 @@ func (s *Serializer) NewDecode(originalData []byte, gvk *schema.GroupVersionKind
 		return nil, actual, runtime.NewMissingVersionErr(string(originalData))
 	}
 
-	 if err := json.Unmarshal(data, into); err != nil {
-			return nil, actual, err
-  	}
+	if err := json.Unmarshal(data, into); err != nil {
+		return nil, actual, err
+	}
 
 	return into, actual, nil
 }

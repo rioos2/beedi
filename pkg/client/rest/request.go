@@ -135,11 +135,6 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		pathPrefix = path.Join(pathPrefix, baseURL.Path)
 	}
 
-	fmt.Println("++++++++++++++++++++++++++++++++++++++++++++++++")
-	fmt.Println(pathPrefix)
-	fmt.Println(baseURL)
-	fmt.Println(versionedAPIPath)
-
 	r := &Request{
 		client:      client,
 		verb:        verb,
@@ -840,9 +835,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		}
 
 		req.Header = r.headers
-		fmt.Println("-----------------------------------------------------")
-		fmt.Println(url)
-		fmt.Println(r.body)
+
 		//** RioOS ** api server request url
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("<==> (S)Request [ %s ]   +=======>  %s", r.verb, r.URL()), "green", "", "bold"))
 
@@ -860,8 +853,7 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		}
 
 		resp, err := client.Do(req)
-		fmt.Println("00000000000000000000000000000000000000000")
-		fmt.Println(resp)
+
 		updateURLMetrics(r, resp, err)
 		if err != nil {
 			r.backoffMgr.UpdateBackoff(r.URL(), err, 0)

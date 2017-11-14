@@ -30,12 +30,13 @@ import (
 	"github.com/golang/glog"
 	"github.com/imdario/mergo"
 
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	clientcmdlatest "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/latest"
+	//clientcmdapiv1 "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/homedir"
 )
 
@@ -169,7 +170,6 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 		return nil, err
 	}
 	errlist := []error{}
-
 	rioConfigFiles := []string{}
 
 	// Make sure a file we were explicitly told to use exists
@@ -182,7 +182,6 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 	} else {
 		rioConfigFiles = append(rioConfigFiles, rules.Precedence...)
 	}
-
 	rioconfigs := []*clientcmdapi.Config{}
 	// read and cache the config files so that we only look at them once
 	for _, filename := range rioConfigFiles {
@@ -199,17 +198,14 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 			errlist = append(errlist, fmt.Errorf("Error loading config file \"%s\": %v", filename, err))
 			continue
 		}
-
 		rioconfigs = append(rioconfigs, config)
 	}
-
 	// first merge all of our maps
 	mapConfig := clientcmdapi.NewConfig()
 
 	for _, rioconfig := range rioconfigs {
 		mergo.Merge(mapConfig, rioconfig)
 	}
-
 	// merge all of the struct values in the reverse order so that priority is given correctly
 	// errors are not added to the list the second time
 	nonMapConfig := clientcmdapi.NewConfig()
@@ -217,13 +213,11 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 		rioconfig := rioconfigs[i]
 		mergo.Merge(nonMapConfig, rioconfig)
 	}
-
 	// since values are overwritten, but maps values are not, we can merge the non-map config on top of the map config and
 	// get the values we expect.
 	config := clientcmdapi.NewConfig()
 	mergo.Merge(config, mapConfig)
 	mergo.Merge(config, nonMapConfig)
-
 	if rules.ResolvePaths() {
 		if err := ResolveLocalPaths(config); err != nil {
 			errlist = append(errlist, err)
@@ -354,6 +348,7 @@ func LoadFromFile(filename string) (*clientcmdapi.Config, error) {
 	}
 	glog.V(6).Infoln("Config loaded from file", filename)
 
+	/*MEGAM*/
 	// set LocationOfOrigin on every Cluster, User, and Context
 	for key, obj := range config.AuthInfos {
 		obj.LocationOfOrigin = filename
@@ -377,7 +372,7 @@ func LoadFromFile(filename string) (*clientcmdapi.Config, error) {
 	if config.Contexts == nil {
 		config.Contexts = map[string]*clientcmdapi.Context{}
 	}
-  /*MEGAM*/
+	/*MEGAM*/
 	//config.AssemblyId =
 	return config, nil
 }
@@ -386,12 +381,13 @@ func LoadFromFile(filename string) (*clientcmdapi.Config, error) {
 // Encapsulates deserialization without assuming the source is a file.
 func Load(data []byte) (*clientcmdapi.Config, error) {
 	config := clientcmdapi.NewConfig()
+	//config := &clientcmdapiv1.Config{}
 	// if there's no data in a file, return the default object instead of failing (DecodeInto reject empty input)
 	if len(data) == 0 {
 		return config, nil
 	}
 
-	decoded, _, err := clientcmdlatest.Codec.NewDecode(data, &schema.GroupVersionKind{Version: clientcmdlatest.Version, Kind: "Config"}, config)
+	decoded, _, err := clientcmdlatest.Codec.NewDecode(data, &schema.GroupVersionKind{}, config)
 	if err != nil {
 		return nil, err
 	}

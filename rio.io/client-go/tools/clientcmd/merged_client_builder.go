@@ -17,10 +17,10 @@ limitations under the License.
 package clientcmd
 
 import (
+	"fmt"
+	"github.com/golang/glog"
 	"io"
 	"sync"
-//  "fmt"
-	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
@@ -96,34 +96,40 @@ func (config *DeferredLoadingClientConfig) RawConfig() (clientcmdapi.Config, err
 // ClientConfig implements ClientConfig
 func (config *DeferredLoadingClientConfig) ClientConfig() (*restclient.Config, error) {
 	mergedClientConfig, err := config.createClientConfig()
+	fmt.Println("111111111111111111111111111111111")
 	if err != nil {
 		return nil, err
 	}
-
+	fmt.Println("22222222222222222222222222222222")
+	fmt.Printf("\n%#v\n", mergedClientConfig)
 	// load the configuration and return on non-empty errors and if the
 	// content differs from the default config
 	mergedConfig, err := mergedClientConfig.ClientConfig()
-
+	fmt.Println("33333333333333333333333333333")
 	switch {
 	case err != nil:
 		if !IsEmptyConfig(err) {
+			fmt.Println("4444444444444444444444444")
 			// return on any error except empty config
 			return nil, err
 		}
 	case mergedConfig != nil:
 		// the configuration is valid, but if this is equal to the defaults we should try
 		// in-cluster configuration
+		fmt.Println("555555555555555555555555555")
 		if !config.loader.IsDefaultConfig(mergedConfig) {
+			fmt.Println("66666666666666666666666666")
 			return mergedConfig, nil
 		}
 	}
-
+	fmt.Println("7777777777777777777777777")
 	// check for in-cluster configuration and use it
 	if config.icc.Possible() {
 		glog.V(4).Infof("Using in-cluster configuration")
+		fmt.Println("888888888888888888888888888888")
 		return config.icc.ClientConfig()
 	}
-
+	fmt.Println("99999999999999999999999999999")
 	// return the result of the merged client config
 	return mergedConfig, err
 }
