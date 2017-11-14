@@ -50,7 +50,7 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, ipassigner map[string
 
 func calcProtocolVersion(networkType string) string {
 	var iptype string
-	if slice.ContainsString(nv1.NetworkPrivateTypes, networkType) {
+	if slice.ContainsString(nv1.NetworkIP4Types, networkType) {
 		iptype = nv1.IP4Version
 	} else {
 		iptype = nv1.IP6Version
