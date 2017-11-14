@@ -16,26 +16,26 @@ limitations under the License.
 
 package config
 
-/*
 import (
-	"math/rand"
-	"reflect"
-	"sort"
-	"strconv"
-	"testing"
-	"time"
-
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/api"
+	// "math/rand"
+	// "reflect"
+	// "sort"
+	// "strconv"
+	// "testing"
+	// "time"
+ // "fmt"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	// clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	// "gitlab.com/rioos/beedi/pkg/api"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/securitycontext"
+	// "gitlab.com/rioos/beedi/pkg/securitycontext"
 )
 
+/*
 const (
 	TestSource = "test"
 )
@@ -60,43 +60,37 @@ func (s sortedJobs) Less(i, j int) bool {
 	return s[i].Namespace < s[j].Namespace
 }
 
-func CreateValidJob(name, namespace string) *v1.Job {
+func CreateValidJob(name, namespace string, group v1.JobGroupType, action v1.ActionType) *v1.Job {
 	return &v1.Job{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       types.UID(name + namespace), // for the purpose of testing, this is unique enough
 			Name:      name,
 			Namespace: namespace,
 		},
-		Spec: v1.JobSpec{
-			RestartPolicy: v1.RestartPolicyAlways,
-			DNSPolicy:     v1.DNSClusterFirst,
-			Containers: []v1.Container{
-				{
-					Name:                     "ctr",
-					Image:                    "image",
-					ImagePullPolicy:          "IfNotPresent",
-					SecurityContext:          securitycontext.ValidSecurityContextWithContainerDefaults(),
-					TerminationMessagePolicy: v1.TerminationMessageReadFile,
-				},
-			},
+		Spec: &v1.Spec{
+			Group: group,
+			Action: action,
 		},
 	}
 }
-
-func CreateJobUpdate(op nodetypes.JobOperation, source string, jobs ...*v1.Job) nodetypes.JobUpdate {
+*/
+func CreateJobUpdate(op v1.JobGroupType, source string, jobs ...*v1.Job) nodetypes.JobUpdate {
 	return nodetypes.JobUpdate{Jobs: jobs, Op: op, Source: source}
 }
 
-func createJobConfigTester(mode JobConfigNotificationMode) (chan<- interface{}, <-chan nodetypes.JobUpdate, *JobConfig) {
+/*
+func createJobConfigTester() (chan<- interface{}, <-chan nodetypes.JobUpdate, *JobConfig) {
 	eventBroadcaster := record.NewBroadcaster()
-	config := NewJobConfig(mode, eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "nodelet"}))
+	config := NewJobConfig(eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "nodelet"}))
 	channel := config.Channel(TestSource)
 	ch := config.Updates()
 	return channel, ch, config
 }
 
 func expectJobUpdate(t *testing.T, ch <-chan nodetypes.JobUpdate, expected ...nodetypes.JobUpdate) {
+	fmt.Printf("I'm okay")
 	for i := range expected {
+		fmt.Printf("%#v",expected)
 		update := <-ch
 		sort.Sort(sortedJobs(update.Jobs))
 		sort.Sort(sortedJobs(expected[i].Jobs))
@@ -108,40 +102,53 @@ func expectJobUpdate(t *testing.T, ch <-chan nodetypes.JobUpdate, expected ...no
 			t.Fatalf("Expected %#v, Got %#v", expectedCopy, updateCopy)
 		}
 
-		if len(expected[i].Jobs) != len(update.Jobs) {
-			t.Fatalf("Expected %#v, Got %#v", expected[i], update)
-		}
-		// Compare jobs one by one. This is necessary because we don't want to
-		// compare local annotations.
-		for j := range expected[i].Jobs {
-			if jobsDifferSemantically(expected[i].Jobs[j], update.Jobs[j]) || !reflect.DeepEqual(expected[i].Jobs[j].Status, update.Jobs[j].Status) {
-				t.Fatalf("Expected %#v, Got %#v", expected[i].Jobs[j], update.Jobs[j])
-			}
-		}
+		// if len(expected[i].Jobs) != len(update.Jobs) {
+		// 	t.Fatalf("Expected %#v, Got %#v", expected[i], update)
+		// }
+		// // Compare jobs one by one. This is necessary because we don't want to
+		// // compare local annotations.
+		// for j := range expected[i].Jobs {
+		// 	if jobsDifferSemantically(expected[i].Jobs[j], update.Jobs[j]) || !reflect.DeepEqual(expected[i].Jobs[j].Status, update.Jobs[j].Status) {
+		// 		t.Fatalf("Expected %#v, Got %#v", expected[i].Jobs[j], update.Jobs[j])
+		// 	}
+		// }
+
 	}
-	expectNoJobUpdate(t, ch)
+	// expectNoJobUpdate(t, ch)
 }
 
-func expectNoJobUpdate(t *testing.T, ch <-chan nodetypes.JobUpdate) {
-	select {
-	case update := <-ch:
-		t.Errorf("Expected no update in channel, Got %#v", update)
-	default:
-	}
-}
+// func expectNoJobUpdate(t *testing.T, ch <-chan nodetypes.JobUpdate) {
+// 	select {
+// 	case update := <-ch:
+// 		t.Errorf("Expected no update in channel, Got %#v", update)
+// 	default:
+// 	}
+// }
 
-func TestNewJobAdded(t *testing.T) {
-	channel, ch, config := createJobConfigTester(JobConfigNotificationIncremental)
+func TestNewAssemblyJobAdded(t *testing.T) {
+	channel, ch, config := createJobConfigTester()
 
 	// see an update
-	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
+	jobUpdate := CreateJobUpdate(v1.AssemblyJob, TestSource, CreateValidJob("foo", "new", v1.AssemblyJob, v1.ActionDeploy))
 	channel <- jobUpdate
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new")))
+	expectJobUpdate(t, ch, CreateJobUpdate(v1.AssemblyJob, TestSource, CreateValidJob("foo", "new", v1.AssemblyJob, v1.ActionDeploy)))
 
 	config.Sync()
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidJob("foo", "new")))
+	expectJobUpdate(t, ch, CreateJobUpdate(v1.AssemblyJob, nodetypes.AllSource, CreateValidJob("foo", "new", v1.AssemblyJob, v1.ActionDeploy)))
 }
 
+func TestNewServiceJobAdded(t *testing.T) {
+	channel, ch, config := createJobConfigTester()
+
+	// see an update
+	jobUpdate := CreateJobUpdate(v1.ServiceJob, TestSource, CreateValidJob("foo", "new", v1.ServiceJob, v1.ActionDeploy))
+	channel <- jobUpdate
+	expectJobUpdate(t, ch, CreateJobUpdate(v1.ServiceJob, TestSource, CreateValidJob("foo", "new", v1.ServiceJob, v1.ActionDeploy)))
+
+	config.Sync()
+	expectJobUpdate(t, ch, CreateJobUpdate(v1.ServiceJob, nodetypes.AllSource, CreateValidJob("foo", "new", v1.ServiceJob, v1.ActionDeploy)))
+}
+/*
 func TestNewJobAddedInvalidNamespace(t *testing.T) {
 	channel, ch, config := createJobConfigTester(JobConfigNotificationIncremental)
 
@@ -181,7 +188,7 @@ func TestNewJobAddedDifferentNamespaces(t *testing.T) {
 	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidJob("foo", "default"), CreateValidJob("foo", "new")))
 }
 
-func TestInvalidJobFiltered(t *testing.T) {
+func TestInvalidJobFiltered(t *testing.T) {//nothing which belongs to type
 	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
 
 	// see an update
@@ -195,25 +202,7 @@ func TestInvalidJobFiltered(t *testing.T) {
 	expectNoJobUpdate(t, ch)
 }
 
-func TestNewJobAddedSnapshotAndUpdates(t *testing.T) {
-	channel, ch, config := createJobConfigTester(JobConfigNotificationSnapshotAndUpdates)
-
-	// see an set
-	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
-	channel <- jobUpdate
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, TestSource, CreateValidJob("foo", "new")))
-
-	config.Sync()
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, nodetypes.AllSource, CreateValidJob("foo", "new")))
-
-	// container updates are separated as UPDATE
-	job := *jobUpdate.Jobs[0]
-	job.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	channel <- CreateJobUpdate(nodetypes.ADD_POD, TestSource, &job)
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, &job))
-}
-
-func TestNewJobAddedSnapshot(t *testing.T) {
+func TestNewJobAddedSnapshot(t *testing.T) {//add backup too
 	channel, ch, config := createJobConfigTester(JobConfigNotificationSnapshot)
 
 	// see an set
@@ -231,69 +220,6 @@ func TestNewJobAddedSnapshot(t *testing.T) {
 	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.SET_POD, TestSource, &job))
 }
 
-func TestNewJobAddedUpdatedREMOVE_PODd(t *testing.T) {
-	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
-
-	// should register an add
-	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"))
-	channel <- jobUpdate
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new")))
-
-	// should ignore ADDs that are identical
-	expectNoJobUpdate(t, ch)
-
-	// an nodetypes.ADD_POD should be converted to nodetypes.UPDATE_POD
-	job := CreateValidJob("foo", "new")
-	job.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	jobUpdate = CreateJobUpdate(nodetypes.ADD_POD, TestSource, job)
-	channel <- jobUpdate
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
-
-	jobUpdate = CreateJobUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidJob("foo", "new"))
-	channel <- jobUpdate
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.REMOVE_POD, TestSource, job))
-}
-
-func TestNewJobAddedDelete(t *testing.T) {
-	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
-
-	// should register an add
-	addedJob := CreateValidJob("foo", "new")
-	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, addedJob)
-	channel <- jobUpdate
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, addedJob))
-
-	// mark this job as deleted
-	timestamp := metav1.NewTime(time.Now())
-	deletedJob := CreateValidJob("foo", "new")
-	deletedJob.ObjectMeta.DeletionTimestamp = &timestamp
-	jobUpdate = CreateJobUpdate(nodetypes.DELETE_POD, TestSource, deletedJob)
-	channel <- jobUpdate
-	// the existing job should be gracefully deleted
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.DELETE_POD, TestSource, addedJob))
-}
-
-func TestNewJobAddedUpdatedSet(t *testing.T) {
-	channel, ch, _ := createJobConfigTester(JobConfigNotificationIncremental)
-
-	// should register an add
-	jobUpdate := CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"), CreateValidJob("foo2", "new"), CreateValidJob("foo3", "new"))
-	channel <- jobUpdate
-	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo", "new"), CreateValidJob("foo2", "new"), CreateValidJob("foo3", "new")))
-
-	// should ignore ADDs that are identical
-	expectNoJobUpdate(t, ch)
-
-	// should be converted to an nodetypes.ADD_POD, nodetypes.REMOVE_POD, and nodetypes.UPDATE_POD
-	job := CreateValidJob("foo2", "new")
-	job.Spec.Containers = []v1.Container{{Name: "bar", Image: "test", ImagePullPolicy: v1.PullIfNotPresent, TerminationMessagePolicy: v1.TerminationMessageReadFile}}
-	jobUpdate = CreateJobUpdate(nodetypes.SET_POD, TestSource, job, CreateValidJob("foo3", "new"), CreateValidJob("foo4", "new"))
-	channel <- jobUpdate
-	expectJobUpdate(t, ch,
-		CreateJobUpdate(nodetypes.REMOVE_POD, TestSource, CreateValidJob("foo", "new")),
-		CreateJobUpdate(nodetypes.ADD_POD, TestSource, CreateValidJob("foo4", "new")),
-		CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
-}
 
 func TestNewJobAddedSetReconciled(t *testing.T) {
 	// Create and touch new test jobs, return the new jobs and touched job. We should create new job list
