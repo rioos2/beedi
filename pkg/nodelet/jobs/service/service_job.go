@@ -154,11 +154,25 @@ func (sj *ServiceJob) handleDeploy(id types.UID) error {
 	}
 	glog.V(4).Infof("Service :%#v", service)
 
-	// provisioner, err := sj.ProvinableContainer()
-	// if err != nil {
-	// 	return err
-	// }
-	// provisioner.DeployService(service, []v1.Secret{}, &flowcontrol.Backoff{})
+	pr := service.ProvisionerType()
+	switch pr {
+		// case "container":
+		// provisioner, err := sj.ProvinableContainer()
+		// if err != nil {
+		// 	return err
+		// }
+		//   provisioner.DeployService(service, []v1.Secret{}, &flowcontrol.Backoff{})
+		// case "machine":
+		// provisioner, err := sj.ProvinableMachine()
+		// if err != nil {
+		// 	return err
+		// }
+		// provisioner.DeployService(service, []corev1.Secret{}, &flowcontrol.Backoff{})
+		case "blockchain":
+				return fmt.Errorf("not yet implemented")
+		default:
+				return fmt.Errorf("unknown provision type %s",pr)
+		}
 
 	return nil
 }

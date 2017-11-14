@@ -26,6 +26,7 @@ type AssemblyFactoryInterface interface {
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*v1.AssemblyFactory, error)
 	List(opts meta_v1.ListOptions) (*v1.AssemblyFactoryList, error)
+	Describe(name string) (result *v1.AssemblyList, err error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.AssemblyFactory, err error)
 	AssemblyFactoryExpansion
@@ -76,6 +77,18 @@ func (c *assemblyfactorys) UpdateStatus(assemblyfactory *v1.AssemblyFactory) (re
 		Name(assemblyfactory.Id).
 		SubResource("status").
 		Body(assemblyfactory).
+		Do().
+		Into(result)
+	return
+}
+
+//It will gives all assembly data which belongs to that particular assembly ID
+func (c *assemblyfactorys) Describe(id string) (result *v1.AssemblyList, err error) {
+	result = &v1.AssemblyList{}
+	err = c.client.Get().
+		Resource("assemblyfactorys").
+		Name(id).
+		SubResource("describe").
 		Do().
 		Into(result)
 	return
