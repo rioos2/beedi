@@ -7,6 +7,7 @@ import (
 
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 )
 
@@ -15,7 +16,7 @@ type rootVolume struct {
 	volumeBase
 }
 
-func GetRootVolume(config *VMConfig, owner VolumeOwner) ([]VMVolume, error) {
+func GetRootVolume(config *rioruntime.MachineConfig, owner VolumeOwner) ([]VMVolume, error) {
 	return []VMVolume{
 		&rootVolume{
 			volumeBase{config, owner},

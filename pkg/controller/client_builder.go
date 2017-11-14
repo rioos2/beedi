@@ -7,14 +7,14 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	v1authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1authentication "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	v1authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 	//serviceaccount "gitlab.com/rioos/beedi/pkg/serviceaccount"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
@@ -119,6 +119,7 @@ func (b SAControllerClientBuilder) GetConfig() restclient.Config {
 // which means that not all clientsets are known here
 func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, error) {
 	glog.V(1).Infof("0.sacontroller client builder ... %s", name)
+	fmt.Println("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
 	sa, err := b.getOrCreateServiceAccount(name)
 	if err != nil {
 		return nil, err
@@ -205,7 +206,8 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 
 	sa, err := b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})
 	glog.V(1).Infof("---- 0a.getOrCreateServiceAccountr %#v %#v ", sa, err)
-
+	fmt.Println("====================================================================")
+	fmt.Println(err)
 	if err == nil && sa == nil {
 		return sa, nil
 	}
@@ -283,6 +285,7 @@ func (b SAControllerClientBuilder) ConfigOrDie(name string) *restclient.Config {
 }
 
 func (b SAControllerClientBuilder) Client(name string) (clientset.Interface, error) {
+	glog.V(1).Infof("---- SAcontroller client")
 	clientConfig, err := b.Config(name)
 	if err != nil {
 		return nil, err
@@ -292,6 +295,7 @@ func (b SAControllerClientBuilder) Client(name string) (clientset.Interface, err
 
 func (b SAControllerClientBuilder) ClientOrDie(name string) clientset.Interface {
 	client, err := b.Client(name)
+	glog.V(1).Infof("-------- SAcontroller client: %s", name)
 	if err != nil {
 		glog.Fatal(err)
 	}

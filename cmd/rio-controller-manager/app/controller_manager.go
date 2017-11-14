@@ -24,9 +24,9 @@ import (
 
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
@@ -140,7 +140,8 @@ func Run(s *options.CMServer) error {
 
 		glog.Fatal(server.ListenAndServe())
 	}()
-
+	fmt.Println("111111111111111111111111111111111111111111111111111111")
+	fmt.Printf("%#v", rioconfig)
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioosClient.Core().RESTClient()).Events("")})
@@ -161,6 +162,7 @@ func Run(s *options.CMServer) error {
 		} else {
 			clientBuilder = rootClientBuilder
 		}
+
 		ctx, err := CreateControllerContext(s, rootClientBuilder, clientBuilder, stop)
 		if err != nil {
 			glog.Fatalf("error building controller context: %v", err)
@@ -391,12 +393,12 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 			return false, nil
 		}
 
-		healthStatus := 0
-		client.Discovery().RESTClient().Get().AbsPath("/api/v1/healthz").Do().StatusCode(&healthStatus)
+		//healthStatus := 0
+		/*client.Discovery().RESTClient().Get().AbsPath("/api/v1/healthz").Do().StatusCode(&healthStatus)
 		if healthStatus != http.StatusOK {
 			glog.Errorf("Server isn't healthy yet.  Waiting a little while.")
 			return false, nil
-		}
+		}*/
 
 		discoveryClient = client.Discovery()
 		return true, nil

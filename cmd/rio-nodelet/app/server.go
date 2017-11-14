@@ -71,8 +71,8 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	}
 
 	sharedInformers := informers.NewSharedInformerFactory(aranClient, resyncPeriod(s)())
-
-	nlb, err := newNodelet(s, nodeDeps)
+   volumePlugins :=   ProbeVolumePlugins()
+	nlb, err := newNodelet(s, nodeDeps, volumePlugins)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize Nodelet: %v", err)
 	}
@@ -83,7 +83,7 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 		aranClient:      aranClient,
 		bootstrap:       nlb,
 		informerFactory: sharedInformers,
-		volumePlugins:   ProbeVolumePlugins(),
+		volumePlugins:   volumePlugins,
 	}, nil
 
 }

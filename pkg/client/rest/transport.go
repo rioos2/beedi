@@ -18,9 +18,9 @@ package rest
 
 import (
 	"crypto/tls"
-	"net/http"
-
+	"fmt"
 	"gitlab.com/rioos/beedi/rio.io/client-go/transport"
+	"net/http"
 )
 
 // TLSConfigFor returns a tls.Config that will provide the transport level security defined
@@ -73,6 +73,7 @@ func (c *Config) TransportConfig() (*transport.Config, error) {
 			wt = provider.WrapTransport
 		}
 	}
+
 	return &transport.Config{
 		UserAgent:     c.UserAgent,
 		Transport:     c.Transport,

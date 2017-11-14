@@ -7,7 +7,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//	genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/generic"
-	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/storagebackend"
+	// "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/storagebackend"
 	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/registry/core/secret"
@@ -74,13 +74,13 @@ func (r *registryGetter) GetSecret(namespace, name string) (*v1.Secret, error) {
 // NewGetterFromStorageInterface returns a ServiceAccountTokenGetter that
 // uses the specified storage to retrieve service accounts and secrets.
 func NewGetterFromStorageInterface(
-	saConfig *storagebackend.Config,
+	// saConfig *storagebackend.Config,
 	saPrefix string,
-	secretConfig *storagebackend.Config,
+	// secretConfig *storagebackend.Config,
 	secretPrefix string) serviceaccount.ServiceAccountTokenGetter {
 
-	saOpts := generic.RESTOptions{StorageConfig: saConfig, Decorator: generic.UndecoratedStorage, ResourcePrefix: saPrefix}
-	secretOpts := generic.RESTOptions{StorageConfig: secretConfig, Decorator: generic.UndecoratedStorage, ResourcePrefix: secretPrefix}
+	saOpts := generic.RESTOptions{/*StorageConfig: saConfig,*/ Decorator: generic.UndecoratedStorage, ResourcePrefix: saPrefix}
+	secretOpts := generic.RESTOptions{/*StorageConfig: secretConfig,*/ Decorator: generic.UndecoratedStorage, ResourcePrefix: secretPrefix}
 	return NewGetterFromRegistries(
 		serviceaccountregistry.NewRegistry(serviceaccountstore.NewREST(saOpts)),
 		secret.NewRegistry(secretstore.NewREST(secretOpts)),

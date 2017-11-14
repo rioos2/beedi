@@ -13,7 +13,7 @@ import (
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilvalidation "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 
-	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
+	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 )
 
 // // One of the following arguments must be non-nil: runningAssembly, status.

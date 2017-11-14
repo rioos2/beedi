@@ -3,5 +3,4 @@
 package converters
 
 type Converters interface {
-			
 }

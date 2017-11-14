@@ -2,6 +2,7 @@
 
 package manager
 
+/*
 import (
 	//"encoding/json"
 	//"github.com/jonboulle/clockwork"
@@ -65,7 +66,7 @@ func getFakeAssembly() *v1.Assembly {
 		Volumes:    []v1.AssemblyVolume{},
 		InstanceId: "",
 		Spec:       &v1.AssemblySpec{
-		/*&v1.AssemblyFactory{
+		&v1.AssemblyFactory{
 			Id:          "841896865799610368",
 			Name:        "ubuntu",
 			URI:         "/v1/assemblys/assembly_factorys",
@@ -130,27 +131,76 @@ func getFakeAssembly() *v1.Assembly {
 				Restartpolicy: " ",
 			},
 			CreatedAt: "2017-11-02T13:08:38.244942+00:00",
-		},*/
+		},
 		},
 		Endpoints: v1.Endpoints{},
 		CreatedAt: "2017-11-02T13:09:42.638585+00:00",
 	}
 }
 
-func newVirtletTester(t *testing.T, rec *recfake.TopLevelRecorder) *machineTester {
+
+func newVirtletTester(t *testing.T, rec *fake.TopLevelRecorder) *machineTester {
 	fakeAranClient := &fake.Clientset{}
-	nodeip := "0.0.0.0"
 	ct := &machineTester{
-		t: t,
-		//	clock: clockwork.NewFakeClockAt(time.Date(2017, 5, 30, 20, 19, 0, 0, time.UTC)),
+		t:     t,
+		clock: clockwork.NewFakeClockAt(time.Date(2017, 5, 30, 20, 19, 0, 0, time.UTC)),
 	}
 
-	virt, err := NewVirtlet(libvirtUri, pool, imageDownloadProtocol, nodeip, rawDevices, contextdir, fakeAranClient)
+	var err error
+	tmpDir, err = ioutil.TempDir("", "virtualization-test-")
 	if err != nil {
-		ct.t.Errorf("Initializing server failed: %v", err)
+		t.Fatalf("TempDir(): %v", err)
 	}
 
-	ct.libvirt = virt
+	downloader := utils.NewFakeDownloader(tmpDir)
+	rec = rec
+	domainConn = fake.NewFakeDomainConnection(rec.Child("domain conn"))
+	storageConn = fake.NewFakeStorageConnection(rec.Child("storage"))
+
+	metadataStore, err = metadata.NewFakeMetadataStore()
+	if err != nil {
+		t.Fatalf("Failed to create fake bolt client: %v", err)
+	}
+
+	imageTool, err := NewImageTool(storageConn, downloader, "default")
+	if err != nil {
+		t.Fatalf("Failed to create ImageTool: %v", err)
+	}
+
+	volSrc := CombineVMVolumeSources(
+		GetRootVolume,
+		ScanFlexvolumes,
+		// XXX: GetNocloudVolume must go last because it
+		// doesn't produce correct name for cdrom devices
+		GetNocloudVolume)
+	virtTool, err = NewVirtualizationTool(domainConn, storageConn, imageTool, metadataStore, "volumes", "loop*", volSrc)
+	if err != nil {
+		t.Fatalf("failed to create VirtualizationTool: %v", err)
+	}
+	virtTool.SetClock(ct.clock)
+	// avoid unneeded difs in the golden master data
+	virtTool.SetForceKVM(true)
+	nodeletRootDir = filepath.Join(ct.tmpDir, "nodelet-root")
+	virtTool.SetNodeletRootDir(ct.nodeletRootDir)
+
+	// TODO: move image metadata store & name conversion to ImageTool
+	// (i.e. methods like RemoveImage should accept image name)
+	imageVolumeName, err := ImageNameToVolumeName(fakeImageName)
+	if err != nil {
+		t.Fatalf("Error getting volume name for image %q: %v", fakeImageName, err)
+	}
+
+	if _, err := imageTool.PullRemoteImageToVolume(fakeImageName, imageVolumeName); err != nil {
+		t.Fatalf("Error pulling image %q to volume %q: %v", fakeImageName, imageVolumeName, err)
+	}
+
+	virtlet := &Libvirt{
+		server:                    grpc.NewServer(),
+		libvirtImageTool:          imageTool,
+		libvirtVirtualizationTool: virtTool,
+	}
+
+	ct.libvirt = virtlet
 
 	return ct
 }
@@ -215,6 +265,10 @@ func (ct *machineTester) removeContainer(machineId string) {
 	}
 }
 
+func (ct *machineTester) teardown() {
+	os.RemoveAll(ct.tmpDir)
+}
+
 func TestMachineLifecycle(t *testing.T) {
 	ct := newVirtletTester(t, recfake.NewToplevelRecorder())
 	defer ct.teardown()
@@ -251,3 +305,4 @@ func TestMachineLifecycle(t *testing.T) {
 
 	gm.Verify(t, ct.rec.Content())
 }
+*/

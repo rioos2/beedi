@@ -34,8 +34,8 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
@@ -135,6 +135,11 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		pathPrefix = path.Join(pathPrefix, baseURL.Path)
 	}
 
+	fmt.Println("++++++++++++++++++++++++++++++++++++++++++++++++")
+	fmt.Println(pathPrefix)
+	fmt.Println(baseURL)
+	fmt.Println(versionedAPIPath)
+
 	r := &Request{
 		client:      client,
 		verb:        verb,
@@ -154,9 +159,9 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	}
 
 	//r.SetHeader("Authorization", "Bearer y6AnHPCqOb8tUl0s6U")
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
+	//r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
 	r.SetHeader("Authorization", "Bearer 5zYDbLrFbF8IAVulBp")
-	//r.SetHeader("X-AUTH-RIOOS-EMAIL", "vino.v@megam.io")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "vino.v@megam.io")
 
 	return r
 }
@@ -835,7 +840,9 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		}
 
 		req.Header = r.headers
-
+		fmt.Println("-----------------------------------------------------")
+		fmt.Println(url)
+		fmt.Println(r.body)
 		//** RioOS ** api server request url
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("<==> (S)Request [ %s ]   +=======>  %s", r.verb, r.URL()), "green", "", "bold"))
 
@@ -853,6 +860,8 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		}
 
 		resp, err := client.Do(req)
+		fmt.Println("00000000000000000000000000000000000000000")
+		fmt.Println(resp)
 		updateURLMetrics(r, resp, err)
 		if err != nil {
 			r.backoffMgr.UpdateBackoff(r.URL(), err, 0)

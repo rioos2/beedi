@@ -5,7 +5,6 @@ package pod
 import (
 	"sync"
 
-	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machine/manager"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
@@ -149,7 +148,7 @@ func (pm *basicManager) updateAssemblysInternal(assemblys ...*v1.Assembly) {
 		// 	// not register assembly, as it doesn't really matter.
 		// 	pm.configMapManager.RegisterAssembly(assembly)
 		// }
-		assemblyFullName := riovirt.GetAssemblyFullName(assembly)
+		assemblyFullName := assembly.GetFullName()
 		// if IsMirrorAssembly(assembly) {
 		// 	pm.mirrorAssemblyByUID[assembly.UID] = assembly
 		// 	pm.mirrorAssemblyByFullName[assemblyFullName] = assembly
@@ -175,7 +174,7 @@ func (pm *basicManager) DeleteAssembly(assembly *v1.Assembly) {
 	// if pm.configMapManager != nil {
 	// 	pm.configMapManager.UnregisterAssembly(assembly)
 	// }
-	assemblyFullName := riovirt.GetAssemblyFullName(assembly)
+	assemblyFullName := assembly.GetFullName()
 	// if IsMirrorAssembly(assembly) {
 	// 	delete(pm.mirrorAssemblyByUID, assembly.UID)
 	// 	delete(pm.mirrorAssemblyByFullName, assemblyFullName)
@@ -200,7 +199,7 @@ func (pm *basicManager) GetAssemblyByUID(uid types.UID) (*v1.Assembly, bool) {
 }
 
 func (pm *basicManager) GetAssemblyByName(namespace, name string) (*v1.Assembly, bool) {
-	assemblyFullName := riovirt.BuildAssemblyFullName(name, namespace)
+	assemblyFullName := v1.BuildAssemblyFullName(name, namespace)
 	return pm.GetAssemblyByFullName(assemblyFullName)
 }
 
@@ -294,13 +293,13 @@ func assemblysMapToAssemblys(UIDMap map[types.UID]*v1.Assembly) []*v1.Assembly {
 // func (pm *basicManager) GetMirrorAssemblyByAssembly(assembly *v1.Assembly) (*v1.Assembly, bool) {
 // 	pm.lock.RLock()
 // 	defer pm.lock.RUnlock()
-// 	mirrorAssembly, ok := pm.mirrorAssemblyByFullName[riovirt.GetAssemblyFullName(assembly)]
+// 	mirrorAssembly, ok := pm.mirrorAssemblyByFullName[assembly.GetFullName()]
 // 	return mirrorAssembly, ok
 // }
 //
 // func (pm *basicManager) GetAssemblyByMirrorAssembly(mirrorAssembly *v1.Assembly) (*v1.Assembly, bool) {
 // 	pm.lock.RLock()
 // 	defer pm.lock.RUnlock()
-// 	assembly, ok := pm.assemblyByFullName[riovirt.GetAssemblyFullName(mirrorAssembly)]
+// 	assembly, ok := pm.assemblyByFullName[mirrorAssembly.GetFullName()]
 // 	return assembly, ok
 // }

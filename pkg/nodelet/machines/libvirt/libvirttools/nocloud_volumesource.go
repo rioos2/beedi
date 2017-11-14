@@ -5,6 +5,7 @@ package libvirttools
 import (
 	"os"
 
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 )
@@ -20,7 +21,7 @@ type nocloudVolume struct {
 	volumeBase
 }
 
-func GetNocloudVolume(config *VMConfig, owner VolumeOwner) ([]VMVolume, error) {
+func GetNocloudVolume(config *rioruntime.MachineConfig, owner VolumeOwner) ([]VMVolume, error) {
 	return []VMVolume{
 		&nocloudVolume{
 			volumeBase{config, owner},
