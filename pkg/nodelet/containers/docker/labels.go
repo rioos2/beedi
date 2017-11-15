@@ -21,7 +21,7 @@ import (
 	"strconv"
 
 	"github.com/golang/glog"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -94,20 +94,20 @@ func newAssemblyAnnotations(assembly *v1.Assembly) map[string]string {
 }
 
 // newContainerLabels creates container labels from v1.Container and v1.Assembly.
-func newContainerLabels(container *v1.Container, assembly *v1.Assembly) map[string]string {
+func newContainerLabels(container *v1.Container, config *rioruntime.ContainerConfig) map[string]string {
 	labels := map[string]string{}
-	labels[types.RioosAssemblyNameLabel] = assembly.Name
-	labels[types.RioosAssemblyNamespaceLabel] = assembly.Namespace
-	labels[types.RioosAssemblyUIDLabel] = string(assembly.UID)
-	labels[types.RioosContainerNameLabel] = container.Name
+	labels[types.RioosAssemblyNameLabel] = config.Name
+	labels[types.RioosAssemblyNamespaceLabel] = config.Namespace
+	labels[types.RioosAssemblyUIDLabel] = config.Id  // string(config.UID)
+	labels[types.RioosContainerNameLabel] = config.Name
 
 	return labels
 }
 
 // newContainerAnnotations creates container annotations from v1.Container and v1.Assembly.
-func newContainerAnnotations(container *v1.Container, assembly *v1.Assembly, restartCount int) map[string]string {
+func newContainerAnnotations(container *v1.Container, assemblyfactory *v1.AssemblyFactory, restartCount int) map[string]string {
 	annotations := map[string]string{}
-	annotations[containerHashLabel] = strconv.FormatUint(riocontainer.HashContainer(container), 16)
+	annotations[containerHashLabel] = strconv.FormatUint(rioruntime.HashContainer(container), 16)
 	annotations[containerRestartCountLabel] = strconv.Itoa(restartCount)
 	annotations[containerTerminationMessagePathLabel] = container.TerminationMessagePath
 	annotations[containerTerminationMessagePolicyLabel] = string(container.TerminationMessagePolicy)
@@ -132,7 +132,7 @@ func newContainerAnnotations(container *v1.Container, assembly *v1.Assembly, res
 	if len(container.Ports) > 0 {
 		rawContainerPorts, err := json.Marshal(container.Ports)
 		if err != nil {
-			glog.Errorf("Unable to marshal container ports for container %q for assembly %q: %v", container.Name, format.Assembly(assembly), err)
+			glog.Errorf("Unable to marshal container ports for container %q for assembly %q: %v", container.Name, format.AssemblyFactory(assemblyfactory), err)
 		} else {
 			annotations[containerPortsLabel] = string(rawContainerPorts)
 		}

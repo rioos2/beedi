@@ -24,7 +24,7 @@ import (
 
 	"github.com/golang/glog"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -32,10 +32,11 @@ import (
 )
 
 // createAssemblySandbox creates a assembly sandbox and returns (assemblySandBoxID, message, error).
-func (m *rioGenericRuntimeManager) createAssemblySandbox(assembly *v1.Assembly, attempt uint32) (string, string, error) {
-	assemblySandboxConfig, err := m.generateAssemblySandboxConfig(assembly, attempt)
+func (m *rioGenericRuntimeManager) createAssemblySandbox(config *rioruntime.ContainerConfig, attempt uint32) (string, string, error) {
+	assemblyfac := config.AssemblyFactory
+	assemblySandboxConfig, err := m.generateSandboxConfig(config, attempt)
 	if err != nil {
-		message := fmt.Sprintf("GenerateAssemblySandboxConfig for assembly %q failed: %v", format.Assembly(assembly), err)
+		message := fmt.Sprintf("GenerateAssemblySandboxConfig for assemblyfactory %q failed: %v", format.AssemblyFactory(assemblyfac), err)
 		glog.Error(message)
 		return "", message, err
 	}
@@ -43,14 +44,14 @@ func (m *rioGenericRuntimeManager) createAssemblySandbox(assembly *v1.Assembly, 
 	// Create assembly logs directory
 	err = m.osInterface.MkdirAll(assemblySandboxConfig.LogDirectory, 0755)
 	if err != nil {
-		message := fmt.Sprintf("Create assembly log directory for assembly %q failed: %v", format.Assembly(assembly), err)
+		message := fmt.Sprintf("Create assembly log directory for assembly %q failed: %v", format.AssemblyFactory(assemblyfac), err)
 		glog.Errorf(message)
 		return "", message, err
 	}
 
 	assemblySandBoxID, err := m.runtimeService.RunPodSandbox(assemblySandboxConfig)
 	if err != nil {
-		message := fmt.Sprintf("CreateAssemblySandbox for assembly %q failed: %v", format.Assembly(assembly), err)
+		message := fmt.Sprintf("CreateAssemblySandbox for assembly %q failed: %v", format.AssemblyFactory(assemblyfac), err)
 		glog.Error(message)
 		return "", message, err
 	}
@@ -58,38 +59,22 @@ func (m *rioGenericRuntimeManager) createAssemblySandbox(assembly *v1.Assembly, 
 	return assemblySandBoxID, "", nil
 }
 
-// // generateAssemblySandboxConfig generates assembly sandbox config from v1.Assembly.
-// func (m *rioGenericRuntimeManager) generateAssemblySandboxConfig(assembly *v1.Assembly, attempt uint32) (*runtimeapi.PodSandboxConfig, error) {
-// 	asc := &runtimeapi.PodSandboxConfig{
-// 		Metadata: &runtimeapi.PodSandboxMetadata{
-// 			Name:      assembly.Name,
-// 			Namespace: assembly.Namespace,
-// 			Uid:       assembly.Id,
-// 			Attempt:   attempt,
-// 		},
-// 		Labels:      newAssemblyLabels(assembly),
-// 		Annotations: newAssemblyAnnotations(assembly),
-// 	}
-// 	return asc, nil
-// }
-
-// generateAssemblySandboxConfig generates assembly sandbox config from v1.Assembly.
-func (m *rioGenericRuntimeManager) generateAssemblySandboxConfig(assembly *v1.Assembly, attempt uint32) (*runtimeapi.PodSandboxConfig, error) {
+// generateSandboxConfig generates assembly sandbox config from v1.Assembly.
+func (m *rioGenericRuntimeManager) generateSandboxConfig(config *rioruntime.ContainerConfig, attempt uint32) (*runtimeapi.PodSandboxConfig, error) {
 	// TODO: deprecating assemblysandbox resource requirements in favor of the assembly level cgroup
 	// Refer https://github.com/rioos/rioos/issues/29871
-	assemblyUID := string(assembly.UID)
 	assemblySandboxConfig := &runtimeapi.PodSandboxConfig{
 		Metadata: &runtimeapi.PodSandboxMetadata{
-			Name:      assembly.Name,
-			Namespace: assembly.Namespace,
-			Uid:       assemblyUID,
+			Name:      config.Name,
+			Namespace: config.Namespace,
+			Uid:       config.Id,
 			Attempt:   attempt,
 		},
-		Labels:      newAssemblyLabels(assembly),
-		Annotations: newAssemblyAnnotations(assembly),
+		Labels:      config.Labels,
+		Annotations: config.Annotations,
 	}
 
-	dnsServers, dnsSearches, useClusterFirstPolicy, err := m.runtimeHelper.GetClusterDNS(&v1.Assembly{})
+	dnsServers, dnsSearches, useClusterFirstPolicy, err := m.runtimeHelper.GetClusterDNS(config.AssemblyFactory)
 	if err != nil {
 		return nil, err
 	}
@@ -101,22 +86,21 @@ func (m *rioGenericRuntimeManager) generateAssemblySandboxConfig(assembly *v1.As
 		assemblySandboxConfig.DnsConfig.Options = defaultDNSOptions
 	}
 
-	if !riocontainer.IsHostNetworkAssembly(assembly) {
+	// if !rioruntime.IsHostNetworkAssembly(assembly) {
 		// TODO: Add domain support in new runtime interface
-		// hostname, _, err := m.runtimeHelper.GenerateAssemblyHostNameAndDomain(assembly)
-		hostname := "testassembly"
+		hostname, _, err := m.runtimeHelper.GenerateAssemblyHostNameAndDomain(config.Name, config.DomainName)
 		if err != nil {
 			return nil, err
 		}
 		assemblySandboxConfig.Hostname = hostname
-	}
+	// }
 
-	logDir := buildAssemblyLogsDirectory(assembly.UID)
+	logDir := buildAssemblyLogsDirectory(config.Id)
 	assemblySandboxConfig.LogDirectory = logDir
 
 	portMappings := []*runtimeapi.PortMapping{}
 	// for _, c := range assembly.Spec.Containers {
-	// 	containerPortMappings := riocontainer.MakePortMappings(&c)
+	// 	containerPortMappings := rioruntime.MakePortMappings(&c)
 	//
 	// 	for idx := range containerPortMappings {
 	// 		port := containerPortMappings[idx]
@@ -136,7 +120,7 @@ func (m *rioGenericRuntimeManager) generateAssemblySandboxConfig(assembly *v1.As
 		assemblySandboxConfig.PortMappings = portMappings
 	}
 
-	lc, err := m.generateAssemblySandboxLinuxConfig(assembly)
+	lc, err := m.generateSandboxLinuxConfig(config)
 	if err != nil {
 		return nil, err
 	}
@@ -145,23 +129,24 @@ func (m *rioGenericRuntimeManager) generateAssemblySandboxConfig(assembly *v1.As
 	return assemblySandboxConfig, nil
 }
 
+
 // generateAssemblySandboxLinuxConfig generates LinuxAssemblySandboxConfig from v1.Assembly.
-func (m *rioGenericRuntimeManager) generateAssemblySandboxLinuxConfig(assembly *v1.Assembly) (*runtimeapi.LinuxPodSandboxConfig, error) {
+func (m *rioGenericRuntimeManager) generateSandboxLinuxConfig(config *rioruntime.ContainerConfig) (*runtimeapi.LinuxPodSandboxConfig, error) {
 	cgroupParent := "" //m.runtimeHelper.GetAssemblyCgroupParent(assembly)
 	lc := &runtimeapi.LinuxPodSandboxConfig{
 		CgroupParent: cgroupParent,
 		SecurityContext: &runtimeapi.LinuxSandboxSecurityContext{
-			Privileged: riocontainer.HasPrivilegedContainer(assembly),
+			Privileged:  rioruntime.HasPrivilegedContainer(config.AssemblyFactory),
 		},
 	}
 
-	sysctls, err := getSysctlsFromAnnotations(assembly.Annotations)
+	sysctls, err := getSysctlsFromAnnotations(config.Annotations)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get sysctls from annotations %v for assembly %q: %v", assembly.Annotations, format.Assembly(assembly), err)
+		return nil, fmt.Errorf("failed to get sysctls from annotations %v for assemblyfactory %q: %v", config.Annotations, format.AssemblyFactory(config.AssemblyFactory), err)
 	}
 	lc.Sysctls = sysctls
 
-	if assembly.Spec != nil {
+	if config.AssemblyFactory != nil {
 		sc := &v1.PodSecurityContext{}
 		if sc.RunAsUser != nil {
 			lc.SecurityContext.RunAsUser = &runtimeapi.Int64Value{Value: int64(*sc.RunAsUser)}
@@ -195,6 +180,8 @@ func (m *rioGenericRuntimeManager) generateAssemblySandboxLinuxConfig(assembly *
 
 	return lc, nil
 }
+
+
 
 // getNodeletSandboxes lists all (or just the running) sandboxes managed by nodelet.
 func (m *rioGenericRuntimeManager) getNodeletSandboxes(all bool) ([]*runtimeapi.PodSandbox, error) {

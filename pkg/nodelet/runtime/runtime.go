@@ -64,6 +64,9 @@ type Runtime interface {
 	// Status() (*RuntimeStatus, error)
 
 	DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
+
+	DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
+
 	// Syncs the running assembly into the desired pod.
 
 	ImageService

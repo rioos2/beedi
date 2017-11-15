@@ -13,9 +13,8 @@ import (
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	acs "gitlab.com/rioos/beedi/pkg/nodelet/actions"
-	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters/machines"
+	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	// containerconverter "gitlab.com/rioos/beedi/pkg/nodelet/converters/containers"
 
 	libvirtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
@@ -76,7 +75,7 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 
 	glog.V(4).Infof("start virtlet mananger machine deploy : %v", assembly.Name)
 
-	machineConfig := converter.New().ConvertAssemblyToMachine(assembly)
+	machineConfig := converter.NewMachine().ConvertAssemblyToMachine(assembly)
 
 	if err := AddVirtualNetworkInAssembly(assembly, v.aranClient); err != nil {
 		//handle error
@@ -113,7 +112,7 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 	}
 
 	machineConfig.Volumes = volumes
-	machine, err := v.findMachineProvision("libvirt")
+	machine, err := v.findMachineProvision(v.getServer())
 	if err != nil {
 		// return err
 	}
@@ -137,10 +136,11 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 	}
 }
 
+
 func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 	// glog.V(4).Infof("start mananger for container deploy : %v", service.Name)
 	//
-	// containerConfig := containerconverter.New().ConvertServiceToContainer(service)
+	// containerConfig := converter.NewMachine().ConvertServiceToMachine(service)
 	//
 	// cond := &v1.ServiceCondition{
 	// 	ConditionType:      v1.ServiceInitializing,
@@ -150,7 +150,7 @@ func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Sec
 	// 	LastTransitionTime: metav1.Now().String(),
 	// 	LastProbeTime:      metav1.Now().String(),
 	// }
-	// cid, err := container.CreateContainer(containerConfig)
+	// cid, err := container.CreateMachine(containerConfig)
 	// if err := v.updateServiceStatus(service, cond); err != nil {
 	// 	glog.V(4).Infof("failed to update service %s condition %v ", service.Name, v1.ServiceInitializing)
 	// }
@@ -189,12 +189,12 @@ func (v *VirtletManager) updateServiceStatus(service *v1.Service, cond *v1.Servi
 	return err
 }
 
-// func (v *VirtletManager) findContainerProvision(engine string) (rioruntime.Containers, error) {
-// 	if prov, found := v.runtimes[rioruntime.Docker]; found {
-// 		return prov, nil
-// 	}
-// 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
-// }
+
+// TODO: have to choose server based on some algorithm
+func (v *VirtletManager) getServer() string {
+	// now temporary fix use default libvirt
+   return "libvirt"
+}
 
 
 func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machines, error) {

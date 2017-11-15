@@ -13,11 +13,11 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	// kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 type Version interface {
@@ -52,6 +52,7 @@ type ContainerRuntime interface {
 	// TODO: Revisit this method and make it cleaner.
 	GarbageCollect(gcPolicy ContainerGCPolicy, allSourcesReady bool, evictNonDeletedAssemblys bool) error
 
+	CreateContainer(config *ContainerConfig, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (InstanceID, error)
 	// KillAssembly kills all the containers of a assembly. Assembly may be nil, running assembly must not be.
 	// TODO(random-liu): Return AssemblySyncResult in KillAssembly.
 	// gracePeriodOverride if specified allows the caller to override the assembly default grace period.

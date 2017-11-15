@@ -2,6 +2,12 @@
 
 package runtime
 
+import (
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+)
+
 // VMKeyValue denotes a key-value pair
 type VMKeyValue struct {
 	Key   string
@@ -22,6 +28,8 @@ type Volume struct {
 type Object struct {
 	// Id of the containing pod sandbox
 	Id string
+
+	UID types.UID
 	// Name of the containing pod sandbox
 	Name string
 	// Namespace of the containing pod sandbox
@@ -67,10 +75,26 @@ type ContainerConfig struct {
 	// be mounted inside the VM
 	Volumes []*Volume
 
+	AssemblyFactory *v1.AssemblyFactory
+
 	ImageSpec *ImageSpec
 
 }
 
+func (config *ContainerConfig) Assembly() *v1.Assembly {
+	return &v1.Assembly{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: config.Name,
+			UID: config.UID,
+			Namespace: config.Namespace,
+		},
+		Id: config.Id,
+		Name: config.Name,
+		Spec: &v1.AssemblySpec{
+			AssemblyFactory: config.AssemblyFactory,
+		},
+	}
+}
 
 // VMConfig contains the information needed to start create a VM
 // TODO: use this struct to store VM metadata

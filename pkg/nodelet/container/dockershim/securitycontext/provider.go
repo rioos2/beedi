@@ -42,7 +42,7 @@ type SimpleSecurityContextProvider struct {
 // The security context provider can make changes to the Config with which
 // the container is created.
 func (p SimpleSecurityContextProvider) ModifyContainerConfig(pod *v1.Pod, container *v1.Container, config *dockercontainer.Config) {
-	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, container)
+	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.AssemblyFactory{}, container)
 	if effectiveSC == nil {
 		return
 	}
@@ -79,7 +79,7 @@ func (p SimpleSecurityContextProvider) ModifyHostConfig(pod *v1.Pod, container *
 	}
 
 	// Apply effective security context for container
-	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, container)
+	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.AssemblyFactory{}, container)
 	if effectiveSC == nil {
 		return
 	}

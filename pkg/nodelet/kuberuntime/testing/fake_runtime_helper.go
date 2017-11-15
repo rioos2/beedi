@@ -32,7 +32,7 @@ type FakeRuntimeHelper struct {
 	Err             error
 }
 
-func (f *FakeRuntimeHelper) GenerateRunContainerOptions(assembly *v1.Assembly, container *v1.Container, podIP string) (*riocontainer.RunContainerOptions, bool, error) {
+func (f *FakeRuntimeHelper) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, container *v1.Container, podIP string) (*riocontainer.RunContainerOptions, bool, error) {
 	var opts riocontainer.RunContainerOptions
 	if len(container.TerminationMessagePath) != 0 {
 		opts.PodContainerDir = f.PodContainerDir

@@ -26,15 +26,15 @@ import (
 )
 
 // determineEffectiveSecurityContext gets container's security context from v1.Pod and v1.Container.
-func (m *rioGenericRuntimeManager) determineEffectiveSecurityContext(assembly *v1.Assembly, container *v1.Container, uid *int64, username string) *runtimeapi.LinuxContainerSecurityContext {
-	effectiveSc := securitycontext.DetermineEffectiveSecurityContext(assembly, container)
+func (m *rioGenericRuntimeManager) determineEffectiveSecurityContext(assemblyfactory *v1.AssemblyFactory, container *v1.Container, uid *int64, username string) *runtimeapi.LinuxContainerSecurityContext {
+	effectiveSc := securitycontext.DetermineEffectiveSecurityContext(assemblyfactory, container)
 	synthesized := convertToRuntimeSecurityContext(effectiveSc)
 	if synthesized == nil {
 		synthesized = &runtimeapi.LinuxContainerSecurityContext{}
 	}
 
 	// set ApparmorProfile.
-	synthesized.ApparmorProfile = apparmor.GetProfileNameFromPodAnnotations(assembly.Annotations, container.Name)
+	synthesized.ApparmorProfile = apparmor.GetProfileNameFromPodAnnotations(assemblyfactory.Annotations, container.Name)
 
 	// // set RunAsUser.
 	// if synthesized.RunAsUser == nil {
@@ -70,12 +70,12 @@ func (m *rioGenericRuntimeManager) determineEffectiveSecurityContext(assembly *v
 }
 
 // verifyRunAsNonRoot verifies RunAsNonRoot.
-func verifyRunAsNonRoot(assembly *v1.Assembly, container *v1.Container, uid int64) error {
-	// effectiveSc := securitycontext.DetermineEffectiveSecurityContext(pod, container)
-	// // If the option is not set, or if running as root is allowed, return nil.
-	// if effectiveSc == nil || effectiveSc.RunAsNonRoot == nil || !*effectiveSc.RunAsNonRoot {
-	// 	return nil
-	// }
+func verifyRunAsNonRoot(assemblyfactory *v1.AssemblyFactory, container *v1.Container, uid int64) error {
+	effectiveSc := securitycontext.DetermineEffectiveSecurityContext(assemblyfactory, container)
+	// If the option is not set, or if running as root is allowed, return nil.
+	if effectiveSc == nil || effectiveSc.RunAsNonRoot == nil || !*effectiveSc.RunAsNonRoot {
+		return nil
+	}
 	//
 	// if effectiveSc.RunAsUser != nil {
 	// 	if *effectiveSc.RunAsUser == 0 {
