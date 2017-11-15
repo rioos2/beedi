@@ -16,8 +16,8 @@ func startServiceController(ctx ControllerContext) (bool, error) {
 	serviceController, err := servicecontroller.New(
 		ctx.Options.LoadBalanceProvider,
 		ctx.Options.DnsProvider,
-		// DnsEndpoint load from config
 		ctx.Options.DnsEndpoint,
+		ctx.Options.DnsApiKey,
 		ctx.ClientBuilder.ClientOrDie("service-controller"),
 		ctx.InformerFactory.Core().V1().Services(),
 		ctx.Options.ClusterName,

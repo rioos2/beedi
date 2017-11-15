@@ -30,7 +30,7 @@ import (
 
 	"github.com/emicklei/go-restful"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"

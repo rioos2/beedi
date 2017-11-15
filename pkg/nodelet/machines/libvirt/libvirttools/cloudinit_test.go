@@ -30,7 +30,7 @@ import (
 	"github.com/davecgh/go-spew/spew"
 	"github.com/ghodss/yaml"
   
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
 	testutils "gitlab.com/rioos/beedi/pkg/nodelet/machine/utils/testing"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"

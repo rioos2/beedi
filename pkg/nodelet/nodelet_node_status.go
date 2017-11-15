@@ -23,6 +23,7 @@ import (
 	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	//	"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/features"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
@@ -639,10 +640,10 @@ func (kl *Nodelet) setNodeStatusVersionInfo(node *v1.Node) {
 		node.Status.NodeInfo.OSImage = verinfo.ContainerOsVersion
 
 		runtimeVersion := "Unknown"
-		if runtimeVer, err := kl.containerRuntime.Version(); err == nil {
+		if runtimeVer, err := kl.runtime[rioruntime.CONTAINER].Version(); err == nil {
 			runtimeVersion = runtimeVer.String()
 		}
-		node.Status.NodeInfo.ContainerRuntimeVersion = fmt.Sprintf("%s://%s", kl.containerRuntime.Type(), runtimeVersion)
+		node.Status.NodeInfo.ContainerRuntimeVersion = fmt.Sprintf("%s://%s", kl.runtime[rioruntime.CONTAINER].Type(), runtimeVersion)
 
 		node.Status.NodeInfo.NodeletVersion = version.Get().String()
 		// TODO: rio-proxy might be different version from nodelet in the future
@@ -935,7 +936,7 @@ func (kl *Nodelet) setNodeOODCondition(node *v1.Node) {
 			// are within the outOfDiskTransitionFrequency duration. We do this to set the
 			// condition status correctly at nodelet startup.
             t, _ := time.Parse(time.RFC3339, nodeOODCondition.LastTransitionTime)
-            
+
 			if nodeOODCondition.Status == v1.ConditionUnknown || kl.clock.Since(t) >= kl.outOfDiskTransitionFrequency {
 				nodeOODCondition.Status = v1.ConditionFalse
 				nodeOODCondition.Reason = "NodeletHasSufficientDisk"

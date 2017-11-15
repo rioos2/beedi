@@ -34,7 +34,7 @@ import (
 	statustest "gitlab.com/rioos/beedi/pkg/nodelet/container/status/testing"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	assemblytest "gitlab.com/rioos/beedi/pkg/nodelet/assembly/testing"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	riosecret "gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"

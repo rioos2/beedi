@@ -24,7 +24,7 @@ import (
 	gomock "github.com/golang/mock/gomock"
 	componentconfig "gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	network "gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	sets "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 

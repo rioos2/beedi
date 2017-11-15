@@ -25,8 +25,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"

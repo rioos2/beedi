@@ -30,15 +30,29 @@ type assemblyHandler func(*v1.Assembly) string
 // Assembly returns a string representing a assembly in a consistent human readable format,
 // with assembly UID as part of the string.
 func Assembly(assembly *v1.Assembly) string {
-	return AssemblyDesc(assembly.Name, assembly.Namespace, assembly.UID)
+	return desc(assembly.Name, assembly.Namespace, assembly.Id)
+}
+
+// Assembly returns a string representing a assembly in a consistent human readable format,
+// with assembly UID as part of the string.
+func AssemblyFactory(assemblyfactory *v1.AssemblyFactory) string {
+	return desc(assemblyfactory.Name,assemblyfactory.Namespace ,assemblyfactory.Id)
 }
 
 // AssemblyDesc returns a string representing a assembly in a consistent human readable format,
 // with assembly UID as part of the string.
-func AssemblyDesc(assemblyName, assemblyNamespace string, assemblyUID types.UID) string {
+func AssemblyDesc(assemblyName, assemblyNamespace string, uid types.UID) string {
 	// Use underscore as the delimiter because it is not allowed in assembly name
 	// (DNS subdomain format), while allowed in the container name format.
-	return fmt.Sprintf("%s_%s(%s)", assemblyName, assemblyNamespace, assemblyUID)
+	return desc(assemblyName, assemblyNamespace, string(uid))
+}
+
+// desc returns a string representing a assembly in a consistent human readable format,
+// with assembly UID as part of the string.
+func desc(assemblyName, assemblyNamespace, uid string) string {
+	// Use underscore as the delimiter because it is not allowed in assembly name
+	// (DNS subdomain format), while allowed in the container name format.
+	return fmt.Sprintf("%s_%s(%s)", assemblyName, assemblyNamespace, uid)
 }
 
 // AssemblyWithDeletionTimestamp is the same as Assembly. In addition, it prints the

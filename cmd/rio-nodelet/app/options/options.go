@@ -14,9 +14,6 @@ import (
 	utilflag "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 	// "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	// Need to make sure the componentconfig api is installed so defaulting funcs work
-	_ "gitlab.com/rioos/beedi/pkg/apis/componentconfig/install"
-	// "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"github.com/spf13/pflag"
 	utiltaints "gitlab.com/rioos/beedi/pkg/util/taints"
 )

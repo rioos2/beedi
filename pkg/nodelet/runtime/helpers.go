@@ -28,7 +28,7 @@ import (
 
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/ioutils"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
@@ -42,55 +42,56 @@ import (
 
 // HandlerRunner runs a lifecycle handler for a container.
 type HandlerRunner interface {
-	Run(containerID ContainerID, assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error)
+	Run(containerID InstanceID, assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error)
 }
 
 // RuntimeHelper wraps nodelet to make container runtime
 // able to get necessary informations like the RunContainerOptions, DNS settings, Host IP.
 type RuntimeHelper interface {
-	GenerateRunContainerOptions(assembly *v1.Assembly, container *v1.Container, assemblyIP string) (contOpts *RunContainerOptions, useClusterFirstPolicy bool, err error)
-	GetClusterDNS(assembly *v1.Assembly) (dnsServers []string, dnsSearches []string, useClusterFirstPolicy bool, err error)
-	// // GetPodCgroupParent returns the the CgroupName identifer, and its literal cgroupfs form on the host
-	// // of a pod.
-	// GetPodCgroupParent(pod *v1.Pod) string
-	// GetPodDir(podUID types.UID) string
-	GenerateAssemblyHostNameAndDomain(assembly *v1.Assembly) (hostname string, hostDomain string, err error)
-	// // GetExtraSupplementalGroupsForPod returns a list of the extra
-	// // supplemental groups for the Pod. These extra supplemental groups come
-	// // from annotations on persistent volumes that the pod depends on.
-	// GetExtraSupplementalGroupsForPod(pod *v1.Pod) []int64
+	GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, container *v1.Container, assemblyIP string) (contOpts *RunContainerOptions, useClusterFirstPolicy bool, err error)
+
+	GetClusterDNS(assemblyfactory *v1.AssemblyFactory) (dnsServers []string, dnsSearches []string, useClusterFirstPolicy bool, err error)
+	// // GetAssemblyCgroupParent returns the the CgroupName identifer, and its literal cgroupfs form on the host
+	// // of a assembly.
+	// GetAssemblyCgroupParent(assembly *v1.Assembly) string
+	// GetAssemblyDir(assemblyUID types.UID) string
+	GenerateAssemblyHostNameAndDomain(name string, doamin string) (hostname string, hostDomain string, err error)
+	// // GetExtraSupplementalGroupsForAssembly returns a list of the extra
+	// // supplemental groups for the Assembly. These extra supplemental groups come
+	// // from annotations on persistent volumes that the assembly depends on.
+	// GetExtraSupplementalGroupsForAssembly(assembly *v1.Assembly) []int64
 }
 
 // ShouldContainerBeRestarted checks whether a container needs to be restarted.
 // TODO(yifan): Think about how to refactor this.
-func ShouldContainerBeRestarted(container *v1.Container, pod *v1.Pod, podStatus *PodStatus) bool {
+func ShouldContainerBeRestarted(container *v1.Container, assembly *v1.Assembly, assemblyStatus *AssemblyStatus) bool {
 	// Get latest container status.
-	status := podStatus.FindContainerStatusByName(container.Name)
+	status := assemblyStatus.FindInstanceStatusByName(container.Name)
 	// If the container was never started before, we should start it.
 	// NOTE(random-liu): If all historical containers were GC'd, we'll also return true here.
 	if status == nil {
 		return true
 	}
 	// Check whether container is running
-	if status.State == ContainerStateRunning {
+	if status.State == InstanceStateRunning {
 		return false
 	}
 	// Always restart container in the unknown, or in the created state.
-	if status.State == ContainerStateUnknown || status.State == ContainerStateCreated {
+	if status.State == InstanceStateUnknown || status.State == InstanceStateCreated {
 		return true
 	}
-	// Check RestartPolicy for dead container
-	if pod.Spec.RestartPolicy == v1.RestartPolicyNever {
-		glog.V(4).Infof("Already ran container %q of pod %q, do nothing", container.Name, format.Pod(pod))
-		return false
-	}
-	if pod.Spec.RestartPolicy == v1.RestartPolicyOnFailure {
-		// Check the exit code.
-		if status.ExitCode == 0 {
-			glog.V(4).Infof("Already successfully ran container %q of pod %q, do nothing", container.Name, format.Pod(pod))
-			return false
-		}
-	}
+	// // Check RestartPolicy for dead container
+	// if assembly.Spec.RestartPolicy == v1.RestartPolicyNever {
+	// 	glog.V(4).Infof("Already ran container %q of assembly %q, do nothing", container.Name, format.Assembly(assembly))
+	// 	return false
+	// }
+	// if assembly.Spec.RestartPolicy == v1.RestartPolicyOnFailure {
+	// 	// Check the exit code.
+	// 	if status.ExitCode == 0 {
+	// 		glog.V(4).Infof("Already successfully ran container %q of assembly %q, do nothing", container.Name, format.Assembly(assembly))
+	// 		return false
+	// 	}
+	// }
 	return true
 }
 
@@ -213,20 +214,20 @@ func (irecorder *innerEventRecorder) PastEventf(object runtime.Object, timestamp
 	}
 }
 
-// Pod must not be nil.
-func IsHostNetworkPod(pod *v1.Pod) bool {
-	return pod.Spec.HostNetwork
+// Assembly must not be nil.
+func IsHostNetworkAssembly(assembly *v1.Assembly) bool {
+	return false
 }
 
-// TODO(random-liu): Convert PodStatus to running Pod, should be deprecated soon
-func ConvertPodStatusToRunningPod(runtimeName string, podStatus *PodStatus) Pod {
-	runningPod := Pod{
-		ID:        podStatus.ID,
-		Name:      podStatus.Name,
-		Namespace: podStatus.Namespace,
+// TODO(random-liu): Convert AssemblyStatus to running Assembly, should be deprecated soon
+func ConvertAssemblyStatusToRunningAssembly(runtimeName string, assemblyStatus *AssemblyStatus) Assembly {
+	runningAssembly := Assembly{
+		ID:        assemblyStatus.ID,
+		Name:      assemblyStatus.Name,
+		Namespace: assemblyStatus.Namespace,
 	}
-	for _, containerStatus := range podStatus.ContainerStatuses {
-		if containerStatus.State != ContainerStateRunning {
+	for _, containerStatus := range assemblyStatus.InstanceStatuses {
+		if containerStatus.State != InstanceStateRunning {
 			continue
 		}
 		container := &Container{
@@ -237,40 +238,40 @@ func ConvertPodStatusToRunningPod(runtimeName string, podStatus *PodStatus) Pod 
 			Hash:    containerStatus.Hash,
 			State:   containerStatus.State,
 		}
-		runningPod.Containers = append(runningPod.Containers, container)
+		runningAssembly.Containers = append(runningAssembly.Containers, container)
 	}
 
-	// Populate sandboxes in riocontainer.Pod
-	for _, sandbox := range podStatus.SandboxStatuses {
-		runningPod.Sandboxes = append(runningPod.Sandboxes, &Container{
-			ID:    ContainerID{Type: runtimeName, ID: sandbox.Id},
-			State: SandboxToContainerState(sandbox.State),
+	// Populate sandboxes in riocontainer.Assembly
+	for _, sandbox := range assemblyStatus.SandboxStatuses {
+		runningAssembly.Sandboxes = append(runningAssembly.Sandboxes, &Container{
+			ID:    InstanceID{Type: runtimeName, ID: sandbox.Id},
+			State: SandboxToInstanceState(sandbox.State),
 		})
 	}
-	return runningPod
+	return runningAssembly
 }
 
-// SandboxToContainerState converts runtimeapi.PodSandboxState to
-// riocontainer.ContainerState.
+// SandboxToInstanceState converts runtimeapi.PodSandboxState to
+// riocontainer.InstanceState.
 // This is only needed because we need to return sandboxes as if they were
 // riocontainer.Containers to avoid substantial changes to PLEG.
 // TODO: Remove this once it becomes obsolete.
-func SandboxToContainerState(state runtimeapi.PodSandboxState) ContainerState {
+func SandboxToInstanceState(state runtimeapi.PodSandboxState) InstanceState {
 	switch state {
 	case runtimeapi.PodSandboxState_SANDBOX_READY:
-		return ContainerStateRunning
+		return InstanceStateRunning
 	case runtimeapi.PodSandboxState_SANDBOX_NOTREADY:
-		return ContainerStateExited
+		return InstanceStateExited
 	}
-	return ContainerStateUnknown
+	return InstanceStateUnknown
 }
 
-// FormatPod returns a string representing a pod in a human readable format,
-// with pod UID as part of the string.
-func FormatPod(pod *Pod) string {
-	// Use underscore as the delimiter because it is not allowed in pod name
+// FormatAssembly returns a string representing a assembly in a human readable format,
+// with assembly UID as part of the string.
+func FormatAssembly(assembly *Assembly) string {
+	// Use underscore as the delimiter because it is not allowed in assembly name
 	// (DNS subdomain format), while allowed in the container name format.
-	return fmt.Sprintf("%s_%s(%s)", pod.Name, pod.Namespace, pod.ID)
+	return fmt.Sprintf("%s_%s(%s)", assembly.Name, assembly.Namespace, assembly.ID)
 }
 
 type containerCommandRunnerWrapper struct {
@@ -283,7 +284,7 @@ func DirectStreamingRunner(runtime DirectStreamingRuntime) ContainerCommandRunne
 	return &containerCommandRunnerWrapper{runtime}
 }
 
-func (r *containerCommandRunnerWrapper) RunInContainer(id ContainerID, cmd []string, timeout time.Duration) ([]byte, error) {
+func (r *containerCommandRunnerWrapper) RunInContainer(id InstanceID, cmd []string, timeout time.Duration) ([]byte, error) {
 	var buffer bytes.Buffer
 	output := ioutils.WriteCloserWrapper(&buffer)
 	err := r.ExecInContainer(id, cmd, nil, output, output, false, nil, timeout)
@@ -295,28 +296,28 @@ func (r *containerCommandRunnerWrapper) RunInContainer(id ContainerID, cmd []str
 
 // GetContainerSpec gets the container spec by containerName.
 func GetContainerSpec(assembly *v1.Assembly, containerName string) *v1.Container {
-	// for i, c := range pod.Spec.Containers {
+	// for i, c := range assembly.Spec.Containers {
 	// 	if containerName == c.Name {
-	// 		return &pod.Spec.Containers[i]
+	// 		return &assembly.Spec.Containers[i]
 	// 	}
 	// }
-	// for i, c := range pod.Spec.InitContainers {
+	// for i, c := range assembly.Spec.InitContainers {
 	// 	if containerName == c.Name {
-	// 		return &pod.Spec.InitContainers[i]
+	// 		return &assembly.Spec.InitContainers[i]
 	// 	}
 	// }
 	return &v1.Container{Name: containerName, Image: assembly.GetImageName()}
 }
 
-// HasPrivilegedContainer returns true if any of the containers in the pod are privileged.
-func HasPrivilegedContainer(pod *v1.Pod) bool {
-	for _, c := range pod.Spec.Containers {
-		if c.SecurityContext != nil &&
-			c.SecurityContext.Privileged != nil &&
-			*c.SecurityContext.Privileged {
-			return true
-		}
-	}
+// HasPrivilegedContainer returns true if any of the containers in the assembly are privileged.
+func HasPrivilegedContainer(assemblyfactory *v1.AssemblyFactory) bool {
+	// for _, c := range assembly.Spec.Containers {
+	// 	if c.SecurityContext != nil &&
+	// 		c.SecurityContext.Privileged != nil &&
+	// 		*c.SecurityContext.Privileged {
+	// 		return true
+	// 	}
+	// }
 	return false
 }
 

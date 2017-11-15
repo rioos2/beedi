@@ -8,7 +8,6 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	"gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
@@ -16,8 +15,6 @@ import (
 
 	// add the rioos feature gates
 	_ "gitlab.com/rioos/beedi/pkg/features"
-	// install the componentconfig api so we get its defaulting and conversion functions
-	_ "gitlab.com/rioos/beedi/pkg/apis/componentconfig/install"
 
 	"github.com/spf13/pflag"
 )
@@ -40,12 +37,8 @@ type SchedulerServer struct {
 
 // NewSchedulerServer creates a new SchedulerServer with default parameters
 func NewSchedulerServer() *SchedulerServer {
-	versioned := &v1alpha1.RioSchedulerConfiguration{
-		ContentType: "application/json",
-	}
-	api.Scheme.Default(versioned)
 	cfg := componentconfig.RioSchedulerConfiguration{HardAssemblyAffinitySymmetricWeight: api.DefaultHardAssemblyAffinitySymmetricWeight}
-	api.Scheme.Convert(versioned, &cfg, nil)
+	componentconfig.SetDefaults_RioSchedulerConfiguration(&cfg)
 	cfg.LeaderElection.LeaderElect = true
 	s := SchedulerServer{
 		RioSchedulerConfiguration: cfg,

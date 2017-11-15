@@ -29,6 +29,7 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riocm "gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
@@ -39,9 +40,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/rionet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
@@ -112,6 +113,23 @@ type NetworkPluginSettings struct {
 	// and figure out bandwidth shaping. See corresponding comments above
 	// network.Host interface.
 	LegacyRuntimeHost network.LegacyHost
+}
+
+type Config struct {
+	SeccompProfileRoot      string
+	RuntimeCgroups          string
+	CgroupDriver            string
+	DockerExecHandlerName   string
+	DockershimRootDirectory string
+	DockerDisableSharedPID  bool
+	RemoteRuntimeEndpoint   string
+	RemoteImageEndpoint     string
+	NetworkPluginSettings   *NetworkPluginSettings
+	DockerClient            libdocker.Interface
+	CpuCFSQuota             bool
+	StreamIdleTimeout       time.Duration
+	TlsOp                   *server.TLSOptions
+	AssemblySandboxImage    string
 }
 
 // namespaceGetter is a wrapper around the dockerService that implements

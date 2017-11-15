@@ -65,6 +65,7 @@ type serviceCache struct {
 type ServiceController struct {
 	externalName        string
 	dnsendpoint         string
+	dnsapikey           string
 	loadbalancer        string
 	servicesToUpdate    []*v1.Service
 	aranClient          clientset.Interface
@@ -84,6 +85,7 @@ func New(
 	loadbalancer string,
 	externalName string,
 	dnsendpoint string,
+	dnsapikey string,
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
 	clusterName string,
@@ -100,6 +102,7 @@ func New(
 		loadbalancer:     loadbalancer,
 		externalName:     externalName,
 		dnsendpoint:      dnsendpoint,
+		dnsapikey:        dnsapikey,
 		aranClient:       aranClient,
 		clusterName:      clusterName,
 		cache:            &serviceCache{serviceMap: make(map[string]*cachedService)},
@@ -228,7 +231,7 @@ func (s *ServiceController) serviceHandlingPlan(service *clientv1.Service) error
 		}
 	case clientv1.ServiceTypeExternalName:
 		glog.Infof("Service type is: %v", clientv1.ServiceTypeExternalName)
-		claimattacher, err := dns.NewClaimAttacher(s.aranClient, s.externalName, s.dnsendpoint, service)
+		claimattacher, err := dns.NewClaimAttacher(s.aranClient, s.externalName, s.dnsendpoint, s.dnsapikey, service)
 		if err != nil {
 			return err
 		}

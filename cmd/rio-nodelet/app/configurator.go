@@ -26,7 +26,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
@@ -74,7 +73,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/oom"
 	"gitlab.com/rioos/beedi/pkg/util/rlimit"
 	// "gitlab.com/rioos/beedi/pkg/version"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
 )
 
 const (
@@ -200,17 +198,18 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 		startNodeletConfigSyncLoop(s, jsonstr)
 
 		// Convert json from API server to external type struct, and convert that to internal type struct
-		extKC := componentconfigv1alpha1.NodeletConfiguration{}
-		err := runtime.DecodeInto(api.Codecs.UniversalDecoder(), []byte(jsonstr), &extKC)
-		if err != nil {
-			return nil, err
-		}
-		api.Scheme.Default(&extKC)
 		nc := componentconfig.NodeletConfiguration{}
-		err = api.Scheme.Convert(&extKC, &nc, nil)
+		err := runtime.DecodeInto(api.Codecs.UniversalDecoder(), []byte(jsonstr), &nc)
 		if err != nil {
 			return nil, err
 		}
+
+		componentconfig.SetDefaults_NodeletConfiguration(&nc)
+
+		// err = api.Scheme.Convert(&extKC, &nc, nil)
+		// if err != nil {
+		// 	return nil, err
+		// }
 		return &nc, nil
 	} else {
 		// Couldn't get a configuration from the API server yet.
@@ -230,9 +229,7 @@ func checkPermissions() error {
 }
 
 func setConfigz(cz *configz.Config, nc *componentconfig.NodeletConfiguration) {
-	tmp := componentconfigv1alpha1.NodeletConfiguration{}
-	api.Scheme.Convert(nc, &tmp, nil)
-	cz.Set(tmp)
+	cz.Set(nc)
 }
 
 func initConfigz(nc *componentconfig.NodeletConfiguration) (*configz.Config, error) {
@@ -346,7 +343,7 @@ func buildNodeDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error) {
 	return nodeDeps, nil
 }
 
-func newNodelet(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps,volumePlugins []vol.VolumePlugin) (nodelet.NodeletBootstrap, error) {
+func newNodelet(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (nodelet.NodeletBootstrap, error) {
 	// TODO: this should be replaced by a --standalone flag
 	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
 
@@ -429,7 +426,7 @@ func newNodelet(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps,volumePl
 		glog.Warning(err)
 	}
 
-	return NewNodelet(&s.NodeletFlags, &s.NodeletConfiguration, nodeDeps, s.RunOnce, standaloneMode, volumePlugins)
+	return NewNodelet(&s.NodeletFlags, &s.NodeletConfiguration, nodeDeps, s.RunOnce, standaloneMode)
 }
 
 func buildCM(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
@@ -751,7 +748,7 @@ func setupPrivileged(hn, hpid, hipc []string, allow bool) {
 //   2 Nodelet binary
 //   3 Standalone 'rioos' binary
 // Eventually, #2 will be replaced with instances of #3
-func NewNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool, volumePlugins []vol.VolumePlugin) (nodelet.NodeletBootstrap, error) {
+func NewNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, runOnce bool, standaloneMode bool) (nodelet.NodeletBootstrap, error) {
 	hostname := nodeutil.GetHostname(rioFlags.HostnameOverride)
 	// Query the cloud provider for our node name, default to hostname if kcfg.Cloud == nil
 	nodeName := getNodeName(hostname)
@@ -772,7 +769,7 @@ func NewNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 	if nodeDeps.OSInterface == nil {
 		nodeDeps.OSInterface = rioruntime.RealOS{}
 	}
-	nlb, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, &rioFlags.MachineRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID,volumePlugins)
+	nlb, err := builder(nodeCfg, nodeDeps, &rioFlags.ContainerRuntimeOptions, &rioFlags.MachineRuntimeOptions, standaloneMode, rioFlags.HostnameOverride, rioFlags.NodeIP, rioFlags.ProviderID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create nodelet: %v", err)
 	}
@@ -782,10 +779,10 @@ func NewNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 	return nlb, nil
 }
 
-func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, mrOptions *options.MachineRuntimeOptions,standaloneMode bool, hostnameOverride, nodeIP, providerID string,volumePlugins []vol.VolumePlugin) (nlb nodelet.NodeletBootstrap, err error) {
+func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, mrOptions *options.MachineRuntimeOptions,standaloneMode bool, hostnameOverride, nodeIP, providerID string) (nlb nodelet.NodeletBootstrap, err error) {
 	// TODO: block until all sources have delivered at least one update to the channel, or break the sync loop
 	// up into "per source" synchronizations
-	nlb, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions,mrOptions, standaloneMode, hostnameOverride, nodeIP, providerID,volumePlugins)
+	nlb, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions,mrOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
 	if err != nil {
 		return nil, err
 	}

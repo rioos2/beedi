@@ -24,8 +24,8 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 	"gitlab.com/rioos/beedi/pkg/probe"
 	execprobe "gitlab.com/rioos/beedi/pkg/probe/exec"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"

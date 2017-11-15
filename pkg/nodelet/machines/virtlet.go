@@ -13,9 +13,9 @@ import (
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	acs "gitlab.com/rioos/beedi/pkg/nodelet/actions"
-	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters/machines"
-	// containerconverter "gitlab.com/rioos/beedi/pkg/nodelet/converters/containers"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+
 	libvirtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -75,7 +75,7 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 
 	glog.V(4).Infof("start virtlet mananger machine deploy : %v", assembly.Name)
 
-	machineConfig := converter.New().ConvertAssemblyToMachine(assembly)
+	machineConfig := converter.NewMachine().ConvertAssemblyToMachine(assembly)
 
 	if err := AddVirtualNetworkInAssembly(assembly, v.aranClient); err != nil {
 		//handle error
@@ -112,7 +112,7 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 	}
 
 	machineConfig.Volumes = volumes
-	machine, err := v.findMachineProvision("libvirt")
+	machine, err := v.findMachineProvision(v.getServer())
 	if err != nil {
 		// return err
 	}
@@ -136,7 +136,9 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 	}
 }
 
+
 func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
+<<<<<<< HEAD
 	glog.V(4).Infof("start mananger for container deploy : %v", service.Name)
 
 	containerConfig := containerconverter.New().ConvertServiceToContainer(service)
@@ -170,6 +172,41 @@ func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Sec
 	if err := v.updateServiceStatus(service, nil); err != nil {
 		glog.V(4).Infof("failed to update service %s status %v : %v", service.Name, v1.ServiceSucceeded, err)
 	}
+=======
+	// glog.V(4).Infof("start mananger for container deploy : %v", service.Name)
+	//
+	// containerConfig := converter.NewMachine().ConvertServiceToMachine(service)
+	//
+	// cond := &v1.ServiceCondition{
+	// 	ConditionType:      v1.ServiceInitializing,
+	// 	Message:            "Service initializing",
+	// 	Status:             v1.ConditionTrue,
+	// 	Reason:             "",
+	// 	LastTransitionTime: metav1.Now().String(),
+	// 	LastProbeTime:      metav1.Now().String(),
+	// }
+	// cid, err := container.CreateMachine(containerConfig)
+	// if err := v.updateServiceStatus(service, cond); err != nil {
+	// 	glog.V(4).Infof("failed to update service %s condition %v ", service.Name, v1.ServiceInitializing)
+	// }
+	// container, err := v.findContainerProvision("docker")
+	// if err != nil {
+	// 	service.Status.Phase = v1.ServiceFailed
+	// 	service.Status.Reason = err.Error()
+	// 	glog.V(4).Infof("failed to update service %s internalID %s : %v", service.Name, cid , err)
+	// } else {
+	// 	service.InstanceId = cid
+	// 	service.Status.Phase = v1.ServiceSucceeded
+	// 	service.Status.Reason = "Service created successfully"
+	// 	if err := v.updateService(service); err != nil {
+	// 		glog.V(4).Infof("failed to update service %s internalID %s : %v", service.Name, cid , err)
+	// 	}
+	// }
+	//
+	// if err := v.updateServiceStatus(service, nil); err != nil {
+	// 	glog.V(4).Infof("failed to update service %s status %v : %v", service.Name, v1.ServiceSucceeded, err)
+	// }
+>>>>>>> origin/master
 }
 
 
@@ -188,16 +225,16 @@ func (v *VirtletManager) updateServiceStatus(service *v1.Service, cond *v1.Servi
 	return err
 }
 
-// func (v *VirtletManager) findContainerProvision(engine string) (rioruntime.Containers, error) {
-// 	if prov, found := v.runtimes[rioruntime.Docker]; found {
-// 		return prov, nil
-// 	}
-// 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
-// }
+
+// TODO: have to choose server based on some algorithm
+func (v *VirtletManager) getServer() string {
+	// now temporary fix use default libvirt
+   return "libvirt"
+}
 
 
 func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machines, error) {
-	if prov, found := v.runtimes[rioruntime.Libvirt]; found {
+	if prov, found := v.runtimes[rioruntime.VirtServer(engine)]; found {
 		return prov, nil
 	}
 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
@@ -367,10 +404,6 @@ func (v *VirtletManager) Start(in string) error {
 	return nil
 }
 
-func (v *VirtletManager) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.Secret) (string, error) {
-	return "", nil
-}
-
 // //
 // // Stop a virtual machine
 // //
@@ -437,13 +470,13 @@ func (v *VirtletManager) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.
 // }
 
 func (v *VirtletManager) DeleteMachine(vmid *rioruntime.MachineConfig) error {
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 func (v *VirtletManager) StartMachine(vmid string) error {
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 func (v *VirtletManager) StopMachine(vmid string) error {
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 //
@@ -451,59 +484,76 @@ func (v *VirtletManager) StopMachine(vmid string) error {
 //
 func (v *VirtletManager) ForceDeleteMachine() error {
 	glog.V(3).Infof("Machine ForceDelete not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) ForceStopMachine() error {
 	glog.V(3).Infof("Machine ForceStop not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) CreateBackup() error {
 	glog.V(3).Infof("CreateBackup was not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) DeleteBackup() error {
 	glog.V(3).Infof("DeleteBackup was not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) CreateSnapshot() error {
 	glog.V(3).Infof("CreateSnapshot was not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) DeleteSnapshot() error {
 	glog.V(3).Infof("DeleteSnapshot was not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) RevertSnapshot() error {
 	glog.V(3).Infof("RevertSnapshot was not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) AttachNetwork() error {
 	glog.V(3).Infof("AttachNetwork was not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) DettachNetwork() error {
 	glog.V(3).Infof("DetachNetwork was not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) AttachDisk() error {
 	glog.V(3).Infof("AttchDisk was not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) DetachDisk() error {
 	glog.V(3).Infof("DetachDisk was not implemented")
-	return nil
+	return fmt.Errorf("not yet implemented")
 }
 
-// func (v *VirtletManager) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.Secret) (string, error) {
-// 	return "", nil
-// }
+func (v *VirtletManager) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.Secret) (string, error) {
+	return "", fmt.Errorf("not yet implemented")
+}
+// GetImageRef gets the reference (digest or ID) of the image which has already been in
+// the local storage. It returns ("", nil) if the image isn't in the local storage.
+func (v *VirtletManager) GetImageRef(image rioruntime.ImageSpec) (string, error) {
+	return "", fmt.Errorf("not yet implemented")
+}
+// Gets all images currently on the machine.
+func (v *VirtletManager) ListImages() ([]rioruntime.Image, error) {
+	return nil, fmt.Errorf("not yet implemented")
+}
+// Removes the specified image.
+func (v *VirtletManager) RemoveImage(image rioruntime.ImageSpec) error {
+	return fmt.Errorf("not yet implemented")
+}
+// Returns Image statistics.
+func (v *VirtletManager) ImageStats() (*rioruntime.ImageStats, error) {
+  return nil, fmt.Errorf("not yet implemented")
+}
