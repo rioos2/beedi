@@ -20,15 +20,15 @@ import (
 	"github.com/armon/circbuf"
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util/selinux"
 	"gitlab.com/rioos/beedi/pkg/util/tail"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -47,7 +47,7 @@ var (
 // is prone to causing a lot of distinct events that do not count well.
 // it replaces any reference to a containerID with the containerName which is stable, and is what users know.
 func (m *rioGenericRuntimeManager) recordContainerEvent(assembly *v1.Assembly, container *v1.Container, containerID, eventType, reason, message string, args ...interface{}) {
-	ref, err := riocontainer.GenerateContainerRef(assembly, container)
+	ref, err := rioruntime.GenerateContainerRef(assembly, container)
 	if err != nil {
 		glog.Errorf("Can't make a ref to assembly %q, container %v: %v", format.Assembly(assembly), container.Name, err)
 		return
@@ -71,15 +71,19 @@ func (m *rioGenericRuntimeManager) recordContainerEvent(assembly *v1.Assembly, c
 // * create the container
 // * start the container
 // * run the post start lifecycle hooks (if applicable)
-func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, assemblySandboxConfig *runtimeapi.PodSandboxConfig, container *v1.Container, assembly *v1.Assembly, assemblyStatus *riocontainer.AssemblyStatus, pullSecrets []v1.Secret, assemblyIP string) (string, error) {
+func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, assemblySandboxConfig *runtimeapi.PodSandboxConfig, container *v1.Container, config *rioruntime.ContainerConfig, pullSecrets []v1.Secret, assemblyIP string) (rioruntime.InstanceID, error) {
+	rioInstanceID := rioruntime.InstanceID{
+		Type: m.runtimeName,
+	}
+	assembly := config.Assembly()
 	// Step 1: pull the image.
 	imageRef, msg, err := m.imagePuller.EnsureImageExists(assembly, container, pullSecrets)
 	if err != nil {
-		return msg, err
+		return rioInstanceID, fmt.Errorf("%s   :  %v", msg, err)
 	}
 
 	// Step 2: create the container.
-	ref, err := riocontainer.GenerateContainerRef(assembly, container)
+	ref, err := rioruntime.GenerateContainerRef(assembly, container)
 	if err != nil {
 		glog.Errorf("Can't make a ref to assembly %q, container %v: %v", format.Assembly(assembly), container.Name, err)
 	}
@@ -91,24 +95,23 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	// 	restartCount = containerStatus.RestartCount + 1
 	// }
 
-	containerConfig, err := m.generateContainerConfig(container, assembly, restartCount, assemblyIP, imageRef)
+	containerConfig, err := m.generateContainerConfig(container, config, restartCount, assemblyIP, imageRef)
 	if err != nil {
 		m.recordContainerEvent(assembly, container, "", v1.EventTypeWarning, events.FailedToCreateContainer, "Error: %v", grpc.ErrorDesc(err))
-		return grpc.ErrorDesc(err), ErrCreateContainerConfig
+		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), ErrCreateContainerConfig)
 	}
 	containerID, err := m.runtimeService.CreateContainer(assemblySandboxID, containerConfig, assemblySandboxConfig)
 
+	rioInstanceID.ID = containerID
+
 	if err != nil {
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToCreateContainer, "Error: %v", grpc.ErrorDesc(err))
-		return grpc.ErrorDesc(err), ErrCreateContainer
+		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), ErrCreateContainer)
 	}
 	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.CreatedContainer, "Created container")
 
 	if ref != nil {
-		m.containerRefManager.SetRef(riocontainer.InstanceID{
-			Type: m.runtimeName,
-			ID:   containerID,
-		}, ref)
+		m.containerRefManager.SetRef(rioInstanceID, ref)
 	}
 	glog.V(4).Infof("****************Container Created successful**************************************** %v", containerID)
 	// Step 3: start the container.
@@ -116,7 +119,7 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	if err != nil {
 		glog.V(4).Infof("****************Container start err**************************************** %v", err)
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToStartContainer, "Error: %v", grpc.ErrorDesc(err))
-		return grpc.ErrorDesc(err), riocontainer.ErrRunContainer
+		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
 	}
 	m.recordContainerEvent(assembly, container, containerID, v1.EventTypeNormal, events.StartedContainer, "Started container")
 
@@ -135,10 +138,6 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 
 	// Step 4: execute the post start hook.
 	if container.Lifecycle != nil && container.Lifecycle.PostStart != nil {
-		rioInstanceID := riocontainer.InstanceID{
-			Type: m.runtimeName,
-			ID:   containerID,
-		}
 
 		msg, handlerErr := m.runner.Run(rioInstanceID, assembly, container, container.Lifecycle.PostStart)
 		if handlerErr != nil {
@@ -147,37 +146,37 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 				glog.Errorf("Failed to kill container %q(id=%q) in assembly %q: %v, %v",
 					container.Name, rioInstanceID.String(), format.Assembly(assembly), ErrPostStartHook, err)
 			}
-			return msg, ErrPostStartHook
+			return rioInstanceID, fmt.Errorf("%s   :  %v", msg, ErrPostStartHook)
 		}
 	}
 
-	return "", nil
+	return rioInstanceID, nil
 }
 
 // generateContainerConfig generates container config for nodelet runtime v1.
-func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Container, assembly *v1.Assembly, restartCount int, assemblyIP, imageRef string) (*runtimeapi.ContainerConfig, error) {
-	opts, _, err := m.runtimeHelper.GenerateRunContainerOptions(assembly, container, assemblyIP)
+func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Container, config *rioruntime.ContainerConfig, restartCount int, assemblyIP, imageRef string) (*runtimeapi.ContainerConfig, error) {
+	opts, _, err := m.runtimeHelper.GenerateRunContainerOptions(config.AssemblyFactory, container, assemblyIP)
 	if err != nil {
 		return nil, err
 	}
-
+	assemblyfactory := config.AssemblyFactory
 	uid, username, err := m.getImageUser(container.Image)
 	if err != nil {
 		return nil, err
 	}
 	if uid != nil {
 		// Verify RunAsNonRoot. Non-root verification only supports numeric user.
-		if err := verifyRunAsNonRoot(assembly, container, *uid); err != nil {
+		if err := verifyRunAsNonRoot(assemblyfactory, container, *uid); err != nil {
 			return nil, err
 		}
 	} else if username != "" {
 		glog.Warningf("Non-root verification doesn't support non-numeric user (%s)", username)
 	}
 
-	command, args := riocontainer.ExpandContainerCommandAndArgs(container, opts.Envs)
+	command, args := rioruntime.ExpandContainerCommandAndArgs(container, opts.Envs)
 	containerLogsPath := buildContainerLogsPath(container.Name, restartCount)
 	restartCountUint32 := uint32(restartCount)
-	config := &runtimeapi.ContainerConfig{
+	apiconfig := &runtimeapi.ContainerConfig{
 		Metadata: &runtimeapi.ContainerMetadata{
 			Name:    container.Name,
 			Attempt: restartCountUint32,
@@ -186,19 +185,19 @@ func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Contain
 		Command:     command,
 		Args:        args,
 		WorkingDir:  container.WorkingDir,
-		Labels:      newContainerLabels(container, assembly),
-		Annotations: newContainerAnnotations(container, assembly, restartCount),
+		Labels:      newContainerLabels(container, config),
+		Annotations: newContainerAnnotations(container, assemblyfactory, restartCount),
 		Devices:     makeDevices(opts),
 		Mounts:      m.makeMounts(opts, container),
 		LogPath:     containerLogsPath,
 		Stdin:       container.Stdin,
 		StdinOnce:   container.StdinOnce,
 		Tty:         container.TTY,
-		Linux:       m.generateLinuxContainerConfig(container, assembly, uid, username),
+		Linux:       m.generateLinuxContainerConfig(container, assemblyfactory, uid, username),
 	}
 
-	config.Labels[v1.CONTAINER_PORT] = assembly.ContainerPort()
-	config.Labels[v1.CONTAINER_HOST_PORT] = assembly.HostPort()
+	apiconfig.Labels[v1.CONTAINER_PORT] = assemblyfactory.ContainerPort()
+	apiconfig.Labels[v1.CONTAINER_HOST_PORT] = assemblyfactory.HostPort()
 	// set environment variables
 	envs := make([]*runtimeapi.KeyValue, len(opts.Envs))
 	for idx := range opts.Envs {
@@ -208,16 +207,16 @@ func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Contain
 			Value: e.Value,
 		}
 	}
-	config.Envs = envs
+	apiconfig.Envs = envs
 
-	return config, nil
+	return apiconfig, nil
 }
 
 // generateLinuxContainerConfig generates linux container config for nodelet runtime v1.
-func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Container, assembly *v1.Assembly, uid *int64, username string) *runtimeapi.LinuxContainerConfig {
+func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Container, assemblyfactory *v1.AssemblyFactory, uid *int64, username string) *runtimeapi.LinuxContainerConfig {
 	lc := &runtimeapi.LinuxContainerConfig{
 		Resources:       &runtimeapi.LinuxContainerResources{},
-		SecurityContext: m.determineEffectiveSecurityContext(assembly, container, uid, username),
+		SecurityContext: m.determineEffectiveSecurityContext(assemblyfactory, container, uid, username),
 	}
 
 	// set linux container resources
@@ -225,7 +224,7 @@ func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Co
 	cpuRequest := container.Resources.Requests.Cpu()
 	cpuLimit := container.Resources.Limits.Cpu()
 	memoryLimit := container.Resources.Limits.Memory().Value()
-	oomScoreAdj := int64(qos.GetContainerOOMScoreAdjust(assembly, container,
+	oomScoreAdj := int64(qos.GetContainerOOMScoreAdjust(assemblyfactory, container,
 		int64(m.machineInfo.MemoryCapacity)))
 	// If request is not specified, but limit is, we want request to default to limit.
 	// API server does this for new containers, but we repeat this logic in Nodelet
@@ -257,7 +256,7 @@ func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Co
 }
 
 // makeDevices generates container devices for nodelet runtime v1.
-func makeDevices(opts *riocontainer.RunContainerOptions) []*runtimeapi.Device {
+func makeDevices(opts *rioruntime.RunContainerOptions) []*runtimeapi.Device {
 	devices := make([]*runtimeapi.Device, len(opts.Devices))
 
 	for idx := range opts.Devices {
@@ -273,7 +272,7 @@ func makeDevices(opts *riocontainer.RunContainerOptions) []*runtimeapi.Device {
 }
 
 // makeMounts generates container volume mounts for nodelet runtime v1.
-func (m *rioGenericRuntimeManager) makeMounts(opts *riocontainer.RunContainerOptions, container *v1.Container) []*runtimeapi.Mount {
+func (m *rioGenericRuntimeManager) makeMounts(opts *rioruntime.RunContainerOptions, container *v1.Container) []*runtimeapi.Mount {
 	volumeMounts := []*runtimeapi.Mount{}
 
 	for idx := range opts.Mounts {
@@ -369,7 +368,7 @@ func getTerminationMessage(status *runtimeapi.ContainerStatus, terminationMessag
 				continue
 			}
 			path := mount.HostPath
-			data, _, err := tail.ReadAtMost(path, riocontainer.MaxContainerTerminationMessageLength)
+			data, _, err := tail.ReadAtMost(path, rioruntime.MaxContainerTerminationMessageLength)
 			if err != nil {
 				return fmt.Sprintf("Error on reading termination log %s: %v", path, err), false
 			}
@@ -384,8 +383,8 @@ func getTerminationMessage(status *runtimeapi.ContainerStatus, terminationMessag
 // readLastStringFromContainerLogs attempts to read up to the max log length from the end of the CRI log represented
 // by path. It reads up to max log lines.
 func (m *rioGenericRuntimeManager) readLastStringFromContainerLogs(path string) string {
-	value := int64(riocontainer.MaxContainerTerminationMessageLogLines)
-	buf, _ := circbuf.NewBuffer(riocontainer.MaxContainerTerminationMessageLogLength)
+	value := int64(rioruntime.MaxContainerTerminationMessageLogLines)
+	buf, _ := circbuf.NewBuffer(rioruntime.MaxContainerTerminationMessageLogLength)
 	if err := m.ReadLogs(path, "", &v1.AssemblyLogOptions{TailLines: &value}, buf, buf); err != nil {
 		return fmt.Sprintf("Error on reading termination message from logs: %v", err)
 	}
@@ -393,7 +392,7 @@ func (m *rioGenericRuntimeManager) readLastStringFromContainerLogs(path string) 
 }
 
 // getAssemblyContainerStatuses gets all containers' statuses for the assembly.
-func (m *rioGenericRuntimeManager) getAssemblyContainerStatuses(uid riotypes.UID, name, namespace string) ([]*riocontainer.InstanceStatus, error) {
+func (m *rioGenericRuntimeManager) getAssemblyContainerStatuses(uid riotypes.UID, name, namespace string) ([]*rioruntime.InstanceStatus, error) {
 	// Select all containers of the given assembly.
 	containers, err := m.runtimeService.ListContainers(&runtimeapi.ContainerFilter{
 		LabelSelector: map[string]string{types.RioosAssemblyUIDLabel: string(uid)},
@@ -403,7 +402,7 @@ func (m *rioGenericRuntimeManager) getAssemblyContainerStatuses(uid riotypes.UID
 		return nil, err
 	}
 
-	statuses := make([]*riocontainer.InstanceStatus, len(containers))
+	statuses := make([]*rioruntime.InstanceStatus, len(containers))
 	// TODO: optimization: set maximum number of containers per container name to examine.
 	for i, c := range containers {
 		status, err := m.runtimeService.ContainerStatus(c.Id)
@@ -434,11 +433,11 @@ func (m *rioGenericRuntimeManager) getAssemblyContainerStatuses(uid riotypes.UID
 	return statuses, nil
 }
 
-func toRioContainerStatus(status *runtimeapi.ContainerStatus, runtimeName string) *riocontainer.InstanceStatus {
+func toRioContainerStatus(status *runtimeapi.ContainerStatus, runtimeName string) *rioruntime.InstanceStatus {
 	annotatedInfo := getContainerInfoFromAnnotations(status.Annotations)
 	labeledInfo := getContainerInfoFromLabels(status.Labels)
-	cStatus := &riocontainer.InstanceStatus{
-		ID: riocontainer.InstanceID{
+	cStatus := &rioruntime.InstanceStatus{
+		ID: rioruntime.InstanceID{
 			Type: runtimeName,
 			ID:   status.Id,
 		},
@@ -466,7 +465,7 @@ func toRioContainerStatus(status *runtimeapi.ContainerStatus, runtimeName string
 }
 
 // executePreStopHook runs the pre-stop lifecycle hooks if applicable and returns the duration it takes.
-func (m *rioGenericRuntimeManager) executePreStopHook(assembly *v1.Assembly, containerID riocontainer.InstanceID, containerSpec *v1.Container, gracePeriod int64) int64 {
+func (m *rioGenericRuntimeManager) executePreStopHook(assembly *v1.Assembly, containerID rioruntime.InstanceID, containerSpec *v1.Container, gracePeriod int64) int64 {
 	glog.V(3).Infof("Running preStop hook for container %q", containerID.String())
 
 	start := metav1.Now()
@@ -498,7 +497,7 @@ func (m *rioGenericRuntimeManager) executePreStopHook(assembly *v1.Assembly, con
 // TODO(random-liu): Add a node e2e test to test this behaviour.
 // TODO(random-liu): Change the lifecycle handler to just accept information needed, so that we can
 // just pass the needed function not create the fake object.
-func (m *rioGenericRuntimeManager) restoreSpecsFromContainerLabels(containerID riocontainer.InstanceID) (*v1.Assembly, *v1.Container, error) {
+func (m *rioGenericRuntimeManager) restoreSpecsFromContainerLabels(containerID rioruntime.InstanceID) (*v1.Assembly, *v1.Container, error) {
 	var assembly *v1.Assembly
 	var container *v1.Container
 	s, err := m.runtimeService.ContainerStatus(containerID.ID)
@@ -518,7 +517,7 @@ func (m *rioGenericRuntimeManager) restoreSpecsFromContainerLabels(containerID r
 			DeletionGracePeriodSeconds: a.AssemblyDeletionGracePeriod,
 		},
 		Spec: &v1.AssemblySpec{
-			// TerminationGracePeriodSeconds: a.AssemblyTerminationGracePeriod,
+		// TerminationGracePeriodSeconds: a.AssemblyTerminationGracePeriod,
 		},
 	}
 	container = &v1.Container{
@@ -537,10 +536,10 @@ func (m *rioGenericRuntimeManager) restoreSpecsFromContainerLabels(containerID r
 // killContainer kills a container through the following steps:
 // * Run the pre-stop lifecycle hooks (if applicable).
 // * Stop the container.
-func (m *rioGenericRuntimeManager) killContainer(assembly *v1.Assembly, containerID riocontainer.InstanceID, containerName string, reason string, gracePeriodOverride *int64) error {
+func (m *rioGenericRuntimeManager) killContainer(assembly *v1.Assembly, containerID rioruntime.InstanceID, containerName string, reason string, gracePeriodOverride *int64) error {
 	var containerSpec *v1.Container
 	if assembly != nil {
-		if containerSpec = riocontainer.GetContainerSpec(assembly, containerName); containerSpec == nil {
+		if containerSpec = rioruntime.GetContainerSpec(assembly, containerName); containerSpec == nil {
 			return fmt.Errorf("failed to get containerSpec %q(id=%q) in assembly %q when killing container for reason %q",
 				containerName, containerID.String(), format.Assembly(assembly), reason)
 		}
@@ -595,19 +594,19 @@ func (m *rioGenericRuntimeManager) killContainer(assembly *v1.Assembly, containe
 }
 
 // killContainersWithSyncResult kills all assembly's containers with sync results.
-func (m *rioGenericRuntimeManager) killContainersWithSyncResult(assembly *v1.Assembly, runningAssembly riocontainer.Assembly, gracePeriodOverride *int64) (syncResults []*riocontainer.SyncResult) {
-	containerResults := make(chan *riocontainer.SyncResult, len(runningAssembly.Containers))
+func (m *rioGenericRuntimeManager) killContainersWithSyncResult(assembly *v1.Assembly, runningAssembly rioruntime.Assembly, gracePeriodOverride *int64) (syncResults []*rioruntime.SyncResult) {
+	containerResults := make(chan *rioruntime.SyncResult, len(runningAssembly.Containers))
 	wg := sync.WaitGroup{}
 
 	wg.Add(len(runningAssembly.Containers))
 	for _, container := range runningAssembly.Containers {
-		go func(container *riocontainer.Container) {
+		go func(container *rioruntime.Container) {
 			defer utilruntime.HandleCrash()
 			defer wg.Done()
 
-			killContainerResult := riocontainer.NewSyncResult(riocontainer.KillContainer, container.Name)
+			killContainerResult := rioruntime.NewSyncResult(rioruntime.KillContainer, container.Name)
 			if err := m.killContainer(&v1.Assembly{}, container.ID, container.Name, "Need to kill Assembly", gracePeriodOverride); err != nil {
-				killContainerResult.Fail(riocontainer.ErrKillContainer, err.Error())
+				killContainerResult.Fail(rioruntime.ErrKillContainer, err.Error())
 			}
 			containerResults <- killContainerResult
 		}(container)
@@ -624,7 +623,7 @@ func (m *rioGenericRuntimeManager) killContainersWithSyncResult(assembly *v1.Ass
 // pruneInitContainers ensures that before we begin creating init containers, we have reduced the number
 // of outstanding init containers still present. This reduces load on the container garbage collector
 // by only preserving the most recent terminated init container.
-func (m *rioGenericRuntimeManager) pruneInitContainersBeforeStart(assembly *v1.Assembly, assemblyStatus *riocontainer.AssemblyStatus, initContainersToKeep map[riocontainer.InstanceID]int) {
+func (m *rioGenericRuntimeManager) pruneInitContainersBeforeStart(assembly *v1.Assembly, assemblyStatus *rioruntime.AssemblyStatus, initContainersToKeep map[rioruntime.InstanceID]int) {
 	// // only the last execution of each init container should be preserved, and only preserve it if it is in the
 	// // list of init containers to keep.
 	// initContainerNames := sets.NewString()
@@ -634,7 +633,7 @@ func (m *rioGenericRuntimeManager) pruneInitContainersBeforeStart(assembly *v1.A
 	// for name := range initContainerNames {
 	// 	count := 0
 	// 	for _, status := range assemblyStatus.InstanceStatuses {
-	// 		if status.Name != name || !initContainerNames.Has(status.Name) || status.State != riocontainer.ContainerStateExited {
+	// 		if status.Name != name || !initContainerNames.Has(status.Name) || status.State != rioruntime.ContainerStateExited {
 	// 			continue
 	// 		}
 	// 		count++
@@ -668,7 +667,7 @@ func (m *rioGenericRuntimeManager) pruneInitContainersBeforeStart(assembly *v1.A
 // next init container to start, or done if there are no further init containers.
 // Status is only returned if an init container is failed, in which case next will
 // point to the current container.
-func findNextInitContainerToRun(assembly *v1.Assembly, assemblyStatus *riocontainer.AssemblyStatus) (status *riocontainer.InstanceStatus, next *v1.Container, done bool) {
+func findNextInitContainerToRun(assembly *v1.Assembly, assemblyStatus *rioruntime.AssemblyStatus) (status *rioruntime.InstanceStatus, next *v1.Container, done bool) {
 	// if len(assembly. Spec.InitContainers) == 0 {
 	// 	return nil, nil, true
 	// }
@@ -691,11 +690,11 @@ func findNextInitContainerToRun(assembly *v1.Assembly, assemblyStatus *riocontai
 	// 	}
 	//
 	// 	// container is still running, return not done.
-	// 	if status.State == riocontainer.ContainerStateRunning {
+	// 	if status.State == rioruntime.ContainerStateRunning {
 	// 		return nil, nil, false
 	// 	}
 	//
-	// 	if status.State == riocontainer.ContainerStateExited {
+	// 	if status.State == rioruntime.ContainerStateExited {
 	// 		// all init containers successful
 	// 		if i == (len(assembly. Spec.InitContainers) - 1) {
 	// 			return nil, nil, true
@@ -711,7 +710,7 @@ func findNextInitContainerToRun(assembly *v1.Assembly, assemblyStatus *riocontai
 }
 
 // GetContainerLogs returns logs of a specific container.
-func (m *rioGenericRuntimeManager) GetContainerLogs(assembly *v1.Assembly, containerID riocontainer.InstanceID, logOptions *v1.AssemblyLogOptions, stdout, stderr io.Writer) (err error) {
+func (m *rioGenericRuntimeManager) GetContainerLogs(assembly *v1.Assembly, containerID rioruntime.InstanceID, logOptions *v1.AssemblyLogOptions, stdout, stderr io.Writer) (err error) {
 	status, err := m.runtimeService.ContainerStatus(containerID.ID)
 	if err != nil {
 		return fmt.Errorf("failed to get container status %q: %v", containerID, err)
@@ -723,7 +722,7 @@ func (m *rioGenericRuntimeManager) GetContainerLogs(assembly *v1.Assembly, conta
 }
 
 // GetExec gets the endpoint the runtime will serve the exec request from.
-func (m *rioGenericRuntimeManager) GetExec(id riocontainer.InstanceID, cmd []string, stdin, stdout, stderr, tty bool) (*url.URL, error) {
+func (m *rioGenericRuntimeManager) GetExec(id rioruntime.InstanceID, cmd []string, stdin, stdout, stderr, tty bool) (*url.URL, error) {
 	req := &runtimeapi.ExecRequest{
 		ContainerId: id.ID,
 		Cmd:         cmd,
@@ -739,7 +738,7 @@ func (m *rioGenericRuntimeManager) GetExec(id riocontainer.InstanceID, cmd []str
 }
 
 // GetAttach gets the endpoint the runtime will serve the attach request from.
-func (m *rioGenericRuntimeManager) GetAttach(id riocontainer.InstanceID, stdin, stdout, stderr, tty bool) (*url.URL, error) {
+func (m *rioGenericRuntimeManager) GetAttach(id rioruntime.InstanceID, stdin, stdout, stderr, tty bool) (*url.URL, error) {
 	req := &runtimeapi.AttachRequest{
 		ContainerId: id.ID,
 		Stdin:       stdin,
@@ -753,7 +752,7 @@ func (m *rioGenericRuntimeManager) GetAttach(id riocontainer.InstanceID, stdin, 
 }
 
 // RunInContainer synchronously executes the command in the container, and returns the output.
-func (m *rioGenericRuntimeManager) RunInContainer(id riocontainer.InstanceID, cmd []string, timeout time.Duration) ([]byte, error) {
+func (m *rioGenericRuntimeManager) RunInContainer(id rioruntime.InstanceID, cmd []string, timeout time.Duration) ([]byte, error) {
 	stdout, stderr, err := m.runtimeService.ExecSync(id.ID, cmd, 0)
 	// NOTE(timstclair): This does not correctly interleave stdout & stderr, but should be sufficient
 	// for logging purposes. A combined output option will need to be added to the ExecSyncRequest
@@ -804,6 +803,6 @@ func (m *rioGenericRuntimeManager) removeContainerLog(containerID string) error 
 }
 
 // DeleteContainer removes a container.
-func (m *rioGenericRuntimeManager) DeleteContainer(containerID riocontainer.InstanceID) error {
+func (m *rioGenericRuntimeManager) DeleteContainer(containerID rioruntime.InstanceID) error {
 	return m.removeContainer(containerID.ID)
 }

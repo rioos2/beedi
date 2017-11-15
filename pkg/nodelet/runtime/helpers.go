@@ -48,13 +48,14 @@ type HandlerRunner interface {
 // RuntimeHelper wraps nodelet to make container runtime
 // able to get necessary informations like the RunContainerOptions, DNS settings, Host IP.
 type RuntimeHelper interface {
-	GenerateRunContainerOptions(assembly *v1.Assembly, container *v1.Container, assemblyIP string) (contOpts *RunContainerOptions, useClusterFirstPolicy bool, err error)
-	GetClusterDNS(assembly *v1.Assembly) (dnsServers []string, dnsSearches []string, useClusterFirstPolicy bool, err error)
+	GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, container *v1.Container, assemblyIP string) (contOpts *RunContainerOptions, useClusterFirstPolicy bool, err error)
+
+	GetClusterDNS(assemblyfactory *v1.AssemblyFactory) (dnsServers []string, dnsSearches []string, useClusterFirstPolicy bool, err error)
 	// // GetAssemblyCgroupParent returns the the CgroupName identifer, and its literal cgroupfs form on the host
 	// // of a assembly.
 	// GetAssemblyCgroupParent(assembly *v1.Assembly) string
 	// GetAssemblyDir(assemblyUID types.UID) string
-	GenerateAssemblyHostNameAndDomain(assembly *v1.Assembly) (hostname string, hostDomain string, err error)
+	GenerateAssemblyHostNameAndDomain(name string, doamin string) (hostname string, hostDomain string, err error)
 	// // GetExtraSupplementalGroupsForAssembly returns a list of the extra
 	// // supplemental groups for the Assembly. These extra supplemental groups come
 	// // from annotations on persistent volumes that the assembly depends on.
@@ -309,7 +310,7 @@ func GetContainerSpec(assembly *v1.Assembly, containerName string) *v1.Container
 }
 
 // HasPrivilegedContainer returns true if any of the containers in the assembly are privileged.
-func HasPrivilegedContainer(assembly *v1.Assembly) bool {
+func HasPrivilegedContainer(assemblyfactory *v1.AssemblyFactory) bool {
 	// for _, c := range assembly.Spec.Containers {
 	// 	if c.SecurityContext != nil &&
 	// 		c.SecurityContext.Privileged != nil &&

@@ -3737,6 +3737,8 @@ const (
 	LoadBalancerBackendId string = "loadbalancerBackendId"
 
 	RioOsAssemblyFactoryId string = "rioos_assembly_factory_id"
+
+	RioOSServiceInstanceId string = "rioos_service_internal_id"
 )
 
 // Service External Traffic Policy Type string

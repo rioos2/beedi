@@ -202,12 +202,12 @@ func buildContainerLogsPath(containerName string, restartCount int) string {
 
 // buildFullContainerLogsPath builds absolute log path for container.
 func buildFullContainerLogsPath(podUID types.UID, containerName string, restartCount int) string {
-	return filepath.Join(buildAssemblyLogsDirectory(podUID), buildContainerLogsPath(containerName, restartCount))
+	return filepath.Join(buildAssemblyLogsDirectory(string(podUID)), buildContainerLogsPath(containerName, restartCount))
 }
 
 // buildAssemblyLogsDirectory builds absolute log directory path for a pod sandbox.
-func buildAssemblyLogsDirectory(podUID types.UID) string {
-	return filepath.Join(assemblyLogsRootDirectory, string(podUID))
+func buildAssemblyLogsDirectory(uid string) string {
+	return filepath.Join(assemblyLogsRootDirectory, string(uid))
 }
 
 // toRioRuntimeStatus converts the runtimeapi.RuntimeStatus to riocontainer.RuntimeStatus.

@@ -28,6 +28,7 @@ import (
 
 	// "gitlab.com/rioos/beedi/pkg/api"
 	// "gitlab.com/rioos/beedi/pkg/api/v1/ref"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
@@ -41,7 +42,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -70,7 +70,6 @@ var (
 type assemblyGetter interface {
 	GetAssemblyByUID(riotypes.UID) (*v1.Assembly, bool)
 }
-
 
 type rioGenericRuntimeManager struct {
 	runtimeName         string
@@ -168,7 +167,7 @@ func NewRioGenericRuntimeManager(
 		return nil, ErrVersionNotSupported
 	}
 
-	rioRuntimeManager.runtimeName = typedVersion.RuntimeName
+	rioRuntimeManager.runtimeName = "docker:container" // typedVersion.RuntimeName
 	glog.Infof("Container runtime %s initialized, version: %s, api_version: %s",
 		typedVersion.RuntimeName,
 		typedVersion.RuntimeVersion,
@@ -543,222 +542,42 @@ func (m *rioGenericRuntimeManager) computeAssemblyContainerChanges(assembly *v1.
 	return changes
 }
 
-
-func (m *rioGenericRuntimeManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)  {
-}
-
-// SyncAssembly syncs the running assembly into the desired assembly by executing following steps:
-//
-//  1. Compute sandbox and container changes.
-//  2. Kill assembly sandbox if necessary.
-//  3. Kill any containers that should not be running.
-//  4. Create sandbox if necessary.
-//  5. Create init containers.
-//  6. Create normal containers.
-func (m *rioGenericRuntimeManager) SyncAssembly(assembly *v1.Assembly , pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result rioruntime.AssemblySyncResult) {
-	glog.V(4).Infof("Assembly initiales create steps %v", assembly.Name)
-	// // Step 1: Compute sandbox and container changes.(check api assembly status and current running instance assembly status)
-	// assemblyContainerChanges := m.computeAssemblyContainerChanges(assembly, assemblyStatus)
-	// glog.V(3).Infof("computeAssemblyContainerChanges got %+v for assembly %q", assemblyContainerChanges, format.Assembly(assembly))
-	// if assemblyContainerChanges.CreateSandbox {
-	// 	ref, err := ref.GetReference(api.Scheme, assembly)
-	// 	if err != nil {
-	// 		glog.Errorf("Couldn't make a ref to assembly %q: '%v'", format.Assembly(assembly), err)
-	// 	}
-	// 	if assemblyContainerChanges.SandboxID != "" {
-	// 		m.recorder.Eventf(ref, v1.EventTypeNormal, "SandboxChanged", "Assembly sandbox changed, it will be killed and re-created.")
-	// 	} else {
-	// 		glog.V(4).Infof("SyncAssembly received new assembly %q, will create a new sandbox for it", format.Assembly(assembly))
-	// 	}
-	// }
-
-	// // Step 2: Kill the assembly if the sandbox has changed.
-	// if assemblyContainerChanges.CreateSandbox || (len(assemblyContainerChanges.ContainersToKeep) == 0 && len(assemblyContainerChanges.ContainersToStart) == 0) {
-	// 	if len(assemblyContainerChanges.ContainersToKeep) == 0 && len(assemblyContainerChanges.ContainersToStart) == 0 {
-	// 		glog.V(4).Infof("Stopping AssemblySandbox for %q because all other containers are dead.", format.Assembly(assembly))
-	// 	} else {
-	// 		glog.V(4).Infof("Stopping AssemblySandbox for %q, will start new one", format.Assembly(assembly))
-	// 	}
-	//
-	// 	killResult := m.killAssemblyWithSyncResult(assembly, rioruntime.ConvertAssemblyStatusToRunningAssembly(m.runtimeName, assemblyStatus), nil)
-	// 	result.AddAssemblySyncResult(killResult)
-	// 	if killResult.Error() != nil {
-	// 		glog.Errorf("killAssemblyWithSyncResult failed: %v", killResult.Error())
-	// 		return
-	// 	}
-	// } else {
-	// 	// Step 3: kill any running containers in this assembly which are not to keep.
-	// 	for containerID, containerInfo := range assemblyContainerChanges.ContainersToKill {
-	// 		glog.V(3).Infof("Killing unwanted container %q(id=%q) for assembly %q", containerInfo.name, containerID, format.Assembly(assembly))
-	// 		killContainerResult := rioruntime.NewSyncResult(rioruntime.KillContainer, containerInfo.name)
-	// 		result.AddSyncResult(killContainerResult)
-	// 		if err := m.killContainer(assembly, containerID, containerInfo.name, containerInfo.message, nil); err != nil {
-	// 			killContainerResult.Fail(rioruntime.ErrKillContainer, err.Error())
-	// 			glog.Errorf("killContainer %q(id=%q) for assembly %q failed: %v", containerInfo.name, containerID, format.Assembly(assembly), err)
-	// 			return
-	// 		}
-	// 	}
-	// }
-
-	// // Keep terminated init containers fairly aggressively controlled
-	// m.pruneInitContainersBeforeStart(assembly, assemblyStatus, assemblyContainerChanges.InitContainersToKeep)
-
-	// We pass the value of the assemblyIP down to generateAssemblySandboxConfig and
-	// generateContainerConfig, which in turn passes it to various other
-	// functions, in order to facilitate functionality that requires this
-	// value (hosts file and downward API) and avoid races determining
-	// the assembly IP in cases where a container requires restart but the
-	// assemblyIP isn't in the status manager yet.
-	//
-	// // We default to the IP in the passed-in assembly status, and overwrite it if the
-	// // sandbox needs to be (re)started.
-	// assemblyIP := "192.168.1.100"
-	// if assemblyStatus != nil {
-	// 	assemblyIP = assemblyStatus.IP
-	// }
-
+func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerConfig, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (rioruntime.InstanceID, error) {
+	glog.V(4).Infof("Assembly initiales create steps %v", config.Name)
 	// // Step 4: Create a sandbox for the assembly if necessary.
-	assemblySandboxID := assembly.Id
-	// if assemblyContainerChanges.CreateSandbox && len(assemblyContainerChanges.ContainersToStart) > 0 {
-	// 	var msg string
-	// 	var err error
-	//
-	// 	glog.V(4).Infof("Creating sandbox for assembly %q", format.Assembly(assembly))
-	// 	createSandboxResult := rioruntime.NewSyncResult(rioruntime.CreateAssemblySandbox, format.Assembly(assembly))
-	// 	result.AddSyncResult(createSandboxResult)
-	// 	assemblySandboxID, msg, err = m.createAssemblySandbox(assembly, assemblyContainerChanges.Attempt)
-	// 	if err != nil {
-	// 		createSandboxResult.Fail(rioruntime.ErrCreateAssemblySandbox, msg)
-	// 		glog.Errorf("createAssemblySandbox for assembly %q failed: %v", format.Assembly(assembly), err)
-	// 		return
-	// 	}
-	// 	glog.V(4).Infof("Created AssemblySandbox %q for assembly %q", assemblySandboxID, format.Assembly(assembly))
-	//
-	// 	assemblySandboxStatus, err := m.runtimeService.PodSandboxStatus(assemblySandboxID)
-	// 	if err != nil {
-	// 		glog.Errorf("Failed to get assembly sandbox status: %v; Skipping assembly %q", err, format.Assembly(assembly))
-	// 		result.Fail(err)
-	// 		return
-	// 	}
-	//
-	// If we ever allow updating a assembly from non-host-network to
-	// host-network, we may use a stale IP.
-	// 	if !rioruntime.IsHostNetworkAssembly(assembly) {
-	// 		// Overwrite the assemblyIP passed in the assembly status, since we just started the assembly sandbox.
-	// 		assemblyIP = m.determineAssemblySandboxIP(assembly.Namespace, assembly.Name, assemblySandboxStatus)
-	// 		glog.V(4).Infof("Determined the ip %q for assembly %q after sandbox changed", assemblyIP, format.Assembly(assembly))
-	// 	}
-	// }
-
+	assemblySandboxID := config.Id
+	instanceID := rioruntime.InstanceID{}
 	// Get assemblySandboxConfig for containers to start.
 	configAssemblySandboxResult := rioruntime.NewSyncResult(rioruntime.ConfigAssemblySandbox, assemblySandboxID)
-	result.AddSyncResult(configAssemblySandboxResult)
-	assemblySandboxConfig, err := m.generateAssemblySandboxConfig(assembly, 1)
+	// result.AddSyncResult(configAssemblySandboxResult)
+	assemblySandboxConfig, err := m.generateSandboxConfig(config, 1)
 	if err != nil {
-		message := fmt.Sprintf("GenerateAssemblySandboxConfig for assembly %q failed: %v", format.Assembly(assembly), err)
+		message := fmt.Sprintf("GenerateAssemblySandboxConfig for assembly %q failed: %v", config.Name, err)
 		glog.Error(message)
 		configAssemblySandboxResult.Fail(rioruntime.ErrConfigAssemblySandbox, message)
-		return
+		return instanceID, fmt.Errorf("%s", message)
 	}
 
-	// // Step 5: start init containers.
-	// status, next, done := findNextInitContainerToRun(assembly, assemblyStatus)
-	// if status != nil && status.ExitCode != 0 {
-	// 	// container initialization has failed, flag the assembly as failed
-	// 	initContainerResult := rioruntime.NewSyncResult(rioruntime.InitContainer, status.Name)
-	// 	initContainerResult.Fail(rioruntime.ErrRunInitContainer, fmt.Sprintf("init container %q exited with %d", status.Name, status.ExitCode))
-	// 	result.AddSyncResult(initContainerResult)
-	// 	if assembly.Spec.RestartPolicy == v1.RestartPolicyNever {
-	// 		utilruntime.HandleError(fmt.Errorf("error running assembly %q init container %q, restart=Never: %#v", format.Assembly(assembly), status.Name, status))
-	// 		return
-	// 	}
-	// 	utilruntime.HandleError(fmt.Errorf("Error running assembly %q init container %q, restarting: %#v", format.Assembly(assembly), status.Name, status))
-	// }
-	//
-	// if next != nil {
-	// 	if len(assemblyContainerChanges.ContainersToStart) == 0 {
-	// 		glog.V(4).Infof("No containers to start, stopping at init container %+v in assembly %v", next.Name, format.Assembly(assembly))
-	// 		return
-	// 	}
-	//
-	// 	// If we need to start the next container, do so now then exit
-	// 	container := next
-	// 	startContainerResult := rioruntime.NewSyncResult(rioruntime.StartContainer, container.Name)
-	// 	result.AddSyncResult(startContainerResult)
-	//
-	// 	isInBackOff, msg, err := m.doBackOff(assembly, container, assemblyStatus, backOff)
-	// 	if isInBackOff {
-	// 		startContainerResult.Fail(err, msg)
-	// 		glog.V(4).Infof("Backing Off restarting init container %+v in assembly %v", container, format.Assembly(assembly))
-	// 		return
-	// 	}
-	//
-	// 	glog.V(4).Infof("Creating init container %+v in assembly %v", container, format.Assembly(assembly))
-	// 	if msg, err := m.startContainer(assemblySandboxID, assemblySandboxConfig, container, assembly, assemblyStatus, pullSecrets, assemblyIP); err != nil {
-	// 		startContainerResult.Fail(err, msg)
-	// 		utilruntime.HandleError(fmt.Errorf("init container start failed: %v: %s", err, msg))
-	// 		return
-	// 	}
-	//
-	// 	// Successfully started the container; clear the entry in the failure
-	// 	glog.V(4).Infof("Completed init container %q for assembly %q", container.Name, format.Assembly(assembly))
-	// 	return
-	// }
-	// if !done {
-	// 	// init container still running
-	// 	glog.V(4).Infof("An init container is still running in assembly %v", format.Assembly(assembly))
-	// 	return
-	// }
-	// if assemblyContainerChanges.InitFailed {
-	// 	glog.V(4).Infof("Not all init containers have succeeded for assembly %v", format.Assembly(assembly))
-	// 	return
-	// }
-	//
-	// // Step 6: start containers in assemblyContainerChanges.ContainersToStart.
-	// for idx := range assemblyContainerChanges.ContainersToStart {
-	// 	container := &assembly. Spec.Containers[idx]
-	// 	startContainerResult := rioruntime.NewSyncResult(rioruntime.StartContainer, container.Name)
-	// 	result.AddSyncResult(startContainerResult)
-	//
-	// 	isInBackOff, msg, err := m.doBackOff(assembly, container, assemblyStatus, backOff)
-	// 	if isInBackOff {
-	// 		startContainerResult.Fail(err, msg)
-	// 		glog.V(4).Infof("Backing Off restarting container %+v in assembly %v", container, format.Assembly(assembly))
-	// 		continue
-	// 	}
 	assemblyIP := "127.0.0.1"
-	assembly.Name = assembly.Name + randStringBytes(5)
+	// config.Name = assembly.Name + randStringBytes(5)
 	container := &v1.Container{
-		Name:  assembly.Name,
-		Image: assembly.ContainerImageName(),
+		Name:  config.Name,
+		Image: config.ImageSpec.Image,
 		// Ports: []v1.ContainerPort{v1.ContainerPort{ContainerPort: int32(80), HostPort: int32(8080), HostIP: assemblyIP}},
 	}
-	assemblyStatus := &rioruntime.AssemblyStatus{}
-	glog.V(4).Infof("Creating container %+v in assembly %v", container, format.Assembly(assembly))
-	if msg, err := m.startContainer(assemblySandboxID, assemblySandboxConfig, container, assembly, assemblyStatus, pullSecrets, assemblyIP); err != nil {
+
+	glog.V(4).Infof("Creating container %+v in assembly %v", container, config.Name)
+	instanceID, err = m.startContainer(assemblySandboxID, assemblySandboxConfig, container, config, pullSecrets, assemblyIP)
+	if err != nil {
 		// startContainerResult.Fail(err, msg)
-		utilruntime.HandleError(fmt.Errorf("container start failed: %v: %s", err, msg))
+		utilruntime.HandleError(fmt.Errorf("container start failed: %v", err))
 		// continue
 	}
 
-	// }
-
-	assembly.Status.Phase = v1.AssemblyRunning
-	// data, err := json.Marshal(assembly)
-	// if err != nil {
-	// 	glog.V(4).Infof("*******asssembly Marshal error************ %v", err)
-	// }
-	//
-	// glog.V(4).Infof("*******asssembly Marshal json************ %v", string(data))
-	_, err = m.apiclient.Core().Assemblys().Update(assembly)
-	if err != nil {
-		glog.V(4).Infof("updating assembly record %s in assembly failed (%v) ", assembly.Name, err)
-	}
-
-	return
+	return instanceID, nil
 }
 
-const letterBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+const letterBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
 
 func randStringBytes(n int) string {
 	b := make([]byte, n)
@@ -904,11 +723,11 @@ func (m *rioGenericRuntimeManager) GetAssemblyStatus(uid riotypes.UID, name, nam
 	}
 
 	return &rioruntime.AssemblyStatus{
-		ID:                uid,
-		Name:              name,
-		Namespace:         namespace,
-		IP:                assemblyIP,
-		SandboxStatuses:   sandboxStatuses,
+		ID:               uid,
+		Name:             name,
+		Namespace:        namespace,
+		IP:               assemblyIP,
+		SandboxStatuses:  sandboxStatuses,
 		InstanceStatuses: containerStatuses,
 	}, nil
 }
@@ -947,7 +766,13 @@ func (m *rioGenericRuntimeManager) UpdateAssemblyCIDR(assemblyCIDR string) error
 	return m.runtimeService.UpdateRuntimeConfig(
 		&runtimeapi.RuntimeConfig{
 			NetworkConfig: &runtimeapi.NetworkConfig{
-				// AssemblyCidr: assemblyCIDR,
+			// AssemblyCidr: assemblyCIDR,
 			},
 		})
+}
+
+func (m *rioGenericRuntimeManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
+}
+
+func (m *rioGenericRuntimeManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 }

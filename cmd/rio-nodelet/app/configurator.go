@@ -26,7 +26,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
@@ -199,17 +198,18 @@ func initNodeletConfigSync(s *options.NodeletServer) (*componentconfig.NodeletCo
 		startNodeletConfigSyncLoop(s, jsonstr)
 
 		// Convert json from API server to external type struct, and convert that to internal type struct
-		extKC := componentconfigv1alpha1.NodeletConfiguration{}
-		err := runtime.DecodeInto(api.Codecs.UniversalDecoder(), []byte(jsonstr), &extKC)
-		if err != nil {
-			return nil, err
-		}
-		api.Scheme.Default(&extKC)
 		nc := componentconfig.NodeletConfiguration{}
-		err = api.Scheme.Convert(&extKC, &nc, nil)
+		err := runtime.DecodeInto(api.Codecs.UniversalDecoder(), []byte(jsonstr), &nc)
 		if err != nil {
 			return nil, err
 		}
+
+		componentconfig.SetDefaults_NodeletConfiguration(&nc)
+
+		// err = api.Scheme.Convert(&extKC, &nc, nil)
+		// if err != nil {
+		// 	return nil, err
+		// }
 		return &nc, nil
 	} else {
 		// Couldn't get a configuration from the API server yet.
@@ -229,9 +229,7 @@ func checkPermissions() error {
 }
 
 func setConfigz(cz *configz.Config, nc *componentconfig.NodeletConfiguration) {
-	tmp := componentconfigv1alpha1.NodeletConfiguration{}
-	api.Scheme.Convert(nc, &tmp, nil)
-	cz.Set(tmp)
+	cz.Set(nc)
 }
 
 func initConfigz(nc *componentconfig.NodeletConfiguration) (*configz.Config, error) {
