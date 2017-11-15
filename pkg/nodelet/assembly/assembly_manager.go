@@ -3,12 +3,11 @@
 package pod
 
 import (
-	"sync"
-	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
+	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"sync"
 )
 
 // Manager stores and manages access to assemblys, maintaining the mappings
@@ -75,7 +74,6 @@ type Manager interface {
 	// // GetUIDTranslations returns the mappings of static assembly UIDs to mirror assembly
 	// // UIDs and mirror assembly UIDs to static assembly UIDs.
 	GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[types.UID]types.UID)
-
 }
 
 // basicManager is a functional Manger.
@@ -110,7 +108,6 @@ func NewBasicAssemblyManager(secretManager secret.Manager, configMapManager conf
 	return pm
 }
 
-
 // Set the internal assemblys based on the new assemblys.
 func (pm *basicManager) SetAssemblys(newAssemblys []*v1.Assembly) {
 	pm.lock.Lock()
@@ -137,9 +134,6 @@ func (pm *basicManager) UpdateAssembly(assembly *v1.Assembly) {
 // manager, updating the various indices.  The caller is assumed to hold the
 // lock.
 func (pm *basicManager) updateAssemblysInternal(assemblys ...*v1.Assembly) {
-	fmt.Println("/////set assembly/////////")
-	fmt.Printf("%#v \n", assemblys)
-	fmt.Println("/////set assembly/////////")
 	for _, assembly := range assemblys {
 		// if pm.secretManager != nil {
 		// 	// TODO: Consider detecting only status update and in such case do
@@ -162,7 +156,7 @@ func (pm *basicManager) updateAssemblysInternal(assemblys ...*v1.Assembly) {
 		pm.assemblyByUID[assembly.UID] = assembly
 		pm.assemblyByFullName[assemblyFullName] = assembly
 		// if mirror, ok := pm.mirrorAssemblyByFullName[assemblyFullName]; ok {
-		// 	pm.translationByUID[mirror.UID] = assembly.UID
+		pm.translationByUID[assembly.UID] = assembly.UID
 		// }
 		//	}
 	}
@@ -181,7 +175,7 @@ func (pm *basicManager) DeleteAssembly(assembly *v1.Assembly) {
 	// if IsMirrorAssembly(assembly) {
 	// 	delete(pm.mirrorAssemblyByUID, assembly.UID)
 	// 	delete(pm.mirrorAssemblyByFullName, assemblyFullName)
-	// 	delete(pm.translationByUID, assembly.UID)
+		delete(pm.translationByUID, assembly.UID)
 	// } else {
 	delete(pm.assemblyByUID, assembly.UID)
 	delete(pm.assemblyByFullName, assemblyFullName)
@@ -191,9 +185,6 @@ func (pm *basicManager) DeleteAssembly(assembly *v1.Assembly) {
 func (pm *basicManager) GetAssemblys() []*v1.Assembly {
 	pm.lock.RLock()
 	defer pm.lock.RUnlock()
-	fmt.Println("-------> Assembly UID <---------- ")
-	fmt.Println(pm.assemblyByUID)
-	fmt.Println("-------> Assembly UID <---------- ")
 	return assemblysMapToAssemblys(pm.assemblyByUID)
 }
 
@@ -291,12 +282,8 @@ func (pm *basicManager) DeleteOrphanedMirrorAssemblys() {
 func assemblysMapToAssemblys(UIDMap map[types.UID]*v1.Assembly) []*v1.Assembly {
 	assemblys := make([]*v1.Assembly, 0, len(UIDMap))
 	for _, assembly := range UIDMap {
-		fmt.Println("*************assembly**************")
-		fmt.Printf("%#v \n", assembly)
-		fmt.Println("*************assembly**************")
 		assemblys = append(assemblys, assembly)
 	}
-	fmt.Printf(" ----> %#v <---- \n", assemblys)
 	return assemblys
 }
 

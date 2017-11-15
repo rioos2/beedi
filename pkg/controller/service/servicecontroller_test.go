@@ -68,7 +68,7 @@ func (f *fixture) newController() (*ServiceController, *fake.Clientset, informer
 	informerFactory := informers.NewSharedInformerFactory(f.client, controller.NoResyncPeriodFunc())
 	serviceInformer := informerFactory.Core().V1().Services()
 
-	controller, _ := New("vulcand", "powerdns", "http://localhost:8081", f.client, serviceInformer, "test-cluster")
+	controller, _ := New("vulcand", "powerdns", "http://localhost:8081", "rioos_api_key", f.client, serviceInformer, "test-cluster")
 	controller.serviceListerSynced = alwaysReady
 	controller.eventRecorder = record.NewFakeRecorder(100)
 	for _, s := range f.serviceLister {

@@ -180,13 +180,13 @@ func (kl *Nodelet) assemblyResourcesAreReclaimed(assembly *v1.Assembly) bool {
 	if !ok {
 		status = assembly.Status
 	}
-	return kl.AssemblyResourcesAreReclaimed(assembly, *status)
+	return kl.AssemblyResourcesAreReclaimed(assembly, status)
 }
 
 
 // AssemblyResourcesAreReclaimed returns true if all required node-level resources that a pod was consuming have
 // been reclaimed by the nodelet.  Reclaiming resources is a prerequisite to deleting a pod from the API server.
-func (kl *Nodelet) AssemblyResourcesAreReclaimed(pod *v1.Assembly, status v1.AssemblyStatus) bool {
+func (kl *Nodelet) AssemblyResourcesAreReclaimed(pod *v1.Assembly, status *v1.AssemblyStatus) bool {
 	// if !notRunning(status.ContainerStatuses) {
 	// 	// We shouldnt delete pods that still have running containers
 	// 	glog.V(3).Infof("Pod %q is terminated, but some containers are still running", format.Assembly(pod))

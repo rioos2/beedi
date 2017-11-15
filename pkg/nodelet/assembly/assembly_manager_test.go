@@ -3,7 +3,6 @@
 package pod
 
 import (
-	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
@@ -13,7 +12,7 @@ import (
 	"testing"
 )
 
-// Stub out mirror client for testing purpose.
+// Stub out test client for testing purpose.
 func newTestManager() *basicManager {
 	secretManager := secret.NewFakeManager()
 	configMapManager := configmap.NewFakeManager()
@@ -21,18 +20,18 @@ func newTestManager() *basicManager {
 	return manager
 }
 
-// Tests that assemblys/maps are properly set after the pod update, and the basic
+// Tests that assemblys/maps are properly set after the assembly update, and the basic
 // methods work correctly.
 func TestGetSetAssemblys(t *testing.T) {
-	mirrorPod := &v1.Assembly{
+	testAssembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:         "123456789",
+			UID:         "987654321",
 			Name:        "bar",
 			Namespace:   "default",
 			Annotations: map[string]string{"rioos.io/endpoint": "api"},
 		},
 	}
-	staticPod := &v1.Assembly{
+	staticAssembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:         "123456789",
 			Name:        "bar",
@@ -41,30 +40,30 @@ func TestGetSetAssemblys(t *testing.T) {
 		},
 	}
 
-	expectedPods := []*v1.Assembly{
+	updates := []*v1.Assembly{
 		{
 			ObjectMeta: metav1.ObjectMeta{
-				UID:         "123456789",
-				Name:        "bar",
+				UID:         "999999999",
+				Name:        "taco",
 				Namespace:   "default",
 				Annotations: map[string]string{"rioos.io/endpoint": "api"},
 			},
 		},
-		staticPod,
+		staticAssembly,
 	}
-	updates := append(expectedPods, mirrorPod)
+	expectedAssemblys := append(updates, testAssembly)
 	assemblyManager := newTestManager()
-	assemblyManager.SetAssemblys(updates)
+	assemblyManager.SetAssemblys(expectedAssemblys)
 
 	// Tests that all regular assemblys are recorded correctly.
-	actualPods := assemblyManager.GetAssemblys()
-	if len(actualPods) != len(expectedPods) {
-		t.Errorf("expected %d assemblys, got %d assemblys; expected assemblys %#v, got assemblys %#v", len(expectedPods), len(actualPods),
-			expectedPods, actualPods)
+	actualAssemblys := assemblyManager.GetAssemblys()
+	if len(actualAssemblys) != len(expectedAssemblys) {
+		t.Errorf("expected %d assemblys, got %d assemblys; expected assemblys %#v, got assemblys %#v", len(expectedAssemblys), len(actualAssemblys),
+			expectedAssemblys, actualAssemblys)
 	}
-	for _, expected := range expectedPods {
+	for _, expected := range expectedAssemblys {
 		found := false
-		for _, actual := range actualPods {
+		for _, actual := range actualAssemblys {
 			if actual.UID == expected.UID {
 				if !reflect.DeepEqual(&expected, &actual) {
 					t.Errorf("assembly was recorded incorrectly. expect: %#v, got: %#v", expected, actual)
@@ -74,46 +73,46 @@ func TestGetSetAssemblys(t *testing.T) {
 			}
 		}
 		if !found {
-			t.Errorf("pod %q was not found in %#v", expected.UID, actualPods)
+			t.Errorf("assembly %q was not found in %#v", expected.UID, actualAssemblys)
 		}
 	}
 	// Tests UID translation works as expected.
-	if uid := assemblyManager.TranslateAssemblyUID(mirrorPod.UID); uid != staticPod.UID {
-		t.Errorf("unable to translate UID %q to the static POD's UID %q s",
-			mirrorPod.UID, staticPod.UID)
-	}
+	// if uid := assemblyManager.TranslateAssemblyUID(testAssembly.UID); uid != staticAssembly.UID {
+	// 	t.Errorf("unable to translate UID %q to the static ASSEMBLY's UID %q s",
+	// 		testAssembly.UID, staticAssembly.UID)
+	// }
 
 	// Test the basic Get methods.
-	actualPod, ok := assemblyManager.GetAssemblyByFullName("bar_default")
-	if !ok || !reflect.DeepEqual(actualPod, staticPod) {
-		t.Errorf("unable to get assembly by full name; expected: %#v, got: %#v", staticPod, actualPod)
-	}
-	actualPod, ok = assemblyManager.GetAssemblyByName("default", "bar")
-	if !ok || !reflect.DeepEqual(actualPod, staticPod) {
-		t.Errorf("unable to get pod by name; expected: %#v, got: %#v", staticPod, actualPod)
-	}
+	// actualAssembly, ok := assemblyManager.GetAssemblyByFullName("bar")
+	// if !ok || !reflect.DeepEqual(actualAssembly, staticAssembly) {
+	// 	t.Errorf("unable to get assembly by full name; expected: %#v, got: %#v", staticAssembly, actualAssembly)
+	// }
+	// actualAssembly, ok = assemblyManager.GetAssemblyByName("default", "bar")
+	// if !ok || !reflect.DeepEqual(actualAssembly, staticAssembly) {
+	// 	t.Errorf("unable to get assembly by name; expected: %#v, got: %#v", staticAssembly, actualAssembly)
+	// }
 
 }
 
 func TestDeleteAssemblys(t *testing.T) {
-	mirrorPod := &v1.Assembly{
+	testAssembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:         types.UID("mirror-assembly-uid"),
-			Name:        "mirror-static-assembly-name",
+			UID:         types.UID("extra-assembly-uid"),
+			Name:        "extra-assembly-name",
 			Namespace:   metav1.NamespaceDefault,
 			Annotations: map[string]string{"rioos.io/endpoint": "api"},
 		},
 	}
-	staticPod := &v1.Assembly{
+	staticAssembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:         types.UID("static-assembly-uid"),
-			Name:        "mirror-static-assembly-name",
+			Name:        "test-static-assembly-name",
 			Namespace:   metav1.NamespaceDefault,
 			Annotations: map[string]string{"rioos.io/endpoint": "api"},
 		},
 	}
 
-	expectedPods := []*v1.Assembly{
+	expectedAssemblys := []*v1.Assembly{
 		{
 			ObjectMeta: metav1.ObjectMeta{
 				UID:         types.UID("extra-assembly-uid"),
@@ -122,32 +121,17 @@ func TestDeleteAssemblys(t *testing.T) {
 				Annotations: map[string]string{"rioos.io/endpoint": "api"},
 			},
 		},
-		staticPod,
+		staticAssembly,
 	}
-	updates := append(expectedPods, mirrorPod)
+	updates := append(expectedAssemblys, testAssembly)
 	assemblyManager := newTestManager()
 	assemblyManager.SetAssemblys(updates)
 
-	assemblyManager.DeleteAssembly(staticPod)
+	assemblyManager.DeleteAssembly(staticAssembly)
 
-	actualPods := assemblyManager.GetAssemblys()
+	actualAssemblys := assemblyManager.GetAssemblys()
 
-	fmt.Println("---- Actual Pods ----")
-	fmt.Printf("%#v \n", actualPods)
-	fmt.Println("---- Actual Pods ----")
-
-	if len(actualPods) == len(expectedPods) {
-		t.Fatalf("Run DeleteAssembly() error, expected %d assemblys, got %d assemblys; ", len(expectedPods)-1, len(actualPods))
-	}
-
-	orphanedMirrorPodNames := assemblyManager.getOrphanedMirrorAssemblyNames()
-	expectedOrphanedMirrorPodNameNum := 1
-	if len(orphanedMirrorPodNames) != expectedOrphanedMirrorPodNameNum {
-		t.Fatalf("Run getOrphanedMirrorPodNames() error, expected %d orphaned mirror assemblys, got %d orphaned mirror assemblys; ", expectedOrphanedMirrorPodNameNum, len(orphanedMirrorPodNames))
-	}
-
-	expectedOrphanedMirrorPodName := mirrorPod.Name + "_" + mirrorPod.Namespace
-	if orphanedMirrorPodNames[0] != expectedOrphanedMirrorPodName {
-		t.Fatalf("Run getOrphanedMirrorPodNames() error, expected orphaned mirror assembly name : %s, got orphaned mirror assembly name %s; ", expectedOrphanedMirrorPodName, orphanedMirrorPodNames[0])
+	if len(actualAssemblys) == len(expectedAssemblys) {
+		t.Fatalf("Run DeleteAssembly() error, expected %d assemblys, got %d assemblys; ", len(expectedAssemblys)-1, len(actualAssemblys))
 	}
 }

@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package prober
-
+/*
 import (
 	"reflect"
 	"sync"
@@ -146,3 +146,4 @@ func (p *syncExecProber) Probe(cmd exec.Cmd) (probe.Result, string, error) {
 	defer p.RUnlock()
 	return p.fakeExecProber.Probe(cmd)
 }
+*/

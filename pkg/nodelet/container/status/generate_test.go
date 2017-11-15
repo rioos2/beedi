@@ -1,27 +1,12 @@
-/*
-Copyright 2014 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package status
 
 import (
-	"reflect"
-	"testing"
-
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"reflect"
+	"testing"
 )
 
 func TestGenerateAssemblyReadyCondition(t *testing.T) {
@@ -44,22 +29,11 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 			expected:          getReadyCondition(true, "", ""),
 		},
 		{
-			spec: &v1.AssemblySpec{
-				Containers: []v1.Container{
-					{Name: "1234"},
-				},
-			},
 			containerStatuses: []v1.ContainerStatus{},
 			assemblyPhase:     v1.AssemblyRunning,
 			expected:          getReadyCondition(false, ContainersNotReady, "containers with unknown status: [1234]"),
 		},
 		{
-			spec: &v1.AssemblySpec{
-				Containers: []v1.Container{
-					{Name: "1234"},
-					{Name: "5678"},
-				},
-			},
 			containerStatuses: []v1.ContainerStatus{
 				getReadyStatus("1234"),
 				getReadyStatus("5678"),
@@ -68,12 +42,6 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 			expected:      getReadyCondition(true, "", ""),
 		},
 		{
-			spec: &v1.AssemblySpec{
-				Containers: []v1.Container{
-					{Name: "1234"},
-					{Name: "5678"},
-				},
-			},
 			containerStatuses: []v1.ContainerStatus{
 				getReadyStatus("1234"),
 			},
@@ -81,12 +49,6 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 			expected:      getReadyCondition(false, ContainersNotReady, "containers with unknown status: [5678]"),
 		},
 		{
-			spec: &v1.AssemblySpec{
-				Containers: []v1.Container{
-					{Name: "1234"},
-					{Name: "5678"},
-				},
-			},
 			containerStatuses: []v1.ContainerStatus{
 				getReadyStatus("1234"),
 				getNotReadyStatus("5678"),
@@ -95,11 +57,6 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 			expected:      getReadyCondition(false, ContainersNotReady, "containers with unready status: [5678]"),
 		},
 		{
-			spec: &v1.AssemblySpec{
-				Containers: []v1.Container{
-					{Name: "1234"},
-				},
-			},
 			containerStatuses: []v1.ContainerStatus{
 				getNotReadyStatus("1234"),
 			},
@@ -118,17 +75,8 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 
 func TestGenerateAssemblyInitializedCondition(t *testing.T) {
 	noInitContainer := &v1.AssemblySpec{}
-	oneInitContainer := &v1.AssemblySpec{
-		InitContainers: []v1.Container{
-			{Name: "1234"},
-		},
-	}
-	twoInitContainer := &v1.AssemblySpec{
-		InitContainers: []v1.Container{
-			{Name: "1234"},
-			{Name: "5678"},
-		},
-	}
+	oneInitContainer := &v1.AssemblySpec{}
+	twoInitContainer := &v1.AssemblySpec{}
 	tests := []struct {
 		spec              *v1.AssemblySpec
 		containerStatuses []v1.ContainerStatus
@@ -211,9 +159,9 @@ func TestGenerateAssemblyInitializedCondition(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		test.expected.Type = v1.AssemblyInitialized
+		test.expected.ConditionType = v1.AssemblyConditionInitialized
 		condition := GenerateAssemblyInitializedCondition(test.spec, test.containerStatuses, test.assemblyPhase)
-		assert.Equal(t, test.expected.Type, condition.Type)
+		assert.Equal(t, test.expected.ConditionType, condition.ConditionType)
 		assert.Equal(t, test.expected.Status, condition.Status)
 		assert.Equal(t, test.expected.Reason, condition.Reason)
 
@@ -226,10 +174,10 @@ func getReadyCondition(ready bool, reason, message string) v1.AssemblyCondition 
 		status = v1.ConditionTrue
 	}
 	return v1.AssemblyCondition{
-		Type:    v1.AssemblyReady,
-		Status:  status,
-		Reason:  reason,
-		Message: message,
+		ConditionType: v1.AssemblyReady,
+		Status:        status,
+		Reason:        reason,
+		Message:       message,
 	}
 }
 

@@ -16,6 +16,7 @@ limitations under the License.
 
 package prober
 
+/*
 import (
 	"fmt"
 	"strconv"
@@ -410,3 +411,4 @@ func cleanup(t *testing.T, m *manager) {
 		t.Fatalf("Error during cleanup: %v", err)
 	}
 }
+*/

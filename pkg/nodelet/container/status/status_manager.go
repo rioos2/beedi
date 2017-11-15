@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package status
 
@@ -29,8 +15,8 @@ import (
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -42,7 +28,7 @@ import (
 // A wrapper around v1.AssemblyStatus that includes a version to enforce that stale assembly statuses are
 // not sent to the API server.
 type versionedAssemblyStatus struct {
-	status v1.AssemblyStatus
+	status *v1.AssemblyStatus
 	// Monotonically increasing version number (per assembly).
 	version uint64
 	// Assembly name & namespace, for sending updates to API server.
@@ -52,13 +38,13 @@ type versionedAssemblyStatus struct {
 
 type assemblyStatusSyncRequest struct {
 	assemblyUID types.UID
-	status versionedAssemblyStatus
+	status      versionedAssemblyStatus
 }
 
 // Updates assembly statuses in apiserver. Writes only when new status has changed.
 // All methods are thread-safe.
 type manager struct {
-	rioClient  clientset.Interface
+	rioClient       clientset.Interface
 	assemblyManager rioassembly.Manager
 	// Map from assembly UID to sync status of the corresponding assembly.
 	assemblyStatuses      map[types.UID]versionedAssemblyStatus
@@ -66,7 +52,7 @@ type manager struct {
 	assemblyStatusChannel chan assemblyStatusSyncRequest
 	// Map from (mirror) assembly UID to latest status version successfully sent to the API server.
 	// apiStatusVersions must only be accessed from the sync thread.
-	apiStatusVersions map[types.UID]uint64
+	apiStatusVersions      map[types.UID]uint64
 	assemblyDeletionSafety AssemblyDeletionSafetyProvider
 }
 
@@ -81,7 +67,7 @@ type AssemblyStatusProvider interface {
 // An object which provides guarantees that a assembly can be saftely deleted.
 type AssemblyDeletionSafetyProvider interface {
 	// A function which returns true if the assembly can safely be deleted
-	AssemblyResourcesAreReclaimed(assembly *v1.Assembly, status v1.AssemblyStatus) bool
+	AssemblyResourcesAreReclaimed(assembly *v1.Assembly, status *v1.AssemblyStatus) bool
 }
 
 // Manager is the Source of truth for nodelet assembly status, and should be kept up-to-date with
@@ -93,7 +79,7 @@ type Manager interface {
 	Start()
 
 	// SetAssemblyStatus caches updates the cached status for the given assembly, and triggers a status update.
-	SetAssemblyStatus(assembly *v1.Assembly, status v1.AssemblyStatus)
+	SetAssemblyStatus(assembly *v1.Assembly, status *v1.AssemblyStatus)
 
 	// SetContainerReadiness updates the cached container status with the given readiness, and
 	// triggers a status update.
@@ -112,11 +98,11 @@ const syncPeriod = 10 * time.Second
 
 func NewManager(rioClient clientset.Interface, assemblyManager rioassembly.Manager, assemblyDeletionSafety AssemblyDeletionSafetyProvider) Manager {
 	return &manager{
-		rioClient:         rioClient,
+		rioClient:              rioClient,
 		assemblyManager:        assemblyManager,
 		assemblyStatuses:       make(map[types.UID]versionedAssemblyStatus),
 		assemblyStatusChannel:  make(chan assemblyStatusSyncRequest, 1000), // Buffer up to 1000 statuses
-		apiStatusVersions: make(map[types.UID]uint64),
+		apiStatusVersions:      make(map[types.UID]uint64),
 		assemblyDeletionSafety: assemblyDeletionSafety,
 	}
 }
@@ -156,14 +142,14 @@ func (m *manager) GetAssemblyStatus(uid types.UID) (*v1.AssemblyStatus, bool) {
 	m.assemblyStatusesLock.RLock()
 	defer m.assemblyStatusesLock.RUnlock()
 	status, ok := m.assemblyStatuses[m.assemblyManager.TranslateAssemblyUID(uid)]
-	return &status.status, ok
+	return status.status, ok
 }
 
-func (m *manager) SetAssemblyStatus(assembly *v1.Assembly, status v1.AssemblyStatus) {
+func (m *manager) SetAssemblyStatus(assembly *v1.Assembly, status *v1.AssemblyStatus) {
 	m.assemblyStatusesLock.Lock()
 	defer m.assemblyStatusesLock.Unlock()
 	// Make sure we're caching a deep copy.
-	status, err := copyStatus(&status)
+	status, err := copyStatus(status)
 	if err != nil {
 		return
 	}
@@ -191,7 +177,7 @@ func (m *manager) SetContainerReadiness(assemblyUID types.UID, containerID rioco
 	}
 
 	// Find the container to update.
-	containerStatus, _, ok := findContainerStatus(&oldStatus.status, containerID.String())
+	containerStatus, _, ok := findContainerStatus(oldStatus.status, containerID.String())
 	if !ok {
 		glog.Warningf("Container readiness changed for unknown container: %q - %q",
 			format.Assembly(assembly), containerID.String())
@@ -205,11 +191,11 @@ func (m *manager) SetContainerReadiness(assemblyUID types.UID, containerID rioco
 	}
 
 	// Make sure we're not updating the cached version.
-	status, err := copyStatus(&oldStatus.status)
+	status, err := copyStatus(oldStatus.status)
 	if err != nil {
 		return
 	}
-	containerStatus, _, _ = findContainerStatus(&status, containerID.String())
+	containerStatus, _, _ = findContainerStatus(status, containerID.String())
 	containerStatus.Ready = ready
 
 	// Update assembly condition.
@@ -254,7 +240,7 @@ func (m *manager) TerminateAssembly(assembly *v1.Assembly) {
 	defer m.assemblyStatusesLock.Unlock()
 	oldStatus := assembly.Status
 	if cachedStatus, ok := m.assemblyStatuses[assembly.UID]; ok {
-		oldStatus = &cachedStatus.status
+		oldStatus = cachedStatus.status
 	}
 	status, err := copyStatus(oldStatus)
 	if err != nil {
@@ -276,20 +262,20 @@ func (m *manager) TerminateAssembly(assembly *v1.Assembly) {
 // updateStatusInternal updates the internal status cache, and queues an update to the api server if
 // necessary. Returns whether an update was triggered.
 // This method IS NOT THREAD SAFE and must be called from a locked function.
-func (m *manager) updateStatusInternal(assembly *v1.Assembly, status v1.AssemblyStatus, forceUpdate bool) bool {
-	var oldStatus v1.AssemblyStatus
+func (m *manager) updateStatusInternal(assembly *v1.Assembly, status *v1.AssemblyStatus, forceUpdate bool) bool {
+	var oldStatus *v1.AssemblyStatus
 	cachedStatus, isCached := m.assemblyStatuses[assembly.UID]
 	if isCached {
 		oldStatus = cachedStatus.status
 	} else {
-		oldStatus = *assembly.Status
+		oldStatus = assembly.Status
 	}
 
 	// Set ReadyCondition.LastTransitionTime.
-	if _, readyCondition := assemblyutil.GetAssemblyCondition(&status, v1.AssemblyReady); readyCondition != nil {
+	if _, readyCondition := assemblyutil.GetAssemblyCondition(status, v1.AssemblyReady); readyCondition != nil {
 		// Need to set LastTransitionTime.
 		// lastTransitionTime := metav1.Now()
-		_, oldReadyCondition := assemblyutil.GetAssemblyCondition(&oldStatus, v1.AssemblyReady)
+		_, oldReadyCondition := assemblyutil.GetAssemblyCondition(oldStatus, v1.AssemblyReady)
 		if oldReadyCondition != nil && readyCondition.Status == oldReadyCondition.Status {
 			// lastTransitionTime = oldReadyCondition.LastTransitionTime
 		}
@@ -297,10 +283,10 @@ func (m *manager) updateStatusInternal(assembly *v1.Assembly, status v1.Assembly
 	}
 
 	// Set InitializedCondition.LastTransitionTime.
-	if _, initCondition := assemblyutil.GetAssemblyCondition(&status, v1.AssemblyConditionInitialized); initCondition != nil {
+	if _, initCondition := assemblyutil.GetAssemblyCondition(status, v1.AssemblyConditionInitialized); initCondition != nil {
 		// Need to set LastTransitionTime.
 		// lastTransitionTime := metav1.Now()
-		_, oldInitCondition := assemblyutil.GetAssemblyCondition(&oldStatus, v1.AssemblyConditionInitialized)
+		_, oldInitCondition := assemblyutil.GetAssemblyCondition(oldStatus, v1.AssemblyConditionInitialized)
 		if oldInitCondition != nil && initCondition.Status == oldInitCondition.Status {
 			// lastTransitionTime = oldInitCondition.LastTransitionTime
 		}
@@ -316,17 +302,17 @@ func (m *manager) updateStatusInternal(assembly *v1.Assembly, status v1.Assembly
 	// 	status.StartTime = &now
 	// }
 
-	normalizeStatus(assembly, &status)
+	normalizeStatus(assembly, status)
 	// The intent here is to prevent concurrent updates to a assembly's status from
 	// clobbering each other so the phase of a assembly progresses monotonically.
-	if isCached && isStatusEqual(&cachedStatus.status, &status) && !forceUpdate {
+	if isCached && isStatusEqual(cachedStatus.status, status) && !forceUpdate {
 		glog.V(3).Infof("Ignoring same status for assembly %q, status: %+v", format.Assembly(assembly), status)
 		return false // No new status.
 	}
 
 	newStatus := versionedAssemblyStatus{
-		status:       status,
-		version:      cachedStatus.version + 1,
+		status:            status,
+		version:           cachedStatus.version + 1,
 		assemblyName:      assembly.Name,
 		assemblyNamespace: assembly.Namespace,
 	}
@@ -436,7 +422,7 @@ func (m *manager) syncAssembly(uid types.UID, status versionedAssemblyStatus) {
 		m.deleteAssemblyStatus(uid)
 		return
 	}
-	assembly.Status = &status.status
+	assembly.Status = status.status
 	// if err := assemblyutil.SetInitContainersStatusesAnnotations(assembly); err != nil {
 	// 	glog.Error(err)
 	// }
@@ -480,7 +466,7 @@ func (m *manager) needsUpdate(uid types.UID, status versionedAssemblyStatus) boo
 	return m.canBeDeleted(assembly, status.status)
 }
 
-func (m *manager) canBeDeleted(assembly *v1.Assembly, status v1.AssemblyStatus) bool {
+func (m *manager) canBeDeleted(assembly *v1.Assembly, status *v1.AssemblyStatus) bool {
 	if assembly.DeletionTimestamp == nil { // || rioassembly.IsMirrorAssembly(assembly)
 		return false
 	}
@@ -496,7 +482,7 @@ func (m *manager) canBeDeleted(assembly *v1.Assembly, status v1.AssemblyStatus) 
 // now the assembly manager only supports getting mirror assembly by static assembly, so we have to pass
 // static assembly uid here.
 // TODO(random-liu): Simplify the logic when mirror assembly manager is added.
-func (m *manager) needsReconcile(uid types.UID, status v1.AssemblyStatus) bool {
+func (m *manager) needsReconcile(uid types.UID, status *v1.AssemblyStatus) bool {
 	// The assembly could be a static assembly, so we should translate first.
 	assembly, ok := m.assemblyManager.GetAssemblyByUID(uid)
 	if !ok {
@@ -517,9 +503,9 @@ func (m *manager) needsReconcile(uid types.UID, status v1.AssemblyStatus) bool {
 	if err != nil {
 		return false
 	}
-	normalizeStatus(assembly, &assemblyStatus)
+	normalizeStatus(assembly, assemblyStatus)
 
-	if isStatusEqual(&assemblyStatus, &status) {
+	if isStatusEqual(assemblyStatus, status) {
 		// If the status from the source is the same with the cached status,
 		// reconcile is not needed. Just return.
 		return false
@@ -587,12 +573,12 @@ func normalizeStatus(assembly *v1.Assembly, status *v1.AssemblyStatus) *v1.Assem
 	return status
 }
 
-func copyStatus(source *v1.AssemblyStatus) (v1.AssemblyStatus, error) {
+func copyStatus(source *v1.AssemblyStatus) (*v1.AssemblyStatus, error) {
 	clone, err := api.Scheme.DeepCopy(source)
 	if err != nil {
 		glog.Errorf("Failed to clone status %+v: %v", source, err)
-		return v1.AssemblyStatus{}, err
+		return &v1.AssemblyStatus{}, err
 	}
-	status := *clone.(*v1.AssemblyStatus)
+	status := clone.(*v1.AssemblyStatus)
 	return status, nil
 }
