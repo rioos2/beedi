@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package etcd
-
+/*
 import (
 	"fmt"
 	"path"
@@ -693,3 +693,4 @@ func TestPrefix(t *testing.T) {
 		}
 	}
 }
+*/

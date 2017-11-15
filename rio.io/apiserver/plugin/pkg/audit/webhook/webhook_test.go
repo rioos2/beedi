@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package webhook
-
+/*
 import (
 	stdjson "encoding/json"
 	"fmt"
@@ -330,3 +330,4 @@ func TestBatchConcurrentRequests(t *testing.T) {
 	// Wait for the webhook to receive all events.
 	wg.Wait()
 }
+*/

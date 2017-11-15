@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package factory
-
+/*
 import (
 	"io/ioutil"
 	"os"
@@ -104,3 +104,4 @@ func configureTLSCerts(t *testing.T) (certFile, keyFile, caFile string) {
 	}
 	return certFile, keyFile, caFile
 }
+*/

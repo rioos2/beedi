@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package endpoints
-
+/*
 import (
 	"bytes"
 	"compress/gzip"
@@ -568,3 +568,4 @@ IuSvv03kaPR5XVQ99/UeEetUgGvBcABpAiBJSBzVITIVCGkGc7d+RCf49KTCIklv
 bGWObufAR8Ni4QIgWpILjW8dkGg8GOUZ0zaNA6Nvt6TIv2UWGJ4v5PoV98kCIQDx
 rIiZs5QbKdycsv9gQJzwQAogC8o04X3Zz3dsoX+h4A==
 -----END RSA PRIVATE KEY-----`)
+*/

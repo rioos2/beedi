@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package audit
-
+/*
 import (
 	"strconv"
 	"testing"
@@ -71,3 +71,4 @@ func TestUnion(t *testing.T) {
 		}
 	}
 }
+*/

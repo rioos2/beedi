@@ -19,15 +19,11 @@ package webhook
 
 import (
 	"fmt"
-	"reflect"
 	"strings"
 	"time"
 
-	"github.com/golang/glog"
-
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apimachinery/announced"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apimachinery/registered"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -73,10 +69,6 @@ const pluginName = "webhook"
 // or buffered with batch POSTs (ModeBatch).
 func NewBackend(rioConfigFile string, mode string) (audit.Backend, error) {
 	switch mode {
-	case ModeBatch:
-		return newBatchWebhook(rioConfigFile)
-	case ModeBlocking:
-		return newBlockingWebhook(rioConfigFile)
 	default:
 		return nil, fmt.Errorf("webhook mode %q is not in list of known modes (%s)",
 			mode, strings.Join(AllowedModes, ","))
@@ -104,14 +96,6 @@ func loadWebhook(configFile string) (*webhook.GenericWebhook, error) {
 	return webhook.NewGenericWebhook(registry, audit.Codecs, configFile, groupVersions, 0)
 }
 
-func newBlockingWebhook(configFile string) (*blockingBackend, error) {
-	w, err := loadWebhook(configFile)
-	if err != nil {
-		return nil, err
-	}
-	return &blockingBackend{w}, nil
-}
-
 type blockingBackend struct {
 	w *webhook.GenericWebhook
 }
@@ -120,63 +104,16 @@ func (b *blockingBackend) Run(stopCh <-chan struct{}) error {
 	return nil
 }
 
-func (b *blockingBackend) ProcessEvents(ev ...*auditinternal.Event) {
-	if err := b.processEvents(ev...); err != nil {
-		audit.HandlePluginError(pluginName, err, ev...)
-	}
-}
-
-func (b *blockingBackend) processEvents(ev ...*auditinternal.Event) error {
-	var list auditinternal.EventList
-	for _, e := range ev {
-		list.Items = append(list.Items, *e)
-	}
-	// NOTE: No exponential backoff because this is the blocking webhook
-	// mode. Any attempts to retry will block API server requests.
-	return b.w.RestClient.Post().Body(&list).Do().Error()
-}
+// func (b *blockingBackend) ProcessEvents(ev ...*auditinternal.Event) {
+// 	if err := b.processEvents(ev...); err != nil {
+// 		audit.HandlePluginError(pluginName, err, ev...)
+// 	}
+// }
 
 // Copied from generated code in k8s.io/apiserver/pkg/apis/audit.
 //
 // TODO(ericchiang): Have the generated code expose these methods like metav1.GetGeneratedDeepCopyFuncs().
-var auditDeepCopyFuncs = []conversion.GeneratedDeepCopyFunc{
-	{Fn: auditinternal.DeepCopy_audit_Event, InType: reflect.TypeOf(&auditinternal.Event{})},
-	{Fn: auditinternal.DeepCopy_audit_EventList, InType: reflect.TypeOf(&auditinternal.EventList{})},
-	{Fn: auditinternal.DeepCopy_audit_GroupResources, InType: reflect.TypeOf(&auditinternal.GroupResources{})},
-	{Fn: auditinternal.DeepCopy_audit_ObjectReference, InType: reflect.TypeOf(&auditinternal.ObjectReference{})},
-	{Fn: auditinternal.DeepCopy_audit_Policy, InType: reflect.TypeOf(&auditinternal.Policy{})},
-	{Fn: auditinternal.DeepCopy_audit_PolicyList, InType: reflect.TypeOf(&auditinternal.PolicyList{})},
-	{Fn: auditinternal.DeepCopy_audit_PolicyRule, InType: reflect.TypeOf(&auditinternal.PolicyRule{})},
-	{Fn: auditinternal.DeepCopy_audit_UserInfo, InType: reflect.TypeOf(&auditinternal.UserInfo{})},
-}
 
-func newBatchWebhook(configFile string) (*batchBackend, error) {
-	w, err := loadWebhook(configFile)
-	if err != nil {
-		return nil, err
-	}
-
-	c := conversion.NewCloner()
-	for _, f := range metav1.GetGeneratedDeepCopyFuncs() {
-		if err := c.RegisterGeneratedDeepCopyFunc(f); err != nil {
-			return nil, fmt.Errorf("registering meta deep copy method: %v", err)
-		}
-	}
-
-	for _, f := range auditDeepCopyFuncs {
-		if err := c.RegisterGeneratedDeepCopyFunc(f); err != nil {
-			return nil, fmt.Errorf("registering audit deep copy method: %v", err)
-		}
-	}
-
-	return &batchBackend{
-		w:            w,
-		buffer:       make(chan *auditinternal.Event, defaultBatchBufferSize),
-		maxBatchSize: defaultBatchMaxSize,
-		maxBatchWait: defaultBatchMaxWait,
-		cloner:       c,
-	}, nil
-}
 
 type batchBackend struct {
 	w *webhook.GenericWebhook
@@ -273,14 +210,14 @@ L:
 }
 
 func (b *batchBackend) ProcessEvents(ev ...*auditinternal.Event) {
-	for i, e := range ev {
+	for i, _ := range ev {
 		// Per the audit.Backend interface these events are reused after being
 		// sent to the Sink. Deep copy and send the copy to the queue.
 		event := new(auditinternal.Event)
-		if err := auditinternal.DeepCopy_audit_Event(e, event, b.cloner); err != nil {
-			glog.Errorf("failed to clone audit event: %v: %#v", err, e)
-			return
-		}
+		// if err := auditinternal.DeepCopy_audit_Event(e, event, b.cloner); err != nil {
+		// 	glog.Errorf("failed to clone audit event: %v: %#v", err, e)
+		// 	return
+		// }
 
 		select {
 		case b.buffer <- event:
