@@ -5,7 +5,7 @@ package libvirttools
 import (
 	"errors"
 
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 )
 

@@ -23,31 +23,31 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
-// Cache stores the PodStatus for the pods. It represents *all* the visible
-// pods/containers in the container runtime. All cache entries are at least as
+// Cache stores the AssemblyStatus for the assemblys. It represents *all* the visible
+// assemblys/containers in the container runtime. All cache entries are at least as
 // new or newer than the global timestamp (set by UpdateTime()), while
-// individual entries may be slightly newer than the global timestamp. If a pod
-// has no states known by the runtime, Cache returns an empty PodStatus object
+// individual entries may be slightly newer than the global timestamp. If a assembly
+// has no states known by the runtime, Cache returns an empty AssemblyStatus object
 // with ID populated.
 //
-// Cache provides two methods to retrive the PodStatus: the non-blocking Get()
+// Cache provides two methods to retrive the AssemblyStatus: the non-blocking Get()
 // and the blocking GetNewerThan() method. The component responsible for
 // populating the cache is expected to call Delete() to explicitly free the
 // cache entries.
 type Cache interface {
-	Get(types.UID) (*PodStatus, error)
-	Set(types.UID, *PodStatus, error, time.Time)
+	Get(types.UID) (*AssemblyStatus, error)
+	Set(types.UID, *AssemblyStatus, error, time.Time)
 	// GetNewerThan is a blocking call that only returns the status
 	// when it is newer than the given time.
-	GetNewerThan(types.UID, time.Time) (*PodStatus, error)
+	GetNewerThan(types.UID, time.Time) (*AssemblyStatus, error)
 	Delete(types.UID)
 	UpdateTime(time.Time)
 }
 
 type data struct {
-	// Status of the pod.
-	status *PodStatus
-	// Error got when trying to inspect the pod.
+	// Status of the assembly.
+	status *AssemblyStatus
+	// Error got when trying to inspect the assembly.
 	err error
 	// Time when the data was last modified.
 	modified time.Time
@@ -62,8 +62,8 @@ type subRecord struct {
 type cache struct {
 	// Lock which guards all internal data structures.
 	lock sync.RWMutex
-	// Map that stores the pod statuses.
-	pods map[types.UID]*data
+	// Map that stores the assembly statuses.
+	assemblys map[types.UID]*data
 	// A global timestamp represents how fresh the cached data is. All
 	// cache content is at the least newer than this timestamp. Note that the
 	// timestamp is nil after initialization, and will only become non-nil when
@@ -73,39 +73,39 @@ type cache struct {
 	subscribers map[types.UID][]*subRecord
 }
 
-// NewCache creates a pod cache.
+// NewCache creates a assembly cache.
 func NewCache() Cache {
-	return &cache{pods: map[types.UID]*data{}, subscribers: map[types.UID][]*subRecord{}}
+	return &cache{assemblys: map[types.UID]*data{}, subscribers: map[types.UID][]*subRecord{}}
 }
 
-// Get returns the PodStatus for the pod; callers are expected not to
+// Get returns the AssemblyStatus for the assembly; callers are expected not to
 // modify the objects returned.
-func (c *cache) Get(id types.UID) (*PodStatus, error) {
+func (c *cache) Get(id types.UID) (*AssemblyStatus, error) {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	d := c.get(id)
 	return d.status, d.err
 }
 
-func (c *cache) GetNewerThan(id types.UID, minTime time.Time) (*PodStatus, error) {
+func (c *cache) GetNewerThan(id types.UID, minTime time.Time) (*AssemblyStatus, error) {
 	ch := c.subscribe(id, minTime)
 	d := <-ch
 	return d.status, d.err
 }
 
-// Set sets the PodStatus for the pod.
-func (c *cache) Set(id types.UID, status *PodStatus, err error, timestamp time.Time) {
+// Set sets the AssemblyStatus for the assembly.
+func (c *cache) Set(id types.UID, status *AssemblyStatus, err error, timestamp time.Time) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	defer c.notify(id, timestamp)
-	c.pods[id] = &data{status: status, err: err, modified: timestamp}
+	c.assemblys[id] = &data{status: status, err: err, modified: timestamp}
 }
 
-// Delete removes the entry of the pod.
+// Delete removes the entry of the assembly.
 func (c *cache) Delete(id types.UID) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
-	delete(c.pods, id)
+	delete(c.assemblys, id)
 }
 
 //  UpdateTime modifies the global timestamp of the cache and notify
@@ -121,18 +121,18 @@ func (c *cache) UpdateTime(timestamp time.Time) {
 }
 
 func makeDefaultData(id types.UID) *data {
-	return &data{status: &PodStatus{ID: id}, err: nil}
+	return &data{status: &AssemblyStatus{ID: id}, err: nil}
 }
 
 func (c *cache) get(id types.UID) *data {
-	d, ok := c.pods[id]
+	d, ok := c.assemblys[id]
 	if !ok {
-		// Cache should store *all* pod/container information known by the
+		// Cache should store *all* assembly/container information known by the
 		// container runtime. A cache miss indicates that there are no states
-		// regarding the pod last time we queried the container runtime.
-		// What this *really* means is that there are no visible pod/containers
-		// associated with this pod. Simply return an default (mostly empty)
-		// PodStatus to reflect this.
+		// regarding the assembly last time we queried the container runtime.
+		// What this *really* means is that there are no visible assembly/containers
+		// associated with this assembly. Simply return an default (mostly empty)
+		// AssemblyStatus to reflect this.
 		return makeDefaultData(id)
 	}
 	return d
@@ -141,7 +141,7 @@ func (c *cache) get(id types.UID) *data {
 // getIfNewerThan returns the data it is newer than the given time.
 // Otherwise, it returns nil. The caller should acquire the lock.
 func (c *cache) getIfNewerThan(id types.UID, minTime time.Time) *data {
-	d, ok := c.pods[id]
+	d, ok := c.assemblys[id]
 	globalTimestampIsNewer := (c.timestamp != nil && c.timestamp.After(minTime))
 	if !ok && globalTimestampIsNewer {
 		// Status is not cached, but the global timestamp is newer than
@@ -154,11 +154,11 @@ func (c *cache) getIfNewerThan(id types.UID, minTime time.Time) *data {
 		//   * the global timestamp of the cache is newer than minTime.
 		return d
 	}
-	// The pod status is not ready.
+	// The assembly status is not ready.
 	return nil
 }
 
-// notify sends notifications for pod with the given id, if the requirements
+// notify sends notifications for assembly with the given id, if the requirements
 // are met. Note that the caller should acquire the lock.
 func (c *cache) notify(id types.UID, timestamp time.Time) {
 	list, ok := c.subscribers[id]

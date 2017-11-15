@@ -4,7 +4,7 @@ package machines
 
 import (
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	runtime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"sync"
 	"time"

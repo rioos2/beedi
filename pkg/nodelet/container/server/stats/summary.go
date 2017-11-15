@@ -25,7 +25,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -269,7 +269,7 @@ func (sb *summaryBuilder) buildSummaryPods() []stats.PodStats {
 
 		// Update the PodStats entry with the stats from the container by adding it to stats.Containers
 		containerName := types.GetContainerName(cinfo.Spec.Labels)
-		if containerName == leaky.PodInfraContainerName {
+		if containerName == leaky.AssemblyInfraContainerName {
 			// Special case for infrastructure container which is hidden from the user and has network stats
 			podStats.Network = sb.containerInfoV2ToNetworkStats("pod:"+ref.Namespace+"_"+ref.Name, &cinfo)
 			podStats.StartTime = metav1.NewTime(cinfo.Spec.CreationTime)

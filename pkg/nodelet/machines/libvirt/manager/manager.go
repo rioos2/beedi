@@ -4,13 +4,13 @@ package manager
 
 import (
 	"errors"
-	//"fmt"
+	"fmt"
 	"github.com/davecgh/go-spew/spew"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
@@ -322,9 +322,30 @@ func (v *Libvirt) DetachDisk() error {
 }
 
 func (v *Libvirt) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)  {
-
-
 }
+
+func (v *Libvirt) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.Secret) (string, error) {
+	return "", fmt.Errorf("not yet implemented")
+}
+// GetImageRef gets the reference (digest or ID) of the image which has already been in
+// the local storage. It returns ("", nil) if the image isn't in the local storage.
+func (v *Libvirt) GetImageRef(image rioruntime.ImageSpec) (string, error) {
+	return "", fmt.Errorf("not yet implemented")
+}
+// Gets all images currently on the machine.
+func (v *Libvirt) ListImages() ([]rioruntime.Image, error) {
+	return nil, fmt.Errorf("not yet implemented")
+}
+// Removes the specified image.
+func (v *Libvirt) RemoveImage(image rioruntime.ImageSpec) error {
+	return fmt.Errorf("not yet implemented")
+}
+// Returns Image statistics.
+func (v *Libvirt) ImageStats() (*rioruntime.ImageStats, error) {
+  return nil, fmt.Errorf("not yet implemented")
+}
+
+
 
 func (v *Libvirt) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
 	ready := true
@@ -364,101 +385,101 @@ func (v *Libvirt) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeap
 	}, nil
 }
 
-func (v *Libvirt) ListImages(in *runtimeapi.ListImagesRequest) (*runtimeapi.ListImagesResponse, error) {
-	virtVolumes, err := v.libvirtImageTool.ListVolumes()
-	if err != nil {
-		glog.Errorf("Error when listing images: %v", err)
-		return nil, err
-	}
-
-	images := make([]*runtimeapi.Image, 0, len(virtVolumes))
-	for _, virtVolume := range virtVolumes {
-		image, err := v.imageFromVolume(virtVolume)
-		if err != nil {
-			glog.Errorf("ListImages: error when getting image info for volume %q: %v", virtVolume.Name(), err)
-			return nil, err
-		}
-		// skip images that aren't in virtlet db
-		if image == nil {
-			continue
-		}
-		if filter := in.GetFilter(); filter != nil {
-			if filter.GetImage() != nil && filter.GetImage().Image != image.RepoTags[0] {
-				continue
-			}
-		}
-		images = append(images, image)
-	}
-
-	response := &runtimeapi.ListImagesResponse{Images: images}
-	glog.V(3).Infof("ListImages response: %s", spew.Sdump(response))
-	return response, err
-}
-
-func (v *Libvirt) ImageStatus(in *runtimeapi.ImageStatusRequest) (*runtimeapi.ImageStatusResponse, error) {
-	imageName := in.GetImage().Image
-	volumeName, err := libvirttools.ImageNameToVolumeName(imageName)
-	if err != nil {
-		glog.Errorf("ImageStatus: error getting volume name for image %q: %v", imageName, err)
-		return nil, err
-	}
-
-	volume, err := v.libvirtImageTool.ImageAsVolume(volumeName)
-	if err != nil {
-		glog.Errorf("Error when getting info for image %q (volume %q): %v", imageName, volumeName, err)
-		return nil, err
-	}
-
-	image, err := v.imageFromVolume(volume)
-	if err != nil {
-		glog.Errorf("ImageStatus: error getting image info for %q (volume %q): %v", imageName, volumeName, err)
-		return nil, err
-	}
-
-	// Note that after the change described in FIXME comment above
-	// the image can be nil here if it's not in virtlet db, but that's ok
-	response := &runtimeapi.ImageStatusResponse{Image: image}
-	glog.V(3).Infof("ImageStatus response: %s", spew.Sdump(response))
-	return response, err
-}
-
-func (v *Libvirt) PullImage(in *runtimeapi.PullImageRequest) (*runtimeapi.PullImageResponse, error) {
-	imageName := in.GetImage().Image
-	glog.V(2).Infof("PullImage called for: %s", imageName)
-
-	volumeName, err := libvirttools.ImageNameToVolumeName(imageName)
-	if err != nil {
-		glog.Errorf("PullImage: error getting volume name for image %q: %v", imageName, err)
-		return nil, err
-	}
-
-	if _, err = v.libvirtImageTool.PullRemoteImageToVolume(imageName, volumeName); err != nil {
-		glog.Errorf("Error when pulling image %q: %v", imageName, err)
-		return nil, err
-	}
-
-	response := &runtimeapi.PullImageResponse{ImageRef: imageName}
-	return response, nil
-}
-
-func (v *Libvirt) RemoveImage(in *runtimeapi.RemoveImageRequest) (*runtimeapi.RemoveImageResponse, error) {
-	imageName := in.GetImage().Image
-	glog.V(2).Infof("RemoveImage called for: %s", imageName)
-
-	volumeName, err := libvirttools.ImageNameToVolumeName(imageName)
-	if err != nil {
-		glog.Errorf("RemoveImage: error getting volume name for image %q: %v", imageName, err)
-		return nil, err
-	}
-
-	if err = v.libvirtImageTool.RemoveImage(volumeName); err != nil {
-		glog.Errorf("Error when removing image %q with path %q: %v", imageName, volumeName, err)
-		return nil, err
-	}
-
-	response := &runtimeapi.RemoveImageResponse{}
-	return response, nil
-}
+// func (v *Libvirt) ListImages(in *runtimeapi.ListImagesRequest) (*runtimeapi.ListImagesResponse, error) {
+// 	virtVolumes, err := v.libvirtImageTool.ListVolumes()
+// 	if err != nil {
+// 		glog.Errorf("Error when listing images: %v", err)
+// 		return nil, err
+// 	}
+//
+// 	images := make([]*runtimeapi.Image, 0, len(virtVolumes))
+// 	for _, virtVolume := range virtVolumes {
+// 		image, err := v.imageFromVolume(virtVolume)
+// 		if err != nil {
+// 			glog.Errorf("ListImages: error when getting image info for volume %q: %v", virtVolume.Name(), err)
+// 			return nil, err
+// 		}
+// 		// skip images that aren't in virtlet db
+// 		if image == nil {
+// 			continue
+// 		}
+// 		if filter := in.GetFilter(); filter != nil {
+// 			if filter.GetImage() != nil && filter.GetImage().Image != image.RepoTags[0] {
+// 				continue
+// 			}
+// 		}
+// 		images = append(images, image)
+// 	}
+//
+// 	response := &runtimeapi.ListImagesResponse{Images: images}
+// 	glog.V(3).Infof("ListImages response: %s", spew.Sdump(response))
+// 	return response, err
+// }
+//
+// func (v *Libvirt) ImageStatus(in *runtimeapi.ImageStatusRequest) (*runtimeapi.ImageStatusResponse, error) {
+// 	imageName := in.GetImage().Image
+// 	volumeName, err := libvirttools.ImageNameToVolumeName(imageName)
+// 	if err != nil {
+// 		glog.Errorf("ImageStatus: error getting volume name for image %q: %v", imageName, err)
+// 		return nil, err
+// 	}
+//
+// 	volume, err := v.libvirtImageTool.ImageAsVolume(volumeName)
+// 	if err != nil {
+// 		glog.Errorf("Error when getting info for image %q (volume %q): %v", imageName, volumeName, err)
+// 		return nil, err
+// 	}
+//
+// 	image, err := v.imageFromVolume(volume)
+// 	if err != nil {
+// 		glog.Errorf("ImageStatus: error getting image info for %q (volume %q): %v", imageName, volumeName, err)
+// 		return nil, err
+// 	}
+//
+// 	// Note that after the change described in FIXME comment above
+// 	// the image can be nil here if it's not in virtlet db, but that's ok
+// 	response := &runtimeapi.ImageStatusResponse{Image: image}
+// 	glog.V(3).Infof("ImageStatus response: %s", spew.Sdump(response))
+// 	return response, err
+// }
+//
+// func (v *Libvirt) PullImage(in *runtimeapi.PullImageRequest) (*runtimeapi.PullImageResponse, error) {
+// 	imageName := in.GetImage().Image
+// 	glog.V(2).Infof("PullImage called for: %s", imageName)
+//
+// 	volumeName, err := libvirttools.ImageNameToVolumeName(imageName)
+// 	if err != nil {
+// 		glog.Errorf("PullImage: error getting volume name for image %q: %v", imageName, err)
+// 		return nil, err
+// 	}
+//
+// 	if _, err = v.libvirtImageTool.PullRemoteImageToVolume(imageName, volumeName); err != nil {
+// 		glog.Errorf("Error when pulling image %q: %v", imageName, err)
+// 		return nil, err
+// 	}
+//
+// 	response := &runtimeapi.PullImageResponse{ImageRef: imageName}
+// 	return response, nil
+// }
+//
+// func (v *Libvirt) RemoveImage(in *runtimeapi.RemoveImageRequest) (*runtimeapi.RemoveImageResponse, error) {
+// 	imageName := in.GetImage().Image
+// 	glog.V(2).Infof("RemoveImage called for: %s", imageName)
+//
+// 	volumeName, err := libvirttools.ImageNameToVolumeName(imageName)
+// 	if err != nil {
+// 		glog.Errorf("RemoveImage: error getting volume name for image %q: %v", imageName, err)
+// 		return nil, err
+// 	}
+//
+// 	if err = v.libvirtImageTool.RemoveImage(volumeName); err != nil {
+// 		glog.Errorf("Error when removing image %q with path %q: %v", imageName, volumeName, err)
+// 		return nil, err
+// 	}
+//
+// 	response := &runtimeapi.RemoveImageResponse{}
+// 	return response, nil
+// }
 
 func (v *Libvirt) ImageFsInfo(in *runtimeapi.ImageFsInfoRequest) (*runtimeapi.ImageFsInfoResponse, error) {
 	glog.V(2).Infof("ImageFsInfo: %s", spew.Sdump(in))

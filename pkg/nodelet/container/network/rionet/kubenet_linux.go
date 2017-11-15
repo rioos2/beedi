@@ -23,7 +23,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/util/bandwidth"
 	utildbus "gitlab.com/rioos/beedi/pkg/util/dbus"
 	utilebtables "gitlab.com/rioos/beedi/pkg/util/ebtables"

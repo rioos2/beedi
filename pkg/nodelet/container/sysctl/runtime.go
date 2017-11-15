@@ -21,7 +21,7 @@ import (
 
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
-	container "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	container "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 )
 
 const (

@@ -4,7 +4,7 @@ package machines
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 )

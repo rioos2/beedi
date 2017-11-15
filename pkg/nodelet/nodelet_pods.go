@@ -32,7 +32,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
 	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util"
@@ -597,7 +597,7 @@ func (kl *Nodelet) killPod(pod *v1.Pod, runningPod *riocontainer.Pod, status *ri
 	}
 
 	// Call the container runtime KillPod method which stops all running containers of the pod
-	if err := kl.containerRuntime.KillPod(pod, p, gracePeriodOverride); err != nil {
+	if err := kl.runtime[rioruntime.CONTAINER].KillPod(pod, p, gracePeriodOverride); err != nil {
 		return err
 	}
 	if err := kl.containerManager.UpdateQOSCgroups(); err != nil {
@@ -744,7 +744,7 @@ func (kl *Nodelet) HandlePodCleanups() error {
 	// in the cache. We need to bypass the cache to get the latest set of
 	// running pods to clean up the volumes.
 	// TODO: Evaluate the performance impact of bypassing the runtime cache.
-	runningPods, err = kl.containerRuntime.GetPods(false)
+	runningPods, err = kl.runtime[rioruntime.CONTAINER].GetPods(false)
 	if err != nil {
 		glog.Errorf("Error listing containers: %#v", err)
 		return err
@@ -932,7 +932,7 @@ func (kl *Nodelet) GetNodeletContainerLogs(podFullName, containerName string, lo
 		// TODO(random-liu): Remove this hack after deprecating unsupported log driver.
 		return kl.dockerLegacyService.GetContainerLogs(pod, containerID, logOptions, stdout, stderr)
 	}
-	return kl.containerRuntime.GetContainerLogs(pod, containerID, logOptions, stdout, stderr)
+	return kl.runtime[rioruntime.CONTAINER].GetContainerLogs(pod, containerID, logOptions, stdout, stderr)
 }
 
 // GetPhase returns the phase of a pod given its container info.
@@ -1272,7 +1272,7 @@ func (kl *Nodelet) ServeLogs(w http.ResponseWriter, req *http.Request) {
 // findContainer finds and returns the container with the given pod ID, full name, and container name.
 // It returns nil if not found.
 func (kl *Nodelet) findContainer(podFullName string, podUID types.UID, containerName string) (*riocontainer.Container, error) {
-	pods, err := kl.containerRuntime.GetPods(false)
+	pods, err := kl.runtime[rioruntime.CONTAINER].GetPods(false)
 	if err != nil {
 		return nil, err
 	}
@@ -1297,7 +1297,7 @@ func (kl *Nodelet) RunInContainer(podFullName string, podUID types.UID, containe
 // ExecInContainer executes a command in a container, connecting the supplied
 // stdin/stdout/stderr to the command's IO streams.
 func (kl *Nodelet) ExecInContainer(podFullName string, podUID types.UID, containerName string, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
-	streamingRuntime, ok := kl.containerRuntime.(riocontainer.DirectStreamingRuntime)
+	streamingRuntime, ok := kl.runtime[rioruntime.CONTAINER].(riocontainer.DirectStreamingRuntime)
 	if !ok {
 		return fmt.Errorf("streaming methods not supported by runtime")
 	}
@@ -1315,7 +1315,7 @@ func (kl *Nodelet) ExecInContainer(podFullName string, podUID types.UID, contain
 // AttachContainer uses the container runtime to attach the given streams to
 // the given container.
 func (kl *Nodelet) AttachContainer(podFullName string, podUID types.UID, containerName string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
-	streamingRuntime, ok := kl.containerRuntime.(riocontainer.DirectStreamingRuntime)
+	streamingRuntime, ok := kl.runtime[rioruntime.CONTAINER].(riocontainer.DirectStreamingRuntime)
 	if !ok {
 		return fmt.Errorf("streaming methods not supported by runtime")
 	}
@@ -1333,12 +1333,12 @@ func (kl *Nodelet) AttachContainer(podFullName string, podUID types.UID, contain
 // PortForward connects to the pod's port and copies data between the port
 // and the stream.
 func (kl *Nodelet) PortForward(podFullName string, podUID types.UID, port int32, stream io.ReadWriteCloser) error {
-	streamingRuntime, ok := kl.containerRuntime.(riocontainer.DirectStreamingRuntime)
+	streamingRuntime, ok := kl.runtime[rioruntime.CONTAINER].(riocontainer.DirectStreamingRuntime)
 	if !ok {
 		return fmt.Errorf("streaming methods not supported by runtime")
 	}
 
-	pods, err := kl.containerRuntime.GetPods(false)
+	pods, err := kl.runtime[rioruntime.CONTAINER].GetPods(false)
 	if err != nil {
 		return err
 	}
@@ -1352,7 +1352,7 @@ func (kl *Nodelet) PortForward(podFullName string, podUID types.UID, port int32,
 
 // GetExec gets the URL the exec will be served from, or nil if the Nodelet will serve it.
 func (kl *Nodelet) GetExec(podFullName string, podUID types.UID, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error) {
-	switch streamingRuntime := kl.containerRuntime.(type) {
+	switch streamingRuntime := kl.runtime[rioruntime.CONTAINER].(type) {
 	case riocontainer.DirectStreamingRuntime:
 		// Nodelet will serve the exec directly.
 		return nil, nil
@@ -1372,7 +1372,7 @@ func (kl *Nodelet) GetExec(podFullName string, podUID types.UID, containerName s
 
 // GetAttach gets the URL the attach will be served from, or nil if the Nodelet will serve it.
 func (kl *Nodelet) GetAttach(podFullName string, podUID types.UID, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error) {
-	switch streamingRuntime := kl.containerRuntime.(type) {
+	switch streamingRuntime := kl.runtime[rioruntime.CONTAINER].(type) {
 	case riocontainer.DirectStreamingRuntime:
 		// Nodelet will serve the attach directly.
 		return nil, nil
@@ -1406,12 +1406,12 @@ func (kl *Nodelet) GetAttach(podFullName string, podUID types.UID, containerName
 
 // GetPortForward gets the URL the port-forward will be served from, or nil if the Nodelet will serve it.
 func (kl *Nodelet) GetPortForward(podName, podNamespace string, podUID types.UID, portForwardOpts portforward.V4Options) (*url.URL, error) {
-	switch streamingRuntime := kl.containerRuntime.(type) {
+	switch streamingRuntime := kl.runtime[rioruntime.CONTAINER].(type) {
 	case riocontainer.DirectStreamingRuntime:
 		// Nodelet will serve the attach directly.
 		return nil, nil
 	case riocontainer.IndirectStreamingRuntime:
-		pods, err := kl.containerRuntime.GetPods(false)
+		pods, err := kl.runtime[rioruntime.CONTAINER].GetPods(false)
 		if err != nil {
 			return nil, err
 		}

@@ -21,7 +21,7 @@ import (
 	"strconv"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
@@ -56,7 +56,7 @@ func (p SimpleSecurityContextProvider) ModifyContainerConfig(pod *v1.Pod, contai
 // security options, whether the container is privileged, volume binds, etc.
 func (p SimpleSecurityContextProvider) ModifyHostConfig(pod *v1.Pod, container *v1.Container, hostConfig *dockercontainer.HostConfig, supplementalGids []int64) {
 	// Apply supplemental groups
-	if container.Name != leaky.PodInfraContainerName {
+	if container.Name != leaky.AssemblyInfraContainerName {
 		// TODO: We skip application of supplemental groups to the
 		// infra container to work around a runc issue which
 		// requires containers to have the '/etc/group'. For
