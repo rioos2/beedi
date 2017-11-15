@@ -275,7 +275,6 @@ type Assembly struct {
 	Spec *AssemblySpec `json:"spec"`
 
 	Endpoints Endpoints `json:"endpoints"`
-	// Rename Endpoint as Endpoints.
 
 	UpdatedAt string `json:"updated_at"`
 
