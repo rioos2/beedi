@@ -26,7 +26,7 @@ import (
 
 const (
 	UnknownContainerStatuses = "UnknownContainerStatuses"
-	AssemblyCompleted             = "AssemblyCompleted"
+	AssemblyCompleted        = "AssemblyCompleted"
 	ContainersNotReady       = "ContainersNotReady"
 	ContainersNotInitialized = "ContainersNotInitialized"
 )
@@ -37,9 +37,9 @@ func GenerateAssemblyReadyCondition(spec *v1.AssemblySpec, containerStatuses []v
 	// Find if all containers are ready or not.
 	if containerStatuses == nil {
 		return v1.AssemblyCondition{
-			ConditionType:   v1.AssemblyNetworkReady,
-			Status: v1.ConditionFalse,
-			Reason: UnknownContainerStatuses,
+			ConditionType: v1.AssemblyNetworkReady,
+			Status:        v1.ConditionFalse,
+			Reason:        UnknownContainerStatuses,
 		}
 	}
 	unknownContainers := []string{}
@@ -57,9 +57,9 @@ func GenerateAssemblyReadyCondition(spec *v1.AssemblySpec, containerStatuses []v
 	// If all containers are known and succeeded, just return AssemblyCompleted.
 	if assemblyPhase == v1.AssemblySucceeded && len(unknownContainers) == 0 {
 		return v1.AssemblyCondition{
-			ConditionType:   v1.AssemblyNetworkReady,
-			Status: v1.ConditionFalse,
-			Reason: AssemblyCompleted,
+			ConditionType: v1.AssemblyNetworkReady,
+			Status:        v1.ConditionFalse,
+			Reason:        AssemblyCompleted,
 		}
 	}
 
@@ -73,16 +73,16 @@ func GenerateAssemblyReadyCondition(spec *v1.AssemblySpec, containerStatuses []v
 	unreadyMessage := strings.Join(unreadyMessages, ", ")
 	if unreadyMessage != "" {
 		return v1.AssemblyCondition{
-			ConditionType:    v1.AssemblyNetworkReady,
-			Status:  v1.ConditionFalse,
-			Reason:  ContainersNotReady,
-			Message: unreadyMessage,
+			ConditionType: v1.AssemblyNetworkReady,
+			Status:        v1.ConditionFalse,
+			Reason:        ContainersNotReady,
+			Message:       unreadyMessage,
 		}
 	}
 
 	return v1.AssemblyCondition{
-		ConditionType:   v1.AssemblyNetworkReady,
-		Status: v1.ConditionTrue,
+		ConditionType: v1.AssemblyNetworkReady,
+		Status:        v1.ConditionTrue,
 	}
 }
 
@@ -92,9 +92,9 @@ func GenerateAssemblyConditionInitializedCondition(spec *v1.AssemblySpec, contai
 	// Find if all containers are ready or not.
 	if containerStatuses == nil && len("") > 0 {
 		return v1.AssemblyCondition{
-			ConditionType:   v1.AssemblyConditionInitialized,
-			Status: v1.ConditionFalse,
-			Reason: UnknownContainerStatuses,
+			ConditionType: v1.AssemblyConditionInitialized,
+			Status:        v1.ConditionFalse,
+			Reason:        UnknownContainerStatuses,
 		}
 	}
 	unknownContainers := []string{}
@@ -112,9 +112,9 @@ func GenerateAssemblyConditionInitializedCondition(spec *v1.AssemblySpec, contai
 	// If all init containers are known and succeeded, just return AssemblyCompleted.
 	if assemblyPhase == v1.AssemblySucceeded && len(unknownContainers) == 0 {
 		return v1.AssemblyCondition{
-			ConditionType:   v1.AssemblyConditionInitialized,
-			Status: v1.ConditionTrue,
-			Reason: AssemblyCompleted,
+			ConditionType: v1.AssemblyConditionInitialized,
+			Status:        v1.ConditionTrue,
+			Reason:        AssemblyCompleted,
 		}
 	}
 
@@ -128,15 +128,15 @@ func GenerateAssemblyConditionInitializedCondition(spec *v1.AssemblySpec, contai
 	unreadyMessage := strings.Join(unreadyMessages, ", ")
 	if unreadyMessage != "" {
 		return v1.AssemblyCondition{
-			ConditionType:    v1.AssemblyConditionInitialized,
-			Status:  v1.ConditionFalse,
-			Reason:  ContainersNotInitialized,
-			Message: unreadyMessage,
+			ConditionType: v1.AssemblyConditionInitialized,
+			Status:        v1.ConditionFalse,
+			Reason:        ContainersNotInitialized,
+			Message:       unreadyMessage,
 		}
 	}
 
 	return v1.AssemblyCondition{
-		ConditionType:   v1.AssemblyConditionInitialized,
-		Status: v1.ConditionTrue,
+		ConditionType: v1.AssemblyConditionInitialized,
+		Status:        v1.ConditionTrue,
 	}
 }

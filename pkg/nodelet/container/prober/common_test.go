@@ -101,7 +101,7 @@ func newTestManager() *manager {
 	refManager.SetRef(testContainerID, &v1.ObjectReference{}) // Suppress prober warnings.
 	podManager := riopod.NewBasicAssemblyManager(nil, nil, nil)
 	// Add test pod to pod manager, so that status manager can get the pod from pod manager if needed.
-	podManager.AddPod(getTestPod())
+	podManager.AddAssembly(getTestPod())
 	m := NewManager(
 		status.NewManager(&fake.Clientset{}, podManager, &statustest.FakePodDeletionSafetyProvider{}),
 		results.NewManager(),

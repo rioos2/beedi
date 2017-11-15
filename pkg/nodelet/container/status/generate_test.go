@@ -28,19 +28,19 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 	tests := []struct {
 		spec              *v1.AssemblySpec
 		containerStatuses []v1.ContainerStatus
-		assemblyPhase          v1.AssemblyPhase
+		assemblyPhase     v1.AssemblyPhase
 		expected          v1.AssemblyCondition
 	}{
 		{
 			spec:              nil,
 			containerStatuses: nil,
-			assemblyPhase:          v1.AssemblyRunning,
+			assemblyPhase:     v1.AssemblyRunning,
 			expected:          getReadyCondition(false, UnknownContainerStatuses, ""),
 		},
 		{
 			spec:              &v1.AssemblySpec{},
 			containerStatuses: []v1.ContainerStatus{},
-			assemblyPhase:          v1.AssemblyRunning,
+			assemblyPhase:     v1.AssemblyRunning,
 			expected:          getReadyCondition(true, "", ""),
 		},
 		{
@@ -50,7 +50,7 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 				},
 			},
 			containerStatuses: []v1.ContainerStatus{},
-			assemblyPhase:          v1.AssemblyRunning,
+			assemblyPhase:     v1.AssemblyRunning,
 			expected:          getReadyCondition(false, ContainersNotReady, "containers with unknown status: [1234]"),
 		},
 		{
@@ -65,7 +65,7 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 				getReadyStatus("5678"),
 			},
 			assemblyPhase: v1.AssemblyRunning,
-			expected: getReadyCondition(true, "", ""),
+			expected:      getReadyCondition(true, "", ""),
 		},
 		{
 			spec: &v1.AssemblySpec{
@@ -78,7 +78,7 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 				getReadyStatus("1234"),
 			},
 			assemblyPhase: v1.AssemblyRunning,
-			expected: getReadyCondition(false, ContainersNotReady, "containers with unknown status: [5678]"),
+			expected:      getReadyCondition(false, ContainersNotReady, "containers with unknown status: [5678]"),
 		},
 		{
 			spec: &v1.AssemblySpec{
@@ -92,7 +92,7 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 				getNotReadyStatus("5678"),
 			},
 			assemblyPhase: v1.AssemblyRunning,
-			expected: getReadyCondition(false, ContainersNotReady, "containers with unready status: [5678]"),
+			expected:      getReadyCondition(false, ContainersNotReady, "containers with unready status: [5678]"),
 		},
 		{
 			spec: &v1.AssemblySpec{
@@ -104,7 +104,7 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 				getNotReadyStatus("1234"),
 			},
 			assemblyPhase: v1.AssemblySucceeded,
-			expected: getReadyCondition(false, AssemblyCompleted, ""),
+			expected:      getReadyCondition(false, AssemblyCompleted, ""),
 		},
 	}
 
@@ -132,13 +132,13 @@ func TestGenerateAssemblyInitializedCondition(t *testing.T) {
 	tests := []struct {
 		spec              *v1.AssemblySpec
 		containerStatuses []v1.ContainerStatus
-		assemblyPhase          v1.AssemblyPhase
+		assemblyPhase     v1.AssemblyPhase
 		expected          v1.AssemblyCondition
 	}{
 		{
 			spec:              twoInitContainer,
 			containerStatuses: nil,
-			assemblyPhase:          v1.AssemblyRunning,
+			assemblyPhase:     v1.AssemblyRunning,
 			expected: v1.AssemblyCondition{
 				Status: v1.ConditionFalse,
 				Reason: UnknownContainerStatuses,
@@ -147,7 +147,7 @@ func TestGenerateAssemblyInitializedCondition(t *testing.T) {
 		{
 			spec:              noInitContainer,
 			containerStatuses: []v1.ContainerStatus{},
-			assemblyPhase:          v1.AssemblyRunning,
+			assemblyPhase:     v1.AssemblyRunning,
 			expected: v1.AssemblyCondition{
 				Status: v1.ConditionTrue,
 				Reason: "",
@@ -156,7 +156,7 @@ func TestGenerateAssemblyInitializedCondition(t *testing.T) {
 		{
 			spec:              oneInitContainer,
 			containerStatuses: []v1.ContainerStatus{},
-			assemblyPhase:          v1.AssemblyRunning,
+			assemblyPhase:     v1.AssemblyRunning,
 			expected: v1.AssemblyCondition{
 				Status: v1.ConditionFalse,
 				Reason: ContainersNotInitialized,
