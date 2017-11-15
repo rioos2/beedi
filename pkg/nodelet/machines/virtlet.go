@@ -138,7 +138,6 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 
 
 func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
-<<<<<<< HEAD
 	glog.V(4).Infof("start mananger for container deploy : %v", service.Name)
 
 	containerConfig := containerconverter.New().ConvertServiceToContainer(service)
@@ -172,41 +171,6 @@ func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Sec
 	if err := v.updateServiceStatus(service, nil); err != nil {
 		glog.V(4).Infof("failed to update service %s status %v : %v", service.Name, v1.ServiceSucceeded, err)
 	}
-=======
-	// glog.V(4).Infof("start mananger for container deploy : %v", service.Name)
-	//
-	// containerConfig := converter.NewMachine().ConvertServiceToMachine(service)
-	//
-	// cond := &v1.ServiceCondition{
-	// 	ConditionType:      v1.ServiceInitializing,
-	// 	Message:            "Service initializing",
-	// 	Status:             v1.ConditionTrue,
-	// 	Reason:             "",
-	// 	LastTransitionTime: metav1.Now().String(),
-	// 	LastProbeTime:      metav1.Now().String(),
-	// }
-	// cid, err := container.CreateMachine(containerConfig)
-	// if err := v.updateServiceStatus(service, cond); err != nil {
-	// 	glog.V(4).Infof("failed to update service %s condition %v ", service.Name, v1.ServiceInitializing)
-	// }
-	// container, err := v.findContainerProvision("docker")
-	// if err != nil {
-	// 	service.Status.Phase = v1.ServiceFailed
-	// 	service.Status.Reason = err.Error()
-	// 	glog.V(4).Infof("failed to update service %s internalID %s : %v", service.Name, cid , err)
-	// } else {
-	// 	service.InstanceId = cid
-	// 	service.Status.Phase = v1.ServiceSucceeded
-	// 	service.Status.Reason = "Service created successfully"
-	// 	if err := v.updateService(service); err != nil {
-	// 		glog.V(4).Infof("failed to update service %s internalID %s : %v", service.Name, cid , err)
-	// 	}
-	// }
-	//
-	// if err := v.updateServiceStatus(service, nil); err != nil {
-	// 	glog.V(4).Infof("failed to update service %s status %v : %v", service.Name, v1.ServiceSucceeded, err)
-	// }
->>>>>>> origin/master
 }
 
 
