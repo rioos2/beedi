@@ -23,7 +23,7 @@ type backend struct {
 
 //Used to claim a loadbalancer frontend or backend.
 func NewBackEnd(claim_handler *claimHandler) LoadbalancerClaimr {
-	repack, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Id, nv1.NetworkPrivateTypes)
+	repack, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Spec.Selector["rioos_assembly_factory_id"], nv1.NetworkPrivateTypes)
 
 	if err != nil {
 		return nil

@@ -63,14 +63,14 @@ func (c *ReplicaCalculator) calcPlainMetricReplicas(metrics scalingv1.AssemblyMe
 
 		if assembly.Status.Phase != clientv1.AssemblyRunning {
 			// save this assembly name for later, but pretend it doesn't exist for now
-			unreadyAssemblys.Insert(assembly.Name)
-			delete(metrics, assembly.Name)
+			unreadyAssemblys.Insert(assembly.Id)
+			delete(metrics, assembly.Id)
 			continue
 		}
 
-		if _, found := metrics[assembly.Name]; !found {
+		if _, found := metrics[assembly.Id]; !found {
 			// save this assembly name for later, but pretend it doesn't exist for now
-			missingAssemblys.Insert(assembly.Name)
+			missingAssemblys.Insert(assembly.Id)
 			continue
 		}
 
@@ -99,21 +99,21 @@ func (c *ReplicaCalculator) calcPlainMetricReplicas(metrics scalingv1.AssemblyMe
 	if len(missingAssemblys) > 0 {
 		if usageRatio < 1.0 {
 			// on a scale-down, treat missing assemblys as using 100% of the resource request
-			for assemblyName := range missingAssemblys {
-				metrics[assemblyName] = targetUtilization
+			for assemblyId := range missingAssemblys {
+				metrics[assemblyId] = targetUtilization
 			}
 		} else {
 			// on a scale-up, treat missing assemblys as using 0% of the resource request
-			for assemblyName := range missingAssemblys {
-				metrics[assemblyName] = 0
+			for assemblyId := range missingAssemblys {
+				metrics[assemblyId] = 0
 			}
 		}
 	}
 
 	if rebalanceUnready {
 		// on a scale-up, treat unready assemblys as using 0% of the resource request
-		for assemblyName := range unreadyAssemblys {
-			metrics[assemblyName] = 0
+		for assemblyId := range unreadyAssemblys {
+			metrics[assemblyId] = 0
 		}
 	}
 

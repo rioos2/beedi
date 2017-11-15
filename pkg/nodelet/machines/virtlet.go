@@ -15,6 +15,8 @@ import (
 	acs "gitlab.com/rioos/beedi/pkg/nodelet/actions"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters/machines"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// containerconverter "gitlab.com/rioos/beedi/pkg/nodelet/converters/containers"
+
 	libvirtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -134,6 +136,66 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, v1.AssemblySucceeded, err)
 	}
 }
+
+func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
+	// glog.V(4).Infof("start mananger for container deploy : %v", service.Name)
+	//
+	// containerConfig := containerconverter.New().ConvertServiceToContainer(service)
+	//
+	// cond := &v1.ServiceCondition{
+	// 	ConditionType:      v1.ServiceInitializing,
+	// 	Message:            "Service initializing",
+	// 	Status:             v1.ConditionTrue,
+	// 	Reason:             "",
+	// 	LastTransitionTime: metav1.Now().String(),
+	// 	LastProbeTime:      metav1.Now().String(),
+	// }
+	// cid, err := container.CreateContainer(containerConfig)
+	// if err := v.updateServiceStatus(service, cond); err != nil {
+	// 	glog.V(4).Infof("failed to update service %s condition %v ", service.Name, v1.ServiceInitializing)
+	// }
+	// container, err := v.findContainerProvision("docker")
+	// if err != nil {
+	// 	service.Status.Phase = v1.ServiceFailed
+	// 	service.Status.Reason = err.Error()
+	// 	glog.V(4).Infof("failed to update service %s internalID %s : %v", service.Name, cid , err)
+	// } else {
+	// 	service.InstanceId = cid
+	// 	service.Status.Phase = v1.ServiceSucceeded
+	// 	service.Status.Reason = "Service created successfully"
+	// 	if err := v.updateService(service); err != nil {
+	// 		glog.V(4).Infof("failed to update service %s internalID %s : %v", service.Name, cid , err)
+	// 	}
+	// }
+	//
+	// if err := v.updateServiceStatus(service, nil); err != nil {
+	// 	glog.V(4).Infof("failed to update service %s status %v : %v", service.Name, v1.ServiceSucceeded, err)
+	// }
+}
+
+
+func (v *VirtletManager) updateService(service *v1.Service) error {
+	_, err := v.aranClient.CoreV1().Services().Update(service)
+	return err
+}
+
+
+func (v *VirtletManager) updateServiceStatus(service *v1.Service, cond *v1.ServiceCondition) error {
+	if cond != nil {
+		service.RemoveOldCondition(cond.ConditionType)
+		service.Status.Conditions = append(service.Status.Conditions, *cond)
+	}
+	_, err := v.aranClient.CoreV1().Services().UpdateStatus(service)
+	return err
+}
+
+// func (v *VirtletManager) findContainerProvision(engine string) (rioruntime.Containers, error) {
+// 	if prov, found := v.runtimes[rioruntime.Docker]; found {
+// 		return prov, nil
+// 	}
+// 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
+// }
+
 
 func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machines, error) {
 	if prov, found := v.runtimes[rioruntime.VirtServer(engine)]; found {

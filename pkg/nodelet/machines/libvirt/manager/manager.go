@@ -346,6 +346,9 @@ func (v *Libvirt) ImageStats() (*rioruntime.ImageStats, error) {
 }
 
 
+func (v *Libvirt) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
+
+}
 
 func (v *Libvirt) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
 	ready := true

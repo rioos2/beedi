@@ -19,19 +19,20 @@ func init() {
 	providers.RegisterProvider("powerdns", &PdnsProvider{})
 }
 
-func (d *PdnsProvider) Init(endpoint, rootDomainName string) error {
+func (d *PdnsProvider) Init(endpoint, apikey, rootDomainName string) error {
 	var url, apiKey string
-	// apikey loading from config file.
 	if endpoint == "" {
 		if url = os.Getenv("POWERDNS_URL"); len(url) == 0 {
 			return fmt.Errorf("POWERDNS_URL is not set")
 		}
 	}
 	url = endpoint
-	if apiKey = os.Getenv("POWERDNS_API_KEY"); len(apiKey) == 0 {
-		return fmt.Errorf("POWERDNS_API_KEY is not set")
+	if apikey == "" {
+		if apiKey = os.Getenv("POWERDNS_API_KEY"); len(apiKey) == 0 {
+			return fmt.Errorf("POWERDNS_API_KEY is not set")
+		}
 	}
-
+	apikey = apikey
 	var err error
 	d.root = utils.UnFqdn(rootDomainName)
 	d.client, err = powerdns.New(url, "", d.root, apiKey)

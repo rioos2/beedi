@@ -3,10 +3,11 @@
 package app
 
 import (
+	"fmt"
+	"net"
 	"net/http"
 	"strconv"
-	"net"
-	"fmt"
+
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
@@ -15,13 +16,14 @@ import (
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 	nodejob "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
-	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
+	jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
+	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 
 	// "gitlab.com/rioos/beedi/pkg/cloudprovider"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
-		"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
 	//  "gitlab.com/rioos/beedi/pkg/util/flock"
 	"gitlab.com/rioos/beedi/pkg/version"
@@ -71,8 +73,8 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	}
 
 	sharedInformers := informers.NewSharedInformerFactory(aranClient, resyncPeriod(s)())
-
 	nlb, err := newNodelet(s, nodeDeps)
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize Nodelet: %v", err)
 	}
@@ -163,6 +165,10 @@ func (ns *nodeServer) newJobWorkers() map[v1.JobGroupType]nodejob.JobInterface {
 	jobGroups[v1.AssemblyJob] = jobassembly.NewAssemblyJob(
 		ns.nodeDeps.AranClient,
 		ns.informerFactory.Core().V1().Assemblys(),
+		runtimes)
+	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
+		ns.nodeDeps.AranClient,
+		ns.informerFactory.Core().V1().Services(),
 		runtimes)
 	return jobGroups
 }
