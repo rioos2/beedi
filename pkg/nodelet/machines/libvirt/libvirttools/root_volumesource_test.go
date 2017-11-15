@@ -5,7 +5,7 @@ package libvirttools
 /*
 import (
 	"testing"
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt/fake"
 	"gitlab.com/rioos/pkg/nodelt/machine/tests/gm"

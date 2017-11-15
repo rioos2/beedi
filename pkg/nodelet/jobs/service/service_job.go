@@ -17,7 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
-	nodeinterface "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -53,7 +53,7 @@ type ServiceJob struct {
 	// Added as a member to the struct to allow injection for testing.
 	serviceListerSynced cache.InformerSynced
 
-	runtimes map[nodeinterface.Virtualization]nodeinterface.Runtime
+	runtimes map[rioruntime.Virtualization]rioruntime.Runtime
 
 	actionHandlers map[v1.ActionType]handlerFunc
 
@@ -65,7 +65,7 @@ type ServiceJob struct {
 func NewServiceJob(
 	aranClient clientset.Interface,
 	serviceInformer coreinformers.ServiceInformer,
-	runtimes map[nodeinterface.Virtualization]nodeinterface.Runtime,
+	runtimes map[rioruntime.Virtualization]rioruntime.Runtime,
 ) jobs.JobInterface {
 
 	sj := &ServiceJob{
@@ -114,30 +114,30 @@ func (sj *ServiceJob) SyncJob() {
 	}
 }
 
-func (sj *ServiceJob) FindPluginByType(virt nodeinterface.Virtualization) (nodeinterface.Runtime, error) {
+func (sj *ServiceJob) FindPluginByType(virt rioruntime.Virtualization) (rioruntime.Runtime, error) {
 	if runtime, found := sj.runtimes[virt]; found {
 		return runtime, nil
 	}
 	return nil, fmt.Errorf("could not find %v virtualization server or not registers ", virt)
 }
 
-func (sj *ServiceJob) ProvinableMachine() (nodeinterface.Machines, error) {
-	runtime, err := sj.FindPluginByType(nodeinterface.MACHINE)
+func (sj *ServiceJob) ProvinableMachine() (rioruntime.Machines, error) {
+	runtime, err := sj.FindPluginByType(rioruntime.MACHINE)
 	if err != nil {
 		return nil, err
 	}
-	if machine, ok := runtime.(nodeinterface.Machines); ok {
+	if machine, ok := runtime.(rioruntime.Machines); ok {
 		return machine, nil
 	}
 	return nil, fmt.Errorf("could not convert to machine runtime")
 }
 
 // func (sj *ServiceJob) ProvinableContainer() (riocontainers.Containers, error) {
-// 	runtime, err := sj.FindPluginByType(nodeinterface.CONTAINER)
+// 	runtime, err := sj.FindPluginByType(rioruntime.CONTAINER)
 // 	if err != nil {
 // 		return nil, err
 // 	}
-// 	if machine, ok := runtime.(nodeinterface.Containers); ok {
+// 	if machine, ok := runtime.(rioruntime.Containers); ok {
 // 		return machine, nil
 // 	}
 // 	return nil, fmt.Errorf("could not convert to container runtime")

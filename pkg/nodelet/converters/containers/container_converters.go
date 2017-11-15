@@ -5,7 +5,7 @@ package containers
 import (
  "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 type ContainerConverters interface {

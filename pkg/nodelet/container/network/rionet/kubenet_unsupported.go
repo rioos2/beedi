@@ -9,7 +9,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 )
 
 type rionetNetworkPlugin struct {

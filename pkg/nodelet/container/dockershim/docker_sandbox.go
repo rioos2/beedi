@@ -30,7 +30,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/errors"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 )

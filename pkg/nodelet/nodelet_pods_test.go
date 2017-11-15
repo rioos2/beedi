@@ -22,8 +22,8 @@ import (
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/api"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
 )

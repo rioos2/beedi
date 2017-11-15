@@ -43,7 +43,7 @@ import (
 	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/util/limitwriter"
 	"gitlab.com/rioos/beedi/pkg/volume"

@@ -39,11 +39,9 @@ var (
 	ErrKillContainer    = errors.New("KillContainerError")
 	ErrVerifyNonRoot    = errors.New("VerifyNonRootError")
 	ErrRunInitContainer = errors.New("RunInitContainerError")
-	ErrCreatePodSandbox = errors.New("CreatePodSandboxError")
-	ErrConfigPodSandbox = errors.New("ConfigPodSandboxError")
-	ErrKillPodSandbox   = errors.New("KillPodSandboxError")
-
+	ErrCreateAssemblySandbox = errors.New("CreateAssemblySandboxError")
 	ErrConfigAssemblySandbox = errors.New("ConfigAssemblySandboxError")
+	ErrKillAssemblySandbox   = errors.New("KillAssemblySandboxError")
 )
 
 var (
@@ -61,9 +59,6 @@ const (
 	SetupNetwork     SyncAction = "SetupNetwork"
 	TeardownNetwork  SyncAction = "TeardownNetwork"
 	InitContainer    SyncAction = "InitContainer"
-	CreatePodSandbox SyncAction = "CreatePodSandbox"
-	ConfigPodSandbox SyncAction = "ConfigPodSandbox"
-	KillPodSandbox   SyncAction = "KillPodSandbox"
 
 	CreateAssemblySandbox SyncAction = "CreateAssemblySandbox"
 	ConfigAssemblySandbox SyncAction = "ConfigAssemblySandbox"
@@ -123,45 +118,6 @@ func (p *AssemblySyncResult) Error() error {
 	errlist := []error{}
 	if p.SyncError != nil {
 		errlist = append(errlist, fmt.Errorf("failed to SyncAssembly: %v\n", p.SyncError))
-	}
-	for _, result := range p.SyncResults {
-		if result.Error != nil {
-			errlist = append(errlist, fmt.Errorf("failed to %q for %q with %v: %q\n", result.Action, result.Target,
-				result.Error, result.Message))
-		}
-	}
-	return utilerrors.NewAggregate(errlist)
-}
-
-// PodSyncResult is the summary result of SyncPod() and KillPod()
-type PodSyncResult struct {
-	// Result of different sync actions
-	SyncResults []*SyncResult
-	// Error encountered in SyncPod() and KillPod() that is not already included in SyncResults
-	SyncError error
-}
-
-// AddSyncResult adds multiple SyncResult to current PodSyncResult
-func (p *PodSyncResult) AddSyncResult(result ...*SyncResult) {
-	p.SyncResults = append(p.SyncResults, result...)
-}
-
-// AddPodSyncResult merges a PodSyncResult to current one
-func (p *PodSyncResult) AddPodSyncResult(result PodSyncResult) {
-	p.AddSyncResult(result.SyncResults...)
-	p.SyncError = result.SyncError
-}
-
-// Fail fails the PodSyncResult with an error occurred in SyncPod() and KillPod() itself
-func (p *PodSyncResult) Fail(err error) {
-	p.SyncError = err
-}
-
-// Error returns an error summarizing all the errors in PodSyncResult
-func (p *PodSyncResult) Error() error {
-	errlist := []error{}
-	if p.SyncError != nil {
-		errlist = append(errlist, fmt.Errorf("failed to SyncPod: %v\n", p.SyncError))
 	}
 	for _, result := range p.SyncResults {
 		if result.Error != nil {

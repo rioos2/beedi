@@ -8,7 +8,7 @@ import (
 	"github.com/jonboulle/clockwork"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	utilio "gitlab.com/rioos/beedi/pkg/util/io"
 	"io/ioutil"
@@ -619,9 +619,9 @@ func (v *VirtualizationTool) CreateContainer(config *rioruntime.MachineConfig, n
 	for k, v := range config.Labels {
 		labels[k] = v
 	}
-	labels[riotypes.RioosPodNameLabel] = config.Name
-	labels[riotypes.RioosPodNamespaceLabel] = config.Namespace
-	labels[riotypes.RioosPodUIDLabel] = config.Id
+	labels[riotypes.RioosAssemblyNameLabel] = config.Name
+	labels[riotypes.RioosAssemblyNamespaceLabel] = config.Namespace
+	labels[riotypes.RioosAssemblyUIDLabel] = config.Id
 	labels[riotypes.RioosContainerNameLabel] = config.Name
 
 	// bridge := "virbr0"

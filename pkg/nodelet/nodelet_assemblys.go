@@ -7,10 +7,10 @@ import (
 	"strings"
 	"github.com/golang/glog"
 	// assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
-	virtruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilvalidation "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 
 	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machines"
@@ -40,7 +40,7 @@ import (
 
 // generateAPIAssemblyStatus creates the final API assembly status for a assembly, given the
 // internal assembly status.
-func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStatus *virtruntime.AssemblyStatus) v1.AssemblyStatus {
+func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStatus *rioruntime.AssemblyStatus) v1.AssemblyStatus {
 	glog.V(3).Infof("Generating status for %q", format.Assembly(assembly))
 
 	// // check if an internal module has requested the assembly is evicted.
@@ -213,7 +213,7 @@ func (kl *Nodelet) AssemblyResourcesAreReclaimed(pod *v1.Assembly, status v1.Ass
 // convertStatusToAPIAssemblyStatus creates an api AssemblyStatus for the given assembly from
 // the given internal assembly status.  It is purely transformative and does not
 // alter the nodelet state at all.
-func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assemblyStatus *virtruntime.AssemblyStatus) *v1.AssemblyStatus {
+func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assemblyStatus *rioruntime.AssemblyStatus) *v1.AssemblyStatus {
 	var apiAssemblyStatus v1.AssemblyStatus
 	// apiAssemblyStatus.AssemblyIP = assemblyStatus.IP
 	// // set status for Assemblys created on versions of rio older than 1.6
@@ -240,11 +240,11 @@ func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assem
 
 // GenerateRunContainerOptions generates the RunContainerOptions, which can be used by
 // the container runtime to set parameters for launching a container.
-func (kl *Nodelet) GenerateRunContainerOptions(assembly *v1.Assembly, container *v1.Container, assemblyIP string) (*riocontainer.RunContainerOptions, bool, error) {
+func (kl *Nodelet) GenerateRunContainerOptions(assembly *v1.Assembly, container *v1.Container, assemblyIP string) (*rioruntime.RunContainerOptions, bool, error) {
 	var err error
 	useClusterFirstPolicy := false
 	// cgroupParent := kl.GetAssemblyCgroupParent(assembly)
-	opts := &riocontainer.RunContainerOptions{} //CgroupParent: cgroupParent
+	opts := &rioruntime.RunContainerOptions{} //CgroupParent: cgroupParent
 	// hostname, hostDomainName, err := kl.GenerateAssemblyHostNameAndDomain(assembly)
 	// if err != nil {
 	// 	return nil, false, err
@@ -253,7 +253,7 @@ func (kl *Nodelet) GenerateRunContainerOptions(assembly *v1.Assembly, container 
 	// assemblyName := volumehelper.GetUniqueAssemblyName(assembly)
 	// volumes := kl.volumeManager.GetMountedVolumesForAssembly(assemblyName)
 	//
-	// opts.PortMappings = riocontainer.MakePortMappings(container)
+	// opts.PortMappings = rioruntime.MakePortMappings(container)
 	// // TODO(random-liu): Move following convert functions into pkg/nodelet/container
 	// opts.Devices, err = kl.makeDevices(assembly, container)
 	// if err != nil {

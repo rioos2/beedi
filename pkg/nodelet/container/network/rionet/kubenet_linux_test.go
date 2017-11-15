@@ -16,7 +16,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni/testing"
 	hostporttest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport/testing"
 	nettest "gitlab.com/rioos/beedi/pkg/nodelet/container/network/testing"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/util/bandwidth"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	ipttest "gitlab.com/rioos/beedi/pkg/util/iptables/testing"

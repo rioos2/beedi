@@ -39,7 +39,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
-	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/pod"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )

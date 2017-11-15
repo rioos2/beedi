@@ -17,12 +17,12 @@ import (
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	// riomachines "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
-	nodeinterface "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -60,7 +60,7 @@ type AssemblyJob struct {
 	// Added as a member to the struct to allow injection for testing.
 	assemblyListerSynced cache.InformerSynced
 
-	runtimes map[nodeinterface.Virtualization]nodeinterface.Runtime
+	runtimes map[rioruntime.Virtualization]rioruntime.Runtime
 
 	volumePluginMgr vol.VolumePluginMgr
 
@@ -78,7 +78,7 @@ type AssemblyJob struct {
 func NewAssemblyJob(
 	aranClient clientset.Interface,
 	assemblyInformer coreinformers.AssemblyInformer,
-	runtimes map[nodeinterface.Virtualization]nodeinterface.Runtime,
+	runtimes map[rioruntime.Virtualization]rioruntime.Runtime,
 ) jobs.JobInterface {
 
 	aj := &AssemblyJob{
@@ -127,30 +127,30 @@ func (aj *AssemblyJob) SyncJob() {
 	}
 }
 
-func (aj *AssemblyJob) FindPluginByType(virt nodeinterface.Virtualization) (nodeinterface.Runtime, error) {
+func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (rioruntime.Runtime, error) {
 	if runtime, found := aj.runtimes[virt]; found {
 		return runtime, nil
 	}
 	return nil, fmt.Errorf("could not find %v virtualization server or not registers ",virt)
 }
 
-func (aj *AssemblyJob) ProvinableMachine() (nodeinterface.Machines, error) {
-	runtime, err := aj.FindPluginByType(nodeinterface.MACHINE)
+func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
+	runtime, err := aj.FindPluginByType(rioruntime.MACHINE)
 	if err != nil {
 		return nil, err
 	}
-	if machine, ok := runtime.(nodeinterface.Machines); ok {
+	if machine, ok := runtime.(rioruntime.Machines); ok {
 		return machine, nil
 	}
 	return nil, fmt.Errorf("could not convert to machine runtime")
 }
 
 // func (aj *AssemblyJob) ProvinableContainer() (riocontainers.Containers, error) {
-// 	runtime, err := aj.FindPluginByType(nodeinterface.CONTAINER)
+// 	runtime, err := aj.FindPluginByType(rioruntime.CONTAINER)
 // 	if err != nil {
 // 		return nil, err
 // 	}
-// 	if machine, ok := runtime.(nodeinterface.Containers); ok {
+// 	if machine, ok := runtime.(rioruntime.Containers); ok {
 // 		return machine, nil
 // 	}
 // 	return nil, fmt.Errorf("could not convert to container runtime")
@@ -175,7 +175,7 @@ func (aj *AssemblyJob) handleDeploy(id types.UID) error {
 		// 	}
 	  //   provisioner.DeployAssembly(assembly, []v1.Secret{}, &flowcontrol.Backoff{})
 	  case "machine":
-			provisioner, err := aj.ProvinableMachine()
+			provisioner, err := aj.ProvisionableMachine()
 			if err != nil {
 				return err
 			}

@@ -3,9 +3,9 @@
 package types
 
 const (
-	RioosPodNameLabel       = "io.rioos.pod.name"
-	RioosPodNamespaceLabel  = "io.rioos.pod.namespace"
-	RioosPodUIDLabel        = "io.rioos.pod.uid"
+	RioosAssemblyNameLabel       = "io.rioos.pod.name"
+	RioosAssemblyNamespaceLabel  = "io.rioos.pod.namespace"
+	RioosAssemblyUIDLabel        = "io.rioos.pod.uid"
 	RioosContainerNameLabel = "io.rioos.container.name"
 )
 
@@ -14,15 +14,15 @@ func GetContainerName(labels map[string]string) string {
 }
 
 func GetPodName(labels map[string]string) string {
-	return labels[RioosPodNameLabel]
+	return labels[RioosAssemblyNameLabel]
 }
 
 func GetPodUID(labels map[string]string) string {
-	return labels[RioosPodUIDLabel]
+	return labels[RioosAssemblyUIDLabel]
 }
 
 func GetPodNamespace(labels map[string]string) string {
-	return labels[RioosPodNamespaceLabel]
+	return labels[RioosAssemblyNamespaceLabel]
 }
 
 const (
