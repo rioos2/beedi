@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"sync"
 
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )

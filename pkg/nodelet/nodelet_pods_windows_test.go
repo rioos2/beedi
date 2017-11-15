@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 )
 
 func TestMakeMountsWindows(t *testing.T) {

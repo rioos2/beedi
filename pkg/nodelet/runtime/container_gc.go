@@ -28,7 +28,7 @@ type ContainerGCPolicy struct {
 
 	// Max number of dead containers any single pod (UID, container name) pair is
 	// allowed to have, less than zero for no limit.
-	MaxPerPodContainer int
+	MaxPerAssemblyContainer int
 
 	// Max number of total dead containers, less than zero for no limit.
 	MaxContainers int
@@ -53,7 +53,7 @@ type SourcesReadyProvider interface {
 // TODO(vmarmol): Preferentially remove pod infra containers.
 type realContainerGC struct {
 	// Container runtime
-	runtime Runtime
+	runtime ContainerRuntime
 
 	// Policy for garbage collection.
 	policy ContainerGCPolicy
@@ -69,7 +69,7 @@ func NewContainerGC(runtime Runtime, policy ContainerGCPolicy, sourcesReadyProvi
 	}
 
 	return &realContainerGC{
-		runtime:              runtime,
+		runtime:              runtime.(ContainerRuntime),
 		policy:               policy,
 		sourcesReadyProvider: sourcesReadyProvider,
 	}, nil

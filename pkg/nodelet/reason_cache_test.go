@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 )
 
 func TestReasonCache(t *testing.T) {

@@ -21,5 +21,5 @@ package leaky
 const (
 	// This is used in a few places outside of Nodelet, such as indexing
 	// into the container info.
-	PodInfraContainerName = "POD"
+	AssemblyInfraContainerName = "ASSEMBLY"
 )

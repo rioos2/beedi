@@ -26,7 +26,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"

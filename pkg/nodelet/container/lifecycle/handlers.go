@@ -40,7 +40,7 @@ type HandlerRunner struct {
 }
 
 type podStatusProvider interface {
-	GetPodStatus(uid types.UID, name, namespace string) (*riocontainer.PodStatus, error)
+	GetAssemblyStatus(uid types.UID, name, namespace string) (*riocontainer.AssemblyStatus, error)
 }
 
 func NewHandlerRunner(httpGetter riotypes.HttpGetter, commandRunner riocontainer.ContainerCommandRunner, containerManager podStatusProvider) riocontainer.HandlerRunner {
@@ -51,7 +51,7 @@ func NewHandlerRunner(httpGetter riotypes.HttpGetter, commandRunner riocontainer
 	}
 }
 
-func (hr *HandlerRunner) Run(containerID riocontainer.ContainerID, assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error) {
+func (hr *HandlerRunner) Run(containerID riocontainer.InstanceID, assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error) {
 	switch {
 	case handler.Exec != nil:
 		var msg string
@@ -103,7 +103,7 @@ func resolvePort(portReference intstr.IntOrString, container *v1.Container) (int
 func (hr *HandlerRunner) runHTTPHandler(assembly *v1.Assembly, container *v1.Container, handler *v1.Handler) (string, error) {
 	host := handler.HTTPGet.Host
 	if len(host) == 0 {
-		status, err := hr.containerManager.GetPodStatus(assembly.UID, assembly.Name, assembly.Namespace)
+		status, err := hr.containerManager.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
 		if err != nil {
 			glog.Errorf("Unable to get pod info, event handlers may be invalid.")
 			return "", err

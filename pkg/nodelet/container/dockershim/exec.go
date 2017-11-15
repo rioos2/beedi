@@ -27,7 +27,7 @@ import (
 	dockertypes "github.com/docker/engine-api/types"
 	"github.com/golang/glog"
 
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 
