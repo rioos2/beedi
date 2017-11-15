@@ -73,8 +73,7 @@ func (c *Config) TransportConfig() (*transport.Config, error) {
 			wt = provider.WrapTransport
 		}
 	}
-	//fmt.Println("++++++++++++++++++++++++transport config++++++++++++++++++++++++++++++++++")
-	//fmt.Printf("%#v\n", c)
+
 	return &transport.Config{
 		UserAgent:     c.UserAgent,
 		Transport:     c.Transport,

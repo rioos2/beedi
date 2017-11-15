@@ -190,6 +190,7 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 			continue
 		}
 		config, err := LoadFromFile(filename)
+
 		if os.IsNotExist(err) {
 			// skip missing files
 			continue
@@ -198,6 +199,11 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 			errlist = append(errlist, fmt.Errorf("Error loading config file \"%s\": %v", filename, err))
 			continue
 		}
+
+		if err := clientcmdapi.FlattenConfig(config); err != nil {
+			return config, err
+		}
+
 		rioconfigs = append(rioconfigs, config)
 	}
 	// first merge all of our maps
@@ -213,6 +219,7 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 		rioconfig := rioconfigs[i]
 		mergo.Merge(nonMapConfig, rioconfig)
 	}
+
 	// since values are overwritten, but maps values are not, we can merge the non-map config on top of the map config and
 	// get the values we expect.
 	config := clientcmdapi.NewConfig()
@@ -223,6 +230,7 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 			errlist = append(errlist, err)
 		}
 	}
+
 	return config, utilerrors.NewAggregate(errlist)
 }
 

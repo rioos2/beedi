@@ -61,7 +61,6 @@ func (b SimpleControllerClientBuilder) ConfigOrDie(name string) *restclient.Conf
 }
 
 func (b SimpleControllerClientBuilder) Client(name string) (clientset.Interface, error) {
-	fmt.Println("--------------------simple client-----------------")
 	clientConfig, err := b.Config(name)
 	if err != nil {
 		return nil, err
@@ -120,8 +119,7 @@ func (b SAControllerClientBuilder) GetConfig() restclient.Config {
 // which means that not all clientsets are known here
 func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, error) {
 	glog.V(1).Infof("0.sacontroller client builder ... %s", name)
-	fmt.Println("+++++++++++++++++++++++++++sacontroller+++++++++++++++++++++++++++++++++++++++++")
-	fmt.Println(name)
+
 	sa, err := b.getOrCreateServiceAccount(name)
 	if err != nil {
 		return nil, err
@@ -286,7 +284,6 @@ func (b SAControllerClientBuilder) ConfigOrDie(name string) *restclient.Config {
 }
 
 func (b SAControllerClientBuilder) Client(name string) (clientset.Interface, error) {
-	fmt.Println("--------------------SAcontroller client-----------------")
 	glog.V(1).Infof("---- SAcontroller client")
 	clientConfig, err := b.Config(name)
 	if err != nil {

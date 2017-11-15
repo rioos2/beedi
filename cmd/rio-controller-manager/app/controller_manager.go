@@ -100,12 +100,8 @@ func Run(s *options.CMServer) error {
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}
-	fmt.Println("000000000000000000000000000000000000000000000000000000000")
-	fmt.Printf("%#v\n", s)
 	rioconfig, err := clientcmd.BuildConfigFromFlags(s.AranServer, s.RioConfig)
-	fmt.Println("8888888888888888888888888888888888888888888888888888888")
 	if err != nil {
-		fmt.Println("-----------------------after build error-----------------------")
 		return err
 	}
 
@@ -143,12 +139,12 @@ func Run(s *options.CMServer) error {
 
 		glog.Fatal(server.ListenAndServe())
 	}()
-	fmt.Println("111111111111111111111111111111111111111111111111111111")
-	fmt.Printf("%#v", rioconfig)
+
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioosClient.Core().RESTClient()).Events("")})
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "controller-manager"})
+
 	run := func(stop <-chan struct{}) {
 		rootClientBuilder := controller.SimpleControllerClientBuilder{
 			ClientConfig: rioconfig,
@@ -170,7 +166,7 @@ func Run(s *options.CMServer) error {
 		if err != nil {
 			glog.Fatalf("error building controller context: %v", err)
 		}
-		fmt.Println("-----------------after context---------------------")
+
 		saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
 		glog.V(1).Infof("started serviceAccount token controllers")
 
@@ -337,7 +333,7 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 	resourceMap := serverResources()
 	allResources := map[schema.GroupVersionResource]bool{}
 	var discoveryClient discovery.DiscoveryInterface
-	fmt.Println("===================available resources=====================")
+
 	// If apiserver is not running we should wait for some time and fail only then. This is particularly
 	// important when we start apiserver and controller manager at the same time.
 	err := wait.PollImmediate(time.Second, 10*time.Second, func() (bool, error) {
@@ -377,11 +373,10 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	versionedClient := rootClientBuilder.ClientOrDie("shared-informers")
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
-	//availableResources, err := GetAvailableResources(rootClientBuilder)
-	//availableResources, err := GetAvailableResources(clientBuilder)
-	//if err != nil {
-	//	return ControllerContext{}, err
-	//}
+	availableResources, err := GetAvailableResources(rootClientBuilder)
+	if err != nil {
+		return ControllerContext{}, err
+	}
 
 	cloud, err := cloudprovider.InitCloudProvider(s.CloudProvider, s.CloudConfigFile)
 	if err != nil {
@@ -393,12 +388,12 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	}
 
 	ctx := ControllerContext{
-		ClientBuilder:   clientBuilder,
-		InformerFactory: sharedInformers,
-		Options:         *s,
-		//AvailableResources: availableResources,
-		Cloud: cloud,
-		Stop:  stop,
+		ClientBuilder:      clientBuilder,
+		InformerFactory:    sharedInformers,
+		Options:            *s,
+		AvailableResources: availableResources,
+		Cloud:              cloud,
+		Stop:               stop,
 	}
 	return ctx, nil
 }
@@ -406,7 +401,7 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 func StartControllers(ctx ControllerContext, startSATokenController InitFunc, controllers map[string]InitFunc) error {
 	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest
 	// If this fails, just return here and fail since other controllers won't be able to get credentials.
-	fmt.Println("55555555555555555555555555555555555555555555555555555555555555555")
+
 	if _, err := startSATokenController(ctx); err != nil {
 		return err
 	}
@@ -447,7 +442,7 @@ func (c serviceAccountTokenControllerStarter) startServiceAccountTokenController
 		glog.Warningf("%q is disabled", saTokenControllerName)
 		return false, nil
 	}
-	fmt.Println("--------------------entry0-----------------------sa")
+
 	if len(ctx.Options.ServiceAccountKeyFile) == 0 {
 		glog.Warningf("%q is disabled because there is no private key", saTokenControllerName)
 		return false, nil
@@ -469,8 +464,7 @@ func (c serviceAccountTokenControllerStarter) startServiceAccountTokenController
 	} else {
 		rootCA = c.rootClientBuilder.ConfigOrDie("tokens-controller").CAData
 	}
-	fmt.Println("=================private key======================")
-	fmt.Println(privateKey)
+
 	controller := serviceaccountcontroller.NewTokensController(
 		ctx.InformerFactory.Core().V1().ServiceAccounts(),
 		ctx.InformerFactory.Core().V1().Secrets(),
