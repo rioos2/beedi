@@ -96,25 +96,3 @@ func TestVerbsUnmarshalJSON(t *testing.T) {
 		}
 	}
 }
-
-func TestVerbsProto(t *testing.T) {
-	cases := []APIResource{
-		{},
-		{Verbs: Verbs([]string{})},
-		{Verbs: Verbs([]string{"delete"})},
-	}
-
-	for _, input := range cases {
-		data, err := input.Marshal()
-		if err != nil {
-			t.Fatalf("Failed to marshal input: '%v': %v", input, err)
-		}
-		resource := APIResource{}
-		if err := resource.Unmarshal(data); err != nil {
-			t.Fatalf("Failed to unmarshal output: '%v': %v", input, err)
-		}
-		if !reflect.DeepEqual(input, resource) {
-			t.Errorf("Marshal->Unmarshal is not idempotent: '%v' vs '%v'", input, resource)
-		}
-	}
-}

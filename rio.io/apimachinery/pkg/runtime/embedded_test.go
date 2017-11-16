@@ -7,11 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
 )
 
 type EmbeddedTest struct {
@@ -80,81 +78,6 @@ func TestDecodeEmptyRawExtensionAsObject(t *testing.T) {
 	}
 	if *gvk != externalGVK {
 		t.Fatalf("unexpected kind: %#v", gvk)
-	}
-}
-
-func TestArrayOfRuntimeObject(t *testing.T) {
-	internalGV := schema.GroupVersion{Group: "test.group", Version: runtime.APIVersionInternal}
-	externalGV := schema.GroupVersion{Group: "test.group", Version: "v1test"}
-
-	s := runtime.NewScheme()
-	s.AddKnownTypes(internalGV, &EmbeddedTest{})
-	s.AddKnownTypeWithName(externalGV.WithKind("EmbeddedTest"), &EmbeddedTestExternal{})
-	s.AddKnownTypes(internalGV, &ObjectTest{})
-	s.AddKnownTypeWithName(externalGV.WithKind("ObjectTest"), &ObjectTestExternal{})
-
-	codec := serializer.NewCodecFactory(s).LegacyCodec(externalGV)
-
-	innerItems := []runtime.Object{
-		&EmbeddedTest{ID: "baz"},
-	}
-	items := []runtime.Object{
-		&EmbeddedTest{ID: "foo"},
-		&EmbeddedTest{ID: "bar"},
-		// TODO: until YAML is removed, this JSON must be in ascending key order to ensure consistent roundtrip serialization
-		&runtime.Unknown{
-			Raw:         []byte(`{"api_version":"unknown.group/unknown","foo":"bar","kind":"OtherTest"}`),
-			ContentType: runtime.ContentTypeJSON,
-		},
-		&ObjectTest{
-			Items: runtime.NewEncodableList(codec, innerItems),
-		},
-	}
-	internal := &ObjectTest{
-		Items: runtime.NewEncodableList(codec, items),
-	}
-	wire, err := runtime.Encode(codec, internal)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	t.Logf("Wire format is:\n%s\n", string(wire))
-
-	obj := &ObjectTestExternal{}
-	if err := json.Unmarshal(wire, obj); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	t.Logf("exact wire is: %s", string(obj.Items[0].Raw))
-
-	items[3] = &ObjectTest{Items: innerItems}
-	internal.Items = items
-
-	decoded, err := runtime.Decode(codec, wire)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	list, err := meta.ExtractList(decoded)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if errs := runtime.DecodeList(list, codec); len(errs) > 0 {
-		t.Fatalf("unexpected error: %v", errs)
-	}
-
-	list2, err := meta.ExtractList(list[3])
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if errs := runtime.DecodeList(list2, codec); len(errs) > 0 {
-		t.Fatalf("unexpected error: %v", errs)
-	}
-	if err := meta.SetList(list[3], list2); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	// we want DecodeList to set type meta if possible, even on runtime.Unknown objects
-	internal.Items[2].(*runtime.Unknown).TypeMeta = runtime.TypeMeta{Kind: "OtherTest", APIVersion: "unknown.group/unknown"}
-	if e, a := internal.Items, list; !reflect.DeepEqual(e, a) {
-		t.Errorf("mismatched decoded: %s", diff.ObjectGoPrintSideBySide(e, a))
 	}
 }
 

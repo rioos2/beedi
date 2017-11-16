@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package webhook
-
+/*
 import (
 	"crypto/tls"
 	"crypto/x509"
@@ -607,3 +607,4 @@ func newTestServer(clientCert, clientKey, caCert []byte, handler func(http.Respo
 
 	return server, nil
 }
+*/
