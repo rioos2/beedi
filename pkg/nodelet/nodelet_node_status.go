@@ -6,7 +6,7 @@ import (
 	"math"
 	"net"
 	goruntime "runtime"
-	"sort"
+	// "sort"
 	"strings"
 	"time"
 
@@ -27,9 +27,9 @@ import (
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
@@ -654,11 +654,12 @@ func (kl *Nodelet) setNodeStatusVersionInfo(node *v1.Node) {
 		node.Status.NodeInfo.KernelVersion = verinfo.KernelVersion
 		node.Status.NodeInfo.OSImage = verinfo.ContainerOsVersion
 
-		runtimeVersion := "Unknown"
-		if runtimeVer, err := kl.runtime[rioruntime.CONTAINER].Version(); err == nil {
-			runtimeVersion = runtimeVer.String()
-		}
-		node.Status.NodeInfo.ContainerRuntimeVersion = fmt.Sprintf("%s://%s", kl.runtime[rioruntime.CONTAINER].Type(), runtimeVersion)
+		// runtimeVersion := "Unknown"
+		// if runtimeVer, err := kl.runtime[rioruntime.CONTAINER].Version(); err == nil {
+		// 	runtimeVersion = runtimeVer.String()
+		// }
+		// node.Status.NodeInfo.ContainerRuntimeVersion = fmt.Sprintf("%s://%s", kl.runtime[rioruntime.CONTAINER].Type(), runtimeVersion)
+		node.Status.NodeInfo.ContainerRuntimeVersion = "12.5"
 
 		node.Status.NodeInfo.NodeletVersion = version.Get().String()
 		// TODO: rio-proxy might be different version from nodelet in the future
@@ -674,30 +675,30 @@ func (kl *Nodelet) setNodeStatusDaemonEndpoints(node *v1.Node) {
 // Set images list for the node
 func (kl *Nodelet) setNodeStatusImages(node *v1.Node) {
 	// Update image list of this node
-	var imagesOnNode []v1.ContainerImage
-	containerImages, err := kl.imageManager.GetImageList()
-	if err != nil {
-		glog.Errorf("Error getting image list: %v", err)
-	} else {
-		// sort the images from max to min, and only set top N images into the node status.
-		sort.Sort(sliceutils.ByImageSize(containerImages))
-		if maxImagesInNodeStatus < len(containerImages) {
-			containerImages = containerImages[0:maxImagesInNodeStatus]
-		}
-
-		for _, image := range containerImages {
-			names := append(image.RepoDigests, image.RepoTags...)
-			// Report up to maxNamesPerImageInNodeStatus names per image.
-			if len(names) > maxNamesPerImageInNodeStatus {
-				names = names[0:maxNamesPerImageInNodeStatus]
-			}
-			imagesOnNode = append(imagesOnNode, v1.ContainerImage{
-				Names:     names,
-				SizeBytes: image.Size,
-			})
-		}
-	}
-	node.Status.Images = imagesOnNode
+	// var imagesOnNode []v1.ContainerImage
+	// containerImages, err := kl.imageManager.GetImageList()
+	// if err != nil {
+	// 	glog.Errorf("Error getting image list: %v", err)
+	// } else {
+	// 	// sort the images from max to min, and only set top N images into the node status.
+	// 	sort.Sort(sliceutils.ByImageSize(containerImages))
+	// 	if maxImagesInNodeStatus < len(containerImages) {
+	// 		containerImages = containerImages[0:maxImagesInNodeStatus]
+	// 	}
+	//
+	// 	for _, image := range containerImages {
+	// 		names := append(image.RepoDigests, image.RepoTags...)
+	// 		// Report up to maxNamesPerImageInNodeStatus names per image.
+	// 		if len(names) > maxNamesPerImageInNodeStatus {
+	// 			names = names[0:maxNamesPerImageInNodeStatus]
+	// 		}
+	// 		imagesOnNode = append(imagesOnNode, v1.ContainerImage{
+	// 			Names:     names,
+	// 			SizeBytes: image.Size,
+	// 		})
+	// 	}
+	// }
+	// node.Status.Images = imagesOnNode
 }
 
 // Set the GOOS and GOARCH for this node

@@ -53,7 +53,7 @@ type SourcesReadyProvider interface {
 // TODO(vmarmol): Preferentially remove pod infra containers.
 type realContainerGC struct {
 	// Container runtime
-	runtime ContainerRuntime
+	runtime Runtime
 
 	// Policy for garbage collection.
 	policy ContainerGCPolicy
@@ -69,16 +69,20 @@ func NewContainerGC(runtime Runtime, policy ContainerGCPolicy, sourcesReadyProvi
 	}
 
 	return &realContainerGC{
-		runtime:              runtime.(ContainerRuntime),
+		runtime:              runtime,
 		policy:               policy,
 		sourcesReadyProvider: sourcesReadyProvider,
 	}, nil
 }
 
 func (cgc *realContainerGC) GarbageCollect() error {
-	return cgc.runtime.GarbageCollect(cgc.policy, cgc.sourcesReadyProvider.AllReady(), false)
+	// return cgc.runtime.GarbageCollect(cgc.policy, cgc.sourcesReadyProvider.AllReady(), false)
+	// Need to open
+	return nil
 }
 
 func (cgc *realContainerGC) DeleteAllUnusedContainers() error {
-	return cgc.runtime.GarbageCollect(cgc.policy, cgc.sourcesReadyProvider.AllReady(), true)
+	// return cgc.runtime.GarbageCollect(cgc.policy, cgc.sourcesReadyProvider.AllReady(), true)
+	// Need to open
+	return nil
 }

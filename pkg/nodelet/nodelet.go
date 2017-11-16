@@ -39,7 +39,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientcertificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -296,11 +296,11 @@ func NewMainNodelet(
 		NodeletEndpoint: v1.DaemonEndpoint{Port: nodeCfg.Port},
 	}
 
-	imageGCPolicy := images.ImageGCPolicy{
-		MinAge:               nodeCfg.ImageMinimumGCAge.Duration,
-		HighThresholdPercent: int(nodeCfg.ImageGCHighThresholdPercent),
-		LowThresholdPercent:  int(nodeCfg.ImageGCLowThresholdPercent),
-	}
+	// imageGCPolicy := images.ImageGCPolicy{
+	// 	MinAge:               nodeCfg.ImageMinimumGCAge.Duration,
+	// 	HighThresholdPercent: int(nodeCfg.ImageGCHighThresholdPercent),
+	// 	LowThresholdPercent:  int(nodeCfg.ImageGCLowThresholdPercent),
+	// }
 
 	diskSpacePolicy := DiskSpacePolicy{
 		DockerFreeDiskMB: int(nodeCfg.LowDiskSpaceThresholdMB),
@@ -490,17 +490,17 @@ func NewMainNodelet(
 		return nil, err
 	}
 
-	if nodeCfg.EnableVirtlet {
+	if mcOptions.EnableMachine {
 		if err := nlet.setupVirtletRuntime(mcOptions, nodeDeps.AranClient, nodeDeps.VolumePlugins); err != nil {
 			return nil, err
 		}
 	}
 
 	// TODO: Factor out "StatsProvider" from Nodelet so we don't have a cyclic dependency
-	nlet.resourceAnalyzer = stats.NewResourceAnalyzer(nlet, nodeCfg.VolumeStatsAggPeriod.Duration, nlet.runtime[rioruntime.CONTAINER])
-	nlet.pleg = pleg.NewGenericPLEG(nlet.runtime[rioruntime.CONTAINER], plegChannelCapacity, plegRelistPeriod, nlet.podCache, clock.RealClock{})
+	// nlet.resourceAnalyzer = stats.NewResourceAnalyzer(nlet, nodeCfg.VolumeStatsAggPeriod.Duration, nlet.runtime[rioruntime.CONTAINER])
+	// nlet.pleg = pleg.NewGenericPLEG(nlet.runtime[rioruntime.CONTAINER], plegChannelCapacity, plegRelistPeriod, nlet.podCache, clock.RealClock{})
 	nlet.runtimeState = newRuntimeState(maxWaitForContainerRuntime)
-	nlet.runtimeState.addHealthCheck("PLEG", nlet.pleg.Healthy)
+	// nlet.runtimeState.addHealthCheck("PLEG", nlet.pleg.Healthy)
 	nlet.updatePodCIDR(nodeCfg.PodCIDR)
 	// setup containerGC
 	containerGC, err := rioruntime.NewContainerGC(nlet.runtimes[rioruntime.CONTAINER], containerGCPolicy, nlet.sourcesReady)
@@ -508,13 +508,13 @@ func NewMainNodelet(
 		return nil, err
 	}
 	nlet.containerGC = containerGC
-	nlet.containerDeletor = newPodContainerDeletor(nlet.runtime[rioruntime.CONTAINER], integer.IntMax(containerGCPolicy.MaxPerAssemblyContainer, minDeadContainerInPod))
+	// nlet.containerDeletor = newPodContainerDeletor(nlet.runtime[rioruntime.CONTAINER], integer.IntMax(containerGCPolicy.MaxPerAssemblyContainer, minDeadContainerInPod))
 	// setup imageManager
-	imageManager, err := images.NewImageGCManager(nlet.runtime[rioruntime.CONTAINER], nodeDeps.CAdvisorInterface, nodeDeps.Recorder, nodeRef, imageGCPolicy)
+	// imageManager, err := images.NewImageGCManager(nlet.runtime[rioruntime.CONTAINER], nodeDeps.CAdvisorInterface, nodeDeps.Recorder, nodeRef, imageGCPolicy)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize image manager: %v", err)
 	}
-	nlet.imageManager = imageManager
+	// nlet.imageManager = imageManager
 
 	nlet.statusManager = status.NewManager(nlet.aranClient, nlet.assemblyManager, nlet)
 	if utilfeature.DefaultFeatureGate.Enabled(features.RotateNodeletServerCertificate) && nodeDeps.TLSOptions != nil {
@@ -573,24 +573,24 @@ func NewMainNodelet(
 		nodeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount = false
 	}
 	// setup volumeManager
-	nlet.volumeManager = volumemanager.NewVolumeManager(
-		nodeCfg.EnableControllerAttachDetach,
-		nodeName,
-		nlet.assemblyManager,
-		// nlet.statusManager,
-		nlet.aranClient,
-		nlet.volumePluginMgr,
-		nlet.runtime[rioruntime.CONTAINER],
-		nodeDeps.Mounter,
-		nlet.getPodsDir(),
-		nodeDeps.Recorder,
-		nodeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount,
-		nodeCfg.KeepTerminatedPodVolumes)
-	runtimeCache, err := kuberuntime.NewRuntimeCache(nlet.runtime[rioruntime.CONTAINER])
-	if err != nil {
-		return nil, err
-	}
-	nlet.runtimeCache = runtimeCache
+	// nlet.volumeManager = volumemanager.NewVolumeManager(
+	// 	nodeCfg.EnableControllerAttachDetach,
+	// 	nodeName,
+	// 	nlet.assemblyManager,
+	// 	// nlet.statusManager,
+	// 	nlet.aranClient,
+	// 	nlet.volumePluginMgr,
+	// 	nlet.runtime[rioruntime.CONTAINER],
+	// 	nodeDeps.Mounter,
+	// 	nlet.getPodsDir(),
+	// 	nodeDeps.Recorder,
+	// 	nodeCfg.ExperimentalCheckNodeCapabilitiesBeforeMount,
+	// 	nodeCfg.KeepTerminatedPodVolumes)
+	// runtimeCache, err := kuberuntime.NewRuntimeCache(nlet.runtime[rioruntime.CONTAINER])
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// nlet.runtimeCache = runtimeCache
 	nlet.reasonCache = NewReasonCache()
 	nlet.workQueue = queue.NewBasicWorkQueue(nlet.clock)
 	// nlet.podWorkers = newPodWorkers(nlet.syncPod, nodeDeps.Recorder, nlet.workQueue, nlet.resyncInterval, backOffPeriod, nlet.podCache)
@@ -607,11 +607,11 @@ func NewMainNodelet(
 	// nlet.admitHandlers.AddPodAdmitHandler(evictionAdmitHandler)
 
 	//TODO Kishore add sysctl admission
-	runtimeSupport, err := sysctl.NewRuntimeAdmitHandler(nlet.runtime[rioruntime.CONTAINER])
-	if err != nil {
-		return nil, err
-	}
-	fmt.Println(runtimeSupport)
+	// runtimeSupport, err := sysctl.NewRuntimeAdmitHandler(nlet.runtime[rioruntime.CONTAINER])
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// fmt.Println(runtimeSupport)
 	//TODO Kishore
 	safeWhitelist, err := sysctl.NewWhitelist(sysctl.SafeSysctlWhitelist(), v1.SysctlsPodAnnotationKey)
 	if err != nil {
@@ -1567,7 +1567,7 @@ func (kl *Nodelet) ResyncInterval() time.Duration {
 
 // ListenAndServe runs the nodelet HTTP server.
 func (kl *Nodelet) ListenAndServe(address net.IP, port uint, tlsOptions *server.TLSOptions, auth server.AuthInterface, enableDebuggingHandlers, enableContentionProfiling bool) {
-	server.ListenAndServeNodeletServer(kl, kl.resourceAnalyzer, address, port, tlsOptions, auth, enableDebuggingHandlers, enableContentionProfiling, kl.runtime[rioruntime.CONTAINER], kl.criHandler)
+	// server.ListenAndServeNodeletServer(kl, kl.resourceAnalyzer, address, port, tlsOptions, auth, enableDebuggingHandlers, enableContentionProfiling, kl.runtime[rioruntime.CONTAINER], kl.criHandler)
 }
 
 // Delete the eligible dead container instances in a pod. Depending on the configuration, the latest dead containers may be kept around.

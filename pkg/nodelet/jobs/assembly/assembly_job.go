@@ -203,6 +203,11 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		if err := fn(ref); err != nil {
 			glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		}
+		job.Status.Phase = v1.JobInitializing
+		if err := aj.updateJobStatus(); err != nil {
+			glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
+		}
+
 	default:
 		glog.V(4).Infof("unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
 	}
@@ -215,4 +220,12 @@ func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {
 		return nil, err
 	}
 	return assembly, nil
+}
+
+func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
+	_, err := aj.aranClient.JobV1().Jobs().UpdateStatus(job)
+	if err != nil {
+		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
+		return err
+	}
 }

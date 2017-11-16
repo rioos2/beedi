@@ -20,15 +20,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
-type Version interface {
-	// Compare compares two versions of the runtime. On success it returns -1
-	// if the version is less than the other, 1 if it is greater than the other,
-	// or 0 if they are equal.
-	Compare(other string) (int, error)
-	// String returns a string that represents the version.
-	String() string
-}
-
 // ImageStats contains statistics about all the images currently available.
 type ImageStats struct {
 	// Total amount of storage consumed by existing images.
