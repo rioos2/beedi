@@ -283,7 +283,7 @@ func buildNodeDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error) {
 	var aranClient clientset.Interface
 	var eventClient v1core.EventsGetter
 
- standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
+	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
 
 	nodeName := getNodeName(nodeutil.GetHostname(s.HostnameOverride))
 
@@ -389,8 +389,11 @@ func newNodelet(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (nodele
 
 	nodeName := getNodeName(nodeutil.GetHostname(s.HostnameOverride))
 
-	if err := buildCM(s, nodeDeps); err != nil {
-		return nil, err
+	if nodeDeps.CAdvisorInterface == nil {
+		nodeDeps.CAdvisorInterface, err = cadvisor.New(s.Address, uint(s.CAdvisorPort), s.ContainerRuntime, s.RootDirectory)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	// TODO: Kishore authentication fix
@@ -403,11 +406,8 @@ func newNodelet(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (nodele
 		nodeDeps.Auth = auth
 	}
 
-	if nodeDeps.CAdvisorInterface == nil {
-		nodeDeps.CAdvisorInterface, err = cadvisor.New(s.Address, uint(s.CAdvisorPort), s.ContainerRuntime, s.RootDirectory)
-		if err != nil {
-			return nil, err
-		}
+	if err := buildCM(s, nodeDeps); err != nil {
+		return nil, err
 	}
 
 	// Setup event recorder if required.
@@ -479,8 +479,6 @@ func buildCM(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) error {
 		},
 		s.ExperimentalFailSwapOn,
 		nodeDeps.Recorder)
-
-
 	return err
 
 }
@@ -720,19 +718,19 @@ func setupPrivileged(hn, hpid, hipc []string, allow bool) {
 	//                place for validation of the NodeletConfiguration yet.
 	hostNetworkSources, err := riotypes.GetValidatedSources(hn)
 	if err != nil {
-		glog.V(4).Infof("error validate sources %v",err)
+		glog.V(4).Infof("error validate sources %v", err)
 		return
 	}
 
 	hostPIDSources, err := riotypes.GetValidatedSources(hpid)
 	if err != nil {
-		glog.V(4).Infof("error validate sources %v",err)
+		glog.V(4).Infof("error validate sources %v", err)
 		return
 	}
 
 	hostIPCSources, err := riotypes.GetValidatedSources(hipc)
 	if err != nil {
-		glog.V(4).Infof("error validate sources %v",err)
+		glog.V(4).Infof("error validate sources %v", err)
 		return
 	}
 
@@ -779,10 +777,10 @@ func NewNodelet(rioFlags *options.NodeletFlags, nodeCfg *componentconfig.Nodelet
 	return nlb, nil
 }
 
-func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, mrOptions *options.MachineRuntimeOptions,standaloneMode bool, hostnameOverride, nodeIP, providerID string) (nlb nodelet.NodeletBootstrap, err error) {
+func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *nodelet.NodeletDeps, crOptions *options.ContainerRuntimeOptions, mrOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (nlb nodelet.NodeletBootstrap, err error) {
 	// TODO: block until all sources have delivered at least one update to the channel, or break the sync loop
 	// up into "per source" synchronizations
-	nlb, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions,mrOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
+	nlb, err = nodelet.NewMainNodelet(nodeCfg, nodeDeps, crOptions, mrOptions, standaloneMode, hostnameOverride, nodeIP, providerID)
 	if err != nil {
 		return nil, err
 	}

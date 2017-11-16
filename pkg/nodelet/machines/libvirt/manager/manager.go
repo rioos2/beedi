@@ -16,7 +16,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 		"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-	"golang.org/x/net/context"
+	// "golang.org/x/net/context"
 	"google.golang.org/grpc"
 	"net"
 	"os"
@@ -126,17 +126,17 @@ func (v *Libvirt) Stop() {
 	v.server.Stop()
 }
 
-func (v *Libvirt) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*runtimeapi.VersionResponse, error) {
-	vRuntimeAPIVersion := runtimeAPIVersion
-	vRuntimeName := runtimeName
-	vRuntimeVersion := runtimeVersion
-	return &runtimeapi.VersionResponse{
-		Version:           vRuntimeAPIVersion,
-		RuntimeName:       vRuntimeName,
-		RuntimeVersion:    vRuntimeVersion,
-		RuntimeApiVersion: vRuntimeVersion,
-	}, nil
-}
+// func (v *Libvirt) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*runtimeapi.VersionResponse, error) {
+// 	vRuntimeAPIVersion := runtimeAPIVersion
+// 	vRuntimeName := runtimeName
+// 	vRuntimeVersion := runtimeVersion
+// 	return &runtimeapi.VersionResponse{
+// 		Version:           vRuntimeAPIVersion,
+// 		RuntimeName:       vRuntimeName,
+// 		RuntimeVersion:    vRuntimeVersion,
+// 		RuntimeApiVersion: vRuntimeVersion,
+// 	}, nil
+// }
 
 //
 // Create a new virtual machine
@@ -331,25 +331,25 @@ func (v *Libvirt) DeployService(service *v1.Service, pullSecrets []v1.Secret, ba
 
 }
 
-func (v *Libvirt) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
-	ready := true
-	runtimeReadyStr := runtimeapi.RuntimeReady
-	networkReadyStr := runtimeapi.NetworkReady
-	return &runtimeapi.StatusResponse{
-		Status: &runtimeapi.RuntimeStatus{
-			Conditions: []*runtimeapi.RuntimeCondition{
-				{
-					Type:   runtimeReadyStr,
-					Status: ready,
-				},
-				{
-					Type:   networkReadyStr,
-					Status: ready,
-				},
-			},
-		},
-	}, nil
-}
+// func (v *Libvirt) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
+// 	ready := true
+// 	runtimeReadyStr := runtimeapi.RuntimeReady
+// 	networkReadyStr := runtimeapi.NetworkReady
+// 	return &runtimeapi.StatusResponse{
+// 		Status: &runtimeapi.RuntimeStatus{
+// 			Conditions: []*runtimeapi.RuntimeCondition{
+// 				{
+// 					Type:   runtimeReadyStr,
+// 					Status: ready,
+// 				},
+// 				{
+// 					Type:   networkReadyStr,
+// 					Status: ready,
+// 				},
+// 			},
+// 		},
+// 	}, nil
+// }
 
 //
 // Images
@@ -469,3 +469,19 @@ func (v *Libvirt) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeap
 // 	glog.V(2).Infof("ImageFsInfo: %s", spew.Sdump(in))
 // 	return nil, errors.New("ImageFsInfo() not implemented")
 // }
+
+func (v *Libvirt) Type() string {
+	return ""
+}
+
+func (v *Libvirt) APIVersion() (rioruntime.Version, error) {
+	return nil, nil
+}
+
+func (v *Libvirt) Status() (*rioruntime.RuntimeStatus, error) {
+	return nil, nil
+}
+
+func (v *Libvirt) Version() (rioruntime.Version, error) {
+	return nil, nil
+}

@@ -45,23 +45,32 @@ const (
 // 	Server      VirtServer
 // }
 
+type Version interface {
+	// Compare compares two versions of the runtime. On success it returns -1
+	// if the version is less than the other, 1 if it is greater than the other,
+	// or 0 if they are equal.
+	Compare(other string) (int, error)
+	// String returns a string that represents the version.
+	String() string
+}
+
 // Runtime interface defines the interfaces that should be implemented
 // by a container runtime.
 // Thread safety is required from implementations of this interface.
 type Runtime interface {
 	// // Type returns the type of the container runtime.
-	// Type() string
+	Type() string
 	// // Version returns the version information of the container runtime.
-	// Version() (Version, error)
+	Version() (Version, error)
 	//
 	// // APIVersion returns the cached API version information of the container
 	// // runtime. Implementation is expected to update this cache periodically.
 	// // This may be different from the runtime engine's version.
 	// // TODO(random-liu): We should fold this into Version()
-	// APIVersion() (Version, error)
+	APIVersion() (Version, error)
 	// // Status returns the status of the runtime. An error is returned if the Status
 	// // function itself fails, nil otherwise.
-	// Status() (*RuntimeStatus, error)
+	Status() (*RuntimeStatus, error)
 
 	DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
 
