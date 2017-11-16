@@ -117,11 +117,11 @@ func NewStorletConnectorManager(
 		hostIP:                 hostIP,
 		apiStorageConnectors:   make(map[sv1.StorageType]*sv1.Storage, 0),
 		updates:                updates,
-		statusUpdateRetries:   statusUpdateMaxRetry,
+		statusUpdateRetries:    statusUpdateMaxRetry,
 	}
-	 if scs.statusUpdateRetries == 0 {
-		 scs.statusUpdateRetries = storageStatusUpdateRetry
-	 }
+	if scs.statusUpdateRetries == 0 {
+		scs.statusUpdateRetries = storageStatusUpdateRetry
+	}
 	// have to change use comman volume manager struct
 
 	if err := scs.newInitializedVolumePluginMgr(volumePlugins); err != nil {
@@ -137,7 +137,6 @@ func NewStorletConnectorManager(
 	scs.setStorageStatusFuncs = scs.defaultStorageStatusFuncs()
 	return scs, nil
 }
-
 
 // newInitializedVolumePluginMgr returns a new instance of
 // volume.VolumePluginMgr initialized with nodelets implementation of the
@@ -173,7 +172,7 @@ func (scs *StorletConnectorServer) Run(stopCh <-chan struct{}) {
 }
 
 func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType) {
- glog.Infof("Attempting to register storage Server %s:%v", scs.hostIP, stgType)
+	glog.Infof("Attempting to register storage Server %s:%v", scs.hostIP, stgType)
 	step := 100 * time.Millisecond
 	for {
 		time.Sleep(step)
@@ -188,6 +187,7 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 			continue
 		}
 		storage.Name = fmt.Sprintf("%s:%s", storage.HostIP, string(stgType))
+		storage.Type = stgType
 		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
 
 		// storage.StorageTypes = append(storage.StorageTypes, stgType)
@@ -201,7 +201,7 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 }
 
 func (scs *StorletConnectorServer) healthStatus(pluginName sv1.StorageType) (sv1.PhaseType, string, string) {
-	fmt.Println("find plugin for ",pluginName)
+	fmt.Println("find plugin for ", pluginName)
 	stype := pluginName.String()
 	if stype == "" {
 		glog.V(4).Infof("cannot find storage plugin (%v) ", pluginName)
@@ -210,9 +210,9 @@ func (scs *StorletConnectorServer) healthStatus(pluginName sv1.StorageType) (sv1
 	plugin, err := scs.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil || plugin == nil {
 		glog.V(4).Infof("cannot find storage plugin (%v) ", pluginName)
-		return
+		return sv1.StorageNotReady, fmt.Sprintf("cannot find storage plugin (%v) ", pluginName), ""
 	}
-	fmt.Printf(" %v******************plugin %#v",pluginName, plugin)
+	fmt.Printf(" %v******************plugin %#v", pluginName, plugin)
 	ok, status := plugin.State()
 	if ok {
 		return sv1.StorageReady, "running perfectly", status
@@ -256,9 +256,9 @@ func isStorageContains(plugins []sv1.StorageType, stype sv1.StorageType) bool {
 
 func omitLocalStorage(plugins []sv1.StorageType) []sv1.StorageType {
 	omitted := make([]sv1.StorageType, 0)
-	if !isStorageContains(plugins, sv1.LocalStorage) {
-		return plugins
-	}
+	// if !isStorageContains(plugins, sv1.LocalStorage) {
+	// 	return plugins
+	// }
 	for _, plugin := range plugins {
 		if plugin != sv1.LocalStorage {
 			omitted = append(omitted, plugin)
@@ -286,18 +286,25 @@ func (scs *StorletConnectorServer) getStorageId(stype sv1.StorageType) string {
 func (scs *StorletConnectorServer) setStorage(storage *sv1.Storage) {
 	// scs.mutex.Lock()
 	// defer scs.mutex.Unlock()
+	if scs.apiStorageConnectors == nil {
+		scs.apiStorageConnectors = make(map[sv1.StorageType]*sv1.Storage, 0)
+	}
 	stype := storage.Type
 	oldStorage := scs.getStorage(stype)
 	if oldStorage != nil {
-		glog.V(4).Infof("storage connector %q was replace old storage cache", stype)
+		glog.V(4).Infof("storage connector %v was replace old storage cache %#v", stype , oldStorage)
 	}
 	scs.apiStorageConnectors[stype] = storage
-	glog.V(1).Infof("Loaded storage plugin %q", stype)
+	glog.V(1).Infof("Loaded storage plugin %v", stype)
 }
 
 func (sc *StorletConnectorServer) getStorage(stype sv1.StorageType) *sv1.Storage {
 	sc.mutex.Lock()
 	defer sc.mutex.Unlock()
+		if sc.apiStorageConnectors == nil {
+			return nil
+		}
+
 	if storage, found := sc.apiStorageConnectors[stype]; found {
 		return storage
 	}
@@ -324,7 +331,7 @@ func NewStorageUpdate(stgs ...*sv1.Storage) StorageUpdate {
 func (scs *StorletConnectorServer) tryRegisterWithApiServer(storage *sv1.Storage) (string, bool) {
 	resp, err := scs.aranClient.StorageV1().Storages().Create(storage)
 	if err == nil {
-		scs.setNewStorage(NewStorageUpdate(resp))
+		scs.setNewStorageChannel(NewStorageUpdate(resp))
 		return resp.Id, true
 	}
 
@@ -449,22 +456,34 @@ func (scs *StorletConnectorServer) syncStorageConnectors() {
 }
 
 func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.StorageType) {
-	opts := metav1.ListOptions{}
+	opts := metav1.ListOptions{} // FieldSelector: "host_ip=192.168.2.100"
 	// if tryNumber == 0 {
 	// 	util.FromApiserverCache(&opts)
 	// }
+	if scs.nodeIP == nil {
+		scs.setAddress()
+	}
+
+	glog.V(4).Infof("getting storage connector %s:", scs.hostIP)
 	storageList, err := scs.aranClient.StorageV1().Storages().List(opts)
+	var exists bool
 	if err == nil {
 		if len(storageList.Items) > 0 {
 			for _, item := range storageList.Items {
-				scs.setStorage(&item)
+				if item.HostIP == scs.hostIP {
+					exists = true
+					scs.setStorage(&item)
+					scs.setNewStorageChannel(NewStorageUpdate(&item))
+				}
 			}
-			return
 		}
 	} else {
 		glog.V(4).Infof("error getting storage connector %q: %v", scs.hostIP, err)
 	}
 
+	if exists {
+		return
+	}
 	for _, plugin := range installedPlugins {
 		glog.V(4).Infof("attem to register storage server %v", plugin)
 		scs.registerWithApiServer(plugin)
@@ -491,7 +510,7 @@ func (scs *StorletConnectorServer) syncStorageStatus() {
 	tempScs := scs.apiStorageConnectors
 	for _, storage := range tempScs {
 		if storage.Type.String() == "" {
-			glog.Errorf("unsupported storage type : %v",  storage.Type)
+			glog.Errorf("unsupported storage type : %v", storage.Type)
 			return
 		}
 		glog.V(4).Infof("sync status storage (%s)")
@@ -516,8 +535,8 @@ func (scs *StorletConnectorServer) updateStorageStatus(stype sv1.StorageType) er
 // tryupdateStorageStatus tries to update node status to master. If ReconcileCBR0
 // is set, this function will also confirm that cbr0 is configured correctly.
 func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType, tryNumber int) error {
-		glog.V(4).Infof("try updating storage connector status for Plugin: %v", stype)
-  fmt.Println("try updating storage connector status for Plugin:", stype)
+	glog.V(4).Infof("try updating storage connector status for Plugin: %v", stype)
+	fmt.Println("try updating storage connector status for Plugin:", stype)
 	// In large clusters, GET and PUT operations on Node objects coming
 	// from here are the majority of load on apiserver and etcd.
 	// To reduce the load on etcd, we are serving GET operations from
@@ -534,11 +553,11 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 	// if err != nil {
 	// 	return fmt.Errorf("error getting storage %q: %v", id, err)
 	// }
-  storage := scs.getStorage(stype)
-  if storage == nil {
-		err := fmt.Sprintf("no such %v storage connector register in cache",stype)
+	storage := scs.getStorage(stype)
+	if storage == nil {
+		err := fmt.Sprintf("no such %v storage connector register in cache", stype)
 		glog.V(4).Infof(err)
-    return fmt.Errorf("%v",err)
+		return fmt.Errorf("%v", err)
 	}
 
 	clonedStorage, err := conversion.NewCloner().DeepCopy(storage)
@@ -550,7 +569,7 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 	if !ok || originalStorage == nil {
 		return fmt.Errorf("failed to cast %q stroage object %#v to sv1.Storage", storage.Name, clonedStorage)
 	}
-  glog.V(4).Infof("********************registered storage ***********************")
+	glog.V(4).Infof("********************registered storage ***********************")
 	scs.setStorageStatus(storage)
 	scs.setHealthStatus(storage)
 
@@ -558,8 +577,8 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 		glog.V(4).Infof("no changes in health, so no need to update api/local cache")
 		return nil
 	}
-  // update current local cache
-  scs.setStorage(storage)
+	// update current local cache
+	scs.setStorage(storage)
 	fmt.Println("update api server &&&&&&&&  :", stype)
 	return scs.updateAPIStorageStatus(storage)
 }
@@ -574,16 +593,20 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 // }
 
 // Set IP and hostname addresses for the node.
-func (scs *StorletConnectorServer) setStorageAddress(storage *sv1.Storage) error {
+func (scs *StorletConnectorServer) setAddress() {
 	if scs.nodeIP != nil {
 		if err := scs.validateNodeIP(); err != nil {
-			return fmt.Errorf("failed to validate nodeIP: %v", err)
+			fmt.Errorf("failed to validate nodeIP: %v", err)
+			return
+		} else {
+			glog.V(2).Infof("Using node IP: %q", scs.nodeIP.String())
+			return
 		}
-		glog.V(2).Infof("Using node IP: %q", scs.nodeIP.String())
 	}
 
 	var ipAddr net.IP
 	var err error
+	var hostname string
 
 	// 1) Use nodeIP if set
 	// 2) If the user has specified an IP to HostnameOverride, use it
@@ -595,7 +618,8 @@ func (scs *StorletConnectorServer) setStorageAddress(storage *sv1.Storage) error
 		ipAddr = addr
 	} else {
 		var addrs []net.IP
-		addrs, err = net.LookupIP(storage.Name)
+		hostname, _ = os.Hostname()
+		addrs, err = net.LookupIP(hostname)
 		for _, addr := range addrs {
 			if !addr.IsLoopback() && addr.To4() != nil {
 				ipAddr = addr
@@ -610,11 +634,28 @@ func (scs *StorletConnectorServer) setStorageAddress(storage *sv1.Storage) error
 
 	if ipAddr == nil {
 		// We tried everything we could, but the IP address wasn't fetchable; error out
-		return fmt.Errorf("can't get ip address of storage_connector %s. error: %v", storage.Name, err)
+		glog.V(4).Infof("can't get ip address of storage_connector %s. error: %v", hostname, err)
+		return
 	} else {
-		storage.HostIP = ipAddr.String()
-		storage.Name = scs.hostname
+		scs.nodeIP = ipAddr
+		scs.hostIP = ipAddr.String()
+		scs.hostname = hostname
 	}
+}
+
+// Set IP and hostname addresses for the node.
+func (scs *StorletConnectorServer) setStorageAddress(storage *sv1.Storage) error {
+	if scs.nodeIP == nil {
+		scs.setAddress()
+	}
+
+	if err := scs.validateNodeIP(); err != nil {
+		return fmt.Errorf("failed to validate nodeIP: %v", err)
+	}
+
+	glog.V(2).Infof("Using node IP: %q", scs.nodeIP)
+	storage.HostIP = scs.nodeIP.String()
+	storage.Name = scs.hostname
 
 	return nil
 }
@@ -713,7 +754,7 @@ func (scs *StorletConnectorServer) defaultStorageStatusFuncs() []func(*sv1.Stora
 		withoutError(scs.setStorageStatusInfo),
 		// withoutError(scs.setNodeMemoryPressureCondition),
 		// withoutError(scs.setStorageType),
-		withoutError(scs.setStorageReadyCondition),  //
+		withoutError(scs.setStorageReadyCondition), //
 		// withoutError(scs.setNodeVolumesInUseStatus),
 
 	}
@@ -743,7 +784,6 @@ func (scs *StorletConnectorServer) validateNodeIP() error {
 	if scs.nodeIP == nil {
 		return nil
 	}
-
 
 	if scs.nodeIP.IsLoopback() {
 		return fmt.Errorf("nodeIP can't be loopback address")
@@ -777,7 +817,7 @@ func (scs *StorletConnectorServer) setStorageReadyCondition(storage *sv1.Storage
 	// This is due to an issue with version skewed nodelet and master components.
 	// ref: https://github.com/rioos/rioos/issues/16961
 	currentTime := time.Now() // metav1.NewTime(time.Now())
-  if storage.Status == nil {
+	if storage.Status == nil {
 		storage.Status = &sv1.Status{Conditions: make([]sv1.Condition, 0)}
 	}
 	newNodeReadyCondition := sv1.Condition{
@@ -790,7 +830,7 @@ func (scs *StorletConnectorServer) setStorageReadyCondition(storage *sv1.Storage
 	storage.Status.Conditions = append(storage.Status.Conditions, newNodeReadyCondition)
 }
 
-func (scs *StorletConnectorServer) setNewStorage(stype StorageUpdate) {
+func (scs *StorletConnectorServer) setNewStorageChannel(stype StorageUpdate) {
 	scs.updates <- stype
 }
 

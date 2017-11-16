@@ -432,6 +432,9 @@ func (sc *StorletPoolManager) getStorageId(stype sv1.StorageType) string {
 func (spm *StorletPoolManager) setStorageId(id string, stype sv1.StorageType) {
 	// spm.mutex.Lock()
 	// defer spm.mutex.Unlock()
+	if spm.apiStorageConnectorIds == nil {
+		spm.apiStorageConnectorIds = make(map[sv1.StorageType]string, 0)
+	}
 	oldid := spm.getStorageId(stype)
 	if oldid != "" {
 		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
