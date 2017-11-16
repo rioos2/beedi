@@ -37,7 +37,12 @@ type SchedulerServer struct {
 
 // NewSchedulerServer creates a new SchedulerServer with default parameters
 func NewSchedulerServer() *SchedulerServer {
-	cfg := componentconfig.RioSchedulerConfiguration{HardAssemblyAffinitySymmetricWeight: api.DefaultHardAssemblyAffinitySymmetricWeight}
+	cfg := componentconfig.RioSchedulerConfiguration{
+		HardAssemblyAffinitySymmetricWeight: api.DefaultHardAssemblyAffinitySymmetricWeight,
+		LeaderElection: componentconfig.LeaderElectionConfiguration{
+			LeaderElect: false,
+		},
+	}
 	componentconfig.SetDefaults_RioSchedulerConfiguration(&cfg)
 	cfg.LeaderElection.LeaderElect = true
 	s := SchedulerServer{

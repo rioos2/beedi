@@ -3,9 +3,9 @@
 package manager
 
 import (
-	"errors"
+	// "errors"
 	"fmt"
-	"github.com/davecgh/go-spew/spew"
+	// "github.com/davecgh/go-spew/spew"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -138,39 +138,20 @@ func (v *Libvirt) Version(ctx context.Context, in *runtimeapi.VersionRequest) (*
 	}, nil
 }
 
-func (m *Libvirt) getPrimaryVolume(vols []v1.AssemblyVolume) string {
-	for _, vol := range vols {
-		if vol.Id == 0 {
-			return vol.VolumeTarget
-		}
-	}
-	return ""
-}
-
 //
 // Create a new virtual machine
 //
 func (v *Libvirt) CreateMachine(conf *rioruntime.MachineConfig) (string, error) {
-
-// func (v *Libvirt) CreateMachine(in *runtimeapi.CreateContainerRequest) (*runtimeapi.CreateContainerResponse, error) {
-	// config := in.GetConfig()
 	name := conf.Name
-  in := &runtimeapi.CreateContainerRequest{}
-	vmConfig, err := libvirttools.GetVMConfig(in)
-	if err != nil {
-		glog.Errorf("Error getting vm config for machine %s: %v", name, err)
-		return "nil", err
-	}
 
-	uuid, err := v.libvirtVirtualizationTool.CreateContainer(vmConfig, "fdKey")
+	uuid, err := v.libvirtVirtualizationTool.Create(conf, "fdKey")
 	if err != nil {
 		glog.Errorf("Error creating machine %s: %v", name, err)
 		return "nil", err
 	}
 
-	response := &runtimeapi.CreateContainerResponse{ContainerId: uuid}
-	glog.V(3).Infof("Create Machine response: %s", spew.Sdump(response))
-	return "response", nil
+	glog.V(3).Infof("Create Machine response: %s", uuid)
+	return uuid, nil
 }
 
 
@@ -484,7 +465,7 @@ func (v *Libvirt) imageFromVolume(virtVolume virt.VirtStorageVolume) (*runtimeap
 // 	return response, nil
 // }
 
-func (v *Libvirt) ImageFsInfo(in *runtimeapi.ImageFsInfoRequest) (*runtimeapi.ImageFsInfoResponse, error) {
-	glog.V(2).Infof("ImageFsInfo: %s", spew.Sdump(in))
-	return nil, errors.New("ImageFsInfo() not implemented")
-}
+// func (v *Libvirt) ImageFsInfo(in *runtimeapi.ImageFsInfoRequest) (*runtimeapi.ImageFsInfoResponse, error) {
+// 	glog.V(2).Infof("ImageFsInfo: %s", spew.Sdump(in))
+// 	return nil, errors.New("ImageFsInfo() not implemented")
+// }
