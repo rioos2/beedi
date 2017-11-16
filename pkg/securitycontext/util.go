@@ -75,8 +75,8 @@ func HasRootRunAsUser(container *v1.Container) bool {
 	return HasRunAsUser(container) && HasRootUID(container)
 }
 
-func DetermineEffectiveSecurityContext(assembly *v1.Assembly, container *v1.Container) *v1.SecurityContext {
-	effectiveSc := securityContextFromPodSecurityContext(assembly)
+func DetermineEffectiveSecurityContext(assemblyfactory *v1.AssemblyFactory, container *v1.Container) *v1.SecurityContext {
+	effectiveSc := securityContextFromPodSecurityContext(assemblyfactory)
 	containerSc := container.SecurityContext
 
 	if effectiveSc == nil && containerSc == nil {
@@ -122,7 +122,7 @@ func DetermineEffectiveSecurityContext(assembly *v1.Assembly, container *v1.Cont
 	return effectiveSc
 }
 
-func securityContextFromPodSecurityContext(pod *v1.Assembly) *v1.SecurityContext {
+func securityContextFromPodSecurityContext(pod *v1.AssemblyFactory) *v1.SecurityContext {
 	// if pod.Spec.SecurityContext == nil {
 	// 	return nil
 	// }

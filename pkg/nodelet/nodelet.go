@@ -40,7 +40,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
-	// componentconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/componentconfig/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientcertificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -1326,7 +1325,7 @@ func (kl *Nodelet) GetAranClient() clientset.Interface {
 
 // GetClusterDNS returns a list of the DNS servers and a list of the DNS search
 // domains of the cluster.
-func (kl *Nodelet) GetClusterDNS(assembly *v1.Assembly) ([]string, []string, bool, error) {
+func (kl *Nodelet) GetClusterDNS(assemblyfactory *v1.AssemblyFactory) ([]string, []string, bool, error) {
 	var hostDNS, hostSearch []string
 	return hostDNS, hostSearch, false, nil
 	//

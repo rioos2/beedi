@@ -835,7 +835,7 @@ func (r *Runtime) newAppcRuntimeApp(assembly *v1.Assembly, assemblyIP string, c 
 	}
 
 	// TODO: determine how this should be handled for rkt
-	opts, _, err := r.runtimeHelper.GenerateRunContainerOptions(&v1.Assembly{}, &c, assemblyIP)
+	opts, _, err := r.runtimeHelper.GenerateRunContainerOptions(&v1.AssemblyFactory{}, &c, assemblyIP)
 	if err != nil {
 		return err
 	}
@@ -862,7 +862,7 @@ func (r *Runtime) newAppcRuntimeApp(assembly *v1.Assembly, assemblyIP string, c 
 	}
 
 	supplementalGids := []int64{} // r.runtimeHelper.GetExtraSupplementalGroupsForAssembly(assembly)
-	ctx := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, &c)
+	ctx := securitycontext.DetermineEffectiveSecurityContext(&v1.AssemblyFactory{}, &c)
 
 	volumes, mountPoints := convertRioMounts(mounts)
 	containerPorts, hostPorts := convertRioPortMappings(opts.PortMappings)
@@ -987,7 +987,7 @@ func (r *Runtime) generateRunCommand(assembly *v1.Assembly, uuid, networkNamespa
 	privileged := true
 
 	// for _, c := range assembly. Spec.Containers {
-	// 	ctx := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, &c)
+	// 	ctx := securitycontext.DetermineEffectiveSecurityContext(&v1.AssemblyFactory{}, &c)
 	// 	if ctx == nil || ctx.Privileged == nil || *ctx.Privileged == false {
 	// 		privileged = false
 	// 		break
@@ -1034,7 +1034,7 @@ func (r *Runtime) generateRunCommand(assembly *v1.Assembly, uuid, networkNamespa
 		}
 	} else {
 		// Setup DNS.
-		dnsServers, dnsSearches, _, err := r.runtimeHelper.GetClusterDNS(&v1.Assembly{})
+		dnsServers, dnsSearches, _, err := r.runtimeHelper.GetClusterDNS(&v1.AssemblyFactory{})
 		if err != nil {
 			return "", err
 		}
@@ -1800,9 +1800,13 @@ func (r *Runtime) Status() (*rioruntime.RuntimeStatus, error) {
 	return nil, r.checkVersion(minimumRktBinVersion, minimumRktApiVersion, minimumSystemdVersion)
 }
 
-func (r *Runtime) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) { //(result rioruntime.AssemblySyncResult)
+func (r *Runtime) CreateContainer(config *rioruntime.ContainerConfig, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (rioruntime.InstanceID, error) {
 
-	return
+	instanceID := rioruntime.InstanceID{
+		Type: "rkt:container",
+	}
+
+	return instanceID, nil
 }
 
 // SyncAssembly syncs the running assembly to match the specified desired assembly.
@@ -2631,4 +2635,10 @@ func convertRioPortMappings(portMappings []rioruntime.PortMapping) ([]appctypes.
 	}
 
 	return containerPorts, hostPorts
+}
+
+func (r *Runtime) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)  {
+}
+
+func (r *Runtime) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 }

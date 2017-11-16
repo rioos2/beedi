@@ -26,7 +26,7 @@ const (
 // multiplied by 10 (barring exceptional cases) + a configurable quantity which is between -1000
 // and 1000. Containers with higher OOM scores are killed if the system runs out of memory.
 // See https://lwn.net/Articles/391222/ for more information.
-func GetContainerOOMScoreAdjust(assembly *v1.Assembly, container *v1.Container, memoryCapacity int64) int {
+func GetContainerOOMScoreAdjust(assemblyfactory *v1.AssemblyFactory, container *v1.Container, memoryCapacity int64) int {
 	// switch v1qos.GetPodQOS(assembly) {
 	// case v1.PodQOSGuaranteed:
 	// 	// Guaranteed containers should be the last to get killed.

@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package endpoints
-
+/*	
 import (
 	"encoding/json"
 	"fmt"
@@ -278,7 +278,7 @@ func TestWatchRead(t *testing.T) {
 			ExpectedContentType: "application/yaml;stream=watch",
 			MediaType:           "application/yaml",
 		},*/
-		{
+		/*{
 			Accept:              "application/vnd.rioos.protobuf",
 			ExpectedContentType: "application/vnd.rioos.protobuf;stream=watch",
 			MediaType:           "application/vnd.rioos.protobuf",
@@ -762,3 +762,4 @@ func BenchmarkWatchProtobuf(b *testing.B) {
 	wg.Wait()
 	b.StopTimer()
 }
+*/

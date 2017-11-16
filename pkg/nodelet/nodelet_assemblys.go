@@ -119,19 +119,19 @@ func truncateAssemblyHostnameIfNeeded(asmName, hostname string) (string, error) 
 
 // GenerateAssemblyHostNameAndDomain creates a hostname and domain name for a assembly,
 // given that assembly's spec and annotations or returns an error.
-func (kl *Nodelet) GenerateAssemblyHostNameAndDomain(assembly *v1.Assembly) (string, string, error) {
+func (kl *Nodelet) GenerateAssemblyHostNameAndDomain(name, domain string) (string, string, error) {
 	// TODO(vmarmol): Handle better.
 	clusterDomain := kl.clusterDomain
 
-	hostname := assembly.Name
-	if len(assembly.Name) > 0 {
-		if msgs := utilvalidation.IsDNS1123Label(assembly.Name); len(msgs) != 0 {
-			return "", "", fmt.Errorf("Assembly Hostname %q is not a valid DNS label: %s", assembly.Name, strings.Join(msgs, ";"))
+	hostname := name
+	if len(name) > 0 {
+		if msgs := utilvalidation.IsDNS1123Label(name); len(msgs) != 0 {
+			return "", "", fmt.Errorf("Assembly Hostname %q is not a valid DNS label: %s", name, strings.Join(msgs, ";"))
 		}
-		hostname = assembly.Name
+		hostname = name
 	}
 
-	hostname, err := truncateAssemblyHostnameIfNeeded(assembly.Name, hostname)
+	hostname, err := truncateAssemblyHostnameIfNeeded(name, hostname)
 	if err != nil {
 		return "", "", err
 	}
@@ -141,7 +141,7 @@ func (kl *Nodelet) GenerateAssemblyHostNameAndDomain(assembly *v1.Assembly) (str
 	// 	if msgs := utilvalidation.IsDNS1123Label(assembly.Spec.Subdomain); len(msgs) != 0 {
 	// 		return "", "", fmt.Errorf("Assembly Subdomain %q is not a valid DNS label: %s", assembly.Spec.Subdomain, strings.Join(msgs, ";"))
 	// 	}
-	hostDomain := fmt.Sprintf("%s.%s.svc.%s", assembly.Domain(), assembly.Namespace, clusterDomain)
+	hostDomain := fmt.Sprintf("%s.%s.svc.%s", name, domain, clusterDomain)
 	// }
 
 	return hostname, hostDomain, nil
@@ -240,12 +240,12 @@ func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assem
 
 // GenerateRunContainerOptions generates the RunContainerOptions, which can be used by
 // the container runtime to set parameters for launching a container.
-func (kl *Nodelet) GenerateRunContainerOptions(assembly *v1.Assembly, container *v1.Container, assemblyIP string) (*rioruntime.RunContainerOptions, bool, error) {
+func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, container *v1.Container, assemblyIP string) (*rioruntime.RunContainerOptions, bool, error) {
 	var err error
 	useClusterFirstPolicy := false
-	// cgroupParent := kl.GetAssemblyCgroupParent(assembly)
+	// cgroupParent := kl.GetAssemblyCgroupParent(assemblyfactory)
 	opts := &rioruntime.RunContainerOptions{} //CgroupParent: cgroupParent
-	// hostname, hostDomainName, err := kl.GenerateAssemblyHostNameAndDomain(assembly)
+	// hostname, hostDomainName, err := kl.GenerateAssemblyHostNameAndDomain(assemblyfactory.Name, assemblyfactory.Domain())
 	// if err != nil {
 	// 	return nil, false, err
 	// }

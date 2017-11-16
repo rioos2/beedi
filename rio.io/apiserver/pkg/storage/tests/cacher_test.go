@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package tests
-
+/*
 import (
 	"fmt"
 	"reflect"
@@ -577,3 +577,4 @@ func TestRandomWatchDeliver(t *testing.T) {
 		watched++
 	}
 }
+*/

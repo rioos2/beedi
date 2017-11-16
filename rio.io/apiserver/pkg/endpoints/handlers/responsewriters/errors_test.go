@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package responsewriters
-
+/*
 import (
 	"errors"
 	"net/http"
@@ -87,3 +87,4 @@ func TestForbidden(t *testing.T) {
 		}
 	}
 }
+*/

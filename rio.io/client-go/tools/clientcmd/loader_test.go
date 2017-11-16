@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 package clientcmd
-
+/*
 import (
 	"fmt"
 	"io/ioutil"
@@ -26,7 +26,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ghodss/yaml"
+		"github.com/ghodss/yaml"
 
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
@@ -577,3 +577,4 @@ func Example_mergingEverythingNoConflicts() {
 	//   user:
 	//     token: red-token
 }
+*/

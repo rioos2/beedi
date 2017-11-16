@@ -1,5 +1,0 @@
-kind: ServiceAccount
-api_version: v1
-metadata:
-  name: apiserver
-  namespace: wardle
