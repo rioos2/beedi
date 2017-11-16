@@ -221,7 +221,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		return
 	}
-	if assembly.Status.Phase == v1.AssemblyLaunchable {
+	if assembly.Status.Phase == v1.AssemblyInitializing {
 		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
 		return
 	}
