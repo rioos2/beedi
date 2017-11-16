@@ -23,7 +23,7 @@ import (
 
 	"github.com/golang/glog"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
@@ -109,43 +109,44 @@ func (kl *Nodelet) runOnce(pods []*v1.Pod, retryDelay time.Duration) (results []
 
 // runPod runs a single pod and wait until all containers are running.
 func (kl *Nodelet) runPod(pod *v1.Pod, retryDelay time.Duration) error {
-	delay := retryDelay
-	retry := 0
-	for {
-		status, err := kl.runtime[rioruntime.CONTAINER].GetPodStatus(pod.UID, pod.Name, pod.Namespace)
-		if err != nil {
-			return fmt.Errorf("Unable to get status for pod %q: %v", format.Pod(pod), err)
-		}
-
-		if kl.isPodRunning(pod, status) {
-			glog.Infof("pod %q containers running", format.Pod(pod))
-			return nil
-		}
-		glog.Infof("pod %q containers not running: syncing", format.Pod(pod))
-
-		// glog.Infof("Creating a mirror pod for static pod %q", format.Pod(pod))
-		// if err := kl.assemblyManager.CreateMirrorPod(pod); err != nil {
-		// 	glog.Errorf("Failed creating a mirror pod %q: %v", format.Pod(pod), err)
-		// }
-		// mirrorPod, _ := kl.assemblyManager.GetMirrorPodByPod(pod)
-		// fmt.Println(mirrorPod)
-		// if err = kl.syncPod(syncPodOptions{
-		// 	pod:        pod,
-		// 	mirrorPod:  mirrorPod,
-		// 	podStatus:  status,
-		// 	updateType: riotypes.SyncPodUpdate,
-		// }); err != nil {
-		// 	return fmt.Errorf("error syncing pod %q: %v", format.Pod(pod), err)
-		// }
-		if retry >= runOnceMaxRetries {
-			return fmt.Errorf("timeout error: pod %q containers not running after %d retries", format.Pod(pod), runOnceMaxRetries)
-		}
-		// TODO(proppy): health checking would be better than waiting + checking the state at the next iteration.
-		glog.Infof("pod %q containers synced, waiting for %v", format.Pod(pod), delay)
-		time.Sleep(delay)
-		retry++
-		delay *= runOnceRetryDelayBackoff
-	}
+	// delay := retryDelay
+	// retry := 0
+	// for {
+	// 	// status, err := kl.runtime[rioruntime.CONTAINER].GetPodStatus(pod.UID, pod.Name, pod.Namespace)
+	// 	if err != nil {
+	// 		return fmt.Errorf("Unable to get status for pod %q: %v", format.Pod(pod), err)
+	// 	}
+	//
+	// 	if kl.isPodRunning(pod, status) {
+	// 		glog.Infof("pod %q containers running", format.Pod(pod))
+	// 		return nil
+	// 	}
+	// 	glog.Infof("pod %q containers not running: syncing", format.Pod(pod))
+	//
+	// 	// glog.Infof("Creating a mirror pod for static pod %q", format.Pod(pod))
+	// 	// if err := kl.assemblyManager.CreateMirrorPod(pod); err != nil {
+	// 	// 	glog.Errorf("Failed creating a mirror pod %q: %v", format.Pod(pod), err)
+	// 	// }
+	// 	// mirrorPod, _ := kl.assemblyManager.GetMirrorPodByPod(pod)
+	// 	// fmt.Println(mirrorPod)
+	// 	// if err = kl.syncPod(syncPodOptions{
+	// 	// 	pod:        pod,
+	// 	// 	mirrorPod:  mirrorPod,
+	// 	// 	podStatus:  status,
+	// 	// 	updateType: riotypes.SyncPodUpdate,
+	// 	// }); err != nil {
+	// 	// 	return fmt.Errorf("error syncing pod %q: %v", format.Pod(pod), err)
+	// 	// }
+	// 	if retry >= runOnceMaxRetries {
+	// 		return fmt.Errorf("timeout error: pod %q containers not running after %d retries", format.Pod(pod), runOnceMaxRetries)
+	// 	}
+	// 	// TODO(proppy): health checking would be better than waiting + checking the state at the next iteration.
+	// 	glog.Infof("pod %q containers synced, waiting for %v", format.Pod(pod), delay)
+	// 	time.Sleep(delay)
+	// 	retry++
+	// 	delay *= runOnceRetryDelayBackoff
+	// }
+	return nil
 }
 
 // isPodRunning returns true if all containers of a manifest are running.

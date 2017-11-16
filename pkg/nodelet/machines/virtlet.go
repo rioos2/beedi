@@ -521,3 +521,19 @@ func (v *VirtletManager) RemoveImage(image rioruntime.ImageSpec) error {
 func (v *VirtletManager) ImageStats() (*rioruntime.ImageStats, error) {
   return nil, fmt.Errorf("not yet implemented")
 }
+
+func (v *VirtletManager) Type() string {
+	return ""
+}
+
+func (v *VirtletManager) Version() (rioruntime.Version, error) {
+	return nil, nil
+}
+
+func (v *VirtletManager) APIVersion() (rioruntime.Version, error) {
+	return nil, nil
+}
+
+func (v *VirtletManager) Status() (*rioruntime.RuntimeStatus, error) {
+	return nil, nil
+}

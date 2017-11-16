@@ -644,3 +644,19 @@ func (c *CEngineManager) RemoveImage(image rioruntime.ImageSpec) error {
 func (c *CEngineManager) ImageStats() (*rioruntime.ImageStats, error) {
 	return nil, fmt.Errorf("not yet implemented")
 }
+
+func (c *CEngineManager) Type() string {
+	return ""
+}
+
+func (c *CEngineManager) Version() (rioruntime.Version, error) {
+	return nil, nil
+}
+
+func (c *CEngineManager) APIVersion() (rioruntime.Version, error) {
+	return nil, nil
+}
+
+func (c *CEngineManager) Status() (*rioruntime.RuntimeStatus, error) {
+	return nil, nil
+}
