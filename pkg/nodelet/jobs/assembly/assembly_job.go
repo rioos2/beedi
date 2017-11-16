@@ -7,25 +7,25 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/client"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	// "gitlab.com/rioos/beedi/pkg/util/metrics"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	// riomachines "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
@@ -64,6 +64,8 @@ type AssemblyJob struct {
 
 	volumePluginMgr vol.VolumePluginMgr
 
+	nodeID string
+
 	createProvisionedStorageRetryCount int
 
 	createProvisionedStorageInterval time.Duration
@@ -82,14 +84,14 @@ func NewAssemblyJob(
 ) jobs.JobInterface {
 
 	aj := &AssemblyJob{
-		queue:          assemblyJob,
-		aranClient:     aranClient,
-		assemblyInformer: assemblyInformer,
-		assemblyLister: assemblyInformer.Lister(),
+		queue:                assemblyJob,
+		aranClient:           aranClient,
+		assemblyInformer:     assemblyInformer,
+		assemblyLister:       assemblyInformer.Lister(),
 		assemblyListerSynced: assemblyInformer.Informer().HasSynced,
-		runtimes:       runtimes,
+		runtimes:             runtimes,
 	}
-  aj.actionHandlers = map[v1.ActionType]handlerFunc{
+	aj.actionHandlers = map[v1.ActionType]handlerFunc{
 		v1.ActionDeploy: aj.handleDeploy,
 		v1.ActionDelete: aj.handleDelete,
 	}
@@ -97,14 +99,15 @@ func NewAssemblyJob(
 }
 
 // Run begins watching and syncing.
-func (aj *AssemblyJob) Run(stopCh <-chan struct{}) {
+func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID string) {
 	defer utilruntime.HandleCrash()
 	// defer Close(aj.queue)
 
-	glog.Infof("Starting Deployment Job")
+	glog.Infof("Starting Assembly watch Job for the node (%s)", nodeID)
 
 	defer glog.Infof("Shutting down Assembly Job")
 
+	aj.nodeID = nodeID
 	//watch channel and if any data received then send to worker
 
 	if !client.WaitForCacheSync("assembly", stopCh, aj.assemblyListerSynced) {
@@ -131,7 +134,7 @@ func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (riorunt
 	if runtime, found := aj.runtimes[virt]; found {
 		return runtime, nil
 	}
-	return nil, fmt.Errorf("could not find %v virtualization server or not registers ",virt)
+	return nil, fmt.Errorf("could not find %v virtualization server or not registers ", virt)
 }
 
 func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
@@ -156,60 +159,59 @@ func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
 // 	return nil, fmt.Errorf("could not convert to container runtime")
 // }
 
-
 func (aj *AssemblyJob) SetJob(job *nodetypes.JobUpdate) {
 	assemblyJob <- *job
 }
 
 func (aj *AssemblyJob) handleDeploy(id types.UID) error {
-    assembly, err := aj.getAssembly(string(id))
+	assembly, err := aj.getAssembly(string(id))
+	if err != nil {
+		return err
+	}
+	pr := assembly.ProvisionerType()
+	switch pr {
+	// case "docker":
+	// 	provisioner, err := aj.ProvinableContainer()
+	// 	if err != nil {
+	// 		return err
+	// 	}
+	//   provisioner.DeployAssembly(assembly, []v1.Secret{}, &flowcontrol.Backoff{})
+	case "machine":
+		provisioner, err := aj.ProvisionableMachine()
 		if err != nil {
 			return err
 		}
-		pr := assembly.ProvisionerType()
-		switch pr {
-	  // case "docker":
-		// 	provisioner, err := aj.ProvinableContainer()
-		// 	if err != nil {
-		// 		return err
-		// 	}
-	  //   provisioner.DeployAssembly(assembly, []v1.Secret{}, &flowcontrol.Backoff{})
-	  case "machine":
-			provisioner, err := aj.ProvisionableMachine()
-			if err != nil {
-				return err
-			}
-			provisioner.DeployAssembly(assembly, []corev1.Secret{}, &flowcontrol.Backoff{})
-	  case "blockchain":
-	    return fmt.Errorf("not yet implemented")
-	  default:
-	    return fmt.Errorf("unknown provision type %s",pr)
-	  }
-		return nil
+		provisioner.DeployAssembly(assembly, []corev1.Secret{}, &flowcontrol.Backoff{})
+	case "blockchain":
+		return fmt.Errorf("not yet implemented")
+	default:
+		return fmt.Errorf("unknown provision type %s", pr)
+	}
+	return nil
 }
 
 func (aj *AssemblyJob) handleDelete(id types.UID) error {
- return nil
+	return nil
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
-	 action := job.Spec.Action
-	 ref := job.Spec.TargetRef
-	 switch action {
-	 case v1.ActionDeploy,v1.ActionDelete:
-		 fn := aj.actionHandlers[action]
-      if err := fn(ref); err != nil {
-				glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v",ref, job.Id, action, err)
-			}
-   default:
-	   glog.V(4).Infof("unsupported on process assembly(%v) job (%v) action (%v)",ref, job.Id, action)
-	 }
+	action := job.Spec.Action
+	ref := job.Spec.TargetRef
+	switch action {
+	case v1.ActionDeploy, v1.ActionDelete:
+		fn := aj.actionHandlers[action]
+		if err := fn(ref); err != nil {
+			glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
+		}
+	default:
+		glog.V(4).Infof("unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
+	}
 }
 
 func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {
 	assembly, err := aj.assemblyLister.Get(id)
-	if  err != nil {
-		glog.V(4).Infof("failed get assembly (%s) from informer chache : %v",id, err)
+	if err != nil {
+		glog.V(4).Infof("failed get assembly (%s) from informer chache : %v", id, err)
 		return nil, err
 	}
 	return assembly, nil

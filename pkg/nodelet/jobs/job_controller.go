@@ -25,6 +25,8 @@ type JobController struct {
 
 	recorder record.EventRecorder
 
+	nodeID string
+
 	jobWorkers map[v1.JobGroupType]JobInterface
 	// job Controllers that need to be synced
 	queue <-chan nodetypes.JobUpdate
@@ -35,22 +37,25 @@ func NewJobController(
 	recorder record.EventRecorder,
 	nodeName types.NodeName,
 	jobWorkers map[v1.JobGroupType]JobInterface,
+	nodeID string,
 ) *JobController {
 
 	jc := &JobController{
 		aranClient: aranClient,
 		recorder:   recorder,
 		jobWorkers: jobWorkers,
+		nodeID:     nodeID,
 	}
-	jc.config = makeJobSourceConfig(aranClient, jc.recorder, nodeName)
+	jc.config = makeJobSourceConfig(aranClient, jc.recorder, nodeID)
 	// jc.queue = jc.config.Channel(nodetypes.ApiserverSource)
 	return jc
 }
 
 func (jc *JobController) Run(done <-chan struct{}) {
+
 	for groupName, worker := range jc.jobWorkers {
-		glog.V(4).Infof("starting job worker %v", groupName)
-		go worker.Run(done)
+		glog.V(4).Infof("starting job worker %v for the node %s ", groupName, jc.nodeID)
+		go worker.Run(done, jc.nodeID)
 		glog.V(4).Infof("started job worker %v", groupName)
 	}
 
@@ -69,11 +74,11 @@ func (jc *JobController) listen(listenChannel <-chan nodetypes.JobUpdate) {
 
 // makeAssemblySourceConfig creates a config.JobConfig from the given
 // NodeletConfiguration or returns an error.
-func makeJobSourceConfig(apiClient clientset.Interface, rec record.EventRecorder, nodeName types.NodeName) *config.JobConfig {
+func makeJobSourceConfig(apiClient clientset.Interface, rec record.EventRecorder, nodeId string) *config.JobConfig {
 	// source of ApiserverSource configuration
 	jcfg := config.NewJobConfig(rec)
 	glog.Infof("Watching apiserver")
-	config.NewSourceApiserver(apiClient, string(nodeName), jcfg.Channel(nodetypes.ApiserverSource))
+	config.NewSourceApiserver(apiClient, nodeId, jcfg.Channel(nodetypes.ApiserverSource))
 
 	return jcfg
 }
@@ -89,11 +94,11 @@ func (jc *JobController) getWorker(jtype v1.JobGroupType) (JobInterface, error) 
 // and ensures that redundant changes are filtered out, and then pushes zero or more minimal
 // updates onto the update channel.  Ensures that updates are delivered in order.
 func (jc *JobController) Merge(updates nodetypes.JobUpdate) error {
-	  opGroup := updates.Op
-		if worker, err := jc.getWorker(opGroup); err != nil {
-			return err
-		} else {
-			worker.SetJob(&updates)
-		}
+	opGroup := updates.Op
+	if worker, err := jc.getWorker(opGroup); err != nil {
+		return err
+	} else {
+		worker.SetJob(&updates)
+	}
 	return nil
 }

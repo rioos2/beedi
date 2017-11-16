@@ -207,8 +207,8 @@ func (f *fakeUnitGetter) getNetworkNamespace(uid riotypes.UID, latestPod *rktapi
 	return riocontainer.InstanceID{ID: "42"}, nil
 }
 
-func (f *fakeUnitGetter) getRioosDirective(serviceFilePath string) (podServiceDirective, error) {
-	podService := podServiceDirective{
+func (f *fakeUnitGetter) getRioosDirective(serviceFilePath string) (assemblyServiceDirective, error) {
+	podService := assemblyServiceDirective{
 		id:               "fake",
 		name:             "fake",
 		namespace:        "fake",
