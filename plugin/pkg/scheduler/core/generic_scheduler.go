@@ -11,12 +11,12 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	utiltrace "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/trace"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
@@ -64,8 +64,8 @@ type genericScheduler struct {
 	predicateMetaProducer algorithm.MetadataProducer
 	prioritizers          []algorithm.PriorityConfig
 	extenders             []algorithm.SchedulerExtender
-	services             	algorithm.ServiceLister
-	assemblys             	algorithm.AssemblyLister
+	services              algorithm.ServiceLister
+	assemblys             algorithm.AssemblyLister
 	assemblyFactorys      algorithm.AssemblyFactoryLister
 	lastNodeIndexLock     sync.Mutex
 	lastNodeIndex         uint64
@@ -105,7 +105,7 @@ func (g *genericScheduler) Schedule(assemblyfactory *v1.AssemblyFactory, nodeLis
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("filteredNodes %v", filteredNodes), "green", "", "bold"))
 	if len(filteredNodes) == 0 {
 		return "", &FitError{
-			AssemblyFactory:         assemblyfactory,
+			AssemblyFactory:  assemblyfactory,
 			FailedPredicates: failedPredicateMap,
 		}
 	}
