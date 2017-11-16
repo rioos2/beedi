@@ -1,7 +1,7 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
 package status
-
+/*
 import (
 	"fmt"
 	"math/rand"
@@ -787,3 +787,4 @@ func updateAction() core.UpdateAction {
 func deleteAction() core.DeleteAction {
 	return core.DeleteActionImpl{ActionImpl: core.ActionImpl{Verb: "delete", Resource: schema.GroupVersionResource{Resource: "assemblys"}}}
 }
+*/
