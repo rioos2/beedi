@@ -109,7 +109,12 @@ type Config struct {
 
 	// WaitForCacheSync waits for scheduler cache to populate.
 	// It returns true if it was successful, false if the controller should shutdown.
-	WaitForCacheSync func() bool
+	WaitForCacheSyncAssembly func() bool
+
+
+	// WaitForCacheSyncService waits for scheduler cache to populate.
+	// It returns true if it was successful, false if the controller should shutdown.
+	WaitForCacheSyncService func() bool
 
 	// Error is called if there is an error. It is passed the assembly in
 	// question, and the error
@@ -143,11 +148,15 @@ func NewFromConfigurator(c Configurator, modifiers ...func(c *Config)) (*Schedul
 
 // Run begins watching and scheduling. It waits for cache to be synced, then starts a goroutine and returns immediately.
 func (sched *Scheduler) Run() {
-	if !sched.config.WaitForCacheSync() {
+	if !sched.config.WaitForCacheSyncAssembly() {
 		return
 	}
 
 	go wait.Until(sched.scheduleAssembly, 0, sched.config.StopEverything)
+
+	if !sched.config.WaitForCacheSyncService() {
+		return
+	}
 
 	go wait.Until(sched.scheduleService, 0, sched.config.StopEverything)
 
@@ -214,6 +223,8 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 
 // scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleAssembly() {
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("*****scheduleAssembly start***** "), "red", "", "bold"))
+
 	assembly := sched.config.NextAssembly()
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "red", "", "bold"))
 	if assembly.DeletionTimestamp != nil {

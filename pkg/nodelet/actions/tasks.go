@@ -122,8 +122,8 @@ func (r *runtimeParams) updateAssemblyVolume() error {
 	}
 	volume := corev1.AssemblyVolume{
 		VolumeTarget: r.clonedPath,
-		Id:           len(r.assembly.Volumes),
-		VolumeType:   r.pluginName,
+		Id:           len(r.assembly.Volumes) + 1,
+		VolumeType:   "disk",
 	}
 	r.assembly.Volumes = append(r.assembly.Volumes, volume)
 	return r.updateAssembly()

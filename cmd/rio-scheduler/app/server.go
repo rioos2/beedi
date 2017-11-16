@@ -18,7 +18,7 @@ import (
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
-	"gitlab.com/rioos/beedi/pkg/controller"
+	// "gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	_ "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithmprovider"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
@@ -59,21 +59,23 @@ func Run(s *options.SchedulerServer) error {
 	recorder := createRecorder(arancli, s)
 
 	dummyinformerFactory := informers.NewSharedInformerFactory(arancli, 0)
-	
-	informerFactorynodeService := informers.NewSharedInformerFactory(arancli, 0)
+
+	informerFactorynode := informers.NewSharedInformerFactory(arancli, 0)
+
+	informerFactoryService := informers.NewSharedInformerFactory(arancli, 0)
 	// cache only non-terminal assemblys
 	assemblyInformer := factory.NewAssemblyInformer(arancli, 0)
 
 	sched, err := CreateScheduler(
 		s,
 		arancli,
-		informerFactorynodeService.Core().V1().Nodes(),
+		informerFactorynode.Core().V1().Nodes(),
 		assemblyInformer,
 		dummyinformerFactory.Core().V1().PersistentVolumes(),
 		dummyinformerFactory.Core().V1().PersistentVolumeClaims(),
 		dummyinformerFactory.Core().V1().ReplicationControllers(),
 		dummyinformerFactory.Extensions().V1beta1().ReplicaSets(),
-		informerFactorynodeService.Core().V1().Services(),
+		informerFactoryService.Core().V1().Services(),
 		recorder,
 	)
 	if err != nil {
@@ -84,12 +86,13 @@ func Run(s *options.SchedulerServer) error {
 	stop := make(chan struct{})
 	defer close(stop)
 	go assemblyInformer.Informer().Run(stop)
-	informerFactorynodeService.Start(stop)
+	informerFactorynode.Start(stop)
+	informerFactoryService.Start(stop)
 	// we dont need these informers to start
 	// informerFactory.Start(stop)
 	// Waiting for all cache to sync before scheduling.
-	informerFactorynodeService.WaitForCacheSync(stop)
-	controller.WaitForCacheSync("scheduler", stop, assemblyInformer.Informer().HasSynced)
+	informerFactorynode.WaitForCacheSync(stop)
+	// controller.WaitForCacheSync("scheduler", stop, assemblyInformer.Informer().HasSynced)
 	run := func(_ <-chan struct{}) {
 		sched.Run()
 		select {}

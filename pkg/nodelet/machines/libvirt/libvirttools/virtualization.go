@@ -10,11 +10,8 @@ import (
 	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	utilio "gitlab.com/rioos/beedi/pkg/util/io"
-	"io/ioutil"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -449,109 +446,36 @@ func (v *VirtualizationTool) addSerialDevicesToDomain(sandboxId, containerName s
 	return nil
 }
 
-func (v *VirtualizationTool) setupvolumes(isoPath string, config *rioruntime.MachineConfig, domainConf *libvirtxml.Domain) error {
-	diskDef := &libvirtxml.DomainDisk{
-		Type:   "file",
-		Device: "disk",
-		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
-		Source: &libvirtxml.DomainDiskSource{File: config.Image},
-	}
-
-	isoDef := &libvirtxml.DomainDisk{
-		Type:   "file",
-		Device: "cdrom",
-		Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "iso"},
-		Source: &libvirtxml.DomainDiskSource{File: isoPath},
-	}
-
+func (v *VirtualizationTool) setupFSvolumes(config *rioruntime.MachineConfig, domainConf *libvirtxml.Domain) error {
 	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
 	if err != nil {
 		return err
 	}
-	driver, err := diskDriverFactory(0)
-	if err != nil {
-		return err
-	}
+	
+	for _, vol := range config.Volumes {
+		diskDef := &libvirtxml.DomainDisk{
+			Type:   "file",
+			Device: vol.VolumeType,
+			Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
+			Source: &libvirtxml.DomainDiskSource{File: vol.VolumePath},
+		}
 
-	diskDef.Target = driver.target()
-	diskDef.Address = driver.address()
-	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
-	driver, err = diskDriverFactory(1)
-	if err != nil {
-		return err
-	}
+		driver, err := diskDriverFactory(vol.VolumeId)
+		if err != nil {
+			return err
+		}
 
-	isoDef.Target = driver.target()
-	isoDef.Address = driver.address()
-	domainConf.Devices.Disks = append(domainConf.Devices.Disks, *isoDef)
-	return nil
-}
+		diskDef.Target = driver.target()
+		diskDef.Address = driver.address()
+		domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
 
-func (v *VirtualizationTool) writeContext(contextPath string, labels map[string]string) error {
-	lines := []string{}
-	for key, value := range labels {
-		lines = append(lines, fmt.Sprintf(`%s="%s\n"`, key, value))
-	}
-	return utilio.WriteLines(lines, contextPath)
-}
-
-func (v *VirtualizationTool) mkdir(path string) error {
-	app := "mkdir"
-	arg0 := "-p"
-	arg1 := path
-	cmd := exec.Command(app, arg0, arg1)
-	_, err := cmd.Output()
-	return err
-}
-
-func (v *VirtualizationTool) contextFiles() []string {
-	contextFiles := []string{}
-	files, err := ioutil.ReadDir(v.contextDir)
-	if err != nil {
-		glog.V(4).Infof("%v", err)
-	}
-	for _, f := range files {
-		contextFiles = append(contextFiles, v.contextDir+f.Name())
-	}
-	return contextFiles
-}
-
-func (v *VirtualizationTool) createISO(vmdir string, labels map[string]string) (string, error) {
-	contextPath := vmdir + "/context.sh"
-	err := v.writeContext(contextPath, labels)
-	if err != nil {
-		return "", err
-	}
-	outPath := vmdir + "/context.iso"
-
-	contextFiles := v.contextFiles()
-	contextFiles = append(contextFiles, contextPath)
-	// genisoimage -V CONTEXT -o iso_outputname -r context.sh init.sh gulpd VERSION
-	args := []string{"-V", "CONTEXT", "-o", outPath, "-r"}
-	cmdArgs := append(args, contextFiles...)
-	cmd := exec.Command("genisoimage", cmdArgs...)
-	out, err := cmd.Output()
-	if err != nil {
-		glog.V(4).Infof("error generating context iso : %v", err.Error())
-		return "", err
-	}
-	fmt.Println(string(out))
-	return outPath, nil
-}
-
-func (v *VirtualizationTool) clone(src, dest string) error {
-	// genisoimage -V CONTEXT -o iso_outputname -r context.sh init.sh gulpd VERSION
-	app := "cp"
-	cmd := exec.Command(app, src, dest)
-	_, err := cmd.Output()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err.Error())
-		return err
 	}
 	return nil
 }
 
-func (v *VirtualizationTool) CreateContainer(config *rioruntime.MachineConfig, netFdKey string) (string, error) {
+
+
+func (v *VirtualizationTool) Create(config *rioruntime.MachineConfig, netFdKey string) (string, error) {
 	// if err := config.LoadAnnotations(); err != nil {
 	// 	return "", err
 	// }
@@ -574,7 +498,7 @@ func (v *VirtualizationTool) CreateContainer(config *rioruntime.MachineConfig, n
 	// Specified cpu bandwidth limits for domains actually are set equal per each vCPU by libvirt
 	// Thus, to limit overall VM's cpu threads consumption by set value in pod definition need to perform division
 	settings.cpuQuota = config.CpuQuota / int64(settings.vcpuNum)
-	settings.memoryUnit = "KiB"
+	settings.memoryUnit = "MiB"
 	if settings.memory == 0 {
 		settings.memory = defaultMemory
 		settings.memoryUnit = defaultMemoryUnit
@@ -586,19 +510,8 @@ func (v *VirtualizationTool) CreateContainer(config *rioruntime.MachineConfig, n
 	// if err := v.setupVolumes(config, domainConf); err != nil {
 	// 	return "", err
 	// }
-	vmdir := "/var/lib/rioos/vms/" + config.Id
-	err := v.mkdir(vmdir)
-	if err != nil {
-		return "", err
-	}
 
-	config.Labels["ASSEMBLY_ID"] = config.Id
-	isoPath, err := v.createISO(vmdir, config.Labels)
-	if err != nil {
-		return "", err
-	}
-
-	v.setupvolumes(isoPath, config, domainConf)
+	v.setupFSvolumes(config, domainConf)
 
 	// ok := false
 	// defer func() {
@@ -611,7 +524,7 @@ func (v *VirtualizationTool) CreateContainer(config *rioruntime.MachineConfig, n
 	// }()
 
 	containerAttempt := config.Attempt
-	if err := v.addSerialDevicesToDomain(config.Id, config.Name, containerAttempt, domainConf, settings); err != nil {
+	if err := v.addSerialDevicesToDomain(config.Id, config.DomainName, containerAttempt, domainConf, settings); err != nil {
 		return "", err
 	}
 
@@ -622,7 +535,7 @@ func (v *VirtualizationTool) CreateContainer(config *rioruntime.MachineConfig, n
 	labels[riotypes.RioosAssemblyNameLabel] = config.Name
 	labels[riotypes.RioosAssemblyNamespaceLabel] = config.Namespace
 	labels[riotypes.RioosAssemblyUIDLabel] = config.Id
-	labels[riotypes.RioosContainerNameLabel] = config.Name
+	labels[riotypes.RioosContainerNameLabel] = config.DomainName
 
 	// bridge := "virbr0"
 	// vncPort := 5902

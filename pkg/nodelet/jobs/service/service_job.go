@@ -55,6 +55,8 @@ type ServiceJob struct {
 
 	runtimes map[rioruntime.Virtualization]rioruntime.Runtime
 
+	nodeID string
+
 	actionHandlers map[v1.ActionType]handlerFunc
 
 	cloner clone.Interface
@@ -84,14 +86,15 @@ func NewServiceJob(
 }
 
 // Run begins watching and syncing.
-func (sj *ServiceJob) Run(stopCh <-chan struct{}) {
+func (sj *ServiceJob) Run(stopCh <-chan struct{},nodeID string) {
 	defer utilruntime.HandleCrash()
 	// defer Close(sj.queue)
 
-	glog.Infof("Starting Deployment Job")
+	glog.Infof("Starting service Job watch for the node %s", nodeID)
 
 	defer glog.Infof("Shutting down Service Job")
 
+  sj.nodeID = nodeID
 	//watch channel and if any data received then send to worker
 
 	if !client.WaitForCacheSync("service", stopCh, sj.serviceListerSynced) {
