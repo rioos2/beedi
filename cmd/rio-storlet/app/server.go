@@ -61,7 +61,7 @@ func Run(s *options.StorletServer) error {
 		glog.Infof("Started %q", managerName)
 	}
 
-	ctx.informerFactory.Start(stop)
+	ctx.informerFactory.Start(nil)
 	time.Sleep(wait.Jitter(5*time.Second, 1))
 
 	if s.HealthzPort > 0 {
