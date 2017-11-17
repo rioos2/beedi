@@ -204,7 +204,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 			glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		}
 		job.Status.Phase = v1.JobInitializing
-		if err := aj.updateJobStatus(); err != nil {
+		if err := aj.updateJobStatus(job); err != nil {
 			glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
 		}
 
@@ -228,4 +228,5 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
 		return err
 	}
+	return nil
 }

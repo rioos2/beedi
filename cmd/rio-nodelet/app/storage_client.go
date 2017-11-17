@@ -10,7 +10,7 @@ import (
 
 )
 
-func (ns *nodeServer) startStorageClientController(done <-chan struct{}, nodeID string) error {
+func startStorageClientController(done <-chan struct{}, ns *nodeServer, nodeID string) error {
 		dc, err := storagehandshake.NewStorageHandshakeManager(
 			ns.informerFactory.Datacenter().V1().Datacenters(),
 			ns.volumePlugins,

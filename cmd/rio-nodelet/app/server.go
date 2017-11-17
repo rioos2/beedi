@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-type InitFunc func(done <-chan struct{}, nodeID string) error
+type InitFunc func(done <-chan struct{},ns *nodeServer, nodeID string) error
 
 type nodeServer struct {
 	server          *options.NodeletServer
@@ -141,12 +141,11 @@ func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 	// start the nodelet server
 	controllers := ns.loadControllers()
   if err := ns.startNodeStatusController(done); err != nil {
-
 	}
 	for controllerName, initFunc := range controllers {
 		glog.V(4).Infof("starting nodelet controller %s ...  ", controllerName)
 		go func(done <-chan struct{}) {
-			if err := initFunc(done, nodeID); err != nil {
+			if err := initFunc(done,ns, nodeID); err != nil {
 				glog.V(4).Infof("failed to start nodelet controller %s : %v ", controllerName, err)
 			}
 		}(done)
@@ -179,8 +178,8 @@ func (ns *nodeServer) newJobWorkers() map[v1.JobGroupType]nodejob.JobInterface {
 func (ns *nodeServer) loadControllers() map[string]InitFunc {
 	controllers := make(map[string]InitFunc, 0)
 	// controllers["nodestatus"] = ns.startNodeStatusController
-	controllers["jobscontroller"] = ns.startJobControllers
-	controllers["storageclient"] = ns.startStorageClientController
+	controllers["jobscontroller"] = startJobControllers
+	// controllers["storageclient"] = startStorageClientController
 	return controllers
 }
 
@@ -189,7 +188,7 @@ func (ns *nodeServer) startNodeStatusController(done <-chan struct{}) error {
 	return nil
 }
 
-func (ns *nodeServer) startJobControllers(done <-chan struct{}, nodeID string) error {
+func startJobControllers(done <-chan struct{},ns *nodeServer, nodeID string) error {
 	glog.V(4).Infof("job controller watch node id (%s) jobs ",nodeID)
 	go nodejob.NewJobController(
 		ns.aranClient,
