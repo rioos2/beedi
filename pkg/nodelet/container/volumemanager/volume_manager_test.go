@@ -33,7 +33,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/assembly/testing"

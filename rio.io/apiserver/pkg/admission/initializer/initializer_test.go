@@ -24,7 +24,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/admission/initializer"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
 	"gitlab.com/rioos/beedi/pkg/client/informers"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 )
 

@@ -240,7 +240,7 @@ type AssemblyVolume struct {
 
 	VolumeType string `json:"volume_type"`
 
-	SizeInMB int64
+	SizeInMB int64 `json:"size"`
 }
 
 type Assembly struct {
@@ -275,7 +275,6 @@ type Assembly struct {
 	Spec *AssemblySpec `json:"spec"`
 
 	Endpoints Endpoints `json:"endpoints"`
-	// Rename Endpoint as Endpoints.
 
 	UpdatedAt string `json:"updated_at"`
 
@@ -844,6 +843,46 @@ const (
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	AssemblyReasonUnschedulable = "Unschedulable"
 )
+
+// AssemblyLogOptions is the query options for a Pod's logs REST call.
+type AssemblyLogOptions struct {
+	metav1.TypeMeta `json:",inline"`
+
+	// The container for which to stream logs. Defaults to only container if there is one container in the pod.
+	// +optional
+	Container string `json:"container,omitempty" protobuf:"bytes,1,opt,name=container"`
+	// Follow the log stream of the pod. Defaults to false.
+	// +optional
+	Follow bool `json:"follow,omitempty" protobuf:"varint,2,opt,name=follow"`
+	// Return previous terminated container logs. Defaults to false.
+	// +optional
+	Previous bool `json:"previous,omitempty" protobuf:"varint,3,opt,name=previous"`
+	// A relative time in seconds before the current time from which to show logs. If this value
+	// precedes the time a pod was started, only logs since the pod start will be returned.
+	// If this value is in the future, no logs will be returned.
+	// Only one of sinceSeconds or sinceTime may be specified.
+	// +optional
+	SinceSeconds *int64 `json:"sinceSeconds,omitempty" protobuf:"varint,4,opt,name=sinceSeconds"`
+	// An RFC3339 timestamp from which to show logs. If this value
+	// precedes the time a pod was started, only logs since the pod start will be returned.
+	// If this value is in the future, no logs will be returned.
+	// Only one of sinceSeconds or sinceTime may be specified.
+	// +optional
+	SinceTime *metav1.Time `json:"sinceTime,omitempty" protobuf:"bytes,5,opt,name=sinceTime"`
+	// If true, add an RFC3339 or RFC3339Nano timestamp at the beginning of every line
+	// of log output. Defaults to false.
+	// +optional
+	Timestamps bool `json:"timestamps,omitempty" protobuf:"varint,6,opt,name=timestamps"`
+	// If set, the number of lines from the end of the logs to show. If not specified,
+	// logs are shown from the creation of the container or sinceSeconds or sinceTime
+	// +optional
+	TailLines *int64 `json:"tailLines,omitempty" protobuf:"varint,7,opt,name=tailLines"`
+	// If set, the number of bytes to read from the server before terminating the
+	// log output. This may not display a complete final line of logging, and may return
+	// slightly more or slightly less than the specified limit.
+	// +optional
+	LimitBytes *int64 `json:"limitBytes,omitempty" protobuf:"varint,8,opt,name=limitBytes"`
+}
 
 type AssemblyFactoryConditionType string
 
@@ -3699,6 +3738,8 @@ const (
 	LoadBalancerBackendId string = "loadbalancerBackendId"
 
 	RioOsAssemblyFactoryId string = "rioos_assembly_factory_id"
+
+	RioOSServiceInstanceId string = "rioos_service_internal_id"
 )
 
 // Service External Traffic Policy Type string
@@ -3741,11 +3782,11 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
-	ServiceScheduled    ServicePhase = "ServiceScheduled"
-	ServiceFailed       ServicePhase = "Failed"
-	ServiceInitialized  ServicePhase = "initialized"
-	ServiceDnsCreated   ServicePhase = "dnscreated"
-	ServiceSucceeded    ServicePhase = "Succeeded"
+	ServiceScheduled   ServicePhase = "ServiceScheduled"
+	ServiceFailed      ServicePhase = "Failed"
+	ServiceInitialized ServicePhase = "initialized"
+	ServiceDnsCreated  ServicePhase = "dnscreated"
+	ServiceSucceeded   ServicePhase = "Succeeded"
 )
 
 type ServiceConditionType string
@@ -3910,11 +3951,12 @@ type LoadBalancerDetails struct {
 // * a principal that can be authenticated and authorized
 // * a set of secrets
 type ServiceAccount struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:"type_meta"`
+
 	// Standard object's metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
 	// +optional
-	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ObjectMeta `json:"object_meta"`
 
 	// Secrets is the list of secrets allowed to be used by pods running using this ServiceAccount.
 	// More info: https://rioos.io/docs/concepts/configuration/secret
@@ -4288,6 +4330,8 @@ type Node struct {
 	// +optional
 	Spec NodeSpec `json:"spec"`
 
+	NodeIP string `json:"node_ip"`
+
 	// Most recently observed status of the node.
 	// Populated by the system.
 	// Read-only.
@@ -4646,26 +4690,26 @@ type ObjectReference struct {
 	// Kind of the referent.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds
 	// +optional
-	Kind string `json:"kind,omitempty" protobuf:"bytes,1,opt,name=kind"`
+	Kind string `json:"kind" protobuf:"bytes,1,opt,name=kind"`
 	// Namespace of the referent.
 	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/namespaces/
 	// +optional
-	Namespace string `json:"namespace,omitempty" protobuf:"bytes,2,opt,name=namespace"`
+	Namespace string `json:"origin" protobuf:"bytes,2,opt,name=namespace"`
 	// Name of the referent.
 	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/names/#names
 	// +optional
-	Name string `json:"name,omitempty" protobuf:"bytes,3,opt,name=name"`
+	Name string `json:"name" protobuf:"bytes,3,opt,name=name"`
 	// UID of the referent.
 	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/names/#uids
 	// +optional
-	UID types.UID `json:"uid,omitempty" protobuf:"bytes,4,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	UID types.UID `json:"uid" protobuf:"bytes,4,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
 	// API version of the referent.
 	// +optional
-	APIVersion string `json:"api_version,omitempty" protobuf:"bytes,5,opt,name=api_version"`
+	APIVersion string `json:"api_version" protobuf:"bytes,5,opt,name=api_version"`
 	// Specific resourceVersion to which this reference is made, if any.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#concurrency-control-and-consistency
 	// +optional
-	ResourceVersion string `json:"resourceVersion,omitempty" protobuf:"bytes,6,opt,name=resourceVersion"`
+	ResourceVersion string `json:"resourceVersion" protobuf:"bytes,6,opt,name=resourceVersion"`
 
 	// If referring to a piece of an object instead of an entire object, this string
 	// should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].
@@ -4676,7 +4720,7 @@ type ObjectReference struct {
 	// referencing a part of an object.
 	// TODO: this design is not final and this field is subject to change in the future.
 	// +optional
-	FieldPath string `json:"fieldPath,omitempty" protobuf:"bytes,7,opt,name=fieldPath"`
+	FieldPath string `json:"fieldPath" protobuf:"bytes,7,opt,name=fieldPath"`
 }
 
 // LocalObjectReference contains enough information to let you locate the

@@ -171,7 +171,15 @@ func (e *TokensController) Run(workers int, stopCh <-chan struct{}) {
 }
 
 func (e *TokensController) queueServiceAccountSync(obj interface{}) {
+	fmt.Println("--------------------queuequeueServiceAccountSync---------------")
 	if serviceAccount, ok := obj.(*v1.ServiceAccount); ok {
+		fmt.Println("---------------serviceavvount queue add====================")
+		fmt.Printf("%#v", serviceAccount)
+		fmt.Println("======================service account quue=========================")
+		fmt.Printf("%#v\n\n", e.syncServiceAccountQueue)
+		fmt.Println("-----------------------------------------------------------------")
+		fmt.Println(makeServiceAccountKey(serviceAccount))
+		fmt.Println("-----------------------------------------------------------------")
 		e.syncServiceAccountQueue.Add(makeServiceAccountKey(serviceAccount))
 	}
 }
@@ -215,6 +223,7 @@ func (e *TokensController) queueSecretUpdateSync(oldObj interface{}, newObj inte
 }
 
 func (e *TokensController) syncServiceAccount() {
+	fmt.Println("++++++++++++++++++++++++++++++sync service account++++++++++++++++++++++++++++++++++++++++++++++++")
 	key, quit := e.syncServiceAccountQueue.Get()
 	if quit {
 		return

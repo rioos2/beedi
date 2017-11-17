@@ -30,7 +30,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/populator"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/reconciler"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"

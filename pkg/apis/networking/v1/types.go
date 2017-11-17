@@ -59,6 +59,10 @@ var (
 	NetworkPrivateTypes = []string{NetworkPrivateIPv4, NetworkPrivateIPv6}
 
 	NetworkPublicTypes = []string{NetworkPublicIPv4, NetworkPublicIPv6}
+
+	NetworkIP4Types = []string{NetworkPrivateIPv4, NetworkPublicIPv4}
+
+	NetworkIP6Types = []string{NetworkPrivateIPv6, NetworkPublicIPv6}
 )
 
 type NetworkConditionType string

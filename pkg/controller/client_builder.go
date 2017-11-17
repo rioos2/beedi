@@ -8,13 +8,13 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1authentication "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	//serviceaccount "gitlab.com/rioos/beedi/pkg/serviceaccount"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	serviceaccount "gitlab.com/rioos/beedi/pkg/serviceaccount"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
@@ -146,7 +146,7 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 			glog.V(1).Infof("client builder lw waiting...")
 
 			switch event.Type {
-			/*case watch.Deleted:
+			case watch.Deleted:
 				return false, nil
 			case watch.Error:
 				return false, fmt.Errorf("error watching")
@@ -159,16 +159,16 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 				glog.V(1).Infof("sacontroller serviceacccount. is aservice account ...")
 				if !serviceaccount.IsServiceAccountToken(secret, sa) {
 					glog.V(1).Infof("sacontroller serviceacccount. is NOT aservice account ...")
-				 	return false, nil
-				 }
-				 glog.V(1).Infof("sacontroller serviceacccount. check account token key ...")
+					return false, nil
+				}
+				glog.V(1).Infof("sacontroller serviceacccount. check account token key ...")
 				if len(secret.Data[v1.ServiceAccountTokenKey]) == 0 {
 					glog.V(1).Infof("sacontroller serviceacccount. NOT check account token key ...")
 					return false, nil
 				}
 				glog.V(1).Infof("sacontroller serviceacccount. validConfig...")
 				validConfig, valid, err := b.getAuthenticatedConfig(sa, string(secret.Data[v1.ServiceAccountTokenKey]))
-					glog.V(1).Infof("sacontroller serviceacccount. validConfig done...")
+				glog.V(1).Infof("sacontroller serviceacccount. validConfig done...")
 				if err != nil {
 					glog.Warningf("error validating API token for %s/%s in secret %s: %v", sa.Name, sa.Namespace, secret.Name, err)
 					// continue watching for good tokens
@@ -185,7 +185,7 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 				}
 				clientConfig = validConfig
 				return true, nil
-			*/
+
 			default:
 				//	return false, fmt.Errorf("unexpected event type: %v", event.Type)
 				return false, nil
@@ -207,7 +207,7 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 	sa, err := b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})
 	glog.V(1).Infof("---- 0a.getOrCreateServiceAccountr %#v %#v ", sa, err)
 
-	if err == nil && sa == nil {
+	if err == nil && sa != nil {
 		return sa, nil
 	}
 	glog.V(1).Infof("---- 1.getOrCreateServiceAccountr %#v", sa)
@@ -226,7 +226,25 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 	}
 	glog.V(1).Infof("---- 3.getOrCreateServiceAccountr %#v", sa)
 	// Create the service account
-	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(&v1.ServiceAccount{ObjectMeta: metav1.ObjectMeta{Namespace: b.Namespace, Name: name}})
+	//sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(&v1.ServiceAccount{ObjectMeta: metav1.ObjectMeta{Namespace: b.Namespace, Name: name}})
+	ss := &v1.ServiceAccount{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace:         b.Namespace,
+			Name:              name,
+			CreationTimestamp: metav1.NewTime(time.Now()),
+			Labels:            map[string]string{},
+			Annotations:       map[string]string{},
+			OwnerReferences:   []metav1.OwnerReference{},
+			CreatedAt:         time.Now().String(),
+		},
+		Secrets: []v1.ObjectReference{
+			{
+				Kind:      "Secret",
+				Name:      "",
+				Namespace: b.Namespace,
+			},
+		}}
+	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(ss)
 	if apierrors.IsAlreadyExists(err) {
 		// If we're racing to init and someone else already created it, re-fetch
 		return b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})

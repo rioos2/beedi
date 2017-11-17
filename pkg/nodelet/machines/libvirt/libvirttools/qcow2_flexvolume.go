@@ -8,7 +8,7 @@ import (
 	"strconv"
 
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 )

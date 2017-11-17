@@ -46,7 +46,7 @@ const (
 	rioPrefix = "rio"
 	// sandboxContainerName is a string to include in the docker container so
 	// that users can easily identify the sandboxes.
-	sandboxContainerName = leaky.PodInfraContainerName
+	sandboxContainerName = leaky.AssemblyInfraContainerName
 	// Delimiter used to construct docker container names.
 	nameDelimiter = "_"
 	// DockerImageIDPrefix is the prefix of image id in container status.

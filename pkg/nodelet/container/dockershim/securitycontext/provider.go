@@ -21,7 +21,7 @@ import (
 	"strconv"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
@@ -42,7 +42,7 @@ type SimpleSecurityContextProvider struct {
 // The security context provider can make changes to the Config with which
 // the container is created.
 func (p SimpleSecurityContextProvider) ModifyContainerConfig(pod *v1.Pod, container *v1.Container, config *dockercontainer.Config) {
-	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, container)
+	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.AssemblyFactory{}, container)
 	if effectiveSC == nil {
 		return
 	}
@@ -56,7 +56,7 @@ func (p SimpleSecurityContextProvider) ModifyContainerConfig(pod *v1.Pod, contai
 // security options, whether the container is privileged, volume binds, etc.
 func (p SimpleSecurityContextProvider) ModifyHostConfig(pod *v1.Pod, container *v1.Container, hostConfig *dockercontainer.HostConfig, supplementalGids []int64) {
 	// Apply supplemental groups
-	if container.Name != leaky.PodInfraContainerName {
+	if container.Name != leaky.AssemblyInfraContainerName {
 		// TODO: We skip application of supplemental groups to the
 		// infra container to work around a runc issue which
 		// requires containers to have the '/etc/group'. For
@@ -79,7 +79,7 @@ func (p SimpleSecurityContextProvider) ModifyHostConfig(pod *v1.Pod, container *
 	}
 
 	// Apply effective security context for container
-	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.Assembly{}, container)
+	effectiveSC := securitycontext.DetermineEffectiveSecurityContext(&v1.AssemblyFactory{}, container)
 	if effectiveSC == nil {
 		return
 	}

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"

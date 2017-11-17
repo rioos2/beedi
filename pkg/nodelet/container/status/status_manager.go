@@ -27,7 +27,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"

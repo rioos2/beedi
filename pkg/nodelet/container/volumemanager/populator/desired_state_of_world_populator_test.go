@@ -25,7 +25,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	podtest "gitlab.com/rioos/beedi/pkg/nodelet/assembly/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"

@@ -12,8 +12,8 @@ import (
 
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riocontainertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riocontainertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 )
 
 func TestGetContainerInfo(t *testing.T) {

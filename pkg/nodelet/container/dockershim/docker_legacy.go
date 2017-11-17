@@ -29,7 +29,7 @@ import (
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
@@ -106,7 +106,7 @@ func convertLegacyNameAndLabels(names []string, labels map[string]string) ([]str
 		}
 	}
 	// Add containerTypeLabelKey indicating the container is sandbox or application container.
-	if m.ContainerName == leaky.PodInfraContainerName {
+	if m.ContainerName == leaky.AssemblyInfraContainerName {
 		newLabels[containerTypeLabelKey] = containerTypeLabelSandbox
 	} else {
 		newLabels[containerTypeLabelKey] = containerTypeLabelContainer

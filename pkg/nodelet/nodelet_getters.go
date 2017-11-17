@@ -11,7 +11,8 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/util"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
@@ -171,7 +172,7 @@ func (kl *Nodelet) GetHostname() string {
 // GetRuntime returns the current Runtime implementation in use by the nodelet. This func
 // is exported to simplify integration with third party nodelet extensions (e.g. rioos-mesos).
 func (kl *Nodelet) GetRuntime() riocontainer.Runtime {
-	return kl.containerRuntime
+	return kl.runtime[rioruntime.CONTAINER]
 }
 
 // GetNode returns the node info for the configured node name of this Nodelet.

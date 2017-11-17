@@ -228,7 +228,6 @@ type ObjectMeta struct {
 	// +optional
 	ClusterName string `json:"cluster_name"`
 
-
 	CreatedAt string `json:"created_at"`
 }
 

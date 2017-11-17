@@ -22,7 +22,9 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -110,7 +112,7 @@ func (kl *Nodelet) runPod(pod *v1.Pod, retryDelay time.Duration) error {
 	delay := retryDelay
 	retry := 0
 	for {
-		status, err := kl.containerRuntime.GetPodStatus(pod.UID, pod.Name, pod.Namespace)
+		status, err := kl.runtime[rioruntime.CONTAINER].GetPodStatus(pod.UID, pod.Name, pod.Namespace)
 		if err != nil {
 			return fmt.Errorf("Unable to get status for pod %q: %v", format.Pod(pod), err)
 		}

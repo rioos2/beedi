@@ -27,8 +27,8 @@ type claimHandler struct {
 }
 
 //Used to Register Dns Provider.
-func NewClaimAttacher(clientset clientset.Interface, provider, endpoint string, service *corev1.Service) (ClaimAttacher, error) {
-	if zm, err := createZonesMap(provider, endpoint, service.Spec.Names); err == nil {
+func NewClaimAttacher(clientset clientset.Interface, provider, endpoint, apikey string, service *corev1.Service) (ClaimAttacher, error) {
+	if zm, err := createZonesMap(provider, endpoint, apikey, service.Spec.Names); err == nil {
 		return &claimHandler{
 			clientset: clientset,
 			service:   service,
@@ -72,11 +72,12 @@ func (c *claimHandler) setStatus(status service.ServiceConditionPairs) error {
 }
 
 // create a zones to provider map
-func createZonesMap(provider string, endpoint string, fqdns map[string]string) (ZonesMap, error) {
+func createZonesMap(provider, endpoint, apikey string, fqdns map[string]string) (ZonesMap, error) {
 	zm, err := NewZoneMapper(
 		&ZoneAccess{
 			name:     provider,
-			endpoint: endpoint}, fqdns)
+			endpoint: endpoint,
+			apikey:   apikey}, fqdns)
 
 	if err != nil {
 		return nil, err

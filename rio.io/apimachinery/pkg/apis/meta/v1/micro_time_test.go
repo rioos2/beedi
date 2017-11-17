@@ -4,7 +4,6 @@ package v1
 
 import (
 	"encoding/json"
-	"reflect"
 	"testing"
 	"time"
 
@@ -95,31 +94,6 @@ func TestMicroTimeUnmarshalJSON(t *testing.T) {
 		}
 		if result.T != c.result {
 			t.Errorf("Failed to unmarshal input '%v': expected %+v, got %+v", c.input, c.result, result)
-		}
-	}
-}
-
-func TestMicroTimeProto(t *testing.T) {
-	cases := []struct {
-		input MicroTime
-	}{
-		{MicroTime{}},
-		{DateMicro(1998, time.May, 5, 1, 5, 5, 50, time.Local)},
-		{DateMicro(1998, time.May, 5, 5, 5, 5, 0, time.Local)},
-	}
-
-	for _, c := range cases {
-		input := c.input
-		data, err := input.Marshal()
-		if err != nil {
-			t.Fatalf("Failed to marshal input: '%v': %v", input, err)
-		}
-		time := MicroTime{}
-		if err := time.Unmarshal(data); err != nil {
-			t.Fatalf("Failed to unmarshal output: '%v': %v", input, err)
-		}
-		if !reflect.DeepEqual(input, time) {
-			t.Errorf("Marshal->Unmarshal is not idempotent: '%v' vs '%v'", input, time)
 		}
 	}
 }

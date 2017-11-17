@@ -6,7 +6,7 @@ import (
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	"fmt"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"io"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"

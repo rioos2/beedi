@@ -11,6 +11,7 @@ import (
 type ZoneAccess struct {
 	name        string
 	endpoint    string
+	apikey      string
 	nameservers []string
 	properties  map[string]string
 }
@@ -71,7 +72,7 @@ func (zm *zoneMapper) stripDomains(fqDomainNames map[string]string) []string {
 
 /// we need to stick the method that creates zones in the provider automatically.
 func (zm *zoneMapper) createIfNotExists(domain string) (providers.Provider, error) {
-	p, err := providers.GetProvider(zm.access.name, zm.access.endpoint, domain)
+	p, err := providers.GetProvider(zm.access.name, zm.access.endpoint, zm.access.apikey, domain)
 	if err != nil {
 		return nil, err
 	}

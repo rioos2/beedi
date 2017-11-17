@@ -28,8 +28,8 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-	. "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	ctest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
+	. "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	ctest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 )
 
 type pullerExpects struct {

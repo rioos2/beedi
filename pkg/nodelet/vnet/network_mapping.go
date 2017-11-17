@@ -14,6 +14,7 @@ type NetworkMapping struct {
 	Netmask       string
 	Gateway       string
 	Bridges       []string
+	NetworkType   string
 	//TO-DO: MEGAM: container specific fields
 	HostPort      int32
 	ContainerPort int32
@@ -36,7 +37,7 @@ var networkTypes = []string{nv1.NetworkPublicIPv4, nv1.NetworkPublicIPv6, nv1.Ne
 // as per datacenter.
 func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) *AssemblyNetworkMapping {
 	networkMappings := make([]*NetworkMapping, 0)
-	for _, c := range grabNetworkTypes(assembly.Spec.ComponentCollection) {
+	for c, _ := range grabNetworkTypes(assembly.Spec.ComponentCollection) {
 		for _, network := range vn.networks {
 			if c == network.NetworkType {
 				networkMappings = append(networkMappings, &NetworkMapping{
@@ -44,6 +45,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 					SubnetIPRange: network.SubnetIP,
 					Netmask:       network.Netmask,
 					Gateway:       network.Gateway,
+					NetworkType:   network.NetworkType,
 					Bridges:       bridgeNames(network.BridgeHostsMap),
 					//TO-DO: MEGAM Open it up for containers
 					//		HostPort:      port.HostPort,

@@ -24,7 +24,7 @@ import (
 	"path/filepath"
 
 	"github.com/golang/glog"
-	 rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/interface"
+	 rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 const (
