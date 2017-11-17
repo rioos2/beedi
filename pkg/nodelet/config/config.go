@@ -247,6 +247,11 @@ func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecor
 			continue
 		}
 
+		if job.Status.Phase != v1.JobPending {
+			glog.V(4).Infof("unable to process job phase %s/ %v ",job.Id, job.Status.Phase)
+			continue
+		}
+
 		name := string(job.Id)
 		if names.Has(name) {
 			// TODO: when validation becomes versioned, this gets a bit
