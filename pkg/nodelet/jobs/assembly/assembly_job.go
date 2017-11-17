@@ -95,9 +95,6 @@ func NewAssemblyJob(
 		v1.ActionDeploy: aj.handleDeploy,
 		v1.ActionDelete: aj.handleDelete,
 	}
-	glog.V(4).Infof(" ----> **** NewAssemblyJob  ----> ****")
-	glog.V(4).Infof("NewAssemblyJob %v \n", aj)
-	glog.V(4).Infof(" ----> **** NewAssemblyJob ----> ****")
 	return aj
 }
 
@@ -222,9 +219,6 @@ func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {
 		glog.V(4).Infof("failed get assembly (%s) from informer chache : %v", id, err)
 		return nil, err
 	}
-	glog.V(4).Infof(" ----> **** Assembly Job  ----> ****")
-	glog.V(4).Infof(" Assembly %v \n", assembly)
-	glog.V(4).Infof(" ----> **** Assembly Job  ----> ****")
 	return assembly, nil
 }
 
