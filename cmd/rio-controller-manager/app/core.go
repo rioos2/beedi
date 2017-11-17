@@ -26,6 +26,6 @@ func startServiceController(ctx ControllerContext) (bool, error) {
 		glog.Errorf("Failed to start service controller: %v", err)
 		return false, nil
 	}
-	go serviceController.Run(ctx.Stop, int(ctx.Options.ConcurrentServiceSyncs))
+	go serviceController.Run(ctx.Stop, 1)
 	return true, nil
 }
