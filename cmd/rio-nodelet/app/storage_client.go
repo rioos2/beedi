@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/nodelet/storagehandshake"
-
 )
 
 func (ns *nodeServer) startStorageClientController(done <-chan struct{}, nodeID string) error {

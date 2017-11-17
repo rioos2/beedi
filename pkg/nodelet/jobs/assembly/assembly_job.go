@@ -227,5 +227,5 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 	if err != nil {
 		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
 	}
-	return err
+	return nil
 }
