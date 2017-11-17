@@ -111,16 +111,15 @@ func (c *services) DeleteCollection(options *meta_v1.DeleteOptions, listOptions 
 
 // Get takes name of the service, and returns the corresponding service object, and an error if there is any.
 func (c *services) Get(name string, options meta_v1.GetOptions) (result *v1.Service, err error) {
-	// result = &v1.Service{}
-	// err = c.client.Get().
-	// 	Namespace(c.ns).
-	// 	Resource("services").
-	// 	Name(name).
-	// 	VersionedParams(&options, scheme.ParameterCodec).
-	// 	Do().
-	// 	Into(result)
-	// return
-	return fakeResultGet(), nil
+	result = &v1.Service{}
+	err = c.client.Get().
+		Namespace(c.ns).
+		Resource("services").
+		Name(name).
+		VersionedParams(&options, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
 }
 
 func fakeResultGet() *v1.Service {
@@ -157,15 +156,14 @@ func fakeResultGet() *v1.Service {
 
 // List takes label and field selectors, and returns the list of Services that match those selectors.
 func (c *services) List(opts meta_v1.ListOptions) (result *v1.ServiceList, err error) {
-	// result = &v1.ServiceList{}
-	// err = c.client.Get().
-	// 	Namespace(c.ns).
-	// 	Resource("services").
-	// 	VersionedParams(&opts, scheme.ParameterCodec).
-	// 	Do().
-	// 	Into(result)
-	// return
-	return fakeResult(), nil
+	result = &v1.ServiceList{}
+	err = c.client.Get().
+		Namespace(c.ns).
+		Resource("services").
+		VersionedParams(&opts, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
 }
 
 func fakeResult() *v1.ServiceList {

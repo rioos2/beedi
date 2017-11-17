@@ -243,7 +243,7 @@ func (v *CEngineManager) DeployService(service *v1.Service, pullSecrets []v1.Sec
 	containerConfig := converter.NewContainer().ConvertServiceToContainer(service, assemblyfactory)
 
 	cond := &v1.ServiceCondition{
-		ConditionType:      v1.ServiceInitializing,
+		ConditionType:      v1.ServiceLBInitializing,
 		Message:            "Service initializing",
 		Status:             v1.ConditionTrue,
 		Reason:             "",

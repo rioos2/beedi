@@ -843,6 +843,7 @@ const (
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	AssemblyReasonUnschedulable = "Unschedulable"
 )
+
 // AssemblyLogOptions is the query options for a Pod's logs REST call.
 type AssemblyLogOptions struct {
 	metav1.TypeMeta `json:",inline"`
@@ -3781,6 +3782,7 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
+	ServiceInitializing ServicePhase = "ServiceInitializing"
 	ServiceScheduled    ServicePhase = "ServiceScheduled"
 	ServiceFailed       ServicePhase = "Failed"
 	ServiceInitialized  ServicePhase = "initialized"
@@ -3792,7 +3794,7 @@ type ServiceConditionType string
 
 // These are valid conditions of pod.
 const (
-	ServiceInitializing         ServiceConditionType = "ServiceInitializing"
+	ServiceLBInitializing       ServiceConditionType = "ServiceInitializing"
 	ServiceFrontEndInitializing ServiceConditionType = "ServiceFrontEndInitializing"
 	ServiceBackEndInitializing  ServiceConditionType = "ServiceBackEndInitializing"
 	ServiceFrontEndReady        ServiceConditionType = "ServiceFrontendReady"
@@ -4328,7 +4330,7 @@ type Node struct {
 	// +optional
 	Spec NodeSpec `json:"spec"`
 
-	NodeIP    string `json:"node_ip"`
+	NodeIP string `json:"node_ip"`
 
 	// Most recently observed status of the node.
 	// Populated by the system.
