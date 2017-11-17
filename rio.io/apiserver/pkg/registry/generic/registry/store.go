@@ -33,6 +33,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
@@ -1121,7 +1122,7 @@ func (e *Store) finalizeDelete(obj runtime.Object, runHooks bool) (runtime.Objec
 		Name:  accessor.GetName(),
 		Group: e.QualifiedResource.Group,
 		Kind:  e.QualifiedResource.Resource, // Yes we set Kind field to resource.
-		UID:   accessor.GetUID(),
+		UID:   types.UID(accessor.GetUID()),
 	}
 	status := &metav1.Status{Status: metav1.StatusSuccess, Details: details}
 	return status, nil

@@ -153,10 +153,8 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
 
-	//r.SetHeader("Authorization", "Bearer y6AnHPCqOb8tUl0s6U")
 	//r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
-	//r.SetHeader("Authorization", "Bearer 5zYDbLrFbF8IAVulBp")
-	//r.SetHeader("X-AUTH-RIOOS-EMAIL", "vino.v@megam.io")
+	//r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
 
 	return r
 }
@@ -569,7 +567,10 @@ func (r *Request) Body(obj interface{}) *Request {
 		}
 		glogBody("Request Body", data)
 		r.body = bytes.NewReader(data)
-
+		/*if b, err := ioutil.ReadAll(r.body); err == nil {
+			fmt.Println("vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv")
+			fmt.Println(string(b))
+		}*/
 		r.SetHeader("Content-Type", r.content.ContentType)
 	default:
 		r.err = fmt.Errorf("unknown type used for body: %+v", obj)
@@ -854,7 +855,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 		}
 
 		resp, err := client.Do(req)
-
 		updateURLMetrics(r, resp, err)
 		if err != nil {
 			r.backoffMgr.UpdateBackoff(r.URL(), err, 0)

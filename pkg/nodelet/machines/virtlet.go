@@ -36,6 +36,8 @@ type VirtletManager struct {
 	runtimes        map[rioruntime.VirtServer]rioruntime.Machines
 	aranClient      clientset.Interface
 	storageTasks    map[string][]*action.Action
+	oSInterface     rioruntime.OSInterface
+	contextDir      string
 	portMgr         *portAllocator
 	volumePluginMgr vol.VolumePluginMgr
 }
@@ -61,11 +63,17 @@ func NewMachineVirtletMananger(
 	virt := &VirtletManager{
 		aranClient: aranClient,
 		portMgr:    NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, aranClient, hostIP, defaultVncProtocal),
+		contextDir: contextDir,
 		runtimes:   map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
 	}
 
 	if err := virt.volumePluginMgr.InitPlugins(volumePlugins, virt); err != nil {
 		return nil, fmt.Errorf("Could not initialize volume plugins for virtlet: %v", err)
+	}
+
+	err = virt.mkdir(defaultLocalPath)
+	if err != nil {
+		// return nil, err
 	}
 
 	return virt, nil
@@ -89,7 +97,7 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 
 	glog.V(4).Infof("sync assembly (%s) Virtlet ", assembly.Name)
 	glog.V(4).Infof("sync assembly volumes Virtlet ", assembly.Volumes)
-	volumes, err := v.createPrimaryVolume(assembly)
+	volumes, err := v.createPrimaryVolumes(assembly)
 	if err != nil {
 		// return err
 	}
@@ -116,6 +124,7 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 	if err != nil {
 		// return err
 	}
+
 	vmid, err := machine.CreateMachine(machineConfig)
 	if err != nil {
 		assembly.Status.Phase = v1.AssemblyFailed
@@ -127,7 +136,7 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 		assembly.Status.Reason = "assembly created successfully"
 		// update vmid assembly instance_id field
 		if err := v.updateAssembly(assembly); err != nil {
-			glog.V(4).Infof("failed to update assembly %s internalID %s : %v", assembly.Name, vmid , err)
+			glog.V(4).Infof("failed to update assembly %s internalID %s : %v", assembly.Name, vmid, err)
 		}
 	}
 
@@ -135,7 +144,6 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, v1.AssemblySucceeded, err)
 	}
 }
-
 
 func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 	// glog.V(4).Infof("start mananger for container deploy : %v", service.Name)
@@ -173,12 +181,10 @@ func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Sec
 	// }
 }
 
-
 func (v *VirtletManager) updateService(service *v1.Service) error {
 	_, err := v.aranClient.CoreV1().Services().Update(service)
 	return err
 }
-
 
 func (v *VirtletManager) updateServiceStatus(service *v1.Service, cond *v1.ServiceCondition) error {
 	if cond != nil {
@@ -189,13 +195,11 @@ func (v *VirtletManager) updateServiceStatus(service *v1.Service, cond *v1.Servi
 	return err
 }
 
-
 // TODO: have to choose server based on some algorithm
 func (v *VirtletManager) getServer() string {
 	// now temporary fix use default libvirt
-   return "libvirt"
+	return "libvirt"
 }
-
 
 func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machines, error) {
 	if prov, found := v.runtimes[rioruntime.VirtServer(engine)]; found {
@@ -204,7 +208,7 @@ func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machine
 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
 }
 
-func (v *VirtletManager) createPrimaryVolume(assembly *v1.Assembly) ([]*rioruntime.Volume, error) {
+func (v *VirtletManager) createPrimaryVolumes(assembly *v1.Assembly) ([]*rioruntime.Volume, error) {
 	task := acs.CLONE_IMAGE
 	volumes := make([]*rioruntime.Volume, 0)
 	region := assembly.Region()
@@ -231,6 +235,7 @@ func (v *VirtletManager) createPrimaryVolume(assembly *v1.Assembly) ([]*riorunti
 	if err != nil {
 		return volumes, err
 	}
+	storageType := plugin.GetPluginName()
 
 	actions, err := v.getTask(task)
 	if err != nil {
@@ -250,7 +255,12 @@ func (v *VirtletManager) createPrimaryVolume(assembly *v1.Assembly) ([]*riorunti
 		glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
 		return volumes, err
 	}
-	storageType := plugin.GetPluginName()
+
+	// localPlugin, err := v.findProvisionablePlugin(storage.LocalStorage)
+	// if err != nil {
+	// 	return volumes, err
+	// }
+
 	for _, volume := range assembly.Volumes {
 		vlm := &rioruntime.Volume{
 			VolumeType:  volume.VolumeType,
@@ -261,6 +271,32 @@ func (v *VirtletManager) createPrimaryVolume(assembly *v1.Assembly) ([]*riorunti
 		}
 		volumes = append(volumes, vlm)
 	}
+
+	assembly.Labels["ASSEMBLY_ID"] = assembly.Id
+	assembly.Labels["ASSEMBLY_FACTORY_ID"] = assembly.ParentId
+	isoPath, isoSize, err := v.createISO(assembly.Id, assembly.Labels)
+	if err != nil {
+		return volumes, err
+	}
+
+	volume := v1.AssemblyVolume{
+		VolumeTarget: isoPath,
+		Id:           0,
+		VolumeType:   "cdrom",
+		SizeInMB:     isoSize,
+	}
+
+	assembly.Volumes = append(assembly.Volumes, volume)
+
+	vlm := &rioruntime.Volume{
+		VolumeType:  volume.VolumeType,
+		StorageType: sv1.LocalStorage.String(),
+		VolumePath:  volume.VolumeTarget,
+		SizeInMB:    volume.SizeInMB,
+		VolumeId:    volume.Id,
+	}
+
+	volumes = append(volumes, vlm)
 
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 	return volumes, nil
@@ -504,20 +540,40 @@ func (v *VirtletManager) DetachDisk() error {
 func (v *VirtletManager) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.Secret) (string, error) {
 	return "", fmt.Errorf("not yet implemented")
 }
+
 // GetImageRef gets the reference (digest or ID) of the image which has already been in
 // the local storage. It returns ("", nil) if the image isn't in the local storage.
 func (v *VirtletManager) GetImageRef(image rioruntime.ImageSpec) (string, error) {
 	return "", fmt.Errorf("not yet implemented")
 }
+
 // Gets all images currently on the machine.
 func (v *VirtletManager) ListImages() ([]rioruntime.Image, error) {
 	return nil, fmt.Errorf("not yet implemented")
 }
+
 // Removes the specified image.
 func (v *VirtletManager) RemoveImage(image rioruntime.ImageSpec) error {
 	return fmt.Errorf("not yet implemented")
 }
+
 // Returns Image statistics.
 func (v *VirtletManager) ImageStats() (*rioruntime.ImageStats, error) {
-  return nil, fmt.Errorf("not yet implemented")
+	return nil, fmt.Errorf("not yet implemented")
+}
+
+func (v *VirtletManager) Type() string {
+	return ""
+}
+
+func (v *VirtletManager) Version() (rioruntime.Version, error) {
+	return nil, nil
+}
+
+func (v *VirtletManager) APIVersion() (rioruntime.Version, error) {
+	return nil, nil
+}
+
+func (v *VirtletManager) Status() (*rioruntime.RuntimeStatus, error) {
+	return nil, nil
 }

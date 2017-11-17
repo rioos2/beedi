@@ -17,12 +17,12 @@ limitations under the License.
 package storage
 
 import (
-	"golang.org/x/net/context"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	"golang.org/x/net/context"
 )
 
 // Versioner abstracts setting and retrieving metadata fields from database response
@@ -85,13 +85,14 @@ type UpdateFunc func(input runtime.Object, res ResponseMeta) (output runtime.Obj
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	UID *types.UID `json:"uid,omitempty"`
+	//UID *types.UID `json:"uid,omitempty"`
+	UID string `json:"uid,omitempty"`
 }
 
 // NewUIDPreconditions returns a Preconditions with UID set.
 func NewUIDPreconditions(uid string) *Preconditions {
 	u := types.UID(uid)
-	return &Preconditions{UID: &u}
+	return &Preconditions{UID: string(u)}
 }
 
 // Interface offers a common interface for object marshaling/unmarshaling operations and

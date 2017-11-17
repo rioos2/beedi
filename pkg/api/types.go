@@ -229,7 +229,6 @@ const (
 	HDD_HOURLY_COST string = "hdd_cost_hour"
 )
 
-
 type Plan struct {
 	Name        string        `json:"name"`
 	GroupName   string        `json:"group_name,omitempty"`
@@ -3763,7 +3762,8 @@ type Binding struct {
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	UID *types.UID
+	//UID *types.UID
+	UID string
 }
 
 // DeletionPropagation decides whether and how garbage collection will be performed.
@@ -4238,6 +4238,7 @@ type ResourceQuotaList struct {
 // Secret holds secret data of a certain type.  The total bytes of the values in
 // the Data field must be less than MaxSecretSize bytes.
 type Secret struct {
+	Id              string `json:"id"`
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
@@ -4251,7 +4252,7 @@ type Secret struct {
 
 	// Used to facilitate programmatic handling of secret data.
 	// +optional
-	Type SecretType `json:"type"`
+	Type SecretType `json:"secret_type"`
 
 	CreatedAt string `json:"created_at,omitempty"`
 }

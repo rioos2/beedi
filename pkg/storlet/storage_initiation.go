@@ -202,9 +202,15 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 
 func (scs *StorletConnectorServer) healthStatus(pluginName sv1.StorageType) (sv1.PhaseType, string, string) {
 	fmt.Println("find plugin for ",pluginName)
-	plugin, err := scs.volumePluginMgr.FindStoragePluginByName(pluginName.String())
+	stype := pluginName.String()
+	if stype == "" {
+		glog.V(4).Infof("cannot find storage plugin (%v) ", pluginName)
+		return sv1.StorageNotReady, "Unknown storage type", ""
+	}
+	plugin, err := scs.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil || plugin == nil {
 		glog.V(4).Infof("cannot find storage plugin (%v) ", pluginName)
+		return
 	}
 	fmt.Printf(" %v******************plugin %#v",pluginName, plugin)
 	ok, status := plugin.State()
@@ -484,6 +490,11 @@ func (scs *StorletConnectorServer) syncStorageStatus() {
 	}
 	tempScs := scs.apiStorageConnectors
 	for _, storage := range tempScs {
+		if storage.Type.String() == "" {
+			glog.Errorf("unsupported storage type : %v",  storage.Type)
+			return
+		}
+		glog.V(4).Infof("sync status storage (%s)")
 		if err := scs.updateStorageStatus(storage.Type); err != nil {
 			glog.Errorf("Unable to update node status: %v", err)
 		}
@@ -539,7 +550,7 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 	if !ok || originalStorage == nil {
 		return fmt.Errorf("failed to cast %q stroage object %#v to sv1.Storage", storage.Name, clonedStorage)
 	}
-
+  glog.V(4).Infof("********************registered storage ***********************")
 	scs.setStorageStatus(storage)
 	scs.setHealthStatus(storage)
 

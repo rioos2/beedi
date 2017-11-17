@@ -203,14 +203,14 @@ func NewDeleteOptions(grace int64) *DeleteOptions {
 // NewPreconditionDeleteOptions returns a DeleteOptions with a UID precondition set.
 func NewPreconditionDeleteOptions(uid string) *DeleteOptions {
 	u := types.UID(uid)
-	p := Preconditions{UID: &u}
+	p := Preconditions{UID: string(u)}
 	return &DeleteOptions{Preconditions: &p}
 }
 
 // NewUIDPreconditions returns a Preconditions with UID set.
 func NewUIDPreconditions(uid string) *Preconditions {
 	u := types.UID(uid)
-	return &Preconditions{UID: &u}
+	return &Preconditions{UID: string(u)}
 }
 
 // HasObjectMetaSystemFieldValues returns true if fields that are managed by the system on ObjectMeta have values.

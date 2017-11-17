@@ -6,7 +6,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 )
 
@@ -106,7 +106,8 @@ type ObjectMeta struct {
 	// Read-only.
 	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/names/#uids
 	// +optional
-	UID types.UID `json:"uid,omitempty" protobuf:"bytes,5,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	//UID types.UID `json:"uid,omitempty" protobuf:"bytes,5,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	UID string `json:"uid,omitempty" protobuf:"bytes,5,opt,name=uid"`
 
 	// An opaque value that represents the internal version of this object that can
 	// be used by clients to determine when objects have changed. May be used for optimistic
@@ -3782,18 +3783,19 @@ type ServicePhase string
 
 // These are the valid statuses of pods.
 const (
-	ServiceScheduled   ServicePhase = "ServiceScheduled"
-	ServiceFailed      ServicePhase = "Failed"
-	ServiceInitialized ServicePhase = "initialized"
-	ServiceDnsCreated  ServicePhase = "dnscreated"
-	ServiceSucceeded   ServicePhase = "Succeeded"
+	ServiceInitializing ServicePhase = "ServiceInitializing"
+	ServiceScheduled    ServicePhase = "ServiceScheduled"
+	ServiceFailed       ServicePhase = "Failed"
+	ServiceInitialized  ServicePhase = "initialized"
+	ServiceDnsCreated   ServicePhase = "dnscreated"
+	ServiceSucceeded    ServicePhase = "Succeeded"
 )
 
 type ServiceConditionType string
 
 // These are valid conditions of pod.
 const (
-	ServiceInitializing         ServiceConditionType = "ServiceInitializing"
+	ServiceLBInitializing       ServiceConditionType = "ServiceInitializing"
 	ServiceFrontEndInitializing ServiceConditionType = "ServiceFrontEndInitializing"
 	ServiceBackEndInitializing  ServiceConditionType = "ServiceBackEndInitializing"
 	ServiceFrontEndReady        ServiceConditionType = "ServiceFrontendReady"
@@ -3951,6 +3953,7 @@ type LoadBalancerDetails struct {
 // * a principal that can be authenticated and authorized
 // * a set of secrets
 type ServiceAccount struct {
+	Id              string `json:"id"`
 	metav1.TypeMeta `json:"type_meta"`
 
 	// Standard object's metadata.
@@ -4444,7 +4447,8 @@ type Binding struct {
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	UID *types.UID `json:"uid,omitempty" protobuf:"bytes,1,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	//UID *types.UID `json:"uid,omitempty" protobuf:"bytes,1,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	UID string `json:"uid,omitempty" protobuf:"bytes,1,opt,name=uid"`
 }
 
 // DeletionPropagation decides if a deletion will propagate to the dependents of the object, and how the garbage collector will handle the propagation.
@@ -4702,7 +4706,8 @@ type ObjectReference struct {
 	// UID of the referent.
 	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/names/#uids
 	// +optional
-	UID types.UID `json:"uid" protobuf:"bytes,4,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	//UID types.UID `json:"uid" protobuf:"bytes,4,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	UID string `json:"uid" protobuf:"bytes,4,opt,name=uid"`
 	// API version of the referent.
 	// +optional
 	APIVersion string `json:"api_version" protobuf:"bytes,5,opt,name=api_version"`
@@ -5006,6 +5011,7 @@ type ResourceQuotaList struct {
 // Secret holds secret data of a certain type. The total bytes of the values in
 // the Data field must be less than MaxSecretSize bytes.
 type Secret struct {
+	Id              string `json:"id"`
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
@@ -5019,7 +5025,7 @@ type Secret struct {
 
 	// Used to facilitate programmatic handling of secret data.
 	// +optional
-	Type SecretType `json:"type"`
+	Type SecretType `json:"secret_type"`
 
 	CreatedAt string `json:"created_at,omitempty"`
 }

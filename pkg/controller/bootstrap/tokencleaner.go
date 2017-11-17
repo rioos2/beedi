@@ -8,10 +8,10 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
@@ -102,7 +102,7 @@ func (tc *TokenCleaner) evalSecret(o interface{}) {
 		glog.V(3).Infof("Deleting expired secret %s/%s", secret.Namespace, secret.Name)
 		var options *metav1.DeleteOptions
 		if len(secret.UID) > 0 {
-			options = &metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &secret.UID}}
+			options = &metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: secret.UID}}
 		}
 		err := tc.client.Core().Secrets(secret.Namespace).Delete(secret.Name, options)
 		// NotFound isn't a real error (it's already been deleted)

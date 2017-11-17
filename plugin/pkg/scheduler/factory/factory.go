@@ -537,11 +537,14 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 		Algorithm:  algo,
 		Binder:     f.getBinder(extenders),
 		AssemblyConditionUpdater: &assemblyConditionUpdater{f.client},
-		WaitForCacheSync: func() bool {
+		WaitForCacheSyncAssembly: func() bool {
 			return cache.WaitForCacheSync(f.StopEverything, f.scheduledAssemblysHasSynced)
 		},
 		NextAssembly: func() *v1.Assembly {
 			return f.getNextAssembly()
+		},
+		WaitForCacheSyncService: func() bool {
+			return cache.WaitForCacheSync(f.StopEverything, f.scheduledServicesHasSynced)
 		},
 		NextService: func() *v1.Service {
 			return f.getNextService()
@@ -626,9 +629,9 @@ func (f *ConfigFactory) ResponsibleForAssembly(assembly *v1.Assembly) bool {
 
 func (f *ConfigFactory) getNextService() *v1.Service {
 	for {
-		service := cache.Pop(f.assemblyQueue).(*v1.Service)
+		service := cache.Pop(f.serviceQueue).(*v1.Service)
 		if f.ResponsibleForService(service) {
-			glog.V(4).Infof("About to try and schedule assembly %v", service.Name)
+			glog.V(4).Infof("About to try and schedule service %v", service.Name)
 			return service
 		}
 	}

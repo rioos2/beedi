@@ -122,7 +122,8 @@ type ObjectMeta struct {
 	// Read-only.
 	// More info: http://rioos.io/docs/user-guide/identifiers#uids
 	// +optional
-	UID types.UID `json:"uid"`
+	//UID types.UID `json:"uid"`
+	UID string `json:"uid"`
 
 	// An opaque value that represents the internal version of this object that can
 	// be used by clients to determine when objects have changed. May be used for optimistic
@@ -276,7 +277,8 @@ type OwnerReference struct {
 	Name string `json:"name"`
 	// UID of the referent.
 	// More info: http://rioos.io/docs/user-guide/identifiers#uids
-	UID types.UID `json:"uid"`
+	//UID types.UID `json:"uid"`
+	UID string `json:"uid"`
 	// If true, this reference points to the managing controller.
 	// +optional
 	Controller *bool `json:"controller,omitempty"`
@@ -397,7 +399,8 @@ type DeleteOptions struct {
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	UID *types.UID `json:"uid,omitempty"`
+	//UID *types.UID `json:"uid,omitempty"`
+	UID string `json:"uid,omitempty"`
 }
 
 // Status is a return value for calls that don't return other objects.

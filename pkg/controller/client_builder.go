@@ -244,7 +244,11 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 				Namespace: b.Namespace,
 			},
 		}}
+	fmt.Println("=======================befroe----------------------")
+	fmt.Printf("%#v\n", ss)
 	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(ss)
+	fmt.Println("=======================after----------------------")
+	fmt.Printf("%#v\n", sa)
 	if apierrors.IsAlreadyExists(err) {
 		// If we're racing to init and someone else already created it, re-fetch
 		return b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})

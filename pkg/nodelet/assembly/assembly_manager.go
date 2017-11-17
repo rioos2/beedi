@@ -3,28 +3,27 @@
 package pod
 
 import (
-	"sync"
-
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
+	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"sync"
 )
 
-// Manager stores and manages access to pods, maintaining the mappings
-// between static pods and mirror pods.
+// Manager stores and manages access to assemblys, maintaining the mappings
+// between static assemblys and mirror assemblys.
 //
-// The nodelet discovers pod updates from 3 sources: file, http, and
-// apiserver. Pods from non-apiserver sources are called static pods, and API
-// server is not aware of the existence of static pods. In order to monitor
-// the status of such pods, the nodelet creates a mirror pod for each static
-// pod via the API server.
+// The nodelet discovers assembly updates from 3 sources: file, http, and
+// apiserver. Pods from non-apiserver sources are called static assemblys, and API
+// server is not aware of the existence of static assemblys. In order to monitor
+// the status of such assemblys, the nodelet creates a mirror assembly for each static
+// assembly via the API server.
 //
-// A mirror pod has the same pod full name (name and namespace) as its static
+// A mirror assembly has the same assembly full name (name and namespace) as its static
 // counterpart (albeit different metadata such as UID, etc). By leveraging the
-// fact that the nodelet reports the pod status using the pod full name, the
-// status of the mirror pod always reflects the actual status of the static
-// pod. When a static pod gets deleted, the associated orphaned mirror pod
+// fact that the nodelet reports the assembly status using the assembly full name, the
+// status of the mirror assembly always reflects the actual status of the static
+// assembly. When a static assembly gets deleted, the associated orphaned mirror assembly
 // will also be removed.
 type Manager interface {
 
@@ -75,7 +74,6 @@ type Manager interface {
 	// // GetUIDTranslations returns the mappings of static assembly UIDs to mirror assembly
 	// // UIDs and mirror assembly UIDs to static assembly UIDs.
 	GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[types.UID]types.UID)
-
 }
 
 // basicManager is a functional Manger.
@@ -86,14 +84,14 @@ type basicManager struct {
 	// Protects all internal maps.
 	lock sync.RWMutex
 
-	// Mirror pod UID to pod UID map.
+	// Mirror assembly UID to assembly UID map.
 	translationByUID map[types.UID]types.UID
 
 	// basicManager is keeping secretManager and configMapManager up-to-date.
 	secretManager    secret.Manager
 	configMapManager configmap.Manager
 
-	// A mirror pod client to create/delete mirror pods.
+	// A mirror assembly client to create/delete mirror assemblys.
 	// MirrorClient
 
 	assemblyByFullName map[string]*v1.Assembly
@@ -109,7 +107,6 @@ func NewBasicAssemblyManager(secretManager secret.Manager, configMapManager conf
 	pm.SetAssemblys(nil)
 	return pm
 }
-
 
 // Set the internal assemblys based on the new assemblys.
 func (pm *basicManager) SetAssemblys(newAssemblys []*v1.Assembly) {
@@ -159,7 +156,7 @@ func (pm *basicManager) updateAssemblysInternal(assemblys ...*v1.Assembly) {
 		pm.assemblyByUID[assembly.UID] = assembly
 		pm.assemblyByFullName[assemblyFullName] = assembly
 		// if mirror, ok := pm.mirrorAssemblyByFullName[assemblyFullName]; ok {
-		// 	pm.translationByUID[mirror.UID] = assembly.UID
+		pm.translationByUID[assembly.UID] = assembly.UID
 		// }
 		//	}
 	}
@@ -178,7 +175,7 @@ func (pm *basicManager) DeleteAssembly(assembly *v1.Assembly) {
 	// if IsMirrorAssembly(assembly) {
 	// 	delete(pm.mirrorAssemblyByUID, assembly.UID)
 	// 	delete(pm.mirrorAssemblyByFullName, assemblyFullName)
-	// 	delete(pm.translationByUID, assembly.UID)
+		delete(pm.translationByUID, assembly.UID)
 	// } else {
 	delete(pm.assemblyByUID, assembly.UID)
 	delete(pm.assemblyByFullName, assemblyFullName)

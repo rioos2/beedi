@@ -243,7 +243,7 @@ func (v *CEngineManager) DeployService(service *v1.Service, pullSecrets []v1.Sec
 	containerConfig := converter.NewContainer().ConvertServiceToContainer(service, assemblyfactory)
 
 	cond := &v1.ServiceCondition{
-		ConditionType:      v1.ServiceInitializing,
+		ConditionType:      v1.ServiceLBInitializing,
 		Message:            "Service initializing",
 		Status:             v1.ConditionTrue,
 		Reason:             "",
@@ -643,4 +643,20 @@ func (c *CEngineManager) RemoveImage(image rioruntime.ImageSpec) error {
 // Returns Image statistics.
 func (c *CEngineManager) ImageStats() (*rioruntime.ImageStats, error) {
 	return nil, fmt.Errorf("not yet implemented")
+}
+
+func (c *CEngineManager) Type() string {
+	return ""
+}
+
+func (c *CEngineManager) Version() (rioruntime.Version, error) {
+	return nil, nil
+}
+
+func (c *CEngineManager) APIVersion() (rioruntime.Version, error) {
+	return nil, nil
+}
+
+func (c *CEngineManager) Status() (*rioruntime.RuntimeStatus, error) {
+	return nil, nil
 }

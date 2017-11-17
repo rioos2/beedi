@@ -7,17 +7,17 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/core"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/metrics"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -107,9 +107,13 @@ type Config struct {
 	// stale while they sit in a channel.
 	NextService func() *v1.Service
 
-	// WaitForCacheSync waits for scheduler cache to populate.
+	// WaitForCacheSyncAssembly waits for scheduler cache to populate.
 	// It returns true if it was successful, false if the controller should shutdown.
-	WaitForCacheSync func() bool
+	WaitForCacheSyncAssembly func() bool
+
+	// WaitForCacheSyncService waits for scheduler cache to populate.
+	// It returns true if it was successful, false if the controller should shutdown.
+	WaitForCacheSyncService func() bool
 
 	// Error is called if there is an error. It is passed the assembly in
 	// question, and the error
@@ -143,11 +147,15 @@ func NewFromConfigurator(c Configurator, modifiers ...func(c *Config)) (*Schedul
 
 // Run begins watching and scheduling. It waits for cache to be synced, then starts a goroutine and returns immediately.
 func (sched *Scheduler) Run() {
-	if !sched.config.WaitForCacheSync() {
+	if !sched.config.WaitForCacheSyncAssembly() {
 		return
 	}
 
 	go wait.Until(sched.scheduleAssembly, 0, sched.config.StopEverything)
+
+	if !sched.config.WaitForCacheSyncService() {
+		return
+	}
 
 	go wait.Until(sched.scheduleService, 0, sched.config.StopEverything)
 
@@ -160,6 +168,7 @@ func (sched *Scheduler) Config() *Config {
 
 // schedule implements the scheduling algorithm and returns the suggested host.
 func (sched *Scheduler) schedule(assemblyfactory *v1.AssemblyFactory) (string, error) {
+	assemblyfactory.Spec = &v1.AssemblyFactorySpec{}
 	host, err := sched.config.Algorithm.Schedule(assemblyfactory, sched.config.NodeLister)
 	if err != nil {
 		glog.V(1).Infof("Failed to schedule assembly: %v/%v", assemblyfactory.Namespace, assemblyfactory.Name)
@@ -221,7 +230,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		return
 	}
-	if assembly.Status.Phase == v1.AssemblyLaunchable {
+	if assembly.Status.Phase != v1.AssemblyInitializing {
 		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
 		return
 	}
@@ -237,6 +246,7 @@ func (sched *Scheduler) scheduleAssembly() {
 	suggestedHost, err := sched.schedule(assembly.Spec.AssemblyFactory)
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
+		glog.V(4).Infof("Error in scheduler %v", err)
 		return
 	}
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))
@@ -283,7 +293,7 @@ func (sched *Scheduler) scheduleService() {
 		glog.V(3).Infof("Skip schedule deleting service: %v/%v", service.Namespace, service.Name)
 		return
 	}
-	if service.Status.Phase == v1.ServiceScheduled {
+	if service.Status.Phase != v1.ServiceInitializing {
 		glog.V(3).Infof("Skip schedule service: %v/%v because of state  %v", service.Namespace, service.Name, service.Status.Phase)
 		return
 	}
@@ -348,35 +358,73 @@ func (sched *Scheduler) createJob(job *jobv1.Job) error {
 	if err != nil {
 		glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
 	}
-  return err
+	return err
 }
 
 func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
-  return &jobv1.Job{
+	return &jobv1.Job{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "Jobs",
+			APIVersion: "v1",
+		},
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "",
+			UID:         "",
+			ClusterName: "",
+			CreatedAt:   "",
+			Annotations: map[string]string{"rioos.io/assembly": "api"},
+			Labels:      map[string]string{"group": "development"},
+		},
 		Spec: &jobv1.Spec{
-			Group: jobv1.AssemblyJob,
-			Action: jobv1.ActionDeploy,
-			NodeID: assembly.NodeName,
+			Selector:  map[string]string{"assembly_name": assembly.Name},
+			Group:     jobv1.AssemblyJob,
+			Action:    jobv1.ActionDeploy,
+			NodeID:    assembly.NodeName,
 			TargetRef: types.UID(assembly.Id),
 		},
 		Status: &jobv1.JobStatus{
-			Phase: jobv1.JobInitializing,
+			Phase:   jobv1.JobPending,
 			Message: "new job process initialzing",
+			Conditions: []jobv1.JobCondition{
+				{
+					Type:   "",
+					Status: "",
+				},
+			},
 		},
 	}
 }
 
 func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
-  return &jobv1.Job{
+	return &jobv1.Job{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "Jobs",
+			APIVersion: "v1",
+		},
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "",
+			UID:         "",
+			ClusterName: "",
+			CreatedAt:   "",
+			Annotations: map[string]string{"rioos.io/assembly": "api"},
+			Labels:      map[string]string{"group": "development"},
+		},
 		Spec: &jobv1.Spec{
-			Group: jobv1.ServiceJob,
-			Action: jobv1.ActionDeploy,
-			NodeID: service.Spec.Selector[v1.NodeID],
+			Selector:  map[string]string{"service_name": service.Id},
+			Group:     jobv1.ServiceJob,
+			Action:    jobv1.ActionDeploy,
+			NodeID:    service.Spec.Selector[v1.NodeID],
 			TargetRef: types.UID(service.Id),
 		},
 		Status: &jobv1.JobStatus{
-			Phase: jobv1.JobInitializing,
+			Phase:   jobv1.JobPending,
 			Message: "new job process initialzing",
+			Conditions: []jobv1.JobCondition{
+				{
+					Type:   "",
+					Status: "",
+				},
+			},
 		},
 	}
 }

@@ -13,7 +13,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // errNotList is returned when an object implements the Object style interfaces but not the List style
@@ -242,7 +242,7 @@ func (resourceAccessor) SetGenerateName(obj runtime.Object, name string) error {
 	return nil
 }
 
-func (resourceAccessor) UID(obj runtime.Object) (types.UID, error) {
+/*func (resourceAccessor) UID(obj runtime.Object) (types.UID, error) {
 	accessor, err := Accessor(obj)
 	if err != nil {
 		return "", err
@@ -251,6 +251,23 @@ func (resourceAccessor) UID(obj runtime.Object) (types.UID, error) {
 }
 
 func (resourceAccessor) SetUID(obj runtime.Object, uid types.UID) error {
+	accessor, err := Accessor(obj)
+	if err != nil {
+		return err
+	}
+	accessor.SetUID(uid)
+	return nil
+}*/
+
+func (resourceAccessor) UID(obj runtime.Object) (string, error) {
+	accessor, err := Accessor(obj)
+	if err != nil {
+		return "", err
+	}
+	return accessor.GetUID(), nil
+}
+
+func (resourceAccessor) SetUID(obj runtime.Object, uid string) error {
 	accessor, err := Accessor(obj)
 	if err != nil {
 		return err
@@ -392,11 +409,12 @@ func setOwnerReference(v reflect.Value, o *metav1.OwnerReference) error {
 // genericAccessor contains pointers to strings that can modify an arbitrary
 // struct and implements the Accessor interface.
 type genericAccessor struct {
-	namespace         *string
-	name              *string
-	generateName      *string
-	uid               *types.UID
-	api_version        *string
+	namespace    *string
+	name         *string
+	generateName *string
+	//uid               *types.UID
+	uid               string
+	api_version       *string
 	kind              *string
 	resourceVersion   *string
 	selfLink          *string
@@ -450,7 +468,7 @@ func (a genericAccessor) SetGenerateName(generateName string) {
 	*a.generateName = generateName
 }
 
-func (a genericAccessor) GetUID() types.UID {
+/*func (a genericAccessor) GetUID() types.UID {
 	if a.uid == nil {
 		return ""
 	}
@@ -462,6 +480,20 @@ func (a genericAccessor) SetUID(uid types.UID) {
 		return
 	}
 	*a.uid = uid
+}*/
+
+func (a genericAccessor) GetUID() string {
+	if a.uid == "" {
+		return ""
+	}
+	return a.uid
+}
+
+func (a genericAccessor) SetUID(uid string) {
+	if a.uid == "" {
+		return
+	}
+	a.uid = uid
 }
 
 func (a genericAccessor) GetAPIVersion() string {
