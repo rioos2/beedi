@@ -5,12 +5,13 @@ package app
 
 import (
 	"fmt"
-	// "github.com/golang/glog"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/nodelet/storagehandshake"
 
 )
 
 func (ns *nodeServer) startStorageClientController(done <-chan struct{}, nodeID string) error {
+	glog.V(4).Infof("Storage controller watch node id (%s) jobs ",nodeID)
 		dc, err := storagehandshake.NewStorageHandshakeManager(
 			ns.informerFactory.Datacenter().V1().Datacenters(),
 			ns.volumePlugins,

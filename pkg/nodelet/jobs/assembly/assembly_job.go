@@ -95,6 +95,9 @@ func NewAssemblyJob(
 		v1.ActionDeploy: aj.handleDeploy,
 		v1.ActionDelete: aj.handleDelete,
 	}
+	glog.V(4).Infof(" ----> **** NewAssemblyJob  ----> ****")
+	glog.V(4).Infof("NewAssemblyJob %v \n", aj)
+	glog.V(4).Infof(" ----> **** NewAssemblyJob ----> ****")
 	return aj
 }
 
@@ -204,7 +207,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 			glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		}
 		job.Status.Phase = v1.JobInitializing
-		if err := aj.updateJobStatus(); err != nil {
+		if err := aj.updateJobStatus(job); err != nil {
 			glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
 		}
 
@@ -219,6 +222,9 @@ func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {
 		glog.V(4).Infof("failed get assembly (%s) from informer chache : %v", id, err)
 		return nil, err
 	}
+	glog.V(4).Infof(" ----> **** Assembly Job  ----> ****")
+	glog.V(4).Infof(" Assembly %v \n", assembly)
+	glog.V(4).Infof(" ----> **** Assembly Job  ----> ****")
 	return assembly, nil
 }
 
@@ -226,6 +232,6 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 	_, err := aj.aranClient.JobV1().Jobs().UpdateStatus(job)
 	if err != nil {
 		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
-		return err
 	}
+	return err
 }
