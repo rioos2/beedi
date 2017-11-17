@@ -179,7 +179,7 @@ func (ns *nodeServer) loadControllers() map[string]InitFunc {
 	controllers := make(map[string]InitFunc, 0)
 	// controllers["nodestatus"] = ns.startNodeStatusController
 	controllers["jobscontroller"] = startJobControllers
-	// controllers["storageclient"] = startStorageClientController
+	controllers["storageclient"] = startStorageClientController
 	return controllers
 }
 

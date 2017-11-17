@@ -667,7 +667,7 @@ func makeSignalObservations(summaryProvider stats.SummaryProvider, nodeProvider 
 	if err != nil {
 		return nil, nil, err
 	}
-  
+
 	// build the function to work against for assembly stats
 	statsFunc := cachedStatsFunc([]statsapi.AssemblyStats{})
 	// build an evaluation context for current eviction signals
