@@ -205,7 +205,7 @@ func (s *ServiceController) syncService(key string) error {
 		return err
 	}
 	glog.Infof("Service type is: %v", namespace)
-	service, err := s.serviceLister.Services(namespace).Get(name)
+	service, err := s.serviceLister.Get(name)
 	switch {
 	case errors.IsNotFound(err):
 		glog.Infof("Service has been deleted %v", key)
