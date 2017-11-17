@@ -114,6 +114,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 	}
 
 	if !alreadyExist {
+		node.NodeIP = node.InternalIP()
 		resp, err := kl.aranClient.Core().Nodes().Create(node)
 		if err == nil {
 			return resp.Id, true
@@ -821,7 +822,7 @@ func (kl *Nodelet) setNodeMemoryPressureCondition(node *v1.Node) {
 	// condition.Status != v1.ConditionTrue or
 	// condition.Status != v1.ConditionFalse in the conditions below depending on whether
 	// the nodelet is under memory pressure or not.
-	if kl.evictionManager.IsUnderMemoryPressure() {
+	if false  { //kl.evictionManager.IsUnderMemoryPressure()
 		if condition.Status != v1.ConditionTrue {
 			condition.Status = v1.ConditionTrue
 			condition.Reason = "NodeletHasInsufficientMemory"
@@ -880,7 +881,7 @@ func (kl *Nodelet) setNodeDiskPressureCondition(node *v1.Node) {
 	// condition.Status != v1.ConditionTrue or
 	// condition.Status != v1.ConditionFalse in the conditions below depending on whether
 	// the nodelet is under disk pressure or not.
-	if kl.evictionManager.IsUnderDiskPressure() {
+	if false { //kl.evictionManager.IsUnderDiskPressure()
 		if condition.Status != v1.ConditionTrue {
 			condition.Status = v1.ConditionTrue
 			condition.Reason = "NodeletHasDiskPressure"
@@ -990,9 +991,9 @@ func (kl *Nodelet) recordNodeSchedulableEvent(node *v1.Node) {
 // in volume reconciler.
 func (kl *Nodelet) setNodeVolumesInUseStatus(node *v1.Node) {
 	// Make sure to only update node status after reconciler starts syncing up states
-	if kl.volumeManager.ReconcilerStatesHasBeenSynced() {
-		node.Status.VolumesInUse = kl.volumeManager.GetVolumesInUse()
-	}
+	// if kl.volumeManager.ReconcilerStatesHasBeenSynced() {
+	// 	node.Status.VolumesInUse = kl.volumeManager.GetVolumesInUse()
+	// }
 }
 
 // setNodeStatus fills in the Status fields of the given Node, overwriting
