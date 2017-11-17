@@ -33,9 +33,9 @@ const (
 type VirtServer string
 
 const (
-	Docker  VirtServer = "docker"
-	Rocket  VirtServer = "rkt"
-	LXD     VirtServer = "lxd"
+	Docker VirtServer = "docker"
+	Rocket VirtServer = "rkt"
+	LXD    VirtServer = "lxd"
 
 	Libvirt VirtServer = "libvirt"
 )
@@ -54,10 +54,7 @@ type Version interface {
 	String() string
 }
 
-// Runtime interface defines the interfaces that should be implemented
-// by a container runtime.
-// Thread safety is required from implementations of this interface.
-type Runtime interface {
+type RuntimeVersion interface {
 	// // Type returns the type of the container runtime.
 	Type() string
 	// // Version returns the version information of the container runtime.
@@ -71,14 +68,52 @@ type Runtime interface {
 	// // Status returns the status of the runtime. An error is returned if the Status
 	// // function itself fails, nil otherwise.
 	Status() (*RuntimeStatus, error)
+}
 
-	DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
+type RuntimeMachine interface {
+	Provisioner
 
-	DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
-
-	// Syncs the running assembly into the desired pod.
+	RuntimeVersion
 
 	ImageService
+
+	// SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) *MachineConfig
+	//
+	// SyncService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) *MachineConfig
+
+	Machines() Machines
+
+}
+
+
+type Runtime interface {
+	DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
+	DeployService(Service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
+	Stop(in InstanceID) error
+	Start() error
+	Delete() error
+}
+
+
+type RuntimeContainer interface {
+	Provisioner
+
+	RuntimeVersion
+
+	ImageService
+
+	// SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) *ContainerConfig
+	//
+	// SyncService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) *ContainerConfig
+
+	Containers() Containers
+}
+
+
+// Provisioner interface defines the interfaces that should be implemented
+// by a container runtime.
+// Thread safety is required from implementations of this interface.
+type Provisioner interface {
 }
 
 // RuntimeConditionType is the types of required runtime conditions.
@@ -96,7 +131,7 @@ const (
 
 // RuntimeStatus contains the status of the runtime.
 type RuntimeStatus struct {
-	Type   Virtualization
+	Type Virtualization
 
 	Servers []VirtServer
 	// Conditions is an array of current observed runtime conditions.
@@ -153,5 +188,4 @@ type ImageService interface {
 	RemoveImage(image ImageSpec) error
 	// Returns Image statistics.
 	ImageStats() (*ImageStats, error)
-
 }

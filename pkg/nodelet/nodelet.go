@@ -198,7 +198,7 @@ type NodeletBootstrap interface {
 	Run()
 	// RunOnce(<-chan nodetypes.PodUpdate) ([]RunPodResult, error)
 	GetNodelet() *Nodelet
-	Runtimes() map[rioruntime.Virtualization]rioruntime.Runtime
+	Runtimes() map[rioruntime.Virtualization]rioruntime.Provisioner
 }
 
 // create and initialize a Nodelet instance
@@ -425,7 +425,7 @@ func NewMainNodelet(
 	}
 
 	if nlet.runtimes == nil {
-		nlet.runtimes = make(map[rioruntime.Virtualization]rioruntime.Runtime, 0)
+		nlet.runtimes = make(map[rioruntime.Virtualization]rioruntime.Provisioner, 0)
 	}
 
 	secretManager := secret.NewCachingSecretManager(
@@ -734,7 +734,7 @@ func (nlet *Nodelet) setupContainerRuntime(
 			CgroupDriver:            nodeCfg.CgroupDriver,
 			DockerExecHandlerName:   crOptions.DockerExecHandlerName,
 			DockershimRootDirectory: crOptions.DockershimRootDirectory,
-			DockerDisableSharedPID:      crOptions.DockerDisableSharedPID,
+			DockerDisableSharedPID:  crOptions.DockerDisableSharedPID,
 			RemoteRuntimeEndpoint:   nodeCfg.RemoteRuntimeEndpoint,
 			RemoteImageEndpoint:     nodeCfg.RemoteImageEndpoint,
 			NetworkPluginSettings:  &pluginSettings,
@@ -784,7 +784,7 @@ func (nlet *Nodelet) GetNodelet() *Nodelet {
 	return nlet
 }
 
-func (nlet *Nodelet) Runtimes() map[rioruntime.Virtualization]rioruntime.Runtime {
+func (nlet *Nodelet) Runtimes() map[rioruntime.Virtualization]rioruntime.Provisioner {
 	return nlet.runtimes
 }
 
@@ -921,7 +921,7 @@ type Nodelet struct {
 
 	runtime map[rioruntime.Virtualization]kuberuntime.Runtime
 
-	runtimes map[rioruntime.Virtualization]rioruntime.Runtime
+	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner
 	// reasonCache caches the failure reason of the last creation of all containers, which is
 	// used for generating ContainerStatus.
 	reasonCache *ReasonCache

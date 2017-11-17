@@ -12,7 +12,7 @@ import (
 // Virtualmachine manage tools implementing this interface
 // Noe Rio-nodelet support libvirt only
 type Machines interface {
-	Runtime
+	Provisioner
 	CreateMachine(in *MachineConfig) (string, error)
 	DeleteMachine(vmid *MachineConfig) error
 	StartMachine(vmid string) error

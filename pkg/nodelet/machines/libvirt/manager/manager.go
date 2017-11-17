@@ -39,7 +39,7 @@ type Libvirt struct {
 }
 
 var _ rioruntime.Machines = &Libvirt{}
-var _ rioruntime.Runtime = &Libvirt{}
+var _ rioruntime.RuntimeVersion = &Libvirt{}
 
 //
 // Create new virtlet object with libvirt dependencies & aran api client

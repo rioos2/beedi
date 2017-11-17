@@ -6,6 +6,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+		"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 // VMKeyValue denotes a key-value pair
@@ -56,6 +57,9 @@ type Object struct {
 	// TODO: this field should be moved to VMStatus
 	DomainUUID string
 	// Environment variables to set in the VM
+  BackOff *flowcontrol.Backoff
+
+	Secrets []v1.Secret
 }
 
 // ImageSpec is an internal representation of an image.  Currently, it wraps the

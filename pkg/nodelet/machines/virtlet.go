@@ -13,7 +13,7 @@ import (
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	acs "gitlab.com/rioos/beedi/pkg/nodelet/actions"
-	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
+	// converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 
 	libvirtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
@@ -21,7 +21,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 const (
@@ -42,11 +42,14 @@ type VirtletManager struct {
 	volumePluginMgr vol.VolumePluginMgr
 }
 
+var _ rioruntime.RuntimeMachine = &VirtletManager{}
+var _ rioruntime.Machines = &VirtletManager{}
+
 func NewMachineVirtletMananger(
 	aranClient clientset.Interface,
 	libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string,
 	volumePlugins []vol.VolumePlugin,
-) (rioruntime.Runtime, error) {
+) (rioruntime.Provisioner, error) {
 
 	server, err := libvirtmanager.NewLibvirt(libvirtUri, poolName, downloadProtocol, hostIP, rawDevices, contextDir, aranClient)
 	if err != nil {
@@ -79,11 +82,13 @@ func NewMachineVirtletMananger(
 	return virt, nil
 }
 
-func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
+func (v *VirtletManager) Machines() rioruntime.Machines {
+	return v
+}
 
-	glog.V(4).Infof("start virtlet mananger machine deploy : %v", assembly.Name)
+func (v *VirtletManager) CreateMachine(machineConfig *rioruntime.MachineConfig) (string, error) {
 
-	machineConfig := converter.NewMachine().ConvertAssemblyToMachine(assembly)
+	assembly := &v1.Assembly{}
 
 	if err := AddVirtualNetworkInAssembly(assembly, v.aranClient); err != nil {
 		//handle error
@@ -115,14 +120,14 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 
 	if len(volumes) == 0 {
 		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
-		return
-		// fmt.Errorf("cloud not create assembly with empty volume")
+		return "", fmt.Errorf("cloud not create assembly with empty volume")
+		//
 	}
 
 	machineConfig.Volumes = volumes
 	machine, err := v.findMachineProvision(v.getServer())
 	if err != nil {
-		// return err
+		return "", err
 	}
 
 	vmid, err := machine.CreateMachine(machineConfig)
@@ -143,42 +148,7 @@ func (v *VirtletManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.
 	if err := v.updateAssemblyStatus(assembly, nil); err != nil {
 		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, v1.AssemblySucceeded, err)
 	}
-}
-
-func (v *VirtletManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
-	// glog.V(4).Infof("start mananger for container deploy : %v", service.Name)
-	//
-	// containerConfig := converter.NewMachine().ConvertServiceToMachine(service)
-	//
-	// cond := &v1.ServiceCondition{
-	// 	ConditionType:      v1.ServiceInitializing,
-	// 	Message:            "Service initializing",
-	// 	Status:             v1.ConditionTrue,
-	// 	Reason:             "",
-	// 	LastTransitionTime: metav1.Now().String(),
-	// 	LastProbeTime:      metav1.Now().String(),
-	// }
-	// cid, err := container.CreateMachine(containerConfig)
-	// if err := v.updateServiceStatus(service, cond); err != nil {
-	// 	glog.V(4).Infof("failed to update service %s condition %v ", service.Name, v1.ServiceInitializing)
-	// }
-	// container, err := v.findContainerProvision("docker")
-	// if err != nil {
-	// 	service.Status.Phase = v1.ServiceFailed
-	// 	service.Status.Reason = err.Error()
-	// 	glog.V(4).Infof("failed to update service %s internalID %s : %v", service.Name, cid , err)
-	// } else {
-	// 	service.InstanceId = cid
-	// 	service.Status.Phase = v1.ServiceSucceeded
-	// 	service.Status.Reason = "Service created successfully"
-	// 	if err := v.updateService(service); err != nil {
-	// 		glog.V(4).Infof("failed to update service %s internalID %s : %v", service.Name, cid , err)
-	// 	}
-	// }
-	//
-	// if err := v.updateServiceStatus(service, nil); err != nil {
-	// 	glog.V(4).Infof("failed to update service %s status %v : %v", service.Name, v1.ServiceSucceeded, err)
-	// }
+	return vmid, nil
 }
 
 func (v *VirtletManager) updateService(service *v1.Service) error {

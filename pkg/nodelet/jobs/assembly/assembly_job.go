@@ -12,6 +12,7 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/client"
+	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	// "gitlab.com/rioos/beedi/pkg/util/metrics"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
@@ -60,7 +61,7 @@ type AssemblyJob struct {
 	// Added as a member to the struct to allow injection for testing.
 	assemblyListerSynced cache.InformerSynced
 
-	runtimes map[rioruntime.Virtualization]rioruntime.Runtime
+	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner
 
 	volumePluginMgr vol.VolumePluginMgr
 
@@ -80,7 +81,7 @@ type AssemblyJob struct {
 func NewAssemblyJob(
 	aranClient clientset.Interface,
 	assemblyInformer coreinformers.AssemblyInformer,
-	runtimes map[rioruntime.Virtualization]rioruntime.Runtime,
+	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 ) jobs.JobInterface {
 
 	aj := &AssemblyJob{
@@ -130,7 +131,7 @@ func (aj *AssemblyJob) SyncJob() {
 	}
 }
 
-func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (rioruntime.Runtime, error) {
+func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (rioruntime.Provisioner, error) {
 	if runtime, found := aj.runtimes[virt]; found {
 		return runtime, nil
 	}
@@ -148,45 +149,98 @@ func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
 	return nil, fmt.Errorf("could not convert to machine runtime")
 }
 
-// func (aj *AssemblyJob) ProvinableContainer() (riocontainers.Containers, error) {
-// 	runtime, err := aj.FindPluginByType(rioruntime.CONTAINER)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	if machine, ok := runtime.(rioruntime.Containers); ok {
-// 		return machine, nil
-// 	}
-// 	return nil, fmt.Errorf("could not convert to container runtime")
-// }
+func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
+	runtime, err := aj.FindPluginByType(rioruntime.CONTAINER)
+	if err != nil {
+		return nil, err
+	}
+	if container, ok := runtime.(rioruntime.Containers); ok {
+		return container, nil
+	}
+	return nil, fmt.Errorf("could not convert to container runtime")
+}
 
 func (aj *AssemblyJob) SetJob(job *nodetypes.JobUpdate) {
 	assemblyJob <- *job
 }
 
 func (aj *AssemblyJob) handleDeploy(id types.UID) error {
+	var instance_id string
 	assembly, err := aj.getAssembly(string(id))
 	if err != nil {
 		return err
 	}
 	pr := assembly.ProvisionerType()
 	switch pr {
-	// case "docker":
-	// 	provisioner, err := aj.ProvinableContainer()
-	// 	if err != nil {
-	// 		return err
-	// 	}
-	//   provisioner.DeployAssembly(assembly, []v1.Secret{}, &flowcontrol.Backoff{})
+	case "container":
+		provisioner, err := aj.ProvisionableContainer()
+		if err != nil {
+			return err
+		}
+		config := converter.NewContainer().ConvertAssemblyToContainer(assembly)
+		config.Object.Secrets = []corev1.Secret{}
+		config.Object.BackOff = &flowcontrol.Backoff{}
+		instanceId, err := provisioner.CreateContainer(config)
+		if err != nil {
+			glog.V(4).Infof("failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err)
+			assembly.Status.Phase = corev1.AssemblyFailed
+			assembly.Status.Reason = err.Error()
+			// return err
+		} else {
+			instance_id = instanceId.ID
+			assembly.InstanceId = instanceId.ID
+			assembly.Status.Phase = corev1.AssemblyRunning
+			assembly.Status.Reason = "assembly created successfully"
+			// update vmid assembly instance_id field
+			if err := aj.updateAssembly(assembly); err != nil {
+				glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, instanceId.ID, err)
+			}
+		}
+
+		if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
+			glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+		}
+
+		glog.V(4).Infof("conatiner created Successfully %v", instanceId.ID)
 	case "machine":
 		provisioner, err := aj.ProvisionableMachine()
 		if err != nil {
 			return err
 		}
-		provisioner.DeployAssembly(assembly, []corev1.Secret{}, &flowcontrol.Backoff{})
+		config := converter.NewMachine().ConvertAssemblyToMachine(assembly)
+		config.Object.Secrets = []corev1.Secret{}
+		config.Object.BackOff = &flowcontrol.Backoff{}
+		vmid, err := provisioner.CreateMachine(config)
+		if err != nil {
+			glog.V(4).Infof("failed to create container %s on %s  : %v", assembly.Name, vmid, err)
+			assembly.Status.Phase = corev1.AssemblyFailed
+			assembly.Status.Reason = err.Error()
+		} else {
+			instance_id = vmid
+			assembly.InstanceId = vmid
+			assembly.Status.Phase = corev1.AssemblyRunning
+			assembly.Status.Reason = "assembly created successfully"
+			// update vmid assembly instance_id field
+
+		}
+
+		glog.V(4).Infof("machine created Successfully %v", vmid)
 	case "blockchain":
 		return fmt.Errorf("not yet implemented")
 	default:
 		return fmt.Errorf("unknown provision type %s", pr)
 	}
+
+  if instance_id != "" {
+		if err := aj.updateAssembly(assembly); err != nil {
+			glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, instance_id, err)
+		}
+	}
+
+	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+	}
+
 	return nil
 }
 
@@ -204,7 +258,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 			glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		}
 		job.Status.Phase = v1.JobInitializing
-		if err := aj.updateJobStatus(); err != nil {
+		if err := aj.updateJobStatus(job); err != nil {
 			glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
 		}
 
@@ -228,4 +282,19 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
 		return err
 	}
+	return nil
+}
+
+func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
+	_, err := v.aranClient.CoreV1().Assemblys().Update(assembly)
+	return err
+}
+
+func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) error {
+	if cond != nil {
+		assembly.RemoveOldCondition(cond.ConditionType)
+		assembly.Status.Conditions = append(assembly.Status.Conditions, *cond)
+	}
+	_, err := v.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
+	return err
 }

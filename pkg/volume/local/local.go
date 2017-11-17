@@ -173,7 +173,6 @@ func (m *localVolumeMounter) CanMount() error {
 
 // SetUp bind mounts the directory to the volume path
 func (m *localVolumeMounter) SetUp(fsGroup *int64) error {
-	fmt.Println("setup getpath **** : ", m.GetPath())
 	return m.SetUpAt(m.GetPath(), fsGroup)
 }
 
@@ -183,8 +182,6 @@ func (m *localVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 		err := fmt.Errorf("LocalVolume volume %q path is empty", m.volName)
 		return err
 	}
-
-	fmt.Println("m.globalPath   :", m.globalPath)
 
 	err := validation.ValidatePathNoBacksteps(m.globalPath)
 	if err != nil {
