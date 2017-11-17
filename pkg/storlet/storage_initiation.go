@@ -292,7 +292,7 @@ func (scs *StorletConnectorServer) setStorage(storage *sv1.Storage) {
 	stype := storage.Type
 	oldStorage := scs.getStorage(stype)
 	if oldStorage != nil {
-		glog.V(4).Infof("storage connector %v was replace old storage cache %#v", stype , oldStorage)
+		glog.V(4).Infof("storage connector %v was replace old storage cache %#v", stype, oldStorage)
 	}
 	scs.apiStorageConnectors[stype] = storage
 	glog.V(1).Infof("Loaded storage plugin %v", stype)
@@ -301,9 +301,9 @@ func (scs *StorletConnectorServer) setStorage(storage *sv1.Storage) {
 func (sc *StorletConnectorServer) getStorage(stype sv1.StorageType) *sv1.Storage {
 	sc.mutex.Lock()
 	defer sc.mutex.Unlock()
-		if sc.apiStorageConnectors == nil {
-			return nil
-		}
+	if sc.apiStorageConnectors == nil {
+		return nil
+	}
 
 	if storage, found := sc.apiStorageConnectors[stype]; found {
 		return storage
@@ -653,7 +653,7 @@ func (scs *StorletConnectorServer) setStorageAddress(storage *sv1.Storage) error
 		return fmt.Errorf("failed to validate nodeIP: %v", err)
 	}
 
-	glog.V(2).Infof("Using node IP: %q", scs.nodeIP)
+	glog.V(2).Infof("Using node ip : %q", scs.nodeIP)
 	storage.HostIP = scs.nodeIP.String()
 	storage.Name = scs.hostname
 
@@ -695,6 +695,7 @@ func diskInfo() (string, error) {
 	}
 	return "", fmt.Errorf("unsupported distro system")
 }
+
 
 func parselsblk(lines []string) []sv1.Disk {
 	blk := []sv1.Disk{}

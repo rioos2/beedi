@@ -62,7 +62,7 @@ func Run(s *options.StorletServer) error {
 	}
 
 	ctx.informerFactory.Start(nil)
-	time.Sleep(wait.Jitter(5*time.Second, 1))
+	time.Sleep(wait.Jitter(30*time.Second, 1))
 
 	if s.HealthzPort > 0 {
 		healthz.DefaultHealthz()
@@ -83,7 +83,7 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		return nil, fmt.Errorf("failed to get api server client: %v", err)
 	}
 
-	sharedInformers := informers.NewSharedInformerFactory(aranClient, resyncPeriod(s)())
+	sharedInformers := informers.NewSharedInformerFactory(aranClient, 0) // resyncPeriod(s)()
 	updates := make(chan storlet.StorageUpdate, 10)
 	ctx := &storageContext{
 		informerFactory:       sharedInformers,
@@ -108,7 +108,6 @@ func runStorletPoolManager(s *storageContext, stop <-chan struct{}) error {
 		s.informerFactory.Storage().V1().StoragePools(),
 		s.volumePlugins,
 		s.aranClient,
-		"host-ip", //  find ip by common method for both func
 		s.statusUpdateFrequency,
 		s.updates,
 	)
