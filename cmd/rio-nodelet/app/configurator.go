@@ -787,7 +787,7 @@ func CreateAndInitNodelet(nodeCfg *componentconfig.NodeletConfiguration, nodeDep
 
 	nlb.BirthCry()
 
-	nlb.StartGarbageCollection()
+	// nlb.StartGarbageCollection()
 
 	return nlb, nil
 }

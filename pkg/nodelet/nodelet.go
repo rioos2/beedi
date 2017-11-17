@@ -193,7 +193,7 @@ type Option func(*Nodelet)
 type NodeletBootstrap interface {
 	GetConfiguration() componentconfig.NodeletConfiguration
 	BirthCry()
-	StartGarbageCollection()
+	// StartGarbageCollection()
 	ListenAndServe(address net.IP, port uint, tlsOptions *server.TLSOptions, auth server.AuthInterface, enableDebuggingHandlers, enableContentionProfiling bool)
 	Run()
 	// RunOnce(<-chan nodetypes.PodUpdate) ([]RunPodResult, error)

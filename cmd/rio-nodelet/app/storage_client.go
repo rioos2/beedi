@@ -5,23 +5,23 @@ package app
 
 import (
 	"fmt"
-	// "github.com/golang/glog"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/nodelet/storagehandshake"
-
 )
 
-func (ns *nodeServer) startStorageClientController(done <-chan struct{}, nodeID string) error {
-		dc, err := storagehandshake.NewStorageHandshakeManager(
-			ns.informerFactory.Datacenter().V1().Datacenters(),
-			ns.volumePlugins,
-			ns.aranClient,
-			ns.server.NodeStatusUpdateFrequency.Duration,
-		)
-		if err != nil {
-			return fmt.Errorf("failed to bootstrap datacenter node storage manager: %v", err)
-		}
+func startStorageClientController(done <-chan struct{}, ns *nodeServer, nodeID string) error {
+	glog.V(4).Infof("Storage controller watch node id (%s) jobs ", nodeID)
+	dc, err := storagehandshake.NewStorageHandshakeManager(
+		ns.informerFactory.Datacenter().V1().Datacenters(),
+		ns.volumePlugins,
+		ns.aranClient,
+		ns.server.NodeStatusUpdateFrequency.Duration,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to bootstrap datacenter node storage manager: %v", err)
+	}
 
-		go dc.Run(done)
+	go dc.Run(done)
 
-		return nil
+	return nil
 }

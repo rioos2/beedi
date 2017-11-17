@@ -280,7 +280,6 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 	_, err := aj.aranClient.JobV1().Jobs().UpdateStatus(job)
 	if err != nil {
 		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
-		return err
 	}
 	return nil
 }
