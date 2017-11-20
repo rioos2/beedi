@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package uuid
 
@@ -6,14 +6,13 @@ import (
 	"sync"
 
 	"github.com/pborman/uuid"
-
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 var uuidLock sync.Mutex
 var lastUUID uuid.UUID
 
-func NewUUID() types.UID {
+func NewUUID() string {
 	uuidLock.Lock()
 	defer uuidLock.Unlock()
 	result := uuid.NewUUID()
@@ -25,5 +24,5 @@ func NewUUID() types.UID {
 		result = uuid.NewUUID()
 	}
 	lastUUID = result
-	return types.UID(result.String())
+	return string(result.String())
 }

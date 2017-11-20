@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -44,9 +44,9 @@ func (f *fakePodWorkers) UpdatePod(options *UpdatePodOptions) {
 	}
 }
 
-func (f *fakePodWorkers) ForgetNonExistingPodWorkers(desiredPods map[types.UID]empty) {}
+func (f *fakePodWorkers) ForgetNonExistingPodWorkers(desiredPods map[string]empty) {}
 
-func (f *fakePodWorkers) ForgetWorker(uid types.UID) {}
+func (f *fakePodWorkers) ForgetWorker(uid string) {}
 
 type TestingInterface interface {
 	Errorf(format string, args ...interface{})
@@ -55,7 +55,7 @@ type TestingInterface interface {
 func newPod(uid, name string) *v1.Pod {
 	return &v1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:  types.UID(uid),
+			UID:  string(uid),
 			Name: name,
 		},
 	}
@@ -67,9 +67,9 @@ type syncPodRecord struct {
 	updateType riotypes.SyncPodType
 }
 
-func createPodWorkers() (*podWorkers, map[types.UID][]syncPodRecord) {
+func createPodWorkers() (*podWorkers, map[string][]syncPodRecord) {
 	lock := sync.Mutex{}
-	processed := make(map[types.UID][]syncPodRecord)
+	processed := make(map[string][]syncPodRecord)
 	fakeRecorder := &record.FakeRecorder{}
 	fakeRuntime := &containertest.FakeRuntime{}
 	fakeCache := containertest.NewFakeCache(fakeRuntime)
@@ -100,7 +100,7 @@ func drainWorkers(podWorkers *podWorkers, numPods int) {
 		stillWorking := false
 		podWorkers.podLock.Lock()
 		for i := 0; i < numPods; i++ {
-			if podWorkers.isWorking[types.UID(string(i))] {
+			if podWorkers.isWorking[string(string(i))] {
 				stillWorking = true
 			}
 		}
@@ -132,7 +132,7 @@ func TestUpdatePod(t *testing.T) {
 		return
 	}
 	for i := 0; i < numPods; i++ {
-		uid := types.UID(i)
+		uid := string(i)
 		if len(processed[uid]) < 1 || len(processed[uid]) > i+1 {
 			t.Errorf("Pod %v processed %v times", i, len(processed[uid]))
 			continue
@@ -174,7 +174,7 @@ func TestUpdatePodDoesNotForgetSyncPodKill(t *testing.T) {
 		return
 	}
 	for i := 0; i < numPods; i++ {
-		uid := types.UID(i)
+		uid := string(i)
 		// each pod should be processed two times (create, kill, but not update)
 		syncPodRecords := processed[uid]
 		if len(syncPodRecords) < 2 {
@@ -206,21 +206,21 @@ func TestForgetNonExistingPodWorkers(t *testing.T) {
 		t.Errorf("Incorrect number of open channels %v", len(podWorkers.podUpdates))
 	}
 
-	desiredPods := map[types.UID]empty{}
-	desiredPods[types.UID(2)] = empty{}
-	desiredPods[types.UID(14)] = empty{}
+	desiredPods := map[string]empty{}
+	desiredPods[string(2)] = empty{}
+	desiredPods[string(14)] = empty{}
 	podWorkers.ForgetNonExistingPodWorkers(desiredPods)
 	if len(podWorkers.podUpdates) != 2 {
 		t.Errorf("Incorrect number of open channels %v", len(podWorkers.podUpdates))
 	}
-	if _, exists := podWorkers.podUpdates[types.UID(2)]; !exists {
+	if _, exists := podWorkers.podUpdates[string(2)]; !exists {
 		t.Errorf("No updates channel for pod 2")
 	}
-	if _, exists := podWorkers.podUpdates[types.UID(14)]; !exists {
+	if _, exists := podWorkers.podUpdates[string(14)]; !exists {
 		t.Errorf("No updates channel for pod 14")
 	}
 
-	podWorkers.ForgetNonExistingPodWorkers(map[types.UID]empty{})
+	podWorkers.ForgetNonExistingPodWorkers(map[string]empty{})
 	if len(podWorkers.podUpdates) != 0 {
 		t.Errorf("Incorrect number of open channels %v", len(podWorkers.podUpdates))
 	}

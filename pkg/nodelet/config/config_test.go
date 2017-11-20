@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package config
 
@@ -23,7 +9,7 @@ import (
 	// "strconv"
 	// "testing"
 	// "time"
- // "fmt"
+	// "fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	// clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
@@ -63,7 +49,7 @@ func (s sortedJobs) Less(i, j int) bool {
 func CreateValidJob(name, namespace string, group v1.JobGroupType, action v1.ActionType) *v1.Job {
 	return &v1.Job{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:       types.UID(name + namespace), // for the purpose of testing, this is unique enough
+			UID:       string(name + namespace), // for the purpose of testing, this is unique enough
 			Name:      name,
 			Namespace: namespace,
 		},

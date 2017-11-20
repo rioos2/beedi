@@ -24,9 +24,9 @@ import (
 
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
@@ -100,7 +100,6 @@ func Run(s *options.CMServer) error {
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}
-
 	rioconfig, err := clientcmd.BuildConfigFromFlags(s.AranServer, s.RioConfig)
 	if err != nil {
 		return err
@@ -145,6 +144,7 @@ func Run(s *options.CMServer) error {
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(rioosClient.Core().RESTClient()).Events("")})
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "controller-manager"})
+
 	run := func(stop <-chan struct{}) {
 		rootClientBuilder := controller.SimpleControllerClientBuilder{
 			ClientConfig: rioconfig,
@@ -161,10 +161,12 @@ func Run(s *options.CMServer) error {
 		} else {
 			clientBuilder = rootClientBuilder
 		}
+
 		ctx, err := CreateControllerContext(s, rootClientBuilder, clientBuilder, stop)
 		if err != nil {
 			glog.Fatalf("error building controller context: %v", err)
 		}
+
 		saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
 		glog.V(1).Infof("started serviceAccount token controllers")
 
@@ -306,56 +308,6 @@ func NewControllerInitializers() map[string]InitFunc {
 	return controllers
 }
 
-// TODO: In general, any controller checking this needs to be dynamic so
-//  users don't have to restart their controller manager if they change the apiserver.
-// Until we get there, the structure here needs to be exposed for the construction of a proper ControllerContext.
-/*func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
-	var discoveryClient discovery.DiscoveryInterface
-
-	// If apiserver is not running we should wait for some time and fail only then. This is particularly
-	// important when we start apiserver and controller manager at the same time.
-	err := wait.PollImmediate(time.Second, 10*time.Second, func() (bool, error) {
-		client, err := clientBuilder.Client("controller-discovery")
-		if err != nil {
-			glog.Errorf("Failed to get api versions from server: %v", err)
-			return false, nil
-		}
-
-		healthStatus := 0
-		client.Discovery().RESTClient().Get().AbsPath("/healthz").Do().StatusCode(&healthStatus)
-		if healthStatus != http.StatusOK {
-			glog.Errorf("Server isn't healthy yet.  Waiting a little while.")
-			return false, nil
-		}
-
-		discoveryClient = client.Discovery()
-		return true, nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("failed to get api versions from server: %v", err)
-	}
-
-	resourceMap, err := discoveryClient.ServerResources()
-	if err != nil {
-		return nil, fmt.Errorf("failed to get supported resources from server: %v", err)
-	}
-
-	allResources := map[schema.GroupVersionResource]bool{}
-	for _, apiResourceList := range resourceMap {
-		version, err := schema.ParseGroupVersion(apiResourceList.GroupVersion)
-		// if version.String() == "v1" {
-			// apiResourceList.APIResources = append(apiResourceList.APIResources,metav1.APIResource{Name:"assemblyfactory/v1",Namespaced:true,Kind:"AssemblyFactory"})
-		// }
-		if err != nil {
-			return nil, err
-		}
-		for _, apiResource := range apiResourceList.APIResources {
-			allResources[version.WithResource(apiResource.Name)] = true
-		}
-	}
-	return allResources, nil
-}*/
-
 func serverResources() []*metav1.APIResourceList {
 	return []*metav1.APIResourceList{
 		{
@@ -364,6 +316,7 @@ func serverResources() []*metav1.APIResourceList {
 				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
 				{Name: "assemblycreate", Namespaced: true, Kind: "AssemblyCreate", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 				{Name: "service", Namespaced: true, Kind: "Service", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
+				//{Name: "serviceaccount", Namespaced: true, Kind: "ServiceAccount", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 				{Name: "replicationcontrollers", Namespaced: true, Kind: "ReplicationController", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, ShortNames: []string{"rc"}, Categories: []string{"all"}},
 			},
 		},
@@ -446,23 +399,15 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 	return ctx, nil
 }
 
-// func getLoadBalanceDetails(s *options.CMServer) (loadbalancer.LoadBalancer,error) {
-// 	switch s.LoadBalanceProvider {
-// 	case "vulcand":
-// 		return vulcand.New(s.LoadBalanceProviderServer)
-// 	default:
-// 		return nil, fmt.Errorf("Unknown LB type")
-// 	}
-// }
-
 func StartControllers(ctx ControllerContext, startSATokenController InitFunc, controllers map[string]InitFunc) error {
 	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest
 	// If this fails, just return here and fail since other controllers won't be able to get credentials.
+
 	if _, err := startSATokenController(ctx); err != nil {
 		return err
 	}
 
-	for controllerName, initFn := range controllers {
+	/*for controllerName, initFn := range controllers {
 		if !ctx.IsControllerEnabled(controllerName) {
 			glog.Warningf("%q is disabled", controllerName)
 			continue
@@ -481,7 +426,7 @@ func StartControllers(ctx ControllerContext, startSATokenController InitFunc, co
 			continue
 		}
 		glog.Infof("Started %q", controllerName)
-	}
+	}*/
 
 	return nil
 }

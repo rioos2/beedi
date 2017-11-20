@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -10,14 +10,14 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/util"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // getRootDir returns the full path to the directory under which nodelet can
@@ -52,13 +52,13 @@ func (kl *Nodelet) getPluginDir(pluginName string) string {
 
 // GetPodDir returns the full path to the per-pod data directory for the
 // specified pod. This directory may not exist if the pod does not exist.
-func (kl *Nodelet) GetPodDir(podUID types.UID) string {
+func (kl *Nodelet) GetPodDir(podUID string) string {
 	return kl.getPodDir(podUID)
 }
 
 // getPodDir returns the full path to the per-pod directory for the pod with
 // the given UID.
-func (kl *Nodelet) getPodDir(podUID types.UID) string {
+func (kl *Nodelet) getPodDir(podUID string) string {
 	// Backwards compat.  The "old" stuff should be removed before 1.0
 	// release.  The thinking here is this:
 	//     !old && !new = use new
@@ -81,35 +81,35 @@ func (kl *Nodelet) getPodDir(podUID types.UID) string {
 // getPodVolumesDir returns the full path to the per-pod data directory under
 // which volumes are created for the specified pod.  This directory may not
 // exist if the pod does not exist.
-func (kl *Nodelet) getPodVolumesDir(podUID types.UID) string {
+func (kl *Nodelet) getPodVolumesDir(podUID string) string {
 	return filepath.Join(kl.getPodDir(podUID), options.DefaultNodeletVolumesDirName)
 }
 
 // getPodVolumeDir returns the full path to the directory which represents the
 // named volume under the named plugin for specified pod.  This directory may not
 // exist if the pod does not exist.
-func (kl *Nodelet) getPodVolumeDir(podUID types.UID, pluginName string, volumeName string) string {
+func (kl *Nodelet) getPodVolumeDir(podUID string, pluginName string, volumeName string) string {
 	return filepath.Join(kl.getPodVolumesDir(podUID), pluginName, volumeName)
 }
 
 // getPodPluginsDir returns the full path to the per-pod data directory under
 // which plugins may store data for the specified pod.  This directory may not
 // exist if the pod does not exist.
-func (kl *Nodelet) getPodPluginsDir(podUID types.UID) string {
+func (kl *Nodelet) getPodPluginsDir(podUID string) string {
 	return filepath.Join(kl.getPodDir(podUID), options.DefaultNodeletPluginsDirName)
 }
 
 // getPodPluginDir returns a data directory name for a given plugin name for a
 // given pod UID.  Plugins can use these directories to store data that they
 // need to persist.  For non-per-pod plugin data, see getPluginDir.
-func (kl *Nodelet) getPodPluginDir(podUID types.UID, pluginName string) string {
+func (kl *Nodelet) getPodPluginDir(podUID string, pluginName string) string {
 	return filepath.Join(kl.getPodPluginsDir(podUID), pluginName)
 }
 
 // getPodContainerDir returns the full path to the per-pod data directory under
 // which container data is held for the specified pod.  This directory may not
 // exist if the pod or container does not exist.
-func (kl *Nodelet) getPodContainerDir(podUID types.UID, ctrName string) string {
+func (kl *Nodelet) getPodContainerDir(podUID string, ctrName string) string {
 	// Backwards compat.  The "old" stuff should be removed before 1.0
 	// release.  The thinking here is this:
 	//     !old && !new = use new
@@ -225,12 +225,12 @@ func (kl *Nodelet) getHostIPAnyWay() (net.IP, error) {
 // supplemental groups for the Pod. These extra supplemental groups come
 // from annotations on persistent volumes that the pod depends on.
 func (kl *Nodelet) GetExtraSupplementalGroupsForPod(pod *v1.Pod) []int64 {
-	return []int64{}//kl.volumeManager.GetExtraSupplementalGroupsForPod(pod)
+	return []int64{} //kl.volumeManager.GetExtraSupplementalGroupsForPod(pod)
 }
 
 // getPodVolumePathListFromDisk returns a list of the volume paths by reading the
 // volume directories for the given pod from the disk.
-func (kl *Nodelet) getPodVolumePathListFromDisk(podUID types.UID) ([]string, error) {
+func (kl *Nodelet) getPodVolumePathListFromDisk(podUID string) ([]string, error) {
 	volumes := []string{}
 	podVolDir := kl.getPodVolumesDir(podUID)
 

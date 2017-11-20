@@ -1,7 +1,6 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package iscsi
-
 
 import (
 	"fmt"
@@ -9,13 +8,13 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
 
 func TestCanSupport(t *testing.T) {
@@ -128,7 +127,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 	fakeManager := NewFakeDiskManager()
 	defer fakeManager.Cleanup()
 	fakeMounter := &mount.FakeMounter{}
-	mounter, err := plug.(*iscsiPlugin).newMounterInternal(spec, types.UID("poduid"), fakeManager, fakeMounter, nil)
+	mounter, err := plug.(*iscsiPlugin).newMounterInternal(spec, string("poduid"), fakeManager, fakeMounter, nil)
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
 	}
@@ -165,7 +164,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 
 	fakeManager2 := NewFakeDiskManager()
 	defer fakeManager2.Cleanup()
-	unmounter, err := plug.(*iscsiPlugin).newUnmounterInternal("vol1", types.UID("poduid"), fakeManager2, fakeMounter)
+	unmounter, err := plug.(*iscsiPlugin).newUnmounterInternal("vol1", string("poduid"), fakeManager2, fakeMounter)
 	if err != nil {
 		t.Errorf("Failed to make a new Unmounter: %v", err)
 	}
@@ -267,7 +266,7 @@ func TestPersistentClaimReadOnlyFlag(t *testing.T) {
 
 	// readOnly bool is supplied by persistent-claim volume source when its mounter creates other volumes
 	spec := volume.NewSpecFromPersistentVolume(pv, true)
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: types.UID("poduid")}}
+	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
 	mounter, _ := plug.NewMounter(spec, pod, volume.VolumeOptions{})
 
 	if !mounter.GetAttributes().ReadOnly {

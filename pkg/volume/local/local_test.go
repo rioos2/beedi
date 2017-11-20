@@ -1,7 +1,6 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package local
-
 
 import (
 	"os"
@@ -9,12 +8,12 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-  // sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
+	// sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
 
 const (
@@ -131,7 +130,7 @@ func TestInvalidLocalPath(t *testing.T) {
 	tmpDir, plug := getPlugin(t)
 	defer os.RemoveAll(tmpDir)
 
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: types.UID("poduid")}}
+	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
 	mounter, err := plug.NewMounter(getTestVolume(false, "/no/backsteps/allowed/.."), pod, volume.VolumeOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -148,7 +147,7 @@ func TestMountUnmount(t *testing.T) {
 	tmpDir, plug := getPlugin(t)
 	defer os.RemoveAll(tmpDir)
 
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: types.UID("poduid")}}
+	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: "poduid"}}
 	mounter, err := plug.NewMounter(getTestVolume(false, "/test-vol"), pod, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)
@@ -159,7 +158,7 @@ func TestMountUnmount(t *testing.T) {
 	volPath := path.Join(tmpDir, testMountPath)
 	path := mounter.GetPath()
 	if path != volPath {
-		t.Errorf("Expected %s - Got unexpected path: %s",volPath,  path)
+		t.Errorf("Expected %s - Got unexpected path: %s", volPath, path)
 	}
 
 	if err := mounter.SetUp(nil); err != nil {
@@ -229,7 +228,7 @@ func TestPersistentClaimReadOnlyFlag(t *testing.T) {
 	defer os.RemoveAll(tmpDir)
 
 	// Read only == true
-	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: types.UID("poduid")}}
+	pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("poduid")}}
 	mounter, err := plug.NewMounter(getTestVolume(true, "/test-vol"), pod, volume.VolumeOptions{})
 	if err != nil {
 		t.Errorf("Failed to make a new Mounter: %v", err)

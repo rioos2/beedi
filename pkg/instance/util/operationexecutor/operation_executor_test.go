@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 // Package operationexecutor implements interfaces that enable execution of
 // attach, detach, mount, and unmount operations with a
@@ -69,7 +69,7 @@ package operationexecutor
 // // state of the world cache after successful mount/unmount.
 // type ActualStateOfWorldMounterUpdater interface {
 // 	// Marks the specified volume as mounted to the specified pod
-// 	MarkVolumeAsMounted(podName volumetypes.UniquePodName, podUID types.UID, volumeName v1.UniqueVolumeName, mounter volume.Mounter, outerVolumeSpecName string, volumeGidValue string) error
+// 	MarkVolumeAsMounted(podName volumetypes.UniquePodName, podUID string, volumeName v1.UniqueVolumeName, mounter volume.Mounter, outerVolumeSpecName string, volumeGidValue string) error
 //
 // 	// Marks the specified volume as unmounted from the specified pod
 // 	MarkVolumeAsUnmounted(podName volumetypes.UniquePodName, volumeName v1.UniqueVolumeName) error
@@ -419,7 +419,7 @@ package operationexecutor
 // 	// PodUID is the UID of the pod mounted to. It is also the string used by
 // 	// plugins in their pod mount path, i.e.
 // 	// /var/lib/nodelet/pods/{podUID}/volumes/{escapeQualifiedPluginName}/{outerVolumeSpecName}/
-// 	PodUID types.UID
+// 	PodUID string
 //
 // 	// Mounter is the volume mounter used to mount this volume. It is required
 // 	// by nodelet to create container.VolumeMap.

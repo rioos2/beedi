@@ -22,10 +22,10 @@ import (
 	"gitlab.com/rioos/beedi/prometheus/util/strutil"
 	"golang.org/x/net/context"
 	"net"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
-	"reflect"
 	//	"rioos/client-go/pkg/api"
 	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -154,13 +154,13 @@ func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 	//}
 
 	ls := model.LabelSet{
-		assemblyIdLabel:        	lv(assembly.ObjectMeta.Name),
-		assemblyIPLabel:        	lv(getAvailableIp(assembly.Endpoints, port)),
-		assemblyFactoryIdLabel: 	lv(assembly.ParentId),
-		assemblyOsNameLabel:    	lv(parserGroupName(assembly.Spec.Plan.GroupName)),
+		assemblyIdLabel:        lv(assembly.ObjectMeta.Name),
+		assemblyIPLabel:        lv(getAvailableIp(assembly.Endpoints, port)),
+		assemblyFactoryIdLabel: lv(assembly.ParentId),
+		assemblyOsNameLabel:    lv(parserGroupName(assembly.Spec.Plan.GroupName)),
 		//assemblyGroupLabel: 		lv(assembly.ObjectMeta.Name),
-		assemblyReadyLabel:    		assemblyReady(assembly),
-		assemblyNodeNameLabel: 		lv(assembly.NodeName),
+		assemblyReadyLabel:    assemblyReady(assembly),
+		assemblyNodeNameLabel: lv(assembly.NodeName),
 		//	assemblyHostIPLabel:    lv(assembly.Status.HostIP),
 	}
 
@@ -185,7 +185,7 @@ func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
 	tg.Labels = assemblyLabels(assembly, p.metricPort)
 	tg.Labels[namespaceLabel] = lv(assembly.ObjectMeta.Namespace)
 
-    //endpoints := apiv1.Endpoints{}
+	//endpoints := apiv1.Endpoints{}
 	//if(!IsEmpty(assembly.Endpoints)) {
 	//	endpoints = assembly.Endpoints
 	//}
@@ -208,7 +208,7 @@ func assemblySource(assembly *apiv1.Assembly) string {
 	return "assembly/" + assembly.ObjectMeta.Namespace + "/" + assembly.Name
 }
 
-func parserGroupName(name string) string {	
+func parserGroupName(name string) string {
 	return strings.Split(name, "_")[2]
 }
 
@@ -224,9 +224,9 @@ func assemblyReady(assembly *apiv1.Assembly) model.LabelValue {
 func getAvailableIp(endpoints apiv1.Endpoints, port string) string {
 	for k := range endpoints.Subsets.Addresses {
 		if endpoints.Subsets.Addresses[k].IP != "" {
-			if isReachable(endpoints.Subsets.Addresses[k].IP, port) {
-				return endpoints.Subsets.Addresses[k].IP
-			}
+			//if isReachable(endpoints.Subsets.Addresses[k].IP, port) {
+			return endpoints.Subsets.Addresses[k].IP
+			//}
 		}
 	}
 	return ""
@@ -246,7 +246,6 @@ func isReachable(hostname string, port string) bool {
 	return true
 }
 
-
 func IsEmpty(endpoints apiv1.Endpoints) bool {
-  return reflect.DeepEqual(endpoints,apiv1.Endpoints{})
+	return reflect.DeepEqual(endpoints, apiv1.Endpoints{})
 }

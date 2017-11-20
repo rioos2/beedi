@@ -31,7 +31,7 @@ func FillObjectMetaSystemFields(ctx genericapirequest.Context, meta metav1.Objec
 	if !found {
 		uid = uuid.NewUUID()
 	}
-	meta.SetUID(uid)
+	meta.SetUID(string(uid))
 	meta.SetSelfLink("")
 }
 

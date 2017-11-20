@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package docker
 
@@ -30,7 +30,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/selinux"
 	"gitlab.com/rioos/beedi/pkg/util/tail"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
@@ -392,7 +392,7 @@ func (m *rioGenericRuntimeManager) readLastStringFromContainerLogs(path string) 
 }
 
 // getAssemblyContainerStatuses gets all containers' statuses for the assembly.
-func (m *rioGenericRuntimeManager) getAssemblyContainerStatuses(uid riotypes.UID, name, namespace string) ([]*rioruntime.InstanceStatus, error) {
+func (m *rioGenericRuntimeManager) getAssemblyContainerStatuses(uid string, name, namespace string) ([]*rioruntime.InstanceStatus, error) {
 	// Select all containers of the given assembly.
 	containers, err := m.runtimeService.ListContainers(&runtimeapi.ContainerFilter{
 		LabelSelector: map[string]string{types.RioosAssemblyUIDLabel: string(uid)},

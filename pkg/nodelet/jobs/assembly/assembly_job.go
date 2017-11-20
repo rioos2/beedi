@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package assembly
 
@@ -24,7 +24,7 @@ import (
 	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -47,7 +47,7 @@ const (
 	statusUpdateRetries = 1
 )
 
-type handlerFunc func(id types.UID) error
+type handlerFunc func(id string) error
 
 // AssemblyJob is responsible for actually launch a VM/container
 type AssemblyJob struct {
@@ -163,7 +163,7 @@ func (aj *AssemblyJob) SetJob(job *nodetypes.JobUpdate) {
 	assemblyJob <- *job
 }
 
-func (aj *AssemblyJob) handleDeploy(id types.UID) error {
+func (aj *AssemblyJob) handleDeploy(id string) error {
 	assembly, err := aj.getAssembly(string(id))
 	if err != nil {
 		return err
@@ -190,7 +190,7 @@ func (aj *AssemblyJob) handleDeploy(id types.UID) error {
 	return nil
 }
 
-func (aj *AssemblyJob) handleDelete(id types.UID) error {
+func (aj *AssemblyJob) handleDelete(id string) error {
 	return nil
 }
 

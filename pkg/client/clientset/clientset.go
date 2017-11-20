@@ -3,6 +3,7 @@
 package clientset
 
 import (
+	//"fmt"
 	glog "github.com/golang/glog"
 	admissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/admissionregistration/v1alpha1"
 	authenticationv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
@@ -13,12 +14,12 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	dc "gitlab.com/rioos/beedi/pkg/client/clientset/typed/datacenter/v1"
 	extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/extensions/v1beta1"
+	jobv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/job/v1"
 	networkingv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/networking/v1"
 	policyv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/policy/v1beta1"
 	rbacv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/settings/v1alpha1"
 	storagev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/storage/v1"
-	jobv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/job/v1"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	discovery "gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	flowcontrol "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
@@ -93,7 +94,6 @@ type Clientset struct {
 	*jobv1.JobV1Client
 	*dc.DatacenterV1Client
 }
-
 
 func (c *Clientset) IsNil() bool {
 	return c == nil

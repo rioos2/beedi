@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package testing
 
@@ -14,7 +14,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	runtimeserializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 func GenericFuzzerFuncs(t TestingCommon, codecs runtimeserializer.CodecFactory) []interface{} {
@@ -49,7 +49,7 @@ func GenericFuzzerFuncs(t TestingCommon, codecs runtimeserializer.CodecFactory) 
 			j.Name = c.RandString()
 			j.ResourceVersion = strconv.FormatUint(c.RandUint64(), 10)
 			j.SelfLink = c.RandString()
-			j.UID = types.UID(c.RandString())
+			j.UID = string(c.RandString())
 			j.GenerateName = c.RandString()
 
 			var sec, nsec int64

@@ -17,7 +17,7 @@ limitations under the License.
 package pleg
 
 import (
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 type PodLifeCycleEventType string
@@ -36,7 +36,7 @@ const (
 // PodLifecycleEvent is an event that reflects the change of the pod state.
 type PodLifecycleEvent struct {
 	// The pod ID.
-	ID types.UID
+	ID string
 	// The type of the event.
 	Type PodLifeCycleEventType
 	// The accompanied data which varies based on the event type.

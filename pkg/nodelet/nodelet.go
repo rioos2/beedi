@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -69,18 +69,18 @@ import (
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/remote"
 	// cruntime "gitlab.com/rioos/beedi/pkg/nodelet/containers/docker"
-	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
+	"gitlab.com/rioos/beedi/pkg/nodelet/containers/rkt"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
+	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/sysctl"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/containers"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	virtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/containers"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riopod "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
@@ -202,7 +202,7 @@ type NodeletBootstrap interface {
 }
 
 // create and initialize a Nodelet instance
-type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions,mcOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
+type NodeletBuilder func(nodeCfg *componentconfig.NodeletConfiguration, nodeDeps *NodeletDeps, crOptions *options.ContainerRuntimeOptions, mcOptions *options.MachineRuntimeOptions, standaloneMode bool, hostnameOverride, nodeIP, providerID string) (NodeletBootstrap, error)
 
 // NodeletDeps is a bin for things we might consider "injected dependencies" -- objects constructed
 // at runtime that are necessary for running the Nodelet. This is a temporary solution for grouping
@@ -287,9 +287,9 @@ func NewMainNodelet(
 	cloudNames := []string{}
 
 	containerGCPolicy := rioruntime.ContainerGCPolicy{
-		MinAge:             nodeCfg.MinimumGCAge.Duration,
+		MinAge:                  nodeCfg.MinimumGCAge.Duration,
 		MaxPerAssemblyContainer: int(nodeCfg.MaxPerPodContainerCount),
-		MaxContainers:      int(nodeCfg.MaxContainerCount),
+		MaxContainers:           int(nodeCfg.MaxContainerCount),
 	}
 
 	daemonEndpoints := &v1.NodeDaemonEndpoints{
@@ -323,7 +323,7 @@ func NewMainNodelet(
 		Thresholds:                    thresholds,
 		KernelMemcgNotification:       nodeCfg.ExperimentalKernelMemcgNotification,
 	}
-  fmt.Println(evictionConfig)
+	fmt.Println(evictionConfig)
 	// serviceIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
 	// if nodeDeps.AranClient != nil {
 	// 	serviceLW := cache.NewListWatchFromClient(nodeDeps.AranClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
@@ -346,7 +346,7 @@ func NewMainNodelet(
 	nodeRef := &clientv1.ObjectReference{
 		Kind:      "Node",
 		Name:      string(nodeName),
-		UID:       types.UID(nodeName),
+		UID:       string(nodeName),
 		Namespace: "",
 	}
 
@@ -595,7 +595,6 @@ func NewMainNodelet(
 	nlet.workQueue = queue.NewBasicWorkQueue(nlet.clock)
 	// nlet.podWorkers = newPodWorkers(nlet.syncPod, nodeDeps.Recorder, nlet.workQueue, nlet.resyncInterval, backOffPeriod, nlet.podCache)
 
-
 	nlet.backOff = flowcontrol.NewBackOff(backOffPeriod, MaxContainerBackOff)
 	nlet.podKillingCh = make(chan *kuberuntime.PodPair, podKillingChannelCapacity)
 	nlet.setNodeStatusFuncs = nlet.defaultNodeStatusFuncs()
@@ -705,77 +704,75 @@ func (nlet *Nodelet) setupContainerRuntime(
 	hairpinMode componentconfig.HairpinMode,
 	imageBackOff *flowcontrol.Backoff,
 	riocontainerRefManager *rioruntime.RefManager) error {
-		nlet.networkPlugin = nil
-	  // TODO: These need to become arguments to a standalone docker shim.
-	  binDir := crOptions.CNIBinDir
-	  if binDir == "" {
-	    binDir = crOptions.NetworkPluginDir
-	  }
+	nlet.networkPlugin = nil
+	// TODO: These need to become arguments to a standalone docker shim.
+	binDir := crOptions.CNIBinDir
+	if binDir == "" {
+		binDir = crOptions.NetworkPluginDir
+	}
 
+	pluginSettings := dockershim.NetworkPluginSettings{
+		HairpinMode:       hairpinMode,
+		NonMasqueradeCIDR: nodeCfg.NonMasqueradeCIDR,
+		PluginName:        crOptions.NetworkPluginName,
+		PluginConfDir:     crOptions.CNIConfDir,
+		PluginBinDir:      binDir,
+		MTU:               int(crOptions.NetworkPluginMTU),
+	}
+	// Remote runtime shim just cannot talk back to nodelet, so it doesn't
+	// support bandwidth shaping or hostports till #35457. To enable legacy
+	// features, replace with networkHost.
+	var nl *NoOpLegacyHost
+	pluginSettings.LegacyRuntimeHost = nl
 
+	dockershimConfig := &dockershim.Config{
+		SeccompProfileRoot:      nodeCfg.SeccompProfileRoot,
+		RuntimeCgroups:          nodeCfg.RuntimeCgroups,
+		CgroupDriver:            nodeCfg.CgroupDriver,
+		DockerExecHandlerName:   crOptions.DockerExecHandlerName,
+		DockershimRootDirectory: crOptions.DockershimRootDirectory,
+		DockerDisableSharedPID:  crOptions.DockerDisableSharedPID,
+		RemoteRuntimeEndpoint:   nodeCfg.RemoteRuntimeEndpoint,
+		RemoteImageEndpoint:     nodeCfg.RemoteImageEndpoint,
+		NetworkPluginSettings:   &pluginSettings,
+		DockerClient:            nodeDeps.DockerClient,
+		CpuCFSQuota:             nodeCfg.CPUCFSQuota,
+		StreamIdleTimeout:       nodeCfg.StreamingConnectionIdleTimeout.Duration,
+		TlsOp:                   nodeDeps.TLSOptions,
+		AssemblySandboxImage:    crOptions.AssemblySandboxImage,
+	}
 
-		pluginSettings := dockershim.NetworkPluginSettings{
-			HairpinMode:       hairpinMode,
-			NonMasqueradeCIDR: nodeCfg.NonMasqueradeCIDR,
-			PluginName:        crOptions.NetworkPluginName,
-			PluginConfDir:     crOptions.CNIConfDir,
-			PluginBinDir:      binDir,
-			MTU:               int(crOptions.NetworkPluginMTU),
-		}
-		// Remote runtime shim just cannot talk back to nodelet, so it doesn't
-		// support bandwidth shaping or hostports till #35457. To enable legacy
-		// features, replace with networkHost.
-		var nl *NoOpLegacyHost
-		pluginSettings.LegacyRuntimeHost = nl
+	rktConf := &rkt.Config{
+		Path:            crOptions.RktPath,
+		Stage1Image:     crOptions.RktStage1Image,
+		InsecureOptions: "image,ondisk",
+		RktApiEndpoint:  crOptions.RktAPIEndpoint,
+	}
 
-		dockershimConfig := &dockershim.Config{
-			SeccompProfileRoot:      nodeCfg.SeccompProfileRoot,
-			RuntimeCgroups:          nodeCfg.RuntimeCgroups,
-			CgroupDriver:            nodeCfg.CgroupDriver,
-			DockerExecHandlerName:   crOptions.DockerExecHandlerName,
-			DockershimRootDirectory: crOptions.DockershimRootDirectory,
-			DockerDisableSharedPID:      crOptions.DockerDisableSharedPID,
-			RemoteRuntimeEndpoint:   nodeCfg.RemoteRuntimeEndpoint,
-			RemoteImageEndpoint:     nodeCfg.RemoteImageEndpoint,
-			NetworkPluginSettings:  &pluginSettings,
-			DockerClient:            nodeDeps.DockerClient,
-			CpuCFSQuota:             nodeCfg.CPUCFSQuota,
-			StreamIdleTimeout:       nodeCfg.StreamingConnectionIdleTimeout.Duration,
-			TlsOp:                   nodeDeps.TLSOptions,
-			AssemblySandboxImage:    crOptions.AssemblySandboxImage,
-		}
+	containerConfig := &riocontainer.Config{
+		HairpinMode:           hairpinMode,
+		ImageBackOff:          imageBackOff,
+		ContainerRefManager:   riocontainerRefManager,
+		LivenessManager:       nlet.livenessManager,
+		MachineInfo:           nlet.machineInfo,
+		AssemblyManager:       nlet.assemblyManager,
+		RuntimeHelper:         nlet,
+		NetworkPlugin:         nlet.networkPlugin,
+		SerializeImagePulls:   nodeCfg.SerializeImagePulls,
+		RuntimeRequestTimeout: nodeCfg.RuntimeRequestTimeout.Duration,
+		RegistryPullQPS:       float32(nodeCfg.RegistryPullQPS),
+		RegistryBurst:         int(nodeCfg.RegistryBurst),
+		HairpinVeth:           componentconfig.HairpinVeth,
+		ContainerRuntime:      nodeCfg.ContainerRuntime,
+	}
 
-		rktConf := &rkt.Config{
-			Path:            crOptions.RktPath,
-			Stage1Image:     crOptions.RktStage1Image,
-			InsecureOptions: "image,ondisk",
-			RktApiEndpoint: crOptions.RktAPIEndpoint,
-		}
+	server, err := riocontainer.NewContainerEngineMananger(aranClient, containerConfig, dockershimConfig, rktConf)
+	if err != nil {
+		glog.Errorf("Initializing server failed: %v", err)
+		return err
+	}
 
-		containerConfig := &riocontainer.Config{
-			HairpinMode: hairpinMode,
-			ImageBackOff: imageBackOff,
-			ContainerRefManager: riocontainerRefManager,
-			LivenessManager: nlet.livenessManager,
-			MachineInfo: nlet.machineInfo,
-			AssemblyManager: nlet.assemblyManager,
-			RuntimeHelper: nlet,
-			NetworkPlugin: nlet.networkPlugin,
-			SerializeImagePulls: nodeCfg.SerializeImagePulls,
-			RuntimeRequestTimeout:   nodeCfg.RuntimeRequestTimeout.Duration,
-			RegistryPullQPS: float32(nodeCfg.RegistryPullQPS),
-			RegistryBurst: int(nodeCfg.RegistryBurst),
-			HairpinVeth: componentconfig.HairpinVeth,
-			ContainerRuntime: nodeCfg.ContainerRuntime,
-		}
-
-		server, err := riocontainer.NewContainerEngineMananger(aranClient, containerConfig,	dockershimConfig, rktConf)
-		if err != nil {
-			glog.Errorf("Initializing server failed: %v", err)
-			return  err
-		}
-
-		nlet.runtimes[rioruntime.CONTAINER] = server
+	nlet.runtimes[rioruntime.CONTAINER] = server
 
 	return nil
 }
@@ -1476,7 +1473,6 @@ func (kl *Nodelet) canAdmitPod(pods []*v1.Pod, pod *v1.Pod) (bool, string, strin
 	return true, "", ""
 }
 
-
 // LatestLoopEntryTime returns the last time in the sync loop monitor.
 func (kl *Nodelet) LatestLoopEntryTime() time.Time {
 	val := kl.syncLoopMonitor.Load()
@@ -1491,7 +1487,7 @@ func (kl *Nodelet) LatestLoopEntryTime() time.Time {
 // and returns an error if the status check fails.  If the status check is OK,
 // update the container runtime uptime in the nodelet runtimeState.
 func (kl *Nodelet) updateRuntimeUp() {
-	s :=  &rioruntime.RuntimeStatus{}
+	s := &rioruntime.RuntimeStatus{}
 	// s, err := kl.runtimes[rioruntime.CONTAINER].Status()
 	// if err != nil {
 	// 	glog.Errorf("Container runtime sanity check failed: %v", err)
@@ -1571,7 +1567,7 @@ func (kl *Nodelet) ListenAndServe(address net.IP, port uint, tlsOptions *server.
 }
 
 // Delete the eligible dead container instances in a pod. Depending on the configuration, the latest dead containers may be kept around.
-func (kl *Nodelet) cleanUpContainersInPod(podId types.UID, exitedContainerID string) {
+func (kl *Nodelet) cleanUpContainersInPod(podId string, exitedContainerID string) {
 	// if podStatus, err := kl.podCache.Get(podId); err == nil {
 	// 	removeAll := false
 	// if syncedPod, ok := kl.assemblyManager.GetAssemblyByUID(podId); ok {

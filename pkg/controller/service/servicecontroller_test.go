@@ -1,6 +1,4 @@
-/*
- Copyright (c) 2017 RioCorp Inc.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package service
 
@@ -13,7 +11,7 @@ import (
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
@@ -29,7 +27,7 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-func newService(name string, uid types.UID, serviceType v1.ServiceType) *v1.Service {
+func newService(name string, uid string, serviceType v1.ServiceType) *v1.Service {
 	return &v1.Service{
 		Id: "001",
 		ObjectMeta: metav1.ObjectMeta{
@@ -56,7 +54,7 @@ func newService(name string, uid types.UID, serviceType v1.ServiceType) *v1.Serv
 //Wrap newService so that you dont have to call default argumetns again and again.
 func defaultExternalService() *v1.Service {
 
-	return newService("external-balancer", types.UID("123"), v1.ServiceTypeLoadBalancer)
+	return newService("external-balancer", string("123"), v1.ServiceTypeLoadBalancer)
 
 }
 

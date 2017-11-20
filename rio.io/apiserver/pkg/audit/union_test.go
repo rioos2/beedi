@@ -1,20 +1,7 @@
-/*
-Copyright 2017 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package audit
+
 /*
 import (
 	"strconv"
@@ -50,7 +37,7 @@ func TestUnion(t *testing.T) {
 	var events []*auditinternal.Event
 	for i := 0; i < n; i++ {
 		events = append(events, &auditinternal.Event{
-			AuditID: types.UID(strconv.Itoa(i)),
+			AuditID: string(strconv.Itoa(i)),
 		})
 	}
 	b.ProcessEvents(events...)
@@ -64,7 +51,7 @@ func TestUnion(t *testing.T) {
 			continue
 		}
 		for j, event := range backend.events {
-			wantID := types.UID(strconv.Itoa(j))
+			wantID := string(strconv.Itoa(j))
 			if event.AuditID != wantID {
 				t.Errorf("backend %d event %d wanted id %s, got %s", i, j, wantID, event.AuditID)
 			}

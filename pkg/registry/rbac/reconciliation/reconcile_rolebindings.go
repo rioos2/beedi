@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package reconciliation
 
@@ -9,12 +9,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 type RoleBindingModifier interface {
 	Get(namespace, name string) (RoleBinding, error)
-	Delete(namespace, name string, uid types.UID) error
+	Delete(namespace, name string, uid string) error
 	Create(RoleBinding) (RoleBinding, error)
 	Update(RoleBinding) (RoleBinding, error)
 }
@@ -22,7 +22,7 @@ type RoleBindingModifier interface {
 type RoleBinding interface {
 	GetNamespace() string
 	GetName() string
-	GetUID() types.UID
+	GetUID() string
 	GetLabels() map[string]string
 	SetLabels(map[string]string)
 	GetAnnotations() map[string]string

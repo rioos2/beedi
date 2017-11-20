@@ -1,6 +1,7 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package storlet
+
 /*
 import (
 	"fmt"
@@ -243,7 +244,7 @@ func newTestStorletWithImageList(
 	fakeNodeRef := &clientv1.ObjectReference{
 		Kind:      "Node",
 		Name:      testStorletHostname,
-		UID:       types.UID(testStorletHostname),
+		UID:       string(testStorletHostname),
 		Namespace: "",
 	}
 	fakeImageGCPolicy := images.ImageGCPolicy{
@@ -273,7 +274,7 @@ func newTestStorletWithImageList(
 	nodeRef := &clientv1.ObjectReference{
 		Kind:      "Node",
 		Name:      string(storlet.nodeName),
-		UID:       types.UID(storlet.nodeName),
+		UID:       string(storlet.nodeName),
 		Namespace: "",
 	}
 

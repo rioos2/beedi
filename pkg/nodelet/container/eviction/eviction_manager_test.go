@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package eviction
 
@@ -203,7 +189,7 @@ func TestMemoryPressure(t *testing.T) {
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	imageGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
-	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
+	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: string("test"), Namespace: ""}
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
@@ -421,7 +407,7 @@ func TestDiskPressureNodeFs(t *testing.T) {
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
-	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
+	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: string("test"), Namespace: ""}
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
@@ -620,7 +606,7 @@ func TestMinReclaim(t *testing.T) {
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
-	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
+	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: string("test"), Namespace: ""}
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
@@ -761,7 +747,7 @@ func TestNodeReclaimFuncs(t *testing.T) {
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	imageGcFree := resource.MustParse("700Mi")
 	diskGC := &mockDiskGC{imageBytesFreed: imageGcFree.Value(), err: nil}
-	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
+	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: string("test"), Namespace: ""}
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
@@ -958,7 +944,7 @@ func TestInodePressureNodeFsInodes(t *testing.T) {
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
-	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
+	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: string("test"), Namespace: ""}
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,
@@ -1161,7 +1147,7 @@ func TestCriticalAssemblysAreNotEvicted(t *testing.T) {
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
 	nodeRef := &clientv1.ObjectReference{
-		Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: "",
+		Kind: "Node", Name: "test", UID: string("test"), Namespace: "",
 	}
 
 	config := Config{
@@ -1293,7 +1279,7 @@ func TestAllocatableMemoryPressure(t *testing.T) {
 	diskInfoProvider := &mockDiskInfoProvider{dedicatedImageFs: false}
 	nodeProvider := newMockNodeProvider(v1.ResourceList{v1.ResourceMemory: *quantityMustParse("2Gi")})
 	diskGC := &mockDiskGC{imageBytesFreed: int64(0), err: nil}
-	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: types.UID("test"), Namespace: ""}
+	nodeRef := &clientv1.ObjectReference{Kind: "Node", Name: "test", UID: string("test"), Namespace: ""}
 
 	config := Config{
 		MaxAssemblyGracePeriodSeconds: 5,

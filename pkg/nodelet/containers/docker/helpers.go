@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package docker
 
@@ -9,10 +9,10 @@ import (
 
 	"github.com/golang/glog"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 const (
@@ -201,7 +201,7 @@ func buildContainerLogsPath(containerName string, restartCount int) string {
 }
 
 // buildFullContainerLogsPath builds absolute log path for container.
-func buildFullContainerLogsPath(podUID types.UID, containerName string, restartCount int) string {
+func buildFullContainerLogsPath(podUID string, containerName string, restartCount int) string {
 	return filepath.Join(buildAssemblyLogsDirectory(string(podUID)), buildContainerLogsPath(containerName, restartCount))
 }
 

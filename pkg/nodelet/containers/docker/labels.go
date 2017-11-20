@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package docker
 
@@ -21,11 +7,11 @@ import (
 	"strconv"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 const (
@@ -43,10 +29,10 @@ const (
 
 type labeledAssemblySandboxInfo struct {
 	// Labels from v1.Assembly
-	Labels       map[string]string
+	Labels            map[string]string
 	AssemblyName      string
 	AssemblyNamespace string
-	AssemblyUID       riotypes.UID
+	AssemblyUID       string
 }
 
 type annotatedAssemblySandboxInfo struct {
@@ -55,21 +41,21 @@ type annotatedAssemblySandboxInfo struct {
 }
 
 type labeledContainerInfo struct {
-	ContainerName string
-	AssemblyName       string
-	AssemblyNamespace  string
-	AssemblyUID        riotypes.UID
+	ContainerName     string
+	AssemblyName      string
+	AssemblyNamespace string
+	AssemblyUID       string
 }
 
 type annotatedContainerInfo struct {
-	Hash                      uint64
-	RestartCount              int
+	Hash                           uint64
+	RestartCount                   int
 	AssemblyDeletionGracePeriod    *int64
 	AssemblyTerminationGracePeriod *int64
-	TerminationMessagePath    string
-	TerminationMessagePolicy  v1.TerminationMessagePolicy
-	PreStopHandler            *v1.Handler
-	ContainerPorts            []v1.ContainerPort
+	TerminationMessagePath         string
+	TerminationMessagePolicy       v1.TerminationMessagePolicy
+	PreStopHandler                 *v1.Handler
+	ContainerPorts                 []v1.ContainerPort
 }
 
 // newAssemblyLabels creates assembly labels from v1.Assembly.
@@ -98,7 +84,7 @@ func newContainerLabels(container *v1.Container, config *rioruntime.ContainerCon
 	labels := map[string]string{}
 	labels[types.RioosAssemblyNameLabel] = config.Name
 	labels[types.RioosAssemblyNamespaceLabel] = config.Namespace
-	labels[types.RioosAssemblyUIDLabel] = config.Id  // string(config.UID)
+	labels[types.RioosAssemblyUIDLabel] = config.Id // string(config.UID)
 	labels[types.RioosContainerNameLabel] = config.Name
 
 	return labels
@@ -144,10 +130,10 @@ func newContainerAnnotations(container *v1.Container, assemblyfactory *v1.Assemb
 // getAssemblySandboxInfoFromLabels gets labeledAssemblySandboxInfo from labels.
 func getAssemblySandboxInfoFromLabels(labels map[string]string) *labeledAssemblySandboxInfo {
 	assemblySandboxInfo := &labeledAssemblySandboxInfo{
-		Labels:       make(map[string]string),
+		Labels:            make(map[string]string),
 		AssemblyName:      getStringValueFromLabel(labels, types.RioosAssemblyNameLabel),
 		AssemblyNamespace: getStringValueFromLabel(labels, types.RioosAssemblyNamespaceLabel),
-		AssemblyUID:       riotypes.UID(getStringValueFromLabel(labels, types.RioosAssemblyUIDLabel)),
+		AssemblyUID:       string(getStringValueFromLabel(labels, types.RioosAssemblyUIDLabel)),
 	}
 
 	// Remain only labels from v1.Assembly
@@ -170,10 +156,10 @@ func getAssemblySandboxInfoFromAnnotations(annotations map[string]string) *annot
 // getContainerInfoFromLabels gets labeledContainerInfo from labels.
 func getContainerInfoFromLabels(labels map[string]string) *labeledContainerInfo {
 	return &labeledContainerInfo{
-		AssemblyName:       getStringValueFromLabel(labels, types.RioosAssemblyNameLabel),
-		AssemblyNamespace:  getStringValueFromLabel(labels, types.RioosAssemblyNamespaceLabel),
-		AssemblyUID:        riotypes.UID(getStringValueFromLabel(labels, types.RioosAssemblyUIDLabel)),
-		ContainerName: getStringValueFromLabel(labels, types.RioosContainerNameLabel),
+		AssemblyName:      getStringValueFromLabel(labels, types.RioosAssemblyNameLabel),
+		AssemblyNamespace: getStringValueFromLabel(labels, types.RioosAssemblyNamespaceLabel),
+		AssemblyUID:       string(getStringValueFromLabel(labels, types.RioosAssemblyUIDLabel)),
+		ContainerName:     getStringValueFromLabel(labels, types.RioosContainerNameLabel),
 	}
 }
 

@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package rkt
 
@@ -24,12 +10,12 @@ import (
 
 	"github.com/coreos/go-systemd/dbus"
 	rktapi "github.com/coreos/rkt/api/v1alpha"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // fakeRktInterface mocks the rktapi.PublicAPIClient interface for testing purpose.
@@ -180,14 +166,14 @@ func (f *fakeRktCli) Reset() {
 }
 
 type fakePodGetter struct {
-	pods map[types.UID]*v1.Pod
+	pods map[string]*v1.Pod
 }
 
 func newFakePodGetter() *fakePodGetter {
-	return &fakePodGetter{pods: make(map[types.UID]*v1.Pod)}
+	return &fakePodGetter{pods: make(map[string]*v1.Pod)}
 }
 
-func (f fakePodGetter) GetPodByUID(uid types.UID) (*v1.Pod, bool) {
+func (f fakePodGetter) GetPodByUID(uid string) (*v1.Pod, bool) {
 	p, found := f.pods[uid]
 	return p, found
 }
@@ -203,7 +189,7 @@ func newfakeUnitGetter() *fakeUnitGetter {
 	}
 }
 
-func (f *fakeUnitGetter) getNetworkNamespace(uid riotypes.UID, latestPod *rktapi.Pod) (riocontainer.InstanceID, error) {
+func (f *fakeUnitGetter) getNetworkNamespace(uid string, latestPod *rktapi.Pod) (riocontainer.InstanceID, error) {
 	return riocontainer.InstanceID{ID: "42"}, nil
 }
 

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package one
 
@@ -198,7 +198,7 @@ func getStorageCost(price v1.JsonPairs, stype string) string {
 // // that are attached to the nodelet's host machine and exposed to the pod.
 // type oneInstance struct {
 // 	insName string
-// 	assemblyUID  types.UID
+// 	assemblyUID  string
 // 	// Unique identifier of the instance, used to find the disk resource in the provider.
 // 	pdName string
 // 	// Filesystem type, optional.

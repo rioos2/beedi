@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package serviceaccount
 
@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	listersv1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
@@ -16,10 +17,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/registry/core/secret"
 	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
@@ -157,7 +157,13 @@ func (e *TokensController) Run(workers int, stopCh <-chan struct{}) {
 	defer e.syncSecretQueue.ShutDown()
 
 	glog.V(1).Infof(" == 4.tokencontroller Run")
-	if !controller.WaitForCacheSync("tokens", stopCh, e.serviceAccountSynced, e.secretSynced) {
+
+	/*MEGAM OPEN*/
+	/*if !controller.WaitForCacheSync("tokens", stopCh, e.serviceAccountSynced, e.secretSynced) {
+		fmt.Println("------------------------run error--------------")
+		return
+	}*/
+	if !controller.WaitForCacheSync("tokens", stopCh, e.serviceAccountSynced) {
 		return
 	}
 
@@ -284,7 +290,7 @@ func (e *TokensController) syncSecret() {
 	case secret == nil:
 		// If the service account exists
 		glog.V(1).Infof(" === 2.sycnSecret %s", secret)
-		if sa, saErr := e.getServiceAccount(secretInfo.namespace, secretInfo.saName, secretInfo.saUID, false); saErr == nil && sa != nil {
+		if sa, saErr := e.getServiceAccount(secretInfo.namespace, secretInfo.saName, string(secretInfo.saUID), false); saErr == nil && sa != nil {
 			// secret no longer exists, so delete references to this secret from the service account
 			if err := clientretry.RetryOnConflict(RemoveTokenBackoff, func() error {
 				return e.removeSecretReference(secretInfo.namespace, secretInfo.saName, secretInfo.saUID, secretInfo.name)
@@ -295,7 +301,7 @@ func (e *TokensController) syncSecret() {
 	default:
 		// Ensure service account exists
 		glog.V(1).Infof(" === 3.sycnSecret %s", secret)
-		sa, saErr := e.getServiceAccount(secretInfo.namespace, secretInfo.saName, secretInfo.saUID, true)
+		sa, saErr := e.getServiceAccount(secretInfo.namespace, secretInfo.saName, string(secretInfo.saUID), true)
 		glog.V(1).Infof(" === 4.sycnSecret %s", sa)
 
 		switch {
@@ -339,10 +345,10 @@ func (e *TokensController) deleteTokens(serviceAccount *v1.ServiceAccount) ( /*r
 	return retry, utilerrors.NewAggregate(errs)
 }
 
-func (e *TokensController) deleteToken(ns, name string, uid types.UID) ( /*retry*/ bool, error) {
+func (e *TokensController) deleteToken(ns, name string, uid string) ( /*retry*/ bool, error) {
 	var opts *metav1.DeleteOptions
 	if len(uid) > 0 {
-		opts = &metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid}}
+		opts = &metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: uid}}
 	}
 	err := e.client.Core().Secrets(ns).Delete(name, opts)
 	// NotFound doesn't need a retry (it's already been deleted)
@@ -368,6 +374,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 
 	// We don't want to update the cache's copy of the service account
 	// so add the secret to a freshly retrieved copy of the service account
+	/*MEGAM OPEN*/
 	serviceAccounts := e.client.Core().ServiceAccounts(serviceAccount.Namespace)
 	liveServiceAccount, err := serviceAccounts.Get(serviceAccount.Name, metav1.GetOptions{})
 	if err != nil {
@@ -375,6 +382,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 		return true, err
 	}
 	glog.V(1).Infof(" === 2.ensureReferencedToken ")
+	/*MEGAM OPEN*/
 	if liveServiceAccount.ResourceVersion != serviceAccount.ResourceVersion {
 		// Retry if our liveServiceAccount doesn't match our cache's resourceVersion (either the live lookup or our cache are stale)
 		glog.V(4).Infof("liveServiceAccount.ResourceVersion (%s) does not match cache (%s), retrying", liveServiceAccount.ResourceVersion, serviceAccount.ResourceVersion)
@@ -384,12 +392,16 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 	// Build the secret
 	secret := &v1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      secret.Strategy.GenerateName(fmt.Sprintf("%s-token-", serviceAccount.Name)),
-			Namespace: serviceAccount.Namespace,
+			Namespace:         serviceAccount.ObjectMeta.Namespace,
+			Name:              secret.Strategy.GenerateName(fmt.Sprintf("%s-token-", serviceAccount.Name)),
+			CreationTimestamp: metav1.NewTime(time.Now()),
+			Labels:            map[string]string{},
 			Annotations: map[string]string{
 				v1.ServiceAccountNameKey: serviceAccount.Name,
 				v1.ServiceAccountUIDKey:  string(serviceAccount.UID),
 			},
+			OwnerReferences: []metav1.OwnerReference{},
+			CreatedAt:       time.Now().String(),
 		},
 		Type: v1.SecretTypeServiceAccountToken,
 		Data: map[string]string{},
@@ -410,6 +422,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 
 	// Save the secret
 	createdToken, err := e.client.Core().Secrets(serviceAccount.Namespace).Create(secret)
+
 	if err != nil {
 		// retriable error
 		return true, err
@@ -420,6 +433,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 
 	// Try to add a reference to the newly created token to the service account
 	addedReference := false
+	/*MEGAM OPEN*/
 	err = clientretry.RetryOnConflict(clientretry.DefaultRetry, func() error {
 		// refresh liveServiceAccount on every retry
 		defer func() { liveServiceAccount = nil }()
@@ -458,7 +472,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 	if !addedReference {
 		// we weren't able to use the token, try to clean it up.
 		glog.V(2).Infof("deleting secret %s/%s because reference couldn't be added (%v)", secret.Namespace, secret.Name, err)
-		deleteOpts := &metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &createdToken.UID}}
+		deleteOpts := &metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: createdToken.UID}}
 		if deleteErr := e.client.Core().Secrets(createdToken.Namespace).Delete(createdToken.Name, deleteOpts); deleteErr != nil {
 			glog.Error(deleteErr) // if we fail, just log it
 		}
@@ -578,7 +592,7 @@ func (e *TokensController) generateTokenIfNeeded(serviceAccount *v1.ServiceAccou
 }
 
 // removeSecretReference updates the given ServiceAccount to remove a reference to the given secretName if needed.
-func (e *TokensController) removeSecretReference(saNamespace string, saName string, saUID types.UID, secretName string) error {
+func (e *TokensController) removeSecretReference(saNamespace string, saName string, saUID string, secretName string) error {
 	// We don't want to update the cache's copy of the service account
 	// so remove the secret from a freshly retrieved copy of the service account
 	serviceAccounts := e.client.Core().ServiceAccounts(saNamespace)
@@ -592,7 +606,7 @@ func (e *TokensController) removeSecretReference(saNamespace string, saName stri
 	}
 
 	// Short-circuit if the UID doesn't match
-	if len(saUID) > 0 && saUID != serviceAccount.UID {
+	if len(saUID) > 0 && string(saUID) != serviceAccount.UID {
 		return nil
 	}
 
@@ -617,25 +631,26 @@ func (e *TokensController) removeSecretReference(saNamespace string, saName stri
 	return err
 }
 
-func (e *TokensController) getServiceAccount(ns string, name string, uid types.UID, fetchOnCacheMiss bool) (*v1.ServiceAccount, error) {
+func (e *TokensController) getServiceAccount(ns string, name string, uid string, fetchOnCacheMiss bool) (*v1.ServiceAccount, error) {
 	// Look up in cache
 	sa, err := e.serviceAccounts.ServiceAccounts(ns).Get(name)
+
 	if err != nil && !apierrors.IsNotFound(err) {
 		return nil, err
 	}
 	if sa != nil {
 		// Ensure UID matches if given
-		if len(uid) == 0 || uid == sa.UID {
+		if len(uid) == 0 || uid == sa.Id {
 			return sa, nil
 		}
 	}
-
 	if !fetchOnCacheMiss {
 		return nil, nil
 	}
 
 	// Live lookup
 	sa, err = e.client.Core().ServiceAccounts(ns).Get(name, metav1.GetOptions{})
+
 	if apierrors.IsNotFound(err) {
 		return nil, nil
 	}
@@ -649,7 +664,7 @@ func (e *TokensController) getServiceAccount(ns string, name string, uid types.U
 	return nil, nil
 }
 
-func (e *TokensController) getSecret(ns string, name string, uid types.UID, fetchOnCacheMiss bool) (*v1.Secret, error) {
+func (e *TokensController) getSecret(ns string, name string, uid string, fetchOnCacheMiss bool) (*v1.Secret, error) {
 	// Look up in cache
 	obj, exists, err := e.updatedSecrets.GetByKey(makeCacheKey(ns, name))
 	if err != nil {
@@ -728,14 +743,15 @@ func getSecretReferences(serviceAccount *v1.ServiceAccount) sets.String {
 type serviceAccountQueueKey struct {
 	namespace string
 	name      string
-	uid       types.UID
+	//uid       string
+	uid string
 }
 
 func makeServiceAccountKey(sa *v1.ServiceAccount) interface{} {
 	return serviceAccountQueueKey{
 		namespace: sa.Namespace,
 		name:      sa.Name,
-		uid:       sa.UID,
+		uid:       sa.Id,
 	}
 }
 
@@ -753,19 +769,21 @@ func parseServiceAccountKey(key interface{}) (serviceAccountQueueKey, error) {
 type secretQueueKey struct {
 	namespace string
 	name      string
-	uid       types.UID
-	saName    string
+	//uid       string
+	uid    string
+	saName string
 	// optional, will be blank when syncing tokens missing the service account uid annotation
-	saUID types.UID
+	saUID string
 }
 
 func makeSecretQueueKey(secret *v1.Secret) interface{} {
 	return secretQueueKey{
 		namespace: secret.Namespace,
 		name:      secret.Name,
-		uid:       secret.UID,
-		saName:    secret.Annotations[v1.ServiceAccountNameKey],
-		saUID:     types.UID(secret.Annotations[v1.ServiceAccountUIDKey]),
+		//uid:       secret.UID,
+		uid:    secret.Id,
+		saName: secret.Annotations[v1.ServiceAccountNameKey],
+		saUID:  string(secret.Annotations[v1.ServiceAccountUIDKey]),
 	}
 }
 

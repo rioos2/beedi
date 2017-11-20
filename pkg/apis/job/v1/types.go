@@ -1,10 +1,10 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package v1
 
 import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // +genclient=true
@@ -22,9 +22,9 @@ type Job struct {
 	// +optional
 	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
 
-	Id types.UID `json:"id"`
+	Id string `json:"id"`
 
-  Spec *Spec `json:"spec"`
+	Spec *Spec `json:"spec"`
 
 	Status *JobStatus `json:"status"`
 
@@ -36,8 +36,8 @@ type JobGroupType string
 const (
 	//
 	AssemblyJob JobGroupType = "assembly"
-  ServiceJob JobGroupType =  "service"
-	BackupJob JobGroupType = "backup"
+	ServiceJob  JobGroupType = "service"
+	BackupJob   JobGroupType = "backup"
 	SnapshotJob JobGroupType = "snapshot"
 	UnknownJobs JobGroupType = "unknown"
 )
@@ -51,29 +51,28 @@ const (
 )
 
 type Spec struct {
-		Group  JobGroupType `json:"group"`
-    Action ActionType  `json:"action"`
-	  NodeID string `json:"node_id"`
-	  TargetRef types.UID `json:"target_ref"`
-		Selector map[string]string `json:"selector"`
+	Group     JobGroupType      `json:"group"`
+	Action    ActionType        `json:"action"`
+	NodeID    string            `json:"node_id"`
+	TargetRef string            `json:"target_ref"`
+	Selector  map[string]string `json:"selector"`
 }
 
 type JobPhase string
 
 const (
-	JobInitialized JobPhase = "initialized"
+	JobInitialized  JobPhase = "initialized"
 	JobInitializing JobPhase = "initializing"
-	JobPending JobPhase = "Pending"
+	JobPending      JobPhase = "Pending"
 	// ServiceCreate
 )
 
 type JobStatus struct {
-	Phase JobPhase `json:"phase"`
-	Message string `json:"message"`
-	Reason  string `json:"reason"`
+	Phase      JobPhase       `json:"phase"`
+	Message    string         `json:"message"`
+	Reason     string         `json:"reason"`
 	Conditions []JobCondition `json:"conditions"`
 }
-
 
 type JobConditionType string
 
@@ -116,7 +115,6 @@ const (
 	ConditionFalse   ConditionStatus = "False"
 	ConditionUnknown ConditionStatus = "Unknown"
 )
-
 
 // NetworkList is a collection of datacenter classes.
 type JobList struct {

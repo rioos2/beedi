@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package unstructured
 
@@ -16,7 +16,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion/unstructured"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/json"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
@@ -266,7 +266,7 @@ func extractOwnerReference(src interface{}) metav1.OwnerReference {
 		Kind:               getNestedString(v, "kind"),
 		Name:               getNestedString(v, "name"),
 		APIVersion:         getNestedString(v, "api_version"),
-		UID:                (types.UID)(getNestedString(v, "uid")),
+		UID:                getNestedString(v, "uid"),
 		Controller:         controllerPtr,
 		BlockOwnerDeletion: blockOwnerDeletionPtr,
 	}
@@ -376,12 +376,20 @@ func (u *Unstructured) SetGenerateName(name string) {
 	u.setNestedField(name, "metadata", "generateName")
 }
 
-func (u *Unstructured) GetUID() types.UID {
-	return types.UID(getNestedString(u.Object, "metadata", "uid"))
+/*func (u *Unstructured) GetUID() string {
+	return string(getNestedString(u.Object, "metadata", "uid"))
 }
 
-func (u *Unstructured) SetUID(uid types.UID) {
+func (u *Unstructured) SetUID(uid string) {
 	u.setNestedField(string(uid), "metadata", "uid")
+}*/
+
+func (u *Unstructured) GetUID() string {
+	return getNestedString(u.Object, "metadata", "uid")
+}
+
+func (u *Unstructured) SetUID(uid string) {
+	u.setNestedField(uid, "metadata", "uid")
 }
 
 func (u *Unstructured) GetResourceVersion() string {

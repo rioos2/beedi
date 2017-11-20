@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package machines
 
@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"net"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/pkg/util/clone"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 )
@@ -24,19 +24,19 @@ func (ctrl *VirtletManager) GetPluginDir(pluginName string) string {
 	return ""
 }
 
-func (ctrl *VirtletManager) GetAssemblyVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *VirtletManager) GetAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *VirtletManager) GetAssemblyPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *VirtletManager) GetAssemblyPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
-func (ctrl *VirtletManager) GetPodVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *VirtletManager) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *VirtletManager) GetPodPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *VirtletManager) GetPodPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
@@ -48,7 +48,7 @@ func (ctrl *VirtletManager) NewWrapperMounter(volName string, spec vol.Spec, ass
 	return nil, fmt.Errorf("VirtletManager.NewWrapperMounter is not implemented")
 }
 
-func (ctrl *VirtletManager) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID types.UID) (vol.Unmounter, error) {
+func (ctrl *VirtletManager) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID string) (vol.Unmounter, error) {
 	return nil, fmt.Errorf("VirtletManager.NewWrapperMounter is not implemented")
 }
 

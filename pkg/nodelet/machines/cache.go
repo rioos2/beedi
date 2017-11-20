@@ -1,11 +1,11 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package machines
 
 import (
 	"fmt"
 	runtime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"sync"
 	"time"
 )
@@ -22,12 +22,12 @@ import (
 // populating the cache is expected to call Delete() to explicitly free the
 // cache entries.
 type Cache interface {
-	Get(types.UID) (*runtime.AssemblyStatus, error)
-	Set(types.UID, *runtime.AssemblyStatus, error, time.Time)
+	Get(string) (*runtime.AssemblyStatus, error)
+	Set(string, *runtime.AssemblyStatus, error, time.Time)
 	// GetNewerThan is a blocking call that only returns the status
 	// when it is newer than the given time.
-	GetNewerThan(types.UID, time.Time) (*runtime.AssemblyStatus, error)
-	Delete(types.UID)
+	GetNewerThan(string, time.Time) (*runtime.AssemblyStatus, error)
+	Delete(string)
 	UpdateTime(time.Time)
 }
 
@@ -50,31 +50,31 @@ type cache struct {
 	// Lock which guards all internal data structures.
 	lock sync.RWMutex
 	// Map that stores the assembly statuses.
-	assemblys map[types.UID]*data
+	assemblys map[string]*data
 	// A global timestamp represents how fresh the cached data is. All
 	// cache content is at the least newer than this timestamp. Note that the
 	// timestamp is nil after initialization, and will only become non-nil when
 	// it is ready to serve the cached statuses.
 	timestamp *time.Time
 	// Map that stores the subscriber records.
-	subscribers map[types.UID][]*subRecord
+	subscribers map[string][]*subRecord
 }
 
 // NewCache creates a assembly cache.
 func NewCache() Cache {
-	return &cache{assemblys: map[types.UID]*data{}, subscribers: map[types.UID][]*subRecord{}}
+	return &cache{assemblys: map[string]*data{}, subscribers: map[string][]*subRecord{}}
 }
 
 // Get returns the runtime.AssemblyStatus for the assembly; callers are expected not to
 // modify the objects returned.
-func (c *cache) Get(id types.UID) (*runtime.AssemblyStatus, error) {
+func (c *cache) Get(id string) (*runtime.AssemblyStatus, error) {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	d := c.get(id)
 	return d.status, d.err
 }
 
-func (c *cache) GetNewerThan(id types.UID, minTime time.Time) (*runtime.AssemblyStatus, error) {
+func (c *cache) GetNewerThan(id string, minTime time.Time) (*runtime.AssemblyStatus, error) {
 	fmt.Println(":::::::::::::::::::::::GetNewerThan::::::::::::::")
 	ch := c.subscribe(id, minTime)
 	d := <-ch
@@ -82,7 +82,7 @@ func (c *cache) GetNewerThan(id types.UID, minTime time.Time) (*runtime.Assembly
 }
 
 // Set sets the runtime.AssemblyStatus for the assembly.
-func (c *cache) Set(id types.UID, status *runtime.AssemblyStatus, err error, timestamp time.Time) {
+func (c *cache) Set(id string, status *runtime.AssemblyStatus, err error, timestamp time.Time) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	defer c.notify(id, timestamp)
@@ -90,7 +90,7 @@ func (c *cache) Set(id types.UID, status *runtime.AssemblyStatus, err error, tim
 }
 
 // Delete removes the entry of the assembly.
-func (c *cache) Delete(id types.UID) {
+func (c *cache) Delete(id string) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	delete(c.assemblys, id)
@@ -108,11 +108,11 @@ func (c *cache) UpdateTime(timestamp time.Time) {
 	}
 }
 
-func makeDefaultData(id types.UID) *data {
+func makeDefaultData(id string) *data {
 	return &data{status: &runtime.AssemblyStatus{ID: id}, err: nil}
 }
 
-func (c *cache) get(id types.UID) *data {
+func (c *cache) get(id string) *data {
 	d, ok := c.assemblys[id]
 	if !ok {
 		// Cache should store *all* assembly/container information known by the
@@ -128,7 +128,7 @@ func (c *cache) get(id types.UID) *data {
 
 // getIfNewerThan returns the data it is newer than the given time.
 // Otherwise, it returns nil. The caller should acquire the lock.
-func (c *cache) getIfNewerThan(id types.UID, minTime time.Time) *data {
+func (c *cache) getIfNewerThan(id string, minTime time.Time) *data {
 	d, ok := c.assemblys[id]
 	globalTimestampIsNewer := (c.timestamp != nil && c.timestamp.After(minTime))
 	if !ok && globalTimestampIsNewer {
@@ -148,7 +148,7 @@ func (c *cache) getIfNewerThan(id types.UID, minTime time.Time) *data {
 
 // notify sends notifications for assembly with the given id, if the requirements
 // are met. Note that the caller should acquire the lock.
-func (c *cache) notify(id types.UID, timestamp time.Time) {
+func (c *cache) notify(id string, timestamp time.Time) {
 	list, ok := c.subscribers[id]
 	if !ok {
 		// No one to notify.
@@ -171,7 +171,7 @@ func (c *cache) notify(id types.UID, timestamp time.Time) {
 	}
 }
 
-func (c *cache) subscribe(id types.UID, timestamp time.Time) chan *data {
+func (c *cache) subscribe(id string, timestamp time.Time) chan *data {
 	ch := make(chan *data, 1)
 	c.lock.Lock()
 	defer c.lock.Unlock()

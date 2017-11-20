@@ -2,7 +2,6 @@
 
 package runtime
 
-
 import (
 	"fmt"
 	"io"
@@ -12,10 +11,10 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
@@ -41,7 +40,6 @@ type ImageStats struct {
 	// Total amount of storage consumed by existing images.
 	TotalStorageBytes uint64
 }
-
 
 // Runtime interface defines the interfaces that should be implemented
 // by a container runtime.
@@ -87,7 +85,7 @@ type Runtime interface {
 	KillPod(pod *v1.Pod, runningPod Pod, gracePeriodOverride *int64) error
 	// GetPodStatus retrieves the status of the pod, including the
 	// information of all containers in the pod that are visble in Runtime.
-	GetPodStatus(uid types.UID, name, namespace string) (*PodStatus, error)
+	GetPodStatus(uid string, name, namespace string) (*PodStatus, error)
 	// Returns the filesystem path of the pod's network namespace; if the
 	// runtime does not handle namespace creation itself, or cannot return
 	// the network namespace path, it should return an error.
@@ -134,7 +132,7 @@ type DirectStreamingRuntime interface {
 type IndirectStreamingRuntime interface {
 	GetExec(id ContainerID, cmd []string, stdin, stdout, stderr, tty bool) (*url.URL, error)
 	GetAttach(id ContainerID, stdin, stdout, stderr, tty bool) (*url.URL, error)
-	GetPortForward(podName, podNamespace string, podUID types.UID, ports []int32) (*url.URL, error)
+	GetPortForward(podName, podNamespace string, podUID string, ports []int32) (*url.URL, error)
 }
 
 type ImageService interface {
@@ -166,7 +164,7 @@ type ContainerCommandRunner interface {
 type Pod struct {
 	// The ID of the pod, which can be used to retrieve a particular pod
 	// from the pod list returned by GetPods().
-	ID types.UID
+	ID string
 	// The name and namespace of the pod, which is readable by human.
 	Name      string
 	Namespace string
@@ -341,7 +339,7 @@ type Container struct {
 // v1.AssemblyStatus can be derived from examining AssemblyStatus and v1.Assembly.
 type AssemblyStatus struct {
 	// ID of the assembly.
-	ID types.UID
+	ID string
 	// Name of the assembly.
 	Name string
 	// Namspace of the assembly.
@@ -359,7 +357,7 @@ type AssemblyStatus struct {
 // v1.PodStatus can be derived from examining PodStatus and v1.Pod.
 type PodStatus struct {
 	// ID of the pod.
-	ID types.UID
+	ID string
 	// Name of the pod.
 	Name string
 	// Namspace of the pod.
@@ -625,7 +623,7 @@ type Pods []*Pod
 
 // FindPodByID finds and returns a pod in the pod list by UID. It will return an empty pod
 // if not found.
-func (p Pods) FindPodByID(podUID types.UID) Pod {
+func (p Pods) FindPodByID(podUID string) Pod {
 	for i := range p {
 		if p[i].ID == podUID {
 			return *p[i]
@@ -648,7 +646,7 @@ func (p Pods) FindPodByFullName(podFullName string) Pod {
 // FindPod combines FindPodByID and FindPodByFullName, it finds and returns a pod in the
 // pod list either by the full name or the pod ID. It will return an empty pod
 // if not found.
-func (p Pods) FindPod(podFullName string, podUID types.UID) Pod {
+func (p Pods) FindPod(podFullName string, podUID string) Pod {
 	if len(podFullName) > 0 {
 		return p.FindPodByFullName(podFullName)
 	}

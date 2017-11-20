@@ -20,7 +20,7 @@ import (
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
@@ -37,7 +37,7 @@ type versionedAssemblyStatus struct {
 }
 
 type assemblyStatusSyncRequest struct {
-	assemblyUID types.UID
+	assemblyUID string
 	status      versionedAssemblyStatus
 }
 
@@ -47,12 +47,12 @@ type manager struct {
 	rioClient       clientset.Interface
 	assemblyManager rioassembly.Manager
 	// Map from assembly UID to sync status of the corresponding assembly.
-	assemblyStatuses      map[types.UID]versionedAssemblyStatus
+	assemblyStatuses      map[string]versionedAssemblyStatus
 	assemblyStatusesLock  sync.RWMutex
 	assemblyStatusChannel chan assemblyStatusSyncRequest
 	// Map from (mirror) assembly UID to latest status version successfully sent to the API server.
 	// apiStatusVersions must only be accessed from the sync thread.
-	apiStatusVersions      map[types.UID]uint64
+	apiStatusVersions      map[string]uint64
 	assemblyDeletionSafety AssemblyDeletionSafetyProvider
 }
 
@@ -61,7 +61,7 @@ type manager struct {
 type AssemblyStatusProvider interface {
 	// GetAssemblyStatus returns the cached status for the provided assembly UID, as well as whether it
 	// was a cache hit.
-	GetAssemblyStatus(uid types.UID) (*v1.AssemblyStatus, bool)
+	GetAssemblyStatus(uid string) (*v1.AssemblyStatus, bool)
 }
 
 // An object which provides guarantees that a assembly can be saftely deleted.
@@ -83,7 +83,7 @@ type Manager interface {
 
 	// SetContainerReadiness updates the cached container status with the given readiness, and
 	// triggers a status update.
-	SetContainerReadiness(assemblyUID types.UID, containerID riocontainer.ContainerID, ready bool)
+	SetContainerReadiness(assemblyUID string, containerID riocontainer.ContainerID, ready bool)
 
 	// TerminateAssembly resets the container status for the provided assembly to terminated and triggers
 	// a status update.
@@ -91,7 +91,7 @@ type Manager interface {
 
 	// RemoveOrphanedStatuses scans the status cache and removes any entries for assemblys not included in
 	// the provided assemblyUIDs.
-	RemoveOrphanedStatuses(assemblyUIDs map[types.UID]bool)
+	RemoveOrphanedStatuses(assemblyUIDs map[string]bool)
 }
 
 const syncPeriod = 10 * time.Second
@@ -100,9 +100,9 @@ func NewManager(rioClient clientset.Interface, assemblyManager rioassembly.Manag
 	return &manager{
 		rioClient:              rioClient,
 		assemblyManager:        assemblyManager,
-		assemblyStatuses:       make(map[types.UID]versionedAssemblyStatus),
+		assemblyStatuses:       make(map[string]versionedAssemblyStatus),
 		assemblyStatusChannel:  make(chan assemblyStatusSyncRequest, 1000), // Buffer up to 1000 statuses
-		apiStatusVersions:      make(map[types.UID]uint64),
+		apiStatusVersions:      make(map[string]uint64),
 		assemblyDeletionSafety: assemblyDeletionSafety,
 	}
 }
@@ -138,7 +138,7 @@ func (m *manager) Start() {
 	}, 0)
 }
 
-func (m *manager) GetAssemblyStatus(uid types.UID) (*v1.AssemblyStatus, bool) {
+func (m *manager) GetAssemblyStatus(uid string) (*v1.AssemblyStatus, bool) {
 	m.assemblyStatusesLock.RLock()
 	defer m.assemblyStatusesLock.RUnlock()
 	status, ok := m.assemblyStatuses[m.assemblyManager.TranslateAssemblyUID(uid)]
@@ -159,7 +159,7 @@ func (m *manager) SetAssemblyStatus(assembly *v1.Assembly, status *v1.AssemblySt
 	m.updateStatusInternal(assembly, status, assembly.DeletionTimestamp != nil)
 }
 
-func (m *manager) SetContainerReadiness(assemblyUID types.UID, containerID riocontainer.ContainerID, ready bool) {
+func (m *manager) SetContainerReadiness(assemblyUID string, containerID riocontainer.ContainerID, ready bool) {
 	m.assemblyStatusesLock.Lock()
 	defer m.assemblyStatusesLock.Unlock()
 
@@ -333,14 +333,14 @@ func (m *manager) updateStatusInternal(assembly *v1.Assembly, status *v1.Assembl
 }
 
 // deleteAssemblyStatus simply removes the given assembly from the status cache.
-func (m *manager) deleteAssemblyStatus(uid types.UID) {
+func (m *manager) deleteAssemblyStatus(uid string) {
 	m.assemblyStatusesLock.Lock()
 	defer m.assemblyStatusesLock.Unlock()
 	delete(m.assemblyStatuses, uid)
 }
 
 // TODO(filipg): It'd be cleaner if we can do this without signal from user.
-func (m *manager) RemoveOrphanedStatuses(assemblyUIDs map[types.UID]bool) {
+func (m *manager) RemoveOrphanedStatuses(assemblyUIDs map[string]bool) {
 	m.assemblyStatusesLock.Lock()
 	defer m.assemblyStatusesLock.Unlock()
 	for key := range m.assemblyStatuses {
@@ -397,7 +397,7 @@ func (m *manager) syncBatch() {
 }
 
 // syncAssembly syncs the given status with the API server. The caller must not hold the lock.
-func (m *manager) syncAssembly(uid types.UID, status versionedAssemblyStatus) {
+func (m *manager) syncAssembly(uid string, status versionedAssemblyStatus) {
 	if !m.needsUpdate(uid, status) {
 		glog.V(1).Infof("Status for assembly %q is up-to-date; skipping", uid)
 		return
@@ -454,7 +454,7 @@ func (m *manager) syncAssembly(uid types.UID, status versionedAssemblyStatus) {
 
 // needsUpdate returns whether the status is stale for the given assembly UID.
 // This method is not thread safe, and most only be accessed by the sync thread.
-func (m *manager) needsUpdate(uid types.UID, status versionedAssemblyStatus) bool {
+func (m *manager) needsUpdate(uid string, status versionedAssemblyStatus) bool {
 	latest, ok := m.apiStatusVersions[uid]
 	if !ok || latest < status.version {
 		return true
@@ -482,7 +482,7 @@ func (m *manager) canBeDeleted(assembly *v1.Assembly, status *v1.AssemblyStatus)
 // now the assembly manager only supports getting mirror assembly by static assembly, so we have to pass
 // static assembly uid here.
 // TODO(random-liu): Simplify the logic when mirror assembly manager is added.
-func (m *manager) needsReconcile(uid types.UID, status *v1.AssemblyStatus) bool {
+func (m *manager) needsReconcile(uid string, status *v1.AssemblyStatus) bool {
 	// The assembly could be a static assembly, so we should translate first.
 	assembly, ok := m.assemblyManager.GetAssemblyByUID(uid)
 	if !ok {
