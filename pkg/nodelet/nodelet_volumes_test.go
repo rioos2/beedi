@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -55,7 +55,7 @@ func TestListVolumesForPod(t *testing.T) {
 
 	podName := volumehelper.GetUniquePodName(pod)
 
-	volumesToReturn, volumeExsit := nodelet.ListVolumesForPod(types.UID(podName))
+	volumesToReturn, volumeExsit := nodelet.ListVolumesForPod(string(podName))
 	assert.True(t, volumeExsit, "expected to find volumes for pod %q", podName)
 
 	outerVolumeSpecName1 := "vol1"

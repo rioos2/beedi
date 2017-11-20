@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package stats
 
@@ -21,7 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 
 	"github.com/golang/glog"
@@ -29,11 +15,11 @@ import (
 
 // Map to PodVolumeStats pointers since the addresses for map values are not constant and can cause pain
 // if we need ever to get a pointer to one of the values (e.g. you can't)
-type Cache map[types.UID]*volumeStatCalculator
+type Cache map[string]*volumeStatCalculator
 
 // fsResourceAnalyzerInterface is for embedding fs functions into ResourceAnalyzer
 type fsResourceAnalyzerInterface interface {
-	GetPodVolumeStats(uid types.UID) (PodVolumeStats, bool)
+	GetPodVolumeStats(uid string) (PodVolumeStats, bool)
 }
 
 // diskResourceAnalyzer provider stats about fs resource usage
@@ -95,7 +81,7 @@ func (s *fsResourceAnalyzer) updateCachedPodVolumeStats() {
 
 // GetPodVolumeStats returns the PodVolumeStats for a given pod.  Results are looked up from a cache that
 // is eagerly populated in the background, and never calculated on the fly.
-func (s *fsResourceAnalyzer) GetPodVolumeStats(uid types.UID) (PodVolumeStats, bool) {
+func (s *fsResourceAnalyzer) GetPodVolumeStats(uid string) (PodVolumeStats, bool) {
 	cache := s.cachedVolumeStats.Load().(Cache)
 	if statCalc, found := cache[uid]; !found {
 		// TODO: Differentiate between stats being empty

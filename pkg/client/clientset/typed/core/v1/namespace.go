@@ -3,9 +3,9 @@
 package v1
 
 import (
+	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
@@ -47,7 +47,7 @@ func newNamespaces(c *CoreV1Client) *namespaces {
 func (c *namespaces) Create(namespace *v1.Namespace) (result *v1.Namespace, err error) {
 	result = &v1.Namespace{}
 	err = c.client.Post().
-		Resource("namespaces").
+		Resource("origins").
 		Body(namespace).
 		Do().
 		Into(result)
@@ -58,7 +58,7 @@ func (c *namespaces) Create(namespace *v1.Namespace) (result *v1.Namespace, err 
 func (c *namespaces) Update(namespace *v1.Namespace) (result *v1.Namespace, err error) {
 	result = &v1.Namespace{}
 	err = c.client.Put().
-		Resource("namespaces").
+		Resource("origins").
 		Name(namespace.Name).
 		Body(namespace).
 		Do().
@@ -72,7 +72,7 @@ func (c *namespaces) Update(namespace *v1.Namespace) (result *v1.Namespace, err 
 func (c *namespaces) UpdateStatus(namespace *v1.Namespace) (result *v1.Namespace, err error) {
 	result = &v1.Namespace{}
 	err = c.client.Put().
-		Resource("namespaces").
+		Resource("origins").
 		Name(namespace.Name).
 		SubResource("status").
 		Body(namespace).
@@ -84,7 +84,7 @@ func (c *namespaces) UpdateStatus(namespace *v1.Namespace) (result *v1.Namespace
 // Delete takes name of the namespace and deletes it. Returns an error if one occurs.
 func (c *namespaces) Delete(name string, options *meta_v1.DeleteOptions) error {
 	return c.client.Delete().
-		Resource("namespaces").
+		Resource("origins").
 		Name(name).
 		Body(options).
 		Do().
@@ -94,7 +94,7 @@ func (c *namespaces) Delete(name string, options *meta_v1.DeleteOptions) error {
 // DeleteCollection deletes a collection of objects.
 func (c *namespaces) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
 	return c.client.Delete().
-		Resource("namespaces").
+		Resource("origins").
 		VersionedParams(&listOptions, scheme.ParameterCodec).
 		Body(options).
 		Do().
@@ -105,7 +105,7 @@ func (c *namespaces) DeleteCollection(options *meta_v1.DeleteOptions, listOption
 func (c *namespaces) Get(name string, options meta_v1.GetOptions) (result *v1.Namespace, err error) {
 	result = &v1.Namespace{}
 	err = c.client.Get().
-		Resource("namespaces").
+		Resource("origins").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
@@ -117,7 +117,7 @@ func (c *namespaces) Get(name string, options meta_v1.GetOptions) (result *v1.Na
 func (c *namespaces) List(opts meta_v1.ListOptions) (result *v1.NamespaceList, err error) {
 	result = &v1.NamespaceList{}
 	err = c.client.Get().
-		Resource("namespaces").
+		Resource("origins").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Do().
 		Into(result)
@@ -128,7 +128,7 @@ func (c *namespaces) List(opts meta_v1.ListOptions) (result *v1.NamespaceList, e
 func (c *namespaces) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
 	return c.client.Get().
-		Resource("namespaces").
+		Resource("origins").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()
 }
@@ -137,7 +137,7 @@ func (c *namespaces) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 func (c *namespaces) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Namespace, err error) {
 	result = &v1.Namespace{}
 	err = c.client.Patch(pt).
-		Resource("namespaces").
+		Resource("origins").
 		SubResource(subresources...).
 		Name(name).
 		Body(data).

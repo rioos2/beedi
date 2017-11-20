@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -6,19 +6,19 @@ import (
 	"fmt"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/util/removeall"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 // ListVolumesForPod returns a map of the mounted volumes for the given pod.
 // The key in the map is the OuterVolumeSpecName (i.e. pod.Spec.Volumes[x].Name)
-func (kl *Nodelet) ListVolumesForPod(podUID types.UID) (map[string]volume.Volume, bool) {
+func (kl *Nodelet) ListVolumesForPod(podUID string) (map[string]volume.Volume, bool) {
 	volumesToReturn := make(map[string]volume.Volume)
 	podVolumes := kl.volumeManager.GetMountedVolumesForPod(
 		volumetypes.UniquePodName(podUID))
@@ -37,7 +37,7 @@ func (kl *Nodelet) ListVolumesForPod(podUID types.UID) (map[string]volume.Volume
 
 // podVolumesExist checks with the volume manager and returns true any of the
 // pods for the specified volume are mounted.
-func (kl *Nodelet) podVolumesExist(podUID types.UID) bool {
+func (kl *Nodelet) podVolumesExist(podUID string) bool {
 	if mountedVolumes :=
 		kl.volumeManager.GetMountedVolumesForPod(
 			volumetypes.UniquePodName(podUID)); len(mountedVolumes) > 0 {
@@ -49,7 +49,7 @@ func (kl *Nodelet) podVolumesExist(podUID types.UID) bool {
 
 // assemblyVolumesExist checks with the volume manager and returns true any of the
 // assemblys for the specified volume are mounted.
-func (kl *Nodelet) assemblyVolumesExist(podUID types.UID) bool {
+func (kl *Nodelet) assemblyVolumesExist(podUID string) bool {
 	// if mountedVolumes :=
 	// 	kl.volumeManager.GetMountedVolumesForPod(
 	// 		volumetypes.UniquePodName(podUID)); len(mountedVolumes) > 0 {

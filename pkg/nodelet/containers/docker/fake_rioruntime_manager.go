@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package docker
 
@@ -10,11 +10,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/container/images"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
@@ -30,14 +30,14 @@ func (f *fakeHTTP) Get(url string) (*http.Response, error) {
 }
 
 type fakeAssemblyGetter struct {
-	assemblys map[types.UID]*v1.Assembly
+	assemblys map[string]*v1.Assembly
 }
 
 func newFakeAssemblyGetter() *fakeAssemblyGetter {
-	return &fakeAssemblyGetter{make(map[types.UID]*v1.Assembly)}
+	return &fakeAssemblyGetter{make(map[string]*v1.Assembly)}
 }
 
-func (f *fakeAssemblyGetter) GetAssemblyByUID(uid types.UID) (*v1.Assembly, bool) {
+func (f *fakeAssemblyGetter) GetAssemblyByUID(uid string) (*v1.Assembly, bool) {
 	assembly, found := f.assemblys[uid]
 	return assembly, found
 }

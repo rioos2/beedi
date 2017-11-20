@@ -125,13 +125,13 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 		return nil, err
 	}
 
-	if err := config.ConfirmUsable(); err != nil {
-		return nil, err
-	}
+	//if err := config.ConfirmUsable(); err != nil {
+	//	fmt.Println("444444444444444444444444444444")
+	//	return nil, err
+	//}
 
 	clientConfig := &restclient.Config{}
 	clientConfig.Host = configClusterInfo.Server
-
 	if len(config.overrides.Timeout) > 0 {
 		timeout, err := ParseTimeout(config.overrides.Timeout)
 		if err != nil {
@@ -139,7 +139,6 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 		}
 		clientConfig.Timeout = timeout
 	}
-
 	if u, err := url.ParseRequestURI(clientConfig.Host); err == nil && u.Opaque == "" && len(u.Path) > 1 {
 		u.RawQuery = ""
 		u.Fragment = ""
@@ -173,14 +172,13 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 			return nil, err
 		}
 		mergo.Merge(clientConfig, userAuthPartialConfig)
-
 		serverAuthPartialConfig, err := getServerIdentificationPartialConfig(configAuthInfo, configClusterInfo)
 		if err != nil {
 			return nil, err
 		}
 		mergo.Merge(clientConfig, serverAuthPartialConfig)
-	}
 
+	}
 	return clientConfig, nil
 }
 
@@ -399,6 +397,7 @@ func (config *DirectClientConfig) getClusterName() (string, bool) {
 // getContext returns the clientcmdapi.Context, or an error if a required context is not found.
 func (config *DirectClientConfig) getContext() (clientcmdapi.Context, error) {
 	contexts := config.config.Contexts
+
 	contextName, required := config.getContextName()
 
 	mergedContext := clientcmdapi.NewContext()
@@ -408,7 +407,6 @@ func (config *DirectClientConfig) getContext() (clientcmdapi.Context, error) {
 		return clientcmdapi.Context{}, fmt.Errorf("context %q does not exist", contextName)
 	}
 	mergo.Merge(mergedContext, config.overrides.Context)
-
 	return *mergedContext, nil
 }
 
@@ -418,7 +416,9 @@ func (config *DirectClientConfig) getAuthInfo() (clientcmdapi.AuthInfo, error) {
 	authInfoName, required := config.getAuthInfoName()
 
 	mergedAuthInfo := clientcmdapi.NewAuthInfo()
-	if configAuthInfo, exists := authInfos[authInfoName]; exists {
+	/*MEGAM*/
+	//if configAuthInfo, exists := authInfos[authInfoName]; exists {
+	if configAuthInfo, exists := authInfos["user"]; exists {
 		mergo.Merge(mergedAuthInfo, configAuthInfo)
 	} else if required {
 		return clientcmdapi.AuthInfo{}, fmt.Errorf("auth info %q does not exist", authInfoName)
@@ -435,11 +435,14 @@ func (config *DirectClientConfig) getCluster() (clientcmdapi.Cluster, error) {
 
 	mergedClusterInfo := clientcmdapi.NewCluster()
 	mergo.Merge(mergedClusterInfo, config.overrides.ClusterDefaults)
-	if configClusterInfo, exists := clusterInfos[clusterInfoName]; exists {
+
+	/*MEGAM*/
+	if configClusterInfo, exists := clusterInfos["cluster"]; exists {
 		mergo.Merge(mergedClusterInfo, configClusterInfo)
 	} else if required {
 		return clientcmdapi.Cluster{}, fmt.Errorf("cluster %q does not exist", clusterInfoName)
 	}
+
 	mergo.Merge(mergedClusterInfo, config.overrides.ClusterInfo)
 	// An override of --insecure-skip-tls-verify=true and no accompanying CA/CA data should clear already-set CA/CA data
 	// otherwise, a rioconfig containing a CA reference would return an error that "CA and insecure-skip-tls-verify couldn't both be set"

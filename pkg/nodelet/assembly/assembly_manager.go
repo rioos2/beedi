@@ -6,7 +6,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"sync"
 )
 
@@ -39,7 +39,7 @@ type Manager interface {
 	GetAssemblyByName(namespace, name string) (*v1.Assembly, bool)
 	// GetAssemblyByUID provides the (non-mirror) assembly that matches assembly UID, as well as
 	// whether the assembly is found.
-	GetAssemblyByUID(types.UID) (*v1.Assembly, bool)
+	GetAssemblyByUID(string) (*v1.Assembly, bool)
 	// // GetAssemblyByMirrorAssembly returns the static assembly for the given mirror assembly and
 	// // whether it was known to the assembly manger.
 	// GetAssemblyByMirrorAssembly(*v1.Assembly) (*v1.Assembly, bool)
@@ -70,10 +70,10 @@ type Manager interface {
 	// // All public-facing functions should perform this translation for UIDs
 	// // because user may provide a mirror assembly UID, which is not recognized by
 	// // internal Nodelet functions.
-	TranslateAssemblyUID(uid types.UID) types.UID
+	TranslateAssemblyUID(uid string) string
 	// // GetUIDTranslations returns the mappings of static assembly UIDs to mirror assembly
 	// // UIDs and mirror assembly UIDs to static assembly UIDs.
-	GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[types.UID]types.UID)
+	GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[string]string)
 }
 
 // basicManager is a functional Manger.
@@ -85,7 +85,7 @@ type basicManager struct {
 	lock sync.RWMutex
 
 	// Mirror assembly UID to assembly UID map.
-	translationByUID map[types.UID]types.UID
+	translationByUID map[string]string
 
 	// basicManager is keeping secretManager and configMapManager up-to-date.
 	secretManager    secret.Manager
@@ -96,7 +96,7 @@ type basicManager struct {
 
 	assemblyByFullName map[string]*v1.Assembly
 
-	assemblyByUID map[types.UID]*v1.Assembly
+	assemblyByUID map[string]*v1.Assembly
 }
 
 // NewBasicAssemblyManager returns a functional Manager.
@@ -113,9 +113,9 @@ func (pm *basicManager) SetAssemblys(newAssemblys []*v1.Assembly) {
 	pm.lock.Lock()
 	defer pm.lock.Unlock()
 
-	pm.assemblyByUID = make(map[types.UID]*v1.Assembly)
+	pm.assemblyByUID = make(map[string]*v1.Assembly)
 	pm.assemblyByFullName = make(map[string]*v1.Assembly)
-	pm.translationByUID = make(map[types.UID]types.UID)
+	pm.translationByUID = make(map[string]string)
 
 	pm.updateAssemblysInternal(newAssemblys...)
 }
@@ -175,7 +175,7 @@ func (pm *basicManager) DeleteAssembly(assembly *v1.Assembly) {
 	// if IsMirrorAssembly(assembly) {
 	// 	delete(pm.mirrorAssemblyByUID, assembly.UID)
 	// 	delete(pm.mirrorAssemblyByFullName, assemblyFullName)
-		delete(pm.translationByUID, assembly.UID)
+	delete(pm.translationByUID, assembly.UID)
 	// } else {
 	delete(pm.assemblyByUID, assembly.UID)
 	delete(pm.assemblyByFullName, assemblyFullName)
@@ -188,7 +188,7 @@ func (pm *basicManager) GetAssemblys() []*v1.Assembly {
 	return assemblysMapToAssemblys(pm.assemblyByUID)
 }
 
-func (pm *basicManager) GetAssemblyByUID(uid types.UID) (*v1.Assembly, bool) {
+func (pm *basicManager) GetAssemblyByUID(uid string) (*v1.Assembly, bool) {
 	pm.lock.RLock()
 	defer pm.lock.RUnlock()
 	assembly, ok := pm.assemblyByUID[uid]
@@ -207,7 +207,7 @@ func (pm *basicManager) GetAssemblyByFullName(assemblyFullName string) (*v1.Asse
 	return assembly, ok
 }
 
-func (pm *basicManager) TranslateAssemblyUID(uid types.UID) types.UID {
+func (pm *basicManager) TranslateAssemblyUID(uid string) string {
 	if uid == "" {
 		return uid
 	}
@@ -220,12 +220,12 @@ func (pm *basicManager) TranslateAssemblyUID(uid types.UID) types.UID {
 	return uid
 }
 
-func (pm *basicManager) GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[types.UID]types.UID) {
+func (pm *basicManager) GetUIDTranslations() (assemblyToMirror, mirrorToAssembly map[string]string) {
 	pm.lock.RLock()
 	defer pm.lock.RUnlock()
 
-	assemblyToMirror = make(map[types.UID]types.UID, len(pm.translationByUID))
-	mirrorToAssembly = make(map[types.UID]types.UID, len(pm.translationByUID))
+	assemblyToMirror = make(map[string]string, len(pm.translationByUID))
+	mirrorToAssembly = make(map[string]string, len(pm.translationByUID))
 	// Insert empty translation mapping for all static assemblys.
 	for uid, assembly := range pm.assemblyByUID {
 		if !IsStaticAssembly(assembly) {
@@ -279,7 +279,7 @@ func (pm *basicManager) DeleteOrphanedMirrorAssemblys() {
 // 	return hash == getAssemblyHash(assembly)
 // }
 
-func assemblysMapToAssemblys(UIDMap map[types.UID]*v1.Assembly) []*v1.Assembly {
+func assemblysMapToAssemblys(UIDMap map[string]*v1.Assembly) []*v1.Assembly {
 	assemblys := make([]*v1.Assembly, 0, len(UIDMap))
 	for _, assembly := range UIDMap {
 		assemblys = append(assemblys, assembly)

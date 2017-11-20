@@ -1,5 +1,6 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 package prober
+
 /*
 import (
 	"fmt"
@@ -177,7 +178,7 @@ func TestCleanupRepeated(t *testing.T) {
 	const numTestPods = 100
 	for i := 0; i < numTestPods; i++ {
 		pod := podTemplate
-		pod.UID = types.UID(strconv.Itoa(i))
+		pod.UID = string(strconv.Itoa(i))
 		m.AddPod(&pod)
 	}
 

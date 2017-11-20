@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Kubernetes Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package server
 
@@ -39,6 +25,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/portforward"
 	remotecommandserver "gitlab.com/rioos/beedi/pkg/nodelet/container/server/remotecommand"
@@ -46,7 +33,6 @@ import (
 	kubecontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	kubecontainertesting "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apierrs "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -65,16 +51,16 @@ const (
 
 type fakeNodelet struct {
 	podByNameFunc                      func(namespace, name string) (*v1.Pod, bool)
-	containerInfoFunc                  func(podFullName string, uid types.UID, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error)
+	containerInfoFunc                  func(podFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error)
 	rawInfoFunc                        func(query *cadvisorapi.ContainerInfoRequest) (map[string]*cadvisorapi.ContainerInfo, error)
 	machineInfoFunc                    func() (*cadvisorapi.MachineInfo, error)
 	podsFunc                           func() []*v1.Pod
 	runningPodsFunc                    func() ([]*v1.Pod, error)
 	logFunc                            func(w http.ResponseWriter, req *http.Request)
-	runFunc                            func(podFullName string, uid types.UID, containerName string, cmd []string) ([]byte, error)
-	execFunc                           func(pod string, uid types.UID, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool) error
-	attachFunc                         func(pod string, uid types.UID, container string, in io.Reader, out, err io.WriteCloser, tty bool) error
-	portForwardFunc                    func(name string, uid types.UID, port int32, stream io.ReadWriteCloser) error
+	runFunc                            func(podFullName string, uid string, containerName string, cmd []string) ([]byte, error)
+	execFunc                           func(pod string, uid string, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool) error
+	attachFunc                         func(pod string, uid string, container string, in io.Reader, out, err io.WriteCloser, tty bool) error
+	portForwardFunc                    func(name string, uid string, port int32, stream io.ReadWriteCloser) error
 	containerLogsFunc                  func(podFullName, containerName string, logOptions *v1.PodLogOptions, stdout, stderr io.Writer) error
 	streamingConnectionIdleTimeoutFunc func() time.Duration
 	hostnameFunc                       func() string
@@ -96,7 +82,7 @@ func (fk *fakeNodelet) GetPodByName(namespace, name string) (*v1.Pod, bool) {
 	return fk.podByNameFunc(namespace, name)
 }
 
-func (fk *fakeNodelet) GetContainerInfo(podFullName string, uid types.UID, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
+func (fk *fakeNodelet) GetContainerInfo(podFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
 	return fk.containerInfoFunc(podFullName, uid, containerName, req)
 }
 
@@ -128,31 +114,31 @@ func (fk *fakeNodelet) GetHostname() string {
 	return fk.hostnameFunc()
 }
 
-func (fk *fakeNodelet) RunInContainer(podFullName string, uid types.UID, containerName string, cmd []string) ([]byte, error) {
+func (fk *fakeNodelet) RunInContainer(podFullName string, uid string, containerName string, cmd []string) ([]byte, error) {
 	return fk.runFunc(podFullName, uid, containerName, cmd)
 }
 
-func (fk *fakeNodelet) ExecInContainer(name string, uid types.UID, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
+func (fk *fakeNodelet) ExecInContainer(name string, uid string, container string, cmd []string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
 	return fk.execFunc(name, uid, container, cmd, in, out, err, tty)
 }
 
-func (fk *fakeNodelet) AttachContainer(name string, uid types.UID, container string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
+func (fk *fakeNodelet) AttachContainer(name string, uid string, container string, in io.Reader, out, err io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
 	return fk.attachFunc(name, uid, container, in, out, err, tty)
 }
 
-func (fk *fakeNodelet) PortForward(name string, uid types.UID, port int32, stream io.ReadWriteCloser) error {
+func (fk *fakeNodelet) PortForward(name string, uid string, port int32, stream io.ReadWriteCloser) error {
 	return fk.portForwardFunc(name, uid, port, stream)
 }
 
-func (fk *fakeNodelet) GetExec(podFullName string, podUID types.UID, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error) {
+func (fk *fakeNodelet) GetExec(podFullName string, podUID string, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error) {
 	return fk.redirectURL, nil
 }
 
-func (fk *fakeNodelet) GetAttach(podFullName string, podUID types.UID, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error) {
+func (fk *fakeNodelet) GetAttach(podFullName string, podUID string, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error) {
 	return fk.redirectURL, nil
 }
 
-func (fk *fakeNodelet) GetPortForward(podName, podNamespace string, podUID types.UID, portForwardOpts portforward.V4Options) (*url.URL, error) {
+func (fk *fakeNodelet) GetPortForward(podName, podNamespace string, podUID string, portForwardOpts portforward.V4Options) (*url.URL, error) {
 	return fk.redirectURL, nil
 }
 
@@ -176,7 +162,7 @@ func (_ *fakeNodelet) RootFsInfo() (cadvisorapiv2.FsInfo, error) {
 func (_ *fakeNodelet) GetNode() (*v1.Node, error)   { return nil, nil }
 func (_ *fakeNodelet) GetNodeConfig() cm.NodeConfig { return cm.NodeConfig{} }
 
-func (fk *fakeNodelet) ListVolumesForPod(podUID types.UID) (map[string]volume.Volume, bool) {
+func (fk *fakeNodelet) ListVolumesForPod(podUID string) (map[string]volume.Volume, bool) {
 	return map[string]volume.Volume{}, true
 }
 
@@ -263,7 +249,7 @@ func TestContainerInfo(t *testing.T) {
 	podID := "somepod"
 	expectedPodID := getPodName(podID, "")
 	expectedContainerName := "goodcontainer"
-	fw.fakeNodelet.containerInfoFunc = func(podID string, uid types.UID, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
+	fw.fakeNodelet.containerInfoFunc = func(podID string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
 		if podID != expectedPodID || containerName != expectedContainerName {
 			return nil, fmt.Errorf("bad podID or containerName: podID=%v; containerName=%v", podID, containerName)
 		}
@@ -293,7 +279,7 @@ func TestContainerInfoWithUidNamespace(t *testing.T) {
 	expectedNamespace := "custom"
 	expectedPodID := getPodName(podID, expectedNamespace)
 	expectedContainerName := "goodcontainer"
-	fw.fakeNodelet.containerInfoFunc = func(podID string, uid types.UID, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
+	fw.fakeNodelet.containerInfoFunc = func(podID string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
 		if podID != expectedPodID || string(uid) != testUID || containerName != expectedContainerName {
 			return nil, fmt.Errorf("bad podID or uid or containerName: podID=%v; uid=%v; containerName=%v", podID, uid, containerName)
 		}
@@ -321,7 +307,7 @@ func TestContainerNotFound(t *testing.T) {
 	podID := "somepod"
 	expectedNamespace := "custom"
 	expectedContainerName := "slowstartcontainer"
-	fw.fakeNodelet.containerInfoFunc = func(podID string, uid types.UID, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
+	fw.fakeNodelet.containerInfoFunc = func(podID string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
 		return nil, kubecontainer.ErrContainerNotFound
 	}
 	resp, err := http.Get(fw.testHTTPServer.URL + fmt.Sprintf("/stats/%v/%v/%v/%v", expectedNamespace, podID, testUID, expectedContainerName))
@@ -473,7 +459,7 @@ func TestServeRunInContainer(t *testing.T) {
 	expectedPodName := getPodName(podName, podNamespace)
 	expectedContainerName := "baz"
 	expectedCommand := "ls -a"
-	fw.fakeNodelet.runFunc = func(podFullName string, uid types.UID, containerName string, cmd []string) ([]byte, error) {
+	fw.fakeNodelet.runFunc = func(podFullName string, uid string, containerName string, cmd []string) ([]byte, error) {
 		if podFullName != expectedPodName {
 			t.Errorf("expected %s, got %s", expectedPodName, podFullName)
 		}
@@ -514,7 +500,7 @@ func TestServeRunInContainerWithUID(t *testing.T) {
 	expectedPodName := getPodName(podName, podNamespace)
 	expectedContainerName := "baz"
 	expectedCommand := "ls -a"
-	fw.fakeNodelet.runFunc = func(podFullName string, uid types.UID, containerName string, cmd []string) ([]byte, error) {
+	fw.fakeNodelet.runFunc = func(podFullName string, uid string, containerName string, cmd []string) ([]byte, error) {
 		if podFullName != expectedPodName {
 			t.Errorf("expected %s, got %s", expectedPodName, podFullName)
 		}
@@ -1176,7 +1162,7 @@ func testExecAttach(t *testing.T, verb string) {
 		execInvoked := false
 		attachInvoked := false
 
-		testStreamFunc := func(podFullName string, uid types.UID, containerName string, cmd []string, in io.Reader, out, stderr io.WriteCloser, tty bool, done chan struct{}) error {
+		testStreamFunc := func(podFullName string, uid string, containerName string, cmd []string, in io.Reader, out, stderr io.WriteCloser, tty bool, done chan struct{}) error {
 			defer close(done)
 
 			if podFullName != expectedPodName {
@@ -1240,7 +1226,7 @@ func testExecAttach(t *testing.T, verb string) {
 			return nil
 		}
 
-		fw.fakeNodelet.execFunc = func(podFullName string, uid types.UID, containerName string, cmd []string, in io.Reader, out, stderr io.WriteCloser, tty bool) error {
+		fw.fakeNodelet.execFunc = func(podFullName string, uid string, containerName string, cmd []string, in io.Reader, out, stderr io.WriteCloser, tty bool) error {
 			execInvoked = true
 			if strings.Join(cmd, " ") != expectedCommand {
 				t.Fatalf("%d: cmd: expected: %s, got %v", i, expectedCommand, cmd)
@@ -1248,7 +1234,7 @@ func testExecAttach(t *testing.T, verb string) {
 			return testStreamFunc(podFullName, uid, containerName, cmd, in, out, stderr, tty, done)
 		}
 
-		fw.fakeNodelet.attachFunc = func(podFullName string, uid types.UID, containerName string, in io.Reader, out, stderr io.WriteCloser, tty bool) error {
+		fw.fakeNodelet.attachFunc = func(podFullName string, uid string, containerName string, in io.Reader, out, stderr io.WriteCloser, tty bool) error {
 			attachInvoked = true
 			return testStreamFunc(podFullName, uid, containerName, nil, in, out, stderr, tty, done)
 		}
@@ -1490,7 +1476,7 @@ func TestServePortForward(t *testing.T) {
 
 		portForwardFuncDone := make(chan struct{})
 
-		fw.fakeNodelet.portForwardFunc = func(name string, uid types.UID, port int32, stream io.ReadWriteCloser) error {
+		fw.fakeNodelet.portForwardFunc = func(name string, uid string, port int32, stream io.ReadWriteCloser) error {
 			defer close(portForwardFuncDone)
 
 			if e, a := expectedPodName, name; e != a {

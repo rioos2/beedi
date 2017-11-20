@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package cloud
 
@@ -186,7 +186,7 @@ func (cdc *CloudDeploymentController) MonitorNode() {
 	// 					ref := &v1.ObjectReference{
 	// 						Kind:      "Node",
 	// 						Name:      node.Name,
-	// 						UID:       types.UID(node.UID),
+	// 						UID:       string(node.UID),
 	// 						Namespace: "",
 	// 					}
 	// 					glog.V(2).Infof("Recording %s event message for node %s", "DeletingNode", node.Name)

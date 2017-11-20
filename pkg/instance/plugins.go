@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package instance
 
@@ -76,7 +76,7 @@ type CloudPlugin interface {
 	// // NewUnmounter creates a new volume.Unmounter from recoverable state.
 	// // - name: The volume name, as per the v1.Instance spec.
 	// // - podUID: The UID of the enclosing pod
-	// NewUnmounter(name string, asmUID types.UID) (Destroyer, error)
+	// NewUnmounter(name string, asmUID string) (Destroyer, error)
 
 	// ConstructVolumeSpec constructs a volume spec based on the given volume name
 	// and mountPath. The spec may have incomplete information due to limited

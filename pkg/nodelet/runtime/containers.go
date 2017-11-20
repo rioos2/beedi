@@ -1,4 +1,4 @@
-/* Copyright 2015 The Rioos Authors. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package runtime
 
@@ -15,7 +15,7 @@ import (
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
@@ -54,7 +54,9 @@ type Containers interface {
 	// KillAssembly(assembly *v1.Assembly, runningAssembly Assembly, gracePeriodOverride *int64) error
 	// GetAssemblyStatus retrieves the status of the assembly, including the
 	// information of all containers in the assembly that are visble in Runtime.
-	// GetAssemblyStatus(uid types.UID, name, namespace string) (*AssemblyStatus, error)
+	
+	// GetAssemblyStatus(uid string, name, namespace string) (*AssemblyStatus, error)
+
 	// Returns the filesystem path of the assembly's network namespace; if the
 	// runtime does not handle namespace creation itself, or cannot return
 	// the network namespace path, it should return an error.
@@ -99,7 +101,7 @@ type DirectStreamingRuntime interface {
 type IndirectStreamingRuntime interface {
 	GetExec(id InstanceID, cmd []string, stdin, stdout, stderr, tty bool) (*url.URL, error)
 	GetAttach(id InstanceID, stdin, stdout, stderr, tty bool) (*url.URL, error)
-	GetPortForward(assemblyName, assemblyNamespace string, assemblyUID types.UID, ports []int32) (*url.URL, error)
+	GetPortForward(assemblyName, assemblyNamespace string, assemblyUID string, ports []int32) (*url.URL, error)
 }
 
 type ContainerAttacher interface {
@@ -116,7 +118,7 @@ type ContainerCommandRunner interface {
 type Assembly struct {
 	// The ID of the assembly, which can be used to retrieve a particular assembly
 	// from the assembly list returned by GetAssemblys().
-	ID types.UID
+	ID string
 	// The name and namespace of the assembly, which is readable by human.
 	Name      string
 	Namespace string
@@ -248,7 +250,7 @@ type Container struct {
 // v1.AssemblyStatus can be derived from examining AssemblyStatus and v1.Assembly.
 type AssemblyStatus struct {
 	// ID of the assembly.
-	ID types.UID
+	ID string
 	// Name of the assembly.
 	Name string
 	// Namspace of the assembly.
@@ -417,7 +419,7 @@ type Assemblys []*Assembly
 
 // FindAssemblyByID finds and returns a assembly in the assembly list by UID. It will return an empty assembly
 // if not found.
-func (p Assemblys) FindAssemblyByID(assemblyUID types.UID) Assembly {
+func (p Assemblys) FindAssemblyByID(assemblyUID string) Assembly {
 	for i := range p {
 		if p[i].ID == assemblyUID {
 			return *p[i]
@@ -440,7 +442,7 @@ func (p Assemblys) FindAssemblyByFullName(assemblyFullName string) Assembly {
 // FindAssembly combines FindAssemblyByID and FindAssemblyByFullName, it finds and returns a assembly in the
 // assembly list either by the full name or the assembly ID. It will return an empty assembly
 // if not found.
-func (p Assemblys) FindAssembly(assemblyFullName string, assemblyUID types.UID) Assembly {
+func (p Assemblys) FindAssembly(assemblyFullName string, assemblyUID string) Assembly {
 	if len(assemblyFullName) > 0 {
 		return p.FindAssemblyByFullName(assemblyFullName)
 	}

@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2016 The Rioos Authors.*/
 
 package nodelet
 
@@ -20,6 +6,7 @@ import (
 	"fmt"
 	"net"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
@@ -27,8 +14,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // NewInitializedVolumePluginMgr returns a new instance of
@@ -72,11 +58,11 @@ type nodeletVolumeHost struct {
 	configMapManager configmap.Manager
 }
 
-func (kvh *nodeletVolumeHost) GetPodVolumeDir(podUID types.UID, pluginName string, volumeName string) string {
+func (kvh *nodeletVolumeHost) GetPodVolumeDir(podUID string, pluginName string, volumeName string) string {
 	return kvh.nodelet.getPodVolumeDir(podUID, pluginName, volumeName)
 }
 
-func (kvh *nodeletVolumeHost) GetPodPluginDir(podUID types.UID, pluginName string) string {
+func (kvh *nodeletVolumeHost) GetPodPluginDir(podUID string, pluginName string) string {
 	return kvh.nodelet.getPodPluginDir(podUID, pluginName)
 }
 
@@ -98,7 +84,7 @@ func (kvh *nodeletVolumeHost) NewWrapperMounter(
 	return kvh.nodelet.newVolumeMounterFromPlugins(&spec, pod, opts)
 }
 
-func (kvh *nodeletVolumeHost) NewWrapperUnmounter(volName string, spec volume.Spec, podUID types.UID) (volume.Unmounter, error) {
+func (kvh *nodeletVolumeHost) NewWrapperUnmounter(volName string, spec volume.Spec, podUID string) (volume.Unmounter, error) {
 	// The name of wrapper volume is set to "wrapped_{wrapped_volume_name}"
 	wrapperVolumeName := "wrapped_" + volName
 	if spec.Volume != nil {

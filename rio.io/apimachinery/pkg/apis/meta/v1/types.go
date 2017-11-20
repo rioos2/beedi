@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 // Package unversioned contains API types that are common to all versions.
 //
@@ -14,8 +14,7 @@ package v1
 import (
 	"fmt"
 	"strings"
-
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // TypeMeta describes an individual object in an API response or request
@@ -122,7 +121,8 @@ type ObjectMeta struct {
 	// Read-only.
 	// More info: http://rioos.io/docs/user-guide/identifiers#uids
 	// +optional
-	UID types.UID `json:"uid"`
+	//UID string `json:"uid"`
+	UID string `json:"uid"`
 
 	// An opaque value that represents the internal version of this object that can
 	// be used by clients to determine when objects have changed. May be used for optimistic
@@ -228,7 +228,6 @@ type ObjectMeta struct {
 	// +optional
 	ClusterName string `json:"cluster_name"`
 
-
 	CreatedAt string `json:"created_at"`
 }
 
@@ -277,7 +276,8 @@ type OwnerReference struct {
 	Name string `json:"name"`
 	// UID of the referent.
 	// More info: http://rioos.io/docs/user-guide/identifiers#uids
-	UID types.UID `json:"uid"`
+	//UID string `json:"uid"`
+	UID string `json:"uid"`
 	// If true, this reference points to the managing controller.
 	// +optional
 	Controller *bool `json:"controller,omitempty"`
@@ -398,7 +398,8 @@ type DeleteOptions struct {
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	UID *types.UID `json:"uid,omitempty"`
+	//UID *string `json:"uid,omitempty"`
+	UID string `json:"uid,omitempty"`
 }
 
 // Status is a return value for calls that don't return other objects.
@@ -457,7 +458,7 @@ type StatusDetails struct {
 	// (when there is a single resource which can be described).
 	// More info: http://rioos.io/docs/user-guide/identifiers#uids
 	// +optional
-	UID types.UID `json:"uid,omitempty"`
+	UID string `json:"uid,omitempty"`
 	// The Causes array includes more details associated with the StatusReason
 	// failure. Not all StatusReasons may provide detailed causes.
 	// +optional

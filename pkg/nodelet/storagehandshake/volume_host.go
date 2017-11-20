@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package storagehandshake
 
@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"net"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // VolumeHost interface implementation for StorageHandshakeManager.
@@ -23,19 +23,19 @@ func (ctrl *StorageHandshakeManager) GetPluginDir(pluginName string) string {
 	return ""
 }
 
-func (ctrl *StorageHandshakeManager) GetAssemblyVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorageHandshakeManager) GetAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StorageHandshakeManager) GetAssemblyPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorageHandshakeManager) GetAssemblyPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
-func (ctrl *StorageHandshakeManager) GetPodVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorageHandshakeManager) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StorageHandshakeManager) GetPodPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorageHandshakeManager) GetPodPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
@@ -47,7 +47,7 @@ func (ctrl *StorageHandshakeManager) NewWrapperMounter(volName string, spec vol.
 	return nil, fmt.Errorf("StorageHandshakeManager.NewWrapperMounter is not implemented")
 }
 
-func (ctrl *StorageHandshakeManager) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID types.UID) (vol.Unmounter, error) {
+func (ctrl *StorageHandshakeManager) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID string) (vol.Unmounter, error) {
 	return nil, fmt.Errorf("StorageHandshakeManager.NewWrapperMounter is not implemented")
 }
 

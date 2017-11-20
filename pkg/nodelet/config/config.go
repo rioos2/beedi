@@ -12,7 +12,7 @@ import (
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/util/config"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation/field"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -91,7 +91,7 @@ func (c *JobConfig) Sync() {
 type jobStorage struct {
 	jobLock sync.RWMutex
 	// map of source name to job uid to job reference
-	jobs map[string]map[types.UID]*v1.Job
+	jobs map[string]map[string]*v1.Job
 
 	// ensures that updates are delivered in strict order
 	// on the updates channel
@@ -111,7 +111,7 @@ type jobStorage struct {
 // TODO: allow initialization of the current state of the store with snapshotted version.
 func newJobStorage(updates chan<- nodetypes.JobUpdate, recorder record.EventRecorder) *jobStorage {
 	return &jobStorage{
-		jobs:        make(map[string]map[types.UID]*v1.Job),
+		jobs:        make(map[string]map[string]*v1.Job),
 		updates:     updates,
 		sourcesSeen: sets.String{},
 		recorder:    recorder,
@@ -148,8 +148,6 @@ func (s *jobStorage) Merge(source string, change interface{}) error {
 		}
 	}
 
-
-
 	return nil
 }
 
@@ -165,7 +163,7 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 
 	jobs := s.jobs[source]
 	if jobs == nil {
-		jobs = make(map[types.UID]*v1.Job)
+		jobs = make(map[string]*v1.Job)
 	}
 
 	add := func(ref *v1.Job) {
@@ -186,7 +184,7 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 	// updateJobFunc is the local function which updates the job cache *oldJobs* with new jobs *newJobs*.
 	// After updated, new job will be stored in the job cache *jobs*.
 	// Notice that *jobs* and *oldJobs* could be the same cache.
-	updateJobsFunc := func(newJobs []*v1.Job, oldJobs, jobs map[types.UID]*v1.Job) {
+	updateJobsFunc := func(newJobs []*v1.Job, oldJobs, jobs map[string]*v1.Job) {
 		filtered := filterInvalidJobs(newJobs, source, s.recorder)
 		for _, ref := range filtered {
 			if existing, found := oldJobs[ref.UID]; found {
@@ -204,18 +202,17 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 	}
 
 	update := change.(nodetypes.JobUpdate)
-if update.Op == v1.UnknownJobs {
+	if update.Op == v1.UnknownJobs {
 		updateJobsFunc(update.Jobs, jobs, jobs)
-} else {
-	glog.V(4).Infof("jobs already categorised")
-}
-
+	} else {
+		glog.V(4).Infof("jobs already categorised")
+	}
 
 	s.jobs[source] = jobs
 
- if len(unknownJobs) > 0 {
-	 glog.V(4).Infof("received %d unknown jobs : %#v", len(unknownJobs), unknownJobs)
- }
+	if len(unknownJobs) > 0 {
+		glog.V(4).Infof("received %d unknown jobs : %#v", len(unknownJobs), unknownJobs)
+	}
 
 	allGroup[v1.AssemblyJob] = &nodetypes.JobUpdate{Op: v1.AssemblyJob, Jobs: copyJobs(assemblyJobs), Source: source}
 	allGroup[v1.ServiceJob] = &nodetypes.JobUpdate{Op: v1.ServiceJob, Jobs: copyJobs(serviceJobs), Source: source}
@@ -249,7 +246,7 @@ func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecor
 		}
 
 		if job.Status.Phase != v1.JobPending {
-			glog.V(4).Infof("unable to process job phase %s/ %v ",job.Id, job.Status.Phase)
+			glog.V(4).Infof("unable to process job phase %s/ %v ", job.Id, job.Status.Phase)
 			continue
 		}
 
@@ -270,7 +267,7 @@ func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecor
 
 // recordJobFirstSeenTime records the first seen time of this job.
 func recordJobFirstSeenTime(job *v1.Job) {
-	glog.V(4).Infof("Receiving a new job %q  %v", job.Id, job.Spec.Group )
+	glog.V(4).Infof("Receiving a new job %q  %v", job.Id, job.Spec.Group)
 }
 
 // checkAndUpdateJob updates existing, and:

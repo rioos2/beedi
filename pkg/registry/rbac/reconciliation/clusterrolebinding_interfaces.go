@@ -1,12 +1,12 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package reconciliation
 
 import (
-	"gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 type ClusterRoleBindingAdapter struct {
@@ -21,7 +21,7 @@ func (o ClusterRoleBindingAdapter) GetName() string {
 	return o.ClusterRoleBinding.Name
 }
 
-func (o ClusterRoleBindingAdapter) GetUID() types.UID {
+func (o ClusterRoleBindingAdapter) GetUID() string {
 	return o.ClusterRoleBinding.UID
 }
 
@@ -82,6 +82,6 @@ func (c ClusterRoleBindingClientAdapter) Update(in RoleBinding) (RoleBinding, er
 
 }
 
-func (c ClusterRoleBindingClientAdapter) Delete(namespace, name string, uid types.UID) error {
+func (c ClusterRoleBindingClientAdapter) Delete(namespace, name string, uid string) error {
 	return c.Client.Delete(name, &metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid}})
 }

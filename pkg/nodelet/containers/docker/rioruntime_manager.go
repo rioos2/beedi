@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package docker
 
@@ -43,7 +29,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
@@ -68,7 +54,7 @@ var (
 
 // A subset of the assembly.Manager interface extracted for garbage collection purposes.
 type assemblyGetter interface {
-	GetAssemblyByUID(riotypes.UID) (*v1.Assembly, bool)
+	GetAssemblyByUID(string) (*v1.Assembly, bool)
 }
 
 type rioGenericRuntimeManager struct {
@@ -259,7 +245,7 @@ func (m *rioGenericRuntimeManager) Status() (*rioruntime.RuntimeStatus, error) {
 // specifies whether the runtime returns all containers including those already
 // exited and dead containers (used for garbage collection).
 func (m *rioGenericRuntimeManager) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
-	assemblys := make(map[riotypes.UID]*rioruntime.Assembly)
+	assemblys := make(map[string]*rioruntime.Assembly)
 	sandboxes, err := m.getNodeletSandboxes(all)
 	if err != nil {
 		return nil, err
@@ -270,7 +256,7 @@ func (m *rioGenericRuntimeManager) GetAssemblys(all bool) ([]*rioruntime.Assembl
 			glog.V(4).Infof("Sandbox does not have metadata: %+v", s)
 			continue
 		}
-		assemblyUID := riotypes.UID(s.Metadata.Uid)
+		assemblyUID := string(s.Metadata.Uid)
 		if _, ok := assemblys[assemblyUID]; !ok {
 			assemblys[assemblyUID] = &rioruntime.Assembly{
 				ID:        assemblyUID,
@@ -672,7 +658,7 @@ func (m *rioGenericRuntimeManager) isHostNetwork(assemblySandBoxID string, assem
 
 // GetAssemblyStatus retrieves the status of the assembly, including the
 // information of all containers in the assembly that are visible in Runtime.
-func (m *rioGenericRuntimeManager) GetAssemblyStatus(uid riotypes.UID, name, namespace string) (*rioruntime.AssemblyStatus, error) {
+func (m *rioGenericRuntimeManager) GetAssemblyStatus(uid string, name, namespace string) (*rioruntime.AssemblyStatus, error) {
 	// Now we retain restart count of container as a container label. Each time a container
 	// restarts, assembly will read the restart count from the registered dead container, increment
 	// it to get the new restart count, and then add a label with the new restart count on

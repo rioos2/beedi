@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package service
 
@@ -12,13 +12,15 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/client"
+
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -40,7 +42,7 @@ const (
 	statusUpdateRetries = 1
 )
 
-type handlerFunc func(id types.UID) error
+type handlerFunc func(id string) error
 
 // ServiceJob is responsible for actually launch a VM/container
 type ServiceJob struct {
@@ -150,9 +152,9 @@ func (sj *ServiceJob) SetJob(jobs nodetypes.JobUpdate) {
 	serviceJob <- jobs
 }
 
-func (sj *ServiceJob) handleDeploy(id types.UID) error {
+func (sj *ServiceJob) handleDeploy(id string) error {
 	instance_id := ""
-	service, err := sj.getService(string(id))
+	service, err := sj.getService(id)
 	if err != nil {
 		return err
 	}
@@ -196,7 +198,7 @@ func (sj *ServiceJob) handleDeploy(id types.UID) error {
 			service.Status.Reason = "Service created successfully"
 		}
 		glog.V(4).Infof("container created Successfully %v", cid)
-	case "machine":
+	case "virtualmachine":
 		provisioner, err := sj.ProvisionableMachine()
 		if err != nil {
 			return err
@@ -218,6 +220,7 @@ func (sj *ServiceJob) handleDeploy(id types.UID) error {
 		}
 		glog.V(4).Infof("machine created Successfully %s", vmid)
 
+
 	case "blockchain":
 		return fmt.Errorf("not yet implemented")
 	default:
@@ -235,7 +238,7 @@ func (sj *ServiceJob) handleDeploy(id types.UID) error {
 	return nil
 }
 
-func (sj *ServiceJob) handleDelete(id types.UID) error {
+func (sj *ServiceJob) handleDelete(id string) error {
 	return nil
 }
 

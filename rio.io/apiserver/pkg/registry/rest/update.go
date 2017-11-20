@@ -158,7 +158,7 @@ func (i *defaultUpdatedObjectInfo) Preconditions() *metav1.Preconditions {
 		return nil
 	}
 
-	return &metav1.Preconditions{UID: &uid}
+	return &metav1.Preconditions{UID: uid}
 }
 
 // UpdatedObject satisfies the UpdatedObjectInfo interface.

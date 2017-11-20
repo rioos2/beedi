@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package pod
 
@@ -7,7 +7,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
 	"gitlab.com/rioos/beedi/pkg/nodelet/secret"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"reflect"
 	"testing"
 )
@@ -97,7 +97,7 @@ func TestGetSetAssemblys(t *testing.T) {
 func TestDeleteAssemblys(t *testing.T) {
 	testAssembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:         types.UID("extra-assembly-uid"),
+			UID:         string("extra-assembly-uid"),
 			Name:        "extra-assembly-name",
 			Namespace:   metav1.NamespaceDefault,
 			Annotations: map[string]string{"rioos.io/endpoint": "api"},
@@ -105,7 +105,7 @@ func TestDeleteAssemblys(t *testing.T) {
 	}
 	staticAssembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:         types.UID("static-assembly-uid"),
+			UID:         string("static-assembly-uid"),
 			Name:        "test-static-assembly-name",
 			Namespace:   metav1.NamespaceDefault,
 			Annotations: map[string]string{"rioos.io/endpoint": "api"},
@@ -115,7 +115,7 @@ func TestDeleteAssemblys(t *testing.T) {
 	expectedAssemblys := []*v1.Assembly{
 		{
 			ObjectMeta: metav1.ObjectMeta{
-				UID:         types.UID("extra-assembly-uid"),
+				UID:         string("extra-assembly-uid"),
 				Name:        "extra-assembly-name",
 				Namespace:   metav1.NamespaceDefault,
 				Annotations: map[string]string{"rioos.io/endpoint": "api"},

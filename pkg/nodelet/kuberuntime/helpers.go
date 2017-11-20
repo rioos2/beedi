@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package runtime
 
@@ -26,16 +12,16 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/ioutils"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
-	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/third_party/forked/golang/expansion"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
@@ -53,7 +39,7 @@ type RuntimeHelper interface {
 	// // GetPodCgroupParent returns the the CgroupName identifer, and its literal cgroupfs form on the host
 	// // of a pod.
 	// GetPodCgroupParent(pod *v1.Pod) string
-	// GetPodDir(podUID types.UID) string
+	// GetPodDir(podUID string) string
 	GenerateAssemblyHostNameAndDomain(assembly *v1.Assembly) (hostname string, hostDomain string, err error)
 	// // GetExtraSupplementalGroupsForPod returns a list of the extra
 	// // supplemental groups for the Pod. These extra supplemental groups come

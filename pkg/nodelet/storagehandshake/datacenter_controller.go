@@ -10,7 +10,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
+	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
 	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
@@ -72,7 +72,8 @@ type StorageHandshakeManager struct {
 
 // NewStorageHandshakeManager configures a replica set controller with the specified event recorder
 func NewStorageHandshakeManager(
-	datacenterInformer dcinformers.DatacenterInformer,
+	sharedDCinformer cache.SharedIndexInformer,
+	datacenterLister dclisters.DataCenterLister,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
 	statusUpdateFrequency time.Duration) (*StorageHandshakeManager, error) {
@@ -93,14 +94,14 @@ func NewStorageHandshakeManager(
 		return nil, fmt.Errorf("Could not initialize volume plugins for Datacenter Controller: %v", err)
 	}
 
-	datacenterInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+	sharedDCinformer.AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    sp.enqueueDatacenter,
 		UpdateFunc: sp.updateDatacenter,
 		DeleteFunc: sp.enqueueDatacenter,
 	})
 
-	sp.datacenterLister = datacenterInformer.Lister()
-	sp.datacenterListerSynced = datacenterInformer.Informer().HasSynced
+	sp.datacenterLister = datacenterLister
+	sp.datacenterListerSynced = sharedDCinformer.HasSynced
 	sp.syncHandler = sp.syncDatacenterCompute
 
 	return sp, nil

@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package rkt
 
@@ -57,7 +43,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/selinux"
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -203,7 +189,7 @@ var _ rioruntime.DirectStreamingRuntime = &Runtime{}
 
 // TODO(yifan): This duplicates the assemblyGetter in dockertools.
 type assemblyGetter interface {
-	GetAssemblyByUID(riotypes.UID) (*v1.Assembly, bool)
+	GetAssemblyByUID(string) (*v1.Assembly, bool)
 }
 
 // cliInterface wrapps the command line calls for testing purpose.
@@ -216,7 +202,7 @@ type cliInterface interface {
 // unitServiceGetter wrapps the systemd open files for testing purpose
 type unitServiceGetter interface {
 	getRioosDirective(string) (assemblyServiceDirective, error)
-	getNetworkNamespace(riotypes.UID, *rktapi.Pod) (rioruntime.InstanceID, error)
+	getNetworkNamespace(string, *rktapi.Pod) (rioruntime.InstanceID, error)
 }
 
 // New creates the rkt container runtime which implements the container runtime interface.
@@ -753,7 +739,7 @@ func assemblyFinishedMarkCommand(touchPath, assemblyDir, rktUID string) string {
 
 // assemblyFinishedAt returns the time that a assembly exited, or a zero time if it has
 // not.
-func (r *Runtime) assemblyFinishedAt(assemblyUID riotypes.UID, rktUID string) time.Time {
+func (r *Runtime) assemblyFinishedAt(assemblyUID string, rktUID string) time.Time {
 	markerFile := assemblyFinishedMarkerPath("r.runtimeHelper.GetAssemblyDir(assemblyUID)", rktUID)
 	stat, err := r.os.Stat(markerFile)
 	if err != nil {
@@ -889,7 +875,7 @@ func (r *Runtime) newAppcRuntimeApp(assembly *v1.Assembly, assemblyIP string, c 
 	return nil
 }
 
-func runningRioosAssemblyFilters(uid riotypes.UID) []*rktapi.PodFilter {
+func runningRioosAssemblyFilters(uid string) []*rktapi.PodFilter {
 	return []*rktapi.PodFilter{
 		{
 			States: []rktapi.PodState{
@@ -909,7 +895,7 @@ func runningRioosAssemblyFilters(uid riotypes.UID) []*rktapi.PodFilter {
 	}
 }
 
-func rioosAssemblyFilters(uid riotypes.UID) []*rktapi.PodFilter {
+func rioosAssemblyFilters(uid string) []*rktapi.PodFilter {
 	return []*rktapi.PodFilter{
 		{
 			Annotations: []*rktapi.KeyValue{
@@ -1605,7 +1591,7 @@ func (r *Runtime) convertRktAssembly(rktassembly *rktapi.Pod) (*rioruntime.Assem
 	}
 
 	rioassembly := &rioruntime.Assembly{
-		ID:        riotypes.UID(assemblyUID),
+		ID:        assemblyUID,
 		Name:      assemblyName,
 		Namespace: assemblyNamespace,
 	}
@@ -1667,8 +1653,8 @@ func (r *Runtime) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
 	// }
 	//
 	fmt.Println(ctx)
-	assemblys := make(map[riotypes.UID]*rioruntime.Assembly)
-	var assemblyIDs []riotypes.UID
+	assemblys := make(map[string]*rioruntime.Assembly)
+	var assemblyIDs []string
 	// for _, assembly := range listResp.Pods {
 	// 	assembly, err := r.convertRktAssembly(assembly)
 	// 	if err != nil {
@@ -1889,13 +1875,13 @@ func (s assemblysByCreatedAt) Less(i, j int) bool { return s[i].CreatedAt < s[j]
 
 // getAssemblyUID returns the assembly's API UID, it returns
 // empty UID if the UID cannot be determined.
-func getAssemblyUID(assembly *rktapi.Pod) riotypes.UID {
+func getAssemblyUID(assembly *rktapi.Pod) string {
 	for _, anno := range assembly.Annotations {
 		if anno.Key == types.RioosAssemblyUIDLabel {
-			return riotypes.UID(anno.Value)
+			return string(anno.Value)
 		}
 	}
-	return riotypes.UID("")
+	return string("")
 }
 
 // assemblyIsActive returns true if the assembly is embryo, preparing or running.
@@ -2021,7 +2007,7 @@ func (r *Runtime) GarbageCollect(gcPolicy rioruntime.ContainerGCPolicy, allSourc
 		allAssemblys[assembly.Id] = assembly
 		if !assemblyIsActive(assembly) {
 			uid := getAssemblyUID(assembly)
-			if uid == riotypes.UID("") {
+			if uid == string("") {
 				glog.Errorf("rkt: Cannot get the UID of assembly %q, assembly is broken, will remove it", assembly.Id)
 				removeCandidates = append(removeCandidates, assembly)
 				continue
@@ -2085,7 +2071,7 @@ func (r *Runtime) cleanupAssemblyNetworkFromServiceFile(serviceFilePath string) 
 	}
 	return r.cleanupAssemblyNetwork(&v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:       riotypes.UID(assemblyService.id),
+			UID:       string(assemblyService.id),
 			Name:      assemblyService.name,
 			Namespace: assemblyService.namespace,
 		},
@@ -2102,7 +2088,7 @@ func (r *Runtime) removeFinishedMarkerFile(serviceName string) error {
 	// if err != nil {
 	// 	return err
 	// }
-	// assemblyDir := "/tmp/" //r.runtimeHelper.GetAssemblyDir(riotypes.UID(assemblyDetail.id))
+	// assemblyDir := "/tmp/" //r.runtimeHelper.GetAssemblyDir(string(assemblyDetail.id))
 	// finishedFile := assemblyFinishedMarkerPath(assemblyDir, getRktUUIDFromServiceFileName(serviceName))
 	// return r.os.Remove(finishedFile)
 	return nil
@@ -2427,7 +2413,7 @@ func populateContainerStatus(assembly rktapi.Pod, app rktapi.App, runtimeApp app
 
 // from a running systemd unit, return the network namespace of a Assembly
 // this field is inside the X-Rioos directive
-func (r *Runtime) getNetworkNamespace(uid riotypes.UID, latestAssembly *rktapi.Pod) (networkNamespace rioruntime.InstanceID, err error) {
+func (r *Runtime) getNetworkNamespace(uid string, latestAssembly *rktapi.Pod) (networkNamespace rioruntime.InstanceID, err error) {
 	serviceFiles, err := r.getAssemblySystemdServiceFiles()
 	if err != nil {
 		return networkNamespace, err
@@ -2454,7 +2440,7 @@ func (r *Runtime) getNetworkNamespace(uid riotypes.UID, latestAssembly *rktapi.P
 // server doesn't error, but doesn't provide meaningful information about the
 // assembly, a status with no information (other than the passed in arguments) is
 // returned anyways.
-func (r *Runtime) GetAssemblyStatus(uid riotypes.UID, name, namespace string) (*rioruntime.AssemblyStatus, error) {
+func (r *Runtime) GetAssemblyStatus(uid string, name, namespace string) (*rioruntime.AssemblyStatus, error) {
 	assemblyStatus := &rioruntime.AssemblyStatus{
 		ID:        uid,
 		Name:      name,
@@ -2518,7 +2504,7 @@ func (r *Runtime) GetAssemblyStatus(uid riotypes.UID, name, namespace string) (*
 
 	networkNamespace, err := r.unitGetter.getNetworkNamespace(uid, latestAssembly)
 	if err != nil {
-		glog.Warningf("networkNamespace  %v: %v",networkNamespace,  err)
+		glog.Warningf("networkNamespace  %v: %v", networkNamespace, err)
 	}
 	// status, err := r.network.GetPodNetworkStatus(namespace, name, networkNamespace)
 	// if err != nil {
@@ -2637,7 +2623,7 @@ func convertRioPortMappings(portMappings []rioruntime.PortMapping) ([]appctypes.
 	return containerPorts, hostPorts
 }
 
-func (r *Runtime) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)  {
+func (r *Runtime) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 }
 
 func (r *Runtime) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {

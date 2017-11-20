@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -22,7 +8,7 @@ import (
 
 	"github.com/golang/groupcache/lru"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // ReasonCache stores the failure reason of the latest container start
@@ -55,12 +41,12 @@ func NewReasonCache() *ReasonCache {
 	return &ReasonCache{cache: lru.New(maxReasonCacheEntries)}
 }
 
-func (c *ReasonCache) composeKey(uid types.UID, name string) string {
+func (c *ReasonCache) composeKey(uid string, name string) string {
 	return fmt.Sprintf("%s_%s", uid, name)
 }
 
 // add adds error reason into the cache
-func (c *ReasonCache) add(uid types.UID, name string, reason error, message string) {
+func (c *ReasonCache) add(uid string, name string, reason error, message string) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	c.cache.Add(c.composeKey(uid, name), reasonInfo{reason, message})
@@ -68,7 +54,7 @@ func (c *ReasonCache) add(uid types.UID, name string, reason error, message stri
 
 // Update updates the reason cache with the SyncPodResult. Only SyncResult with
 // StartContainer action will change the cache.
-func (c *ReasonCache) Update(uid types.UID, result riocontainer.PodSyncResult) {
+func (c *ReasonCache) Update(uid string, result riocontainer.PodSyncResult) {
 	for _, r := range result.SyncResults {
 		if r.Action != riocontainer.StartContainer {
 			continue
@@ -83,7 +69,7 @@ func (c *ReasonCache) Update(uid types.UID, result riocontainer.PodSyncResult) {
 }
 
 // Remove removes error reason from the cache
-func (c *ReasonCache) Remove(uid types.UID, name string) {
+func (c *ReasonCache) Remove(uid string, name string) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	c.cache.Remove(c.composeKey(uid, name))
@@ -92,7 +78,7 @@ func (c *ReasonCache) Remove(uid types.UID, name string) {
 // Get gets error reason from the cache. The return values are error reason, error message and
 // whether an error reason is found in the cache. If no error reason is found, empty string will
 // be returned for error reason and error message.
-func (c *ReasonCache) Get(uid types.UID, name string) (error, string, bool) {
+func (c *ReasonCache) Get(uid string, name string) (error, string, bool) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	value, ok := c.cache.Get(c.composeKey(uid, name))

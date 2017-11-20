@@ -1,25 +1,11 @@
-/*
-Copyright 2017 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package audit
 
 import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // Header keys used by the audit system.
@@ -78,7 +64,7 @@ type Event struct {
 	// Time the request reached the apiserver.
 	Timestamp metav1.Time
 	// Unique audit ID, generated for each request.
-	AuditID types.UID
+	AuditID string
 	// Stage of the request handling when this event instance was generated.
 	Stage Stage
 
@@ -215,7 +201,7 @@ type ObjectReference struct {
 	// +optional
 	Name string
 	// +optional
-	UID types.UID
+	UID string
 	// +optional
 	APIVersion string
 	// +optional

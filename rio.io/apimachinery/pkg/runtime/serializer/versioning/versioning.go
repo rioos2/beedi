@@ -3,11 +3,11 @@
 package versioning
 
 import (
-	"io"
-//  "fmt"
+	//"fmt"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"io"
 )
 
 // NewCodecForScheme is a convenience method for callers that are using a scheme.

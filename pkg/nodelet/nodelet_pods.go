@@ -1,6 +1,7 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
+
 /*
 import (
 	"bytes"
@@ -674,7 +675,7 @@ func (kl *Nodelet) filterOutTerminatedPods(pods []*v1.Pod) []*v1.Pod {
 // removeOrphanedPodStatuses removes obsolete entries in podStatus where
 // the pod is no longer considered bound to this node.
 func (kl *Nodelet) removeOrphanedPodStatuses(pods []*v1.Pod, mirrorPods []*v1.Pod) {
-	podUIDs := make(map[types.UID]bool)
+	podUIDs := make(map[string]bool)
 	for _, pod := range pods {
 		podUIDs[pod.UID] = true
 	}
@@ -695,7 +696,7 @@ func (kl *Nodelet) HandlePodCleanups() error {
 	// this ensures our view of the cgroup tree does not mistakenly observe pods
 	// that are added after the fact...
 	var (
-		cgroupPods map[types.UID]cm.CgroupName
+		cgroupPods map[string]cm.CgroupName
 		err        error
 	)
 	if kl.cgroupsPerQOS {
@@ -719,7 +720,7 @@ func (kl *Nodelet) HandlePodCleanups() error {
 	// These two conditions could be alleviated by checkpointing nodelet.
 	activePods := kl.filterOutTerminatedPods(allPods)
 
-	desiredPods := make(map[types.UID]empty)
+	desiredPods := make(map[string]empty)
 	for _, pod := range activePods {
 		desiredPods[pod.UID] = empty{}
 	}
@@ -1271,7 +1272,7 @@ func (kl *Nodelet) ServeLogs(w http.ResponseWriter, req *http.Request) {
 
 // findContainer finds and returns the container with the given pod ID, full name, and container name.
 // It returns nil if not found.
-func (kl *Nodelet) findContainer(podFullName string, podUID types.UID, containerName string) (*riocontainer.Container, error) {
+func (kl *Nodelet) findContainer(podFullName string, podUID string, containerName string) (*riocontainer.Container, error) {
 	pods, err := kl.runtime[rioruntime.CONTAINER].GetPods(false)
 	if err != nil {
 		return nil, err
@@ -1282,7 +1283,7 @@ func (kl *Nodelet) findContainer(podFullName string, podUID types.UID, container
 }
 
 // Run a command in a container, returns the combined stdout, stderr as an array of bytes
-func (kl *Nodelet) RunInContainer(podFullName string, podUID types.UID, containerName string, cmd []string) ([]byte, error) {
+func (kl *Nodelet) RunInContainer(podFullName string, podUID string, containerName string, cmd []string) ([]byte, error) {
 	container, err := kl.findContainer(podFullName, podUID, containerName)
 	if err != nil {
 		return nil, err
@@ -1296,7 +1297,7 @@ func (kl *Nodelet) RunInContainer(podFullName string, podUID types.UID, containe
 
 // ExecInContainer executes a command in a container, connecting the supplied
 // stdin/stdout/stderr to the command's IO streams.
-func (kl *Nodelet) ExecInContainer(podFullName string, podUID types.UID, containerName string, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
+func (kl *Nodelet) ExecInContainer(podFullName string, podUID string, containerName string, cmd []string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize, timeout time.Duration) error {
 	streamingRuntime, ok := kl.runtime[rioruntime.CONTAINER].(riocontainer.DirectStreamingRuntime)
 	if !ok {
 		return fmt.Errorf("streaming methods not supported by runtime")
@@ -1314,7 +1315,7 @@ func (kl *Nodelet) ExecInContainer(podFullName string, podUID types.UID, contain
 
 // AttachContainer uses the container runtime to attach the given streams to
 // the given container.
-func (kl *Nodelet) AttachContainer(podFullName string, podUID types.UID, containerName string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
+func (kl *Nodelet) AttachContainer(podFullName string, podUID string, containerName string, stdin io.Reader, stdout, stderr io.WriteCloser, tty bool, resize <-chan remotecommand.TerminalSize) error {
 	streamingRuntime, ok := kl.runtime[rioruntime.CONTAINER].(riocontainer.DirectStreamingRuntime)
 	if !ok {
 		return fmt.Errorf("streaming methods not supported by runtime")
@@ -1332,7 +1333,7 @@ func (kl *Nodelet) AttachContainer(podFullName string, podUID types.UID, contain
 
 // PortForward connects to the pod's port and copies data between the port
 // and the stream.
-func (kl *Nodelet) PortForward(podFullName string, podUID types.UID, port int32, stream io.ReadWriteCloser) error {
+func (kl *Nodelet) PortForward(podFullName string, podUID string, port int32, stream io.ReadWriteCloser) error {
 	streamingRuntime, ok := kl.runtime[rioruntime.CONTAINER].(riocontainer.DirectStreamingRuntime)
 	if !ok {
 		return fmt.Errorf("streaming methods not supported by runtime")
@@ -1351,7 +1352,7 @@ func (kl *Nodelet) PortForward(podFullName string, podUID types.UID, port int32,
 }
 
 // GetExec gets the URL the exec will be served from, or nil if the Nodelet will serve it.
-func (kl *Nodelet) GetExec(podFullName string, podUID types.UID, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error) {
+func (kl *Nodelet) GetExec(podFullName string, podUID string, containerName string, cmd []string, streamOpts remotecommandserver.Options) (*url.URL, error) {
 	switch streamingRuntime := kl.runtime[rioruntime.CONTAINER].(type) {
 	case riocontainer.DirectStreamingRuntime:
 		// Nodelet will serve the exec directly.
@@ -1371,7 +1372,7 @@ func (kl *Nodelet) GetExec(podFullName string, podUID types.UID, containerName s
 }
 
 // GetAttach gets the URL the attach will be served from, or nil if the Nodelet will serve it.
-func (kl *Nodelet) GetAttach(podFullName string, podUID types.UID, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error) {
+func (kl *Nodelet) GetAttach(podFullName string, podUID string, containerName string, streamOpts remotecommandserver.Options) (*url.URL, error) {
 	switch streamingRuntime := kl.runtime[rioruntime.CONTAINER].(type) {
 	case riocontainer.DirectStreamingRuntime:
 		// Nodelet will serve the attach directly.
@@ -1405,7 +1406,7 @@ func (kl *Nodelet) GetAttach(podFullName string, podUID types.UID, containerName
 }
 
 // GetPortForward gets the URL the port-forward will be served from, or nil if the Nodelet will serve it.
-func (kl *Nodelet) GetPortForward(podName, podNamespace string, podUID types.UID, portForwardOpts portforward.V4Options) (*url.URL, error) {
+func (kl *Nodelet) GetPortForward(podName, podNamespace string, podUID string, portForwardOpts portforward.V4Options) (*url.URL, error) {
 	switch streamingRuntime := kl.runtime[rioruntime.CONTAINER].(type) {
 	case riocontainer.DirectStreamingRuntime:
 		// Nodelet will serve the attach directly.
@@ -1430,7 +1431,7 @@ func (kl *Nodelet) GetPortForward(podName, podNamespace string, podUID types.UID
 
 // cleanupOrphanedPodCgroups removes cgroups that should no longer exist.
 // it reconciles the cached state of cgroupPods with the specified list of runningPods
-func (kl *Nodelet) cleanupOrphanedPodCgroups(cgroupPods map[types.UID]cm.CgroupName, activePods []*v1.Pod) {
+func (kl *Nodelet) cleanupOrphanedPodCgroups(cgroupPods map[string]cm.CgroupName, activePods []*v1.Pod) {
 	// Add all running pods to the set that we want to preserve
 	podSet := sets.NewString()
 	for _, pod := range activePods {

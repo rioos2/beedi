@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -8,11 +8,11 @@ import (
 	"time"
 
 	// "github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machines"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machines"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -58,8 +58,8 @@ type UpdateAssemblyOptions struct {
 // AssemblyWorkers is an abstract interface for testability.
 type AssemblyWorkers interface {
 	UpdateAssembly(options *UpdateAssemblyOptions)
-	ForgetNonExistingAssemblyWorkers(desiredAssemblys map[types.UID]empty)
-	ForgetWorker(uid types.UID)
+	ForgetNonExistingAssemblyWorkers(desiredAssemblys map[string]empty)
+	ForgetWorker(uid string)
 }
 
 // syncAssemblyOptions provides the arguments to a SyncAssembly operation.
@@ -93,14 +93,14 @@ type assemblyWorkers struct {
 
 	// Tracks all running per-assembly goroutines - per-assembly goroutine will be
 	// processing updates received through its corresponding channel.
-	assemblyUpdates map[types.UID]chan UpdateAssemblyOptions
+	assemblyUpdates map[string]chan UpdateAssemblyOptions
 	// Track the current state of per-assembly goroutines.
 	// Currently all update request for a given assembly coming when another
 	// update of this assembly is being processed are ignored.
-	isWorking map[types.UID]bool
+	isWorking map[string]bool
 	// Tracks the last undelivered work item for this assembly - a work item is
 	// undelivered if it comes in while the worker is working.
-	lastUndeliveredWorkUpdate map[types.UID]UpdateAssemblyOptions
+	lastUndeliveredWorkUpdate map[string]UpdateAssemblyOptions
 
 	workQueue queue.WorkQueue
 
@@ -125,9 +125,9 @@ type assemblyWorkers struct {
 func newAssemblyWorkers(syncAssemblyFn syncAssemblyFnType, recorder record.EventRecorder, workQueue queue.WorkQueue,
 	resyncInterval, backOffPeriod time.Duration, assemblyCache riovirt.Cache) *assemblyWorkers {
 	return &assemblyWorkers{
-		assemblyUpdates:           map[types.UID]chan UpdateAssemblyOptions{},
-		isWorking:                 map[types.UID]bool{},
-		lastUndeliveredWorkUpdate: map[types.UID]UpdateAssemblyOptions{},
+		assemblyUpdates:           map[string]chan UpdateAssemblyOptions{},
+		isWorking:                 map[string]bool{},
+		lastUndeliveredWorkUpdate: map[string]UpdateAssemblyOptions{},
 		syncAssemblyFn:            syncAssemblyFn,
 		recorder:                  recorder,
 		workQueue:                 workQueue,
@@ -218,7 +218,7 @@ func (p *assemblyWorkers) UpdateAssembly(options *UpdateAssemblyOptions) {
 	}
 }
 
-func (p *assemblyWorkers) removeWorker(uid types.UID) {
+func (p *assemblyWorkers) removeWorker(uid string) {
 	if ch, ok := p.assemblyUpdates[uid]; ok {
 		close(ch)
 		delete(p.assemblyUpdates, uid)
@@ -230,13 +230,13 @@ func (p *assemblyWorkers) removeWorker(uid types.UID) {
 		}
 	}
 }
-func (p *assemblyWorkers) ForgetWorker(uid types.UID) {
+func (p *assemblyWorkers) ForgetWorker(uid string) {
 	p.assemblyLock.Lock()
 	defer p.assemblyLock.Unlock()
 	p.removeWorker(uid)
 }
 
-func (p *assemblyWorkers) ForgetNonExistingAssemblyWorkers(desiredAssemblys map[types.UID]empty) {
+func (p *assemblyWorkers) ForgetNonExistingAssemblyWorkers(desiredAssemblys map[string]empty) {
 	p.assemblyLock.Lock()
 	defer p.assemblyLock.Unlock()
 	for key := range p.assemblyUpdates {
@@ -246,7 +246,7 @@ func (p *assemblyWorkers) ForgetNonExistingAssemblyWorkers(desiredAssemblys map[
 	}
 }
 
-func (p *assemblyWorkers) wrapUp(uid types.UID, syncErr error) {
+func (p *assemblyWorkers) wrapUp(uid string, syncErr error) {
 	// Requeue the last update if the last sync returned error.
 	switch {
 	case syncErr == nil:
@@ -259,7 +259,7 @@ func (p *assemblyWorkers) wrapUp(uid types.UID, syncErr error) {
 	p.checkForUpdates(uid)
 }
 
-func (p *assemblyWorkers) checkForUpdates(uid types.UID) {
+func (p *assemblyWorkers) checkForUpdates(uid string) {
 	p.assemblyLock.Lock()
 	defer p.assemblyLock.Unlock()
 	if workUpdate, exists := p.lastUndeliveredWorkUpdate[uid]; exists {

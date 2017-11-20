@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package operationexecutor
 
@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
@@ -287,7 +287,7 @@ func getTestPodWithSecret(podName, secretName string) *v1.Pod {
 	return &v1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: podName,
-			UID:  types.UID(podName),
+			UID:  string(podName),
 		},
 		Spec: v1.PodSpec{
 			Volumes: []v1.Volume{
@@ -324,7 +324,7 @@ func getTestPodWithGCEPD(podName, pdName string) *v1.Pod {
 	return &v1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: podName,
-			UID:  types.UID(podName + string(uuid.NewUUID())),
+			UID:  string(podName + string(uuid.NewUUID())),
 		},
 		Spec: v1.PodSpec{
 			Volumes: []v1.Volume{

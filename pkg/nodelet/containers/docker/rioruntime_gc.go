@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package docker
 
@@ -13,21 +13,21 @@ import (
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // containerGC is the manager of garbage collection.
 type containerGC struct {
-	client    internalapi.RuntimeService
-	manager   *rioGenericRuntimeManager
+	client         internalapi.RuntimeService
+	manager        *rioGenericRuntimeManager
 	assemblyGetter assemblyGetter
 }
 
 // NewContainerGC creates a new containerGC.
 func NewContainerGC(client internalapi.RuntimeService, assemblyGetter assemblyGetter, manager *rioGenericRuntimeManager) *containerGC {
 	return &containerGC{
-		client:    client,
-		manager:   manager,
+		client:         client,
+		manager:        manager,
 		assemblyGetter: assemblyGetter,
 	}
 }
@@ -57,13 +57,13 @@ type sandboxGCInfo struct {
 // evictUnit is considered for eviction as units of (UID, container name) pair.
 type evictUnit struct {
 	// UID of the assembly.
-	uid types.UID
+	uid string
 	// Name of the container in the assembly.
 	name string
 }
 
 type containersByEvictUnit map[evictUnit][]containerGCInfo
-type sandboxesByAssemblyUID map[types.UID][]sandboxGCInfo
+type sandboxesByAssemblyUID map[string][]sandboxGCInfo
 
 // NumContainers returns the number of containers in this map.
 func (cu containersByEvictUnit) NumContainers() int {
@@ -146,7 +146,7 @@ func (cgc *containerGC) removeSandbox(sandboxID string) {
 }
 
 // isAssemblyDeleted returns true if the assembly is already deleted.
-func (cgc *containerGC) isAssemblyDeleted(assemblyUID types.UID) bool {
+func (cgc *containerGC) isAssemblyDeleted(assemblyUID string) bool {
 	_, found := cgc.assemblyGetter.GetAssemblyByUID(assemblyUID)
 	return !found
 }
@@ -260,7 +260,7 @@ func (cgc *containerGC) evictSandboxes(evictNonDeletedAssemblys bool) error {
 
 	sandboxesByAssembly := make(sandboxesByAssemblyUID)
 	for _, sandbox := range sandboxes {
-		assemblyUID := types.UID(sandbox.Metadata.Uid)
+		assemblyUID := string(sandbox.Metadata.Uid)
 		sandboxInfo := sandboxGCInfo{
 			id:         sandbox.Id,
 			createTime: time.Unix(0, sandbox.CreatedAt),
@@ -318,7 +318,7 @@ func (cgc *containerGC) evictAssemblyLogsDirectories(allSourcesReady bool) error
 		}
 		for _, dir := range dirs {
 			name := dir.Name()
-			assemblyUID := types.UID(name)
+			assemblyUID := string(name)
 			if !cgc.isAssemblyDeleted(assemblyUID) {
 				continue
 			}

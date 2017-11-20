@@ -5,7 +5,7 @@ Copyright 2015 The Rioos Authors.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,7 +43,6 @@ func (c *tlsTransportCache) get(config *Config) (http.RoundTripper, error) {
 	if err != nil {
 		return nil, err
 	}
-
 	// Ensure we only create a single transport for the given TLS options
 	c.mu.Lock()
 	defer c.mu.Unlock()

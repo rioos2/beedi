@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 /*
 Package cache implements data structures used by the nodelet volume manager to
@@ -26,11 +12,11 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
@@ -58,7 +44,7 @@ type ActualStateOfWorld interface {
 	// volume, reset the pod's remountRequired value.
 	// If a volume with the name volumeName does not exist in the list of
 	// attached volumes, an error is returned.
-	AddPodToVolume(podName volumetypes.UniquePodName, podUID types.UID, volumeName v1.UniqueVolumeName, mounter volume.Mounter, outerVolumeSpecName string, volumeGidValue string) error
+	AddPodToVolume(podName volumetypes.UniquePodName, podUID string, volumeName v1.UniqueVolumeName, mounter volume.Mounter, outerVolumeSpecName string, volumeGidValue string) error
 
 	// MarkRemountRequired marks each volume that is successfully attached and
 	// mounted for the specified pod as requiring remount (if the plugin for the
@@ -249,7 +235,7 @@ type mountedPod struct {
 	podName volumetypes.UniquePodName
 
 	// the UID of the pod
-	podUID types.UID
+	podUID string
 
 	// mounter used to mount
 	mounter volume.Mounter
@@ -284,7 +270,7 @@ func (asw *actualStateOfWorld) MarkVolumeAsDetached(
 
 func (asw *actualStateOfWorld) MarkVolumeAsMounted(
 	podName volumetypes.UniquePodName,
-	podUID types.UID,
+	podUID string,
 	volumeName v1.UniqueVolumeName,
 	mounter volume.Mounter,
 	outerVolumeSpecName string,
@@ -382,7 +368,7 @@ func (asw *actualStateOfWorld) addVolume(
 
 func (asw *actualStateOfWorld) AddPodToVolume(
 	podName volumetypes.UniquePodName,
-	podUID types.UID,
+	podUID string,
 	volumeName v1.UniqueVolumeName,
 	mounter volume.Mounter,
 	outerVolumeSpecName string,

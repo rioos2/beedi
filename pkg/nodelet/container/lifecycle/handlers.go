@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package lifecycle
 
@@ -24,12 +10,12 @@ import (
 	"strconv"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 )
 
@@ -40,7 +26,7 @@ type HandlerRunner struct {
 }
 
 type podStatusProvider interface {
-	GetAssemblyStatus(uid types.UID, name, namespace string) (*riocontainer.AssemblyStatus, error)
+	GetAssemblyStatus(uid string, name, namespace string) (*riocontainer.AssemblyStatus, error)
 }
 
 func NewHandlerRunner(httpGetter riotypes.HttpGetter, commandRunner riocontainer.ContainerCommandRunner, containerManager podStatusProvider) riocontainer.HandlerRunner {

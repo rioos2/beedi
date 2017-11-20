@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 // Package operationexecutor implements interfaces that enable execution of
 // deploy, destroy, mount, and unmount operations with a
@@ -11,10 +11,10 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/nestedpendingoperations"
 	cloudtypes "gitlab.com/rioos/beedi/pkg/instance/util/types"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
@@ -94,7 +94,7 @@ func NewOperationExecutor(
 // // state of the world cache after successful mount/unmount.
 // type ActualStateOfWorldMounterUpdater interface {
 // 	// Marks the specified volume as mounted to the specified pod
-// 	MarkInstanceAsMounted(assemblyName cloudtypes.UniqueAssemblyName, podUID types.UID, instanceName v1.UniqueInstanceName, mounter cloud.Mounter, outerInstanceSpecName string, volumeGidValue string) error
+// 	MarkInstanceAsMounted(assemblyName cloudtypes.UniqueAssemblyName, podUID string, instanceName v1.UniqueInstanceName, mounter cloud.Mounter, outerInstanceSpecName string, volumeGidValue string) error
 //
 // 	// Marks the specified volume as unmounted from the specified pod
 // 	MarkInstanceAsUnmounted(assemblyName cloudtypes.UniqueAssemblyName, instanceName v1.UniqueInstanceName) error

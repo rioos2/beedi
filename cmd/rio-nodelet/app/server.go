@@ -118,11 +118,9 @@ func Run(s *options.NodeletServer) error {
 
 	glog.Infof("Started nodelet %s", version.Get().String())
 
-	time.Sleep(wait.Jitter(2*time.Second, 1))
+	time.Sleep(wait.Jitter(5*time.Second, 1))
 
 	ns.informerFactory.Start(done)
-
-	time.Sleep(wait.Jitter(5*time.Second, 1))
 
 	if s.HealthzPort > 0 {
 		healthz.DefaultHealthz()
@@ -197,8 +195,9 @@ func (ns *nodeServer) jobWorkers() map[v1.JobGroupType]nodejob.JobInterface {
 
 func (ns *nodeServer) loadControllers() map[string]InitFunc {
 	controllers := make(map[string]InitFunc, 0)
-	controllers["jobscontroller"] = startJobControllers
 	controllers["storageclient"] = startStorageClientController
+	controllers["jobscontroller"] = startJobControllers
+
 	return controllers
 }
 
