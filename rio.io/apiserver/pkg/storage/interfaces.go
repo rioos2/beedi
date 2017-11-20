@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package storage
 
@@ -20,7 +6,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	"golang.org/x/net/context"
 )
@@ -85,13 +71,13 @@ type UpdateFunc func(input runtime.Object, res ResponseMeta) (output runtime.Obj
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	//UID *types.UID `json:"uid,omitempty"`
+	//UID *string `json:"uid,omitempty"`
 	UID string `json:"uid,omitempty"`
 }
 
 // NewUIDPreconditions returns a Preconditions with UID set.
 func NewUIDPreconditions(uid string) *Preconditions {
-	u := types.UID(uid)
+	u := string(uid)
 	return &Preconditions{UID: string(u)}
 }
 

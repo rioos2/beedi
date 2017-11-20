@@ -19,8 +19,7 @@ package runtime
 import (
 	"sync"
 	"time"
-
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // Cache stores the PodStatus for the pods. It represents *all* the visible
@@ -35,12 +34,12 @@ import (
 // populating the cache is expected to call Delete() to explicitly free the
 // cache entries.
 type Cache interface {
-	Get(types.UID) (*PodStatus, error)
-	Set(types.UID, *PodStatus, error, time.Time)
+	Get(string) (*PodStatus, error)
+	Set(string, *PodStatus, error, time.Time)
 	// GetNewerThan is a blocking call that only returns the status
 	// when it is newer than the given time.
-	GetNewerThan(types.UID, time.Time) (*PodStatus, error)
-	Delete(types.UID)
+	GetNewerThan(string, time.Time) (*PodStatus, error)
+	Delete(string)
 	UpdateTime(time.Time)
 }
 
@@ -63,38 +62,38 @@ type cache struct {
 	// Lock which guards all internal data structures.
 	lock sync.RWMutex
 	// Map that stores the pod statuses.
-	pods map[types.UID]*data
+	pods map[string]*data
 	// A global timestamp represents how fresh the cached data is. All
 	// cache content is at the least newer than this timestamp. Note that the
 	// timestamp is nil after initialization, and will only become non-nil when
 	// it is ready to serve the cached statuses.
 	timestamp *time.Time
 	// Map that stores the subscriber records.
-	subscribers map[types.UID][]*subRecord
+	subscribers map[string][]*subRecord
 }
 
 // NewCache creates a pod cache.
 func NewCache() Cache {
-	return &cache{pods: map[types.UID]*data{}, subscribers: map[types.UID][]*subRecord{}}
+	return &cache{pods: map[string]*data{}, subscribers: map[string][]*subRecord{}}
 }
 
 // Get returns the PodStatus for the pod; callers are expected not to
 // modify the objects returned.
-func (c *cache) Get(id types.UID) (*PodStatus, error) {
+func (c *cache) Get(id string) (*PodStatus, error) {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	d := c.get(id)
 	return d.status, d.err
 }
 
-func (c *cache) GetNewerThan(id types.UID, minTime time.Time) (*PodStatus, error) {
+func (c *cache) GetNewerThan(id string, minTime time.Time) (*PodStatus, error) {
 	ch := c.subscribe(id, minTime)
 	d := <-ch
 	return d.status, d.err
 }
 
 // Set sets the PodStatus for the pod.
-func (c *cache) Set(id types.UID, status *PodStatus, err error, timestamp time.Time) {
+func (c *cache) Set(id string, status *PodStatus, err error, timestamp time.Time) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	defer c.notify(id, timestamp)
@@ -102,7 +101,7 @@ func (c *cache) Set(id types.UID, status *PodStatus, err error, timestamp time.T
 }
 
 // Delete removes the entry of the pod.
-func (c *cache) Delete(id types.UID) {
+func (c *cache) Delete(id string) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	delete(c.pods, id)
@@ -120,11 +119,11 @@ func (c *cache) UpdateTime(timestamp time.Time) {
 	}
 }
 
-func makeDefaultData(id types.UID) *data {
+func makeDefaultData(id string) *data {
 	return &data{status: &PodStatus{ID: id}, err: nil}
 }
 
-func (c *cache) get(id types.UID) *data {
+func (c *cache) get(id string) *data {
 	d, ok := c.pods[id]
 	if !ok {
 		// Cache should store *all* pod/container information known by the
@@ -140,7 +139,7 @@ func (c *cache) get(id types.UID) *data {
 
 // getIfNewerThan returns the data it is newer than the given time.
 // Otherwise, it returns nil. The caller should acquire the lock.
-func (c *cache) getIfNewerThan(id types.UID, minTime time.Time) *data {
+func (c *cache) getIfNewerThan(id string, minTime time.Time) *data {
 	d, ok := c.pods[id]
 	globalTimestampIsNewer := (c.timestamp != nil && c.timestamp.After(minTime))
 	if !ok && globalTimestampIsNewer {
@@ -160,7 +159,7 @@ func (c *cache) getIfNewerThan(id types.UID, minTime time.Time) *data {
 
 // notify sends notifications for pod with the given id, if the requirements
 // are met. Note that the caller should acquire the lock.
-func (c *cache) notify(id types.UID, timestamp time.Time) {
+func (c *cache) notify(id string, timestamp time.Time) {
 	list, ok := c.subscribers[id]
 	if !ok {
 		// No one to notify.
@@ -183,7 +182,7 @@ func (c *cache) notify(id types.UID, timestamp time.Time) {
 	}
 }
 
-func (c *cache) subscribe(id types.UID, timestamp time.Time) chan *data {
+func (c *cache) subscribe(id string, timestamp time.Time) chan *data {
 	ch := make(chan *data, 1)
 	c.lock.Lock()
 	defer c.lock.Unlock()

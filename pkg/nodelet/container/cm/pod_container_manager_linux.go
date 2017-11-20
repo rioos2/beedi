@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package cm
 
@@ -26,7 +12,7 @@ import (
 	"github.com/golang/glog"
 	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 )
 
@@ -177,9 +163,9 @@ func (m *podContainerManagerImpl) ReduceCPULimits(podCgroup CgroupName) error {
 
 // GetAllPodsFromCgroups scans through all the subsystems of pod cgroups
 // Get list of pods whose cgroup still exist on the cgroup mounts
-func (m *podContainerManagerImpl) GetAllPodsFromCgroups() (map[types.UID]CgroupName, error) {
+func (m *podContainerManagerImpl) GetAllPodsFromCgroups() (map[string]CgroupName, error) {
 	// Map for storing all the found pods on the disk
-	foundPods := make(map[types.UID]CgroupName)
+	foundPods := make(map[string]CgroupName)
 	qosContainersList := [3]string{m.qosContainersInfo.BestEffort, m.qosContainersInfo.Burstable, m.qosContainersInfo.Guaranteed}
 	// Scan through all the subsystem mounts
 	// and through each QoS cgroup directory for each subsystem mount
@@ -222,7 +208,7 @@ func (m *podContainerManagerImpl) GetAllPodsFromCgroups() (map[types.UID]CgroupN
 					continue
 				}
 				podUID := parts[1]
-				foundPods[types.UID(podUID)] = internalPath
+				foundPods[string(podUID)] = internalPath
 			}
 		}
 	}
@@ -266,6 +252,6 @@ func (m *podContainerManagerNoop) ReduceCPULimits(_ CgroupName) error {
 	return nil
 }
 
-func (m *podContainerManagerNoop) GetAllPodsFromCgroups() (map[types.UID]CgroupName, error) {
+func (m *podContainerManagerNoop) GetAllPodsFromCgroups() (map[string]CgroupName, error) {
 	return nil, nil
 }

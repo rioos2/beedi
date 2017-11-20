@@ -160,7 +160,7 @@ func (hcs *server) SyncServices(newServices map[types.NamespacedName]uint16) err
 						Kind:      "Service",
 						Namespace: nsn.Namespace,
 						Name:      nsn.Name,
-						UID:       types.UID(nsn.String()),
+						UID:       nsn.String(),
 					}, api.EventTypeWarning, "FailedToStartHealthcheck", msg)
 			}
 			glog.Error(msg)

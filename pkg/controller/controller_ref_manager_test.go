@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package controller
 
@@ -11,7 +11,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 var (
@@ -81,7 +81,7 @@ func TestClaimPods(t *testing.T) {
 		},
 		func() test {
 			controller := v1.ReplicationController{}
-			controller.UID = types.UID(controllerUID)
+			controller.UID = string(controllerUID)
 			now := metav1.Now()
 			controller.DeletionTimestamp = &now
 			return test{
@@ -97,7 +97,7 @@ func TestClaimPods(t *testing.T) {
 		}(),
 		func() test {
 			controller := v1.ReplicationController{}
-			controller.UID = types.UID(controllerUID)
+			controller.UID = string(controllerUID)
 			now := metav1.Now()
 			controller.DeletionTimestamp = &now
 			return test{
@@ -114,8 +114,8 @@ func TestClaimPods(t *testing.T) {
 		func() test {
 			controller := v1.ReplicationController{}
 			controller2 := v1.ReplicationController{}
-			controller.UID = types.UID(controllerUID)
-			controller2.UID = types.UID("AAAAA")
+			controller.UID = string(controllerUID)
+			controller2.UID = string("AAAAA")
 			return test{
 				name: "Controller can not claim pods owned by another controller",
 				manager: NewPodControllerRefManager(&FakePodControl{},
@@ -129,7 +129,7 @@ func TestClaimPods(t *testing.T) {
 		}(),
 		func() test {
 			controller := v1.ReplicationController{}
-			controller.UID = types.UID(controllerUID)
+			controller.UID = string(controllerUID)
 			return test{
 				name: "Controller releases claimed pods when selector doesn't match",
 				manager: NewPodControllerRefManager(&FakePodControl{},
@@ -143,7 +143,7 @@ func TestClaimPods(t *testing.T) {
 		}(),
 		func() test {
 			controller := v1.ReplicationController{}
-			controller.UID = types.UID(controllerUID)
+			controller.UID = string(controllerUID)
 			podToDelete1 := newPod("pod1", productionLabel, &controller)
 			podToDelete2 := newPod("pod2", productionLabel, nil)
 			now := metav1.Now()

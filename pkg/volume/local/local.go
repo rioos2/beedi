@@ -5,18 +5,20 @@ package local
 import (
 	"fmt"
 	"os"
+	"runtime"
+	"strings"
 
 	"github.com/golang/glog"
-
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"gitlab.com/rioos/beedi/pkg/util/strings"
+	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
 	"gitlab.com/rioos/beedi/pkg/volume/validation"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // This is the primary entrypoint for volume plugins.
@@ -101,7 +103,7 @@ func (plugin *localVolumePlugin) NewMounter(spec *volume.Spec, pod *v1.Pod, _ vo
 
 }
 
-func (plugin *localVolumePlugin) NewUnmounter(volName string, podUID types.UID) (volume.Unmounter, error) {
+func (plugin *localVolumePlugin) NewUnmounter(volName string, podUID string) (volume.Unmounter, error) {
 	return &localVolumeUnmounter{
 		localVolume: &localVolume{
 			podUID:  podUID,
@@ -133,7 +135,7 @@ func (plugin *localVolumePlugin) ConstructVolumeSpec(volumeName, mountPath strin
 // The directory at the globalPath will be bind-mounted to the pod's directory
 type localVolume struct {
 	volName string
-	podUID  types.UID
+	podUID  string
 	// Global path to the volume
 	globalPath string
 	// Mounter interface that provides system calls to mount the global path to the pod local path.
@@ -144,7 +146,7 @@ type localVolume struct {
 }
 
 func (l *localVolume) GetPath() string {
-	return l.plugin.host.GetPodVolumeDir(l.podUID, strings.EscapeQualifiedNameForDisk(localVolumePluginName), l.volName)
+	return l.plugin.host.GetPodVolumeDir(l.podUID, utilstrings.EscapeQualifiedNameForDisk(localVolumePluginName), l.volName)
 }
 
 type localVolumeMounter struct {
@@ -171,7 +173,7 @@ func (m *localVolumeMounter) CanMount() error {
 
 // SetUp bind mounts the directory to the volume path
 func (m *localVolumeMounter) SetUp(fsGroup *int64) error {
-	fmt.Println("setup getpath **** : ",m.GetPath())
+	fmt.Println("setup getpath **** : ", m.GetPath())
 	return m.SetUpAt(m.GetPath(), fsGroup)
 }
 
@@ -182,7 +184,7 @@ func (m *localVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 		return err
 	}
 
-	fmt.Println("m.globalPath   :",m.globalPath)
+	fmt.Println("m.globalPath   :", m.globalPath)
 
 	err := validation.ValidatePathNoBacksteps(m.globalPath)
 	if err != nil {
@@ -268,15 +270,30 @@ func (u *localVolumeUnmounter) TearDownAt(dir string) error {
 // to mount the volume are available on the underlying node.
 // If not, it returns an error
 func (plugin *localVolumePlugin) CanSupportServer() bool {
-	// exe := exec.New()
-	// switch runtime.GOOS {
-	// case "linux":
-	// 	if _, err := exe.Command("/bin/ls", "/etc/init.d/nfs-kernel-server").CombinedOutput(); err != nil {
-	// 		glog.V(4).Infof("Required binary /etc/init.d/nfs-kernel-server is missing : %v", err)
-	// 		return false
-	// 	}
-	// }
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		out, err := exe.Command("df", "-h", defaultLocalPath).CombinedOutput()
+		if err != nil {
+			glog.V(4).Infof("failed to find size %v", err)
+			return false
+		}
+		size := parseSize(strings.Split(string(out), "\n"))
+		fmt.Println(size)
+	}
 	return true
+}
+
+func parseSize(lines []string) string {
+	for _, line := range lines {
+		if strings.Contains(line, "/dev/") {
+			chunks := strings.Fields(line)
+			if len(chunks) > 4 {
+				return chunks[3]
+			}
+		}
+	}
+	return ""
 }
 
 // Checks prior to mount operations to verify that the required components (binaries, etc.)
@@ -338,7 +355,7 @@ func (c *localVolumePlugin) State() (bool, string) {
 
 // checks storage pool status
 func (c *localVolumeMounter) HealthState() (bool, string) {
- return true, "pool connection ok"
+	return true, "pool connection ok"
 }
 
 func (n *localVolumeMounter) Clone(image, vmdisk, id string) (string, error) {

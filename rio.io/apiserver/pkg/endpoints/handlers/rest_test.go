@@ -1,20 +1,7 @@
-/*
-Copyright 2014 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package handlers
+
 /*
 import (
 	"errors"
@@ -335,7 +322,7 @@ func TestNumberConversion(t *testing.T) {
 func TestPatchResourceNumberConversion(t *testing.T) {
 	namespace := "bar"
 	name := "foo"
-	uid := types.UID("uid")
+	uid := string("uid")
 	fifteen := int64(15)
 	thirty := int64(30)
 
@@ -388,7 +375,7 @@ func TestPatchResourceNumberConversion(t *testing.T) {
 func TestPatchResourceWithVersionConflict(t *testing.T) {
 	namespace := "bar"
 	name := "foo"
-	uid := types.UID("uid")
+	uid := string("uid")
 	fifteen := int64(15)
 	thirty := int64(30)
 
@@ -437,7 +424,7 @@ func TestPatchResourceWithVersionConflict(t *testing.T) {
 func TestPatchResourceWithConflict(t *testing.T) {
 	namespace := "bar"
 	name := "foo"
-	uid := types.UID("uid")
+	uid := string("uid")
 
 	tc := &patchTestCase{
 		name: "TestPatchResourceWithConflict",
@@ -476,7 +463,7 @@ func TestPatchResourceWithConflict(t *testing.T) {
 func TestPatchWithAdmissionRejection(t *testing.T) {
 	namespace := "bar"
 	name := "foo"
-	uid := types.UID("uid")
+	uid := string("uid")
 	fifteen := int64(15)
 	thirty := int64(30)
 
@@ -514,7 +501,7 @@ func TestPatchWithAdmissionRejection(t *testing.T) {
 func TestPatchWithVersionConflictThenAdmissionFailure(t *testing.T) {
 	namespace := "bar"
 	name := "foo"
-	uid := types.UID("uid")
+	uid := string("uid")
 	fifteen := int64(15)
 	thirty := int64(30)
 	seen := false
@@ -572,7 +559,7 @@ func TestHasUID(t *testing.T) {
 		{obj: &example.Pod{}, hasUID: false},
 		{obj: nil, hasUID: false},
 		{obj: runtime.Object(nil), hasUID: false},
-		{obj: &example.Pod{ObjectMeta: metav1.ObjectMeta{UID: types.UID("A")}}, hasUID: true},
+		{obj: &example.Pod{ObjectMeta: metav1.ObjectMeta{UID: string("A")}}, hasUID: true},
 	}
 	for i, tc := range testcases {
 		actual, err := hasUID(tc.obj)

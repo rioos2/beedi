@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 // Package instance implements a controller to manage instance deploy and detach
 // operations.
@@ -11,6 +11,8 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -25,8 +27,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -377,7 +377,7 @@ func (adc *deploymentService) populateDesiredStateOfWorld() error {
 // 	if err != nil {
 // 		return nil, err
 // 	}
-// 	asms := make(map[types.UID]v1.Assembly)
+// 	asms := make(map[string]v1.Assembly)
 //   for asm, _ := range assemblys {
 //     asms[asm.UID] = asm
 // 	}
@@ -519,11 +519,11 @@ func (adc *deploymentService) assemblyDelete(obj interface{}) {
 // 	return ""
 // }
 //
-// func (adc *deploymentService) GetPodInstanceDir(podUID types.UID, pluginName, instanceName string) string {
+// func (adc *deploymentService) GetPodInstanceDir(podUID string, pluginName, instanceName string) string {
 // 	return ""
 // }
 //
-// func (adc *deploymentService) GetPodPluginDir(podUID types.UID, pluginName string) string {
+// func (adc *deploymentService) GetPodPluginDir(podUID string, pluginName string) string {
 // 	return ""
 // }
 

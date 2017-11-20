@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package storlet
 
@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"net"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // VolumeHost interface implementation for StorletPoolManager.
@@ -23,19 +23,19 @@ func (ctrl *StorletPoolManager) GetPluginDir(pluginName string) string {
 	return ""
 }
 
-func (ctrl *StorletPoolManager) GetAssemblyVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletPoolManager) GetAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StorletPoolManager) GetAssemblyPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletPoolManager) GetAssemblyPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
-func (ctrl *StorletPoolManager) GetPodVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletPoolManager) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StorletPoolManager) GetPodPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletPoolManager) GetPodPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
@@ -47,7 +47,7 @@ func (ctrl *StorletPoolManager) NewWrapperMounter(volName string, spec vol.Spec,
 	return nil, fmt.Errorf("StorletPoolManager.NewWrapperMounter is not implemented")
 }
 
-func (ctrl *StorletPoolManager) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID types.UID) (vol.Unmounter, error) {
+func (ctrl *StorletPoolManager) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID string) (vol.Unmounter, error) {
 	return nil, fmt.Errorf("StorletPoolManager.NewWrapperMounter is not implemented")
 }
 
@@ -101,19 +101,19 @@ func (ctrl *StorletHanshakeManager) GetPluginDir(pluginName string) string {
 	return ""
 }
 
-func (ctrl *StorletHanshakeManager) GetAssemblyVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletHanshakeManager) GetAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StorletHanshakeManager) GetAssemblyPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletHanshakeManager) GetAssemblyPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
-func (ctrl *StorletHanshakeManager) GetPodVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletHanshakeManager) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StorletHanshakeManager) GetPodPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletHanshakeManager) GetPodPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
@@ -125,7 +125,7 @@ func (ctrl *StorletHanshakeManager) NewWrapperMounter(volName string, spec vol.S
 	return nil, fmt.Errorf("StorletHanshakeManager.NewWrapperMounter is not implemented")
 }
 
-func (ctrl *StorletHanshakeManager) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID types.UID) (vol.Unmounter, error) {
+func (ctrl *StorletHanshakeManager) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID string) (vol.Unmounter, error) {
 	return nil, fmt.Errorf("StorletHanshakeManager.NewWrapperMounter is not implemented")
 }
 
@@ -177,19 +177,19 @@ func (ctrl *StorletConnectorServer) GetPluginDir(pluginName string) string {
 	return ""
 }
 
-func (ctrl *StorletConnectorServer) GetAssemblyVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletConnectorServer) GetAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StorletConnectorServer) GetAssemblyPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletConnectorServer) GetAssemblyPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
-func (ctrl *StorletConnectorServer) GetPodVolumeDir(assemblyUID types.UID, pluginName string, volumeName string) string {
+func (ctrl *StorletConnectorServer) GetPodVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
 
-func (ctrl *StorletConnectorServer) GetPodPluginDir(assemblyUID types.UID, pluginName string) string {
+func (ctrl *StorletConnectorServer) GetPodPluginDir(assemblyUID string, pluginName string) string {
 	return ""
 }
 
@@ -201,7 +201,7 @@ func (ctrl *StorletConnectorServer) NewWrapperMounter(volName string, spec vol.S
 	return nil, fmt.Errorf("StorletConnectorServer.NewWrapperMounter is not implemented")
 }
 
-func (ctrl *StorletConnectorServer) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID types.UID) (vol.Unmounter, error) {
+func (ctrl *StorletConnectorServer) NewWrapperUnmounter(volName string, spec vol.Spec, assemblyUID string) (vol.Unmounter, error) {
 	return nil, fmt.Errorf("StorletConnectorServer.NewWrapperMounter is not implemented")
 }
 

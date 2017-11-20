@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package framework
 
@@ -23,12 +9,12 @@ import (
 	"sync"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 )
 
 func NewFakeControllerSource() *FakeControllerSource {
@@ -73,7 +59,7 @@ type FakePVCControllerSource struct {
 // namespace, name, uid to be used as a key.
 type nnu struct {
 	namespace, name string
-	uid             types.UID
+	uid             string
 }
 
 // Add adds an object to the set and sends an add event to watchers.

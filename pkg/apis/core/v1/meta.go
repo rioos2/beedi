@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package v1
 
@@ -18,8 +18,8 @@ func (meta *ObjectMeta) SetName(name string)                 { meta.Name = name 
 func (meta *ObjectMeta) GetGenerateName() string             { return meta.GenerateName }
 func (meta *ObjectMeta) SetGenerateName(generateName string) { meta.GenerateName = generateName }
 
-//func (meta *ObjectMeta) GetUID() types.UID                   { return meta.UID }
-//func (meta *ObjectMeta) SetUID(uid types.UID)                { meta.UID = uid }
+//func (meta *ObjectMeta) GetUID() string                   { return meta.UID }
+//func (meta *ObjectMeta) SetUID(uid string)                { meta.UID = uid }
 func (meta *ObjectMeta) GetUID() string                    { return meta.UID }
 func (meta *ObjectMeta) SetUID(uid string)                 { meta.UID = uid }
 func (meta *ObjectMeta) GetResourceVersion() string        { return meta.ResourceVersion }

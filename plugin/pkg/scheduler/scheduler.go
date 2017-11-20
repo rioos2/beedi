@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package scheduler
 
@@ -17,7 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -380,7 +380,7 @@ func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
 			Group:     jobv1.AssemblyJob,
 			Action:    jobv1.ActionDeploy,
 			NodeID:    assembly.NodeName,
-			TargetRef: types.UID(assembly.Id),
+			TargetRef: string(assembly.Id),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
@@ -414,7 +414,7 @@ func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
 			Group:     jobv1.ServiceJob,
 			Action:    jobv1.ActionDeploy,
 			NodeID:    service.Spec.Selector[v1.NodeID],
-			TargetRef: types.UID(service.Id),
+			TargetRef: string(service.Id),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package meta
 
@@ -242,7 +242,7 @@ func (resourceAccessor) SetGenerateName(obj runtime.Object, name string) error {
 	return nil
 }
 
-/*func (resourceAccessor) UID(obj runtime.Object) (types.UID, error) {
+/*func (resourceAccessor) UID(obj runtime.Object) (string, error) {
 	accessor, err := Accessor(obj)
 	if err != nil {
 		return "", err
@@ -250,7 +250,7 @@ func (resourceAccessor) SetGenerateName(obj runtime.Object, name string) error {
 	return accessor.GetUID(), nil
 }
 
-func (resourceAccessor) SetUID(obj runtime.Object, uid types.UID) error {
+func (resourceAccessor) SetUID(obj runtime.Object, uid string) error {
 	accessor, err := Accessor(obj)
 	if err != nil {
 		return err
@@ -412,7 +412,7 @@ type genericAccessor struct {
 	namespace    *string
 	name         *string
 	generateName *string
-	//uid               *types.UID
+	//uid               *string
 	uid               string
 	api_version       *string
 	kind              *string
@@ -468,14 +468,14 @@ func (a genericAccessor) SetGenerateName(generateName string) {
 	*a.generateName = generateName
 }
 
-/*func (a genericAccessor) GetUID() types.UID {
+/*func (a genericAccessor) GetUID() string {
 	if a.uid == nil {
 		return ""
 	}
 	return *a.uid
 }
 
-func (a genericAccessor) SetUID(uid types.UID) {
+func (a genericAccessor) SetUID(uid string) {
 	if a.uid == nil {
 		return
 	}

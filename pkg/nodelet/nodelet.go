@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -193,7 +193,7 @@ type Option func(*Nodelet)
 type NodeletBootstrap interface {
 	GetConfiguration() componentconfig.NodeletConfiguration
 	BirthCry()
-	StartGarbageCollection()
+	// StartGarbageCollection()
 	ListenAndServe(address net.IP, port uint, tlsOptions *server.TLSOptions, auth server.AuthInterface, enableDebuggingHandlers, enableContentionProfiling bool)
 	Run()
 	// RunOnce(<-chan nodetypes.PodUpdate) ([]RunPodResult, error)
@@ -346,7 +346,7 @@ func NewMainNodelet(
 	nodeRef := &clientv1.ObjectReference{
 		Kind:      "Node",
 		Name:      string(nodeName),
-		UID:       types.UID(nodeName),
+		UID:       string(nodeName),
 		Namespace: "",
 	}
 
@@ -1567,7 +1567,7 @@ func (kl *Nodelet) ListenAndServe(address net.IP, port uint, tlsOptions *server.
 }
 
 // Delete the eligible dead container instances in a pod. Depending on the configuration, the latest dead containers may be kept around.
-func (kl *Nodelet) cleanUpContainersInPod(podId types.UID, exitedContainerID string) {
+func (kl *Nodelet) cleanUpContainersInPod(podId string, exitedContainerID string) {
 	// if podStatus, err := kl.podCache.Get(podId); err == nil {
 	// 	removeAll := false
 	// if syncedPod, ok := kl.assemblyManager.GetAssemblyByUID(podId); ok {

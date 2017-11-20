@@ -1,20 +1,7 @@
-/*
-Copyright 2014 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2014 The Rioos Authors.*/
 
 package endpoints
+
 /*
 import (
 	"bytes"
@@ -1533,7 +1520,7 @@ func TestMetadata(t *testing.T) {
 		matches["application/json,application/yaml,application/vnd.rioos.protobuf,application/json;stream=watch,application/vnd.rioos.protobuf;stream=watch"] == 0 ||
 		matches["application/json,application/yaml,application/vnd.rioos.protobuf"] == 0 ||
 		matches["*/
-		/*"] == 0 ||
+/*"] == 0 ||
 		len(matches) != 5 {
 		t.Errorf("unexpected mime types: %v", matches)
 	}
@@ -1754,16 +1741,16 @@ func TestGetPartialObjectMetadata(t *testing.T) {
 	storage := map[string]rest.Storage{}
 	simpleStorage := SimpleRESTStorage{
 		item: genericapitesting.Simple{
-			ObjectMeta: metav1.ObjectMeta{Name: "foo1", Namespace: "ns1", CreationTimestamp: now, UID: types.UID("abcdef0123")},
+			ObjectMeta: metav1.ObjectMeta{Name: "foo1", Namespace: "ns1", CreationTimestamp: now, UID: string("abcdef0123")},
 			Other:      "foo",
 		},
 		list: []genericapitesting.Simple{
 			{
-				ObjectMeta: metav1.ObjectMeta{Name: "foo1", Namespace: "ns1", CreationTimestamp: now, UID: types.UID("newer")},
+				ObjectMeta: metav1.ObjectMeta{Name: "foo1", Namespace: "ns1", CreationTimestamp: now, UID: string("newer")},
 				Other:      "foo",
 			},
 			{
-				ObjectMeta: metav1.ObjectMeta{Name: "foo2", Namespace: "ns2", CreationTimestamp: now, UID: types.UID("older")},
+				ObjectMeta: metav1.ObjectMeta{Name: "foo2", Namespace: "ns2", CreationTimestamp: now, UID: string("older")},
 				Other:      "bar",
 			},
 		},
@@ -1805,7 +1792,7 @@ func TestGetPartialObjectMetadata(t *testing.T) {
 		{
 			accept: runtime.ContentTypeJSON + ";as=PartialObjectMetadata;v=v1alpha1;g=meta.k8s.io",
 			expected: &metav1alpha1.PartialObjectMetadata{
-				ObjectMeta: metav1.ObjectMeta{Name: "foo1", Namespace: "ns1", CreationTimestamp: now, UID: types.UID("abcdef0123")},
+				ObjectMeta: metav1.ObjectMeta{Name: "foo1", Namespace: "ns1", CreationTimestamp: now, UID: string("abcdef0123")},
 			},
 			expectKind: schema.GroupVersionKind{Kind: "PartialObjectMetadata", Group: "meta.k8s.io", Version: "v1alpha1"},
 		},
@@ -1816,11 +1803,11 @@ func TestGetPartialObjectMetadata(t *testing.T) {
 				Items: []*metav1alpha1.PartialObjectMetadata{
 					{
 						TypeMeta:   metav1.TypeMeta{APIVersion: "meta.k8s.io/v1alpha1", Kind: "PartialObjectMetadata"},
-						ObjectMeta: metav1.ObjectMeta{Name: "foo1", Namespace: "ns1", CreationTimestamp: now, UID: types.UID("newer")},
+						ObjectMeta: metav1.ObjectMeta{Name: "foo1", Namespace: "ns1", CreationTimestamp: now, UID: string("newer")},
 					},
 					{
 						TypeMeta:   metav1.TypeMeta{APIVersion: "meta.k8s.io/v1alpha1", Kind: "PartialObjectMetadata"},
-						ObjectMeta: metav1.ObjectMeta{Name: "foo2", Namespace: "ns2", CreationTimestamp: now, UID: types.UID("older")},
+						ObjectMeta: metav1.ObjectMeta{Name: "foo2", Namespace: "ns2", CreationTimestamp: now, UID: string("older")},
 					},
 				},
 			},
@@ -1886,19 +1873,19 @@ func TestGetBinary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	req.Header.Add("Accept", "text/other, *//*")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("unexpected response: %#v", resp)
-	}
-	body, err := ioutil.ReadAll(resp.Body)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-	if !stream.closed || stream.version != testGroupVersion.String() || stream.accept != "text/other, *//*" ||
+	req.Header.Add("Accept", "text/other, */ /*")
+resp, err := http.DefaultClient.Do(req)
+if err != nil {
+	t.Fatalf("unexpected error: %v", err)
+}
+if resp.StatusCode != http.StatusOK {
+	t.Fatalf("unexpected response: %#v", resp)
+}
+body, err := ioutil.ReadAll(resp.Body)
+if err != nil {
+	t.Errorf("unexpected error: %v", err)
+}
+if !stream.closed || stream.version != testGroupVersion.String() || stream.accept != "text/other, */ /*" ||
 		resp.Header.Get("Content-Type") != stream.contentType || string(body) != "response data" {
 		t.Errorf("unexpected stream: %#v", stream)
 	}

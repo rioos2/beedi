@@ -72,7 +72,6 @@ func NewStorletPoolManager(
 	storagePoolInformer storageinformers.StoragePoolInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
-	hostIP string,
 	statusUpdateFrequency time.Duration,
 	updates <-chan StorageUpdate) (*StorletPoolManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
@@ -85,7 +84,6 @@ func NewStorletPoolManager(
 	sp := &StorletPoolManager{
 		aranClient:            aranClient,
 		statusUpdateFrequency: statusUpdateFrequency,
-		hostIP:                hostIP,
 		updates:               updates,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
@@ -104,6 +102,7 @@ func NewStorletPoolManager(
 	sp.storagePoolListerSynced = storagePoolInformer.Informer().HasSynced
 
 	sp.syncHandler = sp.syncStoragePool
+
 	return sp, nil
 }
 
@@ -432,6 +431,9 @@ func (sc *StorletPoolManager) getStorageId(stype sv1.StorageType) string {
 func (spm *StorletPoolManager) setStorageId(id string, stype sv1.StorageType) {
 	// spm.mutex.Lock()
 	// defer spm.mutex.Unlock()
+	if spm.apiStorageConnectorIds == nil {
+		spm.apiStorageConnectorIds = make(map[sv1.StorageType]string, 0)
+	}
 	oldid := spm.getStorageId(stype)
 	if oldid != "" {
 		glog.V(4).Infof("storage plugin %q was registered more than once", stype)

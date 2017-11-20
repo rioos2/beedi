@@ -1,18 +1,4 @@
-/*
-Copyright 2014 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package request
 
@@ -20,10 +6,10 @@ import (
 	stderrs "errors"
 	"time"
 
-	"golang.org/x/net/context"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/apis/audit"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
+	"golang.org/x/net/context"
 )
 
 // Context carries values across API boundaries.
@@ -127,13 +113,13 @@ func UserFrom(ctx Context) (user.Info, bool) {
 }
 
 // WithUID returns a copy of parent in which the uid value is set
-func WithUID(parent Context, uid types.UID) Context {
+func WithUID(parent Context, uid string) Context {
 	return WithValue(parent, uidKey, uid)
 }
 
 // UIDFrom returns the value of the uid key on the ctx
-func UIDFrom(ctx Context) (types.UID, bool) {
-	uid, ok := ctx.Value(uidKey).(types.UID)
+func UIDFrom(ctx Context) (string, bool) {
+	uid, ok := ctx.Value(uidKey).(string)
 	return uid, ok
 }
 

@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package docker
 
@@ -23,12 +9,12 @@ import (
 	"sort"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // createAssemblySandbox creates a assembly sandbox and returns (assemblySandBoxID, message, error).
@@ -87,12 +73,12 @@ func (m *rioGenericRuntimeManager) generateSandboxConfig(config *rioruntime.Cont
 	}
 
 	// if !rioruntime.IsHostNetworkAssembly(assembly) {
-		// TODO: Add domain support in new runtime interface
-		hostname, _, err := m.runtimeHelper.GenerateAssemblyHostNameAndDomain(config.Name, config.DomainName)
-		if err != nil {
-			return nil, err
-		}
-		assemblySandboxConfig.Hostname = hostname
+	// TODO: Add domain support in new runtime interface
+	hostname, _, err := m.runtimeHelper.GenerateAssemblyHostNameAndDomain(config.Name, config.DomainName)
+	if err != nil {
+		return nil, err
+	}
+	assemblySandboxConfig.Hostname = hostname
 	// }
 
 	logDir := buildAssemblyLogsDirectory(config.Id)
@@ -129,14 +115,13 @@ func (m *rioGenericRuntimeManager) generateSandboxConfig(config *rioruntime.Cont
 	return assemblySandboxConfig, nil
 }
 
-
 // generateAssemblySandboxLinuxConfig generates LinuxAssemblySandboxConfig from v1.Assembly.
 func (m *rioGenericRuntimeManager) generateSandboxLinuxConfig(config *rioruntime.ContainerConfig) (*runtimeapi.LinuxPodSandboxConfig, error) {
 	cgroupParent := "" //m.runtimeHelper.GetAssemblyCgroupParent(assembly)
 	lc := &runtimeapi.LinuxPodSandboxConfig{
 		CgroupParent: cgroupParent,
 		SecurityContext: &runtimeapi.LinuxSandboxSecurityContext{
-			Privileged:  rioruntime.HasPrivilegedContainer(config.AssemblyFactory),
+			Privileged: rioruntime.HasPrivilegedContainer(config.AssemblyFactory),
 		},
 	}
 
@@ -152,9 +137,9 @@ func (m *rioGenericRuntimeManager) generateSandboxLinuxConfig(config *rioruntime
 			lc.SecurityContext.RunAsUser = &runtimeapi.Int64Value{Value: int64(*sc.RunAsUser)}
 		}
 		lc.SecurityContext.NamespaceOptions = &runtimeapi.NamespaceOption{
-			// HostNetwork: assembly.Spec.HostNetwork,
-			// HostIpc:     assembly.Spec.HostIPC,
-			// HostPid:     assembly.Spec.HostPID,
+		// HostNetwork: assembly.Spec.HostNetwork,
+		// HostIpc:     assembly.Spec.HostIPC,
+		// HostPid:     assembly.Spec.HostPID,
 		}
 
 		if sc.FSGroup != nil {
@@ -180,8 +165,6 @@ func (m *rioGenericRuntimeManager) generateSandboxLinuxConfig(config *rioruntime
 
 	return lc, nil
 }
-
-
 
 // getNodeletSandboxes lists all (or just the running) sandboxes managed by nodelet.
 func (m *rioGenericRuntimeManager) getNodeletSandboxes(all bool) ([]*runtimeapi.PodSandbox, error) {
@@ -222,7 +205,7 @@ func (m *rioGenericRuntimeManager) determineAssemblySandboxIP(assemblyNamespace,
 
 // getAssemblySandboxID gets the sandbox id by assemblyUID and returns ([]sandboxID, error).
 // Param state could be nil in order to get all sandboxes belonging to same assembly.
-func (m *rioGenericRuntimeManager) getSandboxIDByAssemblyUID(assemblyUID riotypes.UID, state *runtimeapi.PodSandboxState) ([]string, error) {
+func (m *rioGenericRuntimeManager) getSandboxIDByAssemblyUID(assemblyUID string, state *runtimeapi.PodSandboxState) ([]string, error) {
 	filter := &runtimeapi.PodSandboxFilter{
 		LabelSelector: map[string]string{types.RioosAssemblyUIDLabel: string(assemblyUID)},
 	}
@@ -252,7 +235,7 @@ func (m *rioGenericRuntimeManager) getSandboxIDByAssemblyUID(assemblyUID riotype
 }
 
 // GetPortForward gets the endpoint the runtime will serve the port-forward request from.
-func (m *rioGenericRuntimeManager) GetPortForward(assemblyName, assemblyNamespace string, assemblyUID riotypes.UID, ports []int32) (*url.URL, error) {
+func (m *rioGenericRuntimeManager) GetPortForward(assemblyName, assemblyNamespace string, assemblyUID string, ports []int32) (*url.URL, error) {
 	sandboxIDs, err := m.getSandboxIDByAssemblyUID(assemblyUID, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to find sandboxID for assembly %s: %v", format.AssemblyDesc(assemblyName, assemblyNamespace, assemblyUID), err)

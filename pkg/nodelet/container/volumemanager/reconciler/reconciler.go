@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 // Package reconciler implements interfaces that attempt to reconcile the
 // desired state of the with the actual state of the world by triggering
@@ -27,6 +13,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/volumemanager/cache"
 	"gitlab.com/rioos/beedi/pkg/util"
@@ -38,7 +25,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume/util/operationexecutor"
 	volumetypes "gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -429,7 +415,7 @@ func (rc *reconciler) reconstructVolume(volume podVolume) (*reconstructedVolume,
 	}
 	pod := &v1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
-			UID: types.UID(volume.podName),
+			UID: string(volume.podName),
 		},
 	}
 	attachablePlugin, err := rc.volumePluginMgr.FindAttachablePluginByName(volume.pluginName)
@@ -516,7 +502,7 @@ func (rc *reconciler) updateStates(volumesNeedUpdate map[v1.UniqueVolumeName]*re
 
 		err = rc.actualStateOfWorld.AddPodToVolume(
 			volume.podName,
-			types.UID(volume.podName),
+			string(volume.podName),
 			volume.volumeName,
 			volume.mounter,
 			volume.outerVolumeSpecName,

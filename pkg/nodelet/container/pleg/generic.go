@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2015 The Rioos Authors.*/
 
 package pleg
 
@@ -24,7 +10,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -62,7 +48,7 @@ type GenericPLEG struct {
 	clock clock.Clock
 	// Pods that failed to have their status retrieved during a relist. These pods will be
 	// retried during the next relisting.
-	podsToReinspect map[types.UID]*riocontainer.Pod
+	podsToReinspect map[string]*riocontainer.Pod
 }
 
 // plegContainerState has a one-to-one mapping to the
@@ -103,7 +89,7 @@ type podRecord struct {
 	current *riocontainer.Pod
 }
 
-type podRecords map[types.UID]*podRecord
+type podRecords map[string]*podRecord
 
 func NewGenericPLEG(runtime riocontainer.Runtime, channelCapacity int,
 	relistPeriod time.Duration, cache riocontainer.Cache, clock clock.Clock) PodLifecycleEventGenerator {
@@ -138,7 +124,7 @@ func (g *GenericPLEG) Healthy() (bool, error) {
 	return true, nil
 }
 
-func generateEvents(podID types.UID, cid string, oldState, newState plegContainerState) []*PodLifecycleEvent {
+func generateEvents(podID string, cid string, oldState, newState plegContainerState) []*PodLifecycleEvent {
 	if newState == oldState {
 		return nil
 	}
@@ -204,7 +190,7 @@ func (g *GenericPLEG) relist() {
 	g.podRecords.setCurrent(pods)
 
 	// Compare the old and the current pods, and generate events.
-	eventsByPodID := map[types.UID][]*PodLifecycleEvent{}
+	eventsByPodID := map[string][]*PodLifecycleEvent{}
 	for pid := range g.podRecords {
 		oldPod := g.podRecords.getOld(pid)
 		pod := g.podRecords.getCurrent(pid)
@@ -218,9 +204,9 @@ func (g *GenericPLEG) relist() {
 		}
 	}
 
-	var needsReinspection map[types.UID]*riocontainer.Pod
+	var needsReinspection map[string]*riocontainer.Pod
 	if g.cacheEnabled() {
-		needsReinspection = make(map[types.UID]*riocontainer.Pod)
+		needsReinspection = make(map[string]*riocontainer.Pod)
 	}
 
 	// If there are events associated with a pod, we should update the
@@ -314,7 +300,7 @@ func getContainersFromPods(pods ...*riocontainer.Pod) []*riocontainer.Container 
 }
 
 func computeEvents(oldPod, newPod *riocontainer.Pod, cid *riocontainer.ContainerID) []*PodLifecycleEvent {
-	var pid types.UID
+	var pid string
 	if oldPod != nil {
 		pid = oldPod.ID
 	} else if newPod != nil {
@@ -329,7 +315,7 @@ func (g *GenericPLEG) cacheEnabled() bool {
 	return g.cache != nil
 }
 
-func (g *GenericPLEG) updateCache(pod *riocontainer.Pod, pid types.UID) error {
+func (g *GenericPLEG) updateCache(pod *riocontainer.Pod, pid string) error {
 	if pod == nil {
 		// The pod is missing in the current relist. This means that
 		// the pod has no visible (active or inactive) containers.
@@ -347,7 +333,7 @@ func (g *GenericPLEG) updateCache(pod *riocontainer.Pod, pid types.UID) error {
 	return err
 }
 
-func updateEvents(eventsByPodID map[types.UID][]*PodLifecycleEvent, e *PodLifecycleEvent) {
+func updateEvents(eventsByPodID map[string][]*PodLifecycleEvent, e *PodLifecycleEvent) {
 	if e == nil {
 		return
 	}
@@ -373,7 +359,7 @@ func getContainerState(pod *riocontainer.Pod, cid *riocontainer.ContainerID) ple
 	return state
 }
 
-func (pr podRecords) getOld(id types.UID) *riocontainer.Pod {
+func (pr podRecords) getOld(id string) *riocontainer.Pod {
 	r, ok := pr[id]
 	if !ok {
 		return nil
@@ -381,7 +367,7 @@ func (pr podRecords) getOld(id types.UID) *riocontainer.Pod {
 	return r.old
 }
 
-func (pr podRecords) getCurrent(id types.UID) *riocontainer.Pod {
+func (pr podRecords) getCurrent(id string) *riocontainer.Pod {
 	r, ok := pr[id]
 	if !ok {
 		return nil
@@ -402,7 +388,7 @@ func (pr podRecords) setCurrent(pods []*riocontainer.Pod) {
 	}
 }
 
-func (pr podRecords) update(id types.UID) {
+func (pr podRecords) update(id string) {
 	r, ok := pr[id]
 	if !ok {
 		return
@@ -410,7 +396,7 @@ func (pr podRecords) update(id types.UID) {
 	pr.updateInternal(id, r)
 }
 
-func (pr podRecords) updateInternal(id types.UID, r *podRecord) {
+func (pr podRecords) updateInternal(id string, r *podRecord) {
 	if r.current == nil {
 		// Pod no longer exists; delete the entry.
 		delete(pr, id)

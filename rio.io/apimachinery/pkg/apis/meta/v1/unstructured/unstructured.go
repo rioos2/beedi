@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package unstructured
 
@@ -376,11 +376,11 @@ func (u *Unstructured) SetGenerateName(name string) {
 	u.setNestedField(name, "metadata", "generateName")
 }
 
-/*func (u *Unstructured) GetUID() types.UID {
-	return types.UID(getNestedString(u.Object, "metadata", "uid"))
+/*func (u *Unstructured) GetUID() string {
+	return string(getNestedString(u.Object, "metadata", "uid"))
 }
 
-func (u *Unstructured) SetUID(uid types.UID) {
+func (u *Unstructured) SetUID(uid string) {
 	u.setNestedField(string(uid), "metadata", "uid")
 }*/
 

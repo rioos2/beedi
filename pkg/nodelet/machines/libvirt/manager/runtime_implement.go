@@ -1,6 +1,7 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package manager
+
 /*
 import (
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
@@ -76,7 +77,7 @@ func (v *runtimeManager) KillPod(pod *v1.Pod, runningPod rioruntime.Pod, gracePe
 
 // GetPodStatus retrieves the status of the pod, including the
 // information of all containers in the pod that are visble in Runtime.
-func (v *runtimeManager) GetPodStatus(uid types.UID, name, namespace string) (*rioruntime.PodStatus, error) {
+func (v *runtimeManager) GetPodStatus(uid string, name, namespace string) (*rioruntime.PodStatus, error) {
 	return &rioruntime.PodStatus{}, ErrNotYetImplemented
 }
 

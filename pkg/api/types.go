@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package api
 
@@ -8,7 +8,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 )
 
@@ -54,7 +54,7 @@ type ObjectMeta struct {
 	GenerateName               string
 	Namespace                  string
 	SelfLink                   string
-	UID                        types.UID
+	UID                        string
 	ResourceVersion            string
 	Generation                 int64
 	CreationTimestamp          metav1.Time
@@ -3762,7 +3762,7 @@ type Binding struct {
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	//UID *types.UID
+	//UID *string
 	UID string
 }
 
@@ -3965,7 +3965,7 @@ type ObjectReference struct {
 	// +optional
 	Name string
 	// +optional
-	UID types.UID
+	UID string
 	// +optional
 	APIVersion string
 	// +optional

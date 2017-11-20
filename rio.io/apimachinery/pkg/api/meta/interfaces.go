@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package meta
 
@@ -49,8 +49,8 @@ type MetadataAccessor interface {
 	GenerateName(obj runtime.Object) (string, error)
 	SetGenerateName(obj runtime.Object, name string) error
 
-	//UID(obj runtime.Object) (types.UID, error)
-	//SetUID(obj runtime.Object, uid types.UID) error
+	//UID(obj runtime.Object) (string, error)
+	//SetUID(obj runtime.Object, uid string) error
 	UID(obj runtime.Object) (string, error)
 	SetUID(obj runtime.Object, uid string) error
 

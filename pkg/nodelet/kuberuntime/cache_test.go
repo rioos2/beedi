@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package runtime
 
@@ -35,12 +21,12 @@ func newTestCache() *cache {
 func TestCacheNotInitialized(t *testing.T) {
 	cache := newTestCache()
 	// If the global timestamp is not set, always return nil.
-	d := cache.getIfNewerThan(types.UID("1234"), time.Time{})
+	d := cache.getIfNewerThan(string("1234"), time.Time{})
 	assert.True(t, d == nil, "should return nil since cache is not initialized")
 }
 
-func getTestPodIDAndStatus(numContainers int) (types.UID, *PodStatus) {
-	id := types.UID(strconv.FormatInt(time.Now().UnixNano(), 10))
+func getTestPodIDAndStatus(numContainers int) (string, *PodStatus) {
+	id := string(strconv.FormatInt(time.Now().UnixNano(), 10))
 	name := fmt.Sprintf("cache-foo-%s", string(id))
 	namespace := "ns"
 	var status *PodStatus
@@ -109,7 +95,7 @@ func TestGetPodNewerThanWhenPodDoesNotExist(t *testing.T) {
 	cache := newTestCache()
 	cacheTime := time.Now()
 	cache.UpdateTime(cacheTime)
-	podID := types.UID("1234")
+	podID := string("1234")
 
 	cases := []struct {
 		timestamp time.Time
@@ -162,7 +148,7 @@ func TestCacheGetPodDoesNotExist(t *testing.T) {
 }
 
 func TestDelete(t *testing.T) {
-	cache := &cache{pods: map[types.UID]*data{}}
+	cache := &cache{pods: map[string]*data{}}
 	// Write a new pod status into the cache.
 	podID, status := getTestPodIDAndStatus(3)
 	cache.Set(podID, status, nil, time.Time{})

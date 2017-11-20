@@ -13,7 +13,7 @@ import (
 	"encoding/json"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	// apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
@@ -23,11 +23,11 @@ import (
 	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	//	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/features"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
+	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
@@ -74,7 +74,7 @@ func (kl *Nodelet) registerWithApiServer() {
 		} else {
 			glog.V(4).Infof("Marshaling node to json to register node  %s", string(nodejson))
 		}
-
+		glog.V(4).Infof("InternalIP -  %s : ExternalIP  -  %s  : HostName  - %s ", node.InternalIP(), node.ExternalIP(), node.HostName())
 		glog.Infof("Attempting to register node %s", node.Name)
 		nid, registered := kl.tryRegisterWithApiServer(node)
 		if registered {
@@ -95,21 +95,37 @@ func (kl *Nodelet) registerWithApiServer() {
 // a different externalID value, it attempts to delete that node so that a
 // later attempt can recreate it.
 func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
-	resp, err := kl.aranClient.Core().Nodes().Create(node)
-	if err == nil {
-		return resp.Id, true
+	var alreadyExist bool
+	var existingNode *v1.Node
+	nodeList, err := kl.aranClient.Core().Nodes().List(metav1.ListOptions{})
+	if err == nil && len(nodeList.Items) > 0  {
+		if len(nodeList.Items) > 1 {
+			glog.V(4).Infof("Too many entries with node %s/%s was previously registered", kl.nodeName, node.InternalIP())
+		}
+		for _, oldnode := range nodeList.Items {
+			if oldnode.InternalIP() == node.InternalIP() && oldnode.HostName() == node.HostName() {
+				glog.V(4).Infof("Node %s/%s was previously registered", kl.nodeName, oldnode.InternalIP())
+				alreadyExist = true
+				existingNode = &oldnode
+				// break
+				return oldnode.Id, true
+			}
+		}
 	}
 
-	if !apierrors.IsAlreadyExists(err) {
-		glog.Errorf("Unable to register node %q with API server: %v", kl.nodeName, err)
-		return "", false
+	if !alreadyExist {
+		node.NodeIP = node.InternalIP()
+		resp, err := kl.aranClient.Core().Nodes().Create(node)
+		if err == nil {
+			return resp.Id, true
+		}
 	}
 
-	existingNode, err := kl.aranClient.Core().Nodes().Get(string(kl.nodeName), metav1.GetOptions{})
-	if err != nil {
-		glog.Errorf("Unable to register node %q with API server: error getting existing node: %v", kl.nodeName, err)
-		return "", false
-	}
+	// existingNode, err := kl.aranClient.Core().Nodes().Get(string(kl.nodeName), metav1.GetOptions{})
+	// if err != nil {
+	// 	glog.Errorf("Unable to register node %q with API server: error getting existing node: %v", kl.nodeName, err)
+	// 	return "", false
+	// }
 	if existingNode == nil {
 		glog.Errorf("Unable to register node %q with API server: no node instance returned", kl.nodeName)
 		return "", false
@@ -806,7 +822,7 @@ func (kl *Nodelet) setNodeMemoryPressureCondition(node *v1.Node) {
 	// condition.Status != v1.ConditionTrue or
 	// condition.Status != v1.ConditionFalse in the conditions below depending on whether
 	// the nodelet is under memory pressure or not.
-	if kl.evictionManager.IsUnderMemoryPressure() {
+	if false  { //kl.evictionManager.IsUnderMemoryPressure()
 		if condition.Status != v1.ConditionTrue {
 			condition.Status = v1.ConditionTrue
 			condition.Reason = "NodeletHasInsufficientMemory"
@@ -865,7 +881,7 @@ func (kl *Nodelet) setNodeDiskPressureCondition(node *v1.Node) {
 	// condition.Status != v1.ConditionTrue or
 	// condition.Status != v1.ConditionFalse in the conditions below depending on whether
 	// the nodelet is under disk pressure or not.
-	if kl.evictionManager.IsUnderDiskPressure() {
+	if false { //kl.evictionManager.IsUnderDiskPressure()
 		if condition.Status != v1.ConditionTrue {
 			condition.Status = v1.ConditionTrue
 			condition.Reason = "NodeletHasDiskPressure"
@@ -936,7 +952,7 @@ func (kl *Nodelet) setNodeOODCondition(node *v1.Node) {
 			// Update the out of disk condition when the condition status is unknown even if we
 			// are within the outOfDiskTransitionFrequency duration. We do this to set the
 			// condition status correctly at nodelet startup.
-            t, _ := time.Parse(time.RFC3339, nodeOODCondition.LastTransitionTime)
+			t, _ := time.Parse(time.RFC3339, nodeOODCondition.LastTransitionTime)
 
 			if nodeOODCondition.Status == v1.ConditionUnknown || kl.clock.Since(t) >= kl.outOfDiskTransitionFrequency {
 				nodeOODCondition.Status = v1.ConditionFalse
@@ -975,9 +991,9 @@ func (kl *Nodelet) recordNodeSchedulableEvent(node *v1.Node) {
 // in volume reconciler.
 func (kl *Nodelet) setNodeVolumesInUseStatus(node *v1.Node) {
 	// Make sure to only update node status after reconciler starts syncing up states
-	if kl.volumeManager.ReconcilerStatesHasBeenSynced() {
-		node.Status.VolumesInUse = kl.volumeManager.GetVolumesInUse()
-	}
+	// if kl.volumeManager.ReconcilerStatesHasBeenSynced() {
+	// 	node.Status.VolumesInUse = kl.volumeManager.GetVolumesInUse()
+	// }
 }
 
 // setNodeStatus fills in the Status fields of the given Node, overwriting

@@ -1,18 +1,4 @@
-/*
-Copyright 2017 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package audit
 
@@ -32,7 +18,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/apis/audit"
 	auditinternal "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/apis/audit"
@@ -52,9 +38,9 @@ func NewEventFromRequest(req *http.Request, level auditinternal.Level, attribs a
 	// TODO(audit): do we want to forbid the header for non-front-proxy users?
 	ids := req.Header[auditinternal.HeaderAuditID]
 	if len(ids) > 0 {
-		ev.AuditID = types.UID(ids[0])
+		ev.AuditID = string(ids[0])
 	} else {
-		ev.AuditID = types.UID(uuid.NewRandom().String())
+		ev.AuditID = string(uuid.NewRandom().String())
 	}
 
 	ips := utilnet.SourceIPs(req)

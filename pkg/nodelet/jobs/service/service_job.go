@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package service
 
@@ -8,17 +8,17 @@ import (
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/client"
-	"gitlab.com/rioos/beedi/pkg/util/clone"
-	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/util/clone"
 	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -40,7 +40,7 @@ const (
 	statusUpdateRetries = 1
 )
 
-type handlerFunc func(id types.UID) error
+type handlerFunc func(id string) error
 
 // ServiceJob is responsible for actually launch a VM/container
 type ServiceJob struct {
@@ -86,7 +86,7 @@ func NewServiceJob(
 }
 
 // Run begins watching and syncing.
-func (sj *ServiceJob) Run(stopCh <-chan struct{},nodeID string) {
+func (sj *ServiceJob) Run(stopCh <-chan struct{}, nodeID string) {
 	defer utilruntime.HandleCrash()
 	// defer Close(sj.queue)
 
@@ -94,7 +94,7 @@ func (sj *ServiceJob) Run(stopCh <-chan struct{},nodeID string) {
 
 	defer glog.Infof("Shutting down Service Job")
 
-  sj.nodeID = nodeID
+	sj.nodeID = nodeID
 	//watch channel and if any data received then send to worker
 
 	if !client.WaitForCacheSync("service", stopCh, sj.serviceListerSynced) {
@@ -150,7 +150,7 @@ func (sj *ServiceJob) SetJob(job *nodetypes.JobUpdate) {
 	serviceJob <- *job
 }
 
-func (sj *ServiceJob) handleDeploy(id types.UID) error {
+func (sj *ServiceJob) handleDeploy(id string) error {
 	service, err := sj.getService(string(id))
 	if err != nil {
 		return err
@@ -159,28 +159,28 @@ func (sj *ServiceJob) handleDeploy(id types.UID) error {
 
 	pr := service.ProvisionerType()
 	switch pr {
-		// case "container":
-		// provisioner, err := sj.ProvinableContainer()
-		// if err != nil {
-		// 	return err
-		// }
-		//   provisioner.DeployService(service, []v1.Secret{}, &flowcontrol.Backoff{})
-		// case "machine":
-		// provisioner, err := sj.ProvinableMachine()
-		// if err != nil {
-		// 	return err
-		// }
-		// provisioner.DeployService(service, []corev1.Secret{}, &flowcontrol.Backoff{})
-		case "blockchain":
-				return fmt.Errorf("not yet implemented")
-		default:
-				return fmt.Errorf("unknown provision type %s",pr)
-		}
+	// case "container":
+	// provisioner, err := sj.ProvinableContainer()
+	// if err != nil {
+	// 	return err
+	// }
+	//   provisioner.DeployService(service, []v1.Secret{}, &flowcontrol.Backoff{})
+	// case "machine":
+	// provisioner, err := sj.ProvinableMachine()
+	// if err != nil {
+	// 	return err
+	// }
+	// provisioner.DeployService(service, []corev1.Secret{}, &flowcontrol.Backoff{})
+	case "blockchain":
+		return fmt.Errorf("not yet implemented")
+	default:
+		return fmt.Errorf("unknown provision type %s", pr)
+	}
 
 	return nil
 }
 
-func (sj *ServiceJob) handleDelete(id types.UID) error {
+func (sj *ServiceJob) handleDelete(id string) error {
 	return nil
 }
 

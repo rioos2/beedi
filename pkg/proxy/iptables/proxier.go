@@ -38,6 +38,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/proxy"
 	"gitlab.com/rioos/beedi/pkg/proxy/healthcheck"
@@ -47,7 +48,6 @@ import (
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
 	utilsysctl "gitlab.com/rioos/beedi/pkg/util/sysctl"
 	utilversion "gitlab.com/rioos/beedi/pkg/util/version"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -1211,7 +1211,7 @@ func (proxier *Proxier) syncProxyRules() {
 							&clientv1.ObjectReference{
 								Kind:      "Node",
 								Name:      proxier.hostname,
-								UID:       types.UID(proxier.hostname),
+								UID:       proxier.hostname,
 								Namespace: "",
 							}, api.EventTypeWarning, err.Error(), msg)
 						glog.Error(msg)

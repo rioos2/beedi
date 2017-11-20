@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package v1
 
@@ -8,7 +8,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/selection"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // LabelSelectorAsSelector converts the LabelSelector api type into a struct that implements
@@ -202,14 +202,14 @@ func NewDeleteOptions(grace int64) *DeleteOptions {
 
 // NewPreconditionDeleteOptions returns a DeleteOptions with a UID precondition set.
 func NewPreconditionDeleteOptions(uid string) *DeleteOptions {
-	u := types.UID(uid)
+	u := string(uid)
 	p := Preconditions{UID: string(u)}
 	return &DeleteOptions{Preconditions: &p}
 }
 
 // NewUIDPreconditions returns a Preconditions with UID set.
 func NewUIDPreconditions(uid string) *Preconditions {
-	u := types.UID(uid)
+	u := string(uid)
 	return &Preconditions{UID: string(u)}
 }
 

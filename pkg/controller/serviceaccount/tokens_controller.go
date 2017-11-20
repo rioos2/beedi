@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package serviceaccount
 
@@ -19,7 +19,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
@@ -592,7 +592,7 @@ func (e *TokensController) generateTokenIfNeeded(serviceAccount *v1.ServiceAccou
 }
 
 // removeSecretReference updates the given ServiceAccount to remove a reference to the given secretName if needed.
-func (e *TokensController) removeSecretReference(saNamespace string, saName string, saUID types.UID, secretName string) error {
+func (e *TokensController) removeSecretReference(saNamespace string, saName string, saUID string, secretName string) error {
 	// We don't want to update the cache's copy of the service account
 	// so remove the secret from a freshly retrieved copy of the service account
 	serviceAccounts := e.client.Core().ServiceAccounts(saNamespace)
@@ -743,7 +743,7 @@ func getSecretReferences(serviceAccount *v1.ServiceAccount) sets.String {
 type serviceAccountQueueKey struct {
 	namespace string
 	name      string
-	//uid       types.UID
+	//uid       string
 	uid string
 }
 
@@ -769,11 +769,11 @@ func parseServiceAccountKey(key interface{}) (serviceAccountQueueKey, error) {
 type secretQueueKey struct {
 	namespace string
 	name      string
-	//uid       types.UID
+	//uid       string
 	uid    string
 	saName string
 	// optional, will be blank when syncing tokens missing the service account uid annotation
-	saUID types.UID
+	saUID string
 }
 
 func makeSecretQueueKey(secret *v1.Secret) interface{} {
@@ -783,7 +783,7 @@ func makeSecretQueueKey(secret *v1.Secret) interface{} {
 		//uid:       secret.UID,
 		uid:    secret.Id,
 		saName: secret.Annotations[v1.ServiceAccountNameKey],
-		saUID:  types.UID(secret.Annotations[v1.ServiceAccountUIDKey]),
+		saUID:  string(secret.Annotations[v1.ServiceAccountUIDKey]),
 	}
 }
 

@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package prober
 
@@ -20,12 +6,12 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/status"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -51,7 +37,7 @@ type Manager interface {
 
 	// UpdatePodStatus modifies the given PodStatus with the appropriate Ready state for each
 	// container based on container running status, cached probe results and worker states.
-	UpdatePodStatus(types.UID, *v1.PodStatus)
+	UpdatePodStatus(string, *v1.PodStatus)
 
 	// Start starts the Manager sync loops.
 	Start()
@@ -102,7 +88,7 @@ func (m *manager) Start() {
 
 // Key uniquely identifying container probes
 type probeKey struct {
-	podUID        types.UID
+	podUID        string
 	containerName string
 	probeType     probeType
 }
@@ -178,7 +164,7 @@ func (m *manager) RemovePod(pod *v1.Pod) {
 }
 
 func (m *manager) CleanupPods(activePods []*v1.Pod) {
-	desiredPods := make(map[types.UID]sets.Empty)
+	desiredPods := make(map[string]sets.Empty)
 	for _, pod := range activePods {
 		desiredPods[pod.UID] = sets.Empty{}
 	}
@@ -193,7 +179,7 @@ func (m *manager) CleanupPods(activePods []*v1.Pod) {
 	}
 }
 
-func (m *manager) UpdatePodStatus(podUID types.UID, podStatus *v1.PodStatus) {
+func (m *manager) UpdatePodStatus(podUID string, podStatus *v1.PodStatus) {
 	for i, c := range podStatus.ContainerStatuses {
 		var ready bool
 		if c.State.Running == nil {
@@ -218,7 +204,7 @@ func (m *manager) UpdatePodStatus(podUID types.UID, podStatus *v1.PodStatus) {
 	}
 }
 
-func (m *manager) getWorker(podUID types.UID, containerName string, probeType probeType) (*worker, bool) {
+func (m *manager) getWorker(podUID string, containerName string, probeType probeType) (*worker, bool) {
 	m.workerLock.RLock()
 	defer m.workerLock.RUnlock()
 	worker, ok := m.workers[probeKey{podUID, containerName, probeType}]
@@ -226,7 +212,7 @@ func (m *manager) getWorker(podUID types.UID, containerName string, probeType pr
 }
 
 // Called by the worker after exiting.
-func (m *manager) removeWorker(podUID types.UID, containerName string, probeType probeType) {
+func (m *manager) removeWorker(podUID string, containerName string, probeType probeType) {
 	m.workerLock.Lock()
 	defer m.workerLock.Unlock()
 	delete(m.workers, probeKey{podUID, containerName, probeType})

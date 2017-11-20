@@ -1,18 +1,4 @@
-/*
-Copyright (c) 2017 RioCorp Inc.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 // ************************************************************
 // DO NOT EDIT.
@@ -26,7 +12,7 @@ import (
 	"fmt"
 	codec1978 "github.com/ugorji/go/codec"
 	pkg1_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	pkg2_types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//pkg2_types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"reflect"
 	"runtime"
 	time "time"
@@ -63,7 +49,7 @@ func init() {
 	}
 	if false { // reference the types, but skip this branch at build/run time
 		var v0 pkg1_v1.TypeMeta
-		var v1 pkg2_types.UID
+		var v1 pkg2_string
 		var v2 time.Time
 		_, _, _ = v0, v1, v2
 	}

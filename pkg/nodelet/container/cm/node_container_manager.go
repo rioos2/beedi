@@ -1,20 +1,6 @@
 // +build linux
 
-/*
-Copyright 2017 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package cm
 
@@ -25,12 +11,12 @@ import (
 
 	"github.com/golang/glog"
 
-	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
-	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 const (
@@ -76,7 +62,7 @@ func (cm *containerManagerImpl) enforceNodeAllocatableCgroups() error {
 	nodeRef := &clientv1.ObjectReference{
 		Kind:      "Node",
 		Name:      cm.nodeInfo.Name,
-		UID:       types.UID(cm.nodeInfo.Name),
+		UID:       string(cm.nodeInfo.Name),
 		Namespace: "",
 	}
 

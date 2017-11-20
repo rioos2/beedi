@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package v1
 
@@ -106,7 +106,7 @@ type ObjectMeta struct {
 	// Read-only.
 	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/names/#uids
 	// +optional
-	//UID types.UID `json:"uid,omitempty" protobuf:"bytes,5,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	//UID string `json:"uid,omitempty" protobuf:"bytes,5,opt,name=uid,casttype=k8s.io/apimachinery/pkg/string"`
 	UID string `json:"uid,omitempty" protobuf:"bytes,5,opt,name=uid"`
 
 	// An opaque value that represents the internal version of this object that can
@@ -3901,17 +3901,12 @@ type ServicePort struct {
 // (for example 3306) that the proxy listens on, and the selector that determines which pods
 // will answer requests sent through the proxy.
 type Service struct {
+	metav1.TypeMeta `json:"type_meta"`
+
+	metav1.ObjectMeta `json:"object_meta"`
+
 	Id string `json:"id"`
 
-	metav1.TypeMeta `json:",inline"`
-	// Standard object's metadata.
-	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
-	// +optional
-	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
-
-	// Spec defines the behavior of a service.
-	// https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status
-	// +optional
 	Spec ServiceSpec `json:"spec,omitempty" protobuf:"bytes,2,opt,name=spec"`
 
 	// Most recently observed status of the service.
@@ -4447,7 +4442,7 @@ type Binding struct {
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	//UID *types.UID `json:"uid,omitempty" protobuf:"bytes,1,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	//UID *string `json:"uid,omitempty" protobuf:"bytes,1,opt,name=uid,casttype=k8s.io/apimachinery/pkg/string"`
 	UID string `json:"uid,omitempty" protobuf:"bytes,1,opt,name=uid"`
 }
 
@@ -4706,7 +4701,7 @@ type ObjectReference struct {
 	// UID of the referent.
 	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/names/#uids
 	// +optional
-	//UID types.UID `json:"uid" protobuf:"bytes,4,opt,name=uid,casttype=k8s.io/apimachinery/pkg/types.UID"`
+	//UID string `json:"uid" protobuf:"bytes,4,opt,name=uid,casttype=k8s.io/apimachinery/pkg/string"`
 	UID string `json:"uid" protobuf:"bytes,4,opt,name=uid"`
 	// API version of the referent.
 	// +optional

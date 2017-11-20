@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -24,7 +24,7 @@ func TestReasonCache(t *testing.T) {
 	results[0].Fail(riocontainer.ErrRunContainer, "message_1")
 	results[2].Fail(riocontainer.ErrKillContainer, "message_3")
 	syncResult.AddSyncResult(results...)
-	uid := types.UID("pod_1")
+	uid := string("pod_1")
 
 	reasonCache := NewReasonCache()
 	reasonCache.Update(uid, syncResult)
@@ -36,7 +36,7 @@ func TestReasonCache(t *testing.T) {
 	assertReasonInfo(t, reasonCache, uid, results[0], false)
 }
 
-func assertReasonInfo(t *testing.T, cache *ReasonCache, uid types.UID, result *riocontainer.SyncResult, found bool) {
+func assertReasonInfo(t *testing.T, cache *ReasonCache, uid string, result *riocontainer.SyncResult, found bool) {
 	name := result.Target.(string)
 	actualReason, actualMessage, ok := cache.Get(uid, name)
 	if ok && !found {
