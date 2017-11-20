@@ -200,10 +200,6 @@ func newRkt(config *Config, rktConfig *rkt.Config) (rioruntime.Containers, error
 	)
 }
 
-func (v *CEngineManager) Containers() rioruntime.Containers {
-  return v
-}
-
 func (v *CEngineManager) CreateContainer(containerConf *rioruntime.ContainerConfig) (rioruntime.InstanceID, error) {
 
   assembly := &v1.Assembly{}
@@ -211,7 +207,7 @@ func (v *CEngineManager) CreateContainer(containerConf *rioruntime.ContainerConf
 
 	provisioner, err := v.findContainerProvision(v.getEnginge())
 	if err != nil {
-		// return err
+		return rioruntime.InstanceID{}, err
 	}
 	instanceId, err := provisioner.CreateContainer(containerConf)
 
@@ -317,43 +313,44 @@ func (c *CEngineManager) updateServiceStatus(service *v1.Service, cond *v1.Servi
 //
 // Start a virtual machine
 //
-func (v *CEngineManager) Start(in string) error {
+func (v *CEngineManager) Start(instanceID rioruntime.InstanceID) error {
 
 	return nil
 }
 
-// //
-// // Stop a virtual machine
-// //
-// func (v *CEngineManager) Stop(id string) (*runtimeapi.StopContainerResponse, error) {
-// 	glog.V(2).Infof("StopContainer called for Container ID: %s", id)
-// 	glog.V(3).Infof("StopContainer: %s", spew.Sdump(in))
 //
-// 	if err := v.libvirtVirtualizationTool.StopContainer(id, time.Duration(in.Timeout)*time.Second); err != nil {
-// 		glog.Errorf("Error when stopping machine %s: %v", id, err)
-// 		return nil, err
-// 	}
-// 	response := &runtimeapi.StopContainerResponse{}
-// 	glog.V(2).Info("Sending stop response for machineID: %s", in.ContainerId)
-// 	return response, nil
-// }
+// Stop a virtual machine
 //
+func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID)  error {
+
+	return  nil
+}
+
+
+//
+// Stop a virtual machine
+//
+func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID)  error {
+
+	return  nil
+}
+
+//
+// force Stop a virtual machine
+//
+func (v *CEngineManager) ForceStop(instanceID rioruntime.InstanceID) error {
+	return nil
+}
+
+
 // //
 // // Delete a virtual machine
 // //
 // func (v *CEngineManager) DeleteContainer(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
-// 	glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
-// 	glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
 //
-// 	if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
-// 		glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
-// 		return nil, err
-// 	}
-//
-// 	response := &runtimeapi.RemoveContainerResponse{}
-// 	return response, nil
+// 	return  nil
 // }
-//
+
 // //
 // // List all virtual machines
 // //
@@ -391,12 +388,6 @@ func (v *CEngineManager) DeleteContainer(instanceID rioruntime.InstanceID) error
 	return nil
 }
 
-func (v *CEngineManager) StartContainer(vmid string) error {
-	return nil
-}
-func (v *CEngineManager) StopContainer(vmid string) error {
-	return nil
-}
 
 //
 // delete virtual machine

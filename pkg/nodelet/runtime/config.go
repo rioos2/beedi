@@ -74,6 +74,8 @@ type ImageSpec struct {
 type ContainerConfig struct {
   Object
 
+  InstanceID InstanceID
+
 	Environment []*VMKeyValue
 	// Host directories corresponding to the volumes which are to
 	// be mounted inside the VM
@@ -105,6 +107,8 @@ func (config *ContainerConfig) Assembly() *v1.Assembly {
 type MachineConfig struct {
   Object
 
+  InstanceID InstanceID
+	
 	Environment []*VMKeyValue
 	// Host directories corresponding to the volumes which are to
 	// be mounted inside the VM

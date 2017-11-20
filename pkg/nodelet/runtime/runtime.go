@@ -15,7 +15,7 @@ import (
 	// "gitlab.com/rioos/beedi/pkg/volume"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 const (
@@ -71,42 +71,26 @@ type RuntimeVersion interface {
 }
 
 type RuntimeMachine interface {
-	Provisioner
-
 	RuntimeVersion
 
 	ImageService
 
-	// SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) *MachineConfig
-	//
-	// SyncService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) *MachineConfig
-
-	Machines() Machines
-
 }
 
 
-type Runtime interface {
-	DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
-	DeployService(Service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)
+type LifeCycle interface {
 	Stop(in InstanceID) error
-	Start() error
-	Delete() error
+	Start(in InstanceID) error
+	Reboot(in InstanceID) error
+	ForceStop(in InstanceID) error
 }
 
 
 type RuntimeContainer interface {
-	Provisioner
 
 	RuntimeVersion
 
 	ImageService
-
-	// SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) *ContainerConfig
-	//
-	// SyncService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) *ContainerConfig
-
-	Containers() Containers
 }
 
 

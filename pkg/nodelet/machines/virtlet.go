@@ -82,10 +82,6 @@ func NewMachineVirtletMananger(
 	return virt, nil
 }
 
-func (v *VirtletManager) Machines() rioruntime.Machines {
-	return v
-}
-
 func (v *VirtletManager) CreateMachine(machineConfig *rioruntime.MachineConfig) (string, error) {
 
 	assembly := &v1.Assembly{}
@@ -369,43 +365,74 @@ func (v *VirtletManager) init() {
 //
 // Start a virtual machine
 //
-func (v *VirtletManager) Start(in string) error {
-
+func (v *VirtletManager) Start(in rioruntime.InstanceID) error {
+	// glog.V(2).Infof("Start Machine called for Machine ID: %s", in.ID)
+	// if err := v.libvirtVirtualizationTool.Start(in.ID, time.Duration(in.Timeout)*time.Second); err != nil {
+	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
+	// 	return err
+	// }
+	//
+	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
 	return nil
 }
 
-// //
-// // Stop a virtual machine
-// //
-// func (v *VirtletManager) Stop(id string) (*runtimeapi.StopContainerResponse, error) {
-// 	glog.V(2).Infof("StopMachine called for Machine ID: %s", id)
-// 	glog.V(3).Infof("StopMachine: %s", spew.Sdump(in))
 //
-// 	if err := v.libvirtVirtualizationTool.StopContainer(id, time.Duration(in.Timeout)*time.Second); err != nil {
-// 		glog.Errorf("Error when stopping machine %s: %v", id, err)
-// 		return nil, err
-// 	}
-// 	response := &runtimeapi.StopContainerResponse{}
-// 	glog.V(2).Info("Sending stop response for machineID: %s", in.ContainerId)
-// 	return response, nil
-// }
+// Stop a virtual machine
 //
-// //
-// // Delete a virtual machine
-// //
-// func (v *VirtletManager) DeleteMachine(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
-// 	glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
-// 	glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
+func (v *VirtletManager) Stop(in rioruntime.InstanceID)  error {
+	// if err := v.libvirtVirtualizationTool.Stop(in.ID, time.Duration(in.Timeout)*time.Second); err != nil {
+	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
+	// 	return err
+	// }
+	//
+	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
+	return  nil
+}
+
+
 //
-// 	if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
-// 		glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
-// 		return nil, err
-// 	}
+// force Stop a virtual machine
 //
-// 	response := &runtimeapi.RemoveContainerResponse{}
-// 	return response, nil
-// }
+func (v *VirtletManager) 	ForceStop(in rioruntime.InstanceID) error {
+	// if err := v.libvirtVirtualizationTool.Stop(in.ID, time.Duration(in.Timeout)*time.Second); err != nil {
+	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
+	// 	return err
+	// }
+	//
+	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
+	return  nil
+}
+
+
+func (v *VirtletManager) Reboot(in rioruntime.InstanceID)  error {
+	// if err := v.libvirtVirtualizationTool.Reboot(in.ID, 10*time.Second); err != nil {
+	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
+	// 	return err
+	// }
+	//
+	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
+	return  nil
+}
+
+
 //
+// Delete a virtual machine
+//
+func (v *VirtletManager) DeleteMachine(in *rioruntime.MachineConfig) error {
+	// glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
+	// glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
+	//
+	// if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
+	// 	glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
+	// 	return nil, err
+	// }
+
+
+	return  nil
+}
+
+
+
 // //
 // // List all virtual machines
 // //
@@ -438,16 +465,6 @@ func (v *VirtletManager) Start(in string) error {
 // 	glog.V(3).Infof("MachineStatus response: %s", spew.Sdump(response))
 // 	return response, nil
 // }
-
-func (v *VirtletManager) DeleteMachine(vmid *rioruntime.MachineConfig) error {
-	return fmt.Errorf("not yet implemented")
-}
-func (v *VirtletManager) StartMachine(vmid string) error {
-	return fmt.Errorf("not yet implemented")
-}
-func (v *VirtletManager) StopMachine(vmid string) error {
-	return fmt.Errorf("not yet implemented")
-}
 
 //
 // delete virtual machine

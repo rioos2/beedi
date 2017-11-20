@@ -451,7 +451,7 @@ func (v *VirtualizationTool) setupFSvolumes(config *rioruntime.MachineConfig, do
 	if err != nil {
 		return err
 	}
-	
+
 	for _, vol := range config.Volumes {
 		diskDef := &libvirtxml.DomainDisk{
 			Type:   "file",
@@ -475,7 +475,7 @@ func (v *VirtualizationTool) setupFSvolumes(config *rioruntime.MachineConfig, do
 
 
 
-func (v *VirtualizationTool) Create(config *rioruntime.MachineConfig, netFdKey string) (string, error) {
+func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, netFdKey string) (string, error) {
 	// if err := config.LoadAnnotations(); err != nil {
 	// 	return "", err
 	// }
@@ -578,22 +578,22 @@ func (v *VirtualizationTool) Create(config *rioruntime.MachineConfig, netFdKey s
 	return settings.domainUUID, nil
 }
 
-func (v *VirtualizationTool) startContainer(containerId string) error {
-	domain, err := v.domainConn.LookupDomainByUUIDString(containerId)
+func (v *VirtualizationTool) startMachine(vmId string) error {
+	domain, err := v.domainConn.LookupDomainByUUIDString(vmId)
 	if err != nil {
-		return fmt.Errorf("failed to look up domain %q: %v", containerId, err)
+		return fmt.Errorf("failed to look up domain %q: %v", vmId, err)
 	}
 
 	state, err := domain.State()
 	if err != nil {
-		return fmt.Errorf("failed to get state of the domain %q: %v", containerId, err)
+		return fmt.Errorf("failed to get state of the domain %q: %v", vmId, err)
 	}
 	if state != virt.DOMAIN_SHUTOFF {
-		return fmt.Errorf("domain %q: bad state %v upon StartContainer()", containerId, state)
+		return fmt.Errorf("domain %q: bad state %v upon StartContainer()", vmId, state)
 	}
 	if err = domain.Create(); err != nil {
 		glog.V(4).Infof("**********domain state**create**err********** %s", err.Error())
-		return fmt.Errorf("failed to create domain %q: %v", containerId, err)
+		return fmt.Errorf("failed to create domain %q: %v", vmId, err)
 	}
 	glog.V(4).Infof("**********domain**create**successfully**********")
 	// // XXX: maybe we don't really have to wait here but I couldn't
@@ -626,14 +626,14 @@ func (v *VirtualizationTool) startContainer(containerId string) error {
 	return nil
 }
 
-func (v *VirtualizationTool) StartContainer(containerId string) error {
-	if err := v.startContainer(containerId); err != nil {
-		// FIXME: we do this here because nodelet may attempt new `CreateContainer()`
+func (v *VirtualizationTool) StartMachine(vmId string) error {
+	if err := v.startMachine(vmId); err != nil {
+		// FIXME: we do this here because nodelet may attempt new `CreateMachine()`
 		// calls for this VM after failed `StartContainer()` without first removing it.
 		// Better solution is perhaps moving domain setup logic to `StartContainer()`
 		// and cleaning it all up upon failure, but for now we just remove the VM
-		// so the next `CreateContainer()` call succeeds.
-		if rmErr := v.RemoveContainer(containerId); rmErr != nil {
+		// so the next `CreateMachine()` call succeeds.
+		if rmErr := v.RemoveMachine(vmId); rmErr != nil {
 			return fmt.Errorf("container start error: %v \n+ container removal error: %v", err, rmErr)
 		}
 
@@ -643,7 +643,11 @@ func (v *VirtualizationTool) StartContainer(containerId string) error {
 	return nil
 }
 
-func (v *VirtualizationTool) StopContainer(containerId string, timeout time.Duration) error {
+func (v *VirtualizationTool) RebootMachine(containerId string, timeout time.Duration) error {
+  return nil
+}
+
+func (v *VirtualizationTool) StopMachine(containerId string, timeout time.Duration) error {
 	domain, err := v.domainConn.LookupDomainByUUIDString(containerId)
 	if err != nil {
 		return err
@@ -822,7 +826,7 @@ func (v *VirtualizationTool) removeDomain(containerId string, config *rioruntime
 // RemoveContainer tries to gracefully stop domain, then forcibly removes it
 // even if it's still running
 // it waits up to 5 sec for doing the job by libvirt
-func (v *VirtualizationTool) RemoveContainer(containerId string) error {
+func (v *VirtualizationTool) RemoveMachine(containerId string) error {
 	config, state, err := v.getVMConfigFromMetadata(containerId)
 
 	if err != nil {

@@ -182,13 +182,14 @@ func NewRioGenericRuntimeManager(
 		}
 	}
 
-	// rioRuntimeManager.imagePuller = images.NewImageManager(
-	// 	rioruntime.FilterEventRecorder(recorder),
-	// 	rioRuntimeManager,
-	// 	imageBackOff,
-	// 	serializeImagePulls,
-	// 	imagePullQPS,
-	// 	imagePullBurst)
+	rioRuntimeManager.imagePuller = images.NewImageManager(
+		rioruntime.FilterEventRecorder(recorder),
+		rioRuntimeManager,
+		imageBackOff,
+		serializeImagePulls,
+		imagePullQPS,
+		imagePullBurst)
+	
 	rioRuntimeManager.runner = lifecycle.NewHandlerRunner(httpClient, rioRuntimeManager, rioRuntimeManager)
 	rioRuntimeManager.containerGC = NewContainerGC(runtimeService, assemblyGetter, rioRuntimeManager)
 

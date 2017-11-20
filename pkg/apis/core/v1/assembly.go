@@ -165,7 +165,7 @@ func (asm *Assembly) ProvisionerType() string {
   // have to check provider engine type also
   switch {
   case asm.IsContainer():
-    return "docker"
+    return "container"
   case asm.IsMachine():
     return "virtualmachine"
   case asm.IsBlockChain():
@@ -226,15 +226,15 @@ func (af *AssemblyFactory) CPU() string {
 }
 
 func (af *AssemblyFactory) isContainer() bool {
-  if af.Plan != nil && af.Plan.Name != "" {
-    return strings.Contains(af.Plan.Name, "container")
+  if af.Plan != nil && af.Plan.GroupName != "" {
+    return strings.Contains(af.Plan.GroupName, "container")
   }
   return false
 }
 
 func (af *AssemblyFactory) provisionName() string {
-  if af.Plan != nil && af.Plan.Name != "" {
-    names := strings.Split(af.Plan.Name, "_")
+  if af.Plan != nil && af.Plan.GroupName != "" {
+    names := strings.Split(af.Plan.GroupName, "_")
     if len(names) > 0 {
       return names[0]
     }
@@ -243,15 +243,15 @@ func (af *AssemblyFactory) provisionName() string {
 }
 
 func (af *AssemblyFactory) isMachine() bool {
-  if af.Plan != nil && af.Plan.Name != "" {
-    return strings.Contains(af.Plan.Name, "virtualmachine")
+  if af.Plan != nil && af.Plan.GroupName != "" {
+    return strings.Contains(af.Plan.GroupName, "virtualmachine")
   }
   return false
 }
 
 func (af *AssemblyFactory) isBlockChain() bool {
-  if af.Plan != nil && af.Plan.Name != "" {
-    return strings.Contains(af.Plan.Name, "blockchain")
+  if af.Plan != nil && af.Plan.GroupName != "" {
+    return strings.Contains(af.Plan.GroupName, "blockchain")
   }
   return false
 }
@@ -260,8 +260,8 @@ func (af *AssemblyFactory) isBlockChain() bool {
 func (af *AssemblyFactory) ImageName() string {
   /*MEGAM*/
    var image,version string
-    if af.Plan != nil && af.Plan.Name != "" {
-       im := strings.Split(af.Plan.Name, "_")
+    if af.Plan != nil && af.Plan.GroupName != "" {
+       im := strings.Split(af.Plan.GroupName, "_")
        image =  im[len(im)-1]
     }
     version = af.Version()

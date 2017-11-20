@@ -10,7 +10,6 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/client"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
@@ -49,7 +48,6 @@ type ServiceJob struct {
 	// A store of pods, populated by the shared informer passed to NewServiceController
 	serviceLister corelisters.ServiceLister
 
-	serviceInformer coreinformers.ServiceInformer
 	// serviceListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	serviceListerSynced cache.InformerSynced
@@ -67,16 +65,16 @@ type ServiceJob struct {
 
 func NewServiceJob(
 	aranClient clientset.Interface,
-	serviceInformer coreinformers.ServiceInformer,
+	serviceLister corelisters.ServiceLister,
+	serviceIndexInformer cache.SharedIndexInformer,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 ) jobs.JobInterface {
-
+	glog.V(4).Infof("initializing  assembly job controller")
 	sj := &ServiceJob{
 		queue:               serviceJob,
 		aranClient:          aranClient,
-		serviceInformer:     serviceInformer,
-		serviceLister:       serviceInformer.Lister(),
-		serviceListerSynced: serviceInformer.Informer().HasSynced,
+		serviceLister:       serviceLister,
+		serviceListerSynced: serviceIndexInformer.HasSynced,
 		runtimes:            runtimes,
 	}
 	sj.actionHandlers = map[v1.ActionType]handlerFunc{
@@ -125,30 +123,31 @@ func (sj *ServiceJob) FindPluginByType(virt rioruntime.Virtualization) (riorunti
 	return nil, fmt.Errorf("could not find %v virtualization server or not registers ", virt)
 }
 
-func (sj *ServiceJob) ProvisionableMachine() (rioruntime.RuntimeMachine, error) {
+func (sj *ServiceJob) ProvisionableMachine() (rioruntime.Machines, error) {
 	runtime, err := sj.FindPluginByType(rioruntime.MACHINE)
 	if err != nil {
 		return nil, err
 	}
-	if machine, ok := runtime.(rioruntime.RuntimeMachine); ok {
+	if machine, ok := runtime.(rioruntime.Machines); ok {
 		return machine, nil
 	}
 	return nil, fmt.Errorf("could not convert to machine runtime")
 }
 
-func (sj *ServiceJob) ProvisionableContainer() (rioruntime.RuntimeContainer, error) {
+func (sj *ServiceJob) ProvisionableContainer() (rioruntime.Containers, error) {
 	runtime, err := sj.FindPluginByType(rioruntime.CONTAINER)
 	if err != nil {
 		return nil, err
 	}
-	if machine, ok := runtime.(rioruntime.RuntimeContainer); ok {
+	if machine, ok := runtime.(rioruntime.Containers); ok {
 		return machine, nil
 	}
 	return nil, fmt.Errorf("could not convert to container runtime")
 }
 
-func (sj *ServiceJob) SetJob(job *nodetypes.JobUpdate) {
-	serviceJob <- *job
+func (sj *ServiceJob) SetJob(jobs nodetypes.JobUpdate) {
+	glog.V(4).Infof("service job controller received %d jobs", len(jobs.Jobs))
+	serviceJob <- jobs
 }
 
 func (sj *ServiceJob) handleDeploy(id types.UID) error {
@@ -185,7 +184,7 @@ func (sj *ServiceJob) handleDeploy(id types.UID) error {
 		config.Object.Secrets = []corev1.Secret{}
 		config.Object.BackOff = &flowcontrol.Backoff{}
 
-		cid, err := provisioner.Containers().CreateContainer(config)
+		cid, err := provisioner.CreateContainer(config)
 		if err != nil {
 			service.Status.Phase = corev1.ServiceFailed
 			service.Status.Reason = err.Error()
@@ -205,7 +204,7 @@ func (sj *ServiceJob) handleDeploy(id types.UID) error {
 		config := converter.NewMachine().ConvertServiceToMachine(service, assemblyfactory)
 		config.Object.Secrets = []corev1.Secret{}
 		config.Object.BackOff = &flowcontrol.Backoff{}
-		vmid, err := provisioner.Machines().CreateMachine(config)
+		vmid, err := provisioner.CreateMachine(config)
 		if err != nil {
 			service.Status.Phase = corev1.ServiceFailed
 			cond.Reason = err.Error()

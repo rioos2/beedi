@@ -124,6 +124,7 @@ func newJobStorage(updates chan<- nodetypes.JobUpdate, recorder record.EventReco
 func (s *jobStorage) Merge(source string, change interface{}) error {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
+	glog.V(4).Infof("received records from source %s", source)
 	seenBefore := s.sourcesSeen.Has(source)
 	allGroup := s.merge(source, change)
 

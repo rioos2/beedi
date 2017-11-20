@@ -5,11 +5,12 @@ package assembly
 import (
 	"fmt"
 	"time"
+	"strings"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	// informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/client"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
@@ -56,7 +57,8 @@ type AssemblyJob struct {
 	// A store of pods, populated by the shared informer passed to NewAssemblyController
 	assemblyLister corelisters.AssemblyLister
 
-	assemblyInformer coreinformers.AssemblyInformer
+	// assemblyInformer coreinformers.AssemblyInformer
+
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	assemblyListerSynced cache.InformerSynced
@@ -80,18 +82,21 @@ type AssemblyJob struct {
 
 func NewAssemblyJob(
 	aranClient clientset.Interface,
-	assemblyInformer coreinformers.AssemblyInformer,
+	assemblyLister corelisters.AssemblyLister,
+	assemblyIndexInformer cache.SharedIndexInformer,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 ) jobs.JobInterface {
+
+	glog.V(4).Infof("initializing  assembly job controller")
 
 	aj := &AssemblyJob{
 		queue:                assemblyJob,
 		aranClient:           aranClient,
-		assemblyInformer:     assemblyInformer,
-		assemblyLister:       assemblyInformer.Lister(),
-		assemblyListerSynced: assemblyInformer.Informer().HasSynced,
+		assemblyLister:       assemblyLister,
 		runtimes:             runtimes,
 	}
+	aj.assemblyListerSynced = assemblyIndexInformer.HasSynced
+
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
 		v1.ActionDeploy: aj.handleDeploy,
 		v1.ActionDelete: aj.handleDelete,
@@ -114,7 +119,7 @@ func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID string) {
 	if !client.WaitForCacheSync("assembly", stopCh, aj.assemblyListerSynced) {
 		return
 	}
-	glog.Infof("Starting storage pool server")
+	glog.Infof("Starting assembly job worker")
 
 	go wait.Until(aj.SyncJob, time.Second, stopCh)
 
@@ -128,6 +133,14 @@ func (aj *AssemblyJob) SyncJob() {
 			glog.V(4).Infof("Assembly worker job receives a job %v with action %v", job.Spec.Group, job.Spec.Action)
 			go aj.serve(job)
 		}
+	}
+}
+
+func (aj *AssemblyJob) serveJobs(updates nodetypes.JobUpdate) {
+	glog.V(4).Infof("Assembly worker received some jobs ")
+	for _, job := range updates.Jobs {
+		glog.V(4).Infof("Assembly worker job receives a job %v with action %v", job.Spec.Group, job.Spec.Action)
+		go aj.serve(job)
 	}
 }
 
@@ -160,8 +173,10 @@ func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
 	return nil, fmt.Errorf("could not convert to container runtime")
 }
 
-func (aj *AssemblyJob) SetJob(job *nodetypes.JobUpdate) {
-	assemblyJob <- *job
+func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
+	glog.V(4).Infof("assemblyJob controller received %d jobs", len(job.Jobs))
+	assemblyJob <- job
+	aj.serveJobs(job)
 }
 
 func (aj *AssemblyJob) handleDeploy(id types.UID) error {
@@ -171,8 +186,8 @@ func (aj *AssemblyJob) handleDeploy(id types.UID) error {
 		return err
 	}
 	pr := assembly.ProvisionerType()
-	switch pr {
-	case "container":
+	switch {
+	case strings.Contains(pr, "container"):
 		provisioner, err := aj.ProvisionableContainer()
 		if err != nil {
 			return err
@@ -202,7 +217,7 @@ func (aj *AssemblyJob) handleDeploy(id types.UID) error {
 		}
 
 		glog.V(4).Infof("conatiner created Successfully %v", instanceId.ID)
-	case "machine":
+	case strings.Contains(pr, "machine"):
 		provisioner, err := aj.ProvisionableMachine()
 		if err != nil {
 			return err
@@ -225,10 +240,10 @@ func (aj *AssemblyJob) handleDeploy(id types.UID) error {
 		}
 
 		glog.V(4).Infof("machine created Successfully %v", vmid)
-	case "blockchain":
+	case strings.Contains(pr, "blockchain"):
 		return fmt.Errorf("not yet implemented")
 	default:
-		return fmt.Errorf("unknown provision type %s", pr)
+		return fmt.Errorf("unknown provision type (%s)", pr)
 	}
 
   if instance_id != "" {
@@ -256,6 +271,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		fn := aj.actionHandlers[action]
 		if err := fn(ref); err != nil {
 			glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
+			return
 		}
 		job.Status.Phase = v1.JobInitializing
 		if err := aj.updateJobStatus(job); err != nil {

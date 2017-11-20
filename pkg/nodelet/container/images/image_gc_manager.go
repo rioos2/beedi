@@ -26,8 +26,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
-	container "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
@@ -47,7 +46,7 @@ type ImageGCManager interface {
 	// Start async garbage collection of images.
 	Start()
 
-	GetImageList() ([]riocontainer.Image, error)
+	GetImageList() ([]rioruntime.Image, error)
 
 	// Delete all unused images and returns the number of bytes freed. The number of bytes freed is always returned.
 	DeleteUnusedImages() (int64, error)
@@ -70,7 +69,7 @@ type ImageGCPolicy struct {
 
 type realImageGCManager struct {
 	// Container runtime
-	runtime container.Runtime
+	runtime rioruntime.Containers
 
 	// Records of images and their use.
 	imageRecords     map[string]*imageRecord
@@ -100,18 +99,18 @@ type imageCache struct {
 	// sync.RWMutex is the mutex protects the image cache.
 	sync.RWMutex
 	// images is the image cache.
-	images []riocontainer.Image
+	images []rioruntime.Image
 }
 
 // set updates image cache.
-func (i *imageCache) set(images []riocontainer.Image) {
+func (i *imageCache) set(images []rioruntime.Image) {
 	i.Lock()
 	defer i.Unlock()
 	i.images = images
 }
 
 // get gets image list from image cache.
-func (i *imageCache) get() []riocontainer.Image {
+func (i *imageCache) get() []rioruntime.Image {
 	i.RLock()
 	defer i.RUnlock()
 	return i.images
@@ -129,7 +128,7 @@ type imageRecord struct {
 	size int64
 }
 
-func NewImageGCManager(runtime container.Runtime, cadvisorInterface cadvisor.Interface, recorder record.EventRecorder, nodeRef *clientv1.ObjectReference, policy ImageGCPolicy) (ImageGCManager, error) {
+func NewImageGCManager(runtime rioruntime.Containers, cadvisorInterface cadvisor.Interface, recorder record.EventRecorder, nodeRef *clientv1.ObjectReference, policy ImageGCPolicy) (ImageGCManager, error) {
 	// Validate policy.
 	if policy.HighThresholdPercent < 0 || policy.HighThresholdPercent > 100 {
 		return nil, fmt.Errorf("invalid HighThresholdPercent %d, must be in range [0-100]", policy.HighThresholdPercent)
@@ -182,7 +181,7 @@ func (im *realImageGCManager) Start() {
 }
 
 // Get a list of images on this node
-func (im *realImageGCManager) GetImageList() ([]riocontainer.Image, error) {
+func (im *realImageGCManager) GetImageList() ([]rioruntime.Image, error) {
 	return im.imageCache.get(), nil
 }
 
@@ -191,19 +190,19 @@ func (im *realImageGCManager) detectImages(detectTime time.Time) error {
 	if err != nil {
 		return err
 	}
-	pods, err := im.runtime.GetPods(true)
-	if err != nil {
-		return err
-	}
+	// pods, err := im.runtime.GetPods(true)
+	// if err != nil {
+	// 	return err
+	// }
 
 	// Make a set of images in use by containers.
 	imagesInUse := sets.NewString()
-	for _, pod := range pods {
-		for _, container := range pod.Containers {
-			glog.V(5).Infof("Pod %s/%s, container %s uses image %s(%s)", pod.Namespace, pod.Name, container.Name, container.Image, container.ImageID)
-			imagesInUse.Insert(container.ImageID)
-		}
-	}
+	// for _, pod := range pods {
+	// 	for _, container := range pod.Containers {
+	// 		glog.V(5).Infof("Pod %s/%s, container %s uses image %s(%s)", pod.Namespace, pod.Name, container.Name, container.Image, container.ImageID)
+	// 		imagesInUse.Insert(container.ImageID)
+	// 	}
+	// }
 
 	// Add new images and record those being used.
 	now := time.Now()
@@ -333,7 +332,7 @@ func (im *realImageGCManager) freeSpace(bytesToFree int64, freeTime time.Time) (
 
 		// Remove image. Continue despite errors.
 		glog.Infof("[imageGCManager]: Removing image %q to free %d bytes", image.id, image.size)
-		err := im.runtime.RemoveImage(container.ImageSpec{Image: image.id})
+		err := im.runtime.RemoveImage(rioruntime.ImageSpec{Image: image.id})
 		if err != nil {
 			deletionErrors = append(deletionErrors, err)
 			continue
@@ -370,7 +369,7 @@ func (ev byLastUsedAndDetected) Less(i, j int) bool {
 	}
 }
 
-func isImageUsed(image container.Image, imagesInUse sets.String) bool {
+func isImageUsed(image rioruntime.Image, imagesInUse sets.String) bool {
 	// Check the image ID.
 	if _, ok := imagesInUse[image.ID]; ok {
 		return true

@@ -32,6 +32,8 @@ type ImageStats struct {
 type Containers interface {
 	Provisioner
 
+	RuntimeContainer
+	// LifeCycle
 	// GetAssemblys(all bool) ([]*Assembly, error)
 	// GarbageCollect removes dead containers using the specified container gc policy
 	// If allSourcesReady is not true, it means that nodelet doesn't have the
@@ -71,7 +73,7 @@ type Containers interface {
 	// "100" or "all") to tail the log.
 	// GetContainerLogs(assembly *v1.Assembly, containerID InstanceID, logOptions *v1.AssemblyLogOptions, stdout, stderr io.Writer) (err error)
 	// Delete a container. If the container is still running, an error is returned.
-	// DeleteContainer(containerID InstanceID) error
+	DeleteContainer(containerID InstanceID) error
 	// UpdateAssemblyCIDR sends a new assemblyCIDR to the runtime.
 	// This method just proxies a new runtimeConfig with the updated
 	// CIDR value down to the runtime shim.
