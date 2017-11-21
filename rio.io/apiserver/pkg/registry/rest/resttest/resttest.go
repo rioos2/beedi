@@ -1,20 +1,7 @@
-/*
-Copyright 2014 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package resttest
+
 /*
 import (
 	"fmt"
@@ -546,11 +533,11 @@ func (t *Tester) testUpdateWithWrongUID(obj runtime.Object, createFn CreateFunc,
 	foo := copyOrDie(obj, t.scheme)
 	t.setObjectMeta(foo, t.namer(5))
 	objectMeta := t.getObjectMetaOrFail(foo)
-	objectMeta.SetUID(types.UID("UID0000"))
+	objectMeta.SetUID(string("UID0000"))
 	if err := createFn(ctx, foo); err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
-	objectMeta.SetUID(types.UID("UID1111"))
+	objectMeta.SetUID(string("UID1111"))
 
 	obj, created, err := t.storage.(rest.Updater).Update(ctx, objectMeta.GetName(), rest.DefaultUpdatedObjectInfo(foo, t.scheme))
 	if created || obj != nil {
@@ -805,7 +792,7 @@ func (t *Tester) testDeleteWithUID(obj runtime.Object, createFn CreateFunc, getF
 	foo := copyOrDie(obj, t.scheme)
 	t.setObjectMeta(foo, t.namer(1))
 	objectMeta := t.getObjectMetaOrFail(foo)
-	objectMeta.SetUID(types.UID("UID0000"))
+	objectMeta.SetUID(string("UID0000"))
 	if err := createFn(ctx, foo); err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}

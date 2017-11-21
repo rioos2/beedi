@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -27,7 +27,7 @@ func TestGetContainerInfo(t *testing.T) {
 		runtimeError              error
 		podList                   []*riocontainertest.FakePod
 		requestedPodFullName      string
-		requestedPodUid           types.UID
+		requestedPodUid           string
 		requestedContainerName    string
 		expectDockerContainerCall bool
 		mockError                 error

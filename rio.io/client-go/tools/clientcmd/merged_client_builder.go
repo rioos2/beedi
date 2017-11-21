@@ -17,10 +17,10 @@ limitations under the License.
 package clientcmd
 
 import (
+	//"fmt"
+	"github.com/golang/glog"
 	"io"
 	"sync"
-//  "fmt"
-	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
@@ -99,7 +99,6 @@ func (config *DeferredLoadingClientConfig) ClientConfig() (*restclient.Config, e
 	if err != nil {
 		return nil, err
 	}
-
 	// load the configuration and return on non-empty errors and if the
 	// content differs from the default config
 	mergedConfig, err := mergedClientConfig.ClientConfig()
@@ -117,14 +116,13 @@ func (config *DeferredLoadingClientConfig) ClientConfig() (*restclient.Config, e
 			return mergedConfig, nil
 		}
 	}
-
 	// check for in-cluster configuration and use it
 	if config.icc.Possible() {
 		glog.V(4).Infof("Using in-cluster configuration")
 		return config.icc.ClientConfig()
 	}
-
 	// return the result of the merged client config
+
 	return mergedConfig, err
 }
 

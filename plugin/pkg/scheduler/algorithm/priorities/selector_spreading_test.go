@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package priorities
 
@@ -23,7 +23,7 @@ package priorities
 // 	return nil
 // 	//trueVar := true
 // 	//return []metav1.OwnerReference{
-// 	//	{Kind: kind, Name: name, UID: types.UID(uid), Controller: &trueVar},
+// 	//	{Kind: kind, Name: name, UID: string(uid), Controller: &trueVar},
 // 	//}
 // }
 //

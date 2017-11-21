@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -20,7 +20,7 @@ type mockPodStatusProvider struct {
 }
 
 // GetPodStatus returns the status on the associated pod with matching uid (if found)
-func (m *mockPodStatusProvider) GetPodStatus(uid types.UID) (v1.PodStatus, bool) {
+func (m *mockPodStatusProvider) GetPodStatus(uid string) (v1.PodStatus, bool) {
 	for _, pod := range m.pods {
 		if pod.UID == uid {
 			return pod.Status, true

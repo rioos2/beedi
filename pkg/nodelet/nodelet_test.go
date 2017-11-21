@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -223,7 +223,7 @@ func newTestNodeletWithImageList(
 	fakeNodeRef := &clientv1.ObjectReference{
 		Kind:      "Node",
 		Name:      testNodeletHostname,
-		UID:       types.UID(testNodeletHostname),
+		UID:       string(testNodeletHostname),
 		Namespace: "",
 	}
 	fakeImageGCPolicy := images.ImageGCPolicy{
@@ -253,7 +253,7 @@ func newTestNodeletWithImageList(
 	nodeRef := &clientv1.ObjectReference{
 		Kind:      "Node",
 		Name:      string(nodelet.nodeName),
-		UID:       types.UID(nodelet.nodeName),
+		UID:       string(nodelet.nodeName),
 		Namespace: "",
 	}
 	// setup eviction manager
@@ -302,7 +302,7 @@ func newTestPods(count int) []*v1.Pod {
 				HostNetwork: true,
 			},
 			ObjectMeta: metav1.ObjectMeta{
-				UID:  types.UID(10000 + i),
+				UID:  string(10000 + i),
 				Name: fmt.Sprintf("pod%d", i),
 			},
 		}
@@ -310,7 +310,7 @@ func newTestPods(count int) []*v1.Pod {
 	return pods
 }
 
-var emptyPodUIDs map[types.UID]riotypes.SyncPodType
+var emptyPodUIDs map[string]riotypes.SyncPodType
 
 func TestSyncLoopAbort(t *testing.T) {
 	testNodelet := newTestNodelet(t, false )
@@ -1348,7 +1348,7 @@ func TestSyncPodsDoesNotSetPodsThatDidNotRunTooLongToFailed(t *testing.T) {
 	assert.NotEqual(t, v1.PodFailed, status.Phase)
 }
 
-func podWithUidNameNs(uid types.UID, name, namespace string) *v1.Pod {
+func podWithUidNameNs(uid string, name, namespace string) *v1.Pod {
 	return &v1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:         uid,
@@ -1359,7 +1359,7 @@ func podWithUidNameNs(uid types.UID, name, namespace string) *v1.Pod {
 	}
 }
 
-func podWithUidNameNsSpec(uid types.UID, name, namespace string, spec v1.PodSpec) *v1.Pod {
+func podWithUidNameNsSpec(uid string, name, namespace string, spec v1.PodSpec) *v1.Pod {
 	pod := podWithUidNameNs(uid, name, namespace)
 	pod.Spec = spec
 	return pod

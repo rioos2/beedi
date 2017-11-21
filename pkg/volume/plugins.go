@@ -9,14 +9,14 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 )
@@ -88,7 +88,7 @@ type VolumePlugin interface {
 	// NewUnmounter creates a new volume.Unmounter from recoverable state.
 	// - name: The volume name, as per the v1.Volume spec.
 	// - podUID: The UID of the enclosing pod
-	NewUnmounter(name string, podUID types.UID) (Unmounter, error)
+	NewUnmounter(name string, podUID string) (Unmounter, error)
 
 	// ConstructVolumeSpec constructs a volume spec based on the given volume name
 	// and mountPath. The spec may have incomplete information due to limited
@@ -203,13 +203,13 @@ type VolumeHost interface {
 	// represents the named volume under the named plugin for the given
 	// pod.  If the specified pod does not exist, the result of this call
 	// might not exist.
-	GetPodVolumeDir(podUID types.UID, pluginName string, volumeName string) string
+	GetPodVolumeDir(podUID string, pluginName string, volumeName string) string
 
 	// GetPodPluginDir returns the absolute path to a directory under which
 	// a given plugin may store data for a given pod.  If the specified pod
 	// does not exist, the result of this call might not exist.  This
 	// directory might not actually exist on disk yet.
-	GetPodPluginDir(podUID types.UID, pluginName string) string
+	GetPodPluginDir(podUID string, pluginName string) string
 
 	// GetAranClient returns a client interface
 	GetAranClient() clientset.Interface
@@ -223,7 +223,7 @@ type VolumeHost interface {
 	// NewWrapperUnmounter finds an appropriate plugin with which to handle
 	// the provided spec.  See comments on NewWrapperMounter for more
 	// context.
-	NewWrapperUnmounter(volName string, spec Spec, podUID types.UID) (Unmounter, error)
+	NewWrapperUnmounter(volName string, spec Spec, podUID string) (Unmounter, error)
 
 	// Get cloud provider from nodelet.
 	GetCloudProvider() cloudprovider.Interface
@@ -467,7 +467,6 @@ func (pm *VolumePluginMgr) FindProvisionablePluginByName(name string) (Provision
 	}
 	return nil, fmt.Errorf("no provisionable volume plugin matched")
 }
-
 
 // FindDeletablePluginBySppec fetches a persistent volume plugin by spec.  If
 // no plugin is found, returns error.

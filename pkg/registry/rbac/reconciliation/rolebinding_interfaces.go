@@ -1,15 +1,15 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package reconciliation
 
 import (
-	core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/typed/rbac/v1beta1"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 type RoleBindingAdapter struct {
@@ -24,7 +24,7 @@ func (o RoleBindingAdapter) GetName() string {
 	return o.RoleBinding.Name
 }
 
-func (o RoleBindingAdapter) GetUID() types.UID {
+func (o RoleBindingAdapter) GetUID() string {
 	return o.RoleBinding.UID
 }
 
@@ -91,6 +91,6 @@ func (c RoleBindingClientAdapter) Update(in RoleBinding) (RoleBinding, error) {
 
 }
 
-func (c RoleBindingClientAdapter) Delete(namespace, name string, uid types.UID) error {
+func (c RoleBindingClientAdapter) Delete(namespace, name string, uid string) error {
 	return c.Client.RoleBindings(namespace).Delete(name, &metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid}})
 }

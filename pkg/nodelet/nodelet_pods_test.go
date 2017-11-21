@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/*Copyright 2017 The Rioos Authors.*/
 
 package nodelet
 
@@ -1701,7 +1701,7 @@ func TestExec(t *testing.T) {
 	const (
 		podName                = "podFoo"
 		podNamespace           = "nsFoo"
-		podUID       types.UID = "12345678"
+		podUID       string = "12345678"
 		containerID            = "containerFoo"
 		tty                    = true
 	)
@@ -1805,7 +1805,7 @@ func TestPortForward(t *testing.T) {
 	const (
 		podName                = "podFoo"
 		podNamespace           = "nsFoo"
-		podUID       types.UID = "12345678"
+		podUID       string = "12345678"
 		port         int32     = 5000
 	)
 	var (

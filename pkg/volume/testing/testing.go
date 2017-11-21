@@ -2,7 +2,6 @@
 
 package testing
 
-
 import (
 	"fmt"
 	"net"
@@ -15,11 +14,6 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
-	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/util/io"
@@ -27,16 +21,21 @@ import (
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
 	. "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
 
 // fakeVolumeHost is useful for testing volume plugins.
 type fakeVolumeHost struct {
-	rootDir    string
+	rootDir   string
 	rioClient clientset.Interface
-	pluginMgr  VolumePluginMgr
-	cloud      cloudprovider.Interface
-	mounter    mount.Interface
-	writer     io.Writer
+	pluginMgr VolumePluginMgr
+	cloud     cloudprovider.Interface
+	mounter   mount.Interface
+	writer    io.Writer
 }
 
 func NewFakeVolumeHost(rootDir string, rioClient clientset.Interface, plugins []VolumePlugin) *fakeVolumeHost {
@@ -51,11 +50,11 @@ func (f *fakeVolumeHost) GetPluginDir(podUID string) string {
 	return path.Join(f.rootDir, "plugins", podUID)
 }
 
-func (f *fakeVolumeHost) GetPodVolumeDir(podUID types.UID, pluginName, volumeName string) string {
+func (f *fakeVolumeHost) GetPodVolumeDir(podUID string, pluginName, volumeName string) string {
 	return path.Join(f.rootDir, "pods", string(podUID), "volumes", pluginName, volumeName)
 }
 
-func (f *fakeVolumeHost) GetPodPluginDir(podUID types.UID, pluginName string) string {
+func (f *fakeVolumeHost) GetPodPluginDir(podUID string, pluginName string) string {
 	return path.Join(f.rootDir, "pods", string(podUID), "plugins", pluginName)
 }
 
@@ -88,7 +87,7 @@ func (f *fakeVolumeHost) NewWrapperMounter(volName string, spec Spec, pod *v1.Po
 	return plug.NewMounter(&spec, pod, opts)
 }
 
-func (f *fakeVolumeHost) NewWrapperUnmounter(volName string, spec Spec, podUID types.UID) (Unmounter, error) {
+func (f *fakeVolumeHost) NewWrapperUnmounter(volName string, spec Spec, podUID string) (Unmounter, error) {
 	// The name of wrapper volume is set to "wrapped_{wrapped_volume_name}"
 	wrapperVolumeName := "wrapped_" + volName
 	if spec.Volume != nil {
@@ -158,7 +157,7 @@ type FakeVolumePlugin struct {
 	NewDetacherCallCount   int
 	// based on FakeVolumePlugin create produce result if Positive or negative
 	// ex:- State() if Positive == true return true, Ready if false , return false, NotReady
-  Positive 	 bool
+	Positive   bool
 	Mounters   []*FakeVolume
 	Unmounters []*FakeVolume
 	Attachers  []*FakeVolume
@@ -211,7 +210,7 @@ func (plugin *FakeVolumePlugin) CanSupportServer() bool {
 }
 
 func (plugin *FakeVolumePlugin) State() (bool, string) {
-  return true, "Ready"
+	return true, "Ready"
 }
 
 func (plugin *FakeVolumePlugin) NewConnector(spec *Spec) (Connector, error) {
@@ -251,7 +250,7 @@ func (plugin *FakeVolumePlugin) GetMounters() (Mounters []*FakeVolume) {
 	return plugin.Mounters
 }
 
-func (plugin *FakeVolumePlugin) NewUnmounter(volName string, podUID types.UID) (Unmounter, error) {
+func (plugin *FakeVolumePlugin) NewUnmounter(volName string, podUID string) (Unmounter, error) {
 	plugin.Lock()
 	defer plugin.Unlock()
 	volume := plugin.getFakeVolume(&plugin.Unmounters)
@@ -339,7 +338,7 @@ func (plugin *FakeVolumePlugin) GetDeviceMountRefs(deviceMountPath string) ([]st
 
 type FakeVolume struct {
 	sync.RWMutex
-	PodUID  types.UID
+	PodUID  string
 	VolName string
 	Plugin  *FakeVolumePlugin
 	MetricsNil

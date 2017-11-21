@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 type assemblyHandler func(*v1.Assembly) string
@@ -36,12 +36,12 @@ func Assembly(assembly *v1.Assembly) string {
 // Assembly returns a string representing a assembly in a consistent human readable format,
 // with assembly UID as part of the string.
 func AssemblyFactory(assemblyfactory *v1.AssemblyFactory) string {
-	return desc(assemblyfactory.Name,assemblyfactory.Namespace ,assemblyfactory.Id)
+	return desc(assemblyfactory.Name, assemblyfactory.Namespace, assemblyfactory.Id)
 }
 
 // AssemblyDesc returns a string representing a assembly in a consistent human readable format,
 // with assembly UID as part of the string.
-func AssemblyDesc(assemblyName, assemblyNamespace string, uid types.UID) string {
+func AssemblyDesc(assemblyName, assemblyNamespace string, uid string) string {
 	// Use underscore as the delimiter because it is not allowed in assembly name
 	// (DNS subdomain format), while allowed in the container name format.
 	return desc(assemblyName, assemblyNamespace, string(uid))

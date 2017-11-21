@@ -1,10 +1,10 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package v1
 
 import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 func (obj *ObjectMeta) GetObjectMeta() metav1.Object { return obj }
@@ -17,15 +17,18 @@ func (meta *ObjectMeta) GetName() string                     { return meta.Name 
 func (meta *ObjectMeta) SetName(name string)                 { meta.Name = name }
 func (meta *ObjectMeta) GetGenerateName() string             { return meta.GenerateName }
 func (meta *ObjectMeta) SetGenerateName(generateName string) { meta.GenerateName = generateName }
-func (meta *ObjectMeta) GetUID() types.UID                   { return meta.UID }
-func (meta *ObjectMeta) SetUID(uid types.UID)                { meta.UID = uid }
-func (meta *ObjectMeta) GetResourceVersion() string          { return meta.ResourceVersion }
-func (meta *ObjectMeta) SetResourceVersion(version string)   { meta.ResourceVersion = version }
-func (meta *ObjectMeta) GetGeneration() int64                { return meta.Generation }
-func (meta *ObjectMeta) SetGeneration(generation int64)      { meta.Generation = generation }
-func (meta *ObjectMeta) GetSelfLink() string                 { return meta.SelfLink }
-func (meta *ObjectMeta) SetSelfLink(selfLink string)         { meta.SelfLink = selfLink }
-func (meta *ObjectMeta) GetCreationTimestamp() metav1.Time   { return meta.CreationTimestamp }
+
+//func (meta *ObjectMeta) GetUID() string                   { return meta.UID }
+//func (meta *ObjectMeta) SetUID(uid string)                { meta.UID = uid }
+func (meta *ObjectMeta) GetUID() string                    { return meta.UID }
+func (meta *ObjectMeta) SetUID(uid string)                 { meta.UID = uid }
+func (meta *ObjectMeta) GetResourceVersion() string        { return meta.ResourceVersion }
+func (meta *ObjectMeta) SetResourceVersion(version string) { meta.ResourceVersion = version }
+func (meta *ObjectMeta) GetGeneration() int64              { return meta.Generation }
+func (meta *ObjectMeta) SetGeneration(generation int64)    { meta.Generation = generation }
+func (meta *ObjectMeta) GetSelfLink() string               { return meta.SelfLink }
+func (meta *ObjectMeta) SetSelfLink(selfLink string)       { meta.SelfLink = selfLink }
+func (meta *ObjectMeta) GetCreationTimestamp() metav1.Time { return meta.CreationTimestamp }
 func (meta *ObjectMeta) SetCreationTimestamp(creationTimestamp metav1.Time) {
 	meta.CreationTimestamp = creationTimestamp
 }

@@ -1,18 +1,4 @@
-/*
-Copyright 2016 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package stats
 
@@ -20,10 +6,10 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
 	"github.com/stretchr/testify/mock"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // DO NOT EDIT
@@ -34,11 +20,11 @@ type MockStatsProvider struct {
 }
 
 // GetContainerInfo provides a mock function with given fields: podFullName, uid, containerName, req
-func (_m *MockStatsProvider) GetContainerInfo(podFullName string, uid types.UID, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
+func (_m *MockStatsProvider) GetContainerInfo(podFullName string, uid string, containerName string, req *cadvisorapi.ContainerInfoRequest) (*cadvisorapi.ContainerInfo, error) {
 	ret := _m.Called(podFullName, uid, containerName, req)
 
 	var r0 *cadvisorapi.ContainerInfo
-	if rf, ok := ret.Get(0).(func(string, types.UID, string, *cadvisorapi.ContainerInfoRequest) *cadvisorapi.ContainerInfo); ok {
+	if rf, ok := ret.Get(0).(func(string, string, string, *cadvisorapi.ContainerInfoRequest) *cadvisorapi.ContainerInfo); ok {
 		r0 = rf(podFullName, uid, containerName, req)
 	} else {
 		if ret.Get(0) != nil {
@@ -47,7 +33,7 @@ func (_m *MockStatsProvider) GetContainerInfo(podFullName string, uid types.UID,
 	}
 
 	var r1 error
-	if rf, ok := ret.Get(1).(func(string, types.UID, string, *cadvisorapi.ContainerInfoRequest) error); ok {
+	if rf, ok := ret.Get(1).(func(string, string, string, *cadvisorapi.ContainerInfoRequest) error); ok {
 		r1 = rf(podFullName, uid, containerName, req)
 	} else {
 		r1 = ret.Error(1)
@@ -205,11 +191,11 @@ func (_m *MockStatsProvider) RootFsInfo() (cadvisorapiv2.FsInfo, error) {
 }
 
 // ListVolumesForPod provides a mock function with given fields: podUID
-func (_m *MockStatsProvider) ListVolumesForPod(podUID types.UID) (map[string]volume.Volume, bool) {
+func (_m *MockStatsProvider) ListVolumesForPod(podUID string) (map[string]volume.Volume, bool) {
 	ret := _m.Called(podUID)
 
 	var r0 map[string]volume.Volume
-	if rf, ok := ret.Get(0).(func(types.UID) map[string]volume.Volume); ok {
+	if rf, ok := ret.Get(0).(func(string) map[string]volume.Volume); ok {
 		r0 = rf(podUID)
 	} else {
 		if ret.Get(0) != nil {
@@ -218,7 +204,7 @@ func (_m *MockStatsProvider) ListVolumesForPod(podUID types.UID) (map[string]vol
 	}
 
 	var r1 bool
-	if rf, ok := ret.Get(1).(func(types.UID) bool); ok {
+	if rf, ok := ret.Get(1).(func(string) bool); ok {
 		r1 = rf(podUID)
 	} else {
 		r1 = ret.Get(1).(bool)

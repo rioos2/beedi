@@ -34,12 +34,12 @@ import (
 	//	v1qos "gitlab.com/rioos/beedi/pkg/api/v1/helper/qos"
 	"gitlab.com/rioos/beedi/pkg/features"
 	statsapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
+	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/stats"
-	rioassembly "gitlab.com/rioos/beedi/pkg/nodelet/assembly"
 	nodelettypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
@@ -103,14 +103,14 @@ func NewManager(
 	nodeRef *clientv1.ObjectReference,
 	clock clock.Clock) (Manager, lifecycle.AssemblyAdmitHandler) {
 	manager := &managerImpl{
-		clock:           clock,
-		killAssemblyFunc:     killAssemblyFunc,
-		imageGC:         imageGC,
-		containerGC:     containerGC,
-		config:          config,
-		recorder:        recorder,
-		summaryProvider: summaryProvider,
-		nodeRef:         nodeRef,
+		clock:            clock,
+		killAssemblyFunc: killAssemblyFunc,
+		imageGC:          imageGC,
+		containerGC:      containerGC,
+		config:           config,
+		recorder:         recorder,
+		summaryProvider:  summaryProvider,
+		nodeRef:          nodeRef,
 		nodeConditionsLastObservedAt: nodeConditionsObservedAt{},
 		thresholdsFirstObservedAt:    thresholdsObservedAt{},
 		dedicatedImageFs:             nil,
@@ -459,7 +459,7 @@ func (m *managerImpl) localStorageEviction(assemblys []*v1.Assembly) []*v1.Assem
 		glog.Errorf("Could not get summary provider")
 		return nil
 	}
-  fmt.Println(summary)
+	fmt.Println(summary)
 	statsFunc := cachedStatsFunc([]statsapi.AssemblyStats{})
 	evicted := []*v1.Assembly{}
 	for _, assembly := range assemblys {

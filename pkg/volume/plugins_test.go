@@ -76,7 +76,7 @@ func (plugin *testPlugins) NewMounter(spec *Spec, podRef *v1.Pod, opts VolumeOpt
 	return nil, nil
 }
 
-func (plugin *testPlugins) NewUnmounter(name string, podUID types.UID) (Unmounter, error) {
+func (plugin *testPlugins) NewUnmounter(name string, podUID string) (Unmounter, error) {
 	return nil, nil
 }
 

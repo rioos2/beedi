@@ -1,12 +1,7 @@
 /*
 Copyright 2014 The Rioos Authors.
 
-
-
 You may obtain a copy of the License at
-
-
-
 
 distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -34,8 +29,8 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
@@ -153,8 +148,8 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
 
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
-	r.SetHeader("Authorization", "Bearer Hg673MRpOTvZZPKhdk")
+	//r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
+	//r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
 
 	return r
 }
@@ -567,6 +562,10 @@ func (r *Request) Body(obj interface{}) *Request {
 		}
 		glogBody("Request Body", data)
 		r.body = bytes.NewReader(data)
+		/*if b, err := ioutil.ReadAll(r.body); err == nil {
+			fmt.Println("vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv")
+			fmt.Println(string(b))
+		}*/
 		r.SetHeader("Content-Type", r.content.ContentType)
 	default:
 		r.err = fmt.Errorf("unknown type used for body: %+v", obj)

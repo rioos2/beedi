@@ -1,14 +1,14 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package api
 
 import (
 	"time"
 
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 const (
@@ -176,7 +176,7 @@ type ExtenderBindingArgs struct {
 	// AssemblyNamespace is the namespace of the assembly being bound
 	AssemblyNamespace string
 	// AssemblyUID is the UID of the assembly being bound
-	AssemblyUID types.UID
+	AssemblyUID string
 	// Node selected by the scheduler
 	Node string
 }

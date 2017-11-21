@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*Copyright 2017 The Rioos Authors.*/
 
 package api
 
@@ -8,7 +8,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 )
 
@@ -54,7 +54,7 @@ type ObjectMeta struct {
 	GenerateName               string
 	Namespace                  string
 	SelfLink                   string
-	UID                        types.UID
+	UID                        string
 	ResourceVersion            string
 	Generation                 int64
 	CreationTimestamp          metav1.Time
@@ -228,7 +228,6 @@ const (
 	// NamespaceAll is the default argument to specify on a context when you want to list or filter resources across all namespaces
 	HDD_HOURLY_COST string = "hdd_cost_hour"
 )
-
 
 type Plan struct {
 	Name        string        `json:"name"`
@@ -3763,7 +3762,8 @@ type Binding struct {
 type Preconditions struct {
 	// Specifies the target UID.
 	// +optional
-	UID *types.UID
+	//UID *string
+	UID string
 }
 
 // DeletionPropagation decides whether and how garbage collection will be performed.
@@ -3965,7 +3965,7 @@ type ObjectReference struct {
 	// +optional
 	Name string
 	// +optional
-	UID types.UID
+	UID string
 	// +optional
 	APIVersion string
 	// +optional
@@ -4238,6 +4238,7 @@ type ResourceQuotaList struct {
 // Secret holds secret data of a certain type.  The total bytes of the values in
 // the Data field must be less than MaxSecretSize bytes.
 type Secret struct {
+	Id              string `json:"id"`
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
@@ -4251,7 +4252,7 @@ type Secret struct {
 
 	// Used to facilitate programmatic handling of secret data.
 	// +optional
-	Type SecretType `json:"type"`
+	Type SecretType `json:"secret_type"`
 
 	CreatedAt string `json:"created_at,omitempty"`
 }

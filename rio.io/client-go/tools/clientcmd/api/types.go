@@ -48,7 +48,7 @@ type Config struct {
 	// +optional
 	Extensions map[string]runtime.Object `json:"extensions,omitempty"`
 
-  /*MEGAM*/
+	/*MEGAM*/
 	AssemblyId string `json:"assemblyId"`
 }
 

@@ -1,18 +1,4 @@
-/*
-Copyright 2015 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/*Copyright 2017 The Rioos Authors.*/
 
 package testing
 
@@ -21,10 +7,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/mock"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	. "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
@@ -86,7 +72,7 @@ func (r *Mock) KillContainerInPod(container v1.Container, pod *v1.Pod) error {
 	return args.Error(0)
 }
 
-func (r *Mock) GetPodStatus(uid types.UID, name, namespace string) (*PodStatus, error) {
+func (r *Mock) GetPodStatus(uid string, name, namespace string) (*PodStatus, error) {
 	args := r.Called(uid, name, namespace)
 	return args.Get(0).(*PodStatus), args.Error(1)
 }

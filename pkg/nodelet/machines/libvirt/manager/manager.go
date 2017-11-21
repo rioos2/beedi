@@ -10,12 +10,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
-		"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	// "golang.org/x/net/context"
 	"google.golang.org/grpc"
 	"net"
@@ -154,16 +154,16 @@ func (v *Libvirt) CreateMachine(conf *rioruntime.MachineConfig) (string, error) 
 	return uuid, nil
 }
 
-
-func (v *Libvirt)  DeleteMachine(vmid *rioruntime.MachineConfig) error {
+func (v *Libvirt) DeleteMachine(vmid *rioruntime.MachineConfig) error {
 	return nil
 }
 func (v *Libvirt) StartMachine(vmid string) error {
 	return nil
 }
-func (v *Libvirt)  StopMachine(vmid string) error {
+func (v *Libvirt) StopMachine(vmid string) error {
 	return nil
 }
+
 // //
 // // Start a virtual machine
 // //
@@ -302,30 +302,33 @@ func (v *Libvirt) DetachDisk() error {
 	return nil
 }
 
-func (v *Libvirt) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff)  {
+func (v *Libvirt) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 }
 
 func (v *Libvirt) PullImage(image rioruntime.ImageSpec, pullSecrets []v1.Secret) (string, error) {
 	return "", fmt.Errorf("not yet implemented")
 }
+
 // GetImageRef gets the reference (digest or ID) of the image which has already been in
 // the local storage. It returns ("", nil) if the image isn't in the local storage.
 func (v *Libvirt) GetImageRef(image rioruntime.ImageSpec) (string, error) {
 	return "", fmt.Errorf("not yet implemented")
 }
+
 // Gets all images currently on the machine.
 func (v *Libvirt) ListImages() ([]rioruntime.Image, error) {
 	return nil, fmt.Errorf("not yet implemented")
 }
+
 // Removes the specified image.
 func (v *Libvirt) RemoveImage(image rioruntime.ImageSpec) error {
 	return fmt.Errorf("not yet implemented")
 }
+
 // Returns Image statistics.
 func (v *Libvirt) ImageStats() (*rioruntime.ImageStats, error) {
-  return nil, fmt.Errorf("not yet implemented")
+	return nil, fmt.Errorf("not yet implemented")
 }
-
 
 func (v *Libvirt) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 
