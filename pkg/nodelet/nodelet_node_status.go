@@ -115,6 +115,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 
 	if !alreadyExist {
 		node.NodeIP = node.InternalIP()
+		node.Status.Phase = v1.NodePending
 		resp, err := kl.aranClient.Core().Nodes().Create(node)
 		if err == nil {
 			return resp.Id, true
@@ -346,7 +347,7 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 	glog.V(4).Infof("************nodeset status**************")
 	// update nodeinfo and status
 	kl.setNodeStatus(node)
-	glog.V(4).Infof("************nodeset status*****e*********")
+	glog.V(4).Infof("************nodeset status**************")
 	// TODO: only taints added for node register on aran apiserver, have to remove
 	// owner_references, capacity, allocatable
 	// nodeTaints := make([]v1.Taint, 0)

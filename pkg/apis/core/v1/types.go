@@ -3805,7 +3805,7 @@ const (
 	ServiceDnsInitialized       ServiceConditionType = "ServiceInitialized"
 	DnsCreated                  ServiceConditionType = "ServiceDnsCreated"
 	DnsUpdated                  ServiceConditionType = "ServiceDnsUpdated"
-	Removed                     ServiceConditionType = "ServiceDnsRemoved"
+	DnsRemoved                  ServiceConditionType = "ServiceDnsRemoved"
 )
 
 // LoadBalancerStatus represents the status of a load-balancer.
@@ -3838,9 +3838,9 @@ type ServiceSpec struct {
 
 	LoadBalancerIP string `json:"loadbalancer_ip,omitempty" protobuf:"bytes,8,opt,name=loadBalancerIP"`
 
-	Names map[string]string `json:"name,omitempty" protobuf:"bytes,10,opt,name=internalNames"`
+	Names map[string]string `json:"names" protobuf:"bytes,10,opt,name=internalNames"`
 
-	ExternalNames map[string]string `json:"external_name,omitempty" protobuf:"bytes,10,opt,name=externalNames"`
+	ExternalNames map[string]string `json:"external_names" protobuf:"bytes,10,opt,name=externalNames"`
 
 	ClusterIP string `json:"clusterIP,omitempty" protobuf:"bytes,3,opt,name=clusterIP"`
 
@@ -3900,7 +3900,6 @@ type ServicePort struct {
 // (for example 3306) that the proxy listens on, and the selector that determines which pods
 // will answer requests sent through the proxy.
 type Service struct {
-	
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
