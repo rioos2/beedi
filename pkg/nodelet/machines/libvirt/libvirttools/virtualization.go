@@ -8,13 +8,13 @@ import (
 	"github.com/jonboulle/clockwork"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	flexvolume "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools/flexvolume"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
+	// "strings"
 	"time"
 
 	// "gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
@@ -36,7 +36,6 @@ const (
 	domainDestroyCheckInterval    = 500 * time.Millisecond
 	domainDestroyTimeout          = 5 * time.Second
 
-	ContainerNsUuid       = "67b7fb47-7735-4b64-86d2-6d062d121966"
 	defaultNodeletRootDir = "/var/lib/nodelet/assemblys"
 	vmLogLocationPty      = "pty"
 )
@@ -273,39 +272,36 @@ func canUseKvm() bool {
 type VirtualizationTool struct {
 	domainConn   virt.VirtDomainConnection
 	volumePool   virt.VirtStoragePool
-	imageManager ImageManager
+	imageManager flexvolume.ImageManager
 	// metadataStore  metadata.MetadataStore
-
 	clock          clockwork.Clock
 	forceKVM       bool
-	nodeletRootDir string
 	contextDir     string
-	rawDevices     []string
-	volumeSource   VMVolumeSource
+	flexvolume     *flexvolume.FlexVolume
 }
 
-var _ VolumeOwner = &VirtualizationTool{}
+// var _ flexvolume.VolumeOwner = &VirtualizationTool{}
 
-func NewVirtualizationTool(domainConn virt.VirtDomainConnection, storageConn virt.VirtStorageConnection, imageManager ImageManager,
-	volumePoolName, rawDevices, contextDir string, volumeSource VMVolumeSource) (*VirtualizationTool, error) {
+func NewVirtualizationTool(
+	domainConn virt.VirtDomainConnection,
+	storageConn virt.VirtStorageConnection,
+	imageManager flexvolume.ImageManager,
+	volumePoolName, rawDevices, contextDir string) (*VirtualizationTool, error) {
 
-	volumePool, err := ensureStoragePool(storageConn, volumePoolName)
+	flexVolume, err := flexvolume.NewFlexVolume(domainConn, storageConn, imageManager, volumePoolName, rawDevices)
 	if err != nil {
 		return nil, err
 	}
+
 	return &VirtualizationTool{
-		domainConn:   domainConn,
-		volumePool:   volumePool,
-		imageManager: imageManager,
-		clock:        clockwork.NewRealClock(),
+		domainConn: domainConn,
+		clock: clockwork.NewRealClock(),
 		// FIXME: nodelet's --root-dir may be something other than /var/lib/nodelet
 		// Need to remove it from daemonset mounts (both dev and non-dev)
 		// Use 'nsenter -t 1 -m -- tar ...' or something to grab the path
 		// from root namespace
-		contextDir:     contextDir,
-		nodeletRootDir: defaultNodeletRootDir,
-		rawDevices:     strings.Split(rawDevices, ","),
-		volumeSource:   volumeSource,
+		contextDir: contextDir,
+		flexvolume: flexVolume,
 	}, nil
 }
 
@@ -318,69 +314,7 @@ func (v *VirtualizationTool) SetClock(clock clockwork.Clock) {
 }
 
 func (v *VirtualizationTool) SetNodeletRootDir(nodeletRootDir string) {
-	v.nodeletRootDir = nodeletRootDir
-}
-
-func (v *VirtualizationTool) getVMVolumes(config *rioruntime.MachineConfig) ([]VMVolume, error) {
-	return v.volumeSource(config, v)
-}
-
-func (v *VirtualizationTool) setupVolumes(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
-	vmVols, err := v.getVMVolumes(config)
-	if err != nil {
-		return err
-	}
-	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
-	if err != nil {
-		return err
-	}
-	volumeMap := make(map[string]string)
-	var diskDrivers []diskDriver
-	for n, vmVol := range vmVols {
-		driver, err := diskDriverFactory(n)
-		if err != nil {
-			return err
-		}
-		diskDrivers = append(diskDrivers, driver)
-		uuid := vmVol.Uuid()
-		if uuid != "" {
-			volumeMap[uuid] = driver.devPath()
-		}
-	}
-	for n, vmVol := range vmVols {
-		diskDef, err := vmVol.Setup(volumeMap)
-		if err != nil {
-			// try to tear down volumes that were already set up
-			for _, vmVol := range vmVols[:n] {
-				if err := vmVol.Teardown(); err != nil {
-					glog.Warningf("Failed to tear down a volume on error: %v", err)
-				}
-			}
-
-			return err
-		}
-		diskDef.Target = diskDrivers[n].target()
-		diskDef.Address = diskDrivers[n].address()
-		domainDef.Devices.Disks = append(domainDef.Devices.Disks, *diskDef)
-	}
-	return nil
-}
-
-func (v *VirtualizationTool) teardownVolumes(config *rioruntime.MachineConfig) error {
-	vmVols, err := v.getVMVolumes(config)
-	if err != nil {
-		return err
-	}
-	var errs []string
-	for _, vmVol := range vmVols {
-		if err := vmVol.Teardown(); err != nil {
-			errs = append(errs, err.Error())
-		}
-	}
-	if errs != nil {
-		return fmt.Errorf("failed to tear down some of the volumes:\n%s", strings.Join(errs, "\n"))
-	}
-	return nil
+	// v.nodeletRootDir = nodeletRootDir
 }
 
 func vmLogLocation() string {
@@ -446,40 +380,37 @@ func (v *VirtualizationTool) addSerialDevicesToDomain(sandboxId, containerName s
 	return nil
 }
 
-func (v *VirtualizationTool) setupFSvolumes(config *rioruntime.MachineConfig, domainConf *libvirtxml.Domain) error {
-	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
-	if err != nil {
-		return err
-	}
-
-	for _, vol := range config.Volumes {
-		diskDef := &libvirtxml.DomainDisk{
-			Type:   "file",
-			Device: vol.VolumeType,
-			Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
-			Source: &libvirtxml.DomainDiskSource{File: vol.VolumePath},
-		}
-
-		driver, err := diskDriverFactory(vol.VolumeId)
-		if err != nil {
-			return err
-		}
-
-		diskDef.Target = driver.target()
-		diskDef.Address = driver.address()
-		domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
-
-	}
-	return nil
-}
-
-
+// func (v *VirtualizationTool) setupFSvolumes(config *rioruntime.MachineConfig, domainConf *libvirtxml.Domain) error {
+// 	diskDriverFactory, err := flexvolume.GetDiskDriverFactory(flexvolume.DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
+// 	if err != nil {
+// 		return err
+// 	}
+//
+// 	for _, vol := range config.Volumes {
+// 		diskDef := &libvirtxml.DomsetupFSvolumesainDisk{
+// 			Type:   "file",
+// 			Device: vol.VolumeType,
+// 			Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "raw"},
+// 			Source: &libvirtxml.DomainDiskSource{File: vol.VolumePath},
+// 		}
+//
+// 		driver, err := diskDriverFactory(vol.VolumeId)
+// 		if err != nil {
+// 			return err
+// 		}
+//
+// 		diskDef.Target = driver.Target()
+// 		diskDef.Address = driver.Address()
+// 		domainConf.Devices.Disks = append(domainConf.Devices.Disks, *diskDef)
+//
+// 	}
+// 	return nil
+// }
 
 func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, netFdKey string) (string, error) {
 	// if err := config.LoadAnnotations(); err != nil {
 	// 	return "", err
 	// }
-
 
 	settings := domainSettings{
 		domainUUID: config.DomainUUID,
@@ -507,11 +438,10 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	settings.useKvm = v.forceKVM || canUseKvm()
 	domainConf := settings.createDomain(config)
 
-	// if err := v.setupVolumes(config, domainConf); err != nil {
-	// 	return "", err
-	// }
+	if err := v.flexvolume.SetupVolumes(config, domainConf); err != nil {
+		return "", err
+	}
 
-	v.setupFSvolumes(config, domainConf)
 
 	// ok := false
 	// defer func() {
@@ -528,20 +458,11 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 		return "", err
 	}
 
-	labels := map[string]string{}
-	for k, v := range config.Labels {
-		labels[k] = v
-	}
-	labels[riotypes.RioosAssemblyNameLabel] = config.Name
-	labels[riotypes.RioosAssemblyNamespaceLabel] = config.Namespace
-	labels[riotypes.RioosAssemblyUIDLabel] = config.Id
-	labels[riotypes.RioosContainerNameLabel] = config.DomainName
 
 	// bridge := "virbr0"
 	// vncPort := 5902
 	// ram := "10240"
 	// cpu := "1"
-	// xml := fmt.Sprintf(defaultXML, settings.domainName, settings.domainUUID, ram, ram, cpu, imagePath, isoPath, bridge, vncPort)
 	if _, err := v.domainConn.DefineDomain(domainConf); err != nil {
 		return "", err
 	}
@@ -553,6 +474,12 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 		res, err := domain.State()
 		glog.V(4).Infof("domain state response %#v, err %v ", res, err)
 	}
+
+	if err = domain.Create(); err != nil {
+		glog.V(4).Infof("**********domain state**create**err********** %s", err.Error())
+		return settings.domainUUID, fmt.Errorf("failed to create domain %q: %v", settings.domainUUID, err)
+	}
+
 
 	// if err == nil {
 	// 	// FIXME: store rioruntime.MachineConfig + VMStatus (to be added)
@@ -644,7 +571,7 @@ func (v *VirtualizationTool) StartMachine(vmId string) error {
 }
 
 func (v *VirtualizationTool) RebootMachine(containerId string, timeout time.Duration) error {
-  return nil
+	return nil
 }
 
 func (v *VirtualizationTool) StopMachine(containerId string, timeout time.Duration) error {
@@ -742,7 +669,7 @@ func (v *VirtualizationTool) getVMConfigFromMetadata(containerId string) (*rioru
 		// Name:                 containerInfo.Name,
 		// Image:                containerInfo.Image,
 		Object: rioruntime.Object{
-			DomainUUID:     containerId,
+			DomainUUID:  containerId,
 			Annotations: annotations,
 		},
 
@@ -769,11 +696,11 @@ func (v *VirtualizationTool) cleanupVolumes(containerId string) error {
 		return nil
 	}
 
-	if err := v.teardownVolumes(config); err != nil {
-		glog.Errorf("Volume teardown failed for domain %q: %v", containerId, err)
-		return err
-
-	}
+	// if err := v.teardownVolumes(config); err != nil {
+	// 	glog.Errorf("Volume teardown failed for domain %q: %v", containerId, err)
+	// 	return err
+	//
+	// }
 
 	return nil
 }
@@ -812,13 +739,13 @@ func (v *VirtualizationTool) removeDomain(containerId string, config *rioruntime
 		return nil
 	}
 
-	if err := v.teardownVolumes(config); err != nil {
-		if disallowVolumesTeardownFailure {
-			return err
-		} else {
-			glog.Warningf("Error during volumes teardown for container %s: %v", containerId, err)
-		}
-	}
+	// if err := v.teardownVolumes(config); err != nil {
+	// 	if disallowVolumesTeardownFailure {
+	// 		return err
+	// 	} else {
+	// 		glog.Warningf("Error during volumes teardown for container %s: %v", containerId, err)
+	// 	}
+	// }
 
 	return nil
 }
@@ -1109,11 +1036,3 @@ func (v *VirtualizationTool) ContainerStatus(containerId string) (*rioapi.Contai
 		// Annotations: containerInfo.Annotations,
 	}, nil
 }
-
-// VolumeOwner implementation follows
-
-func (v *VirtualizationTool) StoragePool() virt.VirtStoragePool           { return v.volumePool }
-func (v *VirtualizationTool) DomainConnection() virt.VirtDomainConnection { return v.domainConn }
-func (v *VirtualizationTool) ImageManager() ImageManager                  { return v.imageManager }
-func (v *VirtualizationTool) RawDevices() []string                        { return v.rawDevices }
-func (v *VirtualizationTool) NodeletRootDir() string                      { return v.nodeletRootDir }

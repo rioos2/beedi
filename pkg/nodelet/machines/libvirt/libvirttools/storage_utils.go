@@ -33,8 +33,10 @@ func ensureStoragePool(conn virt.VirtStorageConnection, name string) (virt.VirtS
 	})
 }
 
-func verifyRawDeviceAccess(path string) error {
+
+func verifyFSDeviceAccess(path string) error {
 	// TODO: verify access rights for qemu process to this path
+	glog.V(4).Infof("verify local file system device access")
 	pathInfo, err := os.Stat(path)
 	if err != nil {
 		return err
@@ -46,22 +48,4 @@ func verifyRawDeviceAccess(path string) error {
 	}
 
 	return fmt.Errorf("path '%s' points to something other than block device", path)
-}
-
-func verifyFSDeviceAccess(path string) error {
-	// TODO: verify access rights for qemu process to this path
-
-	glog.V(4).Infof("verify local file system device access")
-	pathInfo, err := os.Stat(path)
-	if err != nil {
-		return err
-	}
-	glog.V(4).Infof("***********verifyFSDeviceAccess**********************%v    : mode %v", pathInfo, pathInfo.Mode())
-	return nil
-	// // is this device and not char device?
-	// if pathInfo.Mode()&os.ModeDevice != 0 && pathInfo.Mode()&os.ModeCharDevice == 0 {
-	// 	return nil
-	// }
-	//
-	// return fmt.Errorf("path '%s' points to something other than block device", path)
 }

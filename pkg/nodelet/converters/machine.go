@@ -11,7 +11,7 @@ import (
 
 type MachineConverters interface {
 	ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.MachineConfig
-	ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory ) *rioruntime.MachineConfig
+	ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig
 }
 
 var _ MachineConverters = &machine{}
@@ -26,7 +26,7 @@ func NewMachine() MachineConverters {
 }
 
 func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.MachineConfig {
-	domainUUID := string(uuid.NewUUID())
+	domainUUID := string(assembly.Id)
 	domainname := "nodelet-" + domainUUID[:5] + "-" + assembly.Name
 	// mem := assembly.Memory()
 	// parsedMem := resource.MustParse(mem)
@@ -46,11 +46,14 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.Ma
 			Attempt:     1,
 			Labels:      assembly.Labels,
 			Annotations: assembly.Annotations,
+			Region:      assembly.Region(),
+			Image:       assembly.GetImageName(),
 		},
+		PrimaryDiskSize: assembly.Storage(),
 	}
 }
 
-func (m *machine) ConvertServiceToMachine(service *v1.Service,  assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig {
+func (m *machine) ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig {
 	domainUUID := string(uuid.NewUUID())
 	domainname := "nodelet-" + domainUUID[:5] + "-" + service.Name
 	// mem := assembly.Memory()
@@ -70,7 +73,8 @@ func (m *machine) ConvertServiceToMachine(service *v1.Service,  assemblyfactory 
 			Attempt:     1,
 			Labels:      service.Labels,
 			Annotations: service.Annotations,
-			Image: service.ImageName(),
+			Image:       service.ImageName(),
 		},
+		PrimaryDiskSize: assemblyfactory.Storage(),
 	}
 }

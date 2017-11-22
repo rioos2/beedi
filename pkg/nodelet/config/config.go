@@ -5,6 +5,7 @@ package config
 import (
 	"reflect"
 	"sync"
+	"fmt"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
@@ -124,6 +125,7 @@ func newJobStorage(updates chan<- nodetypes.JobUpdate, recorder record.EventReco
 func (s *jobStorage) Merge(source string, change interface{}) error {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
+		fmt.Printf("\n\n @@@@@@@@@@@@@@@@@@@@ receives job update jobStorage @@@@@@@")
 	glog.V(4).Infof("received records from source %s", source)
 	seenBefore := s.sourcesSeen.Has(source)
 	allGroup := s.merge(source, change)

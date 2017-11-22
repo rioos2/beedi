@@ -71,7 +71,7 @@ func NewServiceJob(
 	serviceIndexInformer cache.SharedIndexInformer,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 ) jobs.JobInterface {
-	glog.V(4).Infof("initializing  assembly job controller")
+	glog.V(4).Infof("initializing  service job controller")
 	sj := &ServiceJob{
 		queue:               serviceJob,
 		aranClient:          aranClient,

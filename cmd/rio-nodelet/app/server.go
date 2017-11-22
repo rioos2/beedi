@@ -17,7 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 	nodejob "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
-	jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
+	// jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 
@@ -181,11 +181,11 @@ func (ns *nodeServer) newJobWorkers() {
 		ns.informerFactory.Core().V1().Assemblys().Lister(),
 		ns.informerFactory.Core().V1().Assemblys().Informer(),
 		runtimes)
-	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
-		ns.nodeDeps.AranClient,
-		ns.informerFactory.Core().V1().Services().Lister(),
-		ns.informerFactory.Core().V1().Services().Informer(),
-		runtimes)
+	// jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
+	// 	ns.nodeDeps.AranClient,
+	// 	ns.informerFactory.Core().V1().Services().Lister(),
+	// 	ns.informerFactory.Core().V1().Services().Informer(),
+	// 	runtimes)
 	ns.jobGroups = jobGroups
 }
 
@@ -195,7 +195,7 @@ func (ns *nodeServer) jobWorkers() map[v1.JobGroupType]nodejob.JobInterface {
 
 func (ns *nodeServer) loadControllers() map[string]InitFunc {
 	controllers := make(map[string]InitFunc, 0)
-	controllers["storageclient"] = startStorageClientController
+	// controllers["storageclient"] = startStorageClientController
 	controllers["jobscontroller"] = startJobControllers
 
 	return controllers

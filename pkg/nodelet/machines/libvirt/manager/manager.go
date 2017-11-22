@@ -11,6 +11,7 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools/flexvolume"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
@@ -68,16 +69,9 @@ func NewLibvirt(
 		return nil, err
 	}
 
-	// TODO: there should be easy-to-use VirtualizationTool (or at least VMVolumeSource) provider
-	volSrc := libvirttools.CombineVMVolumeSources(
-		// libvirttools.GetRootVolume,
-		libvirttools.ScanFlexvolumes,
-		// XXX: GetNocloudVolume must go last because it
-		// doesn't produce correct name for cdrom devices
-		// libvirttools.GetNocloudVolume
-	)
+
 	// TODO: pool name should be passed like for imageTool
-	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices, contextDir, volSrc)
+	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices, contextDir)
 	if err != nil {
 		return nil, err
 	}
@@ -485,4 +479,8 @@ func (v *Libvirt) Status() (*rioruntime.RuntimeStatus, error) {
 
 func (v *Libvirt) Version() (rioruntime.Version, error) {
 	return nil, nil
+}
+
+func (v *Libvirt) CreatePrimaryVolumes(config *rioruntime.MachineConfig) (*rioruntime.Volumes, error) {
+	return nil, fmt.Errorf("not yet implemented")
 }

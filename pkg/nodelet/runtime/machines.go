@@ -14,6 +14,7 @@ import (
 type Machines interface {
 	LifeCycle
 	Provisioner
+	CreatePrimaryVolumes(in *MachineConfig) (*Volumes, error)
 	CreateMachine(in *MachineConfig) (string, error)
 	DeleteMachine(in *MachineConfig) error
 	ForceDeleteMachine() error

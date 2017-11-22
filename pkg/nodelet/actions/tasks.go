@@ -67,20 +67,6 @@ func (r *runtimeParams) updateStorageStatus(storage *sv1.Storage, condition *sv1
 	return err
 }
 
-func (r *runtimeParams) updateAssemblyStatus() error {
-	if r.assemblyCondition != nil {
-		r.assembly.RemoveOldCondition(r.assemblyCondition.ConditionType)
-		r.assembly.Status.Conditions = append(r.assembly.Status.Conditions, *r.assemblyCondition)
-	}
-	_, err := r.aranClient.CoreV1().Assemblys().UpdateStatus(r.assembly)
-	return err
-}
-
-func (r *runtimeParams) updateAssembly() error {
-	_, err := r.aranClient.CoreV1().Assemblys().Update(r.assembly)
-	return err
-}
-
 func (r *runtimeParams) provideAccess(hostIPs []string) error {
 	var connectErr error
 	for i := 0; i < r.retryCount; i++ {
@@ -116,19 +102,6 @@ func (r *runtimeParams) replaceNodeStatusCondition(node *corev1.Node, cond *core
 	node.Status.Conditions = append(node.Status.Conditions, *cond)
 }
 
-func (r *runtimeParams) updateAssemblyVolume() error {
-	if r.assembly.Volumes == nil {
-		r.assembly.Volumes = make([]corev1.AssemblyVolume, 0)
-	}
-	volume := corev1.AssemblyVolume{
-		VolumeTarget: r.clonedPath,
-		Id:           len(r.assembly.Volumes) + 1,
-		VolumeType:   "disk",
-	}
-	r.assembly.Volumes = append(r.assembly.Volumes, volume)
-	return r.updateAssembly()
-}
-
 func (r *runtimeParams) updateNodeConditionStatus(node *corev1.Node, cond *corev1.NodeCondition) error {
 	if cond != nil {
 		r.replaceNodeStatusCondition(node, cond)
@@ -149,8 +122,8 @@ func (r *runtimeParams) cloneVolume() (string, error) {
 	var err error
 	var destination string
 	for i := 0; i < r.retryCount; i++ {
-		vmdisk := strconv.Itoa(len(r.assembly.Volumes))
-		destination, err = r.connector.Clone(r.assembly.GetImageName(), r.assembly.Id, vmdisk)
+		diskCount := strconv.Itoa(len(*r.volumes))
+		destination, err = r.connector.Clone(r.cloneImage, diskCount, r.assemblyId)
 		if err == nil {
 			// glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
 			return destination, nil

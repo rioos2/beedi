@@ -4,8 +4,8 @@ package assembly
 
 import (
 	"fmt"
-	"time"
 	"strings"
+	"time"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -25,7 +25,7 @@ import (
 	// riomachines "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -90,10 +90,10 @@ func NewAssemblyJob(
 	glog.V(4).Infof("initializing  assembly job controller")
 
 	aj := &AssemblyJob{
-		queue:                assemblyJob,
-		aranClient:           aranClient,
-		assemblyLister:       assemblyLister,
-		runtimes:             runtimes,
+		queue:          assemblyJob,
+		aranClient:     aranClient,
+		assemblyLister: assemblyLister,
+		runtimes:       runtimes,
 	}
 	aj.assemblyListerSynced = assemblyIndexInformer.HasSynced
 
@@ -179,6 +179,97 @@ func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
 	aj.serveJobs(job)
 }
 
+func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
+	glog.V(4).Infof("deploying machine for assembly (%s)", assembly.Name)
+	provisioner, err := aj.ProvisionableMachine()
+	if err != nil {
+		return err
+	}
+	config := converter.NewMachine().ConvertAssemblyToMachine(assembly)
+	config.Object.Secrets = []corev1.Secret{}
+	config.Object.BackOff = &flowcontrol.Backoff{}
+
+	err = aj.createPrimaryVolumes(assembly, provisioner, config)
+	if err != nil {
+		return err
+	}
+
+	vmid, err := provisioner.CreateMachine(config)
+	if err != nil {
+		glog.V(4).Infof("failed to create machine %s on %s  : %v", assembly.Name, vmid, err)
+		assembly.Status.Phase = corev1.AssemblyFailed
+		assembly.Status.Reason = err.Error()
+	} else {
+		assembly.InstanceId = vmid
+		assembly.Status.Phase = corev1.AssemblySucceeded
+		assembly.Status.Reason = "assembly created successfully"
+		// update vmid assembly instance_id field
+	}
+
+	if vmid != "" {
+		// update vmid assembly instance_id field
+		if err := aj.updateAssembly(assembly); err != nil {
+			glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, vmid, err)
+		}
+	}
+
+	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+	}
+	glog.V(4).Infof("machine created Successfully %v", vmid)
+
+	return nil
+}
+
+func (aj *AssemblyJob) createPrimaryVolumes(assembly *corev1.Assembly, provisioner rioruntime.Machines, config *rioruntime.MachineConfig) error {
+	glog.V(4).Infof("primary disk creating for assembly (%s)", assembly.Name)
+
+	cond := &corev1.AssemblyCondition{
+		ConditionType: corev1.AssemblyStorageReady,
+		Status:             corev1.ConditionFalse,
+	}
+	volumes, err := provisioner.CreatePrimaryVolumes(config)
+	if err != nil {
+		glog.V(4).Infof("primary disks create failed : %v", err)
+		cond.Reason = err.Error()
+		cond.Message = "primary storage failed"
+	} else {
+			glog.V(4).Infof("assembly primary storage created successfully")
+			cond.Reason = "storage ready"
+			cond.Message = "storage created successfully"
+			cond.Status = corev1.ConditionTrue
+			cond.LastTransitionTime = metav1.Now().String()
+			cond.LastProbeTime =      metav1.Now().String()
+	}
+
+	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
+		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageReady)
+	}
+
+	if volumes != nil && len(*volumes) < 1 {
+		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
+		return fmt.Errorf("cloud not create assembly primary volumes")
+	}
+
+	for _, vol := range *volumes {
+		volume := corev1.AssemblyVolume{
+			VolumeTarget: vol.VolumePath,
+			Id:           vol.VolumeId,
+			VolumeType:   vol.VolumeType,
+			SizeInMB:     vol.SizeInMB,
+		}
+		assembly.Volumes = append(assembly.Volumes, volume)
+	}
+	assembly.Status.Phase = corev1.AssemblyInitialized
+	assembly.Status.Reason = "assembly primary storage created successfully"
+	// update vmid assembly instance_id field
+	if err := aj.updateAssembly(assembly); err != nil {
+		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
+	}
+
+	return err
+}
+
 func (aj *AssemblyJob) handleDeploy(id string) error {
 	var instance_id string
 	assembly, err := aj.getAssembly(id)
@@ -206,6 +297,8 @@ func (aj *AssemblyJob) handleDeploy(id string) error {
 			assembly.InstanceId = instanceId.ID
 			assembly.Status.Phase = corev1.AssemblyRunning
 			assembly.Status.Reason = "assembly created successfully"
+		}
+		if instance_id != "" || len(config.Volumes) > 0 {
 			// update vmid assembly instance_id field
 			if err := aj.updateAssembly(assembly); err != nil {
 				glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, instanceId.ID, err)
@@ -218,38 +311,11 @@ func (aj *AssemblyJob) handleDeploy(id string) error {
 
 		glog.V(4).Infof("conatiner created Successfully %v", instanceId.ID)
 	case strings.Contains(pr, "machine"):
-		provisioner, err := aj.ProvisionableMachine()
-		if err != nil {
-			return err
-		}
-		config := converter.NewMachine().ConvertAssemblyToMachine(assembly)
-		config.Object.Secrets = []corev1.Secret{}
-		config.Object.BackOff = &flowcontrol.Backoff{}
-		vmid, err := provisioner.CreateMachine(config)
-		if err != nil {
-			glog.V(4).Infof("failed to create container %s on %s  : %v", assembly.Name, vmid, err)
-			assembly.Status.Phase = corev1.AssemblyFailed
-			assembly.Status.Reason = err.Error()
-		} else {
-			instance_id = vmid
-			assembly.InstanceId = vmid
-			assembly.Status.Phase = corev1.AssemblyRunning
-			assembly.Status.Reason = "assembly created successfully"
-			// update vmid assembly instance_id field
-
-		}
-
-		glog.V(4).Infof("machine created Successfully %v", vmid)
+		return aj.deployAssemblyMachine(assembly)
 	case strings.Contains(pr, "blockchain"):
 		return fmt.Errorf("not yet implemented")
 	default:
 		return fmt.Errorf("unknown provision type (%s)", pr)
-	}
-
-  if instance_id != "" {
-		if err := aj.updateAssembly(assembly); err != nil {
-			glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, instance_id, err)
-		}
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {

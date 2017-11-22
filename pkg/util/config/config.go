@@ -50,7 +50,6 @@ func NewMux(merger Merger) *Mux {
 // to use the same channel. Different source names however will be treated as a
 // union.
 func (m *Mux) Channel(source string) chan interface{} {
-	fmt.Printf("***************channel Insert new source and watch***************",source)
 	if len(source) == 0 {
 		panic("Channel given an empty name")
 	}
@@ -69,7 +68,7 @@ func (m *Mux) Channel(source string) chan interface{} {
 /** RioOS listen pod channel and update it **/
 func (m *Mux) listen(source string, listenChannel <-chan interface{}) {
 	for update := range listenChannel {
-		fmt.Printf("**************receives Mux***************%#v",update)
+		fmt.Printf("\n\n @@@@@@@@@@@@@@@@@@@@ receives job update @@@@@@@")
 		m.merger.Merge(source, update)
 	}
 }

@@ -45,8 +45,6 @@ const (
 	storageStatusUpdateRetry = 5
 )
 
-var RioApiStorageConnectorID string = ""
-
 // registerWithApiServer registers the node with the cluster master. It is safe
 // to call multiple times, but not concurrently (scs.registrationCompleted is
 // not locked).
@@ -256,9 +254,6 @@ func isStorageContains(plugins []sv1.StorageType, stype sv1.StorageType) bool {
 
 func omitLocalStorage(plugins []sv1.StorageType) []sv1.StorageType {
 	omitted := make([]sv1.StorageType, 0)
-	// if !isStorageContains(plugins, sv1.LocalStorage) {
-	// 	return plugins
-	// }
 	for _, plugin := range plugins {
 		if plugin != sv1.LocalStorage {
 			omitted = append(omitted, plugin)

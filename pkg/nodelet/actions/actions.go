@@ -10,6 +10,7 @@ import (
 	dv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"time"
 )
@@ -25,24 +26,25 @@ type RunActionsArgs struct {
 	NodeIPs           []string
 	NodeIDs           []string
 	CloneWaitDuration time.Duration
-	Assembly          *corev1.Assembly
+	CloneImage        string
+	AssemblyId        string
+	Volumes           *rioruntime.Volumes
 }
 
 type runtimeParams struct {
-	connector         vol.Connector
-	aranClient        clientset.Interface
-	phase             sv1.PhaseType
-	pluginName        string
-	assemblyPhase     corev1.AssemblyPhase
-	condition         *sv1.Condition
-	assemblyCondition *corev1.AssemblyCondition
-	assembly          *corev1.Assembly
-	nodes             []string
-	retryCount        int
-	retryInterval     time.Duration
+	connector     vol.Connector
+	aranClient    clientset.Interface
+	phase         sv1.PhaseType
+	pluginName    string
+	condition     *sv1.Condition
+	cloneImage    string
+	assemblyId    string
+	volumes       *rioruntime.Volumes
+	nodes         []string
+	retryCount    int
+	retryInterval time.Duration
 	// VM/ Container storage paramers
 	cloneWaitDuration time.Duration
-	clonedPath        string
 }
 
 var defaultRetryCount int = 3
@@ -70,7 +72,9 @@ var MakeNewConnector = action.Action{
 			retryInterval:     defaultRetryInterval,
 			pluginName:        args.Provisioner.GetPluginName(),
 			cloneWaitDuration: args.CloneWaitDuration,
-			assembly:          args.Assembly,
+			cloneImage:        args.CloneImage,
+			assemblyId:        args.AssemblyId,
+			volumes:           args.Volumes,
 		}
 		glog.V(4).Infof("creating new connector for storage action (%s, %s)OK", args.StoragePool.Name, args.Storage.Type.String())
 		return run, nil
@@ -197,58 +201,21 @@ var CloneSourceImage = action.Action{
 		args := ctx.Params[0].(RunActionsArgs)
 		run := ctx.Previous.(runtimeParams)
 		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
-		cond := &corev1.AssemblyCondition{
-			ConditionType: corev1.AssemblyStorageReady,
-			Status:        corev1.ConditionFalse,
-		}
 		clonedPath, err := run.cloneVolume()
 		if err != nil {
-			// handle error based on condition
-			cond.Message = "error creating vm storage storage pool"
-			cond.Reason = err.Error()
-		} else {
-			cond.Status = corev1.ConditionTrue
-			cond.Message = "primary storage created successfully"
+			return run, err
 		}
-		run.clonedPath = clonedPath
-		run.assemblyPhase = corev1.AssemblyInitialized
-		run.assemblyCondition = cond
-		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)OK", args.StoragePool.Name, args.Storage.Type)
-		return run, nil
-	},
-	Backward: func(ctx action.BWContext) {
-	},
-}
+		
+		volume := rioruntime.Volume{
+			VolumePath: clonedPath,
+			VolumeId:   len(*run.volumes) + 1,
+			VolumeType: "disk",
+			StorageType: run.pluginName,
+		}
 
-var UpdateAssemblyVolume = action.Action{
-	Name: "api-update-assembly",
-	Forward: func(ctx action.FWContext) (action.Result, error) {
-		args := ctx.Params[0].(RunActionsArgs)
-		run := ctx.Previous.(runtimeParams)
-		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
-		err := run.updateAssemblyVolume()
-		if err != nil {
-			return nil, err
-		}
-		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)OK", args.StoragePool.Name, args.Storage.Type)
-		return run, nil
-	},
-	Backward: func(ctx action.BWContext) {
-	},
-}
+		*run.volumes = append(*run.volumes, volume)
 
-var UpdateAssemblylStatus = action.Action{
-	Name: "api-update-assembly-status",
-	Forward: func(ctx action.FWContext) (action.Result, error) {
-		args := ctx.Params[0].(RunActionsArgs)
-		run := ctx.Previous.(runtimeParams)
-		glog.V(4).Infof(" update assembly status (%s, storage:%v)", run.assembly.Name, args.Storage.Type)
-		run.assembly.Status.Phase = run.assemblyPhase
-		err := run.updateAssemblyStatus()
-		if err != nil {
-			return nil, err
-		}
-		glog.V(4).Infof(" update assembly status (%s, storage:%v)", run.assembly.Name, args.Storage.Type)
+		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)OK", args.StoragePool.Name, args.Storage.Type)
 		return run, nil
 	},
 	Backward: func(ctx action.BWContext) {

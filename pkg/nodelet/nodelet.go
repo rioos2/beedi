@@ -23,26 +23,26 @@ import (
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	// utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/cmd/rio-nodelet/app/options"
-	"gitlab.com/rioos/beedi/pkg/api"
+	// "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientcertificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
-	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	// corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	// internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
@@ -160,8 +160,6 @@ const (
 	MachineRuntime = "machine"
 
 	DefaultRuntime = "dockercontainer"
-
-	libvirtUri = "qemu:///system"
 
 	pool = "virtimages"
 
@@ -331,14 +329,14 @@ func NewMainNodelet(
 	// }
 	// serviceLister := corelisters.NewServiceLister(serviceIndexer)
 
-	nodeIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{})
-	if nodeDeps.AranClient != nil {
-		fieldSelector := fields.Set{api.ObjectNameField: string(nodeName)}.AsSelector()
-		nodeLW := cache.NewListWatchFromClient(nodeDeps.AranClient.Core().RESTClient(), "nodes", metav1.NamespaceAll, fieldSelector)
-		cache.NewReflector(nodeLW, &v1.Node{}, nodeIndexer, 0).Run()
-	}
-
-	nodeInfo := &predicates.CachedNodeInfo{NodeLister: corelisters.NewNodeLister(nodeIndexer)}
+	// nodeIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{})
+	// if nodeDeps.AranClient != nil {
+	// 	fieldSelector := fields.Set{api.ObjectNameField: string(nodeName)}.AsSelector()
+	// 	nodeLW := cache.NewListWatchFromClient(nodeDeps.AranClient.Core().RESTClient(), "nodes", metav1.NamespaceAll, fieldSelector)
+	// 	cache.NewReflector(nodeLW, &v1.Node{}, nodeIndexer, 0).Run()
+	// }
+	//
+	// nodeInfo := &predicates.CachedNodeInfo{NodeLister: corelisters.NewNodeLister(nodeIndexer)}
 
 	// TODO: get the real node object of ourself,
 	// and use the real node name and UID.
@@ -383,7 +381,7 @@ func NewMainNodelet(
 		clusterDomain:       nodeCfg.ClusterDomain,
 		clusterDNS:          clusterDNS,
 		// serviceLister:                  serviceLister,
-		nodeInfo:                       nodeInfo,
+		// nodeInfo:                       nodeInfo,
 		masterServiceNamespace:         nodeCfg.MasterServiceNamespace,
 		streamingConnectionIdleTimeout: nodeCfg.StreamingConnectionIdleTimeout.Duration,
 		recorder:                       nodeDeps.Recorder,
@@ -676,8 +674,9 @@ func (nlet *Nodelet) setupVirtletRuntime(
 	if nlet.nodeIP != nil {
 		nodeip = nlet.nodeIP.String()
 	}
+
 	server, err := virtmanager.NewMachineVirtletMananger(
-		aranClient, libvirtUri, pool, imageDownloadProtocol,
+		aranClient, options.LibvirtEndpoint, pool, imageDownloadProtocol,
 		nodeip, rawDevices, options.MachineContextDirectory,
 		volumePlugins,
 	)

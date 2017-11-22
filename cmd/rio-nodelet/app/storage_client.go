@@ -17,6 +17,7 @@ func startStorageClientController(done <-chan struct{}, ns *nodeServer, nodeID s
 		ns.volumePlugins,
 		ns.aranClient,
 		ns.server.NodeStatusUpdateFrequency.Duration,
+		nodeID,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to bootstrap datacenter node storage manager: %v", err)

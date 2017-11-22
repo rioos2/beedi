@@ -33,6 +33,8 @@ type Object struct {
 	UID string
 	// Name of the containing pod sandbox
 	Name string
+	// Id of the datacenter user selected
+	Region string
 	// Namespace of the containing pod sandbox
 	Namespace string
 	// Name of the container/ (VM)
@@ -69,6 +71,8 @@ type ImageSpec struct {
 	Image string
 }
 
+type Volumes []Volume
+
 // VMConfig contains the information needed to start create a VM
 // TODO: use this struct to store VM metadata
 type ContainerConfig struct {
@@ -79,12 +83,30 @@ type ContainerConfig struct {
 	Environment []*VMKeyValue
 	// Host directories corresponding to the volumes which are to
 	// be mounted inside the VM
-	Volumes []*Volume
+	Volumes Volumes
 
 	AssemblyFactory *v1.AssemblyFactory
 
 	ImageSpec *ImageSpec
 }
+
+// VMConfig contains the information needed to start create a VM
+// TODO: use this struct to store VM metadata
+type MachineConfig struct {
+	Object
+
+	InstanceID InstanceID
+
+	Environment []*VMKeyValue
+
+	PrimaryDiskSize string
+	// Host directories corresponding to the volumes which are to
+	// be mounted inside the VM
+	Volumes  Volumes
+
+	ParsedAnnotations *VirtletAnnotations
+}
+
 
 func (config *ContainerConfig) Assembly() *v1.Assembly {
 	return &v1.Assembly{
@@ -101,17 +123,24 @@ func (config *ContainerConfig) Assembly() *v1.Assembly {
 	}
 }
 
-// VMConfig contains the information needed to start create a VM
-// TODO: use this struct to store VM metadata
-type MachineConfig struct {
-	Object
+func (config *MachineConfig) Assembly() *v1.Assembly {
+	return &v1.Assembly{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      config.Name,
+			UID:       config.UID,
+			Namespace: config.Namespace,
+		},
+		InstanceId: config.InstanceID.ID,
+		Id:         config.Id,
+		Name:       config.Name,
+	}
+}
 
-	InstanceID InstanceID
+func (config *MachineConfig) TotalStorage() string {
+	// var totalSize int64
+	// for vol := range config.Volumes {
+  //    totalSize += int64(vol.SizeInMB)
+	// }
 
-	Environment []*VMKeyValue
-	// Host directories corresponding to the volumes which are to
-	// be mounted inside the VM
-	Volumes []*Volume
-
-	ParsedAnnotations *VirtletAnnotations
+	return "10240 MiB"// strconv.Itoa(totalSize)
 }

@@ -1,6 +1,6 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package libvirttools
+package flexvolume
 
 import (
 	"fmt"
@@ -42,6 +42,10 @@ func newRawDeviceVolume(volumeName, configPath string, config *rioruntime.Machin
 		volumeBase: volumeBase{config, owner},
 		opts:       &opts,
 	}, nil
+}
+
+func (v *rawDeviceVolume) GetVolumeName() string {
+	return ""
 }
 
 func (v *rawDeviceVolume) verifyRawDeviceWhitelisted(path string) error {

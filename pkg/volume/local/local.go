@@ -9,7 +9,8 @@ import (
 	"strings"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
@@ -22,21 +23,18 @@ import (
 )
 
 // This is the primary entrypoint for volume plugins.
-func ProbeVolumePlugins() []volume.VolumePlugin {
-	return []volume.VolumePlugin{&localVolumePlugin{}}
+func ProbeVolumePlugins(defaultPath string) []volume.VolumePlugin {
+	return []volume.VolumePlugin{&localVolumePlugin{globalPath: defaultPath}}
 }
 
 type localVolumePlugin struct {
+	// Global path to the volume
+	globalPath string
 	host volume.VolumeHost
 }
 
 var _ volume.VolumePlugin = &localVolumePlugin{}
 var _ volume.PersistentVolumePlugin = &localVolumePlugin{}
-
-const (
-	localVolumePluginName = "riocorp.io/local"
-	defaultLocalPath      = "/var/lib/rioos/storages/local/default/"
-)
 
 func (plugin *localVolumePlugin) Init(host volume.VolumeHost) error {
 	plugin.host = host
@@ -44,7 +42,7 @@ func (plugin *localVolumePlugin) Init(host volume.VolumeHost) error {
 }
 
 func (plugin *localVolumePlugin) GetPluginName() string {
-	return localVolumePluginName
+	return v1.LOCAL
 }
 
 func (plugin *localVolumePlugin) GetVolumeName(spec *volume.Spec) (string, error) {
@@ -69,14 +67,14 @@ func (plugin *localVolumePlugin) SupportsBulkVolumeVerification() bool {
 	return false
 }
 
-func (plugin *localVolumePlugin) GetAccessModes() []v1.PersistentVolumeAccessMode {
+func (plugin *localVolumePlugin) GetAccessModes() []corev1.PersistentVolumeAccessMode {
 	// The current meaning of AccessMode is how many nodes can attach to it, not how many pods can mount it
-	return []v1.PersistentVolumeAccessMode{
-		v1.ReadWriteOnce,
+	return []corev1.PersistentVolumeAccessMode{
+		corev1.ReadWriteOnce,
 	}
 }
 
-func getVolumeSource(spec *volume.Spec) (*v1.LocalVolumeSource, bool, error) {
+func getVolumeSource(spec *volume.Spec) (*corev1.LocalVolumeSource, bool, error) {
 	if spec.PersistentVolume != nil && spec.PersistentVolume.Spec.Local != nil {
 		return spec.PersistentVolume.Spec.Local, spec.ReadOnly, nil
 	}
@@ -84,11 +82,11 @@ func getVolumeSource(spec *volume.Spec) (*v1.LocalVolumeSource, bool, error) {
 	return nil, false, fmt.Errorf("Spec does not reference a Local volume type")
 }
 
-func (plugin *localVolumePlugin) NewMounter(spec *volume.Spec, pod *v1.Pod, _ volume.VolumeOptions) (volume.Mounter, error) {
-	volumeSource, readOnly, err := getVolumeSource(spec)
-	if err != nil {
-		return nil, err
-	}
+func (plugin *localVolumePlugin) NewMounter(spec *volume.Spec, pod *corev1.Pod, _ volume.VolumeOptions) (volume.Mounter, error) {
+	// volumeSource, readOnly, err := getVolumeSource(spec)
+	// if err != nil {
+	// 	return nil, err
+	// }
 
 	return &localVolumeMounter{
 		localVolume: &localVolume{
@@ -96,9 +94,9 @@ func (plugin *localVolumePlugin) NewMounter(spec *volume.Spec, pod *v1.Pod, _ vo
 			volName:    spec.Name(),
 			mounter:    plugin.host.GetMounter(),
 			plugin:     plugin,
-			globalPath: volumeSource.Path,
+			// globalPath: volumeSource.Path,
 		},
-		readOnly: readOnly,
+		readOnly: false,
 	}, nil
 
 }
@@ -116,13 +114,13 @@ func (plugin *localVolumePlugin) NewUnmounter(volName string, podUID string) (vo
 
 // TODO: check if no path and no topology constraints are ok
 func (plugin *localVolumePlugin) ConstructVolumeSpec(volumeName, mountPath string) (*volume.Spec, error) {
-	localVolume := &v1.PersistentVolume{
+	localVolume := &corev1.PersistentVolume{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: volumeName,
 		},
-		Spec: v1.PersistentVolumeSpec{
-			PersistentVolumeSource: v1.PersistentVolumeSource{
-				Local: &v1.LocalVolumeSource{
+		Spec: corev1.PersistentVolumeSpec{
+			PersistentVolumeSource: corev1.PersistentVolumeSource{
+				Local: &corev1.LocalVolumeSource{
 					Path: "",
 				},
 			},
@@ -136,22 +134,27 @@ func (plugin *localVolumePlugin) ConstructVolumeSpec(volumeName, mountPath strin
 type localVolume struct {
 	volName string
 	podUID  string
-	// Global path to the volume
-	globalPath string
-	// Mounter interface that provides system calls to mount the global path to the pod local path.
+	// Mounter interface that provides system calls to mount the global path to the pool local path.
 	mounter mount.Interface
 	plugin  *localVolumePlugin
+
+	storage     *v1.Storage
+	storagePool *v1.StoragePool
+	// Cloner interface that provides system calls to cp / scp  the global path to the pool local path.
+	cloner      clone.Interface
 	// TODO: add metrics
 	volume.MetricsNil
 }
 
 func (l *localVolume) GetPath() string {
-	return l.plugin.host.GetPodVolumeDir(l.podUID, utilstrings.EscapeQualifiedNameForDisk(localVolumePluginName), l.volName)
+	return l.plugin.host.GetPodVolumeDir(l.podUID, utilstrings.EscapeQualifiedNameForDisk(v1.LOCAL), l.volName)
 }
 
 type localVolumeMounter struct {
 	*localVolume
-	readOnly bool
+	poolId       string
+	readOnly     bool
+	mountOptions []string
 }
 
 var _ volume.Mounter = &localVolumeMounter{}
@@ -178,18 +181,18 @@ func (m *localVolumeMounter) SetUp(fsGroup *int64) error {
 
 // SetUpAt bind mounts the directory to the volume path and sets up volume ownership
 func (m *localVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
-	if m.globalPath == "" {
+	if m.plugin.globalPath == "" {
 		err := fmt.Errorf("LocalVolume volume %q path is empty", m.volName)
 		return err
 	}
 
-	err := validation.ValidatePathNoBacksteps(m.globalPath)
+	err := validation.ValidatePathNoBacksteps(m.plugin.globalPath)
 	if err != nil {
-		return fmt.Errorf("invalid path: %s %v", m.globalPath, err)
+		return fmt.Errorf("invalid path: %s %v", m.plugin.globalPath, err)
 	}
 
 	notMnt, err := m.mounter.IsLikelyNotMountPoint(dir)
-	glog.V(4).Infof("LocalVolume mount setup: PodDir(%s) VolDir(%s) Mounted(%t) Error(%v), ReadOnly(%t)", dir, m.globalPath, !notMnt, err, m.readOnly)
+	glog.V(4).Infof("LocalVolume mount setup: PodDir(%s) VolDir(%s) Mounted(%t) Error(%v), ReadOnly(%t)", dir, m.plugin.globalPath, !notMnt, err, m.readOnly)
 	if err != nil && !os.IsNotExist(err) {
 		glog.Errorf("cannot validate mount point: %s %v", dir, err)
 		return err
@@ -210,7 +213,7 @@ func (m *localVolumeMounter) SetUpAt(dir string, fsGroup *int64) error {
 	}
 
 	glog.V(4).Infof("attempting to mount %s", dir)
-	err = m.mounter.Mount(m.globalPath, dir, "", options)
+	err = m.mounter.Mount(m.plugin.globalPath, dir, "", options)
 	if err != nil {
 		glog.Errorf("Mount of volume %s failed: %v", dir, err)
 		notMnt, mntErr := m.mounter.IsLikelyNotMountPoint(dir)
@@ -270,7 +273,7 @@ func (plugin *localVolumePlugin) CanSupportServer() bool {
 	exe := exec.New()
 	switch runtime.GOOS {
 	case "linux":
-		out, err := exe.Command("df", "-h", defaultLocalPath).CombinedOutput()
+		out, err := exe.Command("df", "-h", plugin.globalPath).CombinedOutput()
 		if err != nil {
 			glog.V(4).Infof("failed to find size %v", err)
 			return false
@@ -306,63 +309,152 @@ func (plugin *localVolumePlugin) NewConnector(spec *volume.Spec) (volume.Connect
 
 func (plugin *localVolumePlugin) newConnectorInternal(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (volume.Connector, error) {
 	// source, readOnly, err := getStorageSource(spec)
-	// if err != nil {
-	// 	return nil, err
-	// }
-
 	return &localVolumeMounter{
 		localVolume: &localVolume{
-			globalPath: defaultLocalPath,
+			storage: spec.Storage,
+			storagePool: spec.StoragePool,
+			plugin: plugin,
+			cloner: cloner,
+			mounter: mounter,
 		},
+		poolId:   spec.StoragePool.Id,
 		readOnly: false,
 	}, nil
 }
 
 func (n *localVolumeMounter) Connect() (bool, error) {
-	// a := int64(0)
-	// err := n.SetUpAt(n.exportPath+"/"+n.poolId+"/", &a)
-	// if err != nil {
-	// 	return false, err
-	// }
-	return false, fmt.Errorf("not yet implemented")
+	// TODO: it should be based on RioOS binary user permission
+	// for now assumed nodelet and storlet run as root
+	// so no action need
+	return true, nil
 }
 
 func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {
-	// access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hostIP, LinuxPermissionString)
-	// switch runtime.GOOS {
-	// case "linux":
-	// 	if err := appendStringToFile(LinuxExportsFile, access); err != nil {
-	// 		glog.V(4).Infof("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
-	// 		return fmt.Errorf("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
-	// 	}
-	// case "darwin":
-	// 	if err := appendStringToFile(DarwinExportsFile, access); err != nil {
-	// 		glog.V(4).Infof("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
-	// 		return fmt.Errorf("failed write file (%s) nfs-server %v ", DarwinExportsFile, err)
-	// 	}
-	// }
-	// return n.restart()
-	return fmt.Errorf("not yet implemented")
+	//TODO:  it should be based on RioOS binary user permission
+	// for now assumed nodelet and storlet run as root
+	// so no action need
+	return nil
 }
 
 // checks storage connector status
 func (c *localVolumePlugin) State() (bool, string) {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		_, err := exe.Command("df", "-h", c.globalPath).CombinedOutput()
+		if err != nil {
+			glog.V(4).Infof("failed to find size %v", err)
+			return false, err.Error()
+		}
+	}
 	return true, "active ok"
 }
 
 // checks storage pool status
-func (c *localVolumeMounter) HealthState() (bool, string) {
-	return true, "pool connection ok"
+func (lvm *localVolumeMounter) HealthState() (bool, string) {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		_, err := exe.Command("df", "-h", lvm.plugin.globalPath+"/"+ lvm.poolId).CombinedOutput()
+		if err != nil {
+			glog.V(4).Infof("failed to find size %v", err)
+			return false, err.Error()
+		}
+	}
+	return true, "active ok"
 }
 
-func (n *localVolumeMounter) Clone(image, vmdisk, id string) (string, error) {
-	return "", fmt.Errorf("not yet implemented")
+func (n *localVolumeMounter) Clone(image, volCount, id string) (string, error) {
+	dest := n.getDestinationPath(volCount, id)
+	if err := n.cloner.Clone(n.getSourcePath(image), dest); err != nil {
+		return "", err
+	}
+	return dest, nil
+}
+
+func (n *localVolumeMounter) getSourcePath(source string) string {
+	return n.plugin.globalPath + "/" + n.poolId + v1.ImagePathSuffix + source
+}
+
+func (n *localVolumeMounter) getDestinationPath(volCount, id string) string {
+	exe := exec.New()
+	path := n.plugin.globalPath + "/" + n.poolId + v1.VmPathSuffix + id + "/"
+	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
+		glog.V(4).Infof("failed create dir %s %v", id, err)
+		return ""
+	}
+	return path + v1.DefaultDiskPrefix + volCount
 }
 
 func (n *localVolumeMounter) IsExist(source string) error {
-	return fmt.Errorf("not yet implemented")
+	src := n.getSourcePath(source)
+	_, err := os.Stat(src)
+	if os.IsNotExist(err) {
+		return fmt.Errorf("nfs storage pool (%s) doesn't have source file (%s)", n.poolId, src)
+	}
+	return err
 }
 
-func (n *localVolumeMounter) DiskCluster() error {
-	return fmt.Errorf("not yet implemented")
+func (lvm *localVolumeMounter) filterDisks() []string {
+	disks := []string{}
+	if lvm.storagePool == nil {
+		return disks
+	}
+	for _, disk := range lvm.storagePool.StorageInfo.Disks {
+		if disk.Disk != "" && disk.Point == "" {
+			disks = append(disks, disk.Disk)
+		}
+	}
+	return disks
+}
+
+func (lvm *localVolumeMounter) DiskCluster() error {
+	disks := lvm.filterDisks()
+	if len(disks) < 1 {
+		return fmt.Errorf("no free disk avail in pool")
+	}
+	dir := lvm.plugin.globalPath + "/" + lvm.poolId
+	notMnt, err := lvm.mounter.IsLikelyNotMountPoint(dir)
+	if !notMnt {
+		glog.V(4).Infof("NFS mount set up: %s %v %v", dir, !notMnt, err)
+		return nil
+	}
+
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+
+	if err := os.MkdirAll(dir, 0750); err != nil {
+		return err
+	}
+	// TODO: find a solution to local/nfs multiple disk cluster into single directory
+	source := fmt.Sprintf("%s", disks[0])
+	options := []string{}
+	err = lvm.mounter.Mount(source, dir, "", options)
+	if err != nil {
+		notMnt, mntErr := lvm.mounter.IsLikelyNotMountPoint(dir)
+		if mntErr != nil {
+			glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
+			return err
+		}
+		if !notMnt {
+			if mntErr = lvm.mounter.Unmount(dir); mntErr != nil {
+				glog.Errorf("Failed to unmount: %v", mntErr)
+				return err
+			}
+			notMnt, mntErr := lvm.mounter.IsLikelyNotMountPoint(dir)
+			if mntErr != nil {
+				glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
+				return err
+			}
+			if !notMnt {
+				// This is very odd, we don't expect it.  We'll try again next sync loop.
+				glog.Errorf("%s is still mounted, despite call to unmount().  Will try again next sync loop.", dir)
+				return err
+			}
+		}
+		os.Remove(dir)
+		return err
+	}
+	return nil
 }

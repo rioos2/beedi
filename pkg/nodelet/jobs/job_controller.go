@@ -4,6 +4,7 @@ package jobs
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
@@ -57,6 +58,8 @@ func (jc *JobController) Run(done <-chan struct{}) {
 		glog.V(4).Infof("starting job worker %v for the node %s ", groupName, jc.nodeID)
 		go worker.Run(done, jc.nodeID)
 		glog.V(4).Infof("started job worker %v", groupName)
+		// wait 3 seconds between one worker to another
+		time.Sleep(3 *time.Second)
 	}
 
 	go wait.Until(func() { jc.listen(jc.config.Updates()) }, 0, wait.NeverStop)
