@@ -75,7 +75,7 @@ func (a *associater) ExecClaim() (bool, error) {
 func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]string {
 	IPtypes := make(map[string][]string, 0)
 	for _, addr := range addresses {
-		if addr.ProtocolVersion == nv1.IP4Version {
+		if addr.ProtocolVersion == nv1.NetworkPrivateIPv4 {
 			validIP := net.ParseIP(addr.IP)
 
 			if validIP.To4() == nil {
