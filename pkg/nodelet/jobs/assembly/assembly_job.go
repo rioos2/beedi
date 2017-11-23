@@ -223,15 +223,15 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 
 func (aj *AssemblyJob) createPrimaryVolumes(assembly *corev1.Assembly, provisioner rioruntime.Machines, config *rioruntime.MachineConfig) error {
 	glog.V(4).Infof("primary disk creating for assembly (%s)", assembly.Name)
-
+  rioVolumes := make([]rioruntime.Volume, 0)
 	cond := &corev1.AssemblyCondition{
 		ConditionType: corev1.AssemblyStorageReady,
 		Status:             corev1.ConditionFalse,
 	}
-	volumes, err := provisioner.CreatePrimaryVolumes(config)
-	if err != nil {
-		glog.V(4).Infof("primary disks create failed : %v", err)
-		cond.Reason = err.Error()
+	volumes, volErr := provisioner.CreatePrimaryVolumes(config)
+	if volErr != nil {
+		glog.V(4).Infof("primary disks create failed : %v", volErr)
+		cond.Reason = volErr.Error()
 		cond.Message = "primary storage failed"
 	} else {
 			glog.V(4).Infof("assembly primary storage created successfully")
@@ -242,14 +242,22 @@ func (aj *AssemblyJob) createPrimaryVolumes(assembly *corev1.Assembly, provision
 			cond.LastProbeTime =      metav1.Now().String()
 	}
 
+	if volumes != nil {
+		  rioVolumes = *volumes
+	} else {
+		return volErr
+	}
+
+	fmt.Printf("\n\n rioVolumes %v ************************** got *volumes %#v\n\n", rioVolumes, volumes)
+
 	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
 		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageReady)
 	}
-
-	if volumes != nil && len(*volumes) < 1 {
+	if volErr != nil  {
 		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
 		return fmt.Errorf("cloud not create assembly primary volumes")
 	}
+
 
 	for _, vol := range *volumes {
 		volume := corev1.AssemblyVolume{
@@ -267,7 +275,7 @@ func (aj *AssemblyJob) createPrimaryVolumes(assembly *corev1.Assembly, provision
 		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
 	}
 
-	return err
+	return volErr
 }
 
 func (aj *AssemblyJob) handleDeploy(id string) error {

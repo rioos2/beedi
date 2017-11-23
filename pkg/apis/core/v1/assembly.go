@@ -13,7 +13,8 @@ const (
   CONTAINER_HOST_PORT = "http.host.port"
   CONTAINER_PORT = "http.container.port"
   PlanProviderName  = "org.megam.vm::provided_by"
-  PlanVersion      = "org.megam.vm::version"
+  // PlanVersion      = "org.rioos.vm::version"
+  PlanVersion = "version"
   CONTAINER_IMAGE = "rioos.container.image"
 )
 
