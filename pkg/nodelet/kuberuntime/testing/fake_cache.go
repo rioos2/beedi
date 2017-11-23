@@ -10,10 +10,10 @@ import (
 )
 
 type fakeCache struct {
-	runtime rioruntime.Runtime
+	runtime rioruntime.Provisioner
 }
 
-func NewFakeCache(runtime rioruntime.Runtime) rioruntime.Cache {
+func NewFakeCache(runtime rioruntime.Provisioner) rioruntime.Cache {
 	return &fakeCache{runtime: runtime}
 }
 

@@ -1,6 +1,6 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package libvirttools
+package flexvolume
 
 import (
 	"fmt"
@@ -61,6 +61,10 @@ func newQCOW2Volume(volumeName, configPath string, config *rioruntime.MachineCon
 
 func (v *qcow2Volume) volumeName() string {
 	return "virtlet-" + v.config.DomainUUID + "-" + v.name
+}
+
+func (v *qcow2Volume) GetVolumeName() string {
+  return ""
 }
 
 func (v *qcow2Volume) createQCOW2Volume(capacity uint64, capacityUnit string) (virt.VirtStorageVolume, error) {

@@ -17,7 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/volume"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/remotecommand"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 // ImageStats contains statistics about all the images currently available.
@@ -29,10 +29,12 @@ type ImageStats struct {
 // Runtime interface defines the interfaces that should be implemented
 // by a container runtime.
 // Thread safety is required from implementations of this interface.
-type ContainerRuntime interface {
-	Runtime
+type Containers interface {
+	Provisioner
 
-	GetAssemblys(all bool) ([]*Assembly, error)
+	RuntimeContainer
+	// LifeCycle
+	// GetAssemblys(all bool) ([]*Assembly, error)
 	// GarbageCollect removes dead containers using the specified container gc policy
 	// If allSourcesReady is not true, it means that nodelet doesn't have the
 	// complete list of assemblys from all avialble sources (e.g., apiserver, http,
@@ -43,39 +45,41 @@ type ContainerRuntime interface {
 	// TODO: Revisit this method and make it cleaner.
 	GarbageCollect(gcPolicy ContainerGCPolicy, allSourcesReady bool, evictNonDeletedAssemblys bool) error
 
-	CreateContainer(config *ContainerConfig, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (InstanceID, error)
+	CreateContainer(config *ContainerConfig) (InstanceID, error)
 	// KillAssembly kills all the containers of a assembly. Assembly may be nil, running assembly must not be.
 	// TODO(random-liu): Return AssemblySyncResult in KillAssembly.
 	// gracePeriodOverride if specified allows the caller to override the assembly default grace period.
 	// only hard kill paths are allowed to specify a gracePeriodOverride in the nodelet in order to not corrupt user data.
 	// it is useful when doing SIGKILL for hard eviction scenarios, or max grace period during soft eviction scenarios.
-	KillAssembly(assembly *v1.Assembly, runningAssembly Assembly, gracePeriodOverride *int64) error
+	// KillAssembly(assembly *v1.Assembly, runningAssembly Assembly, gracePeriodOverride *int64) error
 	// GetAssemblyStatus retrieves the status of the assembly, including the
 	// information of all containers in the assembly that are visble in Runtime.
-	GetAssemblyStatus(uid string, name, namespace string) (*AssemblyStatus, error)
+	
+	// GetAssemblyStatus(uid string, name, namespace string) (*AssemblyStatus, error)
+
 	// Returns the filesystem path of the assembly's network namespace; if the
 	// runtime does not handle namespace creation itself, or cannot return
 	// the network namespace path, it should return an error.
 	// TODO: Change InstanceID to a Assembly ID since the namespace is shared
 	// by all containers in the assembly.
-	GetNetNS(containerID InstanceID) (string, error)
+	// GetNetNS(containerID InstanceID) (string, error)
 	// Returns the container ID that represents the Assembly, as passed to network
 	// plugins. For example, if the runtime uses an infra container, returns
 	// the infra container's InstanceID.
 	// TODO: Change InstanceID to a Assembly ID, see GetNetNS()
-	GetAssemblyInstanceID(*Assembly) (InstanceID, error)
+	// GetAssemblyInstanceID(*Assembly) (InstanceID, error)
 	// TODO(vmarmol): Unify assembly and containerID args.
 	// GetContainerLogs returns logs of a specific container. By
 	// default, it returns a snapshot of the container log. Set 'follow' to true to
 	// stream the log. Set 'follow' to false and specify the number of lines (e.g.
 	// "100" or "all") to tail the log.
-	GetContainerLogs(assembly *v1.Assembly, containerID InstanceID, logOptions *v1.AssemblyLogOptions, stdout, stderr io.Writer) (err error)
+	// GetContainerLogs(assembly *v1.Assembly, containerID InstanceID, logOptions *v1.AssemblyLogOptions, stdout, stderr io.Writer) (err error)
 	// Delete a container. If the container is still running, an error is returned.
 	DeleteContainer(containerID InstanceID) error
 	// UpdateAssemblyCIDR sends a new assemblyCIDR to the runtime.
 	// This method just proxies a new runtimeConfig with the updated
 	// CIDR value down to the runtime shim.
-	UpdateAssemblyCIDR(assemblyCIDR string) error
+	// UpdateAssemblyCIDR(assemblyCIDR string) error
 }
 
 // DirectStreamingRuntime is the interface implemented by runtimes for which the streaming calls
@@ -520,7 +524,7 @@ func ParseAssemblyFullName(assemblyFullName string) (string, string, error) {
 
 // Option is a functional option type for Runtime, useful for
 // completely optional settings.
-type Option func(Runtime)
+type Option func(Provisioner)
 
 // Sort the container statuses by creation time.
 type SortInstanceStatusesByCreationTime []*InstanceStatus

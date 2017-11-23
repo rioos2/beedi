@@ -10,7 +10,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
+	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
 	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
@@ -24,7 +24,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	// "gitlab.com/rioos/beedi/pkg/util/clone"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 )
 
@@ -54,6 +54,8 @@ type StorageHandshakeManager struct {
 	// Added as a member to the struct to allow injection for testing.
 	datacenterListerSynced cache.InformerSynced
 
+	apiGeneratedNodeId string
+
 	// Controllers that need to be synced
 	queue workqueue.RateLimitingInterface
 
@@ -72,10 +74,12 @@ type StorageHandshakeManager struct {
 
 // NewStorageHandshakeManager configures a replica set controller with the specified event recorder
 func NewStorageHandshakeManager(
-	datacenterInformer dcinformers.DatacenterInformer,
+	sharedDCinformer cache.SharedIndexInformer,
+	datacenterLister dclisters.DataCenterLister,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
-	statusUpdateFrequency time.Duration) (*StorageHandshakeManager, error) {
+	statusUpdateFrequency time.Duration,
+	nodeID string) (*StorageHandshakeManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("datacenter_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -93,15 +97,16 @@ func NewStorageHandshakeManager(
 		return nil, fmt.Errorf("Could not initialize volume plugins for Datacenter Controller: %v", err)
 	}
 
-	datacenterInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+	sharedDCinformer.AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    sp.enqueueDatacenter,
 		UpdateFunc: sp.updateDatacenter,
 		DeleteFunc: sp.enqueueDatacenter,
 	})
 
-	sp.datacenterLister = datacenterInformer.Lister()
-	sp.datacenterListerSynced = datacenterInformer.Informer().HasSynced
+	sp.datacenterLister = datacenterLister
+	sp.datacenterListerSynced = sharedDCinformer.HasSynced
 	sp.syncHandler = sp.syncDatacenterCompute
+	sp.apiGeneratedNodeId = nodeID
 
 	return sp, nil
 }
@@ -118,7 +123,7 @@ func (sp *StorageHandshakeManager) Run(stopCh <-chan struct{}) {
 		return
 	}
 
-	if nodelet.RioApiNodeID == "" {
+	if sp.apiGeneratedNodeId == "" {
 		glog.V(4).Infof("Nodelet not yet ready wait untill nodelet ready ")
 		return
 	}
@@ -135,12 +140,6 @@ func (sp *StorageHandshakeManager) updateDatacenter(old, cur interface{}) {
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (sp *StorageHandshakeManager) enqueueDatacenter(obj interface{}) {
-	/*key, err := controller.KeyFunc(obj)
-	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
-		return
-	}*/
-
 	if dc, ok := obj.(*dcv1.Datacenter); ok {
 		sp.queue.Add(dc.Id)
 	} else {
@@ -152,13 +151,6 @@ func (sp *StorageHandshakeManager) enqueueDatacenter(obj interface{}) {
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (sp *StorageHandshakeManager) enqueueDatacenterAfter(obj interface{}, after time.Duration) {
-	/*key, err := controller.KeyFunc(obj)
-	if err != nil {
-		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
-		return
-	}
-	sp.queue.AddAfter(key, after)*/
-
 	if dc, ok := obj.(*dcv1.Datacenter); ok {
 		sp.queue.AddAfter(dc.Id, after)
 	} else {
@@ -193,24 +185,6 @@ func (dc *StorageHandshakeManager) processNextWorkItem() bool {
 	return true
 }
 
-func (dcc *StorageHandshakeManager) isContainMyNode(nodes []string) bool {
-	for _, node := range nodes {
-		if node == nodelet.RioApiNodeID {
-			return true
-		}
-	}
-	return false
-}
-
-func stringContaines(slice []string, item string) bool {
-	for _, str := range slice {
-		if str == item {
-			return true
-		}
-	}
-	return false
-}
-
 func (dc *StorageHandshakeManager) getMyNodes() (*v1.Node, error) {
 	return dc.aranClient.CoreV1().Nodes().Get(nodelet.RioApiNodeID, metav1.GetOptions{})
 }
@@ -222,8 +196,27 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		return err
 	}
 
-	if !ac.isContainMyNode(dc.Nodes) {
+	if !slice.ContainsString(dc.Nodes, ac.apiGeneratedNodeId) {
 		glog.V(4).Infof("sync datacenter (%s) doesn't belongs this nodelet server", key)
+		return nil
+	}
+
+	node, err := ac.getMyNodes()
+	if err != nil {
+		glog.V(4).Infof("Error get nodelet (%s) : %v ", ac.hostIP, err)
+		return err
+	}
+
+  var needToProceed bool
+
+	for _, cond := range node.Status.Conditions {
+		if cond.Type == v1.NodeStorageConnectionReady && cond.Status == v1.ConditionFalse {
+			needToProceed = true
+		}
+	}
+
+	if !needToProceed {
+		glog.V(4).Infof("node storage connection already  ready (%s) ", key)
 		return nil
 	}
 
@@ -238,10 +231,10 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		glog.V(4).Infof("Error get storage connector's (%s) pools : %v ", dc.Storage, err)
 		return err
 	}
-	node, err := ac.getMyNodes()
-	if err != nil {
-		glog.V(4).Infof("Error get nodelet (%s) : %v ", ac.hostIP, err)
-		return err
+
+	if storage.Type == sv1.LocalStorage && len(stgPools.Items) == 0 {
+		glog.V(4).Infof("local storage (%s) doesn't have pool : ", dc.Storage)
+		return nil
 	}
 
 	var errorList []error
@@ -258,6 +251,7 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 			errorStr = strings.Join([]string{errorStr, ",  "}, err.Error())
 		}
 	}
+
 	if len(errorList) > 0 {
 		glog.V(4).Infof("Error create storagepool (%s) storage : %v ", storage.Name, err)
 		cond.Status = v1.ConditionFalse
@@ -371,4 +365,20 @@ func storageToStorageKey(stg *sv1.Storage) string {
 
 func toKey(host, name string) string {
 	return fmt.Sprintf("%s/%s", host, name)
+}
+
+var defaultLocalPoolPath string = "/var/lib/rioos/storages/local/default"
+
+func (shm *StorageHandshakeManager) getDefaultLocalPoolList(stg *sv1.Storage) *sv1.StoragePoolList {
+  return &sv1.StoragePoolList{
+		Items: []sv1.StoragePool{
+			{
+				ConnectorId: stg.Id,
+				Parameters: map[string]string{"mount_path": defaultLocalPoolPath},
+				Status: &sv1.Status{
+					Conditions: []sv1.Condition{},
+				},
+			},
+		},
+	}
 }

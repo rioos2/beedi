@@ -1,20 +1,6 @@
-/*
-Copyright 2017 Mirantis
+/* Copyright (c) 2017 RioCorp Inc. */
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-
-package libvirttools
+package flexvolume
 
 import (
 	// "encoding/json"
@@ -37,7 +23,6 @@ type FlexvolumeSource func(volumeName, configPath string, config *rioruntime.Mac
 var flexvolumeTypeMap = map[string]FlexvolumeSource{}
 
 func AddFlexvolumeSource(fvType string, source FlexvolumeSource) {
-	glog.V(4).Infof("***********AddFlexvolumeSource********************** %s   source %v", fvType, source)
 	flexvolumeTypeMap[fvType] = source
 }
 
@@ -45,14 +30,13 @@ func ScanFlexvolumes(config *rioruntime.MachineConfig, owner VolumeOwner) ([]VMV
 	dir := filepath.Join(owner.NodeletRootDir(), config.Id, flexvolumeSubdir)
 	dataFilePath := filepath.Join(dir, "<volDirItem.Name()>", flexvolumeDataFile)
 	if _, err := os.Stat(dir); os.IsNotExist(err) {
-		glog.V(4).Infof("*******************************8 dir ,%s   : vm path %s", dir, dataFilePath)
 		glog.V(2).Infof("No flexvolumes to process for %q with uuid %q", config.Name, config.DomainUUID)
 		return nil, nil
 	} else if err != nil {
 		return nil, err
 	}
 
-	glog.V(2).Info("Processing flexvolumes for flexvolume_driver")
+	glog.V(2).Info("Processing flexvolumes for flexvolume_driver %v",dataFilePath)
 	volDirItems, err := ioutil.ReadDir(dir)
 	if err != nil {
 		return nil, err

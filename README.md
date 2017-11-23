@@ -8,6 +8,7 @@ This repository comprises of the following daemons.
 - `executor`
 - `gulp`
 - `nodelet`
+- `storlet`
 
 ### Requirements
 
@@ -51,6 +52,16 @@ The run in each of the nodes
 ./_outputs/rioos-nodelet --api-servers=http://localhost:9636 --v=4
 
 ```
+
+**storlet**
+
+The run in each of the nodes
+
+```
+./_outputs/rioos-storlet --api-server=http://localhost:9636 --v=4
+
+```
+
 
 *where `--v=4` denotes the log level.*
 

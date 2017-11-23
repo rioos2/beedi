@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -29,14 +29,14 @@ func getPlugin(t *testing.T) (string, volume.VolumePlugin) {
 	}
 
 	plugMgr := volume.VolumePluginMgr{}
-	plugMgr.InitPlugins(ProbeVolumePlugins(), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
+	plugMgr.InitPlugins(ProbeVolumePlugins(tmpDir), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
 
-	plug, err := plugMgr.FindPluginByName(localVolumePluginName)
+	plug, err := plugMgr.FindPluginByName(sv1.LOCAL)
 	if err != nil {
 		os.RemoveAll(tmpDir)
 		t.Fatalf("Can't find the plugin by name")
 	}
-	if plug.GetPluginName() != localVolumePluginName {
+	if plug.GetPluginName() != sv1.LOCAL {
 		t.Errorf("Wrong name: %s", plug.GetPluginName())
 	}
 	return tmpDir, plug
@@ -49,14 +49,14 @@ func getPersistentPlugin(t *testing.T) (string, volume.PersistentVolumePlugin) {
 	}
 
 	plugMgr := volume.VolumePluginMgr{}
-	plugMgr.InitPlugins(ProbeVolumePlugins(), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
+	plugMgr.InitPlugins(ProbeVolumePlugins(tmpDir), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
 
-	plug, err := plugMgr.FindPersistentPluginByName(localVolumePluginName)
+	plug, err := plugMgr.FindPersistentPluginByName(sv1.LOCAL)
 	if err != nil {
 		os.RemoveAll(tmpDir)
 		t.Fatalf("Can't find the plugin by name")
 	}
-	if plug.GetPluginName() != localVolumePluginName {
+	if plug.GetPluginName() != sv1.LOCAL {
 		t.Errorf("Wrong name: %s", plug.GetPluginName())
 	}
 	return tmpDir, plug
@@ -261,7 +261,7 @@ func TestUnsupportedPlugins(t *testing.T) {
 	defer os.RemoveAll(tmpDir)
 
 	plugMgr := volume.VolumePluginMgr{}
-	plugMgr.InitPlugins(ProbeVolumePlugins(), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
+	plugMgr.InitPlugins(ProbeVolumePlugins(tmpDir), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
 	spec := getTestVolume(false, "/test-vol")
 
 	recyclePlug, err := plugMgr.FindRecyclablePluginBySpec(spec)
@@ -269,12 +269,12 @@ func TestUnsupportedPlugins(t *testing.T) {
 		t.Errorf("Recyclable plugin found, expected none")
 	}
 
-	deletePlug, err := plugMgr.FindDeletablePluginByName(localVolumePluginName)
+	deletePlug, err := plugMgr.FindDeletablePluginByName(sv1.LOCAL)
 	if err == nil && deletePlug != nil {
 		t.Errorf("Deletable plugin found, expected none")
 	}
 
-	attachPlug, err := plugMgr.FindAttachablePluginByName(localVolumePluginName)
+	attachPlug, err := plugMgr.FindAttachablePluginByName(sv1.LOCAL)
 	if err == nil && attachPlug != nil {
 		t.Errorf("Attachable plugin found, expected none")
 	}
@@ -284,8 +284,19 @@ func TestUnsupportedPlugins(t *testing.T) {
 		t.Errorf("Creatable plugin found, expected none")
 	}
 
-	provisionPlug, err := plugMgr.FindProvisionablePluginByName(localVolumePluginName)
+	provisionPlug, err := plugMgr.FindProvisionablePluginByName(sv1.LOCAL)
 	if err == nil && provisionPlug != nil {
 		t.Errorf("Provisionable plugin found, expected none")
 	}
+}
+
+func TestCanSupportServer(t *testing.T) {
+	tmpDir, err := utiltesting.MkTmpdir("localVolumeTest")
+	if err != nil {
+		t.Fatalf("can't make a temp dir: %v", err)
+	}
+	defer os.RemoveAll(tmpDir)
+
+	plugMgr := volume.VolumePluginMgr{}
+	plugMgr.InitPlugins(ProbeVolumePlugins(tmpDir), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
 }

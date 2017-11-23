@@ -1,20 +1,6 @@
-/*
-Copyright 2017 Mirantis
+/* Copyright (c) 2017 RioCorp Inc. */
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-
-package libvirttools
+package flexvolume
 
 import (
 	"encoding/base64"
@@ -22,12 +8,15 @@ import (
 	"strings"
 
 	"github.com/golang/glog"
-
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+)
+
+const (
+	ContainerNsUuid = "67b7fb47-7735-4b64-86d2-6d062d121966"
 )
 
 type cephFlexvolumeOptions struct {
@@ -53,11 +42,12 @@ type cephVolume struct {
 func newCephVolume(volumeName, configPath string, config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	v := &cephVolume{
 		volumeBase: volumeBase{config, owner},
+		volumeName: volumeName,
 	}
 	if err := utils.ReadJson(configPath, &v.opts); err != nil {
 		return nil, fmt.Errorf("failed to parse ceph flexvolume config %q: %v", configPath, err)
 	}
-	v.volumeName = volumeName
+
 	// Remove the key from flexvolume options to limit exposure.
 	// The file itself will be needed to recreate cephVolume during the teardown,
 	// but we don't need secret content at that time anymore
@@ -68,6 +58,11 @@ func newCephVolume(volumeName, configPath string, config *rioruntime.MachineConf
 	}
 	return v, nil
 }
+
+func (v *cephVolume) GetVolumeName() string {
+  return v1.StorageCephRBD.String()
+}
+
 
 func (v *cephVolume) secretUsageName() string {
 	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.Id) + "-" + v.volumeName

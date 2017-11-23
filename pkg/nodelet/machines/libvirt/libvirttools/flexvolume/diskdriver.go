@@ -1,20 +1,6 @@
-/*
-Copyright 2016-2017 Mirantis
+/* Copyright (c) 2017 RioCorp Inc. */
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
-
-package libvirttools
+package flexvolume
 
 import (
 	"errors"
@@ -31,22 +17,24 @@ const (
 	maxVirtioBlockDevChar = 'u'
 	maxScsiBlockDevChar   = 'z'
 )
-type DiskDriver string
+
+type DiskDriverType string
+
 const (
-	DiskDriverVirtio                  DiskDriver = "virtio"
-	DiskDriverScsi                    DiskDriver = "scsi"
+	DiskDriverVirtio                  DiskDriverType = "virtio"
+	DiskDriverScsi                    DiskDriverType = "scsi"
 )
 
 
-type diskDriver interface {
+type DiskDriver interface {
 	devPath() string
 	target() *libvirtxml.DomainDiskTarget
 	address() *libvirtxml.DomainAddress
 }
 
-type diskDriverFactory func(n int) (diskDriver, error)
+type diskDriverFactory func(n int) (DiskDriver, error)
 
-var diskDriverMap = map[DiskDriver]diskDriverFactory{
+var diskDriverMap = map[DiskDriverType]diskDriverFactory{
 	DiskDriverVirtio: virtioBlkDriverFactory,
 	DiskDriverScsi:   scsiDriverFactory,
 }
@@ -56,7 +44,7 @@ type virtioBlkDriver struct {
 	diskChar int
 }
 
-func virtioBlkDriverFactory(n int) (diskDriver, error) {
+func virtioBlkDriverFactory(n int) (DiskDriver, error) {
 	diskChar := minBlockDevChar + n
 	if diskChar > maxVirtioBlockDevChar {
 		return nil, errors.New("too many virtio block devices")
@@ -95,7 +83,7 @@ type scsiDriver struct {
 	diskChar int
 }
 
-func scsiDriverFactory(n int) (diskDriver, error) {
+func scsiDriverFactory(n int) (DiskDriver, error) {
 	diskChar := minBlockDevChar + n
 	if diskChar > maxScsiBlockDevChar {
 		return nil, errors.New("too many scsi block devices")
@@ -130,7 +118,7 @@ func (d *scsiDriver) address() *libvirtxml.DomainAddress {
 	}
 }
 
-func getDiskDriverFactory(name DiskDriver) (diskDriverFactory, error) {
+func getDiskDriverFactory(name DiskDriverType) (diskDriverFactory, error) {
 	if f, found := diskDriverMap[name]; found {
 		return f, nil
 	}
