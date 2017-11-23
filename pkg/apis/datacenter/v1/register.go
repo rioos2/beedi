@@ -31,7 +31,7 @@ var (
 func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&Datacenter{},
-		&DataCenterList{},
+		&DatacenterList{},
 	)
 
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)

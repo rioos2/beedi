@@ -49,7 +49,7 @@ type StorageHandshakeManager struct {
 	// expectations *controller.UIDTrackingControllerExpectations
 
 	// A store of pods, populated by the shared informer passed to NewStorageHandshakeManager
-	datacenterLister dclisters.DataCenterLister
+	datacenterLister dclisters.DatacenterLister
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	datacenterListerSynced cache.InformerSynced
@@ -75,7 +75,7 @@ type StorageHandshakeManager struct {
 // NewStorageHandshakeManager configures a replica set controller with the specified event recorder
 func NewStorageHandshakeManager(
 	sharedDCinformer cache.SharedIndexInformer,
-	datacenterLister dclisters.DataCenterLister,
+	datacenterLister dclisters.DatacenterLister,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
 	statusUpdateFrequency time.Duration,

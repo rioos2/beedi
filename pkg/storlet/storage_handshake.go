@@ -49,7 +49,7 @@ type StorletHanshakeManager struct {
 	// expectations *controller.UIDTrackingControllerExpectations
 
 	// A store of pods, populated by the shared informer passed to NewStorletHanshakeManager
-	datacenterLister dclisters.DataCenterLister
+	datacenterLister dclisters.DatacenterLister
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	datacenterListerSynced cache.InformerSynced
