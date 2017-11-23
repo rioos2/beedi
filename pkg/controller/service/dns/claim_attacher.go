@@ -57,8 +57,8 @@ func (c *claimHandler) Attach() error {
 
 //update the status.
 func (c *claimHandler) setStatus(status service.ServiceConditionPairs) error {
-	newCondition := &status.Current
-	oldCondition := &status.ToUpdate
+	newCondition := &status.ToUpdate
+	oldCondition := &status.Current
 
 	done := service.UpdateServiceCondition(&c.service.Status, oldCondition) && service.UpdateServiceCondition(&c.service.Status, newCondition)
 

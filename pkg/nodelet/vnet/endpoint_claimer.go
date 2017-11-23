@@ -5,9 +5,7 @@ package vnet
 import (
 	"fmt"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/util/slice"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -33,7 +31,7 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, ipassigner map[string
 		for _, ip := range ips {
       addr := corev1.EndpointAddress{
         Name:            networkType,
-        ProtocolVersion: calcProtocolVersion(networkType),
+        ProtocolVersion: networkType,
         IP:              ip,
       }
       addresses = append(addresses, addr)
@@ -46,16 +44,6 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, ipassigner map[string
     return fmt.Errorf("Endpoint not created, err:%v", err)
 	}
 	return nil
-}
-
-func calcProtocolVersion(networkType string) string {
-	var iptype string
-	if slice.ContainsString(nv1.NetworkIP4Types, networkType) {
-		iptype = nv1.IP4Version
-	} else {
-		iptype = nv1.IP6Version
-	}
-	return iptype
 }
 
 func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {

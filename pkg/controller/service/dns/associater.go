@@ -37,7 +37,7 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 func (a *associater) ExecClaim() (bool, error) {
 	for _, condition := range a.ch.service.Status.Conditions {
 		switch {
-		case condition.ConditionType == corev1.ServiceDnsInitialized && condition.Status == corev1.ConditionTrue:
+		case condition.ConditionType == corev1.DnsCreated && condition.Status == corev1.ConditionFalse:
 			for asm_id, subset := range a.subsets {
 				for _, addresses := range subset.Flatten() {
 					IPtypes := a.splitIPs(addresses)
@@ -102,16 +102,16 @@ func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]s
 func (b *associater) PostExecClaim() service.ServiceConditionPairs {
 	return service.ServiceConditionPairs{
 		Current: corev1.ServiceCondition{
-			ConditionType: corev1.ServiceDnsInitialized,
+			ConditionType: corev1.DnsCreated,
 			Status:        corev1.ConditionFalse,
-			Reason:        "ServiceDnsInitialized",
-			Message:       "Dns is Initialized",
+			Reason:        "ServiceDnsCreating",
+			Message:       "Dns is creating",
 		},
 		ToUpdate: corev1.ServiceCondition{
 			ConditionType: corev1.DnsCreated,
 			Status:        corev1.ConditionTrue,
-			Reason:        "ServiceFrontEndCreated",
-			Message:       "Dns Records Created",
+			Reason:        "ServiceDnsCreated",
+			Message:       "Dns records created",
 		},
 	}
 }
