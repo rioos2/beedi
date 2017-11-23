@@ -12,22 +12,22 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
 
-// DataCenterLister helps list Datacenters.
-type DataCenterLister interface {
+// DatacenterLister helps list Datacenters.
+type DatacenterLister interface {
 	// List lists all Datacenters in the indexer.
 	List(selector labels.Selector) (ret []*v1.Datacenter, err error)
 	// Get retrieves the Datacenter from the index for a given name.
 	Get(name string) (*v1.Datacenter, error)
-	DataCenterListerExpansion
+	DatacenterListerExpansion
 }
 
-// datacenterLister implements the DataCenterLister interface.
+// datacenterLister implements the DatacenterLister interface.
 type datacenterLister struct {
 	indexer cache.Indexer
 }
 
-// NewDataCenterLister returns a new DataCenterLister.
-func NewDataCenterLister(indexer cache.Indexer) DataCenterLister {
+// NewDatacenterLister returns a new DatacenterLister.
+func NewDatacenterLister(indexer cache.Indexer) DatacenterLister {
 	return &datacenterLister{indexer: indexer}
 }
 

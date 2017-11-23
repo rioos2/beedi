@@ -25,7 +25,7 @@ type DatacenterInterface interface {
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*v1.Datacenter, error)
-	List(opts meta_v1.ListOptions) (*v1.DataCenterList, error)
+	List(opts meta_v1.ListOptions) (*v1.DatacenterList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Datacenter, err error)
 	DatacenterExpansion
@@ -99,8 +99,8 @@ func (c *datacenters) Get(name string, options meta_v1.GetOptions) (result *v1.D
 }
 
 // List takes label and field selectors, and returns the list of Datacenters that match those selectors.
-func (c *datacenters) List(opts meta_v1.ListOptions) (result *v1.DataCenterList, err error) {
-	result = &v1.DataCenterList{}
+func (c *datacenters) List(opts meta_v1.ListOptions) (result *v1.DatacenterList, err error) {
+	result = &v1.DatacenterList{}
 	err = c.client.Get().
 		Resource("datacenters").
 		VersionedParams(&opts, scheme.ParameterCodec).

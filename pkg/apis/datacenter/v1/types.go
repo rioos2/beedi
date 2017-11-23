@@ -114,8 +114,8 @@ const (
 )
 
 
-// DataCenterList is a collection of datacenter classes.
-type DataCenterList struct {
+// DatacenterList is a collection of datacenter classes.
+type DatacenterList struct {
 	metav1.TypeMeta `json:"type_meta"`
 	// Standard list metadata
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
