@@ -17,7 +17,7 @@ import (
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	// acs "gitlab.com/rioos/beedi/pkg/nodelet/actions"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
-	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
+	// converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -55,7 +55,7 @@ const (
 )
 
 type CEngineManager struct {
-	runtimes        map[rioruntime.VirtServer]rioruntime.ContainerRuntime
+	runtimes        map[rioruntime.VirtServer]rioruntime.Containers
 	aranClient      clientset.Interface
 	volumePluginMgr vol.VolumePluginMgr
 }
@@ -80,14 +80,17 @@ type Config struct {
 	ContainerRuntime      string
 }
 
+var _ rioruntime.RuntimeContainer = &CEngineManager{}
+var _ rioruntime.Containers = &CEngineManager{}
+
 func NewContainerEngineMananger(
 	aranClient clientset.Interface,
 	config *Config,
 	dockerConfig *dockershim.Config,
 	rktconfig *rkt.Config,
-) (rioruntime.Runtime, error) {
+) (rioruntime.Provisioner, error) {
 	// rktnetes cannot be run with CRI.
-	runtimes := make(map[rioruntime.VirtServer]rioruntime.ContainerRuntime, 0)
+	runtimes := make(map[rioruntime.VirtServer]rioruntime.Containers, 0)
 	if strings.Contains(config.ContainerRuntime, nodetypes.DockerContainerRuntime) {
 		dserver, err := newDocker(aranClient, config, dockerConfig)
 		if err != nil {
@@ -114,7 +117,7 @@ func NewContainerEngineMananger(
 	return cmanager, nil
 }
 
-func newDocker(aranClient clientset.Interface, config *Config, dockerConfig *dockershim.Config) (rioruntime.ContainerRuntime, error) {
+func newDocker(aranClient clientset.Interface, config *Config, dockerConfig *dockershim.Config) (rioruntime.Containers, error) {
 	// Create and start the CRI shim running as a grpc server.
 	streamingConfig := getStreamingConfig(dockerConfig.StreamIdleTimeout, dockerConfig.TlsOp)
 	ds, err := dockershim.NewDockerService(
@@ -175,7 +178,7 @@ func newDocker(aranClient clientset.Interface, config *Config, dockerConfig *doc
 	)
 }
 
-func newRkt(config *Config, rktConfig *rkt.Config) (rioruntime.ContainerRuntime, error) {
+func newRkt(config *Config, rktConfig *rkt.Config) (rioruntime.Containers, error) {
 	httpClient := &http.Client{}
 	return rkt.New(
 		rktConfig,
@@ -197,87 +200,22 @@ func newRkt(config *Config, rktConfig *rkt.Config) (rioruntime.ContainerRuntime,
 	)
 }
 
-func (v *CEngineManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
+func (v *CEngineManager) CreateContainer(containerConf *rioruntime.ContainerConfig) (rioruntime.InstanceID, error) {
 
+  assembly := &v1.Assembly{}
 	glog.V(4).Infof("start virtlet mananger machine deploy : %v", assembly.Name)
-
-	containerConf := converter.NewContainer().ConvertAssemblyToContainer(assembly)
 
 	provisioner, err := v.findContainerProvision(v.getEnginge())
 	if err != nil {
-		// return err
+		return rioruntime.InstanceID{}, err
 	}
+	instanceId, err := provisioner.CreateContainer(containerConf)
 
-	instanceId, err := provisioner.CreateContainer(containerConf, pullSecrets, backOff)
-	if err != nil {
-		glog.V(4).Infof("failed to create container %s on %s  : %v", assembly.Name,instanceId.Type, err)
-		assembly.Status.Phase = v1.AssemblyFailed
-		assembly.Status.Reason = err.Error()
-		// return err
-	} else {
-		assembly.InstanceId = instanceId.ID
-		assembly.Status.Phase = v1.AssemblyRunning
-		assembly.Status.Reason = "assembly created successfully"
-		// update vmid assembly instance_id field
-		if err := v.updateAssembly(assembly); err != nil {
-			glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, instanceId.ID, err)
-		}
-	}
-
-
-	if err := v.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, v1.AssemblySucceeded, err)
-	}
+	return instanceId, nil
 }
 
 func (c *CEngineManager) getAssemblyFactory(id string) (*v1.AssemblyFactory, error) {
 	return c.aranClient.CoreV1().AssemblyFactorys().Get(id, metav1.GetOptions{})
-}
-
-func (v *CEngineManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
-	glog.V(4).Infof("start mananger for container deploy : %v", service.Name)
-  assemblyfactory, err := v.getAssemblyFactory(service.Spec.Selector[v1.RioOsAssemblyFactoryId])
-  if err != nil {
-		return
-	}
-	containerConfig := converter.NewContainer().ConvertServiceToContainer(service, assemblyfactory)
-
-	cond := &v1.ServiceCondition{
-		ConditionType:      v1.ServiceLBInitializing,
-		Message:            "Service initializing",
-		Status:             v1.ConditionTrue,
-		Reason:             "",
-		LastTransitionTime: metav1.Now().String(),
-		LastProbeTime:      metav1.Now().String(),
-	}
-		container, err := v.findContainerProvision(v.getEnginge())
-		if err != nil {
-			glog.V(4).Infof("failed to provision service %s condition %v ", service.Name, v1.ServiceInitializing)
-			return
-		}
-	cid, err := container.CreateContainer(containerConfig, pullSecrets, backOff)
-	if err := v.updateServiceStatus(service, cond); err != nil {
-		glog.V(4).Infof("failed to update service %s condition %v ", service.Name, v1.ServiceInitializing)
-	}
-
-	if err != nil {
-		service.Status.Phase = v1.ServiceFailed
-		service.Status.Reason = err.Error()
-		glog.V(4).Infof("failed to update service %s internalID %v : %v", service.Name, cid , err)
-	} else {
-
-		service.Spec.Selector[v1.RioOSServiceInstanceId] = cid.ID
-
-		service.Status.Phase = v1.ServiceSucceeded
-		service.Status.Reason = "Service created successfully"
-		if err := v.updateService(service); err != nil {
-			glog.V(4).Infof("failed to update service %s internalID %v : %v", service.Name, cid , err)
-		}
-	}
-
-	if err := v.updateServiceStatus(service, nil); err != nil {
-		glog.V(4).Infof("failed to update service %s status %v : %v", service.Name, v1.ServiceSucceeded, err)
-	}
 }
 
 // TODO: have to choose engine based on some algorithm
@@ -286,87 +224,11 @@ func (v *CEngineManager) getEnginge() string {
    return "docker"
 }
 
-func (v *CEngineManager) findContainerProvision(engine string) (rioruntime.ContainerRuntime, error) {
+func (v *CEngineManager) findContainerProvision(engine string) (rioruntime.Containers, error) {
 	if prov, found := v.runtimes[rioruntime.VirtServer(engine)]; found {
 		return prov, nil
 	}
 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
-}
-
-// func (v *CEngineManager) createPrimaryVolume(assembly *v1.Assembly) ([]*rioruntime.Volume, error) {
-// 	task := acs.CLONE_IMAGE
-// 	volumes := make([]*rioruntime.Volume, 0)
-// 	region := assembly.Region()
-// 	dc, err := v.getDatacenter(region)
-// 	if err != nil {
-// 		return volumes, err
-// 	}
-// 	storageId := dc.Storage
-// 	storage, err := v.getStorage(storageId)
-// 	if err != nil {
-// 		return volumes, err
-// 	}
-//
-// 	stgPool, err := v.filerStoragePools(storageId, assembly.Storage())
-// 	if err != nil {
-// 		return volumes, err
-// 	}
-//
-// 	if !v.isStorageConnectorReady(storage) {
-// 		return volumes, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
-// 	}
-//
-// 	plugin, err := v.findProvisionablePlugin(storage.Type)
-// 	if err != nil {
-// 		return volumes, err
-// 	}
-//
-// 	actions, err := v.getTask(task)
-// 	if err != nil {
-// 		return volumes, err
-// 	}
-//
-// 	pipeline := action.NewPipeline(actions...)
-// 	args := acs.RunActionsArgs{
-// 		Storage:     storage,
-// 		StoragePool: stgPool,
-// 		Provisioner: plugin,
-// 		Assembly:    assembly,
-// 	}
-//
-// 	err = pipeline.Execute(args)
-// 	if err != nil {
-// 		glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
-// 		return volumes, err
-// 	}
-// 	storageType := plugin.GetPluginName()
-// 	for _, volume := range assembly.Volumes {
-// 		vlm := &rioruntime.Volume{
-// 			VolumeType:  volume.VolumeType,
-// 			StorageType: storageType,
-// 			VolumePath:  volume.VolumeTarget,
-// 			SizeInMB:    volume.SizeInMB,
-// 			VolumeId:    volume.Id,
-// 		}
-// 		volumes = append(volumes, vlm)
-// 	}
-//
-// 	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
-// 	return volumes, nil
-// }
-
-func (v *CEngineManager) updateAssembly(assembly *v1.Assembly) error {
-	_, err := v.aranClient.CoreV1().Assemblys().Update(assembly)
-	return err
-}
-
-func (v *CEngineManager) updateAssemblyStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
-	if cond != nil {
-		assembly.RemoveOldCondition(cond.ConditionType)
-		assembly.Status.Conditions = append(assembly.Status.Conditions, *cond)
-	}
-	_, err := v.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
-	return err
 }
 
 func (v *CEngineManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
@@ -451,43 +313,44 @@ func (c *CEngineManager) updateServiceStatus(service *v1.Service, cond *v1.Servi
 //
 // Start a virtual machine
 //
-func (v *CEngineManager) Start(in string) error {
+func (v *CEngineManager) Start(instanceID rioruntime.InstanceID) error {
 
 	return nil
 }
 
-// //
-// // Stop a virtual machine
-// //
-// func (v *CEngineManager) Stop(id string) (*runtimeapi.StopContainerResponse, error) {
-// 	glog.V(2).Infof("StopContainer called for Container ID: %s", id)
-// 	glog.V(3).Infof("StopContainer: %s", spew.Sdump(in))
 //
-// 	if err := v.libvirtVirtualizationTool.StopContainer(id, time.Duration(in.Timeout)*time.Second); err != nil {
-// 		glog.Errorf("Error when stopping machine %s: %v", id, err)
-// 		return nil, err
-// 	}
-// 	response := &runtimeapi.StopContainerResponse{}
-// 	glog.V(2).Info("Sending stop response for machineID: %s", in.ContainerId)
-// 	return response, nil
-// }
+// Stop a virtual machine
 //
+func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID)  error {
+
+	return  nil
+}
+
+
+//
+// Stop a virtual machine
+//
+func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID)  error {
+
+	return  nil
+}
+
+//
+// force Stop a virtual machine
+//
+func (v *CEngineManager) ForceStop(instanceID rioruntime.InstanceID) error {
+	return nil
+}
+
+
 // //
 // // Delete a virtual machine
 // //
 // func (v *CEngineManager) DeleteContainer(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
-// 	glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
-// 	glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
 //
-// 	if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
-// 		glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
-// 		return nil, err
-// 	}
-//
-// 	response := &runtimeapi.RemoveContainerResponse{}
-// 	return response, nil
+// 	return  nil
 // }
-//
+
 // //
 // // List all virtual machines
 // //
@@ -521,15 +384,10 @@ func (v *CEngineManager) Start(in string) error {
 // 	return response, nil
 // }
 
-func (v *CEngineManager) DeleteContainer(vmid *rioruntime.ContainerConfig) error {
+func (v *CEngineManager) DeleteContainer(instanceID rioruntime.InstanceID) error {
 	return nil
 }
-func (v *CEngineManager) StartContainer(vmid string) error {
-	return nil
-}
-func (v *CEngineManager) StopContainer(vmid string) error {
-	return nil
-}
+
 
 //
 // delete virtual machine
@@ -659,4 +517,8 @@ func (c *CEngineManager) APIVersion() (rioruntime.Version, error) {
 
 func (c *CEngineManager) Status() (*rioruntime.RuntimeStatus, error) {
 	return nil, nil
+}
+
+func (c *CEngineManager) GarbageCollect(gcPolicy rioruntime.ContainerGCPolicy, allSourcesReady bool, evictNonDeletedAssemblys bool) error {
+	return fmt.Errorf("not yet implemented at container mananger")
 }

@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-
+  "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools/flexvolume"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 )
@@ -21,7 +21,7 @@ type ImageTool struct {
 	downloader utils.Downloader
 }
 
-var _ ImageManager = &ImageTool{}
+var _ flexvolume.ImageManager = &ImageTool{}
 
 func NewImageTool(conn virt.VirtStorageConnection, downloader utils.Downloader, poolName string) (*ImageTool, error) {
 	pool, err := ensureStoragePool(conn, poolName)

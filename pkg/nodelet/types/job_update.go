@@ -5,13 +5,14 @@ package types
 import (
 	"fmt"
 	rioapi "gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (
-	ConfigHashAnnotationKey = ""
-	CriticalJobAnnotationKey     = "scheduler.alpha.rioos.io/critical-job"
+	ConfigHashAnnotationKey  = ""
+	CriticalJobAnnotationKey = "scheduler.alpha.rioos.io/critical-job"
 )
 
 // JobGroup defines what changes will be made on a job configuration.
@@ -30,6 +31,8 @@ const (
 	ApiserverSource = "api"
 	// Updates from all sources
 	AllSource = "*"
+
+	NamespaceDefault = metav1.NamespaceDefault
 )
 
 // JobUpdate defines an operation sent on the channel. You can add or remove single services by
@@ -42,7 +45,7 @@ const (
 // functionally similar, this helps our unit tests properly check that the correct JobUpdates
 // are generated.
 type JobUpdate struct {
-	Jobs    []*v1.Job
+	Jobs   []*v1.Job
 	Op     v1.JobGroupType
 	Source string
 }
@@ -81,7 +84,6 @@ func IsCriticalJob(job *v1.Job) bool {
 	return false
 }
 
-
 func IsCriticalAssembly(assembly *corev1.Assembly) bool {
 	// Critical jobs are restricted to "rioos-system" namespace as of now.
 	if assembly.Namespace != rioapi.NamespaceSystem {
@@ -93,7 +95,6 @@ func IsCriticalAssembly(assembly *corev1.Assembly) bool {
 	}
 	return false
 }
-
 
 // SyncAssemblyType classifies pod updates, eg: create, update.
 type SyncAssemblyType int
@@ -125,7 +126,6 @@ func (sp SyncAssemblyType) String() string {
 	}
 }
 
-
 // GetPodSource returns the source of the pod based on the annotation.
 func GetPodSource(pod *corev1.Pod) (string, error) {
 	// if pod.Annotations != nil {
@@ -139,7 +139,7 @@ func GetPodSource(pod *corev1.Pod) (string, error) {
 type SyncPodType int
 
 func (sp SyncPodType) String() string {
-   return "unknown"
+	return "unknown"
 }
 
 // IsCriticalPod returns true if the pod bears the critical pod annotation

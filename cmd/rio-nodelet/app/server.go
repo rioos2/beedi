@@ -17,7 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 	nodejob "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
-	jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
+	// jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 
@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-type InitFunc func(done <-chan struct{},ns *nodeServer, nodeID string) error
+type InitFunc func(done <-chan struct{}, ns *nodeServer, nodeID string) error
 
 type nodeServer struct {
 	server          *options.NodeletServer
@@ -41,6 +41,7 @@ type nodeServer struct {
 	aranClient      clientset.Interface
 	informerFactory informers.SharedInformerFactory
 	volumePlugins   []vol.VolumePlugin
+	jobGroups       map[v1.JobGroupType]nodejob.JobInterface
 }
 
 func initialize(s *options.NodeletServer) (*nodeServer, error) {
@@ -101,6 +102,8 @@ func Run(s *options.NodeletServer) error {
 		return fmt.Errorf("failed to initialize nodelet :  %v", err)
 	}
 
+	ns.newJobWorkers()
+
 	done := make(chan struct{})
 
 	if err := ns.startNodelet(done); err != nil {
@@ -115,8 +118,9 @@ func Run(s *options.NodeletServer) error {
 
 	glog.Infof("Started nodelet %s", version.Get().String())
 
-	ns.informerFactory.Start(done)
 	time.Sleep(wait.Jitter(5*time.Second, 1))
+
+	ns.informerFactory.Start(done)
 
 	if s.HealthzPort > 0 {
 		healthz.DefaultHealthz()
@@ -140,15 +144,22 @@ func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 	var nodeID string
 	// start the nodelet server
 	controllers := ns.loadControllers()
-  if err := ns.startNodeStatusController(done); err != nil {
+	if err := ns.startNodeStatusController(done); err != nil {
+		return err
 	}
+
+	ns.informerFactory.WaitForCacheSync(done)
+
+	time.Sleep(wait.Jitter(5*time.Second, 1))
+	nodeID = ns.bootstrap.GetNodelet().NodeID()
 	for controllerName, initFunc := range controllers {
 		glog.V(4).Infof("starting nodelet controller %s ...  ", controllerName)
 		go func(done <-chan struct{}) {
-			if err := initFunc(done,ns, nodeID); err != nil {
+			if err := initFunc(done, ns, nodeID); err != nil {
 				glog.V(4).Infof("failed to start nodelet controller %s : %v ", controllerName, err)
 			}
 		}(done)
+		glog.V(4).Infof("started nodelet controller %s OK", controllerName)
 	}
 
 	return nil
@@ -161,25 +172,32 @@ func (ns *nodeServer) startNodeletServe(nodeCfg *componentconfig.NodeletConfigur
 	}, 0, wait.NeverStop)
 }
 
-func (ns *nodeServer) newJobWorkers() map[v1.JobGroupType]nodejob.JobInterface {
+func (ns *nodeServer) newJobWorkers() {
+	glog.V(4).Infof("initializing job workers .... ")
 	runtimes := ns.bootstrap.Runtimes()
 	jobGroups := make(map[v1.JobGroupType]nodejob.JobInterface, 0)
 	jobGroups[v1.AssemblyJob] = jobassembly.NewAssemblyJob(
 		ns.nodeDeps.AranClient,
-		ns.informerFactory.Core().V1().Assemblys(),
+		ns.informerFactory.Core().V1().Assemblys().Lister(),
+		ns.informerFactory.Core().V1().Assemblys().Informer(),
 		runtimes)
-	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
-		ns.nodeDeps.AranClient,
-		ns.informerFactory.Core().V1().Services(),
-		runtimes)
-	return jobGroups
+	// jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
+	// 	ns.nodeDeps.AranClient,
+	// 	ns.informerFactory.Core().V1().Services().Lister(),
+	// 	ns.informerFactory.Core().V1().Services().Informer(),
+	// 	runtimes)
+	ns.jobGroups = jobGroups
+}
+
+func (ns *nodeServer) jobWorkers() map[v1.JobGroupType]nodejob.JobInterface {
+	return ns.jobGroups
 }
 
 func (ns *nodeServer) loadControllers() map[string]InitFunc {
 	controllers := make(map[string]InitFunc, 0)
-	// controllers["nodestatus"] = ns.startNodeStatusController
+	// controllers["storageclient"] = startStorageClientController
 	controllers["jobscontroller"] = startJobControllers
-	controllers["storageclient"] = startStorageClientController
+
 	return controllers
 }
 
@@ -188,14 +206,16 @@ func (ns *nodeServer) startNodeStatusController(done <-chan struct{}) error {
 	return nil
 }
 
-func startJobControllers(done <-chan struct{},ns *nodeServer, nodeID string) error {
-	glog.V(4).Infof("job controller watch node id (%s) jobs ",nodeID)
-	go nodejob.NewJobController(
+func startJobControllers(done <-chan struct{}, ns *nodeServer, nodeID string) error {
+	glog.V(4).Infof("job controller watch node id (%s) jobs ", nodeID)
+	jobCtrl := nodejob.NewJobController(
 		ns.aranClient,
 		ns.nodeDeps.Recorder,
 		getNodeName(nodeutil.GetHostname(ns.server.HostnameOverride)),
-		ns.newJobWorkers(),
-		nodeID).Run(done)
+		ns.jobWorkers(),
+		nodeID)
+
+	go jobCtrl.Run(done)
 	return nil
 }
 

@@ -1,6 +1,6 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package libvirttools
+package flexvolume
 
 import (
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
@@ -25,9 +25,13 @@ type VolumeOwner interface {
 }
 
 // VMVolumeSource is a function that provides `VMVolume`s for VMs
-type VMVolumeSource func(config *rioruntime.MachineConfig, owner VolumeOwner) ([]VMVolume, error)
+type VMVolumeSourceMap func(config *rioruntime.MachineConfig, owner VolumeOwner) (map[string]VMVolume, error)
+
+type VMVolumeSource func(config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error)
+
 
 type VMVolume interface {
+	GetVolumeName() string
 	Uuid() string
 	Setup(volumeMap map[string]string) (*libvirtxml.DomainDisk, error)
 	Teardown() error
@@ -38,15 +42,16 @@ type volumeBase struct {
 	owner  VolumeOwner
 }
 
-func CombineVMVolumeSources(srcs ...VMVolumeSource) VMVolumeSource {
-	return func(config *rioruntime.MachineConfig, owner VolumeOwner) ([]VMVolume, error) {
-		var vols []VMVolume
+func CombineVMVolumeSources(srcs ...VMVolumeSource) VMVolumeSourceMap {
+	return func(config *rioruntime.MachineConfig, owner VolumeOwner) (map[string]VMVolume, error) {
+		var vols map[string]VMVolume
 		for _, src := range srcs {
 			vs, err := src(config, owner)
 			if err != nil {
 				return nil, err
 			}
-			vols = append(vols, vs...)
+			name := vs.GetVolumeName()
+			vols[name] = vs
 		}
 		return vols, nil
 	}

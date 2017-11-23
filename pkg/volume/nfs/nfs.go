@@ -47,13 +47,9 @@ var _ volume.RecyclableVolumePlugin = &nfsPlugin{}
 var _ volume.ProvisionableStoragePlugin = &nfsPlugin{}
 
 const (
-	nfsPluginName         = "riocorp.io/nfs"
-	ImagePathSuffix       = "/images/"
-	VmPathSuffix          = "/vms/"
-	LinuxExportsFile      = "/etc/exports"
-	LinuxPermissionString = "rw,sync,no_root_squash"
-	DarwinExportsFile     = "/etc/exports"
-	defaultDiskPrefix     = "disk-"
+	linuxExportsFile      = "/etc/exports"
+	linuxPermissionString = "rw,sync,no_root_squash"
+	darwinExportsFile     = "/etc/exports"
 )
 
 func (plugin *nfsPlugin) Init(host volume.VolumeHost) error {
@@ -62,7 +58,7 @@ func (plugin *nfsPlugin) Init(host volume.VolumeHost) error {
 }
 
 func (plugin *nfsPlugin) GetPluginName() string {
-	return nfsPluginName
+	return sv1.NFS
 }
 
 func (plugin *nfsPlugin) GetVolumeName(spec *volume.Spec) (string, error) {
@@ -226,8 +222,7 @@ type nfs struct {
 }
 
 func (nfsVolume *nfs) GetPath() string {
-	name := nfsPluginName
-	return nfsVolume.plugin.host.GetPodVolumeDir(nfsVolume.pod.UID, utilstrings.EscapeQualifiedNameForDisk(name), nfsVolume.volName)
+	return nfsVolume.plugin.host.GetPodVolumeDir(nfsVolume.pod.UID, utilstrings.EscapeQualifiedNameForDisk(sv1.NFS), nfsVolume.volName)
 }
 
 // Checks prior to mount operations to verify that the required components (binaries, etc.)
@@ -333,8 +328,8 @@ func (n *nfsMounter) Connect() (bool, error) {
 	return true, nil
 }
 
-func (n *nfsMounter) Clone(image, id, vmdisk string) (string, error) {
-	dest := n.getDestinationPath(vmdisk, id)
+func (n *nfsMounter) Clone(image, id, volCount string) (string, error) {
+	dest := n.getDestinationPath(volCount, id)
 	if err := n.cloner.Clone(n.getSourcePath(image), dest); err != nil {
 		return "", err
 	}
@@ -343,6 +338,9 @@ func (n *nfsMounter) Clone(image, id, vmdisk string) (string, error) {
 
 func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
 	disks := []string{}
+	if stgPool == nil {
+		return disks
+	}
 	for _, disk := range stgPool.StorageInfo.Disks {
 		if disk.Disk != "" && disk.Point == "" {
 			disks = append(disks, disk.Disk)
@@ -400,6 +398,7 @@ func (b *nfsMounter) DiskCluster() error {
 	}
 	return nil
 }
+
 func (n *nfsMounter) restart() error {
 	exe := exec.New()
 	switch runtime.GOOS {
@@ -420,34 +419,34 @@ func (n *nfsMounter) restart() error {
 
 func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 	hosts := strings.Join(hostIPs, ",")
-	access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hosts, LinuxPermissionString)
+	access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hosts, linuxPermissionString)
 	switch runtime.GOOS {
 	case "linux":
-		if err := appendStringToFile(LinuxExportsFile, access); err != nil {
-			glog.V(4).Infof("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
-			return fmt.Errorf("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
+		if err := appendStringToFile(linuxExportsFile, access); err != nil {
+			glog.V(4).Infof("failed write file (%s) nfs-server %v ", linuxExportsFile, err)
+			return fmt.Errorf("failed write file (%s) nfs-server %v ", linuxExportsFile, err)
 		}
 	case "darwin":
-		if err := appendStringToFile(DarwinExportsFile, access); err != nil {
-			glog.V(4).Infof("failed write file (%s) nfs-server %v ", LinuxExportsFile, err)
-			return fmt.Errorf("failed write file (%s) nfs-server %v ", DarwinExportsFile, err)
+		if err := appendStringToFile(darwinExportsFile, access); err != nil {
+			glog.V(4).Infof("failed write file (%s) nfs-server %v ", linuxExportsFile, err)
+			return fmt.Errorf("failed write file (%s) nfs-server %v ", darwinExportsFile, err)
 		}
 	}
 	return n.restart()
 }
 
 func (n *nfsMounter) getSourcePath(source string) string {
-	return n.exportPath + "/" + n.poolId + ImagePathSuffix + source
+	return n.exportPath + "/" + n.poolId + sv1.ImagePathSuffix + source
 }
 
-func (n *nfsMounter) getDestinationPath(dest, id string) string {
+func (n *nfsMounter) getDestinationPath(volCount, id string) string {
 	exe := exec.New()
-	path := n.exportPath + "/" + n.poolId + VmPathSuffix + id + "/"
+	path := n.exportPath + "/" + n.poolId + sv1.VmPathSuffix + id + "/"
 	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
 		glog.V(4).Infof("failed create dir %s %v", id, err)
 		return ""
 	}
-	return path + defaultDiskPrefix + dest
+	return path + sv1.DefaultDiskPrefix + volCount
 }
 
 func (n *nfsMounter) IsExist(source string) error {

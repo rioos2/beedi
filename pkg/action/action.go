@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"sync"
 
-	log "github.com/Sirupsen/logrus"
+	"github.com/golang/glog"
 	cmd "gitlab.com/rioos/beedi/pkg/beautify"
 )
 
@@ -127,6 +127,7 @@ func (p *Pipeline) Result() Result {
 // After rolling back all completed actions, it returns the original error
 // returned by the action that failed.
 func (p *Pipeline) Execute(params ...interface{}) error {
+	fmt.Printf("\n*****Pipeline*********execute start********************")
 	var (
 		r   Result
 		err error
@@ -135,11 +136,11 @@ func (p *Pipeline) Execute(params ...interface{}) error {
 		return errors.New("No actions to execute.")
 	}
 
-	log.Debugf(cmd.Colorfy(fmt.Sprintf("==> pipeline [%d]", len(p.actions)), "white", "", "bold"))
+	glog.V(4).Infof(cmd.Colorfy(fmt.Sprintf("==> pipeline [%d]", len(p.actions)), "yellow", "", "bold"))
 
 	fwCtx := FWContext{Params: params}
 	for i, a := range p.actions {
-		log.Debugf(cmd.Colorfy(fmt.Sprintf("  => step %d: %s action", i, a.Name), "green", "", "bold"))
+		glog.V(4).Infof(cmd.Colorfy(fmt.Sprintf("  => step %d: %s action", i, a.Name), "red", "", "bold"))
 		if a.Forward == nil {
 			err = errors.New("All actions must define the forward function.")
 		} else if len(fwCtx.Params) < a.MinParams {
@@ -152,7 +153,7 @@ func (p *Pipeline) Execute(params ...interface{}) error {
 			fwCtx.Previous = r
 		}
 		if err != nil {
-			log.Debugf(cmd.Colorfy(fmt.Sprintf("  => step %d: %s action error - %s", i, a.Name, err), "yellow", "", ""))
+			glog.V(4).Infof(cmd.Colorfy(fmt.Sprintf("  => step %d: %s action error - %s", i, a.Name, err), "yellow", "", ""))
 			if a.OnError != nil {
 				a.OnError(fwCtx, err)
 			}
@@ -160,20 +161,20 @@ func (p *Pipeline) Execute(params ...interface{}) error {
 			return err
 		}
 	}
-	log.Debugf(cmd.Colorfy("==> pipeline /-end-/", "white", "", "bold"))
+	glog.V(4).Infof(cmd.Colorfy("==> pipeline /-end-/", "yellow", "", "bold"))
 	return nil
 }
 
 func (p *Pipeline) rollback(index int, params []interface{}, err error) {
 	bwCtx := BWContext{Params: params, CauseOf: err}
 	for i := index; i >= 0; i-- {
-		log.Debugf(cmd.Colorfy(fmt.Sprintf("  => step %d: %s action", i, p.actions[i].Name), "red", "", "bold"))
+		glog.V(4).Infof(cmd.Colorfy(fmt.Sprintf("  => step %d: %s action", i, p.actions[i].Name), "red", "", "bold"))
 		if p.actions[i].Backward != nil {
 			if p.actions[i].result != nil {
 				bwCtx.FWResult = p.actions[i].result
 				p.actions[i].Backward(bwCtx)
 			} else {
-				log.Debugf(cmd.Colorfy(fmt.Sprintf("  => ROLLBACK result is nil step %d: %s action", i, p.actions[i].Name), "red", "", "bold"))
+				glog.V(4).Infof(cmd.Colorfy(fmt.Sprintf("  => ROLLBACK result is nil step %d: %s action", i, p.actions[i].Name), "red", "", "bold"))
 			}
 		}
 	}

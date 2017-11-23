@@ -19,7 +19,7 @@ package images
 import (
 	"time"
 
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
@@ -30,20 +30,20 @@ type pullResult struct {
 }
 
 type imagePuller interface {
-	pullImage(riocontainer.ImageSpec, []v1.Secret, chan<- pullResult)
+	pullImage(rioruntime.ImageSpec, []v1.Secret, chan<- pullResult)
 }
 
 var _, _ imagePuller = &parallelImagePuller{}, &serialImagePuller{}
 
 type parallelImagePuller struct {
-	imageService riocontainer.ImageService
+	imageService rioruntime.ImageService
 }
 
-func newParallelImagePuller(imageService riocontainer.ImageService) imagePuller {
+func newParallelImagePuller(imageService rioruntime.ImageService) imagePuller {
 	return &parallelImagePuller{imageService}
 }
 
-func (pip *parallelImagePuller) pullImage(spec riocontainer.ImageSpec, pullSecrets []v1.Secret, pullChan chan<- pullResult) {
+func (pip *parallelImagePuller) pullImage(spec rioruntime.ImageSpec, pullSecrets []v1.Secret, pullChan chan<- pullResult) {
 	go func() {
 		imageRef, err := pip.imageService.PullImage(spec, pullSecrets)
 		pullChan <- pullResult{
@@ -57,23 +57,23 @@ func (pip *parallelImagePuller) pullImage(spec riocontainer.ImageSpec, pullSecre
 const maxImagePullRequests = 10
 
 type serialImagePuller struct {
-	imageService riocontainer.ImageService
+	imageService rioruntime.ImageService
 	pullRequests chan *imagePullRequest
 }
 
-func newSerialImagePuller(imageService riocontainer.ImageService) imagePuller {
+func newSerialImagePuller(imageService rioruntime.ImageService) imagePuller {
 	imagePuller := &serialImagePuller{imageService, make(chan *imagePullRequest, maxImagePullRequests)}
 	go wait.Until(imagePuller.processImagePullRequests, time.Second, wait.NeverStop)
 	return imagePuller
 }
 
 type imagePullRequest struct {
-	spec        riocontainer.ImageSpec
+	spec        rioruntime.ImageSpec
 	pullSecrets []v1.Secret
 	pullChan    chan<- pullResult
 }
 
-func (sip *serialImagePuller) pullImage(spec riocontainer.ImageSpec, pullSecrets []v1.Secret, pullChan chan<- pullResult) {
+func (sip *serialImagePuller) pullImage(spec rioruntime.ImageSpec, pullSecrets []v1.Secret, pullChan chan<- pullResult) {
 	sip.pullRequests <- &imagePullRequest{
 		spec:        spec,
 		pullSecrets: pullSecrets,

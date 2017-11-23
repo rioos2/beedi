@@ -407,7 +407,7 @@ func StartControllers(ctx ControllerContext, startSATokenController InitFunc, co
 		return err
 	}
 
-	/*for controllerName, initFn := range controllers {
+	for controllerName, initFn := range controllers {
 		if !ctx.IsControllerEnabled(controllerName) {
 			glog.Warningf("%q is disabled", controllerName)
 			continue
@@ -426,7 +426,7 @@ func StartControllers(ctx ControllerContext, startSATokenController InitFunc, co
 			continue
 		}
 		glog.Infof("Started %q", controllerName)
-	}*/
+	}
 
 	return nil
 }
