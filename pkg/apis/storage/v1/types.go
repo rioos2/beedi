@@ -67,9 +67,9 @@ var (
 
 	StorageNFS StorageType = NFS
 
-	StorageCephRBD StorageType = "riocorp.io/rbd"
+	StorageCephRBD StorageType = RBD
 
-	LocalStorage StorageType = "riocorp.io/local"
+	LocalStorage StorageType = LOCAL
 )
 
 const ()

@@ -29,7 +29,7 @@ func deviceType(path string) string {
 		return "iso"
 	case ".qcow2", ".qcow":
 		return "qcow2"
-	case ".img", "":
+	case ".img", ".raw":
 		return "raw"
 	}
 	return ""

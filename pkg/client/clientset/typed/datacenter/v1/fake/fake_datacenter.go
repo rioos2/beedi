@@ -57,7 +57,7 @@ func (c *FakeDatacenters) Delete(name string, options *meta_v1.DeleteOptions) er
 func (c *FakeDatacenters) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
 	action := testing.NewRootDeleteCollectionAction(datacentersResource, listOptions)
 
-	_, err := c.Fake.Invokes(action, &v1.DataCenterList{})
+	_, err := c.Fake.Invokes(action, &v1.DatacenterList{})
 	return err
 }
 
@@ -70,9 +70,9 @@ func (c *FakeDatacenters) Get(name string, options meta_v1.GetOptions) (result *
 	return obj.(*v1.Datacenter), err
 }
 
-func (c *FakeDatacenters) List(opts meta_v1.ListOptions) (result *v1.DataCenterList, err error) {
+func (c *FakeDatacenters) List(opts meta_v1.ListOptions) (result *v1.DatacenterList, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootListAction(datacentersResource, datacentersKind, opts), &v1.DataCenterList{})
+		Invokes(testing.NewRootListAction(datacentersResource, datacentersKind, opts), &v1.DatacenterList{})
 	if obj == nil {
 		return nil, err
 	}
@@ -81,8 +81,8 @@ func (c *FakeDatacenters) List(opts meta_v1.ListOptions) (result *v1.DataCenterL
 	if label == nil {
 		label = labels.Everything()
 	}
-	list := &v1.DataCenterList{}
-	for _, item := range obj.(*v1.DataCenterList).Items {
+	list := &v1.DatacenterList{}
+	for _, item := range obj.(*v1.DatacenterList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}

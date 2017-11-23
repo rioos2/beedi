@@ -319,6 +319,8 @@ func (b *nfsMounter) SetUpAt(dir string, fsGroup *int64) error {
 	return nil
 }
 
+// mount remote server to local
+// nfs server to client connect
 func (n *nfsMounter) Connect() (bool, error) {
 	a := int64(0)
 	err := n.SetUpAt(n.exportPath+"/"+n.poolId+"/", &a)
@@ -522,10 +524,10 @@ func getVolumeSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {
 
 func getStorageSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {
 	if spec.Storage != nil && spec.StoragePool != nil {
-		if spec.StoragePool.Parameters["mount_path"] != "" && spec.Storage.HostIP != "" {
-			return &v1.NFSVolumeSource{Server: spec.Storage.HostIP, Path: spec.StoragePool.Parameters["mount_path"]}, spec.ReadOnly, nil
+		if spec.Storage.HostIP != "" {
+			return &v1.NFSVolumeSource{Server: spec.Storage.HostIP, Path: sv1.DefaultNfsPath}, spec.ReadOnly, nil
 		}
-		return nil, false, fmt.Errorf("Spec storage server or mount_path is empty")
+		return nil, false, fmt.Errorf("Spec storage server or host ip is empty")
 	}
 	return nil, false, fmt.Errorf("Spec does not reference a NFS volume type")
 }

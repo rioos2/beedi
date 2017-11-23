@@ -9,12 +9,11 @@ import (
 
 const (
   DefaultImageName = "rioos_2.0"
-  VERSION_TYPE = "org.megam.vm::version"
   CONTAINER_HOST_PORT = "http.host.port"
   CONTAINER_PORT = "http.container.port"
   PlanProviderName  = "org.megam.vm::provided_by"
-  // PlanVersion      = "org.rioos.vm::version"
-  PlanVersion = "version"
+  PlanVersion      = "org.rioos.image::version"
+  RioOSImageExtention     = "org.rioos.image::extention"
   CONTAINER_IMAGE = "rioos.container.image"
 )
 
@@ -61,10 +60,10 @@ func (asm *Assembly) GetImageName() string {
 }
 
 func (asm *Assembly) GetFullName() string {
-  if asm.Name != "" {
-    return asm.Name + asm.Domain()
+  if domain := asm.Domain(); domain != "" {
+    return asm.Name + "." + domain
   }
-  return ""
+  return asm.Name
 }
 
 // Build the assembly full name from assembly name and domain.
@@ -109,7 +108,7 @@ func (asm *Assembly) IsStorageReady() bool {
 func (asm *Assembly) ContainerImageName() string {
   af := asm.getFactory()
   if af != nil {
-   return af.containerImageName()
+   return af.ContainerImageName()
   }
   return ""
 }
@@ -204,14 +203,18 @@ func (asm *Assembly) ContainerPort() string {
 
 
 func (af *AssemblyFactory) Domain() string {
-    if af.Properties != nil && af.Properties.Domain != "" {
-      return "." + af.Properties.Domain
+    if af.Properties != nil {
+      return  af.Properties.Domain
     }
   return ""
 }
 
-func (af *AssemblyFactory) containerImageName() string {
-  return af.ComponentCollection[CONTAINER_IMAGE]
+func (af *AssemblyFactory) ContainerImageName() string {
+  if result := af.ComponentCollection[CONTAINER_IMAGE]; result != "" {
+    return result
+  }
+
+  return af.containerImageName()
 }
 
 func (af *AssemblyFactory) Storage() string {
@@ -258,18 +261,40 @@ func (af *AssemblyFactory) isBlockChain() bool {
 }
 
 
-func (af *AssemblyFactory) ImageName() string {
+func (af *AssemblyFactory) ImageName() (result string) {
   /*MEGAM*/
    var image,version string
     if af.Plan != nil && af.Plan.GroupName != "" {
        im := strings.Split(af.Plan.GroupName, "_")
        image =  im[len(im)-1]
     }
-    version = af.Version()
-    if image != "" {
-      return image + version
+
+    if image == "" {
+      result = DefaultImageName
+      return
     }
-  return DefaultImageName
+
+    if version = af.Version(); version != "" {
+      result = image + "_" + version
+    }
+    if extention := af.ImageExtention(); extention != "" {
+      result = result + "." + extention
+    }
+  return
+}
+
+func (af *AssemblyFactory) containerImageName() (result string) {
+   var image,version string
+    if af.Plan != nil && af.Plan.GroupName != "" {
+       im := strings.Split(af.Plan.GroupName, "_")
+       image =  im[len(im)-1]
+    }
+
+    if version = af.Version(); version != "" {
+      result = image + ":" + version
+    }
+
+  return
 }
 
 func (af *AssemblyFactory) Version() string {
@@ -279,9 +304,20 @@ func (af *AssemblyFactory) Version() string {
        vers = af.Plan.Match(PlanVersion)
     }
     if vers != "" {
-      return "_" + vers
+      return vers
     }
   return ""
+}
+
+func (af *AssemblyFactory) ImageExtention() string {
+  var ext string
+   if af.Plan != nil && len(af.Plan.Services) > 0 {
+      ext = af.Plan.Match(RioOSImageExtention)
+   }
+   if ext != "" {
+     return ext
+   }
+ return ""
 }
 
 func (af *AssemblyFactory) isServicesEmpty() bool {
