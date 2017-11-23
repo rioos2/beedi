@@ -922,6 +922,8 @@ func (r *Request) Do() Result {
 	r.tryThrottle()
 
 	var result Result
+	fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+	fmt.Printf("%#v", r.headers)
 	err := r.request(func(req *http.Request, resp *http.Response) {
 		result = r.transformResponse(resp, req)
 	})

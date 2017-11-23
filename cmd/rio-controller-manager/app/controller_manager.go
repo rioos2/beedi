@@ -403,11 +403,11 @@ func StartControllers(ctx ControllerContext, startSATokenController InitFunc, co
 	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest
 	// If this fails, just return here and fail since other controllers won't be able to get credentials.
 
-	if _, err := startSATokenController(ctx); err != nil {
+	/*if _, err := startSATokenController(ctx); err != nil {
 		return err
-	}
+	}*/
 
-	/*for controllerName, initFn := range controllers {
+	for controllerName, initFn := range controllers {
 		if !ctx.IsControllerEnabled(controllerName) {
 			glog.Warningf("%q is disabled", controllerName)
 			continue
@@ -426,7 +426,7 @@ func StartControllers(ctx ControllerContext, startSATokenController InitFunc, co
 			continue
 		}
 		glog.Infof("Started %q", controllerName)
-	}*/
+	}
 
 	return nil
 }

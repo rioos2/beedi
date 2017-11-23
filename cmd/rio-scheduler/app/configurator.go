@@ -54,6 +54,7 @@ func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid API configuration: %v", err)
 	}
+
 	return cli, nil
 }
 
