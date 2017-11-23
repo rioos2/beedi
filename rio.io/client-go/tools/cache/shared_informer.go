@@ -343,7 +343,6 @@ func (s *sharedIndexInformer) AddEventHandlerWithResyncPeriod(handler ResourceEv
 
 	items := s.indexer.List()
 	for i := range items {
-			fmt.Printf("\n *************************** listers add  %v  ",items[i])
 		listener.add(addNotification{newObj: items[i]})
 	}
 }
@@ -498,7 +497,7 @@ func newProcessListener(handler ResourceEventHandler, requestedResyncPeriod, res
 func (p *processorListener) add(notification interface{}) {
 	p.lock.Lock()
 	defer p.lock.Unlock()
-fmt.Printf("\n *****************processorListener********** listers add  %v  ",notification)
+
 	p.pendingNotifications = append(p.pendingNotifications, notification)
 	p.cond.Broadcast()
 }

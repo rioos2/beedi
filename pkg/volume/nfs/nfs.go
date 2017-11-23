@@ -356,7 +356,7 @@ func (b *nfsMounter) DiskCluster() error {
 	if len(disks) < 1 {
 		return fmt.Errorf("no free disk avail in pool")
 	}
-	dir := b.exportPath
+	dir := b.exportPath + "/" + b.poolId
 	notMnt, err := b.mounter.IsLikelyNotMountPoint(dir)
 	if !notMnt {
 		glog.V(4).Infof("NFS mount set up: %s %v %v", dir, !notMnt, err)
@@ -421,7 +421,8 @@ func (n *nfsMounter) restart() error {
 
 func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 	hosts := strings.Join(hostIPs, ",")
-	access := fmt.Sprintf("%s  %s(%s)", n.exportPath, hosts, linuxPermissionString)
+	path := n.exportPath + "/" + n.poolId
+	access := fmt.Sprintf("%s  %s(%s)", path, hosts, linuxPermissionString)
 	switch runtime.GOOS {
 	case "linux":
 		if err := appendStringToFile(linuxExportsFile, access); err != nil {
@@ -430,7 +431,7 @@ func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 		}
 	case "darwin":
 		if err := appendStringToFile(darwinExportsFile, access); err != nil {
-			glog.V(4).Infof("failed write file (%s) nfs-server %v ", linuxExportsFile, err)
+			glog.V(4).Infof("failed write file (%s) nfs-server %v ", darwinExportsFile, err)
 			return fmt.Errorf("failed write file (%s) nfs-server %v ", darwinExportsFile, err)
 		}
 	}

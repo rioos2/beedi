@@ -38,8 +38,9 @@ type storageContext struct {
 	aranClient            clientset.Interface
 	registerStorage       bool
 	statusUpdateFrequency time.Duration
-	storletManagers       map[string]storletFun
-	updates chan storlet.StorageUpdate
+	storletManagers       map[string]storlet.StorageManager
+	broadCaster           map[string]storlet.StorageBroadcast
+	updates               chan storlet.StorageUpdate
 }
 
 func Run(s *options.StorletServer) error {
@@ -50,14 +51,10 @@ func Run(s *options.StorletServer) error {
 
 	var stop <-chan struct{} = nil
 
-	for managerName, fn := range ctx.storletManagers {
+	for managerName, sm := range ctx.storletManagers {
 		time.Sleep(wait.Jitter(3*time.Second, ManagerStartJitter))
 		glog.V(1).Infof("Starting %q", managerName)
-		err = fn(ctx, stop)
-		if err != nil {
-			glog.Errorf("Error starting %q", managerName)
-			return err
-		}
+		go sm.Run(stop)
 		glog.Infof("Started %q", managerName)
 	}
 
@@ -84,77 +81,76 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 	}
 
 	sharedInformers := informers.NewSharedInformerFactory(aranClient, 0) // resyncPeriod(s)()
-	updates := make(chan storlet.StorageUpdate, 10)
 	ctx := &storageContext{
 		informerFactory:       sharedInformers,
 		volumePlugins:         ProbeVolumePlugins(),
 		aranClient:            aranClient,
 		registerStorage:       s.RegisterStorage,
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
-		updates: updates,
 	}
 
-	storletManagers := make(map[string]storletFun, 0)
-	storletManagers["connectormanager"] = runStorletConnectorManager
-	storletManagers["poolmanager"] = runStorletPoolManager
-	storletManagers["handshakemanager"] = runStorletHanshakeManager
-	ctx.storletManagers = storletManagers
+	ctx.broadCaster = make(map[string]storlet.StorageBroadcast, 0)
+
+	ctx.storletManagers = make(map[string]storlet.StorageManager, 0)
+
+	if spm, err := newStorletPoolManager(ctx); err == nil {
+		ctx.storletManagers["poolmanager"] = spm
+		ctx.broadCaster["poolmanager"] = spm
+	} else {
+		return ctx, fmt.Errorf("failed to bootstrap storage pool server: %v", err)
+	}
+
+	if shm, err := newStorletHanshakeManager(ctx); err == nil {
+		ctx.storletManagers["handshakemanager"] = shm
+		ctx.broadCaster["handshakemanager"] = shm
+	} else {
+		return ctx, fmt.Errorf("failed to bootstrap handshake server: %v", err)
+	}
+
+	if scm, err := newStorletConnectorManager(ctx); err == nil {
+		ctx.storletManagers["connectormanager"] = scm
+	} else {
+		return ctx, fmt.Errorf("failed to bootstrap storage connector server: %v", err)
+	}
+
 	return ctx, nil
 }
 
-func runStorletPoolManager(s *storageContext, stop <-chan struct{}) error {
-	glog.V(4).Infof("storage pool manager starting....  ")
-	sps, err := storlet.NewStorletPoolManager(
+func newStorletPoolManager(s *storageContext) (*storlet.StorletPoolManager, error) {
+	glog.V(4).Infof("storage pool manager initializing....  ")
+	return storlet.NewStorletPoolManager(
 		s.informerFactory.Storage().V1().StoragePools(),
 		s.volumePlugins,
 		s.aranClient,
 		s.statusUpdateFrequency,
-		s.updates,
 	)
-	if err != nil {
-		return fmt.Errorf("failed to bootstrap storage server: %v", err)
-	}
-	go sps.Run(stop)
-	return nil
 }
 
-func runStorletConnectorManager(s *storageContext, stop <-chan struct{}) error {
+func newStorletConnectorManager(s *storageContext) (*storlet.StorletConnectorServer, error) {
 	glog.V(4).Infof("==============================================")
 	glog.V(4).Infof("           StorletServer starting....  ")
 	glog.V(4).Infof("==============================================")
 
-	sps, err := storlet.NewStorletConnectorManager(
+	return storlet.NewStorletConnectorManager(
 		s.volumePlugins,
 		s.aranClient,
 		s.registerStorage,
 		"host-ip", //  find ip by common method for both func
 		s.statusUpdateFrequency,
-		s.updates,
+		s.broadCaster,
 		0,
 	)
-	if err != nil {
-		return fmt.Errorf("failed to bootstrap storage server: %v", err)
-	}
-	go sps.Run(stop)
 
-	return nil
 }
 
-func runStorletHanshakeManager(s *storageContext, stop <-chan struct{}) error {
-	dc, err := storlet.NewStorletHanshakeManager(
+func newStorletHanshakeManager(s *storageContext) (*storlet.StorletHanshakeManager, error) {
+	glog.V(4).Infof("storage handshake manager initializing....  ")
+	return storlet.NewStorletHanshakeManager(
 		s.informerFactory.Datacenter().V1().Datacenters(),
 		s.volumePlugins,
 		s.aranClient,
 		s.statusUpdateFrequency,
-		s.updates,
 	)
-	if err != nil {
-		return fmt.Errorf("failed to bootstrap datacenter node storage manager: %v", err)
-	}
-
-	go dc.Run(stop)
-
-	return nil
 }
 
 // resyncPeriod computes the time interval a shared informer waits before resyncing with the api server
