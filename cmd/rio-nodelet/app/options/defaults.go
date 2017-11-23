@@ -27,4 +27,5 @@ func defaultMachineRuntimeOptions(obj *MachineRuntimeOptions) {
 	obj.EnableMachine = true
 	obj.MachineRuntime = "virtlet"
 	obj.MachineContextDirectory = "/var/lib/rioos/context"
+	obj.LibvirtEndpoint = "qemu:///system"
 }

@@ -12,10 +12,12 @@ import (
 func startStorageClientController(done <-chan struct{}, ns *nodeServer, nodeID string) error {
 	glog.V(4).Infof("Storage controller watch node id (%s) jobs ", nodeID)
 	dc, err := storagehandshake.NewStorageHandshakeManager(
-		ns.informerFactory.Datacenter().V1().Datacenters(),
+		ns.informerFactory.Datacenter().V1().Datacenters().Informer(),
+		ns.informerFactory.Datacenter().V1().Datacenters().Lister(),
 		ns.volumePlugins,
 		ns.aranClient,
 		ns.server.NodeStatusUpdateFrequency.Duration,
+		nodeID,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to bootstrap datacenter node storage manager: %v", err)

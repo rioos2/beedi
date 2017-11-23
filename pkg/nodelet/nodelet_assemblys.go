@@ -75,16 +75,16 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 	// })
 
 	if !kl.standaloneMode {
-		hostIP, err := kl.getHostIPAnyWay()
-		if err != nil {
-			glog.V(4).Infof("Cannot get host IP: %v", err)
-		} else {
-			fmt.Println("Host IP :", hostIP.String())
-			s.AssemblyIP = hostIP.String()
-			// if riovirt.IsHostNetworkAssembly(assembly) && len(assembly.IPs) == 0 {
-			// 	 s.AssemblyIP = hostIP.String()
-			// }
-		}
+		// hostIP, err := kl.getHostIPAnyWay()
+		// if err != nil {
+		// 	glog.V(4).Infof("Cannot get host IP: %v", err)
+		// } else {
+		// 	fmt.Println("Host IP :", hostIP.String())
+		// 	s.AssemblyIP = hostIP.String()
+		// 	// if riovirt.IsHostNetworkAssembly(assembly) && len(assembly.IPs) == 0 {
+		// 	// 	 s.AssemblyIP = hostIP.String()
+		// 	// }
+		// }
 	}
 
 	return *s

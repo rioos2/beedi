@@ -45,8 +45,6 @@ const (
 	storageStatusUpdateRetry = 5
 )
 
-var RioApiStorageConnectorID string = ""
-
 // registerWithApiServer registers the node with the cluster master. It is safe
 // to call multiple times, but not concurrently (scs.registrationCompleted is
 // not locked).
@@ -166,6 +164,7 @@ func (scs *StorletConnectorServer) Run(stopCh <-chan struct{}) {
 	go wait.Until(func() { scs.listen(scs.updates) }, 0, wait.NeverStop)
 	// wait for some time to register
 	time.Sleep(5 * time.Second)
+
 	go wait.Until(scs.syncStorageStatus, scs.statusUpdateFrequency, wait.NeverStop)
 
 	<-stopCh
@@ -222,6 +221,7 @@ func (scs *StorletConnectorServer) healthStatus(pluginName sv1.StorageType) (sv1
 }
 
 func (scs *StorletConnectorServer) getInstalledPlugins() []sv1.StorageType {
+
 	plugins := make([]sv1.StorageType, 0)
 	// supportedplugins := scs.getSupportedPlugins()
 	// supportedplugins := scs.volumePluginMgr.GetStoragePlugins()
@@ -239,9 +239,12 @@ func (scs *StorletConnectorServer) getInstalledPlugins() []sv1.StorageType {
 
 	// support local storage only at no other storages installed
 	if len(plugins) > 1 {
-		omitLocalStorage(plugins)
+		glog.V(4).Infof("multiple storages (%v) avail so ommit local storage server", plugins)
+		plugins = omitLocalStorage(plugins)
+	} else {
+		glog.V(4).Infof("suppport only local storage server")
 	}
-	glog.V(4).Infof("suppport only local storage server")
+
 	return plugins
 }
 
@@ -256,11 +259,8 @@ func isStorageContains(plugins []sv1.StorageType, stype sv1.StorageType) bool {
 
 func omitLocalStorage(plugins []sv1.StorageType) []sv1.StorageType {
 	omitted := make([]sv1.StorageType, 0)
-	// if !isStorageContains(plugins, sv1.LocalStorage) {
-	// 	return plugins
-	// }
 	for _, plugin := range plugins {
-		if plugin != sv1.LocalStorage {
+		if plugin!= sv1.LocalStorage {
 			omitted = append(omitted, plugin)
 		}
 	}
@@ -434,7 +434,9 @@ func (scs *StorletConnectorServer) setHealthStatus(stg *sv1.Storage) {
 }
 
 func (scs *StorletConnectorServer) syncStorageConnectors() {
+	glog.V(4).Infof("sync storage connectors ***************************** ")
 	installedPlugins := scs.getInstalledPlugins()
+	glog.V(4).Infof("sync storage connectors *********installedPlugins******************** %v", installedPlugins)
 
 	if len(installedPlugins) == 0 {
 		glog.V(4).Infof("no storage server installed")
@@ -456,6 +458,8 @@ func (scs *StorletConnectorServer) syncStorageConnectors() {
 }
 
 func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.StorageType) {
+	glog.V(4).Infof("first Time Register *********installedPlugins******************** %v", installedPlugins)
+
 	opts := metav1.ListOptions{} // FieldSelector: "host_ip=192.168.2.100"
 	// if tryNumber == 0 {
 	// 	util.FromApiserverCache(&opts)
@@ -464,7 +468,7 @@ func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.Stor
 		scs.setAddress()
 	}
 
-	glog.V(4).Infof("getting storage connector %s:", scs.hostIP)
+	glog.V(4).Infof("first time register storage connector %s:", scs.hostIP)
 	storageList, err := scs.aranClient.StorageV1().Storages().List(opts)
 	var exists bool
 	if err == nil {
@@ -569,7 +573,7 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 	if !ok || originalStorage == nil {
 		return fmt.Errorf("failed to cast %q stroage object %#v to sv1.Storage", storage.Name, clonedStorage)
 	}
-	glog.V(4).Infof("********************registered storage ***********************")
+	glog.V(4).Infof("********************set storage ***********************")
 	scs.setStorageStatus(storage)
 	scs.setHealthStatus(storage)
 

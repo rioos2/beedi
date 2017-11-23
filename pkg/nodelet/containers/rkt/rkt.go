@@ -184,7 +184,7 @@ type assemblyServiceDirective struct {
 	networkNamespace rioruntime.InstanceID
 }
 
-var _ rioruntime.Runtime = &Runtime{}
+var _ rioruntime.Containers = &Runtime{}
 var _ rioruntime.DirectStreamingRuntime = &Runtime{}
 
 // TODO(yifan): This duplicates the assemblyGetter in dockertools.
@@ -1786,7 +1786,7 @@ func (r *Runtime) Status() (*rioruntime.RuntimeStatus, error) {
 	return nil, r.checkVersion(minimumRktBinVersion, minimumRktApiVersion, minimumSystemdVersion)
 }
 
-func (r *Runtime) CreateContainer(config *rioruntime.ContainerConfig, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (rioruntime.InstanceID, error) {
+func (r *Runtime) CreateContainer(config *rioruntime.ContainerConfig) (rioruntime.InstanceID, error) {
 
 	instanceID := rioruntime.InstanceID{
 		Type: "rkt:container",

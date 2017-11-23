@@ -5,6 +5,7 @@ package config
 import (
 	"reflect"
 	"sync"
+	"fmt"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
@@ -124,6 +125,8 @@ func newJobStorage(updates chan<- nodetypes.JobUpdate, recorder record.EventReco
 func (s *jobStorage) Merge(source string, change interface{}) error {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
+		fmt.Printf("\n\n @@@@@@@@@@@@@@@@@@@@ receives job update jobStorage @@@@@@@")
+	glog.V(4).Infof("received records from source %s", source)
 	seenBefore := s.sourcesSeen.Has(source)
 	allGroup := s.merge(source, change)
 
@@ -186,13 +189,14 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 	updateJobsFunc := func(newJobs []*v1.Job, oldJobs, jobs map[string]*v1.Job) {
 		filtered := filterInvalidJobs(newJobs, source, s.recorder)
 		for _, ref := range filtered {
-			if existing, found := oldJobs[ref.UID]; found {
+			if existing, found := oldJobs[ref.Id]; found {
 				jobs[ref.Id] = existing
 				needUpdate := checkAndUpdateJob(existing, ref)
-				if needUpdate {
-					add(ref)
+				if !needUpdate {
+					continue
+					fmt.Printf("\n** already process on worker skip schedule job (%s) **\n", ref.Id)
 				}
-				continue
+				add(ref)
 			}
 			recordJobFirstSeenTime(ref)
 			jobs[ref.Id] = ref
@@ -277,6 +281,7 @@ func checkAndUpdateJob(existing, ref *v1.Job) (needUpdate bool) {
 		existing.Status = ref.Status
 		needUpdate = true
 	}
+	needUpdate = false
 	return
 }
 

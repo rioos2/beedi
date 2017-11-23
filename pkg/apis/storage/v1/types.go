@@ -44,40 +44,54 @@ type Storage struct {
 
 type StorageType string
 
-var (
-  iscsi string = "riocorp.io/iscsi"
-  nfs string	= "riocorp.io/nfs"
-  rbd string	= "riocorp.io/rbd"
-  local string	= "riocorp.io/local"
+const (
+	ISCSI = "riocorp.io/iscsi"
+	NFS   = "riocorp.io/nfs"
+	RBD   = "riocorp.io/rbd"
+	LOCAL = "riocorp.io/local"
 
-	StorageISCSI StorageType = "riocorp.io/iscsi"
+	DefaultLocalPath = "/var/lib/rioos/storages/local"
+	DefaultNfsPath   = "/var/lib/rioos/storages/nfs"
+	DefaultRbdPath   = "/var/lib/rioos/storages/rbd"
+	DefaultIscsiPath = "/var/lib/rioos/storages/iscsi"
+	DefaultPoolDir   = "default"
 
-	StorageNFS StorageType = "riocorp.io/nfs"
+	ImagePathSuffix       = "/images/"
+	VmPathSuffix          = "/vms/"
+	DefaultDiskPrefix     = "disk-"
 
-	StorageCephRBD StorageType = "riocorp.io/rbd"
-
-	LocalStorage StorageType = "riocorp.io/local"
 )
 
+var (
+	StorageISCSI StorageType = ISCSI
+
+	StorageNFS StorageType = NFS
+
+	StorageCephRBD StorageType = RBD
+
+	LocalStorage StorageType = LOCAL
+)
+
+const ()
+
 func (s StorageType) String() string {
-		return string(s)
+	return string(s)
 }
 
 func Type(s string) StorageType {
 	switch s {
-	case iscsi:
+	case ISCSI:
 		return StorageISCSI
-	case nfs:
+	case NFS:
 		return StorageNFS
-	case rbd:
+	case RBD:
 		return StorageCephRBD
-	case local:
+	case LOCAL:
 		return LocalStorage
 	default:
 		return StorageType(s)
 	}
 }
-
 
 // StorageList is a collection of storage classes.
 type StorageList struct {
@@ -124,15 +138,15 @@ type StorageSettings struct {
 }
 
 type Disk struct {
-	Disk  string `json:"disk"`
-	Type  string `json:"disk_type"`
-	Point string `json:"point"` // have to remove
+	Disk    string `json:"disk"`
+	Type    string `json:"disk_type"`
+	Point   string `json:"point"` // have to remove
 	Mounted string `json:"mounted"`
-	Size  string `json:"size"`
+	Size    string `json:"size"`
 }
 
 type Status struct {
-	Phase      PhaseType      `json:"phase"`
+	Phase      PhaseType   `json:"phase"`
 	Message    string      `json:"message"`
 	Reason     string      `json:"reason"`
 	Conditions []Condition `json:"conditions"`
@@ -147,7 +161,6 @@ type Condition struct {
 	// +optional
 	LastTransitionTime string `json:"last_transition_time"`
 }
-
 
 type PhaseType string
 
@@ -167,7 +180,6 @@ const (
 	StorageReasonUnschedulable = "Unschedulable"
 )
 
-
 // phase states for storage pool.
 const (
 	// StorageScheduled represents status of the scheduling process for this pod.
@@ -182,15 +194,12 @@ const (
 	StoragePoolReasonUnschedulable = "Unschedulable"
 )
 
-
 type StorageConditionType string
 
 // These are valid conditions of storage connector.
 const (
 	StorageConditionReady StorageConditionType = "Ready"
-
 )
-
 
 // These are valid conditions of storagepool.
 const (
@@ -202,11 +211,7 @@ const (
 )
 
 // These are valid conditions of storageconnector.
-const (
-
-)
-
-
+const ()
 
 // StoragePoolList is a collection of storage classes.
 type StoragePoolList struct {

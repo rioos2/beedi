@@ -4,6 +4,7 @@ package jobs
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
@@ -40,6 +41,7 @@ func NewJobController(
 	nodeID string,
 ) *JobController {
 
+	glog.V(4).Infof("initializing  job controller %v for the node %s ", nodeID)
 	jc := &JobController{
 		aranClient: aranClient,
 		recorder:   recorder,
@@ -52,11 +54,12 @@ func NewJobController(
 }
 
 func (jc *JobController) Run(done <-chan struct{}) {
-
 	for groupName, worker := range jc.jobWorkers {
 		glog.V(4).Infof("starting job worker %v for the node %s ", groupName, jc.nodeID)
 		go worker.Run(done, jc.nodeID)
 		glog.V(4).Infof("started job worker %v", groupName)
+		// wait 3 seconds between one worker to another
+		time.Sleep(3 *time.Second)
 	}
 
 	go wait.Until(func() { jc.listen(jc.config.Updates()) }, 0, wait.NeverStop)
@@ -65,7 +68,7 @@ func (jc *JobController) Run(done <-chan struct{}) {
 
 func (jc *JobController) listen(listenChannel <-chan nodetypes.JobUpdate) {
 	for updates := range listenChannel {
-		glog.V(4).Infof("storage pool manager listener receives an storage update")
+		glog.V(4).Infof("storage job controller listener receives an jobs update")
 		if err := jc.Merge(updates); err != nil {
 			glog.V(4).Infof("error to deliver jobs to channels:  %v", err)
 		}
@@ -95,10 +98,13 @@ func (jc *JobController) getWorker(jtype v1.JobGroupType) (JobInterface, error) 
 // updates onto the update channel.  Ensures that updates are delivered in order.
 func (jc *JobController) Merge(updates nodetypes.JobUpdate) error {
 	opGroup := updates.Op
+	glog.V(4).Infof("merge job for group channel:  %v", opGroup)
 	if worker, err := jc.getWorker(opGroup); err != nil {
+		glog.V(4).Infof("error to deliver jobs to channels:  %v", err)
 		return err
 	} else {
-		worker.SetJob(&updates)
+		glog.V(4).Infof("merge job for group channel:  %v", opGroup)
+		worker.SetJob(updates)
 	}
 	return nil
 }

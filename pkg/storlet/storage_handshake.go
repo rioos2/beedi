@@ -49,7 +49,7 @@ type StorletHanshakeManager struct {
 	// expectations *controller.UIDTrackingControllerExpectations
 
 	// A store of pods, populated by the shared informer passed to NewStorletHanshakeManager
-	datacenterLister dclisters.DataCenterLister
+	datacenterLister dclisters.DatacenterLister
 	// podListerSynced returns true if the pod store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	datacenterListerSynced cache.InformerSynced
@@ -201,8 +201,13 @@ func (dc *StorletHanshakeManager) processNextWorkItem() bool {
 	return true
 }
 
-func (dcc *StorletHanshakeManager) isMyStorage(key string) bool {
-	return key == RioApiStorageConnectorID
+func (shm *StorletHanshakeManager) isMyStorage(key string) bool {
+	for _,id := range shm.apiStorageConnectorIds {
+		if key == id {
+			return true
+		}
+	}
+	return false
 }
 
 func (dc *StorletHanshakeManager) filterDataCenterNodes(ids []string) ([]v1.Node, error) {
@@ -272,6 +277,12 @@ func (shm *StorletHanshakeManager) doHandShake(dc *dcv1.Datacenter) error {
 		glog.V(4).Infof("Error get storage connector's (%s) pools : %v ", dc.Storage, err)
 		return err
 	}
+
+	if storage.Type == sv1.LocalStorage && len(stgPools.Items) == 0 {
+		glog.V(4).Infof("local storage (%s) doesn't have any pools : ", dc.Storage)
+		return nil
+	}
+
 	nodes, err := shm.filterDataCenterNodes(dc.Nodes)
 	if err != nil {
 		glog.V(4).Infof("Error filter nodes belongs to the datacenter (%s) : %v ", dc.Id, err)

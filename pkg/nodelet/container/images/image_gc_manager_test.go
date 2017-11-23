@@ -25,8 +25,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	cadvisortest "gitlab.com/rioos/beedi/pkg/nodelet/cadvisor/testing"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )

@@ -167,7 +167,7 @@ func newVirtletTester(t *testing.T, rec *fake.TopLevelRecorder) *machineTester {
 		t.Fatalf("Failed to create ImageTool: %v", err)
 	}
 
-	volSrc := CombineVMVolumeSources(
+	volSrc := flexvolume.CombineVMVolumeSources(
 		GetRootVolume,
 		ScanFlexvolumes,
 		// XXX: GetNocloudVolume must go last because it

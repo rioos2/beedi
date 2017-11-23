@@ -53,7 +53,7 @@ type SourcesReadyProvider interface {
 // TODO(vmarmol): Preferentially remove pod infra containers.
 type realContainerGC struct {
 	// Container runtime
-	runtime Runtime
+	runtime Provisioner
 
 	// Policy for garbage collection.
 	policy ContainerGCPolicy
@@ -63,7 +63,7 @@ type realContainerGC struct {
 }
 
 // New ContainerGC instance with the specified policy.
-func NewContainerGC(runtime Runtime, policy ContainerGCPolicy, sourcesReadyProvider SourcesReadyProvider) (ContainerGC, error) {
+func NewContainerGC(runtime Provisioner, policy ContainerGCPolicy, sourcesReadyProvider SourcesReadyProvider) (ContainerGC, error) {
 	if policy.MinAge < 0 {
 		return nil, fmt.Errorf("invalid minimum garbage collection age: %v", policy.MinAge)
 	}

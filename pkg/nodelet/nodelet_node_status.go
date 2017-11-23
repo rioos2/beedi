@@ -87,6 +87,10 @@ func (kl *Nodelet) registerWithApiServer() {
 	}
 }
 
+func (kl *Nodelet) NodeID() string {
+  return kl.apiGeneratedId
+}
+
 // tryRegisterWithApiServer makes an attempt to register the given node with
 // the API server, returning a boolean indicating whether the attempt was
 // successful.  If a node with the same name already exists, it reconciles the

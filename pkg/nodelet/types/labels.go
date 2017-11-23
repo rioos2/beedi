@@ -3,10 +3,11 @@
 package types
 
 const (
-	RioosAssemblyNameLabel       = "io.rioos.pod.name"
-	RioosAssemblyNamespaceLabel  = "io.rioos.pod.namespace"
-	RioosAssemblyUIDLabel        = "io.rioos.pod.uid"
-	RioosContainerNameLabel = "io.rioos.container.name"
+	RioosAssemblyNameLabel       = "io.rioos.assembly.name"
+	RioosAssemblyNamespaceLabel  = "io.rioos.assembly.namespace"
+	RioosAssemblyUIDLabel        = "io.rioos.assembly.uid"
+	RioosContainerNameLabel      = "io.rioos.container.name"
+	RioosAssemblyFactoryUIDLabel = "io.rioos.assemblyfactory.uid"
 )
 
 func GetContainerName(labels map[string]string) string {

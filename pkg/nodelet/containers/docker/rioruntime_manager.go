@@ -98,7 +98,7 @@ type rioGenericRuntimeManager struct {
 }
 
 type RioGenericRuntime interface {
-	rioruntime.ContainerRuntime
+	rioruntime.Containers
 	rioruntime.IndirectStreamingRuntime
 	rioruntime.ContainerCommandRunner
 }
@@ -123,7 +123,7 @@ func NewRioGenericRuntimeManager(
 	cpuCFSQuota bool,
 	runtimeService internalapi.RuntimeService,
 	imageService internalapi.ImageManagerService,
-) (rioruntime.ContainerRuntime, error) {
+) (rioruntime.Containers, error) {
 	rioRuntimeManager := &rioGenericRuntimeManager{
 		apiclient:           apiclient,
 		recorder:            recorder,
@@ -168,13 +168,14 @@ func NewRioGenericRuntimeManager(
 		}
 	}
 
-	// rioRuntimeManager.imagePuller = images.NewImageManager(
-	// 	rioruntime.FilterEventRecorder(recorder),
-	// 	rioRuntimeManager,
-	// 	imageBackOff,
-	// 	serializeImagePulls,
-	// 	imagePullQPS,
-	// 	imagePullBurst)
+	rioRuntimeManager.imagePuller = images.NewImageManager(
+		rioruntime.FilterEventRecorder(recorder),
+		rioRuntimeManager,
+		imageBackOff,
+		serializeImagePulls,
+		imagePullQPS,
+		imagePullBurst)
+	
 	rioRuntimeManager.runner = lifecycle.NewHandlerRunner(httpClient, rioRuntimeManager, rioRuntimeManager)
 	rioRuntimeManager.containerGC = NewContainerGC(runtimeService, assemblyGetter, rioRuntimeManager)
 
@@ -528,7 +529,7 @@ func (m *rioGenericRuntimeManager) computeAssemblyContainerChanges(assembly *v1.
 	return changes
 }
 
-func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerConfig, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (rioruntime.InstanceID, error) {
+func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerConfig) (rioruntime.InstanceID, error) {
 	glog.V(4).Infof("Assembly initiales create steps %v", config.Name)
 	// // Step 4: Create a sandbox for the assembly if necessary.
 	assemblySandboxID := config.Id
@@ -553,7 +554,7 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 	}
 
 	glog.V(4).Infof("Creating container %+v in assembly %v", container, config.Name)
-	instanceID, err = m.startContainer(assemblySandboxID, assemblySandboxConfig, container, config, pullSecrets, assemblyIP)
+	instanceID, err = m.startContainer(assemblySandboxID, assemblySandboxConfig, container, config, config.Secrets, assemblyIP)
 	if err != nil {
 		// startContainerResult.Fail(err, msg)
 		utilruntime.HandleError(fmt.Errorf("container start failed: %v", err))

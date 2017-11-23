@@ -18,6 +18,7 @@ import (
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	volumeutil "gitlab.com/rioos/beedi/pkg/volume/util"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // getRootDir returns the full path to the directory under which nodelet can
@@ -180,8 +181,15 @@ func (kl *Nodelet) GetNode() (*v1.Node, error) {
 	if kl.standaloneMode {
 		return kl.initialNode()
 	}
-	return kl.nodeInfo.GetNodeInfo(string(kl.nodeName))
+	// return kl.nodeInfo.GetNodeInfo(string(kl.nodeName))
+	return kl.getNode()
 }
+
+// GetNode returns the node info for the configured node name of this Nodelet.
+func (kl *Nodelet) getNode() (*v1.Node, error) {
+return kl.aranClient.Core().Nodes().Get(kl.apiGeneratedId, metav1.GetOptions{})
+}
+
 
 // getNodeAnyWay() must return a *v1.Node which is required by RunGeneralPredicates().
 // The *v1.Node is obtained as follows:
@@ -190,7 +198,8 @@ func (kl *Nodelet) GetNode() (*v1.Node, error) {
 // zero capacity, and the default labels.
 func (kl *Nodelet) getNodeAnyWay() (*v1.Node, error) {
 	if !kl.standaloneMode {
-		if n, err := kl.nodeInfo.GetNodeInfo(string(kl.nodeName)); err == nil {
+		/* Megam:RiooS */
+		if n, err := kl.getNode(); err == nil { // kl.nodeInfo.GetNodeInfo(string(kl.nodeName))
 			return n, nil
 		}
 	}

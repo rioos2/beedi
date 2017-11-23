@@ -1,18 +1,4 @@
-/*
-Copyright 2017 Mirantis
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package libvirttools
 
@@ -104,37 +90,39 @@ func (v *VirtualizationTool) removeOrphanDomains(ids []string) []error {
 			)
 		}
 
-		filter := func(id string) bool {
-			return strings.HasPrefix(name, "virtlet-"+id[:13])
-		}
+		fmt.Println(name)
 
-		if !inList(ids, filter) {
-			d, err := v.DomainConnection().LookupDomainByName(name)
-			if err != nil {
-				allErrors = append(
-					allErrors,
-					fmt.Errorf(
-						"cannot lookup domain '%s' by name: %v",
-						name,
-						err,
-					),
-				)
-				continue
-			}
+		// filter := func(id string) bool {
+		// 	return strings.HasPrefix(name, "virtlet-"+id[:13])
+		// }
 
-			// ignore errors from stopping domain - it can be (and probably is) already stopped
-			d.Destroy()
-			if err := d.Undefine(); err != nil {
-				allErrors = append(
-					allErrors,
-					fmt.Errorf(
-						"cannot undefine domain '%s': %v",
-						name,
-						err,
-					),
-				)
-			}
-		}
+		// if !inList(ids, filter) {
+		// 	d, err := v.DomainConnection().LookupDomainByName(name)
+		// 	if err != nil {
+		// 		allErrors = append(
+		// 			allErrors,
+		// 			fmt.Errorf(
+		// 				"cannot lookup domain '%s' by name: %v",
+		// 				name,
+		// 				err,
+		// 			),
+		// 		)
+		// 		continue
+		// 	}
+		//
+		// 	// ignore errors from stopping domain - it can be (and probably is) already stopped
+		// 	d.Destroy()
+		// 	if err := d.Undefine(); err != nil {
+		// 		allErrors = append(
+		// 			allErrors,
+		// 			fmt.Errorf(
+		// 				"cannot undefine domain '%s': %v",
+		// 				name,
+		// 				err,
+		// 			),
+		// 		)
+		// 	}
+		// }
 	}
 
 	return allErrors
@@ -225,7 +213,7 @@ func (v *VirtualizationTool) removeOrphanNoCloudImages(ids []string, directory s
 			fmt.Errorf(
 				"error while globbing '%s' files in '%s' directory: %v",
 				nocloudFilenameTemplate,
-				nocloudIsoDir,
+				// nocloudIsoDir,
 				err,
 			),
 		}
