@@ -3833,11 +3833,11 @@ type LoadBalancerIngress struct {
 
 // ServiceSpec describes the attributes that a user creates on a service.
 type ServiceSpec struct {
-	Selector map[string]string `json:"selector,omitempty" protobuf:"bytes,2,rep,name=selector"`
+	Selector map[string]string `json:"selector" protobuf:"bytes,2,rep,name=selector"`
 
-	Type ServiceType `json:"service_type,omitempty" protobuf:"bytes,4,opt,name=type,casttype=ServiceType"`
+	Type ServiceType `json:"service_type" protobuf:"bytes,4,opt,name=type,casttype=ServiceType"`
 
-	LoadBalancerIP string `json:"loadbalancer_ip,omitempty" protobuf:"bytes,8,opt,name=loadBalancerIP"`
+	LoadBalancerIP string `json:"loadbalancer_ip" protobuf:"bytes,8,opt,name=loadBalancerIP"`
 
 	Names map[string]string `json:"names" protobuf:"bytes,10,opt,name=internalNames"`
 
