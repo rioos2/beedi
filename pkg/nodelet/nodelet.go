@@ -677,7 +677,7 @@ func (nlet *Nodelet) setupVirtletRuntime(
 
 	server, err := virtmanager.NewMachineVirtletMananger(
 		aranClient, options.LibvirtEndpoint, pool, imageDownloadProtocol,
-		nodeip, rawDevices, options.MachineContextDirectory,
+		rawDevices, nodeip, options.MachineContextDirectory,
 		volumePlugins,
 	)
 	if err != nil {

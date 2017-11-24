@@ -26,7 +26,7 @@ func NewMachine() MachineConverters {
 }
 
 func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.MachineConfig {
-	domainUUID := string(assembly.Id)
+	domainUUID := string(uuid.NewUUID())
 	domainname := "nodelet-" + domainUUID[:5] + "-" + assembly.Name
 	// mem := assembly.Memory()
 	// parsedMem := resource.MustParse(mem)
@@ -50,6 +50,9 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.Ma
 			Image:       assembly.GetImageName(),
 		},
 		PrimaryDiskSize: assembly.Storage(),
+		ParsedAnnotations: &rioruntime.VirtletAnnotations{
+			VCPUCount: 1,
+		},
 	}
 }
 

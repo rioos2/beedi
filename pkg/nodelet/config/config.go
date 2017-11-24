@@ -270,7 +270,7 @@ func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecor
 
 // recordJobFirstSeenTime records the first seen time of this job.
 func recordJobFirstSeenTime(job *v1.Job) {
-	glog.V(4).Infof("Receiving a new job %q  %v", job.Id, job.Spec.Group)
+	glog.V(4).Infof("Receiving a new job %q for Group: %v", job.Id, job.Spec.Group)
 }
 
 // checkAndUpdateJob updates existing, and:

@@ -411,6 +411,9 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	// if err := config.LoadAnnotations(); err != nil {
 	// 	return "", err
 	// }
+	if config.ParsedAnnotations == nil {
+		config.ParsedAnnotations = &rioruntime.VirtletAnnotations{}
+	}
 
 	settings := domainSettings{
 		domainUUID: config.DomainUUID,

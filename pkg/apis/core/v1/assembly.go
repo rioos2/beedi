@@ -15,6 +15,10 @@ const (
   PlanVersion      = "org.rioos.image::version"
   RioOSImageExtention     = "org.rioos.image::extention"
   CONTAINER_IMAGE = "rioos.container.image"
+
+  RioosMachineVNCPort = "rioos:machine:vnc:port"
+
+  RioosMachineVNCHost = "rioos:machine:vnc:host"
 )
 
 // Returns the CPU limit if specified.
@@ -95,15 +99,16 @@ func (asm *Assembly) Region() string {
   return ""
 }
 
-func (asm *Assembly) IsStorageReady() bool {
+func (asm *Assembly) IsConditionTrue(ctype AssemblyConditionType) bool {
   conds := asm.Status.Conditions
   for _, cond := range conds {
-    if cond.ConditionType == AssemblyStorageReady && cond.Status == ConditionTrue {
+    if cond.ConditionType == ctype && cond.Status == ConditionTrue {
       return true
     }
   }
   return false
 }
+
 
 func (asm *Assembly) ContainerImageName() string {
   af := asm.getFactory()

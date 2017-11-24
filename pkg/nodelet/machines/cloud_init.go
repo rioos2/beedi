@@ -13,14 +13,14 @@ import (
 )
 
 const (
-  	defaultLocalPath      = "/var/lib/rioos/storages/local/default/vms"
+  	defaultLocalPath = "/var/lib/rioos/storages/local/default/vms"
 )
 
 
 func (v *VirtletManager) writeContext(contextPath string, labels map[string]string) error {
 	lines := []string{}
 	for key, value := range labels {
-		lines = append(lines, fmt.Sprintf(`%s="%s\n"`, key, value))
+		lines = append(lines, fmt.Sprintf(`%s="%s"`, key, value))
 	}
 	return utilio.WriteLines(lines, contextPath)
 }
@@ -41,14 +41,14 @@ func (v *VirtletManager) contextFiles() []string {
 		glog.V(4).Infof("%v", err)
 	}
 	for _, f := range files {
-		contextFiles = append(contextFiles, v.contextDir+f.Name())
+		contextFiles = append(contextFiles, v.contextDir+"/"+f.Name())
 	}
 	return contextFiles
 }
 
 func (v *VirtletManager) createISO(id string, labels map[string]string) (string,int64,  error) {
   size := int64(0)
-	contextPath := v.contextDir + "/context.sh"
+	contextPath := defaultLocalPath+ "/" + id + "/context.sh"
 	err := v.writeContext(contextPath, labels)
 	if err != nil {
 		return "",size,  err
@@ -61,6 +61,8 @@ func (v *VirtletManager) createISO(id string, labels map[string]string) (string,
 	args := []string{"-V", "CONTEXT", "-o", outPath, "-r"}
 	cmdArgs := append(args, contextFiles...)
 	cmd := exec.Command("genisoimage", cmdArgs...)
+
+  fmt.Printf("\n\n****************************genisoimage %v",cmdArgs)
 	out, err := cmd.Output()
 	if err != nil {
 		glog.V(4).Infof("error generating context iso : %v", err.Error())

@@ -44,7 +44,7 @@ type volumeBase struct {
 
 func CombineVMVolumeSources(srcs ...VMVolumeSource) VMVolumeSourceMap {
 	return func(config *rioruntime.MachineConfig, owner VolumeOwner) (map[string]VMVolume, error) {
-		var vols map[string]VMVolume
+		vols := make(map[string]VMVolume, 0)
 		for _, src := range srcs {
 			vs, err := src(config, owner)
 			if err != nil {

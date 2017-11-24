@@ -7,6 +7,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"path/filepath"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -332,6 +333,7 @@ func (n *nfsMounter) Connect() (bool, error) {
 
 func (n *nfsMounter) Clone(image, id, volCount string) (string, error) {
 	dest := n.getDestinationPath(volCount, id)
+	dest = dest + filepath.Ext(image)
 	if err := n.cloner.Clone(n.getSourcePath(image), dest); err != nil {
 		return "", err
 	}

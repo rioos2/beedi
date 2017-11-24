@@ -1,15 +1,16 @@
-// Copyright (c) 2017 RioCorp Inc.
+/* Copyright (c) 2017 RioCorp Inc. */
 
-package machines
+package jobs
 
 import (
-	"fmt"
+	// "fmt"
+	// "strconv"
+
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
-	"strconv"
 )
 
 func AddVirtualNetworkInAssembly(assembly *v1.Assembly, apiclient clientset.Interface) error {
@@ -21,6 +22,10 @@ func AddVirtualNetworkInAssembly(assembly *v1.Assembly, apiclient clientset.Inte
 	return an.MatchAndAdd(assembly)
 }
 
+type PortManager interface {
+	GetNewVNCPort() (int, error)
+}
+
 type portAllocator struct {
 	hostIP      string
 	vncProtocal string
@@ -29,25 +34,14 @@ type portAllocator struct {
 	alloc       *portallocator.PortAllocator
 }
 
-func NewPortAllocator(prange utilnet.PortRange, apiclient clientset.Interface, hostIP, vncProtocal string) *portAllocator {
+func NewPortAllocator(prange utilnet.PortRange, apiclient clientset.Interface) PortManager {
 	return &portAllocator{
 		apiclient:   apiclient,
 		portRange:   prange,
-		vncProtocal: vncProtocal,
-		hostIP:      hostIP,
 		alloc:       portallocator.NewPortAllocator(prange),
 	}
 }
 
-func (pa *portAllocator) AddVNCPortInAssembly(assembly *v1.Assembly) error {
-	if assembly.Urls == nil {
-		assembly.Urls = map[string]string{}
-	}
-	if port, err := pa.alloc.AllocateNext(); err != nil {
-		return err
-	} else {
-		assembly.ObjectMeta.Labels["vnc_port"] = strconv.Itoa(port)
-		assembly.Urls["vnc_console"] = fmt.Sprintf("%s://%s:%d", pa.vncProtocal, pa.hostIP, port)
-	}
-	return nil
+func (pa *portAllocator) GetNewVNCPort() (int, error) {
+	return pa.alloc.AllocateNext()
 }

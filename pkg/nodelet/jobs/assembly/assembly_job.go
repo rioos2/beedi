@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"strconv"
+	"encoding/json"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -27,6 +29,7 @@ import (
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -47,6 +50,8 @@ const (
 
 	// The number of times we retry updating a Deployment job's status.
 	statusUpdateRetries = 1
+
+	defaultVncProtocal = "http"
 )
 
 type handlerFunc func(id string) error
@@ -68,6 +73,8 @@ type AssemblyJob struct {
 	volumePluginMgr vol.VolumePluginMgr
 
 	nodeID string
+
+	portMgr jobs.PortManager
 
 	createProvisionedStorageRetryCount int
 
@@ -94,6 +101,7 @@ func NewAssemblyJob(
 		aranClient:     aranClient,
 		assemblyLister: assemblyLister,
 		runtimes:       runtimes,
+		portMgr:        jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, aranClient),
 	}
 	aj.assemblyListerSynced = assemblyIndexInformer.HasSynced
 
@@ -130,16 +138,17 @@ func (aj *AssemblyJob) SyncJob() {
 	for updates := range aj.queue {
 		glog.V(4).Infof("Assembly worker received some jobs ")
 		for _, job := range updates.Jobs {
-			glog.V(4).Infof("Assembly worker job receives a job %v with action %v", job.Spec.Group, job.Spec.Action)
+			glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v",job.Id, job.Spec.Group, job.Spec.Action)
 			go aj.serve(job)
 		}
+		glog.V(4).Infof("Assembly worker sent serve request OK jobs ")
 	}
 }
 
 func (aj *AssemblyJob) serveJobs(updates nodetypes.JobUpdate) {
 	glog.V(4).Infof("Assembly worker received some jobs ")
 	for _, job := range updates.Jobs {
-		glog.V(4).Infof("Assembly worker job receives a job %v with action %v", job.Spec.Group, job.Spec.Action)
+		glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v",job.Id, job.Spec.Group, job.Spec.Action)
 		go aj.serve(job)
 	}
 }
@@ -162,6 +171,18 @@ func (aj *AssemblyJob) ProvisionableMachine() (rioruntime.Machines, error) {
 	return nil, fmt.Errorf("could not convert to machine runtime")
 }
 
+func (aj *AssemblyJob) ProvisionableMachineVolume() (rioruntime.VolumeInterface, error) {
+	runtime, err := aj.FindPluginByType(rioruntime.MACHINE)
+	if err != nil {
+		return nil, err
+	}
+	if machine, ok := runtime.(rioruntime.VolumeInterface); ok {
+		return machine, nil
+	}
+	return nil, fmt.Errorf("could not convert to machine runtime volume manager")
+}
+
+
 func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
 	runtime, err := aj.FindPluginByType(rioruntime.CONTAINER)
 	if err != nil {
@@ -176,7 +197,7 @@ func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
 func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
 	glog.V(4).Infof("assemblyJob controller received %d jobs", len(job.Jobs))
 	assemblyJob <- job
-	aj.serveJobs(job)
+	// aj.serveJobs(job)
 }
 
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
@@ -185,14 +206,23 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	if err != nil {
 		return err
 	}
+
 	config := converter.NewMachine().ConvertAssemblyToMachine(assembly)
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
-
-	err = aj.createPrimaryVolumes(assembly, provisioner, config)
-	if err != nil {
-		return err
+	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Volumes) == 0 {
+		err = aj.createPrimaryVolume(assembly, config)
+		if err != nil {
+			return err
+		}
 	}
+
+	if err := aj.createContextISO(assembly, config); err != nil {
+		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+	}
+  fmt.Printf("\n*****assembly***volumes*************************%#v", assembly.Volumes)
+
+	fmt.Printf("\n*****config***volumes*************************%#v", config.Volumes)
 
 	vmid, err := provisioner.CreateMachine(config)
 	if err != nil {
@@ -221,59 +251,109 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	return nil
 }
 
-func (aj *AssemblyJob) createPrimaryVolumes(assembly *corev1.Assembly, provisioner rioruntime.Machines, config *rioruntime.MachineConfig) error {
+func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
+	provisioner, err := aj.ProvisionableMachineVolume()
+	if err != nil {
+		return err
+	}
+
 	glog.V(4).Infof("primary disk creating for assembly (%s)", assembly.Name)
-  rioVolumes := make([]rioruntime.Volume, 0)
 	cond := &corev1.AssemblyCondition{
 		ConditionType: corev1.AssemblyStorageReady,
-		Status:             corev1.ConditionFalse,
+		Status:        corev1.ConditionFalse,
 	}
-	volumes, volErr := provisioner.CreatePrimaryVolumes(config)
+	vol, volErr := provisioner.CreatePrimaryVolume(config)
 	if volErr != nil {
 		glog.V(4).Infof("primary disks create failed : %v", volErr)
 		cond.Reason = volErr.Error()
 		cond.Message = "primary storage failed"
 	} else {
-			glog.V(4).Infof("assembly primary storage created successfully")
-			cond.Reason = "storage ready"
-			cond.Message = "storage created successfully"
-			cond.Status = corev1.ConditionTrue
-			cond.LastTransitionTime = metav1.Now().String()
-			cond.LastProbeTime =      metav1.Now().String()
+		glog.V(4).Infof("assembly primary storage created successfully")
+		cond.Reason = "storage ready"
+		cond.Message = "storage created successfully"
+		cond.Status = corev1.ConditionTrue
+		cond.LastTransitionTime = metav1.Now().String()
+		cond.LastProbeTime = metav1.Now().String()
+		assembly.Status.Phase = corev1.AssemblyInitialized
+		assembly.Status.Reason = "assembly primary storage created successfully"
 	}
-
-	if volumes != nil {
-		  rioVolumes = *volumes
-	} else {
-		return volErr
-	}
-
-	fmt.Printf("\n\n rioVolumes %v ************************** got *volumes %#v\n\n", rioVolumes, volumes)
 
 	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
 		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageReady)
 	}
-	if volErr != nil  {
+	emptyVol := rioruntime.Volume{}
+	if vol == emptyVol {
 		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
-		return fmt.Errorf("cloud not create assembly primary volumes")
+		return fmt.Errorf("cloud not create assembly primary volumes : %v", volErr)
 	}
 
+	config.Volumes = append(config.Volumes, vol)
 
-	for _, vol := range *volumes {
-		volume := corev1.AssemblyVolume{
-			VolumeTarget: vol.VolumePath,
-			Id:           vol.VolumeId,
-			VolumeType:   vol.VolumeType,
-			SizeInMB:     vol.SizeInMB,
-		}
-		assembly.Volumes = append(assembly.Volumes, volume)
+	volume := corev1.AssemblyVolume{
+		VolumeTarget: vol.VolumePath,
+		Id:           vol.VolumeId,
+		VolumeType:   vol.VolumeType,
+		SizeInMB:     strconv.Itoa(int(vol.SizeInMB)),
 	}
-	assembly.Status.Phase = corev1.AssemblyInitialized
-	assembly.Status.Reason = "assembly primary storage created successfully"
+
+	assembly.Volumes = append(assembly.Volumes, volume)
+
+
+	b, err := json.Marshal(assembly)
+    if err != nil {
+        fmt.Printf("assembly json Marshal err : %v",err)
+    }
+		fmt.Printf("\n\n Marshaled assembly  json =====> %s  ", string(b))
+	// update vmid assembly instance_id field
+
+		fmt.Printf("\n\n assembly send data for update %#v ",assembly)
+	if err := aj.updateAssembly(assembly); err != nil {
+		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
+	}
+
+	return volErr
+}
+
+func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
+	glog.V(4).Infof("create new context for assembly (%s)", assembly.Name)
+	provisioner, err := aj.ProvisionableMachineVolume()
+	if err != nil {
+		return err
+	}
+	vol, volErr := provisioner.CreateContextISO(config)
+	if volErr != nil {
+		glog.V(4).Infof("create new context iso failed : %v", volErr)
+	} else {
+		glog.V(4).Infof("assembly context storage created successfully")
+	}
+
+	emptyVol := rioruntime.Volume{}
+	if vol == emptyVol {
+		glog.V(4).Infof("context iso available for assembly (%s)", assembly.Name)
+		return fmt.Errorf("cloud not context iso  assembly (%s) : %v",assembly.Name,  volErr)
+	}
+
+	volume := corev1.AssemblyVolume{
+		VolumeTarget: vol.VolumePath,
+		Id:           vol.VolumeId,
+		VolumeType:   vol.VolumeType,
+		SizeInMB:     strconv.Itoa(int(vol.SizeInMB)),
+	}
+
+	assembly.Volumes = append(assembly.Volumes, volume)
+
 	// update vmid assembly instance_id field
 	if err := aj.updateAssembly(assembly); err != nil {
 		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
 	}
+
+	for i, volm := range config.Volumes {
+		if vol.VolumePath == volm.VolumePath {
+			config.Volumes = append(config.Volumes[:i], config.Volumes[i+1:]...)
+		}
+	}
+
+	config.Volumes = append(config.Volumes, vol)
 
 	return volErr
 }
@@ -282,8 +362,10 @@ func (aj *AssemblyJob) handleDeploy(id string) error {
 	var instance_id string
 	assembly, err := aj.getAssembly(id)
 	if err != nil {
+		glog.V(4).Infof("failed to get assembly (%s) from api server : %v",id, err)
 		return err
 	}
+	assembly.Namespace = "rioos"
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):
@@ -358,12 +440,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 }
 
 func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {
-	assembly, err := aj.assemblyLister.Get(id)
-	if err != nil {
-		glog.V(4).Infof("failed get assembly (%s) from informer chache : %v", id, err)
-		return nil, err
-	}
-	return assembly, nil
+   return aj.aranClient.CoreV1().Assemblys().Get(id, metav1.GetOptions{})
 }
 
 func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {

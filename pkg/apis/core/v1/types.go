@@ -241,7 +241,7 @@ type AssemblyVolume struct {
 
 	VolumeType string `json:"volume_type"`
 
-	SizeInMB int64 `json:"size"`
+	SizeInMB string `json:"size"`
 }
 
 type Assembly struct {
