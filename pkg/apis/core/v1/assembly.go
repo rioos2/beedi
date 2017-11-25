@@ -36,7 +36,7 @@ func (asm *Assembly) Memory() string {
   if af != nil {
    return af.Memory()
   }
-	return "1Gi"
+	return "1 GiB"
 }
 
 func (asm *Assembly) CpuShares() int64 {
@@ -44,7 +44,7 @@ func (asm *Assembly) CpuShares() int64 {
   if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
     return i
   }
-  return int64(0)
+  return int64(1)
 }
 
 func (asm *Assembly) Storage() string {
@@ -52,7 +52,7 @@ func (asm *Assembly) Storage() string {
   if af != nil {
    return af.Storage()
   }
-  return "5Gi"
+  return "5 GiB"
 }
 
 func (asm *Assembly) GetImageName() string {

@@ -3,10 +3,11 @@
 package converters
 
 import (
+	"fmt"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 )
 
 type MachineConverters interface {
@@ -28,15 +29,23 @@ func NewMachine() MachineConverters {
 func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.MachineConfig {
 	domainUUID := string(uuid.NewUUID())
 	domainname := "nodelet-" + domainUUID[:5] + "-" + assembly.Name
-	// mem := assembly.Memory()
-	// parsedMem := resource.MustParse(mem)
-	// memoryLimit := parsedMem.Value()
+	mem := assembly.Memory()
+	stg := assembly.Storage()
+	memBytes, err := bytefmt.ParseBytes(mem)
+	if err != nil {
+		fmt.Printf("unparsable memory size format : %s", mem)
+	}
+	stgBytes, err := bytefmt.ParseBytes(stg)
+	if err != nil {
+		fmt.Printf("unparsable storage size format : %s", stg)
+	}
+
+	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
 	return &rioruntime.MachineConfig{
 		Object: rioruntime.Object{
 			Id: assembly.Id,
-			// Image:              assembly.ImageName(),
 			DomainName: domainname,
-			// MemoryLimitInBytes: memoryLimit,
+			MemoryLimitInBytes: int64(memBytes),
 			CpuShares:   assembly.CpuShares(),
 			CpuPeriod:   int64(0),
 			CpuQuota:    int64(0),
@@ -49,7 +58,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.Ma
 			Region:      assembly.Region(),
 			Image:       assembly.GetImageName(),
 		},
-		PrimaryDiskSize: assembly.Storage(),
+		PrimaryDiskSize: parsedStorage,
 		ParsedAnnotations: &rioruntime.VirtletAnnotations{
 			VCPUCount: 1,
 		},
