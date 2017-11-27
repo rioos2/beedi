@@ -125,7 +125,6 @@ func newJobStorage(updates chan<- nodetypes.JobUpdate, recorder record.EventReco
 func (s *jobStorage) Merge(source string, change interface{}) error {
 	s.updateLock.Lock()
 	defer s.updateLock.Unlock()
-		fmt.Printf("\n\n @@@@@@@@@@@@@@@@@@@@ receives job update jobStorage @@@@@@@")
 	glog.V(4).Infof("received records from source %s", source)
 	seenBefore := s.sourcesSeen.Has(source)
 	allGroup := s.merge(source, change)
@@ -240,7 +239,7 @@ func (s *jobStorage) seenSources(sources ...string) bool {
 func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecorder) (filtered []*v1.Job) {
 	names := sets.String{}
 	for i, job := range jobs {
-		glog.Infof("validating Job[%d] (%s) from %s : %v", i+1, job.Name /* format.Job(job)*/, source)
+		glog.Infof("validating Job[%d] (%s) from %s : %v", i+1, job.Name, job, source)
 		var errlist field.ErrorList
 
 		if job.Spec == nil || len(string(job.Spec.TargetRef)) == 0 {

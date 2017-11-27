@@ -13,8 +13,7 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	// informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/rioos/beedi/pkg/nodelet/client"
+	// corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
 	// "gitlab.com/rioos/beedi/pkg/util/metrics"
@@ -32,7 +31,7 @@ import (
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
@@ -59,14 +58,14 @@ type handlerFunc func(id string) error
 // AssemblyJob is responsible for actually launch a VM/container
 type AssemblyJob struct {
 	aranClient clientset.Interface
-	// A store of pods, populated by the shared informer passed to NewAssemblyController
-	assemblyLister corelisters.AssemblyLister
-
-	// assemblyInformer coreinformers.AssemblyInformer
-
-	// podListerSynced returns true if the pod store has been synced at least once.
-	// Added as a member to the struct to allow injection for testing.
-	assemblyListerSynced cache.InformerSynced
+	// // A store of pods, populated by the shared informer passed to NewAssemblyController
+	// assemblyLister corelisters.AssemblyLister
+	//
+	// // assemblyInformer coreinformers.AssemblyInformer
+	//
+	// // podListerSynced returns true if the pod store has been synced at least once.
+	// // Added as a member to the struct to allow injection for testing.
+	// assemblyListerSynced cache.InformerSynced
 
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner
 
@@ -74,7 +73,11 @@ type AssemblyJob struct {
 
 	nodeID string
 
+	nodeIP string
+
 	portMgr jobs.PortManager
+
+	vnetMgr jobs.VnetManager
 
 	createProvisionedStorageRetryCount int
 
@@ -89,8 +92,6 @@ type AssemblyJob struct {
 
 func NewAssemblyJob(
 	aranClient clientset.Interface,
-	assemblyLister corelisters.AssemblyLister,
-	assemblyIndexInformer cache.SharedIndexInformer,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 ) jobs.JobInterface {
 
@@ -99,11 +100,11 @@ func NewAssemblyJob(
 	aj := &AssemblyJob{
 		queue:          assemblyJob,
 		aranClient:     aranClient,
-		assemblyLister: assemblyLister,
 		runtimes:       runtimes,
 		portMgr:        jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, aranClient),
+		vnetMgr:        jobs.NewVirtualNetworkAllocator(aranClient, ""),
 	}
-	aj.assemblyListerSynced = assemblyIndexInformer.HasSynced
+
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
 		v1.ActionDeploy: aj.handleDeploy,
@@ -122,11 +123,10 @@ func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID string) {
 	defer glog.Infof("Shutting down Assembly Job")
 
 	aj.nodeID = nodeID
+
+	aj.vnetMgr.SetNodeID(nodeID)
 	//watch channel and if any data received then send to worker
 
-	if !client.WaitForCacheSync("assembly", stopCh, aj.assemblyListerSynced) {
-		return
-	}
 	glog.Infof("Starting assembly job worker")
 
 	go wait.Until(aj.SyncJob, time.Second, stopCh)
@@ -207,7 +207,18 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		return err
 	}
 
-	config := converter.NewMachine().ConvertAssemblyToMachine(assembly)
+	if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
+    return err
+	}
+
+	if err := aj.addNewNetwork(assembly); err != nil {
+		return err
+	}
+
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly)
+	if err != nil {
+    return err
+	}
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Volumes) == 0 {
@@ -220,9 +231,6 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	if err := aj.createContextISO(assembly, config); err != nil {
 		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
 	}
-  fmt.Printf("\n*****assembly***volumes*************************%#v", assembly.Volumes)
-
-	fmt.Printf("\n*****config***volumes*************************%#v", config.Volumes)
 
 	vmid, err := provisioner.CreateMachine(config)
 	if err != nil {

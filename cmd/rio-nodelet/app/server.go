@@ -17,15 +17,12 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 	nodejob "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
-	// jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
+	jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 
-	// "gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
-	//  "gitlab.com/rioos/beedi/pkg/util/flock"
 	"gitlab.com/rioos/beedi/pkg/version"
 
 	"math/rand"
@@ -178,14 +175,10 @@ func (ns *nodeServer) newJobWorkers() {
 	jobGroups := make(map[v1.JobGroupType]nodejob.JobInterface, 0)
 	jobGroups[v1.AssemblyJob] = jobassembly.NewAssemblyJob(
 		ns.nodeDeps.AranClient,
-		ns.informerFactory.Core().V1().Assemblys().Lister(),
-		ns.informerFactory.Core().V1().Assemblys().Informer(),
 		runtimes)
-	// jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
-	// 	ns.nodeDeps.AranClient,
-	// 	ns.informerFactory.Core().V1().Services().Lister(),
-	// 	ns.informerFactory.Core().V1().Services().Informer(),
-	// 	runtimes)
+	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
+		ns.nodeDeps.AranClient,
+		runtimes)
 	ns.jobGroups = jobGroups
 }
 

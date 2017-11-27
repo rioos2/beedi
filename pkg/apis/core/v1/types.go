@@ -4077,15 +4077,15 @@ type NodeSystemInfo struct {
 // Bridge that is created by RioOS for virtual networking.
 type Bridge struct {
 	// Name of the bridge to be used for virtual networking
-	BridgeName string `json:"bridge_name"`
+	Name string `json:"bridge_name"`
 
 	// Physical network interface that are connected to this bridge
 	PhysicalDevice string `json:"physical_device"`
 
 	// Configured Which type of network to this bridge
-	BridgeType string `json:"bridge_type"`
+	Type string `json:"bridge_type"`
 
-	NetworkType string `json:"network_type"`
+	NetworkTypes []string `json:"network_types"`
 }
 
 // NodeStatus is information about the current status of a node.

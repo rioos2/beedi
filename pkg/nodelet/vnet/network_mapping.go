@@ -2,6 +2,7 @@ package vnet
 
 import (
 	"net"
+	"fmt"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
@@ -13,7 +14,8 @@ type NetworkMapping struct {
 	SubnetIPRange string
 	Netmask       string
 	Gateway       string
-	Bridges       []string
+	Bridge        string
+	BridgeType    string
 	NetworkType   string
 	//TO-DO: MEGAM: container specific fields
 	HostPort      int32
@@ -40,19 +42,24 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 	for c, _ := range grabNetworkTypes(assembly.Spec.ComponentCollection) {
 		for _, network := range vn.networks {
 			if c == network.NetworkType {
-				networkMappings = append(networkMappings, &NetworkMapping{
-					Name:          network.Name,
-					SubnetIPRange: network.SubnetIP,
-					Netmask:       network.Netmask,
-					Gateway:       network.Gateway,
-					NetworkType:   network.NetworkType,
-					Bridges:       bridgeNames(network.BridgeHostsMap),
-					//TO-DO: MEGAM Open it up for containers
-					//		HostPort:      port.HostPort,
-					//		ContainerPort: port.ContainerPort,
-					//		Protocol:      port.Protocol,
-					//		HostIP:        port.HostIP,
-				})
+				if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
+					networkMappings = append(networkMappings, &NetworkMapping{
+						Name:          network.Name,
+						SubnetIPRange: network.SubnetIP,
+						Netmask:       network.Netmask,
+						Gateway:       network.Gateway,
+						NetworkType:   network.NetworkType,
+						Bridge:        bridge.Name,
+						BridgeType:    bridge.Type,
+						//TO-DO: MEGAM Open it up for containers
+						//		HostPort:      port.HostPort,
+						//		ContainerPort: port.ContainerPort,
+						//		Protocol:      port.Protocol,
+						//		HostIP:        port.HostIP,
+					})
+				} else {
+					fmt.Printf("requested network (%s) doesn't support by node bridge network", c)
+				}
 			}
 		}
 	}
@@ -75,7 +82,7 @@ func grabNetworkTypes(compCollection map[string]string) map[string]string {
 	return m
 }
 
-func bridgeNames(m map[string]string) []string {
+func bridgeName(m map[string]string) []string {
 	v := make([]string, len(m))
 	idx := 0
 	for _, value := range m {

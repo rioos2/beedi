@@ -43,8 +43,8 @@ type Object struct {
 	Image string
 	// Attempt is the number of container creation attempts before this one
 	Attempt uint32
-	// Memory limit in bytes. Default: 0 (not specified)
-	MemoryLimitInBytes int64
+	// Memory limit in Kilo bytes. Default: 0 (not specified)
+	MemoryLimitInKBytes int64
 	// CPU shares (relative weight vs. other containers). Default: 0 (not specified)
 	CpuShares int64
 	// CPU CFS (Completely Fair Scheduler) period. Default: 0 (not specified)

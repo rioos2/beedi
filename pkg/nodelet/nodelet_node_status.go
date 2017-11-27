@@ -367,11 +367,6 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 		APIVersion:         "",
 		BlockOwnerDeletion: &trueVar,
 	}
-	// bridges := make([]v1.Bridge, 0)
-	// if len(node.Status.NodeInfo.Bridges) == 0 {
-	// 	bridges = append(bridges, v1.Bridge{})
-	// 	node.Status.NodeInfo.Bridges = bridges
-	// }
 
 	nodeTaints = append(nodeTaints, taint)
 	ownerReferences = append(ownerReferences, owner_ref)
@@ -426,7 +421,7 @@ func (kl *Nodelet) tryUpdateNodeStatus(tryNumber int) error {
 	if tryNumber == 0 {
 		util.FromApiserverCache(&opts)
 	}
-	node, err := kl.aranClient.Core().Nodes().Get(string(kl.nodeName), opts)
+	node, err := kl.aranClient.Core().Nodes().Get(string(kl.apiGeneratedId), opts)
 	if err != nil {
 		return fmt.Errorf("error getting node %q: %v", kl.nodeName, err)
 	}

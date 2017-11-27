@@ -17,7 +17,6 @@ import (
 	// converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	libvirtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
@@ -63,7 +62,7 @@ func NewMachineVirtletMananger(
 		// os.Exit(1)
 		return nil, err
 	}
-	fmt.Printf("******************************contextDir*****", contextDir)
+
 	virt := &VirtletManager{
 		aranClient: aranClient,
 		contextDir: contextDir,
@@ -186,11 +185,6 @@ func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rio
 		labels[k] = v
 	}
 
-	labels[riotypes.RioosAssemblyNameLabel] = config.Name
-	labels[riotypes.RioosAssemblyNamespaceLabel] = config.Namespace
-	labels[riotypes.RioosAssemblyUIDLabel] = config.Id
-	labels[riotypes.RioosContainerNameLabel] = config.DomainName
-	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = config.ParentId
 	isoPath, isoSize, err := v.createISO(config.Id, labels)
 	if err != nil {
 		return volume, err

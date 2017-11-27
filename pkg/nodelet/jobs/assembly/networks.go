@@ -5,28 +5,40 @@ package assembly
 import (
 		"strconv"
 		"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-		"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+		// "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 		"github.com/golang/glog"
 )
 
 func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) error {
-	if err := jobs.AddVirtualNetworkInAssembly(assembly, aj.aranClient); err != nil {
+	if err := aj.vnetMgr.AddVirtualNetworkInAssembly(assembly); err != nil {
 		//handle error
 		return err
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 	}
+
+	if err := aj.updateAssembly(assembly); err != nil {
+		glog.V(4).Infof("failed to update assembly %s network address %s : %v", assembly.Name, err)
+	}
 	return nil
 }
 
+
+
 func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
+	if assembly.Endpoints.Subsets.EndpointPorts == nil {
+		assembly.Endpoints.Subsets.EndpointPorts = []v1.EndpointPort{}
+	}
+
+	for _, port := range assembly.Endpoints.Subsets.EndpointPorts {
+		if port.Name ==  v1.RioosMachineVNCPort && port.Port != "" {
+			return nil
+		}
+	}
+
 	port, err := aj.portMgr.GetNewVNCPort()
 	if err != nil {
 		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
 		return err
-	}
-
-	if assembly.Endpoints.Subsets.EndpointPorts == nil {
-		assembly.Endpoints.Subsets.EndpointPorts = []v1.EndpointPort{}
 	}
 
 	vncport := v1.EndpointPort{
@@ -36,6 +48,8 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 	}
 
 	assembly.Endpoints.Subsets.EndpointPorts = append(assembly.Endpoints.Subsets.EndpointPorts, vncport)
-
+	if err := aj.updateAssembly(assembly); err != nil {
+		glog.V(4).Infof("failed to update assembly %s  VNC port %d : %v", assembly.Name,port, err)
+	}
 	return nil
 }

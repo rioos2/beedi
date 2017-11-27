@@ -92,13 +92,14 @@ func logn(n, b float64) float64 {
 	return math.Log(n) / math.Log(b)
 }
 
-func humanateBytes(s uint64, base float64, sizes []string, to uint64) string {
-	if s < 10 {
-		return fmt.Sprintf("%d B", s)
-	}
+func humanateBytes(s uint64, base float64, to uint64) float64 {
 	// e := math.Floor(logn(float64(s), base))
-	suffix := sizes[int(to)]
 	val := math.Floor(float64(s)/math.Pow(base, float64(to))*10+0.5) / 10
+	return val
+}
+
+func sizeString(val float64, sizes []string, to uint64) string {
+	suffix := sizes[int(to)]
 	f := "%.0f %s"
 	if val < 10 {
 		f = "%.1f %s"
@@ -113,7 +114,7 @@ func humanateBytes(s uint64, base float64, sizes []string, to uint64) string {
 // Bytes(82854982, MB) -> 83 MB
 func DecimalSI(s  uint64,to DSI) string {
 	sizes := []string{"B", "KB", "MB", "GB", "TB", "PB", "EB"}
-	return humanateBytes(s, 1000, sizes, uint64(to))
+	return sizeString(humanateBytes(s, 1000,  uint64(to)), sizes, uint64(to))
 }
 
 // IBytes produces a human readable representation of an IEC size.
@@ -124,7 +125,15 @@ func DecimalSI(s  uint64,to DSI) string {
 // IBytes(82854982, uint64(2)) -> 79 MiB
 func BinarySI(s uint64, to IEC) string {
 	sizes := []string{"B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"}
-	return humanateBytes(s, 1024, sizes, uint64(to))
+	return sizeString(humanateBytes(s, 1024, uint64(to)), sizes, uint64(to))
+}
+
+func DecimalSINumber(s uint64, to DSI) uint64 {
+	return uint64(humanateBytes(s, 1024,  uint64(to)))
+}
+
+func BinarySINumber(s uint64, to IEC) uint64 {
+	return uint64(humanateBytes(s, 1024,  uint64(to)))
 }
 
 // ParseBytes parses a string representation of bytes into the number

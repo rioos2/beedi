@@ -4,14 +4,16 @@ package converters
 
 import (
 	"fmt"
+
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 )
 
 type MachineConverters interface {
-	ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.MachineConfig
+	ConvertAssemblyToMachine(assembly *v1.Assembly) (*rioruntime.MachineConfig, error)
 	ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig
 }
 
@@ -26,18 +28,33 @@ func NewMachine() MachineConverters {
 	return &machine{}
 }
 
-func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.MachineConfig {
+func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) (*rioruntime.MachineConfig, error) {
 	domainUUID := string(uuid.NewUUID())
 	domainname := "nodelet-" + domainUUID[:5] + "-" + assembly.Name
 	mem := assembly.Memory()
 	stg := assembly.Storage()
 	memBytes, err := bytefmt.ParseBytes(mem)
 	if err != nil {
-		fmt.Printf("unparsable memory size format : %s", mem)
+		return nil, fmt.Errorf("unparsable memory size format : %s", mem)
 	}
+	memKBytes := bytefmt.BinarySINumber(memBytes, bytefmt.KiB)
 	stgBytes, err := bytefmt.ParseBytes(stg)
 	if err != nil {
 		fmt.Printf("unparsable storage size format : %s", stg)
+	}
+  labels := make(map[string]string, 0)
+	labels[riotypes.RioosAssemblyName] = assembly.Name
+	labels[riotypes.RioosAssemblyNamespace] = assembly.Namespace
+	labels[riotypes.RioosAssemblyUID] = assembly.Id
+	labels[riotypes.RioosHostName] = assembly.Domain()
+	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = assembly.ParentId
+
+  for _, port := range assembly.Endpoints.Subsets.EndpointPorts {
+    labels[port.Name] = port.Port
+	}
+
+	for k, v := range assembly.Labels {
+		labels[k] = v
 	}
 
 	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
@@ -45,7 +62,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.Ma
 		Object: rioruntime.Object{
 			Id: assembly.Id,
 			DomainName: domainname,
-			MemoryLimitInBytes: int64(memBytes),
+			MemoryLimitInKBytes: int64(memKBytes),
 			CpuShares:   assembly.CpuShares(),
 			CpuPeriod:   int64(0),
 			CpuQuota:    int64(0),
@@ -53,16 +70,16 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) *rioruntime.Ma
 			DomainUUID:  domainUUID,
 			Namespace:   assembly.Namespace,
 			Attempt:     1,
-			Labels:      assembly.Labels,
+			Labels:      labels,
 			Annotations: assembly.Annotations,
 			Region:      assembly.Region(),
 			Image:       assembly.GetImageName(),
 		},
 		PrimaryDiskSize: parsedStorage,
 		ParsedAnnotations: &rioruntime.VirtletAnnotations{
-			VCPUCount: 1,
+			// VCPUCount: assembly.CpuShares(),
 		},
-	}
+	}, nil
 }
 
 func (m *machine) ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig {

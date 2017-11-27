@@ -44,8 +44,8 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 	}
 	mapIPs, _ := allLocalIPsWithoutLoopback()
 	for _, bridge := range finalBridges {
-		if ips, ok := mapIPs[bridge.BridgeName]; ok {
-			bridge.NetworkType = findNetworkType(ips)
+		if ips, ok := mapIPs[bridge.Name]; ok {
+			bridge.NetworkTypes = findNetworkType(ips)
 		}
 	}
 	//currentTime := metav1.NewTime(kl.clock.Now())
@@ -69,20 +69,21 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 	node.Status.Conditions = append(node.Status.Conditions, cond)
 }
 
-func findNetworkType(ips []net.IP) string {
-	// var iptypes []string
+func findNetworkType(ips []net.IP) []string {
+	fmt.Printf("\n###########bridg####findNetworkType######################")
+	var iptypes []string
 	for _, ip := range ips {
 		if ip4 := ip.To4(); ip4 != nil {
 			if ip4[0] == 192 || ip4[0] == 10 || ip4[0] == 172 {
-				return networking.NetworkPrivateIPv4
+				iptypes = append(iptypes, networking.NetworkPrivateIPv4)
 			} else {
-				return networking.NetworkPublicIPv4
+				iptypes = append(iptypes, networking.NetworkPrivateIPv4)
 			}
 		} else {
-			return networking.NetworkPrivateIPv6
+			iptypes = append(iptypes, networking.NetworkPrivateIPv4)
 		}
 
 	}
-
-	return ""
+fmt.Printf("\n\n $$$$$$$$$$$$$$$$$$$$$$$$ %v",iptypes)
+	return iptypes
 }

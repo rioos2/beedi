@@ -3,7 +3,7 @@
 package jobs
 
 import (
-	// "fmt"
+	"fmt"
 	// "strconv"
 
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -13,13 +13,40 @@ import (
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 )
 
-func AddVirtualNetworkInAssembly(assembly *v1.Assembly, apiclient clientset.Interface) error {
-	vn := vnet.NewVirtualNetwork(assembly.Region(), apiclient)
+type vnetAllocator struct {
+	nodeID      string
+	apiclient   clientset.Interface
+	assemblyVnetMgr vnet.AssemblyNetworkManager
+}
+
+func NewVirtualNetworkAllocator(apiclient clientset.Interface, nodeID string) VnetManager {
+  return &vnetAllocator{
+		nodeID: nodeID,
+		apiclient: apiclient,
+		assemblyVnetMgr: vnet.NewAssemblyNetworkManager(apiclient),
+	}
+}
+
+type VnetManager interface {
+	SetNodeID(id string)
+	AddVirtualNetworkInAssembly(assembly *v1.Assembly)  error
+	AddVirtualNetworkInService(service *v1.Service)  error
+}
+
+func (va *vnetAllocator) SetNodeID(id string) {
+	va.nodeID = id
+}
+
+func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) error {
+	vn := vnet.NewVirtualNetwork(assembly.Region(),va.nodeID, va.apiclient)
 	if err := vn.Get(); err != nil {
 		return err
 	}
-	an := vnet.NewAssemblyNetworkManager(vnet.ConvertToAssemblyNetworkMapping(vn, assembly), apiclient)
-	return an.MatchAndAdd(assembly)
+	return va.assemblyVnetMgr.MatchAndAdd(vnet.ConvertToAssemblyNetworkMapping(vn, assembly), assembly)
+}
+
+func (va *vnetAllocator) AddVirtualNetworkInService(service *v1.Service) error {
+	return fmt.Errorf("not yet implemented")
 }
 
 type PortManager interface {
