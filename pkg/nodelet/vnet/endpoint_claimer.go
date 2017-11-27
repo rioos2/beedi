@@ -19,7 +19,7 @@ func NewEndpointClaimer(apiclient clientset.Interface) EndpointClaimer {
 	}
 }
 
-func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, bridge string, ipassigner map[string][]string) error {
+func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, ipassigner map[string][]string) error {
 	endpoint := &corev1.Endpoints{}
 	if len(ipassigner) <= 0 {
 		return fmt.Errorf("no networks found to add ips")
@@ -30,7 +30,7 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, bridge string, ipassi
 	for networkType, ips := range ipassigner {
 		for _, ip := range ips {
       addr := corev1.EndpointAddress{
-        Name:            bridge,
+        Name:            "",
         ProtocolVersion: networkType,
         IP:              ip,
       }

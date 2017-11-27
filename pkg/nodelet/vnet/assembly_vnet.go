@@ -51,7 +51,7 @@ func (am assemblyNetworkManager) MatchAndAdd(assembly *corev1.Assembly) (err err
 			}
 		}
 	}
-	err = am.endpointClaim.Claim(assembly, bridge, ipassigner)
+	err = am.endpointClaim.Claim(assembly, ipassigner)
 	if err != nil {
 		return err
 	}

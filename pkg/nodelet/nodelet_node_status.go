@@ -119,7 +119,6 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 
 	if !alreadyExist {
 		node.NodeIP = node.InternalIP()
-		node.Status.Phase = v1.NodePending
 		resp, err := kl.aranClient.Core().Nodes().Create(node)
 		if err == nil {
 			return resp.Id, true
