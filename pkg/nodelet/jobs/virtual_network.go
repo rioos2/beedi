@@ -29,7 +29,7 @@ func NewVirtualNetworkAllocator(apiclient clientset.Interface, nodeID string) Vn
 
 type VnetManager interface {
 	SetNodeID(id string)
-	AddVirtualNetworkInAssembly(assembly *v1.Assembly)  error
+	AddVirtualNetworkInAssembly(assembly *v1.Assembly) (map[string]string, error)
 	AddVirtualNetworkInService(service *v1.Service)  error
 }
 
@@ -37,12 +37,20 @@ func (va *vnetAllocator) SetNodeID(id string) {
 	va.nodeID = id
 }
 
-func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) error {
-	vn := vnet.NewVirtualNetwork(assembly.Region(),va.nodeID, va.apiclient)
+func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) (map[string]string, error) {
+	networkLabels := map[string]string{}
+	vn := vnet.NewVirtualNetwork(assembly.Region(), va.nodeID, va.apiclient)
 	if err := vn.Get(); err != nil {
-		return err
+		return networkLabels, err
 	}
-	return va.assemblyVnetMgr.MatchAndAdd(vnet.ConvertToAssemblyNetworkMapping(vn, assembly), assembly)
+	netMappping := vnet.ConvertToAssemblyNetworkMapping(vn, assembly)
+  err := va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
+	if err != nil && len(netMappping.NetworkMappings) > 0 {
+    return networkLabels, err
+	} else {
+		networkLabels = netMappping.NetworkLabels()
+	}
+	return networkLabels, nil
 }
 
 func (va *vnetAllocator) AddVirtualNetworkInService(service *v1.Service) error {

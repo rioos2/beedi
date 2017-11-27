@@ -211,14 +211,16 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
     return err
 	}
 
-	if err := aj.addNewNetwork(assembly); err != nil {
+	netLabels, err := aj.addNewNetwork(assembly)
+	if  err != nil {
 		return err
 	}
 
-	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly)
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
 	if err != nil {
     return err
 	}
+	
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Volumes) == 0 {

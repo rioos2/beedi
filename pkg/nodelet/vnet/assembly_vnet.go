@@ -32,7 +32,6 @@ func NewAssemblyNetworkManager(apiclient clientset.Interface) AssemblyNetworkMan
 }
 
 func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMapping, assembly *corev1.Assembly) (err error) {
-	ipassigner := make(map[string][]string, 0)
 	if networkMappings == nil {
 		return fmt.Errorf("no networks found to add ips")
 	}
@@ -40,7 +39,7 @@ func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMap
 	found := false
 
 	for _, network := range networkMappings.NetworkMappings {
-		if alloc, found = am.allocatorMaps[network.SubnetIPRange]; !found {
+		if alloc, found = am.allocatorMaps[network.SubnetIPRange]; !found || alloc == nil {
 			if _, cidr, err := net.ParseCIDR(network.SubnetIPRange); err != nil {
 				alloc = NewIPAllocator(am.apiclient, cidr)
 			}
@@ -52,11 +51,10 @@ func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMap
 		if ip, err := alloc.Allocate(); err != nil {
 			// HandleError
 		} else {
-			ipassigner[network.NetworkType] = append(ipassigner[network.NetworkType], ip.String())
-			assembly.ObjectMeta.Labels[network.Bridge] = ip.String()
+			network.IP = ip
 		}
 	}
-	err = am.endpointClaim.Claim(assembly, ipassigner)
+	err = am.endpointClaim.Claim(assembly, networkMappings.NetworkMappings)
 	if err != nil {
 		return err
 	}

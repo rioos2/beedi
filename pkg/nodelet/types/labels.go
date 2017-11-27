@@ -15,6 +15,7 @@ const (
 	RioosNetworkDNS = "_DNS"
 	RioosHostName = "SET_HOSTNAME"
 	RioosNetworkGatewaySuffix = "_GATEWAY"
+	RioosNetworkGateway6Suffix = "_GATEWAY6"
 	RioosNetworkInterfacePrefix = "ETH"
 	RioosNetworkSubnetSuffix  = "_MAC"
 	RioosNetworkMacSuffix  = "_MAC"
@@ -24,6 +25,11 @@ const (
 	RioosCloudInitFile = "FILES"
 	RioosNetwork = "NETWORK"
 	RioosNodeName = "NODE_NAME"
+
+	RioosInstanceTotalNetwork = "rioos:instance:network:count"
+	RioOSInstanceBridgeName = "rioos:instance:bridge::name"
+  RioOSInstanceBridgeType = "rioos:instance:bridge::type"
+  RioOSMachineMacAddr = "rioos:machine:mca::addr"
 
 )
 // NETWORK='YES'

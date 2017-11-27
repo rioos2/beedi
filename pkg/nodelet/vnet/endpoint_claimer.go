@@ -19,25 +19,24 @@ func NewEndpointClaimer(apiclient clientset.Interface) EndpointClaimer {
 	}
 }
 
-func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, ipassigner map[string][]string) error {
+func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, netMaps []*NetworkMapping) error {
 	endpoint := &corev1.Endpoints{}
-	if len(ipassigner) <= 0 {
+	if len(netMaps) <= 0 {
 		return fmt.Errorf("no networks found to add ips")
 	}
   endpoint = newEndpoint(assembly)
   addresses := []corev1.EndpointAddress{}
 
-	for networkType, ips := range ipassigner {
-		for _, ip := range ips {
+	for _, net := range netMaps {
       addr := corev1.EndpointAddress{
-        Name:            "",
-        ProtocolVersion: networkType,
-        IP:              ip,
+        Name:            net.Name,
+        ProtocolVersion: net.NetworkType,
+        IP:              net.IP.String(),
       }
       addresses = append(addresses, addr)
-		}
 	}
- endpoint.Subsets.Addresses = addresses
+
+	endpoint.Subsets.Addresses = addresses
 
 	_, err := ep.apiclient.CoreV1().Endpoints("").Create(endpoint)
 	if err != nil {

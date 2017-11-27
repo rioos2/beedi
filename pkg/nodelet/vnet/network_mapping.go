@@ -1,11 +1,15 @@
 package vnet
 
 import (
-	"net"
+	"crypto/rand"
 	"fmt"
+	"net"
+	"strconv"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 )
 
 // NetworkMapping represents a network  (pub/private) selected in the UI for a machine or container
@@ -17,6 +21,7 @@ type NetworkMapping struct {
 	Bridge        string
 	BridgeType    string
 	NetworkType   string
+	IP            net.IP
 	//TO-DO: MEGAM: container specific fields
 	HostPort      int32
 	ContainerPort int32
@@ -71,6 +76,35 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 	}
 }
 
+func (anm *AssemblyNetworkMapping) NetworkLabels() map[string]string {
+	networkLabels := map[string]string{}
+	if len(anm.NetworkMappings) == 0 {
+		return networkLabels
+	}
+
+	for i, network := range anm.NetworkMappings {
+		mac, _ := genMac()
+		prefix_no := strconv.Itoa(i)
+		prefix := riotypes.RioosNetworkInterfacePrefix + prefix_no
+		if slice.ContainsString(nv1.NetworkIP4Types, network.NetworkType) {
+			networkLabels[prefix+riotypes.RioosNetworkIP4Suffix] = network.IP.String()
+			networkLabels[prefix+riotypes.RioosNetworkGatewaySuffix] = network.Gateway
+			networkLabels[prefix+riotypes.RioosNetworkNetmaskSuffix] = network.Netmask
+			// networkLabels[prefix + riotypes.RioosNetworkDNS] = network.DNS
+			networkLabels[prefix+riotypes.RioosNetworkMacSuffix] = mac
+		} else {
+			networkLabels[prefix+riotypes.RioosNetworkIP6Suffix] = network.IP.String()
+			networkLabels[prefix+riotypes.RioosNetworkGateway6Suffix] = network.Gateway
+		}
+
+		networkLabels[riotypes.RioOSInstanceBridgeName+":"+prefix_no] = network.Bridge
+		networkLabels[riotypes.RioOSInstanceBridgeType+":"+prefix_no] = network.BridgeType
+		networkLabels[riotypes.RioOSMachineMacAddr+":"+prefix_no] = mac
+	}
+	networkLabels[riotypes.RioosInstanceTotalNetwork] = strconv.Itoa(len(anm.NetworkMappings))
+	return networkLabels
+}
+
 func grabNetworkTypes(compCollection map[string]string) map[string]string {
 	m := make(map[string]string)
 	for _, networkType := range networkTypes {
@@ -91,4 +125,16 @@ func bridgeName(m map[string]string) []string {
 	}
 	return v
 
+}
+
+func genMac() (string, error) {
+	buf := make([]byte, 6)
+	_, err := rand.Read(buf)
+	if err != nil {
+		fmt.Println("error:", err)
+		return "", err
+	}
+	// Set the local bit
+	buf[0] |= 2
+	return fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x", buf[0], buf[1], buf[2], buf[3], buf[4], buf[5]), nil
 }

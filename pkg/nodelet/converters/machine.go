@@ -13,7 +13,7 @@ import (
 )
 
 type MachineConverters interface {
-	ConvertAssemblyToMachine(assembly *v1.Assembly) (*rioruntime.MachineConfig, error)
+	ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[string]string) (*rioruntime.MachineConfig, error)
 	ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig
 }
 
@@ -28,7 +28,7 @@ func NewMachine() MachineConverters {
 	return &machine{}
 }
 
-func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) (*rioruntime.MachineConfig, error) {
+func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[string]string) (*rioruntime.MachineConfig, error) {
 	domainUUID := string(uuid.NewUUID())
 	domainname := "nodelet-" + domainUUID[:5] + "-" + assembly.Name
 	mem := assembly.Memory()
@@ -54,6 +54,10 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly) (*rioruntime.M
 	}
 
 	for k, v := range assembly.Labels {
+		labels[k] = v
+	}
+
+	for k, v := range netLabels {
 		labels[k] = v
 	}
 

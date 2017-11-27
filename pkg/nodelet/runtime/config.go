@@ -123,7 +123,6 @@ type Network struct {
 	Netmask string `json:"netmask"`
 
 	Gateway string `json:"gateway"`
-
 }
 
 func (config *ContainerConfig) Assembly() *v1.Assembly {
