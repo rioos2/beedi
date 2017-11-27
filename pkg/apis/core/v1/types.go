@@ -3806,7 +3806,7 @@ const (
 	ServiceDnsInitialized       ServiceConditionType = "ServiceInitialized"
 	DnsCreated                  ServiceConditionType = "ServiceDnsCreated"
 	DnsUpdated                  ServiceConditionType = "ServiceDnsUpdated"
-	Removed                     ServiceConditionType = "ServiceDnsRemoved"
+	DnsRemoved                  ServiceConditionType = "ServiceDnsRemoved"
 )
 
 // LoadBalancerStatus represents the status of a load-balancer.
@@ -3833,15 +3833,15 @@ type LoadBalancerIngress struct {
 
 // ServiceSpec describes the attributes that a user creates on a service.
 type ServiceSpec struct {
-	Selector map[string]string `json:"selector,omitempty" protobuf:"bytes,2,rep,name=selector"`
+	Selector map[string]string `json:"selector" protobuf:"bytes,2,rep,name=selector"`
 
-	Type ServiceType `json:"service_type,omitempty" protobuf:"bytes,4,opt,name=type,casttype=ServiceType"`
+	Type ServiceType `json:"service_type" protobuf:"bytes,4,opt,name=type,casttype=ServiceType"`
 
-	LoadBalancerIP string `json:"loadbalancer_ip,omitempty" protobuf:"bytes,8,opt,name=loadBalancerIP"`
+	LoadBalancerIP string `json:"loadbalancer_ip" protobuf:"bytes,8,opt,name=loadBalancerIP"`
 
-	Names map[string]string `json:"name,omitempty" protobuf:"bytes,10,opt,name=internalNames"`
+	Names map[string]string `json:"names" protobuf:"bytes,10,opt,name=internalNames"`
 
-	ExternalNames map[string]string `json:"external_name,omitempty" protobuf:"bytes,10,opt,name=externalNames"`
+	ExternalNames map[string]string `json:"external_names" protobuf:"bytes,10,opt,name=externalNames"`
 
 	ClusterIP string `json:"clusterIP,omitempty" protobuf:"bytes,3,opt,name=clusterIP"`
 

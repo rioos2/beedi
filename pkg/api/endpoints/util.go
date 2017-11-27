@@ -78,7 +78,7 @@ func RepackSubsets(subset corev1.EndpointSubset, prefix []string) EndpointsFlatt
 func mapAddressByPort(prefix []string, addr *corev1.EndpointAddress, port corev1.EndpointPort, portToAddrMap addressSet,
 	groupToPortAddrMap *EndpointsAddressGroups) {
 
-	if !slice.ContainsString(prefix, addr.Name) {
+	if !slice.ContainsString(prefix, addr.ProtocolVersion) {
 		return
 	}
 
@@ -94,5 +94,5 @@ func mapAddressByPort(prefix []string, addr *corev1.EndpointAddress, port corev1
 		portToAddrMap[port] = append(portToAddrMap[port], *addr)
 	}
 	//since we keep the copies in portToAddrReadyMap, we just replace the "Name key in the group map"
-	(*groupToPortAddrMap)[addr.Name] = portToAddrMap
+	(*groupToPortAddrMap)[addr.ProtocolVersion] = portToAddrMap
 }
