@@ -161,9 +161,7 @@ func (s *ServiceController) Run(stopCh <-chan struct{}, workers int) {
 	if !controller.WaitForCacheSync("service", stopCh, s.serviceListerSynced) {
 	}
 
-	for i := 0; i < workers; i++ {
 		go wait.Until(s.worker, time.Second, stopCh)
-	}
 
 	<-stopCh
 }
@@ -204,8 +202,7 @@ func (s *ServiceController) syncService(key string) error {
 	if err != nil {
 		return err
 	}
-	glog.Infof("Service type is: %v", namespace)
-	service, err := s.serviceLister.Get(name)
+	service, err := s.serviceLister.Services(namespace).Get(name)
 	switch {
 	case errors.IsNotFound(err):
 		glog.Infof("Service has been deleted %v", key)

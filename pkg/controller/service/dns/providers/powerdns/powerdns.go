@@ -32,7 +32,7 @@ func (d *PdnsProvider) Init(endpoint, apikey, rootDomainName string) error {
 			return fmt.Errorf("POWERDNS_API_KEY is not set")
 		}
 	}
-	apikey = apikey
+	apiKey = apikey
 	var err error
 	d.root = utils.UnFqdn(rootDomainName)
 	d.client, err = powerdns.New(url, "", d.root, apiKey)
