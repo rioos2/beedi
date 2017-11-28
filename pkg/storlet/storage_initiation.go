@@ -392,6 +392,9 @@ func (scs *StorletConnectorServer) initialStorage() (*sv1.Storage, error) {
 				LabelArch:     goruntime.GOARCH,
 			},
 		},
+		Status: &sv1.Status{
+			Conditions: []sv1.Condition{},
+		},
 	}
 
 	for k, v := range scs.storletLabels {
