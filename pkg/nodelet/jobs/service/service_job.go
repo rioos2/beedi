@@ -49,6 +49,8 @@ type ServiceJob struct {
 
 	nodeID string
 
+	nodeIP string
+
 	actionHandlers map[v1.ActionType]handlerFunc
 
 	cloner clone.Interface
@@ -74,7 +76,7 @@ func NewServiceJob(
 }
 
 // Run begins watching and syncing.
-func (sj *ServiceJob) Run(stopCh <-chan struct{}, nodeID string) {
+func (sj *ServiceJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
 	defer utilruntime.HandleCrash()
 	// defer Close(sj.queue)
 
@@ -83,6 +85,7 @@ func (sj *ServiceJob) Run(stopCh <-chan struct{}, nodeID string) {
 	defer glog.Infof("Shutting down Service Job")
 
 	sj.nodeID = nodeID
+	sj.nodeIP = nodeIP
 	//watch channel and if any data received then send to worker
 
 	glog.Infof("Starting storage pool server")

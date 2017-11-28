@@ -70,20 +70,18 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 }
 
 func findNetworkType(ips []net.IP) []string {
-	fmt.Printf("\n###########bridg####findNetworkType######################")
 	var iptypes []string
 	for _, ip := range ips {
 		if ip4 := ip.To4(); ip4 != nil {
 			if ip4[0] == 192 || ip4[0] == 10 || ip4[0] == 172 {
 				iptypes = append(iptypes, networking.NetworkPrivateIPv4)
 			} else {
-				iptypes = append(iptypes, networking.NetworkPrivateIPv4)
+				iptypes = append(iptypes, networking.NetworkPublicIPv4)
 			}
 		} else {
-			iptypes = append(iptypes, networking.NetworkPrivateIPv4)
+			iptypes = append(iptypes, networking.NetworkPrivateIPv6)
 		}
 
 	}
-fmt.Printf("\n\n $$$$$$$$$$$$$$$$$$$$$$$$ %v",iptypes)
 	return iptypes
 }

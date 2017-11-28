@@ -26,7 +26,7 @@ func verifyRawDeviceAccess(path string) error {
 func deviceType(path string) string {
 	switch filepath.Ext(path) {
 	case ".iso":
-		return "cdrom"
+		return "raw"
 	case ".qcow2", ".qcow":
 		return "qcow2"
 	case ".img", ".raw":

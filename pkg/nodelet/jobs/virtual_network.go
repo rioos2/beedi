@@ -5,7 +5,7 @@ package jobs
 import (
 	"fmt"
 	// "strconv"
-
+  "github.com/golang/glog"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
@@ -38,13 +38,19 @@ func (va *vnetAllocator) SetNodeID(id string) {
 }
 
 func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) (map[string]string, error) {
+	glog.Infof("add new virtual network to instance %s/%s ",assembly.Namespace, assembly.Name)
 	networkLabels := map[string]string{}
 	vn := vnet.NewVirtualNetwork(assembly.Region(), va.nodeID, va.apiclient)
 	if err := vn.Get(); err != nil {
 		return networkLabels, err
 	}
+
 	netMappping := vnet.ConvertToAssemblyNetworkMapping(vn, assembly)
+	if len(netMappping.NetworkMappings) <= 0 {
+		return networkLabels, fmt.Errorf("no network is available for assembly (%s) ",assembly.Id)
+	}
   err := va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
+
 	if err != nil && len(netMappping.NetworkMappings) > 0 {
     return networkLabels, err
 	} else {

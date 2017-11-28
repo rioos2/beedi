@@ -20,6 +20,7 @@ type IPAllocator struct {
 }
 
 func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *IPAllocator {
+	glog.V(4).Infof("initialize new network range cluster : %v",clusterIPRange)
 	if clusterIPRange.IP == nil {
 		glog.V(4).Infof("service clusterIPRange is missing")
 		return nil
@@ -29,6 +30,10 @@ func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *I
 	//bitmaps via api.
 	clusterIPAllocator := ipallocator.NewCIDRRange(clusterIPRange)
 
+	if clusterIPAllocator == nil {
+		return nil
+	}
+
 	return &IPAllocator{
 		network: clusterIPRange,
 		alloc:   clusterIPAllocator,
@@ -36,6 +41,9 @@ func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *I
 }
 
 func (c *IPAllocator) Allocate() (net.IP, error) {
+	if c.alloc == nil {
+		return net.IP{}, fmt.Errorf("ip allocator not initialized")
+	}
 	ip, err := c.alloc.AllocateNext()
 	if err != nil {
 		switch err {

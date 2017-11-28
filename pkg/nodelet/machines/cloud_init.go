@@ -62,7 +62,6 @@ func (v *VirtletManager) createISO(id string, labels map[string]string) (string,
 	cmdArgs := append(args, contextFiles...)
 	cmd := exec.Command("genisoimage", cmdArgs...)
 
-  fmt.Printf("\n\n****************************genisoimage %v",cmdArgs)
 	out, err := cmd.Output()
 	if err != nil {
 		glog.V(4).Infof("error generating context iso : %v", err.Error())

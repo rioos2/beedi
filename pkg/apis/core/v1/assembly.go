@@ -15,7 +15,7 @@ const (
 	PlanVersion         = "org.rioos.image::version"
 	RioOSImageExtention = "org.rioos.image::extention"
 	CONTAINER_IMAGE     = "rioos.container.image::name"
-
+	RioosInstanceID     = "org:rioos:instance:id"
 )
 
 // Returns the CPU limit if specified.
@@ -36,12 +36,14 @@ func (asm *Assembly) Memory() string {
 	return "1 GiB"
 }
 
-func (asm *Assembly) CpuShares() int64 {
-	cpu := asm.Cpu()
-	if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
-		return i
+func (asm *Assembly) CpuShares() int {
+	if cpu, err := strconv.Atoi(asm.Cpu()); err != nil {
+		return cpu
 	}
-	return int64(1)
+	// if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
+	// 	return i
+	// }
+	return 1
 }
 
 func (asm *Assembly) Storage() string {
@@ -345,6 +347,29 @@ func (p *Plan) Match(key string) string {
 				return ps.Characteristics[key]
 			}
 		}
+	}
+	return ""
+}
+
+func (i InstanceType) String() string {
+	return string(i)
+}
+
+func (i InstanceType) Provisioner() string {
+	strs := strings.Split(string(i), "::")
+	if len(strs) > 1 {
+		prs := strings.Split(strs[0], ":")
+		if len(prs) > 2 {
+			return prs[2]
+		}
+	}
+	return ""
+}
+
+func (i InstanceType) Instance() string {
+	strs := strings.Split(string(i), "::")
+	if len(strs) > 1 {
+		return strs[1]
 	}
 	return ""
 }

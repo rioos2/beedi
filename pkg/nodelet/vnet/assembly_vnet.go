@@ -4,10 +4,10 @@ package vnet
 
 import (
 	"fmt"
+	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"net"
-	"github.com/golang/glog"
 )
 
 // AssemblyNetworkManager is an interface for adding and removing vnets for a given assembly.
@@ -40,25 +40,30 @@ func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMap
 
 	for _, network := range networkMappings.NetworkMappings {
 		if alloc, found = am.allocatorMaps[network.SubnetIPRange]; !found || alloc == nil {
-			if _, cidr, err := net.ParseCIDR(network.SubnetIPRange); err != nil {
+			if _, cidr, err := net.ParseCIDR(network.SubnetIPRange); err == nil {
 				alloc = NewIPAllocator(am.apiclient, cidr)
+				if alloc == nil {
+					glog.V(4).Infof("unable to parse subnet ip range (%s) : %v", network.SubnetIPRange, err)
+					continue
+				}
+			} else {
+				glog.V(4).Infof("unable to parse subnet ip range (%s) : %v", network.SubnetIPRange, err)
+				continue
 			}
-		} else {
-			glog.V(4).Infof("unable to parse subnet ip range (%s) : %v",network.SubnetIPRange, err)
-			continue
 		}
 
 		if ip, err := alloc.Allocate(); err != nil {
 			// HandleError
+			return err
 		} else {
 			network.IP = ip
 		}
 	}
 	err = am.endpointClaim.Claim(assembly, networkMappings.NetworkMappings)
 	if err != nil {
+
 		return err
 	}
-
 	return nil
 }
 

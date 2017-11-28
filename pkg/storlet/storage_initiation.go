@@ -776,8 +776,11 @@ func (scs *StorletConnectorServer) defaultStorageStatusFuncs() []func(*sv1.Stora
 func (scs *StorletConnectorServer) setStorageStatus(storage *sv1.Storage) {
 	for _, f := range scs.setStorageStatusFuncs {
 		if err := f(storage); err != nil {
+			storage.Status.Phase = "notready"
+			storage.Status.Reason = fmt.Sprintf("Failed to set some storage connector status fields: %s", err)
 			glog.Warningf("Failed to set some storage connector status fields: %s", err)
 		}
+		storage.Status.Phase = "ready"
 	}
 }
 

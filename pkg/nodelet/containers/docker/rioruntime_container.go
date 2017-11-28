@@ -113,11 +113,9 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	if ref != nil {
 		m.containerRefManager.SetRef(rioInstanceID, ref)
 	}
-	glog.V(4).Infof("****************Container Created successful**************************************** %v", containerID)
 	// Step 3: start the container.
 	err = m.runtimeService.StartContainer(containerID)
 	if err != nil {
-		glog.V(4).Infof("****************Container start err**************************************** %v", err)
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToStartContainer, "Error: %v", grpc.ErrorDesc(err))
 		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
 	}
@@ -156,7 +154,6 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 func (m *rioGenericRuntimeManager) StartContainer(in rioruntime.InstanceID) error {
 	// Step 3: start the container.
 	if err := m.runtimeService.StartContainer(in.ID); err != nil {
-		glog.V(4).Infof("****************Container start err**************************************** %v", err)
 		return  fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
 	}
 	return nil

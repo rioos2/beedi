@@ -37,8 +37,7 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, netMaps []*NetworkMap
 	}
 
 	endpoint.Subsets.Addresses = addresses
-
-	_, err := ep.apiclient.CoreV1().Endpoints("").Create(endpoint)
+	_, err := ep.apiclient.CoreV1().Endpoints(assembly.Namespace).Create(endpoint)
 	if err != nil {
     return fmt.Errorf("Endpoint not created, err:%v", err)
 	}
@@ -57,12 +56,13 @@ func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 				APIVersion:         "v1",
 				BlockOwnerDeletion: &BlockOwnerDeletion,
 				Kind:               "Endpoints",
-				Name:               "",
-				UID:                "",
+				Name:               assembly.Name,
+				UID:                assembly.Id,
 			},
 			},
+			Namespace: assembly.Namespace,
 			Annotations: map[string]string{"rioos.io/endpoint": ""},
-			Labels:      map[string]string{"group": "development", "key2": "value2"},
+			Labels:      map[string]string{"group": "development"},
 		},
 		TargetRef: assembly.Id,
 		Subsets: corev1.EndpointSubset{

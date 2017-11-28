@@ -49,10 +49,6 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[
 	labels[riotypes.RioosHostName] = assembly.Domain()
 	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = assembly.ParentId
 
-  for _, port := range assembly.Endpoints.Subsets.EndpointPorts {
-    labels[port.Name] = port.Port
-	}
-
 	for k, v := range assembly.Labels {
 		labels[k] = v
 	}
@@ -67,9 +63,9 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[
 			Id: assembly.Id,
 			DomainName: domainname,
 			MemoryLimitInKBytes: int64(memKBytes),
-			CpuShares:   assembly.CpuShares(),
-			CpuPeriod:   int64(0),
-			CpuQuota:    int64(0),
+			CpuShares:   int64(assembly.CpuShares()),
+			CpuPeriod:   int64(1),
+			CpuQuota:    int64(1),
 			Name:        assembly.Name,
 			DomainUUID:  domainUUID,
 			Namespace:   assembly.Namespace,
@@ -81,7 +77,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[
 		},
 		PrimaryDiskSize: parsedStorage,
 		ParsedAnnotations: &rioruntime.VirtletAnnotations{
-			// VCPUCount: assembly.CpuShares(),
+			VCPUCount: assembly.CpuShares(),
 		},
 	}, nil
 }

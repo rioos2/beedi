@@ -3,7 +3,7 @@
 package v1
 
 import (
-	"github.com/golang/glog"
+	// "github.com/golang/glog"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -60,7 +60,6 @@ func (c *assemblys) Create(assembly *v1.Assembly) (result *v1.Assembly, err erro
 
 // Update takes the representation of a assembly and updates it. Returns the server's representation of the assembly, and an error, if there is any.
 func (c *assemblys) Update(assembly *v1.Assembly) (result *v1.Assembly, err error) {
-	glog.V(4).Infof("######################assembly Update####################################### %s  %s", assembly.Id, assembly.Name)
 	result = &v1.Assembly{}
 	err = c.client.Put().
 		Resource("assemblys").

@@ -253,6 +253,8 @@ type Assembly struct {
 
 	ParentId string `json:"parent_id"`
 
+	Origin string `json:"origin"`
+
 	InstanceId string `json:"instance_id"`
 
 	URI string `json:"uri"`
@@ -297,11 +299,11 @@ type Assembly struct {
 //     },
 //  ]
 type Endpoints struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:"type_meta"`
 	// Standard object's metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
 	// +optional
-	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
 	// The set of Endpoints are belongs to Assembly id
 	TargetRef string `json:"target_ref"`
 	// The set of all endpoints is the union of all subsets. Addresses are placed into
@@ -440,6 +442,12 @@ type AssemblyFactory struct {
 
 	Plan *Plan `json:"plan_data,omitempty"`
 
+	Secret Secret `json:"secret"`
+
+	Image InstanceImage `json:"image"`
+
+	Resources map[string]string `json:"resources"`
+
 	PlanUri string `json:"plan"`
 
 	Affinity *Affinity `json:"affinity"`
@@ -468,6 +476,24 @@ type AssemblyFactoryStatus struct {
 	Message    string                     `json:"message"`
 	Reason     string                     `json:"reason"`
 	Conditions []AssemblyFactoryCondition `json:"conditions"`
+}
+
+type InstanceType string
+
+const (
+	CONTAINER  InstanceType = "org:rioos:docker::container"
+	MACHINE    InstanceType = "org:rioos:libvirt::machine"
+	BLOCKCHAIN InstanceType = "org:rioos:ethereum::blockchain"
+	//
+	ContainerMachine InstanceType = "container"
+	VirtualMachine   InstanceType = "virtualmachine"
+)
+
+type InstanceImage struct {
+	Type      InstanceType
+	Name      string
+	Registry  string
+	TargetRef string
 }
 
 type AssemblyFactoryCondition struct {
@@ -577,13 +603,6 @@ type AssemblyFactoryList struct {
 
 	Items []AssemblyFactory `json:"items,omitempty"`
 }
-
-type InstanceType string
-
-const (
-	ContainerMachine InstanceType = "container"
-	VirtualMachine   InstanceType = "virtualmachine"
-)
 
 type VirtualizationManger string
 
@@ -4085,6 +4104,8 @@ type Bridge struct {
 	// Configured Which type of network to this bridge
 	Type string `json:"bridge_type"`
 
+	NetworkType string `json:"network_type"`
+
 	NetworkTypes []string `json:"network_types"`
 }
 
@@ -5007,6 +5028,7 @@ type ResourceQuotaList struct {
 // the Data field must be less than MaxSecretSize bytes.
 type Secret struct {
 	Id              string `json:"id"`
+
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`

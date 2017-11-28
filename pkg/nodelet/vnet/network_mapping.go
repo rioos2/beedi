@@ -44,27 +44,31 @@ var networkTypes = []string{nv1.NetworkPublicIPv4, nv1.NetworkPublicIPv6, nv1.Ne
 // as per datacenter.
 func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) *AssemblyNetworkMapping {
 	networkMappings := make([]*NetworkMapping, 0)
+	// if assembly.Spec.ComponentCollection == nil {
+	// 	assembly.Spec.ComponentCollection = map[string]string{}
+	// }
+	// assembly.Spec.ComponentCollection[nv1.NetworkPrivateIPv4] = "True"
 	for c, _ := range grabNetworkTypes(assembly.Spec.ComponentCollection) {
 		for _, network := range vn.networks {
 			if c == network.NetworkType {
-				if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
+				// if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
 					networkMappings = append(networkMappings, &NetworkMapping{
 						Name:          network.Name,
 						SubnetIPRange: network.SubnetIP,
 						Netmask:       network.Netmask,
 						Gateway:       network.Gateway,
 						NetworkType:   network.NetworkType,
-						Bridge:        bridge.Name,
-						BridgeType:    bridge.Type,
+						// Bridge:        bridge.Name,
+						// BridgeType:    bridge.Type,
 						//TO-DO: MEGAM Open it up for containers
 						//		HostPort:      port.HostPort,
 						//		ContainerPort: port.ContainerPort,
 						//		Protocol:      port.Protocol,
 						//		HostIP:        port.HostIP,
 					})
-				} else {
-					fmt.Printf("requested network (%s) doesn't support by node bridge network", c)
-				}
+				// } else {
+				// 	fmt.Printf("requested network (%s) doesn't support by node bridge network", c)
+				// }
 			}
 		}
 	}
@@ -76,10 +80,11 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 	}
 }
 
+
 func (anm *AssemblyNetworkMapping) NetworkLabels() map[string]string {
 	networkLabels := map[string]string{}
 	if len(anm.NetworkMappings) == 0 {
-		return networkLabels
+		return nil
 	}
 
 	for i, network := range anm.NetworkMappings {
@@ -112,7 +117,6 @@ func grabNetworkTypes(compCollection map[string]string) map[string]string {
 			m[networkType] = val
 		}
 	}
-
 	return m
 }
 

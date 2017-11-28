@@ -34,6 +34,8 @@ import (
 	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
+
 )
 
 var assemblyJob chan nodetypes.JobUpdate
@@ -114,7 +116,7 @@ func NewAssemblyJob(
 }
 
 // Run begins watching and syncing.
-func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID string) {
+func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
 	defer utilruntime.HandleCrash()
 	// defer Close(aj.queue)
 
@@ -123,6 +125,7 @@ func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID string) {
 	defer glog.Infof("Shutting down Assembly Job")
 
 	aj.nodeID = nodeID
+	aj.nodeIP = nodeIP
 
 	aj.vnetMgr.SetNodeID(nodeID)
 	//watch channel and if any data received then send to worker
@@ -206,21 +209,23 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	if err != nil {
 		return err
 	}
+	netLabels := map[string]string{}
+  if len(assembly.Endpoints.Subsets.Addresses) == 0 {
+		netLabels, err = aj.addNewNetwork(assembly)
+		if  err != nil {
+			return err
+		}
+	}
 
 	if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
     return err
-	}
-
-	netLabels, err := aj.addNewNetwork(assembly)
-	if  err != nil {
-		return err
 	}
 
 	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
 	if err != nil {
     return err
 	}
-	
+
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Volumes) == 0 {
@@ -236,13 +241,16 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 
 	vmid, err := provisioner.CreateMachine(config)
 	if err != nil {
-		glog.V(4).Infof("failed to create machine %s on %s  : %v", assembly.Name, vmid, err)
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("failed to create machine %s on %s  : %v", assembly.Name, vmid, err), "red", "", "bold"))
+
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = err.Error()
 	} else {
-		assembly.InstanceId = vmid
+		assembly.ObjectMeta.Labels[corev1.RioosInstanceID] = vmid
 		assembly.Status.Phase = corev1.AssemblySucceeded
 		assembly.Status.Reason = "assembly created successfully"
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
+
 		// update vmid assembly instance_id field
 	}
 
@@ -256,7 +264,6 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
 		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
 	}
-	glog.V(4).Infof("machine created Successfully %v", vmid)
 
 	return nil
 }
@@ -376,6 +383,7 @@ func (aj *AssemblyJob) handleDeploy(id string) error {
 		return err
 	}
 	assembly.Namespace = "rioos"
+	assembly.Origin = assembly.Namespace
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):
@@ -464,6 +472,10 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 	_, err := v.aranClient.CoreV1().Assemblys().Update(assembly)
 	return err
+}
+
+func (aj *AssemblyJob) listEndpoint(id string) (*corev1.EndpointsList, error) {
+	return aj.aranClient.CoreV1().Endpoints("").List(id, metav1.ListOptions{})
 }
 
 func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) error {

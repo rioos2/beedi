@@ -12,9 +12,9 @@ import (
 	libvirt "github.com/libvirt/libvirt-go"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 type LibvirtDomainConnection struct {
@@ -201,6 +201,7 @@ func (ds *domainSettings) defaultDomain() *libvirtxml.Domain {
 	scsiControllerIndex := uint(0)
 	return &libvirtxml.Domain{
 		Devices: &libvirtxml.DomainDeviceList{
+			Emulator: "/usr/bin/kvm-spice",
 			Inputs: []libvirtxml.DomainInput{
 				{Type: "tablet", Bus: "usb"},
 			},
@@ -213,6 +214,7 @@ func (ds *domainSettings) defaultDomain() *libvirtxml.Domain {
 			Type: &libvirtxml.DomainOSType{Type: "hvm"},
 			BootDevices: []libvirtxml.DomainBootDevice{
 				{Dev: "hd"},
+				{Dev: "cdrom"},
 			},
 		},
 
@@ -285,17 +287,18 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 
 	for i := 0; i < count; i++ {
 		prefix_no := strconv.Itoa(i)
+		slot := libvirtxml.HexUint(i)
 		bridge := config.Labels[riotypes.RioOSInstanceBridgeName+":"+prefix_no]
 		bridge_type := config.Labels[riotypes.RioOSInstanceBridgeType+":"+prefix_no]
 		mac := config.Labels[riotypes.RioOSMachineMacAddr+":"+prefix_no]
 		iface := libvirtxml.DomainInterface{
-			Type:    "bridge",
+			Type:    "network",
 			MAC:     &libvirtxml.DomainInterfaceMAC{Address: mac},
-			Source:  &libvirtxml.DomainInterfaceSource{Bridge: bridge},
+			Source:  &libvirtxml.DomainInterfaceSource{Network: "default", Bridge: bridge},
 			Model:   &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
 			Target:  &libvirtxml.DomainInterfaceTarget{Dev: "rio"},
 			Alias:   &libvirtxml.DomainInterfaceAlias{Name: "net0"},
-			Address: &libvirtxml.DomainAddress{Type: "pci"},
+			Address: &libvirtxml.DomainAddress{Slot: &slot, Type: "pci"}, //Slot: strconv.FormatInt(i, 16),
 		}
 		if bridge_type != "" {
 			iface.Virtualport = &libvirtxml.DomainInterfaceVirtualport{Type: bridge_type}
@@ -325,11 +328,13 @@ func (ds *domainSettings) setupGraphics(config *rioruntime.MachineConfig, domain
 		Listen:    "0.0.0.0",
 		Listeners: []libvirtxml.DomainGraphicListener{libvirtxml.DomainGraphicListener{Type: "address", Address: "0.0.0.0"}},
 	}
-	devGrp := domainDef.Devices.Graphics
-	if devGrp != nil {
-		devGrp = append(devGrp, grp)
-		domainDef.Devices.Graphics = devGrp
+
+	if domainDef.Devices.Graphics == nil {
+		domainDef.Devices.Graphics = []libvirtxml.DomainGraphic{}
 	}
+
+	domainDef.Devices.Graphics = append(domainDef.Devices.Graphics, grp)
+
 	return nil
 }
 

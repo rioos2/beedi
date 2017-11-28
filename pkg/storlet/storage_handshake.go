@@ -254,7 +254,7 @@ func (shm *StorletHanshakeManager) syncDatacenterStorage(dc *dcv1.Datacenter) er
 
 	err := shm.doHandShake(dc)
 	if err != nil {
-    return err
+		return err
 	}
 	// dc.Status.Phase = "initializing"  //
 	// return shm.updateDatacenterCondition(dc, cond)
@@ -310,10 +310,10 @@ func isStoragePoolConditionTrue(stgPool *sv1.StoragePool, ctype sv1.StorageCondi
 	if stgPool.Status == nil || len(stgPool.Status.Conditions) == 0 {
 		return false
 	}
-  for _, cond := range stgPool.Status.Conditions {
-     if cond.ConditionType == ctype && cond.Status == sv1.ConditionTrue {
-			 return true
-		 }
+	for _, cond := range stgPool.Status.Conditions {
+		if cond.ConditionType == ctype && cond.Status == sv1.ConditionTrue {
+			return true
+		}
 	}
 	return false
 }
@@ -325,7 +325,12 @@ func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Stora
 	hostIps := []string{}
 	nodeIDs := []string{}
 	for _, node := range nodes {
-		hostIps = append(hostIps, node.InternalIP())
+		if node.ExternalIP() == "" {
+			hostIps = append(hostIps, node.InternalIP())
+		} else {
+			hostIps = append(hostIps, node.ExternalIP())
+		}
+
 		nodeIDs = append(nodeIDs, node.Id)
 	}
 

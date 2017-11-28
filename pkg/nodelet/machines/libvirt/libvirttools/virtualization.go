@@ -63,7 +63,7 @@ func (ds *domainSettings) init() {
 	ds.domainFuncs = []domainFunc{
 		ds.setupGraphics,
 		ds.setupInputsVideo,
-		ds.setupInterfaces,
+		// ds.setupInterfaces,
 		ds.setupControllers,
 		ds.setupOtherParams,
 	}
@@ -173,9 +173,14 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	settings.memory = int(config.MemoryLimitInKBytes)
 	settings.cpuShares = uint(config.CpuShares)
 	settings.cpuPeriod = uint64(config.CpuPeriod)
+	if settings.vcpuNum == 0 {
+		settings.cpuQuota = config.CpuQuota
+	} else {
+		settings.cpuQuota = config.CpuQuota / int64(settings.vcpuNum)
+	}
 	// Specified cpu bandwidth limits for domains actually are set equal per each vCPU by libvirt
 	// Thus, to limit overall VM's cpu threads consumption by set value in pod definition need to perform division
-	settings.cpuQuota = config.CpuQuota / int64(settings.vcpuNum)
+
 	settings.memoryUnit = "KiB"
 	if settings.memory == 0 {
 		settings.memory = defaultMemory
@@ -223,7 +228,6 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	}
 
 	if err = domain.Create(); err != nil {
-		glog.V(4).Infof("**********domain state**create**err********** %s", err.Error())
 		ok = true
 		return settings.domainUUID, fmt.Errorf("failed to create domain %q: %v", settings.domainUUID, err)
 	}
@@ -268,10 +272,8 @@ func (v *VirtualizationTool) startMachine(vmId string) error {
 		return fmt.Errorf("domain %q: bad state %v upon StartContainer()", vmId, state)
 	}
 	if err = domain.Create(); err != nil {
-		glog.V(4).Infof("**********domain state**create**err********** %s", err.Error())
 		return fmt.Errorf("failed to create domain %q: %v", vmId, err)
 	}
-	glog.V(4).Infof("**********domain**create**successfully**********")
 	// // XXX: maybe we don't really have to wait here but I couldn't
 	// // find it in libvirt docs.
 	// if err = utils.WaitLoop(func() (bool, error) {

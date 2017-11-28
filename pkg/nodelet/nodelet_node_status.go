@@ -91,6 +91,10 @@ func (kl *Nodelet) NodeID() string {
   return kl.apiGeneratedId
 }
 
+func (kl *Nodelet) NodeIP() string {
+  return kl.nodeIP.String()
+}
+
 // tryRegisterWithApiServer makes an attempt to register the given node with
 // the API server, returning a boolean indicating whether the attempt was
 // successful.  If a node with the same name already exists, it reconciles the
@@ -107,18 +111,25 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 			glog.V(4).Infof("Too many entries with node %s/%s was previously registered", kl.nodeName, node.InternalIP())
 		}
 		for _, oldnode := range nodeList.Items {
-			if oldnode.InternalIP() == node.InternalIP() && oldnode.HostName() == node.HostName() {
-				glog.V(4).Infof("Node %s/%s was previously registered", kl.nodeName, oldnode.InternalIP())
-				alreadyExist = true
-				existingNode = &oldnode
-				// break
-				return oldnode.Id, true
+			if oldnode.ExternalIP() != "" && oldnode.ExternalIP() == node.ExternalIP() {
+				if (oldnode.InternalIP() == node.InternalIP() && oldnode.HostName() == node.HostName()) {
+					glog.V(4).Infof("Node %s/%s was previously registered", kl.nodeName, oldnode.InternalIP())
+					alreadyExist = true
+					existingNode = &oldnode
+					// break
+					return oldnode.Id, true
+				}
 			}
 		}
 	}
 
 	if !alreadyExist {
-		node.NodeIP = node.InternalIP()
+		if node.ExternalIP() != "" {
+			node.NodeIP = node.ExternalIP()
+		} else {
+			node.NodeIP = node.InternalIP()
+		}
+
 		resp, err := kl.aranClient.Core().Nodes().Create(node)
 		if err == nil {
 			return resp.Id, true
@@ -347,10 +358,8 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 		}
 	}
 
-	glog.V(4).Infof("************nodeset status**************")
 	// update nodeinfo and status
 	kl.setNodeStatus(node)
-	glog.V(4).Infof("************nodeset status**************")
 	// TODO: only taints added for node register on aran apiserver, have to remove
 	// owner_references, capacity, allocatable
 	// nodeTaints := make([]v1.Taint, 0)
@@ -439,14 +448,21 @@ func (kl *Nodelet) tryUpdateNodeStatus(tryNumber int) error {
 	kl.updatePodCIDR(node.Spec.PodCIDR)
 
 	kl.setNodeStatus(node)
-	// Patch the current status on the API server
-	updatedNode, err := nodeutil.PatchNodeStatus(kl.aranClient, types.NodeName(kl.nodeName), originalNode, node)
+
+	// // Patch the current status on the API server
+	// updatedNode, err := nodeutil.PatchNodeStatus(kl.aranClient, types.NodeName(kl.nodeName), originalNode, node)
+	// if err != nil {
+	// 	return err
+	// }
+
+	_, err = kl.aranClient.Core().Nodes().UpdateStatus(node)
 	if err != nil {
-		return err
+		return fmt.Errorf("error getting node %q: %v", kl.nodeName, err)
 	}
+
 	// If update finishes successfully, mark the volumeInUse as reportedInUse to indicate
 	// those volumes are already updated in the node's status
-	kl.volumeManager.MarkVolumesAsReportedInUse(updatedNode.Status.VolumesInUse)
+	// kl.volumeManager.MarkVolumesAsReportedInUse(updatedNode.Status.VolumesInUse)
 	return nil
 }
 
@@ -554,6 +570,8 @@ func (kl *Nodelet) setNodeAddress(node *v1.Node) error {
 	}
 	return nil
 }
+
+
 
 func (kl *Nodelet) setNodeStatusMachineInfo(node *v1.Node) {
 	// Note: avoid blindly overwriting the capacity in case opaque

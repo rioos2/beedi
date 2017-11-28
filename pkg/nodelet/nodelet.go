@@ -366,7 +366,6 @@ func NewMainNodelet(
 			clusterDNS = append(clusterDNS, ip)
 		}
 	}
-	glog.V(4).Infof("********************NodeletConfiguration********************************** %#v", nodeCfg)
 	nodeip := net.ParseIP(nodeIP)
 	nlet := &Nodelet{
 		hostname:       hostname,
@@ -437,7 +436,6 @@ func NewMainNodelet(
 	if nlet.experimentalHostUserNamespaceDefaulting {
 		glog.Infof("Experimental host user namespace defaulting is enabled.")
 	}
-	glog.V(4).Infof("********************nodeCfg.HairpinMode************", nodeCfg.HairpinMode)
 	hairpinMode, err := effectiveHairpinMode(componentconfig.HairpinMode(componentconfig.PromiscuousBridge), nodeCfg.ContainerRuntime, crOptions.NetworkPluginName)
 	if err != nil {
 		// This is a non-recoverable error. Returning it up the callstack will just

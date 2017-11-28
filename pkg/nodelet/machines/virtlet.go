@@ -4,8 +4,8 @@ package machines
 
 import (
 	"fmt"
-	"strings"
 	"strconv"
+	"strings"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/action"
@@ -109,47 +109,36 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 	task := acs.CLONE_IMAGE
 	volume := rioruntime.Volume{}
 	volumes := &rioruntime.Volumes{}
-fmt.Printf("\n  ##############################   1 ########### config %v", config)
 	region := config.Region
 	dc, err := v.getDatacenter(region)
 	if err != nil {
 		return volume, err
 	}
-	fmt.Printf("\n  ##############################   2 ########### dc : %v", dc)
 	storageId := dc.Storage
 	storage, err := v.getStorage(storageId)
 	if err != nil {
 		return volume, err
 	}
-fmt.Printf("\n  ##############################   3 ########### storage :%v", storage)
 
 	if !v.isStorageConnectorReady(storage) {
-			return volume, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
+		return volume, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
 	}
-
- fmt.Printf("\n  ##############################   4 ###########isStorageConnectorReady  %v",true)
-
 
 	stgPool, err := v.filerStoragePools(storageId, config.PrimaryDiskSize, storage.Type)
 	if err != nil {
 		return volume, err
 	}
 
-fmt.Printf("\n  ##############################   5 ########### filter stgPool %v",stgPool)
-
 	plugin, err := v.findProvisionablePlugin(storage.Type)
 	if err != nil {
 		return volume, err
 	}
-fmt.Printf("\n  ##############################   6 #####find ProvisionablePlugin###### %v", plugin)
-
 
 	actions, err := v.getTask(task)
 	if err != nil {
 		return volume, err
 	}
 
-fmt.Printf("\n  ##############################   7 ########### got actions  %v",actions)
 	pipeline := action.NewPipeline(actions...)
 
 	args := acs.RunActionsArgs{
@@ -158,10 +147,9 @@ fmt.Printf("\n  ##############################   7 ########### got actions  %v",
 		Provisioner: plugin,
 		CloneImage:  config.Image,
 		Volumes:     volumes,
-		AssemblyId: config.Id,
+		AssemblyId:  config.Id,
 	}
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)
-fmt.Printf("\n  ##############################   8 ########### Execute start args %v", args)
 	err = pipeline.Execute(args)
 	if err != nil || len(*volumes) == 0 {
 		glog.V(4).Infof("--- create storage pool pipeline failed (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
@@ -169,12 +157,10 @@ fmt.Printf("\n  ##############################   8 ########### Execute start arg
 	}
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 	volume = (*volumes)[0]
-fmt.Printf("\n  ##############################   9 ###########Execute Ok %v",volumes)
- if size, err := strconv.Atoi(config.PrimaryDiskSize); err == nil {
-	  volume.SizeInMB = int64(size)
- }
+	if size, err := strconv.Atoi(config.PrimaryDiskSize); err == nil {
+		volume.SizeInMB = int64(size)
+	}
 
- fmt.Printf("\n  ##############################   10 ########### finished primary  %v", volumes)
 	return volume, nil
 }
 
@@ -190,11 +176,11 @@ func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rio
 		return volume, err
 	}
 
-		volume.StorageType = sv1.LocalStorage.String()
-		volume.VolumeId =    0
-		volume.VolumeType =  "cdrom"
-		volume.VolumePath =  isoPath
-		volume.SizeInMB =    isoSize
+	volume.StorageType = sv1.LocalStorage.String()
+	volume.VolumeId = 0
+	volume.VolumeType = "cdrom"
+	volume.VolumePath = isoPath
+	volume.SizeInMB = isoSize
 
 	return volume, nil
 }
