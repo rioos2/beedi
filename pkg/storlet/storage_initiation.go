@@ -574,7 +574,6 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 	if !ok || originalStorage == nil {
 		return fmt.Errorf("failed to cast %q stroage object %#v to sv1.Storage", storage.Name, clonedStorage)
 	}
-	glog.V(4).Infof("********************set storage ***********************")
 	scs.setStorageStatus(storage)
 	scs.setHealthStatus(storage)
 
@@ -584,7 +583,6 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 	}
 	// update current local cache
 	scs.setStorage(storage)
-	fmt.Println("update api server &&&&&&&&  :", stype)
 	return scs.updateAPIStorageStatus(storage)
 }
 
@@ -779,11 +777,11 @@ func (scs *StorletConnectorServer) defaultStorageStatusFuncs() []func(*sv1.Stora
 func (scs *StorletConnectorServer) setStorageStatus(storage *sv1.Storage) {
 	for _, f := range scs.setStorageStatusFuncs {
 		if err := f(storage); err != nil {
-			storage.Status.Phase = "notready"
+			storage.Status.Phase = sv1.StorageNotReady
 			storage.Status.Reason = fmt.Sprintf("Failed to set some storage connector status fields: %s", err)
 			glog.Warningf("Failed to set some storage connector status fields: %s", err)
 		}
-		storage.Status.Phase = "ready"
+		storage.Status.Phase = sv1.StorageReady
 	}
 }
 
