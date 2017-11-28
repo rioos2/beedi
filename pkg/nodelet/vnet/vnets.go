@@ -76,7 +76,16 @@ func networkVerify(bridges []corev1.Bridge, nettype string) (bool, corev1.Bridge
 // }
 
 func (v *VirtualNetworks) get() (*dcv1.Datacenter, error) {
-	return v.apiclient.DatacenterV1().Datacenters().Get(v.id, metav1.GetOptions{})
+	dcList, err := v.apiclient.DatacenterV1().Datacenters().List(metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	for _,item := range dcList.Items {
+		if item.Name == v.id {
+			return &item, nil
+		}
+	}
+	return nil, fmt.Errorf("cloud not find region (%s)",v.id)
 }
 
 func (v *VirtualNetworks) getNode() (*corev1.Node, error) {

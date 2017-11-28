@@ -242,7 +242,17 @@ func (v *VirtletManager) isStorageAvail(pool sv1.StoragePool, requireSize string
 }
 
 func (v *VirtletManager) getDatacenter(id string) (*dcv1.Datacenter, error) {
-	return v.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
+	dcList, err := v.aranClient.DatacenterV1().Datacenters().List(metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	for _,item := range dcList.Items {
+		if item.Name == id {
+			return &item, nil
+		}
+	}
+	return nil, fmt.Errorf("cloud not find region (%s)",id)
+	// return v.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
 }
 
 func (v *VirtletManager) getStoragePools(scid string) (*sv1.StoragePoolList, error) {
