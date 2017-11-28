@@ -2,72 +2,82 @@
 
 package v1
 
-import (
-)
-
+import ()
 
 func (n *Node) InternalIP() string {
-  for _, addr := range n.Status.Addresses {
-    if addr.Type == NodeInternalIP {
-      return addr.Address
-    }
-  }
-  return ""
+	for _, addr := range n.Status.Addresses {
+		if addr.Type == NodeInternalIP {
+			return addr.Address
+		}
+	}
+	return ""
 }
 
 func (n *Node) ExternalIP() string {
-  for _, addr := range n.Status.Addresses {
-    if addr.Type == NodeExternalIP {
-      return addr.Address
-    }
-  }
-  return ""
+	for _, addr := range n.Status.Addresses {
+		if addr.Type == NodeExternalIP {
+			return addr.Address
+		}
+	}
+	return ""
+}
+
+func (n *Node) Addresses() []string {
+	addrs := make([]string, 0)
+	for _, addr := range n.Status.Addresses {
+		if addr.Type == NodeInternalIP || addr.Type == NodeExternalIP {
+			addrs = append(addrs, addr.Address)
+		}
+	}
+	return addrs
 }
 
 func (n *Node) HostName() string {
-  for _, addr := range n.Status.Addresses {
-    if addr.Type == NodeHostName {
-      return addr.Address
-    }
-  }
-  return ""
+	for _, addr := range n.Status.Addresses {
+		if addr.Type == NodeHostName {
+			return addr.Address
+		}
+	}
+	return ""
 }
 
+func (node *Node) GetBrides() []Bridge {
+	return node.Status.NodeInfo.Bridges
+}
 
 func (node *Node) SetBridges(brs []Bridge) {
-  for _, br := range brs {
-    node.removeOldBride(br.BridgeName)
-    node.Status.NodeInfo.Bridges = append(node.Status.NodeInfo.Bridges, br)
-  }
+	for _, br := range brs {
+		node.removeOldBride(br.Name)
+		node.Status.NodeInfo.Bridges = append(node.Status.NodeInfo.Bridges, br)
+	}
 }
 
 func (node *Node) removeOldBride(brname string) {
-  copyBr := make([]Bridge, 0)
-  nbrs := node.Status.NodeInfo.Bridges
-  if nbrs == nil {
-    node.Status.NodeInfo.Bridges = copyBr
-    return
-  }
-  for _, n := range nbrs {
-   if n.BridgeName != brname {
-     copyBr = append(copyBr, n)
-   }
-  }
-  node.Status.NodeInfo.Bridges = copyBr
+	copyBr := make([]Bridge, 0)
+	nbrs := node.Status.NodeInfo.Bridges
+	if nbrs == nil {
+		node.Status.NodeInfo.Bridges = copyBr
+		return
+	}
+	for _, n := range nbrs {
+		if n.Name != brname {
+			copyBr = append(copyBr, n)
+		}
+	}
+	node.Status.NodeInfo.Bridges = copyBr
 }
-
 
 func (node *Node) RemoveOldCondition(oldCond NodeConditionType) {
 	copyCond := make([]NodeCondition, 0)
-  conds := node.Status.Conditions
-  if conds == nil {
-    node.Status.Conditions = copyCond
-    return
-  }
+	conds := node.Status.Conditions
+	if conds == nil {
+		node.Status.Conditions = copyCond
+		return
+	}
 	for _, n := range conds {
-   if n.Type != oldCond {
-     copyCond = append(copyCond, n)
-	 }
+		if n.Type != oldCond {
+			copyCond = append(copyCond, n)
+		}
 	}
 	node.Status.Conditions = copyCond
 }

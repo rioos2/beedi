@@ -28,13 +28,23 @@ import (
 	"gitlab.com/rioos/beedi/pkg/action"
 )
 
+
+const (
+	// maxRetries is the number of times a deployment will be retried before it is dropped out of the queue.
+	// With the current rate-limiter in use (5ms*2^(maxRetries-1)) the following numbers represent the times
+	// a deployment is going to be requeued:
+	//
+	// 5ms, 10ms, 20ms, 40ms, 80ms, 160ms, 320ms, 640ms, 1.3s, 2.6s, 5.1s, 10.2s, 20.4s, 41s, 82s
+	maxRetries = 5
+)
+
 // StorletPoolManager is responsible for synchronizing ReplicaSet objects stored
 // in the system with actual running pods.
 type StorletPoolManager struct {
 	aranClient clientset.Interface
 
 	// To allow injection of syncStoragePool for testing.
-	syncHandler func(afKey string) error
+	syncHandler func(key string) error
 
 	// A TTLCache of pod creates/deletes each rc expects to see.
 	// expectations *controller.UIDTrackingControllerExpectations
@@ -62,8 +72,6 @@ type StorletPoolManager struct {
 
 	hostIP string
 
-	updates <-chan StorageUpdate
-
 	hostname string
 }
 
@@ -72,8 +80,7 @@ func NewStorletPoolManager(
 	storagePoolInformer storageinformers.StoragePoolInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
-	statusUpdateFrequency time.Duration,
-	updates <-chan StorageUpdate) (*StorletPoolManager, error) {
+	statusUpdateFrequency time.Duration) (*StorletPoolManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("storagepool_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -84,7 +91,6 @@ func NewStorletPoolManager(
 	sp := &StorletPoolManager{
 		aranClient:            aranClient,
 		statusUpdateFrequency: statusUpdateFrequency,
-		updates:               updates,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
 	}
@@ -102,7 +108,7 @@ func NewStorletPoolManager(
 	sp.storagePoolListerSynced = storagePoolInformer.Informer().HasSynced
 
 	sp.syncHandler = sp.syncStoragePool
-
+  sp.init()
 	return sp, nil
 }
 
@@ -114,19 +120,15 @@ func (spm *StorletPoolManager) Run(stopCh <-chan struct{}) {
 	defer glog.Infof("Shutting down  storagepool controller")
 
 	glog.Infof("Starting storage pool server")
-	go wait.Until(func() { spm.listen(spm.updates) }, 0, wait.NeverStop)
 	// wait for some time to register update
 	time.Sleep(5 * time.Second)
 
-	if len(spm.apiStorageConnectorIds) == 0 {
-		glog.V(4).Infof("wait until storage connector cache sync")
-		return
-	}
+
 	if !WaitForCacheSync("storagepool", stopCh, spm.storagePoolListerSynced) {
 		return
 	}
 
-	go wait.Until(spm.worker, time.Second, stopCh)
+	go wait.Until(spm.worker, 0 , stopCh)
 
 	go wait.Until(spm.syncStoragePoolStatus, spm.statusUpdateFrequency, wait.NeverStop)
 
@@ -138,6 +140,22 @@ func (spm *StorletPoolManager) updateStoragePool(old, cur interface{}) {
 	spm.enqueueStoragePool(cur)
 }
 
+func (spm *StorletPoolManager) GetStorageId(stype sv1.StorageType) string {
+	return spm.apiStorageConnectorIds[stype]
+}
+
+func (spm *StorletPoolManager) SetStorageId(stype sv1.StorageType, id string) {
+	if spm.apiStorageConnectorIds == nil {
+		spm.apiStorageConnectorIds = make(map[sv1.StorageType]string, 0)
+	}
+	oldid := spm.getStorageId(stype)
+	if oldid != "" {
+		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
+		return
+	}
+	spm.apiStorageConnectorIds[stype] = id
+}
+
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (spm *StorletPoolManager) enqueueStoragePool(obj interface{}) {
 	/*key, err := controller.KeyFunc(obj)
@@ -147,6 +165,7 @@ func (spm *StorletPoolManager) enqueueStoragePool(obj interface{}) {
 	}*/
 
 	if sp, ok := obj.(*sv1.StoragePool); ok {
+
 		spm.queue.Add(sp.Id)
 	} else {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v", obj))
@@ -174,29 +193,45 @@ func (sp *StorletPoolManager) enqueueStoragePoolAfter(obj interface{}, after tim
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
-func (sp *StorletPoolManager) worker() {
-	for sp.processNextWorkItem() {
+func (spm *StorletPoolManager) worker() {
+	if len(spm.apiStorageConnectorIds) == 0 {
+		glog.V(4).Infof("wait until storage connector cache sync")
+		return
+	}
+	for spm.processNextWorkItem() {
 	}
 }
 
-func (sp *StorletPoolManager) processNextWorkItem() bool {
-	key, quit := sp.queue.Get()
+func (dc *StorletPoolManager) processNextWorkItem() bool {
+	key, quit := dc.queue.Get()
 	if quit {
 		return false
 	}
-	defer sp.queue.Done(key)
+	defer dc.queue.Done(key)
 
-	err := sp.syncHandler(key.(string))
-	if err == nil {
-		sp.queue.Forget(key)
-		return true
-	}
-
-	utilruntime.HandleError(fmt.Errorf("Sync %q failed with %v", key, err))
-	sp.queue.AddRateLimited(key)
+	err := dc.syncHandler(key.(string))
+	dc.handleErr(err, key)
 
 	return true
 }
+
+func (dc *StorletPoolManager) handleErr(err error, key interface{}) {
+	if err == nil {
+		dc.queue.Forget(key)
+		return
+	}
+
+	if dc.queue.NumRequeues(key) < maxRetries {
+		glog.V(2).Infof("Error syncing deployment %v: %v", key, err)
+		dc.queue.AddRateLimited(key)
+		return
+	}
+
+	utilruntime.HandleError(err)
+	glog.V(2).Infof("Dropping deployment %q out of the queue: %v", key, err)
+	dc.queue.Forget(key)
+}
+
 
 func (spm *StorletPoolManager) syncStoragePoolStatus() {
 	if spm.aranClient == nil || len(spm.apiStorageConnectorIds) == 0 {
@@ -254,7 +289,6 @@ func (spm *StorletPoolManager) checkHealthz(spool *sv1.StoragePool) error {
 func (spm *StorletPoolManager) healthStatus(spool *sv1.StoragePool) error {
 	storage, err := spm.getStorage(spool.ConnectorId)
 	if err != nil {
-		glog.V(4).Infof("****************getStorage******cannot find**************%s ", storage.Name)
 		return err
 	}
 
@@ -286,15 +320,18 @@ func (spm *StorletPoolManager) healthStatus(spool *sv1.StoragePool) error {
 }
 
 func (ac *StorletPoolManager) syncStoragePool(key string) error {
+
 	glog.V(4).Infof("sync storage pool (%s) for storagepool controller", key)
 	stgPool, err := ac.storagePoolLister.Get(key)
 	if err != nil {
 		return err
 	}
-
 	if stgPool.Status.Phase == "pending" && !ac.isStoragePoolCreated(stgPool) && containsValue(ac.apiStorageConnectorIds, stgPool.ConnectorId) {
 			glog.V(4).Infof("creating storagepool (%s) storage : %v ", stgPool.Name)
 			return ac.createStoragePool(stgPool)
+	} else {
+		glog.V(4).Infof("sync storage pool (%s) for storagepool controller", key)
+
 	}
 
 	return nil
@@ -318,7 +355,6 @@ func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 	storage, err := spm.getStorage(stgPool.ConnectorId)
 	if err != nil {
-		glog.V(4).Infof("****************getStorage******cannot find**************%s ", storage.Name)
 		return err
 	}
 
@@ -341,6 +377,7 @@ func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error
 		storage:     storage,
 		storagePool: stgPool,
 		provisioner: plugin,
+		aranClient: spm.aranClient,
 	}
 
 	err = pipeline.Execute(args)
@@ -431,30 +468,7 @@ func (sc *StorletPoolManager) getStorageId(stype sv1.StorageType) string {
 func (spm *StorletPoolManager) setStorageId(id string, stype sv1.StorageType) {
 	// spm.mutex.Lock()
 	// defer spm.mutex.Unlock()
-	if spm.apiStorageConnectorIds == nil {
-		spm.apiStorageConnectorIds = make(map[sv1.StorageType]string, 0)
-	}
-	oldid := spm.getStorageId(stype)
-	if oldid != "" {
-		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
-		return
-	}
+
 	spm.apiStorageConnectorIds[stype] = id
 	glog.V(1).Infof("Loaded storage plugin %q", stype)
-}
-
-func (scs *StorletPoolManager) listen(listenChannel <-chan StorageUpdate) {
-	for updates := range listenChannel {
-		glog.V(4).Infof("storage pool manager listener receives an storage update")
-		for _, sc := range updates.StorageConnectors {
-			if id := scs.getStorageId(sc.Type); id == "" {
-				scs.Merge(sc.Id, sc.Type)
-			}
-		}
-	}
-}
-
-//
-func (spm *StorletPoolManager) Merge(id string, stype sv1.StorageType) {
-	spm.setStorageId(id, stype)
 }

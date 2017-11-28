@@ -47,11 +47,6 @@ func NewFlexVolume(
 	// TODO: there should be easy-to-use VirtualizationTool (or at least VMVolumeSource) provider
 	volumeSource := CombineVMVolumeSources(
 		GetLocalVolume,
-		// GetCephVolume,
-		// GetIscsiVolume,
-		// ScanFlexvolumes,
-		// XXX: GetNocloudVolume must go last because it
-		// doesn't produce correct name for cdrom devices
 		GetNFSVolume,
 		GetNocloudVolume)
 	// volumePool, err := ensureStoragePool(storageConn, volumePoolName)

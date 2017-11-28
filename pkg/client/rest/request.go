@@ -529,7 +529,6 @@ func (r *Request) Timeout(d time.Duration) *Request {
 // If obj is a runtime.Object and nil, do nothing.
 // Otherwise, set an error.
 func (r *Request) Body(obj interface{}) *Request {
-	glog.V(4).Infof("*********************request Body***************** %v", r)
 	if r.err != nil {
 		return r
 	}
@@ -562,10 +561,7 @@ func (r *Request) Body(obj interface{}) *Request {
 		}
 		glogBody("Request Body", data)
 		r.body = bytes.NewReader(data)
-		/*if b, err := ioutil.ReadAll(r.body); err == nil {
-			fmt.Println("vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv")
-			fmt.Println(string(b))
-		}*/
+
 		r.SetHeader("Content-Type", r.content.ContentType)
 	default:
 		r.err = fmt.Errorf("unknown type used for body: %+v", obj)

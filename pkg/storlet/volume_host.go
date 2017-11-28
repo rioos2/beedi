@@ -23,6 +23,10 @@ func (ctrl *StorletPoolManager) GetPluginDir(pluginName string) string {
 	return ""
 }
 
+func newMount(mounterPath string) mount.Interface {
+	return mount.New(mounterPath)
+}
+
 func (ctrl *StorletPoolManager) GetAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
 }
@@ -56,7 +60,7 @@ func (ctrl *StorletPoolManager) GetCloudProvider() cloudprovider.Interface {
 }
 
 func (ctrl *StorletPoolManager) GetMounter() mount.Interface {
-	return nil
+	return newMount("")
 }
 
 func (ctrl *StorletPoolManager) GetWriter() io.Writer {
@@ -134,7 +138,7 @@ func (ctrl *StorletHanshakeManager) GetCloudProvider() cloudprovider.Interface {
 }
 
 func (ctrl *StorletHanshakeManager) GetMounter() mount.Interface {
-	return nil
+	return newMount("")
 }
 
 func (ctrl *StorletHanshakeManager) GetWriter() io.Writer {
@@ -210,7 +214,7 @@ func (ctrl *StorletConnectorServer) GetCloudProvider() cloudprovider.Interface {
 }
 
 func (ctrl *StorletConnectorServer) GetMounter() mount.Interface {
-	return nil
+	return newMount("")
 }
 
 func (ctrl *StorletConnectorServer) GetWriter() io.Writer {

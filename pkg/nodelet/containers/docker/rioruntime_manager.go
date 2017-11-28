@@ -175,7 +175,7 @@ func NewRioGenericRuntimeManager(
 		serializeImagePulls,
 		imagePullQPS,
 		imagePullBurst)
-	
+
 	rioRuntimeManager.runner = lifecycle.NewHandlerRunner(httpClient, rioRuntimeManager, rioRuntimeManager)
 	rioRuntimeManager.containerGC = NewContainerGC(runtimeService, assemblyGetter, rioRuntimeManager)
 
@@ -756,10 +756,4 @@ func (m *rioGenericRuntimeManager) UpdateAssemblyCIDR(assemblyCIDR string) error
 			// AssemblyCidr: assemblyCIDR,
 			},
 		})
-}
-
-func (m *rioGenericRuntimeManager) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
-}
-
-func (m *rioGenericRuntimeManager) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 }

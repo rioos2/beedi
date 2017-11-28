@@ -8,24 +8,24 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/action"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
 	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	 "gitlab.com/rioos/beedi/pkg/util/slice"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/action"
 )
 
 const (
@@ -43,7 +43,7 @@ type StorletHanshakeManager struct {
 	aranClient clientset.Interface
 	// To allow injection of syncDatacenter for testing.
 
-	syncHandler func(afKey string) error
+	syncHandler func(dc *dcv1.Datacenter) error
 
 	// A TTLCache of pod creates/deletes each rc expects to see.
 	// expectations *controller.UIDTrackingControllerExpectations
@@ -63,8 +63,6 @@ type StorletHanshakeManager struct {
 
 	createProvisionedStorageInterval time.Duration
 
-	updates <-chan StorageUpdate
-
 	hostIP string
 
 	hostname string
@@ -79,8 +77,7 @@ func NewStorletHanshakeManager(
 	datacenterInformer dcinformers.DatacenterInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
-	statusUpdateFrequency time.Duration,
-	updates <-chan StorageUpdate) (*StorletHanshakeManager, error) {
+	statusUpdateFrequency time.Duration) (*StorletHanshakeManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("datacenter_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -92,7 +89,6 @@ func NewStorletHanshakeManager(
 		aranClient: aranClient,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "datacenter"),
-		updates: updates,
 	}
 
 	if err := sp.volumePluginMgr.InitPlugins(volumePlugins, sp); err != nil {
@@ -109,7 +105,7 @@ func NewStorletHanshakeManager(
 	sp.datacenterListerSynced = datacenterInformer.Informer().HasSynced
 
 	sp.syncHandler = sp.syncDatacenterStorage
-
+	sp.init()
 	return sp, nil
 }
 
@@ -124,14 +120,7 @@ func (shm *StorletHanshakeManager) Run(stopCh <-chan struct{}) {
 		return
 	}
 
-	go wait.Until(func() { shm.listen(shm.updates) }, 0, wait.NeverStop)
-
-	if len(shm.apiStorageConnectorIds) == 0 {
-		glog.V(4).Infof("wait until storage connector cache sync")
-		return
-	}
-
-	go wait.Until(shm.worker, time.Second, stopCh)
+	go wait.Until(shm.worker, 2*time.Second, stopCh)
 
 	<-stopCh
 }
@@ -150,7 +139,8 @@ func (sp *StorletHanshakeManager) enqueueDatacenter(obj interface{}) {
 	}*/
 
 	if dc, ok := obj.(*dcv1.Datacenter); ok {
-		sp.queue.Add(dc.Id)
+		glog.V(4).Infof("storage datacenter receive new %s", dc.Id)
+		sp.queue.Add(obj)
 	} else {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v", obj))
 		return
@@ -175,10 +165,29 @@ func (sp *StorletHanshakeManager) enqueueDatacenterAfter(obj interface{}, after 
 	}
 }
 
+func (shm *StorletHanshakeManager) GetStorageId(stype sv1.StorageType) string {
+	return shm.apiStorageConnectorIds[stype]
+}
+
+func (shm *StorletHanshakeManager) SetStorageId(stype sv1.StorageType, id string) {
+	if shm.apiStorageConnectorIds == nil {
+		shm.apiStorageConnectorIds = make(map[sv1.StorageType]string, 0)
+	}
+	oldid := shm.getStorageId(stype)
+	if oldid != "" {
+		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
+	}
+	shm.apiStorageConnectorIds[stype] = id
+}
+
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.
 // It enforces that the syncHandler is never invoked concurrently with the same key.
-func (sp *StorletHanshakeManager) worker() {
-	for sp.processNextWorkItem() {
+func (shm *StorletHanshakeManager) worker() {
+	if len(shm.apiStorageConnectorIds) == 0 {
+		glog.V(4).Infof("wait until storage connector cache sync")
+		return
+	}
+	for shm.processNextWorkItem() {
 	}
 }
 
@@ -189,7 +198,7 @@ func (dc *StorletHanshakeManager) processNextWorkItem() bool {
 	}
 	defer dc.queue.Done(key)
 
-	err := dc.syncHandler(key.(string))
+	err := dc.syncHandler(key.(*dcv1.Datacenter))
 	if err == nil {
 		dc.queue.Forget(key)
 		return true
@@ -202,7 +211,7 @@ func (dc *StorletHanshakeManager) processNextWorkItem() bool {
 }
 
 func (shm *StorletHanshakeManager) isMyStorage(key string) bool {
-	for _,id := range shm.apiStorageConnectorIds {
+	for _, id := range shm.apiStorageConnectorIds {
 		if key == id {
 			return true
 		}
@@ -231,40 +240,30 @@ func (dc *StorletHanshakeManager) getAllNodes() (*v1.NodeList, error) {
 	return dc.aranClient.CoreV1().Nodes().List(metav1.ListOptions{})
 }
 
-func (ac *StorletHanshakeManager) syncDatacenterStorage(key string) error {
-	glog.V(4).Infof("sync storage pool (%s) for storagepool controller", key)
+func (shm *StorletHanshakeManager) syncDatacenterStorage(dc *dcv1.Datacenter) error {
+	glog.V(4).Infof("sync datacenter client (%s) for handshake controller", dc.Id)
 
-	dc, err := ac.datacenterLister.Get(key)
+	// dc, err := shm.datacenterLister.Get(key)
+	// if err != nil {
+	// 	return err
+	// }
+	if !shm.isMyStorage(dc.Storage) {
+		glog.V(4).Infof("sync datacenter (%s) doesn't belongs this storage server", dc.Name)
+		return nil
+	}
+
+	err := shm.doHandShake(dc)
 	if err != nil {
 		return err
 	}
-	if dc.Status.Phase == "pending" {
-		cond := &dcv1.DatacenterCondition{
-			ConditionType: dcv1.StorageAccessReady,
-			Status:        dcv1.ConditionFalse,
-		}
-		err = ac.doHandShake(dc)
-		if err != nil {
-			cond.Message = "failed to grand access to nodes"
-			cond.Reason = err.Error()
-		} else {
-			cond.Status = dcv1.ConditionTrue
-			cond.Message = "failed to grand access to nodes"
-		}
-    dc.Status.Phase = "initializing"  //
-		return ac.updateDatacenterCondition(dc, cond)
-	} else {
-		glog.V(4).Infof("Unable to handle %s state of datacenter", dc.Status.Phase)
-	}
+	// dc.Status.Phase = "initializing"  //
+	// return shm.updateDatacenterCondition(dc, cond)
+	//
 
 	return nil
 }
 
 func (shm *StorletHanshakeManager) doHandShake(dc *dcv1.Datacenter) error {
-	if !shm.isMyStorage(dc.Storage) {
-		glog.V(4).Infof("sync datacenter (%s) doesn't belongs this storage server", dc.Name)
-		return nil
-	}
 
 	storage, err := shm.getStorage(dc.Storage)
 	if err != nil {
@@ -292,11 +291,14 @@ func (shm *StorletHanshakeManager) doHandShake(dc *dcv1.Datacenter) error {
 	var errorList []error
 
 	for _, stgpool := range stgPools.Items {
-		err = shm.provideStorageAccessToNode(storage, &stgpool, nodes)
-		if err != nil {
-			errorList = append(errorList, err)
+		if isStoragePoolConditionTrue(&stgpool, sv1.DiskClusterReady) && !isStoragePoolConditionTrue(&stgpool, sv1.StoragePoolAccessReady) {
+			err = shm.provideStorageAccessToNode(storage, &stgpool, nodes)
+			if err != nil {
+				errorList = append(errorList, err)
+			}
 		}
 	}
+
 	if len(errorList) > 0 {
 		return fmt.Errorf("%s", fmt.Sprintf("%v", errorList))
 	}
@@ -304,14 +306,31 @@ func (shm *StorletHanshakeManager) doHandShake(dc *dcv1.Datacenter) error {
 	return nil
 }
 
+func isStoragePoolConditionTrue(stgPool *sv1.StoragePool, ctype sv1.StorageConditionType) bool {
+	if stgPool.Status == nil || len(stgPool.Status.Conditions) == 0 {
+		return false
+	}
+	for _, cond := range stgPool.Status.Conditions {
+		if cond.ConditionType == ctype && cond.Status == sv1.ConditionTrue {
+			return true
+		}
+	}
+	return false
+}
+
 func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Storage, stgPool *sv1.StoragePool, nodes []v1.Node) error {
 	task := STORAGE_HANDSHAKE_CREATE
-	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+	glog.V(4).Infof("--- create  datacenter client access pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 
 	hostIps := []string{}
 	nodeIDs := []string{}
 	for _, node := range nodes {
-		hostIps = append(hostIps, node.InternalIP())
+		if node.ExternalIP() == "" {
+			hostIps = append(hostIps, node.InternalIP())
+		} else {
+			hostIps = append(hostIps, node.ExternalIP())
+		}
+
 		nodeIDs = append(nodeIDs, node.Id)
 	}
 
@@ -333,15 +352,16 @@ func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Stora
 		nodeIDs:     nodeIDs,
 		provisioner: plugin,
 		phase:       stgPool.Status.Phase,
+		aranClient:  shm.aranClient,
 	}
 
 	err = pipeline.Execute(args)
 	if err != nil {
-		glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
+		glog.V(4).Infof("--- create  datacenter client pipeline (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
 		return err
 	}
 
-	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+	glog.V(4).Infof("--- create  datacenter client pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 	return nil
 }
 
@@ -392,34 +412,6 @@ func (sc *StorletHanshakeManager) getStorageId(stype sv1.StorageType) string {
 	}
 
 	return ""
-}
-
-func (shm *StorletHanshakeManager) setStorageId(id string, stype sv1.StorageType) {
-	// shm.mutex.Lock()
-	// defer shm.mutex.Unlock()
-	oldid := shm.getStorageId(stype)
-	if oldid != "" {
-		glog.V(4).Infof("storage plugin %q was registered more than once", stype)
-		return
-	}
-	shm.apiStorageConnectorIds[stype] = id
-	glog.V(1).Infof("Loaded storage plugin %q", stype)
-}
-
-func (spm *StorletHanshakeManager) listen(listenChannel <-chan StorageUpdate) {
-	for updates := range listenChannel {
-		glog.V(4).Infof("storage pool manager listener receives an storage update")
-		for _, sc := range updates.StorageConnectors {
-			if id := spm.getStorageId(sc.Type); id == "" {
-				spm.Merge(sc.Id, sc.Type)
-			}
-		}
-	}
-}
-
-//
-func (shm *StorletHanshakeManager) Merge(id string, stype sv1.StorageType) {
-	shm.setStorageId(id, stype)
 }
 
 func (shm *StorletHanshakeManager) getTask(name string) ([]*action.Action, error) {

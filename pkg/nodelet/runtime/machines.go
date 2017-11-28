@@ -14,7 +14,6 @@ import (
 type Machines interface {
 	LifeCycle
 	Provisioner
-	CreatePrimaryVolumes(in *MachineConfig) (*Volumes, error)
 	CreateMachine(in *MachineConfig) (string, error)
 	DeleteMachine(in *MachineConfig) error
 	ForceDeleteMachine() error
@@ -27,4 +26,10 @@ type Machines interface {
 	DettachNetwork() error
 	AttachDisk() error
 	DetachDisk() error
+}
+
+
+type VolumeInterface interface {
+	CreatePrimaryVolume(in *MachineConfig) (Volume, error)
+	CreateContextISO(in *MachineConfig) (Volume, error)
 }

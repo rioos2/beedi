@@ -31,7 +31,7 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly) *rioruntim
     Object: rioruntime.Object{
       Id: assembly.Id,
       // MemoryLimitInBytes: memoryLimit,
-      CpuShares:   assembly.CpuShares(),
+      CpuShares:   int64(assembly.CpuShares()),
       CpuPeriod:   int64(0),
       CpuQuota:    int64(0),
       Name:        assembly.Name,

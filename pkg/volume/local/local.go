@@ -7,6 +7,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"path/filepath"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -366,6 +367,7 @@ func (lvm *localVolumeMounter) HealthState() (bool, string) {
 
 func (n *localVolumeMounter) Clone(image, volCount, id string) (string, error) {
 	dest := n.getDestinationPath(volCount, id)
+	dest = dest + filepath.Ext(image)
 	if err := n.cloner.Clone(n.getSourcePath(image), dest); err != nil {
 		return "", err
 	}

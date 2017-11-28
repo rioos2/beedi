@@ -4,6 +4,7 @@ package machines
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/golang/glog"
@@ -16,10 +17,8 @@ import (
 	// converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	libvirtmanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
@@ -38,11 +37,11 @@ type VirtletManager struct {
 	storageTasks    map[string][]*action.Action
 	oSInterface     rioruntime.OSInterface
 	contextDir      string
-	portMgr         *portAllocator
 	volumePluginMgr vol.VolumePluginMgr
 }
 
 var _ rioruntime.RuntimeMachine = &VirtletManager{}
+var _ rioruntime.VolumeInterface = &VirtletManager{}
 var _ rioruntime.Machines = &VirtletManager{}
 
 func NewMachineVirtletMananger(
@@ -63,9 +62,9 @@ func NewMachineVirtletMananger(
 		// os.Exit(1)
 		return nil, err
 	}
+
 	virt := &VirtletManager{
 		aranClient: aranClient,
-		portMgr:    NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, aranClient, hostIP, defaultVncProtocal),
 		contextDir: contextDir,
 		runtimes:   map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
 	}
@@ -85,39 +84,12 @@ func NewMachineVirtletMananger(
 }
 
 func (v *VirtletManager) CreateMachine(config *rioruntime.MachineConfig) (string, error) {
-
-	assembly := &v1.Assembly{}
-
-	if err := AddVirtualNetworkInAssembly(assembly, v.aranClient); err != nil {
-		//handle error
-		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", config.Name, err)
-	}
-
-	if err := v.portMgr.AddVNCPortInAssembly(assembly); err != nil {
-		//handle error
-		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", config.Name, err)
-	}
-
 	machine, err := v.findMachineProvision(v.getServer())
 	if err != nil {
 		return "", err
 	}
 
 	return machine.CreateMachine(config)
-}
-
-func (v *VirtletManager) updateService(service *v1.Service) error {
-	_, err := v.aranClient.CoreV1().Services().Update(service)
-	return err
-}
-
-func (v *VirtletManager) updateServiceStatus(service *v1.Service, cond *v1.ServiceCondition) error {
-	if cond != nil {
-		service.RemoveOldCondition(cond.ConditionType)
-		service.Status.Conditions = append(service.Status.Conditions, *cond)
-	}
-	_, err := v.aranClient.CoreV1().Services().UpdateStatus(service)
-	return err
 }
 
 // TODO: have to choose server based on some algorithm
@@ -133,52 +105,41 @@ func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machine
 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
 }
 
-func (v *VirtletManager) CreatePrimaryVolumes(config *rioruntime.MachineConfig) (*rioruntime.Volumes, error) {
+func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
 	task := acs.CLONE_IMAGE
-fmt.Printf("\n  ##############################   1 ########### config %v", config)
+	volume := rioruntime.Volume{}
+	volumes := &rioruntime.Volumes{}
 	region := config.Region
 	dc, err := v.getDatacenter(region)
 	if err != nil {
-		return nil, err
+		return volume, err
 	}
-	fmt.Printf("\n  ##############################   2 ########### dc : %v", dc)
 	storageId := dc.Storage
 	storage, err := v.getStorage(storageId)
 	if err != nil {
-		return nil, err
+		return volume, err
 	}
-fmt.Printf("\n  ##############################   3 ########### storage :%v", storage)
 
 	if !v.isStorageConnectorReady(storage) {
-			return nil, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
+		return volume, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
 	}
-
- fmt.Printf("\n  ##############################   4 ###########isStorageConnectorReady  %v",true)
-
 
 	stgPool, err := v.filerStoragePools(storageId, config.PrimaryDiskSize, storage.Type)
 	if err != nil {
-		return nil, err
+		return volume, err
 	}
-
-fmt.Printf("\n  ##############################   5 ########### filter stgPool %v",stgPool)
 
 	plugin, err := v.findProvisionablePlugin(storage.Type)
 	if err != nil {
-		return nil, err
+		return volume, err
 	}
-fmt.Printf("\n  ##############################   6 #####find ProvisionablePlugin###### %v", plugin)
-
 
 	actions, err := v.getTask(task)
 	if err != nil {
-		return nil, err
+		return volume, err
 	}
 
-fmt.Printf("\n  ##############################   7 ########### got actions  %v",actions)
 	pipeline := action.NewPipeline(actions...)
-
-	volumes := &rioruntime.Volumes{}
 
 	args := acs.RunActionsArgs{
 		Storage:     storage,
@@ -186,47 +147,42 @@ fmt.Printf("\n  ##############################   7 ########### got actions  %v",
 		Provisioner: plugin,
 		CloneImage:  config.Image,
 		Volumes:     volumes,
-		AssemblyId: config.Id,
+		AssemblyId:  config.Id,
 	}
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)
-fmt.Printf("\n  ##############################   8 ########### Execute start args %v", args)
 	err = pipeline.Execute(args)
 	if err != nil || len(*volumes) == 0 {
 		glog.V(4).Infof("--- create storage pool pipeline failed (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
-		return volumes, err
+		return volume, err
 	}
-fmt.Printf("\n  ##############################   9 ###########Execute Ok %v",volumes)
-	vol := (*volumes)[0]
-	vol.SizeInMB = int64(10240) // config.PrimaryDiskSize
-	(*volumes)[0] = vol
+	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+	volume = (*volumes)[0]
+	if size, err := strconv.Atoi(config.PrimaryDiskSize); err == nil {
+		volume.SizeInMB = int64(size)
+	}
 
+	return volume, nil
+}
+
+func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
+	volume := rioruntime.Volume{}
 	labels := map[string]string{}
 	for k, v := range config.Labels {
 		labels[k] = v
 	}
 
-	labels[riotypes.RioosAssemblyNameLabel] = config.Name
-	labels[riotypes.RioosAssemblyNamespaceLabel] = config.Namespace
-	labels[riotypes.RioosAssemblyUIDLabel] = config.Id
-	labels[riotypes.RioosContainerNameLabel] = config.DomainName
-	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = config.ParentId
 	isoPath, isoSize, err := v.createISO(config.Id, labels)
 	if err != nil {
-		return volumes, err
+		return volume, err
 	}
 
-	isoVol := rioruntime.Volume{
-		StorageType: "node/local",
-		VolumeId:    0,
-		VolumeType:  "cdrom",
-		VolumePath:  isoPath,
-		SizeInMB:    isoSize,
-	}
+	volume.StorageType = sv1.LocalStorage.String()
+	volume.VolumeId = 0
+	volume.VolumeType = "cdrom"
+	volume.VolumePath = isoPath
+	volume.SizeInMB = isoSize
 
-	*volumes = append(*volumes, isoVol)
-fmt.Printf("\n  ##############################   10 ########### finished IsoCreate  %v", volumes)
-	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
-	return volumes, nil
+	return volume, nil
 }
 
 func (v *VirtletManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {

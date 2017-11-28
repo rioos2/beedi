@@ -66,7 +66,7 @@ type StorletConnectorServer struct {
 
 	setStorageStatusFuncs []func(*sv1.Storage) error
 
-	updates chan StorageUpdate
+	broadCaster map[string]StorageBroadcast
 
 	hostIP string
 
@@ -100,7 +100,7 @@ func NewStorletConnectorManager(
 	registerStorage bool,
 	hostIP string,
 	statusUpdateFrequency time.Duration,
-	updates chan StorageUpdate,
+	broadCaster map[string]StorageBroadcast,
 	statusUpdateMaxRetry int) (*StorletConnectorServer, error) {
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -114,7 +114,7 @@ func NewStorletConnectorManager(
 		connectUpdateFrequency: statusUpdateFrequency, // have to change
 		hostIP:                 hostIP,
 		apiStorageConnectors:   make(map[sv1.StorageType]*sv1.Storage, 0),
-		updates:                updates,
+		broadCaster:            broadCaster,
 		statusUpdateRetries:    statusUpdateMaxRetry,
 	}
 	if scs.statusUpdateRetries == 0 {
@@ -161,7 +161,6 @@ func (scs *StorletConnectorServer) Run(stopCh <-chan struct{}) {
 	glog.Infof("Starting storlet connector server")
 
 	go wait.Until(scs.syncStorageConnectors, scs.connectUpdateFrequency, wait.NeverStop)
-	go wait.Until(func() { scs.listen(scs.updates) }, 0, wait.NeverStop)
 	// wait for some time to register
 	time.Sleep(5 * time.Second)
 
@@ -211,7 +210,6 @@ func (scs *StorletConnectorServer) healthStatus(pluginName sv1.StorageType) (sv1
 		glog.V(4).Infof("cannot find storage plugin (%v) ", pluginName)
 		return sv1.StorageNotReady, fmt.Sprintf("cannot find storage plugin (%v) ", pluginName), ""
 	}
-	fmt.Printf(" %v******************plugin %#v", pluginName, plugin)
 	ok, status := plugin.State()
 	if ok {
 		return sv1.StorageReady, "running perfectly", status
@@ -260,7 +258,7 @@ func isStorageContains(plugins []sv1.StorageType, stype sv1.StorageType) bool {
 func omitLocalStorage(plugins []sv1.StorageType) []sv1.StorageType {
 	omitted := make([]sv1.StorageType, 0)
 	for _, plugin := range plugins {
-		if plugin!= sv1.LocalStorage {
+		if plugin != sv1.LocalStorage {
 			omitted = append(omitted, plugin)
 		}
 	}
@@ -700,7 +698,6 @@ func diskInfo() (string, error) {
 	return "", fmt.Errorf("unsupported distro system")
 }
 
-
 func parselsblk(lines []string) []sv1.Disk {
 	blk := []sv1.Disk{}
 	reg, err := regexp.Compile("[^A-Za-z0-9]+")
@@ -779,8 +776,11 @@ func (scs *StorletConnectorServer) defaultStorageStatusFuncs() []func(*sv1.Stora
 func (scs *StorletConnectorServer) setStorageStatus(storage *sv1.Storage) {
 	for _, f := range scs.setStorageStatusFuncs {
 		if err := f(storage); err != nil {
+			storage.Status.Phase = "notready"
+			storage.Status.Reason = fmt.Sprintf("Failed to set some storage connector status fields: %s", err)
 			glog.Warningf("Failed to set some storage connector status fields: %s", err)
 		}
+		storage.Status.Phase = "ready"
 	}
 }
 
@@ -836,23 +836,12 @@ func (scs *StorletConnectorServer) setStorageReadyCondition(storage *sv1.Storage
 }
 
 func (scs *StorletConnectorServer) setNewStorageChannel(stype StorageUpdate) {
-	scs.updates <- stype
-}
-
-func (scs *StorletConnectorServer) listen(listenChannel <-chan StorageUpdate) {
-	for updates := range listenChannel {
-		glog.V(4).Infof("storage connector listener receives an storage update")
-		for _, sc := range updates.StorageConnectors {
-			if id := scs.getStorageId(sc.Type); id == "" {
-				scs.Merge(sc)
-			}
+	for receiverName, sb := range scs.broadCaster {
+		glog.V(4).Infof("storage connector send to receiver %s ", receiverName)
+		for _, stg := range stype.StorageConnectors {
+			sb.SetStorageId(stg.Type, stg.Id)
 		}
 	}
-}
-
-//
-func (scs *StorletConnectorServer) Merge(storage *sv1.Storage) {
-	scs.setStorage(storage)
 }
 
 func (ac *StorletConnectorServer) updateAPIStorageStatus(stg *sv1.Storage) error {

@@ -1,0 +1,49 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
+package assembly
+
+import (
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"strconv"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	"github.com/golang/glog"
+)
+
+func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) (map[string]string, error) {
+
+	netLabels := map[string]string{}
+
+	if labels, err := aj.vnetMgr.AddVirtualNetworkInAssembly(assembly); err != nil {
+		//handle error
+		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
+		return netLabels, err
+	} else {
+		netLabels = labels
+	}
+
+	if err := aj.updateAssembly(assembly); err != nil {
+		glog.V(4).Infof("failed to update assembly %s network address %s : %v", assembly.Name, err)
+	}
+	return netLabels, nil
+}
+
+func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
+	if port, found := assembly.ObjectMeta.Labels[v1.RioosMachineVNCPort]; found && port != "" {
+		return nil
+	}
+
+	port, err := aj.portMgr.GetNewVNCPort()
+	if err != nil {
+		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
+		return err
+	}
+
+	assembly.ObjectMeta.Labels[v1.RioosMachineVNCPort] = strconv.Itoa(port)
+	assembly.ObjectMeta.Labels[v1.RioosMachineVNCProtocal] = defaultVncProtocal
+	assembly.ObjectMeta.Labels[v1.RioosMachineVNCHost] = aj.nodeIP
+
+	if err := aj.updateAssembly(assembly); err != nil {
+		glog.V(4).Infof("failed to update assembly %s  VNC port %d : %v", assembly.Name, port, err)
+	}
+	return nil
+}

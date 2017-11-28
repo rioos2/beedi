@@ -24,7 +24,9 @@ type EndpointsInterface interface {
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*v1.Endpoints, error)
-	List(opts meta_v1.ListOptions) (*v1.EndpointsList, error)
+	List(id string,opts meta_v1.ListOptions) (*v1.EndpointsList, error)
+	ListAll(opts meta_v1.ListOptions) (*v1.EndpointsList, error)
+	// ListByFactory(id string,opts meta_v1.ListOptions) (*v1.EndpointsList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Endpoints, err error)
 	EndpointsExpansion
@@ -92,20 +94,49 @@ func (c *endpoints) DeleteCollection(options *meta_v1.DeleteOptions, listOptions
 }
 
 // Get takes name of the endpoints, and returns the corresponding endpoints object, and an error if there is any.
-func (c *endpoints) Get(name string, options meta_v1.GetOptions) (result *v1.Endpoints, err error) {
+func (c *endpoints) Get(id string, options meta_v1.GetOptions) (result *v1.Endpoints, err error) {
 	result = &v1.Endpoints{}
 	err = c.client.Get().
 		Namespace(c.ns).
 		Resource("endpoints").
-		Name(name).
+		Name(id).
 		VersionedParams(&options, scheme.ParameterCodec).
 		Do().
 		Into(result)
 	return
 }
 
+// // List takes label and field selectors, and returns the list of Endpoints that match those selectors.
+// func (c *endpoints) ListByFactory(id string, opts meta_v1.ListOptions) (result *v1.EndpointsList, err error) {
+// 	result = &v1.EndpointsList{}
+// 	err = c.client.Get().
+// 		Namespace(c.ns).
+// 		Resource("assemblyfactorys").
+// 		Name(id).
+// 		SubResource("endpoints").
+// 		VersionedParams(&opts, scheme.ParameterCodec).
+// 		Do().
+// 		Into(result)
+// 	return
+// }
+
 // List takes label and field selectors, and returns the list of Endpoints that match those selectors.
-func (c *endpoints) List(opts meta_v1.ListOptions) (result *v1.EndpointsList, err error) {
+func (c *endpoints) List(id string, opts meta_v1.ListOptions) (result *v1.EndpointsList, err error) {
+	result = &v1.EndpointsList{}
+	err = c.client.Get().
+		Namespace(c.ns).
+		Resource("assemblys").
+		Name(id).
+		SubResource("endpoints").
+		VersionedParams(&opts, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
+}
+
+
+// List takes label and field selectors, and returns the list of Endpoints that match those selectors.
+func (c *endpoints) ListAll(opts meta_v1.ListOptions) (result *v1.EndpointsList, err error) {
 	result = &v1.EndpointsList{}
 	err = c.client.Get().
 		Namespace(c.ns).
