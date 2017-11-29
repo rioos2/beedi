@@ -113,11 +113,9 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	if ref != nil {
 		m.containerRefManager.SetRef(rioInstanceID, ref)
 	}
-	glog.V(4).Infof("****************Container Created successful**************************************** %v", containerID)
 	// Step 3: start the container.
 	err = m.runtimeService.StartContainer(containerID)
 	if err != nil {
-		glog.V(4).Infof("****************Container start err**************************************** %v", err)
 		m.recordContainerEvent(assembly, container, containerID, v1.EventTypeWarning, events.FailedToStartContainer, "Error: %v", grpc.ErrorDesc(err))
 		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
 	}
@@ -151,6 +149,25 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	}
 
 	return rioInstanceID, nil
+}
+
+func (m *rioGenericRuntimeManager) StartContainer(in rioruntime.InstanceID) error {
+	// Step 3: start the container.
+	if err := m.runtimeService.StartContainer(in.ID); err != nil {
+		return  fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
+	}
+	return nil
+}
+
+func (m *rioGenericRuntimeManager) StopContainer(containerID rioruntime.InstanceID) error {
+	gracePeriod := int64(minimumGracePeriodInSeconds)
+	if err := m.runtimeService.StopContainer(containerID.ID, gracePeriod); err != nil {
+		glog.Errorf("Container %q termination failed with gracePeriod %d: %v", containerID.String(), gracePeriod, err)
+		return err
+	} else {
+		glog.V(3).Infof("Container %q exited normally", containerID.String())
+	}
+	return nil
 }
 
 // generateContainerConfig generates container config for nodelet runtime v1.
@@ -605,7 +622,7 @@ func (m *rioGenericRuntimeManager) killContainersWithSyncResult(assembly *v1.Ass
 			defer wg.Done()
 
 			killContainerResult := rioruntime.NewSyncResult(rioruntime.KillContainer, container.Name)
-			if err := m.killContainer(&v1.Assembly{}, container.ID, container.Name, "Need to kill Assembly", gracePeriodOverride); err != nil {
+			if err := m.killContainer(assembly, container.ID, container.Name, "Need to kill Assembly", gracePeriodOverride); err != nil {
 				killContainerResult.Fail(rioruntime.ErrKillContainer, err.Error())
 			}
 			containerResults <- killContainerResult

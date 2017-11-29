@@ -480,7 +480,3 @@ func (v *Libvirt) Status() (*rioruntime.RuntimeStatus, error) {
 func (v *Libvirt) Version() (rioruntime.Version, error) {
 	return nil, nil
 }
-
-func (v *Libvirt) CreatePrimaryVolumes(config *rioruntime.MachineConfig) (*rioruntime.Volumes, error) {
-	return nil, fmt.Errorf("not yet implemented")
-}

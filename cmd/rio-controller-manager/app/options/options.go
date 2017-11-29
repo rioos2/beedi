@@ -39,6 +39,7 @@ func NewCMServer() *CMServer {
 			Controllers:          []string{"*"},
 			Port:                 ports.ControllerManagerPort,
 			Address:              "0.0.0.0",
+			ConcurrentServiceSyncs:  1,
 			LookupCacheSizeForRC: 4096,
 			LookupCacheSizeForRS: 4096,
 			// ConcurrentRSSyncs:                               5,

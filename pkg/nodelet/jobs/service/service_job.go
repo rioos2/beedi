@@ -10,8 +10,6 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/rioos/beedi/pkg/nodelet/client"
 
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
@@ -23,7 +21,6 @@ import (
 
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
@@ -47,16 +44,12 @@ type handlerFunc func(id string) error
 // ServiceJob is responsible for actually launch a VM/container
 type ServiceJob struct {
 	aranClient clientset.Interface
-	// A store of pods, populated by the shared informer passed to NewServiceController
-	serviceLister corelisters.ServiceLister
-
-	// serviceListerSynced returns true if the pod store has been synced at least once.
-	// Added as a member to the struct to allow injection for testing.
-	serviceListerSynced cache.InformerSynced
 
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner
 
 	nodeID string
+
+	nodeIP string
 
 	actionHandlers map[v1.ActionType]handlerFunc
 
@@ -67,16 +60,12 @@ type ServiceJob struct {
 
 func NewServiceJob(
 	aranClient clientset.Interface,
-	serviceLister corelisters.ServiceLister,
-	serviceIndexInformer cache.SharedIndexInformer,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
 ) jobs.JobInterface {
 	glog.V(4).Infof("initializing  service job controller")
 	sj := &ServiceJob{
 		queue:               serviceJob,
 		aranClient:          aranClient,
-		serviceLister:       serviceLister,
-		serviceListerSynced: serviceIndexInformer.HasSynced,
 		runtimes:            runtimes,
 	}
 	sj.actionHandlers = map[v1.ActionType]handlerFunc{
@@ -87,7 +76,7 @@ func NewServiceJob(
 }
 
 // Run begins watching and syncing.
-func (sj *ServiceJob) Run(stopCh <-chan struct{}, nodeID string) {
+func (sj *ServiceJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
 	defer utilruntime.HandleCrash()
 	// defer Close(sj.queue)
 
@@ -96,11 +85,9 @@ func (sj *ServiceJob) Run(stopCh <-chan struct{}, nodeID string) {
 	defer glog.Infof("Shutting down Service Job")
 
 	sj.nodeID = nodeID
+	sj.nodeIP = nodeIP
 	//watch channel and if any data received then send to worker
 
-	if !client.WaitForCacheSync("service", stopCh, sj.serviceListerSynced) {
-		return
-	}
 	glog.Infof("Starting storage pool server")
 
 	go wait.Until(sj.SyncJob, time.Second, stopCh)
@@ -257,28 +244,23 @@ func (sj *ServiceJob) serve(job *v1.Job) {
 }
 
 func (sj *ServiceJob) getService(id string) (*corev1.Service, error) {
-	service, err := sj.serviceLister.Get(id)
-	if err != nil {
-		glog.V(4).Infof("failed get service (%s) from informer chache : %v", id, err)
-		return nil, err
-	}
-	return service, nil
+	return sj.aranClient.CoreV1().Services().Get(id, metav1.GetOptions{})
 }
 
-func (c *ServiceJob) getAssemblyFactory(id string) (*corev1.AssemblyFactory, error) {
-	return c.aranClient.CoreV1().AssemblyFactorys().Get(id, metav1.GetOptions{})
+func (sj *ServiceJob) getAssemblyFactory(id string) (*corev1.AssemblyFactory, error) {
+	return sj.aranClient.CoreV1().AssemblyFactorys().Get(id, metav1.GetOptions{})
 }
 
-func (c *ServiceJob) updateService(service *corev1.Service) error {
-	_, err := c.aranClient.CoreV1().Services().Update(service)
+func (sj *ServiceJob) updateService(service *corev1.Service) error {
+	_, err := sj.aranClient.CoreV1().Services().Update(service)
 	return err
 }
 
-func (c *ServiceJob) updateServiceStatus(service *corev1.Service, cond *corev1.ServiceCondition) error {
+func (sj *ServiceJob) updateServiceStatus(service *corev1.Service, cond *corev1.ServiceCondition) error {
 	if cond != nil {
 		service.RemoveOldCondition(cond.ConditionType)
 		service.Status.Conditions = append(service.Status.Conditions, *cond)
 	}
-	_, err := c.aranClient.CoreV1().Services().UpdateStatus(service)
+	_, err := sj.aranClient.CoreV1().Services().UpdateStatus(service)
 	return err
 }

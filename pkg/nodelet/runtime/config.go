@@ -43,8 +43,8 @@ type Object struct {
 	Image string
 	// Attempt is the number of container creation attempts before this one
 	Attempt uint32
-	// Memory limit in bytes. Default: 0 (not specified)
-	MemoryLimitInBytes int64
+	// Memory limit in Kilo bytes. Default: 0 (not specified)
+	MemoryLimitInKBytes int64
 	// CPU shares (relative weight vs. other containers). Default: 0 (not specified)
 	CpuShares int64
 	// CPU CFS (Completely Fair Scheduler) period. Default: 0 (not specified)
@@ -97,16 +97,33 @@ type MachineConfig struct {
 
 	InstanceID InstanceID
 
+	VncPort int64
+
 	Environment []*VMKeyValue
 
 	PrimaryDiskSize string
 	// Host directories corresponding to the volumes which are to
 	// be mounted inside the VM
 	Volumes  Volumes
+  // bridge_name is key of the Map and Value is Network informations for
+	NetworkMap  map[string][]Network
 
 	ParsedAnnotations *VirtletAnnotations
 }
 
+type Network struct {
+	Id string `json:"id"`
+
+	IP string `json:"ip_address"`
+
+	NetworkType string `json:"network_type"`
+
+	SubnetIP string `json:"subnet_ip"`
+
+	Netmask string `json:"netmask"`
+
+	Gateway string `json:"gateway"`
+}
 
 func (config *ContainerConfig) Assembly() *v1.Assembly {
 	return &v1.Assembly{

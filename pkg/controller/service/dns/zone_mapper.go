@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	"strings"
+	"github.com/golang/glog"
 )
 
 type ZoneAccess struct {
@@ -74,6 +75,7 @@ func (zm *zoneMapper) stripDomains(fqDomainNames map[string]string) []string {
 func (zm *zoneMapper) createIfNotExists(domain string) (providers.Provider, error) {
 	p, err := providers.GetProvider(zm.access.name, zm.access.endpoint, zm.access.apikey, domain)
 	if err != nil {
+		glog.Infof("Provider not registered %v", err)
 		return nil, err
 	}
 	return p, nil

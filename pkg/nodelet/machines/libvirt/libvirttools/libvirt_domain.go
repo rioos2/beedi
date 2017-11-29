@@ -4,12 +4,17 @@ package libvirttools
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
 
 	"github.com/golang/glog"
 	libvirt "github.com/libvirt/libvirt-go"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 type LibvirtDomainConnection struct {
@@ -183,4 +188,253 @@ func (secret *LibvirtSecret) SetValue(value []byte) error {
 
 func (secret *LibvirtSecret) Remove() error {
 	return secret.s.Undefine()
+}
+
+func (ds *domainSettings) defaultDomain() *libvirtxml.Domain {
+	domainType := defaultDomainType
+	emulator := defaultEmulator
+	if !ds.useKvm {
+		domainType = noKvmDomainType
+		emulator = noKvmEmulator
+	}
+
+	scsiControllerIndex := uint(0)
+	return &libvirtxml.Domain{
+		Devices: &libvirtxml.DomainDeviceList{
+			Emulator: "/usr/bin/kvm-spice",
+			Inputs: []libvirtxml.DomainInput{
+				{Type: "tablet", Bus: "usb"},
+			},
+			Controllers: []libvirtxml.DomainController{
+				{Type: "scsi", Index: &scsiControllerIndex, Model: "virtio-scsi"},
+			},
+		},
+
+		OS: &libvirtxml.DomainOS{
+			Type: &libvirtxml.DomainOSType{Type: "hvm"},
+			BootDevices: []libvirtxml.DomainBootDevice{
+				{Dev: "hd"},
+				{Dev: "cdrom"},
+			},
+		},
+
+		// The following enables nested virtualization.
+		// The plan is to enable it via an annotation at some point.
+		// It commonly requires kvm_intel module to be loaded like this:
+		// modprobe kvm_intel nested=1
+		// CPU: &libvirtxml.DomainCPU{
+		// 	Mode: "host-model",
+		// 	Model: &libvirtxml.DomainCPUModel{
+		// 		Fallback: "forbid",
+		// 	},
+		// 	Features: []libvirtxml.DomainCPUFeature{
+		// 		{
+		// 			Policy: "require",
+		// 			Name:   "vmx",
+		// 		},
+		// 	},
+		// },
+
+		Features: &libvirtxml.DomainFeatureList{ACPI: &libvirtxml.DomainFeature{}},
+
+		OnPoweroff: "destroy",
+		OnReboot:   "restart",
+		OnCrash:    "restart",
+
+		Type: domainType,
+
+		Name:   ds.domainName,
+		UUID:   ds.domainUUID,
+		Memory: &libvirtxml.DomainMemory{Value: uint(ds.memory), Unit: ds.memoryUnit},
+		VCPU:   &libvirtxml.DomainVCPU{Value: ds.vcpuNum},
+		// CPUTune: &libvirtxml.DomainCPUTune{
+		// 	Shares: &libvirtxml.DomainCPUTuneShares{Value: ds.cpuShares},
+		// 	Period: &libvirtxml.DomainCPUTunePeriod{Value: ds.cpuPeriod},
+		// 	Quota:  &libvirtxml.DomainCPUTuneQuota{Value: ds.cpuQuota},
+		// },
+		// This causes '"qemu: qemu_thread_create: Resource temporarily unavailable"' QEMU errors
+		// when Virtlet is run as a non-privileged user.
+		// Under strace, it looks like a bunch of mmap()s failing with EAGAIN
+		// which happens due to mlockall() call somewhere above that.
+		// This could be worked around using setrlimit() but really
+		// swap handling is not needed here because it's incorrect
+		// to have swap enabled on the nodes of a real Rioos cluster.
+
+		// MemoryBacking: &libvirtxml.DomainMemoryBacking{Locked: &libvirtxml.DomainMemoryBackingLocked{}},
+
+		QEMUCommandline: &libvirtxml.DomainQEMUCommandline{
+			Envs: []libvirtxml.DomainQEMUCommandlineEnv{
+				libvirtxml.DomainQEMUCommandlineEnv{Name: "VIRTLET_EMULATOR", Value: emulator},
+				libvirtxml.DomainQEMUCommandlineEnv{Name: "VIRTLET_NET_KEY", Value: ds.netFdKey},
+			},
+		},
+	}
+}
+
+func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
+	// <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x0'/>
+	if config.Labels[riotypes.RioosInstanceTotalNetwork] == "" {
+		return fmt.Errorf("unknown network count")
+	}
+
+	count, _ := strconv.Atoi(config.Labels[riotypes.RioosInstanceTotalNetwork])
+
+	if domainDef.Devices.Interfaces == nil {
+		domainDef.Devices.Interfaces = []libvirtxml.DomainInterface{}
+	}
+
+	devIface := domainDef.Devices.Interfaces
+
+	for i := 0; i < count; i++ {
+		prefix_no := strconv.Itoa(i)
+		slot := libvirtxml.HexUint(i)
+		bridge := config.Labels[riotypes.RioOSInstanceBridgeName+":"+prefix_no]
+		bridge_type := config.Labels[riotypes.RioOSInstanceBridgeType+":"+prefix_no]
+		mac := config.Labels[riotypes.RioOSMachineMacAddr+":"+prefix_no]
+		iface := libvirtxml.DomainInterface{
+			Type:    "network",
+			MAC:     &libvirtxml.DomainInterfaceMAC{Address: mac},
+			Source:  &libvirtxml.DomainInterfaceSource{Network: "default", Bridge: bridge},
+			Model:   &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
+			Target:  &libvirtxml.DomainInterfaceTarget{Dev: "rio"},
+			Alias:   &libvirtxml.DomainInterfaceAlias{Name: "net0"},
+			Address: &libvirtxml.DomainAddress{Slot: &slot, Type: "pci"}, //Slot: strconv.FormatInt(i, 16),
+		}
+		if bridge_type != "" {
+			iface.Virtualport = &libvirtxml.DomainInterfaceVirtualport{Type: bridge_type}
+		}
+
+		devIface = append(devIface, iface)
+		domainDef.Devices.Interfaces = devIface
+
+	}
+
+	return nil
+}
+
+func (ds *domainSettings) setupControllers(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
+	return nil
+}
+
+func (ds *domainSettings) setupGraphics(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
+	//    <graphics type='vnc' port='5902' autoport='yes' listen='0.0.0.0'>
+	//      <listen type='address' address='0.0.0.0'/>
+	//    </graphics>
+	port, _ := strconv.Atoi(config.Labels[v1.RioosMachineVNCPort])
+	grp := libvirtxml.DomainGraphic{
+		Type:      "vnc",
+		Port:      port,
+		AutoPort:  "yes",
+		Listen:    "0.0.0.0",
+		Listeners: []libvirtxml.DomainGraphicListener{libvirtxml.DomainGraphicListener{Type: "address", Address: "0.0.0.0"}},
+	}
+
+	if domainDef.Devices.Graphics == nil {
+		domainDef.Devices.Graphics = []libvirtxml.DomainGraphic{}
+	}
+
+	domainDef.Devices.Graphics = append(domainDef.Devices.Graphics, grp)
+
+	return nil
+}
+
+func (ds *domainSettings) setupInputsVideo(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
+	// `   <input type='mouse' bus='ps2'>
+	//      <alias name='input0'/>
+	//    </input>
+	//    <input type='keyboard' bus='ps2'>
+	//      <alias name='input1'/>
+	//    </input>
+
+	//    <video>
+	//      <model type='cirrus' vram='16384' heads='1' primary='yes'/>
+	//      <alias name='video0'/>
+	//      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x0'/>
+	//    </video>
+	//    <memballoon model='virtio'>
+	//      <alias name='balloon0'/>
+	//      <address type='pci' domain='0x0000' bus='0x00' slot='0x06' function='0x0'/>
+	//    </memballoon>`
+
+	dvideo := libvirtxml.DomainVideo{
+		Model:   libvirtxml.DomainVideoModel{Type: "cirrus"},
+		Address: &libvirtxml.DomainAddress{Type: "pci"},
+	}
+
+	dInputs := []libvirtxml.DomainInput{
+		{Type: "keyboard", Bus: "ps2"},
+		{Type: "mouse", Bus: "ps2"},
+	}
+
+	devInputs := domainDef.Devices.Inputs
+	if devInputs != nil {
+		devInputs = append(devInputs, dInputs...)
+		domainDef.Devices.Inputs = devInputs
+	}
+	devVideos := domainDef.Devices.Videos
+	if devVideos != nil {
+		devVideos = append(devVideos, dvideo)
+		domainDef.Devices.Videos = devVideos
+	}
+
+	return nil
+}
+
+func (v *VirtualizationTool) addSerialDevicesToDomain(sandboxId, containerName string, containerAttempt uint32, domain *libvirtxml.Domain, settings domainSettings) error {
+	port := uint(0)
+	if settings.vmLogLocation != vmLogLocationPty {
+		logDir := filepath.Join(settings.vmLogLocation, sandboxId)
+		logPath := filepath.Join(logDir, fmt.Sprintf("%s_%d.log", containerName, containerAttempt))
+
+		// Prepare directory where libvirt will store log file to.
+		if _, err := os.Stat(logDir); os.IsNotExist(err) {
+			if err := os.Mkdir(logDir, 0755); err != nil {
+				return fmt.Errorf("failed to create vmLogDir %q: %v", logDir, err)
+			}
+			if err := ChownForEmulator(logDir); err != nil {
+				return fmt.Errorf("failed to chown vmLogDir %q: %v", err)
+			}
+		}
+
+		domain.Devices.Serials = []libvirtxml.DomainSerial{
+			{
+				Type:   "file",
+				Target: &libvirtxml.DomainSerialTarget{Port: &port},
+				Source: &libvirtxml.DomainChardevSource{Path: logPath},
+			},
+		}
+		domain.Devices.Consoles = []libvirtxml.DomainConsole{
+			{
+				Type:   "file",
+				Target: &libvirtxml.DomainConsoleTarget{Type: "serial", Port: &port},
+				Source: &libvirtxml.DomainChardevSource{Path: logPath},
+			},
+		}
+	} else {
+		domain.Devices.Serials = []libvirtxml.DomainSerial{
+			{
+				Type:   "pty",
+				Target: &libvirtxml.DomainSerialTarget{Port: &port},
+			},
+		}
+		domain.Devices.Consoles = []libvirtxml.DomainConsole{
+			{
+				Type:   "pty",
+				Target: &libvirtxml.DomainConsoleTarget{Type: "serial", Port: &port},
+			},
+		}
+	}
+	return nil
+}
+
+func (ds *domainSettings) setupOtherParams(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
+	// `   <seclabel type='dynamic' model='apparmor' relabel='yes'>
+	//    <label>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</label>
+	//    <imagelabel>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</imagelabel>
+	//  </seclabel>
+	//  <seclabel type='dynamic' model='dac' relabel='yes'>
+	//    <label>+0:+0</label>
+	//    <imagelabel>+0:+0</imagelabel>
+	//  </seclabel>`
+	return nil
 }

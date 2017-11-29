@@ -36,5 +36,5 @@ func (s *MachineRuntimeOptions) AddFlags(fs *pflag.FlagSet) {
 	fs.BoolVar(&s.EnableMachine, "enable-machine", s.EnableMachine, "If true the Nodelet will manage virtualmachines (default true).")
 	fs.StringVar(&s.MachineRuntime, "machine-runtime", s.MachineRuntime, "The machine runtime to use. Possible values: 'virtlet'.")
 	fs.StringVar(&s.LibvirtEndpoint, "libvirt-endpoint", s.LibvirtEndpoint, "The libvirt system endpoint default qemu:///system")
-	fs.StringVar(&s.MachineContextDirectory, "machine-context-dir", s.MachineRuntime, "Machine runtime context directroy that contains GulpD binary and virtualmachine initialize scripts.")
+	fs.StringVar(&s.MachineContextDirectory, "machine-context-dir", s.MachineContextDirectory, "Machine runtime context directroy that contains GulpD binary and virtualmachine initialize scripts.")
 }

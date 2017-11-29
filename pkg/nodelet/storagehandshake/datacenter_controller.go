@@ -347,7 +347,6 @@ func (ac *StorageHandshakeManager) getStoragePools(connector_id string) (*sv1.St
 func (ac *StorageHandshakeManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
 	stype := stgtype.String()
-	glog.V(4).Infof("****************findProvisionablePlugin********************%s ", stype)
 	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
 		if !strings.HasPrefix(stype, "riocorp.io/") {

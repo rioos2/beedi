@@ -241,7 +241,7 @@ type AssemblyVolume struct {
 
 	VolumeType string `json:"volume_type"`
 
-	SizeInMB int64 `json:"size"`
+	SizeInMB string `json:"size"`
 }
 
 type Assembly struct {
@@ -252,6 +252,8 @@ type Assembly struct {
 	Id string `json:"id"`
 
 	ParentId string `json:"parent_id"`
+
+	Origin string `json:"origin"`
 
 	InstanceId string `json:"instance_id"`
 
@@ -297,11 +299,11 @@ type Assembly struct {
 //     },
 //  ]
 type Endpoints struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:"type_meta"`
 	// Standard object's metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
 	// +optional
-	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
 	// The set of Endpoints are belongs to Assembly id
 	TargetRef string `json:"target_ref"`
 	// The set of all endpoints is the union of all subsets. Addresses are placed into
@@ -440,6 +442,12 @@ type AssemblyFactory struct {
 
 	Plan *Plan `json:"plan_data,omitempty"`
 
+	Secret Secret `json:"secret"`
+
+	Image InstanceImage `json:"image"`
+
+	Resources map[string]string `json:"resources"`
+
 	PlanUri string `json:"plan"`
 
 	Affinity *Affinity `json:"affinity"`
@@ -468,6 +476,24 @@ type AssemblyFactoryStatus struct {
 	Message    string                     `json:"message"`
 	Reason     string                     `json:"reason"`
 	Conditions []AssemblyFactoryCondition `json:"conditions"`
+}
+
+type InstanceType string
+
+const (
+	CONTAINER  InstanceType = "org:rioos:docker::container"
+	MACHINE    InstanceType = "org:rioos:libvirt::machine"
+	BLOCKCHAIN InstanceType = "org:rioos:ethereum::blockchain"
+	//
+	ContainerMachine InstanceType = "container"
+	VirtualMachine   InstanceType = "virtualmachine"
+)
+
+type InstanceImage struct {
+	Type      InstanceType
+	Name      string
+	Registry  string
+	TargetRef string
 }
 
 type AssemblyFactoryCondition struct {
@@ -577,13 +603,6 @@ type AssemblyFactoryList struct {
 
 	Items []AssemblyFactory `json:"items,omitempty"`
 }
-
-type InstanceType string
-
-const (
-	ContainerMachine InstanceType = "container"
-	VirtualMachine   InstanceType = "virtualmachine"
-)
 
 type VirtualizationManger string
 
@@ -3806,7 +3825,7 @@ const (
 	ServiceDnsInitialized       ServiceConditionType = "ServiceInitialized"
 	DnsCreated                  ServiceConditionType = "ServiceDnsCreated"
 	DnsUpdated                  ServiceConditionType = "ServiceDnsUpdated"
-	Removed                     ServiceConditionType = "ServiceDnsRemoved"
+	DnsRemoved                  ServiceConditionType = "ServiceDnsRemoved"
 )
 
 // LoadBalancerStatus represents the status of a load-balancer.
@@ -3833,15 +3852,15 @@ type LoadBalancerIngress struct {
 
 // ServiceSpec describes the attributes that a user creates on a service.
 type ServiceSpec struct {
-	Selector map[string]string `json:"selector,omitempty" protobuf:"bytes,2,rep,name=selector"`
+	Selector map[string]string `json:"selector" protobuf:"bytes,2,rep,name=selector"`
 
-	Type ServiceType `json:"service_type,omitempty" protobuf:"bytes,4,opt,name=type,casttype=ServiceType"`
+	Type ServiceType `json:"service_type" protobuf:"bytes,4,opt,name=type,casttype=ServiceType"`
 
-	LoadBalancerIP string `json:"loadbalancer_ip,omitempty" protobuf:"bytes,8,opt,name=loadBalancerIP"`
+	LoadBalancerIP string `json:"loadbalancer_ip" protobuf:"bytes,8,opt,name=loadBalancerIP"`
 
-	Names map[string]string `json:"name,omitempty" protobuf:"bytes,10,opt,name=internalNames"`
+	Names map[string]string `json:"names" protobuf:"bytes,10,opt,name=internalNames"`
 
-	ExternalNames map[string]string `json:"external_name,omitempty" protobuf:"bytes,10,opt,name=externalNames"`
+	ExternalNames map[string]string `json:"external_names" protobuf:"bytes,10,opt,name=externalNames"`
 
 	ClusterIP string `json:"clusterIP,omitempty" protobuf:"bytes,3,opt,name=clusterIP"`
 
@@ -4077,15 +4096,17 @@ type NodeSystemInfo struct {
 // Bridge that is created by RioOS for virtual networking.
 type Bridge struct {
 	// Name of the bridge to be used for virtual networking
-	BridgeName string `json:"bridge_name"`
+	Name string `json:"bridge_name"`
 
 	// Physical network interface that are connected to this bridge
 	PhysicalDevice string `json:"physical_device"`
 
 	// Configured Which type of network to this bridge
-	BridgeType string `json:"bridge_type"`
+	Type string `json:"bridge_type"`
 
 	NetworkType string `json:"network_type"`
+
+	NetworkTypes []string `json:"network_types"`
 }
 
 // NodeStatus is information about the current status of a node.
@@ -5007,6 +5028,7 @@ type ResourceQuotaList struct {
 // the Data field must be less than MaxSecretSize bytes.
 type Secret struct {
 	Id              string `json:"id"`
+
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`

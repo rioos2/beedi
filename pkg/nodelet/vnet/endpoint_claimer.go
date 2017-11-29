@@ -5,9 +5,7 @@ package vnet
 import (
 	"fmt"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/util/slice"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -21,41 +19,29 @@ func NewEndpointClaimer(apiclient clientset.Interface) EndpointClaimer {
 	}
 }
 
-func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, ipassigner map[string][]string) error {
+func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, netMaps []*NetworkMapping) error {
 	endpoint := &corev1.Endpoints{}
-	if len(ipassigner) <= 0 {
+	if len(netMaps) <= 0 {
 		return fmt.Errorf("no networks found to add ips")
 	}
   endpoint = newEndpoint(assembly)
   addresses := []corev1.EndpointAddress{}
 
-	for networkType, ips := range ipassigner {
-		for _, ip := range ips {
+	for _, net := range netMaps {
       addr := corev1.EndpointAddress{
-        Name:            networkType,
-        ProtocolVersion: calcProtocolVersion(networkType),
-        IP:              ip,
+        Name:            net.Name,
+        ProtocolVersion: net.NetworkType,
+        IP:              net.IP.String(),
       }
       addresses = append(addresses, addr)
-		}
 	}
- endpoint.Subsets.Addresses = addresses
 
-	_, err := ep.apiclient.CoreV1().Endpoints("").Create(endpoint)
+	endpoint.Subsets.Addresses = addresses
+	_, err := ep.apiclient.CoreV1().Endpoints(assembly.Namespace).Create(endpoint)
 	if err != nil {
     return fmt.Errorf("Endpoint not created, err:%v", err)
 	}
 	return nil
-}
-
-func calcProtocolVersion(networkType string) string {
-	var iptype string
-	if slice.ContainsString(nv1.NetworkIP4Types, networkType) {
-		iptype = nv1.IP4Version
-	} else {
-		iptype = nv1.IP6Version
-	}
-	return iptype
 }
 
 func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
@@ -70,12 +56,13 @@ func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 				APIVersion:         "v1",
 				BlockOwnerDeletion: &BlockOwnerDeletion,
 				Kind:               "Endpoints",
-				Name:               "",
-				UID:                "",
+				Name:               assembly.Name,
+				UID:                assembly.Id,
 			},
 			},
+			Namespace: assembly.Namespace,
 			Annotations: map[string]string{"rioos.io/endpoint": ""},
-			Labels:      map[string]string{"group": "development", "key2": "value2"},
+			Labels:      map[string]string{"group": "development"},
 		},
 		TargetRef: assembly.Id,
 		Subsets: corev1.EndpointSubset{

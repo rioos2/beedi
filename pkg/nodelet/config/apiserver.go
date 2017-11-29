@@ -11,7 +11,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"github.com/golang/glog"
+	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 
 )
@@ -25,7 +25,6 @@ func NewSourceApiserver(c clientset.Interface, nodeID string, updates chan<- int
 // newSourceApiserverFromLW holds creates a config source that watches and pulls from the apiserver.
 func newSourceApiserverFromLW(lw cache.ListerWatcher, updates chan<- interface{}) {
 	send := func(objs []interface{}) {
-   glog.V(4).Infof("*************new Source Apiserver FromLW*************")
 		var jobs []*v1.Job
 		for _, o := range objs {
 			jobs = append(jobs, o.(*v1.Job))

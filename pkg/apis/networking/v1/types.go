@@ -45,15 +45,18 @@ type NetworkStatus struct {
 	Conditions []NetworkCondition `json:"conditions"`
 }
 
+const (
+	NetworkPublicIPv4  = "public_ipv4"
+
+	NetworkPublicIPv6  = "public_ipv6"
+
+	NetworkPrivateIPv4  = "private_ipv4"
+
+	NetworkPrivateIPv6  = "private_ipv6"
+)
+
 var (
-	NetworkPublicIPv4 string = "public_ipv4"
-
-	NetworkPublicIPv6 string = "public_ipv6"
-
-	NetworkPrivateIPv4 string = "private_ipv4"
-
-	NetworkPrivateIPv6 string = "private_ipv6"
-
+	
 	NetworkAllTypes = []string{NetworkPublicIPv4, NetworkPublicIPv6, NetworkPrivateIPv4, NetworkPrivateIPv6}
 
 	NetworkPrivateTypes = []string{NetworkPrivateIPv4, NetworkPrivateIPv6}

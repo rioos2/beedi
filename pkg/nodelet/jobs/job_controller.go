@@ -28,6 +28,8 @@ type JobController struct {
 
 	nodeID string
 
+	nodeIP string
+
 	jobWorkers map[v1.JobGroupType]JobInterface
 	// job Controllers that need to be synced
 	queue <-chan nodetypes.JobUpdate
@@ -39,6 +41,7 @@ func NewJobController(
 	nodeName types.NodeName,
 	jobWorkers map[v1.JobGroupType]JobInterface,
 	nodeID string,
+	nodeIP string,
 ) *JobController {
 
 	glog.V(4).Infof("initializing  job controller %v for the node %s ", nodeID)
@@ -47,6 +50,7 @@ func NewJobController(
 		recorder:   recorder,
 		jobWorkers: jobWorkers,
 		nodeID:     nodeID,
+		nodeIP: nodeIP,
 	}
 	jc.config = makeJobSourceConfig(aranClient, jc.recorder, nodeID)
 	// jc.queue = jc.config.Channel(nodetypes.ApiserverSource)
@@ -56,7 +60,7 @@ func NewJobController(
 func (jc *JobController) Run(done <-chan struct{}) {
 	for groupName, worker := range jc.jobWorkers {
 		glog.V(4).Infof("starting job worker %v for the node %s ", groupName, jc.nodeID)
-		go worker.Run(done, jc.nodeID)
+		go worker.Run(done, jc.nodeID, jc.nodeIP)
 		glog.V(4).Infof("started job worker %v", groupName)
 		// wait 3 seconds between one worker to another
 		time.Sleep(3 *time.Second)

@@ -300,16 +300,6 @@ func (c *CEngineManager) updateServiceStatus(service *v1.Service, cond *v1.Servi
 	return err
 }
 
-// func (v *CEngineManager) getTask(name string) ([]*action.Action, error) {
-// 	var ok bool
-// 	actions := make([]*action.Action, 0)
-// 	actions, ok = v.storageTasks[name]
-// 	if !ok {
-// 		return actions, fmt.Errorf("No such task (%s) group initialized", name)
-// 	}
-// 	return actions, nil
-// }
-
 //
 // Start a virtual machine
 //
