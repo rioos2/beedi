@@ -255,6 +255,8 @@ type Assembly struct {
 
 	Origin string `json:"origin"`
 
+	Selector []string `json:"selector"`
+
 	InstanceId string `json:"instance_id"`
 
 	URI string `json:"uri"`

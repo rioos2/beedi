@@ -46,7 +46,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[
 	labels[riotypes.RioosAssemblyName] = assembly.Name
 	labels[riotypes.RioosAssemblyNamespace] = assembly.Namespace
 	labels[riotypes.RioosAssemblyUID] = assembly.Id
-	labels[riotypes.RioosHostName] = assembly.Domain()
+	labels[riotypes.RioosHostName] = assembly.Name
 	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = assembly.ParentId
 
 	for k, v := range assembly.Labels {

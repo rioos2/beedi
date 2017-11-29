@@ -14,6 +14,7 @@ import (
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	clientauth "gitlab.com/rioos/beedi/rio.io/client-go/tools/auth"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
@@ -92,7 +93,7 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
 	}
 
-	if nodeIP, err := storlet.NodeIP(); err == nil {
+	if nodeIP, err := utilnet.NodeIP(); err == nil {
 		ctx.nodeIP = nodeIP.String()
 	}
 

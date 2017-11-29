@@ -304,6 +304,7 @@ func (af *AssemblyFactory) containerImageName() (result string) {
 		im := strings.Split(af.Plan.GroupName, "_")
 		image = im[len(im)-1]
 	}
+  result = image
 
 	if version = af.Version(); version != "" {
 		result = image + ":" + version
@@ -332,7 +333,7 @@ func (af *AssemblyFactory) ImageExtention() string {
 	if ext != "" {
 		return ext
 	}
-	return ""
+	return "img"
 }
 
 func (af *AssemblyFactory) isServicesEmpty() bool {

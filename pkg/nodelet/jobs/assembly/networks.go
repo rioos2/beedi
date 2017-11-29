@@ -38,7 +38,13 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 		return err
 	}
 
-	assembly.ObjectMeta.Labels[v1.RioosMachineVNCPort] = strconv.Itoa(port)
+if assembly.Selector == nil {
+	assembly.Selector = []string{}
+}
+
+	assembly.Selector = append(assembly.Selector, "vncport:"+strconv.Itoa(port))
+	assembly.Selector = append(assembly.Selector, "vnchost:"+aj.nodeIP)
+
 	assembly.ObjectMeta.Labels[v1.RioosMachineVNCProtocal] = defaultVncProtocal
 	assembly.ObjectMeta.Labels[v1.RioosMachineVNCHost] = aj.nodeIP
 

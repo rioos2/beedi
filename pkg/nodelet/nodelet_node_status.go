@@ -91,8 +91,8 @@ func (kl *Nodelet) NodeID() string {
 	return kl.apiGeneratedId
 }
 
-func (kl *Nodelet) NodeIP() string {
-	return kl.nodeIP.String()
+func (kl *Nodelet) NodeIP() net.IP {
+	return kl.nodeIP
 }
 
 // tryRegisterWithApiServer makes an attempt to register the given node with
@@ -485,49 +485,6 @@ func (kl *Nodelet) setNodeAddress(node *v1.Node) error {
 	if kl.externalCloudProvider {
 		// We rely on the external cloud provider to supply the addresses.
 		return nil
-	} else if kl.cloud != nil {
-		/*
-			instances, ok := kl.cloud.Instances()
-			if !ok {
-				return fmt.Errorf("failed to get instances from cloud provider")
-			}
-			// TODO(roberthbailey): Can we do this without having credentials to talk
-			// to the cloud provider?
-			// TODO(justinsb): We can if CurrentNodeName() was actually CurrentNode() and returned an interface
-			// TODO: If IP addresses couldn't be fetched from the cloud provider, should nodelet fallback on the other methods for getting the IP below?
-			nodeAddresses, err := instances.NodeAddresses(kl.nodeName)
-			if err != nil {
-				return fmt.Errorf("failed to get node address from cloud provider: %v", err)
-			}
-			if kl.nodeIP != nil {
-				for _, nodeAddress := range nodeAddresses {
-					if nodeAddress.Address == kl.nodeIP.String() {
-						node.Status.Addresses = []v1.NodeAddress{
-							{Type: nodeAddress.Type, Address: nodeAddress.Address},
-							{Type: v1.NodeHostName, Address: kl.GetHostname()},
-						}
-						return nil
-					}
-				}
-				return fmt.Errorf("failed to get node address from cloud provider that matches ip: %v", kl.nodeIP)
-			}
-
-			// Only add a NodeHostName address if the cloudprovider did not specify one
-			// (we assume the cloudprovider knows best)
-			var addressNodeHostName *v1.NodeAddress
-			for i := range nodeAddresses {
-				if nodeAddresses[i].Type == v1.NodeHostName {
-					addressNodeHostName = &nodeAddresses[i]
-					break
-				}
-			}
-			if addressNodeHostName == nil {
-				hostnameAddress := v1.NodeAddress{Type: v1.NodeHostName, Address: kl.GetHostname()}
-				nodeAddresses = append(nodeAddresses, hostnameAddress)
-			} else {
-				glog.V(2).Infof("Using Node Hostname from cloudprovider: %q", addressNodeHostName.Address)
-			}
-			node.Status.Addresses = nodeAddresses*/
 	} else {
 		var ipAddr net.IP
 		var err error
