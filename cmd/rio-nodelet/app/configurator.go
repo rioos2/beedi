@@ -52,7 +52,7 @@ import (
 	//	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"

@@ -3,26 +3,26 @@
 package manager
 
 import (
-	// "errors"
 	"fmt"
+	"net"
+	"os"
+	"syscall"
+	"time"
+
+	// "golang.org/x/net/context"
 	// "github.com/davecgh/go-spew/spew"
+
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools/flexvolume"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-	// "golang.org/x/net/context"
 	"google.golang.org/grpc"
-	"net"
-	"os"
-	"syscall"
-	// "time"
 )
 
 const (
@@ -68,7 +68,6 @@ func NewLibvirt(
 	if err != nil {
 		return nil, err
 	}
-
 
 	// TODO: pool name should be passed like for imageTool
 	libvirtVirtualizationTool, err := libvirttools.NewVirtualizationTool(conn, conn, libvirtImageTool, "volumes", rawDevices, contextDir)
@@ -148,67 +147,67 @@ func (v *Libvirt) CreateMachine(conf *rioruntime.MachineConfig) (string, error) 
 	return uuid, nil
 }
 
-
-
 //
 // Start a virtual machine
 //
 func (v *Libvirt) Start(in rioruntime.InstanceID) error {
-	// glog.V(2).Infof("Start machine called for machineID: %s", in.ID)
-	//
-	// if err := v.libvirtVirtualizationTool.StartMachine(in.ID); err != nil {
-	// 	glog.Errorf("Error when starting machine %s: %v", in.ID, err)
-	// 	return  err
-	// }
-	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
-	return  nil
+	glog.V(2).Infof("Start machine called for machineID: %s", in.ID)
+
+	if err := v.libvirtVirtualizationTool.StartMachine(in.ID); err != nil {
+		glog.Errorf("Error when starting machine %s: %v", in.ID, err)
+		return err
+	}
+	glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
+	return nil
 }
 
 //
 // Stop a virtual machine
 //
 func (v *Libvirt) Stop(in rioruntime.InstanceID) error {
-	// glog.V(2).Infof("Stop machine called for machineID: %s", in.ID)
-	// if err := v.libvirtVirtualizationTool.StopMachine(in.ID, 10*time.Second); err != nil {
-	// 	glog.Errorf("Error when stopping machine %s: %v", in.ID, err)
-	// 	return  err
-	// }
-	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
-	return  nil
+	glog.V(2).Infof("Stop machine called for machineID: %s", in.ID)
+	if err := v.libvirtVirtualizationTool.StopMachine(in.ID, 10*time.Second); err != nil {
+		glog.Errorf("Error when stopping machine %s: %v", in.ID, err)
+		return err
+	}
+	glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
+	return nil
 }
-
 
 //
 // Reboot a virtual machine
 //
 func (v *Libvirt) Reboot(in rioruntime.InstanceID) error {
-	// glog.V(2).Infof("Stop machine called for machineID: %s", in.ID)
-	// if err := v.libvirtVirtualizationTool.StopContainer(in.ID, time.Duration(in.Timeout)*time.Second); err != nil {
-	// 	glog.Errorf("Error when stopping machine %s: %v", in.ID, err)
-	// 	return  err
-	// }
-	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
-	return  nil
-}
-
-
-func (v *Libvirt) ForceStop(in rioruntime.InstanceID) error {
-	glog.V(3).Infof("Machine ForceStop not implemented")
+	glog.V(2).Infof("reboot machine called for machineID: %s", in.ID)
+	if err := v.libvirtVirtualizationTool.RebootMachine(in.ID, 10*time.Second); err != nil {
+		glog.Errorf("Error when stopping machine %s: %v", in.ID, err)
+		return  err
+	}
+	glog.V(2).Info("Sending reboot response for machineID: %s", in.ID)
 	return nil
 }
 
+func (v *Libvirt) ForceStop(in rioruntime.InstanceID) error {
+	glog.V(2).Infof("Force Stop machine called for machineID: %s", in.ID)
+	if err := v.libvirtVirtualizationTool.StopMachine(in.ID, 10*time.Second); err != nil {
+		glog.Errorf("Error when stopping machine %s: %v", in.ID, err)
+		return err
+	}
+	glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
+	return nil
+}
 
 //
 // Delete a virtual machine
 //
 func (v *Libvirt) DeleteMachine(in *rioruntime.MachineConfig) error {
-	// id := in.InstanceID.ID
-	// glog.V(2).Infof("Delete machine called for machineID: %s", id)
-	// if err := v.libvirtVirtualizationTool.RemoveMachine(id); err != nil {
-	// 	glog.Errorf("Error when removing machine '%s': %v", id, err)
-	// 	return err
-	// }
-	return  nil
+	id := in.InstanceID.ID
+	glog.V(2).Infof("Delete machine called for machineID: %s", id)
+	if err := v.libvirtVirtualizationTool.RemoveMachine(id); err != nil {
+		glog.Errorf("Error when removing machine '%s': %v", id, err)
+		return err
+	}
+	return nil
 }
 
 // //
@@ -324,7 +323,6 @@ func (v *Libvirt) RemoveImage(image rioruntime.ImageSpec) error {
 func (v *Libvirt) ImageStats() (*rioruntime.ImageStats, error) {
 	return nil, fmt.Errorf("not yet implemented")
 }
-
 
 // func (v *Libvirt) Status(*runtimeapi.StatusRequest) (*runtimeapi.StatusResponse, error) {
 // 	ready := true

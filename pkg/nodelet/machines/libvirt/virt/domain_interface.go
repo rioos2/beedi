@@ -83,6 +83,8 @@ type VirtDomain interface {
 	Undefine() error
 	// Shutdown shuts down the domain
 	Shutdown() error
+	// Reboot the domain
+	Reboot() error
 	// State obtains the current state of the domain
 	State() (DomainState, error)
 	// UUIDString() returns UUID string for this domain

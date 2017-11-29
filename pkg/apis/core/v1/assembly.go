@@ -13,7 +13,7 @@ const (
 	CONTAINER_PORT      = "http.container.port"
 	PlanProviderName    = "org.megam.vm::provided_by"
 	// PlanVersion         = "org.rioos.image::version"
-	PlanVersion = "version"
+	PlanVersion         = "version"
 	RioOSImageExtention = "org.rioos.image::extention"
 	CONTAINER_IMAGE     = "rioos.container.image::name"
 	RioosInstanceID     = "org:rioos:instance:id"
@@ -176,6 +176,21 @@ func (asm *Assembly) ProvisionerType() string {
 		return asm.provisionName()
 	}
 }
+
+func (asm *Assembly) InstanceType() string {
+	// have to check provider engine type also
+	switch {
+	case asm.IsContainer():
+		return "docker:container"
+	case asm.IsMachine():
+		return "virtualmachine:libvirt"
+	case asm.IsBlockChain():
+		return "blockchain"
+	default:
+		return asm.provisionName()
+	}
+}
+
 
 func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
 	copyCond := make([]AssemblyCondition, 0)

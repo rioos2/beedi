@@ -83,4 +83,7 @@ func (f *storletConfiguration) addflags(fs *pflag.FlagSet) {
 		"If --tls-cert-file and --tls-private-key-file are provided, this flag will be ignored.")
 	fs.DurationVar(&f.SyncFrequency.Duration, "sync-frequency", f.SyncFrequency.Duration, "Max period between synchronizing running containers and config")
 	fs.Var(componentconfig.IPVar{Val: &f.HealthzBindAddress}, "healthz-bind-address", "The IP address for the healthz server to serve on. (set to 0.0.0.0 for all interfaces)")
+	fs.Var(componentconfig.IPVar{Val: &f.Address}, "address", "The IP address for the Storlet to serve on (set to 0.0.0.0 for all interfaces)")
+	fs.Int32Var(&f.Port, "port", f.Port, "The port for the Storlet to serve on.")
+	fs.StringVar(&f.RootDirectory, "root-dir", f.RootDirectory, "Directory path for managing storlet files (volume mounts,etc).")
 }

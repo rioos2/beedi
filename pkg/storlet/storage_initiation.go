@@ -12,6 +12,8 @@ import (
 	"reflect"
 	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
+	cadvisorapi "github.com/google/cadvisor/info/v1"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
@@ -74,6 +76,10 @@ type StorletConnectorServer struct {
 
 	nodeIP net.IP
 
+	cAdvisor cadvisor.Interface
+	// Cached MachineInfo returned by cadvisor.
+	machineInfo *cadvisorapi.MachineInfo
+
 	storletLabels map[string]string
 
 	registerStorage bool
@@ -101,6 +107,7 @@ func NewStorletConnectorManager(
 	hostIP string,
 	statusUpdateFrequency time.Duration,
 	broadCaster map[string]StorageBroadcast,
+	cAdvisor cadvisor.Interface,
 	statusUpdateMaxRetry int) (*StorletConnectorServer, error) {
 
 	eventBroadcaster := record.NewBroadcaster()
@@ -116,6 +123,7 @@ func NewStorletConnectorManager(
 		apiStorageConnectors:   make(map[sv1.StorageType]*sv1.Storage, 0),
 		broadCaster:            broadCaster,
 		statusUpdateRetries:    statusUpdateMaxRetry,
+		cAdvisor: cAdvisor,
 	}
 	if scs.statusUpdateRetries == 0 {
 		scs.statusUpdateRetries = storageStatusUpdateRetry
@@ -595,6 +603,38 @@ func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType,
 // 	scs.recorder.Eventf(scs.nodeRef, eventType, event, "Node %s status is now: %s", scs.hostIP, event)
 // }
 
+func NodeIP() (net.IP, error) {
+	var hostname string
+	var ipAddr net.IP
+
+	// 1) Use nodeIP if set
+	// 2) If the user has specified an IP to HostnameOverride, use it
+	// 3) Lookup the IP from node name by DNS and use the first non-loopback ipv4 address
+	// 4) Try to get the IP from the network interface used as default gateway
+
+	var addrs []net.IP
+	hostname, _ = os.Hostname()
+	addrs, err := net.LookupIP(hostname)
+	for _, addr := range addrs {
+		if !addr.IsLoopback() && addr.To4() != nil {
+			ipAddr = addr
+			break
+		}
+	}
+
+	if ipAddr == nil {
+		ipAddr, err = utilnet.ChooseHostInterface()
+	}
+
+	if ipAddr != nil {
+		// We tried everything we could, but the IP address wasn't fetchable; error out
+		return ipAddr, nil
+	}
+	
+	glog.V(4).Infof("can't get ip address of storage_connector %s. error: %v", hostname, err)
+	return net.IP{}, err
+}
+
 // Set IP and hostname addresses for the node.
 func (scs *StorletConnectorServer) setAddress() {
 	if scs.nodeIP != nil {
@@ -662,6 +702,13 @@ func (scs *StorletConnectorServer) setStorageAddress(storage *sv1.Storage) error
 
 	return nil
 }
+
+// // Set status for the node.
+// func (scs *StorletConnectorServer) setNodeStatusInfo(storage *sv1.Storage) {
+// 	scs.setNodeStatusMachineInfo(storage)
+// 	scs.setNodeStatusVersionInfo(storage)
+// 	scs.setNodeStatusGoRuntime(storage)
+// }
 
 // Set status for the node.
 func (scs *StorletConnectorServer) setStorageStatusInfo(storage *sv1.Storage) {
@@ -757,6 +804,7 @@ func (scs *StorletConnectorServer) defaultStorageStatusFuncs() []func(*sv1.Stora
 		withoutError(scs.setStorageStatusInfo),
 		// withoutError(scs.setNodeMemoryPressureCondition),
 		// withoutError(scs.setStorageType),
+		// withoutError(scs.setNodeStatusInfo),
 		withoutError(scs.setStorageReadyCondition), //
 		// withoutError(scs.setNodeVolumesInUseStatus),
 

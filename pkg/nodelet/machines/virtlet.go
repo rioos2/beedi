@@ -287,7 +287,7 @@ func (v *VirtletManager) init() {
 // Start a virtual machine
 //
 func (v *VirtletManager) Start(in rioruntime.InstanceID) error {
-	glog.V(2).Infof("Start Machine called for Machine ID: %s", in.ID)
+	glog.V(2).Infof("start machine called for Machine ID: %s", in.ID)
 	machine, err := v.findMachineProvision(v.getServer())
 	if err != nil {
 		return err
@@ -299,36 +299,33 @@ func (v *VirtletManager) Start(in rioruntime.InstanceID) error {
 // Stop a virtual machine
 //
 func (v *VirtletManager) Stop(in rioruntime.InstanceID) error {
-	// if err := v.libvirtVirtualizationTool.Stop(in.ID, time.Duration(in.Timeout)*time.Second); err != nil {
-	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
-	// 	return err
-	// }
-	//
-	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
-	return nil
+	glog.V(2).Infof("stop machine called for Machine ID: %s", in.ID)
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return err
+	}
+	return machine.Stop(in)
 }
 
 //
 // force Stop a virtual machine
 //
 func (v *VirtletManager) ForceStop(in rioruntime.InstanceID) error {
-	// if err := v.libvirtVirtualizationTool.Stop(in.ID, time.Duration(in.Timeout)*time.Second); err != nil {
-	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
-	// 	return err
-	// }
-	//
-	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
-	return nil
+	glog.V(2).Infof("force stop machine called for Machine ID: %s", in.ID)
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return err
+	}
+	return machine.ForceStop(in)
 }
 
 func (v *VirtletManager) Reboot(in rioruntime.InstanceID) error {
-	// if err := v.libvirtVirtualizationTool.Reboot(in.ID, 10*time.Second); err != nil {
-	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
-	// 	return err
-	// }
-	//
-	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
-	return nil
+	glog.V(2).Infof("force stop machine called for Machine ID: %s", in.ID)
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return err
+	}
+	return machine.Reboot(in)
 }
 
 //

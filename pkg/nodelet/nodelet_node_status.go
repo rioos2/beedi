@@ -25,7 +25,7 @@ import (
 	//	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
@@ -88,11 +88,11 @@ func (kl *Nodelet) registerWithApiServer() {
 }
 
 func (kl *Nodelet) NodeID() string {
-  return kl.apiGeneratedId
+	return kl.apiGeneratedId
 }
 
 func (kl *Nodelet) NodeIP() string {
-  return kl.nodeIP.String()
+	return kl.nodeIP.String()
 }
 
 // tryRegisterWithApiServer makes an attempt to register the given node with
@@ -106,19 +106,17 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 	var alreadyExist bool
 	var existingNode *v1.Node
 	nodeList, err := kl.aranClient.Core().Nodes().List(metav1.ListOptions{})
-	if err == nil && len(nodeList.Items) > 0  {
+	if err == nil && len(nodeList.Items) > 0 {
 		if len(nodeList.Items) > 1 {
 			glog.V(4).Infof("Too many entries with node %s/%s was previously registered", kl.nodeName, node.InternalIP())
 		}
 		for _, oldnode := range nodeList.Items {
-			if oldnode.ExternalIP() != "" && oldnode.ExternalIP() == node.ExternalIP() {
-				if (oldnode.InternalIP() == node.InternalIP() && oldnode.HostName() == node.HostName()) {
-					glog.V(4).Infof("Node %s/%s was previously registered", kl.nodeName, oldnode.InternalIP())
-					alreadyExist = true
-					existingNode = &oldnode
-					// break
-					return oldnode.Id, true
-				}
+			if oldnode.MachineID() != "" && oldnode.MachineID() == node.MachineID() {
+				glog.V(4).Infof("Node %s/%s was previously registered", kl.nodeName, oldnode.InternalIP())
+				alreadyExist = true
+				existingNode = &oldnode
+				// break
+				return oldnode.Id, true
 			}
 		}
 	}
@@ -571,8 +569,6 @@ func (kl *Nodelet) setNodeAddress(node *v1.Node) error {
 	return nil
 }
 
-
-
 func (kl *Nodelet) setNodeStatusMachineInfo(node *v1.Node) {
 	// Note: avoid blindly overwriting the capacity in case opaque
 	//       resources are being advertised.
@@ -839,7 +835,7 @@ func (kl *Nodelet) setNodeMemoryPressureCondition(node *v1.Node) {
 	// condition.Status != v1.ConditionTrue or
 	// condition.Status != v1.ConditionFalse in the conditions below depending on whether
 	// the nodelet is under memory pressure or not.
-	if false  { //kl.evictionManager.IsUnderMemoryPressure()
+	if false { //kl.evictionManager.IsUnderMemoryPressure()
 		if condition.Status != v1.ConditionTrue {
 			condition.Status = v1.ConditionTrue
 			condition.Reason = "NodeletHasInsufficientMemory"

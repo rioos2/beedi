@@ -55,7 +55,7 @@ const (
 	defaultVncProtocal = "http"
 )
 
-type handlerFunc func(id string) error
+type handlerFunc func(assembly *corev1.Assembly) error
 
 // AssemblyJob is responsible for actually launch a VM/container
 type AssemblyJob struct {
@@ -375,49 +375,49 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 	return volErr
 }
 
-func (aj *AssemblyJob) handleDeploy(id string) error {
-	var instance_id string
-	assembly, err := aj.getAssembly(id)
+func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error {
+		var instance_id string
+	provisioner, err := aj.ProvisionableContainer()
 	if err != nil {
-		glog.V(4).Infof("failed to get assembly (%s) from api server : %v",id, err)
 		return err
 	}
-	assembly.Namespace = "rioos"
-	assembly.Origin = assembly.Namespace
+	config := converter.NewContainer().ConvertAssemblyToContainer(assembly)
+	config.Object.Secrets = []corev1.Secret{}
+	config.Object.BackOff = &flowcontrol.Backoff{}
+	instanceId, err := provisioner.CreateContainer(config)
+	if err != nil {
+		glog.V(4).Infof("failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err)
+		assembly.Status.Phase = corev1.AssemblyFailed
+		assembly.Status.Reason = err.Error()
+		// return err
+	} else {
+		instance_id = instanceId.ID
+		assembly.InstanceId = instanceId.ID
+		assembly.Status.Phase = corev1.AssemblyRunning
+		assembly.Status.Reason = "assembly created successfully"
+		glog.V(4).Infof("conatiner created Successfully %v", instanceId.ID)
+	}
+	if instance_id != "" || len(config.Volumes) > 0 {
+		// update vmid assembly instance_id field
+		if err := aj.updateAssembly(assembly); err != nil {
+			glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, instanceId.ID, err)
+		}
+	}
+
+	err = aj.updateAssemblyStatus(assembly, nil)
+	if  err != nil {
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+	}
+
+  return err
+}
+
+
+func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):
-		provisioner, err := aj.ProvisionableContainer()
-		if err != nil {
-			return err
-		}
-		config := converter.NewContainer().ConvertAssemblyToContainer(assembly)
-		config.Object.Secrets = []corev1.Secret{}
-		config.Object.BackOff = &flowcontrol.Backoff{}
-		instanceId, err := provisioner.CreateContainer(config)
-		if err != nil {
-			glog.V(4).Infof("failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err)
-			assembly.Status.Phase = corev1.AssemblyFailed
-			assembly.Status.Reason = err.Error()
-			// return err
-		} else {
-			instance_id = instanceId.ID
-			assembly.InstanceId = instanceId.ID
-			assembly.Status.Phase = corev1.AssemblyRunning
-			assembly.Status.Reason = "assembly created successfully"
-		}
-		if instance_id != "" || len(config.Volumes) > 0 {
-			// update vmid assembly instance_id field
-			if err := aj.updateAssembly(assembly); err != nil {
-				glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, instanceId.ID, err)
-			}
-		}
-
-		if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-			glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
-		}
-
-		glog.V(4).Infof("conatiner created Successfully %v", instanceId.ID)
+		return aj.deployAssemblyContainer(assembly)
 	case strings.Contains(pr, "machine"):
 		return aj.deployAssemblyMachine(assembly)
 	case strings.Contains(pr, "blockchain"):
@@ -433,28 +433,105 @@ func (aj *AssemblyJob) handleDeploy(id string) error {
 	return nil
 }
 
-func (aj *AssemblyJob) handleDelete(id string) error {
+func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
+	return nil
+}
+
+func (aj *AssemblyJob) handleLifecycle(assembly *corev1.Assembly, action v1.ActionType) error {
+	pr := assembly.ProvisionerType()
+	switch {
+	case strings.Contains(pr, "container"):
+		return aj.containerLifeCycle(assembly, action)
+	case strings.Contains(pr, "machine"):
+		return aj.machineLifeCycle(assembly, action)
+	case strings.Contains(pr, "blockchain"):
+		return fmt.Errorf("not yet implemented")
+	default:
+		return fmt.Errorf("unknown provision type (%s)", pr)
+	}
+	return nil
+}
+
+var actionStatusMap = map[v1.ActionType]corev1.AssemblyPhase{
+	v1.ActionStop: corev1.AssemblyStopped,
+	v1.ActionRestart: corev1.AssemblyRunning,
+	v1.ActionStart: corev1.AssemblyRunning,
+	v1.ActionForceStop: corev1.AssemblyStopped,
+}
+
+func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.ActionType) error {
+	in := rioruntime.InstanceID{
+		ID: assembly.ObjectMeta.Labels[corev1.RioosInstanceID],
+		Type: assembly.InstanceType(),
+	}
+	provisioner, err := aj.ProvisionableMachine()
+	if err != nil {
+		return err
+	}
+	switch action {
+	case v1.ActionStop:
+		err = provisioner.Stop(in)
+	case v1.ActionStart:
+		err = provisioner.Start(in)
+	case v1.ActionRestart:
+		err = provisioner.Reboot(in)
+	case v1.ActionForceStop:
+		err = provisioner.ForceStop(in)
+	default:
+		return fmt.Errorf("unknown action type (%v)", action)
+	}
+
+  if err != nil {
+		glog.V(4).Infof("failed to perform action %v assembly %s : %v", action, assembly.Name, err)
+		return err
+	}
+
+	assembly.Status.Phase = actionStatusMap[action]
+  assembly.Status.Reason = fmt.Sprintf("assembly %v action success", action)
+	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
+	}
+
+	return nil
+}
+
+
+func (aj *AssemblyJob) containerLifeCycle(assembly *corev1.Assembly, action v1.ActionType) error {
 	return nil
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
+	var err error
 	action := job.Spec.Action
 	ref := job.Spec.TargetRef
+	assembly, err := aj.getAssembly(ref)
+	if err != nil {
+		glog.V(4).Infof("failed to get assembly (%s) from api server : %v",ref, err)
+		return
+	}
+	// temp fix
+	assembly.Namespace = "rioos"
+	assembly.Origin = assembly.Namespace
+
 	switch action {
 	case v1.ActionDeploy, v1.ActionDelete:
 		fn := aj.actionHandlers[action]
-		if err := fn(ref); err != nil {
-			glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
-			return
-		}
-		job.Status.Phase = v1.JobInitializing
-		if err := aj.updateJobStatus(job); err != nil {
-			glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
-		}
-
+		err = fn(assembly)
+	case v1.ActionStop, v1.ActionStart, v1.ActionRestart:
+		err = aj.handleLifecycle(assembly, action)
 	default:
 		glog.V(4).Infof("unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
 	}
+
+	if  err != nil {
+		glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
+		return
+	}
+	job.Status.Phase = v1.JobInitializing
+	if err := aj.updateJobStatus(job); err != nil {
+		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
+	}
+
 }
 
 func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {

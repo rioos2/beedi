@@ -524,6 +524,14 @@ type StorletConfiguration struct {
 	RioReserved ConfigurationMap
 
 	HealthzPort int32
+	// port is the port that the scheduler's http service runs on.
+	Port int32
+	// address is the IP address to serve on.
+	Address string
+
+	CAdvisorPort int32
+
+	RootDirectory string
 	// healthzBindAddress is the IP address and port for the health check server to serve on,
 	// defaulting to 0.0.0.0:10259
 	HealthzBindAddress string

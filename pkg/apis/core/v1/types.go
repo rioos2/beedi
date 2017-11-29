@@ -843,6 +843,8 @@ const (
 	AssemblyLaunchable AssemblyPhase = "AssemblyLaunchable"
 	// AssemblyScheduled represents status of the scheduling process for this pod.
 	AssemblyScheduled AssemblyPhase = "AssemblyScheduled"
+
+	AssemblyStopped AssemblyPhase = "stopped"
 )
 
 type AssemblyConditionType string
