@@ -78,7 +78,7 @@ func (v *FlexVolume) SetupVolumes(config *rioruntime.MachineConfig, domainDef *l
 	for _, vol := range config.Volumes {
 		source, found := volumeSources[vol.StorageType]
 		if !found {
-			return fmt.Errorf("specified storage (%s) libvirt volume not initialized")
+			return fmt.Errorf("specified storage (%v) libvirt volume not initialized", vol.StorageType)
 		}
 		driver, err := diskDriverFactory(vol.VolumeId)
 		if err != nil {
@@ -93,7 +93,7 @@ func (v *FlexVolume) SetupVolumes(config *rioruntime.MachineConfig, domainDef *l
 		if device := deviceType(vol.VolumePath); device != "" {
 			 volumeMap[VolumeDeviceType] = device
 		} else {
-			glog.V(4).Infof("unsupported file type (%s)",device)
+			glog.V(4).Infof("unsupported file type (%s)", device)
 			continue
 			// return
 		}

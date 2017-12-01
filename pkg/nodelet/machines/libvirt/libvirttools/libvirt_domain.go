@@ -143,6 +143,10 @@ func (domain *LibvirtDomain) Shutdown() error {
 	return domain.d.Shutdown()
 }
 
+func (domain *LibvirtDomain) Reboot() error {
+	return domain.d.Reboot(libvirt.DOMAIN_REBOOT_DEFAULT)
+}
+
 func (domain *LibvirtDomain) State() (virt.DomainState, error) {
 	di, err := domain.d.GetInfo()
 	if err != nil {

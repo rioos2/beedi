@@ -44,13 +44,13 @@ func NewJobController(
 	nodeIP string,
 ) *JobController {
 
-	glog.V(4).Infof("initializing  job controller %v for the node %s ", nodeID)
+	glog.V(4).Infof("initializing  job controller for the node %s/%s ", nodeID, nodeIP)
 	jc := &JobController{
 		aranClient: aranClient,
 		recorder:   recorder,
 		jobWorkers: jobWorkers,
 		nodeID:     nodeID,
-		nodeIP: nodeIP,
+		nodeIP: 		nodeIP,
 	}
 	jc.config = makeJobSourceConfig(aranClient, jc.recorder, nodeID)
 	// jc.queue = jc.config.Channel(nodetypes.ApiserverSource)

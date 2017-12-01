@@ -137,7 +137,7 @@ func (c *ReplicaCalculator) calcPlainMetricReplicas(metrics scalingv1.AssemblyMe
 func assemblysFilter(assemblyList *clientv1.AssemblyList, asmfid string) (assemblyFiltered []clientv1.Assembly) {
 
 	for _, assembly := range assemblyList.Items {
-		if assembly.ParentId == asmfid {
+		if assembly.ParentId() == asmfid {
 			assemblyFiltered = append(assemblyFiltered, assembly)
 		}
 	}

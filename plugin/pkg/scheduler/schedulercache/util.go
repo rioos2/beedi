@@ -9,7 +9,7 @@ import "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 func CreateNodeNameToInfoMap(assemblys []*v1.Assembly, nodes []*v1.Node) map[string]*NodeInfo {
 	nodeNameToInfo := make(map[string]*NodeInfo)
 	for _, assembly := range assemblys {
-		nodeName := assembly.NodeName
+		nodeName := assembly.NodeName()
 		if _, ok := nodeNameToInfo[nodeName]; !ok {
 			nodeNameToInfo[nodeName] = NewNodeInfo()
 		}

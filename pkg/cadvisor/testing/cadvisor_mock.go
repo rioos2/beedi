@@ -7,7 +7,7 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
 	"github.com/stretchr/testify/mock"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
 )
 
 type Mock struct {

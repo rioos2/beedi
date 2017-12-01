@@ -80,6 +80,7 @@ func NewStorletPoolManager(
 	storagePoolInformer storageinformers.StoragePoolInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
+	hostIP string,
 	statusUpdateFrequency time.Duration) (*StorletPoolManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("storagepool_controller", aranClient.Core().RESTClient().GetRateLimiter())
@@ -91,6 +92,7 @@ func NewStorletPoolManager(
 	sp := &StorletPoolManager{
 		aranClient:            aranClient,
 		statusUpdateFrequency: statusUpdateFrequency,
+		hostIP: hostIP,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
 	}

@@ -45,6 +45,10 @@ func (node *Node) GetBrides() []Bridge {
 	return node.Status.NodeInfo.Bridges
 }
 
+func (node *Node) MachineID() string {
+	return node.Status.NodeInfo.MachineID
+}
+
 func (node *Node) SetBridges(brs []Bridge) {
 	for _, br := range brs {
 		node.removeOldBride(br.Name)

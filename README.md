@@ -55,7 +55,7 @@ The run in each of the nodes
 
 **storlet**
 
-The run in each of the nodes
+The run in storage server 
 
 ```
 ./_outputs/rioos-storlet --api-server=http://localhost:9636 --v=4

@@ -19,11 +19,12 @@ import (
 	jobassembly "gitlab.com/rioos/beedi/pkg/nodelet/jobs/assembly"
 	jobservice "gitlab.com/rioos/beedi/pkg/nodelet/jobs/service"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
+	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 
+	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
-	"gitlab.com/rioos/beedi/pkg/version"
 
 	"math/rand"
 	"time"
@@ -36,8 +37,8 @@ type nodeServer struct {
 	nodeDeps        *nodelet.NodeletDeps
 	bootstrap       nodelet.NodeletBootstrap
 	aranClient      clientset.Interface
-	nodeID string
-	nodeIP string
+	nodeID          string
+	nodeIP          string
 	informerFactory informers.SharedInformerFactory
 	volumePlugins   []vol.VolumePlugin
 	jobGroups       map[v1.JobGroupType]nodejob.JobInterface
@@ -150,7 +151,14 @@ func (ns *nodeServer) startNodelet(done <-chan struct{}) error {
 
 	time.Sleep(wait.Jitter(5*time.Second, 1))
 	ns.nodeID = ns.bootstrap.GetNodelet().NodeID()
-	ns.nodeIP = ns.bootstrap.GetNodelet().NodeIP()
+	if nodeIP := ns.bootstrap.GetNodelet().NodeIP(); nodeIP != nil {
+		ns.nodeIP = nodeIP.String()
+	} else if ip, err := utilnet.NodeIP(); err != nil {
+		return err
+	} else {
+		ns.nodeIP = ip.String()
+	}
+
 	for controllerName, initFunc := range controllers {
 		glog.V(4).Infof("starting nodelet controller %s ...  ", controllerName)
 		go func(done <-chan struct{}) {
@@ -209,7 +217,7 @@ func startJobControllers(done <-chan struct{}, ns *nodeServer) error {
 		getNodeName(nodeutil.GetHostname(ns.server.HostnameOverride)),
 		ns.jobWorkers(),
 		ns.nodeID,
-	  ns.nodeIP)
+		ns.nodeIP)
 
 	go jobCtrl.Run(done)
 	return nil

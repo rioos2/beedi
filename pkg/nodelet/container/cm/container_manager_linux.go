@@ -33,7 +33,7 @@ import (
 	"github.com/opencontainers/runc/libcontainer/cgroups"
 	"github.com/opencontainers/runc/libcontainer/cgroups/fs"
 	"github.com/opencontainers/runc/libcontainer/configs"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	cmutil "gitlab.com/rioos/beedi/pkg/nodelet/container/cm/util"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/qos"
 	"gitlab.com/rioos/beedi/pkg/util"

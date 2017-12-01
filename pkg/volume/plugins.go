@@ -563,7 +563,7 @@ func NewPersistentVolumeRecyclerPodTemplate() *v1.Pod {
 			RestartPolicy:         v1.RestartPolicyNever,
 			Volumes: []v1.Volume{
 				{
-					Name: "vol",
+					ObjectMeta: metav1.ObjectMeta{Name: "vol",},
 					// IMPORTANT!  All plugins using this template MUST
 					// override pod.Spec.Volumes[0].VolumeSource Recycler
 					// implementations without a valid VolumeSource will fail.

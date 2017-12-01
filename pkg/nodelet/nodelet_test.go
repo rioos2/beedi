@@ -30,7 +30,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	cadvisortest "gitlab.com/rioos/beedi/pkg/nodelet/cadvisor/testing"
+	cadvisortest "gitlab.com/rioos/beedi/pkg/cadvisor/testing"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"

@@ -1016,14 +1016,11 @@ func Assembly() *clientv1.Assembly {
 			},
 			},
 			Annotations: map[string]string{"rioos.io/assembly": ""},
-			Labels:      map[string]string{"group": "development", "key2": "value2"},
+			Labels:      map[string]string{"group": "development"},
 		},
-		Name:     "",
-		ParentId: "",
-		Urls:     map[string]string{"console": ""},
-		// Add Endpoint Entry here.
-		Tags:    []string{},
-		Volumes: []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
+		Spec: &clientv1.AssemblySpec{
+			Volumes: []clientv1.Volume{clientv1.Volume{}},
+		},
 		Status: &clientv1.AssemblyStatus{
 			Conditions: []clientv1.AssemblyCondition{},
 			Phase:      clientv1.AssemblyPending,

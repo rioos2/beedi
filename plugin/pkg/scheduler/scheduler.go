@@ -198,7 +198,7 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	// If the binding fails, scheduler will release resources allocated to assumed assembly
 	// immediately.
 	assumed := *assembly
-	assumed.NodeName = host
+	assumed.ObjectMeta.Labels["NodeName"] = host
 	assumed.Status.Phase = v1.AssemblyScheduled
 	if err := sched.config.SchedulerCache.AssumeAssembly(&assumed); err != nil {
 		glog.Errorf("scheduler cache AssumeAssembly failed: %v", err)
@@ -257,7 +257,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		return
 	}
 	bindingStart := time.Now()
-	assembly.NodeName = suggestedHost
+	assembly.ObjectMeta.Labels["NodeName"] = suggestedHost
 
 	_, err = sched.config.ApiClient.Core().Assemblys().Update(assembly)
 	if err != nil {
@@ -379,7 +379,7 @@ func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
 			Selector:  map[string]string{"assembly_name": assembly.Name},
 			Group:     jobv1.AssemblyJob,
 			Action:    jobv1.ActionDeploy,
-			NodeID:    assembly.NodeName,
+			NodeID:    assembly.NodeName(),
 			TargetRef: string(assembly.Id),
 		},
 		Status: &jobv1.JobStatus{

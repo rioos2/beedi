@@ -23,7 +23,7 @@ func GetNFSVolume(config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume
 }
 
 func (v *nfsVolume) GetVolumeName() string {
-  return v1.LocalStorage.String()
+  return v1.StorageNFS.String()
 }
 
 func (v *nfsVolume) cloneName() string {
