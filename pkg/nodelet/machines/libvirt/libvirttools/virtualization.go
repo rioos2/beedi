@@ -193,15 +193,15 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 		return "", err
 	}
 
-	ok := false
-	defer func() {
-		if ok {
-			return
-		}
-		if err := v.removeDomain(settings.domainUUID, config, rioapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
-			glog.Warningf("Failed to remove domain %q: %v", settings.domainUUID, err)
-		}
-	}()
+	// ok := false
+	// defer func() {
+	// 	if ok {
+	// 		return
+	// 	}
+	// 	if err := v.removeDomain(settings.domainUUID, config, rioapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
+	// 		glog.Warningf("Failed to remove domain %q: %v", settings.domainUUID, err)
+	// 	}
+	// }()
 
 	machineAttempt := config.Attempt
 	if err := v.addSerialDevicesToDomain(config.Id, config.DomainName, machineAttempt, domainConf, settings); err != nil {
@@ -225,7 +225,7 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	}
 
 	if err = domain.Create(); err != nil {
-		ok = true
+		// ok = true
 		return settings.domainUUID, fmt.Errorf("failed to create domain %q: %v", settings.domainUUID, err)
 	}
 
@@ -247,7 +247,7 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	// 		})
 	// }
 	if err != nil {
-		ok = true
+		// ok = true
 		return "", err
 	}
 
@@ -384,11 +384,12 @@ func (v *VirtualizationTool) StopMachine(machineId string, timeout time.Duration
 		// shut down. But checking the state beforehand will not make the situation
 		// any simpler because we'll still have a race, thus we need multiple attempts
 		domainShutdownErr := domain.Shutdown()
-
+    fmt.Printf("\n ************domain.Shutdown()************************%v",domainShutdownErr)
 		state, err := domain.State()
 		if err != nil {
 			return false, fmt.Errorf("failed to get state of the domain %q: %v", machineId, err)
 		}
+		fmt.Printf("\n ************domain.State()************************ %#v",state)
 
 		if state == virt.DOMAIN_SHUTOFF {
 			return true, nil

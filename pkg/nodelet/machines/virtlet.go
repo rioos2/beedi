@@ -149,6 +149,7 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 		Volumes:     volumes,
 		AssemblyId:  config.Id,
 	}
+
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)
 	err = pipeline.Execute(args)
 	if err != nil || len(*volumes) == 0 {
@@ -178,7 +179,7 @@ func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rio
 
 	volume.StorageType = sv1.LocalStorage.String()
 	volume.VolumeId = 0
-	volume.VolumeType = "cdrom"
+	volume.VolumeType = v1.Device(isoPath)
 	volume.VolumePath = isoPath
 	volume.SizeInMB = isoSize
 

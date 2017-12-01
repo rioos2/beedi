@@ -672,7 +672,7 @@ func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
 
 // unassignedNonTerminatedAssembly selects assemblys that are unassigned and non-terminal.
 func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
-	if len(assembly.NodeName) != 0 {
+	if len(assembly.NodeName()) != 0 {
 		return false
 	}
 	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
@@ -683,7 +683,7 @@ func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
 
 // assignedNonTerminatedAssembly selects assemblys that are assigned and non-terminal (scheduled and running).
 func assignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
-	if len(assembly.NodeName) == 0 {
+	if len(assembly.NodeName()) == 0 {
 		return false
 	}
 	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
@@ -706,7 +706,7 @@ func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, 
 	}
 	filtered := make([]*v1.Assembly, 0, len(list))
 	for _, assembly := range list {
-		if len(assembly.NodeName) > 0 {
+		if len(assembly.NodeName()) > 0 {
 			filtered = append(filtered, assembly)
 		}
 	}
@@ -732,7 +732,7 @@ func (l assignedAssemblyNamespaceLister) List(selector labels.Selector) (ret []*
 	}
 	filtered := make([]*v1.Assembly, 0, len(list))
 	for _, assembly := range list {
-		if len(assembly.NodeName) > 0 {
+		if len(assembly.NodeName()) > 0 {
 			filtered = append(filtered, assembly)
 		}
 	}
@@ -745,7 +745,7 @@ func (l assignedAssemblyNamespaceLister) Get(name string) (*v1.Assembly, error) 
 	if err != nil {
 		return nil, err
 	}
-	if len(assembly.NodeName) > 0 {
+	if len(assembly.NodeName()) > 0 {
 		return assembly, nil
 	}
 	return nil, errors.NewNotFound(schema.GroupResource{Resource: "assemblys"}, name)
@@ -907,7 +907,7 @@ func (factory *ConfigFactory) MakeDefaultErrorFunc(backoff *util.AssemblyBackoff
 			for { //assemblyID.Namespace
 				assembly, err := factory.client.Core().Assemblys().Get(assemblyID.Name, metav1.GetOptions{})
 				if err == nil {
-					if len(assembly.NodeName) == 0 {
+					if len(assembly.NodeName()) == 0 {
 						assemblyQueue.AddIfNotPresent(assembly)
 					}
 					break

@@ -79,8 +79,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		return err
 	}
 	af := copy.(*clientv1.Assembly)
-
-	secretId := af.Spec.ComponentCollection["secret"]
+	secretId := af.SecretId()
 
 	secret, err := boot.aranClient.CoreV1().SecretWithoutNamespace().Get(secretId, metav1.GetOptions{})
 	if err != nil {

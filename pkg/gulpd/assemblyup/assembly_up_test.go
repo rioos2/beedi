@@ -24,7 +24,7 @@ func TestAssemblyCreateSync(t *testing.T) {
 		// assembly := acc.makeAssemblyFromAssemblyFactory(assemblyFactory, key)
 		assembly := clientv1.Assembly{}
 		assembly.Name = assemblyFactory.Name
-		// assembly.ParentId = key
+		// assembly.ParentId() = key
 		assembly.Status.Phase = clientv1.AssemblyPending
   fakeClient := &fake.Clientset{}
 

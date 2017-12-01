@@ -48,7 +48,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 	// 	assembly.Spec.ComponentCollection = map[string]string{}
 	// }
 	// assembly.Spec.ComponentCollection[nv1.NetworkPrivateIPv4] = "True"
-	for c, _ := range grabNetworkTypes(assembly.Spec.ComponentCollection) {
+	for c, _ := range grabNetworkTypes(assembly.Resources()) {
 		for _, network := range vn.networks {
 			if c == network.NetworkType {
 				// if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {

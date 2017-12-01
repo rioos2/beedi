@@ -2693,7 +2693,7 @@ package predicates
 // 		node := test.node
 // 		var assemblysOnNode []*v1.Assembly
 // 		for _, assembly := range test.assemblys {
-// 			if assembly.NodeName == node.Name {
+// 			if assembly.NodeName() == node.Name {
 // 				assemblysOnNode = append(assemblysOnNode, assembly)
 // 			}
 // 		}
@@ -3096,7 +3096,7 @@ package predicates
 // 		for _, node := range test.nodes {
 // 			var assemblysOnNode []*v1.Assembly
 // 			for _, assembly := range test.assemblys {
-// 				if assembly.NodeName == node.Name {
+// 				if assembly.NodeName() == node.Name {
 // 					assemblysOnNode = append(assemblysOnNode, assembly)
 // 				}
 // 			}

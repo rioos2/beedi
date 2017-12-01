@@ -12,28 +12,18 @@ import (
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	// informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	// corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
-	// "gitlab.com/rioos/beedi/pkg/util/metrics"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/config"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	// riomachines "gitlab.com/rioos/beedi/pkg/nodelet/machines"
-	// riocontainers	"gitlab.com/rioos/beedi/pkg/nodelet/container"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 )
 
@@ -210,7 +200,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		return err
 	}
 	netLabels := map[string]string{}
-	if len(assembly.Endpoints.Subsets.Addresses) == 0 {
+	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
 		netLabels, err = aj.addNewNetwork(assembly)
 		if err != nil {
 			return err
@@ -228,7 +218,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
-	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Volumes) == 0 {
+	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Spec.Volumes) == 0 {
 		err = aj.createPrimaryVolume(assembly, config)
 		if err != nil {
 			return err
@@ -248,7 +238,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	} else {
 		assembly.ObjectMeta.Labels[corev1.RioosInstanceID] = vmid
 		aj.instanceIDs[assembly.Id] = vmid
-		assembly.InstanceId = vmid
+		assembly.ObjectMeta.Labels[corev1.RioosInstanceID] = vmid
 		assembly.Status.Phase = corev1.AssemblySucceeded
 		assembly.Status.Reason = "assembly created successfully"
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
@@ -308,14 +298,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 
 	config.Volumes = append(config.Volumes, vol)
 
-	volume := corev1.AssemblyVolume{
-		VolumeTarget: vol.VolumePath,
-		Id:           vol.VolumeId,
-		VolumeType:   vol.VolumeType,
-		SizeInMB:     strconv.Itoa(int(vol.SizeInMB)),
-	}
-
-	assembly.Volumes = append(assembly.Volumes, volume)
+	volume := vol.NewAssemblyVolume(assembly)
 
 	b, err := json.Marshal(assembly)
 	if err != nil {
@@ -325,9 +308,13 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 	// update vmid assembly instance_id field
 
 	fmt.Printf("\n\n assembly send data for update %#v ", assembly)
-	if err := aj.updateAssembly(assembly); err != nil {
+	newvolume, err := aj.createVolume(volume)
+	if err != nil {
 		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
+		return err
 	}
+
+	assembly.Spec.Volumes = append(assembly.Spec.Volumes, *newvolume)
 
 	return volErr
 }
@@ -351,27 +338,34 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 		return fmt.Errorf("cloud not context iso  assembly (%s) : %v", assembly.Name, volErr)
 	}
 
-	volume := corev1.AssemblyVolume{
-		VolumeTarget: vol.VolumePath,
-		Id:           vol.VolumeId,
-		VolumeType:   vol.VolumeType,
-		SizeInMB:     strconv.Itoa(int(vol.SizeInMB)),
+	volume := corev1.Volume{
+		Target: vol.VolumePath,
+		// Id:           vol.VolumeId,
+		// VolumeType:   vol.VolumeType,
+		Size:     strconv.Itoa(int(vol.SizeInMB)),
+	}
+  tmpVolumes := []corev1.Volume{}
+	for _, volm := range assembly.Spec.Volumes {
+		if vol.VolumePath != volm.Target {
+			tmpVolumes = append(tmpVolumes, volm)
+		}
 	}
 
-	assembly.Volumes = append(assembly.Volumes, volume)
+	assembly.Spec.Volumes = append(tmpVolumes, volume)
 
 	// update vmid assembly instance_id field
 	if err := aj.updateAssembly(assembly); err != nil {
 		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
 	}
-
-	for i, volm := range config.Volumes {
-		if vol.VolumePath == volm.VolumePath {
-			config.Volumes = append(config.Volumes[:i], config.Volumes[i+1:]...)
+  tempvolumes := rioruntime.Volumes{}
+	for _, volm := range config.Volumes {
+		if vol.VolumePath != volm.VolumePath {
+			tempvolumes = append(tempvolumes, volm)
+			// config.Volumes = append(config.Volumes[:i], config.Volumes[i+1:]...)
 		}
 	}
 
-	config.Volumes = append(config.Volumes, vol)
+	config.Volumes = append(tempvolumes, vol)
 
 	return volErr
 }
@@ -393,7 +387,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		// return err
 	} else {
 		instance_id = instanceId.ID
-		assembly.InstanceId = instanceId.ID
+		assembly.ObjectMeta.Labels[corev1.RioosInstanceID] = instanceId.ID
 		assembly.Status.Phase = corev1.AssemblyRunning
 		assembly.Status.Reason = "assembly created successfully"
 		glog.V(4).Infof("conatiner created Successfully %v", instanceId.ID)
@@ -462,12 +456,12 @@ var actionStatusMap = map[v1.ActionType]corev1.AssemblyPhase{
 func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.ActionType) error {
 	glog.V(4).Infof("requested to perform action %v assembly %s ", action, assembly.Name)
 
-	instanceid := assembly.InstanceId
+	instanceid := assembly.ObjectMeta.Labels[corev1.RioosInstanceID]
 	if instanceid == "" {
 		return fmt.Errorf("cloud not process with empty instanceid")
 	}
 	in := rioruntime.InstanceID{
-		ID:   instanceid, //assembly.ObjectMeta.Labels[corev1.RioosInstanceID],
+		ID:   instanceid,
 		Type: assembly.InstanceType(),
 	}
 	provisioner, err := aj.ProvisionableMachine()
@@ -514,9 +508,6 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		glog.V(4).Infof("failed to get assembly (%s) from api server : %v", ref, err)
 		return
 	}
-	// temp fix
-	assembly.Namespace = "rioos"
-	assembly.Origin = assembly.Namespace
 
 	switch action {
 	case v1.ActionDeploy, v1.ActionDelete:
@@ -554,6 +545,10 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 	_, err := v.aranClient.CoreV1().Assemblys().Update(assembly)
 	return err
+}
+
+func (v *AssemblyJob) createVolume(volume *corev1.Volume) (*corev1.Volume, error) {
+	return v.aranClient.CoreV1().Volumes().Update(volume)
 }
 
 func (aj *AssemblyJob) listEndpoint(id string) (*corev1.EndpointsList, error) {
