@@ -115,6 +115,8 @@ type Assembly struct {
 
 	Id string `json:"id"`
 
+	Metadata map[string]string `json:"meta_data"`
+
 	Selector []string `json:"selector"`
 
 	Status *AssemblyStatus `json:"status"`
@@ -264,6 +266,8 @@ type AssemblyFactory struct {
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
+
+	Metadata map[string]string `json:"meta_data"`
 
 	Id string `json:"id"`
 

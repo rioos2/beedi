@@ -179,7 +179,12 @@ func (asm *Assembly) InstanceType() string {
 }
 
 func (a *Assembly) ParentId() string {
-	return "" // a.ObjectMeta
+	for _, owner := range a.ObjectMeta.GetOwnerReferences() {
+		if owner.Kind == "AssemblyFactory" {
+			return owner.UID
+		}
+	}
+	return ""
 }
 
 func (a *Assembly) Resources() map[string]string {
@@ -205,31 +210,33 @@ func (a *Assembly) SecretId() string {
 
 
 func (a *Assembly) NewObject() metav1.ObjectMeta {
-	return metav1.ObjectMeta{
+ obj := &metav1.ObjectMeta{
 		Namespace: a.Namespace,
-		OwnerReferences: []metav1.OwnerReference{
-			{
-				APIVersion: "v1",
-				Kind: "Assembly",
-				UID: a.Id,
-				Name: a.Name,
-			},
-		},
 	}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion: "v1",
+			Kind: "Assembly",
+			UID: a.Id,
+			Name: a.Name,
+		},
+	})
+  return *obj
 }
 
-func (af *AssemblyFactory) NewObject() metav1.ObjectMeta {
-	return metav1.ObjectMeta{
-		Namespace: af.Namespace,
-		OwnerReferences: []metav1.OwnerReference{
-			{
-				APIVersion: "v1",
-				Kind: "AssemblyFactory",
-				UID: af.Id,
-				Name: af.Name,
-			},
-		},
-	}
+func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
+	obj := &metav1.ObjectMeta{
+		 Namespace: a.Namespace,
+	 }
+	 obj.SetOwnerReferences([]metav1.OwnerReference{
+		 {
+			 APIVersion: "v1",
+			 Kind: "AssemblyFactory",
+			 UID: a.Id,
+			 Name: a.Name,
+		 },
+	 })
+	 return *obj
 }
 
 func Device(path string) string {

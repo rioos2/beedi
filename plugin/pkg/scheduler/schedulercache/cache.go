@@ -118,10 +118,7 @@ func (cache *schedulerCache) AssumeAssembly(assembly *v1.Assembly) error {
 	defer cache.mu.Unlock()
 	if _, ok := cache.assemblyStates[key]; ok {
 		return fmt.Errorf("assembly %v state wasn't initial but get assumed", key)
-	} else {
-		glog.V(4).Infof("******************AssumeAssembly*******first time****%%%%%%%%%%%%%%%%%%%%%%%%%%%*****")
 	}
-	glog.V(4).Infof("******************AssumeAssembly*******add****%%%%%%%%%%%%%%%%%%%%%%%%%%%*****")
 
 	cache.addAssembly(assembly)
 	ps := &assemblyState{
@@ -129,7 +126,6 @@ func (cache *schedulerCache) AssumeAssembly(assembly *v1.Assembly) error {
 	}
 	cache.assemblyStates[key] = ps
 	cache.assumedAssemblys[key] = true
-	glog.V(4).Infof("******************AssumeAssembly*****cache**added****%%%%%%%%%%%%%%%%%%%%%%%%%%%*****")
 	return nil
 }
 
