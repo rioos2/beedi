@@ -291,7 +291,7 @@ type AssemblyFactorySpec struct {
 	// Restart policy for all containers within the assemblyfactory.
 	// One of Always, OnFailure, Never.
 	// Default to Always.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle/#restart-policy
+	// More info: https://rioos.io/docs/concepts/workloads/assemblys/assembly-lifecycle/#restart-policy
 	// +optional
 	RestartPolicy RestartPolicy `json:"restart_policy" protobuf:"bytes,3,opt,name=restartPolicy,casttype=RestartPolicy"`
 
@@ -300,6 +300,10 @@ type AssemblyFactorySpec struct {
 	Tolerations []Toleration `json:"tolerations,omitempty"`
 
 	NodeSelector map[string]string `json:"nodeselector,omitempty"`
+
+	// The deployment strategy to use to replace existing assemblys with new ones.
+	// +optional
+	Strategy *DeploymentStrategy `json:"strategy,omitempty" protobuf:"bytes,4,opt,name=strategy"`
 }
 
 type AssemblyFactoryStatus struct {
@@ -307,6 +311,61 @@ type AssemblyFactoryStatus struct {
 	Message    string                     `json:"message"`
 	Reason     string                     `json:"reason"`
 	Conditions []AssemblyFactoryCondition `json:"conditions"`
+}
+
+// DeploymentStrategy describes how to replace existing assemblys with new ones.
+type DeploymentStrategy struct {
+	// Type of deployment. Can be "Recreate" or "RollingUpdate". Default is RollingUpdate.
+	// +optional
+	Type DeploymentStrategyType `json:"type,omitempty" protobuf:"bytes,1,opt,name=type,casttype=DeploymentStrategyType"`
+
+	// Rolling update config params. Present only if DeploymentStrategyType =
+	// RollingUpdate.
+	//---
+	// TODO: Update this to follow our convention for oneOf, whatever we decide it
+	// to be.
+	// +optional
+	RollingUpdate *RollingUpdateDeployment `json:"rolling_update,omitempty" protobuf:"bytes,2,opt,name=rollingUpdate"`
+}
+
+type DeploymentStrategyType string
+
+const (
+	// Kill all existing assemblys before creating new ones.
+		RecreateDeploymentStrategyType DeploymentStrategyType = "Recreate"
+
+	// Replace the old RCs by new one using rolling update i.e gradually scale down the old RCs and scale up the new one.
+	RollingUpdateDeploymentStrategyType DeploymentStrategyType = "RollingUpdate"
+)
+
+// Spec to control the desired behavior of rolling update.
+type RollingUpdateDeployment struct {
+	// The maximum number of assemblys that can be unavailable during the update.
+	// Value can be an absolute number (ex: 5) or a percentage of desired assemblys (ex: 10%).
+	// Absolute number is calculated from percentage by rounding down.
+	// This can not be 0 if MaxSurge is 0.
+	// By default, a fixed value of 1 is used.
+	// Example: when this is set to 30%, the old RC can be scaled down to 70% of desired assemblys
+	// immediately when the rolling update starts. Once new assemblys are ready, old RC
+	// can be scaled down further, followed by scaling up the new RC, ensuring
+	// that the total number of assemblys available at all times during the update is at
+	// least 70% of desired assemblys.
+	// +optional
+	MaxUnavailable *intstr.IntOrString `json:"max_unavailable,omitempty" protobuf:"bytes,1,opt,name=maxUnavailable"`
+
+	// The maximum number of assemblys that can be scheduled above the desired number of
+	// assemblys.
+	// Value can be an absolute number (ex: 5) or a percentage of desired assemblys (ex: 10%).
+	// This can not be 0 if MaxUnavailable is 0.
+	// Absolute number is calculated from percentage by rounding up.
+	// By default, a value of 1 is used.
+	// Example: when this is set to 30%, the new RC can be scaled up immediately when
+	// the rolling update starts, such that the total number of old and new assemblys do not exceed
+	// 130% of desired assemblys. Once old assemblys have been killed,
+	// new RC can be scaled up further, ensuring that total number of assemblys running
+	// at any time during the update is atmost 130% of desired assemblys.
+	// +optional
+	MaxSurge *intstr.IntOrString `json:"max_surge,omitempty" protobuf:"bytes,2,opt,name=maxSurge"`
 }
 
 type InstanceType string
@@ -762,6 +821,8 @@ const (
 	AssemblyFactoryReady AssemblyFactoryConditionType = "Ready"
 	// PodInitialized means that all init containers in the pod have started successfully.
 	AssemblyFactoryInitialized AssemblyFactoryConditionType = "Initialized"
+
+	AssemblyFactoryReplicaFailure AssemblyFactoryConditionType = "ReplicaFailure"
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	AssemblyFactoryReasonUnschedulable = "Unschedulable"
@@ -3383,6 +3444,18 @@ type PodList struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md
 	Items []Pod `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
+// AssemblyTemplateSpec describes the data a pod should have when created from a template
+type AssemblyTemplateSpec struct {
+	// Standard object's metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
+	// +optional
+	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	// Specification of the desired behavior of the pod.
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status
+	// +optional
+	Spec PodSpec `json:"spec,omitempty" protobuf:"bytes,2,opt,name=spec"`
+}
 
 // PodTemplateSpec describes the data a pod should have when created from a template
 type PodTemplateSpec struct {
@@ -3770,6 +3843,8 @@ type Service struct {
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
+
+	Metadata map[string]string `json:"meta_data"`
 
 	Id string `json:"id"`
 

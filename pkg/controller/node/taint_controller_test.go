@@ -29,17 +29,17 @@ func createNoExecuteTaint(index int) v1.Taint {
 	}
 }
 
-func addToleration(pod *v1.Pod, index int, duration int64) *v1.Pod {
-	if pod.Annotations == nil {
-		pod.Annotations = map[string]string{}
+func addToleration(assembly *v1.Assembly, index int, duration int64) *v1.Assembly {
+	if assembly.Annotations == nil {
+		assembly.Annotations = map[string]string{}
 	}
 	if duration < 0 {
-		pod.Spec.Tolerations = []v1.Toleration{{Key: "testTaint" + fmt.Sprintf("%v", index), Value: "test" + fmt.Sprintf("%v", index), Effect: v1.TaintEffectNoExecute}}
+		assembly.Spec.Tolerations = []v1.Toleration{{Key: "testTaint" + fmt.Sprintf("%v", index), Value: "test" + fmt.Sprintf("%v", index), Effect: v1.TaintEffectNoExecute}}
 
 	} else {
-		pod.Spec.Tolerations = []v1.Toleration{{Key: "testTaint" + fmt.Sprintf("%v", index), Value: "test" + fmt.Sprintf("%v", index), Effect: v1.TaintEffectNoExecute, TolerationSeconds: &duration}}
+		assembly.Spec.Tolerations = []v1.Toleration{{Key: "testTaint" + fmt.Sprintf("%v", index), Value: "test" + fmt.Sprintf("%v", index), Effect: v1.TaintEffectNoExecute, TolerationSeconds: &duration}}
 	}
-	return pod
+	return assembly
 }
 
 func addTaintsToNode(node *v1.Node, key, value string, indices []int) *v1.Node {
@@ -51,12 +51,12 @@ func addTaintsToNode(node *v1.Node, key, value string, indices []int) *v1.Node {
 	return node
 }
 
-type timestampedPod struct {
+type timestampedAssembly struct {
 	names     []string
 	timestamp time.Duration
 }
 
-type durationSlice []timestampedPod
+type durationSlice []timestampedAssembly
 
 func (a durationSlice) Len() int           { return len(a) }
 func (a durationSlice) Swap(i, j int)      { a[i], a[j] = a[j], a[i] }
@@ -81,28 +81,28 @@ func TestFilterNoExecuteTaints(t *testing.T) {
 	}
 }
 
-func TestCreatePod(t *testing.T) {
+func TestCreateAssembly(t *testing.T) {
 	testCases := []struct {
 		description  string
-		pod          *v1.Pod
+		assembly          *v1.Assembly
 		taintedNodes map[string][]v1.Taint
 		expectDelete bool
 	}{
 		{
 			description:  "not scheduled - ignore",
-			pod:          testutil.NewPod("pod1", ""),
+			assembly:          testutil.NewAssembly("assembly1", ""),
 			taintedNodes: map[string][]v1.Taint{},
 			expectDelete: false,
 		},
 		{
 			description:  "scheduled on untainted Node",
-			pod:          testutil.NewPod("pod1", "node1"),
+			assembly:          testutil.NewAssembly("assembly1", "node1"),
 			taintedNodes: map[string][]v1.Taint{},
 			expectDelete: false,
 		},
 		{
 			description: "schedule on tainted Node",
-			pod:         testutil.NewPod("pod1", "node1"),
+			assembly:         testutil.NewAssembly("assembly1", "node1"),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -110,7 +110,7 @@ func TestCreatePod(t *testing.T) {
 		},
 		{
 			description: "schedule on tainted Node with finite toleration",
-			pod:         addToleration(testutil.NewPod("pod1", "node1"), 1, 100),
+			assembly:         addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -118,7 +118,7 @@ func TestCreatePod(t *testing.T) {
 		},
 		{
 			description: "schedule on tainted Node with infinite toleration",
-			pod:         addToleration(testutil.NewPod("pod1", "node1"), 1, -1),
+			assembly:         addToleration(testutil.NewAssembly("assembly1", "node1"), 1, -1),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -126,7 +126,7 @@ func TestCreatePod(t *testing.T) {
 		},
 		{
 			description: "schedule on tainted Node with infinite ivalid toleration",
-			pod:         addToleration(testutil.NewPod("pod1", "node1"), 2, -1),
+			assembly:         addToleration(testutil.NewAssembly("assembly1", "node1"), 2, -1),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -141,24 +141,24 @@ func TestCreatePod(t *testing.T) {
 		controller.recorder = testutil.NewFakeRecorder()
 		go controller.Run(stopCh)
 		controller.taintedNodes = item.taintedNodes
-		controller.PodUpdated(nil, item.pod)
+		controller.AssemblyUpdated(nil, item.assembly)
 		// wait a bit
 		time.Sleep(timeForControllerToProgress)
 
-		podDeleted := false
+		assemblyDeleted := false
 		for _, action := range fakeClientset.Actions() {
-			if action.GetVerb() == "delete" && action.GetResource().Resource == "pods" {
-				podDeleted = true
+			if action.GetVerb() == "delete" && action.GetResource().Resource == "assemblys" {
+				assemblyDeleted = true
 			}
 		}
-		if podDeleted != item.expectDelete {
-			t.Errorf("%v: Unexepected test result. Expected delete %v, got %v", item.description, item.expectDelete, podDeleted)
+		if assemblyDeleted != item.expectDelete {
+			t.Errorf("%v: Unexepected test result. Expected delete %v, got %v", item.description, item.expectDelete, assemblyDeleted)
 		}
 		close(stopCh)
 	}
 }
 
-func TestDeletePod(t *testing.T) {
+func TestDeleteAssembly(t *testing.T) {
 	stopCh := make(chan struct{})
 	fakeClientset := fake.NewSimpleClientset()
 	controller := NewNoExecuteTaintManager(fakeClientset)
@@ -167,25 +167,25 @@ func TestDeletePod(t *testing.T) {
 	controller.taintedNodes = map[string][]v1.Taint{
 		"node1": {createNoExecuteTaint(1)},
 	}
-	controller.PodUpdated(testutil.NewPod("pod1", "node1"), nil)
+	controller.AssemblyUpdated(testutil.NewAssembly("assembly1", "node1"), nil)
 	// wait a bit to see if nothing will panic
 	time.Sleep(timeForControllerToProgress)
 	close(stopCh)
 }
 
-func TestUpdatePod(t *testing.T) {
+func TestUpdateAssembly(t *testing.T) {
 	testCases := []struct {
 		description     string
-		prevPod         *v1.Pod
-		newPod          *v1.Pod
+		prevAssembly         *v1.Assembly
+		newAssembly          *v1.Assembly
 		taintedNodes    map[string][]v1.Taint
 		expectDelete    bool
 		additionalSleep time.Duration
 	}{
 		{
 			description: "scheduling onto tainted Node",
-			prevPod:     testutil.NewPod("pod1", ""),
-			newPod:      testutil.NewPod("pod1", "node1"),
+			prevAssembly:     testutil.NewAssembly("assembly1", ""),
+			newAssembly:      testutil.NewAssembly("assembly1", "node1"),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -193,8 +193,8 @@ func TestUpdatePod(t *testing.T) {
 		},
 		{
 			description: "scheduling onto tainted Node with toleration",
-			prevPod:     addToleration(testutil.NewPod("pod1", ""), 1, -1),
-			newPod:      addToleration(testutil.NewPod("pod1", "node1"), 1, -1),
+			prevAssembly:     addToleration(testutil.NewAssembly("assembly1", ""), 1, -1),
+			newAssembly:      addToleration(testutil.NewAssembly("assembly1", "node1"), 1, -1),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -202,8 +202,8 @@ func TestUpdatePod(t *testing.T) {
 		},
 		{
 			description: "removing toleration",
-			prevPod:     addToleration(testutil.NewPod("pod1", "node1"), 1, 100),
-			newPod:      testutil.NewPod("pod1", "node1"),
+			prevAssembly:     addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
+			newAssembly:      testutil.NewAssembly("assembly1", "node1"),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -211,8 +211,8 @@ func TestUpdatePod(t *testing.T) {
 		},
 		{
 			description: "lengthening toleration shouldn't work",
-			prevPod:     addToleration(testutil.NewPod("pod1", "node1"), 1, 1),
-			newPod:      addToleration(testutil.NewPod("pod1", "node1"), 1, 100),
+			prevAssembly:     addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 1),
+			newAssembly:      addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -229,24 +229,24 @@ func TestUpdatePod(t *testing.T) {
 		go controller.Run(stopCh)
 		controller.taintedNodes = item.taintedNodes
 
-		controller.PodUpdated(nil, item.prevPod)
+		controller.AssemblyUpdated(nil, item.prevAssembly)
 		fakeClientset.ClearActions()
 		time.Sleep(timeForControllerToProgress)
-		controller.PodUpdated(item.prevPod, item.newPod)
+		controller.AssemblyUpdated(item.prevAssembly, item.newAssembly)
 		// wait a bit
 		time.Sleep(timeForControllerToProgress)
 		if item.additionalSleep > 0 {
 			time.Sleep(item.additionalSleep)
 		}
 
-		podDeleted := false
+		assemblyDeleted := false
 		for _, action := range fakeClientset.Actions() {
-			if action.GetVerb() == "delete" && action.GetResource().Resource == "pods" {
-				podDeleted = true
+			if action.GetVerb() == "delete" && action.GetResource().Resource == "assemblys" {
+				assemblyDeleted = true
 			}
 		}
-		if podDeleted != item.expectDelete {
-			t.Errorf("%v: Unexepected test result. Expected delete %v, got %v", item.description, item.expectDelete, podDeleted)
+		if assemblyDeleted != item.expectDelete {
+			t.Errorf("%v: Unexepected test result. Expected delete %v, got %v", item.description, item.expectDelete, assemblyDeleted)
 		}
 		close(stopCh)
 	}
@@ -255,30 +255,30 @@ func TestUpdatePod(t *testing.T) {
 func TestCreateNode(t *testing.T) {
 	testCases := []struct {
 		description  string
-		pods         []v1.Pod
+		assemblys         []v1.Assembly
 		node         *v1.Node
 		expectDelete bool
 	}{
 		{
-			description: "Creating Node maching already assigned Pod",
-			pods: []v1.Pod{
-				*testutil.NewPod("pod1", "node1"),
+			description: "Creating Node maching already assigned Assembly",
+			assemblys: []v1.Assembly{
+				*testutil.NewAssembly("assembly1", "node1"),
 			},
 			node:         testutil.NewNode("node1"),
 			expectDelete: false,
 		},
 		{
-			description: "Creating tainted Node maching already assigned Pod",
-			pods: []v1.Pod{
-				*testutil.NewPod("pod1", "node1"),
+			description: "Creating tainted Node maching already assigned Assembly",
+			assemblys: []v1.Assembly{
+				*testutil.NewAssembly("assembly1", "node1"),
 			},
 			node:         addTaintsToNode(testutil.NewNode("node1"), "testTaint1", "taint1", []int{1}),
 			expectDelete: true,
 		},
 		{
-			description: "Creating tainted Node maching already assigned tolerating Pod",
-			pods: []v1.Pod{
-				*addToleration(testutil.NewPod("pod1", "node1"), 1, -1),
+			description: "Creating tainted Node maching already assigned tolerating Assembly",
+			assemblys: []v1.Assembly{
+				*addToleration(testutil.NewAssembly("assembly1", "node1"), 1, -1),
 			},
 			node:         addTaintsToNode(testutil.NewNode("node1"), "testTaint1", "taint1", []int{1}),
 			expectDelete: false,
@@ -287,7 +287,7 @@ func TestCreateNode(t *testing.T) {
 
 	for _, item := range testCases {
 		stopCh := make(chan struct{})
-		fakeClientset := fake.NewSimpleClientset(&v1.PodList{Items: item.pods})
+		fakeClientset := fake.NewSimpleClientset(&v1.AssemblyList{Items: item.assemblys})
 		controller := NewNoExecuteTaintManager(fakeClientset)
 		controller.recorder = testutil.NewFakeRecorder()
 		go controller.Run(stopCh)
@@ -295,14 +295,14 @@ func TestCreateNode(t *testing.T) {
 		// wait a bit
 		time.Sleep(timeForControllerToProgress)
 
-		podDeleted := false
+		assemblyDeleted := false
 		for _, action := range fakeClientset.Actions() {
-			if action.GetVerb() == "delete" && action.GetResource().Resource == "pods" {
-				podDeleted = true
+			if action.GetVerb() == "delete" && action.GetResource().Resource == "assemblys" {
+				assemblyDeleted = true
 			}
 		}
-		if podDeleted != item.expectDelete {
-			t.Errorf("%v: Unexepected test result. Expected delete %v, got %v", item.description, item.expectDelete, podDeleted)
+		if assemblyDeleted != item.expectDelete {
+			t.Errorf("%v: Unexepected test result. Expected delete %v, got %v", item.description, item.expectDelete, assemblyDeleted)
 		}
 		close(stopCh)
 	}
@@ -331,7 +331,7 @@ func TestDeleteNode(t *testing.T) {
 func TestUpdateNode(t *testing.T) {
 	testCases := []struct {
 		description     string
-		pods            []v1.Pod
+		assemblys            []v1.Assembly
 		oldNode         *v1.Node
 		newNode         *v1.Node
 		expectDelete    bool
@@ -339,8 +339,8 @@ func TestUpdateNode(t *testing.T) {
 	}{
 		{
 			description: "Added taint",
-			pods: []v1.Pod{
-				*testutil.NewPod("pod1", "node1"),
+			assemblys: []v1.Assembly{
+				*testutil.NewAssembly("assembly1", "node1"),
 			},
 			oldNode:      testutil.NewNode("node1"),
 			newNode:      addTaintsToNode(testutil.NewNode("node1"), "testTaint1", "taint1", []int{1}),
@@ -348,8 +348,8 @@ func TestUpdateNode(t *testing.T) {
 		},
 		{
 			description: "Added tolerated taint",
-			pods: []v1.Pod{
-				*addToleration(testutil.NewPod("pod1", "node1"), 1, 100),
+			assemblys: []v1.Assembly{
+				*addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
 			},
 			oldNode:      testutil.NewNode("node1"),
 			newNode:      addTaintsToNode(testutil.NewNode("node1"), "testTaint1", "taint1", []int{1}),
@@ -357,8 +357,8 @@ func TestUpdateNode(t *testing.T) {
 		},
 		{
 			description: "Only one added taint tolerated",
-			pods: []v1.Pod{
-				*addToleration(testutil.NewPod("pod1", "node1"), 1, 100),
+			assemblys: []v1.Assembly{
+				*addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
 			},
 			oldNode:      testutil.NewNode("node1"),
 			newNode:      addTaintsToNode(testutil.NewNode("node1"), "testTaint1", "taint1", []int{1, 2}),
@@ -366,8 +366,8 @@ func TestUpdateNode(t *testing.T) {
 		},
 		{
 			description: "Taint removed",
-			pods: []v1.Pod{
-				*addToleration(testutil.NewPod("pod1", "node1"), 1, 1),
+			assemblys: []v1.Assembly{
+				*addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 1),
 			},
 			oldNode:         addTaintsToNode(testutil.NewNode("node1"), "testTaint1", "taint1", []int{1}),
 			newNode:         testutil.NewNode("node1"),
@@ -375,24 +375,24 @@ func TestUpdateNode(t *testing.T) {
 			additionalSleep: 1500 * time.Millisecond,
 		},
 		{
-			description: "Pod with multiple tolerations are evicted when first one runs out",
-			pods: []v1.Pod{
+			description: "Assembly with multiple tolerations are evicted when first one runs out",
+			assemblys: []v1.Assembly{
 				{
 					ObjectMeta: metav1.ObjectMeta{
 						Namespace: "default",
-						Name:      "pod1",
+						Name:      "assembly1",
 					},
-					Spec: v1.PodSpec{
+					Spec: v1.AssemblySpec{
 						NodeName: "node1",
 						Tolerations: []v1.Toleration{
 							{Key: "testTaint1", Value: "test1", Effect: v1.TaintEffectNoExecute, TolerationSeconds: &[]int64{1}[0]},
 							{Key: "testTaint2", Value: "test2", Effect: v1.TaintEffectNoExecute, TolerationSeconds: &[]int64{100}[0]},
 						},
 					},
-					Status: v1.PodStatus{
-						Conditions: []v1.PodCondition{
+					Status: v1.AssemblyStatus{
+						Conditions: []v1.AssemblyCondition{
 							{
-								Type:   v1.PodReady,
+								Type:   v1.AssemblyReady,
 								Status: v1.ConditionTrue,
 							},
 						},
@@ -408,7 +408,7 @@ func TestUpdateNode(t *testing.T) {
 
 	for _, item := range testCases {
 		stopCh := make(chan struct{})
-		fakeClientset := fake.NewSimpleClientset(&v1.PodList{Items: item.pods})
+		fakeClientset := fake.NewSimpleClientset(&v1.AssemblyList{Items: item.assemblys})
 		controller := NewNoExecuteTaintManager(fakeClientset)
 		controller.recorder = testutil.NewFakeRecorder()
 		go controller.Run(stopCh)
@@ -419,52 +419,52 @@ func TestUpdateNode(t *testing.T) {
 			time.Sleep(item.additionalSleep)
 		}
 
-		podDeleted := false
+		assemblyDeleted := false
 		for _, action := range fakeClientset.Actions() {
-			if action.GetVerb() == "delete" && action.GetResource().Resource == "pods" {
-				podDeleted = true
+			if action.GetVerb() == "delete" && action.GetResource().Resource == "assemblys" {
+				assemblyDeleted = true
 			}
 		}
-		if podDeleted != item.expectDelete {
-			t.Errorf("%v: Unexepected test result. Expected delete %v, got %v", item.description, item.expectDelete, podDeleted)
+		if assemblyDeleted != item.expectDelete {
+			t.Errorf("%v: Unexepected test result. Expected delete %v, got %v", item.description, item.expectDelete, assemblyDeleted)
 		}
 		close(stopCh)
 	}
 }
 
-func TestUpdateNodeWithMultiplePods(t *testing.T) {
+func TestUpdateNodeWithMultipleAssemblys(t *testing.T) {
 	testCases := []struct {
 		description         string
-		pods                []v1.Pod
+		assemblys                []v1.Assembly
 		oldNode             *v1.Node
 		newNode             *v1.Node
 		expectedDeleteTimes durationSlice
 	}{
 		{
-			description: "Pods with different toleration times are evicted appropriately",
-			pods: []v1.Pod{
-				*testutil.NewPod("pod1", "node1"),
-				*addToleration(testutil.NewPod("pod2", "node1"), 1, 1),
-				*addToleration(testutil.NewPod("pod3", "node1"), 1, -1),
+			description: "Assemblys with different toleration times are evicted appropriately",
+			assemblys: []v1.Assembly{
+				*testutil.NewAssembly("assembly1", "node1"),
+				*addToleration(testutil.NewAssembly("assembly2", "node1"), 1, 1),
+				*addToleration(testutil.NewAssembly("assembly3", "node1"), 1, -1),
 			},
 			oldNode: testutil.NewNode("node1"),
 			newNode: addTaintsToNode(testutil.NewNode("node1"), "testTaint1", "taint1", []int{1}),
 			expectedDeleteTimes: durationSlice{
-				{[]string{"pod1"}, 0},
-				{[]string{"pod2"}, time.Second},
+				{[]string{"assembly1"}, 0},
+				{[]string{"assembly2"}, time.Second},
 			},
 		},
 		{
-			description: "Evict all pods not maching all taints instantly",
-			pods: []v1.Pod{
-				*testutil.NewPod("pod1", "node1"),
-				*addToleration(testutil.NewPod("pod2", "node1"), 1, 1),
-				*addToleration(testutil.NewPod("pod3", "node1"), 1, -1),
+			description: "Evict all assemblys not maching all taints instantly",
+			assemblys: []v1.Assembly{
+				*testutil.NewAssembly("assembly1", "node1"),
+				*addToleration(testutil.NewAssembly("assembly2", "node1"), 1, 1),
+				*addToleration(testutil.NewAssembly("assembly3", "node1"), 1, -1),
 			},
 			oldNode: testutil.NewNode("node1"),
 			newNode: addTaintsToNode(testutil.NewNode("node1"), "testTaint1", "taint1", []int{1, 2}),
 			expectedDeleteTimes: durationSlice{
-				{[]string{"pod1", "pod2", "pod3"}, 0},
+				{[]string{"assembly1", "assembly2", "assembly3"}, 0},
 			},
 		},
 	}
@@ -473,7 +473,7 @@ func TestUpdateNodeWithMultiplePods(t *testing.T) {
 		t.Logf("Starting testcase %q", item.description)
 
 		stopCh := make(chan struct{})
-		fakeClientset := fake.NewSimpleClientset(&v1.PodList{Items: item.pods})
+		fakeClientset := fake.NewSimpleClientset(&v1.AssemblyList{Items: item.assemblys})
 		sort.Sort(item.expectedDeleteTimes)
 		controller := NewNoExecuteTaintManager(fakeClientset)
 		controller.recorder = testutil.NewFakeRecorder()
@@ -500,7 +500,7 @@ func TestUpdateNodeWithMultiplePods(t *testing.T) {
 				time.Sleep(sleepTime)
 			}
 
-			for delay, podName := range item.expectedDeleteTimes[i].names {
+			for delay, assemblyName := range item.expectedDeleteTimes[i].names {
 				deleted := false
 				for _, action := range fakeClientset.Actions() {
 					deleteAction, ok := action.(clienttesting.DeleteActionImpl)
@@ -508,15 +508,15 @@ func TestUpdateNodeWithMultiplePods(t *testing.T) {
 						t.Logf("Found not-delete action with verb %v. Ignoring.", action.GetVerb())
 						continue
 					}
-					if deleteAction.GetResource().Resource != "pods" {
+					if deleteAction.GetResource().Resource != "assemblys" {
 						continue
 					}
-					if podName == deleteAction.GetName() {
+					if assemblyName == deleteAction.GetName() {
 						deleted = true
 					}
 				}
 				if !deleted {
-					t.Errorf("Failed to deleted pod %v after %v", podName, delay)
+					t.Errorf("Failed to deleted assembly %v after %v", assemblyName, delay)
 				}
 			}
 			for _, action := range fakeClientset.Actions() {
@@ -525,18 +525,18 @@ func TestUpdateNodeWithMultiplePods(t *testing.T) {
 					t.Logf("Found not-delete action with verb %v. Ignoring.", action.GetVerb())
 					continue
 				}
-				if deleteAction.GetResource().Resource != "pods" {
+				if deleteAction.GetResource().Resource != "assemblys" {
 					continue
 				}
-				deletedPodName := deleteAction.GetName()
+				deletedAssemblyName := deleteAction.GetName()
 				expected := false
-				for _, podName := range item.expectedDeleteTimes[i].names {
-					if podName == deletedPodName {
+				for _, assemblyName := range item.expectedDeleteTimes[i].names {
+					if assemblyName == deletedAssemblyName {
 						expected = true
 					}
 				}
 				if !expected {
-					t.Errorf("Pod %v was deleted even though it shouldn't have", deletedPodName)
+					t.Errorf("Assembly %v was deleted even though it shouldn't have", deletedAssemblyName)
 				}
 			}
 			fakeClientset.ClearActions()

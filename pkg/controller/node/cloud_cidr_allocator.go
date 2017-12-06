@@ -3,7 +3,7 @@
 */
 
 package node
-
+/*
 import (
 	"fmt"
 	"sync"
@@ -63,7 +63,7 @@ func NewCloudCIDRAllocator(
 }
 
 func (ca *cloudCIDRAllocator) AllocateOrOccupyCIDR(node *v1.Node) error {
-	glog.V(2).Infof("Updating PodCIDR for node %v", node.Name)
+	glog.V(2).Infof("Updating AssemblyCIDR for node %v", node.Name)
 
 	cidrs, err := ca.cloud.AliasRanges(types.NodeName(node.Name))
 
@@ -84,15 +84,15 @@ func (ca *cloudCIDRAllocator) AllocateOrOccupyCIDR(node *v1.Node) error {
 		return err
 	}
 
-	podCIDR := cidrs[0]
+	assemblyCIDR := cidrs[0]
 
-	if node.Spec.PodCIDR != "" {
-		if node.Spec.PodCIDR == podCIDR {
-			glog.V(3).Infof("Node %v has PodCIDR %v", node.Name, podCIDR)
+	if node.Spec.AssemblyCIDR != "" {
+		if node.Spec.AssemblyCIDR == assemblyCIDR {
+			glog.V(3).Infof("Node %v has AssemblyCIDR %v", node.Name, assemblyCIDR)
 			return nil
 		}
-		glog.Errorf("PodCIDR cannot be reassigned, node %v spec has %v, but cloud provider has assigned %v",
-			node.Name, node.Spec.PodCIDR, podCIDR)
+		glog.Errorf("AssemblyCIDR cannot be reassigned, node %v spec has %v, but cloud provider has assigned %v",
+			node.Name, node.Spec.AssemblyCIDR, assemblyCIDR)
 		// We fall through and set the CIDR despite this error. This
 		// implements the same logic as implemented in the
 		// rangeAllocator.
@@ -100,12 +100,12 @@ func (ca *cloudCIDRAllocator) AllocateOrOccupyCIDR(node *v1.Node) error {
 		// See https://github.com/kubernetes/kubernetes/pull/42147#discussion_r103357248
 	}
 
-	node.Spec.PodCIDR = cidrs[0]
+	node.Spec.AssemblyCIDR = cidrs[0]
 	if _, err := ca.client.Core().Nodes().Update(node); err == nil {
-		glog.V(2).Infof("Node %v PodCIDR set to %v", node.Name, podCIDR)
+		glog.V(2).Infof("Node %v AssemblyCIDR set to %v", node.Name, assemblyCIDR)
 	} else {
-		glog.Errorf("Could not update node %v PodCIDR to %v: %v",
-			node.Name, podCIDR, err)
+		glog.Errorf("Could not update node %v AssemblyCIDR to %v: %v",
+			node.Name, assemblyCIDR, err)
 		return err
 	}
 
@@ -125,7 +125,8 @@ func (ca *cloudCIDRAllocator) AllocateOrOccupyCIDR(node *v1.Node) error {
 }
 
 func (ca *cloudCIDRAllocator) ReleaseCIDR(node *v1.Node) error {
-	glog.V(2).Infof("Node %v PodCIDR (%v) will be released by external cloud provider (not managed by controller)",
-		node.Name, node.Spec.PodCIDR)
+	glog.V(2).Infof("Node %v AssemblyCIDR (%v) will be released by external cloud provider (not managed by controller)",
+		node.Name, node.Spec.AssemblyCIDR)
 	return nil
 }
+*/

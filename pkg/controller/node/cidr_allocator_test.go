@@ -144,8 +144,8 @@ func TestAllocateOrOccupyCIDRSuccess(t *testing.T) {
 		found := false
 		seenCIDRs := []string{}
 		for _, updatedNode := range tc.fakeNodeHandler.GetUpdatedNodesCopy() {
-			seenCIDRs = append(seenCIDRs, updatedNode.Spec.PodCIDR)
-			if updatedNode.Spec.PodCIDR == tc.expectedAllocatedCIDR {
+			seenCIDRs = append(seenCIDRs, updatedNode.Spec.AssemblyCIDR)
+			if updatedNode.Spec.AssemblyCIDR == tc.expectedAllocatedCIDR {
 				found = true
 				break
 			}
@@ -228,8 +228,8 @@ func TestAllocateOrOccupyCIDRFailure(t *testing.T) {
 		}
 		seenCIDRs := []string{}
 		for _, updatedNode := range tc.fakeNodeHandler.GetUpdatedNodesCopy() {
-			if updatedNode.Spec.PodCIDR != "" {
-				seenCIDRs = append(seenCIDRs, updatedNode.Spec.PodCIDR)
+			if updatedNode.Spec.AssemblyCIDR != "" {
+				seenCIDRs = append(seenCIDRs, updatedNode.Spec.AssemblyCIDR)
 			}
 		}
 		if len(seenCIDRs) != 0 {
@@ -355,7 +355,7 @@ func TestReleaseCIDRSuccess(t *testing.T) {
 					Name: "node0",
 				},
 			}
-			nodeToRelease.Spec.PodCIDR = cidrToRelease
+			nodeToRelease.Spec.AssemblyCIDR = cidrToRelease
 			err = allocator.ReleaseCIDR(&nodeToRelease)
 			if err != nil {
 				t.Fatalf("%v: unexpected error in ReleaseCIDR: %v", tc.description, err)
@@ -372,8 +372,8 @@ func TestReleaseCIDRSuccess(t *testing.T) {
 		found := false
 		seenCIDRs := []string{}
 		for _, updatedNode := range tc.fakeNodeHandler.GetUpdatedNodesCopy() {
-			seenCIDRs = append(seenCIDRs, updatedNode.Spec.PodCIDR)
-			if updatedNode.Spec.PodCIDR == tc.expectedAllocatedCIDRSecondRound {
+			seenCIDRs = append(seenCIDRs, updatedNode.Spec.AssemblyCIDR)
+			if updatedNode.Spec.AssemblyCIDR == tc.expectedAllocatedCIDRSecondRound {
 				found = true
 				break
 			}

@@ -25,6 +25,10 @@ const (
 	// on the node it is (was) running.
 	NodeUnreachablePodReason  = "NodeLost"
 	NodeUnreachablePodMessage = "Node %v which was running pod %v is unresponsive"
+
+	NodeUnreachableAssemblyReason  = "NodeLost"
+	NodeUnreachableAssemblyMessage = "Node %v which was running assembly %v is unresponsive"
+
 )
 
 // GetHostname returns OS's hostname if 'hostnameOverride' is empty; otherwise, return 'hostnameOverride'.

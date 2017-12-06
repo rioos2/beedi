@@ -30,7 +30,7 @@ import (
 
 const (
 	nodeUpdateChannelSize = 10
-	podUpdateChannelSize  = 1
+	assemblyUpdateChannelSize  = 1
 	retries               = 5
 )
 
@@ -43,13 +43,13 @@ type nodeUpdateItem struct {
 	newTaints []v1.Taint
 }
 
-type podUpdateItem struct {
-	oldPod         *v1.Pod
-	newPod         *v1.Pod
+type assemblyUpdateItem struct {
+	oldAssembly         *v1.Assembly
+	newAssembly         *v1.Assembly
 	newTolerations []v1.Toleration
 }
 
-// NoExecuteTaintManager listens to Taint/Toleration changes and is responsible for removing Pods
+// NoExecuteTaintManager listens to Taint/Toleration changes and is responsible for removing Assemblys
 // from Nodes tainted with NoExecute Taints.
 type NoExecuteTaintManager struct {
 	client   clientset.Interface
@@ -61,23 +61,22 @@ type NoExecuteTaintManager struct {
 	taintedNodes     map[string][]v1.Taint
 
 	nodeUpdateChannel chan *nodeUpdateItem
-	podUpdateChannel  chan *podUpdateItem
+	assemblyUpdateChannel  chan *assemblyUpdateItem
 
 	nodeUpdateQueue workqueue.Interface
-	podUpdateQueue  workqueue.Interface
+	assemblyUpdateQueue  workqueue.Interface
 }
 
-func deletePodHandler(c clientset.Interface, emitEventFunc func(types.NamespacedName)) func(args *WorkArgs) error {
+func deleteAssemblyHandler(c clientset.Interface, emitEventFunc func(types.NamespacedName)) func(args *WorkArgs) error {
 	return func(args *WorkArgs) error {
-		ns := args.NamespacedName.Namespace
 		name := args.NamespacedName.Name
-		glog.V(0).Infof("NoExecuteTaintManager is deleting Pod: %v", args.NamespacedName.String())
+		glog.V(0).Infof("NoExecuteTaintManager is deleting Assembly: %v", args.NamespacedName.String())
 		if emitEventFunc != nil {
 			emitEventFunc(args.NamespacedName)
 		}
 		var err error
 		for i := 0; i < retries; i++ {
-			err = c.Core().Pods(ns).Delete(name, &metav1.DeleteOptions{})
+			err = c.Core().Assemblys().Delete(name, &metav1.DeleteOptions{})
 			if err == nil {
 				break
 			}
@@ -97,23 +96,23 @@ func getNoExecuteTaints(taints []v1.Taint) []v1.Taint {
 	return result
 }
 
-func getPodsAssignedToNode(c clientset.Interface, nodeName string) ([]v1.Pod, error) {
+func getAssemblysAssignedToNode(c clientset.Interface, nodeName string) ([]v1.Assembly, error) {
 	selector := fields.SelectorFromSet(fields.Set{"spec.nodeName": nodeName})
-	pods, err := c.Core().Pods(v1.NamespaceAll).List(metav1.ListOptions{
+	assemblys, err := c.Core().Assemblys().List(metav1.ListOptions{
 		FieldSelector: selector.String(),
 		LabelSelector: labels.Everything().String(),
 	})
 	for i := 0; i < retries && err != nil; i++ {
-		pods, err = c.Core().Pods(v1.NamespaceAll).List(metav1.ListOptions{
+		assemblys, err = c.Core().Assemblys().List(metav1.ListOptions{
 			FieldSelector: selector.String(),
 			LabelSelector: labels.Everything().String(),
 		})
 		time.Sleep(100 * time.Millisecond)
 	}
 	if err != nil {
-		return []v1.Pod{}, fmt.Errorf("Failed to get Pods assigned to node %v. Skipping update.", nodeName)
+		return []v1.Assembly{}, fmt.Errorf("Failed to get Assemblys assigned to node %v. Skipping update.", nodeName)
 	}
-	return pods.Items, nil
+	return assemblys.Items, nil
 }
 
 // getMinTolerationTime returns minimal toleration time from the given slice, or -1 if it's infinite.
@@ -155,12 +154,12 @@ func NewNoExecuteTaintManager(c clientset.Interface) *NoExecuteTaintManager {
 		recorder:          recorder,
 		taintedNodes:      make(map[string][]v1.Taint),
 		nodeUpdateChannel: make(chan *nodeUpdateItem, nodeUpdateChannelSize),
-		podUpdateChannel:  make(chan *podUpdateItem, podUpdateChannelSize),
+		assemblyUpdateChannel:  make(chan *assemblyUpdateItem, assemblyUpdateChannelSize),
 
 		nodeUpdateQueue: workqueue.New(),
-		podUpdateQueue:  workqueue.New(),
+		assemblyUpdateQueue:  workqueue.New(),
 	}
-	tm.taintEvictionQueue = CreateWorkerQueue(deletePodHandler(c, tm.emitPodDeletionEvent))
+	tm.taintEvictionQueue = CreateWorkerQueue(deleteAssemblyHandler(c, tm.emitAssemblyDeletionEvent))
 
 	return tm
 }
@@ -187,31 +186,31 @@ func (tc *NoExecuteTaintManager) Run(stopCh <-chan struct{}) {
 
 	go func(stopCh <-chan struct{}) {
 		for {
-			item, shutdown := tc.podUpdateQueue.Get()
+			item, shutdown := tc.assemblyUpdateQueue.Get()
 			if shutdown {
 				break
 			}
-			podUpdate := item.(*podUpdateItem)
+			assemblyUpdate := item.(*assemblyUpdateItem)
 			select {
 			case <-stopCh:
 				break
-			case tc.podUpdateChannel <- podUpdate:
+			case tc.assemblyUpdateChannel <- assemblyUpdate:
 			}
 		}
 	}(stopCh)
 
-	// When processing events we want to prioritize Node updates over Pod updates,
+	// When processing events we want to prioritize Node updates over Assembly updates,
 	// as NodeUpdates that interest NoExecuteTaintManager should be handled as soon as possible -
-	// we don't want user (or system) to wait until PodUpdate queue is drained before it can
-	// start evicting Pods from tainted Nodes.
+	// we don't want user (or system) to wait until AssemblyUpdate queue is drained before it can
+	// start evicting Assemblys from tainted Nodes.
 	for {
 		select {
 		case <-stopCh:
 			break
 		case nodeUpdate := <-tc.nodeUpdateChannel:
 			tc.handleNodeUpdate(nodeUpdate)
-		case podUpdate := <-tc.podUpdateChannel:
-			// If we found a Pod update we need to empty Node queue first.
+		case assemblyUpdate := <-tc.assemblyUpdateChannel:
+			// If we found a Assembly update we need to empty Node queue first.
 		priority:
 			for {
 				select {
@@ -221,33 +220,33 @@ func (tc *NoExecuteTaintManager) Run(stopCh <-chan struct{}) {
 					break priority
 				}
 			}
-			// After Node queue is emptied we process podUpdate.
-			tc.handlePodUpdate(podUpdate)
+			// After Node queue is emptied we process assemblyUpdate.
+			tc.handleAssemblyUpdate(assemblyUpdate)
 		}
 	}
 }
 
-// PodUpdated is used to notify NoExecuteTaintManager about Pod changes.
-func (tc *NoExecuteTaintManager) PodUpdated(oldPod *v1.Pod, newPod *v1.Pod) {
+// AssemblyUpdated is used to notify NoExecuteTaintManager about Assembly changes.
+func (tc *NoExecuteTaintManager) AssemblyUpdated(oldAssembly *v1.Assembly, newAssembly *v1.Assembly) {
 	oldTolerations := []v1.Toleration{}
-	if oldPod != nil {
-		oldTolerations = oldPod.Spec.Tolerations
+	if oldAssembly != nil {
+		oldTolerations = oldAssembly.Spec.Tolerations
 	}
 	newTolerations := []v1.Toleration{}
-	if newPod != nil {
-		newTolerations = newPod.Spec.Tolerations
+	if newAssembly != nil {
+		newTolerations = newAssembly.Spec.Tolerations
 	}
 
-	if oldPod != nil && newPod != nil && helper.Semantic.DeepEqual(oldTolerations, newTolerations) && oldPod.Spec.NodeName == newPod.Spec.NodeName {
+	if oldAssembly != nil && newAssembly != nil && helper.Semantic.DeepEqual(oldTolerations, newTolerations) && oldAssembly.NodeName() == newAssembly.NodeName() {
 		return
 	}
-	updateItem := &podUpdateItem{
-		oldPod:         oldPod,
-		newPod:         newPod,
+	updateItem := &assemblyUpdateItem{
+		oldAssembly:         oldAssembly,
+		newAssembly:         newAssembly,
 		newTolerations: newTolerations,
 	}
 
-	tc.podUpdateQueue.Add(updateItemInterface(updateItem))
+	tc.assemblyUpdateQueue.Add(updateItemInterface(updateItem))
 }
 
 // NodeUpdated is used to notify NoExecuteTaintManager about Node changes.
@@ -278,63 +277,63 @@ func (tc *NoExecuteTaintManager) NodeUpdated(oldNode *v1.Node, newNode *v1.Node)
 
 func (tc *NoExecuteTaintManager) cancelWorkWithEvent(nsName types.NamespacedName) {
 	if tc.taintEvictionQueue.CancelWork(nsName.String()) {
-		tc.emitCancelPodDeletionEvent(nsName)
+		tc.emitCancelAssemblyDeletionEvent(nsName)
 	}
 }
 
-func (tc *NoExecuteTaintManager) processPodOnNode(
-	podNamespacedName types.NamespacedName,
+func (tc *NoExecuteTaintManager) processAssemblyOnNode(
+	assemblyNamespacedName types.NamespacedName,
 	nodeName string,
 	tolerations []v1.Toleration,
 	taints []v1.Taint,
 	now time.Time,
 ) {
 	if len(taints) == 0 {
-		tc.cancelWorkWithEvent(podNamespacedName)
+		tc.cancelWorkWithEvent(assemblyNamespacedName)
 	}
 	allTolerated, usedTolerations := v1helper.GetMatchingTolerations(taints, tolerations)
 	if !allTolerated {
-		glog.V(2).Infof("Not all taints are tolerated after update for Pod %v on %v", podNamespacedName.String(), nodeName)
-		// We're canceling scheduled work (if any), as we're going to delete the Pod right away.
-		tc.cancelWorkWithEvent(podNamespacedName)
-		tc.taintEvictionQueue.AddWork(NewWorkArgs(podNamespacedName.Name, podNamespacedName.Namespace), time.Now(), time.Now())
+		glog.V(2).Infof("Not all taints are tolerated after update for Assembly %v on %v", assemblyNamespacedName.String(), nodeName)
+		// We're canceling scheduled work (if any), as we're going to delete the Assembly right away.
+		tc.cancelWorkWithEvent(assemblyNamespacedName)
+		tc.taintEvictionQueue.AddWork(NewWorkArgs(assemblyNamespacedName.Name, assemblyNamespacedName.Namespace), time.Now(), time.Now())
 		return
 	}
 	minTolerationTime := getMinTolerationTime(usedTolerations)
 	// getMinTolerationTime returns negative value to denote infinite toleration.
 	if minTolerationTime < 0 {
-		glog.V(4).Infof("New tolerations for %v tolerate forever. Scheduled deletion won't be cancelled if already scheduled.", podNamespacedName.String())
+		glog.V(4).Infof("New tolerations for %v tolerate forever. Scheduled deletion won't be cancelled if already scheduled.", assemblyNamespacedName.String())
 		return
 	}
 
 	startTime := now
 	triggerTime := startTime.Add(minTolerationTime)
-	scheduledEviction := tc.taintEvictionQueue.GetWorkerUnsafe(podNamespacedName.String())
+	scheduledEviction := tc.taintEvictionQueue.GetWorkerUnsafe(assemblyNamespacedName.String())
 	if scheduledEviction != nil {
 		startTime = scheduledEviction.CreatedAt
 		if startTime.Add(minTolerationTime).Before(triggerTime) {
 			return
 		} else {
-			tc.cancelWorkWithEvent(podNamespacedName)
+			tc.cancelWorkWithEvent(assemblyNamespacedName)
 		}
 	}
-	tc.taintEvictionQueue.AddWork(NewWorkArgs(podNamespacedName.Name, podNamespacedName.Namespace), startTime, triggerTime)
+	tc.taintEvictionQueue.AddWork(NewWorkArgs(assemblyNamespacedName.Name, assemblyNamespacedName.Namespace), startTime, triggerTime)
 }
 
-func (tc *NoExecuteTaintManager) handlePodUpdate(podUpdate *podUpdateItem) {
+func (tc *NoExecuteTaintManager) handleAssemblyUpdate(assemblyUpdate *assemblyUpdateItem) {
 	// Delete
-	if podUpdate.newPod == nil {
-		pod := podUpdate.oldPod
-		podNamespacedName := types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}
-		glog.V(4).Infof("Noticed pod deletion: %#v", podNamespacedName)
-		tc.cancelWorkWithEvent(podNamespacedName)
+	if assemblyUpdate.newAssembly == nil {
+		assembly := assemblyUpdate.oldAssembly
+		assemblyNamespacedName := types.NamespacedName{Namespace: assembly.Namespace, Name: assembly.Name}
+		glog.V(4).Infof("Noticed assembly deletion: %#v", assemblyNamespacedName)
+		tc.cancelWorkWithEvent(assemblyNamespacedName)
 		return
 	}
 	// Create or Update
-	pod := podUpdate.newPod
-	podNamespacedName := types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}
-	glog.V(4).Infof("Noticed pod update: %#v", podNamespacedName)
-	nodeName := pod.Spec.NodeName
+	assembly := assemblyUpdate.newAssembly
+	assemblyNamespacedName := types.NamespacedName{Namespace: assembly.Namespace, Name: assembly.Name}
+	glog.V(4).Infof("Noticed assembly update: %#v", assemblyNamespacedName)
+	nodeName := assembly.NodeName()
 	if nodeName == "" {
 		return
 	}
@@ -349,7 +348,7 @@ func (tc *NoExecuteTaintManager) handlePodUpdate(podUpdate *podUpdateItem) {
 	if !ok {
 		return
 	}
-	tc.processPodOnNode(podNamespacedName, nodeName, podUpdate.newTolerations, taints, time.Now())
+	tc.processAssemblyOnNode(assemblyNamespacedName, nodeName, assemblyUpdate.newTolerations, taints, time.Now())
 }
 
 func (tc *NoExecuteTaintManager) handleNodeUpdate(nodeUpdate *nodeUpdateItem) {
@@ -376,51 +375,51 @@ func (tc *NoExecuteTaintManager) handleNodeUpdate(nodeUpdate *nodeUpdateItem) {
 			tc.taintedNodes[node.Name] = taints
 		}
 	}()
-	pods, err := getPodsAssignedToNode(tc.client, node.Name)
+	assemblys, err := getAssemblysAssignedToNode(tc.client, node.Name)
 	if err != nil {
 		glog.Errorf(err.Error())
 		return
 	}
-	if len(pods) == 0 {
+	if len(assemblys) == 0 {
 		return
 	}
 	// Short circuit, to make this controller a bit faster.
 	if len(taints) == 0 {
 		glog.V(4).Infof("All taints were removed from the Node %v. Cancelling all evictions...", node.Name)
-		for i := range pods {
-			tc.cancelWorkWithEvent(types.NamespacedName{Namespace: pods[i].Namespace, Name: pods[i].Name})
+		for i := range assemblys {
+			tc.cancelWorkWithEvent(types.NamespacedName{Namespace: assemblys[i].Namespace, Name: assemblys[i].Name})
 		}
 		return
 	}
 
 	now := time.Now()
-	for i := range pods {
-		pod := &pods[i]
-		podNamespacedName := types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}
-		tc.processPodOnNode(podNamespacedName, node.Name, pod.Spec.Tolerations, taints, now)
+	for i := range assemblys {
+		assembly := &assemblys[i]
+		assemblyNamespacedName := types.NamespacedName{Namespace: assembly.Namespace, Name: assembly.Name}
+		tc.processAssemblyOnNode(assemblyNamespacedName, node.Name, assembly.Spec.Tolerations, taints, now)
 	}
 }
 
-func (tc *NoExecuteTaintManager) emitPodDeletionEvent(nsName types.NamespacedName) {
+func (tc *NoExecuteTaintManager) emitAssemblyDeletionEvent(nsName types.NamespacedName) {
 	if tc.recorder == nil {
 		return
 	}
 	ref := &clientv1.ObjectReference{
-		Kind:      "Pod",
+		Kind:      "Assembly",
 		Name:      nsName.Name,
 		Namespace: nsName.Namespace,
 	}
-	tc.recorder.Eventf(ref, clientv1.EventTypeNormal, "TaintManagerEviction", "Marking for deletion Pod %s", nsName.String())
+	tc.recorder.Eventf(ref, clientv1.EventTypeNormal, "TaintManagerEviction", "Marking for deletion Assembly %s", nsName.String())
 }
 
-func (tc *NoExecuteTaintManager) emitCancelPodDeletionEvent(nsName types.NamespacedName) {
+func (tc *NoExecuteTaintManager) emitCancelAssemblyDeletionEvent(nsName types.NamespacedName) {
 	if tc.recorder == nil {
 		return
 	}
 	ref := &clientv1.ObjectReference{
-		Kind:      "Pod",
+		Kind:      "Assembly",
 		Name:      nsName.Name,
 		Namespace: nsName.Namespace,
 	}
-	tc.recorder.Eventf(ref, clientv1.EventTypeNormal, "TaintManagerEviction", "Cancelling deletion of Pod %s", nsName.String())
+	tc.recorder.Eventf(ref, clientv1.EventTypeNormal, "TaintManagerEviction", "Cancelling deletion of Assembly %s", nsName.String())
 }

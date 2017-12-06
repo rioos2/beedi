@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -53,7 +53,7 @@ type nodeController struct {
 func NewNodeControllerFromClient(
 	cloud cloudprovider.Interface,
 	aranClient clientset.Interface,
-	podEvictionTimeout time.Duration,
+	assemblyEvictionTimeout time.Duration,
 	evictionLimiterQPS float32,
 	secondaryEvictionLimiterQPS float32,
 	largeClusterThreshold int32,
@@ -74,12 +74,12 @@ func NewNodeControllerFromClient(
 	daemonSetInformer := factory.Extensions().V1beta1().DaemonSets()
 
 	nc, err := NewNodeController(
-		factory.Core().V1().Pods(),
+		factory.Core().V1().Assemblys(),
 		nodeInformer,
 		daemonSetInformer,
 		cloud,
 		aranClient,
-		podEvictionTimeout,
+		assemblyEvictionTimeout,
 		evictionLimiterQPS,
 		secondaryEvictionLimiterQPS,
 		largeClusterThreshold,
@@ -99,7 +99,7 @@ func NewNodeControllerFromClient(
 		return nil, err
 	}
 
-	nc.podInformerSynced = alwaysReady
+	nc.assemblyInformerSynced = alwaysReady
 	nc.nodeInformerSynced = alwaysReady
 	nc.daemonSetInformerSynced = alwaysReady
 
@@ -118,7 +118,7 @@ func syncNodeStore(nc *nodeController, fakeNodeHandler *testutil.FakeNodeHandler
 	return nc.nodeInformer.Informer().GetStore().Replace(newElems, "newRV")
 }
 
-func TestMonitorNodeStatusEvictPods(t *testing.T) {
+func TestMonitorNodeStatusEvictAssemblys(t *testing.T) {
 	fakeNow := metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC)
 	evictionTimeout := 10 * time.Minute
 
@@ -143,7 +143,7 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 		timeToPass          time.Duration
 		newNodeStatus       v1.NodeStatus
 		secondNodeNewStatus v1.NodeStatus
-		expectedEvictPods   bool
+		expectedEvictAssemblys   bool
 		description         string
 	}{
 		// Node created recently, with no status (happens only at cluster startup).
@@ -181,13 +181,13 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			daemonSets:          nil,
 			timeToPass:          0,
 			newNodeStatus:       v1.NodeStatus{},
 			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictPods:   false,
+			expectedEvictAssemblys:   false,
 			description:         "Node created recently, with no status.",
 		},
 		// Node created long time ago, and nodelet posted NotReady for a short period of time.
@@ -235,7 +235,7 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			daemonSets: nil,
 			timeToPass: evictionTimeout,
@@ -251,10 +251,10 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 				},
 			},
 			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictPods:   false,
+			expectedEvictAssemblys:   false,
 			description:         "Node created long time ago, and nodelet posted NotReady for a short period of time.",
 		},
-		// Pod is ds-managed, and nodelet posted NotReady for a long period of time.
+		// Assembly is ds-managed, and nodelet posted NotReady for a long period of time.
 		{
 			fakeNodeHandler: &testutil.FakeNodeHandler{
 				Existing: []*v1.Node{
@@ -300,15 +300,15 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 					},
 				},
 				Clientset: fake.NewSimpleClientset(
-					&v1.PodList{
-						Items: []v1.Pod{
+					&v1.AssemblyList{
+						Items: []v1.Assembly{
 							{
 								ObjectMeta: metav1.ObjectMeta{
-									Name:      "pod0",
+									Name:      "assembly0",
 									Namespace: "default",
 									Labels:    map[string]string{"daemon": "yes"},
 								},
-								Spec: v1.PodSpec{
+								Spec: v1.AssemblySpec{
 									NodeName: "node0",
 								},
 							},
@@ -342,8 +342,8 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 				},
 			},
 			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictPods:   false,
-			description:         "Pod is ds-managed, and nodelet posted NotReady for a long period of time.",
+			expectedEvictAssemblys:   false,
+			description:         "Assembly is ds-managed, and nodelet posted NotReady for a long period of time.",
 		},
 		// Node created long time ago, and nodelet posted NotReady for a long period of time.
 		{
@@ -390,7 +390,7 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			daemonSets: nil,
 			timeToPass: time.Hour,
@@ -406,7 +406,7 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 				},
 			},
 			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictPods:   true,
+			expectedEvictAssemblys:   true,
 			description:         "Node created long time ago, and nodelet posted NotReady for a long period of time.",
 		},
 		// Node created long time ago, node controller posted Unknown for a short period of time.
@@ -454,7 +454,7 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			daemonSets: nil,
 			timeToPass: evictionTimeout - testNodeMonitorGracePeriod,
@@ -470,7 +470,7 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 				},
 			},
 			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictPods:   false,
+			expectedEvictAssemblys:   false,
 			description:         "Node created long time ago, node controller posted Unknown for a short period of time.",
 		},
 		// Node created long time ago, node controller posted Unknown for a long period of time.
@@ -518,7 +518,7 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			daemonSets: nil,
 			timeToPass: 60 * time.Minute,
@@ -534,7 +534,7 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 				},
 			},
 			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictPods:   true,
+			expectedEvictAssemblys:   true,
 			description:         "Node created long time ago, node controller posted Unknown for a long period of time.",
 		},
 	}
@@ -580,10 +580,10 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 		}
 		zones := testutil.GetZones(item.fakeNodeHandler)
 		for _, zone := range zones {
-			if _, ok := nodeController.zonePodEvictor[zone]; ok {
-				nodeController.zonePodEvictor[zone].Try(func(value TimedValue) (bool, time.Duration) {
+			if _, ok := nodeController.zoneAssemblyEvictor[zone]; ok {
+				nodeController.zoneAssemblyEvictor[zone].Try(func(value TimedValue) (bool, time.Duration) {
 					nodeUid, _ := value.UID.(string)
-					deletePods(item.fakeNodeHandler, nodeController.recorder, value.Value, nodeUid, nodeController.daemonSetInformer.Lister())
+					deleteAssemblys(item.fakeNodeHandler, nodeController.recorder, value.Value, nodeUid, nodeController.daemonSetInformer.Lister())
 					return true, 0
 				})
 			} else {
@@ -591,21 +591,21 @@ func TestMonitorNodeStatusEvictPods(t *testing.T) {
 			}
 		}
 
-		podEvicted := false
+		assemblyEvicted := false
 		for _, action := range item.fakeNodeHandler.Actions() {
-			if action.GetVerb() == "delete" && action.GetResource().Resource == "pods" {
-				podEvicted = true
+			if action.GetVerb() == "delete" && action.GetResource().Resource == "assemblys" {
+				assemblyEvicted = true
 			}
 		}
 
-		if item.expectedEvictPods != podEvicted {
-			t.Errorf("expected pod eviction: %+v, got %+v for %+v", item.expectedEvictPods,
-				podEvicted, item.description)
+		if item.expectedEvictAssemblys != assemblyEvicted {
+			t.Errorf("expected assembly eviction: %+v, got %+v for %+v", item.expectedEvictAssemblys,
+				assemblyEvicted, item.description)
 		}
 	}
 }
 
-func TestPodStatusChange(t *testing.T) {
+func TestAssemblyStatusChange(t *testing.T) {
 	fakeNow := metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC)
 	evictionTimeout := 10 * time.Minute
 
@@ -631,7 +631,7 @@ func TestPodStatusChange(t *testing.T) {
 		timeToPass          time.Duration
 		newNodeStatus       v1.NodeStatus
 		secondNodeNewStatus v1.NodeStatus
-		expectedPodUpdate   bool
+		expectedAssemblyUpdate   bool
 		expectedReason      string
 		description         string
 	}{
@@ -679,7 +679,7 @@ func TestPodStatusChange(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			timeToPass: 60 * time.Minute,
 			newNodeStatus: v1.NodeStatus{
@@ -694,10 +694,10 @@ func TestPodStatusChange(t *testing.T) {
 				},
 			},
 			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedPodUpdate:   true,
-			expectedReason:      node.NodeUnreachablePodReason,
+			expectedAssemblyUpdate:   true,
+			expectedReason:      node.NodeUnreachableAssemblyReason,
 			description: "Node created long time ago, node controller posted Unknown for a " +
-				"long period of time, the pod status must include reason for termination.",
+				"long period of time, the assembly status must include reason for termination.",
 		},
 	}
 
@@ -726,32 +726,32 @@ func TestPodStatusChange(t *testing.T) {
 		}
 		zones := testutil.GetZones(item.fakeNodeHandler)
 		for _, zone := range zones {
-			nodeController.zonePodEvictor[zone].Try(func(value TimedValue) (bool, time.Duration) {
+			nodeController.zoneAssemblyEvictor[zone].Try(func(value TimedValue) (bool, time.Duration) {
 				nodeUid, _ := value.UID.(string)
-				deletePods(item.fakeNodeHandler, nodeController.recorder, value.Value, nodeUid, nodeController.daemonSetStore)
+				deleteAssemblys(item.fakeNodeHandler, nodeController.recorder, value.Value, nodeUid, nodeController.daemonSetStore)
 				return true, 0
 			})
 		}
 
-		podReasonUpdate := false
+		assemblyReasonUpdate := false
 		for _, action := range item.fakeNodeHandler.Actions() {
-			if action.GetVerb() == "update" && action.GetResource().Resource == "pods" {
-				updateReason := action.(testcore.UpdateActionImpl).GetObject().(*v1.Pod).Status.Reason
-				podReasonUpdate = true
+			if action.GetVerb() == "update" && action.GetResource().Resource == "assemblys" {
+				updateReason := action.(testcore.UpdateActionImpl).GetObject().(*v1.Assembly).Status.Reason
+				assemblyReasonUpdate = true
 				if updateReason != item.expectedReason {
-					t.Errorf("expected pod status reason: %+v, got %+v for %+v", item.expectedReason, updateReason, item.description)
+					t.Errorf("expected assembly status reason: %+v, got %+v for %+v", item.expectedReason, updateReason, item.description)
 				}
 			}
 		}
 
-		if podReasonUpdate != item.expectedPodUpdate {
-			t.Errorf("expected pod update: %+v, got %+v for %+v", podReasonUpdate, item.expectedPodUpdate, item.description)
+		if assemblyReasonUpdate != item.expectedAssemblyUpdate {
+			t.Errorf("expected assembly update: %+v, got %+v for %+v", assemblyReasonUpdate, item.expectedAssemblyUpdate, item.description)
 		}
 	}
 
 }
 
-func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
+func TestMonitorNodeStatusEvictAssemblysWithDisruption(t *testing.T) {
 	fakeNow := metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC)
 	evictionTimeout := 10 * time.Minute
 	timeToPass := 60 * time.Minute
@@ -783,11 +783,11 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 
 	table := []struct {
 		nodeList                []*v1.Node
-		podList                 []v1.Pod
+		assemblyList                 []v1.Assembly
 		updatedNodeStatuses     []v1.NodeStatus
 		expectedInitialStates   map[string]zoneState
 		expectedFollowingStates map[string]zoneState
-		expectedEvictPods       bool
+		expectedEvictAssemblys       bool
 		description             string
 	}{
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
@@ -835,14 +835,14 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 					},
 				},
 			},
-			podList: []v1.Pod{*testutil.NewPod("pod0", "node0")},
+			assemblyList: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")},
 			updatedNodeStatuses: []v1.NodeStatus{
 				unhealthyNodeNewStatus,
 				unhealthyNodeNewStatus,
 			},
 			expectedInitialStates:   map[string]zoneState{testutil.CreateZoneID("region1", "zone1"): stateFullDisruption},
 			expectedFollowingStates: map[string]zoneState{testutil.CreateZoneID("region1", "zone1"): stateFullDisruption},
-			expectedEvictPods:       false,
+			expectedEvictAssemblys:       false,
 			description:             "Network Disruption: Only zone is down - eviction shouldn't take place.",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
@@ -891,7 +891,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 				},
 			},
 
-			podList: []v1.Pod{*testutil.NewPod("pod0", "node0")},
+			assemblyList: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")},
 			updatedNodeStatuses: []v1.NodeStatus{
 				unhealthyNodeNewStatus,
 				unhealthyNodeNewStatus,
@@ -904,7 +904,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 				testutil.CreateZoneID("region1", "zone1"): stateFullDisruption,
 				testutil.CreateZoneID("region2", "zone2"): stateFullDisruption,
 			},
-			expectedEvictPods: false,
+			expectedEvictAssemblys: false,
 			description:       "Network Disruption: Both zones down - eviction shouldn't take place.",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
@@ -952,7 +952,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 					},
 				},
 			},
-			podList: []v1.Pod{*testutil.NewPod("pod0", "node0")},
+			assemblyList: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")},
 			updatedNodeStatuses: []v1.NodeStatus{
 				unhealthyNodeNewStatus,
 				healthyNodeNewStatus,
@@ -965,7 +965,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 				testutil.CreateZoneID("region1", "zone1"): stateFullDisruption,
 				testutil.CreateZoneID("region1", "zone2"): stateNormal,
 			},
-			expectedEvictPods: true,
+			expectedEvictAssemblys: true,
 			description:       "Network Disruption: One zone is down - eviction should take place.",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period
@@ -1013,7 +1013,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 					},
 				},
 			},
-			podList: []v1.Pod{*testutil.NewPod("pod0", "node0")},
+			assemblyList: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")},
 			updatedNodeStatuses: []v1.NodeStatus{
 				unhealthyNodeNewStatus,
 				healthyNodeNewStatus,
@@ -1024,7 +1024,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 			expectedFollowingStates: map[string]zoneState{
 				testutil.CreateZoneID("region1", "zone1"): stateFullDisruption,
 			},
-			expectedEvictPods: false,
+			expectedEvictAssemblys: false,
 			description:       "NetworkDisruption: eviction should stop, only -master Node is healthy",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
@@ -1073,7 +1073,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 				},
 			},
 
-			podList: []v1.Pod{*testutil.NewPod("pod0", "node0")},
+			assemblyList: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")},
 			updatedNodeStatuses: []v1.NodeStatus{
 				unhealthyNodeNewStatus,
 				healthyNodeNewStatus,
@@ -1086,7 +1086,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 				testutil.CreateZoneID("region1", "zone1"): stateFullDisruption,
 				testutil.CreateZoneID("region1", "zone2"): stateNormal,
 			},
-			expectedEvictPods: true,
+			expectedEvictAssemblys: true,
 			description:       "Initially both zones down, one comes back - eviction should take place",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
@@ -1195,7 +1195,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 				},
 			},
 
-			podList: []v1.Pod{*testutil.NewPod("pod0", "node0")},
+			assemblyList: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")},
 			updatedNodeStatuses: []v1.NodeStatus{
 				unhealthyNodeNewStatus,
 				unhealthyNodeNewStatus,
@@ -1209,7 +1209,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 			expectedFollowingStates: map[string]zoneState{
 				testutil.CreateZoneID("region1", "zone1"): statePartialDisruption,
 			},
-			expectedEvictPods: true,
+			expectedEvictAssemblys: true,
 			description:       "Zone is partially disrupted - eviction should take place.",
 		},
 	}
@@ -1217,7 +1217,7 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 	for _, item := range table {
 		fakeNodeHandler := &testutil.FakeNodeHandler{
 			Existing:  item.nodeList,
-			Clientset: fake.NewSimpleClientset(&v1.PodList{Items: item.podList}),
+			Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: item.assemblyList}),
 		}
 		nodeController, _ := NewNodeControllerFromClient(nil, fakeNodeHandler,
 			evictionTimeout, testRateLimiterQPS, testRateLimiterQPS, testLargeClusterThreshold, testUnhealthyThreshold, testNodeMonitorGracePeriod,
@@ -1266,29 +1266,29 @@ func TestMonitorNodeStatusEvictPodsWithDisruption(t *testing.T) {
 		for _, zone := range zones {
 			// Time for rate-limiter reloading per node.
 			time.Sleep(50 * time.Millisecond)
-			nodeController.zonePodEvictor[zone].Try(func(value TimedValue) (bool, time.Duration) {
+			nodeController.zoneAssemblyEvictor[zone].Try(func(value TimedValue) (bool, time.Duration) {
 				uid, _ := value.UID.(string)
-				deletePods(fakeNodeHandler, nodeController.recorder, value.Value, uid, nodeController.daemonSetStore)
+				deleteAssemblys(fakeNodeHandler, nodeController.recorder, value.Value, uid, nodeController.daemonSetStore)
 				return true, 0
 			})
 		}
 
-		podEvicted := false
+		assemblyEvicted := false
 		for _, action := range fakeNodeHandler.Actions() {
-			if action.GetVerb() == "delete" && action.GetResource().Resource == "pods" {
-				podEvicted = true
+			if action.GetVerb() == "delete" && action.GetResource().Resource == "assemblys" {
+				assemblyEvicted = true
 				break
 			}
 		}
 
-		if item.expectedEvictPods != podEvicted {
-			t.Errorf("%v: expected pod eviction: %+v, got %+v", item.description, item.expectedEvictPods, podEvicted)
+		if item.expectedEvictAssemblys != assemblyEvicted {
+			t.Errorf("%v: expected assembly eviction: %+v, got %+v", item.description, item.expectedEvictAssemblys, assemblyEvicted)
 		}
 	}
 }
 
 // TestCloudProviderNoRateLimit tests that monitorNodes() immediately deletes
-// pods and the node when nodelet has not reported, and the cloudprovider says
+// assemblys and the node when nodelet has not reported, and the cloudprovider says
 // the node is gone.
 func TestCloudProviderNoRateLimit(t *testing.T) {
 	fnh := &testutil.FakeNodeHandler{
@@ -1310,7 +1310,7 @@ func TestCloudProviderNoRateLimit(t *testing.T) {
 				},
 			},
 		},
-		Clientset:      fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0"), *testutil.NewPod("pod1", "node0")}}),
+		Clientset:      fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0"), *testutil.NewAssembly("assembly1", "node0")}}),
 		DeleteWaitChan: make(chan struct{}),
 	}
 	nodeController, _ := NewNodeControllerFromClient(nil, fnh, 10*time.Minute,
@@ -1338,7 +1338,7 @@ func TestCloudProviderNoRateLimit(t *testing.T) {
 	if len(fnh.DeletedNodes) != 1 || fnh.DeletedNodes[0].Name != "node0" {
 		t.Errorf("Node was not deleted")
 	}
-	if nodeOnQueue := nodeController.zonePodEvictor[""].Remove("node0"); nodeOnQueue {
+	if nodeOnQueue := nodeController.zoneAssemblyEvictor[""].Remove("node0"); nodeOnQueue {
 		t.Errorf("Node was queued for eviction. Should have been immediately deleted.")
 	}
 }
@@ -1349,7 +1349,7 @@ func TestMonitorNodeStatusUpdateStatus(t *testing.T) {
 		fakeNodeHandler      *testutil.FakeNodeHandler
 		timeToPass           time.Duration
 		newNodeStatus        v1.NodeStatus
-		expectedEvictPods    bool
+		expectedEvictAssemblys    bool
 		expectedRequestCount int
 		expectedNodes        []*v1.Node
 	}{
@@ -1365,7 +1365,7 @@ func TestMonitorNodeStatusUpdateStatus(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			expectedRequestCount: 2, // List+Update
 			expectedNodes: []*v1.Node{
@@ -1425,7 +1425,7 @@ func TestMonitorNodeStatusUpdateStatus(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			expectedRequestCount: 1, // List
 			expectedNodes:        nil,
@@ -1467,7 +1467,7 @@ func TestMonitorNodeStatusUpdateStatus(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			expectedRequestCount: 3, // (List+)List+Update
 			timeToPass:           time.Hour,
@@ -1575,7 +1575,7 @@ func TestMonitorNodeStatusUpdateStatus(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			expectedRequestCount: 1, // List
 			expectedNodes:        nil,
@@ -1616,13 +1616,13 @@ func TestMonitorNodeStatusUpdateStatus(t *testing.T) {
 	}
 }
 
-func TestMonitorNodeStatusMarkPodsNotReady(t *testing.T) {
+func TestMonitorNodeStatusMarkAssemblysNotReady(t *testing.T) {
 	fakeNow := metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC)
 	table := []struct {
 		fakeNodeHandler         *testutil.FakeNodeHandler
 		timeToPass              time.Duration
 		newNodeStatus           v1.NodeStatus
-		expectedPodStatusUpdate bool
+		expectedAssemblyStatusUpdate bool
 	}{
 		// Node created recently, without status.
 		// Expect no action from node controller (within startup grace period).
@@ -1636,9 +1636,9 @@ func TestMonitorNodeStatusMarkPodsNotReady(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
-			expectedPodStatusUpdate: false,
+			expectedAssemblyStatusUpdate: false,
 		},
 		// Node created long time ago, with status updated recently.
 		// Expect no action from node controller (within monitor grace period).
@@ -1670,12 +1670,12 @@ func TestMonitorNodeStatusMarkPodsNotReady(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
-			expectedPodStatusUpdate: false,
+			expectedAssemblyStatusUpdate: false,
 		},
 		// Node created long time ago, with status updated by nodelet exceeds grace period.
-		// Expect pods status updated and Unknown node status posted from node controller
+		// Expect assemblys status updated and Unknown node status posted from node controller
 		{
 			fakeNodeHandler: &testutil.FakeNodeHandler{
 				Existing: []*v1.Node{
@@ -1714,7 +1714,7 @@ func TestMonitorNodeStatusMarkPodsNotReady(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			timeToPass: 1 * time.Minute,
 			newNodeStatus: v1.NodeStatus{
@@ -1742,7 +1742,7 @@ func TestMonitorNodeStatusMarkPodsNotReady(t *testing.T) {
 					v1.ResourceName(v1.ResourceMemory): resource.MustParse("10G"),
 				},
 			},
-			expectedPodStatusUpdate: true,
+			expectedAssemblyStatusUpdate: true,
 		},
 		// Node created long time ago, with outdated nodelet version 1.1.0 and status
 		// updated by nodelet exceeds grace period. Expect no action from node controller.
@@ -1784,7 +1784,7 @@ func TestMonitorNodeStatusMarkPodsNotReady(t *testing.T) {
 						},
 					},
 				},
-				Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
 			timeToPass: 1 * time.Minute,
 			newNodeStatus: v1.NodeStatus{
@@ -1812,7 +1812,7 @@ func TestMonitorNodeStatusMarkPodsNotReady(t *testing.T) {
 					v1.ResourceName(v1.ResourceMemory): resource.MustParse("10G"),
 				},
 			},
-			expectedPodStatusUpdate: false,
+			expectedAssemblyStatusUpdate: false,
 		},
 	}
 
@@ -1839,14 +1839,14 @@ func TestMonitorNodeStatusMarkPodsNotReady(t *testing.T) {
 			}
 		}
 
-		podStatusUpdated := false
+		assemblyStatusUpdated := false
 		for _, action := range item.fakeNodeHandler.Actions() {
-			if action.GetVerb() == "update" && action.GetResource().Resource == "pods" && action.GetSubresource() == "status" {
-				podStatusUpdated = true
+			if action.GetVerb() == "update" && action.GetResource().Resource == "assemblys" && action.GetSubresource() == "status" {
+				assemblyStatusUpdated = true
 			}
 		}
-		if podStatusUpdated != item.expectedPodStatusUpdate {
-			t.Errorf("Case[%d] expect pod status updated to be %v, but got %v", i, item.expectedPodStatusUpdate, podStatusUpdated)
+		if assemblyStatusUpdated != item.expectedAssemblyStatusUpdate {
+			t.Errorf("Case[%d] expect assembly status updated to be %v, but got %v", i, item.expectedAssemblyStatusUpdate, assemblyStatusUpdated)
 		}
 	}
 }
@@ -1901,7 +1901,7 @@ func TestSwapUnreachableNotReadyTaints(t *testing.T) {
 				},
 			},
 		},
-		Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+		Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 	}
 	timeToPass := evictionTimeout
 	newNodeStatus := v1.NodeStatus{
@@ -2016,7 +2016,7 @@ func TestNodeEventGeneration(t *testing.T) {
 				},
 			},
 		},
-		Clientset: fake.NewSimpleClientset(&v1.PodList{Items: []v1.Pod{*testutil.NewPod("pod0", "node0")}}),
+		Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 	}
 
 	nodeController, _ := NewNodeControllerFromClient(nil, fakeNodeHandler, 5*time.Minute,
@@ -2055,79 +2055,79 @@ func TestNodeEventGeneration(t *testing.T) {
 	}
 }
 
-func TestCheckPod(t *testing.T) {
+func TestCheckAssembly(t *testing.T) {
 	tcs := []struct {
-		pod   v1.Pod
+		assembly   v1.Assembly
 		prune bool
 	}{
 
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: nil},
-				Spec:       v1.PodSpec{NodeName: "new"},
+				Spec:       v1.AssemblySpec{NodeName: "new"},
 			},
 			prune: false,
 		},
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: nil},
-				Spec:       v1.PodSpec{NodeName: "old"},
+				Spec:       v1.AssemblySpec{NodeName: "old"},
 			},
 			prune: false,
 		},
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: nil},
-				Spec:       v1.PodSpec{NodeName: ""},
+				Spec:       v1.AssemblySpec{NodeName: ""},
 			},
 			prune: false,
 		},
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: nil},
-				Spec:       v1.PodSpec{NodeName: "nonexistant"},
+				Spec:       v1.AssemblySpec{NodeName: "nonexistant"},
 			},
 			prune: false,
 		},
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: &metav1.Time{}},
-				Spec:       v1.PodSpec{NodeName: "new"},
+				Spec:       v1.AssemblySpec{NodeName: "new"},
 			},
 			prune: false,
 		},
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: &metav1.Time{}},
-				Spec:       v1.PodSpec{NodeName: "old"},
+				Spec:       v1.AssemblySpec{NodeName: "old"},
 			},
 			prune: true,
 		},
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: &metav1.Time{}},
-				Spec:       v1.PodSpec{NodeName: "older"},
+				Spec:       v1.AssemblySpec{NodeName: "older"},
 			},
 			prune: true,
 		},
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: &metav1.Time{}},
-				Spec:       v1.PodSpec{NodeName: "oldest"},
+				Spec:       v1.AssemblySpec{NodeName: "oldest"},
 			},
 			prune: true,
 		},
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: &metav1.Time{}},
-				Spec:       v1.PodSpec{NodeName: ""},
+				Spec:       v1.AssemblySpec{NodeName: ""},
 			},
 			prune: false,
 		},
 		{
-			pod: v1.Pod{
+			assembly: v1.Assembly{
 				ObjectMeta: metav1.ObjectMeta{DeletionTimestamp: &metav1.Time{}},
-				Spec:       v1.PodSpec{NodeName: "nonexistant"},
+				Spec:       v1.AssemblySpec{NodeName: "nonexistant"},
 			},
 			prune: false,
 		},
@@ -2177,12 +2177,12 @@ func TestCheckPod(t *testing.T) {
 
 	for i, tc := range tcs {
 		var deleteCalls int
-		nc.forcefullyDeletePod = func(_ *v1.Pod) error {
+		nc.forcefullyDeleteAssembly = func(_ *v1.Assembly) error {
 			deleteCalls++
 			return nil
 		}
 
-		nc.maybeDeleteTerminatingPod(&tc.pod)
+		nc.maybeDeleteTerminatingAssembly(&tc.assembly)
 
 		if tc.prune && deleteCalls != 1 {
 			t.Errorf("[%v] expected number of delete calls to be 1 but got %v", i, deleteCalls)

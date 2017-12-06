@@ -36,7 +36,7 @@ import (
 
 // FakeNodeHandler is a fake implementation of NodesInterface and NodeInterface. It
 // allows test cases to have fine-grained control over mock behaviors. We also need
-// PodsInterface and PodInterface to test list & delet pods, which is implemented in
+// AssemblysInterface and AssemblyInterface to test list & delet assemblys, which is implemented in
 // the embedded client.Fake field.
 type FakeNodeHandler struct {
 	*fake.Clientset
@@ -421,27 +421,27 @@ func NewNode(name string) *v1.Node {
 	}
 }
 
-// NewPod is a helper function for creating Pods for testing.
-func NewPod(name, host string) *v1.Pod {
-	pod := &v1.Pod{
+// NewAssembly is a helper function for creating Assemblys for testing.
+func NewAssembly(name, host string) *v1.Assembly {
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "default",
 			Name:      name,
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			NodeName: host,
 		},
-		Status: v1.PodStatus{
-			Conditions: []v1.PodCondition{
+		Status: v1.AssemblyStatus{
+			Conditions: []v1.AssemblyCondition{
 				{
-					Type:   v1.PodReady,
+					Type:   v1.AssemblyReady,
 					Status: v1.ConditionTrue,
 				},
 			},
 		},
 	}
 
-	return pod
+	return assembly
 }
 
 func contains(node *v1.Node, nodes []*v1.Node) bool {

@@ -32,9 +32,9 @@ import (
 	nodeutil "gitlab.com/rioos/beedi/pkg/api/v1/node"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
-	extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/extensions/v1beta1"
+	// extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/extensions/v1beta1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
+	// extensionslisters "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
@@ -56,8 +56,8 @@ var (
 	gracefulDeletionVersion = utilversion.MustParseSemantic("v1.1.0")
 
 	// The minimum nodelet version for which the nodecontroller
-	// can safely flip pod.Status to NotReady.
-	podStatusReconciliationVersion = utilversion.MustParseSemantic("v1.2.0")
+	// can safely flip assembly.Status to NotReady.
+	assemblyStatusReconciliationVersion = utilversion.MustParseSemantic("v1.2.0")
 
 	UnreachableTaintTemplate = &v1.Taint{
 		Key:    algorithm.TaintNodeUnreachable,
@@ -73,7 +73,7 @@ var (
 const (
 	// nodeStatusUpdateRetry controls the number of retries of writing NodeStatus update.
 	nodeStatusUpdateRetry = 5
-	// controls how often NodeController will try to evict Pods from non-responsive Nodes.
+	// controls how often NodeController will try to evict Assemblys from non-responsive Nodes.
 	nodeEvictionPeriod = 100 * time.Millisecond
 	// Burst value for all eviction rate limiters
 	evictionRateLimiterBurst = 1
@@ -112,15 +112,15 @@ type NodeController struct {
 	// Value used if sync_nodes_status=False. NodeController will not proactively
 	// sync node status in this case, but will monitor node status updated from nodelet. If
 	// it doesn't receive update for this amount of time, it will start posting "NodeReady==
-	// ConditionUnknown". The amount of time before which NodeController start evicting pods
-	// is controlled via flag 'pod-eviction-timeout'.
+	// ConditionUnknown". The amount of time before which NodeController start evicting assemblys
+	// is controlled via flag 'assembly-eviction-timeout'.
 	// Note: be cautious when changing the constant, it must work with nodeStatusUpdateFrequency
 	// in nodelet. There are several constraints:
 	// 1. nodeMonitorGracePeriod must be N times more than nodeStatusUpdateFrequency, where
 	//    N means number of retries allowed for nodelet to post node status. It is pointless
 	//    to make nodeMonitorGracePeriod be less than nodeStatusUpdateFrequency, since there
 	//    will only be fresh values from Nodelet at an interval of nodeStatusUpdateFrequency.
-	//    The constant must be less than podEvictionTimeout.
+	//    The constant must be less than assemblyEvictionTimeout.
 	// 2. nodeMonitorGracePeriod can't be too large for user experience - larger value takes
 	//    longer for user to see up-to-date node status.
 	nodeMonitorGracePeriod time.Duration
@@ -138,28 +138,28 @@ type NodeController struct {
 	now           func() metav1.Time
 	// Lock to access evictor workers
 	evictorLock sync.Mutex
-	// workers that evicts pods from unresponsive nodes.
-	zonePodEvictor map[string]*RateLimitedTimedQueue
+	// workers that evicts assemblys from unresponsive nodes.
+	zoneAssemblyEvictor map[string]*RateLimitedTimedQueue
 	// workers that are responsible for tainting nodes.
 	zoneNotReadyOrUnreachableTainer map[string]*RateLimitedTimedQueue
-	podEvictionTimeout              time.Duration
-	// The maximum duration before a pod evicted from a node can be forcefully terminated.
+	assemblyEvictionTimeout              time.Duration
+	// The maximum duration before a assembly evicted from a node can be forcefully terminated.
 	maximumGracePeriod time.Duration
 	recorder           record.EventRecorder
 
 	nodeLister         corelisters.NodeLister
 	nodeInformerSynced cache.InformerSynced
 
-	daemonSetStore          extensionslisters.DaemonSetLister
-	daemonSetInformerSynced cache.InformerSynced
+	// daemonSetStore          extensionslisters.DaemonSetLister
+	// daemonSetInformerSynced cache.InformerSynced
 
-	podInformerSynced cache.InformerSynced
+	assemblyInformerSynced cache.InformerSynced
 
 	cidrAllocator CIDRAllocator
 
 	taintManager *NoExecuteTaintManager
 
-	forcefullyDeletePod        func(*v1.Pod) error
+	forcefullyDeleteAssembly        func(*v1.Assembly) error
 	nodeExistsInCloudProvider  func(types.NodeName) (bool, error)
 	computeZoneStateFunc       func(nodeConditions []*v1.NodeCondition) (int, zoneState)
 	enterPartialDisruptionFunc func(nodeNum int) float32
@@ -171,26 +171,26 @@ type NodeController struct {
 	largeClusterThreshold       int32
 	unhealthyZoneThreshold      float32
 
-	// if set to true NodeController will start TaintManager that will evict Pods from
+	// if set to true NodeController will start TaintManager that will evict Assemblys from
 	// tainted nodes, if they're not tolerated.
 	runTaintManager bool
 
 	// if set to true NodeController will taint Nodes with 'TaintNodeNotReady' and 'TaintNodeUnreachable'
-	// taints instead of evicting Pods itself.
+	// taints instead of evicting Assemblys itself.
 	useTaintBasedEvictions bool
 }
 
 // NewNodeController returns a new node controller to sync instances from cloudprovider.
 // This method returns an error if it is unable to initialize the CIDR bitmap with
-// podCIDRs it has already allocated to nodes. Since we don't allow podCIDR changes
+// assemblyCIDRs it has already allocated to nodes. Since we don't allow assemblyCIDR changes
 // currently, this should be handled as a fatal error.
 func NewNodeController(
-	podInformer coreinformers.PodInformer,
+	assemblyInformer coreinformers.AssemblyInformer,
 	nodeInformer coreinformers.NodeInformer,
-	daemonSetInformer extensionsinformers.DaemonSetInformer,
-	cloud cloudprovider.Interface,
+	// daemonSetInformer extensionsinformers.DaemonSetInformer,
+	// cloud cloudprovider.Interface,
 	aranClient clientset.Interface,
-	podEvictionTimeout time.Duration,
+	assemblyEvictionTimeout time.Duration,
 	evictionLimiterQPS float32,
 	secondaryEvictionLimiterQPS float32,
 	largeClusterThreshold int32,
@@ -230,13 +230,13 @@ func NewNodeController(
 	}
 
 	nc := &NodeController{
-		cloud:                           cloud,
+		// cloud:                           cloud,
 		knownNodeSet:                    make(map[string]*v1.Node),
 		aranClient:                      aranClient,
 		recorder:                        recorder,
-		podEvictionTimeout:              podEvictionTimeout,
+		assemblyEvictionTimeout:              assemblyEvictionTimeout,
 		maximumGracePeriod:              5 * time.Minute,
-		zonePodEvictor:                  make(map[string]*RateLimitedTimedQueue),
+		zoneAssemblyEvictor:                  make(map[string]*RateLimitedTimedQueue),
 		zoneNotReadyOrUnreachableTainer: make(map[string]*RateLimitedTimedQueue),
 		nodeStatusMap:                   make(map[string]nodeStatusData),
 		nodeMonitorGracePeriod:          nodeMonitorGracePeriod,
@@ -248,8 +248,8 @@ func NewNodeController(
 		serviceCIDR:                     serviceCIDR,
 		allocateNodeCIDRs:               allocateNodeCIDRs,
 		allocatorType:                   allocatorType,
-		forcefullyDeletePod:             func(p *v1.Pod) error { return forcefullyDeletePod(aranClient, p) },
-		nodeExistsInCloudProvider:       func(nodeName types.NodeName) (bool, error) { return nodeExistsInCloudProvider(cloud, nodeName) },
+		forcefullyDeleteAssembly:             func(p *v1.Assembly) error { return forcefullyDeleteAssembly(aranClient, p) },
+		nodeExistsInCloudProvider:       func(nodeName types.NodeName) (bool, error) { return nodeExistsInCloudProvider(nodeName) },
 		evictionLimiterQPS:              evictionLimiterQPS,
 		secondaryEvictionLimiterQPS:     secondaryEvictionLimiterQPS,
 		largeClusterThreshold:           largeClusterThreshold,
@@ -265,43 +265,43 @@ func NewNodeController(
 	nc.enterFullDisruptionFunc = nc.HealthyQPSFunc
 	nc.computeZoneStateFunc = nc.ComputeZoneState
 
-	podInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc: func(obj interface{}) {
-			nc.maybeDeleteTerminatingPod(obj)
-			pod := obj.(*v1.Pod)
+			nc.maybeDeleteTerminatingAssembly(obj)
+			assembly := obj.(*v1.Assembly)
 			if nc.taintManager != nil {
-				nc.taintManager.PodUpdated(nil, pod)
+				nc.taintManager.AssemblyUpdated(nil, assembly)
 			}
 		},
 		UpdateFunc: func(prev, obj interface{}) {
-			nc.maybeDeleteTerminatingPod(obj)
-			prevPod := prev.(*v1.Pod)
-			newPod := obj.(*v1.Pod)
+			nc.maybeDeleteTerminatingAssembly(obj)
+			prevAssembly := prev.(*v1.Assembly)
+			newAssembly := obj.(*v1.Assembly)
 			if nc.taintManager != nil {
-				nc.taintManager.PodUpdated(prevPod, newPod)
+				nc.taintManager.AssemblyUpdated(prevAssembly, newAssembly)
 			}
 		},
 		DeleteFunc: func(obj interface{}) {
-			pod, isPod := obj.(*v1.Pod)
-			// We can get DeletedFinalStateUnknown instead of *v1.Pod here and we need to handle that correctly.
-			if !isPod {
+			assembly, isAssembly := obj.(*v1.Assembly)
+			// We can get DeletedFinalStateUnknown instead of *v1.Assembly here and we need to handle that correctly.
+			if !isAssembly {
 				deletedState, ok := obj.(cache.DeletedFinalStateUnknown)
 				if !ok {
 					glog.Errorf("Received unexpected object: %v", obj)
 					return
 				}
-				pod, ok = deletedState.Obj.(*v1.Pod)
+				assembly, ok = deletedState.Obj.(*v1.Assembly)
 				if !ok {
-					glog.Errorf("DeletedFinalStateUnknown contained non-Pod object: %v", deletedState.Obj)
+					glog.Errorf("DeletedFinalStateUnknown contained non-Assembly object: %v", deletedState.Obj)
 					return
 				}
 			}
 			if nc.taintManager != nil {
-				nc.taintManager.PodUpdated(pod, nil)
+				nc.taintManager.AssemblyUpdated(assembly, nil)
 			}
 		},
 	})
-	nc.podInformerSynced = podInformer.Informer().HasSynced
+	nc.assemblyInformerSynced = assemblyInformer.Informer().HasSynced
 
 	if nc.allocateNodeCIDRs {
 		var nodeList *v1.NodeList
@@ -326,8 +326,8 @@ func NewNodeController(
 		case RangeAllocatorType:
 			nc.cidrAllocator, err = NewCIDRRangeAllocator(
 				aranClient, clusterCIDR, serviceCIDR, nodeCIDRMaskSize, nodeList)
-		case CloudAllocatorType:
-			nc.cidrAllocator, err = NewCloudCIDRAllocator(aranClient, cloud)
+		// case CloudAllocatorType:
+		// 	nc.cidrAllocator, err = NewCloudCIDRAllocator(aranClient, cloud)
 		default:
 			return nil, fmt.Errorf("Invalid CIDR allocator type: %v", nc.allocatorType)
 		}
@@ -339,7 +339,7 @@ func NewNodeController(
 		nodeInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 			AddFunc: createAddNodeHandler(nc.cidrAllocator.AllocateOrOccupyCIDR),
 			UpdateFunc: createUpdateNodeHandler(func(_, newNode *v1.Node) error {
-				// If the PodCIDR is not empty we either:
+				// If the AssemblyCIDR is not empty we either:
 				// - already processed a Node that already had a CIDR after NC restarted
 				//   (cidr is marked as used),
 				// - already processed a Node successfully and allocated a CIDR for it
@@ -358,7 +358,7 @@ func NewNodeController(
 				// which prevents it from being assigned to any new node. The cluster
 				// state is correct.
 				// Restart of NC fixes the issue.
-				if newNode.Spec.PodCIDR == "" {
+				if newNode.Spec.AssemblyCIDR == "" {
 					return nc.cidrAllocator.AllocateOrOccupyCIDR(newNode)
 				}
 				return nil
@@ -388,8 +388,8 @@ func NewNodeController(
 	nc.nodeLister = nodeInformer.Lister()
 	nc.nodeInformerSynced = nodeInformer.Informer().HasSynced
 
-	nc.daemonSetStore = daemonSetInformer.Lister()
-	nc.daemonSetInformerSynced = daemonSetInformer.Informer().HasSynced
+	// nc.daemonSetStore = daemonSetInformer.Lister()
+	// nc.daemonSetInformerSynced = daemonSetInformer.Informer().HasSynced
 
 	return nc, nil
 }
@@ -397,9 +397,9 @@ func NewNodeController(
 func (nc *NodeController) doEvictionPass() {
 	nc.evictorLock.Lock()
 	defer nc.evictorLock.Unlock()
-	for k := range nc.zonePodEvictor {
+	for k := range nc.zoneAssemblyEvictor {
 		// Function should return 'false' and a time after which it should be retried, or 'true' if it shouldn't (it succeeded).
-		nc.zonePodEvictor[k].Try(func(value TimedValue) (bool, time.Duration) {
+		nc.zoneAssemblyEvictor[k].Try(func(value TimedValue) (bool, time.Duration) {
 			node, err := nc.nodeLister.Get(value.Value)
 			if apierrors.IsNotFound(err) {
 				glog.Warningf("Node %v no longer present in nodeLister!", value.Value)
@@ -410,13 +410,13 @@ func (nc *NodeController) doEvictionPass() {
 				EvictionsNumber.WithLabelValues(zone).Inc()
 			}
 			nodeUid, _ := value.UID.(string)
-			remaining, err := deletePods(nc.aranClient, nc.recorder, value.Value, nodeUid, nc.daemonSetStore)
+			remaining, err := deleteAssemblys(nc.aranClient, nc.recorder, value.Value, nodeUid) //, nc.daemonSetStore
 			if err != nil {
 				utilruntime.HandleError(fmt.Errorf("unable to evict node %q: %v", value.Value, err))
 				return false, 0
 			}
 			if remaining {
-				glog.Infof("Pods awaiting deletion due to NodeController eviction")
+				glog.Infof("Assemblys awaiting deletion due to NodeController eviction")
 			}
 			return true, 0
 		})
@@ -469,7 +469,7 @@ func (nc *NodeController) Run(stopCh <-chan struct{}) {
 	glog.Infof("Starting node controller")
 	defer glog.Infof("Shutting down node controller")
 
-	if !controller.WaitForCacheSync("node", stopCh, nc.nodeInformerSynced, nc.podInformerSynced, nc.daemonSetInformerSynced) {
+	if !controller.WaitForCacheSync("node", stopCh, nc.nodeInformerSynced, nc.assemblyInformerSynced) {
 		return
 	}
 
@@ -490,7 +490,7 @@ func (nc *NodeController) Run(stopCh <-chan struct{}) {
 		go wait.Until(nc.doTaintingPass, nodeEvictionPeriod, wait.NeverStop)
 	} else {
 		// Managing eviction of nodes:
-		// When we delete pods off a node, if the node was not empty at the time we then
+		// When we delete assemblys off a node, if the node was not empty at the time we then
 		// queue an eviction watcher. If we hit an error, retry deletion.
 		go wait.Until(nc.doEvictionPass, nodeEvictionPeriod, wait.NeverStop)
 	}
@@ -499,7 +499,7 @@ func (nc *NodeController) Run(stopCh <-chan struct{}) {
 }
 
 // monitorNodeStatus verifies node status are constantly updated by nodelet, and if not,
-// post "NodeReady==ConditionUnknown". It also evicts all pods if node is not ready or
+// post "NodeReady==ConditionUnknown". It also evicts all assemblys if node is not ready or
 // not reachable for a long period of time.
 func (nc *NodeController) monitorNodeStatus() error {
 	// We are listing nodes from local cache as we can tolerate some small delays
@@ -518,7 +518,7 @@ func (nc *NodeController) monitorNodeStatus() error {
 		if _, found := nc.zoneStates[zone]; !found {
 			nc.zoneStates[zone] = stateInitial
 			if !nc.useTaintBasedEvictions {
-				nc.zonePodEvictor[zone] =
+				nc.zoneAssemblyEvictor[zone] =
 					NewRateLimitedTimedQueue(
 						flowcontrol.NewTokenBucketRateLimiter(nc.evictionLimiterQPS, evictionRateLimiterBurst))
 			} else {
@@ -533,7 +533,7 @@ func (nc *NodeController) monitorNodeStatus() error {
 		if nc.useTaintBasedEvictions {
 			nc.markNodeAsHealthy(added[i])
 		} else {
-			nc.cancelPodEviction(added[i])
+			nc.cancelAssemblyEviction(added[i])
 		}
 	}
 
@@ -568,7 +568,7 @@ func (nc *NodeController) monitorNodeStatus() error {
 			return false, nil
 		}); err != nil {
 			glog.Errorf("Update status  of Node %v from NodeController error : %v. "+
-				"Skipping - no pods will be evicted.", node.Name, err)
+				"Skipping - no assemblys will be evicted.", node.Name, err)
 			continue
 		}
 
@@ -595,13 +595,13 @@ func (nc *NodeController) monitorNodeStatus() error {
 						)
 					}
 				} else {
-					if decisionTimestamp.After(nc.nodeStatusMap[node.Name].readyTransitionTimestamp.Add(nc.podEvictionTimeout)) {
-						if nc.evictPods(node) {
-							glog.V(2).Infof("Node is NotReady. Adding Pods on Node %s to eviction queue: %v is later than %v + %v",
+					if decisionTimestamp.After(nc.nodeStatusMap[node.Name].readyTransitionTimestamp.Add(nc.assemblyEvictionTimeout)) {
+						if nc.evictAssemblys(node) {
+							glog.V(2).Infof("Node is NotReady. Adding Assemblys on Node %s to eviction queue: %v is later than %v + %v",
 								node.Name,
 								decisionTimestamp,
 								nc.nodeStatusMap[node.Name].readyTransitionTimestamp,
-								nc.podEvictionTimeout,
+								nc.assemblyEvictionTimeout,
 							)
 						}
 					}
@@ -622,13 +622,13 @@ func (nc *NodeController) monitorNodeStatus() error {
 						)
 					}
 				} else {
-					if decisionTimestamp.After(nc.nodeStatusMap[node.Name].probeTimestamp.Add(nc.podEvictionTimeout)) {
-						if nc.evictPods(node) {
-							glog.V(2).Infof("Node is unresponsive. Adding Pods on Node %s to eviction queues: %v is later than %v + %v",
+					if decisionTimestamp.After(nc.nodeStatusMap[node.Name].probeTimestamp.Add(nc.assemblyEvictionTimeout)) {
+						if nc.evictAssemblys(node) {
+							glog.V(2).Infof("Node is unresponsive. Adding Assemblys on Node %s to eviction queues: %v is later than %v + %v",
 								node.Name,
 								decisionTimestamp,
 								nc.nodeStatusMap[node.Name].readyTransitionTimestamp,
-								nc.podEvictionTimeout-gracePeriod,
+								nc.assemblyEvictionTimeout-gracePeriod,
 							)
 						}
 					}
@@ -644,8 +644,8 @@ func (nc *NodeController) monitorNodeStatus() error {
 						glog.V(2).Infof("Node %s is healthy again, removing all taints", node.Name)
 					}
 				} else {
-					if nc.cancelPodEviction(node) {
-						glog.V(2).Infof("Node %s is ready again, cancelled pod eviction", node.Name)
+					if nc.cancelAssemblyEviction(node) {
+						glog.V(2).Infof("Node %s is ready again, cancelled assembly eviction", node.Name)
 					}
 				}
 			}
@@ -653,8 +653,8 @@ func (nc *NodeController) monitorNodeStatus() error {
 			// Report node event.
 			if currentReadyCondition.Status != v1.ConditionTrue && observedReadyCondition.Status == v1.ConditionTrue {
 				recordNodeStatusChange(nc.recorder, node, "NodeNotReady")
-				if err = markAllPodsNotReady(nc.aranClient, node); err != nil {
-					utilruntime.HandleError(fmt.Errorf("Unable to mark all pods NotReady on node %v: %v", node.Name, err))
+				if err = markAllAssemblysNotReady(nc.aranClient, node); err != nil {
+					utilruntime.HandleError(fmt.Errorf("Unable to mark all assemblys NotReady on node %v: %v", node.Name, err))
 				}
 			}
 
@@ -736,7 +736,7 @@ func (nc *NodeController) handleDisruption(zoneToNodeConditions map[string][]*v1
 						glog.Errorf("Failed to remove taints from Node %v", nodes[i].Name)
 					}
 				} else {
-					nc.cancelPodEviction(nodes[i])
+					nc.cancelAssemblyEviction(nodes[i])
 				}
 			}
 			// We stop all evictions.
@@ -744,7 +744,7 @@ func (nc *NodeController) handleDisruption(zoneToNodeConditions map[string][]*v1
 				if nc.useTaintBasedEvictions {
 					nc.zoneNotReadyOrUnreachableTainer[k].SwapLimiter(0)
 				} else {
-					nc.zonePodEvictor[k].SwapLimiter(0)
+					nc.zoneAssemblyEvictor[k].SwapLimiter(0)
 				}
 			}
 			for k := range nc.zoneStates {
@@ -791,14 +791,14 @@ func (nc *NodeController) setLimiterInZone(zone string, zoneSize int, state zone
 		if nc.useTaintBasedEvictions {
 			nc.zoneNotReadyOrUnreachableTainer[zone].SwapLimiter(nc.evictionLimiterQPS)
 		} else {
-			nc.zonePodEvictor[zone].SwapLimiter(nc.evictionLimiterQPS)
+			nc.zoneAssemblyEvictor[zone].SwapLimiter(nc.evictionLimiterQPS)
 		}
 	case statePartialDisruption:
 		if nc.useTaintBasedEvictions {
 			nc.zoneNotReadyOrUnreachableTainer[zone].SwapLimiter(
 				nc.enterPartialDisruptionFunc(zoneSize))
 		} else {
-			nc.zonePodEvictor[zone].SwapLimiter(
+			nc.zoneAssemblyEvictor[zone].SwapLimiter(
 				nc.enterPartialDisruptionFunc(zoneSize))
 		}
 	case stateFullDisruption:
@@ -806,7 +806,7 @@ func (nc *NodeController) setLimiterInZone(zone string, zoneSize int, state zone
 			nc.zoneNotReadyOrUnreachableTainer[zone].SwapLimiter(
 				nc.enterFullDisruptionFunc(zoneSize))
 		} else {
-			nc.zonePodEvictor[zone].SwapLimiter(
+			nc.zoneAssemblyEvictor[zone].SwapLimiter(
 				nc.enterFullDisruptionFunc(zoneSize))
 		}
 	}
@@ -826,8 +826,8 @@ func (nc *NodeController) tryUpdateNodeStatus(node *v1.Node) (time.Duration, v1.
 		observedReadyCondition = v1.NodeCondition{
 			Type:               v1.NodeReady,
 			Status:             v1.ConditionUnknown,
-			LastHeartbeatTime:  node.CreationTimestamp,
-			LastTransitionTime: node.CreationTimestamp,
+			LastHeartbeatTime:  node.CreationTimestamp.String(),
+			LastTransitionTime: node.CreationTimestamp.String(),
 		}
 		gracePeriod = nc.nodeStartupGracePeriod
 		nc.nodeStatusMap[node.Name] = nodeStatusData{
@@ -917,8 +917,8 @@ func (nc *NodeController) tryUpdateNodeStatus(node *v1.Node) (time.Duration, v1.
 				Status:             v1.ConditionUnknown,
 				Reason:             "NodeStatusNeverUpdated",
 				Message:            fmt.Sprintf("Nodelet never posted node status."),
-				LastHeartbeatTime:  node.CreationTimestamp,
-				LastTransitionTime: nc.now(),
+				LastHeartbeatTime:  node.CreationTimestamp.String(),
+				LastTransitionTime: nc.now().String(),
 			})
 		} else {
 			glog.V(4).Infof("node %v hasn't been updated for %+v. Last ready condition is: %+v",
@@ -929,7 +929,7 @@ func (nc *NodeController) tryUpdateNodeStatus(node *v1.Node) (time.Duration, v1.
 				currentReadyCondition.Message = "Nodelet stopped posting node status."
 				// LastProbeTime is the last time we heard from nodelet.
 				currentReadyCondition.LastHeartbeatTime = observedReadyCondition.LastHeartbeatTime
-				currentReadyCondition.LastTransitionTime = nc.now()
+				currentReadyCondition.LastTransitionTime = nc.now().String()
 			}
 		}
 
@@ -945,8 +945,8 @@ func (nc *NodeController) tryUpdateNodeStatus(node *v1.Node) (time.Duration, v1.
 					Status:             v1.ConditionUnknown,
 					Reason:             "NodeStatusNeverUpdated",
 					Message:            "Nodelet never posted node status.",
-					LastHeartbeatTime:  node.CreationTimestamp,
-					LastTransitionTime: nowTimestamp,
+					LastHeartbeatTime:  node.CreationTimestamp.String(),
+					LastTransitionTime: nowTimestamp.String(),
 				})
 			} else {
 				glog.V(4).Infof("node %v hasn't been updated for %+v. Last %v is: %+v",
@@ -955,7 +955,7 @@ func (nc *NodeController) tryUpdateNodeStatus(node *v1.Node) (time.Duration, v1.
 					currentCondition.Status = v1.ConditionUnknown
 					currentCondition.Reason = "NodeStatusUnknown"
 					currentCondition.Message = "Nodelet stopped posting node status."
-					currentCondition.LastTransitionTime = nowTimestamp
+					currentCondition.LastTransitionTime = nowTimestamp.String()
 				}
 			}
 		}
@@ -1002,26 +1002,26 @@ func (nc *NodeController) checkForNodeAddedDeleted(nodes []*v1.Node) (added, del
 	return
 }
 
-// cancelPodEviction removes any queued evictions, typically because the node is available again. It
+// cancelAssemblyEviction removes any queued evictions, typically because the node is available again. It
 // returns true if an eviction was queued.
-func (nc *NodeController) cancelPodEviction(node *v1.Node) bool {
+func (nc *NodeController) cancelAssemblyEviction(node *v1.Node) bool {
 	zone := utilnode.GetZoneKey(node)
 	nc.evictorLock.Lock()
 	defer nc.evictorLock.Unlock()
-	wasDeleting := nc.zonePodEvictor[zone].Remove(node.Name)
+	wasDeleting := nc.zoneAssemblyEvictor[zone].Remove(node.Name)
 	if wasDeleting {
-		glog.V(2).Infof("Cancelling pod Eviction on Node: %v", node.Name)
+		glog.V(2).Infof("Cancelling assembly Eviction on Node: %v", node.Name)
 		return true
 	}
 	return false
 }
 
-// evictPods queues an eviction for the provided node name, and returns false if the node is already
+// evictAssemblys queues an eviction for the provided node name, and returns false if the node is already
 // queued for eviction.
-func (nc *NodeController) evictPods(node *v1.Node) bool {
+func (nc *NodeController) evictAssemblys(node *v1.Node) bool {
 	nc.evictorLock.Lock()
 	defer nc.evictorLock.Unlock()
-	return nc.zonePodEvictor[utilnode.GetZoneKey(node)].Add(node.Name, string(node.UID))
+	return nc.zoneAssemblyEvictor[utilnode.GetZoneKey(node)].Add(node.Name, string(node.UID))
 }
 
 func (nc *NodeController) markNodeForTainting(node *v1.Node) bool {

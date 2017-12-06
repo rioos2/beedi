@@ -28,8 +28,8 @@ const (
 	// controls how many NodeSpec updates NC can process concurrently.
 	cidrUpdateWorkers   = 10
 	cidrUpdateQueueSize = 5000
-	// podCIDRUpdateRetry controls the number of retries of writing Node.Spec.PodCIDR update.
-	podCIDRUpdateRetry = 5
+	// assemblyCIDRUpdateRetry controls the number of retries of writing Node.Spec.AssemblyCIDR update.
+	assemblyCIDRUpdateRetry = 5
 )
 
 type rangeAllocator struct {
@@ -78,16 +78,16 @@ func NewCIDRRangeAllocator(client clientset.Interface, clusterCIDR *net.IPNet, s
 
 	if nodeList != nil {
 		for _, node := range nodeList.Items {
-			if node.Spec.PodCIDR == "" {
+			if node.Spec.AssemblyCIDR == "" {
 				glog.Infof("Node %v has no CIDR, ignoring", node.Name)
 				continue
 			} else {
 				glog.Infof("Node %v has CIDR %s, occupying it in CIDR map",
-					node.Name, node.Spec.PodCIDR)
+					node.Name, node.Spec.AssemblyCIDR)
 			}
 			if err := ra.occupyCIDR(&node); err != nil {
 				// This will happen if:
-				// 1. We find garbage in the podCIDR field. Retrying is useless.
+				// 1. We find garbage in the assemblyCIDR field. Retrying is useless.
 				// 2. CIDR out of range: This means a node CIDR has changed.
 				// This error will keep crashing controller-manager.
 				return nil, err
@@ -132,14 +132,14 @@ func (r *rangeAllocator) removeNodeFromProcessing(nodeName string) {
 
 func (r *rangeAllocator) occupyCIDR(node *v1.Node) error {
 	defer r.removeNodeFromProcessing(node.Name)
-	if node.Spec.PodCIDR == "" {
+	if node.Spec.AssemblyCIDR == "" {
 		return nil
 	}
-	_, podCIDR, err := net.ParseCIDR(node.Spec.PodCIDR)
+	_, assemblyCIDR, err := net.ParseCIDR(node.Spec.AssemblyCIDR)
 	if err != nil {
-		return fmt.Errorf("failed to parse node %s, CIDR %s", node.Name, node.Spec.PodCIDR)
+		return fmt.Errorf("failed to parse node %s, CIDR %s", node.Name, node.Spec.AssemblyCIDR)
 	}
-	if err := r.cidrs.occupy(podCIDR); err != nil {
+	if err := r.cidrs.occupy(assemblyCIDR); err != nil {
 		return fmt.Errorf("failed to mark cidr as occupied: %v", err)
 	}
 	return nil
@@ -155,36 +155,36 @@ func (r *rangeAllocator) AllocateOrOccupyCIDR(node *v1.Node) error {
 		glog.V(2).Infof("Node %v is already in a process of CIDR assignment.", node.Name)
 		return nil
 	}
-	if node.Spec.PodCIDR != "" {
+	if node.Spec.AssemblyCIDR != "" {
 		return r.occupyCIDR(node)
 	}
-	podCIDR, err := r.cidrs.allocateNext()
+	assemblyCIDR, err := r.cidrs.allocateNext()
 	if err != nil {
 		r.removeNodeFromProcessing(node.Name)
 		recordNodeStatusChange(r.recorder, node, "CIDRNotAvailable")
 		return fmt.Errorf("failed to allocate cidr: %v", err)
 	}
 
-	glog.V(10).Infof("Putting node %s with CIDR %s into the work queue", node.Name, podCIDR)
+	glog.V(10).Infof("Putting node %s with CIDR %s into the work queue", node.Name, assemblyCIDR)
 	r.nodeCIDRUpdateChannel <- nodeAndCIDR{
 		nodeName: node.Name,
-		cidr:     podCIDR,
+		cidr:     assemblyCIDR,
 	}
 	return nil
 }
 
 func (r *rangeAllocator) ReleaseCIDR(node *v1.Node) error {
-	if node == nil || node.Spec.PodCIDR == "" {
+	if node == nil || node.Spec.AssemblyCIDR == "" {
 		return nil
 	}
-	_, podCIDR, err := net.ParseCIDR(node.Spec.PodCIDR)
+	_, assemblyCIDR, err := net.ParseCIDR(node.Spec.AssemblyCIDR)
 	if err != nil {
-		return fmt.Errorf("Failed to parse CIDR %s on Node %v: %v", node.Spec.PodCIDR, node.Name, err)
+		return fmt.Errorf("Failed to parse CIDR %s on Node %v: %v", node.Spec.AssemblyCIDR, node.Name, err)
 	}
 
-	glog.V(4).Infof("release CIDR %s", node.Spec.PodCIDR)
-	if err = r.cidrs.release(podCIDR); err != nil {
-		return fmt.Errorf("Error when releasing CIDR %v: %v", node.Spec.PodCIDR, err)
+	glog.V(4).Infof("release CIDR %s", node.Spec.AssemblyCIDR)
+	if err = r.cidrs.release(assemblyCIDR); err != nil {
+		return fmt.Errorf("Error when releasing CIDR %v: %v", node.Spec.AssemblyCIDR, err)
 	}
 	return err
 }
@@ -211,25 +211,25 @@ func (r *rangeAllocator) updateCIDRAllocation(data nodeAndCIDR) error {
 	var err error
 	var node *v1.Node
 	defer r.removeNodeFromProcessing(data.nodeName)
-	for rep := 0; rep < podCIDRUpdateRetry; rep++ {
+	for rep := 0; rep < assemblyCIDRUpdateRetry; rep++ {
 		// TODO: change it to using PATCH instead of full Node updates.
 		node, err = r.client.Core().Nodes().Get(data.nodeName, metav1.GetOptions{})
 		if err != nil {
-			glog.Errorf("Failed while getting node %v to retry updating Node.Spec.PodCIDR: %v", data.nodeName, err)
+			glog.Errorf("Failed while getting node %v to retry updating Node.Spec.AssemblyCIDR: %v", data.nodeName, err)
 			continue
 		}
-		if node.Spec.PodCIDR != "" {
-			glog.Errorf("Node %v already has allocated CIDR %v. Releasing assigned one if different.", node.Name, node.Spec.PodCIDR)
-			if node.Spec.PodCIDR != data.cidr.String() {
+		if node.Spec.AssemblyCIDR != "" {
+			glog.Errorf("Node %v already has allocated CIDR %v. Releasing assigned one if different.", node.Name, node.Spec.AssemblyCIDR)
+			if node.Spec.AssemblyCIDR != data.cidr.String() {
 				if err := r.cidrs.release(data.cidr); err != nil {
 					glog.Errorf("Error when releasing CIDR %v", data.cidr.String())
 				}
 			}
 			return nil
 		}
-		node.Spec.PodCIDR = data.cidr.String()
+		node.Spec.AssemblyCIDR = data.cidr.String()
 		if _, err := r.client.Core().Nodes().Update(node); err != nil {
-			glog.Errorf("Failed while updating Node.Spec.PodCIDR (%d retries left): %v", podCIDRUpdateRetry-rep-1, err)
+			glog.Errorf("Failed while updating Node.Spec.AssemblyCIDR (%d retries left): %v", assemblyCIDRUpdateRetry-rep-1, err)
 		} else {
 			break
 		}
