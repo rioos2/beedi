@@ -559,7 +559,7 @@ func (r RealAssemblyControl) createAssemblys(nodeName, namespace string, templat
 		return err
 	}
 	if len(nodeName) != 0 {
-		assembly.Labels["NodeName"] = nodeName
+		assembly.Metadata[v1.RioosAssemblyNode] = nodeName
 	}
 	if labels.Set(assembly.Labels).AsSelectorPreValidated().Empty() {
 		return fmt.Errorf("unable to create assemblys, no labels")

@@ -198,7 +198,7 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	// If the binding fails, scheduler will release resources allocated to assumed assembly
 	// immediately.
 	assumed := *assembly
-	assumed.ObjectMeta.Labels["NodeName"] = host
+	assumed.Metadata[v1.RioosAssemblyNode] = host
 	assumed.Status.Phase = v1.AssemblyScheduled
 	if err := sched.config.SchedulerCache.AssumeAssembly(&assumed); err != nil {
 		glog.Errorf("scheduler cache AssumeAssembly failed: %v", err)
@@ -255,7 +255,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		return
 	}
 	bindingStart := time.Now()
-	assembly.ObjectMeta.Labels["NodeName"] = suggestedHost
+	assembly.Metadata[v1.RioosAssemblyNode] = suggestedHost
 
 	_, err = sched.config.ApiClient.Core().Assemblys().Update(assembly)
 	if err != nil {

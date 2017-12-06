@@ -19,6 +19,7 @@ const (
 	RioOSImageExtention = "org.rioos.image::extention"
 	CONTAINER_IMAGE     = "rioos.container.image::name"
 	RioosInstanceID     = "org:rioos:instance:id"
+	RioosAssemblyNode	  = "io:rioos:scheduled::node"
 )
 
 // Returns the CPU limit if specified.
@@ -196,7 +197,7 @@ func (a *Assembly) Resources() map[string]string {
 }
 
 func (a *Assembly) NodeName() string {
-	return a.ObjectMeta.Labels["NodeName"]
+	return a.Metadata[RioosAssemblyNode]
 }
 
 
