@@ -83,12 +83,10 @@ func (as *AssemblyController) Run(workers int, stopCh <-chan struct{}) {
 	<-stopCh
 }
 
-// callback when RS is updated
 func (as *AssemblyController) updateAssembly(old, cur interface{}) {
 	as.enqueueAssembly(cur)
 }
 
-// obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (as *AssemblyController) enqueueAssembly(obj interface{}) {
 	key, err := controller.KeyFunc(obj)
 	if err != nil {
