@@ -60,7 +60,7 @@ func NewAssemblyController(
 	})
 	as.assemblyLister = assemblyInformer.Lister()
 	as.assemblyListerSynced = assemblyInformer.Informer().HasSynced
-	as.syncHandler = as.syncAssemblyCreate
+	as.syncHandler = as.syncAssembly
 	return as
 }
 
@@ -83,12 +83,10 @@ func (as *AssemblyController) Run(workers int, stopCh <-chan struct{}) {
 	<-stopCh
 }
 
-// callback when RS is updated
 func (as *AssemblyController) updateAssembly(old, cur interface{}) {
 	as.enqueueAssembly(cur)
 }
 
-// obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (as *AssemblyController) enqueueAssembly(obj interface{}) {
 	key, err := controller.KeyFunc(obj)
 	if err != nil {
@@ -122,7 +120,7 @@ func (as *AssemblyController) processNextWorkItem() bool {
 	return true
 }
 
-func (as *AssemblyController) syncAssemblyCreate(key string) error {
+func (as *AssemblyController) syncAssembly(key string) error {
 	startTime := time.Now()
 	job := &jobv1.Job{}
 
@@ -134,7 +132,7 @@ func (as *AssemblyController) syncAssemblyCreate(key string) error {
 	if err != nil {
 		return err
 	}
-	assembly, err := as.assemblyLister.Get(name)
+	assembly, err := as.assemblyLister.Assemblys(namespace).Get(name)
 	if err != nil {
 		return err
 	}

@@ -96,19 +96,23 @@ func (c *FakeAssemblyFactorys) Describe(id string) (result *v1.AssemblyList, err
 		Items: []v1.Assembly{
 			{
 				Id: "A001",
-				Endpoints: v1.Endpoints{
-					Subsets: v1.EndpointSubset{
-						Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "1.1.1.7", ProtocolVersion: "v4"}},
-						EndpointPorts: []v1.EndpointPort{{Port: "8888", Protocol: "http"}},
+				Spec: &v1.AssemblySpec {
+					Endpoints: v1.Endpoints{
+						Subsets: v1.EndpointSubset{
+							Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "1.1.1.7", ProtocolVersion: "v4"}},
+							EndpointPorts: []v1.EndpointPort{{Port: "8888", Protocol: "http"}},
+						},
 					},
 				},
 			},
 			{
 				Id: "A002",
-				Endpoints: v1.Endpoints{
-					Subsets: v1.EndpointSubset{
-						Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv6, IP: "beef::1:2:3:7", ProtocolVersion: "v6"}},
-						EndpointPorts: []v1.EndpointPort{{Port: "1111", Protocol: "http"}},
+				Spec: &v1.AssemblySpec {
+					Endpoints: v1.Endpoints{
+						Subsets: v1.EndpointSubset{
+							Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv6, IP: "beef::1:2:3:7", ProtocolVersion: "v6"}},
+							EndpointPorts: []v1.EndpointPort{{Port: "1111", Protocol: "http"}},
+						},
 					},
 				},
 			},
