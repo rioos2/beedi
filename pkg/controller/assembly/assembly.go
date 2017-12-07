@@ -172,22 +172,7 @@ func (as *AssemblyController) newAssemblyJob(assembly *clientv1.Assembly, action
 			Kind:       "Jobs",
 			APIVersion: "v1",
 		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:        "",
-			UID:         "",
-			ClusterName: "",
-			CreatedAt:   "",
-			Annotations: map[string]string{"rioos.io/assembly": "api"},
-			OwnerReferences: []metav1.OwnerReference{
-				{
-					APIVersion: "v1",
-					Kind:       "Assembly",
-					UID:        string(assembly.Id),
-					Name:       assembly.Name,
-				},
-			},
-			Labels: map[string]string{"group": "Assembly"},
-		},
+		ObjectMeta: assembly.NewObject(),
 		Spec: &jobv1.Spec{
 			Selector:  map[string]string{"assembly_name": assembly.Name},
 			Group:     jobv1.AssemblyJob,
