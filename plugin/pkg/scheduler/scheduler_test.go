@@ -298,7 +298,7 @@ func TestSchedulerNoPhantomAssemblyAfterDelete(t *testing.T) {
 	// Note: if the schedulercache timeout would be super short, the first assembly would expire
 	// and would be removed itself (without any explicit actions on schedulercache). Even in that case,
 	// explicitly AddAssembly will as well correct the behavior.
-	firstAssembly.ObjectMeta.Labels["NodeName"]  = node.Name
+	firstAssembly.Metadata[v1.RioosAssemblyNode]  = node.Name
 	if err := scache.AddAssembly(firstAssembly); err != nil {
 		t.Fatalf("err: %v", err)
 	}
@@ -369,7 +369,7 @@ func TestSchedulerErrorWithLongBinding(t *testing.T) {
 			case b := <-bindingChan:
 				resultBindings[b.Name] = true
 				p := assemblys[b.Name]
-				p.ObjectMeta.Labels["NodeName"]  = b.Target.Name
+				p.Metadata[v1.RioosAssemblyNode]  = b.Target.Name
 				scache.AddAssembly(p)
 			case <-waitChan:
 				finished = true

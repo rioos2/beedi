@@ -198,7 +198,7 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	// If the binding fails, scheduler will release resources allocated to assumed assembly
 	// immediately.
 	assumed := *assembly
-	assumed.ObjectMeta.Labels["NodeName"] = host
+	assumed.Metadata[v1.RioosAssemblyNode] = host
 	assumed.Status.Phase = v1.AssemblyScheduled
 	if err := sched.config.SchedulerCache.AssumeAssembly(&assumed); err != nil {
 		glog.Errorf("scheduler cache AssumeAssembly failed: %v", err)
@@ -224,7 +224,6 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 // scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleAssembly() {
 	assembly := sched.config.NextAssembly()
-	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "red", "", "bold"))
 	if assembly.DeletionTimestamp != nil {
 		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
@@ -234,7 +233,6 @@ func (sched *Scheduler) scheduleAssembly() {
 		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
 		return
 	}
-	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule assembly %v", assembly.Name), "green", "", "bold"))
 	glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
 	// if assembly.IsStorageReady() {
 	// 	glog.V(4).Infof("primary storage for machine (%s) is not ready", assembly.Name)
@@ -257,7 +255,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		return
 	}
 	bindingStart := time.Now()
-	assembly.ObjectMeta.Labels["NodeName"] = suggestedHost
+	assembly.Metadata[v1.RioosAssemblyNode] = suggestedHost
 
 	_, err = sched.config.ApiClient.Core().Assemblys().Update(assembly)
 	if err != nil {
@@ -287,7 +285,6 @@ func (sched *Scheduler) scheduleAssembly() {
 // scheduleOne does the entire scheduling workflow for a single service.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleService() {
 	service := sched.config.NextService()
-	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule service %v", service.Name), "red", "", "bold"))
 	if service.DeletionTimestamp != nil {
 		sched.config.Recorder.Eventf(service, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting service: %v/%v", service.Namespace, service.Name)
 		glog.V(3).Infof("Skip schedule deleting service: %v/%v", service.Namespace, service.Name)
@@ -297,7 +294,6 @@ func (sched *Scheduler) scheduleService() {
 		glog.V(3).Infof("Skip schedule service: %v/%v because of state  %v", service.Namespace, service.Name, service.Status.Phase)
 		return
 	}
-	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("**************************** Attempting to schedule service %v", service.Name), "green", "", "bold"))
 	glog.V(3).Infof("Attempting to schedule service: %v/%v", service.Namespace, service.Name)
 	// if service.IsStorageReady() {
 	// 	glog.V(4).Infof("primary storage for machine (%s) is not ready", service.Name)

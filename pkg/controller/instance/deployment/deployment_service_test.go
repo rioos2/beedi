@@ -134,7 +134,7 @@ package deployment
 //
 // 	stopCh := make(chan struct{})
 //
-// 	assemblys, err := fakeRioClient.Core().Assemblys(v1.NamespaceAll).List(metav1.ListOptions{})
+// 	assemblys, err := fakeRioClient.Core().Assemblys().List(metav1.ListOptions{})
 // 	if err != nil {
 // 		t.Fatalf("Run failed with error. Expected: <no error> Actual: %v", err)
 // 	}
@@ -217,7 +217,7 @@ package deployment
 //
 // 	for _, newAssembly := range extraAssemblys1 {
 // 		// Add a new assembly between ASW and DSW ppoulators
-// 		_, err = adc.aranClient.Core().Assemblys(newAssembly.ObjectMeta.Namespace).Create(newAssembly)
+// 		_, err = adc.aranClient.Core().Assemblys().Create(newAssembly)
 // 		if err != nil {
 // 			t.Fatalf("Run failed with error. Failed to create a new assembly: <%v>", err)
 // 		}
@@ -234,7 +234,7 @@ package deployment
 //
 // 	for _, newAssembly := range extraAssemblys2 {
 // 		// Add a new assembly between DSW ppoulator and reconciler run
-// 		_, err = adc.aranClient.Core().Assemblys(newAssembly.ObjectMeta.Namespace).Create(newAssembly)
+// 		_, err = adc.aranClient.Core().Assemblys().Create(newAssembly)
 // 		if err != nil {
 // 			t.Fatalf("Run failed with error. Failed to create a new assembly: <%v>", err)
 // 		}
