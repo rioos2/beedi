@@ -207,6 +207,11 @@ func maskTrailingDash(name string) string {
 // trailing dashes are allowed.
 var ValidatePodName = NameIsDNSSubdomain
 
+// ValidateAssemblyName can be used to check whether the given pod name is valid.
+// Prefix indicates this name will be used as part of generation, in which case
+// trailing dashes are allowed.
+var ValidateAssemblyName = NameIsDNSSubdomain
+
 // ValidateReplicationControllerName can be used to check whether the given replication
 // controller name is valid.
 // Prefix indicates this name will be used as part of generation, in which case

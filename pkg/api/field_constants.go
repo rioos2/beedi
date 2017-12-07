@@ -10,8 +10,9 @@ const (
 	PodHostField           = "spec.nodeName"
 	JobHostField           = "spec.node_id"
 	AssemblyHostIPField    = "node"
+	AssemblyHostField    	 = "node_id"
 
-	
+
 	PodStatusField         = "status.phase"
 	SecretTypeField        = "type"
 

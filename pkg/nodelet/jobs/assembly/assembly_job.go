@@ -548,7 +548,7 @@ func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 }
 
 func (v *AssemblyJob) createVolume(volume *corev1.Volume) (*corev1.Volume, error) {
-	return v.aranClient.CoreV1().Volumes().Update(volume)
+	return v.aranClient.CoreV1().Volumes().Create(volume)
 }
 
 func (aj *AssemblyJob) listEndpoint(id string) (*corev1.EndpointsList, error) {

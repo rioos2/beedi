@@ -1,4 +1,6 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*
+ Copyright (c) 2017 RioCorp Inc.
+*/
 
 package testutil
 
@@ -18,15 +20,15 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/strategicpatch"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 
-	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
+	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	utilnode "gitlab.com/rioos/beedi/pkg/util/node"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"github.com/evanphx/json-patch"
 	"github.com/golang/glog"
@@ -34,7 +36,7 @@ import (
 
 // FakeNodeHandler is a fake implementation of NodesInterface and NodeInterface. It
 // allows test cases to have fine-grained control over mock behaviors. We also need
-// PodsInterface and PodInterface to test list & delet pods, which is implemented in
+// AssemblysInterface and AssemblyInterface to test list & delet assemblys, which is implemented in
 // the embedded client.Fake field.
 type FakeNodeHandler struct {
 	*fake.Clientset
@@ -419,27 +421,27 @@ func NewNode(name string) *v1.Node {
 	}
 }
 
-// NewPod is a helper function for creating Pods for testing.
-func NewPod(name, host string) *v1.Pod {
-	pod := &v1.Pod{
+// NewAssembly is a helper function for creating Assemblys for testing.
+func NewAssembly(name, host string) *v1.Assembly {
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "default",
 			Name:      name,
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			NodeName: host,
 		},
-		Status: v1.PodStatus{
-			Conditions: []v1.PodCondition{
+		Status: v1.AssemblyStatus{
+			Conditions: []v1.AssemblyCondition{
 				{
-					Type:   v1.PodReady,
+					Type:   v1.AssemblyReady,
 					Status: v1.ConditionTrue,
 				},
 			},
 		},
 	}
 
-	return pod
+	return assembly
 }
 
 func contains(node *v1.Node, nodes []*v1.Node) bool {

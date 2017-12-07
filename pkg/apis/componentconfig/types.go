@@ -821,7 +821,7 @@ type RioControllerManagerConfiguration struct {
 	// deploymentControllerSyncPeriod is the period for syncing the deployments.
 	DeploymentControllerSyncPeriod metav1.Duration
 	// podEvictionTimeout is the grace period for deleting pods on failed nodes.
-	PodEvictionTimeout metav1.Duration
+	AssemblyEvictionTimeout metav1.Duration
 	// DEPRECATED: deletingPodsQps is the number of nodes per second on which pods are deleted in
 	// case of node failure.
 	HorizontalScalerSyncPeriod metav1.Duration

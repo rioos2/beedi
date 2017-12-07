@@ -37,7 +37,7 @@ const (
 // in the system with actual running pods.
 type AssemblyUpController struct {
 	aranClient clientset.Interface
-	// podControl controller.PodControlInterface
+	// assemblyControl controller.AssemblyControlInterface
 
 	// To allow injection of syncAssemblyCreate for testing.
 	syncHandler func(afKey string) error

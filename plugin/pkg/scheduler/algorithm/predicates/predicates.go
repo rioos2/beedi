@@ -485,6 +485,9 @@ func (c *VolumeZoneChecker) predicate(assemblyfactory *v1.AssemblyFactory, meta 
 // Result: CPU: 3, Memory: 3G
 // TODO: have change get resources form AssemblyFactory flavor instead of Default
 func GetResourceRequest(assemblyfactory *v1.AssemblyFactory) *schedulercache.Resource {
+	// cpu := assemblyfactory.CPU()
+	// mem := assemblyfactory.Memory()
+	// stg := assemblyfactory.Storage()
 	result := &schedulercache.Resource{
 		MilliCPU: 1,
 		Memory:   1073741824,

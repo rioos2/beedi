@@ -55,7 +55,7 @@ func NewCMServer() *CMServer {
 			DeploymentControllerSyncPeriod:                  metav1.Duration{Duration: 30 * time.Second},
 			MinResyncPeriod:                                 metav1.Duration{Duration: 12 * time.Hour},
 			RegisterRetryCount:                              10,
-			PodEvictionTimeout:                              metav1.Duration{Duration: 5 * time.Minute},
+			AssemblyEvictionTimeout:                              metav1.Duration{Duration: 5 * time.Minute},
 			NodeMonitorGracePeriod:                          metav1.Duration{Duration: 40 * time.Second},
 			NodeStartupGracePeriod:                          metav1.Duration{Duration: 60 * time.Second},
 			NodeMonitorPeriod:                               metav1.Duration{Duration: 5 * time.Second},
@@ -127,7 +127,7 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.DurationVar(&s.HorizontalPodAutoscalerSyncPeriod.Duration, "horizontal-autoscaler-sync-period", s.HorizontalPodAutoscalerSyncPeriod.Duration, "The period for syncing the number of pods in horizontal pod autoscaler.")
 	fs.DurationVar(&s.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration, "horizontal-autoscaler-upscale-delay", s.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration, "The period since last upscale, before another upscale can be performed in horizontal pod autoscaler.")
 	fs.DurationVar(&s.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration, "horizontal-autoscaler-downscale-delay", s.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration, "The period since last downscale, before another downscale can be performed in horizontal pod autoscaler.")
-	fs.DurationVar(&s.PodEvictionTimeout.Duration, "pod-eviction-timeout", s.PodEvictionTimeout.Duration, "The grace period for deleting pods on failed nodes.")
+	fs.DurationVar(&s.AssemblyEvictionTimeout.Duration, "assembly-eviction-timeout", s.AssemblyEvictionTimeout.Duration, "The grace period for deleting assemblys on failed nodes.")
 	//END: NEEDS discussion
 
 	//REQUIRED: START
