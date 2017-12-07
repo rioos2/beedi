@@ -60,6 +60,14 @@ func (c *FakeCoreV1) Pods(namespace string) v1.PodInterface {
 	return &FakePods{c, namespace}
 }
 
+func (c *FakeCoreV1) Plans() v1.PlanInterface {
+	return &FakePlans{c}
+}
+
+func (c *FakeCoreV1) Volumes() v1.VolumeInterface {
+	return &FakeVolumes{c}
+}
+
 func (c *FakeCoreV1) PodTemplates(namespace string) v1.PodTemplateInterface {
 	return &FakePodTemplates{c, namespace}
 }

@@ -60,7 +60,7 @@ func NewAssemblyController(
 	})
 	as.assemblyLister = assemblyInformer.Lister()
 	as.assemblyListerSynced = assemblyInformer.Informer().HasSynced
-	as.syncHandler = as.syncAssemblyCreate
+	as.syncHandler = as.syncAssembly
 	return as
 }
 
@@ -120,7 +120,7 @@ func (as *AssemblyController) processNextWorkItem() bool {
 	return true
 }
 
-func (as *AssemblyController) syncAssemblyCreate(key string) error {
+func (as *AssemblyController) syncAssembly(key string) error {
 	startTime := time.Now()
 	job := &jobv1.Job{}
 
@@ -132,7 +132,7 @@ func (as *AssemblyController) syncAssemblyCreate(key string) error {
 	if err != nil {
 		return err
 	}
-	assembly, err := as.assemblyLister.Get(name)
+	assembly, err := as.assemblyLister.Assemblys(namespace).Get(name)
 	if err != nil {
 		return err
 	}

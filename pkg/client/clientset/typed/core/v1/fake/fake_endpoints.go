@@ -66,7 +66,7 @@ func (c *FakeEndpoints) Get(name string, options meta_v1.GetOptions) (result *v1
 	return obj.(*v1.Endpoints), err
 }
 
-func (c *FakeEndpoints) List(opts meta_v1.ListOptions) (result *v1.EndpointsList, err error) {
+func (c *FakeEndpoints) List(id string, opts meta_v1.ListOptions) (result *v1.EndpointsList, err error) {
 	obj, err := c.Fake.
 		Invokes(testing.NewListAction(endpointsResource, endpointsKind, c.ns, opts), &v1.EndpointsList{})
 
@@ -86,6 +86,11 @@ func (c *FakeEndpoints) List(opts meta_v1.ListOptions) (result *v1.EndpointsList
 	}
 	return list, err
 }
+
+func (c *FakeEndpoints) ListAll(opts meta_v1.ListOptions) (*v1.EndpointsList, error) {
+	return nil, nil
+}
+
 
 // Watch returns a watch.Interface that watches the requested endpoints.
 func (c *FakeEndpoints) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
