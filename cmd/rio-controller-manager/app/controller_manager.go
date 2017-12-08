@@ -301,7 +301,7 @@ func NewControllerInitializers() map[string]InitFunc {
 	// controllers["assemblyfactory"] = startAssemblyFactoryController
 	// controllers["deployment"] = startDeploymentController
 	// controllers["storage"] = startStorageController
-	// controllers["assembly"] = startAssemblyController
+	controllers["assembly"] = startAssemblyController
 	// controllers["horizontalscaler"] = startHorizontalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
 	controllers["service"] = startServiceController
@@ -314,7 +314,7 @@ func serverResources() []*metav1.APIResourceList {
 			GroupVersion: "v1",
 			APIResources: []metav1.APIResource{
 				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
-				{Name: "assemblycreate", Namespaced: true, Kind: "AssemblyCreate", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
+				{Name: "assembly", Namespaced: true, Kind: "Assembly", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 				{Name: "service", Namespaced: true, Kind: "Service", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 				//{Name: "serviceaccount", Namespaced: true, Kind: "ServiceAccount", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 				{Name: "replicationcontrollers", Namespaced: true, Kind: "ReplicationController", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, ShortNames: []string{"rc"}, Categories: []string{"all"}},

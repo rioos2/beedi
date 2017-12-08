@@ -749,6 +749,14 @@ const (
 	AssemblyScheduled AssemblyPhase = "AssemblyScheduled"
 
 	AssemblyStopped AssemblyPhase = "stopped"
+
+	AssemblyStop AssemblyPhase = "stop"
+
+	AssemblyStart AssemblyPhase = "start"
+
+	AssemblyReboot AssemblyPhase = "reboot"
+
+	AssemblyForceStop AssemblyPhase = "forcestop"
 )
 
 type AssemblyConditionType string

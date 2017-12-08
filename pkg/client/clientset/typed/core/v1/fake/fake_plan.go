@@ -4,7 +4,7 @@ package fake
 
 import (
 	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	// nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	labels "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
@@ -89,6 +89,10 @@ func (c *FakePlans) List(opts meta_v1.ListOptions) (result *v1.PlanList, err err
 		}
 	}
 	return list, err
+}
+
+func (c *FakePlans) ListAll(opts meta_v1.ListOptions) (*v1.EndpointsList, error) {
+	return nil, nil
 }
 
 // Watch returns a watch.Interface that watches the requested plans.
