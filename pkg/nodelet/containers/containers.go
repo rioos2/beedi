@@ -308,10 +308,7 @@ func (v *CEngineManager) Start(instanceID rioruntime.InstanceID) error {
 	if err != nil {
 		return err
 	}
-	if err = provisioner.Start(instanceID); err != nil {
-		return err
-	}
-	return nil
+	return provisioner.Start(instanceID)
 }
 
 //
@@ -322,10 +319,7 @@ func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID)  error {
 	if err != nil {
 		return err
 	}
-	if err = provisioner.Stop(instanceID); err != nil {
-		return err
-	}
-	return  nil
+	return  provisioner.Stop(instanceID)
 }
 
 
@@ -337,10 +331,7 @@ func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID)  error {
 	if err != nil {
 		return err
 	}
-	if err = provisioner.Reboot(instanceID); err != nil {
-		return err
-	}
-	return  nil
+	return  provisioner.Reboot(instanceID)
 }
 
 //
@@ -351,10 +342,7 @@ func (v *CEngineManager) ForceStop(instanceID rioruntime.InstanceID) error {
 	if err != nil {
 		return err
 	}
-	if err = provisioner.ForceStop(instanceID); err != nil {
-		return err
-	}
-	return nil
+	return provisioner.ForceStop(instanceID)
 }
 
 
