@@ -473,9 +473,12 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 	case v1.ActionStop:
 		err = provisioner.Stop(in)
 	case v1.ActionStart:
-		netLabels := map[string]string{}
-
 		if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
+			return err
+		}
+
+		netLabels, err := aj.assemblyToNetworkLabels(assembly)
+		if err != nil {
 			return err
 		}
 

@@ -88,6 +88,8 @@ type ContainerConfig struct {
 	Volumes Volumes
 
 	AssemblyFactory *v1.AssemblyFactory
+	// bridge_name is key of the Map and Value is Network informations for
+	NetworkMap map[string][]Network
 
 	ImageSpec *ImageSpec
 }

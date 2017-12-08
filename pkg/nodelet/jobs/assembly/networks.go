@@ -4,12 +4,9 @@ package assembly
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"strconv"
-	"fmt"
-
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 	"github.com/golang/glog"
 )
 
@@ -59,14 +56,17 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 	return nil
 }
 
-func (aj *AssemblyJob) assemblyToNetworkLable(assembly *v1.Assembly) (map[string]string, error) {
+func (aj *AssemblyJob) assemblyToNetworkLabels(assembly *v1.Assembly) (map[string]string, error) {
 	networkLabels := map[string]string{}
-	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID, va.aranClient)
+	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID, aj.aranClient)
 	if err := vn.Get(); err != nil {
 		return networkLabels, err
 	}
 
-	netMappping := vn.ConvertToAssemblyNetworkMapping(vn, assembly)
+	netMappping, err := vn.ConvertToEndpointNetworkMapping(assembly)
+	if err != nil {
+		return networkLabels, err
+	}
 	networkLabels = netMappping.NetworkLabels()
 	return networkLabels, nil
 }
