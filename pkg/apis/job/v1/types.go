@@ -45,13 +45,14 @@ const (
 type ActionType string
 
 const (
-	ActionDeploy    ActionType = "deploy"
-	ActionDelete    ActionType = "delete"
-	ActionCreate    ActionType = "create"
-	ActionStop      ActionType = "stop"
-	ActionForceStop ActionType = "forcestop"
-	ActionStart     ActionType = "start"
-	ActionRestart   ActionType = "restart"
+	ActionDeploy         ActionType = "deploy"
+	ActionDelete         ActionType = "delete"
+	ActionCreate         ActionType = "create"
+	ActionStop           ActionType = "stop"
+	ActionForceStop      ActionType = "forcestop"
+	ActionStart          ActionType = "start"
+	ActionRestart        ActionType = "restart"
+	ActionReleaseCompute ActionType = "releasecompute"
 )
 
 type Spec struct {
