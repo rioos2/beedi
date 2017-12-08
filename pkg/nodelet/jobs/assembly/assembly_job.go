@@ -11,20 +11,20 @@ import (
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
-	"gitlab.com/rioos/beedi/pkg/util/clone"
-	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
-	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/util/clone"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
-	pp "gitlab.com/rioos/beedi/pkg/beautify"
 )
 
 var assemblyJob chan nodetypes.JobUpdate
@@ -342,9 +342,9 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 		Target: vol.VolumePath,
 		// Id:           vol.VolumeId,
 		// VolumeType:   vol.VolumeType,
-		Size:     strconv.Itoa(int(vol.SizeInMB)),
+		Size: strconv.Itoa(int(vol.SizeInMB)),
 	}
-  tmpVolumes := []corev1.Volume{}
+	tmpVolumes := []corev1.Volume{}
 	for _, volm := range assembly.Spec.Volumes {
 		if vol.VolumePath != volm.Target {
 			tmpVolumes = append(tmpVolumes, volm)
@@ -357,7 +357,7 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 	if err := aj.updateAssembly(assembly); err != nil {
 		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
 	}
-  tempvolumes := rioruntime.Volumes{}
+	tempvolumes := rioruntime.Volumes{}
 	for _, volm := range config.Volumes {
 		if vol.VolumePath != volm.VolumePath {
 			tempvolumes = append(tempvolumes, volm)
@@ -468,11 +468,30 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 	if err != nil {
 		return err
 	}
+
 	switch action {
 	case v1.ActionStop:
 		err = provisioner.Stop(in)
 	case v1.ActionStart:
-		err = provisioner.Start(in)
+		netLabels := map[string]string{}
+
+		if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
+			return err
+		}
+
+		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+		if err != nil {
+			return err
+		}
+
+		config.Object.Secrets = []corev1.Secret{}
+		config.Object.BackOff = &flowcontrol.Backoff{}
+
+		if err := aj.createContextISO(assembly, config); err != nil {
+			glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+		}
+		// err = provisioner.Start(in)
+		_, err = provisioner.CreateMachine(config)
 	case v1.ActionRestart:
 		err = provisioner.Reboot(in)
 	case v1.ActionForceStop:

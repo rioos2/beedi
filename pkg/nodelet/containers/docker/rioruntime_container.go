@@ -151,7 +151,7 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	return rioInstanceID, nil
 }
 
-func (m *rioGenericRuntimeManager) StartContainer(in rioruntime.InstanceID) error {
+func (m *rioGenericRuntimeManager) Start(in rioruntime.InstanceID) error {
 	// Step 3: start the container.
 	if err := m.runtimeService.StartContainer(in.ID); err != nil {
 		return  fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
@@ -159,7 +159,17 @@ func (m *rioGenericRuntimeManager) StartContainer(in rioruntime.InstanceID) erro
 	return nil
 }
 
-func (m *rioGenericRuntimeManager) StopContainer(containerID rioruntime.InstanceID) error {
+func (m *rioGenericRuntimeManager) Reboot(in rioruntime.InstanceID) error {
+
+	return nil
+}
+
+func (m *rioGenericRuntimeManager) ForceStop(in rioruntime.InstanceID) error {
+
+	return nil
+}
+
+func (m *rioGenericRuntimeManager) Stop(containerID rioruntime.InstanceID) error {
 	gracePeriod := int64(minimumGracePeriodInSeconds)
 	if err := m.runtimeService.StopContainer(containerID.ID, gracePeriod); err != nil {
 		glog.Errorf("Container %q termination failed with gracePeriod %d: %v", containerID.String(), gracePeriod, err)

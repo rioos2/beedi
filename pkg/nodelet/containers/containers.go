@@ -304,16 +304,22 @@ func (c *CEngineManager) updateServiceStatus(service *v1.Service, cond *v1.Servi
 // Start a virtual machine
 //
 func (v *CEngineManager) Start(instanceID rioruntime.InstanceID) error {
-
-	return nil
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return provisioner.Start(instanceID)
 }
 
 //
 // Stop a virtual machine
 //
 func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID)  error {
-
-	return  nil
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return  provisioner.Stop(instanceID)
 }
 
 
@@ -321,15 +327,22 @@ func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID)  error {
 // Stop a virtual machine
 //
 func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID)  error {
-
-	return  nil
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return  provisioner.Reboot(instanceID)
 }
 
 //
 // force Stop a virtual machine
 //
 func (v *CEngineManager) ForceStop(instanceID rioruntime.InstanceID) error {
-	return nil
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return provisioner.ForceStop(instanceID)
 }
 
 
