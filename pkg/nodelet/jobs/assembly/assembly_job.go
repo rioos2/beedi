@@ -551,10 +551,6 @@ func (v *AssemblyJob) createVolume(volume *corev1.Volume) (*corev1.Volume, error
 	return v.aranClient.CoreV1().Volumes().Create(volume)
 }
 
-func (aj *AssemblyJob) listEndpoint(id string) (*corev1.EndpointsList, error) {
-	return aj.aranClient.CoreV1().Endpoints("").List(id, metav1.ListOptions{})
-}
-
 func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) error {
 	if cond != nil {
 		assembly.RemoveOldCondition(cond.ConditionType)

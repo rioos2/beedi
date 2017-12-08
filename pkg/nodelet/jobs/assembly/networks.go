@@ -4,7 +4,11 @@ package assembly
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"strconv"
+	"fmt"
+
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	"github.com/golang/glog"
 )
@@ -38,12 +42,12 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 		return err
 	}
 
-// if assembly.Selector == nil {
-// 	assembly.Selector = []string{}
-// }
-//
-// 	assembly.Selector = append(assembly.Selector, "vncport:"+strconv.Itoa(port))
-// 	assembly.Selector = append(assembly.Selector, "vnchost:"+aj.nodeIP)
+	// if assembly.Selector == nil {
+	// 	assembly.Selector = []string{}
+	// }
+	//
+	// 	assembly.Selector = append(assembly.Selector, "vncport:"+strconv.Itoa(port))
+	// 	assembly.Selector = append(assembly.Selector, "vnchost:"+aj.nodeIP)
 
 	assembly.Metadata[v1.RioosMachineVNCPort] = strconv.Itoa(port)
 	assembly.Metadata[v1.RioosMachineVNCProtocal] = defaultVncProtocal
@@ -53,4 +57,16 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 		glog.V(4).Infof("failed to update assembly %s  VNC port %d : %v", assembly.Name, port, err)
 	}
 	return nil
+}
+
+func (aj *AssemblyJob) assemblyToNetworkLable(assembly *v1.Assembly) (map[string]string, error) {
+	networkLabels := map[string]string{}
+	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID, va.aranClient)
+	if err := vn.Get(); err != nil {
+		return networkLabels, err
+	}
+
+	netMappping := vn.ConvertToAssemblyNetworkMapping(vn, assembly)
+	networkLabels = netMappping.NetworkLabels()
+	return networkLabels, nil
 }

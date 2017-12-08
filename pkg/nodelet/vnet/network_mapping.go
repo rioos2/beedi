@@ -53,7 +53,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 			if c == network.NetworkType {
 				// if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
 					networkMappings = append(networkMappings, &NetworkMapping{
-						Name:          network.Name,
+						Name:          network.Id,
 						SubnetIPRange: network.SubnetIP,
 						Netmask:       network.Netmask,
 						Gateway:       network.Gateway,

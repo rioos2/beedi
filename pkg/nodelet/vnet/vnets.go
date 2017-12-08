@@ -109,3 +109,70 @@ func (v *VirtualNetworks) ensureNetwork(netList *v1.NetworkList, networkID strin
 func (v *VirtualNetworks) listNetwork() (*v1.NetworkList, error) {
 	return v.apiclient.NetworkingV1().Network().List(metav1.ListOptions{})
 }
+
+
+func (v *VirtualNetworks) ConvertToEndpointNetworkMapping(assembly *v1.Assembly) *AssemblyNetworkMapping {
+	networkMappings := make([]*NetworkMapping, 0)
+	if assembly.Spec == nil {
+		return nil
+	}
+	netList, err := v.getNetworks(assembly.Spec.Endpoints.Subsets)
+	if err != nil {
+		return nil
+	}
+	for ip, network := range netList {
+		if c == network.NetworkType {
+			// if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
+				networkMappings = append(networkMappings, &NetworkMapping{
+					Name:          network.Id,
+					SubnetIPRange: network.SubnetIP,
+					Netmask:       network.Netmask,
+					Gateway:       network.Gateway,
+					NetworkType:   network.NetworkType,
+					// Bridge:        bridge.Name,
+					// BridgeType:    bridge.Type,
+					//TO-DO: MEGAM Open it up for containers
+					//		HostPort:      port.HostPort,
+					//		ContainerPort: port.ContainerPort,
+					//		Protocol:      port.Protocol,
+					//		HostIP:        port.HostIP,
+					IP: net.ParseIP(ip),
+				})
+
+			// } else {
+			// 	fmt.Printf("requested network (%s) doesn't support by node bridge network", c)
+			// }
+		}
+	}
+	return &AssemblyNetworkMapping{
+		Namespace:       assembly.Namespace,
+		Name:            assembly.Name,
+		NetworkMappings: networkMappings,
+	}
+}
+
+func (v *VirtualNetworks) getNetworks(endpoints v1.EndpointSubset) (map[string]*nv1.Network, error) {
+	ns := make(map[string]*nv1.Network, 0)
+	nsList, err := v.listNetwork()
+	if err != nil {
+		return ns, err
+	}
+	for _, addr := range endpoints.Addresses {
+		if n := v.getNetwork(nsList, addr.Name); n != nil {
+			ns[addr.IP] = n
+		}
+	}
+	if len(ns) == 0 {
+		return ns, fmt.Errorf("no network available for assembly")
+	}
+	return ns, nil
+}
+
+func (anm *VirtualNetworks) getNetwork(ns *nv1.NetworkList, id string) *nv1.Network {
+	for _, n := range ns.Items {
+		if n.Id == id {
+			return &n
+		}
+	}
+	return nil
+}
