@@ -437,7 +437,8 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 	}
 	switch {
 	case strings.Contains(pr, "container"):
-		return aj.deployAssemblyContainer(assembly)
+		//Need to update
+		return fmt.Errorf("For container need to update")
 	case strings.Contains(pr, "machine"):
 		netLabels := map[string]string{}
 		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
@@ -447,10 +448,6 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 		return provisioner.DeleteMachine(config)
 	default:
 		return fmt.Errorf("unknown provision type (%s)", pr)
-	}
-
-	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
 	}
 
 	return nil
