@@ -33,7 +33,7 @@ type Containers interface {
 	Provisioner
 
 	RuntimeContainer
-	// LifeCycle
+	LifeCycle
 	// GetAssemblys(all bool) ([]*Assembly, error)
 	// GarbageCollect removes dead containers using the specified container gc policy
 	// If allSourcesReady is not true, it means that nodelet doesn't have the

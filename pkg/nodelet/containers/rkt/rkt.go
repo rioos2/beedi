@@ -1569,6 +1569,64 @@ func (r *Runtime) runLifecycleHooks(assembly *v1.Assembly, runtimeAssembly *rior
 	return nil
 }
 
+
+func (r *Runtime) Start(in rioruntime.InstanceID) error {
+
+	return nil
+}
+
+func (r *Runtime) Reboot(in rioruntime.InstanceID) error {
+
+	serviceName := makeAssemblyServiceFileName(in.ID)
+	serviceFile := serviceFilePath(serviceName)
+
+	reschan := make(chan string)
+	if _, err := r.systemd.RestartUnit(serviceName, "replace", reschan); err != nil {
+		glog.Errorf("rkt: Failed to stop unit %q: %v", serviceName, err)
+		return err
+	}
+
+	res := <-reschan
+	if res != "done" {
+		err := fmt.Errorf("invalid result: %s", res)
+		glog.Errorf("rkt: Failed to stop unit %q: %v", serviceName, err)
+		return err
+	}
+
+	if err := r.cleanupAssemblyNetworkFromServiceFile(serviceFile); err != nil {
+		glog.Errorf("rkt: failed to tear down network for unit %q: %v", serviceName, err)
+		return err
+	}
+
+	return nil
+}
+
+func (r *Runtime) Stop(in rioruntime.InstanceID) error {
+
+	serviceName := makeAssemblyServiceFileName(in.ID)
+
+	reschan := make(chan string)
+	if _, err := r.systemd.StopUnit(serviceName, "replace", reschan); err != nil {
+		glog.Errorf("rkt: Failed to stop unit %q: %v", serviceName, err)
+		return err
+	}
+
+	res := <-reschan
+	if res != "done" {
+		err := fmt.Errorf("invalid result: %s", res)
+		glog.Errorf("rkt: Failed to stop unit %q: %v", serviceName, err)
+		return err
+	}
+
+	return nil
+}
+
+func (r *Runtime) ForceStop(in rioruntime.InstanceID) error {
+
+	return nil
+}
+
+
 // convertRktAssembly will convert a rktapi.Pod to a rioruntime.Assembly
 func (r *Runtime) convertRktAssembly(rktassembly *rktapi.Pod) (*rioruntime.Assembly, error) {
 	manifest := &appcschema.PodManifest{}
