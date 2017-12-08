@@ -7,6 +7,7 @@ import (
 	"strings"
 	"path/filepath"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 )
 
 const (
@@ -429,4 +430,31 @@ func (i InstanceType) Instance() string {
 		return strs[1]
 	}
 	return ""
+}
+
+func (a *Assembly) NewAssemblyJob(group jobv1.JobGroupType, action jobv1.ActionType) *jobv1.Job {
+	return &jobv1.Job{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "Jobs",
+			APIVersion: "v1",
+		},
+		ObjectMeta: a.NewObject(),
+		Spec: &jobv1.Spec{
+			Selector:  map[string]string{"assembly_name": a.Name},
+			Group:     group,
+			Action:    action,
+			NodeID:    a.NodeName(),
+			TargetRef: string(a.Id),
+		},
+		Status: &jobv1.JobStatus{
+			Phase:   jobv1.JobPending,
+			Message: "new job process initialzing",
+			Conditions: []jobv1.JobCondition{
+				{
+					Type:   "",
+					Status: "",
+				},
+			},
+		},
+	}
 }

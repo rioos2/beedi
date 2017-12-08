@@ -79,8 +79,8 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 	go assemblyfactory.NewAssemblyFactoryController(
 		ctx.InformerFactory.Core().V1().AssemblyFactorys(),
 		ctx.InformerFactory.Core().V1().Assemblys(),
+		ctx.InformerFactory.Core().V1().Services(),
 		ctx.ClientBuilder.ClientOrDie("assemblyfactory-controller"),
-		assemblyfactory.BurstReplicas,
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }

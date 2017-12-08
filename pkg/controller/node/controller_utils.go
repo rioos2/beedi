@@ -31,11 +31,11 @@ import (
 	"github.com/golang/glog"
 )
 
-// deleteAssemblys will delete all assemblys from master running on given node, and return true
+// updateTaintAssemblys will update as NotTaint all assemblys from master running on given node, and return true
 // if any assemblys were deleted, or were found pending deletion.
-func deleteAssemblys(aranClient clientset.Interface, recorder record.EventRecorder, nodeName, nodeUID string) (bool, error) {
+func updateTaintAssemblys(aranClient clientset.Interface, recorder record.EventRecorder, nodeName, nodeUID string) (bool, error) {
 	remaining := false
-	selector := fields.OneTermEqualSelector(api.AssemblyHostField, nodeName).String()
+	selector := fields.OneTermEqualSelector(api.AssemblyHostField, nodeUID).String()
 	options := metav1.ListOptions{FieldSelector: selector}
 	assemblys, err := aranClient.Core().Assemblys().List(options)
 	var updateErrList []error
@@ -45,7 +45,7 @@ func deleteAssemblys(aranClient clientset.Interface, recorder record.EventRecord
 	}
 
 	if len(assemblys.Items) > 0 {
-		recordNodeEvent(recorder, nodeName, nodeUID, v1.EventTypeNormal, "DeletingAllAssemblys", fmt.Sprintf("Deleting all Assemblys from Node %v.", nodeName))
+		recordNodeEvent(recorder, nodeName, nodeUID, v1.EventTypeNormal, "EvictingAllAssemblys", fmt.Sprintf("Evicting all Assemblys from Node %v.", nodeName))
 	}
 
 	for _, assembly := range assemblys.Items {
@@ -62,17 +62,17 @@ func deleteAssemblys(aranClient clientset.Interface, recorder record.EventRecord
 				continue
 			}
 		}
-		// if the assembly has already been marked for deletion, we still return true that there are remaining assemblys.
-		if assembly.DeletionGracePeriodSeconds != nil {
-			remaining = true
-			continue
-		}
-
-		glog.V(2).Infof("Starting deletion of assembly %v/%v", assembly.Namespace, assembly.Name)
-		recorder.Eventf(&assembly, v1.EventTypeNormal, "NodeControllerEviction", "Marking for deletion Assembly %s from Node %s", assembly.Name, nodeName)
-		if err := aranClient.Core().Assemblys().Delete(assembly.Name, nil); err != nil {
-			return false, err
-		}
+		// // if the assembly has already been marked for deletion, we still return true that there are remaining assemblys.
+		// if assembly.DeletionGracePeriodSeconds != nil {
+		// 	remaining = true
+		// 	continue
+		// }
+		//
+		// glog.V(2).Infof("Starting deletion of assembly %v/%v", assembly.Namespace, assembly.Name)
+		// recorder.Eventf(&assembly, v1.EventTypeNormal, "NodeControllerEviction", "Marking for deletion Assembly %s from Node %s", assembly.Name, nodeName)
+		// if err := aranClient.Core().Assemblys().Update(assembly, nil); err != nil {
+		// 	return false, err
+		// }
 		remaining = true
 	}
 
@@ -89,6 +89,7 @@ func setAssemblyTerminationReason(aranClient clientset.Interface, assembly *v1.A
 		return assembly, nil
 	}
 
+	assembly.Status.Phase = v1.AssemblyUnknown
 	assembly.Status.Reason = nodepkg.NodeUnreachableAssemblyReason
 	assembly.Status.Message = fmt.Sprintf(nodepkg.NodeUnreachableAssemblyMessage, nodeName, assembly.Name)
 

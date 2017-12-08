@@ -6,7 +6,7 @@ package rioos
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/extensions"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/cache"
 
 	"github.com/stretchr/testify/assert"

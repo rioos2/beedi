@@ -333,51 +333,9 @@ func (v *CEngineManager) ForceStop(instanceID rioruntime.InstanceID) error {
 }
 
 
-// //
-// // Delete a virtual machine
-// //
-// func (v *CEngineManager) DeleteContainer(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
-//
-// 	return  nil
-// }
-
-// //
-// // List all virtual machines
-// //
-// func (v *CEngineManager) ListContainers(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
-// 	filter := in.GetFilter()
-// 	glog.V(3).Infof("Listing machines with filter: %s", spew.Sdump(filter))
-// 	glog.V(3).Infof("ListContainers: %s", spew.Sdump(in))
-// 	containers, err := v.libvirtVirtualizationTool.ListContainers(filter)
-// 	if err != nil {
-// 		glog.Errorf("Error when listing machines with filter %s: %v", spew.Sdump(filter), err)
-// 		return nil, err
-// 	}
-// 	response := &runtimeapi.ListContainersResponse{Containers: containers}
-// 	glog.V(3).Infof("ListContainers response:\n%s\n", spew.Sdump(response))
-// 	return response, nil
-// }
-//
-// //
-// // Get a particular virtual machine status
-// //
-// func (v *CEngineManager) ContainerStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
-// 	glog.V(3).Infof("ContainerStatus: %s", spew.Sdump(in))
-// 	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
-// 	if err != nil {
-// 		glog.Errorf("Error when getting machine '%s' status: %v", in.ContainerId, err)
-// 		return nil, err
-// 	}
-//
-// 	response := &runtimeapi.ContainerStatusResponse{Status: status}
-// 	glog.V(3).Infof("ContainerStatus response: %s", spew.Sdump(response))
-// 	return response, nil
-// }
-
 func (v *CEngineManager) DeleteContainer(instanceID rioruntime.InstanceID) error {
 	return nil
 }
-
 
 //
 // delete virtual machine

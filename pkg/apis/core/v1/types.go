@@ -303,7 +303,7 @@ type AssemblyFactorySpec struct {
 
 	// The deployment strategy to use to replace existing assemblys with new ones.
 	// +optional
-	Strategy *DeploymentStrategy `json:"strategy,omitempty" protobuf:"bytes,4,opt,name=strategy"`
+	Strategy *AssemblyFactoryStrategy `json:"strategy,omitempty" protobuf:"bytes,4,opt,name=strategy"`
 }
 
 type AssemblyFactoryStatus struct {
@@ -313,13 +313,13 @@ type AssemblyFactoryStatus struct {
 	Conditions []AssemblyFactoryCondition `json:"conditions"`
 }
 
-// DeploymentStrategy describes how to replace existing assemblys with new ones.
-type DeploymentStrategy struct {
+// AssemblyFactoryStrategy describes how to replace existing assemblys with new ones.
+type AssemblyFactoryStrategy struct {
 	// Type of deployment. Can be "Recreate" or "RollingUpdate". Default is RollingUpdate.
 	// +optional
-	Type DeploymentStrategyType `json:"type,omitempty" protobuf:"bytes,1,opt,name=type,casttype=DeploymentStrategyType"`
+	Type AssemblyFactoryStrategyType `json:"type,omitempty" protobuf:"bytes,1,opt,name=type,casttype=AssemblyFactoryStrategyType"`
 
-	// Rolling update config params. Present only if DeploymentStrategyType =
+	// Rolling update config params. Present only if AssemblyFactoryStrategyType =
 	// RollingUpdate.
 	//---
 	// TODO: Update this to follow our convention for oneOf, whatever we decide it
@@ -328,14 +328,14 @@ type DeploymentStrategy struct {
 	RollingUpdate *RollingUpdateDeployment `json:"rolling_update,omitempty" protobuf:"bytes,2,opt,name=rollingUpdate"`
 }
 
-type DeploymentStrategyType string
+type AssemblyFactoryStrategyType string
 
 const (
 	// Kill all existing assemblys before creating new ones.
-		RecreateDeploymentStrategyType DeploymentStrategyType = "Recreate"
+	RecreateAssemblyFactoryStrategyType AssemblyFactoryStrategyType = "Recreate"
 
 	// Replace the old RCs by new one using rolling update i.e gradually scale down the old RCs and scale up the new one.
-	RollingUpdateDeploymentStrategyType DeploymentStrategyType = "RollingUpdate"
+	RollingUpdateAssemblyFactoryStrategyType AssemblyFactoryStrategyType = "RollingUpdate"
 )
 
 // Spec to control the desired behavior of rolling update.
