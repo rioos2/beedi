@@ -438,7 +438,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 	switch {
 	case strings.Contains(pr, "container"):
 		//Need to update
-		return fmt.Errorf("For container need to update")
+		return fmt.Errorf("does not implemented")
 	case strings.Contains(pr, "machine"):
 		netLabels := map[string]string{}
 		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
