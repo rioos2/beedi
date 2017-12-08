@@ -329,10 +329,18 @@ func (v *VirtletManager) Reboot(in rioruntime.InstanceID) error {
 	return machine.Reboot(in)
 }
 
+func (v *VirtletManager) DeleteMachine(config *rioruntime.MachineConfig) error {
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return err
+	}
+	return machine.DeleteMachine(config)
+}
+
 //
 // Delete a virtual machine
 //
-func (v *VirtletManager) DeleteMachine(in *rioruntime.MachineConfig) error {
+// func (v *VirtletManager) DeleteMachine(in *rioruntime.MachineConfig) error {
 	// glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
 	// glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
 	//
@@ -341,8 +349,8 @@ func (v *VirtletManager) DeleteMachine(in *rioruntime.MachineConfig) error {
 	// 	return nil, err
 	// }
 
-	return nil
-}
+	// return nil
+// }
 
 // //
 // // List all virtual machines
