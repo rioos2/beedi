@@ -5,6 +5,7 @@ package dockershim
 import (
 	"fmt"
 	dockertypes "github.com/docker/engine-api/types"
+	dockernetwork "github.com/docker/engine-api/types/network"
 	dockercontainer "github.com/docker/engine-api/types/container"
 	dockerfilters "github.com/docker/engine-api/types/filters"
 	dockerstrslice "github.com/docker/engine-api/types/strslice"
@@ -152,6 +153,17 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 		portmaps[nat.Port(fmt.Sprintf("%s/tcp", cport))] = []nat.PortBinding{{HostIP: "", HostPort: hport}}
 		createConfig.HostConfig.PortBindings = portmaps
 	}
+
+	endpointsConfig := map[string]*dockernetwork.EndpointSettings{}
+	for iface, n := range config.Networks {
+		endpointsConfig[iface] = &dockernetwork.EndpointSettings{
+			NetworkID:   n.NetworkID,
+			Gateway:     n.Gateway,
+			IPAddress:   n.IPAddress,
+			IPPrefixLen: n.IPPrefixLen,
+		}
+	}
+	createConfig.NetworkingConfig = &dockernetwork.NetworkingConfig{EndpointsConfig: endpointsConfig}
 
 	createResp, err := ds.client.CreateContainer(createConfig)
 	if err != nil {

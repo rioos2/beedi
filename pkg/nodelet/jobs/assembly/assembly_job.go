@@ -200,9 +200,9 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	if err != nil {
 		return err
 	}
-	netLabels := map[string]string{}
+	networkMap := make([]rioruntime.Network, 0)
 	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
-		netLabels, err = aj.addNewNetwork(assembly)
+		networkMap, err = aj.addNewNetwork(assembly)
 		if err != nil {
 			return err
 		}
@@ -212,7 +212,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		return err
 	}
 
-	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, networkMap)
 	if err != nil {
 		return err
 	}
@@ -377,7 +377,15 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	if err != nil {
 		return err
 	}
-	config := converter.NewContainer().ConvertAssemblyToContainer(assembly)
+	netLabels := make([]rioruntime.Network, 0)
+	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
+		netLabels, err = aj.addNewNetwork(assembly)
+		if err != nil {
+			return err
+		}
+	}
+
+	config := converter.NewContainer().ConvertAssemblyToContainer(assembly, netLabels)
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	instanceId, err := provisioner.CreateContainer(config)
@@ -440,7 +448,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 		//Need to update
 		return fmt.Errorf("does not implemented")
 	case strings.Contains(pr, "machine"):
-		netLabels := map[string]string{}
+		netLabels := make([]rioruntime.Network, 0)
 		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
 		if err != nil {
 			return err
@@ -503,7 +511,7 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 			return err
 		}
 
-		netLabels, err := aj.assemblyToNetworkLabels(assembly)
+		netLabels, err := aj.assemblyToNetworkMap(assembly)
 		if err != nil {
 			return err
 		}

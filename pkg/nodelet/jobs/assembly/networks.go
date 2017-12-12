@@ -6,26 +6,27 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"strconv"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 	"github.com/golang/glog"
 )
 
-func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) (map[string]string, error) {
+func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {
 
-	netLabels := map[string]string{}
+	networkMap := make([]rioruntime.Network,0)
 
-	if labels, err := aj.vnetMgr.AddVirtualNetworkInAssembly(assembly); err != nil {
+	if networks, err := aj.vnetMgr.AddVirtualNetworkInAssembly(assembly); err != nil {
 		//handle error
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
-		return netLabels, err
+		return networkMap, err
 	} else {
-		netLabels = labels
+		networkMap = networks
 	}
 
 	if err := aj.updateAssembly(assembly); err != nil {
 		glog.V(4).Infof("failed to update assembly %s network address %s : %v", assembly.Name, err)
 	}
-	return netLabels, nil
+	return networkMap, nil
 }
 
 func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
@@ -56,8 +57,8 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 	return nil
 }
 
-func (aj *AssemblyJob) assemblyToNetworkLabels(assembly *v1.Assembly) (map[string]string, error) {
-	networkLabels := map[string]string{}
+func (aj *AssemblyJob) assemblyToNetworkMap(assembly *v1.Assembly) ([]rioruntime.Network, error) {
+	networkLabels := make([]rioruntime.Network, 0)
 	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID, aj.aranClient)
 	if err := vn.Get(); err != nil {
 		return networkLabels, err
@@ -67,6 +68,6 @@ func (aj *AssemblyJob) assemblyToNetworkLabels(assembly *v1.Assembly) (map[strin
 	if err != nil {
 		return networkLabels, err
 	}
-	networkLabels = netMappping.NetworkLabels()
+	networkLabels = netMappping.NetworkMap()
 	return networkLabels, nil
 }

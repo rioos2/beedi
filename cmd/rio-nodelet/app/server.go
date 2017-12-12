@@ -21,7 +21,7 @@ import (
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
-
+  "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
@@ -42,6 +42,7 @@ type nodeServer struct {
 	informerFactory informers.SharedInformerFactory
 	volumePlugins   []vol.VolumePlugin
 	jobGroups       map[v1.JobGroupType]nodejob.JobInterface
+	dockerClient    libdocker.Interface
 }
 
 func initialize(s *options.NodeletServer) (*nodeServer, error) {
@@ -50,6 +51,9 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	dockerClient := libdocker.ConnectToDockerOrDie(s.DockerEndpoint, s.RuntimeRequestTimeout.Duration,
+		s.ImagePullProgressDeadline.Duration)
 	// if s.ExitOnLockContention && s.LockFilePath == "" {
 	// 	return nil, errors.New("cannot exit on lock file contention: no lock file specified")
 	// }
@@ -87,6 +91,7 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 		bootstrap:       nlb,
 		informerFactory: sharedInformers,
 		volumePlugins:   nodeDeps.VolumePlugins,
+		dockerClient:    dockerClient,
 	}, nil
 
 }

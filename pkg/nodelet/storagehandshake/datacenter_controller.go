@@ -11,21 +11,22 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
-	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/util/slice"
-	"gitlab.com/rioos/beedi/pkg/nodelet"
 )
 
 const (
@@ -189,6 +190,20 @@ func (dc *StorageHandshakeManager) getMyNodes() (*v1.Node, error) {
 	return dc.aranClient.CoreV1().Nodes().Get(nodelet.RioApiNodeID, metav1.GetOptions{})
 }
 
+func (dc *StorageHandshakeManager) listNetworks(networkIds []string) ([]*nv1.Network, error) {
+	networks := make([]*nv1.Network, 0)
+	netList, err := dc.aranClient.NetworkingV1().Network().List(metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range netList.Items {
+		if slice.ContainsString(networkIds, item.Id) {
+			networks = append(networks, &item)
+		}
+	}
+	return networks, nil
+}
+
 func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	glog.V(4).Infof("sync stroage pool (%s) for storagepool controller", key)
 	dc, err := ac.datacenterLister.Get(key)
@@ -206,17 +221,17 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		glog.V(4).Infof("Error get nodelet (%s) : %v ", ac.hostIP, err)
 		return err
 	}
-
-  var needToProceed bool
+	var needToProceed bool
 
 	for _, cond := range node.Status.Conditions {
 		if cond.Type == v1.NodeStorageConnectionReady && cond.Status == v1.ConditionFalse {
 			needToProceed = true
+			break
 		}
 	}
 
 	if !needToProceed {
-		glog.V(4).Infof("node storage connection already  ready (%s) ", key)
+		glog.V(4).Infof("node storage connection already ready (%s) ", key)
 		return nil
 	}
 
@@ -270,6 +285,24 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 
 	return nil
 }
+
+// func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc dcv1.Datacenter) error {
+// 	for _, cond := range node.Status.Conditions {
+// 		if cond.Type == v1.NodeNetworkConnectionReady && cond.Status == v1.ConditionFalse {
+// 			needToProceed = true
+// 			break
+// 		}
+// 	}
+// 	if !needToProceed {
+// 		return nil
+// 	}
+//
+// 	networks, err := ac.listNetworks(dc.Networks)
+// 	if err != nil {
+// 		return err
+// 	}
+//
+// }
 
 func (ctrl *StorageHandshakeManager) connectToStorageServer(stg *sv1.Storage, stgPool *sv1.StoragePool) error {
 	plugin, err := ctrl.findProvisionablePlugin(stg.Type)
@@ -369,11 +402,11 @@ func toKey(host, name string) string {
 var defaultLocalPoolPath string = "/var/lib/rioos/storages/local/default"
 
 func (shm *StorageHandshakeManager) getDefaultLocalPoolList(stg *sv1.Storage) *sv1.StoragePoolList {
-  return &sv1.StoragePoolList{
+	return &sv1.StoragePoolList{
 		Items: []sv1.StoragePool{
 			{
 				ConnectorId: stg.Id,
-				Parameters: map[string]string{"mount_path": defaultLocalPoolPath},
+				Parameters:  map[string]string{"mount_path": defaultLocalPoolPath},
 				Status: &sv1.Status{
 					Conditions: []sv1.Condition{},
 				},

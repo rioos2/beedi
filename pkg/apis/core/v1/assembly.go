@@ -3,11 +3,11 @@
 package v1
 
 import (
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"path/filepath"
 	"strconv"
 	"strings"
-	"path/filepath"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 )
 
 const (
@@ -20,7 +20,7 @@ const (
 	RioOSImageExtention = "org.rioos.image::extention"
 	CONTAINER_IMAGE     = "rioos.container.image::name"
 	RioosInstanceID     = "org:rioos:instance:id"
-	RioosAssemblyNode	  = "io:rioos:scheduled::node"
+	RioosAssemblyNode   = "io:rioos:scheduled::node"
 )
 
 // Returns the CPU limit if specified.
@@ -163,7 +163,7 @@ func (a *Assembly) GetFullName() string {
 	if a.Namespace == "" {
 		return a.Namespace
 	}
-	return a.Namespace+ "/" +a.Name
+	return a.Namespace + "/" + a.Name
 }
 
 func (asm *Assembly) InstanceType() string {
@@ -201,7 +201,6 @@ func (a *Assembly) NodeName() string {
 	return a.Metadata[RioosAssemblyNode]
 }
 
-
 func (a *Assembly) SecretId() string {
 	af := a.getFactory()
 	if af != nil {
@@ -210,35 +209,62 @@ func (a *Assembly) SecretId() string {
 	return ""
 }
 
-
 func (a *Assembly) NewObject() metav1.ObjectMeta {
- obj := &metav1.ObjectMeta{
+	obj := &metav1.ObjectMeta{
 		Namespace: a.Namespace,
 	}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
 			APIVersion: "v1",
-			Kind: "Assembly",
-			UID: a.Id,
-			Name: a.Name,
+			Kind:       "Assembly",
+			UID:        a.Id,
+			Name:       a.Name,
 		},
 	})
-  return *obj
+	return *obj
+}
+
+func (a *Assembly) Ports() []Port {
+	af := a.getFactory()
+	if af != nil {
+		return af.Ports()
+	}
+	return []Port{}
+}
+
+func (a *Assembly) ContainerV1() *Container {
+	container := &Container{
+		Name:  a.Name,
+		Image: a.ContainerImageName(),
+	}
+	ports := []ContainerPort{}
+	for _, port := range a.Ports() {
+		c := ContainerPort{
+			ContainerPort: port.ContainerPort,
+			HostPort:      port.HostPort,
+			HostIP:        port.HostIP,
+			Protocol:      port.Protocol,
+		}
+		ports = append(ports, c)
+	}
+
+	container.Ports = ports
+	return container
 }
 
 func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
-		 Namespace: a.Namespace,
-	 }
-	 obj.SetOwnerReferences([]metav1.OwnerReference{
-		 {
-			 APIVersion: "v1",
-			 Kind: "AssemblyFactory",
-			 UID: a.Id,
-			 Name: a.Name,
-		 },
-	 })
-	 return *obj
+		Namespace: a.Namespace,
+	}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion: "v1",
+			Kind:       "AssemblyFactory",
+			UID:        a.Id,
+			Name:       a.Name,
+		},
+	})
+	return *obj
 }
 
 func Device(path string) string {
@@ -275,22 +301,6 @@ func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
 	ac.Status.Conditions = copyCond
 }
 
-func (asm *Assembly) HostPort() string {
-	af := asm.getFactory()
-	if af != nil {
-		return af.HostPort()
-	}
-	return ""
-}
-
-func (asm *Assembly) ContainerPort() string {
-	af := asm.getFactory()
-	if af != nil {
-		return af.ContainerPort()
-	}
-	return ""
-}
-
 func (af *AssemblyFactory) ContainerImageName() string {
 	if result := af.Resources[CONTAINER_IMAGE]; result != "" {
 		return result
@@ -319,7 +329,7 @@ func (af *AssemblyFactory) isContainer() bool {
 }
 
 func (af *AssemblyFactory) provisionName() string {
-   return af.Annotations[PlanProviderName]
+	return af.Annotations[PlanProviderName]
 }
 
 func (af *AssemblyFactory) isMachine() bool {
@@ -362,7 +372,7 @@ func (af *AssemblyFactory) containerImageName() (result string) {
 		image = af.Spec.Plan.Name
 	}
 
-  result = image
+	result = image
 
 	if version = af.Version(); version != "" {
 		result = image + ":" + version
@@ -381,6 +391,13 @@ func (af *AssemblyFactory) Version() string {
 	return ""
 }
 
+func (af *AssemblyFactory) Ports() []Port {
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.Ports
+	}
+	return []Port{}
+}
+
 func (af *AssemblyFactory) ImageExtention() string {
 	if af.Spec.Plan != nil && len(af.Spec.Plan.Match("extension")) > 0 {
 		return af.Spec.Plan.Match("extension")
@@ -388,24 +405,10 @@ func (af *AssemblyFactory) ImageExtention() string {
 	return "img"
 }
 
-func (af *AssemblyFactory) HostPort() string {
-	if af.Spec.Plan != nil  {
-		return af.Spec.Plan.Match(CONTAINER_HOST_PORT)
-	}
-	return ""
-}
-
-func (af *AssemblyFactory) ContainerPort() string {
-	if  af.Spec.Plan != nil  {
-		return af.Spec.Plan.Match(CONTAINER_PORT)
-	}
-	return ""
-}
-
 func (p *Plan) Match(key string) string {
-			if len(p.Characteristics[key]) > 0 {
-				return p.Characteristics[key]
-			}
+	if len(p.Characteristics[key]) > 0 {
+		return p.Characteristics[key]
+	}
 	return ""
 }
 

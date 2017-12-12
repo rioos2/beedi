@@ -4,17 +4,20 @@ package converters
 
 import (
 	"fmt"
+	"strconv"
 
-  // sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 )
 
 type MachineConverters interface {
-	ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[string]string) (*rioruntime.MachineConfig, error)
+	ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network) (*rioruntime.MachineConfig, error)
 	ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig
 }
 
@@ -29,10 +32,10 @@ func NewMachine() MachineConverters {
 	return &machine{}
 }
 
-func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[string]string) (*rioruntime.MachineConfig, error) {
+func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network) (*rioruntime.MachineConfig, error) {
 	var domainUUID, domainname string
 	if assembly.ObjectMeta.Labels[v1.RioosInstanceID] == "" {
-			domainUUID = string(uuid.NewUUID())
+		domainUUID = string(uuid.NewUUID())
 	}
 	// domainname = "nodelet-" + domainUUID[:5] + "-" + assembly.Name // testing
 	domainname = "nodelet-" + assembly.Id[:5] + "-" + assembly.Name // production
@@ -58,27 +61,27 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[
 		labels[k] = v
 	}
 
-	for k, v := range netLabels {
+	for k, v := range toMap(networks) {
 		labels[k] = v
 	}
 
 	volumes := rioruntime.Volumes{}
 
-	// for _, vol := range assembly.Spec.Volumes {
-	// 	// bytes, _ := bytefmt.ParseBytes(vol.SizeInMB)
-	// 	// if err != nil {
-	// 	// 	return nil, fmt.Errorf("unparsable storage size format : %s", mem)
-	// 	// }
-	// 	// stgMBytes := bytefmt.BinarySINumber(bytes, bytefmt.MiB)
-	// 	// volume := rioruntime.Volume{
-	// 	// 	VolumePath: vol.VolumeTarget,
-	// 	// 	VolumeId:   vol.Id,
-	// 	// 	VolumeType: vol.VolumeType,
-	// 	// 	StorageType: sv1.LocalStorage.String(),
-	// 	// 	// SizeInMB:   stgMBytes,
-	// 	// }
-	// 	volumes = append(volumes, volume)
-	// }
+	for i, vol := range assembly.Spec.Volumes {
+		// bytes, err := bytefmt.ParseBytes(vol.Size)
+		// if err != nil {
+		// 	return nil, fmt.Errorf("unparsable storage size format : %s", mem)
+		// }
+		// stgMB := bytefmt.BinarySINumber(bytes, bytefmt.MiB)
+		volume := rioruntime.Volume{
+			VolumePath: vol.Target,
+			VolumeId:   i,
+			// VolumeType: vol.VolumeType,
+			StorageType: sv1.LocalStorage.String(),
+			// SizeInMB:   stgMB,
+		}
+		volumes = append(volumes, volume)
+	}
 
 	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
 	return &rioruntime.MachineConfig{
@@ -102,8 +105,33 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[
 		ParsedAnnotations: &rioruntime.VirtletAnnotations{
 			VCPUCount: assembly.CpuShares(),
 		},
-		Volumes: volumes,
+		Volumes:    volumes,
+		NetworkMap: networks,
 	}, nil
+}
+
+func toMap(networks []rioruntime.Network) map[string]string {
+	networkLabels := map[string]string{}
+	for i, network := range networks {
+		prefix_no := strconv.Itoa(i)
+		prefix := riotypes.RioosNetworkInterfacePrefix + prefix_no
+		if slice.ContainsString(nv1.NetworkIP4Types, network.NetworkType) {
+			networkLabels[prefix+riotypes.RioosNetworkIP4Suffix] = network.IP
+			networkLabels[prefix+riotypes.RioosNetworkGatewaySuffix] = network.Gateway
+			networkLabels[prefix+riotypes.RioosNetworkNetmaskSuffix] = network.Netmask
+			// networkLabels[prefix + riotypes.RioosNetworkDNS] = network.DNS
+			networkLabels[prefix+riotypes.RioosNetworkMacSuffix] = network.Mac
+		} else {
+			networkLabels[prefix+riotypes.RioosNetworkIP6Suffix] = network.IP
+			networkLabels[prefix+riotypes.RioosNetworkGateway6Suffix] = network.Gateway
+		}
+
+		networkLabels[riotypes.RioOSInstanceBridgeName+":"+prefix_no] = network.Bridge
+		networkLabels[riotypes.RioOSInstanceBridgeType+":"+prefix_no] = network.BridgeType
+		networkLabels[riotypes.RioOSMachineMacAddr+":"+prefix_no] = network.Mac
+	}
+
+	return networkLabels
 }
 
 func (m *machine) ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig {
