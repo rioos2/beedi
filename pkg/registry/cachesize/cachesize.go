@@ -24,6 +24,7 @@ const (
 	Deployments                Resource = "deployments"
 	Endpoints                  Resource = "endpoints"
 	HorizontalScalers          Resource = "horizontalscalers"
+	VerticalScalers            Resource = "verticalscalers"
 	Ingress                    Resource = "ingress"
 	PodDisruptionBudget        Resource = "poddisruptionbudgets"
 	StatefulSet                Resource = "statefulset"

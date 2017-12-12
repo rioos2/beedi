@@ -11,3 +11,11 @@ type HorizontalScalerListerExpansion interface{}
 // HorizontalScalerNamespaceListerExpansion allows custom methods to be added to
 // HorizontalScalerNamespaceLister.
 type HorizontalScalerNamespaceListerExpansion interface{}
+
+// VerticalScalerListerExpansion allows custom methods to be added to
+// VerticalScalerLister.
+type VerticalScalerListerExpansion interface{}
+
+// VerticalScalerNamespaceListerExpansion allows custom methods to be added to
+// VerticalScalerNamespaceLister.
+type VerticalScalerNamespaceListerExpansion interface{}

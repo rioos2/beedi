@@ -8,6 +8,7 @@ package app
 
 import (
 	horizontalscaler "gitlab.com/rioos/beedi/pkg/controller/scaling/horizontalscaler"
+	verticalscaler "gitlab.com/rioos/beedi/pkg/controller/scaling/verticalscaler"
 )
 
 func startHorizontalScalerController(ctx ControllerContext) (bool, error) {
@@ -17,6 +18,18 @@ func startHorizontalScalerController(ctx ControllerContext) (bool, error) {
 		haaClient.Autoscalingv1(),
 		ctx.InformerFactory.Autoscaling().V1().HorizontalScalers(),
 		ctx.Options.HorizontalScalerSyncPeriod.Duration,
+		haaClient,
+	).Run(ctx.Stop)
+	return true, nil
+}
+
+func startVerticalScalerController(ctx ControllerContext) (bool, error) {
+	haaClient := ctx.ClientBuilder.ClientOrDie("verticalscaler")
+	go verticalscaler.NewVerticalScalerController(
+		ctx.ClientBuilder.ClientGoClientOrDie("verticalscaler").Core(),
+		haaClient.Autoscalingv1(),
+		ctx.InformerFactory.Autoscaling().V1().VerticalScalers(),
+		ctx.Options.VerticalScalerSyncPeriod.Duration,
 		haaClient,
 	).Run(ctx.Stop)
 	return true, nil

@@ -45,6 +45,18 @@ type HorizontalScalerSpec struct {
 	Metrics []MetricSpec `json:"metrics,omitempty"`
 }
 
+// VerticalScalerSpec describes the desired functionality of the VerticalScaler.
+type VerticalScalerSpec struct {
+	//need to get from owner reference
+	ScaleTargetRef string `json:"scale_target_ref"`
+
+	MinResource VerticalScalerResource `json:"min_resource"`
+
+	MaxResource VerticalScalerResource `json:"max_resource"`
+
+	Metrics []MetricSpec `json:"metrics,omitempty"`
+}
+
 // MetricSourceType indicates the type of metric.
 type MetricSourceType string
 
@@ -138,7 +150,6 @@ type HorizontalScalerStatus struct {
 	// +optional
 	// LastScaleTime string `json:"lastScaleTime,omitempty"`
 
-
 	LastScaleTime string `json:"last_scale_time"`
 
 	// currentReplicas is current number of replicas of assemblys managed by this autoscaler,
@@ -155,6 +166,23 @@ type HorizontalScalerStatus struct {
 	// conditions is the set of conditions required for this autoscaler to scale its target,
 	// and indicates whether or not those conditions are met.
 	//Conditions []HorizontalScalerCondition `json:"conditions" protobuf:"bytes,6,rep,name=conditions"`
+}
+
+// VerticalScalerStatus describes the current status of a vertical assembly autoscaler.
+type VerticalScalerStatus struct {
+	LastScaleTime   string                 `json:"last_scale_time"`
+	CurrentResource VerticalScalerResource `json:"current_resource"`
+	// DesiredResource VerticalScalerDesiredResource `json:"desired_resource"`
+	DesiredResource VerticalScalerResource `json:"desired_resource"`
+}
+
+type VerticalScalerResource struct {
+	CPU int32 `json:"cpu"`
+	RAM int32 `json:"ram"`
+}
+
+type VerticalScalerDesiredResource struct {
+	Resource VerticalScalerResource `json:"resource"`
 }
 
 // HorizontalScalerConditionType are the valid conditions of
@@ -276,10 +304,9 @@ type ResourceMetricStatus struct {
 // autoscaler, which automatically manages the replica count of any resource
 // implementing the scale subresource based on the metrics specified.
 type HorizontalScaler struct {
-
 	metav1.TypeMeta `json:"type_meta,inline"`
 
- metav1.ObjectMeta `json:"object_meta"`
+	metav1.ObjectMeta `json:"object_meta"`
 
 	Namespace string `json:"namespace,omitempty"`
 
@@ -313,9 +340,52 @@ type HorizontalScaler struct {
 	Status HorizontalScalerStatus `json:"status,omitempty"`
 }
 
+type VerticalScaler struct {
+	metav1.TypeMeta `json:"type_meta,inline"`
+
+	metav1.ObjectMeta `json:"object_meta"`
+
+	Namespace string `json:"namespace,omitempty"`
+
+	Id string `json:"id,omitempty"`
+
+	Name string `json:"name,omitempty"`
+
+	Description string `json:"description,omitempty"`
+
+	Tags []string `json:"tags,omitempty"`
+
+	ScaleType string `json:"scale_type,omitempty"`
+
+	State string `json:"state,omitempty"`
+
+	Metadata VerticalScalerJsonPairs `json:"metadata,omitempty"`
+
+	Spec VerticalScalerSpec `json:"spec,omitempty"`
+
+	UserPolicy Userpolicy `json:"updatePolicy,omitempty"`
+
+	CreatedAt string `json:"created_at,omitempty"`
+
+	UpdatedAt string `json:"updated_at,omitempty"`
+
+	Status VerticalScalerStatus `json:"status,omitempty"`
+}
+
+type Userpolicy struct {
+	Mode string `json:"mode,omitempty"`
+}
+
 type HorizontalScalerJsonPairs []HorizontalScalerJsonPair
 
 type HorizontalScalerJsonPair struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+type VerticalScalerJsonPairs []VerticalScalerJsonPair
+
+type VerticalScalerJsonPair struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }
@@ -324,23 +394,36 @@ type ScaleType string
 
 const (
 	ScaleTypeManualHS ScaleType = "MANUALHS"
-	ScaleTypeAutoHS ScaleType = "AUTOHS"
+	ScaleTypeAutoHS   ScaleType = "AUTOHS"
 )
 
 type RepresentationSkew string
 
 const (
-	RepresentationSkewActive RepresentationSkew = "ACTIVE"
+	RepresentationSkewActive   RepresentationSkew = "ACTIVE"
 	RepresentationSkewInactive RepresentationSkew = "INACTIVE"
 )
 
 type HSState string
 
 const (
-	HSStateAbleToScale HSState = "ABLETOSCALE"
+	HSStateAbleToScale  HSState = "ABLETOSCALE"
 	HSStateLimitReached HSState = "LIMITREACHED"
 )
 
+type VsScaleType string
+
+const (
+	ScaleTypeManualVS VsScaleType = "MANUALHS"
+	ScaleTypeAutoVS   VsScaleType = "AUTOHS"
+)
+
+type VSState string
+
+const (
+	VSStateAbleToScale  VSState = "ABLETOSCALE"
+	VSStateLimitReached VSState = "LIMITREACHED"
+)
 
 // HorizontalScaler is a list of horizontal assembly autoscaler objects.
 type HorizontalScalerList struct {
@@ -353,28 +436,38 @@ type HorizontalScalerList struct {
 	Items []HorizontalScaler `json:"items"`
 }
 
+// VerticalScaler is a list of vertical assembly autoscaler objects.
+type VerticalScalerList struct {
+	metav1.TypeMeta `json:"type_meta,inline"`
+	// metadata is the standard list metadata.
+	// +optional
+	metav1.ListMeta `json:"metadata,omitempty"`
+
+	// items is the list of vertical assembly autoscaler objects.
+	Items []VerticalScaler `json:"items"`
+}
+
 type AssemblysmetricList struct {
 	metav1.TypeMeta `json:"type_meta,inline"`
 
- metav1.ObjectMeta `json:"object_meta"`
+	metav1.ObjectMeta `json:"object_meta"`
 
- // Metrics []Metrics `json:"metrics"`
+	// Metrics []Metrics `json:"metrics"`
 	Title    string `json:"title"`
 	FromDate string `json:"from_date"`
 	ToDate   string `json:"to_date"`
-	Items    []Item   `json:"items"`
+	Items    []Item `json:"items"`
 }
 
 type AssemblyMetricsInfo map[string]int64
 
-
 type Item struct {
-	ID     string `json:"Id"`
-	Name   string `json:"name"`
+	ID     string  `json:"Id"`
+	Name   string  `json:"name"`
 	Values []Value `json:"values"`
 }
 
 type Value struct {
 	Date  string `json:"date"`
-	Value int64   `json:"value"`
+	Value int64  `json:"value"`
 }

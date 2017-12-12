@@ -98,6 +98,7 @@ items:
     - autoscaling
     resources:
     - horizontalscalers
+    - verticalscalers
     verbs:
     - create
     - delete
@@ -280,6 +281,7 @@ items:
     - autoscaling
     resources:
     - horizontalscalers
+    - verticalscalers
     verbs:
     - create
     - delete
@@ -910,6 +912,7 @@ items:
     - autoscaling
     resources:
     - horizontalscalers
+    - verticalscalers
     verbs:
     - get
     - list
