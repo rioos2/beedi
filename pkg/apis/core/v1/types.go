@@ -10,9 +10,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 )
 
-
 type ObjectMeta struct {
-
 	Name string `json:"name,omitempty" protobuf:"bytes,1,opt,name=name"`
 
 	GenerateName string `json:"generateName,omitempty" protobuf:"bytes,2,opt,name=generateName"`
@@ -55,7 +53,6 @@ const (
 
 // Volume represents a named volume in a pod that may be accessed by any container in the pod.
 type Volume struct {
-
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
@@ -66,7 +63,7 @@ type Volume struct {
 
 	Status VolumeStatus `json:"status"`
 
-	Size  string `json:"allocated"`
+	Size string `json:"allocated"`
 	// VolumeSource represents the location and type of the mounted volume.
 	// If not specified, the Volume is implied to be an EmptyDir.
 	// This implied behavior is deprecated and will be removed in a future version.
@@ -87,8 +84,8 @@ type VolumeConditionType string
 
 type VolumeStatus struct {
 	Phase      VolumePhase       `json:"phase"`
-	Message    string              `json:"message"`
-	Reason     string              `json:"reason"`
+	Message    string            `json:"message"`
+	Reason     string            `json:"reason"`
 	Conditions []VolumeCondition `json:"conditions"`
 }
 
@@ -238,7 +235,6 @@ type JsonPair struct {
 type JsonPairs []*JsonPair
 
 type AssemblySpec struct {
-
 	Volumes []Volume `json:"volumes"`
 
 	Endpoints Endpoints `json:"endpoints"`
@@ -261,7 +257,6 @@ type AssemblyList struct {
 	Items []Assembly
 }
 
-
 type AssemblyFactory struct {
 	metav1.TypeMeta `json:"type_meta"`
 
@@ -273,7 +268,7 @@ type AssemblyFactory struct {
 
 	Replicas int `json:"replicas"`
 
-  PlanUri string `json:"plan"`
+	PlanUri string `json:"plan"`
 
 	Secret Secret `json:"secret"`
 
@@ -303,7 +298,7 @@ type AssemblyFactorySpec struct {
 
 	// The deployment strategy to use to replace existing assemblys with new ones.
 	// +optional
-	Strategy *DeploymentStrategy `json:"strategy,omitempty" protobuf:"bytes,4,opt,name=strategy"`
+	Strategy *AssemblyFactoryStrategy `json:"strategy,omitempty" protobuf:"bytes,4,opt,name=strategy"`
 }
 
 type AssemblyFactoryStatus struct {
@@ -313,13 +308,13 @@ type AssemblyFactoryStatus struct {
 	Conditions []AssemblyFactoryCondition `json:"conditions"`
 }
 
-// DeploymentStrategy describes how to replace existing assemblys with new ones.
-type DeploymentStrategy struct {
+// AssemblyFactoryStrategy describes how to replace existing assemblys with new ones.
+type AssemblyFactoryStrategy struct {
 	// Type of deployment. Can be "Recreate" or "RollingUpdate". Default is RollingUpdate.
 	// +optional
-	Type DeploymentStrategyType `json:"type,omitempty" protobuf:"bytes,1,opt,name=type,casttype=DeploymentStrategyType"`
+	Type AssemblyFactoryStrategyType `json:"type,omitempty" protobuf:"bytes,1,opt,name=type,casttype=AssemblyFactoryStrategyType"`
 
-	// Rolling update config params. Present only if DeploymentStrategyType =
+	// Rolling update config params. Present only if AssemblyFactoryStrategyType =
 	// RollingUpdate.
 	//---
 	// TODO: Update this to follow our convention for oneOf, whatever we decide it
@@ -328,14 +323,14 @@ type DeploymentStrategy struct {
 	RollingUpdate *RollingUpdateDeployment `json:"rolling_update,omitempty" protobuf:"bytes,2,opt,name=rollingUpdate"`
 }
 
-type DeploymentStrategyType string
+type AssemblyFactoryStrategyType string
 
 const (
 	// Kill all existing assemblys before creating new ones.
-		RecreateDeploymentStrategyType DeploymentStrategyType = "Recreate"
+	RecreateAssemblyFactoryStrategyType AssemblyFactoryStrategyType = "Recreate"
 
 	// Replace the old RCs by new one using rolling update i.e gradually scale down the old RCs and scale up the new one.
-	RollingUpdateDeploymentStrategyType DeploymentStrategyType = "RollingUpdate"
+	RollingUpdateAssemblyFactoryStrategyType AssemblyFactoryStrategyType = "RollingUpdate"
 )
 
 // Spec to control the desired behavior of rolling update.
@@ -405,15 +400,15 @@ type Plan struct {
 
 	metav1.ObjectMeta `json:"object_meta"`
 
-	Id                string                 `json:"id"`
-	Category          string                 `json:"category"`
-	Version           string                 `json:"version"`
-	Description       string                 `json:"description"`
-	Icon              string                 `json:"icon"`
-	Characteristics   map[string]string      `json:"characteristics"`
-	Ports             []Port                 `json:"ports"`
-	Environments      map[string]Environment `json:"envs"`
-	Lifecycle         *Lifecycle `json:"lifecycle"`
+	Id              string                 `json:"id"`
+	Category        string                 `json:"category"`
+	Version         string                 `json:"version"`
+	Description     string                 `json:"description"`
+	Icon            string                 `json:"icon"`
+	Characteristics map[string]string      `json:"characteristics"`
+	Ports           []Port                 `json:"ports"`
+	Environments    map[string]Environment `json:"envs"`
+	Lifecycle       *Lifecycle             `json:"lifecycle"`
 }
 
 type PlanList struct {
@@ -424,15 +419,14 @@ type PlanList struct {
 	Items []Plan `json:"items"`
 }
 
-
 type PlanPhase string
 
 type PlanConditionType string
 
 type PlanStatus struct {
 	Phase      PlanPhase       `json:"phase"`
-	Message    string              `json:"message"`
-	Reason     string              `json:"reason"`
+	Message    string          `json:"message"`
+	Reason     string          `json:"reason"`
 	Conditions []PlanCondition `json:"conditions"`
 }
 
@@ -453,8 +447,32 @@ type PlanCondition struct {
 	Message string `json:"message"`
 }
 
-
 type Port struct {
+	// Number of port to expose on the host.
+	// If specified, this must be a valid port number, 0 < x < 65536.
+	// If HostNetwork is specified, this must match ContainerPort.
+	// Most containers do not need this.
+	// +optional
+	HostPort int32 `json:"hostPort,omitempty" protobuf:"varint,2,opt,name=hostPort"`
+	// Number of port to expose on the pod's IP address.
+	// This must be a valid port number, 0 < x < 65536.
+	ContainerPort int32 `json:"containerPort" protobuf:"varint,3,opt,name=containerPort"`
+	// Protocol for port. Must be UDP or TCP.
+	// Defaults to "TCP".
+	// +optional
+	Protocol Protocol `json:"protocol,omitempty" protobuf:"bytes,4,opt,name=protocol,casttype=Protocol"`
+	// What host IP to bind the external port to.
+	// +optional
+	HostIP string `json:"hostIP,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
+}
+
+// ContainerPort represents a network port in a single container.
+type ContainerPort struct {
+	// If specified, this must be an IANA_SVC_NAME and unique within the pod. Each
+	// named port in a pod must have a unique name. Name for the port that can be
+	// referred to by services.
+	// +optional
+	Name string `json:"name,omitempty" protobuf:"bytes,1,opt,name=name"`
 	// Number of port to expose on the host.
 	// If specified, this must be a valid port number, 0 < x < 65536.
 	// If HostNetwork is specified, this must match ContainerPort.
@@ -497,7 +515,6 @@ type AssemblyStatus struct {
 	Reason     string              `json:"reason"`
 	Conditions []AssemblyCondition `json:"conditions"`
 }
-
 
 // AssemblyList is the whole list of all Assemblies which have been registered with master.
 type AssemblyFactoryList struct {
@@ -935,6 +952,9 @@ type VolumeSource struct {
 	// More info: https://rioos.io/docs/concepts/storage/volumes#nfs
 	// +optional
 	NFS *NFSVolumeSource `json:"nfs,omitempty" protobuf:"bytes,7,opt,name=nfs"`
+	// OpenIO represents .....
+	// +optional
+	OpenIO *OpenIOVolumeSource `json:"openio,omitempty" protobuf:"bytes,7,opt,name=nfs"`
 	// ISCSI represents an ISCSI Disk resource that is attached to a
 	// nodelet's host machine and then exposed to the pod.
 	// More info: https://releases.k8s.io/HEAD/examples/volumes/iscsi/README.md
@@ -1047,6 +1067,10 @@ type PersistentVolumeSource struct {
 	// More info: https://rioos.io/docs/concepts/storage/volumes#nfs
 	// +optional
 	NFS *NFSVolumeSource `json:"nfs,omitempty" protobuf:"bytes,5,opt,name=nfs"`
+	// NFS represents an NFS mount on the host. Provisioned by an admin.
+	// More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// +optional
+	OpenIO *OpenIOVolumeSource `json:"openio,omitempty" protobuf:"bytes,5,opt,name=nfs"`
 	// RBD represents a Rados Block Device mount on the host that shares a pod's lifetime.
 	// More info: https://releases.k8s.io/HEAD/examples/volumes/rbd/README.md
 	// +optional
@@ -1703,6 +1727,31 @@ type NFSVolumeSource struct {
 	ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,3,opt,name=readOnly"`
 }
 
+// Represents an NFS mount that lasts the lifetime of a pod.
+// NFS volumes do not support ownership management or SELinux relabeling.
+type OpenIOVolumeSource struct {
+	// // Server is the hostname or IP address of the NFS server.
+	// // More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	Server string `json:"server" protobuf:"bytes,1,opt,name=server"`
+
+	Namespace string
+
+	Key string
+
+	User string 
+	//
+	// // Path that is exported by the NFS server.
+	// // More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// Path string `json:"path" protobuf:"bytes,2,opt,name=path"`
+	//
+	// // ReadOnly here will force
+	// // the NFS export to be mounted with read-only permissions.
+	// // Defaults to false.
+	// // More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// // +optional
+	// ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,3,opt,name=readOnly"`
+}
+
 // Represents an ISCSI disk.
 // ISCSI volumes can only be mounted as read/write once.
 // ISCSI volumes support ownership management and SELinux relabeling.
@@ -2051,31 +2100,6 @@ type LocalVolumeSource struct {
 	// For alpha, this path must be a directory
 	// Once block as a source is supported, then this path can point to a block device
 	Path string `json:"path" protobuf:"bytes,1,opt,name=path"`
-}
-
-// ContainerPort represents a network port in a single container.
-type ContainerPort struct {
-	// If specified, this must be an IANA_SVC_NAME and unique within the pod. Each
-	// named port in a pod must have a unique name. Name for the port that can be
-	// referred to by services.
-	// +optional
-	Name string `json:"name,omitempty" protobuf:"bytes,1,opt,name=name"`
-	// Number of port to expose on the host.
-	// If specified, this must be a valid port number, 0 < x < 65536.
-	// If HostNetwork is specified, this must match ContainerPort.
-	// Most containers do not need this.
-	// +optional
-	HostPort int32 `json:"hostPort,omitempty" protobuf:"varint,2,opt,name=hostPort"`
-	// Number of port to expose on the pod's IP address.
-	// This must be a valid port number, 0 < x < 65536.
-	ContainerPort int32 `json:"containerPort" protobuf:"varint,3,opt,name=containerPort"`
-	// Protocol for port. Must be UDP or TCP.
-	// Defaults to "TCP".
-	// +optional
-	Protocol Protocol `json:"protocol,omitempty" protobuf:"bytes,4,opt,name=protocol,casttype=Protocol"`
-	// What host IP to bind the external port to.
-	// +optional
-	HostIP string `json:"hostIP,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
 }
 
 // VolumeMount describes a mounting of a Volume within a container.
@@ -3452,6 +3476,7 @@ type PodList struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md
 	Items []Pod `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
+
 // AssemblyTemplateSpec describes the data a pod should have when created from a template
 type AssemblyTemplateSpec struct {
 	// Standard object's metadata.

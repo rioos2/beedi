@@ -88,6 +88,8 @@ type ContainerConfig struct {
 	Volumes Volumes
 
 	AssemblyFactory *v1.AssemblyFactory
+	// bridge_name is key of the Map and Value is Network informations for
+	NetworkMap []Network
 
 	ImageSpec *ImageSpec
 }
@@ -107,14 +109,16 @@ type MachineConfig struct {
 	// Host directories corresponding to the volumes which are to
 	// be mounted inside the VM
 	Volumes Volumes
-	// bridge_name is key of the Map and Value is Network informations for
-	NetworkMap map[string][]Network
+	//map of network information
+	NetworkMap []Network
 
 	ParsedAnnotations *VirtletAnnotations
 }
 
 type Network struct {
 	Id string `json:"id"`
+
+	Bridge string `json:"bridge"`
 
 	IP string `json:"ip_address"`
 
@@ -125,20 +129,26 @@ type Network struct {
 	Netmask string `json:"netmask"`
 
 	Gateway string `json:"gateway"`
+
+	Mac string `json:"mac"`
+
+	DNS string `json:"dns"`
+
+	BridgeType string `json:"bridge_type"`
 }
 
 func (config *ContainerConfig) Assembly() *v1.Assembly {
-	return &v1.Assembly{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      config.Name,
-			UID:       config.UID,
-			Namespace: config.Namespace,
-		},
+	assembly := &v1.Assembly{
+		ObjectMeta: config.AssemblyFactory.NewObject(),
 		Id: config.Id,
 		Spec: &v1.AssemblySpec{
 			AssemblyFactory: config.AssemblyFactory,
 		},
 	}
+	assembly.ObjectMeta.Name = config.Name
+	assembly.ObjectMeta.UID =  config.Id
+	assembly.ObjectMeta.Labels = config.Labels
+	return assembly
 }
 
 func (config *MachineConfig) Assembly() *v1.Assembly {

@@ -546,15 +546,8 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 	}
 
 	assemblyIP := "127.0.0.1"
-	// config.Name = assembly.Name + randStringBytes(5)
-	container := &v1.Container{
-		Name:  config.Name,
-		Image: config.ImageSpec.Image,
-		// Ports: []v1.ContainerPort{v1.ContainerPort{ContainerPort: int32(80), HostPort: int32(8080), HostIP: assemblyIP}},
-	}
-
-	glog.V(4).Infof("Creating container %+v in assembly %v", container, config.Name)
-	instanceID, err = m.startContainer(assemblySandboxID, assemblySandboxConfig, container, config, config.Secrets, assemblyIP)
+	glog.V(4).Infof("Creating container in assembly %v", config.Name)
+	instanceID, err = m.startContainer(assemblySandboxID, assemblySandboxConfig, config, assemblyIP)
 	if err != nil {
 		// startContainerResult.Fail(err, msg)
 		utilruntime.HandleError(fmt.Errorf("container start failed: %v", err))

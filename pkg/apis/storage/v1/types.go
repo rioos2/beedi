@@ -77,11 +77,13 @@ const (
 	NFS   = "riocorp.io/nfs"
 	RBD   = "riocorp.io/rbd"
 	LOCAL = "riocorp.io/local"
+	OpenIO = "riocorp.io/open-io"
 
 	DefaultLocalPath = "/var/lib/rioos/storages/local"
 	DefaultNfsPath   = "/var/lib/rioos/storages/nfs"
 	DefaultRbdPath   = "/var/lib/rioos/storages/rbd"
 	DefaultIscsiPath = "/var/lib/rioos/storages/iscsi"
+	DefaultOpenIOPath = "/var/lib/rioos/storages/open-io"
 	DefaultPoolDir   = "default"
 
 	ImagePathSuffix       = "/images/"
@@ -98,6 +100,8 @@ var (
 	StorageCephRBD StorageType = RBD
 
 	LocalStorage StorageType = LOCAL
+
+	StorageOpenIO StorageType = OpenIO
 )
 
 const ()
@@ -116,6 +120,8 @@ func Type(s string) StorageType {
 		return StorageCephRBD
 	case LOCAL:
 		return LocalStorage
+	case OpenIO:
+		return StorageOpenIO
 	default:
 		return StorageType(s)
 	}

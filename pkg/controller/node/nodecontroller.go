@@ -26,10 +26,10 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	nodeutil "gitlab.com/rioos/beedi/pkg/api/v1/node"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	// extensionsinformers "gitlab.com/rioos/beedi/pkg/client/informers/extensions/v1beta1"
@@ -142,7 +142,7 @@ type NodeController struct {
 	zoneAssemblyEvictor map[string]*RateLimitedTimedQueue
 	// workers that are responsible for tainting nodes.
 	zoneNotReadyOrUnreachableTainer map[string]*RateLimitedTimedQueue
-	assemblyEvictionTimeout              time.Duration
+	assemblyEvictionTimeout         time.Duration
 	// The maximum duration before a assembly evicted from a node can be forcefully terminated.
 	maximumGracePeriod time.Duration
 	recorder           record.EventRecorder
@@ -159,7 +159,7 @@ type NodeController struct {
 
 	taintManager *NoExecuteTaintManager
 
-	forcefullyDeleteAssembly        func(*v1.Assembly) error
+	forcefullyDeleteAssembly   func(*v1.Assembly) error
 	nodeExistsInCloudProvider  func(types.NodeName) (bool, error)
 	computeZoneStateFunc       func(nodeConditions []*v1.NodeCondition) (int, zoneState)
 	enterPartialDisruptionFunc func(nodeNum int) float32
@@ -187,8 +187,6 @@ type NodeController struct {
 func NewNodeController(
 	assemblyInformer coreinformers.AssemblyInformer,
 	nodeInformer coreinformers.NodeInformer,
-	// daemonSetInformer extensionsinformers.DaemonSetInformer,
-	// cloud cloudprovider.Interface,
 	aranClient clientset.Interface,
 	assemblyEvictionTimeout time.Duration,
 	evictionLimiterQPS float32,
@@ -234,9 +232,9 @@ func NewNodeController(
 		knownNodeSet:                    make(map[string]*v1.Node),
 		aranClient:                      aranClient,
 		recorder:                        recorder,
-		assemblyEvictionTimeout:              assemblyEvictionTimeout,
+		assemblyEvictionTimeout:         assemblyEvictionTimeout,
 		maximumGracePeriod:              5 * time.Minute,
-		zoneAssemblyEvictor:                  make(map[string]*RateLimitedTimedQueue),
+		zoneAssemblyEvictor:             make(map[string]*RateLimitedTimedQueue),
 		zoneNotReadyOrUnreachableTainer: make(map[string]*RateLimitedTimedQueue),
 		nodeStatusMap:                   make(map[string]nodeStatusData),
 		nodeMonitorGracePeriod:          nodeMonitorGracePeriod,
@@ -248,7 +246,7 @@ func NewNodeController(
 		serviceCIDR:                     serviceCIDR,
 		allocateNodeCIDRs:               allocateNodeCIDRs,
 		allocatorType:                   allocatorType,
-		forcefullyDeleteAssembly:             func(p *v1.Assembly) error { return forcefullyDeleteAssembly(aranClient, p) },
+		forcefullyDeleteAssembly:        func(p *v1.Assembly) error { return forcefullyDeleteAssembly(aranClient, p) },
 		nodeExistsInCloudProvider:       func(nodeName types.NodeName) (bool, error) { return nodeExistsInCloudProvider(nodeName) },
 		evictionLimiterQPS:              evictionLimiterQPS,
 		secondaryEvictionLimiterQPS:     secondaryEvictionLimiterQPS,
@@ -265,42 +263,42 @@ func NewNodeController(
 	nc.enterFullDisruptionFunc = nc.HealthyQPSFunc
 	nc.computeZoneStateFunc = nc.ComputeZoneState
 
-	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
-		AddFunc: func(obj interface{}) {
-			nc.maybeDeleteTerminatingAssembly(obj)
-			assembly := obj.(*v1.Assembly)
-			if nc.taintManager != nil {
-				nc.taintManager.AssemblyUpdated(nil, assembly)
-			}
-		},
-		UpdateFunc: func(prev, obj interface{}) {
-			nc.maybeDeleteTerminatingAssembly(obj)
-			prevAssembly := prev.(*v1.Assembly)
-			newAssembly := obj.(*v1.Assembly)
-			if nc.taintManager != nil {
-				nc.taintManager.AssemblyUpdated(prevAssembly, newAssembly)
-			}
-		},
-		DeleteFunc: func(obj interface{}) {
-			assembly, isAssembly := obj.(*v1.Assembly)
-			// We can get DeletedFinalStateUnknown instead of *v1.Assembly here and we need to handle that correctly.
-			if !isAssembly {
-				deletedState, ok := obj.(cache.DeletedFinalStateUnknown)
-				if !ok {
-					glog.Errorf("Received unexpected object: %v", obj)
-					return
-				}
-				assembly, ok = deletedState.Obj.(*v1.Assembly)
-				if !ok {
-					glog.Errorf("DeletedFinalStateUnknown contained non-Assembly object: %v", deletedState.Obj)
-					return
-				}
-			}
-			if nc.taintManager != nil {
-				nc.taintManager.AssemblyUpdated(assembly, nil)
-			}
-		},
-	})
+	// assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+	// 	AddFunc: func(obj interface{}) {
+	// 		nc.maybeDeleteTerminatingAssembly(obj)
+	// 		assembly := obj.(*v1.Assembly)
+	// 		if nc.taintManager != nil {
+	// 			nc.taintManager.AssemblyUpdated(nil, assembly)
+	// 		}
+	// 	},
+	// 	UpdateFunc: func(prev, obj interface{}) {
+	// 		nc.maybeDeleteTerminatingAssembly(obj)
+	// 		prevAssembly := prev.(*v1.Assembly)
+	// 		newAssembly := obj.(*v1.Assembly)
+	// 		if nc.taintManager != nil {
+	// 			nc.taintManager.AssemblyUpdated(prevAssembly, newAssembly)
+	// 		}
+	// 	},
+	// 	DeleteFunc: func(obj interface{}) {
+	// 		assembly, isAssembly := obj.(*v1.Assembly)
+	// 		// We can get DeletedFinalStateUnknown instead of *v1.Assembly here and we need to handle that correctly.
+	// 		if !isAssembly {
+	// 			deletedState, ok := obj.(cache.DeletedFinalStateUnknown)
+	// 			if !ok {
+	// 				glog.Errorf("Received unexpected object: %v", obj)
+	// 				return
+	// 			}
+	// 			assembly, ok = deletedState.Obj.(*v1.Assembly)
+	// 			if !ok {
+	// 				glog.Errorf("DeletedFinalStateUnknown contained non-Assembly object: %v", deletedState.Obj)
+	// 				return
+	// 			}
+	// 		}
+	// 		if nc.taintManager != nil {
+	// 			nc.taintManager.AssemblyUpdated(assembly, nil)
+	// 		}
+	// 	},
+	// })
 	nc.assemblyInformerSynced = assemblyInformer.Informer().HasSynced
 
 	if nc.allocateNodeCIDRs {
@@ -410,7 +408,7 @@ func (nc *NodeController) doEvictionPass() {
 				EvictionsNumber.WithLabelValues(zone).Inc()
 			}
 			nodeUid, _ := value.UID.(string)
-			remaining, err := deleteAssemblys(nc.aranClient, nc.recorder, value.Value, nodeUid) //, nc.daemonSetStore
+			remaining, err := updateTaintAssemblys(nc.aranClient, nc.recorder, value.Value, nodeUid) //, nc.daemonSetStore
 			if err != nil {
 				utilruntime.HandleError(fmt.Errorf("unable to evict node %q: %v", value.Value, err))
 				return false, 0

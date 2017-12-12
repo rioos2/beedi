@@ -200,9 +200,9 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	if err != nil {
 		return err
 	}
-	netLabels := map[string]string{}
+	networkMap := make([]rioruntime.Network, 0)
 	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
-		netLabels, err = aj.addNewNetwork(assembly)
+		networkMap, err = aj.addNewNetwork(assembly)
 		if err != nil {
 			return err
 		}
@@ -212,7 +212,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		return err
 	}
 
-	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, networkMap)
 	if err != nil {
 		return err
 	}
@@ -377,7 +377,15 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	if err != nil {
 		return err
 	}
-	config := converter.NewContainer().ConvertAssemblyToContainer(assembly)
+	netLabels := make([]rioruntime.Network, 0)
+	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
+		netLabels, err = aj.addNewNetwork(assembly)
+		if err != nil {
+			return err
+		}
+	}
+
+	config := converter.NewContainer().ConvertAssemblyToContainer(assembly, netLabels)
 	config.Object.Secrets = []corev1.Secret{}
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	instanceId, err := provisioner.CreateContainer(config)
@@ -440,7 +448,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 		//Need to update
 		return fmt.Errorf("does not implemented")
 	case strings.Contains(pr, "machine"):
-		netLabels := map[string]string{}
+		netLabels := make([]rioruntime.Network, 0)
 		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
 		if err != nil {
 			return err
@@ -499,9 +507,12 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 	case v1.ActionStop:
 		err = provisioner.Stop(in)
 	case v1.ActionStart:
-		netLabels := map[string]string{}
-
 		if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
+			return err
+		}
+
+		netLabels, err := aj.assemblyToNetworkMap(assembly)
+		if err != nil {
 			return err
 		}
 
@@ -594,10 +605,6 @@ func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 
 func (v *AssemblyJob) createVolume(volume *corev1.Volume) (*corev1.Volume, error) {
 	return v.aranClient.CoreV1().Volumes().Create(volume)
-}
-
-func (aj *AssemblyJob) listEndpoint(id string) (*corev1.EndpointsList, error) {
-	return aj.aranClient.CoreV1().Endpoints("").List(id, metav1.ListOptions{})
 }
 
 func (v *AssemblyJob) updateAssemblyStatus(assembly *corev1.Assembly, cond *corev1.AssemblyCondition) error {

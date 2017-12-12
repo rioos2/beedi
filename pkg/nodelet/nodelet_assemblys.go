@@ -245,7 +245,8 @@ func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFacto
 	useClusterFirstPolicy := false
 	// cgroupParent := kl.GetAssemblyCgroupParent(assemblyfactory)
 	opts := &rioruntime.RunContainerOptions{} //CgroupParent: cgroupParent
-	// hostname, hostDomainName, err := kl.GenerateAssemblyHostNameAndDomain(assemblyfactory.Name, assemblyfactory.Domain())
+	 /*hostDomainName*/
+	// hostname,_, err := kl.GenerateAssemblyHostNameAndDomain(assemblyfactory.Name, assemblyfactory.Domain())
 	// if err != nil {
 	// 	return nil, false, err
 	// }

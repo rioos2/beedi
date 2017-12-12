@@ -363,14 +363,7 @@ func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
 			Kind:       "Jobs",
 			APIVersion: "v1",
 		},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:        "",
-			UID:         "",
-			ClusterName: "",
-			CreatedAt:   "",
-			Annotations: map[string]string{"rioos.io/assembly": "api"},
-			Labels:      map[string]string{"group": "development"},
-		},
+		ObjectMeta: assembly.NewObject(),
 		Spec: &jobv1.Spec{
 			Selector:  map[string]string{"assembly_name": assembly.Name},
 			Group:     jobv1.AssemblyJob,

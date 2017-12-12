@@ -8,8 +8,9 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/util/slice"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	// "gitlab.com/rioos/beedi/pkg/util/slice"
 )
 
 // NetworkMapping represents a network  (pub/private) selected in the UI for a machine or container
@@ -51,24 +52,24 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 	for c, _ := range grabNetworkTypes(assembly.Resources()) {
 		for _, network := range vn.networks {
 			if c == network.NetworkType {
-				// if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
+				if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
 					networkMappings = append(networkMappings, &NetworkMapping{
-						Name:          network.Name,
+						Name:          network.Id,
 						SubnetIPRange: network.SubnetIP,
 						Netmask:       network.Netmask,
 						Gateway:       network.Gateway,
 						NetworkType:   network.NetworkType,
-						// Bridge:        bridge.Name,
-						// BridgeType:    bridge.Type,
+						Bridge:        bridge.Name,
+						BridgeType:    bridge.Type,
 						//TO-DO: MEGAM Open it up for containers
 						//		HostPort:      port.HostPort,
 						//		ContainerPort: port.ContainerPort,
 						//		Protocol:      port.Protocol,
 						//		HostIP:        port.HostIP,
 					})
-				// } else {
-				// 	fmt.Printf("requested network (%s) doesn't support by node bridge network", c)
-				// }
+				} else {
+					fmt.Printf("requested network (%s) doesn't support by node bridge network", c)
+				}
 			}
 		}
 	}
@@ -80,34 +81,32 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 	}
 }
 
-
-func (anm *AssemblyNetworkMapping) NetworkLabels() map[string]string {
-	networkLabels := map[string]string{}
-	if len(anm.NetworkMappings) == 0 {
+func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {
+	networklen := len(anm.NetworkMappings)
+	networks := make([]rioruntime.Network, networklen)
+	if networklen == 0 {
 		return nil
 	}
 
 	for i, network := range anm.NetworkMappings {
 		mac, _ := genMac()
 		prefix_no := strconv.Itoa(i)
-		prefix := riotypes.RioosNetworkInterfacePrefix + prefix_no
-		if slice.ContainsString(nv1.NetworkIP4Types, network.NetworkType) {
-			networkLabels[prefix+riotypes.RioosNetworkIP4Suffix] = network.IP.String()
-			networkLabels[prefix+riotypes.RioosNetworkGatewaySuffix] = network.Gateway
-			networkLabels[prefix+riotypes.RioosNetworkNetmaskSuffix] = network.Netmask
-			// networkLabels[prefix + riotypes.RioosNetworkDNS] = network.DNS
-			networkLabels[prefix+riotypes.RioosNetworkMacSuffix] = mac
-		} else {
-			networkLabels[prefix+riotypes.RioosNetworkIP6Suffix] = network.IP.String()
-			networkLabels[prefix+riotypes.RioosNetworkGateway6Suffix] = network.Gateway
+		network := rioruntime.Network{
+			Id:          prefix_no,
+			Bridge:      network.Bridge,
+			IP:          network.IP.String(),
+			NetworkType: network.NetworkType,
+			Netmask:     network.Netmask,
+			Gateway:     network.Gateway,
+			Mac:         mac,
+			BridgeType:  network.BridgeType,
+			// DNS: network.DNS,
 		}
+		networks = append(networks, network)
 
-		networkLabels[riotypes.RioOSInstanceBridgeName+":"+prefix_no] = network.Bridge
-		networkLabels[riotypes.RioOSInstanceBridgeType+":"+prefix_no] = network.BridgeType
-		networkLabels[riotypes.RioOSMachineMacAddr+":"+prefix_no] = mac
 	}
-	networkLabels[riotypes.RioosInstanceTotalNetwork] = strconv.Itoa(len(anm.NetworkMappings))
-	return networkLabels
+
+	return networks
 }
 
 func grabNetworkTypes(compCollection map[string]string) map[string]string {

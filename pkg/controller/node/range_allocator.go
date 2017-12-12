@@ -155,9 +155,11 @@ func (r *rangeAllocator) AllocateOrOccupyCIDR(node *v1.Node) error {
 		glog.V(2).Infof("Node %v is already in a process of CIDR assignment.", node.Name)
 		return nil
 	}
+	
 	if node.Spec.AssemblyCIDR != "" {
 		return r.occupyCIDR(node)
 	}
+
 	assemblyCIDR, err := r.cidrs.allocateNext()
 	if err != nil {
 		r.removeNodeFromProcessing(node.Name)

@@ -8,6 +8,7 @@ import (
   "github.com/golang/glog"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
@@ -29,7 +30,7 @@ func NewVirtualNetworkAllocator(apiclient clientset.Interface, nodeID string) Vn
 
 type VnetManager interface {
 	SetNodeID(id string)
-	AddVirtualNetworkInAssembly(assembly *v1.Assembly) (map[string]string, error)
+	AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]rioruntime.Network, error)
 	AddVirtualNetworkInService(service *v1.Service)  error
 }
 
@@ -37,26 +38,26 @@ func (va *vnetAllocator) SetNodeID(id string) {
 	va.nodeID = id
 }
 
-func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) (map[string]string, error) {
+func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]rioruntime.Network, error) {
 	glog.Infof("add new virtual network to instance %s/%s ",assembly.Namespace, assembly.Name)
-	networkLabels := map[string]string{}
+	networkMaps := make([]rioruntime.Network, 0)
 	vn := vnet.NewVirtualNetwork(assembly.Region(), va.nodeID, va.apiclient)
 	if err := vn.Get(); err != nil {
-		return networkLabels, err
+		return networkMaps, err
 	}
 
 	netMappping := vnet.ConvertToAssemblyNetworkMapping(vn, assembly)
 	if len(netMappping.NetworkMappings) <= 0 {
-		return networkLabels, fmt.Errorf("no network is available for assembly (%s) ",assembly.Id)
+		return networkMaps, fmt.Errorf("no network is available for assembly (%s) ",assembly.Id)
 	}
   err := va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
 
 	if err != nil && len(netMappping.NetworkMappings) > 0 {
-    return networkLabels, err
+    return networkMaps, err
 	} else {
-		networkLabels = netMappping.NetworkLabels()
+		networkMaps = netMappping.NetworkMap()
 	}
-	return networkLabels, nil
+	return networkMaps, nil
 }
 
 func (va *vnetAllocator) AddVirtualNetworkInService(service *v1.Service) error {
