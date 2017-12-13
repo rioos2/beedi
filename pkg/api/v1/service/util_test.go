@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"strings"
 
-	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/davecgh/go-spew/spew"

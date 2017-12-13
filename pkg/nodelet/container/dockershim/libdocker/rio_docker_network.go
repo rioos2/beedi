@@ -1,10 +1,8 @@
-
 package libdocker
 
 import (
-  dockertypes "github.com/docker/engine-api/types"
+	dockertypes "github.com/docker/engine-api/types"
 )
-
 
 func (d *rioDockerClient) ListNetwork(options dockertypes.NetworkListOptions) ([]dockertypes.NetworkResource, error) {
 	ctx, cancel := d.getTimeoutContext()
@@ -45,7 +43,6 @@ func (d *rioDockerClient) RemoveNetwork(networkID string) error {
 	}
 	return nil
 }
-
 
 // func (d *rioDockerClient) InspectNetwork(id string) (*dockertypes.ContainerJSON, error) {
 // 	ctx, cancel := d.getTimeoutContext()

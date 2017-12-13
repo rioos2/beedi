@@ -1569,7 +1569,6 @@ func (r *Runtime) runLifecycleHooks(assembly *v1.Assembly, runtimeAssembly *rior
 	return nil
 }
 
-
 func (r *Runtime) Start(in rioruntime.InstanceID) error {
 
 	return nil
@@ -1625,7 +1624,6 @@ func (r *Runtime) ForceStop(in rioruntime.InstanceID) error {
 
 	return nil
 }
-
 
 // convertRktAssembly will convert a rktapi.Pod to a rioruntime.Assembly
 func (r *Runtime) convertRktAssembly(rktassembly *rktapi.Pod) (*rioruntime.Assembly, error) {

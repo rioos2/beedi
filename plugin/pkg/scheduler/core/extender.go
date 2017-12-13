@@ -10,11 +10,11 @@ import (
 	"net/http"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 )
 
@@ -110,9 +110,9 @@ func (h *HTTPExtender) Filter(assemblyfactory *v1.AssemblyFactory, nodes []*v1.N
 	}
 
 	args = &schedulerapi.ExtenderArgs{
-		AssemblyFactory:  *assemblyfactory,
-		Nodes:     nodeList,
-		NodeNames: nodeNames,
+		AssemblyFactory: *assemblyfactory,
+		Nodes:           nodeList,
+		NodeNames:       nodeNames,
 	}
 
 	if err := h.send(h.filterVerb, args, &result); err != nil {
@@ -170,9 +170,9 @@ func (h *HTTPExtender) Prioritize(assemblyfactory *v1.AssemblyFactory, nodes []*
 	}
 
 	args = &schedulerapi.ExtenderArgs{
-		AssemblyFactory:  *assemblyfactory,
-		Nodes:     nodeList,
-		NodeNames: nodeNames,
+		AssemblyFactory: *assemblyfactory,
+		Nodes:           nodeList,
+		NodeNames:       nodeNames,
 	}
 
 	if err := h.send(h.prioritizeVerb, args, &result); err != nil {

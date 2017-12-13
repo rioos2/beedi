@@ -4,15 +4,15 @@ package predicates
 
 import (
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 type PredicateMetadataFactory struct {
 	assemblyFactoryLister algorithm.AssemblyFactoryLister
-	assemblyLister algorithm.AssemblyLister
+	assemblyLister        algorithm.AssemblyLister
 }
 
 func NewPredicateMetadataFactory(assemblyLister algorithm.AssemblyLister, assemblyFactoryLister algorithm.AssemblyFactoryLister) algorithm.MetadataProducer {
@@ -34,7 +34,7 @@ func (pfactory *PredicateMetadataFactory) GetMetadata(assemblyfactory *v1.Assemb
 		return nil
 	}
 	predicateMetadata := &predicateMetadata{
-		assemblyFactory:                  assemblyfactory,
+		assemblyFactory:           assemblyfactory,
 		assemblyBestEffort:        isAssemblyBestEffort(assemblyfactory),
 		assemblyRequest:           GetResourceRequest(assemblyfactory),
 		assemblyPorts:             schedutil.GetUsedPorts(assemblyfactory),

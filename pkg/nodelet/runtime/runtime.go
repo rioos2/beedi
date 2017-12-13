@@ -74,9 +74,7 @@ type RuntimeMachine interface {
 	RuntimeVersion
 
 	ImageService
-
 }
-
 
 type LifeCycle interface {
 	Stop(in InstanceID) error
@@ -85,14 +83,11 @@ type LifeCycle interface {
 	ForceStop(in InstanceID) error
 }
 
-
 type RuntimeContainer interface {
-
 	RuntimeVersion
 
 	ImageService
 }
-
 
 // Provisioner interface defines the interfaces that should be implemented
 // by a container runtime.
@@ -173,7 +168,6 @@ type ImageService interface {
 	// Returns Image statistics.
 	ImageStats() (*ImageStats, error)
 }
-
 
 // InstanceID is a type that identifies a container.
 type InstanceID struct {

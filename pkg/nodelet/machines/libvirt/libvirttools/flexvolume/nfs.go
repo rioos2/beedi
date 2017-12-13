@@ -7,7 +7,7 @@ import (
 
 	// "github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-  "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
@@ -18,18 +18,17 @@ type nfsVolume struct {
 
 func GetNFSVolume(config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	return &nfsVolume{
-			volumeBase{config, owner},
-		}, nil
+		volumeBase{config, owner},
+	}, nil
 }
 
 func (v *nfsVolume) GetVolumeName() string {
-  return v1.StorageNFS.String()
+	return v1.StorageNFS.String()
 }
 
 func (v *nfsVolume) cloneName() string {
 	return "virtlet_root_" + v.config.DomainUUID
 }
-
 
 func (v *nfsVolume) Uuid() string { return "" }
 

@@ -119,8 +119,8 @@ func (m *baseControllerRefManager) claimObject(obj metav1.Object, match func(met
 
 type AssemblyControllerRefManager struct {
 	baseControllerRefManager
-	controllerKind schema.GroupVersionKind
-	assemblyControl    AssemblyControlInterface
+	controllerKind  schema.GroupVersionKind
+	assemblyControl AssemblyControlInterface
 }
 
 // NewAssemblyControllerRefManager returns a AssemblyControllerRefManager that exposes
@@ -147,8 +147,8 @@ func NewAssemblyControllerRefManager(
 			selector:     selector,
 			canAdoptFunc: canAdopt,
 		},
-		controllerKind: controllerKind,
-		assemblyControl:     assemblyControl,
+		controllerKind:  controllerKind,
+		assemblyControl: assemblyControl,
 	}
 }
 

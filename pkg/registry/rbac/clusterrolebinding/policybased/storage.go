@@ -4,9 +4,9 @@
 package policybased
 
 import (
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	rbacregistry "gitlab.com/rioos/beedi/pkg/registry/rbac"
 	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
-	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"

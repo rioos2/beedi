@@ -34,7 +34,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-  apierrs "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	apierrs "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
@@ -335,7 +335,7 @@ func (r *Reflector) ListAndWatch(stopCh <-chan struct{}) error {
 		}
 
 		if err := r.watchHandler(w, &resourceVersion, resyncerrc, stopCh); err != nil {
-				if err != errorStopRequested {
+			if err != errorStopRequested {
 				glog.Warningf("%s: watch of %v ended with: %v", r.name, r.expectedType, err)
 			}
 			return nil
@@ -424,7 +424,6 @@ loop:
 	glog.V(4).Infof("%s: Watch close - %v total %v items received", r.name, r.expectedType, eventCount)
 	return nil
 }
-
 
 // LastSyncResourceVersion is the resource version observed when last sync with the underlying store
 // The value returned is not synchronized with access to the underlying store and is not thread-safe

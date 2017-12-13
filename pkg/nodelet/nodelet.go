@@ -709,7 +709,6 @@ func (nlet *Nodelet) setupContainerRuntime(
 		binDir = crOptions.NetworkPluginDir
 	}
 
-
 	pluginSettings := dockershim.NetworkPluginSettings{
 		HairpinMode:       hairpinMode,
 		NonMasqueradeCIDR: nodeCfg.NonMasqueradeCIDR,

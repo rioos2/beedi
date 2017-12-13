@@ -7,10 +7,10 @@ import (
 	"math"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	// autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"

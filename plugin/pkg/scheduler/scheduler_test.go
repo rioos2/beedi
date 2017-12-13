@@ -2,7 +2,6 @@
 
 package scheduler
 
-
 import (
 	"errors"
 	"fmt"
@@ -10,8 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
@@ -19,8 +20,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	clientcache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	// "gitlab.com/rioos/beedi/pkg/api/testapi"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
@@ -44,9 +43,9 @@ func (fc fakeAssemblyConditionUpdater) Update(assembly *v1.Assembly, assemblyCon
 func assemblyWithID(id, desiredHost string) *v1.Assembly {
 	return &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{Name: id},
-		NodeName: desiredHost,
+		NodeName:   desiredHost,
 		Spec: &v1.AssemblySpec{
-      AssemblyFactory: &v1.AssemblyFactory{},
+			AssemblyFactory: &v1.AssemblyFactory{},
 		},
 		Status: &v1.AssemblyStatus{
 			Phase: v1.AssemblyInitialized,
@@ -58,9 +57,9 @@ func deletingAssembly(id string) *v1.Assembly {
 	deletionTimestamp := metav1.Now()
 	return &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{Name: id, DeletionTimestamp: &deletionTimestamp},
-		NodeName: "",
+		NodeName:   "",
 		Spec: &v1.AssemblySpec{
-      AssemblyFactory: &v1.AssemblyFactory{},
+			AssemblyFactory: &v1.AssemblyFactory{},
 		},
 		Status: &v1.AssemblyStatus{
 			Phase: v1.AssemblyInitialized,
@@ -108,40 +107,40 @@ func TestScheduler(t *testing.T) {
 	testNode := v1.Node{ObjectMeta: metav1.ObjectMeta{Name: "machine1"}}
 
 	table := []struct {
-		injectBindError  error
+		injectBindError       error
 		sendAssembly          *v1.Assembly
-		algo             algorithm.ScheduleAlgorithm
+		algo                  algorithm.ScheduleAlgorithm
 		expectErrorAssembly   *v1.Assembly
 		expectAssumedAssembly *v1.Assembly
-		expectError      error
-		expectBind       *v1.Binding
-		eventReason      string
+		expectError           error
+		expectBind            *v1.Binding
+		eventReason           string
 	}{
 		{
 			sendAssembly:          assemblyWithID("foo", ""),
-			algo:             mockScheduler{testNode.Name, nil},
-			expectBind:       &v1.Binding{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, Target: v1.ObjectReference{Kind: "Node", Name: testNode.Name}},
+			algo:                  mockScheduler{testNode.Name, nil},
+			expectBind:            &v1.Binding{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, Target: v1.ObjectReference{Kind: "Node", Name: testNode.Name}},
 			expectAssumedAssembly: assemblyWithID("foo", testNode.Name),
-			eventReason:      "Scheduled",
+			eventReason:           "Scheduled",
 		}, {
 			sendAssembly:        assemblyWithID("foo", ""),
-			algo:           mockScheduler{testNode.Name, errS},
-			expectError:    errS,
+			algo:                mockScheduler{testNode.Name, errS},
+			expectError:         errS,
 			expectErrorAssembly: assemblyWithID("foo", ""),
-			eventReason:    "FailedScheduling",
+			eventReason:         "FailedScheduling",
 		}, {
 			sendAssembly:          assemblyWithID("foo", ""),
-			algo:             mockScheduler{testNode.Name, nil},
-			expectBind:       &v1.Binding{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, Target: v1.ObjectReference{Kind: "Node", Name: testNode.Name}},
+			algo:                  mockScheduler{testNode.Name, nil},
+			expectBind:            &v1.Binding{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, Target: v1.ObjectReference{Kind: "Node", Name: testNode.Name}},
 			expectAssumedAssembly: assemblyWithID("foo", testNode.Name),
-			injectBindError:  errB,
-			expectError:      errB,
+			injectBindError:       errB,
+			expectError:           errB,
 			expectErrorAssembly:   assemblyWithID("foo", ""),
-			eventReason:      "FailedScheduling",
+			eventReason:           "FailedScheduling",
 		}, {
-			sendAssembly:     deletingAssembly("foo"),
-			algo:        mockScheduler{"", nil},
-			eventReason: "FailedScheduling",
+			sendAssembly: deletingAssembly("foo"),
+			algo:         mockScheduler{"", nil},
+			eventReason:  "FailedScheduling",
 		},
 	}
 
@@ -173,7 +172,7 @@ func TestScheduler(t *testing.T) {
 				NextAssembly: func() *v1.Assembly {
 					return item.sendAssembly
 				},
-				Recorder: eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "scheduler"}),
+				Recorder:  eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "scheduler"}),
 				ApiClient: &fake.Clientset{},
 			},
 		}
@@ -284,7 +283,7 @@ func TestSchedulerNoPhantomAssemblyAfterDelete(t *testing.T) {
 	select {
 	case err := <-errChan:
 		expectErr := &core.FitError{
-			AssemblyFactory:              secondAssembly.Spec.AssemblyFactory,
+			AssemblyFactory:  secondAssembly.Spec.AssemblyFactory,
 			FailedPredicates: core.FailedPredicateMap{node.Name: []algorithm.PredicateFailureReason{predicates.ErrAssemblyNotFitsHostPorts}},
 		}
 		if !reflect.DeepEqual(expectErr, err) {
@@ -298,7 +297,7 @@ func TestSchedulerNoPhantomAssemblyAfterDelete(t *testing.T) {
 	// Note: if the schedulercache timeout would be super short, the first assembly would expire
 	// and would be removed itself (without any explicit actions on schedulercache). Even in that case,
 	// explicitly AddAssembly will as well correct the behavior.
-	firstAssembly.Metadata[v1.RioosAssemblyNode]  = node.Name
+	firstAssembly.Metadata[v1.RioosAssemblyNode] = node.Name
 	if err := scache.AddAssembly(firstAssembly); err != nil {
 		t.Fatalf("err: %v", err)
 	}
@@ -369,7 +368,7 @@ func TestSchedulerErrorWithLongBinding(t *testing.T) {
 			case b := <-bindingChan:
 				resultBindings[b.Name] = true
 				p := assemblys[b.Name]
-				p.Metadata[v1.RioosAssemblyNode]  = b.Target.Name
+				p.Metadata[v1.RioosAssemblyNode] = b.Target.Name
 				scache.AddAssembly(p)
 			case <-waitChan:
 				finished = true
@@ -435,14 +434,14 @@ func TestSchedulerFailedSchedulingReasons(t *testing.T) {
 			ObjectMeta: metav1.ObjectMeta{Name: fmt.Sprintf("machine%v", i)},
 			Status: v1.NodeStatus{
 				Capacity: v1.ResourceList{
-					v1.ResourceCPU:    *(resource.NewQuantity(cpu/2, resource.DecimalSI)),
-					v1.ResourceMemory: *(resource.NewQuantity(mem/5, resource.DecimalSI)),
-					v1.ResourceAssemblys:   *(resource.NewQuantity(10, resource.DecimalSI)),
+					v1.ResourceCPU:       *(resource.NewQuantity(cpu/2, resource.DecimalSI)),
+					v1.ResourceMemory:    *(resource.NewQuantity(mem/5, resource.DecimalSI)),
+					v1.ResourceAssemblys: *(resource.NewQuantity(10, resource.DecimalSI)),
 				},
 				Allocatable: v1.ResourceList{
-					v1.ResourceCPU:    *(resource.NewQuantity(cpu/2, resource.DecimalSI)),
-					v1.ResourceMemory: *(resource.NewQuantity(mem/5, resource.DecimalSI)),
-					v1.ResourceAssemblys:   *(resource.NewQuantity(10, resource.DecimalSI)),
+					v1.ResourceCPU:       *(resource.NewQuantity(cpu/2, resource.DecimalSI)),
+					v1.ResourceMemory:    *(resource.NewQuantity(mem/5, resource.DecimalSI)),
+					v1.ResourceAssemblys: *(resource.NewQuantity(10, resource.DecimalSI)),
 				}},
 		}
 		scache.AddNode(&node)
@@ -468,7 +467,7 @@ func TestSchedulerFailedSchedulingReasons(t *testing.T) {
 	select {
 	case err := <-errChan:
 		expectErr := &core.FitError{
-			AssemblyFactory:              assemblyWithTooBigResourceRequests.Spec.AssemblyFactory,
+			AssemblyFactory:  assemblyWithTooBigResourceRequests.Spec.AssemblyFactory,
 			FailedPredicates: failedPredicatesMap,
 		}
 		if len(fmt.Sprint(expectErr)) > 150 {
@@ -510,11 +509,10 @@ func setupTestScheduler(queuedAssemblyStore *clientcache.FIFO, scache schedulerc
 			Error: func(p *v1.Assembly, err error) {
 				errChan <- err
 			},
-			Recorder:            &record.FakeRecorder{},
+			Recorder:                 &record.FakeRecorder{},
 			AssemblyConditionUpdater: fakeAssemblyConditionUpdater{},
-			ApiClient: &fake.Clientset{},
+			ApiClient:                &fake.Clientset{},
 		},
-
 	}
 
 	sched, _ := NewFromConfigurator(configurator, nil...)
@@ -551,10 +549,10 @@ func setupTestSchedulerLongBindingWithRetry(queuedAssemblyStore *clientcache.FIF
 			Error: func(p *v1.Assembly, err error) {
 				queuedAssemblyStore.AddIfNotPresent(p)
 			},
-			Recorder:            &record.FakeRecorder{},
+			Recorder:                 &record.FakeRecorder{},
 			AssemblyConditionUpdater: fakeAssemblyConditionUpdater{},
-			StopEverything:      stop,
-			ApiClient: &fake.Clientset{},
+			StopEverything:           stop,
+			ApiClient:                &fake.Clientset{},
 		},
 	}
 

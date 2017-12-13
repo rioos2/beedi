@@ -5,9 +5,9 @@ package dockershim
 import (
 	"fmt"
 	dockertypes "github.com/docker/engine-api/types"
-	dockernetwork "github.com/docker/engine-api/types/network"
 	dockercontainer "github.com/docker/engine-api/types/container"
 	dockerfilters "github.com/docker/engine-api/types/filters"
+	dockernetwork "github.com/docker/engine-api/types/network"
 	dockerstrslice "github.com/docker/engine-api/types/strslice"
 	"github.com/docker/go-connections/nat"
 	"github.com/golang/glog"
@@ -156,8 +156,8 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 
 	netSrcs, err := ds.ListNetwork()
 	if err != nil {
-		glog.Infof("unable to set network for container (%s) : %v",config.Metadata.Name , err )
-    return "", err
+		glog.Infof("unable to set network for container (%s) : %v", config.Metadata.Name, err)
+		return "", err
 	}
 
 	endpointsConfig := map[string]*dockernetwork.EndpointSettings{}
@@ -184,7 +184,6 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 	return "", err
 }
 
-
 // getContainerLogPath returns the container log path specified by nodelet and the real
 // path where docker stores the container log.
 func (ds *dockerService) ListNetwork() ([]dockertypes.NetworkResource, error) {
@@ -196,7 +195,7 @@ func (ds *dockerService) ListNetwork() ([]dockertypes.NetworkResource, error) {
 
 func isNetworkExist(netSrcs []dockertypes.NetworkResource, name string) (*dockertypes.NetworkResource, bool) {
 	for _, netsrc := range netSrcs {
-    if netsrc.Name == name {
+		if netsrc.Name == name {
 			return &netsrc, true
 		}
 	}

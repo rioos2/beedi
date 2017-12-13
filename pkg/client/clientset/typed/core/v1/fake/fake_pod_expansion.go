@@ -3,9 +3,9 @@
 package fake
 
 import (
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	policy "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 

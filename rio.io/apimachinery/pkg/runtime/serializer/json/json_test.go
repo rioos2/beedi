@@ -223,9 +223,9 @@ func TestDecode(t *testing.T) {
 
 type mockCreater struct {
 	api_version string
-	kind       string
-	err        error
-	obj        runtime.Object
+	kind        string
+	err         error
+	obj         runtime.Object
 }
 
 func (c *mockCreater) New(kind schema.GroupVersionKind) (runtime.Object, error) {

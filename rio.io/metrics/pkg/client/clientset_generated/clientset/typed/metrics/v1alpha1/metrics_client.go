@@ -17,8 +17,8 @@ limitations under the License.
 package v1alpha1
 
 import (
-	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
+	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 	v1alpha1 "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/metrics/v1alpha1"
 	"gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/scheme"
 )

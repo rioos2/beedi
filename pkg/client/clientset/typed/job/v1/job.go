@@ -3,9 +3,9 @@
 package v1
 
 import (
+	v1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"

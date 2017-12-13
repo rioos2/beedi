@@ -72,7 +72,7 @@ type ConfigFactory struct {
 
 	scheduledAssemblysHasSynced cache.InformerSynced
 
-	scheduledServicesHasSynced  cache.InformerSynced
+	scheduledServicesHasSynced cache.InformerSynced
 
 	schedulerCache schedulercache.Cache
 
@@ -330,7 +330,6 @@ func (c *ConfigFactory) deleteAssemblyFromCache(obj interface{}) {
 	}
 }
 
-
 // TODO(resouer) need to update all the handlers here and below for equivalence cache
 func (c *ConfigFactory) addServiceToCache(obj interface{}) {
 	service, ok := obj.(*v1.Service)
@@ -381,7 +380,6 @@ func (c *ConfigFactory) deleteServiceFromCache(obj interface{}) {
 		glog.Errorf("scheduler cache RemoveService failed: %v", err)
 	}
 }
-
 
 func (c *ConfigFactory) addNodeToCache(obj interface{}) {
 	node, ok := obj.(*v1.Node)
@@ -622,6 +620,7 @@ func (f *ConfigFactory) getNextAssembly() *v1.Assembly {
 		}
 	}
 }
+
 // ** RioOS ** have to decide assembly can proceed or not. that may based on status
 func (f *ConfigFactory) ResponsibleForAssembly(assembly *v1.Assembly) bool {
 	return assembly != nil // f.schedulerName == assembly.Spec.SchedulerName

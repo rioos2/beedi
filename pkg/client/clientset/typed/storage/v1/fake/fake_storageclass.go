@@ -63,7 +63,7 @@ func (c *FakeStorages) DeleteCollection(options *metav1.DeleteOptions, listOptio
 
 func (c *FakeStorages) Get(name string, options metav1.GetOptions) (result *v1.Storage, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootGetAction(storagesResource, name), &v1.Storage{ObjectMeta: metav1.ObjectMeta{Name:"123"},Id: "123"})
+		Invokes(testing.NewRootGetAction(storagesResource, name), &v1.Storage{ObjectMeta: metav1.ObjectMeta{Name: "123"}, Id: "123"})
 	if obj == nil {
 		return nil, err
 	}

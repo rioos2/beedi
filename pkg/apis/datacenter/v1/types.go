@@ -41,15 +41,15 @@ type Datacenter struct {
 
 	Currency string `json:"currency"`
 
-	Enabled  bool `json:"enabled"`
+	Enabled bool `json:"enabled"`
 
 	Status DatacenterStatus `json:"status"`
 }
 
 type DatacenterStatus struct {
-	Phase string `json:"phase"`
-	Message string `json:"message"`
-	Reason  string `json:"reason"`
+	Phase      string                `json:"phase"`
+	Message    string                `json:"message"`
+	Reason     string                `json:"reason"`
 	Conditions []DatacenterCondition `json:"conditions"`
 }
 
@@ -63,7 +63,6 @@ var (
 	DatacenterCephRBD DatacenterType = "rbd"
 )
 
-
 type DatacenterConditionType string
 
 // These are valid conditions of pod.
@@ -71,7 +70,7 @@ const (
 	// DatacenterScheduled represents status of the scheduling process for this pod.
 	DatacenterScheduled DatacenterConditionType = "DatacenterScheduled"
 
-	StorageAccessReady  DatacenterConditionType = "StorageAccessReady"
+	StorageAccessReady DatacenterConditionType = "StorageAccessReady"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	DatacenterReady DatacenterConditionType = "Ready"
@@ -112,7 +111,6 @@ const (
 	ConditionFalse   ConditionStatus = "False"
 	ConditionUnknown ConditionStatus = "Unknown"
 )
-
 
 // DatacenterList is a collection of datacenter classes.
 type DatacenterList struct {

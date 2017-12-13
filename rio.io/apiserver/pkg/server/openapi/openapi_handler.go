@@ -31,8 +31,8 @@ import (
 	"github.com/golang/protobuf/proto"
 	"github.com/googleapis/gnostic/OpenAPIv2"
 	"github.com/googleapis/gnostic/compiler"
-	"gopkg.in/yaml.v2"
 	genericmux "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/mux"
+	"gopkg.in/yaml.v2"
 )
 
 type OpenAPIService struct {

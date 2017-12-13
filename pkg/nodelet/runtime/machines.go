@@ -3,9 +3,9 @@
 package runtime
 
 import (
-	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	// runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	// "golang.org/x/net/context"
+// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+// runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+// "golang.org/x/net/context"
 )
 
 // Machines interface actually manage the Virtualmachines
@@ -27,7 +27,6 @@ type Machines interface {
 	AttachDisk() error
 	DetachDisk() error
 }
-
 
 type VolumeInterface interface {
 	CreatePrimaryVolume(in *MachineConfig) (Volume, error)

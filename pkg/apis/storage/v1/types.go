@@ -44,7 +44,6 @@ type Storage struct {
 	Status *Status `json:"status"`
 }
 
-
 // NodeSystemInfo is a set of ids/uuids to uniquely identify the node.
 type NodeSystemInfo struct {
 	// MachineID reported by the node. For unique machine identification
@@ -69,27 +68,25 @@ type NodeSystemInfo struct {
 	Architecture string `json:"architecture" protobuf:"bytes,10,opt,name=architecture"`
 }
 
-
 type StorageType string
 
 const (
-	ISCSI = "riocorp.io/iscsi"
-	NFS   = "riocorp.io/nfs"
-	RBD   = "riocorp.io/rbd"
-	LOCAL = "riocorp.io/local"
+	ISCSI  = "riocorp.io/iscsi"
+	NFS    = "riocorp.io/nfs"
+	RBD    = "riocorp.io/rbd"
+	LOCAL  = "riocorp.io/local"
 	OpenIO = "riocorp.io/open-io"
 
-	DefaultLocalPath = "/var/lib/rioos/storages/local"
-	DefaultNfsPath   = "/var/lib/rioos/storages/nfs"
-	DefaultRbdPath   = "/var/lib/rioos/storages/rbd"
-	DefaultIscsiPath = "/var/lib/rioos/storages/iscsi"
+	DefaultLocalPath  = "/var/lib/rioos/storages/local"
+	DefaultNfsPath    = "/var/lib/rioos/storages/nfs"
+	DefaultRbdPath    = "/var/lib/rioos/storages/rbd"
+	DefaultIscsiPath  = "/var/lib/rioos/storages/iscsi"
 	DefaultOpenIOPath = "/var/lib/rioos/storages/open-io"
-	DefaultPoolDir   = "default"
+	DefaultPoolDir    = "default"
 
-	ImagePathSuffix       = "/images/"
-	VmPathSuffix          = "/vms/"
-	DefaultDiskPrefix     = "disk-"
-
+	ImagePathSuffix   = "/images/"
+	VmPathSuffix      = "/vms/"
+	DefaultDiskPrefix = "disk-"
 )
 
 var (

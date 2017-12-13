@@ -31,6 +31,9 @@ import (
 	// "github.com/go-openapi/spec"
 	"github.com/stretchr/testify/assert"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/client/informers"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apimachinery"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -48,9 +51,6 @@ import (
 	genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/rest"
 	etcdtesting "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd/testing"
-	"gitlab.com/rioos/beedi/pkg/client/informers"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 const (

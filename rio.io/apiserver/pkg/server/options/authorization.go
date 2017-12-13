@@ -21,10 +21,10 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizerfactory"
-	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server"
 	authorizationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizerfactory"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 )
 

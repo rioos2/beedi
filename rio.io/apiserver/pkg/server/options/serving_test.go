@@ -38,6 +38,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/version"
@@ -46,7 +47,6 @@ import (
 	. "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server"
 	utilflag "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 func setUp(t *testing.T) Config {

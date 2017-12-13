@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"math"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"github.com/golang/glog"
 )

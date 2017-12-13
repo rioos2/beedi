@@ -5,25 +5,25 @@ package jobs
 import (
 	"fmt"
 	// "strconv"
-  "github.com/golang/glog"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 )
 
 type vnetAllocator struct {
-	nodeID      string
-	apiclient   clientset.Interface
+	nodeID          string
+	apiclient       clientset.Interface
 	assemblyVnetMgr vnet.AssemblyNetworkManager
 }
 
 func NewVirtualNetworkAllocator(apiclient clientset.Interface, nodeID string) VnetManager {
-  return &vnetAllocator{
-		nodeID: nodeID,
-		apiclient: apiclient,
+	return &vnetAllocator{
+		nodeID:          nodeID,
+		apiclient:       apiclient,
 		assemblyVnetMgr: vnet.NewAssemblyNetworkManager(apiclient),
 	}
 }
@@ -31,7 +31,7 @@ func NewVirtualNetworkAllocator(apiclient clientset.Interface, nodeID string) Vn
 type VnetManager interface {
 	SetNodeID(id string)
 	AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]rioruntime.Network, error)
-	AddVirtualNetworkInService(service *v1.Service)  error
+	AddVirtualNetworkInService(service *v1.Service) error
 }
 
 func (va *vnetAllocator) SetNodeID(id string) {
@@ -39,7 +39,7 @@ func (va *vnetAllocator) SetNodeID(id string) {
 }
 
 func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]rioruntime.Network, error) {
-	glog.Infof("add new virtual network to instance %s/%s ",assembly.Namespace, assembly.Name)
+	glog.Infof("add new virtual network to instance %s/%s ", assembly.Namespace, assembly.Name)
 	networkMaps := make([]rioruntime.Network, 0)
 	vn := vnet.NewVirtualNetwork(assembly.Region(), va.nodeID, va.apiclient)
 	if err := vn.Get(); err != nil {
@@ -48,12 +48,12 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 
 	netMappping := vnet.ConvertToAssemblyNetworkMapping(vn, assembly)
 	if len(netMappping.NetworkMappings) <= 0 {
-		return networkMaps, fmt.Errorf("no network is available for assembly (%s) ",assembly.Id)
+		return networkMaps, fmt.Errorf("no network is available for assembly (%s) ", assembly.Id)
 	}
-  err := va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
+	err := va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
 
 	if err != nil && len(netMappping.NetworkMappings) > 0 {
-    return networkMaps, err
+		return networkMaps, err
 	} else {
 		networkMaps = netMappping.NetworkMap()
 	}
@@ -78,9 +78,9 @@ type portAllocator struct {
 
 func NewPortAllocator(prange utilnet.PortRange, apiclient clientset.Interface) PortManager {
 	return &portAllocator{
-		apiclient:   apiclient,
-		portRange:   prange,
-		alloc:       portallocator.NewPortAllocator(prange),
+		apiclient: apiclient,
+		portRange: prange,
+		alloc:     portallocator.NewPortAllocator(prange),
 	}
 }
 

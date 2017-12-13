@@ -2,22 +2,21 @@
 
 package core
 
-
 import (
 	"reflect"
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
 
 func TestUpdateCachedPredicateItem(t *testing.T) {
 	tests := []struct {
 		name            string
-		assembly             *v1.Assembly
+		assembly        *v1.Assembly
 		predicateKey    string
 		nodeName        string
 		fit             bool
@@ -27,7 +26,7 @@ func TestUpdateCachedPredicateItem(t *testing.T) {
 	}{
 		{
 			name:            "test 1",
-			assembly:             &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "testAssembly"},Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "testAssembly"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
 			predicateKey:    "GeneralPredicates",
 			nodeName:        "node1",
 			fit:             true,
@@ -63,7 +62,7 @@ type predicateItemType struct {
 func TestInvalidateCachedPredicateItem(t *testing.T) {
 	tests := []struct {
 		name                  string
-		assembly                   *v1.Assembly
+		assembly              *v1.Assembly
 		nodeName              string
 		predicateKey          string
 		equivalenceHash       uint64
@@ -72,13 +71,13 @@ func TestInvalidateCachedPredicateItem(t *testing.T) {
 		expectedPredicateItem predicateItemType
 	}{
 		{
-			name:            "test 1",
-			assembly:        &v1.Assembly{
-        ObjectMeta: metav1.ObjectMeta{Name: "testAssembly"},
-        Spec: &v1.AssemblySpec{
-          AssemblyFactory: &v1.AssemblyFactory{},
-        },
-      },
+			name: "test 1",
+			assembly: &v1.Assembly{
+				ObjectMeta: metav1.ObjectMeta{Name: "testAssembly"},
+				Spec: &v1.AssemblySpec{
+					AssemblyFactory: &v1.AssemblyFactory{},
+				},
+			},
 			nodeName:        "node1",
 			equivalenceHash: 123,
 			predicateKey:    "GeneralPredicates",

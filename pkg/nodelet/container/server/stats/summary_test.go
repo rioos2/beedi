@@ -25,11 +25,11 @@ import (
 	fuzz "github.com/google/gofuzz"
 	"github.com/stretchr/testify/assert"
 
+	k8sv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	riostats "gitlab.com/rioos/beedi/pkg/nodelet/apis/stats/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/leaky"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	k8sv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 

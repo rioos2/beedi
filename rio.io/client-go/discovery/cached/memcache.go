@@ -24,12 +24,12 @@ import (
 	"github.com/emicklei/go-restful-swagger12"
 	"github.com/googleapis/gnostic/OpenAPIv2"
 
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/version"
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // memCacheClient can Invalidate() to stay up-to-date with discovery

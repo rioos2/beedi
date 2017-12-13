@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strconv"
 
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"

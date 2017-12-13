@@ -3,19 +3,19 @@
 package storagehandshake
 
 import (
-  "fmt"
-  "github.com/golang/glog"
-  "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-  nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
-  dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	"fmt"
 	dockertypes "github.com/docker/engine-api/types"
 	dockernetwork "github.com/docker/engine-api/types/network"
-  "gitlab.com/rioos/beedi/pkg/util/slice"
+	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 )
 
 func (v *StorageHandshakeManager) listDockerNetwork() ([]dockertypes.NetworkResource, error) {
 	nets, err := v.dockerClient.ListNetwork(dockertypes.NetworkListOptions{})
-  if err != nil {
+	if err != nil {
 		glog.Infof("error while get docker network :  %v", err)
 		return nets, err
 	}
@@ -33,19 +33,19 @@ func (v *StorageHandshakeManager) createDockerNetwork(name string, nc dockertype
 }
 
 func (ctrl *StorageHandshakeManager) isNetworkExist(netSrc []dockertypes.NetworkResource, name string) bool {
-  for _, nsrc := range netSrc {
-    if nsrc.Name == name {
-      return true
-    }
-  }
-  return false
+	for _, nsrc := range netSrc {
+		if nsrc.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
-func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc * dcv1.Datacenter) error {
+func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc *dcv1.Datacenter) error {
 	var needToProceed *bool
 	for _, cond := range node.Status.Conditions {
 		if cond.Type == v1.NodeDockerNetworkReady && cond.Status == v1.ConditionFalse {
-      ok := true
+			ok := true
 			needToProceed = &ok
 			break
 		}
@@ -55,10 +55,10 @@ func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc * dc
 		return nil
 	}
 
-  netSrcs, err := ctrl.listDockerNetwork()
-  if err != nil {
-    return err
-  }
+	netSrcs, err := ctrl.listDockerNetwork()
+	if err != nil {
+		return err
+	}
 
 	networks, bridges, err := ctrl.creatableNetworkBridges(node, dc)
 	if err != nil {
@@ -68,11 +68,11 @@ func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc * dc
 		return fmt.Errorf("doesn't have node supported network bridges")
 	}
 	for i, network := range networks {
-    brName := bridges[i].Name
-    if ctrl.isNetworkExist(netSrcs,brName ) {
-      glog.Infof("docker network (%s) already exist ",brName)
-      continue
-    }
+		brName := bridges[i].Name
+		if ctrl.isNetworkExist(netSrcs, brName) {
+			glog.Infof("docker network (%s) already exist ", brName)
+			continue
+		}
 		nc := dockertypes.NetworkCreate{
 			CheckDuplicate: true,
 			Driver:         "bridge",
@@ -82,11 +82,11 @@ func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc * dc
 			Labels:         map[string]string{},
 			IPAM: dockernetwork.IPAM{
 				Config: []dockernetwork.IPAMConfig{
-          {
-            Subnet:     network.SubnetIP,
-            Gateway:    network.Gateway,
-            AuxAddress: map[string]string{},
-          },
+					{
+						Subnet:     network.SubnetIP,
+						Gateway:    network.Gateway,
+						AuxAddress: map[string]string{},
+					},
 				},
 			},
 		}

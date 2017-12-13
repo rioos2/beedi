@@ -2,7 +2,6 @@
 
 package schedulercache
 
-
 import (
 	"fmt"
 	"reflect"
@@ -10,11 +9,11 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
+	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
-	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
-	schedutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
 )
 
 func deepEqualWithoutGeneration(t *testing.T, testcase int, actual, expected *NodeInfo) {
@@ -54,7 +53,7 @@ func TestAssumeAssemblyScheduled(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{testAssemblys[0]},
+			assemblys:           []*v1.Assembly{testAssemblys[0]},
 			usedPorts:           map[int]bool{80: true},
 		},
 	}, {
@@ -69,7 +68,7 @@ func TestAssumeAssemblyScheduled(t *testing.T) {
 				Memory:   1524,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{testAssemblys[1], testAssemblys[2]},
+			assemblys:           []*v1.Assembly{testAssemblys[1], testAssemblys[2]},
 			usedPorts:           map[int]bool{80: true, 8080: true},
 		},
 	}, { // test non-zero request
@@ -84,7 +83,7 @@ func TestAssumeAssemblyScheduled(t *testing.T) {
 				Memory:   priorityutil.DefaultMemoryRequest,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{testAssemblys[3]},
+			assemblys:           []*v1.Assembly{testAssemblys[3]},
 			usedPorts:           map[int]bool{80: true},
 		},
 	}}
@@ -111,7 +110,7 @@ func TestAssumeAssemblyScheduled(t *testing.T) {
 }
 
 type testExpireAssemblyStruct struct {
-	assembly         *v1.Assembly
+	assembly    *v1.Assembly
 	assumedTime time.Time
 }
 
@@ -133,7 +132,7 @@ func TestExpireAssembly(t *testing.T) {
 	now := time.Now()
 	ttl := 10 * time.Second
 	tests := []struct {
-		assemblys        []*testExpireAssemblyStruct
+		assemblys   []*testExpireAssemblyStruct
 		cleanupTime time.Time
 
 		wNodeInfo *NodeInfo
@@ -159,7 +158,7 @@ func TestExpireAssembly(t *testing.T) {
 				Memory:   1024,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{testAssemblys[1]},
+			assemblys:           []*v1.Assembly{testAssemblys[1]},
 			usedPorts:           map[int]bool{80: false, 8080: true},
 		},
 	}}
@@ -208,7 +207,7 @@ func TestAddAssemblyWillConfirm(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{testAssemblys[0]},
+			assemblys:           []*v1.Assembly{testAssemblys[0]},
 			usedPorts:           map[int]bool{80: true, 8080: false},
 		},
 	}}
@@ -253,7 +252,7 @@ func TestAddAssemblyAfterExpiration(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{baseAssembly},
+			assemblys:           []*v1.Assembly{baseAssembly},
 			usedPorts:           map[int]bool{80: true},
 		},
 	}}
@@ -306,7 +305,7 @@ func TestUpdateAssembly(t *testing.T) {
 				Memory:   1024,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{testAssemblys[1]},
+			assemblys:           []*v1.Assembly{testAssemblys[1]},
 			usedPorts:           map[int]bool{8080: true},
 		}, {
 			requestedResource: &Resource{
@@ -318,7 +317,7 @@ func TestUpdateAssembly(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{testAssemblys[0]},
+			assemblys:           []*v1.Assembly{testAssemblys[0]},
 			usedPorts:           map[int]bool{80: true},
 		}},
 	}}
@@ -373,7 +372,7 @@ func TestExpireAddUpdateAssembly(t *testing.T) {
 				Memory:   1024,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{testAssemblys[1]},
+			assemblys:           []*v1.Assembly{testAssemblys[1]},
 			usedPorts:           map[int]bool{8080: true},
 		}, {
 			requestedResource: &Resource{
@@ -385,7 +384,7 @@ func TestExpireAddUpdateAssembly(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{testAssemblys[0]},
+			assemblys:           []*v1.Assembly{testAssemblys[0]},
 			usedPorts:           map[int]bool{80: true},
 		}},
 	}}
@@ -425,7 +424,7 @@ func TestRemoveAssembly(t *testing.T) {
 	nodeName := "node"
 	baseAssembly := makeBaseAssembly(nodeName, "test", "100m", "500", []v1.ContainerPort{{HostPort: 80}})
 	tests := []struct {
-		assembly       *v1.Assembly
+		assembly  *v1.Assembly
 		wNodeInfo *NodeInfo
 	}{{
 		assembly: baseAssembly,
@@ -439,7 +438,7 @@ func TestRemoveAssembly(t *testing.T) {
 				Memory:   500,
 			},
 			allocatableResource: &Resource{},
-			assemblys:                []*v1.Assembly{baseAssembly},
+			assemblys:           []*v1.Assembly{baseAssembly},
 			usedPorts:           map[int]bool{80: true},
 		},
 	}}
@@ -516,9 +515,9 @@ func buildNodeInfo(node *v1.Node, assemblys []*v1.Assembly) *NodeInfo {
 
 	for _, assembly := range assemblys {
 		// Simulate AddAssembly
-    assemblyfactory := assembly.Spec.AssemblyFactory
+		assemblyfactory := assembly.Spec.AssemblyFactory
 		expected.assemblys = append(expected.assemblys, assembly)
-    expected.assemblyFactorys = append(expected.assemblyFactorys, assemblyfactory)
+		expected.assemblyFactorys = append(expected.assemblyFactorys, assemblyfactory)
 		expected.requestedResource.Add(getResourceRequest(assemblyfactory))
 		expected.nonzeroRequest.Add(getResourceRequest(assemblyfactory))
 		expected.usedPorts = schedutil.GetUsedPorts(assemblyfactory)
@@ -541,7 +540,7 @@ func TestNodeOperators(t *testing.T) {
 	resourceFoo := resource.MustParse("1")
 
 	tests := []struct {
-		node *v1.Node
+		node      *v1.Node
 		assemblys []*v1.Assembly
 	}{
 		{
@@ -572,12 +571,12 @@ func TestNodeOperators(t *testing.T) {
 						Name: "assembly1",
 					},
 					NodeName: nodeName,
-          Spec: &v1.AssemblySpec{
-            AssemblyFactory: &v1.AssemblyFactory{},
-      		},
-      		Status: &v1.AssemblyStatus{
-      			Phase: v1.AssemblyInitialized,
-      		},
+					Spec: &v1.AssemblySpec{
+						AssemblyFactory: &v1.AssemblyFactory{},
+					},
+					Status: &v1.AssemblyStatus{
+						Phase: v1.AssemblyInitialized,
+					},
 				},
 			},
 		},
@@ -609,24 +608,24 @@ func TestNodeOperators(t *testing.T) {
 						Name: "assembly1",
 					},
 					NodeName: nodeName,
-          Spec: &v1.AssemblySpec{
-            AssemblyFactory: &v1.AssemblyFactory{},
-      		},
-      		Status: &v1.AssemblyStatus{
-      			Phase: v1.AssemblyInitialized,
-      		},
+					Spec: &v1.AssemblySpec{
+						AssemblyFactory: &v1.AssemblyFactory{},
+					},
+					Status: &v1.AssemblyStatus{
+						Phase: v1.AssemblyInitialized,
+					},
 				},
 				{
 					ObjectMeta: metav1.ObjectMeta{
 						Name: "assembly2",
 					},
 					NodeName: nodeName,
-          Spec: &v1.AssemblySpec{
-            AssemblyFactory: &v1.AssemblyFactory{},
-      		},
-      		Status: &v1.AssemblyStatus{
-      			Phase: v1.AssemblyInitialized,
-      		},
+					Spec: &v1.AssemblySpec{
+						AssemblyFactory: &v1.AssemblyFactory{},
+					},
+					Status: &v1.AssemblyStatus{
+						Phase: v1.AssemblyInitialized,
+					},
 				},
 			},
 		},
@@ -729,12 +728,12 @@ func makeBaseAssembly(nodeName, objName, cpu, mem string, ports []v1.ContainerPo
 			Name:      objName,
 		},
 		NodeName: nodeName,
-    Spec: &v1.AssemblySpec{
-      AssemblyFactory: &v1.AssemblyFactory{},
-    },
-    Status: &v1.AssemblyStatus{
-      Phase: v1.AssemblyInitialized,
-    },
+		Spec: &v1.AssemblySpec{
+			AssemblyFactory: &v1.AssemblyFactory{},
+		},
+		Status: &v1.AssemblyStatus{
+			Phase: v1.AssemblyInitialized,
+		},
 	}
 }
 

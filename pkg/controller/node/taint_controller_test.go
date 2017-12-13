@@ -84,25 +84,25 @@ func TestFilterNoExecuteTaints(t *testing.T) {
 func TestCreateAssembly(t *testing.T) {
 	testCases := []struct {
 		description  string
-		assembly          *v1.Assembly
+		assembly     *v1.Assembly
 		taintedNodes map[string][]v1.Taint
 		expectDelete bool
 	}{
 		{
 			description:  "not scheduled - ignore",
-			assembly:          testutil.NewAssembly("assembly1", ""),
+			assembly:     testutil.NewAssembly("assembly1", ""),
 			taintedNodes: map[string][]v1.Taint{},
 			expectDelete: false,
 		},
 		{
 			description:  "scheduled on untainted Node",
-			assembly:          testutil.NewAssembly("assembly1", "node1"),
+			assembly:     testutil.NewAssembly("assembly1", "node1"),
 			taintedNodes: map[string][]v1.Taint{},
 			expectDelete: false,
 		},
 		{
 			description: "schedule on tainted Node",
-			assembly:         testutil.NewAssembly("assembly1", "node1"),
+			assembly:    testutil.NewAssembly("assembly1", "node1"),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -110,7 +110,7 @@ func TestCreateAssembly(t *testing.T) {
 		},
 		{
 			description: "schedule on tainted Node with finite toleration",
-			assembly:         addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
+			assembly:    addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -118,7 +118,7 @@ func TestCreateAssembly(t *testing.T) {
 		},
 		{
 			description: "schedule on tainted Node with infinite toleration",
-			assembly:         addToleration(testutil.NewAssembly("assembly1", "node1"), 1, -1),
+			assembly:    addToleration(testutil.NewAssembly("assembly1", "node1"), 1, -1),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -126,7 +126,7 @@ func TestCreateAssembly(t *testing.T) {
 		},
 		{
 			description: "schedule on tainted Node with infinite ivalid toleration",
-			assembly:         addToleration(testutil.NewAssembly("assembly1", "node1"), 2, -1),
+			assembly:    addToleration(testutil.NewAssembly("assembly1", "node1"), 2, -1),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -176,43 +176,43 @@ func TestDeleteAssembly(t *testing.T) {
 func TestUpdateAssembly(t *testing.T) {
 	testCases := []struct {
 		description     string
-		prevAssembly         *v1.Assembly
-		newAssembly          *v1.Assembly
+		prevAssembly    *v1.Assembly
+		newAssembly     *v1.Assembly
 		taintedNodes    map[string][]v1.Taint
 		expectDelete    bool
 		additionalSleep time.Duration
 	}{
 		{
-			description: "scheduling onto tainted Node",
-			prevAssembly:     testutil.NewAssembly("assembly1", ""),
-			newAssembly:      testutil.NewAssembly("assembly1", "node1"),
+			description:  "scheduling onto tainted Node",
+			prevAssembly: testutil.NewAssembly("assembly1", ""),
+			newAssembly:  testutil.NewAssembly("assembly1", "node1"),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
 			expectDelete: true,
 		},
 		{
-			description: "scheduling onto tainted Node with toleration",
-			prevAssembly:     addToleration(testutil.NewAssembly("assembly1", ""), 1, -1),
-			newAssembly:      addToleration(testutil.NewAssembly("assembly1", "node1"), 1, -1),
+			description:  "scheduling onto tainted Node with toleration",
+			prevAssembly: addToleration(testutil.NewAssembly("assembly1", ""), 1, -1),
+			newAssembly:  addToleration(testutil.NewAssembly("assembly1", "node1"), 1, -1),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
 			expectDelete: false,
 		},
 		{
-			description: "removing toleration",
-			prevAssembly:     addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
-			newAssembly:      testutil.NewAssembly("assembly1", "node1"),
+			description:  "removing toleration",
+			prevAssembly: addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
+			newAssembly:  testutil.NewAssembly("assembly1", "node1"),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
 			expectDelete: true,
 		},
 		{
-			description: "lengthening toleration shouldn't work",
-			prevAssembly:     addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 1),
-			newAssembly:      addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
+			description:  "lengthening toleration shouldn't work",
+			prevAssembly: addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 1),
+			newAssembly:  addToleration(testutil.NewAssembly("assembly1", "node1"), 1, 100),
 			taintedNodes: map[string][]v1.Taint{
 				"node1": {createNoExecuteTaint(1)},
 			},
@@ -255,7 +255,7 @@ func TestUpdateAssembly(t *testing.T) {
 func TestCreateNode(t *testing.T) {
 	testCases := []struct {
 		description  string
-		assemblys         []v1.Assembly
+		assemblys    []v1.Assembly
 		node         *v1.Node
 		expectDelete bool
 	}{
@@ -331,7 +331,7 @@ func TestDeleteNode(t *testing.T) {
 func TestUpdateNode(t *testing.T) {
 	testCases := []struct {
 		description     string
-		assemblys            []v1.Assembly
+		assemblys       []v1.Assembly
 		oldNode         *v1.Node
 		newNode         *v1.Node
 		expectDelete    bool
@@ -435,7 +435,7 @@ func TestUpdateNode(t *testing.T) {
 func TestUpdateNodeWithMultipleAssemblys(t *testing.T) {
 	testCases := []struct {
 		description         string
-		assemblys                []v1.Assembly
+		assemblys           []v1.Assembly
 		oldNode             *v1.Node
 		newNode             *v1.Node
 		expectedDeleteTimes durationSlice

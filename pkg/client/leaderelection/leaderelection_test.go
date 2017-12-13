@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	fakecorev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1/fake"
 	rl "gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"

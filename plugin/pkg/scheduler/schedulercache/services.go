@@ -13,7 +13,6 @@ import (
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
-
 func (cache *schedulerCache) ListService(selector labels.Selector) ([]*v1.Service, error) {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()

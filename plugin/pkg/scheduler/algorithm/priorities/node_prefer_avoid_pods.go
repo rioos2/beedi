@@ -6,10 +6,10 @@ import (
 	"fmt"
 
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 func CalculateNodePreferAvoidAssemblysPriorityMap(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (schedulerapi.HostPriority, error) {

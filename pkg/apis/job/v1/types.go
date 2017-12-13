@@ -45,17 +45,17 @@ const (
 type ActionType string
 
 const (
-	ActionDeploy    ActionType = "deploy"
+	ActionDeploy ActionType = "deploy"
 	// deletes the running vm/continer and updates status
-	ActionDelete    ActionType = "delete"
+	ActionDelete ActionType = "delete"
 	// deletes the running vm/continer and removes record from db
-	ActionRemove    ActionType = "remove"
-	ActionCreate    ActionType = "create"
-	ActionStop      ActionType = "stop"
-	ActionForceStop ActionType = "forcestop"
-	ActionStart     ActionType = "start"
-	ActionRestart   ActionType = "restart"
-	ActionReleaseCompute  ActionType = "release_compute"
+	ActionRemove         ActionType = "remove"
+	ActionCreate         ActionType = "create"
+	ActionStop           ActionType = "stop"
+	ActionForceStop      ActionType = "forcestop"
+	ActionStart          ActionType = "start"
+	ActionRestart        ActionType = "restart"
+	ActionReleaseCompute ActionType = "release_compute"
 )
 
 type Spec struct {

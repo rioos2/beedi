@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/golang/glog"
-	 rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 const (
@@ -36,7 +36,7 @@ func ScanFlexvolumes(config *rioruntime.MachineConfig, owner VolumeOwner) ([]VMV
 		return nil, err
 	}
 
-	glog.V(2).Info("Processing flexvolumes for flexvolume_driver %v",dataFilePath)
+	glog.V(2).Info("Processing flexvolumes for flexvolume_driver %v", dataFilePath)
 	volDirItems, err := ioutil.ReadDir(dir)
 	if err != nil {
 		return nil, err

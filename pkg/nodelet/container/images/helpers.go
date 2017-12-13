@@ -19,8 +19,8 @@ package images
 import (
 	"fmt"
 
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 

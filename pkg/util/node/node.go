@@ -12,9 +12,9 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	//metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/strategicpatch"
@@ -28,7 +28,6 @@ const (
 
 	NodeUnreachableAssemblyReason  = "NodeLost"
 	NodeUnreachableAssemblyMessage = "Node %v which was running assembly %v is unresponsive"
-
 )
 
 // GetHostname returns OS's hostname if 'hostnameOverride' is empty; otherwise, return 'hostnameOverride'.

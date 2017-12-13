@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/helper"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -29,9 +29,9 @@ import (
 )
 
 const (
-	nodeUpdateChannelSize = 10
-	assemblyUpdateChannelSize  = 1
-	retries               = 5
+	nodeUpdateChannelSize     = 10
+	assemblyUpdateChannelSize = 1
+	retries                   = 5
 )
 
 // Needed to make workqueue work
@@ -44,8 +44,8 @@ type nodeUpdateItem struct {
 }
 
 type assemblyUpdateItem struct {
-	oldAssembly         *v1.Assembly
-	newAssembly         *v1.Assembly
+	oldAssembly    *v1.Assembly
+	newAssembly    *v1.Assembly
 	newTolerations []v1.Toleration
 }
 
@@ -60,11 +60,11 @@ type NoExecuteTaintManager struct {
 	taintedNodesLock sync.Mutex
 	taintedNodes     map[string][]v1.Taint
 
-	nodeUpdateChannel chan *nodeUpdateItem
-	assemblyUpdateChannel  chan *assemblyUpdateItem
+	nodeUpdateChannel     chan *nodeUpdateItem
+	assemblyUpdateChannel chan *assemblyUpdateItem
 
-	nodeUpdateQueue workqueue.Interface
-	assemblyUpdateQueue  workqueue.Interface
+	nodeUpdateQueue     workqueue.Interface
+	assemblyUpdateQueue workqueue.Interface
 }
 
 func deleteAssemblyHandler(c clientset.Interface, emitEventFunc func(types.NamespacedName)) func(args *WorkArgs) error {
@@ -150,14 +150,14 @@ func NewNoExecuteTaintManager(c clientset.Interface) *NoExecuteTaintManager {
 	}
 
 	tm := &NoExecuteTaintManager{
-		client:            c,
-		recorder:          recorder,
-		taintedNodes:      make(map[string][]v1.Taint),
-		nodeUpdateChannel: make(chan *nodeUpdateItem, nodeUpdateChannelSize),
-		assemblyUpdateChannel:  make(chan *assemblyUpdateItem, assemblyUpdateChannelSize),
+		client:                c,
+		recorder:              recorder,
+		taintedNodes:          make(map[string][]v1.Taint),
+		nodeUpdateChannel:     make(chan *nodeUpdateItem, nodeUpdateChannelSize),
+		assemblyUpdateChannel: make(chan *assemblyUpdateItem, assemblyUpdateChannelSize),
 
-		nodeUpdateQueue: workqueue.New(),
-		assemblyUpdateQueue:  workqueue.New(),
+		nodeUpdateQueue:     workqueue.New(),
+		assemblyUpdateQueue: workqueue.New(),
 	}
 	tm.taintEvictionQueue = CreateWorkerQueue(deleteAssemblyHandler(c, tm.emitAssemblyDeletionEvent))
 
@@ -241,8 +241,8 @@ func (tc *NoExecuteTaintManager) AssemblyUpdated(oldAssembly *v1.Assembly, newAs
 		return
 	}
 	updateItem := &assemblyUpdateItem{
-		oldAssembly:         oldAssembly,
-		newAssembly:         newAssembly,
+		oldAssembly:    oldAssembly,
+		newAssembly:    newAssembly,
 		newTolerations: newTolerations,
 	}
 

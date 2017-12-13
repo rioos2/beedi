@@ -11,10 +11,10 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
-	"strconv"
 
 	"google.golang.org/grpc"
 
@@ -87,12 +87,12 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	}
 
 	containerNetworks := make(map[string]*runtimeapi.ContainerNetwork, 0)
-	for i, network := range config.NetworkMap  {
+	for i, network := range config.NetworkMap {
 		containerNetworks[network.Bridge] = &runtimeapi.ContainerNetwork{
-			     Name: network.Bridge,
-					 Gateway: network.Gateway,
-					 IPAddress: network.IP,
-					 IPPrefixLen: i,
+			Name:        network.Bridge,
+			Gateway:     network.Gateway,
+			IPAddress:   network.IP,
+			IPPrefixLen: i,
 		}
 	}
 

@@ -140,13 +140,13 @@ type Network struct {
 func (config *ContainerConfig) Assembly() *v1.Assembly {
 	assembly := &v1.Assembly{
 		ObjectMeta: config.AssemblyFactory.NewObject(),
-		Id: config.Id,
+		Id:         config.Id,
 		Spec: &v1.AssemblySpec{
 			AssemblyFactory: config.AssemblyFactory,
 		},
 	}
 	assembly.ObjectMeta.Name = config.Name
-	assembly.ObjectMeta.UID =  config.Id
+	assembly.ObjectMeta.UID = config.Id
 	assembly.ObjectMeta.Labels = config.Labels
 	return assembly
 }

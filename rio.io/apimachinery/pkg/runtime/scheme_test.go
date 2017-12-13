@@ -1,6 +1,7 @@
 // Copyright (c) 2017 RioCorp Inc.
 
 package runtime_test
+
 /*
 import (
 	"reflect"
@@ -152,7 +153,7 @@ func TestBadJSONRejection(t *testing.T) {
 	if err2 := DecodeInto(badJSONKindMismatch, &Node{}); err2 == nil {
 		t.Errorf("Kind is set but doesn't match the object type: %s", badJSONKindMismatch)
 	}*/
-	/*
+/*
 }
 
 type ExtensionA struct {

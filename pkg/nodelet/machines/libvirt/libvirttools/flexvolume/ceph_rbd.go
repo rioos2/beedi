@@ -60,9 +60,8 @@ func newCephVolume(volumeName, configPath string, config *rioruntime.MachineConf
 }
 
 func (v *cephVolume) GetVolumeName() string {
-  return v1.StorageCephRBD.String()
+	return v1.StorageCephRBD.String()
 }
-
 
 func (v *cephVolume) secretUsageName() string {
 	return v.opts.User + "-" + utils.NewUuid5(ContainerNsUuid, v.config.Id) + "-" + v.volumeName

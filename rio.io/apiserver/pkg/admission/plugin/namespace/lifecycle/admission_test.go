@@ -22,6 +22,9 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
@@ -30,9 +33,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/admission"
 	rioadmission "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/admission/initializer"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 

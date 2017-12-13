@@ -83,10 +83,6 @@ const (
 	TerminationMessagePathDefault string = "/dev/termination-log"
 )
 
-
-
-
-
 type UniqueInstanceName string
 
 // DeployedInstance describes a instance deployed in a node

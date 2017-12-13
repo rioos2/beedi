@@ -288,7 +288,7 @@ func (a *VerticalScalerController) reconcileAutoscaler(vsv1Shared *autoscalingv2
 	if currentResource.CPU > vs.Spec.MaxResource.CPU || currentResource.RAM > vs.Spec.MaxResource.RAM {
 		rescaleReason = "Current number of resource above MaxResorce"
 		desiredResource = vs.Spec.MaxResource
-	} else if  currentResource.CPU < vs.Spec.MaxResource.CPU || currentResource.RAM < vs.Spec.MaxResource.RAM {
+	} else if currentResource.CPU < vs.Spec.MaxResource.CPU || currentResource.RAM < vs.Spec.MaxResource.RAM {
 		rescaleReason = "Current number of resource below MinResource"
 		desiredResource = vs.Spec.MinResource
 	} else {

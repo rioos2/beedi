@@ -114,16 +114,16 @@ func (vn *VirtualNetworks) ConvertToEndpointNetworkMapping(assembly *corev1.Asse
 	}
 	for ip, network := range netList {
 		// if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
-			networkMappings = append(networkMappings, &NetworkMapping{
-				Name:          network.Id,
-				SubnetIPRange: network.SubnetIP,
-				Netmask:       network.Netmask,
-				Gateway:       network.Gateway,
-				NetworkType:   network.NetworkType,
-				// Bridge:        bridge.Name,
-				// BridgeType:    bridge.Type,
-				IP:            net.ParseIP(ip),
-			})
+		networkMappings = append(networkMappings, &NetworkMapping{
+			Name:          network.Id,
+			SubnetIPRange: network.SubnetIP,
+			Netmask:       network.Netmask,
+			Gateway:       network.Gateway,
+			NetworkType:   network.NetworkType,
+			// Bridge:        bridge.Name,
+			// BridgeType:    bridge.Type,
+			IP: net.ParseIP(ip),
+		})
 		// } else {
 		// 	fmt.Printf("requested network (%v) doesn't support by node bridge network", network.NetworkType)
 		// }

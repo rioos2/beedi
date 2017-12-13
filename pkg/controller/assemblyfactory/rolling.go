@@ -10,7 +10,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	jv1	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	jv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
 	// "gitlab.com/rioos/beedi/pkg/controller"
@@ -30,12 +30,11 @@ func (dc *AssemblyFactoryController) rolloutRolling(assembly *v1.Assembly) error
 	return dc.syncRolloutAssemblyStatus(assembly)
 }
 
-
 // scaleDownOldAssemblysForRecreate scales down old replica sets when deployment strategy is "Recreate".
 func (dc *AssemblyFactoryController) jobForScaleDownRollUpdate(assembly *v1.Assembly) error {
-			newJob := assembly.NewAssemblyJob(jv1.AssemblyJob, jv1.ActionReleaseCompute)
-			_, err := dc.client.JobV1().Jobs().Create(newJob)
-			return err
+	newJob := assembly.NewAssemblyJob(jv1.AssemblyJob, jv1.ActionReleaseCompute)
+	_, err := dc.client.JobV1().Jobs().Create(newJob)
+	return err
 }
 
 func (dc *AssemblyFactoryController) IsAssemblyInProgress(assembly *v1.Assembly) bool {
@@ -43,14 +42,13 @@ func (dc *AssemblyFactoryController) IsAssemblyInProgress(assembly *v1.Assembly)
 	return false
 }
 
-
 // scaleDownOldAssemblysForRecreate scales down old replica sets when deployment strategy is "Recreate".
 func (dc *AssemblyFactoryController) syncRolloutAssemblyStatus(assembly *v1.Assembly) error {
-			if !dc.IsAssemblyInProgress(assembly) {
-				_, err := dc.client.CoreV1().Assemblys().UpdateStatus(assembly)
-       return err
-			}
- return nil
+	if !dc.IsAssemblyInProgress(assembly) {
+		_, err := dc.client.CoreV1().Assemblys().UpdateStatus(assembly)
+		return err
+	}
+	return nil
 }
 
 // func (dc *AssemblyFactoryController) reconcileNewAssembly(allRSs []*v1.Assembly, newRS *v1.Assembly, deployment *v1.AssemblyFactory) (bool, error) {

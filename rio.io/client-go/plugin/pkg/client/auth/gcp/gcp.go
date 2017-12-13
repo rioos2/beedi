@@ -27,12 +27,12 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/yaml"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/jsonpath"
 	"golang.org/x/net/context"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/yaml"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/jsonpath"
 )
 
 func init() {

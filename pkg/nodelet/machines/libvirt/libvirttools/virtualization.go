@@ -13,10 +13,10 @@ import (
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
 	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	flexvolume "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools/flexvolume"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 )
 
 const (
@@ -384,12 +384,12 @@ func (v *VirtualizationTool) StopMachine(machineId string, timeout time.Duration
 		// shut down. But checking the state beforehand will not make the situation
 		// any simpler because we'll still have a race, thus we need multiple attempts
 		domainShutdownErr := domain.Shutdown()
-    fmt.Printf("\n ************domain.Shutdown()************************%v",domainShutdownErr)
+		fmt.Printf("\n ************domain.Shutdown()************************%v", domainShutdownErr)
 		state, err := domain.State()
 		if err != nil {
 			return false, fmt.Errorf("failed to get state of the domain %q: %v", machineId, err)
 		}
-		fmt.Printf("\n ************domain.State()************************ %#v",state)
+		fmt.Printf("\n ************domain.State()************************ %#v", state)
 
 		if state == virt.DOMAIN_SHUTOFF {
 			return true, nil

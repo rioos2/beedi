@@ -57,9 +57,9 @@ func TestUpsertBackEndAndFrontEnd(t *testing.T) {
 		t.Errorf("NewFrontEnd instance not found")
 	}
 
- if _, err := f.ExecClaim(); err != nil {
-  t.Errorf("Went wrong while server upserting ERR:%s", err)
- }
+	if _, err := f.ExecClaim(); err != nil {
+		t.Errorf("Went wrong while server upserting ERR:%s", err)
+	}
 
 	//Need to update status when call postexecclaim over frontend.go
 	if p := f.PostExecClaim(); clientv1.ConditionTrue != p.ToUpdate.Status {
@@ -74,7 +74,7 @@ func TestUpsertWithWrongProvider(t *testing.T) {
 		t.Errorf("Frontend status isn't created")
 	}
 
- if _, err := f.ExecClaim(); err != nil {
+	if _, err := f.ExecClaim(); err != nil {
 		t.Errorf("Went wrong while server upserting ERR:%s", err)
 	}
 }

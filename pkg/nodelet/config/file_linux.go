@@ -28,8 +28,8 @@ import (
 	"github.com/golang/glog"
 	"golang.org/x/exp/inotify"
 
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 type jobEventType int
