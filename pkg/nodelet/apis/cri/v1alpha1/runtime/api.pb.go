@@ -1517,7 +1517,8 @@ func (m *Device) GetPermissions() string {
 }
 
 type ContainerNetwork struct {
-				NetworkID string 
+	      Name string
+				NetworkID string
 				Gateway string
 				IPAddress string
 				IPPrefixLen int

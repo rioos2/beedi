@@ -351,3 +351,8 @@ func getIPTablesMark(bit int) string {
 	value := 1 << uint(bit)
 	return fmt.Sprintf("%#08x/%#08x", value, value)
 }
+
+
+func (kl *Nodelet) setDockerNetworkStatus() {
+	// kl.dockerClient.NetworkList(context.Background())
+}

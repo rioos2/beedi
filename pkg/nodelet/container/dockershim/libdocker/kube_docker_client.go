@@ -61,6 +61,7 @@ type rioDockerClient struct {
 
 // Make sure that rioDockerClient implemented the Interface.
 var _ Interface = &rioDockerClient{}
+var _ DockerNetwork = &rioDockerClient{}
 
 // There are 2 kinds of docker operations categorized by running time:
 // * Long running operation: The long running operation could run for arbitrary long time, and the running time

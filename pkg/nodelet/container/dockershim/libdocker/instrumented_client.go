@@ -240,3 +240,27 @@ func (in instrumentedInterface) ResizeContainerTTY(id string, height, width int)
 	recordError(operation, err)
 	return err
 }
+
+func (in instrumentedInterface) ListNetwork(options dockertypes.NetworkListOptions) ([]dockertypes.NetworkResource, error) {
+	const operation = "list_network"
+	defer recordOperation(operation, time.Now())
+	containers, err := in.client.ListNetwork(options)
+	recordError(operation, err)
+	return containers, err
+}
+
+func (in instrumentedInterface) CreateNetwork(name string, opts dockertypes.NetworkCreate) (*dockertypes.NetworkCreateResponse, error) {
+	const operation = "create_network"
+	defer recordOperation(operation, time.Now())
+	createResp, err := in.client.CreateNetwork(name, opts)
+	recordError(operation, err)
+	return createResp, err
+}
+
+func (in instrumentedInterface) RemoveNetwork(networkID string) error {
+	const operation = "remove_network"
+	defer recordOperation(operation, time.Now())
+	err := in.client.RemoveNetwork(networkID)
+	recordError(operation, err)
+	return err
+}

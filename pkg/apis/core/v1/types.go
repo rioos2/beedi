@@ -1738,7 +1738,7 @@ type OpenIOVolumeSource struct {
 
 	Key string
 
-	User string 
+	User string
 	//
 	// // Path that is exported by the NFS server.
 	// // More info: https://rioos.io/docs/concepts/storage/volumes#nfs
@@ -4203,6 +4203,8 @@ const (
 	NodeStorageAccessReady NodeConditionType = "StoragePermited"
 
 	NodeStorageConnectionReady NodeConditionType = "StorageConnected"
+
+	NodeDockerNetworkReady NodeConditionType = "DockerNetworkReady"
 )
 
 // NodeCondition contains condition information for a node.
@@ -4299,6 +4301,8 @@ type Node struct {
 	// +optional
 	metav1.ObjectMeta `json:"object_meta"`
 
+	Id string `json:"id"`
+
 	// Spec defines the behavior of a node.
 	// https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status
 	// +optional
@@ -4313,7 +4317,6 @@ type Node struct {
 	// +optional
 	Status NodeStatus `json:"status"`
 
-	Id        string `json:"id"`
 	CreatedAt string `json:"created_at"`
 }
 

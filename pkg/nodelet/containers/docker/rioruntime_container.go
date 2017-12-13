@@ -89,7 +89,7 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	containerNetworks := make(map[string]*runtimeapi.ContainerNetwork, 0)
 	for i, network := range config.NetworkMap  {
 		containerNetworks[network.Bridge] = &runtimeapi.ContainerNetwork{
-					 NetworkID: network.Id,
+			     Name: network.Bridge,
 					 Gateway: network.Gateway,
 					 IPAddress: network.IP,
 					 IPPrefixLen: i,

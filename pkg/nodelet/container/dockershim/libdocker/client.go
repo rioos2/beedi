@@ -42,6 +42,7 @@ const (
 
 // Interface is an abstract interface for testability.  It abstracts the interface of docker client.
 type Interface interface {
+	DockerNetwork
 	ListContainers(options dockertypes.ContainerListOptions) ([]dockertypes.Container, error)
 	InspectContainer(id string) (*dockertypes.ContainerJSON, error)
 	CreateContainer(dockertypes.ContainerCreateConfig) (*dockertypes.ContainerCreateResponse, error)
@@ -63,6 +64,12 @@ type Interface interface {
 	AttachToContainer(string, dockertypes.ContainerAttachOptions, StreamOptions) error
 	ResizeContainerTTY(id string, height, width int) error
 	ResizeExecTTY(id string, height, width int) error
+}
+
+type DockerNetwork interface {
+	ListNetwork(options dockertypes.NetworkListOptions) ([]dockertypes.NetworkResource, error)
+	CreateNetwork(name string, options dockertypes.NetworkCreate) (*dockertypes.NetworkCreateResponse, error)
+	RemoveNetwork(networkID string) error
 }
 
 // Get a *dockerapi.Client, either using the endpoint passed in, or using

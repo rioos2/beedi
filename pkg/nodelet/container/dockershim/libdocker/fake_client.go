@@ -781,6 +781,22 @@ func (f *FakeDockerClient) ResizeContainerTTY(id string, height, width int) erro
 	return nil
 }
 
+
+func (d *FakeDockerClient) ListNetwork(options dockertypes.NetworkListOptions) ([]dockertypes.NetworkResource, error) {
+	return nil, fmt.Errorf("not yet implemented")
+}
+
+func (d *FakeDockerClient) CreateNetwork(name string, opts dockertypes.NetworkCreate) (*dockertypes.NetworkCreateResponse, error) {
+
+	return nil, fmt.Errorf("not yet implemented")
+}
+
+func (d *FakeDockerClient) RemoveNetwork(networkID string) error {
+//
+	return fmt.Errorf("not yet implemented")
+}
+
+
 func createImageInspectFromRef(ref string) *dockertypes.ImageInspect {
 	return &dockertypes.ImageInspect{
 		ID:       ref,

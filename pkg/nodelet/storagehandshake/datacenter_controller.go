@@ -18,6 +18,7 @@ import (
 	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
@@ -71,6 +72,8 @@ type StorageHandshakeManager struct {
 	hostname string
 
 	apiStorageConnectorId string
+
+	dockerClient libdocker.DockerNetwork
 }
 
 // NewStorageHandshakeManager configures a replica set controller with the specified event recorder
@@ -80,7 +83,8 @@ func NewStorageHandshakeManager(
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
 	statusUpdateFrequency time.Duration,
-	nodeID string) (*StorageHandshakeManager, error) {
+	nodeID string,
+	dockerClient libdocker.DockerNetwork) (*StorageHandshakeManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("datacenter_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -108,6 +112,7 @@ func NewStorageHandshakeManager(
 	sp.datacenterListerSynced = sharedDCinformer.HasSynced
 	sp.syncHandler = sp.syncDatacenterCompute
 	sp.apiGeneratedNodeId = nodeID
+	sp.dockerClient = dockerClient
 
 	return sp, nil
 }
@@ -204,6 +209,20 @@ func (dc *StorageHandshakeManager) listNetworks(networkIds []string) ([]*nv1.Net
 	return networks, nil
 }
 
+func (dc *StorageHandshakeManager) ensureNetworks(networkIds []string) ([]*nv1.Network, error) {
+	networks := make([]*nv1.Network, 0)
+	netList, err := dc.aranClient.NetworkingV1().Network().List(metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range netList.Items {
+		if slice.ContainsString(networkIds, item.Id) {
+			networks = append(networks, &item)
+		}
+	}
+	return networks, nil
+}
+
 func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	glog.V(4).Infof("sync stroage pool (%s) for storagepool controller", key)
 	dc, err := ac.datacenterLister.Get(key)
@@ -221,16 +240,17 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		glog.V(4).Infof("Error get nodelet (%s) : %v ", ac.hostIP, err)
 		return err
 	}
-	var needToProceed bool
+	var needToProceed *bool
 
 	for _, cond := range node.Status.Conditions {
 		if cond.Type == v1.NodeStorageConnectionReady && cond.Status == v1.ConditionFalse {
-			needToProceed = true
+			ok := true
+			needToProceed = &ok
 			break
 		}
 	}
 
-	if !needToProceed {
+	if needToProceed != nil {
 		glog.V(4).Infof("node storage connection already ready (%s) ", key)
 		return nil
 	}
@@ -279,30 +299,33 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	}
 
 	if err := ac.UpdateNodeConditionStatus(node, cond); err != nil {
-		glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ", storage.Name, cond.Type, err)
+		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", storage.Name, cond.Type, err)
+		//  return err
+	}
+
+	ncond := v1.NodeCondition{
+		Type:   v1.NodeDockerNetworkReady,
+		Status: v1.ConditionFalse,
+	}
+
+	if err := ac.dockerNetworksCreate(node, dc); err != nil {
+		glog.V(4).Infof("Error Docker networks create on node (%s) storage : %v ", node.Name, err)
+		ncond.Status = v1.ConditionFalse
+		ncond.Reason = err.Error()
+		ncond.Message = fmt.Sprintf("failed to create docker networks on node %s ", string(node.Name))
+	} else {
+		ncond.Status = v1.ConditionTrue
+		ncond.Reason = fmt.Sprintf("Docker networks created on node (%s)", node.Name)
+		ncond.Message = fmt.Sprintf("successfully docker networks created to Node (%s)", node.Name)
+	}
+
+	if err := ac.UpdateNodeConditionStatus(node, ncond); err != nil {
+		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", node.Name, cond.Type, err)
 		//  return err
 	}
 
 	return nil
 }
-
-// func (ctrl *StorageHandshakeManager) dockerNetworksCreate(node *v1.Node, dc dcv1.Datacenter) error {
-// 	for _, cond := range node.Status.Conditions {
-// 		if cond.Type == v1.NodeNetworkConnectionReady && cond.Status == v1.ConditionFalse {
-// 			needToProceed = true
-// 			break
-// 		}
-// 	}
-// 	if !needToProceed {
-// 		return nil
-// 	}
-//
-// 	networks, err := ac.listNetworks(dc.Networks)
-// 	if err != nil {
-// 		return err
-// 	}
-//
-// }
 
 func (ctrl *StorageHandshakeManager) connectToStorageServer(stg *sv1.Storage, stgPool *sv1.StoragePool) error {
 	plugin, err := ctrl.findProvisionablePlugin(stg.Type)
