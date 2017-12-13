@@ -16,6 +16,10 @@ func (c *FakeAutoscalingv1) HorizontalScalers() v1.HorizontalScalerInterface {
 	return &FakeHorizontalScalers{c, ""}
 }
 
+func (c *FakeAutoscalingv1) VerticalScalers() v1.VerticalScalerInterface {
+	return &FakeVerticalScalers{c, ""}
+}
+
 func (c *FakeAutoscalingv1) Assemblysmetrics() v1.AssemblysmetricInterface {
 	return &FakeAssemblysmetric{c}
 }

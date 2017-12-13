@@ -33,7 +33,7 @@ func (dc *AssemblyFactoryController) rolloutRolling(assembly *v1.Assembly) error
 
 // scaleDownOldAssemblysForRecreate scales down old replica sets when deployment strategy is "Recreate".
 func (dc *AssemblyFactoryController) jobForScaleDownRollUpdate(assembly *v1.Assembly) error {
-			newJob := assembly.NewAssemblyJob(jv1.AssemblyJob, jv1.ReleaseCompute)
+			newJob := assembly.NewAssemblyJob(jv1.AssemblyJob, jv1.ActionReleaseCompute)
 			_, err := dc.client.JobV1().Jobs().Create(newJob)
 			return err
 }
