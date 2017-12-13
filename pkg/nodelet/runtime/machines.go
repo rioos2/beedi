@@ -26,6 +26,7 @@ type Machines interface {
 	DettachNetwork() error
 	AttachDisk() error
 	DetachDisk() error
+	ResizeMachine(config *MachineConfig) error
 }
 
 type VolumeInterface interface {

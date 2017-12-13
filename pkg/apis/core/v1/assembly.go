@@ -172,7 +172,7 @@ func (asm *Assembly) InstanceType() string {
 	case asm.IsContainer():
 		return "docker:container"
 	case asm.IsMachine():
-		return "virtualmachine:libvirt"
+		return "libvirt:virtualmachine"
 	case asm.IsBlockChain():
 		return "blockchain"
 	default:

@@ -107,6 +107,8 @@ type ObjectMeta struct {
 	// +optional
 	Namespace string `json:"origin"`
 
+	UserId  string `json:"account"`
+
 	// SelfLink is a URL representing this object.
 	// Populated by the system.
 	// Read-only.

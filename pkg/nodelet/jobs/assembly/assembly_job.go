@@ -103,6 +103,8 @@ func NewAssemblyJob(
 		v1.ActionDeploy:         aj.handleDeploy,
 		v1.ActionDelete:         aj.handleDelete,
 		v1.ActionReleaseCompute: aj.handleReleaseCompute,
+		v1.ActionScaleUp: aj.handleResizeResources,
+		v1.ActionScaleDown: aj.handleResizeResources,
 	}
 	return aj
 }
@@ -461,6 +463,40 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 	return nil
 }
 
+func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
+	pr := assembly.ProvisionerType()
+ switch {
+ case strings.Contains(pr, "container"):
+	 return fmt.Errorf("not yet implemented")
+ case strings.Contains(pr, "machine"):
+	 return aj.machineResize(assembly)
+ case strings.Contains(pr, "blockchain"):
+	 return fmt.Errorf("not yet implemented")
+ default:
+	 return fmt.Errorf("unknown provision type (%s)", pr)
+ }
+ return nil
+}
+
+func (aj *AssemblyJob) machineResize(assembly *corev1.Assembly) error {
+
+	// netLabels, err := aj.assemblyToNetworkMap(assembly)
+	// if err != nil {
+	// 	return err
+	// }
+	//
+	// config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+	// if err != nil {
+	// 	return err
+	// }
+	//
+	// config.Object.Secrets = []corev1.Secret{}
+	// config.Object.BackOff = &flowcontrol.Backoff{}
+
+return nil
+
+}
+
 func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 	return nil
 }
@@ -507,10 +543,6 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 	case v1.ActionStop:
 		err = provisioner.Stop(in)
 	case v1.ActionStart:
-		if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
-			return err
-		}
-
 		netLabels, err := aj.assemblyToNetworkMap(assembly)
 		if err != nil {
 			return err
@@ -566,7 +598,7 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	}
 
 	switch action {
-	case v1.ActionDeploy, v1.ActionDelete:
+	case v1.ActionDeploy, v1.ActionDelete, v1.ActionScaleUp, v1.ActionScaleDown:
 		fn := aj.actionHandlers[action]
 		err = fn(assembly)
 	case v1.ActionStop, v1.ActionStart, v1.ActionRestart:
@@ -583,7 +615,6 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	if err := aj.updateJobStatus(job); err != nil {
 		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
 	}
-
 }
 
 func (aj *AssemblyJob) getAssembly(id string) (*corev1.Assembly, error) {
