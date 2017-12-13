@@ -4,4 +4,6 @@ package v1
 
 type HorizontalScalerExpansion interface{}
 
+type VerticalScalerExpansion interface{}
+
 type AssemblysmetricExpansion interface{}

@@ -12,6 +12,8 @@ import (
 type Interface interface {
 	// HorizontalScalers returns a HorizontalScalersInformer.
 	HorizontalScalers() HorizontalScalersInformer
+	// VerticalScalers returns a VerticalScalersInformer.
+	VerticalScalers() VerticalScalersInformer
 }
 
 type version struct {
@@ -26,4 +28,9 @@ func New(f internalinterfaces.SharedInformerFactory) Interface {
 // HorizontalScalers returns a HorizontalScalersInformer.
 func (v *version) HorizontalScalers() HorizontalScalersInformer {
 	return &horizontalScalerInformer{factory: v.SharedInformerFactory}
+}
+
+// VerticalScalers returns a VerticalScalersInformer.
+func (v *version) VerticalScalers() VerticalScalersInformer {
+	return &verticalScalerInformer{factory: v.SharedInformerFactory}
 }

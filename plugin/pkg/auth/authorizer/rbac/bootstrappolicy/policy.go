@@ -160,7 +160,7 @@ func ClusterRoles() []rbac.ClusterRole {
 				rbac.NewRule(ReadWrite...).Groups(appsGroup).Resources("statefulsets",
 					"deployments", "deployments/scale", "deployments/rollback").RuleOrDie(),
 
-				rbac.NewRule(ReadWrite...).Groups(autoscalingGroup).Resources("horizontalscalers").RuleOrDie(),
+					rbac.NewRule(ReadWrite...).Groups(autoscalingGroup).Resources("horizontalscalers").RuleOrDie(),
 
 				rbac.NewRule(ReadWrite...).Groups(batchGroup).Resources("jobs", "cronjobs", "scheduledjobs").RuleOrDie(),
 
@@ -192,7 +192,7 @@ func ClusterRoles() []rbac.ClusterRole {
 				rbac.NewRule(ReadWrite...).Groups(appsGroup).Resources("statefulsets",
 					"deployments", "deployments/scale", "deployments/rollback").RuleOrDie(),
 
-				rbac.NewRule(ReadWrite...).Groups(autoscalingGroup).Resources("horizontalscalers").RuleOrDie(),
+					rbac.NewRule(ReadWrite...).Groups(autoscalingGroup).Resources("horizontalscalers").RuleOrDie(),
 
 				rbac.NewRule(ReadWrite...).Groups(batchGroup).Resources("jobs", "cronjobs", "scheduledjobs").RuleOrDie(),
 

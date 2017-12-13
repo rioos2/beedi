@@ -14,11 +14,11 @@ import (
 	extensions_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	// networking_v1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	dc_v1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	job_v1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	policy_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
 	rbac_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	settings_v1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
 	storage_v1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	job_v1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	schema "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	cache "gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 )
@@ -62,6 +62,10 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 	// Group=Autoscaling, Version=v2
 	case v2.SchemeGroupVersion.WithResource("horizontalscalers"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().HorizontalScalers().Informer()}, nil
+
+	// Group=Autoscaling, Version=v2
+case v2.SchemeGroupVersion.WithResource("verticalscalers"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().VerticalScalers().Informer()}, nil
 
 		// Group=Batch, Version=v2
 	case batch_v2.SchemeGroupVersion.WithResource("cronjobs"):
@@ -150,7 +154,6 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 		// Group=Job, Version=V1
 	case job_v1.SchemeGroupVersion.WithResource("jobs"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Job().V1().Jobs().Informer()}, nil
-
 
 		// Group=Datacenter, Version=V1
 	case dc_v1.SchemeGroupVersion.WithResource("datacenters"):

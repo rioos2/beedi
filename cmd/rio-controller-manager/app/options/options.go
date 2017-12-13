@@ -52,6 +52,10 @@ func NewCMServer() *CMServer {
 			HorizontalScalerSyncPeriod:                      metav1.Duration{Duration: 30 * time.Second},
 			HorizontalPodAutoscalerUpscaleForbiddenWindow:   metav1.Duration{Duration: 3 * time.Minute},
 			HorizontalPodAutoscalerDownscaleForbiddenWindow: metav1.Duration{Duration: 5 * time.Minute},
+			VerticalPodAutoscalerSyncPeriod:                 metav1.Duration{Duration: 30 * time.Second},
+			VerticalScalerSyncPeriod:                        metav1.Duration{Duration: 30 * time.Second},
+			VerticalPodAutoscalerUpscaleForbiddenWindow:     metav1.Duration{Duration: 3 * time.Minute},
+			VerticalPodAutoscalerDownscaleForbiddenWindow:   metav1.Duration{Duration: 5 * time.Minute},
 			DeploymentControllerSyncPeriod:                  metav1.Duration{Duration: 30 * time.Second},
 			MinResyncPeriod:                                 metav1.Duration{Duration: 12 * time.Hour},
 			RegisterRetryCount:                              10,
@@ -86,6 +90,7 @@ func NewCMServer() *CMServer {
 			ReconcilerSyncLoopPeriod:              metav1.Duration{Duration: 60 * time.Second},
 			EnableTaintManager:                    true,
 			HorizontalPodAutoscalerUseRESTClients: false,
+			VerticalPodAutoscalerUseRESTClients:   false,
 			LoadBalanceProvider:                   "vulcand",
 			DnsProvider:                           "powerdns",
 			DnsEndpoint:                           "http://localhost:8081",
@@ -127,6 +132,9 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.DurationVar(&s.HorizontalPodAutoscalerSyncPeriod.Duration, "horizontal-autoscaler-sync-period", s.HorizontalPodAutoscalerSyncPeriod.Duration, "The period for syncing the number of pods in horizontal pod autoscaler.")
 	fs.DurationVar(&s.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration, "horizontal-autoscaler-upscale-delay", s.HorizontalPodAutoscalerUpscaleForbiddenWindow.Duration, "The period since last upscale, before another upscale can be performed in horizontal pod autoscaler.")
 	fs.DurationVar(&s.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration, "horizontal-autoscaler-downscale-delay", s.HorizontalPodAutoscalerDownscaleForbiddenWindow.Duration, "The period since last downscale, before another downscale can be performed in horizontal pod autoscaler.")
+	fs.DurationVar(&s.VerticalPodAutoscalerSyncPeriod.Duration, "vertical-autoscaler-sync-period", s.VerticalPodAutoscalerSyncPeriod.Duration, "The period for syncing the number of pods in vertical pod autoscaler.")
+	fs.DurationVar(&s.VerticalPodAutoscalerUpscaleForbiddenWindow.Duration, "vertical-autoscaler-upscale-delay", s.VerticalPodAutoscalerUpscaleForbiddenWindow.Duration, "The period since last upscale, before another upscale can be performed in vertical pod autoscaler.")
+	fs.DurationVar(&s.VerticalPodAutoscalerDownscaleForbiddenWindow.Duration, "vertical-autoscaler-downscale-delay", s.VerticalPodAutoscalerDownscaleForbiddenWindow.Duration, "The period since last downscale, before another downscale can be performed in vertical pod autoscaler.")
 	fs.DurationVar(&s.AssemblyEvictionTimeout.Duration, "assembly-eviction-timeout", s.AssemblyEvictionTimeout.Duration, "The grace period for deleting assemblys on failed nodes.")
 	//END: NEEDS discussion
 
