@@ -8,9 +8,9 @@ import (
 	"strconv"
 
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 const (
@@ -64,7 +64,7 @@ func (v *qcow2Volume) volumeName() string {
 }
 
 func (v *qcow2Volume) GetVolumeName() string {
-  return ""
+	return ""
 }
 
 func (v *qcow2Volume) createQCOW2Volume(capacity uint64, capacityUnit string) (virt.VirtStorageVolume, error) {

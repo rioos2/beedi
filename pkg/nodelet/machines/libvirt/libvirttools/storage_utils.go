@@ -33,7 +33,6 @@ func ensureStoragePool(conn virt.VirtStorageConnection, name string) (virt.VirtS
 	})
 }
 
-
 func verifyFSDeviceAccess(path string) error {
 	// TODO: verify access rights for qemu process to this path
 	glog.V(4).Infof("verify local file system device access")

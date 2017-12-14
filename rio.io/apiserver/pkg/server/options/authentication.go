@@ -25,12 +25,12 @@ import (
 	"github.com/golang/glog"
 	"github.com/spf13/pflag"
 
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/authenticatorfactory"
-	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server"
 	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/authenticatorfactory"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 )
 

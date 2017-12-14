@@ -63,8 +63,8 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 	case v2.SchemeGroupVersion.WithResource("horizontalscalers"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().HorizontalScalers().Informer()}, nil
 
-	// Group=Autoscaling, Version=v2
-case v2.SchemeGroupVersion.WithResource("verticalscalers"):
+		// Group=Autoscaling, Version=v2
+	case v2.SchemeGroupVersion.WithResource("verticalscalers"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Autoscaling().V1().VerticalScalers().Informer()}, nil
 
 		// Group=Batch, Version=v2

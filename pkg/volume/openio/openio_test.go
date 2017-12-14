@@ -8,10 +8,10 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"

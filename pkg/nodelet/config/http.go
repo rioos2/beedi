@@ -25,8 +25,8 @@ import (
 	"time"
 
 	// "gitlab.com/rioos/beedi/pkg/api"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 
 	"github.com/golang/glog"

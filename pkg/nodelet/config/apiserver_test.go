@@ -2,17 +2,16 @@
 
 package config
 
-
 import (
 	"testing"
 
- "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 type fakeJobLW struct {
@@ -36,10 +35,10 @@ func TestNewSourceApiserver_UpdatesAndMultipleJobs(t *testing.T) {
 		Spec:       &v1.Spec{Group: v1.AssemblyJob}}
 	job1v2 := &v1.Job{
 		ObjectMeta: metav1.ObjectMeta{Name: "p"},
-  Spec:       &v1.Spec{Group: v1.ServiceJob}}
+		Spec:       &v1.Spec{Group: v1.ServiceJob}}
 	job2 := &v1.Job{
 		ObjectMeta: metav1.ObjectMeta{Name: "q"},
-  Spec:       &v1.Spec{Group: v1.BackupJob}}
+		Spec:       &v1.Spec{Group: v1.BackupJob}}
 
 	// Setup fake api client.
 	fakeWatch := watch.NewFake()
@@ -119,10 +118,10 @@ func TestNewSourceApiserver_UpdatesAndMultipleJobs(t *testing.T) {
 func TestNewSourceApiserver_TwoNamespacesSameName(t *testing.T) {
 	job1 := v1.Job{
 		ObjectMeta: metav1.ObjectMeta{Name: "p", Namespace: "one"},
-  Spec:       &v1.Spec{Group: v1.AssemblyJob}}
+		Spec:       &v1.Spec{Group: v1.AssemblyJob}}
 	job2 := v1.Job{
 		ObjectMeta: metav1.ObjectMeta{Name: "p", Namespace: "two"},
-  Spec:       &v1.Spec{Group: v1.ServiceJob}}
+		Spec:       &v1.Spec{Group: v1.ServiceJob}}
 
 	// Setup fake api client.
 	fakeWatch := watch.NewFake()

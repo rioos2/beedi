@@ -6,10 +6,10 @@ package v1
 
 import (
 	"github.com/golang/glog"
+	datacenter_v1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v1 "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
-	datacenter_v1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"

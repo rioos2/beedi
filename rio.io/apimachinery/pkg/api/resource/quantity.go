@@ -14,8 +14,8 @@ import (
 	flag "github.com/spf13/pflag"
 
 	"github.com/go-openapi/spec"
-	inf "gopkg.in/inf.v0"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/openapi"
+	inf "gopkg.in/inf.v0"
 )
 
 // Quantity is a fixed-point representation of a number.

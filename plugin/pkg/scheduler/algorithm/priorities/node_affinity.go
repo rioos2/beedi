@@ -7,9 +7,9 @@ import (
 
 	"github.com/golang/glog"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 

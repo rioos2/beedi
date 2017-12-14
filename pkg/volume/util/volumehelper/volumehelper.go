@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"strings"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util/types"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 const (

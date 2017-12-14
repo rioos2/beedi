@@ -21,6 +21,7 @@ import (
 	// deploymentutil "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
 	// labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 )
+
 /*
 // syncStatusOnly only updates AssemblyFactorys Status and doesn't take any mutating actions.
 func (dc *AssemblyFactoryController) syncStatusOnly(d *v1.AssemblyFactory, rsList []*v1.Assembly, podMap map[types.UID]*v1.PodList) error {

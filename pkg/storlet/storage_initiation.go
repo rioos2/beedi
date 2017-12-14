@@ -3,8 +3,8 @@
 package storlet
 
 import (
-	"fmt"
 	"encoding/json"
+	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
@@ -12,9 +12,9 @@ import (
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"reflect"
 	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	cadvisorapi "github.com/google/cadvisor/info/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/cadvisor"
-	cadvisorapi "github.com/google/cadvisor/info/v1"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
@@ -124,7 +124,7 @@ func NewStorletConnectorManager(
 		apiStorageConnectors:   make(map[sv1.StorageType]*sv1.Storage, 0),
 		broadCaster:            broadCaster,
 		statusUpdateRetries:    statusUpdateMaxRetry,
-		cAdvisor: cAdvisor,
+		cAdvisor:               cAdvisor,
 	}
 	if scs.statusUpdateRetries == 0 {
 		scs.statusUpdateRetries = storageStatusUpdateRetry
@@ -337,7 +337,7 @@ func NewStorageUpdate(stgs ...*sv1.Storage) StorageUpdate {
 // later attempt can recreate it.
 func (scs *StorletConnectorServer) tryRegisterWithApiServer(storage *sv1.Storage) (string, bool) {
 	data, err := json.Marshal(storage)
-	glog.V(4).Infof("attemptting to register %s",string(data))
+	glog.V(4).Infof("attemptting to register %s", string(data))
 	resp, err := scs.aranClient.StorageV1().Storages().Create(storage)
 	if err == nil {
 		scs.setNewStorageChannel(NewStorageUpdate(resp))
@@ -479,7 +479,7 @@ func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.Stor
 	if scs.nodeIP == nil {
 		scs.setAddress()
 	}
-  // have to chage machine_id check
+	// have to chage machine_id check
 	glog.V(4).Infof("first time register storage connector %s:", scs.hostIP)
 	storageList, err := scs.aranClient.StorageV1().Storages().List(opts)
 	var exists bool

@@ -105,11 +105,11 @@ func NewContainerEngineMananger(
 			glog.V(4).Infof("error start rkt engine server : %v", err)
 			return nil, err
 		}
-			runtimes[rioruntime.Rocket] =rserver
+		runtimes[rioruntime.Rocket] = rserver
 	}
 
 	cmanager := &CEngineManager{
-		runtimes: runtimes,
+		runtimes:   runtimes,
 		aranClient: aranClient,
 	}
 	// volumePluginMgr vol.VolumePluginMgr
@@ -219,7 +219,7 @@ func (c *CEngineManager) getAssemblyFactory(id string) (*v1.AssemblyFactory, err
 // TODO: have to choose engine based on some algorithm
 func (v *CEngineManager) getEnginge() string {
 	// now temporary fix use default docker
-   return "docker"
+	return "docker"
 }
 
 func (v *CEngineManager) findContainerProvision(engine string) (rioruntime.Containers, error) {
@@ -283,7 +283,6 @@ func (v *CEngineManager) getStoragePools(scid string) (*sv1.StoragePoolList, err
 	return v.aranClient.StorageV1().StoragePools().List(scid)
 }
 
-
 func (c *CEngineManager) updateService(service *v1.Service) error {
 	_, err := c.aranClient.CoreV1().Services().Update(service)
 	return err
@@ -312,24 +311,23 @@ func (v *CEngineManager) Start(instanceID rioruntime.InstanceID) error {
 //
 // Stop a virtual machine
 //
-func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID)  error {
+func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID) error {
 	provisioner, err := v.findContainerProvision(v.getEnginge())
 	if err != nil {
 		return err
 	}
-	return  provisioner.Stop(instanceID)
+	return provisioner.Stop(instanceID)
 }
-
 
 //
 // Stop a virtual machine
 //
-func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID)  error {
+func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID) error {
 	provisioner, err := v.findContainerProvision(v.getEnginge())
 	if err != nil {
 		return err
 	}
-	return  provisioner.Reboot(instanceID)
+	return provisioner.Reboot(instanceID)
 }
 
 //
@@ -342,7 +340,6 @@ func (v *CEngineManager) ForceStop(instanceID rioruntime.InstanceID) error {
 	}
 	return provisioner.ForceStop(instanceID)
 }
-
 
 func (v *CEngineManager) DeleteContainer(instanceID rioruntime.InstanceID) error {
 	return nil
@@ -405,7 +402,6 @@ func (v *CEngineManager) DetachDisk() error {
 	glog.V(3).Infof("DetachDisk was not implemented")
 	return nil
 }
-
 
 func getRuntimeAndImageServices(remoteRuntimeEndpoint, remoteImageEndpoint string, requestDuration time.Duration) (internalapi.RuntimeService, internalapi.ImageManagerService, error) {
 	rs, err := remote.NewRemoteRuntimeService(remoteRuntimeEndpoint, requestDuration)

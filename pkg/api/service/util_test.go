@@ -3,14 +3,14 @@
 package service
 
 import (
-	"testing"
 	"fmt"
 	"strings"
+	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"github.com/davecgh/go-spew/spew"
 )
@@ -402,7 +402,6 @@ func TestSetServiceHealthCheckNodePort(t *testing.T) {
 	}
 }
 
-
 func newService(now metav1.Time, ready bool, beforeSec int) *v1.Service {
 	conditionStatus := v1.ConditionFalse
 	if ready {
@@ -412,8 +411,8 @@ func newService(now metav1.Time, ready bool, beforeSec int) *v1.Service {
 		Status: v1.ServiceStatus{
 			Conditions: []v1.ServiceCondition{
 				{
-					ConditionType:               v1.ServiceFrontEndReady,
-					Status:             conditionStatus,
+					ConditionType: v1.ServiceFrontEndReady,
+					Status:        conditionStatus,
 				},
 			},
 		},
@@ -423,17 +422,17 @@ func newService(now metav1.Time, ready bool, beforeSec int) *v1.Service {
 func TestIsFrontEndAvailable(t *testing.T) {
 	now := metav1.Now()
 	tests := []struct {
-		service             *v1.Service
+		service         *v1.Service
 		minReadySeconds int32
 		expected        bool
 	}{
 		{
-			service:             newService(now, false, 0),
+			service:         newService(now, false, 0),
 			minReadySeconds: 0,
 			expected:        false,
 		},
 		{
-			service:             newService(now, true, 0),
+			service:         newService(now, true, 0),
 			minReadySeconds: 1,
 			expected:        false,
 		},

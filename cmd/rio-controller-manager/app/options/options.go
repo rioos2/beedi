@@ -36,12 +36,12 @@ func NewCMServer() *CMServer {
 
 	s := CMServer{
 		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
-			Controllers:          []string{"*"},
-			Port:                 ports.ControllerManagerPort,
-			Address:              "0.0.0.0",
-			ConcurrentServiceSyncs:  1,
-			LookupCacheSizeForRC: 4096,
-			LookupCacheSizeForRS: 4096,
+			Controllers:            []string{"*"},
+			Port:                   ports.ControllerManagerPort,
+			Address:                "0.0.0.0",
+			ConcurrentServiceSyncs: 1,
+			LookupCacheSizeForRC:   4096,
+			LookupCacheSizeForRS:   4096,
 			// ConcurrentRSSyncs:                               5,
 			LookupCacheSizeForDaemonSet:                     1024,
 			ServiceSyncPeriod:                               metav1.Duration{Duration: 5 * time.Minute},
@@ -59,7 +59,7 @@ func NewCMServer() *CMServer {
 			DeploymentControllerSyncPeriod:                  metav1.Duration{Duration: 30 * time.Second},
 			MinResyncPeriod:                                 metav1.Duration{Duration: 12 * time.Hour},
 			RegisterRetryCount:                              10,
-			AssemblyEvictionTimeout:                              metav1.Duration{Duration: 5 * time.Minute},
+			AssemblyEvictionTimeout:                         metav1.Duration{Duration: 5 * time.Minute},
 			NodeMonitorGracePeriod:                          metav1.Duration{Duration: 40 * time.Second},
 			NodeStartupGracePeriod:                          metav1.Duration{Duration: 60 * time.Second},
 			NodeMonitorPeriod:                               metav1.Duration{Duration: 5 * time.Second},
@@ -119,7 +119,7 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.StringVar(&s.LoadBalanceProvider, "load-balance-provider", s.LoadBalanceProvider, "The provider of load balance services. Default vulcand")
 	fs.StringVar(&s.DnsProvider, "dns-provider", s.DnsProvider, "The provider of DNS services. Default powerDNS")
 	fs.StringVar(&s.DnsEndpoint, "dns-endpoint", s.DnsEndpoint, "The Provider DNS server endpoint. Default http://localhost:8081")
-	fs.StringVar(&s.DnsApiKey, "dns-apikey", s.DnsApiKey , "The provider DNS server api key. Default rioos_api_key")
+	fs.StringVar(&s.DnsApiKey, "dns-apikey", s.DnsApiKey, "The provider DNS server api key. Default rioos_api_key")
 	//REQUIRED: END
 
 	//START: NEEDS discussion

@@ -3,9 +3,9 @@
 package v1
 
 import (
+	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	types "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
@@ -24,7 +24,7 @@ type EndpointsInterface interface {
 	Delete(name string, options *meta_v1.DeleteOptions) error
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*v1.Endpoints, error)
-	List(id string,opts meta_v1.ListOptions) (*v1.EndpointsList, error)
+	List(id string, opts meta_v1.ListOptions) (*v1.EndpointsList, error)
 	ListAll(opts meta_v1.ListOptions) (*v1.EndpointsList, error)
 	// ListByFactory(id string,opts meta_v1.ListOptions) (*v1.EndpointsList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
@@ -133,7 +133,6 @@ func (c *endpoints) List(id string, opts meta_v1.ListOptions) (result *v1.Endpoi
 		Into(result)
 	return
 }
-
 
 // List takes label and field selectors, and returns the list of Endpoints that match those selectors.
 func (c *endpoints) ListAll(opts meta_v1.ListOptions) (result *v1.EndpointsList, err error) {

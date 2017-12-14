@@ -247,12 +247,12 @@ func (v *VirtletManager) getDatacenter(id string) (*dcv1.Datacenter, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _,item := range dcList.Items {
+	for _, item := range dcList.Items {
 		if item.Name == id {
 			return &item, nil
 		}
 	}
-	return nil, fmt.Errorf("cloud not find region (%s)",id)
+	return nil, fmt.Errorf("cloud not find region (%s)", id)
 	// return v.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
 }
 
@@ -341,15 +341,15 @@ func (v *VirtletManager) DeleteMachine(config *rioruntime.MachineConfig) error {
 // Delete a virtual machine
 //
 // func (v *VirtletManager) DeleteMachine(in *rioruntime.MachineConfig) error {
-	// glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
-	// glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
-	//
-	// if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
-	// 	glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
-	// 	return nil, err
-	// }
+// glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
+// glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
+//
+// if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
+// 	glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
+// 	return nil, err
+// }
 
-	// return nil
+// return nil
 // }
 
 // //

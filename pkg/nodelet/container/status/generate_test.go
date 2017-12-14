@@ -1,6 +1,7 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
 package status
+
 /*
 import (
 	"github.com/stretchr/testify/assert"

@@ -64,9 +64,9 @@ func NewServiceJob(
 ) jobs.JobInterface {
 	glog.V(4).Infof("initializing  service job controller")
 	sj := &ServiceJob{
-		queue:               serviceJob,
-		aranClient:          aranClient,
-		runtimes:            runtimes,
+		queue:      serviceJob,
+		aranClient: aranClient,
+		runtimes:   runtimes,
 	}
 	sj.actionHandlers = map[v1.ActionType]handlerFunc{
 		v1.ActionCreate: sj.handleDeploy,
@@ -206,7 +206,6 @@ func (sj *ServiceJob) handleDeploy(id string) error {
 			service.Status.Reason = "Service created successfully"
 		}
 		glog.V(4).Infof("machine created Successfully %s", vmid)
-
 
 	case "blockchain":
 		return fmt.Errorf("not yet implemented")

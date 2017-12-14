@@ -181,7 +181,7 @@ func (v *Libvirt) Reboot(in rioruntime.InstanceID) error {
 	glog.V(2).Infof("reboot machine called for machineID: %s", in.ID)
 	if err := v.libvirtVirtualizationTool.RebootMachine(in.ID, 10*time.Second); err != nil {
 		glog.Errorf("Error when stopping machine %s: %v", in.ID, err)
-		return  err
+		return err
 	}
 	glog.V(2).Info("Sending reboot response for machineID: %s", in.ID)
 	return nil

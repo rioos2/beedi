@@ -5,7 +5,7 @@ Copyright (c) 2017 RioCorp Inc.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,

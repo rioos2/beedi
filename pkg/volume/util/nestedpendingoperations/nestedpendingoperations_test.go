@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/volume/util/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 

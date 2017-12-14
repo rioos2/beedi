@@ -5,7 +5,7 @@ Copyright (c) 2017 RioCorp Inc.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,13 +20,13 @@ import (
 	"fmt"
 	"sync"
 
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/version"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	rioversion "gitlab.com/rioos/beedi/rio.io/client-go/pkg/version"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // Fake implements client.Interface. Meant to be embedded into a struct to get

@@ -6,14 +6,14 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"strconv"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	"github.com/golang/glog"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
-	"github.com/golang/glog"
 )
 
 func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {
 
-	networkMap := make([]rioruntime.Network,0)
+	networkMap := make([]rioruntime.Network, 0)
 
 	if networks, err := aj.vnetMgr.AddVirtualNetworkInAssembly(assembly); err != nil {
 		//handle error

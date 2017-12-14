@@ -26,10 +26,10 @@ func TestContainerLabels(t *testing.T) {
 				types.RioosContainerNameLabel:               "POD",
 				"io.rioos.container.restartCount":           "0",
 				"io.rioos.container.terminationMessagePath": "",
-				types.RioosAssemblyNameLabel:                     "foo-web-315473031-e40e2",
-				types.RioosAssemblyNamespaceLabel:                "foobar",
+				types.RioosAssemblyNameLabel:                "foo-web-315473031-e40e2",
+				types.RioosAssemblyNamespaceLabel:           "foobar",
 				"io.rioos.pod.terminationGracePeriod":       "30",
-				types.RioosAssemblyUIDLabel:                      "a369ace2-5fa9-11e6-b10f-c81f66e5e84d",
+				types.RioosAssemblyUIDLabel:                 "a369ace2-5fa9-11e6-b10f-c81f66e5e84d",
 			},
 			Envs: map[string]string{
 				"foo+env": "prod",

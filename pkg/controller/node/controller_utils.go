@@ -19,8 +19,8 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	// "gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
@@ -100,7 +100,6 @@ func setAssemblyTerminationReason(aranClient clientset.Interface, assembly *v1.A
 	}
 	return updatedAssembly, nil
 }
-
 
 func forcefullyDeleteAssembly(c clientset.Interface, assembly *v1.Assembly) error {
 	var zero int64

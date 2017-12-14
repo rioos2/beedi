@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
 )
 
 func newAssemblyFactoryStatus(replicas, updatedReplicas, availableReplicas int32) v1.AssemblyFactoryStatus {
@@ -28,7 +28,7 @@ func currentAssemblyFactory(pds *int32, replicas, statusReplicas, updatedReplica
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "progress-test",
 		},
-		Replicas:   replicas,
+		Replicas: replicas,
 		Spec: v1.AssemblyFactorySpec{
 			// ProgressDeadlineSeconds: pds,
 			Strategy: v1.AssemblyFactoryStrategy{

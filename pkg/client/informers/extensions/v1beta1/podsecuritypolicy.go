@@ -5,10 +5,10 @@
 package v1beta1
 
 import (
+	extensions_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v1beta1 "gitlab.com/rioos/beedi/pkg/client/listers/extensions/v1beta1"
-	extensions_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"

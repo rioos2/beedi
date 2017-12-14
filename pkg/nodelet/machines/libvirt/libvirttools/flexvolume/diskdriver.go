@@ -21,10 +21,9 @@ const (
 type DiskDriverType string
 
 const (
-	DiskDriverVirtio                  DiskDriverType = "virtio"
-	DiskDriverScsi                    DiskDriverType = "scsi"
+	DiskDriverVirtio DiskDriverType = "virtio"
+	DiskDriverScsi   DiskDriverType = "scsi"
 )
-
 
 type DiskDriver interface {
 	devPath() string

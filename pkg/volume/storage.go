@@ -2,8 +2,8 @@ package volume
 
 import (
 	"fmt"
-	"strings"
 	"reflect"
+	"strings"
 )
 
 // Provisioner is an interface that creates templates for PersistentVolumes
@@ -25,9 +25,8 @@ type Connector interface {
 	DiskCluster() error
 
 	GrandAccess(hostIPs []string) error
-  // checks storagepool health state
+	// checks storagepool health state
 	HealthState() (bool, string)
-
 }
 
 // Provisioner is an interface that creates templates for PersistentVolumes
@@ -44,7 +43,6 @@ type Cloner interface {
 	// - pod: The enclosing pod
 
 }
-
 
 // ProvisionableVolumePlugin is an extended interface of VolumePlugin and is
 // used to create volumes for the cluster.
@@ -64,8 +62,6 @@ type ProvisionableStoragePlugin interface {
 	State() (bool, string)
 }
 
-
-
 // FindStoragePluginByName fetches  a persistent volume plugin by name.  If
 // no plugin is found, returns error.
 func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableStoragePlugin, error) {
@@ -73,10 +69,10 @@ func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableSt
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println("****************volumePlugin************** %v",volumePlugin)
+	fmt.Println("****************volumePlugin************** %v", volumePlugin)
 	if reflect.ValueOf(volumePlugin).IsNil() {
-		fmt.Println("****************reflect**************",volumePlugin)
-		return nil, fmt.Errorf("storage %s plugin nil",name)
+		fmt.Println("****************reflect**************", volumePlugin)
+		return nil, fmt.Errorf("storage %s plugin nil", name)
 	}
 
 	if provisionableVolumePlugin, ok := volumePlugin.(ProvisionableStoragePlugin); ok {
@@ -92,7 +88,6 @@ func (pm *VolumePluginMgr) GetStoragePlugins() []string {
 	}
 	return plugins
 }
-
 
 // FindPluginByName fetches a plugin by name or by legacy name.  If no plugin
 // is found, returns error.
@@ -117,5 +112,5 @@ func (pm *VolumePluginMgr) FindPluginByName(name string) (VolumePlugin, error) {
 	if ok {
 		return plug, nil
 	}
-	return nil, fmt.Errorf("there is no no matche plugin %s",name)
+	return nil, fmt.Errorf("there is no no matche plugin %s", name)
 }

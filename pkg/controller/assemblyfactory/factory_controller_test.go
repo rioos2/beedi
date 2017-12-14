@@ -8,8 +8,13 @@ import (
 	"strconv"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
@@ -17,11 +22,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
 )
 
 var (

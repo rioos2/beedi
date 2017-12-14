@@ -8,10 +8,10 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 )
 
 func TestAssemblyFactoryController_reconcileNewAssembly(t *testing.T) {

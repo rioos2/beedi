@@ -34,9 +34,9 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/model"
 	"github.com/prometheus/common/version"
+	k8s_runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"golang.org/x/net/context"
 	"gopkg.in/alecthomas/kingpin.v2"
-	k8s_runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 
 	"github.com/mwitkow/go-conntrack"
 	"github.com/prometheus/common/promlog"

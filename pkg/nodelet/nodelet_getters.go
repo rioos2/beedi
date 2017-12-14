@@ -187,9 +187,8 @@ func (kl *Nodelet) GetNode() (*v1.Node, error) {
 
 // GetNode returns the node info for the configured node name of this Nodelet.
 func (kl *Nodelet) getNode() (*v1.Node, error) {
-return kl.aranClient.Core().Nodes().Get(kl.apiGeneratedId, metav1.GetOptions{})
+	return kl.aranClient.Core().Nodes().Get(kl.apiGeneratedId, metav1.GetOptions{})
 }
-
 
 // getNodeAnyWay() must return a *v1.Node which is required by RunGeneralPredicates().
 // The *v1.Node is obtained as follows:

@@ -207,9 +207,9 @@ var CloneSourceImage = action.Action{
 		}
 
 		volume := rioruntime.Volume{
-			VolumePath: clonedPath,
-			VolumeId:   len(*run.volumes) + 1,
-			VolumeType: corev1.Device(clonedPath),
+			VolumePath:  clonedPath,
+			VolumeId:    len(*run.volumes) + 1,
+			VolumeType:  corev1.Device(clonedPath),
 			StorageType: run.pluginName,
 		}
 

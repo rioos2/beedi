@@ -3,8 +3,8 @@
 package priorities
 
 import (
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 )
 
 // priorityMetadata is a type that is passed as metadata for priority functions

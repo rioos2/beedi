@@ -22,9 +22,9 @@ import (
 	"testing"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	restclientwatch "gitlab.com/rioos/beedi/pkg/client/rest/watch"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"

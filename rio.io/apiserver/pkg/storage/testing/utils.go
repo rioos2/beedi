@@ -19,10 +19,10 @@ package testing
 import (
 	"path"
 
-	"golang.org/x/net/context"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage"
+	"golang.org/x/net/context"
 )
 
 // CreateObj will create a single object using the storage interface

@@ -8,8 +8,8 @@ import (
 	"math/big"
 	"net"
 
-	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 )
 
 // Interface manages the allocation of IP addresses out of a range. Interface

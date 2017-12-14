@@ -3,10 +3,10 @@
 package converters
 
 import (
-  // "fmt"
- "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
+	// "fmt"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 )
 
 type ContainerConverters interface {
@@ -25,7 +25,7 @@ func NewContainer() ContainerConverters {
 }
 
 func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network) *rioruntime.ContainerConfig {
-  mem := assembly.Memory()
+	mem := assembly.Memory()
 	// stg := assembly.Storage()
 	memBytes, _ := bytefmt.ParseBytes(mem)
 	// if err != nil {
@@ -36,31 +36,31 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 	// if err != nil {
 	// 	fmt.Printf("unparsable storage size format : %s", stg)
 	// }
-  labels := make(map[string]string, 0)
+	labels := make(map[string]string, 0)
 
-  for k,v := range assembly.Labels {
-    labels[k] = v
-  }
+	for k, v := range assembly.Labels {
+		labels[k] = v
+	}
 
-  return &rioruntime.ContainerConfig{
-    Object: rioruntime.Object{
-      Id: assembly.Id,
-      MemoryLimitInKBytes: int64(memKBytes),
+	return &rioruntime.ContainerConfig{
+		Object: rioruntime.Object{
+			Id:                  assembly.Id,
+			MemoryLimitInKBytes: int64(memKBytes),
 			CpuShares:           int64(assembly.CpuShares()),
 			CpuPeriod:           int64(1),
 			CpuQuota:            int64(1),
-      Name:        assembly.Name,
-      Namespace:   assembly.Namespace,
-      Attempt:     1,
-      Labels:      labels,
-      Annotations: assembly.Annotations,
-    },
-    AssemblyFactory: assembly.Spec.AssemblyFactory,
-    ImageSpec: &rioruntime.ImageSpec {
-      Image: assembly.ContainerImageName(),
-    },
-    NetworkMap: networks,
-  }
+			Name:                assembly.Name,
+			Namespace:           assembly.Namespace,
+			Attempt:             1,
+			Labels:              labels,
+			Annotations:         assembly.Annotations,
+		},
+		AssemblyFactory: assembly.Spec.AssemblyFactory,
+		ImageSpec: &rioruntime.ImageSpec{
+			Image: assembly.ContainerImageName(),
+		},
+		NetworkMap: networks,
+	}
 }
 
 func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.ContainerConfig {
@@ -80,8 +80,8 @@ func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfacto
 			Labels:      service.Labels,
 			Annotations: service.Annotations,
 		},
-    AssemblyFactory: assemblyfactory,
-		ImageSpec: &rioruntime.ImageSpec {
+		AssemblyFactory: assemblyfactory,
+		ImageSpec: &rioruntime.ImageSpec{
 			Image: service.ImageName(),
 		},
 	}

@@ -17,12 +17,12 @@ limitations under the License.
 package cache
 
 import (
-	"sync"
-	"time"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"sync"
+	"time"
 )
 
 // Config contains all the settings for a Controller.

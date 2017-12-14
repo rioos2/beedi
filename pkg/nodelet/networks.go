@@ -3,10 +3,10 @@
 package nodelet
 
 import (
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // This just exports required functions from nodelet proper, for use by network

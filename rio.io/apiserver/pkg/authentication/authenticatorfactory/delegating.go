@@ -23,6 +23,7 @@ import (
 
 	"github.com/go-openapi/spec"
 
+	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/authenticator"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/group"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/request/anonymous"
@@ -32,7 +33,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/request/websocket"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/request/x509"
 	webhooktoken "gitlab.com/rioos/beedi/rio.io/apiserver/plugin/pkg/authenticator/token/webhook"
-	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 )
 

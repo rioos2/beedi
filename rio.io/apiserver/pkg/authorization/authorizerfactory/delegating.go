@@ -19,8 +19,8 @@ package authorizerfactory
 import (
 	"time"
 
-	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
 	authorizationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authorization/v1"
+	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
 
 	"gitlab.com/rioos/beedi/rio.io/apiserver/plugin/pkg/authorizer/webhook"
 )

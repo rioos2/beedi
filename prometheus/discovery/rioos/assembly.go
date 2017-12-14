@@ -158,8 +158,8 @@ func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 		assemblyIPLabel:        lv(getAvailableIp(assembly.Spec.Endpoints, port)),
 		assemblyFactoryIdLabel: lv(assembly.ParentId()),
 		assemblyOsNameLabel:    lv(assembly.GetImageName()),
-		assemblyGroupLabel: 		lv(assembly.ObjectMeta.Name),
-		assemblyReadyLabel:    assemblyReady(assembly),
+		assemblyGroupLabel:     lv(assembly.ObjectMeta.Name),
+		assemblyReadyLabel:     assemblyReady(assembly),
 		//	assemblyHostIPLabel:    lv(assembly.Status.HostIP),
 	}
 

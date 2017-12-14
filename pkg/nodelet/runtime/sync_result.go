@@ -35,10 +35,10 @@ var (
 )
 
 var (
-	ErrRunContainer     = errors.New("RunContainerError")
-	ErrKillContainer    = errors.New("KillContainerError")
-	ErrVerifyNonRoot    = errors.New("VerifyNonRootError")
-	ErrRunInitContainer = errors.New("RunInitContainerError")
+	ErrRunContainer          = errors.New("RunContainerError")
+	ErrKillContainer         = errors.New("KillContainerError")
+	ErrVerifyNonRoot         = errors.New("VerifyNonRootError")
+	ErrRunInitContainer      = errors.New("RunInitContainerError")
 	ErrCreateAssemblySandbox = errors.New("CreateAssemblySandboxError")
 	ErrConfigAssemblySandbox = errors.New("ConfigAssemblySandboxError")
 	ErrKillAssemblySandbox   = errors.New("KillAssemblySandboxError")
@@ -54,11 +54,11 @@ var (
 type SyncAction string
 
 const (
-	StartContainer   SyncAction = "StartContainer"
-	KillContainer    SyncAction = "KillContainer"
-	SetupNetwork     SyncAction = "SetupNetwork"
-	TeardownNetwork  SyncAction = "TeardownNetwork"
-	InitContainer    SyncAction = "InitContainer"
+	StartContainer  SyncAction = "StartContainer"
+	KillContainer   SyncAction = "KillContainer"
+	SetupNetwork    SyncAction = "SetupNetwork"
+	TeardownNetwork SyncAction = "TeardownNetwork"
+	InitContainer   SyncAction = "InitContainer"
 
 	CreateAssemblySandbox SyncAction = "CreateAssemblySandbox"
 	ConfigAssemblySandbox SyncAction = "ConfigAssemblySandbox"

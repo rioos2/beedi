@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
@@ -35,7 +36,6 @@ import (
 	httprobe "gitlab.com/rioos/beedi/pkg/probe/http"
 	tcprobe "gitlab.com/rioos/beedi/pkg/probe/tcp"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 

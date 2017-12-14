@@ -2,7 +2,6 @@
 
 package testing
 
-
 import (
 	"github.com/stretchr/testify/mock"
 	. "gitlab.com/rioos/beedi/pkg/volume"

@@ -24,9 +24,9 @@ import (
 	"sync"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 )
 
 var mutationDetectionEnabled = false

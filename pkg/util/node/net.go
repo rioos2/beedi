@@ -1,12 +1,11 @@
 package node
 
 import (
-  "github.com/golang/glog"
-  utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
- "net"
- "os"
+	"github.com/golang/glog"
+	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
+	"net"
+	"os"
 )
-
 
 func NodeIP() (net.IP, error) {
 	var hostname string

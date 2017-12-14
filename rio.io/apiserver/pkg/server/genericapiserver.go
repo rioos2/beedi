@@ -29,6 +29,7 @@ import (
 	"github.com/golang/glog"
 
 	"github.com/go-openapi/spec"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apimachinery"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apimachinery/registered"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -46,7 +47,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/openapi"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/routes"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // Info about an API group.

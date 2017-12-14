@@ -20,8 +20,8 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	// TODO: Migrate nodelet to either use its own internal objects or client library.
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
-	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	evictionapi "gitlab.com/rioos/beedi/pkg/nodelet/container/eviction/api"
 
 	"fmt"
 	"strconv"

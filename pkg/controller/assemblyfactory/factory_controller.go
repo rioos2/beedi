@@ -16,26 +16,26 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
+	nodepkg "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
-	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
-	nodepkg "gitlab.com/rioos/beedi/pkg/util/node"
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 const (
@@ -684,11 +684,8 @@ func (dc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
 	// case v1.RollingUpdateAssemblyFactoryStrategyType:
 	// 	return dc.rolloutRolling(d, rsList, podMap)
 	// }
-	return fmt.Errorf("unexpected assemblyfactory strategy type: %s" )// , d.Spec.Strategy.Type
+	return fmt.Errorf("unexpected assemblyfactory strategy type: %s") // , d.Spec.Strategy.Type
 }
-
-
-
 
 // syncAssembly will sync the assembly with the given key.
 // This function is not meant to be invoked concurrently with the same key.
@@ -713,7 +710,7 @@ func (dc *AssemblyFactoryController) syncAssembly(key string) error {
 	}
 
 	if !isNodeDown(assembly) {
-    return nil
+		return nil
 	}
 
 	// Deep-copy otherwise we are mutating our cache.
@@ -723,8 +720,8 @@ func (dc *AssemblyFactoryController) syncAssembly(key string) error {
 		return err
 	}
 
-  af := assembly.Spec.AssemblyFactory
-  if af.Spec.Strategy == nil {
+	af := assembly.Spec.AssemblyFactory
+	if af.Spec.Strategy == nil {
 		return nil
 	}
 
@@ -736,7 +733,6 @@ func (dc *AssemblyFactoryController) syncAssembly(key string) error {
 	}
 	return fmt.Errorf("unexpected assemblyfactory strategy type: %s", af.Spec.Strategy.Type)
 }
-
 
 func isNodeDown(assembly *v1.Assembly) bool {
 	return assembly.Status.Phase == v1.AssemblyUnknown && assembly.Status.Reason == nodepkg.NodeUnreachableAssemblyReason

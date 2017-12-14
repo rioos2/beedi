@@ -27,9 +27,9 @@ import (
 
 	"github.com/golang/glog"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/gpu"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 )
@@ -173,7 +173,7 @@ func (ngm *nvidiaGPUManager) AllocateGPU(pod *v1.Pod, container *v1.Container) (
 // It gets a list of active pods and then frees any GPUs that are bound to terminated pods.
 // Returns error on failure.
 func (ngm *nvidiaGPUManager) updateAllocatedGPUs() {
-	activePods := []*v1.Pod{}// ngm.activePodsLister.GetActiveAssemblys()
+	activePods := []*v1.Pod{} // ngm.activePodsLister.GetActiveAssemblys()
 	activePodUids := sets.NewString()
 	for _, pod := range activePods {
 		activePodUids.Insert(string(pod.UID))
@@ -211,7 +211,7 @@ func (ngm *nvidiaGPUManager) discoverGPUs() error {
 
 // gpusInUse returns a list of GPUs in use along with the respective pods that are using it.
 func (ngm *nvidiaGPUManager) gpusInUse() *podGPUs {
-	pods := []*v1.Pod{}// ngm.activePodsLister.GetActiveAssemblys()
+	pods := []*v1.Pod{} // ngm.activePodsLister.GetActiveAssemblys()
 	type containerIdentifier struct {
 		id   string
 		name string

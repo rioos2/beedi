@@ -3,19 +3,19 @@
 package testing
 
 import (
-  // . "gitlab.com/rioos/beedi/pkg/volume"
+// . "gitlab.com/rioos/beedi/pkg/volume"
 )
+
 const (
-  fakeSourceDir = "/tmp/"
+	fakeSourceDir = "/tmp/"
 )
 
 type FakeConnector struct {
 	path string
 }
 
-
 func (c *FakeConnector) Connect() (bool, error) {
-  return true, nil
+	return true, nil
 }
 
 // NewConnector creates a new volume.Mounter from an API specification.
@@ -23,21 +23,22 @@ func (c *FakeConnector) Connect() (bool, error) {
 // - spec: The v1.Volume spec
 // - pod: The enclosing pod
 func (c *FakeConnector) Clone(source, dest, id string) (string, error) {
-  return fakeSourceDir, nil
+	return fakeSourceDir, nil
 }
 
 func (c *FakeConnector) IsExist(source string) error {
-  return nil
+	return nil
 }
 
 func (c *FakeConnector) DiskCluster() error {
-  return nil
+	return nil
 }
 
 func (c *FakeConnector) GrandAccess(hostIPs []string) error {
-  return nil
+	return nil
 }
+
 // checks storagepool health state
 func (c *FakeConnector) HealthState() (bool, string) {
-  return true, "Ready"
+	return true, "Ready"
 }

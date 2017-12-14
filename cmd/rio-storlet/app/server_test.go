@@ -3,7 +3,7 @@
 package app
 
 import (
-	// "testing"
-  //
-	// "gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+// "testing"
+//
+// "gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 )

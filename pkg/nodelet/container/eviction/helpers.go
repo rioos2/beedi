@@ -485,7 +485,7 @@ type cmpFunc func(p1, p2 *v1.Assembly) int
 // multiSorter implements the Sort interface, sorting changes within.
 type multiSorter struct {
 	assemblys []*v1.Assembly
-	cmp  []cmpFunc
+	cmp       []cmpFunc
 }
 
 // Sort sorts the argument slice according to the less functions passed to OrderedBy.

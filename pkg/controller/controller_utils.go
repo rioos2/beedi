@@ -13,16 +13,16 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
-	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
+	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
-	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
+	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
@@ -596,11 +596,11 @@ func (r RealAssemblyControl) DeleteAssembly(namespace string, assemblyID string,
 
 type FakeAssemblyControl struct {
 	sync.Mutex
-	Templates      []v1.AssemblyTemplateSpec
-	ControllerRefs []metav1.OwnerReference
-	DeleteAssemblyName  []string
-	Patches        [][]byte
-	Err            error
+	Templates          []v1.AssemblyTemplateSpec
+	ControllerRefs     []metav1.OwnerReference
+	DeleteAssemblyName []string
+	Patches            [][]byte
+	Err                error
 }
 
 var _ AssemblyControlInterface = &FakeAssemblyControl{}

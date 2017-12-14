@@ -11,7 +11,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
 
-
 // For any test of the style:
 //   ...
 //   <- time.After(timeout):

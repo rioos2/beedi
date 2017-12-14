@@ -2,18 +2,15 @@
 
 package jobs
 
-
 import (
-  nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
+
 // Additionally, Assemblys should never be nil - it should always point to an empty slice. While
 // functionally similar, this helps our unit tests properly check that the correct AssemblyUpdates
 // are generated.
 
-
-
 type JobInterface interface {
-   Run(stopCh <-chan struct{}, nodeID, nodeIP string)
-   SetJob(job nodetypes.JobUpdate)
+	Run(stopCh <-chan struct{}, nodeID, nodeIP string)
+	SetJob(job nodetypes.JobUpdate)
 }

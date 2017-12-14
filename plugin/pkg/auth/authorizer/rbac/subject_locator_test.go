@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	rbacregistryvalidation "gitlab.com/rioos/beedi/pkg/registry/rbac/validation"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
 )

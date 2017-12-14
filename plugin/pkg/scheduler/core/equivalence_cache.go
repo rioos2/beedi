@@ -6,9 +6,9 @@ import (
 	"hash/fnv"
 	"sync"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 
 	"github.com/golang/glog"

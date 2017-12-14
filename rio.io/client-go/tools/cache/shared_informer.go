@@ -94,7 +94,7 @@ func NewSharedIndexInformer(lw ListerWatcher, objType runtime.Object, defaultEve
 		resyncCheckPeriod:               defaultEventHandlerResyncPeriod,
 		defaultEventHandlerResyncPeriod: defaultEventHandlerResyncPeriod,
 		cacheMutationDetector:           NewCacheMutationDetector(fmt.Sprintf("%T", objType)),
-		clock:                           realClock,
+		clock: realClock,
 	}
 	return sharedIndexInformer
 }
@@ -111,7 +111,7 @@ func WaitForCacheSync(stopCh <-chan struct{}, cacheSyncs ...InformerSynced) bool
 	err := wait.PollUntil(syncedPollPeriod,
 		func() (bool, error) {
 			for _, syncFunc := range cacheSyncs {
-			//	 glog.V(4).Infof("==> WaitForCacheSync: fn is %#v ", syncFunc())
+				//	 glog.V(4).Infof("==> WaitForCacheSync: fn is %#v ", syncFunc())
 
 				if !syncFunc() {
 					glog.V(4).Infof("==> WaitForCacheSync failure.")
