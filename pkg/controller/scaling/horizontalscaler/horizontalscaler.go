@@ -154,7 +154,7 @@ func (a *HorizontalScalerController) processNextWorkItem() bool {
 	return true
 }
 
-func (a *HorizontalScalerController) computeReplicasForMetrics(hs *autoscalingv2.HorizontalScaler) (replicas int32, metric string, statuses []autoscalingv2.MetricStatus, timestamp time.Time, err error) {
+func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv2.HorizontalScaler) (replicas int32, metric string, statuses []autoscalingv2.MetricStatus, timestamp time.Time, err error) {
 
 	metricSpecs := hs.Spec.Metrics
 	currentReplicas := hs.Status.CurrentReplicas
@@ -216,7 +216,7 @@ func (a *HorizontalScalerController) reconcileKey(key string) error {
 	return a.reconcileAutoscaler(hs)
 }
 
-func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscalingv2.HorizontalScaler) error {
+	func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscalingv2.HorizontalScaler) error {
 
 	// make a copy so that we never mutate the shared informer cache (conversion can mutate the object)
 	hsv1Raw, err := api.Scheme.DeepCopy(hsv1Shared)
@@ -285,7 +285,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 		rescaleReason = "Current number of replicas must be greater than 0"
 		desiredReplicas = 1
 	} else {
-		metricDesiredReplicas, metricName, metricStatuses, metricTimestamp, err = a.computeReplicasForMetrics(hs)
+		metricDesiredReplicas, metricName, metricStatuses, metricTimestamp, err = a.computeResourcesForMetrics(hs)
 		if err != nil {
 			//need to enable
 			a.setCurrentReplicasInStatus(hs, currentReplicas)
@@ -331,7 +331,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 			// mark that we're within acceptible limits
 			setCondition(hs, autoscalingv2.ScalingLimited, v1.ConditionFalse, "DesiredWithinRange", "the desired replica count is within the acceptible range")
 		}
-		rescale = a.shouldScale(hs, currentReplicas, desiredReplicas, timestamp)
+		rescale = a.shouldScale(currentReplicas, desiredReplicas)
 	}
 	if rescale {
 		// for i := 0; i <= int(desiredReplicas); i++ {
@@ -372,7 +372,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	return a.updateStatusIfNeeded(hsStatusOriginal, hs)
 }
 
-func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalScaler, currentReplicas, desiredReplicas int32, timestamp time.Time) bool {
+func (a *HorizontalScalerController) shouldScale(currentReplicas, desiredReplicas int32) bool {
 
 	if desiredReplicas == currentReplicas {
 		glog.V(4).Infof("Rescale can't processing desiredReplicas:%#v and currentReplicas:%#v are same", desiredReplicas, currentReplicas)
