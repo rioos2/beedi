@@ -7,13 +7,13 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	priorityutil "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities/util"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
 )

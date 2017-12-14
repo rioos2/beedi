@@ -2,7 +2,6 @@
 
 package core
 
-
 import (
 	"fmt"
 	"math"
@@ -14,10 +13,6 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	algorithmpredicates "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	algorithmpriorities "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities"
@@ -25,6 +20,10 @@ import (
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	schedulertesting "gitlab.com/rioos/beedi/plugin/pkg/scheduler/testing"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 func falsePredicate(assembly *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
@@ -171,8 +170,8 @@ func TestGenericScheduler(t *testing.T) {
 		predicates    map[string]algorithm.FitPredicate
 		prioritizers  []algorithm.PriorityConfig
 		nodes         []string
-		assembly           *v1.Assembly
-		assemblys          []*v1.Assembly
+		assembly      *v1.Assembly
+		assemblys     []*v1.Assembly
 		expectedHosts sets.String
 		expectsErr    bool
 		wErr          error
@@ -182,7 +181,7 @@ func TestGenericScheduler(t *testing.T) {
 			prioritizers: []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
 			nodes:        []string{"machine1", "machine2"},
 			expectsErr:   true,
-			assembly:          &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"},Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:     &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
 			name:         "test 1",
 			wErr: &FitError{
 				AssemblyFactory: &v1.AssemblyFactory{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
@@ -195,7 +194,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"true": truePredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
 			nodes:         []string{"machine1", "machine2"},
-			assembly:           &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "ignore"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "ignore"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
 			expectedHosts: sets.NewString("machine1", "machine2"),
 			name:          "test 2",
 			wErr:          nil,
@@ -205,7 +204,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"matches": matchesPredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Map: EqualPriorityMap, Weight: 1}},
 			nodes:         []string{"machine1", "machine2"},
-			assembly:           &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "machine2"},Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "machine2"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
 			expectedHosts: sets.NewString("machine2"),
 			name:          "test 3",
 			wErr:          nil,
@@ -214,7 +213,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"true": truePredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Function: numericPriority, Weight: 1}},
 			nodes:         []string{"3", "2", "1"},
-			assembly:       &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "ignore"},Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "ignore"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
 			expectedHosts: sets.NewString("3"),
 			name:          "test 4",
 			wErr:          nil,
@@ -223,7 +222,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"matches": matchesPredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Function: numericPriority, Weight: 1}},
 			nodes:         []string{"3", "2", "1"},
-			assembly:           &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"},Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
 			expectedHosts: sets.NewString("2"),
 			name:          "test 5",
 			wErr:          nil,
@@ -232,7 +231,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:    map[string]algorithm.FitPredicate{"true": truePredicate},
 			prioritizers:  []algorithm.PriorityConfig{{Function: numericPriority, Weight: 1}, {Function: reverseNumericPriority, Weight: 2}},
 			nodes:         []string{"3", "2", "1"},
-			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"},Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
+			assembly:      &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}, Spec: &v1.AssemblySpec{AssemblyFactory: &v1.AssemblyFactory{}}},
 			expectedHosts: sets.NewString("1"),
 			name:          "test 6",
 			wErr:          nil,
@@ -241,7 +240,7 @@ func TestGenericScheduler(t *testing.T) {
 			predicates:   map[string]algorithm.FitPredicate{"true": truePredicate, "false": falsePredicate},
 			prioritizers: []algorithm.PriorityConfig{{Function: numericPriority, Weight: 1}},
 			nodes:        []string{"3", "2", "1"},
-			assembly:          &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
+			assembly:     &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
 			expectsErr:   true,
 			name:         "test 7",
 			wErr: &FitError{
@@ -255,13 +254,13 @@ func TestGenericScheduler(t *testing.T) {
 		},
 		{
 			predicates: map[string]algorithm.FitPredicate{
-				"noassemblys":  hasNoAssemblysPredicate,
-				"matches": matchesPredicate,
+				"noassemblys": hasNoAssemblysPredicate,
+				"matches":     matchesPredicate,
 			},
 			assemblys: []*v1.Assembly{
 				{
 					ObjectMeta: metav1.ObjectMeta{Name: "2"},
-          NodeName: "2",
+					NodeName:   "2",
 					Spec: &v1.AssemblySpec{
 						AssemblyFactory: &v1.AssemblyFactory{},
 					},
@@ -270,7 +269,7 @@ func TestGenericScheduler(t *testing.T) {
 					},
 				},
 			},
-			assembly:          &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
+			assembly:     &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "2"}},
 			prioritizers: []algorithm.PriorityConfig{{Function: numericPriority, Weight: 1}},
 			nodes:        []string{"1", "2"},
 			expectsErr:   true,
@@ -412,46 +411,45 @@ func TestHumanReadableFitError(t *testing.T) {
 // - don't get the same score no matter what we schedule.
 func TestZeroRequest(t *testing.T) {
 	// A assembly with no resources. We expect spreading to count it as having the default resources.
-	noResources := &v1.AssemblySpec{
-	}
+	noResources := &v1.AssemblySpec{}
 	noResources1 := noResources
 	// noResources1.NodeName = "machine1"
 	// A assembly with the same resources as a 0-request assembly gets by default as its resources (for spreading).
 	small := &v1.AssemblySpec{
-    AssemblyFactory: &v1.AssemblyFactory{},
+		AssemblyFactory: &v1.AssemblyFactory{},
 	}
 	small2 := small
 	// small2.NodeName = "machine2"
 	// A larger assembly.
 	large := &v1.AssemblySpec{
-        AssemblyFactory: &v1.AssemblyFactory{},
+		AssemblyFactory: &v1.AssemblyFactory{},
 	}
 	large1 := large
 	// large1.NodeName = "machine1"
 	large2 := large
 	// large2.NodeName = "machine2"
 	tests := []struct {
-		assembly   *v1.Assembly
-		assemblys  []*v1.Assembly
-		nodes []*v1.Node
-		test  string
+		assembly  *v1.Assembly
+		assemblys []*v1.Assembly
+		nodes     []*v1.Node
+		test      string
 	}{
 		// The point of these next two tests is to show you get the same priority for a zero-request assembly
 		// as for a assembly with the defaults requests, both when the zero-request assembly is already on the machine
 		// and when the zero-request assembly is the one being scheduled.
 		{
-			assembly:   &v1.Assembly{Spec: noResources},
-			nodes: []*v1.Node{makeNode("machine1", 1000, priorityutil.DefaultMemoryRequest*10), makeNode("machine2", 1000, priorityutil.DefaultMemoryRequest*10)},
-			test:  "test priority of zero-request assembly with machine with zero-request assembly",
+			assembly: &v1.Assembly{Spec: noResources},
+			nodes:    []*v1.Node{makeNode("machine1", 1000, priorityutil.DefaultMemoryRequest*10), makeNode("machine2", 1000, priorityutil.DefaultMemoryRequest*10)},
+			test:     "test priority of zero-request assembly with machine with zero-request assembly",
 			assemblys: []*v1.Assembly{
 				{Spec: large1}, {Spec: noResources1},
 				{Spec: large2}, {Spec: small2},
 			},
 		},
 		{
-			assembly:   &v1.Assembly{Spec: small},
-			nodes: []*v1.Node{makeNode("machine1", 1000, priorityutil.DefaultMemoryRequest*10), makeNode("machine2", 1000, priorityutil.DefaultMemoryRequest*10)},
-			test:  "test priority of nonzero-request assembly with machine with zero-request assembly",
+			assembly: &v1.Assembly{Spec: small},
+			nodes:    []*v1.Node{makeNode("machine1", 1000, priorityutil.DefaultMemoryRequest*10), makeNode("machine2", 1000, priorityutil.DefaultMemoryRequest*10)},
+			test:     "test priority of nonzero-request assembly with machine with zero-request assembly",
 			assemblys: []*v1.Assembly{
 				{Spec: large1}, {Spec: noResources1},
 				{Spec: large2}, {Spec: small2},
@@ -459,9 +457,9 @@ func TestZeroRequest(t *testing.T) {
 		},
 		// The point of this test is to verify that we're not just getting the same score no matter what we schedule.
 		{
-			assembly:   &v1.Assembly{Spec: large},
-			nodes: []*v1.Node{makeNode("machine1", 1000, priorityutil.DefaultMemoryRequest*10), makeNode("machine2", 1000, priorityutil.DefaultMemoryRequest*10)},
-			test:  "test priority of larger assembly with machine with zero-request assembly",
+			assembly: &v1.Assembly{Spec: large},
+			nodes:    []*v1.Node{makeNode("machine1", 1000, priorityutil.DefaultMemoryRequest*10), makeNode("machine2", 1000, priorityutil.DefaultMemoryRequest*10)},
+			test:     "test priority of larger assembly with machine with zero-request assembly",
 			assemblys: []*v1.Assembly{
 				{Spec: large1}, {Spec: noResources1},
 				{Spec: large2}, {Spec: small2},
@@ -483,7 +481,7 @@ func TestZeroRequest(t *testing.T) {
 					schedulertesting.FakeControllerLister([]*v1.ReplicationController{}),
 					schedulertesting.FakeReplicaSetLister([]*extensions.ReplicaSet{}),
 					nil,
-        ),
+				),
 				Weight: 1,
 			},
 		}

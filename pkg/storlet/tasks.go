@@ -1,15 +1,15 @@
- /* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2017 RioCorp Inc. */
 package storlet
 
 import (
-	"time"
 	"fmt"
 	"gitlab.com/rioos/beedi/pkg/action"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"time"
 	// dv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"github.com/golang/glog"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
 const (
@@ -23,28 +23,26 @@ const (
 )
 
 func (spm *StorletPoolManager) init() {
-  if spm.tasks == nil {
-    spm.tasks = make(map[string][]*action.Action, 0)
-  }
-// storage pool tasks
-  spm.tasks[STORAGE_POOL_CREATE] = []*action.Action{&makeNewConnector,&diskClusterCreate,	&updateStatusStoragePool}
+	if spm.tasks == nil {
+		spm.tasks = make(map[string][]*action.Action, 0)
+	}
+	// storage pool tasks
+	spm.tasks[STORAGE_POOL_CREATE] = []*action.Action{&makeNewConnector, &diskClusterCreate, &updateStatusStoragePool}
 
 	// spm.tasks[STORAGE_POOL_DELETE] = []*action.Action{&makeNewDeleter,&diskClusterRemove,	&updateStatusStoragePool, &removeApiStoragePool}
 }
 
 func (shm *StorletHanshakeManager) init() {
-  if shm.tasks == nil {
-    shm.tasks = make(map[string][]*action.Action, 0)
-  }
-// datacenter manage tasks
+	if shm.tasks == nil {
+		shm.tasks = make(map[string][]*action.Action, 0)
+	}
+	// datacenter manage tasks
 	shm.tasks[STORAGE_HANDSHAKE_CREATE] = []*action.Action{&makeNewConnector, &grantPoolAccessToNodes, &updateNodesConditionStatus, &updateStatusStoragePool}
 
 }
 
-
-
 func (r *runtimeParams) diskClusterCreate() error {
-		var connectErr error
+	var connectErr error
 	for i := 0; i < r.retryCount; i++ {
 		connectErr = r.connector.DiskCluster()
 		if connectErr == nil {
@@ -82,7 +80,6 @@ func (r *runtimeParams) updateStorageStatus(storage *sv1.Storage, condition *sv1
 	return err
 }
 
-
 func (r *runtimeParams) provideAccess(hostIPs []string) error {
 	var connectErr error
 	for i := 0; i < r.retryCount; i++ {
@@ -99,15 +96,14 @@ func (r *runtimeParams) provideAccess(hostIPs []string) error {
 			break
 		}
 		// Delete failed, try again after a while.
-		glog.V(4).Infof("failed to provide access retry after (%v) nodes  %q: %v",r.createProvisionedStorageInterval, hostIPs, connectErr)
+		glog.V(4).Infof("failed to provide access retry after (%v) nodes  %q: %v", r.createProvisionedStorageInterval, hostIPs, connectErr)
 		time.Sleep(r.createProvisionedStorageInterval)
 	}
 	return fmt.Errorf("failed to delete volume : %v", connectErr)
 }
 
-
 func (r *runtimeParams) updateNodeCondition(id string, cond *corev1.NodeCondition) error {
-  if node, err := r.getNode(id); err == nil {
+	if node, err := r.getNode(id); err == nil {
 		return r.updateNodeConditionStatus(node, cond)
 	} else {
 		return err
@@ -118,7 +114,6 @@ func (r *runtimeParams) replaceNodeStatusCondition(node *corev1.Node, cond *core
 	node.RemoveOldCondition(cond.Type)
 	node.Status.Conditions = append(node.Status.Conditions, *cond)
 }
-
 
 func (r *runtimeParams) updateNodeConditionStatus(node *corev1.Node, cond *corev1.NodeCondition) error {
 	if cond != nil {

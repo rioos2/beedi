@@ -149,18 +149,17 @@ const (
 
 func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 	//endpoints := apiv1.Endpoints{}
-	//if(!IsEmpty(assembly.Endpoints)) {
-	//	endpoints = assembly.Endpoints
+	//if(!IsEmpty(assembly.Spec.Endpoints)) {
+	//	endpoints = assembly.Spec.Endpoints
 	//}
 
 	ls := model.LabelSet{
 		assemblyIdLabel:        lv(assembly.ObjectMeta.Name),
-		assemblyIPLabel:        lv(getAvailableIp(assembly.Endpoints, port)),
-		assemblyFactoryIdLabel: lv(assembly.ParentId),
-		assemblyOsNameLabel:    lv(parserGroupName(assembly.Spec.Plan.GroupName)),
-		//assemblyGroupLabel: 		lv(assembly.ObjectMeta.Name),
-		assemblyReadyLabel:    assemblyReady(assembly),
-		assemblyNodeNameLabel: lv(assembly.NodeName),
+		assemblyIPLabel:        lv(getAvailableIp(assembly.Spec.Endpoints, port)),
+		assemblyFactoryIdLabel: lv(assembly.ParentId()),
+		assemblyOsNameLabel:    lv(assembly.GetImageName()),
+		assemblyGroupLabel:     lv(assembly.ObjectMeta.Name),
+		assemblyReadyLabel:     assemblyReady(assembly),
 		//	assemblyHostIPLabel:    lv(assembly.Status.HostIP),
 	}
 
@@ -186,11 +185,11 @@ func (p *Assembly) buildAssembly(assembly *apiv1.Assembly) *config.TargetGroup {
 	tg.Labels[namespaceLabel] = lv(assembly.ObjectMeta.Namespace)
 
 	//endpoints := apiv1.Endpoints{}
-	//if(!IsEmpty(assembly.Endpoints)) {
-	//	endpoints = assembly.Endpoints
+	//if(!IsEmpty(assembly.Spec.Endpoints)) {
+	//	endpoints = assembly.Spec.Endpoints
 	//}
 
-	addr := getAvailableIp(assembly.Endpoints, p.metricPort)
+	addr := getAvailableIp(assembly.Spec.Endpoints, p.metricPort)
 	port, _ := strconv.ParseInt(p.metricPort, 10, 64)
 	addr = net.JoinHostPort(addr, strconv.FormatInt(int64(port), 10))
 

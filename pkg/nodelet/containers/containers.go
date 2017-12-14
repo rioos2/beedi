@@ -105,11 +105,11 @@ func NewContainerEngineMananger(
 			glog.V(4).Infof("error start rkt engine server : %v", err)
 			return nil, err
 		}
-			runtimes[rioruntime.Rocket] =rserver
+		runtimes[rioruntime.Rocket] = rserver
 	}
 
 	cmanager := &CEngineManager{
-		runtimes: runtimes,
+		runtimes:   runtimes,
 		aranClient: aranClient,
 	}
 	// volumePluginMgr vol.VolumePluginMgr
@@ -201,9 +201,7 @@ func newRkt(config *Config, rktConfig *rkt.Config) (rioruntime.Containers, error
 }
 
 func (v *CEngineManager) CreateContainer(containerConf *rioruntime.ContainerConfig) (rioruntime.InstanceID, error) {
-
-  assembly := &v1.Assembly{}
-	glog.V(4).Infof("start virtlet mananger machine deploy : %v", assembly.Name)
+	glog.V(4).Infof("start virtlet mananger machine deploy : %v", containerConf.Name)
 
 	provisioner, err := v.findContainerProvision(v.getEnginge())
 	if err != nil {
@@ -221,7 +219,7 @@ func (c *CEngineManager) getAssemblyFactory(id string) (*v1.AssemblyFactory, err
 // TODO: have to choose engine based on some algorithm
 func (v *CEngineManager) getEnginge() string {
 	// now temporary fix use default docker
-   return "docker"
+	return "docker"
 }
 
 func (v *CEngineManager) findContainerProvision(engine string) (rioruntime.Containers, error) {
@@ -285,7 +283,6 @@ func (v *CEngineManager) getStoragePools(scid string) (*sv1.StoragePoolList, err
 	return v.aranClient.StorageV1().StoragePools().List(scid)
 }
 
-
 func (c *CEngineManager) updateService(service *v1.Service) error {
 	_, err := c.aranClient.CoreV1().Services().Update(service)
 	return err
@@ -304,80 +301,49 @@ func (c *CEngineManager) updateServiceStatus(service *v1.Service, cond *v1.Servi
 // Start a virtual machine
 //
 func (v *CEngineManager) Start(instanceID rioruntime.InstanceID) error {
-
-	return nil
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return provisioner.Start(instanceID)
 }
 
 //
 // Stop a virtual machine
 //
-func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID)  error {
-
-	return  nil
+func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID) error {
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return provisioner.Stop(instanceID)
 }
-
 
 //
 // Stop a virtual machine
 //
-func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID)  error {
-
-	return  nil
+func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID) error {
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return provisioner.Reboot(instanceID)
 }
 
 //
 // force Stop a virtual machine
 //
 func (v *CEngineManager) ForceStop(instanceID rioruntime.InstanceID) error {
-	return nil
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return provisioner.ForceStop(instanceID)
 }
-
-
-// //
-// // Delete a virtual machine
-// //
-// func (v *CEngineManager) DeleteContainer(in *runtimeapi.RemoveContainerRequest) (*runtimeapi.RemoveContainerResponse, error) {
-//
-// 	return  nil
-// }
-
-// //
-// // List all virtual machines
-// //
-// func (v *CEngineManager) ListContainers(in *runtimeapi.ListContainersRequest) (*runtimeapi.ListContainersResponse, error) {
-// 	filter := in.GetFilter()
-// 	glog.V(3).Infof("Listing machines with filter: %s", spew.Sdump(filter))
-// 	glog.V(3).Infof("ListContainers: %s", spew.Sdump(in))
-// 	containers, err := v.libvirtVirtualizationTool.ListContainers(filter)
-// 	if err != nil {
-// 		glog.Errorf("Error when listing machines with filter %s: %v", spew.Sdump(filter), err)
-// 		return nil, err
-// 	}
-// 	response := &runtimeapi.ListContainersResponse{Containers: containers}
-// 	glog.V(3).Infof("ListContainers response:\n%s\n", spew.Sdump(response))
-// 	return response, nil
-// }
-//
-// //
-// // Get a particular virtual machine status
-// //
-// func (v *CEngineManager) ContainerStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
-// 	glog.V(3).Infof("ContainerStatus: %s", spew.Sdump(in))
-// 	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
-// 	if err != nil {
-// 		glog.Errorf("Error when getting machine '%s' status: %v", in.ContainerId, err)
-// 		return nil, err
-// 	}
-//
-// 	response := &runtimeapi.ContainerStatusResponse{Status: status}
-// 	glog.V(3).Infof("ContainerStatus response: %s", spew.Sdump(response))
-// 	return response, nil
-// }
 
 func (v *CEngineManager) DeleteContainer(instanceID rioruntime.InstanceID) error {
 	return nil
 }
-
 
 //
 // delete virtual machine
@@ -436,7 +402,6 @@ func (v *CEngineManager) DetachDisk() error {
 	glog.V(3).Infof("DetachDisk was not implemented")
 	return nil
 }
-
 
 func getRuntimeAndImageServices(remoteRuntimeEndpoint, remoteImageEndpoint string, requestDuration time.Duration) (internalapi.RuntimeService, internalapi.ImageManagerService, error) {
 	rs, err := remote.NewRemoteRuntimeService(remoteRuntimeEndpoint, requestDuration)

@@ -22,6 +22,8 @@ import (
 const (
 	defaultRootDir = "/var/lib/rioos/nodelet"
 
+	defaultRootStorDir = "/var/lib/rioos/storages"
+
 	AutoDetectCloudProvider = "auto-detect"
 
 	defaultIPTablesMasqueradeBit = 14
@@ -393,7 +395,18 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 	if obj.ContentType == "" {
 		obj.ContentType = "application/json"
 	}
-
+	if obj.Port == 0 {
+		obj.Port = ports.StorletPort
+	}
+	if obj.Address == "" {
+		obj.Address = "0.0.0.0"
+	}
+	if obj.CAdvisorPort == 0 {
+		obj.CAdvisorPort = int32(4194)
+	}
+	if obj.RootDirectory == "" {
+		obj.RootDirectory = defaultRootStorDir
+	}
 	obj.ResyncPeriod = metav1.Duration{Duration: 12 * time.Hour}
 	obj.StorletStatusUpdateFrequency = metav1.Duration{Duration: 30 * time.Second}
 

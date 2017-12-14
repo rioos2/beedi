@@ -114,7 +114,6 @@ func (b *blockingBackend) Run(stopCh <-chan struct{}) error {
 //
 // TODO(ericchiang): Have the generated code expose these methods like metav1.GetGeneratedDeepCopyFuncs().
 
-
 type batchBackend struct {
 	w *webhook.GenericWebhook
 

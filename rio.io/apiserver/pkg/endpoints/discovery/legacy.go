@@ -37,7 +37,7 @@ type legacyRootAPIHandler struct {
 	addresses     Addresses
 	apiPrefix     string
 	serializer    runtime.NegotiatedSerializer
-	api_versions   []string
+	api_versions  []string
 	contextMapper request.RequestContextMapper
 }
 
@@ -51,7 +51,7 @@ func NewLegacyRootAPIHandler(addresses Addresses, serializer runtime.NegotiatedS
 		addresses:     addresses,
 		apiPrefix:     apiPrefix,
 		serializer:    serializer,
-		api_versions:   api_versions,
+		api_versions:  api_versions,
 		contextMapper: contextMapper,
 	}
 }

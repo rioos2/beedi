@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/golang/glog"
+	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
@@ -33,7 +33,7 @@ type Containers interface {
 	Provisioner
 
 	RuntimeContainer
-	// LifeCycle
+	LifeCycle
 	// GetAssemblys(all bool) ([]*Assembly, error)
 	// GarbageCollect removes dead containers using the specified container gc policy
 	// If allSourcesReady is not true, it means that nodelet doesn't have the
@@ -54,7 +54,7 @@ type Containers interface {
 	// KillAssembly(assembly *v1.Assembly, runningAssembly Assembly, gracePeriodOverride *int64) error
 	// GetAssemblyStatus retrieves the status of the assembly, including the
 	// information of all containers in the assembly that are visble in Runtime.
-	
+
 	// GetAssemblyStatus(uid string, name, namespace string) (*AssemblyStatus, error)
 
 	// Returns the filesystem path of the assembly's network namespace; if the
@@ -138,55 +138,6 @@ type AssemblyPair struct {
 	APIAssembly *v1.Assembly
 	// RunningAssembly is the assembly defined in pkg/nodelet/container/runtime#Assembly
 	RunningAssembly *Assembly
-}
-
-// InstanceID is a type that identifies a container.
-type InstanceID struct {
-	// The type of the container runtime. e.g. 'virtualmachin:libvirt', 'container:docker', 'container:rkt'.
-	Type string
-	// The identification of the container, this is comsumable by
-	// the underlying container runtime. (Note that the container
-	// runtime interface still takes the whole struct as input).
-	ID string
-}
-
-func BuildInstanceID(typ, ID string) InstanceID {
-	return InstanceID{Type: typ, ID: ID}
-}
-
-// Convenience method for creating a InstanceID from an ID string.
-func ParseInstanceID(containerID string) InstanceID {
-	var id InstanceID
-	if err := id.ParseString(containerID); err != nil {
-		glog.Error(err)
-	}
-	return id
-}
-
-func (c *InstanceID) String() string {
-	return fmt.Sprintf("%s://%s", c.Type, c.ID)
-}
-
-func (c *InstanceID) IsEmpty() bool {
-	return *c == InstanceID{}
-}
-
-func (c *InstanceID) MarshalJSON() ([]byte, error) {
-	return []byte(fmt.Sprintf("%q", c.String())), nil
-}
-
-func (c *InstanceID) UnmarshalJSON(data []byte) error {
-	return c.ParseString(string(data))
-}
-
-func (c *InstanceID) ParseString(data string) error {
-	// Trim the quotes and split the type and ID.
-	parts := strings.Split(strings.Trim(data, "\""), "://")
-	if len(parts) != 2 {
-		return fmt.Errorf("invalid container ID: %q", data)
-	}
-	c.Type, c.ID = parts[0], parts[1]
-	return nil
 }
 
 // DockerID is an ID of docker container. It is a type to make it clear when we're working with docker container Ids

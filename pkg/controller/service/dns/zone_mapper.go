@@ -4,9 +4,9 @@ package dns
 
 import (
 	"fmt"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers"
 	"strings"
-	"github.com/golang/glog"
 )
 
 type ZoneAccess struct {

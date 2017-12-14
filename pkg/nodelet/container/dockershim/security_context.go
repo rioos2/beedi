@@ -24,10 +24,10 @@ import (
 	"github.com/blang/semver"
 	dockercontainer "github.com/docker/engine-api/types/container"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/securitycontext"
 	knetwork "gitlab.com/rioos/beedi/pkg/nodelet/container/network"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 // applySandboxSecurityContext updates docker sandbox options according to security context.

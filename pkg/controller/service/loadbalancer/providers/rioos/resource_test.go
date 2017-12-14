@@ -5,9 +5,9 @@ package rioos
 	"testing"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/rio.io/kubernetes/pkg/api"
-	"gitlab.com/rioos/beedi/rio.io/kubernetes/pkg/apis/extensions"
-	"gitlab.com/rioos/beedi/rio.io/kubernetes/pkg/client/cache"
+	"gitlab.com/rioos/beedi/pkg/api"
+	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/cache"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

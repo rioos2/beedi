@@ -34,6 +34,7 @@ import (
 	types020 "github.com/containernetworking/cni/pkg/types/020"
 	"github.com/stretchr/testify/mock"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni/testing"
@@ -42,7 +43,6 @@ import (
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime/testing"
 	utilexec "gitlab.com/rioos/beedi/pkg/util/exec"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
 

@@ -4,15 +4,14 @@ package nodelet
 
 import (
 	"fmt"
-	"strings"
 	"github.com/golang/glog"
+	"strings"
 	// assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	// kuberuntime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	utilvalidation "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
-
 	// riovirt "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 )
 
@@ -97,7 +96,6 @@ func (kl *Nodelet) GetActiveAssemblys() []*v1.Assembly {
 	return activeAssemblys
 }
 
-
 // truncateAssemblyHostnameIfNeeded truncates the assembly hostname if it's longer than 63 chars.
 func truncateAssemblyHostnameIfNeeded(asmName, hostname string) (string, error) {
 	// Cap hostname at 63 chars (specification is 64bytes which is 63 chars and the null terminating char).
@@ -115,7 +113,6 @@ func truncateAssemblyHostnameIfNeeded(asmName, hostname string) (string, error) 
 	}
 	return truncated, nil
 }
-
 
 // GenerateAssemblyHostNameAndDomain creates a hostname and domain name for a assembly,
 // given that assembly's spec and annotations or returns an error.
@@ -171,7 +168,7 @@ func (kl *Nodelet) assemblyIsTerminated(assembly *v1.Assembly) bool {
 		// restarted.
 		status = assembly.Status
 	}
-	return status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning(/*status.ContainerStatuses*/))
+	return status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning( /*status.ContainerStatuses*/ ))
 }
 
 // assemblyResourcesAreReclaimed simply calls AssemblyResourcesAreReclaimed with the most up-to-date status.
@@ -182,7 +179,6 @@ func (kl *Nodelet) assemblyResourcesAreReclaimed(assembly *v1.Assembly) bool {
 	}
 	return kl.AssemblyResourcesAreReclaimed(assembly, status)
 }
-
 
 // AssemblyResourcesAreReclaimed returns true if all required node-level resources that a pod was consuming have
 // been reclaimed by the nodelet.  Reclaiming resources is a prerequisite to deleting a pod from the API server.
@@ -206,9 +202,6 @@ func (kl *Nodelet) AssemblyResourcesAreReclaimed(pod *v1.Assembly, status *v1.As
 	// }
 	return true
 }
-
-
-
 
 // convertStatusToAPIAssemblyStatus creates an api AssemblyStatus for the given assembly from
 // the given internal assembly status.  It is purely transformative and does not
@@ -237,7 +230,6 @@ func (kl *Nodelet) convertStatusToAPIAssemblyStatus(assembly *v1.Assembly, assem
 	return &apiAssemblyStatus
 }
 
-
 // GenerateRunContainerOptions generates the RunContainerOptions, which can be used by
 // the container runtime to set parameters for launching a container.
 func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, container *v1.Container, assemblyIP string) (*rioruntime.RunContainerOptions, bool, error) {
@@ -245,7 +237,8 @@ func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFacto
 	useClusterFirstPolicy := false
 	// cgroupParent := kl.GetAssemblyCgroupParent(assemblyfactory)
 	opts := &rioruntime.RunContainerOptions{} //CgroupParent: cgroupParent
-	// hostname, hostDomainName, err := kl.GenerateAssemblyHostNameAndDomain(assemblyfactory.Name, assemblyfactory.Domain())
+	/*hostDomainName*/
+	// hostname,_, err := kl.GenerateAssemblyHostNameAndDomain(assemblyfactory.Name, assemblyfactory.Domain())
 	// if err != nil {
 	// 	return nil, false, err
 	// }
@@ -293,10 +286,9 @@ func (kl *Nodelet) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFacto
 	return opts, useClusterFirstPolicy, err
 }
 
-
 // notRunning returns true if every status is terminated or waiting, or the status list
 // is empty.
-func notRunning(/*statuses []v1.ContainerStatus*/) bool {
+func notRunning( /*statuses []v1.ContainerStatus*/ ) bool {
 	// for _, status := range statuses {
 	// 	if status.State.Terminated == nil && status.State.Waiting == nil {
 	// 		return false

@@ -205,11 +205,11 @@ var CloneSourceImage = action.Action{
 		if err != nil {
 			return run, err
 		}
-		
+
 		volume := rioruntime.Volume{
-			VolumePath: clonedPath,
-			VolumeId:   len(*run.volumes) + 1,
-			VolumeType: "disk",
+			VolumePath:  clonedPath,
+			VolumeId:    len(*run.volumes) + 1,
+			VolumeType:  corev1.Device(clonedPath),
 			StorageType: run.pluginName,
 		}
 

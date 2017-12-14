@@ -72,7 +72,7 @@ type ConfigFactory struct {
 
 	scheduledAssemblysHasSynced cache.InformerSynced
 
-	scheduledServicesHasSynced  cache.InformerSynced
+	scheduledServicesHasSynced cache.InformerSynced
 
 	schedulerCache schedulercache.Cache
 
@@ -330,7 +330,6 @@ func (c *ConfigFactory) deleteAssemblyFromCache(obj interface{}) {
 	}
 }
 
-
 // TODO(resouer) need to update all the handlers here and below for equivalence cache
 func (c *ConfigFactory) addServiceToCache(obj interface{}) {
 	service, ok := obj.(*v1.Service)
@@ -381,7 +380,6 @@ func (c *ConfigFactory) deleteServiceFromCache(obj interface{}) {
 		glog.Errorf("scheduler cache RemoveService failed: %v", err)
 	}
 }
-
 
 func (c *ConfigFactory) addNodeToCache(obj interface{}) {
 	node, ok := obj.(*v1.Node)
@@ -622,6 +620,7 @@ func (f *ConfigFactory) getNextAssembly() *v1.Assembly {
 		}
 	}
 }
+
 // ** RioOS ** have to decide assembly can proceed or not. that may based on status
 func (f *ConfigFactory) ResponsibleForAssembly(assembly *v1.Assembly) bool {
 	return assembly != nil // f.schedulerName == assembly.Spec.SchedulerName
@@ -672,7 +671,7 @@ func getNodeConditionPredicate() corelisters.NodeConditionPredicate {
 
 // unassignedNonTerminatedAssembly selects assemblys that are unassigned and non-terminal.
 func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
-	if len(assembly.NodeName) != 0 {
+	if len(assembly.NodeName()) != 0 {
 		return false
 	}
 	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
@@ -683,7 +682,7 @@ func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
 
 // assignedNonTerminatedAssembly selects assemblys that are assigned and non-terminal (scheduled and running).
 func assignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
-	if len(assembly.NodeName) == 0 {
+	if len(assembly.NodeName()) == 0 {
 		return false
 	}
 	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
@@ -706,7 +705,7 @@ func (l assignedAssemblyLister) List(selector labels.Selector) ([]*v1.Assembly, 
 	}
 	filtered := make([]*v1.Assembly, 0, len(list))
 	for _, assembly := range list {
-		if len(assembly.NodeName) > 0 {
+		if len(assembly.NodeName()) > 0 {
 			filtered = append(filtered, assembly)
 		}
 	}
@@ -732,7 +731,7 @@ func (l assignedAssemblyNamespaceLister) List(selector labels.Selector) (ret []*
 	}
 	filtered := make([]*v1.Assembly, 0, len(list))
 	for _, assembly := range list {
-		if len(assembly.NodeName) > 0 {
+		if len(assembly.NodeName()) > 0 {
 			filtered = append(filtered, assembly)
 		}
 	}
@@ -745,7 +744,7 @@ func (l assignedAssemblyNamespaceLister) Get(name string) (*v1.Assembly, error) 
 	if err != nil {
 		return nil, err
 	}
-	if len(assembly.NodeName) > 0 {
+	if len(assembly.NodeName()) > 0 {
 		return assembly, nil
 	}
 	return nil, errors.NewNotFound(schema.GroupResource{Resource: "assemblys"}, name)
@@ -907,7 +906,7 @@ func (factory *ConfigFactory) MakeDefaultErrorFunc(backoff *util.AssemblyBackoff
 			for { //assemblyID.Namespace
 				assembly, err := factory.client.Core().Assemblys().Get(assemblyID.Name, metav1.GetOptions{})
 				if err == nil {
-					if len(assembly.NodeName) == 0 {
+					if len(assembly.NodeName()) == 0 {
 						assemblyQueue.AddIfNotPresent(assembly)
 					}
 					break

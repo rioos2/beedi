@@ -3,8 +3,8 @@
 package config
 
 import (
-	"sync"
 	"fmt"
+	"sync"
 
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )

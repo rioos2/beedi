@@ -100,7 +100,7 @@ type matchingAssemblyAntiAffinityTerm struct {
 }
 
 type predicateMetadata struct {
-	assemblyFactory													*v1.AssemblyFactory
+	assemblyFactory                         *v1.AssemblyFactory
 	assemblyBestEffort                      bool
 	assemblyRequest                         *schedulercache.Resource
 	assemblyPorts                           map[int]bool
@@ -485,6 +485,9 @@ func (c *VolumeZoneChecker) predicate(assemblyfactory *v1.AssemblyFactory, meta 
 // Result: CPU: 3, Memory: 3G
 // TODO: have change get resources form AssemblyFactory flavor instead of Default
 func GetResourceRequest(assemblyfactory *v1.AssemblyFactory) *schedulercache.Resource {
+	// cpu := assemblyfactory.CPU()
+	// mem := assemblyfactory.Memory()
+	// stg := assemblyfactory.Storage()
 	result := &schedulercache.Resource{
 		MilliCPU: 1,
 		Memory:   1073741824,
@@ -761,11 +764,11 @@ func (n *NodeLabelChecker) CheckNodeLabelPresence(assemblyfactory *v1.AssemblyFa
 }
 
 type ServiceAffinity struct {
-	assemblyLister algorithm.AssemblyLister
-	serviceLister  algorithm.ServiceLister
-	assemblyFactoryLister  algorithm.AssemblyFactoryLister
-	nodeInfo       NodeInfo
-	labels         []string
+	assemblyLister        algorithm.AssemblyLister
+	serviceLister         algorithm.ServiceLister
+	assemblyFactoryLister algorithm.AssemblyFactoryLister
+	nodeInfo              NodeInfo
+	labels                []string
 }
 
 // serviceAffinityPrecomputation should be run once by the scheduler before looping through the Predicate.  It is a helper function that
@@ -791,13 +794,13 @@ func (s *ServiceAffinity) serviceAffinityPrecomputation(pm *predicateMetadata) {
 	pm.serviceAffinityMatchingAssemblyList = FilterAssemblysByNamespace(allMatches, pm.assemblyFactory.Namespace)
 }
 
-func NewServiceAffinityPredicate(assemblyLister algorithm.AssemblyLister,asmFactoryLister algorithm.AssemblyFactoryLister, serviceLister algorithm.ServiceLister, nodeInfo NodeInfo, labels []string) (algorithm.FitPredicate, PredicateMetadataModifier) {
+func NewServiceAffinityPredicate(assemblyLister algorithm.AssemblyLister, asmFactoryLister algorithm.AssemblyFactoryLister, serviceLister algorithm.ServiceLister, nodeInfo NodeInfo, labels []string) (algorithm.FitPredicate, PredicateMetadataModifier) {
 	affinity := &ServiceAffinity{
-		assemblyLister: assemblyLister,
-		serviceLister:  serviceLister,
+		assemblyLister:        assemblyLister,
+		serviceLister:         serviceLister,
 		assemblyFactoryLister: asmFactoryLister,
-		nodeInfo:       nodeInfo,
-		labels:         labels,
+		nodeInfo:              nodeInfo,
+		labels:                labels,
 	}
 	return affinity.checkServiceAffinity, affinity.serviceAffinityPrecomputation
 }
@@ -852,7 +855,7 @@ func (s *ServiceAffinity) checkServiceAffinity(assemblyfactory *v1.AssemblyFacto
 	if len(s.labels) > len(affinityLabels) {
 		if len(services) > 0 {
 			if len(assemblyfactorys) > 0 {
-				nodeWithAffinityLabels, err := s.nodeInfo.GetNodeInfo("")// assemblys[0].NodeName
+				nodeWithAffinityLabels, err := s.nodeInfo.GetNodeInfo("") // assemblys[0].NodeName
 				if err != nil {
 					return false, nil, err
 				}
@@ -976,15 +979,15 @@ func EssentialPredicates(assemblyfactory *v1.AssemblyFactory, meta interface{}, 
 }
 
 type AssemblyAffinityChecker struct {
-	info           NodeInfo
+	info                  NodeInfo
 	assemblyFactoryLister algorithm.AssemblyFactoryLister
-	assemblyLister algorithm.AssemblyLister
+	assemblyLister        algorithm.AssemblyLister
 }
 
-func NewAssemblyAffinityPredicate(info NodeInfo, assemblyLister algorithm.AssemblyLister,assemblyFactoryLister algorithm.AssemblyFactoryLister) algorithm.FitPredicate {
+func NewAssemblyAffinityPredicate(info NodeInfo, assemblyLister algorithm.AssemblyLister, assemblyFactoryLister algorithm.AssemblyFactoryLister) algorithm.FitPredicate {
 	checker := &AssemblyAffinityChecker{
-		info:           info,
-		assemblyLister: assemblyLister,
+		info:                  info,
+		assemblyLister:        assemblyLister,
 		assemblyFactoryLister: assemblyFactoryLister,
 	}
 	return checker.InterAssemblyAffinityMatches

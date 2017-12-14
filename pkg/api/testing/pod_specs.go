@@ -23,10 +23,10 @@ func DeepEqualSafePodSpec() api.PodSpec {
 // DeepEqualSafePodSpec returns a PodSpec which is ready to be used with apiequality.Semantic.DeepEqual
 func V1DeepEqualSafeAssemblySpec() *v1.AssemblySpec {
 	return &v1.AssemblySpec{
-     AssemblyFactory: &v1.AssemblyFactory{
-			 ObjectMeta: metav1.ObjectMeta{Name: "123"},
-			 Id: "123",
-		 },
+		AssemblyFactory: &v1.AssemblyFactory{
+			ObjectMeta: metav1.ObjectMeta{Name: "123"},
+			Id:         "123",
+		},
 	}
 }
 

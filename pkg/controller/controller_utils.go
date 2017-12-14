@@ -13,16 +13,16 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
+	assemblyutil "gitlab.com/rioos/beedi/pkg/api/v1/assembly"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
-	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
 	"gitlab.com/rioos/beedi/pkg/api/v1/ref"
 	"gitlab.com/rioos/beedi/pkg/api/validation"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
-	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	clientretry "gitlab.com/rioos/beedi/pkg/client/retry"
+	hashutil "gitlab.com/rioos/beedi/pkg/util/hash"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
@@ -36,20 +36,20 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
+	// "gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
 )
 
 const (
-	// If a watch drops a delete event for a pod, it'll take this long
+	// If a watch drops a delete event for a assembly, it'll take this long
 	// before a dormant controller waiting for those packets is woken up anyway. It is
 	// specifically targeted at the case where some problem prevents an update
 	// of expectations, without it the controller could stay asleep forever. This should
 	// be set based on the expected latency of watch events.
 	//
 	// Currently a controller can service (create *and* observe the watch events for said
-	// creation) about 10 pods a second, so it takes about 1 min to service
-	// 500 pods. Just creation is limited to 20qps, and watching happens with ~10-30s
-	// latency/pod at the scale of 3000 pods over 100 nodes.
+	// creation) about 10 assemblys a second, so it takes about 1 min to service
+	// 500 assemblys. Just creation is limited to 20qps, and watching happens with ~10-30s
+	// latency/assembly at the scale of 3000 assemblys over 100 nodes.
 	ExpectationsTimeout = 5 * time.Minute
 )
 
@@ -273,7 +273,7 @@ type UIDSet struct {
 	key string
 }
 
-// UIDTrackingControllerExpectations tracks the UID of the pods it deletes.
+// UIDTrackingControllerExpectations tracks the UID of the assemblys it deletes.
 // This cache is needed over plain old expectations to safely handle graceful
 // deletion. The desired behavior is to treat an update that sets the
 // DeletionTimestamp on an object as a delete. To do so consistently, one needs
@@ -325,7 +325,7 @@ func (u *UIDTrackingControllerExpectations) DeletionObserved(rcKey, deleteKey st
 
 	uids := u.GetUIDs(rcKey)
 	if uids != nil && uids.Has(deleteKey) {
-		glog.V(4).Infof("Controller %v received delete for pod %v", rcKey, deleteKey)
+		glog.V(4).Infof("Controller %v received delete for assembly %v", rcKey, deleteKey)
 		u.ControllerExpectationsInterface.DeletionObserved(rcKey)
 		uids.Delete(deleteKey)
 	}
@@ -351,20 +351,20 @@ func NewUIDTrackingControllerExpectations(ce ControllerExpectationsInterface) *U
 	return &UIDTrackingControllerExpectations{ControllerExpectationsInterface: ce, uidStore: cache.NewStore(UIDSetKeyFunc)}
 }
 
-// Reasons for pod events
+// Reasons for assembly events
 const (
-	// FailedCreatePodReason is added in an event and in a replica set condition
-	// when a pod for a replica set is failed to be created.
-	FailedCreatePodReason = "FailedCreate"
-	// SuccessfulCreatePodReason is added in an event when a pod for a replica set
+	// FailedCreateAssemblyReason is added in an event and in a replica set condition
+	// when a assembly for a replica set is failed to be created.
+	FailedCreateAssemblyReason = "FailedCreate"
+	// SuccessfulCreateAssemblyReason is added in an event when a assembly for a replica set
 	// is successfully created.
-	SuccessfulCreatePodReason = "SuccessfulCreate"
-	// FailedDeletePodReason is added in an event and in a replica set condition
-	// when a pod for a replica set is failed to be deleted.
-	FailedDeletePodReason = "FailedDelete"
-	// SuccessfulDeletePodReason is added in an event when a pod for a replica set
+	SuccessfulCreateAssemblyReason = "SuccessfulCreate"
+	// FailedDeleteAssemblyReason is added in an event and in a replica set condition
+	// when a assembly for a replica set is failed to be deleted.
+	FailedDeleteAssemblyReason = "FailedDelete"
+	// SuccessfulDeleteAssemblyReason is added in an event when a assembly for a replica set
 	// is successfully deleted.
-	SuccessfulDeletePodReason = "SuccessfulDelete"
+	SuccessfulDeleteAssemblyReason = "SuccessfulDelete"
 )
 
 // RSControlInterface is an interface that knows how to add or delete
@@ -406,31 +406,31 @@ func (r RealControllerRevisionControl) PatchControllerRevision(namespace, name s
 	return nil
 }
 
-// PodControlInterface is an interface that knows how to add or delete pods
+// AssemblyControlInterface is an interface that knows how to add or delete assemblys
 // created as an interface to allow testing.
-type PodControlInterface interface {
-	// CreatePods creates new pods according to the spec.
-	CreatePods(namespace string, template *v1.PodTemplateSpec, object runtime.Object) error
-	// CreatePodsOnNode creates a new pod according to the spec on the specified node,
+type AssemblyControlInterface interface {
+	// CreateAssemblys creates new assemblys according to the spec.
+	CreateAssemblys(namespace string, template *v1.AssemblyTemplateSpec, object runtime.Object) error
+	// CreateAssemblysOnNode creates a new assembly according to the spec on the specified node,
 	// and sets the ControllerRef.
-	CreatePodsOnNode(nodeName, namespace string, template *v1.PodTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error
-	// CreatePodsWithControllerRef creates new pods according to the spec, and sets object as the pod's controller.
-	CreatePodsWithControllerRef(namespace string, template *v1.PodTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error
-	// DeletePod deletes the pod identified by podID.
-	DeletePod(namespace string, podID string, object runtime.Object) error
-	// PatchPod patches the pod.
-	PatchPod(namespace, name string, data []byte) error
+	CreateAssemblysOnNode(nodeName, namespace string, template *v1.AssemblyTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error
+	// CreateAssemblysWithControllerRef creates new assemblys according to the spec, and sets object as the assembly's controller.
+	CreateAssemblysWithControllerRef(namespace string, template *v1.AssemblyTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error
+	// DeleteAssembly deletes the assembly identified by assemblyID.
+	DeleteAssembly(namespace string, assemblyID string, object runtime.Object) error
+	// PatchAssembly patches the assembly.
+	PatchAssembly(namespace, name string, data []byte) error
 }
 
-// RealPodControl is the default implementation of PodControlInterface.
-type RealPodControl struct {
+// RealAssemblyControl is the default implementation of AssemblyControlInterface.
+type RealAssemblyControl struct {
 	AranClient clientset.Interface
 	Recorder   record.EventRecorder
 }
 
-var _ PodControlInterface = &RealPodControl{}
+var _ AssemblyControlInterface = &RealAssemblyControl{}
 
-func getPodsLabelSet(template *v1.PodTemplateSpec) labels.Set {
+func getAssemblysLabelSet(template *v1.AssemblyTemplateSpec) labels.Set {
 	desiredLabels := make(labels.Set)
 	for k, v := range template.Labels {
 		desiredLabels[k] = v
@@ -438,13 +438,13 @@ func getPodsLabelSet(template *v1.PodTemplateSpec) labels.Set {
 	return desiredLabels
 }
 
-func getPodsFinalizers(template *v1.PodTemplateSpec) []string {
+func getAssemblysFinalizers(template *v1.AssemblyTemplateSpec) []string {
 	desiredFinalizers := make([]string, len(template.Finalizers))
 	copy(desiredFinalizers, template.Finalizers)
 	return desiredFinalizers
 }
 
-func getPodsAnnotationSet(template *v1.PodTemplateSpec, object runtime.Object) (labels.Set, error) {
+func getAssemblysAnnotationSet(template *v1.AssemblyTemplateSpec, object runtime.Object) (labels.Set, error) {
 	desiredAnnotations := make(labels.Set)
 	for k, v := range template.Annotations {
 		desiredAnnotations[k] = v
@@ -469,10 +469,10 @@ func getPodsAnnotationSet(template *v1.PodTemplateSpec, object runtime.Object) (
 	return desiredAnnotations, nil
 }
 
-func getPodsPrefix(controllerName string) string {
-	// use the dash (if the name isn't too long) to make the pod name a bit prettier
+func getAssemblysPrefix(controllerName string) string {
+	// use the dash (if the name isn't too long) to make the assembly name a bit prettier
 	prefix := fmt.Sprintf("%s-", controllerName)
-	if len(validation.ValidatePodName(prefix, true)) != 0 {
+	if len(validation.ValidateAssemblyName(prefix, true)) != 0 {
 		prefix = controllerName
 	}
 	return prefix
@@ -497,33 +497,33 @@ func validateControllerRef(controllerRef *metav1.OwnerReference) error {
 	return nil
 }
 
-func (r RealPodControl) CreatePods(namespace string, template *v1.PodTemplateSpec, object runtime.Object) error {
-	return r.createPods("", namespace, template, object, nil)
+func (r RealAssemblyControl) CreateAssemblys(namespace string, template *v1.AssemblyTemplateSpec, object runtime.Object) error {
+	return r.createAssemblys("", namespace, template, object, nil)
 }
 
-func (r RealPodControl) CreatePodsWithControllerRef(namespace string, template *v1.PodTemplateSpec, controllerObject runtime.Object, controllerRef *metav1.OwnerReference) error {
+func (r RealAssemblyControl) CreateAssemblysWithControllerRef(namespace string, template *v1.AssemblyTemplateSpec, controllerObject runtime.Object, controllerRef *metav1.OwnerReference) error {
 	if err := validateControllerRef(controllerRef); err != nil {
 		return err
 	}
-	return r.createPods("", namespace, template, controllerObject, controllerRef)
+	return r.createAssemblys("", namespace, template, controllerObject, controllerRef)
 }
 
-func (r RealPodControl) CreatePodsOnNode(nodeName, namespace string, template *v1.PodTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error {
+func (r RealAssemblyControl) CreateAssemblysOnNode(nodeName, namespace string, template *v1.AssemblyTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error {
 	if err := validateControllerRef(controllerRef); err != nil {
 		return err
 	}
-	return r.createPods(nodeName, namespace, template, object, controllerRef)
+	return r.createAssemblys(nodeName, namespace, template, object, controllerRef)
 }
 
-func (r RealPodControl) PatchPod(namespace, name string, data []byte) error {
-	_, err := r.AranClient.Core().Pods(namespace).Patch(name, types.StrategicMergePatchType, data)
+func (r RealAssemblyControl) PatchAssembly(namespace, name string, data []byte) error {
+	_, err := r.AranClient.Core().Assemblys().Patch(name, types.StrategicMergePatchType, data)
 	return err
 }
 
-func GetPodFromTemplate(template *v1.PodTemplateSpec, parentObject runtime.Object, controllerRef *metav1.OwnerReference) (*v1.Pod, error) {
-	desiredLabels := getPodsLabelSet(template)
-	desiredFinalizers := getPodsFinalizers(template)
-	desiredAnnotations, err := getPodsAnnotationSet(template, parentObject)
+func GetAssemblyFromTemplate(template *v1.AssemblyTemplateSpec, parentObject runtime.Object, controllerRef *metav1.OwnerReference) (*v1.Assembly, error) {
+	desiredLabels := getAssemblysLabelSet(template)
+	desiredFinalizers := getAssemblysFinalizers(template)
+	desiredAnnotations, err := getAssemblysAnnotationSet(template, parentObject)
 	if err != nil {
 		return nil, err
 	}
@@ -531,9 +531,9 @@ func GetPodFromTemplate(template *v1.PodTemplateSpec, parentObject runtime.Objec
 	if err != nil {
 		return nil, fmt.Errorf("parentObject does not have ObjectMeta, %v", err)
 	}
-	prefix := getPodsPrefix(accessor.GetName())
+	prefix := getAssemblysPrefix(accessor.GetName())
 
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Labels:       desiredLabels,
 			Annotations:  desiredAnnotations,
@@ -542,69 +542,70 @@ func GetPodFromTemplate(template *v1.PodTemplateSpec, parentObject runtime.Objec
 		},
 	}
 	if controllerRef != nil {
-		pod.OwnerReferences = append(pod.OwnerReferences, *controllerRef)
+		assembly.OwnerReferences = append(assembly.OwnerReferences, *controllerRef)
 	}
-	clone, err := api.Scheme.DeepCopy(&template.Spec)
-	if err != nil {
-		return nil, err
-	}
-	pod.Spec = *clone.(*v1.PodSpec)
-	return pod, nil
+	// clone, err := api.Scheme.DeepCopy(&template.Spec)
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// TODO: have to change based on AssemblyTemplateSpec
+	// assembly.Spec = clone.(v1.AssemblySpec)
+	return assembly, nil
 }
 
-func (r RealPodControl) createPods(nodeName, namespace string, template *v1.PodTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error {
-	pod, err := GetPodFromTemplate(template, object, controllerRef)
+func (r RealAssemblyControl) createAssemblys(nodeName, namespace string, template *v1.AssemblyTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error {
+	assembly, err := GetAssemblyFromTemplate(template, object, controllerRef)
 	if err != nil {
 		return err
 	}
 	if len(nodeName) != 0 {
-		pod.Spec.NodeName = nodeName
+		assembly.Metadata[v1.RioosAssemblyNode] = nodeName
 	}
-	if labels.Set(pod.Labels).AsSelectorPreValidated().Empty() {
-		return fmt.Errorf("unable to create pods, no labels")
+	if labels.Set(assembly.Labels).AsSelectorPreValidated().Empty() {
+		return fmt.Errorf("unable to create assemblys, no labels")
 	}
-	if newPod, err := r.AranClient.Core().Pods(namespace).Create(pod); err != nil {
-		r.Recorder.Eventf(object, v1.EventTypeWarning, FailedCreatePodReason, "Error creating: %v", err)
-		return fmt.Errorf("unable to create pods: %v", err)
+	if newAssembly, err := r.AranClient.Core().Assemblys().Create(assembly); err != nil {
+		r.Recorder.Eventf(object, v1.EventTypeWarning, FailedCreateAssemblyReason, "Error creating: %v", err)
+		return fmt.Errorf("unable to create assemblys: %v", err)
 	} else {
 		accessor, err := meta.Accessor(object)
 		if err != nil {
 			glog.Errorf("parentObject does not have ObjectMeta, %v", err)
 			return nil
 		}
-		glog.V(4).Infof("Controller %v created pod %v", accessor.GetName(), newPod.Name)
-		r.Recorder.Eventf(object, v1.EventTypeNormal, SuccessfulCreatePodReason, "Created pod: %v", newPod.Name)
+		glog.V(4).Infof("Controller %v created assembly %v", accessor.GetName(), newAssembly.Name)
+		r.Recorder.Eventf(object, v1.EventTypeNormal, SuccessfulCreateAssemblyReason, "Created assembly: %v", newAssembly.Name)
 	}
 	return nil
 }
 
-func (r RealPodControl) DeletePod(namespace string, podID string, object runtime.Object) error {
+func (r RealAssemblyControl) DeleteAssembly(namespace string, assemblyID string, object runtime.Object) error {
 	accessor, err := meta.Accessor(object)
 	if err != nil {
 		return fmt.Errorf("object does not have ObjectMeta, %v", err)
 	}
-	glog.V(2).Infof("Controller %v deleting pod %v/%v", accessor.GetName(), namespace, podID)
-	if err := r.AranClient.Core().Pods(namespace).Delete(podID, nil); err != nil {
-		r.Recorder.Eventf(object, v1.EventTypeWarning, FailedDeletePodReason, "Error deleting: %v", err)
-		return fmt.Errorf("unable to delete pods: %v", err)
+	glog.V(2).Infof("Controller %v deleting assembly %v/%v", accessor.GetName(), namespace, assemblyID)
+	if err := r.AranClient.Core().Assemblys().Delete(assemblyID, nil); err != nil {
+		r.Recorder.Eventf(object, v1.EventTypeWarning, FailedDeleteAssemblyReason, "Error deleting: %v", err)
+		return fmt.Errorf("unable to delete assemblys: %v", err)
 	} else {
-		r.Recorder.Eventf(object, v1.EventTypeNormal, SuccessfulDeletePodReason, "Deleted pod: %v", podID)
+		r.Recorder.Eventf(object, v1.EventTypeNormal, SuccessfulDeleteAssemblyReason, "Deleted assembly: %v", assemblyID)
 	}
 	return nil
 }
 
-type FakePodControl struct {
+type FakeAssemblyControl struct {
 	sync.Mutex
-	Templates      []v1.PodTemplateSpec
-	ControllerRefs []metav1.OwnerReference
-	DeletePodName  []string
-	Patches        [][]byte
-	Err            error
+	Templates          []v1.AssemblyTemplateSpec
+	ControllerRefs     []metav1.OwnerReference
+	DeleteAssemblyName []string
+	Patches            [][]byte
+	Err                error
 }
 
-var _ PodControlInterface = &FakePodControl{}
+var _ AssemblyControlInterface = &FakeAssemblyControl{}
 
-func (f *FakePodControl) PatchPod(namespace, name string, data []byte) error {
+func (f *FakeAssemblyControl) PatchAssembly(namespace, name string, data []byte) error {
 	f.Lock()
 	defer f.Unlock()
 	f.Patches = append(f.Patches, data)
@@ -614,7 +615,7 @@ func (f *FakePodControl) PatchPod(namespace, name string, data []byte) error {
 	return nil
 }
 
-func (f *FakePodControl) CreatePods(namespace string, spec *v1.PodTemplateSpec, object runtime.Object) error {
+func (f *FakeAssemblyControl) CreateAssemblys(namespace string, spec *v1.AssemblyTemplateSpec, object runtime.Object) error {
 	f.Lock()
 	defer f.Unlock()
 	f.Templates = append(f.Templates, *spec)
@@ -624,7 +625,7 @@ func (f *FakePodControl) CreatePods(namespace string, spec *v1.PodTemplateSpec, 
 	return nil
 }
 
-func (f *FakePodControl) CreatePodsWithControllerRef(namespace string, spec *v1.PodTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error {
+func (f *FakeAssemblyControl) CreateAssemblysWithControllerRef(namespace string, spec *v1.AssemblyTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error {
 	f.Lock()
 	defer f.Unlock()
 	f.Templates = append(f.Templates, *spec)
@@ -635,7 +636,7 @@ func (f *FakePodControl) CreatePodsWithControllerRef(namespace string, spec *v1.
 	return nil
 }
 
-func (f *FakePodControl) CreatePodsOnNode(nodeName, namespace string, template *v1.PodTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error {
+func (f *FakeAssemblyControl) CreateAssemblysOnNode(nodeName, namespace string, template *v1.AssemblyTemplateSpec, object runtime.Object, controllerRef *metav1.OwnerReference) error {
 	f.Lock()
 	defer f.Unlock()
 	f.Templates = append(f.Templates, *template)
@@ -646,96 +647,96 @@ func (f *FakePodControl) CreatePodsOnNode(nodeName, namespace string, template *
 	return nil
 }
 
-func (f *FakePodControl) DeletePod(namespace string, podID string, object runtime.Object) error {
+func (f *FakeAssemblyControl) DeleteAssembly(namespace string, assemblyID string, object runtime.Object) error {
 	f.Lock()
 	defer f.Unlock()
-	f.DeletePodName = append(f.DeletePodName, podID)
+	f.DeleteAssemblyName = append(f.DeleteAssemblyName, assemblyID)
 	if f.Err != nil {
 		return f.Err
 	}
 	return nil
 }
 
-func (f *FakePodControl) Clear() {
+func (f *FakeAssemblyControl) Clear() {
 	f.Lock()
 	defer f.Unlock()
-	f.DeletePodName = []string{}
-	f.Templates = []v1.PodTemplateSpec{}
+	f.DeleteAssemblyName = []string{}
+	f.Templates = []v1.AssemblyTemplateSpec{}
 	f.ControllerRefs = []metav1.OwnerReference{}
 	f.Patches = [][]byte{}
 }
 
-// ByLogging allows custom sorting of pods so the best one can be picked for getting its logs.
-type ByLogging []*v1.Pod
+// ByLogging allows custom sorting of assemblys so the best one can be picked for getting its logs.
+type ByLogging []*v1.Assembly
 
 func (s ByLogging) Len() int      { return len(s) }
 func (s ByLogging) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
 
 func (s ByLogging) Less(i, j int) bool {
 	// 1. assigned < unassigned
-	if s[i].Spec.NodeName != s[j].Spec.NodeName && (len(s[i].Spec.NodeName) == 0 || len(s[j].Spec.NodeName) == 0) {
-		return len(s[i].Spec.NodeName) > 0
+	if s[i].NodeName() != s[j].NodeName() && (len(s[i].NodeName()) == 0 || len(s[j].NodeName()) == 0) {
+		return len(s[i].NodeName()) > 0
 	}
-	// 2. PodRunning < PodUnknown < PodPending
-	m := map[v1.PodPhase]int{v1.PodRunning: 0, v1.PodUnknown: 1, v1.PodPending: 2}
+	// 2. AssemblyRunning < AssemblyUnknown < AssemblyPending
+	m := map[v1.AssemblyPhase]int{v1.AssemblyRunning: 0, v1.AssemblyUnknown: 1, v1.AssemblyPending: 2}
 	if m[s[i].Status.Phase] != m[s[j].Status.Phase] {
 		return m[s[i].Status.Phase] < m[s[j].Status.Phase]
 	}
 	// 3. ready < not ready
-	if podutil.IsPodReady(s[i]) != podutil.IsPodReady(s[j]) {
-		return podutil.IsPodReady(s[i])
+	if assemblyutil.IsAssemblyReady(s[i]) != assemblyutil.IsAssemblyReady(s[j]) {
+		return assemblyutil.IsAssemblyReady(s[i])
 	}
-	// TODO: take availability into account when we push minReadySeconds information from deployment into pods,
+	// TODO: take availability into account when we push minReadySeconds information from deployment into assemblys,
 	//       see https://github.com/rioos/rioos/issues/22065
 	// 4. Been ready for more time < less time < empty time
-	if podutil.IsPodReady(s[i]) && podutil.IsPodReady(s[j]) && !podReadyTime(s[i]).Equal(podReadyTime(s[j])) {
-		return afterOrZero(podReadyTime(s[j]), podReadyTime(s[i]))
+	if assemblyutil.IsAssemblyReady(s[i]) && assemblyutil.IsAssemblyReady(s[j]) && !assemblyReadyTime(s[i]).Equal(assemblyReadyTime(s[j])) {
+		return afterOrZero(assemblyReadyTime(s[j]), assemblyReadyTime(s[i]))
 	}
-	// 5. Pods with containers with higher restart counts < lower restart counts
+	// 5. Assemblys with containers with higher restart counts < lower restart counts
 	if maxContainerRestarts(s[i]) != maxContainerRestarts(s[j]) {
 		return maxContainerRestarts(s[i]) > maxContainerRestarts(s[j])
 	}
-	// 6. older pods < newer pods < empty timestamp pods
+	// 6. older assemblys < newer assemblys < empty timestamp assemblys
 	if !s[i].CreationTimestamp.Equal(s[j].CreationTimestamp) {
 		return afterOrZero(s[j].CreationTimestamp, s[i].CreationTimestamp)
 	}
 	return false
 }
 
-// ActivePods type allows custom sorting of pods so a controller can pick the best ones to delete.
-type ActivePods []*v1.Pod
+// ActiveAssemblys type allows custom sorting of assemblys so a controller can pick the best ones to delete.
+type ActiveAssemblys []*v1.Assembly
 
-func (s ActivePods) Len() int      { return len(s) }
-func (s ActivePods) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
+func (s ActiveAssemblys) Len() int      { return len(s) }
+func (s ActiveAssemblys) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
 
-func (s ActivePods) Less(i, j int) bool {
+func (s ActiveAssemblys) Less(i, j int) bool {
 	// 1. Unassigned < assigned
-	// If only one of the pods is unassigned, the unassigned one is smaller
-	if s[i].Spec.NodeName != s[j].Spec.NodeName && (len(s[i].Spec.NodeName) == 0 || len(s[j].Spec.NodeName) == 0) {
-		return len(s[i].Spec.NodeName) == 0
+	// If only one of the assemblys is unassigned, the unassigned one is smaller
+	if s[i].NodeName() != s[j].NodeName() && (len(s[i].NodeName()) == 0 || len(s[j].NodeName()) == 0) {
+		return len(s[i].NodeName()) == 0
 	}
-	// 2. PodPending < PodUnknown < PodRunning
-	m := map[v1.PodPhase]int{v1.PodPending: 0, v1.PodUnknown: 1, v1.PodRunning: 2}
+	// 2. AssemblyPending < AssemblyUnknown < AssemblyRunning
+	m := map[v1.AssemblyPhase]int{v1.AssemblyPending: 0, v1.AssemblyUnknown: 1, v1.AssemblyRunning: 2}
 	if m[s[i].Status.Phase] != m[s[j].Status.Phase] {
 		return m[s[i].Status.Phase] < m[s[j].Status.Phase]
 	}
 	// 3. Not ready < ready
-	// If only one of the pods is not ready, the not ready one is smaller
-	if podutil.IsPodReady(s[i]) != podutil.IsPodReady(s[j]) {
-		return !podutil.IsPodReady(s[i])
+	// If only one of the assemblys is not ready, the not ready one is smaller
+	if assemblyutil.IsAssemblyReady(s[i]) != assemblyutil.IsAssemblyReady(s[j]) {
+		return !assemblyutil.IsAssemblyReady(s[i])
 	}
-	// TODO: take availability into account when we push minReadySeconds information from deployment into pods,
+	// TODO: take availability into account when we push minReadySeconds information from deployment into assemblys,
 	//       see https://github.com/rioos/rioos/issues/22065
 	// 4. Been ready for empty time < less time < more time
-	// If both pods are ready, the latest ready one is smaller
-	if podutil.IsPodReady(s[i]) && podutil.IsPodReady(s[j]) && !podReadyTime(s[i]).Equal(podReadyTime(s[j])) {
-		return afterOrZero(podReadyTime(s[i]), podReadyTime(s[j]))
+	// If both assemblys are ready, the latest ready one is smaller
+	if assemblyutil.IsAssemblyReady(s[i]) && assemblyutil.IsAssemblyReady(s[j]) && !assemblyReadyTime(s[i]).Equal(assemblyReadyTime(s[j])) {
+		return afterOrZero(assemblyReadyTime(s[i]), assemblyReadyTime(s[j]))
 	}
-	// 5. Pods with containers with higher restart counts < lower restart counts
+	// 5. Assemblys with containers with higher restart counts < lower restart counts
 	if maxContainerRestarts(s[i]) != maxContainerRestarts(s[j]) {
 		return maxContainerRestarts(s[i]) > maxContainerRestarts(s[j])
 	}
-	// 6. Empty creation time pods < newer pods < older pods
+	// 6. Empty creation time assemblys < newer assemblys < older assemblys
 	if !s[i].CreationTimestamp.Equal(s[j].CreationTimestamp) {
 		return afterOrZero(s[i].CreationTimestamp, s[j].CreationTimestamp)
 	}
@@ -751,47 +752,48 @@ func afterOrZero(t1, t2 metav1.Time) bool {
 	return t1.After(t2.Time)
 }
 
-func podReadyTime(pod *v1.Pod) metav1.Time {
-	if podutil.IsPodReady(pod) {
-		for _, c := range pod.Status.Conditions {
-			// we only care about pod ready conditions
-			if c.Type == v1.PodReady && c.Status == v1.ConditionTrue {
-				return c.LastTransitionTime
+func assemblyReadyTime(assembly *v1.Assembly) metav1.Time {
+	if assemblyutil.IsAssemblyReady(assembly) {
+		for _, c := range assembly.Status.Conditions {
+			// we only care about assembly ready conditions
+			if c.ConditionType == v1.AssemblyReady && c.Status == v1.ConditionTrue {
+				// TODO: have to convert string to timestamp
+				return metav1.Time{} // c.LastTransitionTime
 			}
 		}
 	}
 	return metav1.Time{}
 }
 
-func maxContainerRestarts(pod *v1.Pod) int {
+func maxContainerRestarts(assembly *v1.Assembly) int {
 	maxRestarts := 0
-	for _, c := range pod.Status.ContainerStatuses {
-		maxRestarts = integer.IntMax(maxRestarts, int(c.RestartCount))
-	}
+	// for _, c := range assembly.Status.ContainerStatuses {
+	// 	maxRestarts = integer.IntMax(maxRestarts, int(c.RestartCount))
+	// }
 	return maxRestarts
 }
 
-// FilterActivePods returns pods that have not terminated.
-func FilterActivePods(pods []*v1.Pod) []*v1.Pod {
-	var result []*v1.Pod
-	for _, p := range pods {
-		if IsPodActive(p) {
+// FilterActiveAssemblys returns assemblys that have not terminated.
+func FilterActiveAssemblys(assemblys []*v1.Assembly) []*v1.Assembly {
+	var result []*v1.Assembly
+	for _, p := range assemblys {
+		if IsAssemblyActive(p) {
 			result = append(result, p)
 		} else {
-			glog.V(4).Infof("Ignoring inactive pod %v/%v in state %v, deletion time %v",
+			glog.V(4).Infof("Ignoring inactive assembly %v/%v in state %v, deletion time %v",
 				p.Namespace, p.Name, p.Status.Phase, p.DeletionTimestamp)
 		}
 	}
 	return result
 }
 
-func IsPodActive(p *v1.Pod) bool {
-	return v1.PodSucceeded != p.Status.Phase &&
-		v1.PodFailed != p.Status.Phase &&
+func IsAssemblyActive(p *v1.Assembly) bool {
+	return v1.AssemblySucceeded != p.Status.Phase &&
+		v1.AssemblyFailed != p.Status.Phase &&
 		p.DeletionTimestamp == nil
 }
 
-// FilterActiveReplicaSets returns replica sets that have (or at least ought to have) pods.
+// FilterActiveReplicaSets returns replica sets that have (or at least ought to have) assemblys.
 func FilterActiveReplicaSets(replicaSets []*extensions.ReplicaSet) []*extensions.ReplicaSet {
 	activeFilter := func(rs *extensions.ReplicaSet) bool {
 		return rs != nil && *(rs.Spec.Replicas) > 0
@@ -812,12 +814,12 @@ func FilterReplicaSets(RSes []*extensions.ReplicaSet, filterFn filterRS) []*exte
 	return filtered
 }
 
-// PodKey returns a key unique to the given pod within a cluster.
+// AssemblyKey returns a key unique to the given assembly within a cluster.
 // It's used so we consistently use the same key scheme in this module.
 // It does exactly what cache.MetaNamespaceKeyFunc would have done
 // except there's not possibility for error since we know the exact type.
-func PodKey(pod *v1.Pod) string {
-	return fmt.Sprintf("%v/%v", pod.Namespace, pod.Name)
+func AssemblyKey(assembly *v1.Assembly) string {
+	return fmt.Sprintf("%v/%v", assembly.Namespace, assembly.Name)
 }
 
 // ControllersByCreationTimestamp sorts a list of ReplicationControllers by creation timestamp, using their names as a tie breaker.
@@ -988,19 +990,19 @@ func WaitForCacheSync(controllerName string, stopCh <-chan struct{}, cacheSyncs 
 	return true
 }
 
-// ComputeHash returns a hash value calculated from pod template and a collisionCount to avoid hash collision
-func ComputeHash(template *v1.PodTemplateSpec, collisionCount *int64) uint32 {
-	podTemplateSpecHasher := fnv.New32a()
-	hashutil.DeepHashObject(podTemplateSpecHasher, *template)
+// ComputeHash returns a hash value calculated from assembly template and a collisionCount to avoid hash collision
+func ComputeHash(template *v1.AssemblyTemplateSpec, collisionCount *int64) uint32 {
+	assemblyTemplateSpecHasher := fnv.New32a()
+	hashutil.DeepHashObject(assemblyTemplateSpecHasher, *template)
 
 	// Add collisionCount in the hash if it exists.
 	if collisionCount != nil {
 		collisionCountBytes := make([]byte, 8)
 		binary.LittleEndian.PutUint64(collisionCountBytes, uint64(*collisionCount))
-		podTemplateSpecHasher.Write(collisionCountBytes)
+		assemblyTemplateSpecHasher.Write(collisionCountBytes)
 	}
 
-	return podTemplateSpecHasher.Sum32()
+	return assemblyTemplateSpecHasher.Sum32()
 }
 
 func Assembly() *clientv1.Assembly {
@@ -1016,14 +1018,11 @@ func Assembly() *clientv1.Assembly {
 			},
 			},
 			Annotations: map[string]string{"rioos.io/assembly": ""},
-			Labels:      map[string]string{"group": "development", "key2": "value2"},
+			Labels:      map[string]string{"group": "development"},
 		},
-		Name:     "",
-		ParentId: "",
-		Urls:     map[string]string{"console": ""},
-		// Add Endpoint Entry here.
-		Tags:    []string{},
-		Volumes: []clientv1.AssemblyVolume{clientv1.AssemblyVolume{}},
+		Spec: &clientv1.AssemblySpec{
+			Volumes: []clientv1.Volume{clientv1.Volume{}},
+		},
 		Status: &clientv1.AssemblyStatus{
 			Conditions: []clientv1.AssemblyCondition{},
 			Phase:      clientv1.AssemblyPending,

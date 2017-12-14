@@ -14,19 +14,19 @@
 package rioos
 
 import (
+	"github.com/prometheus/client_golang/prometheus"
+	"gitlab.com/rioos/beedi/prometheus/config"
 	"io/ioutil"
 	"sync"
 	"time"
-	"github.com/prometheus/client_golang/prometheus"
-	"gitlab.com/rioos/beedi/prometheus/config"
 
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
 	"github.com/prometheus/common/model"
 	"golang.org/x/net/context"
 	//	"rioos/client-go/kubernetes"
-	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
 	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
 	//	extensionsv1beta1 "rioos/client-go/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"

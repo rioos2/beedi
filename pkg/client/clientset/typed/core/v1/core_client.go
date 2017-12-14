@@ -3,9 +3,9 @@
 package v1
 
 import (
+	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 )
 
@@ -19,6 +19,8 @@ type CoreV1Interface interface {
 	NamespacesGetter
 	NodesGetter
 	AssemblysGetter
+	VolumesGetter
+	PlansGetter
 	AssemblyFactorysGetter
 	PersistentVolumesGetter
 	PersistentVolumeClaimsGetter
@@ -66,6 +68,14 @@ func (c *CoreV1Client) Nodes() NodeInterface {
 
 func (c *CoreV1Client) Assemblys() AssemblyInterface {
 	return newAssemblys(c)
+}
+
+func (c *CoreV1Client) Volumes() VolumeInterface {
+	return newVolumes(c)
+}
+
+func (c *CoreV1Client) Plans() PlanInterface {
+	return newPlans(c)
 }
 
 func (c *CoreV1Client) AssemblyFactorys() AssemblyFactoryInterface {

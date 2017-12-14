@@ -5,7 +5,7 @@ Copyright 2014 The Rioos Authors.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,

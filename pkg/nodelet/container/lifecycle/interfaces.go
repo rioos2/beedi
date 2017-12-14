@@ -122,7 +122,6 @@ func (handlers *PodSyncHandlers) AddPodSyncHandler(a PodSyncHandler) {
 	*handlers = append(*handlers, a)
 }
 
-
 // AssemblyAdmitAttributes is the context for a assembly admission decision.
 // The member fields of this struct should never be mutated.
 type AssemblyAdmitAttributes struct {

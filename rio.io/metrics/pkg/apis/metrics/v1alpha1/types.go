@@ -88,8 +88,6 @@ type ContainerMetrics struct {
 	Usage v1.ResourceList `json:"usage" protobuf:"bytes,2,rep,name=usage,casttype=gitlab.com/rioos/beedi/pkg/apis/core/v1.ResourceList,castkey=gitlab.com/rioos/beedi/pkg/apis/core/v1.ResourceName,castvalue=k8s.io/apimachinery/pkg/api/resource.Quantity"`
 }
 
-
-
 // type Prometheus struct {
 // 	Status string `json:"status"`
 // 	Data   struct {
@@ -127,9 +125,8 @@ type Prometheus struct {
 }
 
 type Data struct {
-
-		ResultType string `json:"resultType"`
-		Result     []Result
+	ResultType string `json:"resultType"`
+	Result     []Result
 }
 
 type Result struct {

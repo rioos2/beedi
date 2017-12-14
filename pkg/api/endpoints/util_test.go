@@ -5,9 +5,9 @@ package endpoints
 import (
 	"github.com/davecgh/go-spew/spew"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"reflect"
 	"testing"
-	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 )
 
 func (a addressSet) append(port corev1.EndpointPort, addr []corev1.EndpointAddress) addressSet {

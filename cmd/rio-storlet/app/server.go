@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-storlet/app/options"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/storlet"
+	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
@@ -37,10 +39,12 @@ type storageContext struct {
 	volumePlugins         []vol.VolumePlugin
 	aranClient            clientset.Interface
 	registerStorage       bool
+	nodeIP                string
 	statusUpdateFrequency time.Duration
 	storletManagers       map[string]storlet.StorageManager
 	broadCaster           map[string]storlet.StorageBroadcast
 	updates               chan storlet.StorageUpdate
+	cAdvisorInterface     cadvisor.Interface
 }
 
 func Run(s *options.StorletServer) error {
@@ -89,6 +93,17 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
 	}
 
+	if nodeIP, err := utilnet.NodeIP(); err == nil {
+		ctx.nodeIP = nodeIP.String()
+	}
+
+	if ctx.cAdvisorInterface == nil {
+		ctx.cAdvisorInterface, err = cadvisor.New(s.Address, uint(s.CAdvisorPort), "", s.RootDirectory)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	ctx.broadCaster = make(map[string]storlet.StorageBroadcast, 0)
 
 	ctx.storletManagers = make(map[string]storlet.StorageManager, 0)
@@ -122,6 +137,7 @@ func newStorletPoolManager(s *storageContext) (*storlet.StorletPoolManager, erro
 		s.informerFactory.Storage().V1().StoragePools(),
 		s.volumePlugins,
 		s.aranClient,
+		s.nodeIP,
 		s.statusUpdateFrequency,
 	)
 }
@@ -135,9 +151,10 @@ func newStorletConnectorManager(s *storageContext) (*storlet.StorletConnectorSer
 		s.volumePlugins,
 		s.aranClient,
 		s.registerStorage,
-		"host-ip", //  find ip by common method for both func
+		s.nodeIP,
 		s.statusUpdateFrequency,
 		s.broadCaster,
+		s.cAdvisorInterface,
 		0,
 	)
 
@@ -149,6 +166,7 @@ func newStorletHanshakeManager(s *storageContext) (*storlet.StorletHanshakeManag
 		s.informerFactory.Datacenter().V1().Datacenters(),
 		s.volumePlugins,
 		s.aranClient,
+		s.nodeIP,
 		s.statusUpdateFrequency,
 	)
 }

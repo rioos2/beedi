@@ -7,10 +7,10 @@ import (
 	"fmt"
 	//	"io"
 	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	"io/ioutil"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"io/ioutil"
 	"net/http"
 	"os"
 	"sync"
@@ -79,8 +79,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		return err
 	}
 	af := copy.(*clientv1.Assembly)
-
-	secretId := af.Spec.ComponentCollection["secret"]
+	secretId := af.SecretId()
 
 	secret, err := boot.aranClient.CoreV1().SecretWithoutNamespace().Get(secretId, metav1.GetOptions{})
 	if err != nil {

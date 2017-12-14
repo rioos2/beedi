@@ -161,7 +161,7 @@ func (s *ServiceController) Run(stopCh <-chan struct{}, workers int) {
 	if !controller.WaitForCacheSync("service", stopCh, s.serviceListerSynced) {
 	}
 
-		go wait.Until(s.worker, time.Second, stopCh)
+	go wait.Until(s.worker, time.Second, stopCh)
 
 	<-stopCh
 }

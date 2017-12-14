@@ -29,10 +29,10 @@ const (
 )
 
 type FlexVolume struct {
-	volumeSource VMVolumeSourceMap
-	domainConn   virt.VirtDomainConnection
-	volumePool   virt.VirtStoragePool
-	imageManager ImageManager
+	volumeSource   VMVolumeSourceMap
+	domainConn     virt.VirtDomainConnection
+	volumePool     virt.VirtStoragePool
+	imageManager   ImageManager
 	forceKVM       bool
 	nodeletRootDir string
 	rawDevices     []string
@@ -43,7 +43,7 @@ func NewFlexVolume(
 	storageConn virt.VirtStorageConnection,
 	imageManager ImageManager,
 	volumePoolName, rawDevices string,
-	) (*FlexVolume, error) {
+) (*FlexVolume, error) {
 	// TODO: there should be easy-to-use VirtualizationTool (or at least VMVolumeSource) provider
 	volumeSource := CombineVMVolumeSources(
 		GetLocalVolume,
@@ -52,9 +52,9 @@ func NewFlexVolume(
 	// volumePool, err := ensureStoragePool(storageConn, volumePoolName)
 
 	return &FlexVolume{
-		domainConn:   domainConn,
+		domainConn: domainConn,
 		// volumePool:   volumePool,
-		imageManager: imageManager,
+		imageManager:   imageManager,
 		nodeletRootDir: defaultNodeletRootDir,
 		rawDevices:     strings.Split(rawDevices, ","),
 		volumeSource:   volumeSource,
@@ -78,22 +78,22 @@ func (v *FlexVolume) SetupVolumes(config *rioruntime.MachineConfig, domainDef *l
 	for _, vol := range config.Volumes {
 		source, found := volumeSources[vol.StorageType]
 		if !found {
-			return fmt.Errorf("specified storage (%s) libvirt volume not initialized")
+			return fmt.Errorf("specified storage (%v) libvirt volume not initialized", vol.StorageType)
 		}
 		driver, err := diskDriverFactory(vol.VolumeId)
 		if err != nil {
 			return err
 		}
-	volumeMap := make(map[string]string, 0)
+		volumeMap := make(map[string]string, 0)
 		uuid := source.Uuid()
 		if uuid != "" {
 			volumeMap[uuid] = driver.devPath()
 		}
 		volumeMap[VolumeDevice] = vol.VolumeType
 		if device := deviceType(vol.VolumePath); device != "" {
-			 volumeMap[VolumeDeviceType] = device
+			volumeMap[VolumeDeviceType] = device
 		} else {
-			glog.V(4).Infof("unsupported file type (%s)",device)
+			glog.V(4).Infof("unsupported file type (%s)", device)
 			continue
 			// return
 		}
@@ -116,9 +116,8 @@ func (v *FlexVolume) SetupVolumes(config *rioruntime.MachineConfig, domainDef *l
 		domainDef.Devices.Disks = append(domainDef.Devices.Disks, *diskDef)
 	}
 
-  return nil
+	return nil
 }
-
 
 func (v *FlexVolume) TeardownVolumes(config *rioruntime.MachineConfig) error {
 	vmVols, err := v.getVMVolumes(config)
@@ -136,7 +135,6 @@ func (v *FlexVolume) TeardownVolumes(config *rioruntime.MachineConfig) error {
 	}
 	return nil
 }
-
 
 // VolumeOwner implementation follows
 

@@ -9,11 +9,11 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"

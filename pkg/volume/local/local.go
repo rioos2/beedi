@@ -5,9 +5,9 @@ package local
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
-	"path/filepath"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -31,7 +31,7 @@ func ProbeVolumePlugins(defaultPath string) []volume.VolumePlugin {
 type localVolumePlugin struct {
 	// Global path to the volume
 	globalPath string
-	host volume.VolumeHost
+	host       volume.VolumeHost
 }
 
 var _ volume.VolumePlugin = &localVolumePlugin{}
@@ -91,10 +91,10 @@ func (plugin *localVolumePlugin) NewMounter(spec *volume.Spec, pod *corev1.Pod, 
 
 	return &localVolumeMounter{
 		localVolume: &localVolume{
-			podUID:     pod.UID,
-			volName:    spec.Name(),
-			mounter:    plugin.host.GetMounter(),
-			plugin:     plugin,
+			podUID:  pod.UID,
+			volName: spec.Name(),
+			mounter: plugin.host.GetMounter(),
+			plugin:  plugin,
 			// globalPath: volumeSource.Path,
 		},
 		readOnly: false,
@@ -142,7 +142,7 @@ type localVolume struct {
 	storage     *v1.Storage
 	storagePool *v1.StoragePool
 	// Cloner interface that provides system calls to cp / scp  the global path to the pool local path.
-	cloner      clone.Interface
+	cloner clone.Interface
 	// TODO: add metrics
 	volume.MetricsNil
 }
@@ -312,11 +312,11 @@ func (plugin *localVolumePlugin) newConnectorInternal(spec *volume.Spec, mounter
 	// source, readOnly, err := getStorageSource(spec)
 	return &localVolumeMounter{
 		localVolume: &localVolume{
-			storage: spec.Storage,
+			storage:     spec.Storage,
 			storagePool: spec.StoragePool,
-			plugin: plugin,
-			cloner: cloner,
-			mounter: mounter,
+			plugin:      plugin,
+			cloner:      cloner,
+			mounter:     mounter,
 		},
 		poolId:   spec.StoragePool.Id,
 		readOnly: false,
@@ -356,7 +356,7 @@ func (lvm *localVolumeMounter) HealthState() (bool, string) {
 	exe := exec.New()
 	switch runtime.GOOS {
 	case "linux":
-		_, err := exe.Command("df", "-h", lvm.plugin.globalPath+"/"+ lvm.poolId).CombinedOutput()
+		_, err := exe.Command("df", "-h", lvm.plugin.globalPath+"/"+lvm.poolId).CombinedOutput()
 		if err != nil {
 			glog.V(4).Infof("failed to find size %v", err)
 			return false, err.Error()

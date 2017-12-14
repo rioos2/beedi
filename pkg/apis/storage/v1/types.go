@@ -37,29 +37,56 @@ type Storage struct {
 
 	StorageInfo *StorageSettings `json:"storage_info"`
 
+	NodeInfo NodeSystemInfo `json:"node_info"`
+
 	Name string `json:"name"`
 
 	Status *Status `json:"status"`
 }
 
+// NodeSystemInfo is a set of ids/uuids to uniquely identify the node.
+type NodeSystemInfo struct {
+	// MachineID reported by the node. For unique machine identification
+	// in the cluster this field is preferred. Learn more from man(5)
+	// machine-id: http://man7.org/linux/man-pages/man5/machine-id.5.html
+	MachineID string `json:"machine_id" protobuf:"bytes,1,opt,name=machineID"`
+	// SystemUUID reported by the node. For unique machine identification
+	// MachineID is preferred. This field is specific to Red Hat hosts
+	// https://access.redhat.com/documentation/en-US/Red_Hat_Subscription_Management/1/html/RHSM/getting-system-uuid.html
+	SystemUUID string `json:"system_uuid" protobuf:"bytes,2,opt,name=systemUUID"`
+	// Boot ID reported by the node.
+	BootID string `json:"boot_id" protobuf:"bytes,3,opt,name=bootID"`
+	// Kernel Version reported by the node from 'uname -r' (e.g. 3.16.0-0.bpo.4-amd64).
+	KernelVersion string `json:"kernel_version" protobuf:"bytes,4,opt,name=kernelVersion"`
+	// OS Image reported by the node from /etc/os-release (e.g. Debian GNU/Linux 7 (wheezy)).
+	OSImage string `json:"os_image" protobuf:"bytes,5,opt,name=osImage"`
+	// Nodelet Version reported by the node.
+	StorletVersion string `json:"storlet_version" protobuf:"bytes,7,opt,name=nodeletVersion"`
+	// The Operating System reported by the node
+	OperatingSystem string `json:"operating_system" protobuf:"bytes,9,opt,name=operatingSystem"`
+	// The Architecture reported by the node
+	Architecture string `json:"architecture" protobuf:"bytes,10,opt,name=architecture"`
+}
+
 type StorageType string
 
 const (
-	ISCSI = "riocorp.io/iscsi"
-	NFS   = "riocorp.io/nfs"
-	RBD   = "riocorp.io/rbd"
-	LOCAL = "riocorp.io/local"
+	ISCSI  = "riocorp.io/iscsi"
+	NFS    = "riocorp.io/nfs"
+	RBD    = "riocorp.io/rbd"
+	LOCAL  = "riocorp.io/local"
+	OpenIO = "riocorp.io/open-io"
 
-	DefaultLocalPath = "/var/lib/rioos/storages/local"
-	DefaultNfsPath   = "/var/lib/rioos/storages/nfs"
-	DefaultRbdPath   = "/var/lib/rioos/storages/rbd"
-	DefaultIscsiPath = "/var/lib/rioos/storages/iscsi"
-	DefaultPoolDir   = "default"
+	DefaultLocalPath  = "/var/lib/rioos/storages/local"
+	DefaultNfsPath    = "/var/lib/rioos/storages/nfs"
+	DefaultRbdPath    = "/var/lib/rioos/storages/rbd"
+	DefaultIscsiPath  = "/var/lib/rioos/storages/iscsi"
+	DefaultOpenIOPath = "/var/lib/rioos/storages/open-io"
+	DefaultPoolDir    = "default"
 
-	ImagePathSuffix       = "/images/"
-	VmPathSuffix          = "/vms/"
-	DefaultDiskPrefix     = "disk-"
-
+	ImagePathSuffix   = "/images/"
+	VmPathSuffix      = "/vms/"
+	DefaultDiskPrefix = "disk-"
 )
 
 var (
@@ -70,6 +97,8 @@ var (
 	StorageCephRBD StorageType = RBD
 
 	LocalStorage StorageType = LOCAL
+
+	StorageOpenIO StorageType = OpenIO
 )
 
 const ()
@@ -88,6 +117,8 @@ func Type(s string) StorageType {
 		return StorageCephRBD
 	case LOCAL:
 		return LocalStorage
+	case OpenIO:
+		return StorageOpenIO
 	default:
 		return StorageType(s)
 	}

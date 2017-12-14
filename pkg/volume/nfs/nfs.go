@@ -5,9 +5,9 @@ package nfs
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
-	"path/filepath"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -159,7 +159,7 @@ func (plugin *nfsPlugin) Recycle(pvName string, spec *volume.Spec, eventRecorder
 
 func (plugin *nfsPlugin) ConstructVolumeSpec(volumeName, mountPath string) (*volume.Spec, error) {
 	nfsVolume := &v1.Volume{
-		Name: volumeName,
+		ObjectMeta: metav1.ObjectMeta{Name: volumeName},
 		VolumeSource: v1.VolumeSource{
 			NFS: &v1.NFSVolumeSource{
 				Path: volumeName,

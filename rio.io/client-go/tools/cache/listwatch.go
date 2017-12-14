@@ -115,7 +115,7 @@ func ListWatchUntil(timeout time.Duration, lw ListerWatcher, conditions ...watch
 	if err != nil {
 		return nil, err
 	}
-	glog.V(1).Infof("--- 00.listwatch %#v %#v", len(initialItems) , initialItems)
+	glog.V(1).Infof("--- 00.listwatch %#v %#v", len(initialItems), initialItems)
 	// use the initial items as simulated "adds"
 	var lastEvent *watch.Event
 	currIndex := 0

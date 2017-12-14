@@ -526,7 +526,6 @@ const (
 	// to daemon set pods to distinguish between old and new pod templates
 	// during DaemonSet template update.
 	DaemonSetTemplateGenerationKey string = "pod-template-generation"
-
 )
 
 // DaemonSetList is a collection of daemon sets.

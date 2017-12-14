@@ -24,22 +24,22 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, netMaps []*NetworkMap
 	if len(netMaps) <= 0 {
 		return fmt.Errorf("no networks found to add ips")
 	}
-  endpoint = newEndpoint(assembly)
-  addresses := []corev1.EndpointAddress{}
+	endpoint = newEndpoint(assembly)
+	addresses := []corev1.EndpointAddress{}
 
 	for _, net := range netMaps {
-      addr := corev1.EndpointAddress{
-        Name:            net.Name,
-        ProtocolVersion: net.NetworkType,
-        IP:              net.IP.String(),
-      }
-      addresses = append(addresses, addr)
+		addr := corev1.EndpointAddress{
+			Name:            net.Name,
+			ProtocolVersion: net.NetworkType,
+			IP:              net.IP.String(),
+		}
+		addresses = append(addresses, addr)
 	}
 
 	endpoint.Subsets.Addresses = addresses
 	_, err := ep.apiclient.CoreV1().Endpoints(assembly.Namespace).Create(endpoint)
 	if err != nil {
-    return fmt.Errorf("Endpoint not created, err:%v", err)
+		return fmt.Errorf("Endpoint not created, err:%v", err)
 	}
 	return nil
 }
@@ -60,7 +60,7 @@ func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 				UID:                assembly.Id,
 			},
 			},
-			Namespace: assembly.Namespace,
+			Namespace:   assembly.Namespace,
 			Annotations: map[string]string{"rioos.io/endpoint": ""},
 			Labels:      map[string]string{"group": "development"},
 		},

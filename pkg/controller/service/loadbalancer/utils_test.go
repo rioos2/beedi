@@ -41,7 +41,7 @@ func getTestService(t *testing.T) *clientv1.Service {
 		Status: clientv1.ServiceStatus{
 			Conditions: []clientv1.ServiceCondition{{
 				ConditionType: clientv1.ServiceFrontEndInitializing,
-				Status: clientv1.ConditionTrue,
+				Status:        clientv1.ConditionTrue,
 			},
 			},
 		},
@@ -63,7 +63,7 @@ func getTestServiceWithFrontEndReady(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceFrontEndReady,
-					Status: clientv1.ConditionTrue,
+					Status:        clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -85,11 +85,11 @@ func getTestServiceBothReady(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceFrontEndReady,
-					Status: clientv1.ConditionTrue,
+					Status:        clientv1.ConditionTrue,
 				},
 				{
 					ConditionType: clientv1.ServiceNeedToUpdateBackend,
-					Status: clientv1.ConditionTrue,
+					Status:        clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -111,7 +111,7 @@ func getTestServiceWithFrontEndCreated(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceFrontEndCreated,
-					Status: clientv1.ConditionTrue,
+					Status:        clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -133,7 +133,7 @@ func getTestServiceWithNeedToUpdateBackend(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceNeedToUpdateBackend,
-					Status: clientv1.ConditionTrue,
+					Status:        clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -155,7 +155,7 @@ func getTestServiceWithBackEndCreated(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceBackEndCreated,
-					Status: clientv1.ConditionTrue,
+					Status:        clientv1.ConditionTrue,
 				},
 			},
 		},
@@ -177,7 +177,7 @@ func getTestServiceWithoutSelector(t *testing.T) *clientv1.Service {
 			Conditions: []clientv1.ServiceCondition{
 				{
 					ConditionType: clientv1.ServiceBackEndInitializing,
-					Status: clientv1.ConditionTrue,
+					Status:        clientv1.ConditionTrue,
 				},
 			},
 		},

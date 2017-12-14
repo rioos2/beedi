@@ -5,10 +5,10 @@
 package v2
 
 import (
+	batch_v2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v2 "gitlab.com/rioos/beedi/pkg/client/listers/batch/v2"
-	batch_v2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"

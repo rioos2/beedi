@@ -7,6 +7,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"strconv"
 )
 
 // VMKeyValue denotes a key-value pair
@@ -34,7 +35,8 @@ type Object struct {
 	// Name of the containing pod sandbox
 	Name string
 	// Id of the datacenter user selected
-	Region string
+	Region string // riomachines "gitlab.com/rioos/beedi/pkg/nodelet/machines"
+
 	// Namespace of the containing pod sandbox
 	Namespace string
 	// Name of the container/ (VM)
@@ -86,6 +88,8 @@ type ContainerConfig struct {
 	Volumes Volumes
 
 	AssemblyFactory *v1.AssemblyFactory
+	// bridge_name is key of the Map and Value is Network informations for
+	NetworkMap []Network
 
 	ImageSpec *ImageSpec
 }
@@ -104,15 +108,17 @@ type MachineConfig struct {
 	PrimaryDiskSize string
 	// Host directories corresponding to the volumes which are to
 	// be mounted inside the VM
-	Volumes  Volumes
-  // bridge_name is key of the Map and Value is Network informations for
-	NetworkMap  map[string][]Network
+	Volumes Volumes
+	//map of network information
+	NetworkMap []Network
 
 	ParsedAnnotations *VirtletAnnotations
 }
 
 type Network struct {
 	Id string `json:"id"`
+
+	Bridge string `json:"bridge"`
 
 	IP string `json:"ip_address"`
 
@@ -123,21 +129,26 @@ type Network struct {
 	Netmask string `json:"netmask"`
 
 	Gateway string `json:"gateway"`
+
+	Mac string `json:"mac"`
+
+	DNS string `json:"dns"`
+
+	BridgeType string `json:"bridge_type"`
 }
 
 func (config *ContainerConfig) Assembly() *v1.Assembly {
-	return &v1.Assembly{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      config.Name,
-			UID:       config.UID,
-			Namespace: config.Namespace,
-		},
-		Id:   config.Id,
-		Name: config.Name,
+	assembly := &v1.Assembly{
+		ObjectMeta: config.AssemblyFactory.NewObject(),
+		Id:         config.Id,
 		Spec: &v1.AssemblySpec{
 			AssemblyFactory: config.AssemblyFactory,
 		},
 	}
+	assembly.ObjectMeta.Name = config.Name
+	assembly.ObjectMeta.UID = config.Id
+	assembly.ObjectMeta.Labels = config.Labels
+	return assembly
 }
 
 func (config *MachineConfig) Assembly() *v1.Assembly {
@@ -146,18 +157,29 @@ func (config *MachineConfig) Assembly() *v1.Assembly {
 			Name:      config.Name,
 			UID:       config.UID,
 			Namespace: config.Namespace,
+			Labels:    config.Labels,
 		},
-		InstanceId: config.InstanceID.ID,
-		Id:         config.Id,
-		Name:       config.Name,
+		Id: config.Id,
 	}
 }
 
-func (config *MachineConfig) TotalStorage() string {
-	// var totalSize int64
-	// for vol := range config.Volumes {
-  //    totalSize += int64(vol.SizeInMB)
-	// }
+// func (config *MachineConfig) TotalStorage() string {
+// 	var totalSize int64
+// 	for vol := range config.Volumes {
+//      totalSize += int64(vol.SizeInMB)
+// 	}
+//
+// 	return strconv.Itoa(totalSize) + " MiB"
+// }
 
-	return "10240 MiB"// strconv.Itoa(totalSize)
+func (v Volume) NewAssemblyVolume(assembly *v1.Assembly) *v1.Volume {
+	volume := &v1.Volume{
+		ObjectMeta: assembly.NewObject(),
+		TypeMeta:   metav1.TypeMeta{Kind: "Volume", APIVersion: "v1"},
+		Target:     v.VolumePath,
+		Size:       strconv.Itoa(int(v.SizeInMB)) + " MiB",
+	}
+	volume.ObjectMeta.Labels = map[string]string{"storage:internal:device": v1.Device(v.VolumePath)}
+
+	return volume
 }

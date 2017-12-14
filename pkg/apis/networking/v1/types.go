@@ -32,7 +32,7 @@ type Network struct {
 	Netmask string `json:"netmask"`
 
 	Gateway string `json:"gateway"`
-
+	// host_ip which applicable bridge for this network {"192.168.2.0":"riopri"}
 	BridgeHostsMap map[string]string `json:"bridge_hosts"`
 
 	Status NetworkStatus `json:"status"`
@@ -46,17 +46,16 @@ type NetworkStatus struct {
 }
 
 const (
-	NetworkPublicIPv4  = "public_ipv4"
+	NetworkPublicIPv4 = "public_ipv4"
 
-	NetworkPublicIPv6  = "public_ipv6"
+	NetworkPublicIPv6 = "public_ipv6"
 
-	NetworkPrivateIPv4  = "private_ipv4"
+	NetworkPrivateIPv4 = "private_ipv4"
 
-	NetworkPrivateIPv6  = "private_ipv6"
+	NetworkPrivateIPv6 = "private_ipv6"
 )
 
 var (
-	
 	NetworkAllTypes = []string{NetworkPublicIPv4, NetworkPublicIPv6, NetworkPrivateIPv4, NetworkPrivateIPv6}
 
 	NetworkPrivateTypes = []string{NetworkPrivateIPv4, NetworkPrivateIPv6}

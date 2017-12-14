@@ -122,6 +122,8 @@ func init() {
 		Rules: []rbac.PolicyRule{
 			rbac.NewRule("get", "list", "watch").Groups(autoscalingGroup).Resources("horizontalscalers").RuleOrDie(),
 			rbac.NewRule("update").Groups(autoscalingGroup).Resources("horizontalscalers/status").RuleOrDie(),
+			rbac.NewRule("get", "list", "watch").Groups(autoscalingGroup).Resources("verticalscalers").RuleOrDie(),
+			rbac.NewRule("update").Groups(autoscalingGroup).Resources("verticalscalers/status").RuleOrDie(),
 			rbac.NewRule("get", "update").Groups(legacyGroup).Resources("replicationcontrollers/scale").RuleOrDie(),
 			// TODO this should be removable when the HPA contoller is fixed
 			rbac.NewRule("get", "update").Groups(extensionsGroup).Resources("replicationcontrollers/scale").RuleOrDie(),

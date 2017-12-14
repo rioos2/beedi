@@ -21,10 +21,10 @@ import (
 	"strings"
 
 	"github.com/spf13/pflag"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/admission"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/admission/initializer"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
 // AdmissionOptions holds the admission options

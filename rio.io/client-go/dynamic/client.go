@@ -5,7 +5,7 @@ Copyright (c) 2017 RioCorp Inc.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,6 +27,8 @@ import (
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion/queryparams"
@@ -35,8 +37,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
@@ -243,7 +243,7 @@ func (dynamicCodec) Decode(data []byte, gvk *schema.GroupVersionKind, obj runtim
 	return obj, gvk, nil
 }
 
-func (dynamicCodec)	NewDecode(data []byte, defaults *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
+func (dynamicCodec) NewDecode(data []byte, defaults *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
 	return nil, nil, nil
 }
 

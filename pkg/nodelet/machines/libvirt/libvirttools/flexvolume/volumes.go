@@ -4,8 +4,8 @@ package flexvolume
 
 import (
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
 const (
@@ -28,7 +28,6 @@ type VolumeOwner interface {
 type VMVolumeSourceMap func(config *rioruntime.MachineConfig, owner VolumeOwner) (map[string]VMVolume, error)
 
 type VMVolumeSource func(config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error)
-
 
 type VMVolume interface {
 	GetVolumeName() string

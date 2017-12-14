@@ -5,10 +5,10 @@
 package v1
 
 import (
+	core_v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	core_v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"

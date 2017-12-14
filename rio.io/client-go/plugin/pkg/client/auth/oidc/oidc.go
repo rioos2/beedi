@@ -29,8 +29,8 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"golang.org/x/oauth2"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	"golang.org/x/oauth2"
 )
 
 const (

@@ -3,9 +3,9 @@
 package v1alpha1
 
 import (
+	v1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
 	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 )
 

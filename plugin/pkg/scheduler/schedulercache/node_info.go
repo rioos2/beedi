@@ -24,13 +24,13 @@ type NodeInfo struct {
 	assemblys             []*v1.Assembly
 	assemblysWithAffinity []*v1.Assembly
 
-	services             	[]*v1.Service
-	servicesWithAffinity 	[]*v1.Service
+	services             []*v1.Service
+	servicesWithAffinity []*v1.Service
 
 	assemblyFactorys             []*v1.AssemblyFactory
 	assemblyFactorysWithAffinity []*v1.AssemblyFactory
 
-	usedPorts             map[int]bool
+	usedPorts map[int]bool
 
 	// Total requested resource of all assemblys on this node.
 	// It includes assumed assemblys which scheduler sends binding to apiserver but
@@ -187,7 +187,6 @@ func (n *NodeInfo) AssemblyFactorys() []*v1.AssemblyFactory {
 	}
 	return n.assemblyFactorys
 }
-
 
 // Services return all assemblys scheduled (including assumed to be) on this node.
 func (n *NodeInfo) Services() []*v1.Service {
@@ -420,7 +419,6 @@ func (n *NodeInfo) removeAssembly(assembly *v1.Assembly) error {
 	return fmt.Errorf("no corresponding assembly %s in assemblys of node %s", assembly.Name, n.node.Name)
 }
 
-
 // addService adds service information to this NodeInfo.
 func (n *NodeInfo) addService(service *v1.Service) {
 	res, non0_cpu, non0_mem := calculateServiceResource(service)
@@ -506,7 +504,6 @@ func (n *NodeInfo) removeService(service *v1.Service) error {
 	return fmt.Errorf("no corresponding service %s in services of node %s", service.Name, n.node.Name)
 }
 
-
 func calculateResource(assembly *v1.Assembly) (res Resource, non0_cpu int64, non0_mem int64) {
 	// resPtr := &res
 	// for _, c := range assembly.Spec.Containers {
@@ -551,8 +548,7 @@ func calculateServiceResource(service *v1.Service) (res Resource, non0_cpu int64
 	return
 }
 
-
-func (n *NodeInfo) updateUsedPorts(ports []int/*assembly *v1.Assembly*/, used bool) {
+func (n *NodeInfo) updateUsedPorts(ports []int /*assembly *v1.Assembly*/, used bool) {
 	// for j := range assembly.Spec.Containers {
 	// 	container := &assembly.Spec.Containers[j]
 	// 	for k := range container.Ports {
@@ -565,7 +561,7 @@ func (n *NodeInfo) updateUsedPorts(ports []int/*assembly *v1.Assembly*/, used bo
 	// 	}
 	// }
 	for _, port := range ports {
-			n.usedPorts[port] = used
+		n.usedPorts[port] = used
 	}
 
 }

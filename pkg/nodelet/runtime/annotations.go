@@ -1,6 +1,7 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
-package runtime 
+package runtime
+
 // libvirttools
 
 import (

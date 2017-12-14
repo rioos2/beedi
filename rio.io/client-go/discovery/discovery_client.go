@@ -28,14 +28,14 @@ import (
 	"github.com/googleapis/gnostic/OpenAPIv2"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/version"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // defaultRetries is the number of times a resource discovery is repeated if an api group disappears on the fly (e.g. ThirdPartyResources).

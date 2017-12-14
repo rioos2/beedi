@@ -22,10 +22,10 @@ import (
 	apiservice "gitlab.com/rioos/beedi/pkg/api/service"
 	//	k8s_api_v1 "gitlab.com/rioos/beedi/pkg/api/v1"
 	//	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/security/apparmor"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	apimachineryvalidation "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/validation"
@@ -206,6 +206,11 @@ func maskTrailingDash(name string) string {
 // Prefix indicates this name will be used as part of generation, in which case
 // trailing dashes are allowed.
 var ValidatePodName = NameIsDNSSubdomain
+
+// ValidateAssemblyName can be used to check whether the given pod name is valid.
+// Prefix indicates this name will be used as part of generation, in which case
+// trailing dashes are allowed.
+var ValidateAssemblyName = NameIsDNSSubdomain
 
 // ValidateReplicationControllerName can be used to check whether the given replication
 // controller name is valid.

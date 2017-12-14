@@ -5,7 +5,7 @@ package flexvolume
 import (
 	"os"
 
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	// "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
@@ -24,12 +24,12 @@ type nocloudVolume struct {
 
 func GetNocloudVolume(config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	return &nocloudVolume{
-			volumeBase{config, owner},
-		}, nil
+		volumeBase{config, owner},
+	}, nil
 }
 
 func (v *nocloudVolume) GetVolumeName() string {
-  return "nocloud"
+	return "nocloud"
 }
 
 func (v *nocloudVolume) Uuid() string { return "" }

@@ -9,29 +9,29 @@ const (
 	RioosContainerNameLabel      = "io.rioos.container.name"
 	RioosAssemblyFactoryUIDLabel = "io.rioos.assemblyfactory.uid"
 
-  RioosAssemblyUID = "ASSEMBLY_ID"
-	RioosAssemblyName = "ASSEMBLY_NAME"
-	RioosAssemblyNamespace = "ASSEMBLY_ORIGIN"
-	RioosNetworkDNS = "_DNS"
-	RioosHostName = "SET_HOSTNAME"
-	RioosNetworkGatewaySuffix = "_GATEWAY"
-	RioosNetworkGateway6Suffix = "_GATEWAY6"
+	RioosAssemblyUID            = "ASSEMBLY_ID"
+	RioosAssemblyName           = "ASSEMBLY_NAME"
+	RioosAssemblyNamespace      = "ASSEMBLY_ORIGIN"
+	RioosNetworkDNS             = "_DNS"
+	RioosHostName               = "SET_HOSTNAME"
+	RioosNetworkGatewaySuffix   = "_GATEWAY"
+	RioosNetworkGateway6Suffix  = "_GATEWAY6"
 	RioosNetworkInterfacePrefix = "ETH"
-	RioosNetworkSubnetSuffix  = "_MAC"
-	RioosNetworkMacSuffix  = "_MAC"
-	RioosNetworkNetmaskSuffix = "_MASK"
-	RioosNetworkIP4Suffix = "_IP"
-	RioosNetworkIP6Suffix = "_IP6"
-	RioosCloudInitFile = "FILES"
-	RioosNetwork = "NETWORK"
-	RioosNodeName = "NODE_NAME"
+	RioosNetworkSubnetSuffix    = "_MAC"
+	RioosNetworkMacSuffix       = "_MAC"
+	RioosNetworkNetmaskSuffix   = "_MASK"
+	RioosNetworkIP4Suffix       = "_IP"
+	RioosNetworkIP6Suffix       = "_IP6"
+	RioosCloudInitFile          = "FILES"
+	RioosNetwork                = "NETWORK"
+	RioosNodeName               = "NODE_NAME"
 
 	RioosInstanceTotalNetwork = "rioos:instance:network:count"
-	RioOSInstanceBridgeName = "rioos:instance:bridge::name"
-  RioOSInstanceBridgeType = "rioos:instance:bridge::type"
-  RioOSMachineMacAddr = "rioos:machine:mca::addr"
-
+	RioOSInstanceBridgeName   = "rioos:instance:bridge::name"
+	RioOSInstanceBridgeType   = "rioos:instance:bridge::type"
+	RioOSMachineMacAddr       = "rioos:machine:mca::addr"
 )
+
 // NETWORK='YES'
 // NODE_NAME='dns'
 // SET_HOSTNAME='dns'

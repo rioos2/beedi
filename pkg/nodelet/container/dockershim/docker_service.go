@@ -39,10 +39,10 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/cni"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/hostport"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network/rionet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/server/streaming"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/cache"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/server"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"

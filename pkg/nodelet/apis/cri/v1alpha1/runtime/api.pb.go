@@ -1516,6 +1516,14 @@ func (m *Device) GetPermissions() string {
 	return ""
 }
 
+type ContainerNetwork struct {
+	Name        string
+	NetworkID   string
+	Gateway     string
+	IPAddress   string
+	IPPrefixLen int
+}
+
 // ContainerConfig holds all the required and optional fields for creating a
 // container.
 type ContainerConfig struct {
@@ -1526,6 +1534,8 @@ type ContainerConfig struct {
 	Metadata *ContainerMetadata `protobuf:"bytes,1,opt,name=metadata" json:"metadata,omitempty"`
 	// Image to use.
 	Image *ImageSpec `protobuf:"bytes,2,opt,name=image" json:"image,omitempty"`
+	// container network configuration values
+	Networks map[string]*ContainerNetwork
 	// Command to execute (i.e., entrypoint for docker)
 	Command []string `protobuf:"bytes,3,rep,name=command" json:"command,omitempty"`
 	// Args for the Command (i.e., command for docker)

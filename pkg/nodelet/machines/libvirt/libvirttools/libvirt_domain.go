@@ -14,7 +14,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 )
 
 type LibvirtDomainConnection struct {
@@ -141,6 +141,10 @@ func (domain *LibvirtDomain) Undefine() error {
 
 func (domain *LibvirtDomain) Shutdown() error {
 	return domain.d.Shutdown()
+}
+
+func (domain *LibvirtDomain) Reboot() error {
+	return domain.d.Reboot(libvirt.DOMAIN_REBOOT_DEFAULT)
 }
 
 func (domain *LibvirtDomain) State() (virt.DomainState, error) {
@@ -273,11 +277,9 @@ func (ds *domainSettings) defaultDomain() *libvirtxml.Domain {
 
 func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
 	// <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x0'/>
-	if config.Labels[riotypes.RioosInstanceTotalNetwork] == "" {
-		return fmt.Errorf("unknown network count")
+	if len(config.NetworkMap) == 0 {
+		return fmt.Errorf("empty network count")
 	}
-
-	count, _ := strconv.Atoi(config.Labels[riotypes.RioosInstanceTotalNetwork])
 
 	if domainDef.Devices.Interfaces == nil {
 		domainDef.Devices.Interfaces = []libvirtxml.DomainInterface{}
@@ -285,23 +287,19 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 
 	devIface := domainDef.Devices.Interfaces
 
-	for i := 0; i < count; i++ {
-		prefix_no := strconv.Itoa(i)
+	for i, network := range config.NetworkMap {
 		slot := libvirtxml.HexUint(i)
-		bridge := config.Labels[riotypes.RioOSInstanceBridgeName+":"+prefix_no]
-		bridge_type := config.Labels[riotypes.RioOSInstanceBridgeType+":"+prefix_no]
-		mac := config.Labels[riotypes.RioOSMachineMacAddr+":"+prefix_no]
 		iface := libvirtxml.DomainInterface{
 			Type:    "network",
-			MAC:     &libvirtxml.DomainInterfaceMAC{Address: mac},
-			Source:  &libvirtxml.DomainInterfaceSource{Network: "default", Bridge: bridge},
+			MAC:     &libvirtxml.DomainInterfaceMAC{Address: network.Mac},
+			Source:  &libvirtxml.DomainInterfaceSource{Network: "default", Bridge: network.Bridge},
 			Model:   &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
 			Target:  &libvirtxml.DomainInterfaceTarget{Dev: "rio"},
 			Alias:   &libvirtxml.DomainInterfaceAlias{Name: "net0"},
 			Address: &libvirtxml.DomainAddress{Slot: &slot, Type: "pci"}, //Slot: strconv.FormatInt(i, 16),
 		}
-		if bridge_type != "" {
-			iface.Virtualport = &libvirtxml.DomainInterfaceVirtualport{Type: bridge_type}
+		if network.BridgeType != "" {
+			iface.Virtualport = &libvirtxml.DomainInterfaceVirtualport{Type: network.BridgeType}
 		}
 
 		devIface = append(devIface, iface)

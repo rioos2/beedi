@@ -4,10 +4,10 @@ package flexvolume
 
 import (
 	"fmt"
+	libvirtxml "github.com/libvirt/libvirt-go-xml"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"path/filepath"
 	"strings"
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	libvirtxml "github.com/libvirt/libvirt-go-xml"
 
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 )

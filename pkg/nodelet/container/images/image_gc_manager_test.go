@@ -24,7 +24,7 @@ import (
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	cadvisortest "gitlab.com/rioos/beedi/pkg/nodelet/cadvisor/testing"
+	cadvisortest "gitlab.com/rioos/beedi/pkg/cadvisor/testing"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"

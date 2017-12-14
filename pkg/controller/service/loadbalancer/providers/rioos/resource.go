@@ -144,30 +144,30 @@ func NewRioRoute(ip string) *Route {
 }
 
 func NewRioResource(ip string) *Resource {
- rt := NewRioRoute(ip)
+	rt := NewRioRoute(ip)
 	return &Resource{
-		 id: 		string(uuid.NewUUID()),
-			Route: rt,
-		}
+		id:    string(uuid.NewUUID()),
+		Route: rt,
+	}
 }
 
 func NewRioResourceWithServers(ip string, serverlist ServerList) *Resource {
- rt := NewRioRoute(ip)
+	rt := NewRioRoute(ip)
 	return &Resource{
-		 id: 		string(uuid.NewUUID()),
-			Route: rt,
-			servers: serverlist,
-		}
+		id:      string(uuid.NewUUID()),
+		Route:   rt,
+		servers: serverlist,
+	}
 }
 
 func NewRioServer(scheme string, ip string, port int) *Server {
 	return &Server{
-		id: string(uuid.NewUUID()),
-		scheme: scheme,
-		ip: ip,
-		port: port,
+		id:        string(uuid.NewUUID()),
+		scheme:    scheme,
+		ip:        ip,
+		port:      port,
 		websocket: false,
-		}
+	}
 }
 
 func (r *Resource) AddServer(id, scheme, ip string, port int) {

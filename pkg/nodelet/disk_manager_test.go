@@ -9,7 +9,7 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	cadvisortest "gitlab.com/rioos/beedi/pkg/nodelet/cadvisor/testing"
+	cadvisortest "gitlab.com/rioos/beedi/pkg/cadvisor/testing"
 )
 
 func testPolicy() DiskSpacePolicy {

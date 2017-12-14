@@ -22,14 +22,14 @@ import (
 	"time"
 
 	authentication "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apimachinery/registered"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/cache"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/authenticator"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/webhook"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
-	authenticationclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/authentication/v1"
 )
 
 var (

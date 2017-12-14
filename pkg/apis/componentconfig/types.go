@@ -524,6 +524,14 @@ type StorletConfiguration struct {
 	RioReserved ConfigurationMap
 
 	HealthzPort int32
+	// port is the port that the scheduler's http service runs on.
+	Port int32
+	// address is the IP address to serve on.
+	Address string
+
+	CAdvisorPort int32
+
+	RootDirectory string
 	// healthzBindAddress is the IP address and port for the health check server to serve on,
 	// defaulting to 0.0.0.0:10259
 	HealthzBindAddress string
@@ -810,13 +818,22 @@ type RioControllerManagerConfiguration struct {
 	HorizontalPodAutoscalerUpscaleForbiddenWindow metav1.Duration
 	// horizontalPodAutoscalerDownscaleForbiddenWindow is a period after which next downscale allowed.
 	HorizontalPodAutoscalerDownscaleForbiddenWindow metav1.Duration
+	// verticalPodAutoscalerSyncPeriod is the period for syncing the number of
+	// pods in vertical pod autoscaler.
+	VerticalPodAutoscalerSyncPeriod metav1.Duration
+	// verticalPodAutoscalerUpscaleForbiddenWindow is a period after which next upscale allowed.
+	VerticalPodAutoscalerUpscaleForbiddenWindow metav1.Duration
+	// verticalPodAutoscalerDownscaleForbiddenWindow is a period after which next downscale allowed.
+	VerticalPodAutoscalerDownscaleForbiddenWindow metav1.Duration
 	// deploymentControllerSyncPeriod is the period for syncing the deployments.
 	DeploymentControllerSyncPeriod metav1.Duration
 	// podEvictionTimeout is the grace period for deleting pods on failed nodes.
-	PodEvictionTimeout metav1.Duration
+	AssemblyEvictionTimeout metav1.Duration
 	// DEPRECATED: deletingPodsQps is the number of nodes per second on which pods are deleted in
 	// case of node failure.
 	HorizontalScalerSyncPeriod metav1.Duration
+
+	VerticalScalerSyncPeriod metav1.Duration
 
 	DeletingPodsQps float32
 	// DEPRECATED: deletingPodsBurst is the number of nodes on which pods are bursty deleted in
@@ -915,6 +932,10 @@ type RioControllerManagerConfiguration struct {
 	// through the rio-aggregator when enabled, instead of using the legacy metrics client
 	// through the API server proxy.
 	HorizontalPodAutoscalerUseRESTClients bool
+	// VerticalPodAutoscalerUseRESTClients causes the HPA controller to use REST clients
+	// through the rio-aggregator when enabled, instead of using the legacy metrics client
+	// through the API server proxy.
+	VerticalPodAutoscalerUseRESTClients bool
 }
 
 // VolumeConfiguration contains *all* enumerated flags meant to configure all volume

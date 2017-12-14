@@ -104,7 +104,6 @@ type AssemblyStats struct {
 	VolumeStats []VolumeStats `json:"volume,omitempty" patchStrategy:"merge" patchMergeKey:"name"`
 }
 
-
 // ContainerStats holds container-level unprocessed sample stats.
 type ContainerStats struct {
 	// Reference to the measured container.

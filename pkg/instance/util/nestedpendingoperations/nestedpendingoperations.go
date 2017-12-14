@@ -15,9 +15,9 @@ import (
 	"sync"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/instance/util/types"
 	"gitlab.com/rioos/beedi/pkg/util/goroutinemap/exponentialbackoff"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	k8sRuntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 )
 

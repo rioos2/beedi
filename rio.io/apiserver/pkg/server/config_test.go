@@ -25,12 +25,12 @@ import (
 	"net/http/httputil"
 	"testing"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	genericapirequest "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/request"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
-	"gitlab.com/rioos/beedi/pkg/client/informers"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	"gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 func TestNewWithDelegate(t *testing.T) {

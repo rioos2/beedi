@@ -11,21 +11,23 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	// dcinformers "gitlab.com/rioos/beedi/pkg/client/informers/datacenter/v1"
-	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/util/metrics"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
+	"gitlab.com/rioos/beedi/pkg/util/metrics"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/util/slice"
-	"gitlab.com/rioos/beedi/pkg/nodelet"
 )
 
 const (
@@ -70,6 +72,8 @@ type StorageHandshakeManager struct {
 	hostname string
 
 	apiStorageConnectorId string
+
+	dockerClient libdocker.DockerNetwork
 }
 
 // NewStorageHandshakeManager configures a replica set controller with the specified event recorder
@@ -79,7 +83,8 @@ func NewStorageHandshakeManager(
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
 	statusUpdateFrequency time.Duration,
-	nodeID string) (*StorageHandshakeManager, error) {
+	nodeID string,
+	dockerClient libdocker.DockerNetwork) (*StorageHandshakeManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("datacenter_controller", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -107,6 +112,7 @@ func NewStorageHandshakeManager(
 	sp.datacenterListerSynced = sharedDCinformer.HasSynced
 	sp.syncHandler = sp.syncDatacenterCompute
 	sp.apiGeneratedNodeId = nodeID
+	sp.dockerClient = dockerClient
 
 	return sp, nil
 }
@@ -189,6 +195,34 @@ func (dc *StorageHandshakeManager) getMyNodes() (*v1.Node, error) {
 	return dc.aranClient.CoreV1().Nodes().Get(nodelet.RioApiNodeID, metav1.GetOptions{})
 }
 
+func (dc *StorageHandshakeManager) listNetworks(networkIds []string) ([]*nv1.Network, error) {
+	networks := make([]*nv1.Network, 0)
+	netList, err := dc.aranClient.NetworkingV1().Network().List(metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range netList.Items {
+		if slice.ContainsString(networkIds, item.Id) {
+			networks = append(networks, &item)
+		}
+	}
+	return networks, nil
+}
+
+func (dc *StorageHandshakeManager) ensureNetworks(networkIds []string) ([]*nv1.Network, error) {
+	networks := make([]*nv1.Network, 0)
+	netList, err := dc.aranClient.NetworkingV1().Network().List(metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range netList.Items {
+		if slice.ContainsString(networkIds, item.Id) {
+			networks = append(networks, &item)
+		}
+	}
+	return networks, nil
+}
+
 func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	glog.V(4).Infof("sync stroage pool (%s) for storagepool controller", key)
 	dc, err := ac.datacenterLister.Get(key)
@@ -206,17 +240,18 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		glog.V(4).Infof("Error get nodelet (%s) : %v ", ac.hostIP, err)
 		return err
 	}
-
-  var needToProceed bool
+	var needToProceed *bool
 
 	for _, cond := range node.Status.Conditions {
 		if cond.Type == v1.NodeStorageConnectionReady && cond.Status == v1.ConditionFalse {
-			needToProceed = true
+			ok := true
+			needToProceed = &ok
+			break
 		}
 	}
 
-	if !needToProceed {
-		glog.V(4).Infof("node storage connection already  ready (%s) ", key)
+	if needToProceed != nil {
+		glog.V(4).Infof("node storage connection already ready (%s) ", key)
 		return nil
 	}
 
@@ -264,7 +299,28 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	}
 
 	if err := ac.UpdateNodeConditionStatus(node, cond); err != nil {
-		glog.V(4).Infof("Error updating assembly (%s) condition (%v) : %v ", storage.Name, cond.Type, err)
+		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", storage.Name, cond.Type, err)
+		//  return err
+	}
+
+	ncond := v1.NodeCondition{
+		Type:   v1.NodeDockerNetworkReady,
+		Status: v1.ConditionFalse,
+	}
+
+	if err := ac.dockerNetworksCreate(node, dc); err != nil {
+		glog.V(4).Infof("Error Docker networks create on node (%s) storage : %v ", node.Name, err)
+		ncond.Status = v1.ConditionFalse
+		ncond.Reason = err.Error()
+		ncond.Message = fmt.Sprintf("failed to create docker networks on node %s ", string(node.Name))
+	} else {
+		ncond.Status = v1.ConditionTrue
+		ncond.Reason = fmt.Sprintf("Docker networks created on node (%s)", node.Name)
+		ncond.Message = fmt.Sprintf("successfully docker networks created to Node (%s)", node.Name)
+	}
+
+	if err := ac.UpdateNodeConditionStatus(node, ncond); err != nil {
+		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", node.Name, cond.Type, err)
 		//  return err
 	}
 
@@ -369,11 +425,11 @@ func toKey(host, name string) string {
 var defaultLocalPoolPath string = "/var/lib/rioos/storages/local/default"
 
 func (shm *StorageHandshakeManager) getDefaultLocalPoolList(stg *sv1.Storage) *sv1.StoragePoolList {
-  return &sv1.StoragePoolList{
+	return &sv1.StoragePoolList{
 		Items: []sv1.StoragePool{
 			{
 				ConnectorId: stg.Id,
-				Parameters: map[string]string{"mount_path": defaultLocalPoolPath},
+				Parameters:  map[string]string{"mount_path": defaultLocalPoolPath},
 				Status: &sv1.Status{
 					Conditions: []sv1.Condition{},
 				},

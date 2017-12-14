@@ -350,7 +350,7 @@ func NewGenericServerResponse(code int, verb string, qualifiedResource schema.Gr
 
 // IsNotFound returns true if the specified error was created by NewNotFound.
 func IsNotFound(err error) bool {
-	glog.V(1).Infof("--- isNOTFound %#v",err)
+	glog.V(1).Infof("--- isNOTFound %#v", err)
 	return reasonForError(err) == metav1.StatusReasonNotFound
 }
 

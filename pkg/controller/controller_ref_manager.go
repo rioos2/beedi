@@ -82,7 +82,7 @@ func (m *baseControllerRefManager) claimObject(obj metav1.Object, match func(met
 			return false, nil
 		}
 		if err := release(obj); err != nil {
-			// If the pod no longer exists, ignore the error.
+			// If the assembly no longer exists, ignore the error.
 			if errors.IsNotFound(err) {
 				return false, nil
 			}
@@ -105,7 +105,7 @@ func (m *baseControllerRefManager) claimObject(obj metav1.Object, match func(met
 	}
 	// Selector matches. Try to adopt.
 	if err := adopt(obj); err != nil {
-		// If the pod no longer exists, ignore the error.
+		// If the assembly no longer exists, ignore the error.
 		if errors.IsNotFound(err) {
 			return false, nil
 		}
@@ -117,14 +117,14 @@ func (m *baseControllerRefManager) claimObject(obj metav1.Object, match func(met
 	return true, nil
 }
 
-type PodControllerRefManager struct {
+type AssemblyControllerRefManager struct {
 	baseControllerRefManager
-	controllerKind schema.GroupVersionKind
-	podControl     PodControlInterface
+	controllerKind  schema.GroupVersionKind
+	assemblyControl AssemblyControlInterface
 }
 
-// NewPodControllerRefManager returns a PodControllerRefManager that exposes
-// methods to manage the controllerRef of pods.
+// NewAssemblyControllerRefManager returns a AssemblyControllerRefManager that exposes
+// methods to manage the controllerRef of assemblys.
 //
 // The canAdopt() function can be used to perform a potentially expensive check
 // (such as a live GET from the API server) prior to the first adoption.
@@ -132,33 +132,33 @@ type PodControllerRefManager struct {
 // If canAdopt() returns a non-nil error, all adoptions will fail.
 //
 // NOTE: Once canAdopt() is called, it will not be called again by the same
-//       PodControllerRefManager instance. Create a new instance if it makes
+//       AssemblyControllerRefManager instance. Create a new instance if it makes
 //       sense to check canAdopt() again (e.g. in a different sync pass).
-func NewPodControllerRefManager(
-	podControl PodControlInterface,
+func NewAssemblyControllerRefManager(
+	assemblyControl AssemblyControlInterface,
 	controller metav1.Object,
 	selector labels.Selector,
 	controllerKind schema.GroupVersionKind,
 	canAdopt func() error,
-) *PodControllerRefManager {
-	return &PodControllerRefManager{
+) *AssemblyControllerRefManager {
+	return &AssemblyControllerRefManager{
 		baseControllerRefManager: baseControllerRefManager{
 			controller:   controller,
 			selector:     selector,
 			canAdoptFunc: canAdopt,
 		},
-		controllerKind: controllerKind,
-		podControl:     podControl,
+		controllerKind:  controllerKind,
+		assemblyControl: assemblyControl,
 	}
 }
 
-// ClaimPods tries to take ownership of a list of Pods.
+// ClaimAssemblys tries to take ownership of a list of Assemblys.
 //
 // It will reconcile the following:
 //   * Adopt orphans if the selector matches.
 //   * Release owned objects if the selector no longer matches.
 //
-// Optional: If one or more filters are specified, a Pod will only be claimed if
+// Optional: If one or more filters are specified, a Assembly will only be claimed if
 // all filters return true.
 //
 // A non-nil error is returned if some form of reconciliation was attemped and
@@ -166,78 +166,78 @@ func NewPodControllerRefManager(
 // is still needed.
 //
 // If the error is nil, either the reconciliation succeeded, or no
-// reconciliation was necessary. The list of Pods that you now own is returned.
-func (m *PodControllerRefManager) ClaimPods(pods []*v1.Pod, filters ...func(*v1.Pod) bool) ([]*v1.Pod, error) {
-	var claimed []*v1.Pod
+// reconciliation was necessary. The list of Assemblys that you now own is returned.
+func (m *AssemblyControllerRefManager) ClaimAssemblys(assemblys []*v1.Assembly, filters ...func(*v1.Assembly) bool) ([]*v1.Assembly, error) {
+	var claimed []*v1.Assembly
 	var errlist []error
 
 	match := func(obj metav1.Object) bool {
-		pod := obj.(*v1.Pod)
-		// Check selector first so filters only run on potentially matching Pods.
-		if !m.selector.Matches(labels.Set(pod.Labels)) {
+		assembly := obj.(*v1.Assembly)
+		// Check selector first so filters only run on potentially matching Assemblys.
+		if !m.selector.Matches(labels.Set(assembly.Labels)) {
 			return false
 		}
 		for _, filter := range filters {
-			if !filter(pod) {
+			if !filter(assembly) {
 				return false
 			}
 		}
 		return true
 	}
 	adopt := func(obj metav1.Object) error {
-		return m.AdoptPod(obj.(*v1.Pod))
+		return m.AdoptAssembly(obj.(*v1.Assembly))
 	}
 	release := func(obj metav1.Object) error {
-		return m.ReleasePod(obj.(*v1.Pod))
+		return m.ReleaseAssembly(obj.(*v1.Assembly))
 	}
 
-	for _, pod := range pods {
-		ok, err := m.claimObject(pod, match, adopt, release)
+	for _, assembly := range assemblys {
+		ok, err := m.claimObject(assembly, match, adopt, release)
 		if err != nil {
 			errlist = append(errlist, err)
 			continue
 		}
 		if ok {
-			claimed = append(claimed, pod)
+			claimed = append(claimed, assembly)
 		}
 	}
 	return claimed, utilerrors.NewAggregate(errlist)
 }
 
-// AdoptPod sends a patch to take control of the pod. It returns the error if
+// AdoptAssembly sends a patch to take control of the assembly. It returns the error if
 // the patching fails.
-func (m *PodControllerRefManager) AdoptPod(pod *v1.Pod) error {
+func (m *AssemblyControllerRefManager) AdoptAssembly(assembly *v1.Assembly) error {
 	if err := m.canAdopt(); err != nil {
-		return fmt.Errorf("can't adopt Pod %v/%v (%v): %v", pod.Namespace, pod.Name, pod.UID, err)
+		return fmt.Errorf("can't adopt Assembly %v/%v (%v): %v", assembly.Namespace, assembly.Name, assembly.UID, err)
 	}
 	// Note that ValidateOwnerReferences() will reject this patch if another
 	// OwnerReference exists with controller=true.
 	addControllerPatch := fmt.Sprintf(
 		`{"metadata":{"ownerReferences":[{"api_version":"%s","kind":"%s","name":"%s","uid":"%s","controller":true,"blockOwnerDeletion":true}],"uid":"%s"}}`,
 		m.controllerKind.GroupVersion(), m.controllerKind.Kind,
-		m.controller.GetName(), m.controller.GetUID(), pod.UID)
-	return m.podControl.PatchPod(pod.Namespace, pod.Name, []byte(addControllerPatch))
+		m.controller.GetName(), m.controller.GetUID(), assembly.UID)
+	return m.assemblyControl.PatchAssembly(assembly.Namespace, assembly.Name, []byte(addControllerPatch))
 }
 
-// ReleasePod sends a patch to free the pod from the control of the controller.
+// ReleaseAssembly sends a patch to free the assembly from the control of the controller.
 // It returns the error if the patching fails. 404 and 422 errors are ignored.
-func (m *PodControllerRefManager) ReleasePod(pod *v1.Pod) error {
-	glog.V(2).Infof("patching pod %s_%s to remove its controllerRef to %s/%s:%s",
-		pod.Namespace, pod.Name, m.controllerKind.GroupVersion(), m.controllerKind.Kind, m.controller.GetName())
-	deleteOwnerRefPatch := fmt.Sprintf(`{"metadata":{"ownerReferences":[{"$patch":"delete","uid":"%s"}],"uid":"%s"}}`, m.controller.GetUID(), pod.UID)
-	err := m.podControl.PatchPod(pod.Namespace, pod.Name, []byte(deleteOwnerRefPatch))
+func (m *AssemblyControllerRefManager) ReleaseAssembly(assembly *v1.Assembly) error {
+	glog.V(2).Infof("patching assembly %s_%s to remove its controllerRef to %s/%s:%s",
+		assembly.Namespace, assembly.Name, m.controllerKind.GroupVersion(), m.controllerKind.Kind, m.controller.GetName())
+	deleteOwnerRefPatch := fmt.Sprintf(`{"metadata":{"ownerReferences":[{"$patch":"delete","uid":"%s"}],"uid":"%s"}}`, m.controller.GetUID(), assembly.UID)
+	err := m.assemblyControl.PatchAssembly(assembly.Namespace, assembly.Name, []byte(deleteOwnerRefPatch))
 	if err != nil {
 		if errors.IsNotFound(err) {
-			// If the pod no longer exists, ignore it.
+			// If the assembly no longer exists, ignore it.
 			return nil
 		}
 		if errors.IsInvalid(err) {
-			// Invalid error will be returned in two cases: 1. the pod
-			// has no owner reference, 2. the uid of the pod doesn't
-			// match, which means the pod is deleted and then recreated.
+			// Invalid error will be returned in two cases: 1. the assembly
+			// has no owner reference, 2. the uid of the assembly doesn't
+			// match, which means the assembly is deleted and then recreated.
 			// In both cases, the error can be ignored.
 
-			// TODO: If the pod has owner references, but none of them
+			// TODO: If the assembly has owner references, but none of them
 			// has the owner.UID, server will silently ignore the patch.
 			// Investigate why.
 			return nil

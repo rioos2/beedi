@@ -7,10 +7,10 @@ import (
 	"math"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaling/horizontalscaler/metrics"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	metricsclient "gitlab.com/rioos/beedi/pkg/controller/scaling/metrics"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	// autoscalingv2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
@@ -137,7 +137,7 @@ func (c *ReplicaCalculator) calcPlainMetricReplicas(metrics scalingv1.AssemblyMe
 func assemblysFilter(assemblyList *clientv1.AssemblyList, asmfid string) (assemblyFiltered []clientv1.Assembly) {
 
 	for _, assembly := range assemblyList.Items {
-		if assembly.ParentId == asmfid {
+		if assembly.ParentId() == asmfid {
 			assemblyFiltered = append(assemblyFiltered, assembly)
 		}
 	}

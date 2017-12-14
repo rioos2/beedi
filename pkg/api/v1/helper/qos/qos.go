@@ -80,7 +80,7 @@ func GetPodQOS(pod *v1.Pod) v1.PodQOSClass {
 }
 
 func GetAssemblyFactoryQOS(assembly *v1.AssemblyFactory) v1.AssemblyQOSClass {
-		return v1.AssemblyQOSBurstable
+	return v1.AssemblyQOSBurstable
 }
 
 // GetAssemblyQOS returns the QoS class of a assembly.

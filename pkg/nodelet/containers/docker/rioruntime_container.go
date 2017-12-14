@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -71,15 +72,28 @@ func (m *rioGenericRuntimeManager) recordContainerEvent(assembly *v1.Assembly, c
 // * create the container
 // * start the container
 // * run the post start lifecycle hooks (if applicable)
-func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, assemblySandboxConfig *runtimeapi.PodSandboxConfig, container *v1.Container, config *rioruntime.ContainerConfig, pullSecrets []v1.Secret, assemblyIP string) (rioruntime.InstanceID, error) {
+func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, assemblySandboxConfig *runtimeapi.PodSandboxConfig, config *rioruntime.ContainerConfig, assemblyIP string) (rioruntime.InstanceID, error) {
 	rioInstanceID := rioruntime.InstanceID{
 		Type: m.runtimeName,
 	}
+
 	assembly := config.Assembly()
+
+	container := assembly.ContainerV1()
 	// Step 1: pull the image.
-	imageRef, msg, err := m.imagePuller.EnsureImageExists(assembly, container, pullSecrets)
+	imageRef, msg, err := m.imagePuller.EnsureImageExists(assembly, container, config.Secrets)
 	if err != nil {
 		return rioInstanceID, fmt.Errorf("%s   :  %v", msg, err)
+	}
+
+	containerNetworks := make(map[string]*runtimeapi.ContainerNetwork, 0)
+	for i, network := range config.NetworkMap {
+		containerNetworks[network.Bridge] = &runtimeapi.ContainerNetwork{
+			Name:        network.Bridge,
+			Gateway:     network.Gateway,
+			IPAddress:   network.IP,
+			IPPrefixLen: i,
+		}
 	}
 
 	// Step 2: create the container.
@@ -151,15 +165,25 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 	return rioInstanceID, nil
 }
 
-func (m *rioGenericRuntimeManager) StartContainer(in rioruntime.InstanceID) error {
+func (m *rioGenericRuntimeManager) Start(in rioruntime.InstanceID) error {
 	// Step 3: start the container.
 	if err := m.runtimeService.StartContainer(in.ID); err != nil {
-		return  fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
+		return fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), rioruntime.ErrRunContainer)
 	}
 	return nil
 }
 
-func (m *rioGenericRuntimeManager) StopContainer(containerID rioruntime.InstanceID) error {
+func (m *rioGenericRuntimeManager) Reboot(in rioruntime.InstanceID) error {
+
+	return nil
+}
+
+func (m *rioGenericRuntimeManager) ForceStop(in rioruntime.InstanceID) error {
+
+	return nil
+}
+
+func (m *rioGenericRuntimeManager) Stop(containerID rioruntime.InstanceID) error {
 	gracePeriod := int64(minimumGracePeriodInSeconds)
 	if err := m.runtimeService.StopContainer(containerID.ID, gracePeriod); err != nil {
 		glog.Errorf("Container %q termination failed with gracePeriod %d: %v", containerID.String(), gracePeriod, err)
@@ -213,8 +237,11 @@ func (m *rioGenericRuntimeManager) generateContainerConfig(container *v1.Contain
 		Linux:       m.generateLinuxContainerConfig(container, assemblyfactory, uid, username),
 	}
 
-	apiconfig.Labels[v1.CONTAINER_PORT] = assemblyfactory.ContainerPort()
-	apiconfig.Labels[v1.CONTAINER_HOST_PORT] = assemblyfactory.HostPort()
+	if len(container.Ports) > 0 {
+		apiconfig.Labels[v1.CONTAINER_PORT] = strconv.Itoa(int(container.Ports[0].ContainerPort))
+		apiconfig.Labels[v1.CONTAINER_HOST_PORT] = strconv.Itoa(int(container.Ports[0].HostPort))
+	}
+
 	// set environment variables
 	envs := make([]*runtimeapi.KeyValue, len(opts.Envs))
 	for idx := range opts.Envs {

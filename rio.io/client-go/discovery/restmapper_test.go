@@ -20,13 +20,13 @@ import (
 	"reflect"
 	"testing"
 
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	"gitlab.com/rioos/beedi/pkg/client/rest/fake"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/version"
 	. "gitlab.com/rioos/beedi/rio.io/client-go/discovery"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	"gitlab.com/rioos/beedi/pkg/client/rest/fake"
 
 	"github.com/emicklei/go-restful-swagger12"
 	"github.com/googleapis/gnostic/OpenAPIv2"

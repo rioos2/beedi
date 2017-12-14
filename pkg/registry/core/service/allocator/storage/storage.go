@@ -14,9 +14,9 @@ import (
 	storeerr "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/errors"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/storagebackend"
 	// "gitlab.com/rioos/beedi/pkg/api"
+	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/registry/core/rangeallocation"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
-	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 
 	"golang.org/x/net/context"
 )

@@ -112,9 +112,9 @@ func sizeString(val float64, sizes []string, to uint64) string {
 // See also: ParseBytes.
 //
 // Bytes(82854982, MB) -> 83 MB
-func DecimalSI(s  uint64,to DSI) string {
+func DecimalSI(s uint64, to DSI) string {
 	sizes := []string{"B", "KB", "MB", "GB", "TB", "PB", "EB"}
-	return sizeString(humanateBytes(s, 1000,  uint64(to)), sizes, uint64(to))
+	return sizeString(humanateBytes(s, 1000, uint64(to)), sizes, uint64(to))
 }
 
 // IBytes produces a human readable representation of an IEC size.
@@ -129,11 +129,11 @@ func BinarySI(s uint64, to IEC) string {
 }
 
 func DecimalSINumber(s uint64, to DSI) uint64 {
-	return uint64(humanateBytes(s, 1024,  uint64(to)))
+	return uint64(humanateBytes(s, 1024, uint64(to)))
 }
 
 func BinarySINumber(s uint64, to IEC) uint64 {
-	return uint64(humanateBytes(s, 1024,  uint64(to)))
+	return uint64(humanateBytes(s, 1024, uint64(to)))
 }
 
 // ParseBytes parses a string representation of bytes into the number

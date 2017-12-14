@@ -149,6 +149,7 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 		Volumes:     volumes,
 		AssemblyId:  config.Id,
 	}
+
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)
 	err = pipeline.Execute(args)
 	if err != nil || len(*volumes) == 0 {
@@ -178,7 +179,7 @@ func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rio
 
 	volume.StorageType = sv1.LocalStorage.String()
 	volume.VolumeId = 0
-	volume.VolumeType = "cdrom"
+	volume.VolumeType = v1.Device(isoPath)
 	volume.VolumePath = isoPath
 	volume.SizeInMB = isoSize
 
@@ -246,12 +247,12 @@ func (v *VirtletManager) getDatacenter(id string) (*dcv1.Datacenter, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _,item := range dcList.Items {
+	for _, item := range dcList.Items {
 		if item.Name == id {
 			return &item, nil
 		}
 	}
-	return nil, fmt.Errorf("cloud not find region (%s)",id)
+	return nil, fmt.Errorf("cloud not find region (%s)", id)
 	// return v.aranClient.DatacenterV1().Datacenters().Get(id, metav1.GetOptions{})
 }
 
@@ -287,7 +288,7 @@ func (v *VirtletManager) init() {
 // Start a virtual machine
 //
 func (v *VirtletManager) Start(in rioruntime.InstanceID) error {
-	glog.V(2).Infof("Start Machine called for Machine ID: %s", in.ID)
+	glog.V(2).Infof("start machine called for Machine ID: %s", in.ID)
 	machine, err := v.findMachineProvision(v.getServer())
 	if err != nil {
 		return err
@@ -299,52 +300,57 @@ func (v *VirtletManager) Start(in rioruntime.InstanceID) error {
 // Stop a virtual machine
 //
 func (v *VirtletManager) Stop(in rioruntime.InstanceID) error {
-	// if err := v.libvirtVirtualizationTool.Stop(in.ID, time.Duration(in.Timeout)*time.Second); err != nil {
-	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
-	// 	return err
-	// }
-	//
-	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
-	return nil
+	glog.V(2).Infof("stop machine called for Machine ID: %s", in.ID)
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return err
+	}
+	return machine.Stop(in)
 }
 
 //
 // force Stop a virtual machine
 //
 func (v *VirtletManager) ForceStop(in rioruntime.InstanceID) error {
-	// if err := v.libvirtVirtualizationTool.Stop(in.ID, time.Duration(in.Timeout)*time.Second); err != nil {
-	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
-	// 	return err
-	// }
-	//
-	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
-	return nil
+	glog.V(2).Infof("force stop machine called for Machine ID: %s", in.ID)
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return err
+	}
+	return machine.ForceStop(in)
 }
 
 func (v *VirtletManager) Reboot(in rioruntime.InstanceID) error {
-	// if err := v.libvirtVirtualizationTool.Reboot(in.ID, 10*time.Second); err != nil {
-	// 	glog.Errorf("Error when stopping machine %s: %v", id, err)
-	// 	return err
-	// }
-	//
-	// glog.V(2).Info("Sending stop response for machineID: %s", in.ID)
-	return nil
+	glog.V(2).Infof("force stop machine called for Machine ID: %s", in.ID)
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return err
+	}
+	return machine.Reboot(in)
+}
+
+func (v *VirtletManager) DeleteMachine(config *rioruntime.MachineConfig) error {
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return err
+	}
+	return machine.DeleteMachine(config)
 }
 
 //
 // Delete a virtual machine
 //
-func (v *VirtletManager) DeleteMachine(in *rioruntime.MachineConfig) error {
-	// glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
-	// glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
-	//
-	// if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
-	// 	glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
-	// 	return nil, err
-	// }
+// func (v *VirtletManager) DeleteMachine(in *rioruntime.MachineConfig) error {
+// glog.V(2).Infof("Delete machine called for machineID: %s", in.ContainerId)
+// glog.V(3).Infof("Delete machine: %s", spew.Sdump(in))
+//
+// if err := v.libvirtVirtualizationTool.RemoveContainer(in.ContainerId); err != nil {
+// 	glog.Errorf("Error when removing machine '%s': %v", in.ContainerId, err)
+// 	return nil, err
+// }
 
-	return nil
-}
+// return nil
+// }
 
 // //
 // // List all virtual machines

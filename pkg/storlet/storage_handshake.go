@@ -77,6 +77,7 @@ func NewStorletHanshakeManager(
 	datacenterInformer dcinformers.DatacenterInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
+	hostIP string,
 	statusUpdateFrequency time.Duration) (*StorletHanshakeManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("datacenter_controller", aranClient.Core().RESTClient().GetRateLimiter())
@@ -87,6 +88,7 @@ func NewStorletHanshakeManager(
 
 	sp := &StorletHanshakeManager{
 		aranClient: aranClient,
+		hostIP:     hostIP,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "datacenter"),
 	}

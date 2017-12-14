@@ -2,7 +2,6 @@
 
 package utils
 
-/*
 import (
 	"fmt"
 	"time"
@@ -29,4 +28,3 @@ func WaitLoop(test func() (bool, error), retryPeriod time.Duration, timeout time
 
 	return fmt.Errorf("timeout reached")
 }
-*/

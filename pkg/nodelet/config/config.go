@@ -3,9 +3,9 @@
 package config
 
 import (
+	"fmt"
 	"reflect"
 	"sync"
-	"fmt"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"

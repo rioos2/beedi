@@ -11,11 +11,11 @@ import (
 	"fmt"
 	"sync"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/instance"
 	"gitlab.com/rioos/beedi/pkg/instance/util/cloudhelper"
 	"gitlab.com/rioos/beedi/pkg/instance/util/operationexecutor"
 	"gitlab.com/rioos/beedi/pkg/instance/util/types"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	k8stypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 

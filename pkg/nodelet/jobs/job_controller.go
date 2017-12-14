@@ -44,13 +44,13 @@ func NewJobController(
 	nodeIP string,
 ) *JobController {
 
-	glog.V(4).Infof("initializing  job controller %v for the node %s ", nodeID)
+	glog.V(4).Infof("initializing  job controller for the node %s/%s ", nodeID, nodeIP)
 	jc := &JobController{
 		aranClient: aranClient,
 		recorder:   recorder,
 		jobWorkers: jobWorkers,
 		nodeID:     nodeID,
-		nodeIP: nodeIP,
+		nodeIP:     nodeIP,
 	}
 	jc.config = makeJobSourceConfig(aranClient, jc.recorder, nodeID)
 	// jc.queue = jc.config.Channel(nodetypes.ApiserverSource)
@@ -63,7 +63,7 @@ func (jc *JobController) Run(done <-chan struct{}) {
 		go worker.Run(done, jc.nodeID, jc.nodeIP)
 		glog.V(4).Infof("started job worker %v", groupName)
 		// wait 3 seconds between one worker to another
-		time.Sleep(3 *time.Second)
+		time.Sleep(3 * time.Second)
 	}
 
 	go wait.Until(func() { jc.listen(jc.config.Updates()) }, 0, wait.NeverStop)

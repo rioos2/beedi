@@ -18,8 +18,8 @@ package clientset
 
 import (
 	glog "github.com/golang/glog"
-	discovery "gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
+	discovery "gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	flowcontrol "gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	metricsv1alpha1 "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/typed/metrics/v1alpha1"
 )

@@ -5,7 +5,7 @@ Copyright 2014 The Rioos Authors.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,7 +15,8 @@ limitations under the License.
 */
 
 package endpoints
-/*	
+
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -278,7 +279,7 @@ func TestWatchRead(t *testing.T) {
 			ExpectedContentType: "application/yaml;stream=watch",
 			MediaType:           "application/yaml",
 		},*/
-		/*{
+/*{
 			Accept:              "application/vnd.rioos.protobuf",
 			ExpectedContentType: "application/vnd.rioos.protobuf;stream=watch",
 			MediaType:           "application/vnd.rioos.protobuf",

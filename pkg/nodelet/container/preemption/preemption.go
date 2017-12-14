@@ -13,10 +13,10 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
@@ -33,16 +33,16 @@ const message = "Preempted in order to admit critical pod"
 type CriticalPodAdmissionHandler struct {
 	// getPodsFunc eviction.ActivePodsFunc
 	// killPodFunc eviction.KillPodFunc
-	recorder    record.EventRecorder
+	recorder record.EventRecorder
 }
 
 var _ lifecycle.AdmissionFailureHandler = &CriticalPodAdmissionHandler{}
 
-func NewCriticalPodAdmissionHandler(/*getPodsFunc eviction.ActivePodsFunc, killPodFunc eviction.KillPodFunc ,*/ recorder record.EventRecorder) *CriticalPodAdmissionHandler {
+func NewCriticalPodAdmissionHandler( /*getPodsFunc eviction.ActivePodsFunc, killPodFunc eviction.KillPodFunc ,*/ recorder record.EventRecorder) *CriticalPodAdmissionHandler {
 	return &CriticalPodAdmissionHandler{
 		// getPodsFunc: getPodsFunc,
 		// killPodFunc: killPodFunc,
-		recorder:    recorder,
+		recorder: recorder,
 	}
 }
 

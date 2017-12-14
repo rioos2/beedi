@@ -33,6 +33,8 @@ import (
 	"github.com/go-openapi/spec"
 	"github.com/pborman/uuid"
 
+	"gitlab.com/rioos/beedi/pkg/client/informers"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	openapicommon "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/openapi"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
@@ -58,8 +60,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/routes"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
-	"gitlab.com/rioos/beedi/pkg/client/informers"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 
 	_ "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/apis/apiserver/install"

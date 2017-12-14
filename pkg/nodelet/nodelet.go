@@ -46,7 +46,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/features"
 	// internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
-	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
 	"gitlab.com/rioos/beedi/pkg/nodelet/certificate"
 	"gitlab.com/rioos/beedi/pkg/nodelet/config"
 	"gitlab.com/rioos/beedi/pkg/nodelet/configmap"
@@ -708,7 +708,6 @@ func (nlet *Nodelet) setupContainerRuntime(
 	if binDir == "" {
 		binDir = crOptions.NetworkPluginDir
 	}
-
 
 	pluginSettings := dockershim.NetworkPluginSettings{
 		HairpinMode:       hairpinMode,

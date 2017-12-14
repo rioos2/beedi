@@ -31,7 +31,7 @@ func (r *repackEndpoints) Repack(id string, prefix []string) (map[string]Endpoin
 	}
 
 	for _, assembly := range assemblyList.Items {
-		if repacked := RepackSubsets(assembly.Endpoints.Subsets, prefix); repacked != nil {
+		if repacked := RepackSubsets(assembly.Spec.Endpoints.Subsets, prefix); repacked != nil {
 			flatterns[assembly.Id] = repacked
 		}
 	}

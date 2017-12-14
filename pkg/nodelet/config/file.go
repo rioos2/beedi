@@ -28,8 +28,8 @@ import (
 
 	"github.com/golang/glog"
 
-	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -179,7 +179,7 @@ func (s *sourceFile) extractFromFile(filename string) (job *v1.Job, err error) {
 	if err != nil {
 		return job, err
 	}
-	
+
 	defaultFn := func(job *v1.Job) error {
 		return s.applyDefaults(job, filename)
 	}

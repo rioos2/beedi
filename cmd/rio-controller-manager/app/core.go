@@ -6,9 +6,13 @@
 package app
 
 import (
-
 	"github.com/golang/glog"
+	assemblyfactory "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
+	nodecontroller "gitlab.com/rioos/beedi/pkg/controller/node"
 	servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
+	"net"
+	// utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
+	// "gitlab.com/rioos/beedi/pkg/features"
 )
 
 func startServiceController(ctx ControllerContext) (bool, error) {
@@ -27,5 +31,56 @@ func startServiceController(ctx ControllerContext) (bool, error) {
 		return false, nil
 	}
 	go serviceController.Run(ctx.Stop, 1)
+	return true, nil
+}
+
+func startNodeController(ctx ControllerContext) (bool, error) {
+	_, clusterCIDR, err := net.ParseCIDR(ctx.Options.ClusterCIDR)
+	if err != nil {
+		glog.Warningf("Unsuccessful parsing of cluster CIDR %v: %v", ctx.Options.ClusterCIDR, err)
+	}
+	_, serviceCIDR, err := net.ParseCIDR(ctx.Options.ServiceCIDR)
+	if err != nil {
+		glog.Warningf("Unsuccessful parsing of service CIDR %v: %v", ctx.Options.ServiceCIDR, err)
+	}
+	nodeController, err := nodecontroller.NewNodeController(
+		ctx.InformerFactory.Core().V1().Assemblys(),
+		ctx.InformerFactory.Core().V1().Nodes(),
+		// ctx.InformerFactory.Extensions().V1beta1().DaemonSets(),
+		// ctx.Cloud,
+		ctx.ClientBuilder.ClientOrDie("node-controller"),
+		ctx.Options.AssemblyEvictionTimeout.Duration,
+		ctx.Options.NodeEvictionRate,
+		ctx.Options.SecondaryNodeEvictionRate,
+		ctx.Options.LargeClusterSizeThreshold,
+		ctx.Options.UnhealthyZoneThreshold,
+		ctx.Options.NodeMonitorGracePeriod.Duration,
+		ctx.Options.NodeStartupGracePeriod.Duration,
+		ctx.Options.NodeMonitorPeriod.Duration,
+		clusterCIDR,
+		serviceCIDR,
+		int(ctx.Options.NodeCIDRMaskSize),
+		ctx.Options.AllocateNodeCIDRs,
+		nodecontroller.CIDRAllocatorType(ctx.Options.CIDRAllocatorType),
+		ctx.Options.EnableTaintManager,
+		true, // utilfeature.DefaultFeatureGate.Enabled(features.TaintBasedEvictions),
+	)
+	if err != nil {
+		return true, err
+	}
+	go nodeController.Run(ctx.Stop)
+	return true, nil
+}
+
+func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
+	// if !ctx.AvailableResources[schema.GroupVersionResource{Group: "core", Version: "v1", Resource: "assemblyfactory"}] {
+	// 	return false, nil
+	// }
+	go assemblyfactory.NewAssemblyFactoryController(
+		ctx.InformerFactory.Core().V1().AssemblyFactorys(),
+		ctx.InformerFactory.Core().V1().Assemblys(),
+		ctx.InformerFactory.Core().V1().Services(),
+		ctx.ClientBuilder.ClientOrDie("assemblyfactory-controller"),
+	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }

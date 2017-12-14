@@ -4,16 +4,20 @@ package converters
 
 import (
 	"fmt"
+	"strconv"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 )
 
 type MachineConverters interface {
-	ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[string]string) (*rioruntime.MachineConfig, error)
+	ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network) (*rioruntime.MachineConfig, error)
 	ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig
 }
 
@@ -28,9 +32,13 @@ func NewMachine() MachineConverters {
 	return &machine{}
 }
 
-func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[string]string) (*rioruntime.MachineConfig, error) {
-	domainUUID := string(uuid.NewUUID())
-	domainname := "nodelet-" + domainUUID[:5] + "-" + assembly.Name
+func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network) (*rioruntime.MachineConfig, error) {
+	var domainUUID, domainname string
+	if assembly.ObjectMeta.Labels[v1.RioosInstanceID] == "" {
+		domainUUID = string(uuid.NewUUID())
+	}
+	// domainname = "nodelet-" + domainUUID[:5] + "-" + assembly.Name // testing
+	domainname = "nodelet-" + assembly.Id[:5] + "-" + assembly.Name // production
 	mem := assembly.Memory()
 	stg := assembly.Storage()
 	memBytes, err := bytefmt.ParseBytes(mem)
@@ -42,44 +50,88 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, netLabels map[
 	if err != nil {
 		fmt.Printf("unparsable storage size format : %s", stg)
 	}
-  labels := make(map[string]string, 0)
+	labels := make(map[string]string, 0)
 	labels[riotypes.RioosAssemblyName] = assembly.Name
 	labels[riotypes.RioosAssemblyNamespace] = assembly.Namespace
 	labels[riotypes.RioosAssemblyUID] = assembly.Id
-	labels[riotypes.RioosHostName] = assembly.Domain()
-	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = assembly.ParentId
+	labels[riotypes.RioosHostName] = assembly.Name
+	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = assembly.ParentId()
 
 	for k, v := range assembly.Labels {
 		labels[k] = v
 	}
 
-	for k, v := range netLabels {
+	for k, v := range toMap(networks) {
 		labels[k] = v
+	}
+
+	volumes := rioruntime.Volumes{}
+
+	for i, vol := range assembly.Spec.Volumes {
+		// bytes, err := bytefmt.ParseBytes(vol.Size)
+		// if err != nil {
+		// 	return nil, fmt.Errorf("unparsable storage size format : %s", mem)
+		// }
+		// stgMB := bytefmt.BinarySINumber(bytes, bytefmt.MiB)
+		volume := rioruntime.Volume{
+			VolumePath: vol.Target,
+			VolumeId:   i,
+			// VolumeType: vol.VolumeType,
+			StorageType: sv1.LocalStorage.String(),
+			// SizeInMB:   stgMB,
+		}
+		volumes = append(volumes, volume)
 	}
 
 	parsedStorage := bytefmt.BinarySI(stgBytes, bytefmt.MiB)
 	return &rioruntime.MachineConfig{
 		Object: rioruntime.Object{
-			Id: assembly.Id,
-			DomainName: domainname,
+			Id:                  assembly.Id,
+			DomainName:          domainname,
 			MemoryLimitInKBytes: int64(memKBytes),
-			CpuShares:   int64(assembly.CpuShares()),
-			CpuPeriod:   int64(1),
-			CpuQuota:    int64(1),
-			Name:        assembly.Name,
-			DomainUUID:  domainUUID,
-			Namespace:   assembly.Namespace,
-			Attempt:     1,
-			Labels:      labels,
-			Annotations: assembly.Annotations,
-			Region:      assembly.Region(),
-			Image:       assembly.GetImageName(),
+			CpuShares:           int64(assembly.CpuShares()),
+			CpuPeriod:           int64(1),
+			CpuQuota:            int64(1),
+			Name:                assembly.Name,
+			DomainUUID:          domainUUID,
+			Namespace:           assembly.Namespace,
+			Attempt:             1,
+			Labels:              labels,
+			Annotations:         assembly.Annotations,
+			Region:              assembly.Region(),
+			Image:               assembly.GetImageName(),
 		},
 		PrimaryDiskSize: parsedStorage,
 		ParsedAnnotations: &rioruntime.VirtletAnnotations{
 			VCPUCount: assembly.CpuShares(),
 		},
+		Volumes:    volumes,
+		NetworkMap: networks,
 	}, nil
+}
+
+func toMap(networks []rioruntime.Network) map[string]string {
+	networkLabels := map[string]string{}
+	for i, network := range networks {
+		prefix_no := strconv.Itoa(i)
+		prefix := riotypes.RioosNetworkInterfacePrefix + prefix_no
+		if slice.ContainsString(nv1.NetworkIP4Types, network.NetworkType) {
+			networkLabels[prefix+riotypes.RioosNetworkIP4Suffix] = network.IP
+			networkLabels[prefix+riotypes.RioosNetworkGatewaySuffix] = network.Gateway
+			networkLabels[prefix+riotypes.RioosNetworkNetmaskSuffix] = network.Netmask
+			// networkLabels[prefix + riotypes.RioosNetworkDNS] = network.DNS
+			networkLabels[prefix+riotypes.RioosNetworkMacSuffix] = network.Mac
+		} else {
+			networkLabels[prefix+riotypes.RioosNetworkIP6Suffix] = network.IP
+			networkLabels[prefix+riotypes.RioosNetworkGateway6Suffix] = network.Gateway
+		}
+
+		networkLabels[riotypes.RioOSInstanceBridgeName+":"+prefix_no] = network.Bridge
+		networkLabels[riotypes.RioOSInstanceBridgeType+":"+prefix_no] = network.BridgeType
+		networkLabels[riotypes.RioOSMachineMacAddr+":"+prefix_no] = network.Mac
+	}
+
+	return networkLabels
 }
 
 func (m *machine) ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig {

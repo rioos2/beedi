@@ -1,3 +1,16 @@
 /* Copyright (c) 2017 RioCorp Inc. */
 
 package app
+
+import (
+	"gitlab.com/rioos/beedi/pkg/controller/assembly"
+)
+
+func startAssemblyController(ctx ControllerContext) (bool, error) {
+	go assembly.NewAssemblyController(
+		ctx.InformerFactory.Core().V1().Assemblys(),
+		ctx.ClientBuilder.ClientOrDie("assembly-controller"),
+		assembly.BurstReplicas,
+	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+	return true, nil
+}

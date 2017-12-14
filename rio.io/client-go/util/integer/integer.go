@@ -65,3 +65,11 @@ func RoundToInt32(a float64) int32 {
 	}
 	return int32(a + 0.5)
 }
+
+// RoundToInt rounds floats into integer numbers.
+func RoundToInt(a float64) int {
+	if a < 0 {
+		return int(a - 0.5)
+	}
+	return int(a + 0.5)
+}

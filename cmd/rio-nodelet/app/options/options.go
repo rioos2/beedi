@@ -13,8 +13,8 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 	utilflag "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 	// "gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"github.com/spf13/pflag"
+	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	utiltaints "gitlab.com/rioos/beedi/pkg/util/taints"
 )
 

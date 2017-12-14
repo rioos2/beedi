@@ -3,13 +3,14 @@
 package converters
 
 import (
- "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	// "fmt"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 )
 
 type ContainerConverters interface {
-	ConvertAssemblyToContainer(assembly *v1.Assembly) *rioruntime.ContainerConfig
+	ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network) *rioruntime.ContainerConfig
 	ConvertServiceToContainer(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.ContainerConfig
 }
 
@@ -23,28 +24,43 @@ func NewContainer() ContainerConverters {
 	return &container{}
 }
 
-func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly) *rioruntime.ContainerConfig {
-  // mem := assembly.Memory()
-  // parsedMem := resource.MustParse(mem)
-  // memoryLimit := parsedMem.Value()
-  return &rioruntime.ContainerConfig{
-    Object: rioruntime.Object{
-      Id: assembly.Id,
-      // MemoryLimitInBytes: memoryLimit,
-      CpuShares:   int64(assembly.CpuShares()),
-      CpuPeriod:   int64(0),
-      CpuQuota:    int64(0),
-      Name:        assembly.Name,
-      Namespace:   assembly.Namespace,
-      Attempt:     1,
-      Labels:      assembly.Labels,
-      Annotations: assembly.Annotations,
-    },
-    AssemblyFactory: assembly.Spec.AssemblyFactory,
-    ImageSpec: &rioruntime.ImageSpec {
-      Image: assembly.ContainerImageName(),
-    },
-  }
+func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network) *rioruntime.ContainerConfig {
+	mem := assembly.Memory()
+	// stg := assembly.Storage()
+	memBytes, _ := bytefmt.ParseBytes(mem)
+	// if err != nil {
+	// 	return nil, fmt.Errorf("unparsable memory size format : %s", mem)
+	// }
+	memKBytes := bytefmt.BinarySINumber(memBytes, bytefmt.KiB)
+	// stgBytes, err := bytefmt.ParseBytes(stg)
+	// if err != nil {
+	// 	fmt.Printf("unparsable storage size format : %s", stg)
+	// }
+	labels := make(map[string]string, 0)
+
+	for k, v := range assembly.Labels {
+		labels[k] = v
+	}
+
+	return &rioruntime.ContainerConfig{
+		Object: rioruntime.Object{
+			Id:                  assembly.Id,
+			MemoryLimitInKBytes: int64(memKBytes),
+			CpuShares:           int64(assembly.CpuShares()),
+			CpuPeriod:           int64(1),
+			CpuQuota:            int64(1),
+			Name:                assembly.Name,
+			Namespace:           assembly.Namespace,
+			Attempt:             1,
+			Labels:              labels,
+			Annotations:         assembly.Annotations,
+		},
+		AssemblyFactory: assembly.Spec.AssemblyFactory,
+		ImageSpec: &rioruntime.ImageSpec{
+			Image: assembly.ContainerImageName(),
+		},
+		NetworkMap: networks,
+	}
 }
 
 func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.ContainerConfig {
@@ -64,8 +80,8 @@ func (c *container) ConvertServiceToContainer(service *v1.Service, assemblyfacto
 			Labels:      service.Labels,
 			Annotations: service.Annotations,
 		},
-    AssemblyFactory: assemblyfactory,
-		ImageSpec: &rioruntime.ImageSpec {
+		AssemblyFactory: assemblyfactory,
+		ImageSpec: &rioruntime.ImageSpec{
 			Image: service.ImageName(),
 		},
 	}

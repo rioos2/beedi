@@ -3,15 +3,16 @@
 package v1
 
 import (
+	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 )
 
 type Autoscalingv1Interface interface {
 	RESTClient() rest.Interface
 	HorizontalScalersGetter
+	VerticalScalersGetter
 	AssemblysmetricsGetter
 }
 
@@ -22,6 +23,10 @@ type Autoscalingv1Client struct {
 
 func (c *Autoscalingv1Client) HorizontalScalers() HorizontalScalerInterface {
 	return newHorizontalScalers(c)
+}
+
+func (c *Autoscalingv1Client) VerticalScalers() VerticalScalerInterface {
+	return newVerticalScalers(c)
 }
 
 func (c *Autoscalingv1Client) Assemblysmetrics() AssemblysmetricInterface {

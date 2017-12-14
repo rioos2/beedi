@@ -21,9 +21,9 @@ package cm
 import (
 	"fmt"
 
-	"gitlab.com/rioos/beedi/pkg/nodelet/cadvisor"
-	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/cadvisor"
+	"gitlab.com/rioos/beedi/pkg/util/mount"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 

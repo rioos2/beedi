@@ -3,6 +3,9 @@
 package v1
 
 import (
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -11,12 +14,13 @@ const (
 	DefaultImageName    = "rioos_2.0"
 	CONTAINER_HOST_PORT = "http.host.port"
 	CONTAINER_PORT      = "http.container.port"
-	PlanProviderName    = "org.megam.vm::provided_by"
+	PlanProviderName    = "org.rioos.instance::provided_by"
 	// PlanVersion         = "org.rioos.image::version"
-	PlanVersion = "version"
+	PlanVersion         = "version"
 	RioOSImageExtention = "org.rioos.image::extention"
 	CONTAINER_IMAGE     = "rioos.container.image::name"
 	RioosInstanceID     = "org:rioos:instance:id"
+	RioosAssemblyNode   = "io:rioos:scheduled::node"
 )
 
 // Returns the CPU limit if specified.
@@ -63,13 +67,6 @@ func (asm *Assembly) GetImageName() string {
 	return DefaultImageName
 }
 
-func (asm *Assembly) GetFullName() string {
-	if domain := asm.Domain(); domain != "" {
-		return asm.Name + "." + domain
-	}
-	return asm.Name
-}
-
 // Build the assembly full name from assembly name and domain.
 func BuildAssemblyFullName(name, domain string) string {
 	return name + "-" + domain
@@ -91,11 +88,7 @@ func (asm *Assembly) getFactory() *AssemblyFactory {
 }
 
 func (asm *Assembly) Region() string {
-	af := asm.getFactory()
-	if af != nil {
-		return af.Region()
-	}
-	return ""
+	return asm.ClusterName
 }
 
 func (asm *Assembly) IsConditionTrue(ctype AssemblyConditionType) bool {
@@ -117,18 +110,7 @@ func (asm *Assembly) ContainerImageName() string {
 }
 
 func (af *AssemblyFactory) Region() string {
-	if af.Properties != nil {
-		return af.Properties.Region
-	}
-	return ""
-}
-
-func (asm *Assembly) Domain() string {
-	af := asm.getFactory()
-	if af != nil {
-		return af.Domain()
-	}
-	return ""
+	return af.ClusterName
 }
 
 func (asm *Assembly) provisionName() string {
@@ -177,6 +159,138 @@ func (asm *Assembly) ProvisionerType() string {
 	}
 }
 
+func (a *Assembly) GetFullName() string {
+	if a.Namespace == "" {
+		return a.Namespace
+	}
+	return a.Namespace + "/" + a.Name
+}
+
+func (asm *Assembly) InstanceType() string {
+	// have to check provider engine type also
+	switch {
+	case asm.IsContainer():
+		return "docker:container"
+	case asm.IsMachine():
+		return "virtualmachine:libvirt"
+	case asm.IsBlockChain():
+		return "blockchain"
+	default:
+		return asm.provisionName()
+	}
+}
+
+func (a *Assembly) ParentId() string {
+	for _, owner := range a.ObjectMeta.GetOwnerReferences() {
+		if owner.Kind == "AssemblyFactory" {
+			return owner.UID
+		}
+	}
+	return ""
+}
+
+func (a *Assembly) Resources() map[string]string {
+	af := a.getFactory()
+	if af != nil {
+		return af.Resources
+	}
+	return nil
+}
+
+func (a *Assembly) NodeName() string {
+	return a.Metadata[RioosAssemblyNode]
+}
+
+func (a *Assembly) SecretId() string {
+	af := a.getFactory()
+	if af != nil {
+		return af.Secret.Id
+	}
+	return ""
+}
+
+func (a *Assembly) NewObject() metav1.ObjectMeta {
+	obj := &metav1.ObjectMeta{
+		Namespace: a.Namespace,
+	}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion: "v1",
+			Kind:       "Assembly",
+			UID:        a.Id,
+			Name:       a.Name,
+		},
+	})
+	return *obj
+}
+
+func (a *Assembly) Ports() []Port {
+	af := a.getFactory()
+	if af != nil {
+		return af.Ports()
+	}
+	return []Port{}
+}
+
+func (a *Assembly) ContainerV1() *Container {
+	container := &Container{
+		Name:  a.Name,
+		Image: a.ContainerImageName(),
+	}
+	ports := []ContainerPort{}
+	for _, port := range a.Ports() {
+		c := ContainerPort{
+			ContainerPort: port.ContainerPort,
+			HostPort:      port.HostPort,
+			HostIP:        port.HostIP,
+			Protocol:      port.Protocol,
+		}
+		ports = append(ports, c)
+	}
+
+	container.Ports = ports
+	return container
+}
+
+func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
+	obj := &metav1.ObjectMeta{
+		Namespace: a.Namespace,
+	}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion: "v1",
+			Kind:       "AssemblyFactory",
+			UID:        a.Id,
+			Name:       a.Name,
+		},
+	})
+	return *obj
+}
+
+func Device(path string) string {
+	switch filepath.Ext(path) {
+	case ".iso":
+		return "cdrom"
+	case ".qcow2", ".qcow":
+		return "disk"
+	case ".img", ".raw":
+		return "disk"
+	}
+	return ""
+}
+
+func DeviceType(path string) string {
+	switch filepath.Ext(path) {
+	case ".iso":
+		return "raw"
+	case ".qcow2", ".qcow":
+		return "qcow2"
+	case ".img", ".raw":
+		return "raw"
+	}
+	return ""
+}
+
 func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
 	copyCond := make([]AssemblyCondition, 0)
 	for _, c := range ac.Status.Conditions {
@@ -187,31 +301,8 @@ func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
 	ac.Status.Conditions = copyCond
 }
 
-func (asm *Assembly) HostPort() string {
-	af := asm.getFactory()
-	if af != nil {
-		return af.HostPort()
-	}
-	return ""
-}
-
-func (asm *Assembly) ContainerPort() string {
-	af := asm.getFactory()
-	if af != nil {
-		return af.ContainerPort()
-	}
-	return ""
-}
-
-func (af *AssemblyFactory) Domain() string {
-	if af.Properties != nil {
-		return af.Properties.Domain
-	}
-	return ""
-}
-
 func (af *AssemblyFactory) ContainerImageName() string {
-	if result := af.ComponentCollection[CONTAINER_IMAGE]; result != "" {
+	if result := af.Resources[CONTAINER_IMAGE]; result != "" {
 		return result
 	}
 
@@ -219,54 +310,46 @@ func (af *AssemblyFactory) ContainerImageName() string {
 }
 
 func (af *AssemblyFactory) Storage() string {
-	return af.ComponentCollection["storage"]
+	return af.Resources["storage"]
 }
 
 func (af *AssemblyFactory) Memory() string {
-	return af.ComponentCollection["memory"]
+	return af.Resources["memory"]
 }
 
 func (af *AssemblyFactory) CPU() string {
-	return af.ComponentCollection["cpu"]
+	return af.Resources["cpu"]
 }
 
 func (af *AssemblyFactory) isContainer() bool {
-	if af.Plan != nil && af.Plan.GroupName != "" {
-		return strings.Contains(af.Plan.GroupName, "container")
+	if af.Spec.Plan != nil && af.Spec.Plan.Category != "" {
+		return strings.Contains(af.Spec.Plan.Category, "container")
 	}
 	return false
 }
 
 func (af *AssemblyFactory) provisionName() string {
-	if af.Plan != nil && af.Plan.GroupName != "" {
-		names := strings.Split(af.Plan.GroupName, "_")
-		if len(names) > 0 {
-			return names[0]
-		}
-	}
-	return ""
+	return af.Annotations[PlanProviderName]
 }
 
 func (af *AssemblyFactory) isMachine() bool {
-	if af.Plan != nil && af.Plan.GroupName != "" {
-		return strings.Contains(af.Plan.GroupName, "virtualmachine")
+	if af.Spec.Plan != nil && af.Spec.Plan.Category != "" {
+		return strings.Contains(af.Spec.Plan.Category, "virtualmachine")
 	}
 	return false
 }
 
 func (af *AssemblyFactory) isBlockChain() bool {
-	if af.Plan != nil && af.Plan.GroupName != "" {
-		return strings.Contains(af.Plan.GroupName, "blockchain")
+	if af.Spec.Plan != nil && af.Spec.Plan.Category != "" {
+		return strings.Contains(af.Spec.Plan.Category, "blockchain")
 	}
 	return false
 }
 
 func (af *AssemblyFactory) ImageName() (result string) {
-	/*MEGAM*/
 	var image, version string
-	if af.Plan != nil && af.Plan.GroupName != "" {
-		im := strings.Split(af.Plan.GroupName, "_")
-		image = im[len(im)-1]
+	if af.Spec.Plan != nil && af.Spec.Plan.Name != "" {
+		image = af.Spec.Plan.Name
 	}
 
 	if image == "" {
@@ -285,23 +368,22 @@ func (af *AssemblyFactory) ImageName() (result string) {
 
 func (af *AssemblyFactory) containerImageName() (result string) {
 	var image, version string
-	if af.Plan != nil && af.Plan.GroupName != "" {
-		im := strings.Split(af.Plan.GroupName, "_")
-		image = im[len(im)-1]
+	if af.Spec.Plan != nil && af.Spec.Plan.Name != "" {
+		image = af.Spec.Plan.Name
 	}
+
+	result = image
 
 	if version = af.Version(); version != "" {
 		result = image + ":" + version
 	}
-
 	return
 }
 
 func (af *AssemblyFactory) Version() string {
-	/*MEGAM*/
 	var vers string
-	if af.Plan != nil && len(af.Plan.Services) > 0 {
-		vers = af.Plan.Match(PlanVersion)
+	if af.Spec.Plan != nil && len(af.Spec.Plan.Version) > 0 {
+		vers = af.Spec.Plan.Version
 	}
 	if vers != "" {
 		return vers
@@ -309,45 +391,23 @@ func (af *AssemblyFactory) Version() string {
 	return ""
 }
 
+func (af *AssemblyFactory) Ports() []Port {
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.Ports
+	}
+	return []Port{}
+}
+
 func (af *AssemblyFactory) ImageExtention() string {
-	var ext string
-	if af.Plan != nil && len(af.Plan.Services) > 0 {
-		ext = af.Plan.Match(RioOSImageExtention)
+	if af.Spec.Plan != nil && len(af.Spec.Plan.Match("extension")) > 0 {
+		return af.Spec.Plan.Match("extension")
 	}
-	if ext != "" {
-		return ext
-	}
-	return ""
-}
-
-func (af *AssemblyFactory) isServicesEmpty() bool {
-	if af.Plan != nil && len(af.Plan.Services) > 0 {
-		return false
-	}
-	return true
-}
-
-func (af *AssemblyFactory) HostPort() string {
-	if !af.isServicesEmpty() {
-		return af.Plan.Match(CONTAINER_HOST_PORT)
-	}
-	return ""
-}
-
-func (af *AssemblyFactory) ContainerPort() string {
-	if !af.isServicesEmpty() {
-		return af.Plan.Match(CONTAINER_PORT)
-	}
-	return ""
+	return "img"
 }
 
 func (p *Plan) Match(key string) string {
-	if p.Services != nil {
-		for _, ps := range p.Services {
-			if len(ps.Characteristics) > 0 {
-				return ps.Characteristics[key]
-			}
-		}
+	if len(p.Characteristics[key]) > 0 {
+		return p.Characteristics[key]
 	}
 	return ""
 }
@@ -373,4 +433,31 @@ func (i InstanceType) Instance() string {
 		return strs[1]
 	}
 	return ""
+}
+
+func (a *Assembly) NewAssemblyJob(group jobv1.JobGroupType, action jobv1.ActionType) *jobv1.Job {
+	return &jobv1.Job{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "Jobs",
+			APIVersion: "v1",
+		},
+		ObjectMeta: a.NewObject(),
+		Spec: &jobv1.Spec{
+			Selector:  map[string]string{"assembly_name": a.Name},
+			Group:     group,
+			Action:    action,
+			NodeID:    a.NodeName(),
+			TargetRef: string(a.Id),
+		},
+		Status: &jobv1.JobStatus{
+			Phase:   jobv1.JobPending,
+			Message: "new job process initialzing",
+			Conditions: []jobv1.JobCondition{
+				{
+					Type:   "",
+					Status: "",
+				},
+			},
+		},
+	}
 }
