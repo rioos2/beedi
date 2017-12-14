@@ -10,8 +10,8 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	deploymentutil "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
 // rollback the deployment to the specified revision. In any case cleanup the rollback spec.

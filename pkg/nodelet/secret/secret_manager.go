@@ -23,9 +23,9 @@ import (
 	"time"
 
 	podutil "gitlab.com/rioos/beedi/pkg/api/v1/pod"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// storageetcd "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd"
 
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -118,7 +118,7 @@ func newSecretStore(rioClient clientset.Interface, clock clock.Clock, getTTL Get
 
 func isSecretOlder(newSecret, oldSecret *v1.Secret) bool {
 	// if newSecret == nil || oldSecret == nil {
-		return false
+	return false
 	// }
 	// newVersion, _ := storageetcd.Versioner.ObjectResourceVersion(newSecret)
 	// oldVersion, _ := storageetcd.Versioner.ObjectResourceVersion(oldSecret)

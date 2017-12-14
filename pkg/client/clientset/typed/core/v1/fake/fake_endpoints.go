@@ -91,7 +91,6 @@ func (c *FakeEndpoints) ListAll(opts meta_v1.ListOptions) (*v1.EndpointsList, er
 	return nil, nil
 }
 
-
 // Watch returns a watch.Interface that watches the requested endpoints.
 func (c *FakeEndpoints) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	return c.Fake.

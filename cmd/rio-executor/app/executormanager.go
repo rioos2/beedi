@@ -14,6 +14,7 @@ import (
 
 	"gitlab.com/rioos/beedi/cmd/rio-executor/app/options"
 	"gitlab.com/rioos/beedi/pkg/api"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
@@ -23,7 +24,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/pkg/controller/instance/deployment"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"

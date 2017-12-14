@@ -3,8 +3,8 @@
 package priorities
 
 import (
-	"sync"
 	"fmt"
+	"sync"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -233,7 +233,7 @@ func (s *ServiceAntiAffinity) CalculateAntiAffinityPriority(assemblyfactory *v1.
 	labeledNodes, nonLabeledNodes := s.getNodeClassificationByLabels(nodes)
 	assemblyCounts := map[string]int{}
 	for _, assemblyfactory := range nsServiceAssemblyFactorys {
-		fmt.Println("have to get assembly nodename if exists",assemblyfactory)
+		fmt.Println("have to get assembly nodename if exists", assemblyfactory)
 		label, exists := labeledNodes[""] //assemblyfactory.NodeName
 		if !exists {
 			continue

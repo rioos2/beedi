@@ -8,7 +8,7 @@ import (
 	"runtime"
 	// "strings"
 	"path/filepath"
-  //  openio "github.com/open-io/oio-go/sdk"
+	//  openio "github.com/open-io/oio-go/sdk"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
@@ -29,17 +29,16 @@ import (
 func ProbeVolumePlugins() []volume.VolumePlugin {
 	return []volume.VolumePlugin{
 		&openIOPlugin{
-			host:   nil,
+			host: nil,
 		},
 	}
 }
 
 type ioConfig struct {
-
 }
 
 type openIOPlugin struct {
-	host   volume.VolumeHost
+	host volume.VolumeHost
 }
 
 var _ volume.VolumePlugin = &openIOPlugin{}
@@ -429,7 +428,7 @@ func (n *openIOMounter) restart() error {
 }
 
 func (n *openIOMounter) GrandAccess(hostIPs []string) error {
-  return fmt.Errorf("not yet implemented")
+	return fmt.Errorf("not yet implemented")
 }
 
 func (n *openIOMounter) getSourcePath(source string) string {

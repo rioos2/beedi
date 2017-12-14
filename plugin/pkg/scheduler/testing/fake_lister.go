@@ -5,9 +5,9 @@ package testing
 import (
 	"fmt"
 
-	. "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	. "gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )

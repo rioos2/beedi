@@ -5,9 +5,9 @@ package dockershim
 import (
 	"fmt"
 	dockertypes "github.com/docker/engine-api/types"
-	dockernetwork "github.com/docker/engine-api/types/network"
 	dockercontainer "github.com/docker/engine-api/types/container"
 	dockerfilters "github.com/docker/engine-api/types/filters"
+	dockernetwork "github.com/docker/engine-api/types/network"
 	dockerstrslice "github.com/docker/engine-api/types/strslice"
 	"github.com/docker/go-connections/nat"
 	"github.com/golang/glog"
@@ -154,14 +154,23 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 		createConfig.HostConfig.PortBindings = portmaps
 	}
 
+	netSrcs, err := ds.ListNetwork()
+	if err != nil {
+		glog.Infof("unable to set network for container (%s) : %v", config.Metadata.Name, err)
+		return "", err
+	}
+
 	endpointsConfig := map[string]*dockernetwork.EndpointSettings{}
 	for iface, n := range config.Networks {
-		endpointsConfig[iface] = &dockernetwork.EndpointSettings{
-			NetworkID:   n.NetworkID,
-			Gateway:     n.Gateway,
-			IPAddress:   n.IPAddress,
-			IPPrefixLen: n.IPPrefixLen,
+		if netSrc, ok := isNetworkExist(netSrcs, iface); ok {
+			endpointsConfig[iface] = &dockernetwork.EndpointSettings{
+				NetworkID:   netSrc.ID,
+				Gateway:     n.Gateway,
+				IPAddress:   n.IPAddress,
+				IPPrefixLen: n.IPPrefixLen,
+			}
 		}
+
 	}
 	createConfig.NetworkingConfig = &dockernetwork.NetworkingConfig{EndpointsConfig: endpointsConfig}
 
@@ -173,6 +182,24 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 		return createResp.ID, err
 	}
 	return "", err
+}
+
+// getContainerLogPath returns the container log path specified by nodelet and the real
+// path where docker stores the container log.
+func (ds *dockerService) ListNetwork() ([]dockertypes.NetworkResource, error) {
+	if client, ok := ds.client.(libdocker.DockerNetwork); ok {
+		return client.ListNetwork(dockertypes.NetworkListOptions{})
+	}
+	return nil, fmt.Errorf("unable to provision to docker network ")
+}
+
+func isNetworkExist(netSrcs []dockertypes.NetworkResource, name string) (*dockertypes.NetworkResource, bool) {
+	for _, netsrc := range netSrcs {
+		if netsrc.Name == name {
+			return &netsrc, true
+		}
+	}
+	return nil, false
 }
 
 // getContainerLogPath returns the container log path specified by nodelet and the real

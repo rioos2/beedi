@@ -132,7 +132,7 @@ func (c *FakeAssemblys) GetServices(serviceid string) (result *v1.AssemblyList, 
 		Items: []v1.Assembly{
 			{
 				Id: "A001",
-				Spec: &v1.AssemblySpec {
+				Spec: &v1.AssemblySpec{
 					Endpoints: v1.Endpoints{
 						Subsets: v1.EndpointSubset{
 							Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "1.1.1.1", ProtocolVersion: "v4"}},

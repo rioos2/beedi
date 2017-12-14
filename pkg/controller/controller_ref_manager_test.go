@@ -62,7 +62,7 @@ func TestClaimAssemblys(t *testing.T) {
 	type test struct {
 		name        string
 		manager     *AssemblyControllerRefManager
-		assemblys        []*v1.Assembly
+		assemblys   []*v1.Assembly
 		filters     []func(*v1.Assembly) bool
 		claimed     []*v1.Assembly
 		released    []*v1.Assembly
@@ -76,8 +76,8 @@ func TestClaimAssemblys(t *testing.T) {
 				productionLabelSelector,
 				controllerKind,
 				func() error { return nil }),
-			assemblys:    []*v1.Assembly{newAssembly("assembly1", productionLabel, nil), newAssembly("assembly2", testLabel, nil)},
-			claimed: []*v1.Assembly{newAssembly("assembly1", productionLabel, nil)},
+			assemblys: []*v1.Assembly{newAssembly("assembly1", productionLabel, nil), newAssembly("assembly2", testLabel, nil)},
+			claimed:   []*v1.Assembly{newAssembly("assembly1", productionLabel, nil)},
 		},
 		func() test {
 			controller := v1.ReplicationController{}
@@ -91,8 +91,8 @@ func TestClaimAssemblys(t *testing.T) {
 					productionLabelSelector,
 					controllerKind,
 					func() error { return nil }),
-				assemblys:    []*v1.Assembly{newAssembly("assembly1", productionLabel, nil), newAssembly("assembly2", productionLabel, nil)},
-				claimed: nil,
+				assemblys: []*v1.Assembly{newAssembly("assembly1", productionLabel, nil), newAssembly("assembly2", productionLabel, nil)},
+				claimed:   nil,
 			}
 		}(),
 		func() test {
@@ -107,8 +107,8 @@ func TestClaimAssemblys(t *testing.T) {
 					productionLabelSelector,
 					controllerKind,
 					func() error { return nil }),
-				assemblys:    []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller), newAssembly("assembly2", productionLabel, nil)},
-				claimed: []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller)},
+				assemblys: []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller), newAssembly("assembly2", productionLabel, nil)},
+				claimed:   []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller)},
 			}
 		}(),
 		func() test {
@@ -123,8 +123,8 @@ func TestClaimAssemblys(t *testing.T) {
 					productionLabelSelector,
 					controllerKind,
 					func() error { return nil }),
-				assemblys:    []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller), newAssembly("assembly2", productionLabel, &controller2)},
-				claimed: []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller)},
+				assemblys: []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller), newAssembly("assembly2", productionLabel, &controller2)},
+				claimed:   []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller)},
 			}
 		}(),
 		func() test {
@@ -137,8 +137,8 @@ func TestClaimAssemblys(t *testing.T) {
 					productionLabelSelector,
 					controllerKind,
 					func() error { return nil }),
-				assemblys:    []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller), newAssembly("assembly2", testLabel, &controller)},
-				claimed: []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller)},
+				assemblys: []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller), newAssembly("assembly2", testLabel, &controller)},
+				claimed:   []*v1.Assembly{newAssembly("assembly1", productionLabel, &controller)},
 			}
 		}(),
 		func() test {
@@ -157,8 +157,8 @@ func TestClaimAssemblys(t *testing.T) {
 					productionLabelSelector,
 					controllerKind,
 					func() error { return nil }),
-				assemblys:    []*v1.Assembly{assemblyToDelete1, assemblyToDelete2},
-				claimed: []*v1.Assembly{assemblyToDelete1},
+				assemblys: []*v1.Assembly{assemblyToDelete1, assemblyToDelete2},
+				claimed:   []*v1.Assembly{assemblyToDelete1},
 			}
 		}(),
 	}

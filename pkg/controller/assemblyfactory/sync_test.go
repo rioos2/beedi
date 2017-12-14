@@ -9,14 +9,14 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
-	testclient "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	deploymentutil "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/intstr"
+	testclient "gitlab.com/rioos/beedi/rio.io/client-go/testing"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 func intOrStrP(val int) *intstr.IntOrString {
@@ -36,8 +36,8 @@ func TestScale(t *testing.T) {
 	}
 
 	tests := []struct {
-		name          string
-		deployment    *v1.AssemblyFactory
+		name               string
+		deployment         *v1.AssemblyFactory
 		oldAssemblyFactory *v1.AssemblyFactory
 
 		newRS  *v1.Assembly
@@ -50,8 +50,8 @@ func TestScale(t *testing.T) {
 		desiredReplicasAnnotations map[string]int32
 	}{
 		{
-			name:          "normal scaling event: 10 -> 12",
-			deployment:    newAssemblyFactory("foo", 12, nil, nil, nil, nil),
+			name:               "normal scaling event: 10 -> 12",
+			deployment:         newAssemblyFactory("foo", 12, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 10, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v1", 10, nil, newTimestamp),
@@ -61,8 +61,8 @@ func TestScale(t *testing.T) {
 			expectedOld: []*v1.Assembly{},
 		},
 		{
-			name:          "normal scaling event: 10 -> 5",
-			deployment:    newAssemblyFactory("foo", 5, nil, nil, nil, nil),
+			name:               "normal scaling event: 10 -> 5",
+			deployment:         newAssemblyFactory("foo", 5, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 10, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v1", 10, nil, newTimestamp),
@@ -72,8 +72,8 @@ func TestScale(t *testing.T) {
 			expectedOld: []*v1.Assembly{},
 		},
 		{
-			name:          "proportional scaling: 5 -> 10",
-			deployment:    newAssemblyFactory("foo", 10, nil, nil, nil, nil),
+			name:               "proportional scaling: 5 -> 10",
+			deployment:         newAssemblyFactory("foo", 10, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 5, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v2", 2, nil, newTimestamp),
@@ -83,8 +83,8 @@ func TestScale(t *testing.T) {
 			expectedOld: []*v1.Assembly{rs("foo-v1", 6, nil, oldTimestamp)},
 		},
 		{
-			name:          "proportional scaling: 5 -> 3",
-			deployment:    newAssemblyFactory("foo", 3, nil, nil, nil, nil),
+			name:               "proportional scaling: 5 -> 3",
+			deployment:         newAssemblyFactory("foo", 3, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 5, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v2", 2, nil, newTimestamp),
@@ -94,8 +94,8 @@ func TestScale(t *testing.T) {
 			expectedOld: []*v1.Assembly{rs("foo-v1", 2, nil, oldTimestamp)},
 		},
 		{
-			name:          "proportional scaling: 9 -> 4",
-			deployment:    newAssemblyFactory("foo", 4, nil, nil, nil, nil),
+			name:               "proportional scaling: 9 -> 4",
+			deployment:         newAssemblyFactory("foo", 4, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 9, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v2", 8, nil, newTimestamp),
@@ -105,8 +105,8 @@ func TestScale(t *testing.T) {
 			expectedOld: []*v1.Assembly{rs("foo-v1", 0, nil, oldTimestamp)},
 		},
 		{
-			name:          "proportional scaling: 7 -> 10",
-			deployment:    newAssemblyFactory("foo", 10, nil, nil, nil, nil),
+			name:               "proportional scaling: 7 -> 10",
+			deployment:         newAssemblyFactory("foo", 10, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 7, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v3", 2, nil, newTimestamp),
@@ -116,8 +116,8 @@ func TestScale(t *testing.T) {
 			expectedOld: []*v1.Assembly{rs("foo-v2", 4, nil, oldTimestamp), rs("foo-v1", 3, nil, olderTimestamp)},
 		},
 		{
-			name:          "proportional scaling: 13 -> 8",
-			deployment:    newAssemblyFactory("foo", 8, nil, nil, nil, nil),
+			name:               "proportional scaling: 13 -> 8",
+			deployment:         newAssemblyFactory("foo", 8, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 13, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v3", 2, nil, newTimestamp),
@@ -128,8 +128,8 @@ func TestScale(t *testing.T) {
 		},
 		// Scales up the new replica set.
 		{
-			name:          "leftover distribution: 3 -> 4",
-			deployment:    newAssemblyFactory("foo", 4, nil, nil, nil, nil),
+			name:               "leftover distribution: 3 -> 4",
+			deployment:         newAssemblyFactory("foo", 4, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 3, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v3", 1, nil, newTimestamp),
@@ -140,8 +140,8 @@ func TestScale(t *testing.T) {
 		},
 		// Scales down the older replica set.
 		{
-			name:          "leftover distribution: 3 -> 2",
-			deployment:    newAssemblyFactory("foo", 2, nil, nil, nil, nil),
+			name:               "leftover distribution: 3 -> 2",
+			deployment:         newAssemblyFactory("foo", 2, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 3, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v3", 1, nil, newTimestamp),
@@ -152,8 +152,8 @@ func TestScale(t *testing.T) {
 		},
 		// Scales up the latest replica set first.
 		{
-			name:          "proportional scaling (no new rs): 4 -> 5",
-			deployment:    newAssemblyFactory("foo", 5, nil, nil, nil, nil),
+			name:               "proportional scaling (no new rs): 4 -> 5",
+			deployment:         newAssemblyFactory("foo", 5, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 4, nil, nil, nil, nil),
 
 			newRS:  nil,
@@ -164,8 +164,8 @@ func TestScale(t *testing.T) {
 		},
 		// Scales down to zero
 		{
-			name:          "proportional scaling: 6 -> 0",
-			deployment:    newAssemblyFactory("foo", 0, nil, nil, nil, nil),
+			name:               "proportional scaling: 6 -> 0",
+			deployment:         newAssemblyFactory("foo", 0, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 6, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v3", 3, nil, newTimestamp),
@@ -176,8 +176,8 @@ func TestScale(t *testing.T) {
 		},
 		// Scales up from zero
 		{
-			name:          "proportional scaling: 0 -> 6",
-			deployment:    newAssemblyFactory("foo", 6, nil, nil, nil, nil),
+			name:               "proportional scaling: 0 -> 6",
+			deployment:         newAssemblyFactory("foo", 6, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 6, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v3", 0, nil, newTimestamp),
@@ -191,8 +191,8 @@ func TestScale(t *testing.T) {
 		// AssemblyFactory is scaled to 5. foo-v3.spec.replicas and foo-v2.spec.replicas should increment by 1 but foo-v2 fails to
 		// update.
 		{
-			name:          "failed rs update",
-			deployment:    newAssemblyFactory("foo", 5, nil, nil, nil, nil),
+			name:               "failed rs update",
+			deployment:         newAssemblyFactory("foo", 5, nil, nil, nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 5, nil, nil, nil, nil),
 
 			newRS:  rs("foo-v3", 2, nil, newTimestamp),
@@ -205,8 +205,8 @@ func TestScale(t *testing.T) {
 			desiredReplicasAnnotations: map[string]int32{"foo-v2": int32(3)},
 		},
 		{
-			name:          "deployment with surge pods",
-			deployment:    newAssemblyFactory("foo", 20, nil, intOrStrP(2), nil, nil),
+			name:               "deployment with surge pods",
+			deployment:         newAssemblyFactory("foo", 20, nil, intOrStrP(2), nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 10, nil, intOrStrP(2), nil, nil),
 
 			newRS:  rs("foo-v2", 6, nil, newTimestamp),
@@ -216,8 +216,8 @@ func TestScale(t *testing.T) {
 			expectedOld: []*v1.Assembly{rs("foo-v1", 11, nil, oldTimestamp)},
 		},
 		{
-			name:          "change both surge and size",
-			deployment:    newAssemblyFactory("foo", 50, nil, intOrStrP(6), nil, nil),
+			name:               "change both surge and size",
+			deployment:         newAssemblyFactory("foo", 50, nil, intOrStrP(6), nil, nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 10, nil, intOrStrP(3), nil, nil),
 
 			newRS:  rs("foo-v2", 5, nil, newTimestamp),
@@ -227,8 +227,8 @@ func TestScale(t *testing.T) {
 			expectedOld: []*v1.Assembly{rs("foo-v1", 34, nil, oldTimestamp)},
 		},
 		{
-			name:          "change both size and template",
-			deployment:    updatedTemplate(14),
+			name:               "change both size and template",
+			deployment:         updatedTemplate(14),
 			oldAssemblyFactory: newAssemblyFactory("foo", 10, nil, nil, nil, map[string]string{"foo": "bar"}),
 
 			newRS:  nil,
@@ -238,8 +238,8 @@ func TestScale(t *testing.T) {
 			expectedOld: []*v1.Assembly{rs("foo-v2", 10, nil, newTimestamp), rs("foo-v1", 4, nil, oldTimestamp)},
 		},
 		{
-			name:          "saturated but broken new replica set does not affect old pods",
-			deployment:    newAssemblyFactory("foo", 2, nil, intOrStrP(1), intOrStrP(1), nil),
+			name:               "saturated but broken new replica set does not affect old pods",
+			deployment:         newAssemblyFactory("foo", 2, nil, intOrStrP(1), intOrStrP(1), nil),
 			oldAssemblyFactory: newAssemblyFactory("foo", 2, nil, intOrStrP(1), intOrStrP(1), nil),
 
 			newRS: func() *v1.Assembly {

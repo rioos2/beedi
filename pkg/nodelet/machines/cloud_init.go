@@ -3,19 +3,18 @@
 package machines
 
 import (
-  "fmt"
-  "os/exec"
-  "os"
-  // "path/filepath"
-  "io/ioutil"
-  "github.com/golang/glog"
-  utilio "gitlab.com/rioos/beedi/pkg/util/io"
+	"fmt"
+	"os"
+	"os/exec"
+	// "path/filepath"
+	"github.com/golang/glog"
+	utilio "gitlab.com/rioos/beedi/pkg/util/io"
+	"io/ioutil"
 )
 
 const (
-  	defaultLocalPath = "/var/lib/rioos/storages/local/default/vms"
+	defaultLocalPath = "/var/lib/rioos/storages/local/default/vms"
 )
-
 
 func (v *VirtletManager) writeContext(contextPath string, labels map[string]string) error {
 	lines := []string{}
@@ -46,14 +45,14 @@ func (v *VirtletManager) contextFiles() []string {
 	return contextFiles
 }
 
-func (v *VirtletManager) createISO(id string, labels map[string]string) (string,int64,  error) {
-  size := int64(0)
-	contextPath := defaultLocalPath+ "/" + id + "/context.sh"
+func (v *VirtletManager) createISO(id string, labels map[string]string) (string, int64, error) {
+	size := int64(0)
+	contextPath := defaultLocalPath + "/" + id + "/context.sh"
 	err := v.writeContext(contextPath, labels)
 	if err != nil {
-		return "",size,  err
+		return "", size, err
 	}
-	outPath := defaultLocalPath+ "/" + id +"/context.iso"
+	outPath := defaultLocalPath + "/" + id + "/context.iso"
 
 	contextFiles := v.contextFiles()
 	contextFiles = append(contextFiles, contextPath)
@@ -65,10 +64,10 @@ func (v *VirtletManager) createISO(id string, labels map[string]string) (string,
 	out, err := cmd.Output()
 	if err != nil {
 		glog.V(4).Infof("error generating context iso : %v", err.Error())
-		return "",size, err
+		return "", size, err
 	}
 	fmt.Println(string(out))
-	return outPath,size, nil
+	return outPath, size, nil
 }
 
 func (v *VirtletManager) clone(src, dest string) error {

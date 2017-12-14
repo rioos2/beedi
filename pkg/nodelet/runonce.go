@@ -26,8 +26,8 @@ import (
 	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 
 	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/format"
 )
 
 const (

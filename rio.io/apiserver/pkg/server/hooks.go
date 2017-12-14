@@ -23,9 +23,9 @@ import (
 
 	"github.com/golang/glog"
 
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // PostStartHookFunc is a function that is called after the server has started.

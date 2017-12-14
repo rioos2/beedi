@@ -8,13 +8,13 @@ import (
 	"github.com/golang/glog"
 
 	"gitlab.com/rioos/beedi/pkg/api"
+	rbacapi "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/auth/nodeidentifier"
 	"gitlab.com/rioos/beedi/plugin/pkg/auth/authorizer/rbac"
-	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
-	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph/traverse"
-	rbacapi "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
+	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph"
+	"gitlab.com/rioos/beedi/third_party/forked/gonum/graph/traverse"
 )
 
 // NodeAuthorizer authorizes requests from nodelets, with the following logic:

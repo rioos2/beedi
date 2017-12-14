@@ -5,7 +5,7 @@ Copyright (c) 2017 RioCorp Inc.
 
 You may obtain a copy of the License at
 
-    
+
 
 
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,9 +19,9 @@ package dynamic
 import (
 	"sync"
 
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 // ClientPool manages a pool of dynamic clients.

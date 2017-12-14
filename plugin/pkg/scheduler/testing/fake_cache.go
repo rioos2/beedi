@@ -3,14 +3,14 @@
 package testing
 
 import (
-	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
 
 // FakeCache is used for testing
 type FakeCache struct {
-	AssumeFunc func(*v1.Assembly)
+	AssumeFunc        func(*v1.Assembly)
 	AssumeServiceFunc func(*v1.Service)
 }
 
@@ -33,6 +33,7 @@ func (f *FakeCache) AddAssembly(assembly *v1.Assembly) error { return nil }
 func (f *FakeCache) UpdateAssembly(oldAssembly, newAssembly *v1.Assembly) error { return nil }
 
 func (f *FakeCache) RemoveAssembly(assembly *v1.Assembly) error { return nil }
+
 // service methods
 
 func (f *FakeCache) FinishServiceBinding(service *v1.Service) error { return nil }

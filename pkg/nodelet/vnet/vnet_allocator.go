@@ -20,7 +20,7 @@ type IPAllocator struct {
 }
 
 func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *IPAllocator {
-	glog.V(4).Infof("initialize new network range cluster : %v",clusterIPRange)
+	glog.V(4).Infof("initialize new network range cluster : %v", clusterIPRange)
 	if clusterIPRange.IP == nil {
 		glog.V(4).Infof("service clusterIPRange is missing")
 		return nil

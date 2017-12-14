@@ -17,10 +17,10 @@ limitations under the License.
 package initializer
 
 import (
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/admission"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
-	"gitlab.com/rioos/beedi/pkg/client/informers"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
 )
 
 // WantsExternalRioClientSet defines a function which sets external ClientSet for admission plugins that need it

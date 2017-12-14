@@ -13,8 +13,8 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
@@ -50,7 +50,7 @@ func NewAssemblyController(
 	as := &AssemblyController{
 		aranClient:    aranClient,
 		burstReplicas: burstReplicas,
-		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assembly"),
+		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assembly"),
 	}
 
 	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -172,10 +172,10 @@ func (as *AssemblyController) newAssemblyJob(assembly *clientv1.Assembly, action
 		},
 		ObjectMeta: assembly.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector:  map[string]string{"assembly_name": assembly.Name},
-			Group:     jobv1.AssemblyJob,
-			Action:    action,
-			NodeID:    assembly.NodeName(),
+			Selector: map[string]string{"assembly_name": assembly.Name},
+			Group:    jobv1.AssemblyJob,
+			Action:   action,
+			NodeID:   assembly.NodeName(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

@@ -3,9 +3,9 @@
 package v1
 
 import (
+	v1 "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
-	v1 "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
 	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 )
 

@@ -36,13 +36,13 @@ func newActiveDeadlineHandler(
 ) (*activeDeadlineHandler, error) {
 
 	// check for all required fields
-	if clock == nil ||  recorder == nil { // podStatusProvider == nil ||
-		return nil, fmt.Errorf("Required arguments must not be nil: %v, %v, %v", clock,  recorder) //podStatusProvider,
+	if clock == nil || recorder == nil { // podStatusProvider == nil ||
+		return nil, fmt.Errorf("Required arguments must not be nil: %v, %v, %v", clock, recorder) //podStatusProvider,
 	}
 	return &activeDeadlineHandler{
-		clock:             clock,
+		clock: clock,
 		// podStatusProvider: podStatusProvider,
-		recorder:          recorder,
+		recorder: recorder,
 	}, nil
 }
 

@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"time"
 
+	"gitlab.com/rioos/beedi/pkg/client/rest"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apimachinery/registered"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
@@ -28,7 +29,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 	runtimeserializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 )
 

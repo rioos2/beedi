@@ -11,9 +11,9 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/network"
 	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 )
 
 const (
@@ -350,4 +350,8 @@ func (kl *Nodelet) syncNetworkUtil() {
 func getIPTablesMark(bit int) string {
 	value := 1 << uint(bit)
 	return fmt.Sprintf("%#08x/%#08x", value, value)
+}
+
+func (kl *Nodelet) setDockerNetworkStatus() {
+	// kl.dockerClient.NetworkList(context.Background())
 }

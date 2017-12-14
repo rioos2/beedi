@@ -14,8 +14,8 @@ import (
 
 	"github.com/golang/glog"
 
-	certificatesclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	certificates "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
+	certificatesclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"

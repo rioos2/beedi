@@ -11,9 +11,9 @@ import (
 	"path"
 	"strings"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/features"
 	"gitlab.com/rioos/beedi/pkg/util"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 )
 

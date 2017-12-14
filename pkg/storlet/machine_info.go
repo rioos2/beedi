@@ -3,15 +3,14 @@
 package storlet
 
 import (
-  cadvisorapi "github.com/google/cadvisor/info/v1"
-  "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-  // "gitlab.com/rioos/beedi/pkg/cadvisor"
-  "github.com/golang/glog"
-  "gitlab.com/rioos/beedi/pkg/version"
-  	goruntime "runtime"
-  cadvisorapiv2 "github.com/google/cadvisor/info/v2"
+	cadvisorapi "github.com/google/cadvisor/info/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	// "gitlab.com/rioos/beedi/pkg/cadvisor"
+	"github.com/golang/glog"
+	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
+	"gitlab.com/rioos/beedi/pkg/version"
+	goruntime "runtime"
 )
-
 
 func (scs *StorletConnectorServer) setNodeStatusMachineInfo(node *v1.Storage) {
 
@@ -54,7 +53,7 @@ func (scs *StorletConnectorServer) setNodeStatusVersionInfo(node *v1.Storage) {
 }
 
 // Set the GOOS and GOARCH for this node
-func (scs *StorletConnectorServer)setNodeStatusGoRuntime(node *v1.Storage) {
+func (scs *StorletConnectorServer) setNodeStatusGoRuntime(node *v1.Storage) {
 	node.NodeInfo.OperatingSystem = goruntime.GOOS
 	node.NodeInfo.Architecture = goruntime.GOARCH
 }
@@ -66,7 +65,7 @@ func (scs *StorletConnectorServer) GetCachedMachineInfo() (*cadvisorapi.MachineI
 		if err != nil {
 			return nil, err
 		}
-	  scs.machineInfo = info
+		scs.machineInfo = info
 	}
 
 	return scs.machineInfo, nil
@@ -75,11 +74,11 @@ func (scs *StorletConnectorServer) GetCachedMachineInfo() (*cadvisorapi.MachineI
 // GetCachedRootFsInfo assumes that the rootfs info can't change without a reboot
 func (scs *StorletConnectorServer) GetCachedRootFsInfo() (*cadvisorapiv2.FsInfo, error) {
 	// if scs.rootfsInfo == nil {
-		info, err := scs.cAdvisor.RootFsInfo()
-		if err != nil {
-			return &cadvisorapiv2.FsInfo{}, err
-		}
-		// scs.rootfsInfo = info
+	info, err := scs.cAdvisor.RootFsInfo()
+	if err != nil {
+		return &cadvisorapiv2.FsInfo{}, err
+	}
+	// scs.rootfsInfo = info
 	// }
 	return &info, nil
 }

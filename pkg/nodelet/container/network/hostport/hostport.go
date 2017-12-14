@@ -23,8 +23,8 @@ import (
 
 	"github.com/golang/glog"
 
-	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	utiliptables "gitlab.com/rioos/beedi/pkg/util/iptables"
 )
 
 const (

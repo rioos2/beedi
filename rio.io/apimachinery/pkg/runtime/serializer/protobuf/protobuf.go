@@ -65,7 +65,6 @@ type Serializer struct {
 var _ runtime.Serializer = &Serializer{}
 var _ recognizer.RecognizingDecoder = &Serializer{}
 
-
 func (s *Serializer) NewDecode(originalData []byte, gvk *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
 	return nil, nil, fmt.Errorf("decoding is not allowed for this codec")
 }
@@ -197,7 +196,7 @@ func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
 		//encodedSize := uint64(t.Size())
 		//estimatedSize := prefixSize + estimateUnknownSize(&unk, encodedSize)
 		//data := make([]byte, estimatedSize)
-    /*MEGAM*/
+		/*MEGAM*/
 		/*i, err := unk.NestedMarshalTo(data[prefixSize:], t, encodedSize)
 		if err != nil {
 			return err
@@ -217,7 +216,7 @@ func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
 		}
 		unk.Raw = data
 
-    /*MEGAM*/
+		/*MEGAM*/
 		/*estimatedSize := prefixSize + uint64(unk.Size())
 		data = make([]byte, estimatedSize)
 
@@ -418,7 +417,7 @@ func (s *RawSerializer) Encode(obj runtime.Object, w io.Writer) error {
 		//encodedSize := uint64(t.Size())
 		//data := make([]byte, encodedSize)
 
-    /*MEGAM*/
+		/*MEGAM*/
 		/*n, err := t.MarshalTo(data)
 		if err != nil {
 			return err

@@ -7,7 +7,7 @@ import (
 
 	// "github.com/golang/glog"
 	libvirtxml "github.com/libvirt/libvirt-go-xml"
-  "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 )
 
@@ -18,18 +18,18 @@ type localVolume struct {
 
 func GetLocalVolume(config *rioruntime.MachineConfig, owner VolumeOwner) (VMVolume, error) {
 	return &localVolume{
-			volumeBase{config, owner},
-		}, nil
+		volumeBase{config, owner},
+	}, nil
 }
 
 func (v *localVolume) GetVolumeName() string {
-  return v1.LocalStorage.String()
+	return v1.LocalStorage.String()
 }
-
 
 func (v *localVolume) cloneName() string {
 	return "virtlet_root_" + v.config.DomainUUID
 }
+
 //
 // func (v *localVolume) cloneVolume(name string, from virt.VirtStorageVolume) (virt.VirtStorageVolume, error) {
 // 	return v.owner.StoragePool().CreateStorageVolClone(&libvirtxml.StorageVolume{

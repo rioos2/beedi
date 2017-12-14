@@ -26,14 +26,14 @@ import (
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	k8sruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/strategicpatch"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	"gitlab.com/rioos/beedi/rio.io/client-go/pkg/api/v1/ref"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 )
 
 type testEventSink struct {

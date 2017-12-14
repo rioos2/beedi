@@ -24,6 +24,6 @@ func ContainsValue(m map[string]string, val string) bool {
 }
 
 func ContainsKey(m map[string]string, key string) bool {
-  _, found := m[key]
+	_, found := m[key]
 	return found
 }

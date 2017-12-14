@@ -24,10 +24,10 @@ import (
 
 	"github.com/golang/glog"
 
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/httpstream"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/httpstream/spdy"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/remotecommand"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/client-go/transport"
 )
 

@@ -169,10 +169,10 @@ func (v *vulcan) NewBackend(rsc *rioos.Resource) (rioosinterface.Backend, error)
 func (v *vulcan) NewServers(rsc *rioos.Resource) ([]rioosinterface.Server, error) {
 	list := make([]rioosinterface.Server, 0, 1)
 	for _, server := range rsc.Servers() {
-		 url := server.URL()
-			if url == nil {
-				return nil, fmt.Errorf("Malformed backend server url: %s",url)
-			}
+		url := server.URL()
+		if url == nil {
+			return nil, fmt.Errorf("Malformed backend server url: %s", url)
+		}
 		s, er := engine.NewServer(server.ID(), url.String())
 		if er != nil {
 			return list, er

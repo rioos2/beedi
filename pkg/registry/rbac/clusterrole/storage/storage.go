@@ -4,9 +4,9 @@ package storage
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
+	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/registry/cachesize"
 	"gitlab.com/rioos/beedi/pkg/registry/rbac/clusterrole"
-	rbac "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/generic"
 	genericregistry "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/generic/registry"

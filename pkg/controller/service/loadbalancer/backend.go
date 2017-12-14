@@ -3,16 +3,16 @@
 package loadbalancer
 
 import (
-	"strconv"
 	"fmt"
+	"strconv"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api/endpoints"
+	serviceutil "gitlab.com/rioos/beedi/pkg/api/service"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	rioos "gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers/rioos"
-	serviceutil "gitlab.com/rioos/beedi/pkg/api/service"
 )
 
 type backend struct {
@@ -92,6 +92,6 @@ func (b *backend) PostExecClaim() serviceutil.ServiceConditionPairs {
 			Reason:        "ServiceBackEndCreated",
 			Message:       "Backend servers are updated" + b.ch.service.Spec.LoadBalancerIP,
 		},
-		}
+	}
 
 }

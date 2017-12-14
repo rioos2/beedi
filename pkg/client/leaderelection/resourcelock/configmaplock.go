@@ -7,8 +7,8 @@ import (
 	"errors"
 	"fmt"
 
-	corev1client "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	corev1client "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 

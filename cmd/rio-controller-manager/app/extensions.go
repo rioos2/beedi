@@ -3,7 +3,7 @@
 package app
 
 import (
- "gitlab.com/rioos/beedi/pkg/controller/assembly"
+	"gitlab.com/rioos/beedi/pkg/controller/assembly"
 )
 
 func startAssemblyController(ctx ControllerContext) (bool, error) {

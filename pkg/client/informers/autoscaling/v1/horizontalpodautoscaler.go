@@ -5,10 +5,10 @@
 package v1
 
 import (
+	autoscaling_v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	v2 "gitlab.com/rioos/beedi/pkg/client/listers/autoscaling/v1"
-	autoscaling_v2 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	runtime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"

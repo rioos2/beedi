@@ -2,19 +2,18 @@
 
 package core
 
-
 import (
 	"fmt"
 	"testing"
 	"time"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	schedulertesting "gitlab.com/rioos/beedi/plugin/pkg/scheduler/testing"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 type fitPredicate func(assembly *v1.AssemblyFactory, node *v1.Node) (bool, error)
@@ -303,11 +302,11 @@ func TestGenericSchedulerWithExtenders(t *testing.T) {
 		scheduler := NewGenericScheduler(
 			cache, nil, test.predicates, algorithm.EmptyMetadataProducer, test.prioritizers, algorithm.EmptyMetadataProducer, extenders)
 		assemblyIgnored := &v1.Assembly{
-      ObjectMeta: metav1.ObjectMeta{Name:"123"},
-      Spec: &v1.AssemblySpec{
-        AssemblyFactory: &v1.AssemblyFactory{},
-      },
-    }
+			ObjectMeta: metav1.ObjectMeta{Name: "123"},
+			Spec: &v1.AssemblySpec{
+				AssemblyFactory: &v1.AssemblyFactory{},
+			},
+		}
 		machine, err := scheduler.Schedule(assemblyIgnored.Spec.AssemblyFactory, schedulertesting.FakeNodeLister(makeNodeList(test.nodes)))
 		if test.expectsErr {
 			if err == nil {

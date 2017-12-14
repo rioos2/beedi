@@ -5,15 +5,14 @@ package config
 
 import (
 	"gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
-
 )
 
 // NewSourceApiserver creates a config source that watches and pulls from the apiserver.

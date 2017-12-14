@@ -21,7 +21,6 @@ func GetNamespacesFromAssemblyAffinityTerm(assembly *v1.Assembly, assemblyAffini
 	return names
 }
 
-
 // GetNamespacesFromAssemblyAffinityTerm returns a set of names
 // according to the namespaces indicated in assemblyAffinityTerm.
 // If namespaces is empty it considers the given assembly's namespace.
@@ -60,6 +59,7 @@ func FactoryMatchesTermsNamespaceAndSelector(assemblyfactory *v1.AssemblyFactory
 	}
 	return true
 }
+
 // NodesHaveSameTopologyKey checks if nodeA and nodeB have same label value with given topologyKey as label key.
 // Returns false if topologyKey is empty.
 func NodesHaveSameTopologyKey(nodeA, nodeB *v1.Node, topologyKey string) bool {

@@ -6,11 +6,11 @@ package app
 import (
 	// Network plugins
 	// Volume plugins
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/volume"
-	"gitlab.com/rioos/beedi/pkg/volume/nfs"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/volume/local"
+	"gitlab.com/rioos/beedi/pkg/volume/nfs"
 	"gitlab.com/rioos/beedi/pkg/volume/openio"
 	// Cloud providers
 	// _ "gitlab.com/rioos/beedi/pkg/cloudprovider/providers"

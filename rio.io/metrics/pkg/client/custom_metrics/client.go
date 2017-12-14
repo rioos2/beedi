@@ -19,12 +19,12 @@ package custom_metrics
 import (
 	"fmt"
 
+	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
+	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	serializer "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
-	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/custom_metrics/v1alpha1"
 )

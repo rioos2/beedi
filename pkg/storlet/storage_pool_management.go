@@ -4,9 +4,9 @@ package storlet
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"time"
-	"reflect"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -16,18 +16,17 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	// "gitlab.com/rioos/beedi/pkg/util/slice"
-		"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
-	vol "gitlab.com/rioos/beedi/pkg/volume"
+	"gitlab.com/rioos/beedi/pkg/action"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	"gitlab.com/rioos/beedi/pkg/action"
 )
-
 
 const (
 	// maxRetries is the number of times a deployment will be retried before it is dropped out of the queue.
@@ -92,7 +91,7 @@ func NewStorletPoolManager(
 	sp := &StorletPoolManager{
 		aranClient:            aranClient,
 		statusUpdateFrequency: statusUpdateFrequency,
-		hostIP: hostIP,
+		hostIP:                hostIP,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
 	}
@@ -110,7 +109,7 @@ func NewStorletPoolManager(
 	sp.storagePoolListerSynced = storagePoolInformer.Informer().HasSynced
 
 	sp.syncHandler = sp.syncStoragePool
-  sp.init()
+	sp.init()
 	return sp, nil
 }
 
@@ -125,12 +124,11 @@ func (spm *StorletPoolManager) Run(stopCh <-chan struct{}) {
 	// wait for some time to register update
 	time.Sleep(5 * time.Second)
 
-
 	if !WaitForCacheSync("storagepool", stopCh, spm.storagePoolListerSynced) {
 		return
 	}
 
-	go wait.Until(spm.worker, 0 , stopCh)
+	go wait.Until(spm.worker, 0, stopCh)
 
 	go wait.Until(spm.syncStoragePoolStatus, spm.statusUpdateFrequency, wait.NeverStop)
 
@@ -234,7 +232,6 @@ func (dc *StorletPoolManager) handleErr(err error, key interface{}) {
 	dc.queue.Forget(key)
 }
 
-
 func (spm *StorletPoolManager) syncStoragePoolStatus() {
 	if spm.aranClient == nil || len(spm.apiStorageConnectorIds) == 0 {
 		return
@@ -329,8 +326,8 @@ func (ac *StorletPoolManager) syncStoragePool(key string) error {
 		return err
 	}
 	if stgPool.Status.Phase == "pending" && !ac.isStoragePoolCreated(stgPool) && containsValue(ac.apiStorageConnectorIds, stgPool.ConnectorId) {
-			glog.V(4).Infof("creating storagepool (%s) storage : %v ", stgPool.Name)
-			return ac.createStoragePool(stgPool)
+		glog.V(4).Infof("creating storagepool (%s) storage : %v ", stgPool.Name)
+		return ac.createStoragePool(stgPool)
 	} else {
 		glog.V(4).Infof("sync storage pool (%s) for storagepool controller", key)
 
@@ -379,7 +376,7 @@ func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error
 		storage:     storage,
 		storagePool: stgPool,
 		provisioner: plugin,
-		aranClient: spm.aranClient,
+		aranClient:  spm.aranClient,
 	}
 
 	err = pipeline.Execute(args)

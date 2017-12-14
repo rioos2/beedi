@@ -5,9 +5,9 @@ package nodelet
 import (
 	"fmt"
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	networking "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	//metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"net"
 )

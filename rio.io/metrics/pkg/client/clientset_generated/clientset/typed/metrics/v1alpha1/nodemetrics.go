@@ -17,9 +17,9 @@ limitations under the License.
 package v1alpha1
 
 import (
+	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	watch "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
-	rest "gitlab.com/rioos/beedi/pkg/client/rest"
 	v1alpha1 "gitlab.com/rioos/beedi/rio.io/metrics/pkg/apis/metrics/v1alpha1"
 	scheme "gitlab.com/rioos/beedi/rio.io/metrics/pkg/client/clientset_generated/clientset/scheme"
 )

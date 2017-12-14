@@ -11,15 +11,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	 "gitlab.com/rioos/beedi/pkg/volume/nfs"
+	"gitlab.com/rioos/beedi/pkg/volume/nfs"
 	// _ "gitlab.com/rioos/beedi/pkg/volume/local"
 	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/strategicpatch"
-	"gitlab.com/rioos/beedi/pkg/volume"
-	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
+	"gitlab.com/rioos/beedi/pkg/volume"
+	volumetest "gitlab.com/rioos/beedi/pkg/volume/testing"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/strategicpatch"
 	// apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
@@ -36,18 +36,18 @@ import (
 const (
 	testStorletHostname = "127.0.0.1"
 	testStorletHostIP   = "127.0.0.1"
-	foreverTestTimeout = 7 * time.Second
-	fakeStorage = v1.StorageType("fake-plugin")
+	foreverTestTimeout  = 7 * time.Second
+	fakeStorage         = v1.StorageType("fake-plugin")
 )
 
 type TestStorlet struct {
-	storlet        *StorletConnectorServer
-	poolManager    *StorletPoolManager
-	hsManager      *StorletHanshakeManager
-	fakeAranClient *fake.Clientset
-	mounter        mount.Interface
-	fakeVolumePlugin   *volumetest.FakeVolumePlugin
-	realVolumePlugin   []volume.VolumePlugin
+	storlet          *StorletConnectorServer
+	poolManager      *StorletPoolManager
+	hsManager        *StorletHanshakeManager
+	fakeAranClient   *fake.Clientset
+	mounter          mount.Interface
+	fakeVolumePlugin *volumetest.FakeVolumePlugin
+	realVolumePlugin []volume.VolumePlugin
 }
 
 func TestUpdateNewStorletStatus(t *testing.T) {
@@ -94,7 +94,7 @@ func TestUpdateNewStorletStatus(t *testing.T) {
 
 	assert.NoError(t, storlet.updateStorageStatus(fakeStorage))
 	actions := aranClient.Actions()
-	fmt.Printf("*********actions *** %#v ",actions) // actions will have all api requests
+	fmt.Printf("*********actions *** %#v ", actions) // actions will have all api requests
 	require.Len(t, actions, 1)
 	require.True(t, actions[0].Matches("update", "storages"))
 	require.Equal(t, actions[0].GetSubresource(), "status")
@@ -154,7 +154,7 @@ func newStoreletInitiator(
 				Name: string(storlet.hostname),
 			},
 			Id:     "123",
-			Name: string(storlet.hostname),
+			Name:   string(storlet.hostname),
 			HostIP: testStorletHostIP,
 			Type:   v1.StorageNFS,
 			Status: &v1.Status{
@@ -255,7 +255,7 @@ func newTestStorlet(
 
 	fplug := &volumetest.FakeVolumePlugin{PluginName: string(fakeStorage), Host: nil}
 
-  realplug := []volume.VolumePlugin{} // have to add real plugins
+	realplug := []volume.VolumePlugin{} // have to add real plugins
 	if fakePlugin {
 		err := storlet.newInitializedVolumePluginMgr([]volume.VolumePlugin{fplug})
 		require.NoError(t, err, "Failed to initialize VolumePluginMgr")

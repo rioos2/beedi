@@ -13,7 +13,6 @@
 
 package rioos
 
-
 import (
 	"fmt"
 	"net"
@@ -32,9 +31,9 @@ import (
 
 // Node discovers Kubernetes nodes.
 type Node struct {
-	logger   log.Logger
-	informer cache.SharedInformer
-	store    cache.Store
+	logger     log.Logger
+	informer   cache.SharedInformer
+	store      cache.Store
 	metricPort string
 }
 
@@ -43,7 +42,7 @@ func NewNode(l log.Logger, inf cache.SharedInformer, metricPort string) *Node {
 	if l == nil {
 		l = log.NewNopLogger()
 	}
-	return &Node{logger: l, informer: inf, store: inf.GetStore(), metricPort: metricPort,}
+	return &Node{logger: l, informer: inf, store: inf.GetStore(), metricPort: metricPort}
 }
 
 // Run implements the TargetProvider interface.
@@ -172,7 +171,7 @@ func (n *Node) buildNode(node *apiv1.Node) *config.TargetGroup {
 		t[model.LabelName(ln)] = lv(a[0])
 	}
 	tg.Targets = append(tg.Targets, t)
-	
+
 	return tg
 }
 
@@ -203,4 +202,3 @@ func nodeAddress(node *apiv1.Node) (string, map[apiv1.NodeAddressType][]string, 
 	}
 	return "", m, fmt.Errorf("host address unknown")
 }
-

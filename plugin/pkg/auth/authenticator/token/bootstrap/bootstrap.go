@@ -14,9 +14,9 @@ import (
 	"github.com/golang/glog"
 
 	// "gitlab.com/rioos/beedi/pkg/api"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	listercorev1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
 )

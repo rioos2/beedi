@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	netsets "gitlab.com/rioos/beedi/pkg/util/net/sets"
 
 	"github.com/golang/glog"
 )

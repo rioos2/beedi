@@ -12,13 +12,6 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// extensions "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	testcore "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 	v1helper "gitlab.com/rioos/beedi/pkg/api/v1/helper"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
@@ -31,6 +24,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/controller/node/testutil"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/pkg/util/node"
+	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/diff"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	testcore "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 
 const (
@@ -138,13 +138,13 @@ func TestMonitorNodeStatusEvictAssemblys(t *testing.T) {
 	}
 
 	table := []struct {
-		fakeNodeHandler     *testutil.FakeNodeHandler
-		daemonSets          []extensions.DaemonSet
-		timeToPass          time.Duration
-		newNodeStatus       v1.NodeStatus
-		secondNodeNewStatus v1.NodeStatus
-		expectedEvictAssemblys   bool
-		description         string
+		fakeNodeHandler        *testutil.FakeNodeHandler
+		daemonSets             []extensions.DaemonSet
+		timeToPass             time.Duration
+		newNodeStatus          v1.NodeStatus
+		secondNodeNewStatus    v1.NodeStatus
+		expectedEvictAssemblys bool
+		description            string
 	}{
 		// Node created recently, with no status (happens only at cluster startup).
 		{
@@ -183,12 +183,12 @@ func TestMonitorNodeStatusEvictAssemblys(t *testing.T) {
 				},
 				Clientset: fake.NewSimpleClientset(&v1.AssemblyList{Items: []v1.Assembly{*testutil.NewAssembly("assembly0", "node0")}}),
 			},
-			daemonSets:          nil,
-			timeToPass:          0,
-			newNodeStatus:       v1.NodeStatus{},
-			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictAssemblys:   false,
-			description:         "Node created recently, with no status.",
+			daemonSets:             nil,
+			timeToPass:             0,
+			newNodeStatus:          v1.NodeStatus{},
+			secondNodeNewStatus:    healthyNodeNewStatus,
+			expectedEvictAssemblys: false,
+			description:            "Node created recently, with no status.",
 		},
 		// Node created long time ago, and nodelet posted NotReady for a short period of time.
 		{
@@ -250,9 +250,9 @@ func TestMonitorNodeStatusEvictAssemblys(t *testing.T) {
 					},
 				},
 			},
-			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictAssemblys:   false,
-			description:         "Node created long time ago, and nodelet posted NotReady for a short period of time.",
+			secondNodeNewStatus:    healthyNodeNewStatus,
+			expectedEvictAssemblys: false,
+			description:            "Node created long time ago, and nodelet posted NotReady for a short period of time.",
 		},
 		// Assembly is ds-managed, and nodelet posted NotReady for a long period of time.
 		{
@@ -341,9 +341,9 @@ func TestMonitorNodeStatusEvictAssemblys(t *testing.T) {
 					},
 				},
 			},
-			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictAssemblys:   false,
-			description:         "Assembly is ds-managed, and nodelet posted NotReady for a long period of time.",
+			secondNodeNewStatus:    healthyNodeNewStatus,
+			expectedEvictAssemblys: false,
+			description:            "Assembly is ds-managed, and nodelet posted NotReady for a long period of time.",
 		},
 		// Node created long time ago, and nodelet posted NotReady for a long period of time.
 		{
@@ -405,9 +405,9 @@ func TestMonitorNodeStatusEvictAssemblys(t *testing.T) {
 					},
 				},
 			},
-			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictAssemblys:   true,
-			description:         "Node created long time ago, and nodelet posted NotReady for a long period of time.",
+			secondNodeNewStatus:    healthyNodeNewStatus,
+			expectedEvictAssemblys: true,
+			description:            "Node created long time ago, and nodelet posted NotReady for a long period of time.",
 		},
 		// Node created long time ago, node controller posted Unknown for a short period of time.
 		{
@@ -469,9 +469,9 @@ func TestMonitorNodeStatusEvictAssemblys(t *testing.T) {
 					},
 				},
 			},
-			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictAssemblys:   false,
-			description:         "Node created long time ago, node controller posted Unknown for a short period of time.",
+			secondNodeNewStatus:    healthyNodeNewStatus,
+			expectedEvictAssemblys: false,
+			description:            "Node created long time ago, node controller posted Unknown for a short period of time.",
 		},
 		// Node created long time ago, node controller posted Unknown for a long period of time.
 		{
@@ -533,9 +533,9 @@ func TestMonitorNodeStatusEvictAssemblys(t *testing.T) {
 					},
 				},
 			},
-			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedEvictAssemblys:   true,
-			description:         "Node created long time ago, node controller posted Unknown for a long period of time.",
+			secondNodeNewStatus:    healthyNodeNewStatus,
+			expectedEvictAssemblys: true,
+			description:            "Node created long time ago, node controller posted Unknown for a long period of time.",
 		},
 	}
 
@@ -626,14 +626,14 @@ func TestAssemblyStatusChange(t *testing.T) {
 
 	// Node created long time ago, node controller posted Unknown for a long period of time.
 	table := []struct {
-		fakeNodeHandler     *testutil.FakeNodeHandler
-		daemonSets          []extensions.DaemonSet
-		timeToPass          time.Duration
-		newNodeStatus       v1.NodeStatus
-		secondNodeNewStatus v1.NodeStatus
-		expectedAssemblyUpdate   bool
-		expectedReason      string
-		description         string
+		fakeNodeHandler        *testutil.FakeNodeHandler
+		daemonSets             []extensions.DaemonSet
+		timeToPass             time.Duration
+		newNodeStatus          v1.NodeStatus
+		secondNodeNewStatus    v1.NodeStatus
+		expectedAssemblyUpdate bool
+		expectedReason         string
+		description            string
 	}{
 		{
 			fakeNodeHandler: &testutil.FakeNodeHandler{
@@ -693,9 +693,9 @@ func TestAssemblyStatusChange(t *testing.T) {
 					},
 				},
 			},
-			secondNodeNewStatus: healthyNodeNewStatus,
-			expectedAssemblyUpdate:   true,
-			expectedReason:      node.NodeUnreachableAssemblyReason,
+			secondNodeNewStatus:    healthyNodeNewStatus,
+			expectedAssemblyUpdate: true,
+			expectedReason:         node.NodeUnreachableAssemblyReason,
 			description: "Node created long time ago, node controller posted Unknown for a " +
 				"long period of time, the assembly status must include reason for termination.",
 		},
@@ -783,11 +783,11 @@ func TestMonitorNodeStatusEvictAssemblysWithDisruption(t *testing.T) {
 
 	table := []struct {
 		nodeList                []*v1.Node
-		assemblyList                 []v1.Assembly
+		assemblyList            []v1.Assembly
 		updatedNodeStatuses     []v1.NodeStatus
 		expectedInitialStates   map[string]zoneState
 		expectedFollowingStates map[string]zoneState
-		expectedEvictAssemblys       bool
+		expectedEvictAssemblys  bool
 		description             string
 	}{
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
@@ -842,7 +842,7 @@ func TestMonitorNodeStatusEvictAssemblysWithDisruption(t *testing.T) {
 			},
 			expectedInitialStates:   map[string]zoneState{testutil.CreateZoneID("region1", "zone1"): stateFullDisruption},
 			expectedFollowingStates: map[string]zoneState{testutil.CreateZoneID("region1", "zone1"): stateFullDisruption},
-			expectedEvictAssemblys:       false,
+			expectedEvictAssemblys:  false,
 			description:             "Network Disruption: Only zone is down - eviction shouldn't take place.",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
@@ -905,7 +905,7 @@ func TestMonitorNodeStatusEvictAssemblysWithDisruption(t *testing.T) {
 				testutil.CreateZoneID("region2", "zone2"): stateFullDisruption,
 			},
 			expectedEvictAssemblys: false,
-			description:       "Network Disruption: Both zones down - eviction shouldn't take place.",
+			description:            "Network Disruption: Both zones down - eviction shouldn't take place.",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
 		// One zone is down - eviction should take place
@@ -966,7 +966,7 @@ func TestMonitorNodeStatusEvictAssemblysWithDisruption(t *testing.T) {
 				testutil.CreateZoneID("region1", "zone2"): stateNormal,
 			},
 			expectedEvictAssemblys: true,
-			description:       "Network Disruption: One zone is down - eviction should take place.",
+			description:            "Network Disruption: One zone is down - eviction should take place.",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period
 		// of on first Node, eviction should stop even though -master Node is healthy.
@@ -1025,7 +1025,7 @@ func TestMonitorNodeStatusEvictAssemblysWithDisruption(t *testing.T) {
 				testutil.CreateZoneID("region1", "zone1"): stateFullDisruption,
 			},
 			expectedEvictAssemblys: false,
-			description:       "NetworkDisruption: eviction should stop, only -master Node is healthy",
+			description:            "NetworkDisruption: eviction should stop, only -master Node is healthy",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
 		// Initially both zones down, one comes back - eviction should take place
@@ -1087,7 +1087,7 @@ func TestMonitorNodeStatusEvictAssemblysWithDisruption(t *testing.T) {
 				testutil.CreateZoneID("region1", "zone2"): stateNormal,
 			},
 			expectedEvictAssemblys: true,
-			description:       "Initially both zones down, one comes back - eviction should take place",
+			description:            "Initially both zones down, one comes back - eviction should take place",
 		},
 		// NetworkDisruption: Node created long time ago, node controller posted Unknown for a long period of time on both Nodes.
 		// Zone is partially disrupted - eviction should take place
@@ -1210,7 +1210,7 @@ func TestMonitorNodeStatusEvictAssemblysWithDisruption(t *testing.T) {
 				testutil.CreateZoneID("region1", "zone1"): statePartialDisruption,
 			},
 			expectedEvictAssemblys: true,
-			description:       "Zone is partially disrupted - eviction should take place.",
+			description:            "Zone is partially disrupted - eviction should take place.",
 		},
 	}
 
@@ -1346,12 +1346,12 @@ func TestCloudProviderNoRateLimit(t *testing.T) {
 func TestMonitorNodeStatusUpdateStatus(t *testing.T) {
 	fakeNow := metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC)
 	table := []struct {
-		fakeNodeHandler      *testutil.FakeNodeHandler
-		timeToPass           time.Duration
-		newNodeStatus        v1.NodeStatus
-		expectedEvictAssemblys    bool
-		expectedRequestCount int
-		expectedNodes        []*v1.Node
+		fakeNodeHandler        *testutil.FakeNodeHandler
+		timeToPass             time.Duration
+		newNodeStatus          v1.NodeStatus
+		expectedEvictAssemblys bool
+		expectedRequestCount   int
+		expectedNodes          []*v1.Node
 	}{
 		// Node created long time ago, without status:
 		// Expect Unknown status posted from node controller.
@@ -1619,9 +1619,9 @@ func TestMonitorNodeStatusUpdateStatus(t *testing.T) {
 func TestMonitorNodeStatusMarkAssemblysNotReady(t *testing.T) {
 	fakeNow := metav1.Date(2015, 1, 1, 12, 0, 0, 0, time.UTC)
 	table := []struct {
-		fakeNodeHandler         *testutil.FakeNodeHandler
-		timeToPass              time.Duration
-		newNodeStatus           v1.NodeStatus
+		fakeNodeHandler              *testutil.FakeNodeHandler
+		timeToPass                   time.Duration
+		newNodeStatus                v1.NodeStatus
 		expectedAssemblyStatusUpdate bool
 	}{
 		// Node created recently, without status.
@@ -2057,8 +2057,8 @@ func TestNodeEventGeneration(t *testing.T) {
 
 func TestCheckAssembly(t *testing.T) {
 	tcs := []struct {
-		assembly   v1.Assembly
-		prune bool
+		assembly v1.Assembly
+		prune    bool
 	}{
 
 		{

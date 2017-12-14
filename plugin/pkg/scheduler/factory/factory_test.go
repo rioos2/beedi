@@ -2,7 +2,6 @@
 
 package factory
 
-
 import (
 	"net/http"
 	"net/http/httptest"
@@ -10,22 +9,22 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
-	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/api/testapi"
 	apitesting "gitlab.com/rioos/beedi/pkg/api/testing"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	latestschedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api/latest"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	utiltesting "gitlab.com/rioos/beedi/rio.io/client-go/util/testing"
 )
 
 func TestCreate(t *testing.T) {
@@ -380,28 +379,28 @@ func TestResponsibleForAssembly(t *testing.T) {
 	schedulerFitsNone := &v1.AssemblyFactory{}
 
 	tests := []struct {
-		assembly             *v1.Assembly
+		assembly        *v1.Assembly
 		pickedByDefault bool
 		pickedByFoo     bool
 	}{
 		{
 			// assembly with "spec.Schedulername=default-scheduler" should be picked
 			// by the scheduler of name "default-scheduler", NOT by the one of name "foo-scheduler"
-			assembly:             &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{AssemblyFactory: schedulerFitsDefault}},
+			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{AssemblyFactory: schedulerFitsDefault}},
 			pickedByDefault: true,
 			pickedByFoo:     false,
 		},
 		{
 			// assembly with "spec.SchedulerName=foo-scheduler" should be NOT
 			// be picked by the scheduler of name "default-scheduler", but by the one of name "foo-scheduler"
-			assembly:             &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{AssemblyFactory: schedulerFitsFoo}},
+			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{AssemblyFactory: schedulerFitsFoo}},
 			pickedByDefault: false,
 			pickedByFoo:     true,
 		},
 		{
 			// assembly with "spec.SchedulerName=foo-scheduler" should be NOT
 			// be picked by niether the scheduler of name "default-scheduler" nor the one of name "foo-scheduler"
-			assembly:             &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{AssemblyFactory: schedulerFitsNone}},
+			assembly:        &v1.Assembly{ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"}, Spec: &v1.AssemblySpec{AssemblyFactory: schedulerFitsNone}},
 			pickedByDefault: false,
 			pickedByFoo:     false,
 		},
@@ -460,15 +459,15 @@ func TestInvalidFactoryArgs(t *testing.T) {
 
 	testCases := []struct {
 		hardAssemblyAffinitySymmetricWeight int
-		expectErr                      string
+		expectErr                           string
 	}{
 		{
 			hardAssemblyAffinitySymmetricWeight: -1,
-			expectErr:                      "invalid hardAssemblyAffinitySymmetricWeight: -1, must be in the range 0-100",
+			expectErr:                           "invalid hardAssemblyAffinitySymmetricWeight: -1, must be in the range 0-100",
 		},
 		{
 			hardAssemblyAffinitySymmetricWeight: 101,
-			expectErr:                      "invalid hardAssemblyAffinitySymmetricWeight: 101, must be in the range 0-100",
+			expectErr:                           "invalid hardAssemblyAffinitySymmetricWeight: 101, must be in the range 0-100",
 		},
 	}
 

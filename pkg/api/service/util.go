@@ -21,7 +21,7 @@ const (
 
 // Used to update current and updated status
 type ServiceConditionPairs struct {
-	Current clientv1.ServiceCondition
+	Current  clientv1.ServiceCondition
 	ToUpdate clientv1.ServiceCondition
 }
 

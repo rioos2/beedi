@@ -20,8 +20,8 @@ import (
 	"errors"
 	"fmt"
 
-	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/registry/core/service/allocator"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 
 	"github.com/golang/glog"

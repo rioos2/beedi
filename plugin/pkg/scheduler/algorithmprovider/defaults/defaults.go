@@ -6,12 +6,12 @@ import (
 	"os"
 	"strconv"
 
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/priorities"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/core"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 

@@ -96,7 +96,7 @@ func (c *FakeAssemblyFactorys) Describe(id string) (result *v1.AssemblyList, err
 		Items: []v1.Assembly{
 			{
 				Id: "A001",
-				Spec: &v1.AssemblySpec {
+				Spec: &v1.AssemblySpec{
 					Endpoints: v1.Endpoints{
 						Subsets: v1.EndpointSubset{
 							Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv4, IP: "1.1.1.7", ProtocolVersion: "v4"}},
@@ -107,7 +107,7 @@ func (c *FakeAssemblyFactorys) Describe(id string) (result *v1.AssemblyList, err
 			},
 			{
 				Id: "A002",
-				Spec: &v1.AssemblySpec {
+				Spec: &v1.AssemblySpec{
 					Endpoints: v1.Endpoints{
 						Subsets: v1.EndpointSubset{
 							Addresses:     []v1.EndpointAddress{{Name: nv1.NetworkPrivateIPv6, IP: "beef::1:2:3:7", ProtocolVersion: "v6"}},

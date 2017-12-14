@@ -40,7 +40,7 @@ type schedulerCache struct {
 	// a map from assembly key to assemblyState.
 	assemblyStates map[string]*assemblyState
 
-	nodes          map[string]*NodeInfo
+	nodes map[string]*NodeInfo
 	// The key could further be used to get an entry in serviceStates.
 	assumedServices map[string]bool
 	// a map from assembly key to assemblyState.
@@ -63,7 +63,6 @@ type serviceState struct {
 	bindingFinished bool
 }
 
-
 func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedulerCache {
 	return &schedulerCache{
 		ttl:    ttl,
@@ -73,8 +72,8 @@ func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedul
 		nodes:            make(map[string]*NodeInfo),
 		assumedAssemblys: make(map[string]bool),
 		assemblyStates:   make(map[string]*assemblyState),
-		assumedServices: make(map[string]bool),
-		serviceStates:   make(map[string]*serviceState),
+		assumedServices:  make(map[string]bool),
+		serviceStates:    make(map[string]*serviceState),
 	}
 }
 

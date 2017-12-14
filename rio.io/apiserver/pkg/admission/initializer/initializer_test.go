@@ -20,12 +20,12 @@ import (
 	"testing"
 	"time"
 
+	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/admission"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/admission/initializer"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authorization/authorizer"
-	"gitlab.com/rioos/beedi/pkg/client/informers"
-	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 )
 
 // TestWantsAuthorizer ensures that the authorizer is injected
@@ -94,9 +94,9 @@ type WantExternalRioClientSet struct {
 }
 
 func (self *WantExternalRioClientSet) SetExternalRioClientSet(cs rioos.Interface) { self.cs = cs }
-func (self *WantExternalRioClientSet) Admit(a admission.Attributes) error               { return nil }
-func (self *WantExternalRioClientSet) Handles(o admission.Operation) bool               { return false }
-func (self *WantExternalRioClientSet) Validate() error                                  { return nil }
+func (self *WantExternalRioClientSet) Admit(a admission.Attributes) error         { return nil }
+func (self *WantExternalRioClientSet) Handles(o admission.Operation) bool         { return false }
+func (self *WantExternalRioClientSet) Validate() error                            { return nil }
 
 var _ admission.Interface = &WantExternalRioClientSet{}
 var _ initializer.WantsExternalRioClientSet = &WantExternalRioClientSet{}

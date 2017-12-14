@@ -179,6 +179,7 @@ func SetAssemblyFactoryRevision(deployment *v1.AssemblyFactory, revision string)
 
 	return updated
 }
+
 /*
 // MaxRevision finds the highest revision in the replica sets
 func MaxRevision(allRSs []*v1.Assembly) int64 {
@@ -982,7 +983,6 @@ func AssemblyFactoryDeepCopy(assemblyfactory *v1.AssemblyFactory) (*v1.AssemblyF
 	}
 	return copied, nil
 }
-
 
 func AssemblyDeepCopy(assembly *v1.Assembly) (*v1.Assembly, error) {
 	objCopy, err := deepCopy(assembly)

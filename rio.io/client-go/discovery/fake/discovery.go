@@ -23,11 +23,11 @@ import (
 	"github.com/googleapis/gnostic/OpenAPIv2"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/version"
 	rioversion "gitlab.com/rioos/beedi/rio.io/client-go/pkg/version"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/client-go/testing"
 )
 

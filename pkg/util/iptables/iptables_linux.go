@@ -10,8 +10,8 @@ import (
 	"os"
 	"time"
 
-	"golang.org/x/sys/unix"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"golang.org/x/sys/unix"
 )
 
 type locker struct {

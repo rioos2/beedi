@@ -5,10 +5,10 @@ package loadbalancer
 import (
 	"fmt"
 
+	serviceutil "gitlab.com/rioos/beedi/pkg/api/service"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/controller/service/loadbalancer/providers"
-	serviceutil "gitlab.com/rioos/beedi/pkg/api/service"
 )
 
 type InitClaimFunc func(c *claimHandler) LoadbalancerClaimr

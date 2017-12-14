@@ -9,7 +9,6 @@ import (
 
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
-
 	// "github.com/golang/glog"
 )
 

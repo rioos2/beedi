@@ -8,8 +8,8 @@ import (
 
 	"github.com/golang/glog"
 
-	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 )
 
 var namePattern = `^` + regexp.QuoteMeta(bootstrapapi.BootstrapTokenSecretPrefix) + `([a-z0-9]{6})$`
