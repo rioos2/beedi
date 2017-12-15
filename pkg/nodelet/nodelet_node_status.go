@@ -104,11 +104,13 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 	var alreadyExist bool
 	var existingNode *v1.Node
 	nodeList, err := kl.aranClient.Core().Nodes().List(metav1.ListOptions{})
+	fmt.Printf("node list ********************** %#v  : %v",nodeList,err)
 	if err == nil && len(nodeList.Items) > 0 {
 		if len(nodeList.Items) > 1 {
-			glog.V(4).Infof("Too many entries with node %s/%s was previously registered", kl.nodeName, node.InternalIP())
+			glog.V(4).Infof("Too many entries with node %s/%s was previously registered ", node.MachineID(), node.InternalIP())
 		}
 		for _, oldnode := range nodeList.Items {
+			glog.V(4).Infof("******* Too many entries with node %s", node.MachineID())
 			if oldnode.MachineID() != "" && oldnode.MachineID() == node.MachineID() {
 				glog.V(4).Infof("Node %s/%s was previously registered", kl.nodeName, oldnode.InternalIP())
 				alreadyExist = true
@@ -120,12 +122,6 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 	}
 
 	if !alreadyExist {
-		if node.ExternalIP() != "" {
-			node.NodeIP = node.ExternalIP()
-		} else {
-			node.NodeIP = node.InternalIP()
-		}
-
 		resp, err := kl.aranClient.Core().Nodes().Create(node)
 		if err == nil {
 			return resp.Id, true
@@ -378,8 +374,18 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 	node.Status.Capacity[v1.ResourceStorage] = resource.MustParse("0Gi")
 	node.Status.Allocatable[v1.ResourceStorage] = resource.MustParse("0Gi")
 	node.ObjectMeta.OwnerReferences = ownerReferences
+	node.ObjectMeta.Initializers =  &metav1.Initializers{}
+	node.ObjectMeta.Finalizers = []string{}
 	if len(nodeTaints) > 0 {
 		node.Spec.Taints = nodeTaints
+	}
+
+	if len(node.ExternalIP()) > 1 {
+		node.NodeIP = node.ExternalIP()
+	} else if len(node.InternalIP()) > 1 {
+		node.NodeIP = node.InternalIP()
+	} else {
+		node.NodeIP = node.HostName()
 	}
 
 	return node, nil
