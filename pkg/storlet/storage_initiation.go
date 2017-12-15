@@ -15,6 +15,7 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/cadvisor"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
@@ -22,7 +23,6 @@ import (
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	"net"
 	"os"
 	"regexp"
@@ -436,8 +436,8 @@ func (scs *StorletConnectorServer) initialStorage() (*sv1.Storage, error) {
 	// storage.Status.Allocatable[v1.ResourceStorage] = 	resource.MustParse("0Gi")
 	storage.ObjectMeta.OwnerReferences = ownerReferences
 	storage.ObjectMeta.Annotations = map[string]string{}
-	storage.ObjectMeta.Initializers =  &metav1.Initializers{}
-  storage.ObjectMeta.Finalizers = []string{}
+	storage.ObjectMeta.Initializers = &metav1.Initializers{}
+	storage.ObjectMeta.Finalizers = []string{}
 	storage.Parameters = map[string]string{"host": scs.hostIP}
 	return storage, nil
 }
@@ -766,13 +766,12 @@ func parselsblk(lines []string) []sv1.Disk {
 }
 
 func binSize(size string) string {
-  bytes, err := bytefmt.ParseBytes(size)
+	bytes, err := bytefmt.ParseBytes(size)
 	if err != nil {
 		return size
 	}
-  return bytefmt.BinarySI(bytes, bytefmt.By)
+	return bytefmt.BinarySI(bytes, bytefmt.By)
 }
-
 
 // defaultNodeStatusFuncs is a factory that generates the default set of
 // setStorageStatus funcs
