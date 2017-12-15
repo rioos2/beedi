@@ -4,6 +4,10 @@ package v1
 
 import ()
 
+const (
+	RioOSDockerStoragePool = "rioos:docker:pool:id"
+)
+
 func (n *Node) InternalIP() string {
 	for _, addr := range n.Status.Addresses {
 		if addr.Type == NodeInternalIP {
@@ -84,4 +88,8 @@ func (node *Node) RemoveOldCondition(oldCond NodeConditionType) {
 		}
 	}
 	node.Status.Conditions = copyCond
+}
+
+func (node *Node) DockerPool() string {
+	return node.Labels[RioOSDockerStoragePool]
 }

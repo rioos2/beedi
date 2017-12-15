@@ -29,12 +29,45 @@ func (c *Cloner) doClone(cpCmd, source, target string) error {
 	return err
 }
 
-// func (c *Cloner) remove(target string) error {
-// 	glog.V(4).Infof("Removing file (%s) ", target)
-// 	force := "-rf"
-// 	command := exec.Command("rm", force, target)
-// 	output, err := command.CombinedOutput()
-// }
+func (c *Cloner) Move(src, target string) error {
+	return c.doMove(defaultMoveCommand, src, target)
+}
+
+// doMount runs the mount command. mounterPath is the path to mounter binary if containerized mounter is used.
+func (c *Cloner) doMove(mvCmd, source, target string) error {
+	mvArgs := makeArgsWithOmitEmpty(source, target)
+
+	glog.V(4).Infof("Moving cmd (%s) with arguments (%s)", mvCmd, mvArgs)
+	command := exec.Command(mvCmd, mvArgs...)
+	output, err := command.CombinedOutput()
+	if err != nil {
+		glog.Errorf("Moving failed: %v\nMoving command: %s\nMoving arguments: %s %v\nOutput: %s\n", err, mvCmd, source, target, string(output))
+		return fmt.Errorf("move failed: %v\nMoving command: %s\nMoving arguments: %s %v\nOutput: %s\n",
+			err, mvCmd, source, target, string(output))
+	}
+	return err
+}
+
+
+func (c *Cloner) Remove(target string, force bool) error {
+	glog.V(4).Infof("Removing file (%s) ", target)
+	mvCmd := "rm"
+	args := []string{}
+	if force {
+		args =  makeArgsWithOmitEmpty("-rf" , target)
+	} else {
+		args =  makeArgsWithOmitEmpty("-r" , target)
+	}
+
+	command := exec.Command(mvCmd, args...)
+	output, err := command.CombinedOutput()
+	if err != nil {
+		glog.Errorf("Removing failed: %v\nRemoving command: %s\nRemoving arguments:  %v\nOutput: %s\n", err, mvCmd,  target, string(output))
+		return fmt.Errorf("remove failed: %v\nRemoving command: %s\nRemoving arguments:  %v\nOutput: %s\n",
+			err, mvCmd, target, string(output))
+	}
+	return nil
+}
 
 // makeMountArgs makes the arguments to the mount(8) command.
 func makeCloneArgs(source, target string) []string {
@@ -45,6 +78,20 @@ func makeCloneArgs(source, target string) []string {
 		cloneArgs = append(cloneArgs, source)
 	}
 	cloneArgs = append(cloneArgs, target)
+
+	return cloneArgs
+}
+
+// makeMountArgs makes the arguments to the mount(8) command.
+func makeArgsWithOmitEmpty(args ...string) []string {
+	// Build mount command as follows:
+	//   cp [-t $fstype] [-o $options] [$source] $target
+	cloneArgs := []string{}
+  for _, arg := range args {
+		if len(arg) > 0 {
+			cloneArgs = append(cloneArgs, arg)
+		}
+	}
 
 	return cloneArgs
 }

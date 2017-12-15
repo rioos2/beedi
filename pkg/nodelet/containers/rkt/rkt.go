@@ -2489,6 +2489,10 @@ func (r *Runtime) getNetworkNamespace(uid string, latestAssembly *rktapi.Pod) (n
 	return networkNamespace, fmt.Errorf("Assembly %q containing rktAssembly %q haven't find a corresponding NetworkNamespace in %d systemd units", uid, latestAssembly.Id, len(serviceFiles))
 }
 
+func (r *Runtime) ResizeContainer(config *rioruntime.ContainerConfig) error {
+	return fmt.Errorf("not yet implemented")
+}
+
 // GetAssemblyStatus returns the status for a assembly specified by a given UID, name,
 // and namespace.  It will attempt to find assembly's information via a request to
 // the rkt api server.
@@ -2677,10 +2681,4 @@ func convertRioPortMappings(portMappings []rioruntime.PortMapping) ([]appctypes.
 	}
 
 	return containerPorts, hostPorts
-}
-
-func (r *Runtime) DeployAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
-}
-
-func (r *Runtime) DeployService(service *v1.Service, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) {
 }

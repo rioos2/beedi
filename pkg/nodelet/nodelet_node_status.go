@@ -31,6 +31,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
@@ -44,8 +45,6 @@ const (
 	// the node status.
 	maxNamesPerImageInNodeStatus = 5
 )
-
-var RioApiNodeID string = ""
 
 // registerWithApiServer registers the node with the cluster master. It is safe
 // to call multiple times, but not concurrently (kl.registrationCompleted is
@@ -81,7 +80,6 @@ func (kl *Nodelet) registerWithApiServer() {
 			glog.Infof("Successfully registered node %s", node.Name)
 			kl.registrationCompleted = true
 			kl.apiGeneratedId = nid
-			RioApiNodeID = nid
 			return
 		}
 	}
@@ -548,7 +546,7 @@ func (kl *Nodelet) setNodeStatusMachineInfo(node *v1.Node) {
 		// TODO(roberthbailey): This is required for test-cmd.sh to pass.
 		// See if the test should be updated instead.
 		node.Status.Capacity[v1.ResourceCPU] = *resource.NewMilliQuantity(0, resource.DecimalSI)
-		node.Status.Capacity[v1.ResourceMemory] = resource.MustParse("0Gi")
+		node.Status.Capacity[v1.ResourceMemory] = resource.MustParse("0GiB")
 		node.Status.Capacity[v1.ResourcePods] = *resource.NewQuantity(int64(kl.maxPods), resource.DecimalSI)
 		glog.Errorf("Error getting machine info: %v", err)
 	} else {
@@ -614,6 +612,14 @@ func (kl *Nodelet) setNodeStatusMachineInfo(node *v1.Node) {
 		}
 		node.Status.Allocatable[k] = value
 	}
+}
+
+func binSize(size string) string {
+  bytes, err := bytefmt.ParseBytes(size)
+	if err != nil {
+		return size
+	}
+  return bytefmt.BinarySI(bytes, bytefmt.By)
 }
 
 // Set versioninfo for the node.

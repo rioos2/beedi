@@ -14,6 +14,8 @@ type Connector interface {
 	// PersistentVolume representing the created storage resource.
 	Connect() (bool, error)
 
+	DockerRootChange(migrate bool) error
+
 	// NewConnector creates a new volume.Mounter from an API specification.
 	// Ownership of the spec pointer in *not* transferred.
 	// - spec: The v1.Volume spec

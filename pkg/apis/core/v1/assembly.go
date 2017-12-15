@@ -212,6 +212,7 @@ func (a *Assembly) SecretId() string {
 func (a *Assembly) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
 		Namespace: a.Namespace,
+		UserId: a.UserId,
 	}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
@@ -255,6 +256,8 @@ func (a *Assembly) ContainerV1() *Container {
 func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
 		Namespace: a.Namespace,
+		UserId: a.UserId,
+		Labels: a.Labels,
 	}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{

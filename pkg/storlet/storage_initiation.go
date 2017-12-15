@@ -22,6 +22,7 @@ import (
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	"net"
 	"os"
 	"regexp"
@@ -727,6 +728,10 @@ func parselsblk(lines []string) []sv1.Disk {
 	if err != nil {
 		fmt.Println(err)
 	}
+	reg3, err := regexp.Compile("[A-Za-z]+")
+	if err != nil {
+		fmt.Println(err)
+	}
 	for _, line := range lines {
 		chunks := strings.Fields(line)
 		if len(chunks) > 5 && chunks[0] != "NAME" {
@@ -754,11 +759,21 @@ func parselsblk(lines []string) []sv1.Disk {
 				}
 
 			}
+			d.Size = binSize(d.Size)
 			blk = append(blk, d)
 		}
 	}
 	return blk
 }
+
+func binSize(size string) string {
+  bytes, err := bytefmt.ParseBytes(size)
+	if err != nil {
+		return size
+	}
+  return bytefmt.BinarySI(bytes, uint64(0))
+}
+
 
 // defaultNodeStatusFuncs is a factory that generates the default set of
 // setStorageStatus funcs
