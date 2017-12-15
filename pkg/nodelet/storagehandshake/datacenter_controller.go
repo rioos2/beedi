@@ -267,8 +267,9 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	}
 
 	if storage.Type == sv1.LocalStorage && len(stgPools.Items) == 0 {
-		glog.V(4).Infof("local storage (%s) doesn't have pool : ", dc.Storage)
-		return nil
+		stgPools = ac.getDefaultLocalPoolList(storage)
+		glog.V(4).Infof("local storage (%s) doesn't have pool use default pool: ", dc.Storage)
+		// return nil
 	}
 
 	var errorList []error
@@ -452,7 +453,7 @@ var defaultLocalPoolPath string = "/var/lib/rioos/storages/local/default"
 func (shm *StorageHandshakeManager) getDefaultLocalPoolList(stg *sv1.Storage) *sv1.StoragePoolList {
 	return &sv1.StoragePoolList{
 		Items: []sv1.StoragePool{
-			{
+			{ Id: "default",
 				ConnectorId: stg.Id,
 				Parameters:  map[string]string{"mount_path": defaultLocalPoolPath},
 				Status: &sv1.Status{

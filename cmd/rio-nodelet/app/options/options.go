@@ -151,6 +151,7 @@ func (c *nodeletConfiguration) addFlags(fs *pflag.FlagSet) {
 	fs.BoolVar(&c.EnableServer, "enable-server", c.EnableServer, "Enable the Nodelet's server")
 	fs.Var(componentconfig.IPVar{Val: &c.Address}, "address", "The IP address for the Nodelet to serve on (set to 0.0.0.0 for all interfaces)")
 	fs.Int32Var(&c.Port, "port", c.Port, "The port for the Nodelet to serve on.")
+	fs.StringVar(&c.InternalDNSServer, "--internal-dns-server", c.InternalDNSServer, "deprecated: use --rioconfig")
 
 	// Authentication
 	fs.BoolVar(&c.Authentication.Anonymous.Enabled, "anonymous-auth", c.Authentication.Anonymous.Enabled, ""+

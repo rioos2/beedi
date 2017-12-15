@@ -58,6 +58,7 @@ type CEngineManager struct {
 	runtimes        map[rioruntime.VirtServer]rioruntime.Containers
 	aranClient      clientset.Interface
 	volumePluginMgr vol.VolumePluginMgr
+	insternalDNS    string
 }
 
 type Config struct {
@@ -78,6 +79,7 @@ type Config struct {
 	HairpinVeth           componentconfig.HairpinMode
 	NetworkPlugin         network.NetworkPlugin
 	ContainerRuntime      string
+	InsternalDNS          string
 }
 
 var _ rioruntime.RuntimeContainer = &CEngineManager{}
@@ -111,6 +113,7 @@ func NewContainerEngineMananger(
 	cmanager := &CEngineManager{
 		runtimes:   runtimes,
 		aranClient: aranClient,
+		insternalDNS: config.InsternalDNS,
 	}
 	// volumePluginMgr vol.VolumePluginMgr
 

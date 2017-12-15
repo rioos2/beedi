@@ -211,9 +211,12 @@ func (a *Assembly) SecretId() string {
 
 func (a *Assembly) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
-		Namespace: a.Namespace,
-		UserId: a.UserId,
+		Namespace:   a.Namespace,
+		UserId:      a.UserId,
+		ClusterName: a.ClusterName,
 	}
+	obj.Initializers = &metav1.Initializers{}
+	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
 			APIVersion: "v1",
@@ -255,10 +258,13 @@ func (a *Assembly) ContainerV1() *Container {
 
 func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
-		Namespace: a.Namespace,
-		UserId: a.UserId,
-		Labels: a.Labels,
+		Namespace:   a.Namespace,
+		UserId:      a.UserId,
+		Labels:      a.Labels,
+		ClusterName: a.ClusterName,
 	}
+	obj.Initializers = &metav1.Initializers{}
+	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
 			APIVersion: "v1",

@@ -99,6 +99,8 @@ type VolumeCondition struct {
 	// +optional
 	//LastTransitionTime metav1.Time
 	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
 	// +optional
 	Reason string `json:"reason"`
 	// +optional
@@ -382,6 +384,8 @@ type AssemblyFactoryCondition struct {
 	LastProbeTime string `json:"last_probe_time"`
 	// +optional
 	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
 	// +optional
 	Reason string `json:"reason"`
 	// +optional
@@ -441,6 +445,9 @@ type PlanCondition struct {
 	// +optional
 	//LastTransitionTime metav1.Time
 	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
+
 	// +optional
 	Reason string `json:"reason"`
 	// +optional
@@ -864,6 +871,9 @@ type AssemblyCondition struct {
 	// +optional
 	//LastTransitionTime metav1.Time
 	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
+
 	// +optional
 	Reason string `json:"reason"`
 	// +optional
@@ -3744,6 +3754,9 @@ type ServiceCondition struct {
 	// +optional
 	//LastTransitionTime metav1.Time
 	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
+	
 	// +optional
 	Reason string `json:"reason"`
 	// +optional
@@ -4221,6 +4234,8 @@ type NodeCondition struct {
 	// +optional
 	//LastTransitionTime metav1.Time `json:"last_transition_time" protobuf:"bytes,4,opt,name=lastTransitionTime"`
 	LastTransitionTime string `json:"last_transition_time" protobuf:"bytes,4,opt,name=lastTransitionTime"`
+
+	LastUpdateTime string `json:"last_update_time"`
 	// (brief) reason for the condition's last transition.
 	// +optional
 	Reason string `json:"reason" protobuf:"bytes,5,opt,name=reason"`

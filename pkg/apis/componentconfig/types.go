@@ -215,6 +215,8 @@ type NodeletConfiguration struct {
 
 	MachineContextDirectory string
 
+	InternalDNSServer string
+
 	// seccompProfileRoot is the directory path for seccomp profiles.
 	SeccompProfileRoot string
 	// allowPrivileged enables containers to request privileged mode.

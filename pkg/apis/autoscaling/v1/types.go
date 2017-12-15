@@ -212,6 +212,9 @@ type HorizontalScalerCondition struct {
 	// one status to another
 	// +optional
 	LastTransitionTime metav1.Time `json:"lastTransitionTime,omitempty"`
+
+	LastUpdateTime string `json:"last_update_time"`
+	
 	// reason is the reason for the condition's last transition.
 	// +optional
 	Reason string `json:"reason,omitempty"`

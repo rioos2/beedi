@@ -106,6 +106,9 @@ type JobCondition struct {
 	// +optional
 	//LastTransitionTime metav1.Time
 	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
+	
 	// +optional
 	Reason string `json:"reason"`
 	// +optional
