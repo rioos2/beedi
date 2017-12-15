@@ -15,6 +15,7 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/cadvisor"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
@@ -22,7 +23,6 @@ import (
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	"net"
 	"os"
 	"regexp"
@@ -199,7 +199,7 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
 
 		// storage.StorageTypes = append(storage.StorageTypes, stgType)
-		glog.Infof("Attempting to register storage Server %s:%s", storage.HostIP)
+		glog.Infof("Attempting to register storage Server %s:%s", storage.HostIP, string(stgType))
 		id, registered := scs.tryRegisterWithApiServer(storage)
 		if registered && id != "" {
 			glog.Infof("Successfully registered node %s    %s", storage.HostIP, id)
@@ -435,6 +435,9 @@ func (scs *StorletConnectorServer) initialStorage() (*sv1.Storage, error) {
 	// storage.Status.Capacity[v1.ResourceStorage] = 	resource.MustParse("0Gi")
 	// storage.Status.Allocatable[v1.ResourceStorage] = 	resource.MustParse("0Gi")
 	storage.ObjectMeta.OwnerReferences = ownerReferences
+	storage.ObjectMeta.Annotations = map[string]string{}
+	storage.ObjectMeta.Initializers = &metav1.Initializers{}
+	storage.ObjectMeta.Finalizers = []string{}
 	storage.Parameters = map[string]string{"host": scs.hostIP}
 	return storage, nil
 }
@@ -728,10 +731,6 @@ func parselsblk(lines []string) []sv1.Disk {
 	if err != nil {
 		fmt.Println(err)
 	}
-	reg3, err := regexp.Compile("[A-Za-z]+")
-	if err != nil {
-		fmt.Println(err)
-	}
 	for _, line := range lines {
 		chunks := strings.Fields(line)
 		if len(chunks) > 5 && chunks[0] != "NAME" {
@@ -767,13 +766,12 @@ func parselsblk(lines []string) []sv1.Disk {
 }
 
 func binSize(size string) string {
-  bytes, err := bytefmt.ParseBytes(size)
+	bytes, err := bytefmt.ParseBytes(size)
 	if err != nil {
 		return size
 	}
-  return bytefmt.BinarySI(bytes, uint64(0))
+	return bytefmt.BinarySI(bytes, bytefmt.By)
 }
-
 
 // defaultNodeStatusFuncs is a factory that generates the default set of
 // setStorageStatus funcs
