@@ -298,7 +298,7 @@ func (c *CEngineManager) updateServiceStatus(service *v1.Service, cond *v1.Servi
 }
 
 //
-// Start a virtual machine
+// Start a container
 //
 func (v *CEngineManager) Start(instanceID rioruntime.InstanceID) error {
 	provisioner, err := v.findContainerProvision(v.getEnginge())
@@ -309,7 +309,7 @@ func (v *CEngineManager) Start(instanceID rioruntime.InstanceID) error {
 }
 
 //
-// Stop a virtual machine
+// Stop a container
 //
 func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID) error {
 	provisioner, err := v.findContainerProvision(v.getEnginge())
@@ -320,7 +320,7 @@ func (v *CEngineManager) Stop(instanceID rioruntime.InstanceID) error {
 }
 
 //
-// Stop a virtual machine
+// Stop a container
 //
 func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID) error {
 	provisioner, err := v.findContainerProvision(v.getEnginge())
@@ -331,7 +331,19 @@ func (v *CEngineManager) Reboot(instanceID rioruntime.InstanceID) error {
 }
 
 //
-// force Stop a virtual machine
+// Resize a container resource
+//
+func (v *CEngineManager) ResizeContainer(containerConf *rioruntime.ContainerConfig) error {
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return provisioner.ResizeContainer(containerConf)
+}
+
+
+//
+// force Stop a container
 //
 func (v *CEngineManager) ForceStop(instanceID rioruntime.InstanceID) error {
 	provisioner, err := v.findContainerProvision(v.getEnginge())
@@ -346,7 +358,7 @@ func (v *CEngineManager) DeleteContainer(instanceID rioruntime.InstanceID) error
 }
 
 //
-// delete virtual machine
+// delete container
 //
 func (v *CEngineManager) ForceDeleteContainer() error {
 	glog.V(3).Infof("Container ForceDelete not implemented")

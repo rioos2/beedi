@@ -210,6 +210,19 @@ func (v *Libvirt) DeleteMachine(in *rioruntime.MachineConfig) error {
 	return nil
 }
 
+//
+// Delete a virtual machine
+//
+func (v *Libvirt) ResizeMachine(in *rioruntime.MachineConfig) error {
+	id := in.InstanceID.ID
+	glog.V(2).Infof("Delete machine called for machineID: %s", id)
+	if err := v.libvirtVirtualizationTool.ResizeMachine(in); err != nil {
+		glog.Errorf("Error when removing machine '%s': %v", id, err)
+		return err
+	}
+	return nil
+}
+
 // //
 // // List all virtual machines
 // //

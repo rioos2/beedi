@@ -56,6 +56,8 @@ const (
 	ActionStart          ActionType = "start"
 	ActionRestart        ActionType = "restart"
 	ActionReleaseCompute ActionType = "release_compute"
+	ActionScaleUp 			 ActionType = "scale_up"
+	ActionScaleDown			 ActionType = "scale_down"
 )
 
 type Spec struct {

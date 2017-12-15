@@ -86,16 +86,6 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 		return rioInstanceID, fmt.Errorf("%s   :  %v", msg, err)
 	}
 
-	containerNetworks := make(map[string]*runtimeapi.ContainerNetwork, 0)
-	for i, network := range config.NetworkMap {
-		containerNetworks[network.Bridge] = &runtimeapi.ContainerNetwork{
-			Name:        network.Bridge,
-			Gateway:     network.Gateway,
-			IPAddress:   network.IP,
-			IPPrefixLen: i,
-		}
-	}
-
 	// Step 2: create the container.
 	ref, err := rioruntime.GenerateContainerRef(assembly, container)
 	if err != nil {
@@ -114,6 +104,17 @@ func (m *rioGenericRuntimeManager) startContainer(assemblySandboxID string, asse
 		m.recordContainerEvent(assembly, container, "", v1.EventTypeWarning, events.FailedToCreateContainer, "Error: %v", grpc.ErrorDesc(err))
 		return rioInstanceID, fmt.Errorf("%s   :  %v", grpc.ErrorDesc(err), ErrCreateContainerConfig)
 	}
+
+	if containerConfig.Labels == nil {
+		containerConfig.Labels = make(map[string]string, 0)
+	}
+	if len(config.NetworkMap) > 0 {
+		containerConfig.Labels[runtimeapi.RioosContainerNetwork] = config.NetworkMap[0].Bridge
+		containerConfig.Labels[runtimeapi.RioosCotainerGateway] = config.NetworkMap[0].Gateway
+		containerConfig.Labels[runtimeapi.RioosContainerIPAddress] = config.NetworkMap[0].IP
+		containerConfig.Labels[runtimeapi.RioosContainerIPPrefixLen] = strconv.Itoa(0)
+	}
+
 	containerID, err := m.runtimeService.CreateContainer(assemblySandboxID, containerConfig, assemblySandboxConfig)
 
 	rioInstanceID.ID = containerID
@@ -187,6 +188,25 @@ func (m *rioGenericRuntimeManager) Stop(containerID rioruntime.InstanceID) error
 	gracePeriod := int64(minimumGracePeriodInSeconds)
 	if err := m.runtimeService.StopContainer(containerID.ID, gracePeriod); err != nil {
 		glog.Errorf("Container %q termination failed with gracePeriod %d: %v", containerID.String(), gracePeriod, err)
+		return err
+	} else {
+		glog.V(3).Infof("Container %q exited normally", containerID.String())
+	}
+	return nil
+}
+
+func (m *rioGenericRuntimeManager) ResizeContainer(config *rioruntime.ContainerConfig) error {
+	containerID := config.InstanceID
+	resources := &runtimeapi.LinuxContainerResources{
+		CpuPeriod: config.CpuPeriod,
+		CpuQuota:  config.CpuQuota,
+		CpuShares: config.CpuShares,
+		MemoryLimitInBytes:    (config.MemoryLimitInKBytes * 1024),
+	}
+
+	// gracePeriod := int64(minimumGracePeriodInSeconds)
+	if err := m.runtimeService.UpdateContainerResources(containerID.ID, resources); err != nil {
+		glog.Errorf("Container %q termination failed : %v", containerID.String(), err)
 		return err
 	} else {
 		glog.V(3).Infof("Container %q exited normally", containerID.String())

@@ -17,7 +17,6 @@ import (
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	dclisters "gitlab.com/rioos/beedi/pkg/client/listers/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
-	"gitlab.com/rioos/beedi/pkg/nodelet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
@@ -192,7 +191,7 @@ func (dc *StorageHandshakeManager) processNextWorkItem() bool {
 }
 
 func (dc *StorageHandshakeManager) getMyNodes() (*v1.Node, error) {
-	return dc.aranClient.CoreV1().Nodes().Get(nodelet.RioApiNodeID, metav1.GetOptions{})
+	return dc.aranClient.CoreV1().Nodes().Get(dc.apiGeneratedNodeId, metav1.GetOptions{})
 }
 
 func (dc *StorageHandshakeManager) listNetworks(networkIds []string) ([]*nv1.Network, error) {
@@ -274,9 +273,14 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 
 	var errorList []error
 	var errorStr string
+	var dockerMigrate bool
 	cond := v1.NodeCondition{
 		Type:   v1.NodeStorageConnectionReady,
 		Status: v1.ConditionFalse,
+	}
+
+	if len(node.DockerPool()) == 0 {
+		dockerMigrate = true
 	}
 
 	for _, stgpool := range stgPools.Items {
@@ -301,6 +305,22 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	if err := ac.UpdateNodeConditionStatus(node, cond); err != nil {
 		glog.V(4).Infof("Error updating node (%s) condition (%v) : %v ", storage.Name, cond.Type, err)
 		//  return err
+	}
+
+	// by default migrate docker storage
+	// TODO: have to change it to user choice
+
+	if dockerMigrate {
+		stgpool := ac.pickMaxStorage(stgPools.Items)
+		if err := ac.configureDockerDefaulStorage(storage, &stgpool, true); err == nil {
+			node.Labels[v1.RioOSDockerStoragePool] = stgpool.Id
+			if err := ac.updateNode(node); err != nil {
+				glog.V(4).Infof("Error update docker pool id on Node (%s) labels (%s) : %v ", node.Name, stgpool.Id, err)
+				return err
+			}
+		} else {
+			glog.V(4).Infof("Error migrate docker storage to pool (%s) : %v ", stgpool.Id, err)
+		}
 	}
 
 	ncond := v1.NodeCondition{
@@ -392,6 +412,11 @@ func (ac *StorageHandshakeManager) updateNodeStatus(node *v1.Node) error {
 	return err
 }
 
+func (ac *StorageHandshakeManager) updateNode(node *v1.Node) error {
+	_, err := ac.aranClient.CoreV1().Nodes().Update(node)
+	return err
+}
+
 func (ac *StorageHandshakeManager) getStorage(id string) (*sv1.Storage, error) {
 	return ac.aranClient.StorageV1().Storages().Get(id, metav1.GetOptions{})
 }
@@ -436,4 +461,56 @@ func (shm *StorageHandshakeManager) getDefaultLocalPoolList(stg *sv1.Storage) *s
 			},
 		},
 	}
+}
+
+func (shm *StorageHandshakeManager) pickMaxStorage(pools []sv1.StoragePool) sv1.StoragePool {
+	max := uint64(0)
+	result := sv1.StoragePool{}
+	for _, pool := range pools {
+		size := pool.TotalSizeMB()
+		if max < size {
+			max = size
+			result = pool
+		}
+	}
+	return result
+}
+
+func (shm *StorageHandshakeManager) configureDockerDefaulStorage(stg *sv1.Storage, stgPool *sv1.StoragePool, dockerMigrate bool) error {
+	plugin, err := shm.findProvisionablePlugin(stg.Type)
+	if err != nil {
+		// ac.eventRecorder.Event(stg, v1.EventTypeWarning, events.ProvisioningFailed, err.Error())
+		// The controller will retry provisioning the volume in every
+		// syncVolume() call.
+		return fmt.Errorf("error finding provisioning plugin for storage %s: %v", storageToStorageKey(stg), err)
+	}
+	connector, err := plugin.NewConnector(&vol.Spec{Storage: stg, StoragePool: stgPool})
+	if err != nil {
+		return fmt.Errorf("error get new storage connector %s: %v", storageToStorageKey(stg), err)
+	}
+	// ok, err := connector.IsAlreadyMountPoint()
+	// if !ok {
+	//  return ErrAlreadyMounted
+	// }
+	var connectErr error
+	for i := 0; i < shm.createProvisionedStorageRetryCount; i++ {
+		 connectErr = connector.DockerRootChange(dockerMigrate)
+		if connectErr == nil {
+			// Delete succeeded
+			glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
+			return nil
+		}
+		if connectErr != nil {
+			// This is unreachable code, the volume was provisioned by an
+			// internal plugin and therefore there MUST be an internal
+			// plugin that deletes it.
+			glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
+			break
+		}
+		// Delete failed, try again after a while.
+		glog.V(3).Infof("failed to delete volume %q: %v", stg.Name, connectErr)
+		time.Sleep(shm.createProvisionedStorageInterval)
+	}
+
+	return fmt.Errorf("failed to delete volume %q: %v", stg.Name, connectErr)
 }
