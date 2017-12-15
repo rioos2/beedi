@@ -487,7 +487,7 @@ func NewMainNodelet(
 	}
 
 	if mcOptions.EnableMachine {
-		if err := nlet.setupVirtletRuntime(mcOptions, nodeDeps.AranClient, nodeDeps.VolumePlugins); err != nil {
+		if err := nlet.setupVirtletRuntime(mcOptions, nodeDeps.AranClient, nodeDeps.VolumePlugins, nodeCfg); err != nil {
 			return nil, err
 		}
 	}
@@ -667,6 +667,7 @@ func (nlet *Nodelet) setupVirtletRuntime(
 	options *options.MachineRuntimeOptions,
 	aranClient clientset.Interface,
 	volumePlugins []volume.VolumePlugin,
+	nodeCfg *componentconfig.NodeletConfiguration,
 ) error {
 	var nodeip string
 	if nlet.nodeIP != nil {
@@ -676,7 +677,7 @@ func (nlet *Nodelet) setupVirtletRuntime(
 	server, err := virtmanager.NewMachineVirtletMananger(
 		aranClient, options.LibvirtEndpoint, pool, imageDownloadProtocol,
 		rawDevices, nodeip, options.MachineContextDirectory,
-		volumePlugins,
+		volumePlugins,nodeCfg.InternalDNSServer,
 	)
 	if err != nil {
 		glog.Errorf("Initializing server failed: %v", err)
@@ -762,6 +763,7 @@ func (nlet *Nodelet) setupContainerRuntime(
 		RegistryBurst:         int(nodeCfg.RegistryBurst),
 		HairpinVeth:           componentconfig.HairpinVeth,
 		ContainerRuntime:      nodeCfg.ContainerRuntime,
+		InsternalDNS: nodeCfg.InternalDNSServer,
 	}
 
 	server, err := riocontainer.NewContainerEngineMananger(aranClient, containerConfig, dockershimConfig, rktConf)

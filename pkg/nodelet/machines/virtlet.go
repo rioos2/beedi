@@ -37,6 +37,7 @@ type VirtletManager struct {
 	storageTasks    map[string][]*action.Action
 	oSInterface     rioruntime.OSInterface
 	contextDir      string
+	internalDNS     string
 	volumePluginMgr vol.VolumePluginMgr
 }
 
@@ -48,6 +49,7 @@ func NewMachineVirtletMananger(
 	aranClient clientset.Interface,
 	libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string,
 	volumePlugins []vol.VolumePlugin,
+	internalDns string,
 ) (rioruntime.Provisioner, error) {
 
 	server, err := libvirtmanager.NewLibvirt(libvirtUri, poolName, downloadProtocol, hostIP, rawDevices, contextDir, aranClient)
@@ -66,6 +68,7 @@ func NewMachineVirtletMananger(
 	virt := &VirtletManager{
 		aranClient: aranClient,
 		contextDir: contextDir,
+		internalDNS: internalDns,
 		runtimes:   map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
 	}
 
@@ -168,6 +171,7 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
 	volume := rioruntime.Volume{}
 	labels := map[string]string{}
+	config.Labels[rioruntime.RioosInternalDnsServer] = v.internalDNS
 	for k, v := range config.Labels {
 		labels[k] = v
 	}
