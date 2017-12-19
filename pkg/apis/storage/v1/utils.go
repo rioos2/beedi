@@ -32,3 +32,7 @@ func (s *StoragePool) TotalSizeMB() uint64 {
 
   return total
 }
+
+func (s *Storage) MachineID() string {
+  return s.NodeInfo.MachineID
+}
