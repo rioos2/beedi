@@ -172,7 +172,7 @@ func (asm *Assembly) InstanceType() string {
 	case asm.IsContainer():
 		return "docker:container"
 	case asm.IsMachine():
-		return "virtualmachine:libvirt"
+		return "libvirt:virtualmachine"
 	case asm.IsBlockChain():
 		return "blockchain"
 	default:
@@ -211,8 +211,12 @@ func (a *Assembly) SecretId() string {
 
 func (a *Assembly) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
-		Namespace: a.Namespace,
+		Namespace:   a.Namespace,
+		UserId:      a.UserId,
+		ClusterName: a.ClusterName,
 	}
+	obj.Initializers = &metav1.Initializers{}
+	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
 			APIVersion: "v1",
@@ -254,8 +258,13 @@ func (a *Assembly) ContainerV1() *Container {
 
 func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
-		Namespace: a.Namespace,
+		Namespace:   a.Namespace,
+		UserId:      a.UserId,
+		Labels:      a.Labels,
+		ClusterName: a.ClusterName,
 	}
+	obj.Initializers = &metav1.Initializers{}
+	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
 			APIVersion: "v1",

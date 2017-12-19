@@ -1,3 +1,4 @@
+
 package humanize
 
 import (
@@ -93,8 +94,15 @@ func logn(n, b float64) float64 {
 }
 
 func humanateBytes(s uint64, base float64, to uint64) float64 {
-	// e := math.Floor(logn(float64(s), base))
-	val := math.Floor(float64(s)/math.Pow(base, float64(to))*10+0.5) / 10
+	// for byte logn will decide to size
+	var e float64
+	if to == Byte {
+	 e = math.Floor(logn(float64(s), base))
+	} else {
+	 e  = float64(to)
+	}
+
+	val := math.Floor(float64(s)/math.Pow(base, e)*10+0.5) / 10
 	return val
 }
 
@@ -112,6 +120,7 @@ func sizeString(val float64, sizes []string, to uint64) string {
 // See also: ParseBytes.
 //
 // Bytes(82854982, MB) -> 83 MB
+// Bytes(82854982, uint64(0)) // unknow size conversion use
 func DecimalSI(s uint64, to DSI) string {
 	sizes := []string{"B", "KB", "MB", "GB", "TB", "PB", "EB"}
 	return sizeString(humanateBytes(s, 1000, uint64(to)), sizes, uint64(to))
@@ -132,6 +141,8 @@ func DecimalSINumber(s uint64, to DSI) uint64 {
 	return uint64(humanateBytes(s, 1024, uint64(to)))
 }
 
+// IBytes(82854982, MiB) -> 79
+// IBytes(82854982, uint64(2)) -> 79
 func BinarySINumber(s uint64, to IEC) uint64 {
 	return uint64(humanateBytes(s, 1024, uint64(to)))
 }

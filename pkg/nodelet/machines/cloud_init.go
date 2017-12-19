@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	// "path/filepath"
 	"github.com/golang/glog"
 	utilio "gitlab.com/rioos/beedi/pkg/util/io"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"io/ioutil"
 )
 
@@ -18,7 +20,11 @@ const (
 
 func (v *VirtletManager) writeContext(contextPath string, labels map[string]string) error {
 	lines := []string{}
+	dns := labels[rioruntime.RioosInternalDnsServer]
 	for key, value := range labels {
+		if len(dns) > 0 && strings.Contains(key, "_DNS") {
+			value = strings.TrimSpace(dns + " " + value)
+		}
 		lines = append(lines, fmt.Sprintf(`%s="%s"`, key, value))
 	}
 	return utilio.WriteLines(lines, contextPath)

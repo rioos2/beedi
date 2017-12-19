@@ -189,6 +189,8 @@ type Condition struct {
 	Reason        string               `json:"reason"`
 	Status        ConditionStatus      `json:"status"`
 	LastProbeTime string               `json:"last_probe_time"`
+	LastUpdateTime string `json:"last_update_time"`
+	
 	// +optional
 	LastTransitionTime string `json:"last_transition_time"`
 }

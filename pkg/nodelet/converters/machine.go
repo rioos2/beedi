@@ -33,10 +33,12 @@ func NewMachine() MachineConverters {
 }
 
 func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network) (*rioruntime.MachineConfig, error) {
-	var domainUUID, domainname string
+	var domainUUID, domainname,asmType string
 	if assembly.ObjectMeta.Labels[v1.RioosInstanceID] == "" {
 		domainUUID = string(uuid.NewUUID())
 	}
+
+	asmType = assembly.InstanceType()
 	// domainname = "nodelet-" + domainUUID[:5] + "-" + assembly.Name // testing
 	domainname = "nodelet-" + assembly.Id[:5] + "-" + assembly.Name // production
 	mem := assembly.Memory()
@@ -105,6 +107,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 		ParsedAnnotations: &rioruntime.VirtletAnnotations{
 			VCPUCount: assembly.CpuShares(),
 		},
+		InstanceID: rioruntime.BuildInstanceID(asmType, domainUUID),
 		Volumes:    volumes,
 		NetworkMap: networks,
 	}, nil

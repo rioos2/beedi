@@ -35,7 +35,6 @@ func (dc *LibvirtDomainConnection) DefineDomain(def *libvirtxml.Domain) (virt.Vi
 	glog.V(2).Infof("Defining domain:\n%s", xml)
 	d, err := dc.conn.DomainDefineXML(xml)
 	if err != nil {
-		glog.V(4).Infof(" ******** Defining domain  error :\n%s", err.Error())
 		return nil, err
 	}
 
@@ -147,12 +146,40 @@ func (domain *LibvirtDomain) Reboot() error {
 	return domain.d.Reboot(libvirt.DOMAIN_REBOOT_DEFAULT)
 }
 
+func (domain *LibvirtDomain) GetInfo() (*virt.DomainInfo, error) {
+	info, err := domain.d.GetInfo()
+	if err != nil {
+		return nil, err
+	}
+
+	state, _ := domain.state(info.State)
+	return &virt.DomainInfo{
+		State:     state,
+		MaxMem:    info.MaxMem,
+		Memory:    info.Memory,
+		NrVirtCpu:    info.NrVirtCpu,
+		CpuTime:    info.CpuTime,
+	}, nil
+}
+
+func (domain *LibvirtDomain) SetMemory(memory uint64) error {
+	return domain.d.SetMemory(memory)
+}
+
+func (domain *LibvirtDomain) SetVcpus(vcpu uint) error {
+	return domain.d.SetVcpus(vcpu)
+}
+
 func (domain *LibvirtDomain) State() (virt.DomainState, error) {
 	di, err := domain.d.GetInfo()
 	if err != nil {
 		return virt.DOMAIN_NOSTATE, err
 	}
-	switch di.State {
+  return domain.state(di.State)
+}
+
+func (domain *LibvirtDomain) state(state libvirt.DomainState) (virt.DomainState, error) {
+	switch state {
 	case libvirt.DOMAIN_NOSTATE:
 		return virt.DOMAIN_NOSTATE, nil
 	case libvirt.DOMAIN_RUNNING:
@@ -170,7 +197,7 @@ func (domain *LibvirtDomain) State() (virt.DomainState, error) {
 	case libvirt.DOMAIN_SHUTOFF:
 		return virt.DOMAIN_SHUTOFF, nil
 	default:
-		return virt.DOMAIN_NOSTATE, fmt.Errorf("bad domain state %v", di.State)
+		return virt.DOMAIN_NOSTATE, fmt.Errorf("bad domain state %v", state)
 	}
 }
 
