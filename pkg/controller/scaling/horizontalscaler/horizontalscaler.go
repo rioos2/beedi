@@ -39,13 +39,13 @@ func calculateScaleUpLimit(currentReplicas int32) int32 {
 }
 
 type HorizontalScalerController struct {
-	aranClient     clientset.Interface
-	hsNamespacer   autoscalingclient.HorizontalScalersGetter
-	replicaCalc    *ReplicaCalculator
-	eventRecorder  record.EventRecorder
-	hsLister       autoscalinglisters.HorizontalLister
-	hsListerSynced cache.InformerSynced
-	queue          workqueue.RateLimitingInterface
+	aranClient               clientset.Interface
+	hsNamespacer             autoscalingclient.HorizontalScalersGetter
+	replicaCalc              *ReplicaCalculator
+	eventRecorder            record.EventRecorder
+	hsLister                 autoscalinglisters.HorizontalLister
+	hsListerSynced           cache.InformerSynced
+	queue                    workqueue.RateLimitingInterface
 }
 
 func NewHorizontalScalerController(
@@ -216,7 +216,7 @@ func (a *HorizontalScalerController) reconcileKey(key string) error {
 	return a.reconcileAutoscaler(hs)
 }
 
-	func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscalingv2.HorizontalScaler) error {
+func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscalingv2.HorizontalScaler) error {
 
 	// make a copy so that we never mutate the shared informer cache (conversion can mutate the object)
 	hsv1Raw, err := api.Scheme.DeepCopy(hsv1Shared)
@@ -235,9 +235,6 @@ func (a *HorizontalScalerController) reconcileKey(key string) error {
 	//Here decide wheather hs going to scale or not.
 	if hs.ScaleType == string(autoscalingv2.ScaleTypeManualHS) {
 		glog.Infof("Replicas is in manual mode")
-		return nil
-	} else if hs.RepresentationSkew == string(autoscalingv2.RepresentationSkewInactive) {
-		glog.Infof("Replicas is inactive")
 		return nil
 	} else if hs.State == string(autoscalingv2.HSStateLimitReached) {
 		glog.Infof("Scaling limit reached")
@@ -331,7 +328,7 @@ func (a *HorizontalScalerController) reconcileKey(key string) error {
 			// mark that we're within acceptible limits
 			setCondition(hs, autoscalingv2.ScalingLimited, v1.ConditionFalse, "DesiredWithinRange", "the desired replica count is within the acceptible range")
 		}
-		rescale = a.shouldScale(currentReplicas, desiredReplicas)
+		rescale = a.shouldScale(hs, currentReplicas, desiredReplicas, timestamp)
 	}
 	if rescale {
 		// for i := 0; i <= int(desiredReplicas); i++ {
@@ -372,7 +369,7 @@ func (a *HorizontalScalerController) reconcileKey(key string) error {
 	return a.updateStatusIfNeeded(hsStatusOriginal, hs)
 }
 
-func (a *HorizontalScalerController) shouldScale(currentReplicas, desiredReplicas int32) bool {
+func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalScaler, currentReplicas, desiredReplicas int32, timestamp time.Time) bool {
 
 	if desiredReplicas == currentReplicas {
 		glog.V(4).Infof("Rescale can't processing desiredReplicas:%#v and currentReplicas:%#v are same", desiredReplicas, currentReplicas)
@@ -380,12 +377,12 @@ func (a *HorizontalScalerController) shouldScale(currentReplicas, desiredReplica
 	}
 
 	// Going down only if the usageRatio dropped significantly below the target.
-	if desiredReplicas < currentReplicas {
+	if desiredReplicas < currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleDownWaitTime) * time.Minute).Before(timestamp) {
 		return true
 	}
 
 	// Going up only if the usage ratio increased significantly above the target.
-	if desiredReplicas < currentReplicas {
+	if desiredReplicas > currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleUpWaitTime) * time.Minute).Before(timestamp) {
 		return true
 	}
 
