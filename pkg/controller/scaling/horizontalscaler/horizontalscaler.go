@@ -39,13 +39,13 @@ func calculateScaleUpLimit(currentReplicas int32) int32 {
 }
 
 type HorizontalScalerController struct {
-	aranClient     clientset.Interface
-	hsNamespacer   autoscalingclient.HorizontalScalersGetter
-	replicaCalc    *ReplicaCalculator
-	eventRecorder  record.EventRecorder
-	hsLister       autoscalinglisters.HorizontalLister
-	hsListerSynced cache.InformerSynced
-	queue          workqueue.RateLimitingInterface
+	aranClient               clientset.Interface
+	hsNamespacer             autoscalingclient.HorizontalScalersGetter
+	replicaCalc              *ReplicaCalculator
+	eventRecorder            record.EventRecorder
+	hsLister                 autoscalinglisters.HorizontalLister
+	hsListerSynced           cache.InformerSynced
+	queue                    workqueue.RateLimitingInterface
 }
 
 func NewHorizontalScalerController(
@@ -154,7 +154,7 @@ func (a *HorizontalScalerController) processNextWorkItem() bool {
 	return true
 }
 
-func (a *HorizontalScalerController) computeReplicasForMetrics(hs *autoscalingv2.HorizontalScaler) (replicas int32, metric string, statuses []autoscalingv2.MetricStatus, timestamp time.Time, err error) {
+func (a *HorizontalScalerController) computeResourcesForMetrics(hs *autoscalingv2.HorizontalScaler) (replicas int32, metric string, statuses []autoscalingv2.MetricStatus, timestamp time.Time, err error) {
 
 	metricSpecs := hs.Spec.Metrics
 	currentReplicas := hs.Status.CurrentReplicas
@@ -236,9 +236,6 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	if hs.ScaleType == string(autoscalingv2.ScaleTypeManualHS) {
 		glog.Infof("Replicas is in manual mode")
 		return nil
-	} else if hs.RepresentationSkew == string(autoscalingv2.RepresentationSkewInactive) {
-		glog.Infof("Replicas is inactive")
-		return nil
 	} else if hs.State == string(autoscalingv2.HSStateLimitReached) {
 		glog.Infof("Scaling limit reached")
 		return nil
@@ -285,7 +282,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 		rescaleReason = "Current number of replicas must be greater than 0"
 		desiredReplicas = 1
 	} else {
-		metricDesiredReplicas, metricName, metricStatuses, metricTimestamp, err = a.computeReplicasForMetrics(hs)
+		metricDesiredReplicas, metricName, metricStatuses, metricTimestamp, err = a.computeResourcesForMetrics(hs)
 		if err != nil {
 			//need to enable
 			a.setCurrentReplicasInStatus(hs, currentReplicas)
@@ -380,12 +377,12 @@ func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalSca
 	}
 
 	// Going down only if the usageRatio dropped significantly below the target.
-	if desiredReplicas < currentReplicas {
+	if desiredReplicas < currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleDownWaitTime) * time.Minute).Before(timestamp) {
 		return true
 	}
 
 	// Going up only if the usage ratio increased significantly above the target.
-	if desiredReplicas < currentReplicas {
+	if desiredReplicas > currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleUpWaitTime) * time.Minute).Before(timestamp) {
 		return true
 	}
 

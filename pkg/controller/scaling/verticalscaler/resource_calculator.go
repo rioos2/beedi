@@ -30,7 +30,7 @@ func NewReplicaCalculator(rioClient clientset.Interface) *ReplicaCalculator {
 	}
 }
 
-func (c *ReplicaCalculator) GetRawResourceReplicas(currentResourse int32, targetUtilization int64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
+func (c *ReplicaCalculator) GetRawResources(currentResourse int32, targetUtilization int64, resource v1.ResourceName, asmfid string) (replicaCount int32, utilization int64, timestamp time.Time, err error) {
 	// metrics, timestamp, err := c.metricsClient.GetResourceMetric(resource, namespace, selector)
 	metrics, err := c.rioClient.Autoscalingv1().Assemblysmetrics().List(asmfid)
 
@@ -38,12 +38,12 @@ func (c *ReplicaCalculator) GetRawResourceReplicas(currentResourse int32, target
 		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
 	}
 
-	replicaCount, utilization, err = c.calcPlainMetricReplicas(metrics, currentResourse, targetUtilization, asmfid)
+	replicaCount, utilization, err = c.calcPlainMetricResources(metrics, currentResourse, targetUtilization, asmfid)
 	return replicaCount, utilization, timestamp, err
 }
 
 // calcPlainMetricReplicas calculates the desired replicas for plain (i.e. non-utilization percentage) metrics.
-func (c *ReplicaCalculator) calcPlainMetricReplicas(metrics scalingv1.AssemblyMetricsInfo, currentResourse int32, targetUtilization int64, asmfid string) (replicaCount int32, utilization int64, err error) {
+func (c *ReplicaCalculator) calcPlainMetricResources(metrics scalingv1.AssemblyMetricsInfo, currentResourse int32, targetUtilization int64, asmfid string) (replicaCount int32, utilization int64, err error) {
 
 	assemblyList, err := c.rioClient.CoreV1().Assemblys().List(metav1.ListOptions{})
 

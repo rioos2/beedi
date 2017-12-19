@@ -181,9 +181,7 @@ type ObjectMeta struct {
 	// May only be shortened.
 	// Read-only.
 	// +optional
-	DeletionGracePeriodSeconds *int64 `json:"-"`
-
-  DeletionGracePeriodSecond string `json:"deletion_grace_period_seconds"`
+  DeletionGracePeriodSeconds *int64 `json:"deletion_grace_period_seconds"`
 	// Map of string keys and values that can be used to organize and categorize
 	// (scope and select) objects. May match selectors of replication controllers
 	// and services.

@@ -240,8 +240,23 @@ func (sched *Scheduler) scheduleAssembly() {
 	// }
 
 	// Synchronously attempt to find a fit for the assembly.
+
 	start := time.Now()
-	suggestedHost, err := sched.schedule(assembly.Spec.AssemblyFactory)
+  af := &v1.AssemblyFactory{}
+
+	if assembly.Spec.AssemblyFactory != nil {
+		af = assembly.Spec.AssemblyFactory
+	} else {
+		factory_id := assembly.ParentId()
+		assemblyfactory, err := sched.config.ApiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
+		if err != nil {
+			glog.V(4).Infof("Error getting assembly factory from assembly %s ", assembly.Name)
+			return
+		}
+		af = assemblyfactory
+	}
+
+	suggestedHost, err := sched.schedule(af)
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
 		glog.V(4).Infof("Error in scheduler %v", err)
