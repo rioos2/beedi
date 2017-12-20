@@ -378,7 +378,7 @@ func (a *VerticalScalerController) shouldScale(currentResource, desiredResource 
 		return true
 	}
 
-	return true
+	return false
 }
 
 // setcurrentResourceInStatus sets the current replica count in the status of the HPA.

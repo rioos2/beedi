@@ -337,6 +337,8 @@ func NewStorageUpdate(stgs ...*sv1.Storage) StorageUpdate {
 // a different externalID value, it attempts to delete that node so that a
 // later attempt can recreate it.
 func (scs *StorletConnectorServer) tryRegisterWithApiServer(storage *sv1.Storage) (string, bool) {
+	var in int64 = 0
+	storage.ObjectMeta.DeletionGracePeriodSeconds = &in
 	data, err := json.Marshal(storage)
 	glog.V(4).Infof("attemptting to register %s", string(data))
 	resp, err := scs.aranClient.StorageV1().Storages().Create(storage)
@@ -436,7 +438,6 @@ func (scs *StorletConnectorServer) initialStorage() (*sv1.Storage, error) {
 	// storage.Status.Allocatable[v1.ResourceStorage] = 	resource.MustParse("0Gi")
 	storage.ObjectMeta.OwnerReferences = ownerReferences
 	storage.ObjectMeta.Annotations = map[string]string{}
-	storage.ObjectMeta.Initializers = &metav1.Initializers{}
 	storage.ObjectMeta.Finalizers = []string{}
 	storage.Parameters = map[string]string{"host": scs.hostIP}
 	return storage, nil
