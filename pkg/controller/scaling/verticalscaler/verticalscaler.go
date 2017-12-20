@@ -206,12 +206,12 @@ func (a *VerticalScalerController) computeResourcesForMetrics(vs *autoscalingv2.
 
 		if metricSpec.Resource.Name == "cpu" {
 			timestamp = timestampProposal
-			resource.CPU = resourceCountProposal
+			resource.CPU = resourceCountProposal * vs.Status.CurrentResource.CPU
 			metric = metricNameProposal
 		}
 		if metricSpec.Resource.Name == "memory" {
 			timestamp = timestampProposal
-			resource.RAM = resourceCountProposal
+			resource.RAM = resourceCountProposal * vs.Status.CurrentResource.RAM
 			metric = metricNameProposal
 		}
 	}
