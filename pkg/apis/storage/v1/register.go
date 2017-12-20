@@ -32,6 +32,7 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&Storage{},
 		&StorageList{},
+		&StorageConnectorList{},
 	)
 
 	metav1.AddToGroupVersion(scheme, SchemeGroupVersion)
