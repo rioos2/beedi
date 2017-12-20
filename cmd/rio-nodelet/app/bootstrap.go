@@ -15,6 +15,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/csr"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
+	"gitlab.com/rioos/beedi/pkg/bootstrap/discovery"
+	rioconfigapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 )
@@ -43,6 +45,8 @@ func bootstrapClientCert(rioconfigPath string, bootstrapPath string, certDir str
 
 	glog.V(2).Info("Using bootstrap rioconfig to generate TLS client cert, key and rioconfig file")
 
+  con, err := discovery.For(&rioconfigapi.NodeConfiguration{})
+	fmt.Printf("   %v   : %v",con, err)
 	bootstrapClientConfig, err := loadRESTClientConfig(bootstrapPath)
 	if err != nil {
 		return fmt.Errorf("unable to load bootstrap rioconfig: %v", err)

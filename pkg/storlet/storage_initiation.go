@@ -486,7 +486,8 @@ func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.Stor
 	}
 	// have to chage machine_id check
 	glog.V(4).Infof("first time register storage connector %s:", scs.hostIP)
-	storageList, err := scs.aranClient.StorageV1().Storages().List(opts)
+	storageList, err := scs.aranClient.StorageV1().Storages().Lists(opts)
+	fmt.Printf("********* first time register  ******************** %#v  : %v",storageList,err)
 	var exists bool
 	if err == nil {
 		if len(storageList.Items) > 0 {
@@ -692,7 +693,7 @@ func (scs *StorletConnectorServer) setStorageStatusInfo(storage *sv1.Storage) {
 }
 
 func (scs *StorletConnectorServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
-	sout, _ := diskInfo()
+	sout, _ := disk.DiskInfo()
 	disks := parselsblk(strings.Split(sout, "\n"))
 	if storage.StorageInfo == nil {
 		storage.StorageInfo = &sv1.StorageSettings{Disks: disks}
@@ -700,80 +701,6 @@ func (scs *StorletConnectorServer) setStorageStatusMachineInfo(storage *sv1.Stor
 		storage.StorageInfo.Disks = disks
 	}
 }
-
-func diskInfo() (string, error) {
-	exe := exec.New()
-	switch runtime.GOOS {
-	case "linux":
-		sout, err := exe.Command("lsblk").CombinedOutput()
-		if err != nil {
-			glog.V(4).Infof("Required binary lsblk is missing %v", err)
-			return string(sout), err
-		}
-		return string(sout), nil
-	case "darwin":
-		sout, err := exe.Command("lsblk").CombinedOutput()
-		if err != nil {
-			glog.V(4).Infof("Required binary lsblk is missing %v", err)
-			return string(sout), err
-		}
-		return string(sout), nil
-	}
-	return "", fmt.Errorf("unsupported distro system")
-}
-
-func parselsblk(lines []string) []sv1.Disk {
-	blk := []sv1.Disk{}
-	reg, err := regexp.Compile("[^A-Za-z0-9]+")
-	if err != nil {
-		fmt.Println(err)
-	}
-	reg2, err := regexp.Compile("[^-A-Za-z0-9]+")
-	if err != nil {
-		fmt.Println(err)
-	}
-	for _, line := range lines {
-		chunks := strings.Fields(line)
-		if len(chunks) > 5 && chunks[0] != "NAME" {
-			d := sv1.Disk{}
-			switch len(chunks) {
-			case 6:
-				a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
-				d.Disk = a
-				d.Size = chunks[3]
-				d.Type = chunks[5]
-				d.Point = ""
-			case 7:
-				if chunks[6] == "lvm" {
-					a := strings.TrimSpace(reg2.ReplaceAllString(chunks[0], ""))
-					d.Disk = a
-					d.Size = chunks[4]
-					d.Type = chunks[6]
-					d.Point = ""
-				} else {
-					a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
-					d.Disk = a
-					d.Size = chunks[3]
-					d.Type = chunks[5]
-					d.Point = chunks[6]
-				}
-
-			}
-			d.Size = binSize(d.Size)
-			blk = append(blk, d)
-		}
-	}
-	return blk
-}
-
-func binSize(size string) string {
-	bytes, err := bytefmt.ParseBytes(size)
-	if err != nil {
-		return size
-	}
-	return bytefmt.BinarySI(bytes, bytefmt.By)
-}
-
 // defaultNodeStatusFuncs is a factory that generates the default set of
 // setStorageStatus funcs
 func (scs *StorletConnectorServer) defaultStorageStatusFuncs() []func(*sv1.Storage) error {

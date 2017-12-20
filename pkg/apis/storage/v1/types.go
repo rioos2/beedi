@@ -136,6 +136,19 @@ type StorageList struct {
 	Items []Storage `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
+
+// StorageList is a collection of storage classes.
+type StorageConnectorList struct {
+	metav1.TypeMeta `json:"type_meta"`
+	// Standard list metadata
+	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
+	// +optional
+	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+
+	// Items is the list of Storages
+	Items []Storage `json:"items" protobuf:"bytes,2,rep,name=items"`
+}
+
 // StoragePool describes the parameters for a class of storage for
 // which PersistentVolumes can be dynamically provisioned.
 //
@@ -174,6 +187,7 @@ type Disk struct {
 	Point   string `json:"point"` // have to remove
 	Mounted string `json:"mounted"`
 	Size    string `json:"size"`
+	UsedSize string `json:"used_size"`
 }
 
 type Status struct {
@@ -190,7 +204,7 @@ type Condition struct {
 	Status        ConditionStatus      `json:"status"`
 	LastProbeTime string               `json:"last_probe_time"`
 	LastUpdateTime string `json:"last_update_time"`
-	
+
 	// +optional
 	LastTransitionTime string `json:"last_transition_time"`
 }
