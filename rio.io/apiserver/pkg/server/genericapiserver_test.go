@@ -16,7 +16,7 @@ limitations under the License.
 
 package server
 
-import (
+/*import (
 	"encoding/json"
 	"fmt"
 	"io"
@@ -504,4 +504,4 @@ func fakeVersion() version.Info {
 		Compiler:     goruntime.Compiler,
 		Platform:     fmt.Sprintf("%s/%s", goruntime.GOOS, goruntime.GOARCH),
 	}
-}
+}*/

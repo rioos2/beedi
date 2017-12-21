@@ -214,7 +214,7 @@ type ObjectMeta struct {
 	// When an object is created, the system will populate this list with the current set of initializers.
 	// Only privileged users may set or modify this list. Once it is empty, it may not be modified further
 	// by any user.
-	Initializers *Initializers `json:"initializers"`
+	Initializers *Initializers `json:"initializers,omitempty"`
 
 	// Must be empty before the object is deleted from the registry. Each entry
 	// is an identifier for the responsible component that will remove the entry
@@ -239,7 +239,6 @@ type Initializers struct {
 	// When the last pending initializer is removed, and no failing result is set, the initializers
 	// struct will be set to nil and the object is considered as initialized and visible to all
 	// clients.
-	Temp  string `json:"temp"`
 
 	Pending []Initializer `json:"pending,omitempty"`
 	// If result is set with the Failure field, the object will be persisted to storage and then deleted,

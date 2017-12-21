@@ -22,7 +22,7 @@ import (
 
 	apimetrics "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/endpoints/metrics"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/mux"
-	etcdmetrics "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd/metrics"
+	// etcdmetrics "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd/metrics"
 
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -45,7 +45,7 @@ func (m MetricsWithReset) Install(c *mux.PathRecorderMux) {
 	c.HandleFunc("/metrics", func(w http.ResponseWriter, req *http.Request) {
 		if req.Method == "DELETE" {
 			apimetrics.Reset()
-			etcdmetrics.Reset()
+			// etcdmetrics.Reset()
 			io.WriteString(w, "metrics reset\n")
 			return
 		}

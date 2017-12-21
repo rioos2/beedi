@@ -386,7 +386,7 @@ func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalSca
 		return true
 	}
 
-	return true
+	return false
 }
 
 // func (a *HorizontalScalerController) handleService(serviceList *v1.ServiceList)(serviceLbFound bool, serviceRes *v1.Service, error) {
