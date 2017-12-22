@@ -1,20 +1,8 @@
 /*
 Copyright 2016 The RioOS Authors.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 */
 
-package api
+package apis
 
 import (
 	"fmt"
@@ -31,13 +19,13 @@ import (
 
 // RioOSDir is the directory rioos owns for storing various configuration files
 // This semi-constant MUST NOT be modified during runtime. It's a variable solely for use in unit testing.
-var RioOSDir = "/etc/rioos"
+var RioOSDir = "/var/lib/rioos"
 
 const (
 	// ManifestsSubDirName defines directory name to store manifests
 	ManifestsSubDirName = "manifests"
 	// TempDirForRioadm defines temporary directory for rioadm
-	TempDirForRioadm = "/etc/rioos/tmp"
+	TempDirForRioadm = "/var/lib/rioos/tmp"
 
 	// CACertAndKeyBaseName defines certificate authority base name
 	CACertAndKeyBaseName = "ca"
@@ -89,6 +77,8 @@ const (
 
 	// AdminRioConfigFileName defines name for the RioConfig aimed to be used by the superuser/admin of the cluster
 	AdminRioConfigFileName = "admin.conf"
+
+	BootstrapConfigFileName = "bootstrap.rioconfig"
 	// NodeletBootstrapRioConfigFileName defines the file name for the RioConfig that the nodelet will use to do
 	// the TLS bootstrap to get itself an unique credential
 	NodeletBootstrapRioConfigFileName = "bootstrap-nodelet.conf"
@@ -157,7 +147,8 @@ const (
 
 	// NodeletBaseConfigurationDir specifies the directory on the node where stores the initial remote configuration of nodelet
 	NodeletBaseConfigurationDir = "/var/lib/nodelet/config/init"
-
+	// BootstrapUser defines bootstrap user name
+	 BootstrapUser = "token-bootstrap-client"
 	// NodeletBaseConfigurationFile specifies the file name on the node which stores initial remote configuration of nodelet
 	// TODO: Use the constant ("nodelet.config.k8s.io") defined in pkg/nodelet/nodeletconfig/util/keys/keys.go
 	// after https://github.com/rioos/rioos/pull/53833 being merged.
@@ -169,8 +160,6 @@ const (
 	// DefaultEtcdVersion indicates the default etcd version that rioadm uses
 	DefaultEtcdVersion = "3.1.10"
 
-	// Etcd defines variable used internally when referring to etcd component
-	Etcd = "etcd"
 	// RioAPIServer defines variable used internally when referring to rioos-apiserver component
 	RioAPIServer = "rioos-apiserver"
 	// RioControllerManager defines variable used internally when referring to rioos-controller-manager component
@@ -275,12 +264,17 @@ func GetAdminRioConfigPath() string {
 	return filepath.Join(RioOSDir, AdminRioConfigFileName)
 }
 
+// GetBootstrapRioConfigPath returns the location on the disk where bootstarp rioconfig is located by default
+func GetBootstrapRioConfigPath() string {
+	return filepath.Join(RioOSDir, BootstrapConfigFileName)
+}
+
 // AddSelfHostedPrefix adds the self-hosted- prefix to the component name
 func AddSelfHostedPrefix(componentName string) string {
 	return fmt.Sprintf("%s%s", SelfHostingPrefix, componentName)
 }
 
-// CreateTempDirForRioadm is a function that creates a temporary directory under /etc/rioos/tmp (not using /tmp as that would potentially be dangerous)
+// CreateTempDirForRioadm is a function that creates a temporary directory under /var/lib/rioos/tmp (not using /tmp as that would potentially be dangerous)
 func CreateTempDirForRioadm(dirName string) (string, error) {
 	// creates target folder if not already exists
 	if err := os.MkdirAll(TempDirForRioadm, 0700); err != nil {

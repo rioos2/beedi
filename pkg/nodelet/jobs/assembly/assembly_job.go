@@ -526,7 +526,7 @@ var actionStatusMap = map[v1.ActionType]corev1.AssemblyPhase{
 func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.ActionType) error {
 	glog.V(4).Infof("requested to perform action %v assembly %s ", action, assembly.Name)
 
-	instanceid := assembly.ObjectMeta.Labels[corev1.RioosInstanceID]
+	instanceid := assembly.InstanceID()
 	if instanceid == "" {
 		return fmt.Errorf("cloud not process with empty instanceid")
 	}

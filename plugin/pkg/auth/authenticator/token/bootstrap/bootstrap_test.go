@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"gitlab.com/rioos/beedi/pkg/api"
-	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	bootstrapapi "gitlab.com/rioos/beedi/cmd/rio-admin/api"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"

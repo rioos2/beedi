@@ -1,40 +1,65 @@
-
-
 package disk
 
 import (
-  "os"
+	// "os"
+	"fmt"
+	"github.com/golang/glog"
+	v1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"gitlab.com/rioos/beedi/pkg/util/exec"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
+	"regexp"
+	"runtime"
+	"strings"
 )
 
-
 func DiskInfo() ([]v1.Disk, error) {
-  sout, err := disk.DiskInfo()
-  if err != nil {
-    return nil, err
-  }
-  disks = setUsedSize(parselsblk(strings.Split(sout, "\n"))) []v1.Disk
-  return disks, nil
+	sout, err := diskInfo()
+	if err != nil {
+		return nil, err
+	}
+	disks := setUsedSize(parselsblk(strings.Split(sout, "\n")))
+	return disks, nil
 }
 
 func setUsedSize(disks []v1.Disk) []v1.Disk {
-   for _, disk := range disks {
-     str, _ := df(disk.Disk)
-
-   }
+	newDisks := []v1.Disk{}
+	for _, disk := range disks {
+		if len(disk.Mounted) > 0 {
+			if str, err := df(disk.Mounted); err == nil {
+        tused := parseUsed(strings.Split(str, "\n"))
+				used := binSize(tused)
+				if used != "" {
+					disk.UsedSize = used
+				}
+			}
+		}
+		newDisks = append(newDisks, disk)
+	}
+	return newDisks
 }
 
-func df(disk string) (string, error) {
-  exe := exec.New()
+func parseUsed(lines []string) string {
+	if len(lines) > 1 {
+		chunks2 := strings.Fields(lines[1])
+		if len(chunks2) > 5 && chunks2[3] != "" {
+			return chunks2[3]
+		}
+	}
+	return ""
+}
+
+func df(mounted string) (string, error) {
+	exe := exec.New()
 	switch runtime.GOOS {
 	case "linux":
-		sout, err := exe.Command("df -h "+disk+).CombinedOutput()
+		sout, err := exe.Command("df", "-h", mounted).CombinedOutput()
 		if err != nil {
 			glog.V(4).Infof("Required binary lsblk is missing %v", err)
 			return string(sout), err
 		}
 		return string(sout), nil
 	case "darwin":
-		sout, err := exe.Command("df -h "+disk).CombinedOutput()
+		sout, err := exe.Command("df", "-h", mounted).CombinedOutput()
 		if err != nil {
 			glog.V(4).Infof("Required binary lsblk is missing %v", err)
 			return string(sout), err
@@ -66,8 +91,8 @@ func diskInfo() (string, error) {
 	return "", fmt.Errorf("unsupported distro system")
 }
 
-func parselsblk(lines []string) []sv1.Disk {
-	blk := []sv1.Disk{}
+func parselsblk(lines []string) []v1.Disk {
+	blk := []v1.Disk{}
 	reg, err := regexp.Compile("[^A-Za-z0-9]+")
 	if err != nil {
 		fmt.Println(err)
@@ -79,27 +104,27 @@ func parselsblk(lines []string) []sv1.Disk {
 	for _, line := range lines {
 		chunks := strings.Fields(line)
 		if len(chunks) > 5 && chunks[0] != "NAME" {
-			d := sv1.Disk{}
+			d := v1.Disk{}
 			switch len(chunks) {
 			case 6:
 				a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
 				d.Disk = a
 				d.Size = chunks[3]
 				d.Type = chunks[5]
-				d.Point = ""
+				d.Mounted = ""
 			case 7:
 				if chunks[6] == "lvm" {
 					a := strings.TrimSpace(reg2.ReplaceAllString(chunks[0], ""))
 					d.Disk = a
 					d.Size = chunks[4]
 					d.Type = chunks[6]
-					d.Point = ""
+					d.Mounted = ""
 				} else {
 					a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
 					d.Disk = a
 					d.Size = chunks[3]
 					d.Type = chunks[5]
-					d.Point = chunks[6]
+					d.Mounted = chunks[6]
 				}
 
 			}

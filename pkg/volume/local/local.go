@@ -477,7 +477,7 @@ func (lvm *localVolumeMounter) filterDisks() []string {
 		return disks
 	}
 	for _, disk := range lvm.storagePool.StorageInfo.Disks {
-		if disk.Disk != "" && disk.Point == "" {
+		if disk.Disk != "" && disk.Mounted == "" {
 			disks = append(disks, disk.Disk)
 		}
 	}

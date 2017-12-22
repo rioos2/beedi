@@ -22,7 +22,7 @@ import (
 
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
-	"gitlab.com/rioos/beedi/pkg/bootstrap/discovery/file"
+	"gitlab.com/rioos/beedi/cmd/rio-admin/discovery/file"
 )
 
 // RetrieveValidatedClusterInfo connects to the API Server and makes sure it can talk

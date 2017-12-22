@@ -5,7 +5,7 @@ package bootstrap
 import (
 	"fmt"
 	"strings"
-
+  "github.com/golang/glog"
 	jose "github.com/square/go-jose"
 )
 
@@ -17,21 +17,22 @@ func computeDetachedSig(content, tokenID, tokenSecret string) (string, error) {
 		Key:   []byte(tokenSecret),
 		KeyID: tokenID,
 	}
-
+  fmt.Printf("\n    1. new singer jose.HS256")
 	signer, err := jose.NewSigner(jose.HS256, jwk)
 	if err != nil {
 		return "", fmt.Errorf("can't make a HS256 signer from the given token: %v", err)
 	}
-
+	fmt.Printf("\n    2. signer.Sign(with content) ")
 	jws, err := signer.Sign([]byte(content))
 	if err != nil {
 		return "", fmt.Errorf("can't HS256-sign the given token: %v", err)
 	}
-
+ fmt.Printf("\n    3. sined  %v", jws)
 	fullSig, err := jws.CompactSerialize()
 	if err != nil {
 		return "", fmt.Errorf("can't serialize the given token: %v", err)
 	}
+	fmt.Printf("\n    4. Full sign   %#v", fullSig)
 	return stripContent(fullSig)
 }
 
@@ -51,9 +52,12 @@ func stripContent(fullSig string) (string, error) {
 
 // DetachedTokenIsValid checks whether a given detached JWS-encoded token matches JWS output of the given content and token
 func DetachedTokenIsValid(detachedToken, content, tokenID, tokenSecret string) bool {
+	glog.V(4).Infof("verify jsw format of content ")
+ fmt.Printf("****************************** content: %s \n tokenID : %s  \n tokenSecret : %s  ",content, tokenID, tokenSecret)
 	newToken, err := computeDetachedSig(content, tokenID, tokenSecret)
 	if err != nil {
 		return false
 	}
+	fmt.Printf("\n  %s ==========   %s", detachedToken, newToken)
 	return detachedToken == newToken
 }

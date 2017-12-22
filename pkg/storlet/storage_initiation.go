@@ -8,27 +8,24 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	"gitlab.com/rioos/beedi/pkg/util/exec"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"reflect"
 	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/cadvisor"
-	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
+	utildisk "gitlab.com/rioos/beedi/pkg/util/disk"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"net"
 	"os"
-	"regexp"
-	"runtime"
 	goruntime "runtime"
-	"strings"
+	// "strings"
 	"sync"
 	"time"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
@@ -436,7 +433,9 @@ func (scs *StorletConnectorServer) initialStorage() (*sv1.Storage, error) {
 	// storage.Status.Allocatable[v1.ResourceStorage] = 	resource.MustParse("0Gi")
 	storage.ObjectMeta.OwnerReferences = ownerReferences
 	storage.ObjectMeta.Annotations = map[string]string{}
-	storage.ObjectMeta.Initializers = &metav1.Initializers{}
+	// storage.ObjectMeta.Initializers = &metav1.Initializers{}
+	d := int64(3)
+	storage.ObjectMeta.DeletionGracePeriodSeconds = &d
 	storage.ObjectMeta.Finalizers = []string{}
 	storage.Parameters = map[string]string{"host": scs.hostIP}
 	return storage, nil
@@ -692,8 +691,11 @@ func (scs *StorletConnectorServer) setStorageStatusInfo(storage *sv1.Storage) {
 }
 
 func (scs *StorletConnectorServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
-	sout, _ := disk.DiskInfo()
-	disks := parselsblk(strings.Split(sout, "\n"))
+	disks, err := utildisk.DiskInfo()
+	if err != nil {
+		glog.V(4).Infof("unable to parse disk info : %v",err)
+		return
+	}
 	if storage.StorageInfo == nil {
 		storage.StorageInfo = &sv1.StorageSettings{Disks: disks}
 	} else {

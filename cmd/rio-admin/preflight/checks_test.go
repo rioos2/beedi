@@ -30,7 +30,7 @@ import (
 	"os"
 
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
-	rioadmapi "gitlab.com/rioos/beedi/pkg/bootstrap/apis/rioadm"
+	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis/rioadm"
 	"k8s.io/utils/exec"
 )
 

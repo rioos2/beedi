@@ -184,7 +184,6 @@ type StorageSettings struct {
 type Disk struct {
 	Disk    string `json:"disk"`
 	Type    string `json:"disk_type"`
-	Point   string `json:"point"` // have to remove
 	Mounted string `json:"mounted"`
 	Size    string `json:"size"`
 	UsedSize string `json:"used_size"`

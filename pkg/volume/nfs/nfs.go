@@ -419,7 +419,7 @@ func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
 		return disks
 	}
 	for _, disk := range stgPool.StorageInfo.Disks {
-		if disk.Disk != "" && disk.Point == "" {
+		if disk.Disk != "" && disk.Mounted == "" {
 			disks = append(disks, disk.Disk)
 		}
 	}

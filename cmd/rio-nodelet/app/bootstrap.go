@@ -13,10 +13,12 @@ import (
 	certificates "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util/csr"
+	rioinit "gitlab.com/rioos/beedi/cmd/rio-admin/server"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
-	"gitlab.com/rioos/beedi/pkg/bootstrap/discovery"
-	rioconfigapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	// "gitlab.com/rioos/beedi/cmd/rio-admin/discovery"
+	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 )
@@ -25,6 +27,7 @@ const (
 	defaultNodeletClientCertificateFile = "nodelet-client.crt"
 	defaultNodeletClientKeyFile         = "nodelet-client.key"
 )
+
 
 // bootstrapClientCert requests a client cert for nodelet if the rioconfigPath file does not exist.
 // The rioconfig at bootstrapPath is used to request a client certificate from the API server.
@@ -45,8 +48,34 @@ func bootstrapClientCert(rioconfigPath string, bootstrapPath string, certDir str
 
 	glog.V(2).Info("Using bootstrap rioconfig to generate TLS client cert, key and rioconfig file")
 
-  con, err := discovery.For(&rioconfigapi.NodeConfiguration{})
-	fmt.Printf("   %v   : %v",con, err)
+bcfg := &rioadmapi.NodeConfiguration{}
+init, err :=	rioinit.NewJoin(bootstrapPath, []string{}, bcfg)
+if err != nil {
+	fmt.Printf("**************config load err ****** %v  ",err)
+	return err
+}
+fmt.Printf("  **************init ****** %v  ",init)
+fmt.Printf("  **************config ****** %#v  ",bcfg)
+
+err = init.LoadOrGenerateSettingsMap(bootstrapPath, rioconfigPath, certDir)
+if err != nil {
+	fmt.Printf("  **************secret get err ****** %v  ",err)
+	return err
+}
+
+ // btoken := "abcdef.0123456789abcdef" //  os.Getenv("BOOTSTRAP_TOKEN")
+ // hostname, _ := os.Hostname()
+ // conf := &rioconfigapi.NodeConfiguration{
+ // 	DiscoveryTokenAPIServers: []string{"192.168.2.47:9636"}, // os.Getenv("API_SERVER")
+ // 	NodeName:                hostname,
+ // 	DiscoveryToken: btoken,
+ // 	// TLSBootstrapToken:       btoken,
+ // 	// Token:                   btoken,
+ // }
+ // fmt.Printf("  **************config ****** %v  ",conf)
+ //  con, err := discovery.For(conf)
+ // fmt.Printf("  ******************** %v   : %v",con, err)
+
 	bootstrapClientConfig, err := loadRESTClientConfig(bootstrapPath)
 	if err != nil {
 		return fmt.Errorf("unable to load bootstrap rioconfig: %v", err)

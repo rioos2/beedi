@@ -148,8 +148,10 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
 
+  if len(r.GetHeader("Authorization")) <= 0 {
+		r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
+	}
 	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
-	// r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
 
 	return r
 }
@@ -510,6 +512,14 @@ func (r *Request) SetHeader(key, value string) *Request {
 	r.headers.Set(key, value)
 	return r
 }
+
+func (r *Request) GetHeader(key string) string {
+	if r.headers == nil {
+		return ""
+	}
+	return r.headers.Get(key)
+}
+
 
 // Timeout makes the request use the given duration as a timeout. Sets the "timeout"
 // parameter.

@@ -22,7 +22,7 @@ import (
 	"time"
 
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
-	rioconfigutil "gitlab.com/rioos/beedi/pkg/bootstrap/util/rioconfig"
+	rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
 )
 
 // testCertPEM is a simple self-signed test certificate issued with the openssl CLI:

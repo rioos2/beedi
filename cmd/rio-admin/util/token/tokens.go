@@ -22,7 +22,7 @@ import (
 	"fmt"
 	"regexp"
 
-	rioadmapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 )
 
 const (

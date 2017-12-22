@@ -21,33 +21,29 @@ import (
 	"net/url"
 
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
-	rioadmapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
-	"gitlab.com/rioos/beedi/pkg/bootstrap/discovery/file"
-	"gitlab.com/rioos/beedi/pkg/bootstrap/discovery/https"
-	"gitlab.com/rioos/beedi/pkg/bootstrap/discovery/token"
-	rioconfigutil "gitlab.com/rioos/beedi/pkg/bootstrap/util/rioconfig"
+	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
+	"gitlab.com/rioos/beedi/cmd/rio-admin/discovery/file"
+	"gitlab.com/rioos/beedi/cmd/rio-admin/discovery/https"
+	"gitlab.com/rioos/beedi/cmd/rio-admin/discovery/token"
+	// rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
 )
 
 // TokenUser defines token user
-const TokenUser = "tls-bootstrap-token-user"
+const TokenUser = "bootstrap-token-user"
 
 // For returns a RioConfig object that can be used for doing the TLS Bootstrap with the right credentials
 // Also, before returning anything, it makes sure it can trust the API Server
 func For(cfg *rioadmapi.NodeConfiguration) (*clientcmdapi.Config, error) {
 	// TODO: Print summary info about the CA certificate, along with the checksum signature
 	// we also need an ability for the user to configure the client to validate received CA cert against a checksum
-	clusterinfo, err := GetValidatedClusterInfoObject(cfg)
+	endpoint := fmt.Sprintf("%s:%d",cfg.API.AdvertiseAddress, cfg.API.BindPort)
+	cfg.DiscoveryTokenAPIServers = []string{endpoint}
+	clusterinfo, err := GetValidatedSettingsMap(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("couldn't validate the identity of the API Server: %v", err)
 	}
 
-	return rioconfigutil.CreateWithToken(
-		clusterinfo.Server,
-		"rioos_system",
-		TokenUser,
-		clusterinfo.CertificateAuthorityData,
-		cfg.TLSBootstrapToken,
-	), nil
+	return clusterinfo, nil
 }
 
 // GetValidatedClusterInfoObject returns a validated Cluster object that specifies where the cluster is and the CA cert to trust
@@ -59,7 +55,16 @@ func GetValidatedClusterInfoObject(cfg *rioadmapi.NodeConfiguration) (*clientcmd
 		}
 		return file.RetrieveValidatedClusterInfo(cfg.DiscoveryFile)
 	case len(cfg.DiscoveryToken) != 0:
-		return token.RetrieveValidatedClusterInfo(cfg.DiscoveryToken, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
+		return token.RetrieveValidatedClusterInfo(cfg.ApiProtocal, cfg.DiscoveryToken, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
+	default:
+		return nil, fmt.Errorf("couldn't find a valid discovery configuration")
+	}
+}
+
+func GetValidatedSettingsMap(cfg *rioadmapi.NodeConfiguration) (*clientcmdapi.Config, error) {
+	switch {
+	case len(cfg.Token) != 0:
+		return token.RetrieveValidatedSettingsMap(cfg.ApiProtocal, cfg.Token, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
 	default:
 		return nil, fmt.Errorf("couldn't find a valid discovery configuration")
 	}
