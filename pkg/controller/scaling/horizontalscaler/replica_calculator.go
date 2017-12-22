@@ -37,7 +37,7 @@ func (c *ReplicaCalculator) GetRawResourceReplicas(currentReplicas int32, target
 	if err != nil {
 		return 0, 0, time.Time{}, fmt.Errorf("unable to get metrics for resource %s: %v", resource, err)
 	}
-
+  timestamp = time.Now()
 	replicaCount, utilization, err = c.calcPlainMetricReplicas(metrics, currentReplicas, targetUtilization, asmfid)
 	return replicaCount, utilization, timestamp, err
 }

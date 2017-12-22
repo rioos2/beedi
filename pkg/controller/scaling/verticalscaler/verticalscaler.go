@@ -182,7 +182,7 @@ func (a *VerticalScalerController) computeResourcesForMetrics(vs *autoscalingv2.
 			}
 			if metricSpec.Resource != nil {
 				MaxTargetValue, _ := strconv.ParseInt(metricSpec.Resource.MaxTargetValue, 10, 64)
-				resourceCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResourceReplicas(currentResource, MaxTargetValue, metricSpec.Resource.Name, vs.Spec.ScaleTargetRef)
+				resourceCountProposal, currentUtilization, timestampProposal, err = a.replicaCalc.GetRawResources(currentResource, MaxTargetValue, metricSpec.Resource.Name, vs.Spec.ScaleTargetRef)
 				if err != nil {
 					a.eventRecorder.Event(vs, v1.EventTypeWarning, "FailedGetResourceMetric", err.Error()) //TODO api
 					return autoscalingv2.VerticalScalerResource{}, "", nil, time.Time{}, fmt.Errorf("failed to get %s utilization: %v", metricSpec.Resource.Name, err)
@@ -206,12 +206,12 @@ func (a *VerticalScalerController) computeResourcesForMetrics(vs *autoscalingv2.
 
 		if metricSpec.Resource.Name == "cpu" {
 			timestamp = timestampProposal
-			resource.CPU = resourceCountProposal
+			resource.CPU = resourceCountProposal * vs.Status.CurrentResource.CPU
 			metric = metricNameProposal
 		}
 		if metricSpec.Resource.Name == "memory" {
 			timestamp = timestampProposal
-			resource.RAM = resourceCountProposal
+			resource.RAM = resourceCountProposal * vs.Status.CurrentResource.RAM
 			metric = metricNameProposal
 		}
 	}
@@ -378,7 +378,7 @@ func (a *VerticalScalerController) shouldScale(currentResource, desiredResource 
 		return true
 	}
 
-	return true
+	return false
 }
 
 // setcurrentResourceInStatus sets the current replica count in the status of the HPA.
