@@ -71,9 +71,7 @@ func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableSt
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println("****************volumePlugin************** %v", volumePlugin)
 	if reflect.ValueOf(volumePlugin).IsNil() {
-		fmt.Println("****************reflect**************", volumePlugin)
 		return nil, fmt.Errorf("storage %s plugin nil", name)
 	}
 

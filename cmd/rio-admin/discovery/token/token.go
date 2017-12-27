@@ -22,7 +22,9 @@ import (
 	"encoding/pem"
 	"fmt"
 	"sync"
+	 b64 "encoding/base64"
 
+	"github.com/golang/glog"
 	bootstrapapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	constants "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	"gitlab.com/rioos/beedi/cmd/rio-admin/util/pubkeypin"
@@ -39,12 +41,12 @@ import (
 // BootstrapUser defines bootstrap user name
 const BootstrapUser = "token-bootstrap-client"
 
-func RetrieveValidatedSettingsMap(schema, discoveryToken string, tokenAPIServers, rootCAPubKeys []string) (*clientcmdapi.Config, error) {
-  return retrieveValidatedConfigMap(schema, discoveryToken, tokenAPIServers, rootCAPubKeys)
+func RetrieveValidatedSettingsMap(schema, clusterName, discoveryToken string, tokenAPIServers, rootCAPubKeys []string) (*clientcmdapi.Config, error) {
+  return retrieveValidatedConfigMap(schema, clusterName, discoveryToken, tokenAPIServers, rootCAPubKeys)
 }
 
-func RetrieveValidatedClusterInfo(schema, discoveryToken string, tokenAPIServers, rootCAPubKeys []string) (*clientcmdapi.Cluster, error) {
- baseRioConfig, err :=  retrieveValidatedConfigMap(schema, discoveryToken, tokenAPIServers, rootCAPubKeys)
+func RetrieveValidatedClusterInfo(schema, clusterName, discoveryToken string, tokenAPIServers, rootCAPubKeys []string) (*clientcmdapi.Cluster, error) {
+ baseRioConfig, err :=  retrieveValidatedConfigMap(schema, clusterName, discoveryToken, tokenAPIServers, rootCAPubKeys)
  if err != nil {
 	 return nil, err
  }
@@ -54,7 +56,7 @@ func RetrieveValidatedClusterInfo(schema, discoveryToken string, tokenAPIServers
 // RetrieveValidatedClusterInfo connects to the API Server and tries to fetch the cluster-info ConfigMap
 // It then makes sure it can trust the API Server by looking at the JWS-signed tokens and (if rootCAPubKeys is not empty)
 // validating the cluster CA against a set of pinned public keys
-func retrieveValidatedConfigMap(schema, discoveryToken string, tokenAPIServers, rootCAPubKeys []string) (*clientcmdapi.Config, error) {
+func retrieveValidatedConfigMap(schema, clusterName, discoveryToken string, tokenAPIServers, rootCAPubKeys []string) (*clientcmdapi.Config, error) {
 	if len(schema) <= 0 {
 		schema = "http"
 	}
@@ -62,11 +64,13 @@ func retrieveValidatedConfigMap(schema, discoveryToken string, tokenAPIServers, 
 	if len(tokenAPIServers) <= 0 {
 		return nil, fmt.Errorf("empty apiserver address")
 	}
-	insecureBootstrapConfig := buildInsecureBootstrapRioConfig(schema, tokenAPIServers[0])
-	clusterName := insecureBootstrapConfig.Contexts[insecureBootstrapConfig.CurrentContext].Cluster
+
+	insecureBootstrapConfig := buildInsecureBootstrapRioConfig(schema, clusterName, tokenAPIServers[0])
+	// clusterName := insecureBootstrapConfig.Contexts[insecureBootstrapConfig.CurrentContext].Cluster
 
 	insecureClient, err := rioconfigutil.ToClientSet(insecureBootstrapConfig)
 	if err != nil {
+		fmt.Printf("\n[token] Faileasdfassfasv 2535235234234: [%v]\n", err)
 		return nil, err
 	}
 
@@ -114,15 +118,14 @@ fmt.Printf("\n\n bootstrapSecretInfo : %#v", bootstrapSecretInfo.Type)
 	// The endpoint that wins the race and completes the task first gets its rioconfig returned below
 	baseRioConfig := runForEndpointsAndReturnFirst(tokenAPIServers, func(endpoint string) (*clientcmdapi.Config, error) {
 
-		insecureBootstrapConfig := buildInsecureBootstrapRioConfig(schema, endpoint)
-		context := insecureBootstrapConfig.CurrentContext
-		// clusterName := insecureBootstrapConfig.Contexts[context].Cluster
-		authInfo := insecureBootstrapConfig.AuthInfos[context]
+		insecureBootstrapConfig := buildInsecureBootstrapRioConfig(schema, clusterName, endpoint)
+
+		authInfo := insecureBootstrapConfig.AuthInfos[BootstrapUser]
     if authInfo == nil {
 			fmt.Printf("\n\n secureToken : %s", secureToken)
-			insecureBootstrapConfig.AuthInfos[context] = &clientcmdapi.AuthInfo{Token: secureToken}
+			insecureBootstrapConfig.AuthInfos[BootstrapUser] = &clientcmdapi.AuthInfo{Token: secureToken}
 		} else if authInfo.Token == "" {
-			insecureBootstrapConfig.AuthInfos[context].Token = secureToken
+			insecureBootstrapConfig.AuthInfos[BootstrapUser].Token = secureToken
 		}
 
 		insecureClient, err := rioconfigutil.ToClientSet(insecureBootstrapConfig)
@@ -135,25 +138,23 @@ fmt.Printf("\n\n bootstrapSecretInfo : %#v", bootstrapSecretInfo.Type)
 		// Make an initial insecure connection to get the cluster-info ConfigMap
 		var insecureClusterInfo *v1.ConfigMap
 		wait.PollImmediateInfinite(constants.DiscoveryRetryInterval, func() (bool, error) {
-			fmt.Printf("************* insecureClusterInfo *v1.ConfigMap  ")
 			var err error
 			insecureClusterInfo, err = insecureClient.CoreV1().ConfigMaps(metav1.NamespaceSystem).Get(bootstrapapi.SettingsMapCluster, metav1.GetOptions{})
 			if err != nil {
 				fmt.Printf("[discovery] Failed to request cluster info, will try again: [%s]\n", err)
 				return false, nil
 			}
-				fmt.Printf("************* insecureClusterInfo *v1.ConfigMap 2 :  %s",tokenSecret)
 			return true, nil
 		})
 
 		// Validate the MAC on the rioconfig from the ConfigMap and load it
-		// bootstrapapi.RioConfigKey
-		insecureRioconfigString, ok := insecureClusterInfo.Data["rioconfig-json"]
-		insecureRioconfigYamlString := insecureClusterInfo.Data["rioconfig-yaml"]
-		if !ok || len(insecureRioconfigString) == 0 {
+		//
+		secureRioconfigString, ok := insecureClusterInfo.Metadata[bootstrapapi.RioConfigKey]
+		// insecureRioconfigYamlString := insecureClusterInfo.Data["rioconfig-yaml"]
+		if !ok || len(secureRioconfigString) == 0 {
 			return nil, fmt.Errorf("there is no %s key in the %s ConfigMap. This API Server isn't set up for token bootstrapping, can't connect", bootstrapapi.RioConfigKey, bootstrapapi.ConfigMapClusterInfo)
 		}
-		detachedJWSToken, ok := insecureClusterInfo.Data[bootstrapapi.JWSSignatureKeyPrefix+tokenID]
+		detachedJWSToken, ok := insecureClusterInfo.Metadata[bootstrapapi.JWSSignatureKeyPrefix+tokenID]
 		 fmt.Printf("\n\n    jws sign prefix : %s  : %s ",bootstrapapi.JWSSignatureKeyPrefix+tokenID, detachedJWSToken)
 		if !ok || len(detachedJWSToken) == 0 {
 			return nil, fmt.Errorf("there is no JWS signed token in the %s ConfigMap. This token id %q is invalid for this cluster, can't connect", bootstrapapi.ConfigMapClusterInfo, tokenID)
@@ -161,13 +162,11 @@ fmt.Printf("\n\n bootstrapSecretInfo : %#v", bootstrapSecretInfo.Type)
 		// if !bootstrap.DetachedTokenIsValid(detachedJWSToken, insecureRioconfigString, tokenID, tokenSecret) {
 		// 	return nil, fmt.Errorf("failed to verify JWS signature of received cluster info object, can't trust this API Server")
 		// }
+		insecureRioconfigString, _ := b64.StdEncoding.DecodeString(secureRioconfigString)
 		insecureRioconfigBytes := []byte(insecureRioconfigString)
 
 		insecureConfig, err := clientcmd.Load(insecureRioconfigBytes)
 		if err != nil {
-			fmt.Printf("****************json parse err ********************** %v",err)
-			yamlConf, err := clientcmd.Load([]byte(insecureRioconfigYamlString))
-			fmt.Printf("****************yaml parse err ********************** %v : %#v",err,  yamlConf)
 			return nil, fmt.Errorf("couldn't parse the rioconfig file in the %s configmap: %v", bootstrapapi.ConfigMapClusterInfo, err)
 		}
 
@@ -198,7 +197,7 @@ fmt.Printf("\n\n bootstrapSecretInfo : %#v", bootstrapSecretInfo.Type)
 		}
 
 		// Now that we know the proported cluster CA, connect back a second time validating with that CA
-		secureBootstrapConfig := buildSecureBootstrapRioConfig(endpoint, clusterCABytes)
+		secureBootstrapConfig := buildSecureBootstrapRioConfig(endpoint, clusterName, clusterCABytes)
 		secureClient, err := rioconfigutil.ToClientSet(secureBootstrapConfig)
 		if err != nil {
 			return nil, err
@@ -234,18 +233,17 @@ fmt.Printf("\n\n bootstrapSecretInfo : %#v", bootstrapSecretInfo.Type)
 }
 
 // buildInsecureBootstrapRioConfig makes a RioConfig object that connects insecurely to the API Server for bootstrapping purposes
-func buildInsecureBootstrapRioConfig(schema, endpoint string) *clientcmdapi.Config {
+func buildInsecureBootstrapRioConfig(schema, clusterName, endpoint string) *clientcmdapi.Config {
 	masterEndpoint := fmt.Sprintf("%s://%s",schema, endpoint)
-	clusterName := "rioos"
 	bootstrapConfig := rioconfigutil.CreateBasic(masterEndpoint, clusterName, BootstrapUser, []byte{})
 	bootstrapConfig.Clusters[clusterName].InsecureSkipTLSVerify = true
 	return bootstrapConfig
 }
 
 // buildSecureBootstrapRioConfig makes a RioConfig object that connects securely to the API Server for bootstrapping purposes (validating with the specified CA)
-func buildSecureBootstrapRioConfig(endpoint string, caCert []byte) *clientcmdapi.Config {
+func buildSecureBootstrapRioConfig(endpoint, clusterName string, caCert []byte) *clientcmdapi.Config {
 	masterEndpoint := fmt.Sprintf("https://%s", endpoint)
-	bootstrapConfig := rioconfigutil.CreateBasic(masterEndpoint, "rioos", BootstrapUser, caCert)
+	bootstrapConfig := rioconfigutil.CreateBasic(masterEndpoint, clusterName, BootstrapUser, caCert)
 	return bootstrapConfig
 }
 

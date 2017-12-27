@@ -37,7 +37,8 @@ import (
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	clientcmdlatest "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/latest"
-	//clientcmdapiv1 "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/v1"
+	// clientcmdapiv1 "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/yaml"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/homedir"
 )
 
@@ -389,28 +390,18 @@ func LoadFromFile(filename string) (*clientcmdapi.Config, error) {
 // Load takes a byte slice and deserializes the contents into Config object.
 // Encapsulates deserialization without assuming the source is a file.
 func Load(data []byte) (*clientcmdapi.Config, error) {
-	fmt.Printf("\n *****1***Load****************")
 	config := clientcmdapi.NewConfig()
-	//config := &clientcmdapiv1.Config{}
 	// if there's no data in a file, return the default object instead of failing (DecodeInto reject empty input)
-	fmt.Printf("\n *****1***Load**************** data: %s", string(data))
 	if len(data) == 0 {
 		return config, nil
 	}
 
-	// err := json.Unmarshal(data, config)
-	// if err != nil {
-	// 	return nil, err
-	// }
-  // fmt.Printf("\n **********    config ********************** %#v ", config)
 	decoded, _, err := clientcmdlatest.Codec.NewDecode(data, &schema.GroupVersionKind{}, config)
 	if err != nil {
-		fmt.Printf("\n **********    config parse err********************** %v ", err)
 		return nil, err
 	}
 
 	return decoded.(*clientcmdapi.Config), nil
-	// return config, nil
 }
 
 // WriteToFile serializes the config to yaml and writes it out to a file.  If not present, it creates the file with the mode 0600.  If it is present
@@ -420,6 +411,12 @@ func WriteToFile(config clientcmdapi.Config, filename string) error {
 	if err != nil {
 		return err
 	}
+	// content, err := WriteJson(config)
+	// if err != nil {
+	// 	return err
+	// }
+	glog.V(4).Infof("$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$")
+	glog.V(4).Infof("%s",string(content))
 	dir := filepath.Dir(filename)
 	if _, err := os.Stat(dir); os.IsNotExist(err) {
 		if err = os.MkdirAll(dir, 0755); err != nil {

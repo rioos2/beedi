@@ -18,7 +18,6 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
-	utildisk "gitlab.com/rioos/beedi/pkg/util/disk"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -451,16 +450,16 @@ func (scs *StorletConnectorServer) setHealthStatus(stg *sv1.Storage) {
 }
 
 func (scs *StorletConnectorServer) syncStorageConnectors() {
-	glog.V(4).Infof("sync storage connectors ***************************** ")
+	glog.V(4).Infof("sync storage connectors ")
 	installedPlugins := scs.getInstalledPlugins()
-	glog.V(4).Infof("sync storage connectors *********installedPlugins******************** %v", installedPlugins)
+	glog.V(4).Infof("storage connectors available in this server %v", installedPlugins)
 
 	if len(installedPlugins) == 0 {
 		glog.V(4).Infof("no storage server installed")
 		return
 	}
 
-	if len(scs.apiStorageConnectors) != 0 {
+	if len(scs.apiStorageConnectors)  > 0 {
 		avail, stype := scs.IsNewStorageAvail(installedPlugins)
 		// This will exit immediately if it doesn't need to do anything.
 		if avail {
@@ -475,7 +474,6 @@ func (scs *StorletConnectorServer) syncStorageConnectors() {
 }
 
 func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.StorageType) {
-	glog.V(4).Infof("first Time Register *********installedPlugins******************** %v", installedPlugins)
 
 	opts := metav1.ListOptions{} // FieldSelector: "host_ip=192.168.2.100"
 	// if tryNumber == 0 {
@@ -486,8 +484,7 @@ func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.Stor
 	}
 	// have to chage machine_id check
 	glog.V(4).Infof("first time register storage connector %s:", scs.hostIP)
-	storageList, err := scs.aranClient.StorageV1().Storages().Lists(opts)
-	fmt.Printf("********* first time register  ******************** %#v  : %v",storageList,err)
+	storageList, err := scs.aranClient.StorageV1().Storages().List(opts)
 	var exists bool
 	if err == nil {
 		if len(storageList.Items) > 0 {
@@ -689,21 +686,9 @@ func (scs *StorletConnectorServer) setStorageAddress(storage *sv1.Storage) error
 
 // Set status for the node.
 func (scs *StorletConnectorServer) setStorageStatusInfo(storage *sv1.Storage) {
-	scs.setStorageStatusMachineInfo(storage)
+	scs.setNodeStatusMachineInfo(storage)
 }
 
-func (scs *StorletConnectorServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
-	disks, err := utildisk.DiskInfo()
-	if err != nil {
-		glog.V(4).Infof("unable to parse disk info : %v",err)
-		return
-	}
-	if storage.StorageInfo == nil {
-		storage.StorageInfo = &sv1.StorageSettings{Disks: disks}
-	} else {
-		storage.StorageInfo.Disks = disks
-	}
-}
 
 // defaultNodeStatusFuncs is a factory that generates the default set of
 // setStorageStatus funcs

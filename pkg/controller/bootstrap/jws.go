@@ -53,11 +53,9 @@ func stripContent(fullSig string) (string, error) {
 // DetachedTokenIsValid checks whether a given detached JWS-encoded token matches JWS output of the given content and token
 func DetachedTokenIsValid(detachedToken, content, tokenID, tokenSecret string) bool {
 	glog.V(4).Infof("verify jsw format of content ")
- fmt.Printf("****************************** content: %s \n tokenID : %s  \n tokenSecret : %s  ",content, tokenID, tokenSecret)
 	newToken, err := computeDetachedSig(content, tokenID, tokenSecret)
 	if err != nil {
 		return false
 	}
-	fmt.Printf("\n  %s ==========   %s", detachedToken, newToken)
 	return detachedToken == newToken
 }

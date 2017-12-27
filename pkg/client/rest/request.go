@@ -932,7 +932,7 @@ func (r *Request) Do() Result {
 		result = r.transformResponse(resp, req)
 	})
 	if err != nil {
-		glog.V(4).Infof("%s  :  Error :  %s   ", pp.Colorfy(fmt.Sprintf(" *********************do [%s] request (%s)  : ", r.verb, r.URL()), "green", "", "bold"), err.Error())
+		glog.V(4).Infof("%s:  Error :%s", pp.Colorfy(fmt.Sprintf("[%s] request (%s)  : ", r.verb, r.URL()), "red", "", "bold"), err.Error())
 		return Result{err: err}
 	}
 
@@ -1195,8 +1195,6 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	glog.V(4).Infof("==> Result.Into:<START>:Decoding... %#v", r.decoder)
-
-	// glog.V(4).Infof("==> Result.********************.%s",string(r.body))
 	if r.decoder == nil {
 		return fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
@@ -1230,8 +1228,6 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	glog.V(4).Infof("==> Result.Into:<DONE>:Decoding...")
-	// glog.V(4).Infof("==> ***********************Decoding **DONE********** ...%#v",out)
-
 	return nil
 }
 

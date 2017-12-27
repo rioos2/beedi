@@ -55,7 +55,7 @@ func GetValidatedClusterInfoObject(cfg *rioadmapi.NodeConfiguration) (*clientcmd
 		}
 		return file.RetrieveValidatedClusterInfo(cfg.DiscoveryFile)
 	case len(cfg.DiscoveryToken) != 0:
-		return token.RetrieveValidatedClusterInfo(cfg.ApiProtocal, cfg.DiscoveryToken, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
+		return token.RetrieveValidatedClusterInfo(cfg.API.Protocal, cfg.CurrentContext, cfg.DiscoveryToken, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
 	default:
 		return nil, fmt.Errorf("couldn't find a valid discovery configuration")
 	}
@@ -64,7 +64,7 @@ func GetValidatedClusterInfoObject(cfg *rioadmapi.NodeConfiguration) (*clientcmd
 func GetValidatedSettingsMap(cfg *rioadmapi.NodeConfiguration) (*clientcmdapi.Config, error) {
 	switch {
 	case len(cfg.Token) != 0:
-		return token.RetrieveValidatedSettingsMap(cfg.ApiProtocal, cfg.Token, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
+		return token.RetrieveValidatedSettingsMap(cfg.API.Protocal, cfg.CurrentContext, cfg.Token, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
 	default:
 		return nil, fmt.Errorf("couldn't find a valid discovery configuration")
 	}

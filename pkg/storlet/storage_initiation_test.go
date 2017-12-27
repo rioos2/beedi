@@ -94,7 +94,6 @@ func TestUpdateNewStorletStatus(t *testing.T) {
 
 	assert.NoError(t, storlet.updateStorageStatus(fakeStorage))
 	actions := aranClient.Actions()
-	fmt.Printf("*********actions *** %#v ", actions) // actions will have all api requests
 	require.Len(t, actions, 1)
 	require.True(t, actions[0].Matches("update", "storages"))
 	require.Equal(t, actions[0].GetSubresource(), "status")
@@ -289,7 +288,6 @@ func newTestStorlet(
 //
 // 	done := make(chan struct{})
 // 	go func() {
-// 		glog.Infof("**********test**registerWithApiServer*****************")
 // 		storlet.registerWithApiServer(v1.StorageNFS)
 // 		// require.NoError(t, err, fmt.Sprintf("expected err nil GOT : %v",err))
 // 		done <- struct{}{}

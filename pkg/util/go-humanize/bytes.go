@@ -94,10 +94,13 @@ func logn(n, b float64) float64 {
 }
 
 func suffix(s uint64, base float64, to uint64) float64 {
+	if s == 0 {
+		return float64(to)
+	}
 	// for byte logn will decide to size
 	var e float64
-	if to == Byte {
-	 e = math.Floor(logn(float64(s), base))
+	if to == uint64(By) {
+	  e = math.Floor(logn(float64(s), base))
 	} else {
 	 e  = float64(to)
 	}
@@ -105,13 +108,16 @@ func suffix(s uint64, base float64, to uint64) float64 {
 }
 
 func humanateBytes(s uint64, base float64, to uint64) float64 {
+	if s == 0 {
+		return float64(s)
+	}
 	val := math.Floor(float64(s)/math.Pow(base, float64(to))*10+0.5) / 10
 	return val
 }
 
 func sizeString(val float64, sizes []string, to uint64) string {
 	suffix := sizes[int(to)]
-	f := "%.0f %s"
+	f := "%.2f %s"
 	if val < 10 {
 		f = "%.1f %s"
 	}

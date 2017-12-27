@@ -331,7 +331,7 @@ func (n *nfsMounter) SetUpAt(dir string, fsGroup *int64) error {
 // nfs server to client connect
 func (n *nfsMounter) Connect() (bool, error) {
 	a := int64(0)
-	mountPath := n.exportPath+"/"+n.poolId+"/"
+	mountPath := filepath.Join(n.exportPath, n.poolId)
 	if err := n.SetUpAt(mountPath, &a); err != nil {
 		return false, err
 	}
@@ -339,9 +339,9 @@ func (n *nfsMounter) Connect() (bool, error) {
 }
 
 func (n *nfsMounter) DockerRootChange(dockerMigrate bool) error {
-	mountPath := n.exportPath+"/"+n.poolId+"/"
+	mountPath := filepath.Join(n.exportPath, n.poolId)
 	if dockerMigrate {
-		if err := n.dockerMigrate(dockerDefaultPath, mountPath+ "docker"); err != nil {
+		if err := n.dockerMigrate(dockerDefaultPath, filepath.Join(mountPath, "docker")); err != nil {
 			return err
 		}
 	}
@@ -355,7 +355,7 @@ func (n *nfsMounter) DockerRootChange(dockerMigrate bool) error {
 }
 
 func (n *nfsMounter) dockerSymLink(mountPath, dest string) error {
-	if err := n.slink(mountPath + path.Base(dest), dest); err != nil {
+	if err := n.slink(filepath.Join(mountPath , path.Base(dest)), dest); err != nil {
 		return err
 	}
 
@@ -364,7 +364,7 @@ func (n *nfsMounter) dockerSymLink(mountPath, dest string) error {
 
 func (n *nfsMounter) doMove(source string) error {
 	uniqueName := pkgutil.UniqueNameWithTime(path.Base(source))
-	backupDest := path.Dir(source) + uniqueName
+	backupDest := filepath.Join(path.Dir(source) , uniqueName)
 	return n.move(source, backupDest)
 
 }
@@ -451,8 +451,14 @@ func (n *nfsMounter) DiskCluster() error {
 			return err
 		}
 	}
+	
+	var source string
+  if !strings.Contains(disks[0], "dev") {
+			source =  fmt.Sprintf("/dev/%s", disks[0])
+	} else {
+		source = disks[0]
+	}
 
-	source := fmt.Sprintf("%s", disks[0])
 	options := []string{}
 	err = n.mounter.Mount(source, mountPath, "", options)
 	if err != nil {

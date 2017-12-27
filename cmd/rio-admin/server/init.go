@@ -49,6 +49,9 @@ func NewJoin(cfgPath string, args []string, cfg *rioadmapi.NodeConfiguration) (*
 		}
 	}
 
+  if cfg.CurrentContext == "" {
+    	 cfg.CurrentContext = rioadmconstants.SettingsMapDefaultCluster
+  }
 	// fmt.Println("[preflight] Running pre-flight checks.")
 
 	// // Then continue with the others...
@@ -63,13 +66,13 @@ func NewJoin(cfgPath string, args []string, cfg *rioadmapi.NodeConfiguration) (*
 }
 
 // Run executes worker node provisioning and tries to join an existing cluster.
-func (j *Join) LoadOrGenerateSettingsMap(bootstrapPath, rioconfigPath, certDir string) error {
-  var rioconfigFile string
+func (j *Join) LoadOrGenerateSettingsMap(bootstrapPath, rioconfigPath string) error {
+  var rioconfigFile, clusterName string
 	cfg, err := discovery.For(j.cfg)
 	if err != nil {
 		return err
 	}
-  
+
   if rioconfigPath == "" {
     rioconfigFile = filepath.Join(rioadmconstants.RioOSDir, rioadmconstants.NodeletBootstrapRioConfigFileName)
   } else {
@@ -83,11 +86,21 @@ func (j *Join) LoadOrGenerateSettingsMap(bootstrapPath, rioconfigPath, certDir s
 	}
 
 	// Write the ca certificate to disk so Nodelet can use it for authentication
-	cluster := cfg.Contexts[cfg.CurrentContext].Cluster
-	err = certutil.WriteCert(j.cfg.CACertPath, cfg.Clusters[cluster].CertificateAuthorityData)
-	if err != nil {
-		return fmt.Errorf("couldn't save the CA certificate to disk: %v", err)
-	}
+  if cfg.Contexts[cfg.CurrentContext] == nil {
+     clusterName = j.cfg.CurrentContext
+  } else {
+    clusterName = cfg.Contexts[cfg.CurrentContext].Cluster
+  }
+  cluseInfo := cfg.Clusters[clusterName]
+  if cluseInfo != nil && len(cluseInfo.CertificateAuthorityData) > 0 {
+    err = certutil.WriteCert(j.cfg.CACertPath, cluseInfo.CertificateAuthorityData)
+  	if err != nil {
+  		return fmt.Errorf("couldn't save the CA certificate to disk: %v", err)
+  	}
+  } else {
+    return fmt.Errorf("coludn't find the CA certificate form settingsmap ")
+  }
+
 
 	// // NOTE: flag "--dynamic-config-dir" should be specified in /etc/systemd/system/Nodelet.service.d/10-rioadm.conf
 	// if features.Enabled(j.cfg.FeatureGates, features.DynamicNodeletConfig) {

@@ -1,7 +1,7 @@
 {
    "api_version": "v1",
    "kind": "Config",
-   "token": "877252999485857792",
+   "token": "878040874703929344",
    "api_server": {
     "server_address":"192.168.2.47",
     "port": 9636

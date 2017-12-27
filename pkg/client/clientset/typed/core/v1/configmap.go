@@ -3,7 +3,7 @@
 package v1
 
 import (
-	"fmt"
+	// "fmt"
 	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	scheme "gitlab.com/rioos/beedi/pkg/client/clientset/scheme"
 	rest "gitlab.com/rioos/beedi/pkg/client/rest"
@@ -94,16 +94,15 @@ func (c *configMaps) DeleteCollection(options *meta_v1.DeleteOptions, listOption
 
 // Get takes name of the configMap, and returns the corresponding configMap object, and an error if there is any.
 func (c *configMaps) Get(name string, options meta_v1.GetOptions) (result *v1.ConfigMap, err error) {
-	fmt.Printf("***********configMaps) Get******************* %s", name)
 	result = &v1.ConfigMap{}
-	// err = c.client.Get().
-	// 	Namespace(c.ns).
-	// 	Resource("settingsmap").
-	// 	Name(name).
-	// 	VersionedParams(&options, scheme.ParameterCodec).
-	// 	Do().
-	// 	Into(result)
-	result = fakeConfigMap()
+	err = c.client.Get().
+		Namespace(c.ns).
+		Resource("settingsmap").
+		Name(name).
+		VersionedParams(&options, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	// result = fakeConfigMap()
 	return
 }
 
@@ -148,8 +147,9 @@ const (
   "api_version": "v1",
   "kind": "Config",
   "clusters": {
-    "rio-cluster": {
+    "rioos-cluster": {
       "certificate-authority": "rioconfig.crt",
+			"certificate-authority-data": [45, 45, 45, 45, 45, 66, 69, 71, 73, 78, 32, 67, 69, 82, 84, 73, 70, 73, 67, 65, 84],
       "server": "https://192.168.2.47:9636/"
     }
   },

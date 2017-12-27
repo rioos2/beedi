@@ -127,7 +127,6 @@ func (p *Pipeline) Result() Result {
 // After rolling back all completed actions, it returns the original error
 // returned by the action that failed.
 func (p *Pipeline) Execute(params ...interface{}) error {
-	fmt.Printf("\n*****Pipeline*********execute start********************")
 	var (
 		r   Result
 		err error

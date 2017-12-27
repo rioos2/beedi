@@ -165,8 +165,7 @@ func (spm *StorletPoolManager) enqueueStoragePool(obj interface{}) {
 	}*/
 
 	if sp, ok := obj.(*sv1.StoragePool); ok {
-
-		spm.queue.Add(sp.Id)
+		spm.queue.Add(sp.Name)
 	} else {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v", obj))
 		return
@@ -175,7 +174,7 @@ func (spm *StorletPoolManager) enqueueStoragePool(obj interface{}) {
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (sp *StorletPoolManager) enqueueStoragePoolAfter(obj interface{}, after time.Duration) {
+func (spm *StorletPoolManager) enqueueStoragePoolAfter(obj interface{}, after time.Duration) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -183,8 +182,8 @@ func (sp *StorletPoolManager) enqueueStoragePoolAfter(obj interface{}, after tim
 	}
 	sp.queue.AddAfter(key, after)*/
 
-	if asm, ok := obj.(*sv1.StoragePool); ok {
-		sp.queue.AddAfter(asm.Id, after)
+	if sp, ok := obj.(*sv1.StoragePool); ok {
+		spm.queue.AddAfter(sp.Name, after)
 	} else {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, ok))
 		return
@@ -424,7 +423,6 @@ func (ac *StorletPoolManager) getStoragePools(scid string) (*sv1.StoragePoolList
 func (ac *StorletPoolManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
 	stype := stgtype.String()
-	glog.V(4).Infof("****************findProvisionablePlugin********************%s ", stype)
 	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
 		if !strings.HasPrefix(stype, "riocorp.io/") {

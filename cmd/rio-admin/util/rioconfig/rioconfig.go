@@ -18,7 +18,7 @@ package rioconfig
 
 import (
 	"fmt"
-
+  "github.com/golang/glog"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
@@ -91,6 +91,8 @@ func ToClientSet(config *clientcmdapi.Config) (*clientset.Clientset, error) {
 
 // WriteToDisk writes a RioConfig object down to disk with mode 0600
 func WriteToDisk(filename string, rioconfig *clientcmdapi.Config) error {
+	glog.V(4).Infof("&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&")
+	glog.V(4).Infof("%#v",rioconfig.Clusters)
 	err := clientcmd.WriteToFile(*rioconfig, filename)
 	if err != nil {
 		return err

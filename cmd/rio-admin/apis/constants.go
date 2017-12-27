@@ -91,6 +91,7 @@ const (
 	// SchedulerRioConfigFileName defines the file name for the scheduler's RioConfig file
 	SchedulerRioConfigFileName = "scheduler.conf"
 
+	SettingsMapDefaultCluster = "rioos-cluster"
 	// Some well-known users and groups in the core RioOS authorization system
 
 	// ControllerManagerUser defines the well-known user the controller-manager should be authenticated as

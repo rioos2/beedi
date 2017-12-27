@@ -27,8 +27,8 @@ func setUsedSize(disks []v1.Disk) []v1.Disk {
 		if len(disk.Mounted) > 0 {
 			if str, err := df(disk.Mounted); err == nil {
         tused := parseUsed(strings.Split(str, "\n"))
-				used := binSize(tused)
-				if used != "" {
+				if tused != "" {
+					used := binSize(tused)
 					disk.UsedSize = used
 				}
 			}
@@ -54,14 +54,14 @@ func df(mounted string) (string, error) {
 	case "linux":
 		sout, err := exe.Command("df", "-h", mounted).CombinedOutput()
 		if err != nil {
-			glog.V(4).Infof("Required binary lsblk is missing %v", err)
+			glog.V(4).Infof("Required binary df is missing %v", err)
 			return string(sout), err
 		}
 		return string(sout), nil
 	case "darwin":
 		sout, err := exe.Command("df", "-h", mounted).CombinedOutput()
 		if err != nil {
-			glog.V(4).Infof("Required binary lsblk is missing %v", err)
+			glog.V(4).Infof("Required binary df is missing %v", err)
 			return string(sout), err
 		}
 		return string(sout), nil

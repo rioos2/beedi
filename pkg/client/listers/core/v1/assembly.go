@@ -5,7 +5,6 @@
 package v1
 
 import (
-	"fmt"
 	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	meta_v1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -79,7 +78,6 @@ type assemblyNamespaceLister struct {
 
 // List lists all Assemblys in the indexer for a given namespace.
 func (s assemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assembly, err error) {
-	fmt.Printf("\n\n**************pkg/client/core/v1/lister***********assemblyNamespaceLister******indexer*******%#v", s.indexer)
 	err = cache.ListAllByNamespace(s.indexer, s.namespace, selector, func(m interface{}) {
 		ret = append(ret, m.(*v1.Assembly))
 	})

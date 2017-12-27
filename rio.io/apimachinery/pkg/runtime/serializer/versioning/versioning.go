@@ -3,7 +3,7 @@
 package versioning
 
 import (
-	//"fmt"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -77,6 +77,8 @@ type codec struct {
 }
 
 func (c *codec) NewDecode(data []byte, defaultGVK *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
+	glog.V(4).Infof("new decoder for default group version %v",defaultGVK)
+
 	obj, gvk, err := c.decoder.NewDecode(data, defaultGVK, into)
 	if err != nil {
 		return nil, gvk, err
@@ -187,6 +189,7 @@ func (c *codec) Decode(data []byte, defaultGVK *schema.GroupVersionKind, into ru
 // Encode ensures the provided object is output in the appropriate group and version, invoking
 // conversion if necessary. Unversioned objects (according to the ObjectTyper) are output as is.
 func (c *codec) Encode(obj runtime.Object, w io.Writer) error {
+	glog.V(4).Infof("versioning runtime codec")
 	switch obj.(type) {
 	case *runtime.Unknown, runtime.Unstructured:
 		return c.encoder.Encode(obj, w)
@@ -196,7 +199,8 @@ func (c *codec) Encode(obj runtime.Object, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-
+	// **RioOS** to avoid version changing 
+	isUnversioned = true
 	if c.encodeVersion == nil || isUnversioned {
 		if e, ok := obj.(runtime.NestedObjectEncoder); ok {
 			if err := e.EncodeNestedObjects(DirectEncoder{Encoder: c.encoder, ObjectTyper: c.typer}); err != nil {
@@ -224,7 +228,6 @@ func (c *codec) Encode(obj runtime.Object, w io.Writer) error {
 			return err
 		}
 	}
-
 	// Conversion is responsible for setting the proper group, version, and kind onto the outgoing object
 	err = c.encoder.Encode(out, w)
 	// restore the old GVK, in case conversion returned the same object

@@ -3756,7 +3756,7 @@ type ServiceCondition struct {
 	LastTransitionTime string `json:"last_transition_time"`
 
 	LastUpdateTime string `json:"last_update_time"`
-	
+
 	// +optional
 	Reason string `json:"reason"`
 	// +optional
@@ -5120,15 +5120,17 @@ type SecretList struct {
 
 // ConfigMap holds configuration data for pods to consume.
 type ConfigMap struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:"type_meta"`
 	// Standard object's metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
 	// +optional
-	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
 
 	// Data contains the configuration data.
 	// Each key must consist of alphanumeric characters, '-', '_' or '.'.
 	// +optional
+	Metadata map[string]string `json:"metadata"`
+
 	Data map[string]string `json:"data,omitempty" protobuf:"bytes,2,rep,name=data"`
 }
 
