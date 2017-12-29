@@ -1,17 +1,5 @@
 /*
 Copyright 2016 The RioOS Authors.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 */
 
 package discovery
@@ -34,9 +22,15 @@ const TokenUser = "bootstrap-token-user"
 // For returns a RioConfig object that can be used for doing the TLS Bootstrap with the right credentials
 // Also, before returning anything, it makes sure it can trust the API Server
 func For(cfg *rioadmapi.NodeConfiguration) (*clientcmdapi.Config, error) {
+	var endpoint string
 	// TODO: Print summary info about the CA certificate, along with the checksum signature
 	// we also need an ability for the user to configure the client to validate received CA cert against a checksum
-	endpoint := fmt.Sprintf("%s:%d",cfg.API.AdvertiseAddress, cfg.API.BindPort)
+	if cfg.API.BindPort > 0 {
+		endpoint = fmt.Sprintf("%s:%d",cfg.API.AdvertiseAddress, cfg.API.BindPort)
+	} else {
+		endpoint = cfg.API.AdvertiseAddress
+	}
+
 	cfg.DiscoveryTokenAPIServers = []string{endpoint}
 	clusterinfo, err := GetValidatedSettingsMap(cfg)
 	if err != nil {
@@ -55,7 +49,7 @@ func GetValidatedClusterInfoObject(cfg *rioadmapi.NodeConfiguration) (*clientcmd
 		}
 		return file.RetrieveValidatedClusterInfo(cfg.DiscoveryFile)
 	case len(cfg.DiscoveryToken) != 0:
-		return token.RetrieveValidatedClusterInfo(cfg.API.Protocal, cfg.CurrentContext, cfg.DiscoveryToken, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
+		return token.RetrieveValidatedClusterInfo(cfg.API.Protocol, cfg.CurrentContext, cfg.DiscoveryToken, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
 	default:
 		return nil, fmt.Errorf("couldn't find a valid discovery configuration")
 	}
@@ -64,7 +58,7 @@ func GetValidatedClusterInfoObject(cfg *rioadmapi.NodeConfiguration) (*clientcmd
 func GetValidatedSettingsMap(cfg *rioadmapi.NodeConfiguration) (*clientcmdapi.Config, error) {
 	switch {
 	case len(cfg.Token) != 0:
-		return token.RetrieveValidatedSettingsMap(cfg.API.Protocal, cfg.CurrentContext, cfg.Token, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
+		return token.RetrieveValidatedSettingsMap(cfg.API.Protocol, cfg.CurrentContext, cfg.Token, cfg.DiscoveryTokenAPIServers, cfg.DiscoveryTokenCACertHashes)
 	default:
 		return nil, fmt.Errorf("couldn't find a valid discovery configuration")
 	}

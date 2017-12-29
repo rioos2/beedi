@@ -53,7 +53,7 @@ func bootstrapClientCert(rioconfigPath string, bootstrapPath string, certDir str
 	}
 	init, err := rioinit.NewJoin(bootstrapPath, []string{}, bcfg)
 	if err != nil {
-		return err
+		return fmt.Errorf("bootstrap token initializing err : %v",err)
 	}
 
 	success := false

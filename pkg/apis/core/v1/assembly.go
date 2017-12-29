@@ -21,6 +21,7 @@ const (
 	CONTAINER_IMAGE     = "digital:rioos:container_image::name"
 	RioosInstanceID     = "digital:rioos:instance:id"
 	RioosAssemblyNode   = "digital:rioos:scheduled::node"
+	RioosAssemblyStorageType = "digital:rioos:storage::type"
 )
 
 // Returns the CPU limit if specified.
@@ -73,7 +74,7 @@ func BuildAssemblyFullName(name, domain string) string {
 }
 
 func (asm *Assembly) factoryOk() bool {
-	return (&asm.Spec != nil && &asm.Spec.AssemblyFactory != nil)
+	return (asm.Spec != nil && asm.Spec.AssemblyFactory != nil)
 }
 
 func (asm *Assembly) GetFactory() *AssemblyFactory {
@@ -203,6 +204,13 @@ func (a *Assembly) Resources() map[string]string {
 
 func (a *Assembly) NodeName() string {
 	return a.Metadata[RioosAssemblyNode]
+}
+
+func (a *Assembly) Volumes() []Volume {
+	if a.Spec != nil {
+		return a.Spec.Volumes
+	}
+	return []Volume{}
 }
 
 func (a *Assembly) SecretId() string {

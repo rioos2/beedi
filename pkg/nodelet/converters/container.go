@@ -25,6 +25,13 @@ func NewContainer() ContainerConverters {
 }
 
 func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks []rioruntime.Network) *rioruntime.ContainerConfig {
+	instanceId := rioruntime.InstanceID{}
+	if assembly.Metadata != nil {
+		instanceId.ID = assembly.Metadata[v1.RioosInstanceID]
+	} else {
+		assembly.Metadata = make(map[string]string, 0)
+	}
+
 	mem := assembly.Memory()
 	// stg := assembly.Storage()
 	memBytes, _ := bytefmt.ParseBytes(mem)
@@ -40,6 +47,23 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 
 	for k, v := range assembly.Labels {
 		labels[k] = v
+	}
+
+	volumes := make([]rioruntime.Volume, 0)
+	for i, v := range assembly.Volumes() {
+		// bytes, err := bytefmt.ParseBytes(vol.Size)
+		// if err != nil {
+		// 	return nil, fmt.Errorf("unparsable storage size format : %s", mem)
+		// }
+		// stgMB := bytefmt.BinarySINumber(bytes, bytefmt.MiB)
+		vol := rioruntime.Volume{
+			StorageType: v.ObjectMeta.Labels[v1.RioosAssemblyStorageType],
+			VolumeType:  "disk",
+			VolumePath:  v.Target,
+			// SizeInMB: stgMB,
+			VolumeId: i,
+		}
+		volumes = append(volumes, vol)
 	}
 
 	return &rioruntime.ContainerConfig{
@@ -59,6 +83,8 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 		ImageSpec: &rioruntime.ImageSpec{
 			Image: assembly.ContainerImageName(),
 		},
+		InstanceID: instanceId,
+		Volumes:    volumes,
 		NetworkMap: networks,
 	}
 }

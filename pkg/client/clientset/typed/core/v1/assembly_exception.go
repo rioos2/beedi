@@ -3,7 +3,6 @@
 package v1
 
 import (
-	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	policy "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"

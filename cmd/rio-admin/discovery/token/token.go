@@ -1,17 +1,5 @@
 /*
 Copyright 2016 The RioOS Authors.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 */
 
 package token
@@ -24,14 +12,14 @@ import (
 	"sync"
 	 b64 "encoding/base64"
 
-	"github.com/golang/glog"
+	// "github.com/golang/glog"
 	bootstrapapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	constants "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	"gitlab.com/rioos/beedi/cmd/rio-admin/util/pubkeypin"
 	rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
 	tokenutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/token"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// "gitlab.com/rioos/beedi/pkg/controller/bootstrap"
+	// jws "gitlab.com/rioos/beedi/pkg/controller/bootstrap"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
@@ -70,7 +58,7 @@ func retrieveValidatedConfigMap(schema, clusterName, discoveryToken string, toke
 
 	insecureClient, err := rioconfigutil.ToClientSet(insecureBootstrapConfig)
 	if err != nil {
-		fmt.Printf("\n[token] Faileasdfassfasv 2535235234234: [%v]\n", err)
+		fmt.Printf("\n[token] Failed : [%v]\n", err)
 		return nil, err
 	}
 
@@ -159,11 +147,13 @@ fmt.Printf("\n\n bootstrapSecretInfo : %#v", bootstrapSecretInfo.Type)
 		if !ok || len(detachedJWSToken) == 0 {
 			return nil, fmt.Errorf("there is no JWS signed token in the %s ConfigMap. This token id %q is invalid for this cluster, can't connect", bootstrapapi.ConfigMapClusterInfo, tokenID)
 		}
-		// if !bootstrap.DetachedTokenIsValid(detachedJWSToken, insecureRioconfigString, tokenID, tokenSecret) {
+
+		insecureRioconfigBytes, _ := b64.StdEncoding.DecodeString(secureRioconfigString)
+		insecureRioconfigString := string(insecureRioconfigBytes)
+    fmt.Println(insecureRioconfigString, tokenSecret)
+		// if !jws.DetachedTokenIsValid(detachedJWSToken, insecureRioconfigString, tokenID, tokenSecret) {
 		// 	return nil, fmt.Errorf("failed to verify JWS signature of received cluster info object, can't trust this API Server")
 		// }
-		insecureRioconfigString, _ := b64.StdEncoding.DecodeString(secureRioconfigString)
-		insecureRioconfigBytes := []byte(insecureRioconfigString)
 
 		insecureConfig, err := clientcmd.Load(insecureRioconfigBytes)
 		if err != nil {

@@ -2,27 +2,30 @@
 
 package manager
 
-/*
+
 import (
 	//"encoding/json"
-	//"github.com/jonboulle/clockwork"
+	"github.com/jonboulle/clockwork"
 	//"github.com/libvirt/libvirt-go-xml"
 	//riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	//"google.golang.org/grpc"
-	//"io/ioutil"
-	//"os"
+	// "google.golang.org/grpc"
+	"io/ioutil"
+	"os"
 	//"path/filepath"
 	//"strconv"
+  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+  // fakeclientset "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt/fake"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/gm"
+	// "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/gm"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"testing"
 	"time"
-	//"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
 	recfake "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt/fake"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
+  "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 )
 
 const (
@@ -42,8 +45,9 @@ const (
 
 type machineTester struct {
 	t *testing.T
-	//	clock   clockwork.FakeClock
-	libvirt *Virtlet
+	clock   clockwork.FakeClock
+	libvirt *Libvirt
+  tmpDir  string
 }
 
 func getFakeAssembly() *v1.Assembly {
@@ -53,54 +57,60 @@ func getFakeAssembly() *v1.Assembly {
 			Kind:       "Assembly",
 			APIVersion: "v1",
 		},
-		ObjectMeta:  metav1.ObjectMeta{Name: "ubuntu"},
+		ObjectMeta:  metav1.ObjectMeta{
+      Name:        "ubuntu1.megambox.com",
+      Namespace:   "rioos_system",
+      CreatedAt:   "",
+      ClusterName: "chennai",
+      Labels:      map[string]string{},
+      Annotations: map[string]string{},
+      OwnerReferences: []metav1.OwnerReference{
+        {
+          Kind:               "AssemblyFactory",
+          APIVersion:         "v1",
+          Name:               "ubuntu.megambox.com",
+          UID:                "841896865799610368",
+          BlockOwnerDeletion: nil,
+        },
+      },
+    },
 		Status:     &v1.AssemblyStatus{},
-		Volumes:    []v1.AssemblyVolume{},
-		InstanceId: "",
+    Metadata: map[string]string{
+      "origin": "rioos_system",
+    },
 		Spec:       &v1.AssemblySpec{
-		&v1.AssemblyFactory{
+    Volumes: []v1.Volume{},
+		AssemblyFactory: &v1.AssemblyFactory{
 			Id:          "841896865799610368",
-			Name:        "ubuntu",
-			URI:         "/v1/assemblys/assembly_factorys",
-			Description: "ubuntuinstallation",
-			Tags:        []string{"ubuntu"},
-			Namespace:      "841894479400034304",
 			Replicas:    5,
-			Properties: &v1.Properties{
-				Domain:       "megambox.com",
-				CloudSetting: "/clouds/one",
-				Region:       "chennai",
-				StorageType:  "ssd",
+			Resources: map[string]string{
+				"storage":  "10 GiB",
+				"cpu": "1",
+				"memory":     "1 GiB",
+				"storage_type":  "ssd",
 			},
 			TypeMeta: metav1.TypeMeta{
 				Kind:       "AssemblyFactory",
 				APIVersion: "v1",
 			},
 			ObjectMeta: metav1.ObjectMeta{
-				Name:        "841896865799610368",
-				Namespace:   "",
-				UID:         "",
+        Name:        "ubuntu.megambox.com",
+  			Namespace:      "rioos_system",
 				CreatedAt:   "",
-				ClusterName: "",
-				Labels:      {},
-				Annotations: {},
+				ClusterName: "chennai",
+				Labels:      map[string]string{},
+				Annotations: map[string]string{},
 				OwnerReferences: []metav1.OwnerReference{
 					{
 						Kind:               "",
 						APIVersion:         "",
 						Name:               "",
 						UID:                "",
-						BlockOwnerDeletion: false,
+						BlockOwnerDeletion: nil,
 					},
 				},
 			},
 			PlanUri: "/v3/plan/ubuntu",
-			Plan:    {},
-			ExternalManagementResource: []string{},
-			ComponentCollection: map[string]string{
-				"flavor":  "/url",
-				"network": "/url",
-			},
 			Status: &v1.AssemblyFactoryStatus{
 				Phase:   "pending",
 				Message: "",
@@ -112,82 +122,68 @@ func getFakeAssembly() *v1.Assembly {
 						Status:             " ",
 						LastTransitionTime: " ",
 						LastProbeTime:      " ",
-						ConditionType:      " ",
+						Type:      " ",
 					},
 				},
 			},
-			OperationSettings: &v1.OperationSettings{
-				Nodeselector:  "",
-				Priority:      " ",
-				Nodename:      " ",
-				Restartpolicy: " ",
-			},
-			CreatedAt: "2017-11-02T13:08:38.244942+00:00",
 		},
+    Endpoints: v1.Endpoints{},
 		},
-		Endpoints: v1.Endpoints{},
-		CreatedAt: "2017-11-02T13:09:42.638585+00:00",
 	}
 }
 
 
-func newVirtletTester(t *testing.T, rec *fake.TopLevelRecorder) *machineTester {
-	fakeAranClient := &fake.Clientset{}
+func newVirtletTester(t *testing.T, rec *recfake.TopLevelRecorder) *machineTester {
+	// fakeAranClient := &fakeclientset.Clientset{}
 	ct := &machineTester{
 		t:     t,
 		clock: clockwork.NewFakeClockAt(time.Date(2017, 5, 30, 20, 19, 0, 0, time.UTC)),
 	}
 
-	var err error
-	tmpDir, err = ioutil.TempDir("", "virtualization-test-")
+	tmpDir, err := ioutil.TempDir("", "virtualization-test-")
 	if err != nil {
 		t.Fatalf("TempDir(): %v", err)
 	}
 
 	downloader := utils.NewFakeDownloader(tmpDir)
-	rec = rec
-	domainConn = fake.NewFakeDomainConnection(rec.Child("domain conn"))
-	storageConn = fake.NewFakeStorageConnection(rec.Child("storage"))
 
-	metadataStore, err = metadata.NewFakeMetadataStore()
-	if err != nil {
-		t.Fatalf("Failed to create fake bolt client: %v", err)
-	}
+	domainConn := fake.NewFakeDomainConnection(rec.Child("domain conn"))
+	storageConn := fake.NewFakeStorageConnection(rec.Child("storage"))
 
-	imageTool, err := NewImageTool(storageConn, downloader, "default")
+	imageTool, err := libvirttools.NewImageTool(storageConn, downloader, pool)
 	if err != nil {
 		t.Fatalf("Failed to create ImageTool: %v", err)
 	}
 
-	volSrc := flexvolume.CombineVMVolumeSources(
-		GetRootVolume,
-		ScanFlexvolumes,
-		// XXX: GetNocloudVolume must go last because it
-		// doesn't produce correct name for cdrom devices
-		GetNocloudVolume)
-	virtTool, err = NewVirtualizationTool(domainConn, storageConn, imageTool, metadataStore, "volumes", "loop*", volSrc)
+
+
+	virtTool, err := libvirttools.NewVirtualizationTool(
+    	domainConn,
+    	storageConn,
+    	imageTool,
+    	"volumes", "loop*", "/tmp/test-nodelet")
 	if err != nil {
 		t.Fatalf("failed to create VirtualizationTool: %v", err)
 	}
-	virtTool.SetClock(ct.clock)
-	// avoid unneeded difs in the golden master data
-	virtTool.SetForceKVM(true)
-	nodeletRootDir = filepath.Join(ct.tmpDir, "nodelet-root")
-	virtTool.SetNodeletRootDir(ct.nodeletRootDir)
+	// virtTool.SetClock(ct.clock)
+	// // avoid unneeded difs in the golden master data
+	// virtTool.SetForceKVM(true)
+	// nodeletRootDir = filepath.Join(tmpDir, "nodelet-root")
+	// virtTool.SetNodeletRootDir(ct.nodeletRootDir)
 
 	// TODO: move image metadata store & name conversion to ImageTool
 	// (i.e. methods like RemoveImage should accept image name)
-	imageVolumeName, err := ImageNameToVolumeName(fakeImageName)
-	if err != nil {
-		t.Fatalf("Error getting volume name for image %q: %v", fakeImageName, err)
-	}
-
-	if _, err := imageTool.PullRemoteImageToVolume(fakeImageName, imageVolumeName); err != nil {
-		t.Fatalf("Error pulling image %q to volume %q: %v", fakeImageName, imageVolumeName, err)
-	}
+	// imageVolumeName, err := ImageNameToVolumeName(fakeImageName)
+	// if err != nil {
+	// 	t.Fatalf("Error getting volume name for image %q: %v", fakeImageName, err)
+	// }
+  //
+	// if _, err := imageTool.PullRemoteImageToVolume(fakeImageName, imageVolumeName); err != nil {
+	// 	t.Fatalf("Error pulling image %q to volume %q: %v", fakeImageName, imageVolumeName, err)
+	// }
 
 	virtlet := &Libvirt{
-		server:                    grpc.NewServer(),
+		// server:                    grpc.NewServer(),
 		libvirtImageTool:          imageTool,
 		libvirtVirtualizationTool: virtTool,
 	}
@@ -197,42 +193,20 @@ func newVirtletTester(t *testing.T, rec *fake.TopLevelRecorder) *machineTester {
 	return ct
 }
 
-func getFakeCreateRequest() *runtimeapi.CreateContainerRequest {
+func getFakeMachineConfig() *rioruntime.MachineConfig {
 	assembly := getFakeAssembly()
-	mem := assembly.Memory()
-	quantity := resource.MustParse(mem)
-	memoryLimit := quantity.Value()
-	in := &runtimeapi.CreateContainerRequest{
-		PodSandboxId: assembly.Id,
-		Config: &runtimeapi.ContainerConfig{
-			Image: &runtimeapi.ImageSpec{Image: fakeImageName},
-			Metadata: &runtimeapi.ContainerMetadata{
-				Name: assembly.Name + assembly.Domain(),
-			},
-			Labels: assembly.ObjectMeta.Labels,
-			Linux: &runtimeapi.LinuxContainerConfig{
-				Resources: &runtimeapi.LinuxContainerResources{
-					MemoryLimitInBytes: memoryLimit,
-					CpuShares:          assembly.CpuShares(),
-					CpuPeriod:          int64(0),
-					CpuQuota:           int64(0),
-				},
-			},
-		},
-		SandboxConfig: &runtimeapi.PodSandboxConfig{
-			Metadata: &runtimeapi.PodSandboxMetadata{
-				Name:      assembly.Name,
-				Uid:       assembly.Id,
-				Namespace: assembly.Namespace,
-				Attempt:   2,
-			},
-		},
+	in := &rioruntime.MachineConfig{
+    Object: rioruntime.Object{
+      DomainUUID: "8564-asdfs-werwe-xvxsd-sdfs",
+      DomainName: assembly.Name,
+    },
+	  InstanceID: rioruntime.InstanceID{ID: "test-id"},
 	}
 	return in
 }
 
 func (ct *machineTester) machineStatus(machineId string) *runtimeapi.ContainerStatusResponse {
-	status, err := ct.libvirt.MachineStatus(&runtimeapi.ContainerStatusRequest{ContainerId: machineId})
+	status, err := ct.libvirt.MachineStatus(rioruntime.InstanceID{ID: machineId})
 	if err != nil {
 		ct.t.Errorf("MachineStatus(): %v", err)
 	}
@@ -240,19 +214,19 @@ func (ct *machineTester) machineStatus(machineId string) *runtimeapi.ContainerSt
 }
 
 func (ct *machineTester) startMachine(machineId string) {
-	if _, err := ct.libvirt.StartMachine(&runtimeapi.StartContainerRequest{ContainerId: machineId}); err != nil {
+	if  err := ct.libvirt.Start(rioruntime.InstanceID{ID: machineId}); err != nil {
 		ct.t.Fatalf("StartMachine failed for machine %q: %v", machineId, err)
 	}
 }
 
-func (ct *machineTester) stopContainer(machineId string) {
-	if _, err := ct.libvirt.StopMachine(&runtimeapi.StopContainerRequest{ContainerId: machineId}); err != nil {
+func (ct *machineTester) stopMachine(machineId string) {
+	if  err := ct.libvirt.Stop(rioruntime.InstanceID{ID: machineId}); err != nil {
 		ct.t.Fatalf("StopMachine failed for machine %q: %v", machineId, err)
 	}
 }
 
-func (ct *machineTester) removeContainer(machineId string) {
-	if _, err := ct.libvirt.DeleteMachine(&runtimeapi.RemoveContainerRequest{ContainerId: machineId}); err != nil {
+func (ct *machineTester) removeMachine(machineId string) {
+	if err := ct.libvirt.DeleteMachine(&rioruntime.MachineConfig{InstanceID: rioruntime.InstanceID{ID: machineId}}); err != nil {
 		ct.t.Fatalf("DeleteMachine failed for machine %q: %v", machineId, err)
 	}
 }
@@ -265,36 +239,34 @@ func TestMachineLifecycle(t *testing.T) {
 	ct := newVirtletTester(t, recfake.NewToplevelRecorder())
 	defer ct.teardown()
 
-	in := getFakeCreateRequest()
-
-	createRes, err := ct.libvirt.CreateMachine(in)
+	in := getFakeMachineConfig()
+	containerId, err := ct.libvirt.CreateMachine(in)
 	if err != nil {
 		ct.t.Fatalf("Createmachine Failed: %v", err)
 	}
-	ct.rec.Rec("machine is created", createRes)
+	// ct.rec.Rec("machine is created", containerId)
 
-	machineId := createRes.ContainerId
+	machineId := containerId
 
 	//ct.clock.Advance(1 * time.Second)
-	ct.startContainer(machineId)
+	ct.startMachine(machineId)
 
 	resStatus := ct.machineStatus(machineId)
-	if resStatus.status.State != runtimeapi.ContainerState_CONTAINER_RUNNING {
-		t.Errorf("Bad machine state: %v instead of %v", resStatus.status.State, runtimeapi.ContainerState_CONTAINER_RUNNING)
+	if resStatus.Status.State != runtimeapi.ContainerState_CONTAINER_RUNNING {
+		t.Errorf("Bad machine state: %v instead of %v", resStatus.Status.State, runtimeapi.ContainerState_CONTAINER_RUNNING)
 	}
-	ct.rec.Rec("machine status after the machine is started", status)
+	// ct.rec.Rec("machine status after the machine is started", resStatus)
 
 	ct.stopMachine(machineId)
 
 	resStatus = ct.machineStatus(machineId)
-	if resStatus.status.State != runtimeapi.ContainerState_CONTAINER_EXITED {
-		t.Errorf("Bad machine state: %v instead of %v", resStatus.status.State, runtimeapi.ContainerState_CONTAINER_EXITED)
+	if resStatus.Status.State != runtimeapi.ContainerState_CONTAINER_EXITED {
+		t.Errorf("Bad machine state: %v instead of %v", resStatus.Status.State, runtimeapi.ContainerState_CONTAINER_EXITED)
 	}
 
-	ct.rec.Rec("machine status after the machine is stopped", status)
+	// ct.rec.Rec("machine status after the machine is stopped", resStatus)
 
 	ct.removeMachine(machineId)
 
-	gm.Verify(t, ct.rec.Content())
+	// gm.Verify(t, ct.rec.Content())
 }
-*/

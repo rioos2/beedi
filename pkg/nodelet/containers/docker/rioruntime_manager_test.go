@@ -2,7 +2,7 @@
 
 package docker
 
-/*
+
 import (
 	"reflect"
 	"sort"
@@ -46,15 +46,15 @@ func customTestRuntimeManager(keyring *credentialprovider.BasicDockerKeyring) (*
 
 // sandboxTemplate is a sandbox template to create fake sandbox.
 type sandboxTemplate struct {
-	pod       *v1.Pod
+	assembly       *v1.Assembly
 	attempt   uint32
 	createdAt int64
-	state     runtimeapi.PodSandboxState
+	state     runtimeapi.AssemblySandboxState
 }
 
 // containerTemplate is a container template to create fake container.
 type containerTemplate struct {
-	pod            *v1.Pod
+	assembly            *v1.Assembly
 	container      *v1.Container
 	sandboxAttempt uint32
 	attempt        int
@@ -62,77 +62,77 @@ type containerTemplate struct {
 	state          runtimeapi.ContainerState
 }
 
-// makeAndSetFakePod is a helper function to create and set one fake sandbox for a pod and
+// makeAndSetFakeAssembly is a helper function to create and set one fake sandbox for a assembly and
 // one fake container for each of its container.
-func makeAndSetFakePod(t *testing.T, m *rioGenericRuntimeManager, fakeRuntime *apitest.FakeRuntimeService,
-	pod *v1.Pod) (*apitest.FakePodSandbox, []*apitest.FakeContainer) {
-	sandbox := makeFakePodSandbox(t, m, sandboxTemplate{
-		pod:       pod,
+func makeAndSetFakeAssembly(t *testing.T, m *rioGenericRuntimeManager, fakeRuntime *apitest.FakeRuntimeService,
+	assembly *v1.Assembly) (*apitest.FakeAssemblySandbox, []*apitest.FakeContainer) {
+	sandbox := makeFakeAssemblySandbox(t, m, sandboxTemplate{
+		assembly:       assembly,
 		createdAt: fakeCreatedAt,
-		state:     runtimeapi.PodSandboxState_SANDBOX_READY,
+		state:     runtimeapi.AssemblySandboxState_SANDBOX_READY,
 	})
 
 	var containers []*apitest.FakeContainer
 	newTemplate := func(c *v1.Container) containerTemplate {
 		return containerTemplate{
-			pod:       pod,
+			assembly:       assembly,
 			container: c,
 			createdAt: fakeCreatedAt,
 			state:     runtimeapi.ContainerState_CONTAINER_RUNNING,
 		}
 	}
-	for i := range pod.Spec.Containers {
-		containers = append(containers, makeFakeContainer(t, m, newTemplate(&pod.Spec.Containers[i])))
+	for i := range assembly.Spec.Containers {
+		containers = append(containers, makeFakeContainer(t, m, newTemplate(&assembly.Spec.Containers[i])))
 	}
-	for i := range pod.Spec.InitContainers {
-		containers = append(containers, makeFakeContainer(t, m, newTemplate(&pod.Spec.InitContainers[i])))
+	for i := range assembly.Spec.InitContainers {
+		containers = append(containers, makeFakeContainer(t, m, newTemplate(&assembly.Spec.InitContainers[i])))
 	}
 
-	fakeRuntime.SetFakeSandboxes([]*apitest.FakePodSandbox{sandbox})
+	fakeRuntime.SetFakeSandboxes([]*apitest.FakeAssemblySandbox{sandbox})
 	fakeRuntime.SetFakeContainers(containers)
 	return sandbox, containers
 }
 
-// makeFakePodSandbox creates a fake pod sandbox based on a sandbox template.
-func makeFakePodSandbox(t *testing.T, m *rioGenericRuntimeManager, template sandboxTemplate) *apitest.FakePodSandbox {
-	config, err := m.generatePodSandboxConfig(template.pod, template.attempt)
-	assert.NoError(t, err, "generatePodSandboxConfig for sandbox template %+v", template)
+// makeFakeAssemblySandbox creates a fake assembly sandbox based on a sandbox template.
+func makeFakeAssemblySandbox(t *testing.T, m *rioGenericRuntimeManager, template sandboxTemplate) *apitest.FakeAssemblySandbox {
+	config, err := m.generateAssemblySandboxConfig(template.assembly, template.attempt)
+	assert.NoError(t, err, "generateAssemblySandboxConfig for sandbox template %+v", template)
 
-	podSandboxID := apitest.BuildSandboxName(config.Metadata)
-	return &apitest.FakePodSandbox{
-		PodSandboxStatus: runtimeapi.PodSandboxStatus{
-			Id:        podSandboxID,
+	assemblySandboxID := apitest.BuildSandboxName(config.Metadata)
+	return &apitest.FakeAssemblySandbox{
+		AssemblySandboxStatus: runtimeapi.AssemblySandboxStatus{
+			Id:        assemblySandboxID,
 			Metadata:  config.Metadata,
 			State:     template.state,
 			CreatedAt: template.createdAt,
-			Network: &runtimeapi.PodSandboxNetworkStatus{
-				Ip: apitest.FakePodSandboxIP,
+			Network: &runtimeapi.AssemblySandboxNetworkStatus{
+				Ip: apitest.FakeAssemblySandboxIP,
 			},
 			Labels: config.Labels,
 		},
 	}
 }
 
-// makeFakePodSandboxes creates a group of fake pod sandboxes based on the sandbox templates.
-// The function guarantees the order of the fake pod sandboxes is the same with the templates.
-func makeFakePodSandboxes(t *testing.T, m *rioGenericRuntimeManager, templates []sandboxTemplate) []*apitest.FakePodSandbox {
-	var fakePodSandboxes []*apitest.FakePodSandbox
+// makeFakeAssemblySandboxes creates a group of fake assembly sandboxes based on the sandbox templates.
+// The function guarantees the order of the fake assembly sandboxes is the same with the templates.
+func makeFakeAssemblySandboxes(t *testing.T, m *rioGenericRuntimeManager, templates []sandboxTemplate) []*apitest.FakeAssemblySandbox {
+	var fakeAssemblySandboxes []*apitest.FakeAssemblySandbox
 	for _, template := range templates {
-		fakePodSandboxes = append(fakePodSandboxes, makeFakePodSandbox(t, m, template))
+		fakeAssemblySandboxes = append(fakeAssemblySandboxes, makeFakeAssemblySandbox(t, m, template))
 	}
-	return fakePodSandboxes
+	return fakeAssemblySandboxes
 }
 
 // makeFakeContainer creates a fake container based on a container template.
 func makeFakeContainer(t *testing.T, m *rioGenericRuntimeManager, template containerTemplate) *apitest.FakeContainer {
-	sandboxConfig, err := m.generatePodSandboxConfig(template.pod, template.sandboxAttempt)
-	assert.NoError(t, err, "generatePodSandboxConfig for container template %+v", template)
+	sandboxConfig, err := m.generateAssemblySandboxConfig(template.assembly, template.sandboxAttempt)
+	assert.NoError(t, err, "generateAssemblySandboxConfig for container template %+v", template)
 
-	containerConfig, err := m.generateContainerConfig(template.container, template.pod, template.attempt, "", template.container.Image)
+	containerConfig, err := m.generateContainerConfig(template.container, template.assembly, template.attempt, "", template.container.Image)
 	assert.NoError(t, err, "generateContainerConfig for container template %+v", template)
 
-	podSandboxID := apitest.BuildSandboxName(sandboxConfig.Metadata)
-	containerID := apitest.BuildContainerName(containerConfig.Metadata, podSandboxID)
+	assemblySandboxID := apitest.BuildSandboxName(sandboxConfig.Metadata)
+	containerID := apitest.BuildContainerName(containerConfig.Metadata, assemblySandboxID)
 	imageRef := containerConfig.Image.Image
 	return &apitest.FakeContainer{
 		ContainerStatus: runtimeapi.ContainerStatus{
@@ -145,7 +145,7 @@ func makeFakeContainer(t *testing.T, m *rioGenericRuntimeManager, template conta
 			Labels:      containerConfig.Labels,
 			Annotations: containerConfig.Annotations,
 		},
-		SandboxID: podSandboxID,
+		SandboxID: assemblySandboxID,
 	}
 }
 
@@ -167,27 +167,27 @@ func makeTestContainer(name, image string) v1.Container {
 	}
 }
 
-// makeTestPod creates a test api pod.
-func makeTestPod(podName, podNamespace, podUID string, containers []v1.Container) *v1.Pod {
-	return &v1.Pod{
+// makeTestAssembly creates a test api assembly.
+func makeTestAssembly(assemblyName, assemblyNamespace, assemblyUID string, containers []v1.Container) *v1.Assembly {
+	return &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
-			UID:       string(podUID),
-			Name:      podName,
-			Namespace: podNamespace,
+			UID:       string(assemblyUID),
+			Name:      assemblyName,
+			Namespace: assemblyNamespace,
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			Containers: containers,
 		},
 	}
 }
 
-// verifyPods returns true if the two pod slices are equal.
-func verifyPods(a, b []*riocontainer.Assembly) bool {
+// verifyAssemblys returns true if the two assembly slices are equal.
+func verifyAssemblys(a, b []*riocontainer.Assembly) bool {
 	if len(a) != len(b) {
 		return false
 	}
 
-	// Sort the containers within a pod.
+	// Sort the containers within a assembly.
 	for i := range a {
 		sort.Sort(containersByID(a[i].Containers))
 	}
@@ -195,9 +195,9 @@ func verifyPods(a, b []*riocontainer.Assembly) bool {
 		sort.Sort(containersByID(b[i].Containers))
 	}
 
-	// Sort the pods by UID.
-	sort.Sort(podsByID(a))
-	sort.Sort(podsByID(b))
+	// Sort the assemblys by UID.
+	sort.Sort(assemblysByID(a))
+	sort.Sort(assemblysByID(b))
 
 	return reflect.DeepEqual(a, b)
 }
@@ -235,7 +235,7 @@ func TestContainerRuntimeType(t *testing.T) {
 	assert.Equal(t, apitest.FakeRuntimeName, runtimeType)
 }
 
-func TestGetPodStatus(t *testing.T) {
+func TestGetAssemblyStatus(t *testing.T) {
 	fakeRuntime, _, m, err := createTestRuntimeManager()
 	assert.NoError(t, err)
 
@@ -251,39 +251,39 @@ func TestGetPodStatus(t *testing.T) {
 			ImagePullPolicy: v1.PullIfNotPresent,
 		},
 	}
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       "12345678",
 			Name:      "foo",
 			Namespace: "new",
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			Containers: containers,
 		},
 	}
 
 	// Set fake sandbox and faked containers to fakeRuntime.
-	makeAndSetFakePod(t, m, fakeRuntime, pod)
+	makeAndSetFakeAssembly(t, m, fakeRuntime, assembly)
 
-	podStatus, err := m.GetPodStatus(pod.UID, pod.Name, pod.Namespace)
+	assemblyStatus, err := m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
-	assert.Equal(t, pod.UID, podStatus.ID)
-	assert.Equal(t, pod.Name, podStatus.Name)
-	assert.Equal(t, pod.Namespace, podStatus.Namespace)
-	assert.Equal(t, apitest.FakePodSandboxIP, podStatus.IP)
+	assert.Equal(t, assembly.UID, assemblyStatus.ID)
+	assert.Equal(t, assembly.Name, assemblyStatus.Name)
+	assert.Equal(t, assembly.Namespace, assemblyStatus.Namespace)
+	assert.Equal(t, apitest.FakeAssemblySandboxIP, assemblyStatus.IP)
 }
 
-func TestGetPods(t *testing.T) {
+func TestGetAssemblys(t *testing.T) {
 	fakeRuntime, _, m, err := createTestRuntimeManager()
 	assert.NoError(t, err)
 
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       "12345678",
 			Name:      "foo",
 			Namespace: "new",
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			Containers: []v1.Container{
 				{
 					Name:  "foo1",
@@ -298,7 +298,7 @@ func TestGetPods(t *testing.T) {
 	}
 
 	// Set fake sandbox and fake containers to fakeRuntime.
-	fakeSandbox, fakeContainers := makeAndSetFakePod(t, m, fakeRuntime, pod)
+	fakeSandbox, fakeContainers := makeAndSetFakeAssembly(t, m, fakeRuntime, assembly)
 
 	// Convert the fakeContainers to riocontainer.Container
 	containers := make([]*riocontainer.Container, len(fakeContainers))
@@ -319,7 +319,7 @@ func TestGetPods(t *testing.T) {
 		containers[i] = c
 	}
 	// Convert fakeSandbox to riocontainer.Container
-	sandbox, err := m.sandboxToRioContainer(&runtimeapi.PodSandbox{
+	sandbox, err := m.sandboxToRioContainer(&runtimeapi.AssemblySandbox{
 		Id:          fakeSandbox.Id,
 		Metadata:    fakeSandbox.Metadata,
 		State:       fakeSandbox.State,
@@ -341,25 +341,25 @@ func TestGetPods(t *testing.T) {
 		},
 	}
 
-	actual, err := m.GetPods(false)
+	actual, err := m.GetAssemblys(false)
 	assert.NoError(t, err)
 
-	if !verifyPods(expected, actual) {
+	if !verifyAssemblys(expected, actual) {
 		t.Errorf("expected %q, got %q", expected, actual)
 	}
 }
 
-func TestGetPodInstanceID(t *testing.T) {
+func TestGetAssemblyInstanceID(t *testing.T) {
 	fakeRuntime, _, m, err := createTestRuntimeManager()
 	assert.NoError(t, err)
 
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       "12345678",
 			Name:      "foo",
 			Namespace: "new",
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			Containers: []v1.Container{
 				{
 					Name:  "foo1",
@@ -373,10 +373,10 @@ func TestGetPodInstanceID(t *testing.T) {
 		},
 	}
 	// Set fake sandbox and fake containers to fakeRuntime.
-	fakeSandbox, _ := makeAndSetFakePod(t, m, fakeRuntime, pod)
+	fakeSandbox, _ := makeAndSetFakeAssembly(t, m, fakeRuntime, assembly)
 
 	// Convert fakeSandbox to riocontainer.Container
-	sandbox, err := m.sandboxToRioContainer(&runtimeapi.PodSandbox{
+	sandbox, err := m.sandboxToRioContainer(&runtimeapi.AssemblySandbox{
 		Id:        fakeSandbox.Id,
 		Metadata:  fakeSandbox.Metadata,
 		State:     fakeSandbox.State,
@@ -385,14 +385,14 @@ func TestGetPodInstanceID(t *testing.T) {
 	})
 	assert.NoError(t, err)
 
-	expectedPod := &riocontainer.Assembly{
-		ID:         pod.UID,
-		Name:       pod.Name,
-		Namespace:  pod.Namespace,
+	expectedAssembly := &riocontainer.Assembly{
+		ID:         assembly.UID,
+		Name:       assembly.Name,
+		Namespace:  assembly.Namespace,
 		Containers: []*riocontainer.Container{},
 		Sandboxes:  []*riocontainer.Container{sandbox},
 	}
-	actual, err := m.GetPodInstanceID(expectedPod)
+	actual, err := m.GetAssemblyInstanceID(expectedAssembly)
 	assert.Equal(t, fakeSandbox.Id, actual.ID)
 }
 
@@ -400,13 +400,13 @@ func TestGetNetNS(t *testing.T) {
 	fakeRuntime, _, m, err := createTestRuntimeManager()
 	assert.NoError(t, err)
 
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       "12345678",
 			Name:      "foo",
 			Namespace: "new",
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			Containers: []v1.Container{
 				{
 					Name:  "foo1",
@@ -421,24 +421,24 @@ func TestGetNetNS(t *testing.T) {
 	}
 
 	// Set fake sandbox and fake containers to fakeRuntime.
-	sandbox, _ := makeAndSetFakePod(t, m, fakeRuntime, pod)
+	sandbox, _ := makeAndSetFakeAssembly(t, m, fakeRuntime, assembly)
 
 	actual, err := m.GetNetNS(riocontainer.InstanceID{ID: sandbox.Id})
 	assert.Equal(t, "", actual)
 	assert.Equal(t, "not supported", err.Error())
 }
 
-func TestKillPod(t *testing.T) {
+func TestKillAssembly(t *testing.T) {
 	fakeRuntime, _, m, err := createTestRuntimeManager()
 	assert.NoError(t, err)
 
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       "12345678",
 			Name:      "foo",
 			Namespace: "new",
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			Containers: []v1.Container{
 				{
 					Name:  "foo1",
@@ -453,7 +453,7 @@ func TestKillPod(t *testing.T) {
 	}
 
 	// Set fake sandbox and fake containers to fakeRuntime.
-	fakeSandbox, fakeContainers := makeAndSetFakePod(t, m, fakeRuntime, pod)
+	fakeSandbox, fakeContainers := makeAndSetFakeAssembly(t, m, fakeRuntime, assembly)
 
 	// Convert the fakeContainers to riocontainer.Container
 	containers := make([]*riocontainer.Container, len(fakeContainers))
@@ -472,10 +472,10 @@ func TestKillPod(t *testing.T) {
 		}
 		containers[i] = c
 	}
-	runningPod := riocontainer.Assembly{
-		ID:         pod.UID,
-		Name:       pod.Name,
-		Namespace:  pod.Namespace,
+	runningAssembly := riocontainer.Assembly{
+		ID:         assembly.UID,
+		Name:       assembly.Name,
+		Namespace:  assembly.Namespace,
 		Containers: []*riocontainer.Container{containers[0], containers[1]},
 		Sandboxes: []*riocontainer.Container{
 			{
@@ -487,19 +487,19 @@ func TestKillPod(t *testing.T) {
 		},
 	}
 
-	err = m.KillPod(pod, runningPod, nil)
+	err = m.KillAssembly(assembly, runningAssembly, nil)
 	assert.NoError(t, err)
 	assert.Equal(t, 2, len(fakeRuntime.Containers))
 	assert.Equal(t, 1, len(fakeRuntime.Sandboxes))
 	for _, sandbox := range fakeRuntime.Sandboxes {
-		assert.Equal(t, runtimeapi.PodSandboxState_SANDBOX_NOTREADY, sandbox.State)
+		assert.Equal(t, runtimeapi.AssemblySandboxState_SANDBOX_NOTREADY, sandbox.State)
 	}
 	for _, c := range fakeRuntime.Containers {
 		assert.Equal(t, runtimeapi.ContainerState_CONTAINER_EXITED, c.State)
 	}
 }
 
-func TestSyncPod(t *testing.T) {
+func TestSyncAssembly(t *testing.T) {
 	fakeRuntime, fakeImage, m, err := createTestRuntimeManager()
 	assert.NoError(t, err)
 
@@ -515,25 +515,25 @@ func TestSyncPod(t *testing.T) {
 			ImagePullPolicy: v1.PullIfNotPresent,
 		},
 	}
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       "12345678",
 			Name:      "foo",
 			Namespace: "new",
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			Containers: containers,
 		},
 	}
 
 	backOff := flowcontrol.NewBackOff(time.Second, time.Minute)
-	result := m.SyncPod(pod, v1.PodStatus{}, &riocontainer.AssemblyStatus{}, []v1.Secret{}, backOff)
+	result := m.SyncAssembly(assembly, v1.AssemblyStatus{}, &riocontainer.AssemblyStatus{}, []v1.Secret{}, backOff)
 	assert.NoError(t, result.Error())
 	assert.Equal(t, 2, len(fakeRuntime.Containers))
 	assert.Equal(t, 2, len(fakeImage.Images))
 	assert.Equal(t, 1, len(fakeRuntime.Sandboxes))
 	for _, sandbox := range fakeRuntime.Sandboxes {
-		assert.Equal(t, runtimeapi.PodSandboxState_SANDBOX_READY, sandbox.State)
+		assert.Equal(t, runtimeapi.AssemblySandboxState_SANDBOX_READY, sandbox.State)
 	}
 	for _, c := range fakeRuntime.Containers {
 		assert.Equal(t, runtimeapi.ContainerState_CONTAINER_RUNNING, c.State)
@@ -546,38 +546,38 @@ func TestPruneInitContainers(t *testing.T) {
 
 	init1 := makeTestContainer("init1", "busybox")
 	init2 := makeTestContainer("init2", "busybox")
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       "12345678",
 			Name:      "foo",
 			Namespace: "new",
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			InitContainers: []v1.Container{init1, init2},
 		},
 	}
 
 	templates := []containerTemplate{
-		{pod: pod, container: &init1, attempt: 2, createdAt: 2, state: runtimeapi.ContainerState_CONTAINER_EXITED},
-		{pod: pod, container: &init1, attempt: 1, createdAt: 1, state: runtimeapi.ContainerState_CONTAINER_EXITED},
-		{pod: pod, container: &init2, attempt: 1, createdAt: 1, state: runtimeapi.ContainerState_CONTAINER_EXITED},
-		{pod: pod, container: &init2, attempt: 0, createdAt: 0, state: runtimeapi.ContainerState_CONTAINER_EXITED},
-		{pod: pod, container: &init1, attempt: 0, createdAt: 0, state: runtimeapi.ContainerState_CONTAINER_EXITED},
+		{assembly: assembly, container: &init1, attempt: 2, createdAt: 2, state: runtimeapi.ContainerState_CONTAINER_EXITED},
+		{assembly: assembly, container: &init1, attempt: 1, createdAt: 1, state: runtimeapi.ContainerState_CONTAINER_EXITED},
+		{assembly: assembly, container: &init2, attempt: 1, createdAt: 1, state: runtimeapi.ContainerState_CONTAINER_EXITED},
+		{assembly: assembly, container: &init2, attempt: 0, createdAt: 0, state: runtimeapi.ContainerState_CONTAINER_EXITED},
+		{assembly: assembly, container: &init1, attempt: 0, createdAt: 0, state: runtimeapi.ContainerState_CONTAINER_EXITED},
 	}
 	fakes := makeFakeContainers(t, m, templates)
 	fakeRuntime.SetFakeContainers(fakes)
-	podStatus, err := m.GetPodStatus(pod.UID, pod.Name, pod.Namespace)
+	assemblyStatus, err := m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
 
 	keep := map[riocontainer.InstanceID]int{}
-	m.pruneInitContainersBeforeStart(pod, podStatus, keep)
+	m.pruneInitContainersBeforeStart(assembly, assemblyStatus, keep)
 	expectedContainers := []string{fakes[0].Id, fakes[2].Id}
 	if actual, ok := verifyFakeContainerList(fakeRuntime, expectedContainers); !ok {
 		t.Errorf("expected %q, got %q", expectedContainers, actual)
 	}
 }
 
-func TestSyncPodWithInitContainers(t *testing.T) {
+func TestSyncAssemblyWithInitContainers(t *testing.T) {
 	fakeRuntime, _, m, err := createTestRuntimeManager()
 	assert.NoError(t, err)
 
@@ -600,26 +600,26 @@ func TestSyncPodWithInitContainers(t *testing.T) {
 			ImagePullPolicy: v1.PullIfNotPresent,
 		},
 	}
-	pod := &v1.Pod{
+	assembly := &v1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			UID:       "12345678",
 			Name:      "foo",
 			Namespace: "new",
 		},
-		Spec: v1.PodSpec{
+		Spec: v1.AssemblySpec{
 			Containers:     containers,
 			InitContainers: initContainers,
 		},
 	}
 
-	// buildInstanceID is an internal helper function to build container id from api pod
+	// buildInstanceID is an internal helper function to build container id from api assembly
 	// and container with default attempt number 0.
-	buildInstanceID := func(pod *v1.Pod, container v1.Container) string {
-		uid := string(pod.UID)
-		sandboxID := apitest.BuildSandboxName(&runtimeapi.PodSandboxMetadata{
-			Name:      pod.Name,
+	buildInstanceID := func(assembly *v1.Assembly, container v1.Container) string {
+		uid := string(assembly.UID)
+		sandboxID := apitest.BuildSandboxName(&runtimeapi.AssemblySandboxMetadata{
+			Name:      assembly.Name,
 			Uid:       uid,
-			Namespace: pod.Namespace,
+			Namespace: assembly.Namespace,
 		})
 		return apitest.BuildContainerName(&runtimeapi.ContainerMetadata{Name: container.Name}, sandboxID)
 	}
@@ -627,21 +627,21 @@ func TestSyncPodWithInitContainers(t *testing.T) {
 	backOff := flowcontrol.NewBackOff(time.Second, time.Minute)
 
 	// 1. should only create the init container.
-	podStatus, err := m.GetPodStatus(pod.UID, pod.Name, pod.Namespace)
+	assemblyStatus, err := m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
-	result := m.SyncPod(pod, v1.PodStatus{}, podStatus, []v1.Secret{}, backOff)
+	result := m.SyncAssembly(assembly, v1.AssemblyStatus{}, assemblyStatus, []v1.Secret{}, backOff)
 	assert.NoError(t, result.Error())
 	assert.Equal(t, 1, len(fakeRuntime.Containers))
-	initInstanceID := buildInstanceID(pod, initContainers[0])
+	initInstanceID := buildInstanceID(assembly, initContainers[0])
 	expectedContainers := []string{initInstanceID}
 	if actual, ok := verifyFakeContainerList(fakeRuntime, expectedContainers); !ok {
 		t.Errorf("expected %q, got %q", expectedContainers, actual)
 	}
 
 	// 2. should not create app container because init container is still running.
-	podStatus, err = m.GetPodStatus(pod.UID, pod.Name, pod.Namespace)
+	assemblyStatus, err = m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
-	result = m.SyncPod(pod, v1.PodStatus{}, podStatus, []v1.Secret{}, backOff)
+	result = m.SyncAssembly(assembly, v1.AssemblyStatus{}, assemblyStatus, []v1.Secret{}, backOff)
 	assert.NoError(t, result.Error())
 	assert.Equal(t, 1, len(fakeRuntime.Containers))
 	expectedContainers = []string{initInstanceID}
@@ -651,15 +651,14 @@ func TestSyncPodWithInitContainers(t *testing.T) {
 
 	// 3. should create all app containers because init container finished.
 	fakeRuntime.StopContainer(initInstanceID, 0)
-	podStatus, err = m.GetPodStatus(pod.UID, pod.Name, pod.Namespace)
+	assemblyStatus, err = m.GetAssemblyStatus(assembly.UID, assembly.Name, assembly.Namespace)
 	assert.NoError(t, err)
-	result = m.SyncPod(pod, v1.PodStatus{}, podStatus, []v1.Secret{}, backOff)
+	result = m.SyncAssembly(assembly, v1.AssemblyStatus{}, assemblyStatus, []v1.Secret{}, backOff)
 	assert.NoError(t, result.Error())
 	assert.Equal(t, 3, len(fakeRuntime.Containers))
-	expectedContainers = []string{initInstanceID, buildInstanceID(pod, containers[0]),
-		buildInstanceID(pod, containers[1])}
+	expectedContainers = []string{initInstanceID, buildInstanceID(assembly, containers[0]),
+		buildInstanceID(assembly, containers[1])}
 	if actual, ok := verifyFakeContainerList(fakeRuntime, expectedContainers); !ok {
 		t.Errorf("expected %q, got %q", expectedContainers, actual)
 	}
 }
-*/

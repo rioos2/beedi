@@ -2,7 +2,7 @@
 
 package nodelet
 
-/*
+
 import (
 	"encoding/json"
 	"fmt"

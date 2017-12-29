@@ -31,6 +31,7 @@ func NewVirtualNetwork(id, nodeId string, apiclient clientset.Interface) *Virtua
 }
 
 func (v *VirtualNetworks) Get() error {
+	fmt.Printf("get networks for the region (%s)", v.id)
 	if dm, err := v.get(); err != nil {
 		return err
 	} else {
@@ -44,6 +45,7 @@ func (v *VirtualNetworks) Get() error {
 		if err != nil {
 			return err
 		}
+
 		for _, dn := range dm.Networks {
 			if vnet, err := v.ensureNetwork(netList, dn); err != nil {
 				return err

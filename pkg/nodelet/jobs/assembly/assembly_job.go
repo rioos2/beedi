@@ -3,7 +3,6 @@
 package assembly
 
 import (
-	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -103,8 +102,8 @@ func NewAssemblyJob(
 		v1.ActionDeploy:         aj.handleDeploy,
 		v1.ActionDelete:         aj.handleDelete,
 		v1.ActionReleaseCompute: aj.handleReleaseCompute,
-		v1.ActionScaleUp: aj.handleResizeResources,
-		v1.ActionScaleDown: aj.handleResizeResources,
+		v1.ActionScaleUp:        aj.handleResizeResources,
+		v1.ActionScaleDown:      aj.handleResizeResources,
 	}
 	return aj
 }
@@ -112,7 +111,6 @@ func NewAssemblyJob(
 // Run begins watching and syncing.
 func (aj *AssemblyJob) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
 	defer utilruntime.HandleCrash()
-	// defer Close(aj.queue)
 
 	glog.Infof("Starting Assembly watch Job for the node (%s)", nodeID)
 
@@ -145,6 +143,7 @@ func (aj *AssemblyJob) SyncJob() {
 func (aj *AssemblyJob) serveJobs(updates nodetypes.JobUpdate) {
 	glog.V(4).Infof("Assembly worker received some jobs ")
 	for _, job := range updates.Jobs {
+		fmt.Printf("Assembly worker  job receives a job(%s) Group %#v with action", job.Name, job.Spec)
 		glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
 		go aj.serve(job)
 	}
@@ -193,7 +192,6 @@ func (aj *AssemblyJob) ProvisionableContainer() (rioruntime.Containers, error) {
 func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
 	glog.V(4).Infof("assemblyJob controller received %d jobs", len(job.Jobs))
 	assemblyJob <- job
-	// aj.serveJobs(job)
 }
 
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
@@ -239,9 +237,9 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = err.Error()
 	} else {
-		assembly.ObjectMeta.Labels[corev1.RioosInstanceID] = vmid
+		assembly.Metadata[corev1.RioosInstanceID] = vmid
 		aj.instanceIDs[assembly.Id] = vmid
-		assembly.ObjectMeta.Labels[corev1.RioosInstanceID] = vmid
+		assembly.Metadata[corev1.RioosInstanceID] = vmid
 		assembly.Status.Phase = corev1.AssemblySucceeded
 		assembly.Status.Reason = "assembly created successfully"
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
@@ -293,6 +291,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
 		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageReady)
 	}
+
 	emptyVol := rioruntime.Volume{}
 	if vol == emptyVol {
 		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
@@ -303,14 +302,6 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 
 	volume := vol.NewAssemblyVolume(assembly)
 
-	b, err := json.Marshal(assembly)
-	if err != nil {
-		fmt.Printf("assembly json Marshal err : %v", err)
-	}
-	fmt.Printf("\n\n Marshaled assembly  json =====> %s  ", string(b))
-	// update vmid assembly instance_id field
-
-	fmt.Printf("\n\n assembly send data for update %#v ", assembly)
 	newvolume, err := aj.createVolume(volume)
 	if err != nil {
 		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
@@ -398,7 +389,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 		// return err
 	} else {
 		instance_id = instanceId.ID
-		assembly.ObjectMeta.Labels[corev1.RioosInstanceID] = instanceId.ID
+		assembly.Metadata[corev1.RioosInstanceID] = instanceId.ID
 		assembly.Status.Phase = corev1.AssemblyRunning
 		assembly.Status.Reason = "assembly created successfully"
 		glog.V(4).Infof("conatiner created Successfully %v", instanceId.ID)
@@ -465,17 +456,17 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 
 func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
 	pr := assembly.ProvisionerType()
- switch {
- case strings.Contains(pr, "container"):
-	 return fmt.Errorf("not yet implemented")
- case strings.Contains(pr, "machine"):
-	 return aj.machineResize(assembly)
- case strings.Contains(pr, "blockchain"):
-	 return fmt.Errorf("not yet implemented")
- default:
-	 return fmt.Errorf("unknown provision type (%s)", pr)
- }
- return nil
+	switch {
+	case strings.Contains(pr, "container"):
+		return fmt.Errorf("not yet implemented")
+	case strings.Contains(pr, "machine"):
+		return aj.machineResize(assembly)
+	case strings.Contains(pr, "blockchain"):
+		return fmt.Errorf("not yet implemented")
+	default:
+		return fmt.Errorf("unknown provision type (%s)", pr)
+	}
+	return nil
 }
 
 func (aj *AssemblyJob) machineResize(assembly *corev1.Assembly) error {
@@ -493,7 +484,7 @@ func (aj *AssemblyJob) machineResize(assembly *corev1.Assembly) error {
 	// config.Object.Secrets = []corev1.Secret{}
 	// config.Object.BackOff = &flowcontrol.Backoff{}
 
-return nil
+	return nil
 
 }
 
@@ -588,6 +579,7 @@ func (aj *AssemblyJob) containerLifeCycle(assembly *corev1.Assembly, action v1.A
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
+	fmt.Printf("\n ******** serve job %s  reference : %s", job.Name, job.Spec.TargetRef)
 	var err error
 	action := job.Spec.Action
 	ref := job.Spec.TargetRef
@@ -608,9 +600,11 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	}
 
 	if err != nil {
+		fmt.Printf("\n error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		return
 	}
+
 	job.Status.Phase = v1.JobInitializing
 	if err := aj.updateJobStatus(job); err != nil {
 		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)

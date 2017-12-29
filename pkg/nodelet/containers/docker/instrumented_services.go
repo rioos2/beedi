@@ -199,11 +199,11 @@ func (in instrumentedRuntimeService) ListPodSandbox(filter *runtimeapi.PodSandbo
 	return out, err
 }
 
-func (in instrumentedRuntimeService) ContainerStats(req *runtimeapi.ContainerStatsRequest) (*runtimeapi.ContainerStatsResponse, error) {
+func (in instrumentedRuntimeService) ContainerStats(containerId string) (*runtimeapi.ContainerStatsResponse, error) {
 	const operation = "container_stats"
 	defer recordOperation(operation, time.Now())
 
-	out, err := in.service.ContainerStats(req)
+	out, err := in.service.ContainerStats(containerId)
 	recordError(operation, err)
 	return out, err
 }

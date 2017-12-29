@@ -136,7 +136,7 @@ type API struct {
 	// BindPort sets the secure port for the API Server to bind to
 	BindPort int32 `json:"port"`
 	// Protocal scheme to connect with api server by default http
-	Protocal   string `json:"protocal"`
+	Protocol   string `json:"protocol"`
 
 }
 

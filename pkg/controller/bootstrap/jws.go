@@ -17,22 +17,18 @@ func computeDetachedSig(content, tokenID, tokenSecret string) (string, error) {
 		Key:   []byte(tokenSecret),
 		KeyID: tokenID,
 	}
-  fmt.Printf("\n    1. new singer jose.HS256")
 	signer, err := jose.NewSigner(jose.HS256, jwk)
 	if err != nil {
 		return "", fmt.Errorf("can't make a HS256 signer from the given token: %v", err)
 	}
-	fmt.Printf("\n    2. signer.Sign(with content) ")
 	jws, err := signer.Sign([]byte(content))
 	if err != nil {
 		return "", fmt.Errorf("can't HS256-sign the given token: %v", err)
 	}
- fmt.Printf("\n    3. sined  %v", jws)
 	fullSig, err := jws.CompactSerialize()
 	if err != nil {
 		return "", fmt.Errorf("can't serialize the given token: %v", err)
 	}
-	fmt.Printf("\n    4. Full sign   %#v", fullSig)
 	return stripContent(fullSig)
 }
 
