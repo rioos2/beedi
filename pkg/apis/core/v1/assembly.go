@@ -426,13 +426,6 @@ func (af *AssemblyFactory) ImageExtention() string {
 	return "img"
 }
 
-func (p *Plan) Match(key string) string {
-	if len(p.Characteristics[key]) > 0 {
-		return p.Characteristics[key]
-	}
-	return ""
-}
-
 func (i InstanceType) String() string {
 	return string(i)
 }

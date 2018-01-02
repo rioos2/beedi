@@ -13,7 +13,7 @@ import (
 	storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storage/v1"
 	sv1listers "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
 	// "gitlab.com/rioos/beedi/pkg/controller"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	// "gitlab.com/rioos/beedi/pkg/util/slice"
 	"gitlab.com/rioos/beedi/pkg/action"
@@ -38,19 +38,19 @@ const (
 )
 
 // StorletPoolManager is responsible for synchronizing ReplicaSet objects stored
-// in the system with actual running pods.
+// in the system with available storagepools.
 type StorletPoolManager struct {
 	aranClient clientset.Interface
 
 	// To allow injection of syncStoragePool for testing.
 	syncHandler func(key string) error
 
-	// A TTLCache of pod creates/deletes each rc expects to see.
+	// A TTLCache of storagepool creates/deletes each rc expects to see.
 	// expectations *controller.UIDTrackingControllerExpectations
 
-	// A store of pods, populated by the shared informer passed to NewStorletPoolManager
+	// A store of storagepools, populated by the shared informer passed to NewStorletPoolManager
 	storagePoolLister sv1listers.StoragePoolLister
-	// podListerSynced returns true if the pod store has been synced at least once.
+	// storagePoolListerSynced returns true if the storagepool store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	storagePoolListerSynced cache.InformerSynced
 
@@ -70,8 +70,6 @@ type StorletPoolManager struct {
 	apiStorageConnectorIds map[sv1.StorageType]string
 
 	hostIP string
-
-	hostname string
 }
 
 // NewStorletPoolManager configures a replica set controller with the specified event recorder
@@ -86,7 +84,7 @@ func NewStorletPoolManager(
 	}
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
-	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
+	eventBroadcaster.StartRecordingToSink(&coreclient.EventSinkImpl{Interface: coreclient.New(aranClient.Core().RESTClient()).Events("")})
 
 	sp := &StorletPoolManager{
 		aranClient:            aranClient,

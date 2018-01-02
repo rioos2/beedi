@@ -102,7 +102,7 @@ func TestAssembly() *corev1.Assembly {
 					"private_ipv4": "true",
 				},
 				Spec: &corev1.AssemblyFactorySpec{
-					Plan: &corev1.Plan{
+					Plan: &corev1.PlanFactory{
 						Id:       "pln1001",
 						Category: "virtualmachine",
 						Version:  "16.04",
@@ -165,7 +165,7 @@ func TestAssemblyList() *corev1.AssemblyList {
 							"private_ipv4": "true",
 						},
 						Spec: &corev1.AssemblyFactorySpec{
-							Plan: &corev1.Plan{
+							Plan: &corev1.PlanFactory{
 								Id:       "pln1001",
 								Category: "virtualmachine",
 								Version:  "16.04",

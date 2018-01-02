@@ -284,7 +284,7 @@ type AssemblyFactory struct {
 }
 
 type AssemblyFactorySpec struct {
-	Plan *Plan `json:"plan"`
+	Plan *PlanFactory `json:"plan"`
 	// Restart policy for all containers within the assemblyfactory.
 	// One of Always, OnFailure, Never.
 	// Default to Always.
@@ -399,79 +399,8 @@ const (
 	HDD_HOURLY_COST string = "hdd_cost_hour"
 )
 
-type Plan struct {
-	metav1.TypeMeta `json:"type_meta"`
 
-	metav1.ObjectMeta `json:"object_meta"`
 
-	Id              string                 `json:"id"`
-	Category        string                 `json:"category"`
-	Version         string                 `json:"version"`
-	Description     string                 `json:"description"`
-	Icon            string                 `json:"icon"`
-	Characteristics map[string]string      `json:"characteristics"`
-	Ports           []Port                 `json:"ports"`
-	Environments    map[string]Environment `json:"envs"`
-	Lifecycle       *Lifecycle             `json:"lifecycle"`
-}
-
-type PlanList struct {
-	metav1.TypeMeta `json:"type_meta,inline"`
-
-	metav1.ListMeta `json:"metadata,omitempty"`
-
-	Items []Plan `json:"items"`
-}
-
-type PlanPhase string
-
-type PlanConditionType string
-
-type PlanStatus struct {
-	Phase      PlanPhase       `json:"phase"`
-	Message    string          `json:"message"`
-	Reason     string          `json:"reason"`
-	Conditions []PlanCondition `json:"conditions"`
-}
-
-type PlanCondition struct {
-	Type PlanConditionType `json:"condition_type"`
-
-	Status ConditionStatus `json:"status"`
-	/*MEGAM*/
-	// +optional
-	//LastProbeTime metav1.Time
-	LastProbeTime string `json:"last_probe_time"`
-	// +optional
-	//LastTransitionTime metav1.Time
-	LastTransitionTime string `json:"last_transition_time"`
-
-	LastUpdateTime string `json:"last_update_time"`
-
-	// +optional
-	Reason string `json:"reason"`
-	// +optional
-	Message string `json:"message"`
-}
-
-type Port struct {
-	// Number of port to expose on the host.
-	// If specified, this must be a valid port number, 0 < x < 65536.
-	// If HostNetwork is specified, this must match ContainerPort.
-	// Most containers do not need this.
-	// +optional
-	HostPort int32 `json:"hostPort,omitempty" protobuf:"varint,2,opt,name=hostPort"`
-	// Number of port to expose on the pod's IP address.
-	// This must be a valid port number, 0 < x < 65536.
-	ContainerPort int32 `json:"containerPort" protobuf:"varint,3,opt,name=containerPort"`
-	// Protocol for port. Must be UDP or TCP.
-	// Defaults to "TCP".
-	// +optional
-	Protocol Protocol `json:"protocol,omitempty" protobuf:"bytes,4,opt,name=protocol,casttype=Protocol"`
-	// What host IP to bind the external port to.
-	// +optional
-	HostIP string `json:"hostIP,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
-}
 
 // ContainerPort represents a network port in a single container.
 type ContainerPort struct {

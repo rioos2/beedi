@@ -18,7 +18,7 @@ func (s *Status) RemoveOldCondition(scondtype StorageConditionType) {
 }
 
 func (s *StoragePool) TotalSizeMB() uint64 {
-		total := uint64(0)
+	total := uint64(0)
 	if s.StorageInfo == nil {
 		return total
 	}
@@ -30,9 +30,67 @@ func (s *StoragePool) TotalSizeMB() uint64 {
 		}
 	}
 
-  return total
+	return total
+}
+
+func freeSize(disks []Disk, to bytefmt.IEC) uint64 {
+	var err error
+	total := uint64(0)
+	for _, disk := range disks {
+		var totbytes, usedbytes, totsize, usedsize uint64
+		if totbytes, err = bytefmt.ParseBytes(disk.Size); err != nil {
+			continue
+		}
+		if usedbytes, err = bytefmt.ParseBytes(disk.UsedSize); err != nil {
+			continue
+		}
+		totsize = bytefmt.BinarySINumber(totbytes, to)
+		usedsize = bytefmt.BinarySINumber(usedbytes, to)
+		total += (totsize - usedsize)
+
+	}
+	return total
+}
+
+func usedSize(disks []Disk, to bytefmt.IEC) uint64 {
+	var err error
+	total := uint64(0)
+	for _, disk := range disks {
+		var usedsize, usedbytes uint64
+		if usedbytes, err = bytefmt.ParseBytes(disk.UsedSize); err != nil {
+			continue
+		}
+		usedsize = bytefmt.BinarySINumber(usedbytes, to)
+		total +=  usedsize
+	}
+	return total
+}
+
+func (s *Storage) TotalFreeSizeMB() uint64 {
+	total := uint64(0)
+	if s.StorageInfo == nil {
+		return total
+	}
+	total = freeSize(s.StorageInfo.Disks, bytefmt.MiB)
+	return total
+}
+
+func (s *StoragePool) TotalFreeSizeMB() uint64 {
+	total := uint64(0)
+	if s.StorageInfo == nil {
+		return total
+	}
+	total = freeSize(s.StorageInfo.Disks, bytefmt.MiB)
+	return total
+}
+
+func (s *Storage) IsReady() bool {
+	if s.Status == nil {
+		return false
+	}
+	return s.Status.Phase == StorageReady
 }
 
 func (s *Storage) MachineID() string {
-  return s.NodeInfo.MachineID
+	return s.NodeInfo.MachineID
 }

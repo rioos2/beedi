@@ -18,7 +18,7 @@ import (
   // fakeclientset "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt/fake"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/gm"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/gm"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"testing"
 	"time"
@@ -44,6 +44,7 @@ const (
 )
 
 type machineTester struct {
+	rec *recfake.TopLevelRecorder
 	t *testing.T
 	clock   clockwork.FakeClock
 	libvirt *Libvirt
@@ -138,6 +139,7 @@ func newVirtletTester(t *testing.T, rec *recfake.TopLevelRecorder) *machineTeste
 	ct := &machineTester{
 		t:     t,
 		clock: clockwork.NewFakeClockAt(time.Date(2017, 5, 30, 20, 19, 0, 0, time.UTC)),
+		rec: recfake.NewToplevelRecorder(),
 	}
 
 	tmpDir, err := ioutil.TempDir("", "virtualization-test-")
@@ -240,13 +242,11 @@ func TestMachineLifecycle(t *testing.T) {
 	defer ct.teardown()
 
 	in := getFakeMachineConfig()
-	containerId, err := ct.libvirt.CreateMachine(in)
+	machineId, err := ct.libvirt.CreateMachine(in)
 	if err != nil {
 		ct.t.Fatalf("Createmachine Failed: %v", err)
 	}
-	// ct.rec.Rec("machine is created", containerId)
-
-	machineId := containerId
+	ct.rec.Rec("machine is created", machineId)
 
 	//ct.clock.Advance(1 * time.Second)
 	ct.startMachine(machineId)
@@ -255,7 +255,7 @@ func TestMachineLifecycle(t *testing.T) {
 	if resStatus.Status.State != runtimeapi.ContainerState_CONTAINER_RUNNING {
 		t.Errorf("Bad machine state: %v instead of %v", resStatus.Status.State, runtimeapi.ContainerState_CONTAINER_RUNNING)
 	}
-	// ct.rec.Rec("machine status after the machine is started", resStatus)
+	ct.rec.Rec("machine status after the machine is started", resStatus)
 
 	ct.stopMachine(machineId)
 
@@ -264,9 +264,9 @@ func TestMachineLifecycle(t *testing.T) {
 		t.Errorf("Bad machine state: %v instead of %v", resStatus.Status.State, runtimeapi.ContainerState_CONTAINER_EXITED)
 	}
 
-	// ct.rec.Rec("machine status after the machine is stopped", resStatus)
+	ct.rec.Rec("machine status after the machine is stopped", resStatus)
 
 	ct.removeMachine(machineId)
 
-	// gm.Verify(t, ct.rec.Content())
+	gm.Verify(t, ct.rec.Content())
 }

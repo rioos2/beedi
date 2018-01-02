@@ -27,6 +27,8 @@ type Interface interface {
 
 	Assemblys() AssemblyInformer
 
+	Plans() PlanInformer
+
 	AssemblyFactorys() AssemblyFactoryInformer
 	// PersistentVolumes returns a PersistentVolumeInformer.
 	PersistentVolumes() PersistentVolumeInformer
@@ -98,6 +100,11 @@ func (v *version) Assemblys() AssemblyInformer {
 
 func (v *version) AssemblyFactorys() AssemblyFactoryInformer {
 	return &assemblyfactoryInformer{factory: v.SharedInformerFactory}
+}
+
+// Plans returns a PlanInformer.
+func (v *version) Plans() PlanInformer {
+	return &planInformer{factory: v.SharedInformerFactory}
 }
 
 // PersistentVolumes returns a PersistentVolumeInformer.

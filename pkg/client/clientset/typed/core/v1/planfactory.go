@@ -20,15 +20,15 @@ type PlansGetter interface {
 
 // PlanInterface has methods to work with Plan resources.
 type PlanInterface interface {
-	Create(*v1.Plan) (*v1.Plan, error)
-	Update(*v1.Plan) (*v1.Plan, error)
-	UpdateStatus(*v1.Plan) (*v1.Plan, error)
+	Create(*v1.PlanFactory) (*v1.PlanFactory, error)
+	Update(*v1.PlanFactory) (*v1.PlanFactory, error)
+	UpdateStatus(*v1.PlanFactory) (*v1.PlanFactory, error)
 	Delete(name string, options *metav1.DeleteOptions) error
 	DeleteCollection(options *metav1.DeleteOptions, listOptions metav1.ListOptions) error
-	Get(name string, options metav1.GetOptions) (*v1.Plan, error)
-	List(opts metav1.ListOptions) (*v1.PlanList, error)
+	Get(name string, options metav1.GetOptions) (*v1.PlanFactory, error)
+	List(opts metav1.ListOptions) (*v1.PlanFactoryList, error)
 	Watch(opts metav1.ListOptions) (watch.Interface, error)
-	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Plan, err error)
+	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.PlanFactory, err error)
 	// PlanExpansion
 }
 
@@ -46,8 +46,8 @@ func newPlans(c *CoreV1Client) *plans {
 }
 
 // Create takes the representation of a plan and creates it.  Returns the server's representation of the plan, and an error, if there is any.
-func (c *plans) Create(plan *v1.Plan) (result *v1.Plan, err error) {
-	result = &v1.Plan{}
+func (c *plans) Create(plan *v1.PlanFactory) (result *v1.PlanFactory, err error) {
+	result = &v1.PlanFactory{}
 	err = c.client.Post().
 		Resource("plans").
 		Body(plan).
@@ -57,8 +57,8 @@ func (c *plans) Create(plan *v1.Plan) (result *v1.Plan, err error) {
 }
 
 // Update takes the representation of a plan and updates it. Returns the server's representation of the plan, and an error, if there is any.
-func (c *plans) Update(plan *v1.Plan) (result *v1.Plan, err error) {
-	result = &v1.Plan{}
+func (c *plans) Update(plan *v1.PlanFactory) (result *v1.PlanFactory, err error) {
+	result = &v1.PlanFactory{}
 	err = c.client.Put().
 		Resource("plans").
 		Name(plan.Id).
@@ -71,8 +71,8 @@ func (c *plans) Update(plan *v1.Plan) (result *v1.Plan, err error) {
 // UpdateStatus was generated because the type contains a Status member.
 // Add a +genclientstatus=false comment above the type to avoid generating UpdateStatus().
 
-func (c *plans) UpdateStatus(plan *v1.Plan) (result *v1.Plan, err error) {
-	result = &v1.Plan{}
+func (c *plans) UpdateStatus(plan *v1.PlanFactory) (result *v1.PlanFactory, err error) {
+	result = &v1.PlanFactory{}
 	err = c.client.Put().
 		Resource("plans").
 		Name(plan.Id).
@@ -104,8 +104,8 @@ func (c *plans) DeleteCollection(options *metav1.DeleteOptions, listOptions meta
 }
 
 // Get takes name of the plan, and returns the corresponding plan object, and an error if there is any.
-func (c *plans) Get(name string, options metav1.GetOptions) (result *v1.Plan, err error) {
-	result = &v1.Plan{}
+func (c *plans) Get(name string, options metav1.GetOptions) (result *v1.PlanFactory, err error) {
+	result = &v1.PlanFactory{}
 	err = c.client.Get().
 		Resource("plans").
 		Name(name).
@@ -116,8 +116,8 @@ func (c *plans) Get(name string, options metav1.GetOptions) (result *v1.Plan, er
 }
 
 // List takes label and field selectors, and returns the list of Plans that match those selectors.
-func (c *plans) List(opts metav1.ListOptions) (result *v1.PlanList, err error) {
-	result = &v1.PlanList{}
+func (c *plans) List(opts metav1.ListOptions) (result *v1.PlanFactoryList, err error) {
+	result = &v1.PlanFactoryList{}
 	err = c.client.Get().
 		Resource("plans").
 		VersionedParams(&opts, scheme.ParameterCodec).
@@ -136,8 +136,8 @@ func (c *plans) Watch(opts metav1.ListOptions) (watch.Interface, error) {
 }
 
 // Patch applies the patch and returns the patched plan.
-func (c *plans) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Plan, err error) {
-	result = &v1.Plan{}
+func (c *plans) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.PlanFactory, err error) {
+	result = &v1.PlanFactory{}
 	err = c.client.Patch(pt).
 		Resource("plans").
 		SubResource(subresources...).
