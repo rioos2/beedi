@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gitlab.com/rioos/beedi/pkg/volume/nfs"
+  fakecadvisor "gitlab.com/rioos/beedi/pkg/cadvisor/testing"
 	// _ "gitlab.com/rioos/beedi/pkg/volume/local"
 	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
@@ -34,7 +35,7 @@ import (
 )
 
 const (
-	testStorletHostname = "127.0.0.1"
+	testStorletHostname = "tester-host"
 	testStorletHostIP   = "127.0.0.1"
 	foreverTestTimeout  = 7 * time.Second
 	fakeStorage         = v1.StorageType("fake-plugin")
@@ -143,17 +144,19 @@ func TestUpdateStorageStatusError(t *testing.T) {
 
 func newStoreletInitiator(
 	fakeAranClient *fake.Clientset,
+	fakeCadvisor *fakecadvisor.Fake,
 ) *StorletConnectorServer {
 	storlet := &StorletConnectorServer{}
 	storlet.aranClient = fakeAranClient
-	storlet.hostname = testStorletHostname
+	storlet.cAdvisor = fakeCadvisor
+
 	storlet.apiStorageConnectors = map[v1.StorageType]*v1.Storage{
 		v1.StorageNFS: &v1.Storage{
 			ObjectMeta: metav1.ObjectMeta{
-				Name: string(storlet.hostname),
+				Name: string(testStorletHostname),
 			},
 			Id:     "123",
-			Name:   string(storlet.hostname),
+			Name:   string(testStorletHostname),
 			HostIP: testStorletHostIP,
 			Type:   v1.StorageNFS,
 			Status: &v1.Status{
@@ -170,7 +173,7 @@ func newStoreletInitiator(
 		},
 		v1.LocalStorage: &v1.Storage{
 			ObjectMeta: metav1.ObjectMeta{
-				Name: string(storlet.hostname),
+				Name: string(testStorletHostname),
 			},
 			Id:     "1234",
 			HostIP: testStorletHostIP,
@@ -189,7 +192,7 @@ func newStoreletInitiator(
 		},
 		fakeStorage: &v1.Storage{
 			ObjectMeta: metav1.ObjectMeta{
-				Name: string(storlet.hostname),
+				Name: string(testStorletHostname),
 			},
 			Id:     "12345",
 			HostIP: testStorletHostIP,
@@ -218,7 +221,6 @@ func newTestPoolManager(
 	storlet := &StorletPoolManager{}
 	storlet.aranClient = fakeAranClient
 
-	storlet.hostname = testStorletHostname
 	storlet.apiStorageConnectorIds = map[v1.StorageType]string{
 		v1.StorageNFS: "123",
 	}
@@ -231,8 +233,6 @@ func newTestHsManager(
 ) *StorletHanshakeManager {
 	storlet := &StorletHanshakeManager{}
 	storlet.aranClient = fakeAranClient
-
-	storlet.hostname = testStorletHostname
 	storlet.apiStorageConnectorIds = map[v1.StorageType]string{
 		v1.StorageNFS: "123",
 	}
@@ -248,7 +248,7 @@ func newTestStorlet(
 	controllerAttachDetachEnabled bool,
 	fakePlugin bool) *TestStorlet {
 	fakeAranClient := &fake.Clientset{}
-	storlet := newStoreletInitiator(fakeAranClient)
+	storlet := newStoreletInitiator(fakeAranClient, &fakecadvisor.Fake{})
 	poolManager := newTestPoolManager(fakeAranClient)
 	hsManager := newTestHsManager(fakeAranClient)
 

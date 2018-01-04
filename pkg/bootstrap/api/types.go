@@ -4,10 +4,6 @@ package api
 
 import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-		// nodeletconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/nodelet/apis/nodeletconfig/v1alpha1"
-		// rioproxyconfigv1alpha1 "gitlab.com/rioos/beedi/pkg/proxy/apis/rioproxyconfig/v1alpha1"
-
 )
 
 const (

@@ -5,7 +5,7 @@ package storlet
 import (
 	"fmt"
 	// "reflect"
-	"strings"
+	// "strings"
 	"time"
 
 	"github.com/golang/glog"
@@ -28,6 +28,8 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
+	imageserver "gitlab.com/rioos/beedi/pkg/imagemanager"
+	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 )
 
 // JobManager is responsible for synchronizing jobs objects stored
@@ -37,6 +39,8 @@ type JobManager struct {
 
 	// To allow injection of syncJob for testing.
 	syncHandler func(key string) error
+
+	imageManager imageserver.ImageManager
 
 	// A TTLCache of job creates/deletes each rc expects to see.
 	// expectations *controller.UIDTrackingControllerExpectations
@@ -58,10 +62,6 @@ type JobManager struct {
 
 	volumePluginMgr vol.VolumePluginMgr
 
-	createRetryCount int
-
-	createRetryInterval time.Duration
-
 	apiStorageConnectorIds map[sv1.StorageType]string
 
 	hostIP string
@@ -72,6 +72,7 @@ func NewJobManager(
 	jobInformer jobinformers.JobInformer,
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
+	dockerClient libdocker.Interface,
 	hostIP string) (*JobManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("storlet_job_manager", aranClient.Core().RESTClient().GetRateLimiter())
@@ -79,17 +80,23 @@ func NewJobManager(
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&coreclient.EventSinkImpl{Interface: coreclient.New(aranClient.Core().RESTClient()).Events("")})
-
+  imageManager, err := imageserver.NewImageServer(
+		aranClient,
+		volumePlugins,
+		dockerClient,
+	)
+	if err != nil {
+		return nil, err
+	}
 	sp := &JobManager{
 		aranClient:            aranClient,
 		hostIP:                hostIP,
+		imageManager:  imageManager,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storlet_job"),
 	}
 
-	// if err := sp.volumePluginMgr.InitPlugins(volumePlugins, sp); err != nil {
-	// 	return nil, fmt.Errorf("Could not initialize volume plugins for Storage Job Manager: %v", err)
-	// }
+
 
 	jobInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    sp.enqueueJob,
@@ -137,10 +144,41 @@ func (jb *JobManager) syncStorageJob(key string) error {
 		glog.V(4).Infof("creating plan factory (%s) storage : %v ", job.Name)
 		return nil
 	} else {
-		glog.V(4).Infof("sync storage pool (%s) for storagepool controller", key)
+		glog.V(4).Infof("sync storlet job skip for wrong state %v ", job.Status.Phase)
 	}
 
 	return nil
+}
+
+func (jb *JobManager) handleJob(job *jobv1.Job) error {
+	// gets first ownerkind
+	for _, owner := range job.GetOwnerReferences() {
+		kind := owner.Kind
+		switch  kind {
+		case "PlanFactory":
+			if err := jb.handlePlanJob(job.NodeID(),owner.UID); err != nil {
+				return err
+			}
+		default:
+			glog.V(4).Infof("unkown job kind %s ", kind)
+		}
+	}
+	return fmt.Errorf("unkown job kind ")
+}
+
+
+func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {
+   plan, err := jb.getPlan(targetRef)
+	 if err != nil {
+		 return err
+	 }
+	 //
+	 if plan.IsPhaseTrue(corev1.PlanSyncPending)  && !plan.IsConditionTrue(corev1.PlanImageReady) {
+		 _, err = jb.imageManager.CreateImage(plan, []corev1.Secret{})
+		 return err
+	 }
+	 glog.V(4).Infof("skip plan process job %s/%s", plan.ImageName(), plan.Id)
+	 return nil
 }
 
 func (jb *JobManager) isStoragePoolCreated(stgPool *sv1.StoragePool) bool {
@@ -152,9 +190,6 @@ func (jb *JobManager) isStoragePoolCreated(stgPool *sv1.StoragePool) bool {
 	return false
 }
 
-func (jb *JobManager) isStorageConnectorReady(storage *sv1.Storage) bool {
-	return strings.ToLower(string(storage.Status.Phase)) == "ready"
-}
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (jb *JobManager) enqueueJob(obj interface{}) {
 	/*key, err := controller.KeyFunc(obj)
@@ -170,10 +205,6 @@ func (jb *JobManager) enqueueJob(obj interface{}) {
 		return
 	}
 
-}
-
-func (jb *JobManager) GetAranClient() clientset.Interface {
-	return jb.aranClient
 }
 
 // worker runs a worker thread that just dequeues items, processes them, and marks them done.

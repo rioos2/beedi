@@ -77,6 +77,79 @@ func TestGoodSyncPlan(t *testing.T) {
   require.Len(t, actions, 2)
 }
 
+func testStorageList() *sv1.StorageList {
+  storageName1 := "stg1001"
+  storageName2 := "stg1002"
+  namespace := "rioos-test"
+ return  &sv1.StorageList{
+    Items: []sv1.Storage{
+      {
+        ObjectMeta: metav1.ObjectMeta{
+          Name:      storageName2,
+          Namespace: namespace,
+          SelfLink:  "api/v1/" + "/storages/" + storageName1,
+          OwnerReferences: []metav1.OwnerReference{},
+        },
+        Id: storageName1,
+        Type: sv1.StorageNFS,
+        StorageInfo: &sv1.StorageSettings{
+          Disks: []sv1.Disk{
+            {
+              Disk: "sdb1",
+              Type: "",
+              Mounted: "/tmp/storage1",
+              Size: "453 GiB",
+              UsedSize: "640 GiB",
+            },
+            {
+              Disk: "sdb2",
+              Type: "",
+              Mounted: "/tmp/storage2",
+              Size: "25 GiB",
+              UsedSize: "24 GiB",
+            },
+          },
+        },
+        Status: &sv1.Status{
+          Phase: sv1.StorageReady,
+        },
+      },
+      {
+        ObjectMeta: metav1.ObjectMeta{
+          Name:      storageName2,
+          Namespace: namespace,
+          SelfLink:  "api/v1/" + "/storages/" + storageName2,
+          OwnerReferences: []metav1.OwnerReference{},
+        },
+        Id: "stg1002",
+        Type: sv1.LocalStorage,
+        StorageInfo: &sv1.StorageSettings{
+          Disks: []sv1.Disk{
+            {
+              Disk: "sda1",
+              Type: "",
+              Mounted: "/tmp/storage1",
+              Size: "653 GiB",
+              UsedSize: "640 GiB",
+            },
+            {
+              Disk: "sda2",
+              Type: "",
+              Mounted: "/tmp/storage2",
+              Size: "65 GiB",
+              UsedSize: "64 GiB",
+            },
+          },
+        },
+        Status: &sv1.Status{
+          Phase: sv1.StorageNotReady,
+        },
+      },
+    },
+  }
+}
+
+
 func TestAllPhaseOperation(t *testing.T) {
   // expectedaction count for the planfactory
 	table := map[int]v1.PlanFactory{
@@ -135,70 +208,7 @@ func  prepareTestClient(t *testing.T) (*fake.Clientset) {
 		// tc.Lock()
 		// defer tc.Unlock()
 
-		obj := &sv1.StorageList{
-			Items: []sv1.Storage{
-				{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "stg1001-nfs",
-						Namespace: namespace,
-						SelfLink:  "api/v1/" + "/storages/" + jobName,
-            OwnerReferences: []metav1.OwnerReference{},
-					},
-          Id: "stg1001",
-          StorageInfo: &sv1.StorageSettings{
-            Disks: []sv1.Disk{
-              {
-                Disk: "sdb1",
-              	Type: "",
-              	Mounted: "/tmp/storage1",
-              	Size: "453 GiB",
-              	UsedSize: "640 GiB",
-              },
-              {
-                Disk: "sdb2",
-                Type: "",
-                Mounted: "/tmp/storage2",
-                Size: "25 GiB",
-                UsedSize: "24 GiB",
-              },
-            },
-          },
-					Status: &sv1.Status{
-            Phase: sv1.StorageReady,
-					},
-				},
-        {
-          ObjectMeta: metav1.ObjectMeta{
-            Name:      jobName,
-            Namespace: namespace,
-            SelfLink:  "api/v1/" + "/jobs/" + jobName,
-            OwnerReferences: []metav1.OwnerReference{},
-          },
-          Id: "stg1002",
-          StorageInfo: &sv1.StorageSettings{
-            Disks: []sv1.Disk{
-              {
-                Disk: "sda1",
-              	Type: "",
-              	Mounted: "/tmp/storage1",
-              	Size: "653 GiB",
-              	UsedSize: "640 GiB",
-              },
-              {
-                Disk: "sda2",
-                Type: "",
-                Mounted: "/tmp/storage2",
-                Size: "65 GiB",
-                UsedSize: "64 GiB",
-              },
-            },
-          },
-          Status: &sv1.Status{
-            Phase: sv1.StorageNotReady,
-          },
-        },
-			},
-		}
+		obj := testStorageList()
 
 		return true, obj, nil
 	})

@@ -158,9 +158,6 @@ const (
 	// MinExternalEtcdVersion indicates minimum external etcd version which rioadm supports
 	MinExternalEtcdVersion = "3.0.14"
 
-	// DefaultEtcdVersion indicates the default etcd version that rioadm uses
-	DefaultEtcdVersion = "3.1.10"
-
 	// RioAPIServer defines variable used internally when referring to rioos-apiserver component
 	RioAPIServer = "rioos-apiserver"
 	// RioControllerManager defines variable used internally when referring to rioos-controller-manager component

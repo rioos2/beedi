@@ -17,6 +17,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	clientauth "gitlab.com/rioos/beedi/rio.io/client-go/tools/auth"
+	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	"math/rand"
@@ -30,6 +31,7 @@ import (
 const (
 	// Jitter used when starting controller managers
 	ManagerStartJitter = 1.0
+	dockerRequestTimeOut = 5 * time.Second
 )
 
 type storletFun func(s *storageContext, stop <-chan struct{}) error
@@ -45,6 +47,7 @@ type storageContext struct {
 	broadCaster           map[string]storlet.StorageBroadcast
 	updates               chan storlet.StorageUpdate
 	cAdvisorInterface     cadvisor.Interface
+	dockerClient          libdocker.Interface
 }
 
 func Run(s *options.StorletServer) error {
@@ -93,6 +96,9 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
 	}
 
+	if s.EnableContainer {
+		ctx.dockerClient = libdocker.ConnectToDockerOrDie(s.DockerEndpoint, dockerRequestTimeOut, dockerRequestTimeOut)
+	}
 	if nodeIP, err := utilnet.NodeIP(); err == nil {
 		ctx.nodeIP = nodeIP.String()
 	}
@@ -128,6 +134,12 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		return ctx, fmt.Errorf("failed to bootstrap storage connector server: %v", err)
 	}
 
+  if jb, err := newJobManager(ctx); err == nil {
+		ctx.storletManagers["storlet-jobmanager"] = jb
+	} else {
+		return ctx, fmt.Errorf("failed to bootstrap storage job manager: %v", err)
+	}
+
 	return ctx, nil
 }
 
@@ -143,9 +155,7 @@ func newStorletPoolManager(s *storageContext) (*storlet.StorletPoolManager, erro
 }
 
 func newStorletConnectorManager(s *storageContext) (*storlet.StorletConnectorServer, error) {
-	glog.V(4).Infof("==============================================")
-	glog.V(4).Infof("           StorletServer starting....  ")
-	glog.V(4).Infof("==============================================")
+	glog.V(4).Infof("StorletServer starting....  ")
 
 	return storlet.NewStorletConnectorManager(
 		s.volumePlugins,
@@ -158,6 +168,16 @@ func newStorletConnectorManager(s *storageContext) (*storlet.StorletConnectorSer
 		0,
 	)
 
+}
+
+func newJobManager(s *storageContext) (*storlet.JobManager, error) {
+	return storlet.NewJobManager(
+		s.informerFactory.Job().V1().Jobs(),
+		s.volumePlugins,
+		s.aranClient,
+		s.dockerClient,
+		s.nodeIP,
+	)
 }
 
 func newStorletHanshakeManager(s *storageContext) (*storlet.StorletHanshakeManager, error) {

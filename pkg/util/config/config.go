@@ -3,7 +3,6 @@
 package config
 
 import (
-	"fmt"
 	"sync"
 
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -68,7 +67,6 @@ func (m *Mux) Channel(source string) chan interface{} {
 /** RioOS listen pod channel and update it **/
 func (m *Mux) listen(source string, listenChannel <-chan interface{}) {
 	for update := range listenChannel {
-		fmt.Printf("\n\n @@@@@@@@@@@@@@@@@@@@ receives job update @@@@@@@")
 		m.merger.Merge(source, update)
 	}
 }

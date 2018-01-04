@@ -15,7 +15,6 @@ const (
 	CONTAINER_HOST_PORT = "http.host.port"
 	CONTAINER_PORT      = "http.container.port"
 	PlanProviderName    = "digital:rioos:instance::provided_by"
-	// PlanVersion         = "digital:rioos:image::version"
 	PlanVersion         = "version"
 	RioOSImageExtention = "digital:rioos:image::extention"
 	CONTAINER_IMAGE     = "digital:rioos:container_image::name"
@@ -342,47 +341,34 @@ func (af *AssemblyFactory) CPU() string {
 	return af.Resources["cpu"]
 }
 
-func (af *AssemblyFactory) isContainer() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Category != "" {
-		return strings.Contains(af.Spec.Plan.Category, "container")
-	}
-	return false
-}
-
 func (af *AssemblyFactory) provisionName() string {
 	return af.Annotations[PlanProviderName]
 }
 
+func (af *AssemblyFactory) isContainer() bool {
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.isContainer()
+	}
+	return false
+}
+
 func (af *AssemblyFactory) isMachine() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Category != "" {
-		return strings.Contains(af.Spec.Plan.Category, "virtualmachine")
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.isMachine()
 	}
 	return false
 }
 
 func (af *AssemblyFactory) isBlockChain() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Category != "" {
-		return strings.Contains(af.Spec.Plan.Category, "blockchain")
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.isBlockChain()
 	}
 	return false
 }
 
 func (af *AssemblyFactory) ImageName() (result string) {
-	var image, version string
-	if af.Spec.Plan != nil && af.Spec.Plan.Name != "" {
-		image = af.Spec.Plan.Name
-	}
-
-	if image == "" {
-		result = DefaultImageName
-		return
-	}
-
-	if version = af.Version(); version != "" {
-		result = image + "_" + version
-	}
-	if extention := af.ImageExtention(); extention != "" {
-		result = result + "." + extention
+	if af.Spec.Plan != nil {
+		result = af.Spec.Plan.ImageName()
 	}
 	return
 }
@@ -392,9 +378,7 @@ func (af *AssemblyFactory) containerImageName() (result string) {
 	if af.Spec.Plan != nil && af.Spec.Plan.Name != "" {
 		image = af.Spec.Plan.Name
 	}
-
 	result = image
-
 	if version = af.Version(); version != "" {
 		result = image + ":" + version
 	}
@@ -403,13 +387,10 @@ func (af *AssemblyFactory) containerImageName() (result string) {
 
 func (af *AssemblyFactory) Version() string {
 	var vers string
-	if af.Spec.Plan != nil && len(af.Spec.Plan.Version) > 0 {
-		vers = af.Spec.Plan.Version
+	if af.Spec.Plan != nil {
+		vers = af.Spec.Plan.version()
 	}
-	if vers != "" {
-		return vers
-	}
-	return ""
+	return vers
 }
 
 func (af *AssemblyFactory) Ports() []Port {

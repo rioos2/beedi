@@ -411,12 +411,6 @@ func WriteToFile(config clientcmdapi.Config, filename string) error {
 	if err != nil {
 		return err
 	}
-	// content, err := WriteJson(config)
-	// if err != nil {
-	// 	return err
-	// }
-	glog.V(4).Infof("$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$")
-	glog.V(4).Infof("%s",string(content))
 	dir := filepath.Dir(filename)
 	if _, err := os.Stat(dir); os.IsNotExist(err) {
 		if err = os.MkdirAll(dir, 0755); err != nil {

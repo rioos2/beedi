@@ -288,7 +288,7 @@ func (spm *StorletPoolManager) healthStatus(spool *sv1.StoragePool) error {
 		return err
 	}
 
-	if !spm.isStorageConnectorReady(storage) {
+	if !storage.IsReady() {
 		spm.updateStoragePoolStatus(spool)
 		return fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
 	}
@@ -342,9 +342,6 @@ func (ac *StorletPoolManager) isStoragePoolCreated(stgPool *sv1.StoragePool) boo
 	return false
 }
 
-func (ac *StorletPoolManager) isStorageConnectorReady(storage *sv1.Storage) bool {
-	return strings.ToLower(string(storage.Status.Phase)) == "ready"
-}
 
 func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error {
 	task := STORAGE_POOL_CREATE
@@ -354,7 +351,7 @@ func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error
 		return err
 	}
 
-	if !spm.isStorageConnectorReady(storage) {
+	if !storage.IsReady() {
 		return fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
 	}
 

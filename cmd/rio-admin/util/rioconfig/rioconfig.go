@@ -79,8 +79,7 @@ func ToClientSet(config *clientcmdapi.Config) (*clientset.Clientset, error) {
 
 // WriteToDisk writes a RioConfig object down to disk with mode 0600
 func WriteToDisk(filename string, rioconfig *clientcmdapi.Config) error {
-	glog.V(4).Infof("&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&")
-	glog.V(4).Infof("%#v",rioconfig.Clusters)
+	glog.V(4).Infof("write config file (%s) ", filename)
 	err := clientcmd.WriteToFile(*rioconfig, filename)
 	if err != nil {
 		return err

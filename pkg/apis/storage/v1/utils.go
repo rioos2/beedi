@@ -17,6 +17,7 @@ func (s *Status) RemoveOldCondition(scondtype StorageConditionType) {
 	s.Conditions = copyCond
 }
 
+
 func (s *StoragePool) TotalSizeMB() uint64 {
 	total := uint64(0)
 	if s.StorageInfo == nil {

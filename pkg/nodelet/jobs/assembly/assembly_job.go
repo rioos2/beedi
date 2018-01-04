@@ -579,7 +579,7 @@ func (aj *AssemblyJob) containerLifeCycle(assembly *corev1.Assembly, action v1.A
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
-	fmt.Printf("\n ******** serve job %s  reference : %s", job.Name, job.Spec.TargetRef)
+	glog.V(4).Infof("serve job %s  reference : %s", job.Name, job.Spec.TargetRef)
 	var err error
 	action := job.Spec.Action
 	ref := job.Spec.TargetRef
@@ -600,7 +600,6 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 	}
 
 	if err != nil {
-		fmt.Printf("\n error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
 		return
 	}

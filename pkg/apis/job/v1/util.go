@@ -8,7 +8,21 @@ import (
 
 func (j *Job) IsValid() bool {
   if j.Spec != nil && j.Status != nil {
-    return len(j.Spec.NodeID) > 0
+    return len(j.Spec.NodeID) > 0 && len(j.Spec.TargetRef) > 0
   }
   return false
+}
+
+func (j *Job) NodeID() string {
+    if j.Spec != nil {
+      return j.Spec.NodeID
+    }
+   return ""
+}
+
+func (j *Job) Ref() string {
+  if j.Spec != nil {
+    return j.Spec.TargetRef
+  }
+  return ""
 }

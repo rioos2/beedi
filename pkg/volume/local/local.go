@@ -142,6 +142,55 @@ func (plugin *localVolumePlugin) ConstructVolumeSpec(volumeName, mountPath strin
 	return volume.NewSpecFromPersistentVolume(localVolume, false), nil
 }
 
+// Checks prior to mount operations to verify that the required components (binaries, etc.)
+// to mount the volume are available on the underlying node.
+// If not, it returns an error
+func (plugin *localVolumePlugin) CanSupportClient() bool {
+	return true
+}
+
+func (plugin *localVolumePlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
+	return plugin.newVolumeMounter(spec, plugin.host.GetMounter(), clone.New())
+}
+
+func (plugin *localVolumePlugin) NewImageStore(spec *volume.Spec) (volume.ImageStore, error) {
+	return plugin.newVolumeMounter(spec, plugin.host.GetMounter(), clone.New())
+}
+
+func (plugin *localVolumePlugin) newVolumeMounter(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (*localVolumeMounter, error) {
+	// source, readOnly, err := getStorageSource(spec)
+	return &localVolumeMounter{
+		localVolume: &localVolume{
+			storage:     spec.Storage,
+			storagePool: spec.StoragePool,
+			plugin:      plugin,
+			cloner:      cloner,
+			mounter:     mounter,
+		},
+		poolId:   spec.StoragePool.Id,
+		readOnly: false,
+	}, nil
+}
+
+//** RioOS ** have to find common linux check command */
+// Checks prior to mount operations to verify that the required components (binaries, etc.)
+// to mount the volume are available on the underlying node.
+// If not, it returns an error
+func (plugin *localVolumePlugin) CanSupportServer() bool {
+	exe := exec.New()
+	switch runtime.GOOS {
+	case "linux":
+		out, err := exe.Command("df", "-h", plugin.globalPath).CombinedOutput()
+		if err != nil {
+			glog.V(4).Infof("failed to find size %v", err)
+			return false
+		}
+		size := parseSize(strings.Split(string(out), "\n"))
+		fmt.Println(size)
+	}
+	return true
+}
+
 // Local volumes represent a local directory on a node.
 // The directory at the globalPath will be bind-mounted to the pod's directory
 type localVolume struct {
@@ -278,25 +327,6 @@ func (u *localVolumeUnmounter) TearDownAt(dir string) error {
 	return util.UnmountPath(dir, u.mounter)
 }
 
-//** RioOS ** have to find common linux check command */
-// Checks prior to mount operations to verify that the required components (binaries, etc.)
-// to mount the volume are available on the underlying node.
-// If not, it returns an error
-func (plugin *localVolumePlugin) CanSupportServer() bool {
-	exe := exec.New()
-	switch runtime.GOOS {
-	case "linux":
-		out, err := exe.Command("df", "-h", plugin.globalPath).CombinedOutput()
-		if err != nil {
-			glog.V(4).Infof("failed to find size %v", err)
-			return false
-		}
-		size := parseSize(strings.Split(string(out), "\n"))
-		fmt.Println(size)
-	}
-	return true
-}
-
 func parseSize(lines []string) string {
 	for _, line := range lines {
 		if strings.Contains(line, "/dev/") {
@@ -309,31 +339,7 @@ func parseSize(lines []string) string {
 	return ""
 }
 
-// Checks prior to mount operations to verify that the required components (binaries, etc.)
-// to mount the volume are available on the underlying node.
-// If not, it returns an error
-func (plugin *localVolumePlugin) CanSupportClient() bool {
-	return true
-}
 
-func (plugin *localVolumePlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
-	return plugin.newConnectorInternal(spec, plugin.host.GetMounter(), clone.New())
-}
-
-func (plugin *localVolumePlugin) newConnectorInternal(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (volume.Connector, error) {
-	// source, readOnly, err := getStorageSource(spec)
-	return &localVolumeMounter{
-		localVolume: &localVolume{
-			storage:     spec.Storage,
-			storagePool: spec.StoragePool,
-			plugin:      plugin,
-			cloner:      cloner,
-			mounter:     mounter,
-		},
-		poolId:   spec.StoragePool.Id,
-		readOnly: false,
-	}, nil
-}
 
 func (n *localVolumeMounter) Connect() (bool, error) {
 	// TODO: it should be based on RioOS binary user permission
@@ -447,6 +453,9 @@ func (lvm *localVolumeMounter) HealthState() (bool, string) {
 	return true, "active ok"
 }
 
+func (n *localVolumeMounter) CreateImage() error {
+	return fmt.Errorf("not yet implemented")
+}
 
 func (n *localVolumeMounter) getSourcePath(source string) string {
 	return n.plugin.globalPath + "/" + n.poolId + v1.ImagePathSuffix + source

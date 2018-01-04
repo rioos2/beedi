@@ -31,6 +31,10 @@ type Connector interface {
 	HealthState() (bool, string)
 }
 
+type ImageStore interface {
+	CreateImage() error
+}
+
 // Provisioner is an interface that creates templates for PersistentVolumes
 // and can create the volume as a new resource in the infrastructure provider.
 type Cloner interface {
@@ -56,6 +60,8 @@ type ProvisionableStoragePlugin interface {
 	// storage provider
 	// NewConnector(options StorageOptions) (Connector, error)
 	NewConnector(spec *Spec) (Connector, error)
+
+	NewImageStore(spec *Spec) (ImageStore, error)
 
 	CanSupportServer() bool
 

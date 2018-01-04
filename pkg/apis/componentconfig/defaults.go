@@ -417,5 +417,8 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 	if obj.HealthzPort == 0 {
 		obj.HealthzPort = ports.StorletPort
 	}
+	if runtime.GOOS != "windows" {
+		obj.DockerEndpoint = "unix:///var/run/docker.sock"
+	}
 
 }

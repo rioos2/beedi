@@ -217,6 +217,43 @@ func (plugin *nfsPlugin) CanSupportClient() bool {
 	return true
 }
 
+
+func (plugin *nfsPlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
+	return plugin.newNfsMounter(spec, plugin.host.GetMounter(), clone.New())
+}
+
+func (plugin *nfsPlugin) NewImageStore(spec *volume.Spec) (volume.ImageStore, error) {
+	return plugin.newNfsMounter(spec, plugin.host.GetMounter(), clone.New())
+}
+
+func (plugin *nfsPlugin) newNfsMounter(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (*nfsMounter, error) {
+	source, readOnly, err := getStorageSource(spec)
+	if err != nil {
+		return nil, err
+	}
+
+	return &nfsMounter{
+		nfs: &nfs{
+			volName:     spec.Name(),
+			mounter:     mounter,
+			cloner:      cloner,
+			storage:     spec.Storage,
+			storagePool: spec.StoragePool,
+			plugin:      plugin,
+		},
+		poolId:       spec.StoragePool.Id,
+		server:       source.Server,
+		exportPath:   source.Path,
+		readOnly:     readOnly,
+		mountOptions: volume.MountOptionFromSpec(spec),
+	}, nil
+}
+
+// checks storage connector status
+func (c *nfsPlugin) State() (bool, string) {
+	return true, "active running"
+}
+
 // NFS volumes represent a bare host file or directory mount of an NFS export.
 type nfs struct {
 	volName     string
@@ -232,6 +269,7 @@ type nfs struct {
 func (nfsVolume *nfs) GetPath() string {
 	return nfsVolume.plugin.host.GetPodVolumeDir(nfsVolume.pod.UID, utilstrings.EscapeQualifiedNameForDisk(sv1.NFS), nfsVolume.volName)
 }
+
 
 // Checks prior to mount operations to verify that the required components (binaries, etc.)
 // to mount the volume are available on the underlying node.
@@ -426,6 +464,10 @@ func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
 	return disks
 }
 
+func (n *nfsMounter) CreateImage() error {
+	return fmt.Errorf("not yet implemented")
+}
+
 func (n *nfsMounter) DiskCluster() error {
 	disks := n.filterDisks(n.storagePool)
 	if len(disks) < 1 {
@@ -451,7 +493,7 @@ func (n *nfsMounter) DiskCluster() error {
 			return err
 		}
 	}
-	
+
 	var source string
   if !strings.Contains(disks[0], "dev") {
 			source =  fmt.Sprintf("/dev/%s", disks[0])
@@ -549,33 +591,6 @@ func (n *nfsMounter) IsExist(source string) error {
 	return err
 }
 
-func (plugin *nfsPlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
-	return plugin.newConnectorInternal(spec, plugin.host.GetMounter(), clone.New())
-}
-
-func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (volume.Connector, error) {
-	source, readOnly, err := getStorageSource(spec)
-	if err != nil {
-		return nil, err
-	}
-
-	return &nfsMounter{
-		nfs: &nfs{
-			volName:     spec.Name(),
-			mounter:     mounter,
-			cloner:      cloner,
-			storage:     spec.Storage,
-			storagePool: spec.StoragePool,
-			plugin:      plugin,
-		},
-		poolId:       spec.StoragePool.Id,
-		server:       source.Server,
-		exportPath:   source.Path,
-		readOnly:     readOnly,
-		mountOptions: volume.MountOptionFromSpec(spec),
-	}, nil
-}
-
 var _ volume.Unmounter = &nfsUnmounter{}
 
 type nfsUnmounter struct {
@@ -588,11 +603,6 @@ func (c *nfsUnmounter) TearDown() error {
 
 func (c *nfsUnmounter) TearDownAt(dir string) error {
 	return util.UnmountPath(dir, c.mounter)
-}
-
-// checks storage connector status
-func (c *nfsPlugin) State() (bool, string) {
-	return true, "active running"
 }
 
 // checks storage pool status

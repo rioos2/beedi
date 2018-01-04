@@ -124,12 +124,6 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-  fmt.Printf("cluster  ******* %#v",configClusterInfo)
-	fmt.Printf("server : %s",configClusterInfo.Server)
-	//if err := config.ConfirmUsable(); err != nil {
-	//	fmt.Println("444444444444444444444444444444")
-	//	return nil, err
-	//}
 
 	clientConfig := &restclient.Config{}
 	clientConfig.Host = configClusterInfo.Server
@@ -398,9 +392,7 @@ func (config *DirectClientConfig) getClusterName() (string, bool) {
 // getContext returns the clientcmdapi.Context, or an error if a required context is not found.
 func (config *DirectClientConfig) getContext() (clientcmdapi.Context, error) {
 	contexts := config.config.Contexts
-
 	contextName, required := config.getContextName()
-  fmt.Printf("\n\n contextName   : %s",contextName)
 	mergedContext := clientcmdapi.NewContext()
 	if configContext, exists := contexts[contextName]; exists {
 		mergo.Merge(mergedContext, configContext)

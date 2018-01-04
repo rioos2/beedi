@@ -514,6 +514,12 @@ type StorletConfiguration struct {
 
 	StorletStatusUpdateFrequency metav1.Duration
 
+	EnableContainer bool
+
+	ContainerRuntime string
+
+	DockerEndpoint string
+
 	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
 	// that describe resources reserved for non-rioos components.
 	// Currently only cpu and memory are supported. [default=none]

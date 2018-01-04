@@ -177,21 +177,21 @@ func TestAssemblyJobDeployMachineSuccess(t *testing.T) {
 	// assert.NoError(t, storlet.updateStorageStatus(fakeStorage))
 	actions := tc.testClient.Actions()
 
-	fmt.Printf("\n***************client actions %v ", actions)
 	require.Len(t, actions, 13)
-// get assemblys
-// list datacenters
-// get nodes
-// list networks
-// create v1 endpoints
-// update assemblys // have to remove
-// update assemblys
-// update  assemblys status
-// create volumes
-// update v1 assemblys // have to remove
-// update v1 assemblys
-// update v1 assemblys status
-// update jobs
+/* get assemblys
+list datacenters
+get nodes
+list networks
+create v1 endpoints
+update assemblys // have to remove
+update assemblys
+update  assemblys status
+create volumes
+update v1 assemblys // have to remove
+update v1 assemblys
+update v1 assemblys status
+update jobs
+*/
 	// t.Error("testing assembly job")
 	require.True(t, actions[5].Matches("update", "assemblys"))
 	require.Equal(t, actions[7].GetSubresource(), "status")
@@ -229,7 +229,6 @@ func TestAssemblyNetworkUnavailable(t *testing.T) {
 	// list  v1 datacenters
 	// get  v1 nodes
 	// list v1 networks
-	fmt.Printf("\n***************client actions %v ", actions)
 	require.Len(t, actions, 4)
 	require.True(t, actions[1].Matches("list", "datacenters"))
 	require.True(t, actions[3].Matches("list", "networks"))
@@ -267,7 +266,6 @@ func TestAssemblyJobDeployMachinePrimaryDiskFailure(t *testing.T) {
 	// update assemblys
 	// update assemblys
 	// update  assemblys status
-	fmt.Printf("\n***************client actions %v ", actions)
 	require.Len(t, actions, 8)
 	require.True(t, actions[5].Matches("update", "assemblys"))
 	require.Equal(t, actions[7].GetSubresource(), "status")
@@ -319,8 +317,7 @@ func TestAssemblyJobDeployContainer(t *testing.T) {
 	// assert.NoError(t, storlet.updateStorageStatus(fakeStorage))
 	actions := tc.testClient.Actions()
 	time.Sleep(2 * time.Second)
-	fmt.Printf("\n*********container deploy actions %v  ******\n ", actions)
-	// require.Len(t, actions, 1)
+	require.Len(t, actions, 1)
 	// t.Error("testing assembly job")
 	// require.True(t, actions[0].Matches("update", "storages"))
 	// require.Equal(t, actions[0].GetSubresource(), "status")

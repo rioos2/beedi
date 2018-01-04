@@ -45,13 +45,9 @@ func TestCreateContextISO(t *testing.T) {
 	virt := newVirtManger("/tmp/")
 
 
-  vol, err := virt.CreateContextISO(config)
-  fmt.Printf("********************** vol %#v", vol)
+  _, err := virt.CreateContextISO(config)
 	assert.NoError(t, err)
   defer virt.remove(virt.contextStoragePath + asm.Id)
-  // actions := tc.testClient.Actions()
-  // require.Len(t, len(actions), 1)
-
 }
 
 func TestCreateMachine(t *testing.T) {
@@ -65,11 +61,8 @@ func TestCreateMachine(t *testing.T) {
   }
   virt, err := newTestVirtManager(&fake.Clientset{}, "libvirt:///system/")
   assert.NoError(t, err)
-  vol, err := virt.CreateMachine(config)
-  fmt.Printf("******************s**** vol %#v", vol)
+  _, err = virt.CreateMachine(config)
 	assert.NoError(t, err)
-  // actions := tc.testClient.Actions()
-  // require.Len(t, len(actions), 1)
 
 }
 
@@ -84,10 +77,6 @@ func TestCreateMachineFail(t *testing.T) {
     },
   }
   virt := newVirtManger("/tmp/")
-  vol, err := virt.CreateMachine(config)
-  fmt.Printf("****************f****** vol %#v", vol)
+  _, err := virt.CreateMachine(config)
 	assert.Error(t, err)
-  // actions := tc.testClient.Actions()
-  // require.Len(t, len(actions), 1)
-
 }

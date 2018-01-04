@@ -5,7 +5,21 @@ Copyright 2017 The Rioos Authors.
 package v1
 
 import (
+	"strings"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+)
+
+const (
+	RioOSImageURL = "digital:rioos:image:url"
+)
+
+
+type PlanCategory string
+
+const (
+	PlanDockerContainer = "docker:container"
+	PlanLibvirtImage = "libvirt:virtualmachine"
+	PlanBlockchainImage = "blockchain"
 )
 
 type PlanFactory struct {
@@ -15,7 +29,7 @@ type PlanFactory struct {
 
 	Id string `json:"id"`
 
-	Category string `json:"category"`
+	Category PlanCategory `json:"category"`
 
 	Version string `json:"version"`
 
@@ -60,6 +74,8 @@ const (
 	PlanDownloadFinish PlanConditionType = "DownloadComplete"
 
 	PlanRegistryPush PlanConditionType = "RegistryPush"
+
+	PlanImageReady PlanConditionType = "Ready"
 )
 
 type PlanStatus struct {
@@ -129,4 +145,77 @@ func (a *PlanFactory) NewObject() metav1.ObjectMeta {
 		},
 	})
 	return *obj
+}
+
+func (pf *PlanFactory) ImageNameWithExtension() (result string) {
+	result = pf.ImageName()
+	if extention := pf.ImageExtention(); extention != "" {
+		result = result + "." + extention
+	}
+	return
+}
+
+func (pf *PlanFactory) ImageName() (result string) {
+	var image, version string
+	if pf.Name != "" {
+		image = pf.Name
+	}
+
+	if image == "" {
+		return
+	}
+
+	if version = pf.version(); version != "" {
+		result = image + "_" + version
+	}
+	return
+}
+
+func (pf *PlanFactory) DownloadUrl() string {
+	return pf.Match(RioOSImageURL)
+}
+
+func (pf *PlanFactory) version() string {
+	return pf.Version
+}
+
+func (pf *PlanFactory) ImageExtention() string {
+	extn := pf.Match("extension")
+	if len(extn) > 0 {
+		return extn
+	}
+	return "img"
+}
+
+func (af *PlanFactory) isContainer() bool {
+		return strings.Contains(string(af.Category), "container")
+}
+
+func (af *PlanFactory) isMachine() bool {
+	return strings.Contains(string(af.Category), "virtualmachine")
+}
+
+func (af *PlanFactory) isBlockChain() bool {
+	return strings.Contains(string(af.Category), "blockchain")
+}
+
+func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool)  {
+	if pf.Status == nil {
+		return
+	}
+	result = (pf.Status.Phase == phase)
+	return
+}
+
+func (pf *PlanFactory) IsConditionTrue(scondtype PlanConditionType) (result bool)  {
+	if pf.Status == nil {
+		return
+	}
+	for _, c := range pf.Status.Conditions {
+		if c.Type == scondtype && c.Status == ConditionTrue {
+			result = true
+			return
+		}
+	}
+	return
 }
