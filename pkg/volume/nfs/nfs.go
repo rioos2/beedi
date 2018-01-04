@@ -9,7 +9,6 @@ import (
 	"path"
 	"runtime"
 	"strings"
-	"time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -414,12 +413,6 @@ func (n *nfsMounter) dockerMigrate(source, dest  string) error {
 	return nil
 }
 
-func uniqueNameWithTime(name string) string {
-	now := time.Now()
-	year, month, day := now.Date()
- return	fmt.Sprintf("%s-%d_%s_%d-%d_%d_%d",name,year,month,day,now.Hour(),now.Minute(),now.Second())
-}
-
 func (n *nfsMounter) move(src, dest string) error {
 	if err := n.cloner.Move(src, dest); err != nil {
 		return err
@@ -442,10 +435,10 @@ func (n *nfsMounter) clone(src, dest string) error {
 	return nil
 }
 
-func (n *nfsMounter) Clone(image, id, volCount string) (string, error) {
+func (n *nfsMounter) Clone(imageName, id, volCount string) (string, error) {
 	dest := n.getDestinationPath(volCount, id)
-	dest = dest + filepath.Ext(image)
-	if err := n.clone(n.getSourcePath(image), dest); err != nil {
+	dest = dest + filepath.Ext(imageName)
+	if err := n.clone(n.getSourcePath(imageName), dest); err != nil {
 		return "", err
 	}
 	return dest, nil
@@ -464,8 +457,12 @@ func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
 	return disks
 }
 
-func (n *nfsMounter) CreateImage() error {
-	return fmt.Errorf("not yet implemented")
+func (n *nfsMounter) CreateImage(srcPath, srcName string) (string, error) {
+	destPath :=  n.getSourcePath(srcName)
+	if err := n.clone(srcPath,destPath); err != nil {
+		return "", err
+	}
+	return destPath, nil
 }
 
 func (n *nfsMounter) DiskCluster() error {
@@ -473,7 +470,7 @@ func (n *nfsMounter) DiskCluster() error {
 	if len(disks) < 1 {
 		return fmt.Errorf("no free disk avail in pool")
 	}
-	mountPath := n.exportPath + "/" + n.poolId
+	mountPath := filepath.Join(n.exportPath, n.poolId)
 	notMnt, err := n.mounter.IsLikelyNotMountPoint(mountPath)
 	if !notMnt {
 		glog.V(4).Infof("NFS mount set up: %s %v %v", mountPath, !notMnt, err)
@@ -489,7 +486,7 @@ func (n *nfsMounter) DiskCluster() error {
 	}
 
 	for _, dir := range n.plugin.supportServers {
-		if err := os.Mkdir(mountPath + "/" + dir, 0750); err != nil {
+		if err := os.Mkdir(filepath.Join(mountPath, dir), 0750); err != nil {
 			return err
 		}
 	}
@@ -551,7 +548,7 @@ func (n *nfsMounter) restart() error {
 
 func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 	hosts := strings.Join(hostIPs, ",")
-	path := n.exportPath + "/" + n.poolId
+	path := filepath.Join(n.exportPath, n.poolId)
 	access := fmt.Sprintf("%s  %s(%s)", path, hosts, linuxPermissionString)
 	switch runtime.GOOS {
 	case "linux":
@@ -568,22 +565,22 @@ func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 	return n.restart()
 }
 
-func (n *nfsMounter) getSourcePath(source string) string {
-	return n.exportPath + "/" + n.poolId + sv1.ImagePathSuffix + source
+func (n *nfsMounter) getSourcePath(sourceName string) string {
+	return filepath.Join(n.exportPath, n.poolId , sv1.ImagePathSuffix + sourceName)
 }
 
 func (n *nfsMounter) getDestinationPath(volCount, id string) string {
 	exe := exec.New()
-	path := n.exportPath + "/" + n.poolId + sv1.VmPathSuffix + id + "/"
+	path := filepath.Join(n.exportPath ,  n.poolId , sv1.VmPathSuffix + id )
 	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
 		glog.V(4).Infof("failed create dir %s %v", id, err)
 		return ""
 	}
-	return path + sv1.DefaultDiskPrefix + volCount
+	return filepath.Join(path , sv1.DefaultDiskPrefix + volCount)
 }
 
-func (n *nfsMounter) IsExist(source string) error {
-	src := n.getSourcePath(source)
+func (n *nfsMounter) IsExist(sourceName string) error {
+	src := n.getSourcePath(sourceName)
 	_, err := os.Stat(src)
 	if os.IsNotExist(err) {
 		return fmt.Errorf("nfs storage pool (%s) doesn't have source file (%s)", n.poolId, src)

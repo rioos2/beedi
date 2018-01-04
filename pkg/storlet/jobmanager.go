@@ -73,7 +73,8 @@ func NewJobManager(
 	volumePlugins []vol.VolumePlugin,
 	aranClient clientset.Interface,
 	dockerClient libdocker.Interface,
-	hostIP string) (*JobManager, error) {
+	hostIP string,
+	tempImageStore string) (*JobManager, error) {
 	if aranClient != nil && aranClient.Core().RESTClient().GetRateLimiter() != nil {
 		metrics.RegisterMetricAndTrackRateLimiterUsage("storlet_job_manager", aranClient.Core().RESTClient().GetRateLimiter())
 	}
@@ -84,6 +85,7 @@ func NewJobManager(
 		aranClient,
 		volumePlugins,
 		dockerClient,
+		tempImageStore,
 	)
 	if err != nil {
 		return nil, err
@@ -174,7 +176,11 @@ func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {
 	 }
 	 //
 	 if plan.IsPhaseTrue(corev1.PlanSyncPending)  && !plan.IsConditionTrue(corev1.PlanImageReady) {
-		 _, err = jb.imageManager.CreateImage(plan, []corev1.Secret{})
+		 img := &imageserver.ImageCreateRequest{
+       Plan: plan,
+			 Secrets: []corev1.Secret{},
+		 }
+		  err = jb.imageManager.CreateImage(img)
 		 return err
 	 }
 	 glog.V(4).Infof("skip plan process job %s/%s", plan.ImageName(), plan.Id)

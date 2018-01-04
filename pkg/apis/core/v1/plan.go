@@ -20,6 +20,7 @@ const (
 	PlanDockerContainer = "docker:container"
 	PlanLibvirtImage = "libvirt:virtualmachine"
 	PlanBlockchainImage = "blockchain"
+	RioOSMarketImageExtension = "digital:rioos:market_image:extention"
 )
 
 type PlanFactory struct {
@@ -166,7 +167,7 @@ func (pf *PlanFactory) ImageName() (result string) {
 	}
 
 	if version = pf.version(); version != "" {
-		result = image + "_" + version
+		result = image + pf.imageTagConjunction() + version
 	}
 	return
 }
@@ -187,16 +188,37 @@ func (pf *PlanFactory) ImageExtention() string {
 	return "img"
 }
 
-func (af *PlanFactory) isContainer() bool {
-		return strings.Contains(string(af.Category), "container")
+func (pf *PlanFactory) MarketImageExtension() string {
+	extn := pf.Match(RioOSMarketImageExtension)
+	if len(extn) > 0 {
+		return extn
+	}
+	return "tar.gz"
+
 }
 
-func (af *PlanFactory) isMachine() bool {
-	return strings.Contains(string(af.Category), "virtualmachine")
+func (pf *PlanFactory) imageTagConjunction() string {
+	switch {
+	case pf.isContainer():
+		return ":"
+	case pf.isMachine():
+		return "_"
+	case pf.isBlockChain():
+		return "."
+	}
+	return "_"
 }
 
-func (af *PlanFactory) isBlockChain() bool {
-	return strings.Contains(string(af.Category), "blockchain")
+func (pf *PlanFactory) isContainer() bool {
+		return strings.Contains(string(pf.Category), "container")
+}
+
+func (pf *PlanFactory) isMachine() bool {
+	return strings.Contains(string(pf.Category), "virtualmachine")
+}
+
+func (pf *PlanFactory) isBlockChain() bool {
+	return strings.Contains(string(pf.Category), "blockchain")
 }
 
 func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool)  {

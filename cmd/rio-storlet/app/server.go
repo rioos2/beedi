@@ -48,6 +48,7 @@ type storageContext struct {
 	updates               chan storlet.StorageUpdate
 	cAdvisorInterface     cadvisor.Interface
 	dockerClient          libdocker.Interface
+	temporaryImageStore   string
 }
 
 func Run(s *options.StorletServer) error {
@@ -94,6 +95,7 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		aranClient:            aranClient,
 		registerStorage:       s.RegisterStorage,
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
+		temporaryImageStore: s.TemporaryImageStore,
 	}
 
 	if s.EnableContainer {
@@ -177,6 +179,7 @@ func newJobManager(s *storageContext) (*storlet.JobManager, error) {
 		s.aranClient,
 		s.dockerClient,
 		s.nodeIP,
+		s.temporaryImageStore,
 	)
 }
 

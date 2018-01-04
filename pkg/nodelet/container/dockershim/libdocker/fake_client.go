@@ -10,6 +10,7 @@ import (
 	"hash/fnv"
 	"math/rand"
 	"os"
+	"io"
 	"reflect"
 	"sort"
 	"strconv"
@@ -447,6 +448,14 @@ func (f *FakeDockerClient) InspectContainer(id string) (*dockertypes.ContainerJS
 		return nil, err
 	}
 	return nil, fmt.Errorf("container %q not found", id)
+}
+
+func (f *FakeDockerClient) PushImage(image string, opts dockertypes.ImagePushOptions) error {
+	return  nil
+}
+
+func (f *FakeDockerClient) LoadImage(input io.Reader, quiet bool) (dockertypes.ImageLoadResponse, error) {
+	return dockertypes.ImageLoadResponse{}, nil
 }
 
 // InspectImageByRef is a test-spy implementation of Interface.InspectImageByRef.

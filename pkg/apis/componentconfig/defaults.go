@@ -421,4 +421,8 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 		obj.DockerEndpoint = "unix:///var/run/docker.sock"
 	}
 
+	if obj.TemporaryImageStore == "" {
+		obj.TemporaryImageStore = "/var/tmp/rioos/"
+	}
+
 }
