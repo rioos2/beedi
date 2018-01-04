@@ -288,8 +288,7 @@ func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Co
 	cpuRequest := container.Resources.Requests.Cpu()
 	cpuLimit := container.Resources.Limits.Cpu()
 	memoryLimit := container.Resources.Limits.Memory().Value()
-	oomScoreAdj := int64(qos.GetContainerOOMScoreAdjust(assemblyfactory, container,
-		int64(m.machineInfo.MemoryCapacity)))
+
 	// If request is not specified, but limit is, we want request to default to limit.
 	// API server does this for new containers, but we repeat this logic in Nodelet
 	// for containers running on existing Rioos clusters.
@@ -304,9 +303,16 @@ func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Co
 	if memoryLimit != 0 {
 		lc.Resources.MemoryLimitInBytes = memoryLimit
 	}
-	// Set OOM score of the container based on qos policy. Processes in lower-priority assemblys should
-	// be killed first if the system runs out of memory.
-	lc.Resources.OomScoreAdj = oomScoreAdj
+	
+	machineLimit := int64(m.machineInfo.MemoryCapacity)
+	if memoryLimit != 0 {
+	oomScoreAdj := int64(qos.GetContainerOOMScoreAdjust(assemblyfactory, container,
+		machineLimit))
+		// Set OOM score of the container based on qos policy. Processes in lower-priority assemblys should
+		// be killed first if the system runs out of memory.
+		lc.Resources.OomScoreAdj = oomScoreAdj
+	}
+
 
 	if m.cpuCFSQuota {
 		// if cpuLimit.Amount is nil, then the appropriate default value is returned

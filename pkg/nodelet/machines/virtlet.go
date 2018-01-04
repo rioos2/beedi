@@ -32,13 +32,14 @@ const (
 )
 
 type VirtletManager struct {
-	runtimes        map[rioruntime.VirtServer]rioruntime.Machines
-	aranClient      clientset.Interface
-	storageTasks    map[string][]*action.Action
-	oSInterface     rioruntime.OSInterface
-	contextDir      string
-	internalDNS     string
-	volumePluginMgr vol.VolumePluginMgr
+	runtimes           map[rioruntime.VirtServer]rioruntime.Machines
+	aranClient         clientset.Interface
+	storageTasks       map[string][]*action.Action
+	oSInterface        rioruntime.OSInterface
+	contextDir         string
+	contextStoragePath string
+	internalDNS        string
+	volumePluginMgr    vol.VolumePluginMgr
 }
 
 var _ rioruntime.RuntimeMachine = &VirtletManager{}
@@ -66,17 +67,19 @@ func NewMachineVirtletMananger(
 	}
 
 	virt := &VirtletManager{
-		aranClient: aranClient,
-		contextDir: contextDir,
+		aranClient:  aranClient,
+		contextDir:  contextDir,
 		internalDNS: internalDns,
-		runtimes:   map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
+		runtimes:    map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
 	}
 
 	if err := virt.volumePluginMgr.InitPlugins(volumePlugins, virt); err != nil {
 		return nil, fmt.Errorf("Could not initialize volume plugins for virtlet: %v", err)
 	}
-
-	err = virt.mkdir(defaultLocalPath)
+	if virt.contextStoragePath == "" {
+		virt.contextStoragePath = defaultLocalPath
+	}
+	err = virt.mkdir(virt.contextStoragePath)
 	if err != nil {
 		// return nil, err
 	}
@@ -172,8 +175,8 @@ func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rio
 	volume := rioruntime.Volume{}
 	labels := map[string]string{}
 	config.Labels[rioruntime.RioosInternalDnsServer] = v.internalDNS
-	for k, v := range config.Labels {
-		labels[k] = v
+	for k, val := range config.Labels {
+		labels[k] = val
 	}
 
 	isoPath, isoSize, err := v.createISO(config.Id, labels)
@@ -402,7 +405,6 @@ func (v *VirtletManager) ForceDeleteMachine() error {
 	glog.V(4).Infof("force delete was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
-
 
 func (v *VirtletManager) CreateBackup() error {
 	glog.V(4).Infof("CreateBackup was not implemented")

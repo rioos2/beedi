@@ -42,3 +42,7 @@ func (c *FakeConnector) GrandAccess(hostIPs []string) error {
 func (c *FakeConnector) HealthState() (bool, string) {
 	return true, "Ready"
 }
+
+func (c *FakeConnector) DockerRootChange(migrate bool) error {
+	return nil
+}

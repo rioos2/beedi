@@ -193,6 +193,10 @@ func (d *FakeDomain) Destroy() error {
 	return nil
 }
 
+func (d *FakeDomain) Reboot() error {
+	return nil
+}
+
 func (d *FakeDomain) Undefine() error {
 	d.rec.Rec("Undefine", nil)
 	if d.removed {
@@ -200,6 +204,15 @@ func (d *FakeDomain) Undefine() error {
 	}
 	d.removed = true
 	d.dc.removeDomain(d)
+	return nil
+}
+
+// resize momory of running vm
+func (d *FakeDomain) SetMemory(mem uint64) error {
+	return nil
+}
+
+func (d *FakeDomain) SetVcpus(cpu uint) error {
 	return nil
 }
 
@@ -235,6 +248,12 @@ func (d *FakeDomain) UUIDString() (string, error) {
 
 func (d *FakeDomain) Name() (string, error) {
 	return d.name, nil
+}
+
+func (d *FakeDomain) GetInfo() (*virt.DomainInfo, error) {
+	return &virt.DomainInfo{
+		State:    d.state,
+	}, nil
 }
 
 type FakeSecret struct {

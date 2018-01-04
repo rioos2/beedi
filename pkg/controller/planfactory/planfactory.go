@@ -1,0 +1,219 @@
+/* Copyright (c) 2017 RioCorp Inc. */
+
+package planfactory
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/golang/glog"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+  sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	clientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
+	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	"gitlab.com/rioos/beedi/pkg/controller"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
+)
+
+const (
+	BurstReplicpc       = 500
+	statusUpdateRetries = 1
+  DefaultFreeStorageSizeInMB = 10240
+)
+
+type PlanController struct {
+	aranClient           clientset.Interface
+	syncHandler          func(afKey string) error
+	eventRecorder        record.EventRecorder
+	planLister           corelisters.PlanLister
+	planListerSynced     cache.InformerSynced
+	queue                workqueue.RateLimitingInterface
+}
+
+func NewPlanController(
+	planInformer coreinformers.PlanInformer,
+	aranClient clientset.Interface,
+) *PlanController {
+
+	eventBroadcaster := record.NewBroadcaster()
+	eventBroadcaster.StartLogging(glog.Infof)
+	eventBroadcaster.StartRecordingToSink(&clientv1.EventSinkImpl{Interface: clientv1.New(aranClient.Core().RESTClient()).Events("")})
+
+	pc := &PlanController{
+		aranClient:    aranClient,
+		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "planfactory"),
+	}
+
+	planInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+		AddFunc:    pc.enqueuePlan,
+		UpdateFunc: pc.updatePlan,
+		DeleteFunc: pc.enqueuePlan,
+	})
+	pc.planLister = planInformer.Lister()
+	pc.planListerSynced = planInformer.Informer().HasSynced
+	pc.syncHandler = pc.syncPlan
+	return pc
+}
+
+// Run begins watching and syncing.
+func (pc *PlanController) Run(workers int, stopCh <-chan struct{}) {
+	defer utilruntime.HandleCrash()
+	defer pc.queue.ShutDown()
+
+	glog.Infof("Starting planfactory controller")
+	defer glog.Infof("Shutting down planfactory Controller")
+
+	if !controller.WaitForCacheSync("plan", stopCh, pc.planListerSynced) {
+		return
+	}
+
+	for i := 0; i < workers; i++ {
+		go wait.Until(pc.worker, time.Second, stopCh)
+	}
+
+	<-stopCh
+}
+
+func (pc *PlanController) updatePlan(old, cur interface{}) {
+	pc.enqueuePlan(cur)
+}
+
+func (pc *PlanController) enqueuePlan(obj interface{}) {
+	key, err := controller.KeyFunc(obj)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
+		return
+	}
+	pc.queue.Add(key)
+}
+
+func (pc *PlanController) worker() {
+	for pc.processNextWorkItem() {
+	}
+}
+
+func (pc *PlanController) processNextWorkItem() bool {
+	key, quit := pc.queue.Get()
+	if quit {
+		return false
+	}
+	defer pc.queue.Done(key)
+
+	err := pc.syncHandler(key.(string))
+	if err == nil {
+		pc.queue.Forget(key)
+		return true
+	}
+
+	utilruntime.HandleError(fmt.Errorf("Sync %q failed with %v", key, err))
+	pc.queue.AddRateLimited(key)
+
+	return true
+}
+
+func (pc *PlanController) syncPlan(key string) error {
+	startTime := time.Now()
+	job := &jobv1.Job{}
+	defer func() {
+		glog.V(4).Infof("Finished syncing planfactory %q (%v)", key, time.Now().Sub(startTime))
+	}()
+
+	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	if err != nil {
+		return err
+	}
+	plan, err := pc.planLister.Plans(namespace).Get(name)
+	if err != nil {
+		return err
+	}
+	glog.V(4).Infof("Finished syncing plan factory %v %v", namespace, plan)
+
+	switch plan.Status.Phase {
+
+	case corev1.PlanSyncPending:
+    nodeIds, err := pc.filterStorages(plan)
+    if err != nil || len(nodeIds) <=0 {
+      return fmt.Errorf("failed schedule storage : %v ",err)
+    }
+    for _, nodeId := range nodeIds {
+      job = pc.newPlanJob(nodeId, plan, jobv1.ActionDeploy)
+      _, erro := pc.aranClient.JobV1().Jobs().Create(job)
+      if erro != nil {
+        glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
+        return erro
+      }
+    }
+
+	default:
+    glog.Infof("Skip process planfactory for unknown state : %v/%v", plan.Name, plan.Status.Phase)
+		return nil
+	}
+
+
+	return nil
+}
+
+func (pc *PlanController) listStorage() (*sv1.StorageList, error) {
+   return pc.aranClient.StorageV1().Storages().List(metav1.ListOptions{})
+}
+
+func (pc *PlanController) listPoolsByConnector(cid string) (*sv1.StoragePoolList, error) {
+  return pc.aranClient.StorageV1().StoragePools().List(cid) // , metav1.ListOptions{}
+}
+
+func (pc *PlanController) filterStorages(plan *corev1.PlanFactory) ([]string, error) {
+  stgs := []string{}
+  storageList, err := pc.listStorage()
+  if err != nil {
+    return stgs, nil
+  }
+  for _, item := range storageList.Items {
+    if item.IsReady() {
+        stgs = append(stgs, item.Id)
+    }
+  }
+  return stgs, nil
+}
+
+func (pc *PlanController) affinityCheckOK(plan *corev1.PlanFactory, stg *sv1.Storage) bool {
+  stgSize := stg.TotalFreeSizeMB()
+  if DefaultFreeStorageSizeInMB < stgSize {
+    return true
+  }
+  // have to check affinity
+  return false
+}
+
+func (pc *PlanController) newPlanJob(nodeId string, plan *corev1.PlanFactory, action jobv1.ActionType) *jobv1.Job {
+	return &jobv1.Job{
+		TypeMeta: metav1.TypeMeta{
+			Kind:       "Jobs",
+			APIVersion: "v1",
+		},
+		ObjectMeta: plan.NewObject(),
+		Spec: &jobv1.Spec{
+			Selector: map[string]string{"plan_name": plan.Name},
+			Group:    jobv1.PlanJob,
+			Action:   action,
+			NodeID:   nodeId,
+		},
+		Status: &jobv1.JobStatus{
+			Phase:   jobv1.JobPending,
+			Message: "new job process initialzing",
+			Conditions: []jobv1.JobCondition{
+				{
+					Type:   "",
+					Status: "",
+				},
+			},
+		},
+	}
+}

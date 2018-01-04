@@ -13,7 +13,7 @@ import (
 	storageinformers "gitlab.com/rioos/beedi/pkg/client/informers/storage/v1"
 	sv1listers "gitlab.com/rioos/beedi/pkg/client/listers/storage/v1"
 	// "gitlab.com/rioos/beedi/pkg/controller"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 	// "gitlab.com/rioos/beedi/pkg/util/slice"
 	"gitlab.com/rioos/beedi/pkg/action"
@@ -38,19 +38,19 @@ const (
 )
 
 // StorletPoolManager is responsible for synchronizing ReplicaSet objects stored
-// in the system with actual running pods.
+// in the system with available storagepools.
 type StorletPoolManager struct {
 	aranClient clientset.Interface
 
 	// To allow injection of syncStoragePool for testing.
 	syncHandler func(key string) error
 
-	// A TTLCache of pod creates/deletes each rc expects to see.
+	// A TTLCache of storagepool creates/deletes each rc expects to see.
 	// expectations *controller.UIDTrackingControllerExpectations
 
-	// A store of pods, populated by the shared informer passed to NewStorletPoolManager
+	// A store of storagepools, populated by the shared informer passed to NewStorletPoolManager
 	storagePoolLister sv1listers.StoragePoolLister
-	// podListerSynced returns true if the pod store has been synced at least once.
+	// storagePoolListerSynced returns true if the storagepool store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	storagePoolListerSynced cache.InformerSynced
 
@@ -70,8 +70,6 @@ type StorletPoolManager struct {
 	apiStorageConnectorIds map[sv1.StorageType]string
 
 	hostIP string
-
-	hostname string
 }
 
 // NewStorletPoolManager configures a replica set controller with the specified event recorder
@@ -86,7 +84,7 @@ func NewStorletPoolManager(
 	}
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
-	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
+	eventBroadcaster.StartRecordingToSink(&coreclient.EventSinkImpl{Interface: coreclient.New(aranClient.Core().RESTClient()).Events("")})
 
 	sp := &StorletPoolManager{
 		aranClient:            aranClient,
@@ -165,8 +163,7 @@ func (spm *StorletPoolManager) enqueueStoragePool(obj interface{}) {
 	}*/
 
 	if sp, ok := obj.(*sv1.StoragePool); ok {
-
-		spm.queue.Add(sp.Id)
+		spm.queue.Add(sp.Name)
 	} else {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v", obj))
 		return
@@ -175,7 +172,7 @@ func (spm *StorletPoolManager) enqueueStoragePool(obj interface{}) {
 }
 
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
-func (sp *StorletPoolManager) enqueueStoragePoolAfter(obj interface{}, after time.Duration) {
+func (spm *StorletPoolManager) enqueueStoragePoolAfter(obj interface{}, after time.Duration) {
 	/*key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
@@ -183,8 +180,8 @@ func (sp *StorletPoolManager) enqueueStoragePoolAfter(obj interface{}, after tim
 	}
 	sp.queue.AddAfter(key, after)*/
 
-	if asm, ok := obj.(*sv1.StoragePool); ok {
-		sp.queue.AddAfter(asm.Id, after)
+	if sp, ok := obj.(*sv1.StoragePool); ok {
+		spm.queue.AddAfter(sp.Name, after)
 	} else {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, ok))
 		return
@@ -291,7 +288,7 @@ func (spm *StorletPoolManager) healthStatus(spool *sv1.StoragePool) error {
 		return err
 	}
 
-	if !spm.isStorageConnectorReady(storage) {
+	if !storage.IsReady() {
 		spm.updateStoragePoolStatus(spool)
 		return fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
 	}
@@ -345,9 +342,6 @@ func (ac *StorletPoolManager) isStoragePoolCreated(stgPool *sv1.StoragePool) boo
 	return false
 }
 
-func (ac *StorletPoolManager) isStorageConnectorReady(storage *sv1.Storage) bool {
-	return strings.ToLower(string(storage.Status.Phase)) == "ready"
-}
 
 func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error {
 	task := STORAGE_POOL_CREATE
@@ -357,7 +351,7 @@ func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error
 		return err
 	}
 
-	if !spm.isStorageConnectorReady(storage) {
+	if !storage.IsReady() {
 		return fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
 	}
 
@@ -424,7 +418,6 @@ func (ac *StorletPoolManager) getStoragePools(scid string) (*sv1.StoragePoolList
 func (ac *StorletPoolManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.ProvisionableStoragePlugin, error) {
 	// Find a plugin for the class
 	stype := stgtype.String()
-	glog.V(4).Infof("****************findProvisionablePlugin********************%s ", stype)
 	plugin, err := ac.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
 		if !strings.HasPrefix(stype, "riocorp.io/") {

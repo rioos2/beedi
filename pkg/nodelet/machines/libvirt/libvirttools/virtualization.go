@@ -384,13 +384,11 @@ func (v *VirtualizationTool) StopMachine(machineId string, timeout time.Duration
 		// shut down. But checking the state beforehand will not make the situation
 		// any simpler because we'll still have a race, thus we need multiple attempts
 		domainShutdownErr := domain.Shutdown()
-		fmt.Printf("\n ************domain.Shutdown()************************%v", domainShutdownErr)
 		state, err := domain.State()
 		if err != nil {
 			return false, fmt.Errorf("failed to get state of the domain %q: %v", machineId, err)
 		}
-		fmt.Printf("\n ************domain.State()************************ %#v", state)
-
+		
 		if state == virt.DOMAIN_SHUTOFF {
 			return true, nil
 		}

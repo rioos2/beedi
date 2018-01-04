@@ -34,6 +34,35 @@ import (
 	clientcmdlatest "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/latest"
 )
 
+const (
+	jsonstring = `{
+   "api_version": "v1",
+   "assemblyId": "",
+   "clusters": {
+         "rioos-cluster": {
+            "certificate-authority-data": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FU",
+            "server": "https://192.168.2.47:9636/"
+         }
+    },
+   "contexts": {
+      "context": {
+         "cluster": "local-up-cluster",
+         "user": "local-up-cluster"
+      }
+   },
+   "current-context": "local-up-cluster",
+   "kind": "Config",
+   "preferences": {},
+   "users": {
+      "rioos": {
+         "client-certificate": "rioconfig.crt",
+         "client-key": "rioconfig.key",
+         "token": "07401b.f395accd246ae52d"
+      }
+   }
+}`
+)
+
 var (
 	testConfigAlfa = clientcmdapi.Config{
 		AuthInfos: map[string]*clientcmdapi.AuthInfo{

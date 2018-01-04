@@ -22,58 +22,58 @@ var plansResource = schema.GroupVersionResource{Group: "", Version: "v1", Resour
 
 var plansKind = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Plan"}
 
-func (c *FakePlans) Create(plan *v1.Plan) (result *v1.Plan, err error) {
+func (c *FakePlans) Create(plan *v1.PlanFactory) (result *v1.PlanFactory, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootCreateAction(plansResource, plan), &v1.Plan{})
+		Invokes(testing.NewRootCreateAction(plansResource, plan), &v1.PlanFactory{})
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.Plan), err
+	return obj.(*v1.PlanFactory), err
 }
 
-func (c *FakePlans) Update(plan *v1.Plan) (result *v1.Plan, err error) {
+func (c *FakePlans) Update(plan *v1.PlanFactory) (result *v1.PlanFactory, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootUpdateAction(plansResource, plan), &v1.Plan{})
+		Invokes(testing.NewRootUpdateAction(plansResource, plan), &v1.PlanFactory{})
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.Plan), err
+	return obj.(*v1.PlanFactory), err
 }
 
-func (c *FakePlans) UpdateStatus(plan *v1.Plan) (*v1.Plan, error) {
+func (c *FakePlans) UpdateStatus(plan *v1.PlanFactory) (*v1.PlanFactory, error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootUpdateSubresourceAction(plansResource, "status", plan), &v1.Plan{})
+		Invokes(testing.NewRootUpdateSubresourceAction(plansResource, "status", plan), &v1.PlanFactory{})
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.Plan), err
+	return obj.(*v1.PlanFactory), err
 }
 
 func (c *FakePlans) Delete(name string, options *meta_v1.DeleteOptions) error {
 	_, err := c.Fake.
-		Invokes(testing.NewRootDeleteAction(plansResource, name), &v1.Plan{})
+		Invokes(testing.NewRootDeleteAction(plansResource, name), &v1.PlanFactory{})
 	return err
 }
 
 func (c *FakePlans) DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error {
 	action := testing.NewRootDeleteCollectionAction(plansResource, listOptions)
 
-	_, err := c.Fake.Invokes(action, &v1.PlanList{})
+	_, err := c.Fake.Invokes(action, &v1.PlanFactoryList{})
 	return err
 }
 
-func (c *FakePlans) Get(name string, options meta_v1.GetOptions) (result *v1.Plan, err error) {
+func (c *FakePlans) Get(name string, options meta_v1.GetOptions) (result *v1.PlanFactory, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootGetAction(plansResource, name), &v1.Plan{})
+		Invokes(testing.NewRootGetAction(plansResource, name), &v1.PlanFactory{})
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.Plan), err
+	return obj.(*v1.PlanFactory), err
 }
 
-func (c *FakePlans) List(opts meta_v1.ListOptions) (result *v1.PlanList, err error) {
+func (c *FakePlans) List(opts meta_v1.ListOptions) (result *v1.PlanFactoryList, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootListAction(plansResource, plansKind, opts), &v1.PlanList{})
+		Invokes(testing.NewRootListAction(plansResource, plansKind, opts), &v1.PlanFactoryList{})
 	if obj == nil {
 		return nil, err
 	}
@@ -82,8 +82,8 @@ func (c *FakePlans) List(opts meta_v1.ListOptions) (result *v1.PlanList, err err
 	if label == nil {
 		label = labels.Everything()
 	}
-	list := &v1.PlanList{}
-	for _, item := range obj.(*v1.PlanList).Items {
+	list := &v1.PlanFactoryList{}
+	for _, item := range obj.(*v1.PlanFactoryList).Items {
 		if label.Matches(labels.Set(item.Labels)) {
 			list.Items = append(list.Items, item)
 		}
@@ -102,11 +102,11 @@ func (c *FakePlans) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 }
 
 // Patch applies the patch and returns the patched plan.
-func (c *FakePlans) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Plan, err error) {
+func (c *FakePlans) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.PlanFactory, err error) {
 	obj, err := c.Fake.
-		Invokes(testing.NewRootPatchSubresourceAction(plansResource, name, data, subresources...), &v1.Plan{})
+		Invokes(testing.NewRootPatchSubresourceAction(plansResource, name, data, subresources...), &v1.PlanFactory{})
 	if obj == nil {
 		return nil, err
 	}
-	return obj.(*v1.Plan), err
+	return obj.(*v1.PlanFactory), err
 }

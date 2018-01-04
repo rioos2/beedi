@@ -206,7 +206,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.VolumeStatsAggPeriod = metav1.Duration{Duration: time.Minute}
 	}
 	if obj.CertDirectory == "" {
-		obj.CertDirectory = "/var/run/rioos"
+		obj.CertDirectory = "/var/lib/rioos"
 	}
 	if obj.ContainerRuntime == "" {
 		obj.ContainerRuntime = "docker"
@@ -416,6 +416,9 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 	}
 	if obj.HealthzPort == 0 {
 		obj.HealthzPort = ports.StorletPort
+	}
+	if runtime.GOOS != "windows" {
+		obj.DockerEndpoint = "unix:///var/run/docker.sock"
 	}
 
 }

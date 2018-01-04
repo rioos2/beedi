@@ -33,6 +33,7 @@ type Containers interface {
 	Provisioner
 
 	RuntimeContainer
+	
 	LifeCycle
 	// GetAssemblys(all bool) ([]*Assembly, error)
 	// GarbageCollect removes dead containers using the specified container gc policy

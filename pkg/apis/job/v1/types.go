@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package v1
 
@@ -39,6 +39,7 @@ const (
 	ServiceJob  JobGroupType = "service"
 	BackupJob   JobGroupType = "backup"
 	SnapshotJob JobGroupType = "snapshot"
+	PlanJob     JobGroupType = "planfactory"
 	UnknownJobs JobGroupType = "unknown"
 )
 
@@ -108,7 +109,7 @@ type JobCondition struct {
 	LastTransitionTime string `json:"last_transition_time"`
 
 	LastUpdateTime string `json:"last_update_time"`
-	
+
 	// +optional
 	Reason string `json:"reason"`
 	// +optional

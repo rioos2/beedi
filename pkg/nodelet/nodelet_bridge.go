@@ -46,6 +46,8 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 	for _, bridge := range finalBridges {
 		if ips, ok := mapIPs[bridge.Name]; ok {
 			bridge.NetworkTypes = findNetworkType(ips)
+		} else {
+			bridge.NetworkTypes = []string{}
 		}
 	}
 	//currentTime := metav1.NewTime(kl.clock.Now())

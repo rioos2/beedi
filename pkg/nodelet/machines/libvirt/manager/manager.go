@@ -10,7 +10,7 @@ import (
 	"time"
 
 	// "golang.org/x/net/context"
-	// "github.com/davecgh/go-spew/spew"
+	"github.com/davecgh/go-spew/spew"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -243,18 +243,18 @@ func (v *Libvirt) ResizeMachine(in *rioruntime.MachineConfig) error {
 // //
 // // Get a particular virtual machine status
 // //
-// func (v *Libvirt) MachineStatus(in *runtimeapi.ContainerStatusRequest) (*runtimeapi.ContainerStatusResponse, error) {
-// 	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
-// 	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ContainerId)
-// 	if err != nil {
-// 		glog.Errorf("Error when getting machine '%s' status: %v", in.ContainerId, err)
-// 		return nil, err
-// 	}
-//
-// 	response := &runtimeapi.ContainerStatusResponse{Status: status}
-// 	glog.V(3).Infof("MachineStatus response: %s", spew.Sdump(response))
-// 	return response, nil
-// }
+func (v *Libvirt) MachineStatus(in rioruntime.InstanceID) (*runtimeapi.ContainerStatusResponse, error) {
+	glog.V(3).Infof("MachineStatus: %s", spew.Sdump(in))
+	status, err := v.libvirtVirtualizationTool.ContainerStatus(in.ID)
+	if err != nil {
+		glog.Errorf("Error when getting machine '%s' status: %v", in.ID, err)
+		return nil, err
+	}
+
+	response := &runtimeapi.ContainerStatusResponse{Status: status}
+	glog.V(3).Infof("MachineStatus response: %s", spew.Sdump(response))
+	return response, nil
+}
 
 //
 // delete virtual machine

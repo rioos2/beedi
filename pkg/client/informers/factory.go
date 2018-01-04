@@ -12,7 +12,7 @@ import (
 	extensions "gitlab.com/rioos/beedi/pkg/client/informers/extensions"
 	internalinterfaces "gitlab.com/rioos/beedi/pkg/client/informers/internalinterfaces"
 	// networking "gitlab.com/rioos/beedi/pkg/client/informers/networking"
-	"github.com/golang/glog"
+	// "github.com/golang/glog"
 	dc "gitlab.com/rioos/beedi/pkg/client/informers/datacenter"
 	job "gitlab.com/rioos/beedi/pkg/client/informers/job"
 	policy "gitlab.com/rioos/beedi/pkg/client/informers/policy"
@@ -52,11 +52,9 @@ func NewSharedInformerFactory(client clientset.Interface, defaultResync time.Dur
 func (f *sharedInformerFactory) Start(stopCh <-chan struct{}) {
 	f.lock.Lock()
 	defer f.lock.Unlock()
-	glog.V(4).Infof("**********sharedInformerFactory*******Start************* %#v ", f.informers)
 	for informerType, informer := range f.informers {
 		if !f.startedInformers[informerType] {
 			go informer.Run(stopCh)
-			glog.V(4).Infof("********sharedInformerFactory**Start***************************** %#v  \n --  ----- %#v ", informerType, informer)
 			f.startedInformers[informerType] = true
 		}
 	}

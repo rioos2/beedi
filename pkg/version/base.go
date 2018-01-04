@@ -47,14 +47,14 @@ var (
 )
 
 func Set(version, pkg, commit string) {
-	setVersion(version, pkg)
 	setGitCommit(commit)
 	setBuildDate()
+	setVersion(version, pkg)
 }
 
 func setVersion(version, pkg string) {
 	if pkg != "" {
-		gitVersion = pkg + "-" + version
+		gitVersion = pkg + "-" + version + " ( "+ buildDate +" )"
 	} else {
 		gitVersion = "RioBeedi" + "-" + version
 	}
@@ -65,5 +65,5 @@ func setGitCommit(commit string) {
 }
 
 func setBuildDate() {
-	buildDate = time.Now().String()
+	buildDate = time.Now().UTC().String()
 }

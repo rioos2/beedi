@@ -260,7 +260,7 @@ const (
 	// NamespaceNone is the argument for a context when there is no namespace.
 	NamespaceNone string = ""
 	// NamespaceSystem is the system namespace where we place system components.
-	NamespaceSystem string = "rioos-system"
+	NamespaceSystem string = "rioos_system"
 	// NamespacePublic is the namespace where we place public info (ConfigMaps)
 	NamespacePublic string = "rioos-public"
 )

@@ -15,7 +15,7 @@ import (
 
 	// "gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	bootstrapapi "gitlab.com/rioos/beedi/pkg/bootstrap/api"
+	bootstrapapi "gitlab.com/rioos/beedi/cmd/rio-admin/api"
 	listercorev1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/user"
@@ -122,7 +122,7 @@ func (t *TokenAuthenticator) AuthenticateToken(token string) (user.Info, bool, e
 	}, true, nil
 }
 
-// Copied from gitlab.com/rioos/beedi/pkg/bootstrap/api
+// Copied from gitlab.com/rioos/beedi/cmd/rio-admin/api
 func getSecretString(secret *v1.Secret, key string) string {
 	if secret.Data == nil {
 		return ""
@@ -133,7 +133,7 @@ func getSecretString(secret *v1.Secret, key string) string {
 	return ""
 }
 
-// Copied from gitlab.com/rioos/beedi/pkg/bootstrap/api
+// Copied from gitlab.com/rioos/beedi/cmd/rio-admin/api
 func isSecretExpired(secret *v1.Secret) bool {
 	expiration := getSecretString(secret, bootstrapapi.BootstrapTokenExpirationKey)
 	if len(expiration) > 0 {

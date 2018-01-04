@@ -148,8 +148,10 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
 
+  if len(r.GetHeader("Authorization")) <= 0 {
+		r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
+	}
 	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
-	// r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
 
 	return r
 }
@@ -510,6 +512,14 @@ func (r *Request) SetHeader(key, value string) *Request {
 	r.headers.Set(key, value)
 	return r
 }
+
+func (r *Request) GetHeader(key string) string {
+	if r.headers == nil {
+		return ""
+	}
+	return r.headers.Get(key)
+}
+
 
 // Timeout makes the request use the given duration as a timeout. Sets the "timeout"
 // parameter.
@@ -922,7 +932,7 @@ func (r *Request) Do() Result {
 		result = r.transformResponse(resp, req)
 	})
 	if err != nil {
-		glog.V(4).Infof("%s  :  Error :  %s   ", pp.Colorfy(fmt.Sprintf(" *********************do [%s] request (%s)  : ", r.verb, r.URL()), "green", "", "bold"), err.Error())
+		glog.V(4).Infof("%s:  Error :%s", pp.Colorfy(fmt.Sprintf("[%s] request (%s)  : ", r.verb, r.URL()), "red", "", "bold"), err.Error())
 		return Result{err: err}
 	}
 
@@ -1185,8 +1195,6 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	glog.V(4).Infof("==> Result.Into:<START>:Decoding... %#v", r.decoder)
-
-	// glog.V(4).Infof("==> Result.********************.%s",string(r.body))
 	if r.decoder == nil {
 		return fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
@@ -1220,8 +1228,6 @@ func (r Result) Into(obj runtime.Object) error {
 	}
 
 	glog.V(4).Infof("==> Result.Into:<DONE>:Decoding...")
-	// glog.V(4).Infof("==> ***********************Decoding **DONE********** ...%#v",out)
-
 	return nil
 }
 

@@ -17,10 +17,10 @@ import (
 	rioapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 
-	"gitlab.com/rioos/beedi/pkg/nodelet/machine/flexvolume"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machine/metadata"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machine/utils"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machine/virt/fake"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/flexvolume"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/metadata"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt/fake"
 	"gitlab.com/rioos/pkg/nodelt/machine/tests/criapi"
 	"gitlab.com/rioos/pkg/nodelt/machine/tests/gm"
 )

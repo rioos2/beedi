@@ -26,7 +26,6 @@ type StorageInterface interface {
 	DeleteCollection(options *meta_v1.DeleteOptions, listOptions meta_v1.ListOptions) error
 	Get(name string, options meta_v1.GetOptions) (*v1.Storage, error)
 	List(opts meta_v1.ListOptions) (*v1.StorageList, error)
-	Lists(opts meta_v1.ListOptions) (*v1.StorageConnectorList, error)
 	Watch(opts meta_v1.ListOptions) (watch.Interface, error)
 	Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Storage, err error)
 	StorageExpansion
@@ -102,17 +101,6 @@ func (c *storages) Get(name string, options meta_v1.GetOptions) (result *v1.Stor
 // List takes label and field selectors, and returns the list of Storages that match those selectors.
 func (c *storages) List(opts meta_v1.ListOptions) (result *v1.StorageList, err error) {
 	result = &v1.StorageList{}
-	err = c.client.Get().
-		Resource("storageconnectors").
-		VersionedParams(&opts, scheme.ParameterCodec).
-		Do().
-		Into(result)
-	return
-}
-
-// List takes label and field selectors, and returns the list of Storages that match those selectors.
-func (c *storages) Lists(opts meta_v1.ListOptions) (result *v1.StorageConnectorList, err error) {
-	result = &v1.StorageConnectorList{}
 	err = c.client.Get().
 		Resource("storageconnectors").
 		VersionedParams(&opts, scheme.ParameterCodec).

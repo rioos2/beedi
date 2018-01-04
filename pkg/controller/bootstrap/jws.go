@@ -5,7 +5,7 @@ package bootstrap
 import (
 	"fmt"
 	"strings"
-
+  "github.com/golang/glog"
 	jose "github.com/square/go-jose"
 )
 
@@ -17,17 +17,14 @@ func computeDetachedSig(content, tokenID, tokenSecret string) (string, error) {
 		Key:   []byte(tokenSecret),
 		KeyID: tokenID,
 	}
-
 	signer, err := jose.NewSigner(jose.HS256, jwk)
 	if err != nil {
 		return "", fmt.Errorf("can't make a HS256 signer from the given token: %v", err)
 	}
-
 	jws, err := signer.Sign([]byte(content))
 	if err != nil {
 		return "", fmt.Errorf("can't HS256-sign the given token: %v", err)
 	}
-
 	fullSig, err := jws.CompactSerialize()
 	if err != nil {
 		return "", fmt.Errorf("can't serialize the given token: %v", err)
@@ -51,6 +48,7 @@ func stripContent(fullSig string) (string, error) {
 
 // DetachedTokenIsValid checks whether a given detached JWS-encoded token matches JWS output of the given content and token
 func DetachedTokenIsValid(detachedToken, content, tokenID, tokenSecret string) bool {
+	glog.V(4).Infof("verify jsw format of content ")
 	newToken, err := computeDetachedSig(content, tokenID, tokenSecret)
 	if err != nil {
 		return false

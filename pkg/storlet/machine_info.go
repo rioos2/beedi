@@ -6,35 +6,45 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	// "gitlab.com/rioos/beedi/pkg/cadvisor"
+	utildisk "gitlab.com/rioos/beedi/pkg/util/disk"
 	"github.com/golang/glog"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
 	"gitlab.com/rioos/beedi/pkg/version"
 	goruntime "runtime"
 )
 
-func (scs *StorletConnectorServer) setNodeStatusMachineInfo(node *v1.Storage) {
-
+func (scs *StorletConnectorServer) setNodeStatusMachineInfo(storage *v1.Storage) {
+	disks, err := utildisk.DiskInfo()
+	if err != nil {
+		glog.V(4).Infof("unable to parse disk info : %v",err)
+		return
+	}
+	if storage.StorageInfo == nil {
+		storage.StorageInfo = &v1.StorageSettings{Disks: disks}
+	} else {
+		storage.StorageInfo.Disks = disks
+	}
 	// TODO: Post NotReady if we cannot get MachineInfo from cAdvisor. This needs to start
 	// cAdvisor locally, e.g. for test-cmd.sh, and in integration test.
 	info, err := scs.GetCachedMachineInfo()
 	if err != nil {
 		glog.Errorf("Error getting machine info: %v", err)
 	} else {
-		node.NodeInfo.MachineID = info.MachineID
-		node.NodeInfo.SystemUUID = info.SystemUUID
+		storage.NodeInfo.MachineID = info.MachineID
+		storage.NodeInfo.SystemUUID = info.SystemUUID
 
 		// for rName, rCap := range cadvisor.CapacityFromMachineInfo(info) {
 		// 	node.Capacity[rName] = rCap
 		// }
 
-		if node.NodeInfo.BootID != "" &&
-			node.NodeInfo.BootID != info.BootID {
+		if storage.NodeInfo.BootID != "" &&
+			storage.NodeInfo.BootID != info.BootID {
 			// // TODO: This requires a transaction, either both node status is updated
 			// // and event is recorded or neither should happen, see issue #6055.
 			// scs.recorder.Eventf(scs.nodeRef, v1.EventTypeWarning, events.NodeRebooted,
 			// 	"Node %s has been rebooted, boot id: %s", scs.nodeName, info.BootID)
 		}
-		node.NodeInfo.BootID = info.BootID
+		storage.NodeInfo.BootID = info.BootID
 
 	}
 }

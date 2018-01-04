@@ -26,6 +26,7 @@ import (
 	"reflect"
 	goruntime "runtime"
 	"strings"
+	// "encoding/json"
 
 	"github.com/golang/glog"
 	"github.com/imdario/mergo"
@@ -36,7 +37,8 @@ import (
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	clientcmdlatest "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/latest"
-	//clientcmdapiv1 "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/v1"
+	// clientcmdapiv1 "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api/v1"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/yaml"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/homedir"
 )
 
@@ -389,7 +391,6 @@ func LoadFromFile(filename string) (*clientcmdapi.Config, error) {
 // Encapsulates deserialization without assuming the source is a file.
 func Load(data []byte) (*clientcmdapi.Config, error) {
 	config := clientcmdapi.NewConfig()
-	//config := &clientcmdapiv1.Config{}
 	// if there's no data in a file, return the default object instead of failing (DecodeInto reject empty input)
 	if len(data) == 0 {
 		return config, nil

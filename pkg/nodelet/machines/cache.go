@@ -3,7 +3,6 @@
 package machines
 
 import (
-	"fmt"
 	runtime "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"sync"
@@ -75,7 +74,6 @@ func (c *cache) Get(id string) (*runtime.AssemblyStatus, error) {
 }
 
 func (c *cache) GetNewerThan(id string, minTime time.Time) (*runtime.AssemblyStatus, error) {
-	fmt.Println(":::::::::::::::::::::::GetNewerThan::::::::::::::")
 	ch := c.subscribe(id, minTime)
 	d := <-ch
 	return d.status, d.err

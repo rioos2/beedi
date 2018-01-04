@@ -15,16 +15,17 @@ import (
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
+
+func newMount(mounterPath string) mount.Interface {
+	return mount.New(mounterPath)
+}
+
 // VolumeHost interface implementation for StorletPoolManager.
 
 var _ vol.VolumeHost = &StorletPoolManager{}
 
 func (ctrl *StorletPoolManager) GetPluginDir(pluginName string) string {
 	return ""
-}
-
-func newMount(mounterPath string) mount.Interface {
-	return mount.New(mounterPath)
 }
 
 func (ctrl *StorletPoolManager) GetAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {

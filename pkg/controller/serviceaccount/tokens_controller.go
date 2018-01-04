@@ -160,7 +160,6 @@ func (e *TokensController) Run(workers int, stopCh <-chan struct{}) {
 
 	/*MEGAM OPEN*/
 	/*if !controller.WaitForCacheSync("tokens", stopCh, e.serviceAccountSynced, e.secretSynced) {
-		fmt.Println("------------------------run error--------------")
 		return
 	}*/
 	if !controller.WaitForCacheSync("tokens", stopCh, e.serviceAccountSynced) {

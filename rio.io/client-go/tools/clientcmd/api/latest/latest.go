@@ -42,6 +42,7 @@ var Versions = []string{"v1"}
 
 var (
 	Codec  runtime.Codec
+	CodecJson  runtime.Codec
 	Scheme *runtime.Scheme
 )
 

@@ -31,6 +31,10 @@ type Connector interface {
 	HealthState() (bool, string)
 }
 
+type ImageStore interface {
+	CreateImage() error
+}
+
 // Provisioner is an interface that creates templates for PersistentVolumes
 // and can create the volume as a new resource in the infrastructure provider.
 type Cloner interface {
@@ -57,6 +61,8 @@ type ProvisionableStoragePlugin interface {
 	// NewConnector(options StorageOptions) (Connector, error)
 	NewConnector(spec *Spec) (Connector, error)
 
+	NewImageStore(spec *Spec) (ImageStore, error)
+
 	CanSupportServer() bool
 
 	CanSupportClient() bool
@@ -71,9 +77,7 @@ func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableSt
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println("****************volumePlugin************** %v", volumePlugin)
 	if reflect.ValueOf(volumePlugin).IsNil() {
-		fmt.Println("****************reflect**************", volumePlugin)
 		return nil, fmt.Errorf("storage %s plugin nil", name)
 	}
 

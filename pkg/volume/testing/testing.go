@@ -327,7 +327,9 @@ func (plugin *FakeVolumePlugin) GetAccessModes() []v1.PersistentVolumeAccessMode
 func (plugin *FakeVolumePlugin) ConstructVolumeSpec(volumeName, mountPath string) (*Spec, error) {
 	return &Spec{
 		Volume: &v1.Volume{
-			Name: volumeName,
+			ObjectMeta: metav1.ObjectMeta{
+				Name: volumeName,
+			},
 		},
 	}, nil
 }

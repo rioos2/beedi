@@ -14,13 +14,13 @@ const (
 	DefaultImageName    = "rioos_2.0"
 	CONTAINER_HOST_PORT = "http.host.port"
 	CONTAINER_PORT      = "http.container.port"
-	PlanProviderName    = "org.rioos.instance::provided_by"
-	// PlanVersion         = "org.rioos.image::version"
+	PlanProviderName    = "digital:rioos:instance::provided_by"
 	PlanVersion         = "version"
-	RioOSImageExtention = "org.rioos.image::extention"
-	CONTAINER_IMAGE     = "rioos.container.image::name"
-	RioosInstanceID     = "org:rioos:instance:id"
-	RioosAssemblyNode   = "io:rioos:scheduled::node"
+	RioOSImageExtention = "digital:rioos:image::extention"
+	CONTAINER_IMAGE     = "digital:rioos:container_image::name"
+	RioosInstanceID     = "digital:rioos:instance:id"
+	RioosAssemblyNode   = "digital:rioos:scheduled::node"
+	RioosAssemblyStorageType = "digital:rioos:storage::type"
 )
 
 // Returns the CPU limit if specified.
@@ -73,7 +73,7 @@ func BuildAssemblyFullName(name, domain string) string {
 }
 
 func (asm *Assembly) factoryOk() bool {
-	return (&asm.Spec != nil && &asm.Spec.AssemblyFactory != nil)
+	return (asm.Spec != nil && asm.Spec.AssemblyFactory != nil)
 }
 
 func (asm *Assembly) GetFactory() *AssemblyFactory {
@@ -107,6 +107,10 @@ func (asm *Assembly) ContainerImageName() string {
 		return af.ContainerImageName()
 	}
 	return ""
+}
+
+func (asm *Assembly) InstanceID() string {
+	return asm.ObjectMeta.Labels[RioosInstanceID]
 }
 
 func (af *AssemblyFactory) Region() string {
@@ -199,6 +203,13 @@ func (a *Assembly) Resources() map[string]string {
 
 func (a *Assembly) NodeName() string {
 	return a.Metadata[RioosAssemblyNode]
+}
+
+func (a *Assembly) Volumes() []Volume {
+	if a.Spec != nil {
+		return a.Spec.Volumes
+	}
+	return []Volume{}
 }
 
 func (a *Assembly) SecretId() string {
@@ -330,47 +341,34 @@ func (af *AssemblyFactory) CPU() string {
 	return af.Resources["cpu"]
 }
 
-func (af *AssemblyFactory) isContainer() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Category != "" {
-		return strings.Contains(af.Spec.Plan.Category, "container")
-	}
-	return false
-}
-
 func (af *AssemblyFactory) provisionName() string {
 	return af.Annotations[PlanProviderName]
 }
 
+func (af *AssemblyFactory) isContainer() bool {
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.isContainer()
+	}
+	return false
+}
+
 func (af *AssemblyFactory) isMachine() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Category != "" {
-		return strings.Contains(af.Spec.Plan.Category, "virtualmachine")
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.isMachine()
 	}
 	return false
 }
 
 func (af *AssemblyFactory) isBlockChain() bool {
-	if af.Spec.Plan != nil && af.Spec.Plan.Category != "" {
-		return strings.Contains(af.Spec.Plan.Category, "blockchain")
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.isBlockChain()
 	}
 	return false
 }
 
 func (af *AssemblyFactory) ImageName() (result string) {
-	var image, version string
-	if af.Spec.Plan != nil && af.Spec.Plan.Name != "" {
-		image = af.Spec.Plan.Name
-	}
-
-	if image == "" {
-		result = DefaultImageName
-		return
-	}
-
-	if version = af.Version(); version != "" {
-		result = image + "_" + version
-	}
-	if extention := af.ImageExtention(); extention != "" {
-		result = result + "." + extention
+	if af.Spec.Plan != nil {
+		result = af.Spec.Plan.ImageName()
 	}
 	return
 }
@@ -380,9 +378,7 @@ func (af *AssemblyFactory) containerImageName() (result string) {
 	if af.Spec.Plan != nil && af.Spec.Plan.Name != "" {
 		image = af.Spec.Plan.Name
 	}
-
 	result = image
-
 	if version = af.Version(); version != "" {
 		result = image + ":" + version
 	}
@@ -391,13 +387,10 @@ func (af *AssemblyFactory) containerImageName() (result string) {
 
 func (af *AssemblyFactory) Version() string {
 	var vers string
-	if af.Spec.Plan != nil && len(af.Spec.Plan.Version) > 0 {
-		vers = af.Spec.Plan.Version
+	if af.Spec.Plan != nil {
+		vers = af.Spec.Plan.version()
 	}
-	if vers != "" {
-		return vers
-	}
-	return ""
+	return vers
 }
 
 func (af *AssemblyFactory) Ports() []Port {
@@ -412,13 +405,6 @@ func (af *AssemblyFactory) ImageExtention() string {
 		return af.Spec.Plan.Match("extension")
 	}
 	return "img"
-}
-
-func (p *Plan) Match(key string) string {
-	if len(p.Characteristics[key]) > 0 {
-		return p.Characteristics[key]
-	}
-	return ""
 }
 
 func (i InstanceType) String() string {

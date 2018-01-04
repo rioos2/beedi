@@ -170,8 +170,6 @@ type StoragePool struct {
 
 	ConnectorId string `json:"connector_id"`
 
-	Name string `json:"name"`
-
 	Status *Status `json:"status"`
 
 	StorageInfo *StorageSettings `json:"storage_info"`
@@ -184,8 +182,7 @@ type StorageSettings struct {
 type Disk struct {
 	Disk    string `json:"disk"`
 	Type    string `json:"disk_type"`
-	Point   string `json:"point"` // have to remove
-	Mounted string `json:"mounted"`
+	Mounted string `json:"point"`
 	Size    string `json:"size"`
 	UsedSize string `json:"used_size"`
 }
