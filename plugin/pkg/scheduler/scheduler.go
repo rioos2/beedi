@@ -250,7 +250,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		factory_id := assembly.ParentId()
 		assemblyfactory, err := sched.config.ApiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
 		if err != nil {
-			glog.V(4).Infof("Error getting assembly factory from assembly %s ", assembly.Name)
+			glog.V(4).Infof("Error getting assembly factory from factory_id %s, %s ", factory_id, err)
 			return
 		}
 		af = assemblyfactory
