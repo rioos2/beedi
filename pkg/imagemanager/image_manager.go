@@ -15,6 +15,7 @@ import (
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
+	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	// dockertypes "github.com/docker/engine-api/types"
 	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	pkgdir "gitlab.com/rioos/beedi/pkg/util/dir"
@@ -192,7 +193,7 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 		Alwaysnew: true,
 	}
 
-	run := fun() {
+	run := func() (bool, error) {
 		downloadErr := gd.Download(url, opt)
 		downloaded, _ := pkgutil.FileExists(opt.Outpath)
 		if downloadErr == nil && downloaded {
@@ -202,13 +203,13 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 		}
 		glog.Errorf("Error downloading image %s from %s : %v", image, url, downloadErr)
 		return false, downloadErr
-	}()
+	}
 
-	err := pkgutil.Poll(im.createRetryInterval, (im.createRetryInterval * im.createRetryCount), run)
+	err := utilwait.Poll(im.createRetryInterval, (im.createRetryInterval * time.Duration(im.createRetryCount)), run)
 	if err != nil {
 		return opt.Outpath, fmt.Errorf("failed to downloading image %q: %v", plan.Name, err)
 	}
-	
+
 	return opt.Outpath, nil
 
 }
