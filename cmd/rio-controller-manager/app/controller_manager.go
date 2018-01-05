@@ -301,11 +301,11 @@ func NewControllerInitializers() map[string]InitFunc {
 	// controllers["assemblyfactory"] = startAssemblyFactoryController
 	// controllers["deployment"] = startDeploymentController
 	// controllers["storage"] = startStorageController
-	controllers["assembly"] = startAssemblyController
+	//controllers["assembly"] = startAssemblyController
 	controllers["horizontalscaler"] = startHorizontalScalerController
-	controllers["verticalscaler"] = startVerticalScalerController
+	//controllers["verticalscaler"] = startVerticalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
-	controllers["service"] = startServiceController
+	//controllers["service"] = startServiceController
 	return controllers
 }
 
@@ -347,12 +347,12 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 			return false, nil
 		}
 
-		healthStatus := 0
+		/*healthStatus := 0
 		client.Discovery().RESTClient().Get().AbsPath("/api/v1/healthz").Do().StatusCode(&healthStatus)
 		if healthStatus != http.StatusOK {
 			glog.Errorf("Server isn't healthy yet.  Waiting a little while.")
 			return false, nil
-		}
+		}*/
 
 		discoveryClient = client.Discovery()
 		return true, nil
