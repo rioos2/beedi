@@ -7,7 +7,7 @@ import (
 	"fmt"
 	//	"io"
 	"gitlab.com/rioos/beedi/pkg/api"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"io/ioutil"
@@ -53,8 +53,9 @@ func (boot *Bootstrap) write() error {
 	return err
 }
 
-func (boot *Bootstrap) setStatus(status clientv1.AssemblyPhase, af *clientv1.Assembly, err error) error {
+func (boot *Bootstrap) setStatus(status corev1.AssemblyPhase, af *corev1.Assembly, err error) error {
 	af.Status.Phase = status
+	af.Status.Reason = err.Error()
 	_, serr := boot.aranClient.CoreV1().Assemblys().UpdateStatus(af)
 	if serr != nil {
 		return serr
@@ -78,25 +79,47 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	if err != nil {
 		return err
 	}
-	af := copy.(*clientv1.Assembly)
+	af := copy.(*corev1.Assembly)
 	secretId := af.SecretId()
 
 	secret, err := boot.aranClient.CoreV1().SecretWithoutNamespace().Get(secretId, metav1.GetOptions{})
 	if err != nil {
-		return boot.setStatus(clientv1.AssemblySecretGetFailed, af, err)
+		return boot.setStatus(corev1.AssemblySecretGetFailed, af, err)
 	}
 
-	secretPubKey := secret.Data["rsa_pub"]
+	switch secret.SecurityType() {
+	case corev1.RioOSSecurtyKryptonite:
+		if err = enableKryptoniteSecurity(secret, af); err != nil {
+			return err
+		}
+	default:
+		if err = enableDefaultSecurity(secret, af); err != nil {
+			return err
+		}
+	}
+
+	return boot.setStatus(corev1.AssemblyBootstrapped, af, nil)
+}
+
+// enabling default security machanism ssh key authentication
+func enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
+	secretPubKey := secret.PublicKey()
 	if secretPubKey == "" {
-		return boot.setStatus(clientv1.AssemblySecretGetFailed, af, err)
+		return boot.setStatus(corev1.AssemblySecretGetFailed, af, err)
 	}
 
 	err = MakeSSHKeyPubKey("/root/.ssh/authorized_keys", secretPubKey)
 	if err != nil {
-		return boot.setStatus(clientv1.AssemblyUpgradeFailed, af, err)
+		return boot.setStatus(corev1.AssemblyUpgradeFailed, af, err)
 	}
+	return nil
+}
 
-	return boot.setStatus(clientv1.AssemblyBootstrapped, af, nil)
+// enabling kryptonite QR code mobile application authentication
+// send QR code to user through email/slack
+func enableKryptoniteSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
+
+	return fmt.Errorf("not yet implemented")
 }
 
 // MakeSSHKeyPair make a pair of public and private keys for SSH access.
