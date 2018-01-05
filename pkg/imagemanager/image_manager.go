@@ -192,29 +192,25 @@ func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []co
 		Alwaysnew: true,
 	}
 
-	var downloadErr error
-	var downloaded bool
-	for i := 0; i < im.createRetryCount; i++ {
+	run := fun() {
 		downloadErr := gd.Download(url, opt)
-		downloaded, _ = pkgutil.FileExists(opt.Outpath)
+		downloaded, _ := pkgutil.FileExists(opt.Outpath)
 		if downloadErr == nil && downloaded {
 			// Download succeeded
-			glog.V(4).Infof("Download image [%s]: cleaning volume %s succeeded", image, opt.Outpath)
-			return opt.Outpath, nil
+			glog.V(4).Infof("Download image [%s]: %s succeeded", image, opt.Outpath)
+			return downloaded, nil
 		}
-		if !downloaded {
-			// This is unreachable code, the volume was provisioned by an
-			// internal plugin and therefore there MUST be an internal
-			// plugin that deletes it.
-			glog.Errorf("Error finding internal downloader for volume plugin %s", image)
-			break
-		}
-		// Download failed, try again after a while.
-		glog.V(3).Infof("failed to download image %q: %v", plan.Name, downloadErr)
-		time.Sleep(im.createRetryInterval)
-	}
+		glog.Errorf("Error downloading image %s from %s : %v", image, url, downloadErr)
+		return false, downloadErr
+	}()
 
-	return opt.Outpath, fmt.Errorf("failed to downloading image %q: %v", plan.Name, downloadErr)
+	err := pkgutil.Poll(im.createRetryInterval, (im.createRetryInterval * im.createRetryCount), run)
+	if err != nil {
+		return opt.Outpath, fmt.Errorf("failed to downloading image %q: %v", plan.Name, err)
+	}
+	
+	return opt.Outpath, nil
+
 }
 
 func (im *imageManager) createImageStore(srcPath, imageName string, stg *sv1.Storage, stgPool *sv1.StoragePool) (string, error) {

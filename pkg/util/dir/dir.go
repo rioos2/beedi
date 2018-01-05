@@ -136,7 +136,7 @@ func CopyDir(src string, dst string) (err error) {
 	if err != nil {
 		return
 	}
-  fmt.Printf("src entries : %#v", entries)
+
 	for _, entry := range entries {
 		srcPath := filepath.Join(src, entry.Name())
 		dstPath := filepath.Join(dst, entry.Name())

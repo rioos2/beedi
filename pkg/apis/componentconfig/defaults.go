@@ -20,9 +20,19 @@ import (
 )
 
 const (
-	defaultRootDir = "/var/lib/rioos/nodelet"
+	RioosHome = "/var/lib/rioos"
 
-	defaultRootStorDir = "/var/lib/rioos/storages"
+	tempDir = "tmp"
+	certDir = "config"
+
+	nodelet = "nodelet"
+
+	defaultContent = "application/json"
+
+	storlet = "storlet"
+
+
+	defaultRootStorDir = "storages"
 
 	AutoDetectCloudProvider = "auto-detect"
 
@@ -109,7 +119,7 @@ func SetDefaults_RioProxyConfiguration(obj *RioProxyConfiguration) {
 	}
 
 	if len(obj.ClientConnection.ContentType) == 0 {
-		obj.ClientConnection.ContentType = "application/json"
+		obj.ClientConnection.ContentType = defaultContent
 	}
 	if obj.ClientConnection.QPS == 0.0 {
 		obj.ClientConnection.QPS = 5.0
@@ -130,7 +140,7 @@ func SetDefaults_RioSchedulerConfiguration(obj *RioSchedulerConfiguration) {
 		obj.AlgorithmProvider = "DefaultProvider"
 	}
 	if obj.ContentType == "" {
-		obj.ContentType = "application/json"
+		obj.ContentType = defaultContent
 	}
 	if obj.RioosAPIQPS == 0 {
 		obj.RioosAPIQPS = 50.0
@@ -206,7 +216,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.VolumeStatsAggPeriod = metav1.Duration{Duration: time.Minute}
 	}
 	if obj.CertDirectory == "" {
-		obj.CertDirectory = "/var/lib/rioos"
+		obj.CertDirectory = filepath.Join(RioosHome, certDir)
 	}
 	if obj.ContainerRuntime == "" {
 		obj.ContainerRuntime = "docker"
@@ -313,12 +323,12 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.ResolverConfig = riotypes.ResolvConfDefault
 	}
 	if obj.RootDirectory == "" {
-		obj.RootDirectory = defaultRootDir
+		obj.RootDirectory = RioosHome
 	}
 
 	obj.SerializeImagePulls = true
 	if obj.SeccompProfileRoot == "" {
-		obj.SeccompProfileRoot = filepath.Join(defaultRootDir, "seccomp")
+		obj.SeccompProfileRoot = filepath.Join(RioosHome, "seccomp")
 	}
 	if obj.StreamingConnectionIdleTimeout == zeroDuration {
 		obj.StreamingConnectionIdleTimeout = metav1.Duration{Duration: 4 * time.Hour}
@@ -327,7 +337,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 		obj.SyncFrequency = metav1.Duration{Duration: 1 * time.Minute}
 	}
 	if obj.ContentType == "" {
-		obj.ContentType = "application/json"
+		obj.ContentType = defaultContent
 	}
 	if obj.RioosAPIQPS == 0 {
 		temp := int32(5)
@@ -393,7 +403,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 
 func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 	if obj.ContentType == "" {
-		obj.ContentType = "application/json"
+		obj.ContentType = defaultContent
 	}
 	if obj.Port == 0 {
 		obj.Port = ports.StorletPort
@@ -405,7 +415,7 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 		obj.CAdvisorPort = int32(4194)
 	}
 	if obj.RootDirectory == "" {
-		obj.RootDirectory = defaultRootStorDir
+		obj.RootDirectory = filepath.Join(RioosHome, defaultRootStorDir)
 	}
 	obj.ResyncPeriod = metav1.Duration{Duration: 12 * time.Hour}
 	obj.StorletStatusUpdateFrequency = metav1.Duration{Duration: 30 * time.Second}
@@ -422,7 +432,7 @@ func SetDefaults_StorletConfiguration(obj *StorletConfiguration) {
 	}
 
 	if obj.TemporaryImageStore == "" {
-		obj.TemporaryImageStore = "/var/tmp/rioos/"
+		obj.TemporaryImageStore = filepath.Join(RioosHome, tempDir)
 	}
 
 }

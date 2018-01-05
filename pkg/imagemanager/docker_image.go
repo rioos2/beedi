@@ -23,21 +23,18 @@ func (d *dockerImage) PushImage(imagePath string, img *ImageCreateRequest)  erro
 		return err
 	}
   	imageName := img.Plan.ImageName()
-    // authConfig := dockertypes.AuthConfig{}
-  	// if auth != nil {
-  	// 	authConfig.Username = auth.Username
-  	// 	authConfig.Password = auth.Password
-  	// 	authConfig.ServerAddress = auth.ServerAddress
-  	// 	authConfig.IdentityToken = auth.IdentityToken
-  	// 	authConfig.RegistryToken = auth.RegistryToken
-  	// }
+		/* TODO: have to open auth username:passwor/token for docker registry
+    authConfig := dockertypes.AuthConfig{}
+  	if auth != nil {
+  		authConfig.Username = auth.Username
+  		authConfig.Password = auth.Password
+  		authConfig.ServerAddress = auth.ServerAddress
+  		authConfig.IdentityToken = auth.IdentityToken
+  		authConfig.RegistryToken = auth.RegistryToken
+  	}
+   */
 
-    err := d.client.PushImage(imageName, dockertypes.ImagePushOptions{})
-  	// if err == nil {
-  	// 	resp.Body.Close()
-  	// 	return  nil
-  	// }
-	return  err
+	return  d.client.PushImage(imageName, dockertypes.ImagePushOptions{})
 }
 
 func (d *dockerImage) loadDockerImage(srcPath string) error {
