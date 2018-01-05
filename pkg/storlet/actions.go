@@ -145,7 +145,7 @@ var grantPoolAccessToNodes = action.Action{
 }
 
 var updateNodesConditionStatus = action.Action{
-	Name: "grant-access-to-nodes",
+	Name: "update-node-condition-status",
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
 		run := ctx.Previous.(runtimeParams)
@@ -167,7 +167,7 @@ var updateNodesConditionStatus = action.Action{
 		if len(errList) > 0 {
 			run.condition = &sv1.Condition{
 				ConditionType: sv1.StoragePoolAccessReady,
-				Status:        sv1.ConditionTrue,
+				Status:        sv1.ConditionFalse,
 				Message:       "failed to update node status ",
 				Reason:        fmt.Sprintf("Errors : %v", errList),
 			}
