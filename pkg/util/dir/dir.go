@@ -1,3 +1,4 @@
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package dir
 
@@ -57,6 +58,50 @@ func CopyFile(src, dst string) (err error) {
 	return
 }
 
+func ListFiles(src string) ([]string, error) {
+  list := []string{}
+  entries, err := ioutil.ReadDir(src)
+  if err != nil {
+    return list, err
+  }
+  for _, entry := range entries {
+    srcPath := filepath.Join(src, entry.Name())
+    list = append(list, srcPath)
+  }
+  return list, nil
+}
+
+func ListFileTree(src string) (list []string, err error) {
+  subdirfils := []string{}
+  entries, err := ioutil.ReadDir(src)
+  if err != nil {
+    return
+  }
+  for _, entry := range entries {
+    srcPath := filepath.Join(src, entry.Name())
+    list = append(list, srcPath)
+    if entry.IsDir() {
+      subdirfils, err = ListFileTree(srcPath)
+      if err != nil {
+        return
+      }
+      list = append(list, subdirfils...)
+    } else {
+      // Skip symlinks.
+      if entry.Mode()&os.ModeSymlink != 0 {
+        continue
+      }
+
+      subdirfils, err = ListFileTree(srcPath)
+      if err != nil {
+        return
+      }
+      list = append(list, subdirfils...)
+    }
+  }
+  return
+}
+
 // CopyDir recursively copies a directory tree, attempting to preserve permissions.
 // Source directory must exist, destination directory may exist or *not*.
 // Symlinks are ignored and skipped.
@@ -91,7 +136,7 @@ func CopyDir(src string, dst string) (err error) {
 	if err != nil {
 		return
 	}
-        fmt.Println("src entries : ", entries)
+
 	for _, entry := range entries {
 		srcPath := filepath.Join(src, entry.Name())
 		dstPath := filepath.Join(dst, entry.Name())

@@ -1,12 +1,14 @@
-package gru
+/* Copyright (c) 2017 RioCorp Inc. */
+
+package torr
 
 import (
 	"archive/tar"
 	"compress/gzip"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"github.com/golang/glog"
 	"strings"
 )
 
@@ -16,8 +18,8 @@ type Torr struct {
 	writer io.Writer
 }
 
-func NewTorr(sourcefile string) *Torr {
-	return &Torr{Source: sourcefile}
+func NewTorr(sourcefile, extractTo string) *Torr {
+	return &Torr{Source: sourcefile, Base: extractTo}
 }
 
 func (t *Torr) Untar() error {

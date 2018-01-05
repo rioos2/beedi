@@ -32,7 +32,7 @@ type Connector interface {
 }
 
 type ImageStore interface {
-	CreateImage() error
+	CreateImage(srcPath, srcName string) (string, error)
 }
 
 // Provisioner is an interface that creates templates for PersistentVolumes

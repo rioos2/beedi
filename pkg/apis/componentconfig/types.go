@@ -520,6 +520,8 @@ type StorletConfiguration struct {
 
 	DockerEndpoint string
 
+	TemporaryImageStore string
+
 	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
 	// that describe resources reserved for non-rioos components.
 	// Currently only cpu and memory are supported. [default=none]

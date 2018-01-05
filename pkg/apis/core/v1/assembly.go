@@ -64,7 +64,7 @@ func (asm *Assembly) GetImageName() string {
 	if af != nil {
 		return af.ImageName()
 	}
-	return DefaultImageName
+	return ""
 }
 
 // Build the assembly full name from assembly name and domain.
@@ -374,13 +374,8 @@ func (af *AssemblyFactory) ImageName() (result string) {
 }
 
 func (af *AssemblyFactory) containerImageName() (result string) {
-	var image, version string
-	if af.Spec.Plan != nil && af.Spec.Plan.Name != "" {
-		image = af.Spec.Plan.Name
-	}
-	result = image
-	if version = af.Version(); version != "" {
-		result = image + ":" + version
+	if af.Spec.Plan != nil  {
+		result = af.Spec.Plan.ImageName()
 	}
 	return
 }

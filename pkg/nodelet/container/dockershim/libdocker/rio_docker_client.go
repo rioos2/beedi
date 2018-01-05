@@ -379,6 +379,30 @@ func (d *rioDockerClient) PullImage(image string, auth dockertypes.AuthConfig, o
 	return nil
 }
 
+func (d *rioDockerClient) PushImage(image string, opts dockertypes.ImagePushOptions) error {
+	ctx, cancel := d.getTimeoutContext()
+	defer cancel()
+	_, err := d.client.ImagePush(ctx, image, opts)
+	// defer resp.Body.Close()
+	if ctxErr := contextError(ctx); ctxErr != nil {
+		return ctxErr
+	}
+	if isImageNotFoundError(err) {
+		return ImageNotFoundError{ID: image}
+	}
+	return  err
+}
+
+func (d *rioDockerClient) LoadImage(input io.Reader, quiet bool) (dockertypes.ImageLoadResponse, error) {
+	ctx, cancel := d.getTimeoutContext()
+	defer cancel()
+	resp, err := d.client.ImageLoad(ctx, input, quiet)
+	if ctxErr := contextError(ctx); ctxErr != nil {
+		return resp, ctxErr
+	}
+	return resp, err
+}
+
 func (d *rioDockerClient) RemoveImage(image string, opts dockertypes.ImageRemoveOptions) ([]dockertypes.ImageDelete, error) {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()

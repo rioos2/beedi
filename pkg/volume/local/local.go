@@ -349,9 +349,9 @@ func (n *localVolumeMounter) Connect() (bool, error) {
 }
 
 func (n *localVolumeMounter) DockerRootChange(dockerMigrate bool) error {
-	mountPath := n.plugin.globalPath+"/"+n.poolId+"/"
+	mountPath := filepath.Join(n.plugin.globalPath, n.poolId)
 	if dockerMigrate {
-		if err := n.dockerMigrate(dockerDefaultPath, mountPath+ "docker"); err != nil {
+		if err := n.dockerMigrate(dockerDefaultPath, filepath.Join(mountPath,  "docker")); err != nil {
 			return err
 		}
 	}
@@ -365,7 +365,7 @@ func (n *localVolumeMounter) DockerRootChange(dockerMigrate bool) error {
 }
 
 func (n *localVolumeMounter) dockerSymLink(mountPath, dest string) error {
-	if err := n.slink(mountPath + path.Base(dest), dest); err != nil {
+	if err := n.slink(filepath.Join(mountPath , path.Base(dest)), dest); err != nil {
 		return err
 	}
 
@@ -374,7 +374,7 @@ func (n *localVolumeMounter) dockerSymLink(mountPath, dest string) error {
 
 func (n *localVolumeMounter) doMove(source string) error {
 	uniqueName := pkgutil.UniqueNameWithTime(path.Base(source))
-	backupDest := path.Dir(source) + uniqueName
+	backupDest := filepath.Join(path.Dir(source) , uniqueName)
 	return n.move(source, backupDest)
 
 }
@@ -444,7 +444,7 @@ func (lvm *localVolumeMounter) HealthState() (bool, string) {
 	exe := exec.New()
 	switch runtime.GOOS {
 	case "linux":
-		_, err := exe.Command("df", "-h", lvm.plugin.globalPath+"/"+lvm.poolId).CombinedOutput()
+		_, err := exe.Command("df", "-h", filepath.Join(lvm.plugin.globalPath, lvm.poolId)).CombinedOutput()
 		if err != nil {
 			glog.V(4).Infof("failed to find size %v", err)
 			return false, err.Error()
@@ -453,29 +453,33 @@ func (lvm *localVolumeMounter) HealthState() (bool, string) {
 	return true, "active ok"
 }
 
-func (n *localVolumeMounter) CreateImage() error {
-	return fmt.Errorf("not yet implemented")
+func (n *localVolumeMounter) CreateImage(srcPath, srcName string) (string, error) {
+	destPath :=  n.getSourcePath(srcName)
+	if err := n.clone(srcPath,destPath); err != nil {
+		return "", err
+	}
+	return destPath, nil
 }
 
-func (n *localVolumeMounter) getSourcePath(source string) string {
-	return n.plugin.globalPath + "/" + n.poolId + v1.ImagePathSuffix + source
+func (n *localVolumeMounter) getSourcePath(sourceName string) string {
+	return filepath.Join(n.plugin.globalPath , n.poolId , v1.ImagePathSuffix + sourceName)
 }
 
 func (n *localVolumeMounter) getDestinationPath(volCount, id string) string {
 	exe := exec.New()
-	path := n.plugin.globalPath + "/" + n.poolId + v1.VmPathSuffix + id + "/"
+	path := filepath.Join(n.plugin.globalPath , n.poolId , v1.VmPathSuffix + id )
 	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
 		glog.V(4).Infof("failed create dir %s %v", id, err)
 		return ""
 	}
-	return path + v1.DefaultDiskPrefix + volCount
+	return filepath.Join(path ,v1.DefaultDiskPrefix + volCount)
 }
 
-func (n *localVolumeMounter) IsExist(source string) error {
-	src := n.getSourcePath(source)
-	_, err := os.Stat(src)
+func (n *localVolumeMounter) IsExist(sourceName string) error {
+	srcPath := n.getSourcePath(sourceName)
+	_, err := os.Stat(srcPath)
 	if os.IsNotExist(err) {
-		return fmt.Errorf("nfs storage pool (%s) doesn't have source file (%s)", n.poolId, src)
+		return fmt.Errorf("nfs storage pool (%s) doesn't have source file (%s)", n.poolId, srcPath)
 	}
 	return err
 }
@@ -498,7 +502,7 @@ func (lvm *localVolumeMounter) DiskCluster() error {
 	if len(disks) < 1 {
 		return fmt.Errorf("no free disk avail in pool")
 	}
-	mountPath := lvm.plugin.globalPath + "/" + lvm.poolId
+	mountPath := filepath.Join(lvm.plugin.globalPath , lvm.poolId)
 	notMnt, err := lvm.mounter.IsLikelyNotMountPoint(mountPath)
 	if !notMnt {
 		glog.V(4).Infof("NFS mount set up: %s %v %v", mountPath, !notMnt, err)
@@ -514,7 +518,7 @@ func (lvm *localVolumeMounter) DiskCluster() error {
 	}
 
 	for _, dir := range lvm.plugin.supportServers {
-		if err := os.Mkdir(mountPath + "/" + dir, 0750); err != nil {
+		if err := os.Mkdir(filepath.Join(mountPath , dir), 0750); err != nil {
 			return err
 		}
 	}
