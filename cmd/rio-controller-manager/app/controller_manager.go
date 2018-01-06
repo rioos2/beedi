@@ -298,12 +298,12 @@ const (
 // paired to their InitFunc.  This allows for structured downstream composition and subdivision.
 func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
-	// controllers["assemblyfactory"] = startAssemblyFactoryController
+	controllers["assemblyfactory"] = startAssemblyFactoryController
 	// controllers["deployment"] = startDeploymentController
 	// controllers["storage"] = startStorageController
-	//controllers["assembly"] = startAssemblyController
-	controllers["horizontalscaler"] = startHorizontalScalerController
-	//controllers["verticalscaler"] = startVerticalScalerController
+	controllers["assembly"] = startAssemblyController
+	// controllers["horizontalscaler"] = startHorizontalScalerController
+	// controllers["verticalscaler"] = startVerticalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
 	//controllers["service"] = startServiceController
 	return controllers

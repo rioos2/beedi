@@ -32,7 +32,8 @@ func Encode(e Encoder, obj Object) ([]byte, error) {
 	if err := e.Encode(obj, buf); err != nil {
 		return nil, err
 	}
-	return buf.Bytes(), nil
+	bufBytes := buf.Bytes()
+	return bufBytes, nil
 }
 
 // Decode is a convenience wrapper for decoding data into an Object.

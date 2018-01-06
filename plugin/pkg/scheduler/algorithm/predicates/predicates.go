@@ -562,12 +562,10 @@ func assemblyfactoryName(assemblyfactory *v1.AssemblyFactory) string {
 func AssemblyFitsResources(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var predicateFails []algorithm.PredicateFailureReason
 	//
-	// glog.V(4).Infof("********AssemblyFitsResources****************")
 	// node := nodeInfo.Node()
 	// if node == nil {
 	// 	return false, nil, fmt.Errorf("node not found")
 	// }
-	// glog.V(4).Infof("********AssemblyFitsResources*********nodeInfo*******%v",node)
 	//
 	// allowedAssemblyNumber := nodeInfo.AllowedAssemblyNumber()
 	// // if len(nodeInfo.Assemblys())+1 > allowedAssemblyNumber {
@@ -581,7 +579,6 @@ func AssemblyFitsResources(assemblyfactory *v1.AssemblyFactory, meta interface{}
 	// 	// We couldn't parse metadata - fallback to computing it.
 	// 	assemblyRequest = GetResourceRequest(assemblyfactory)
 	// }
-	// 	glog.V(4).Infof("********AssemblyFitsResources*********assemblyRequest*******",assemblyRequest)
 	// if assemblyRequest.MilliCPU == 0 && assemblyRequest.Memory == 0 && assemblyRequest.NvidiaGPU == 0 && assemblyRequest.StorageOverlay == 0 && assemblyRequest.StorageScratch == 0 && len(assemblyRequest.OpaqueIntResources) == 0 {
 	// 	return len(predicateFails) == 0, predicateFails, nil
 	// }
@@ -627,7 +624,6 @@ func AssemblyFitsResources(assemblyfactory *v1.AssemblyFactory, meta interface{}
 	// 			assemblyfactoryName(assemblyfactory), node.Name, len(nodeInfo.Assemblys()), allowedAssemblyNumber)
 	// 	}
 	// }
-	// glog.V(4).Infof("***********Schedule Assembly*****not fit assemblyfactory resource*****predicateFails********%v",predicateFails)
 	return len(predicateFails) == 0, predicateFails, nil
 }
 

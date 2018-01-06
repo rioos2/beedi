@@ -71,8 +71,12 @@ func (f *storletConfiguration) addflags(fs *pflag.FlagSet) {
 	fs.DurationVar(&f.StorletStatusUpdateFrequency.Duration, "storlet-status-update-frequency", f.StorletStatusUpdateFrequency.Duration, "Specifies how often nodelet posts node status to master. Note: be cautious when changing the constant, it must work with nodeMonitorGracePeriod in nodecontroller.")
 	fs.StringVar(&f.ContentType, "rio-api-content-type", f.ContentType, "Content type of requests sent to apiserver.")
 	fs.BoolVar(&f.RegisterStorage, "register-storage", f.RegisterStorage, "Register the storage connector with the apiserver (defaults to true if --storage-node is true)")
-	fs.Var(&f.SystemReserved, "system-reserved", "A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=500Mi) pairs that describe resources reserved for non-RioOS components. Currently only cpu and memory are supported. See http://RioOS.io/docs/user-guide/compute-resources for more detail. [default=none]")
-	fs.Var(&f.RioReserved, "rio-reserved", "A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=500Mi, storage=1Gi) pairs that describe resources reserved for RioOS system components. Currently cpu, memory and local storage for root file system are supported. See http://RioOS.io/docs/user-guide/compute-resources for more detail. [default=none]")
+	fs.BoolVar(&f.EnableContainer, "enable-container", f.EnableContainer, "Enable container mode. In this mode, nodelet will start container process also.")
+	fs.StringVar(&f.ContainerRuntime, "container-runtime", f.ContainerRuntime, "The container runtime to use. Possible values: 'docker', 'rkt'.")
+	fs.StringVar(&f.DockerEndpoint, "docker-endpoint", f.DockerEndpoint, "Use this for the docker endpoint to communicate with")
+  fs.StringVar(&f.TemporaryImageStore, "temp-imagestore", f.TemporaryImageStore, "The downloading images/tar files will be store here until push to storage or registry")
+	fs.Var(&f.SystemReserved, "system-reserved", "A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=500Mi) pairs that describe resources reserved for non-RioOS components. Currently only cpu and memory are supported. See https://digital.rioos.io/docs/user-guide/compute-resources for more detail. [default=none]")
+	fs.Var(&f.RioReserved, "rio-reserved", "A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=500Mi, storage=1Gi) pairs that describe resources reserved for RioOS system components. Currently cpu, memory and local storage for root file system are supported. See https://digital.rioos.io/docs/user-guide/compute-resources for more detail. [default=none]")
 	fs.Int32Var(&f.HealthzPort, "healthz-port", f.HealthzPort, "The port of the localhost healthz endpoint")
 	fs.StringVar(&f.TLSCertFile, "tls-cert-file", f.TLSCertFile, ""+
 		"File containing x509 Certificate used for serving HTTPS (with intermediate certs, if any, concatenated after server cert). "+

@@ -1,3 +1,243 @@
-// Copyright (c) 2017 RioCorp Inc.
+/*
+Copyright 2017 The Rioos Authors.
+*/
 
 package v1
+
+import (
+	"strings"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+)
+
+const (
+	RioOSImageURL = "digital:rioos:image:url"
+)
+
+
+type PlanCategory string
+
+const (
+	PlanDockerContainer = "docker:container"
+	PlanLibvirtImage = "libvirt:virtualmachine"
+	PlanBlockchainImage = "blockchain"
+	RioOSMarketImageExtension = "digital:rioos:market_image:extention"
+)
+
+type PlanFactory struct {
+	metav1.TypeMeta `json:"type_meta"`
+
+	metav1.ObjectMeta `json:"object_meta"`
+
+	Id string `json:"id"`
+
+	Category PlanCategory `json:"category"`
+
+	Version string `json:"version"`
+
+	Description string `json:"description"`
+
+	Icon string `json:"icon"`
+
+	Characteristics map[string]string `json:"characteristics"`
+
+	Ports []Port `json:"ports"`
+
+	Environments map[string]Environment `json:"envs"`
+
+	Lifecycle *Lifecycle `json:"lifecycle"`
+
+	Status *PlanStatus
+}
+
+type PlanFactoryList struct {
+	metav1.TypeMeta `json:"type_meta,inline"`
+
+	metav1.ListMeta `json:"metadata,omitempty"`
+
+	Items []PlanFactory `json:"items"`
+}
+
+type PlanPhase string
+
+const (
+	PlanSyncPending PlanPhase = "SyncPending"
+
+	PlanSyncInitializing PlanPhase = "SyncInitializing"
+
+	PlanSyncInProgress PlanPhase = "SyncInProgress"
+
+	PlanReady PlanPhase = "Ready"
+)
+
+type PlanConditionType string
+
+const (
+	PlanDownloadFinish PlanConditionType = "DownloadComplete"
+
+	PlanRegistryPush PlanConditionType = "RegistryPush"
+
+	PlanImageReady PlanConditionType = "Ready"
+)
+
+type PlanStatus struct {
+	Phase      PlanPhase       `json:"phase"`
+	Message    string          `json:"message"`
+	Reason     string          `json:"reason"`
+	Conditions []PlanCondition `json:"conditions"`
+}
+
+type PlanCondition struct {
+	Type PlanConditionType `json:"condition_type"`
+
+	Status ConditionStatus `json:"status"`
+	// +optional
+	LastProbeTime string `json:"last_probe_time"`
+	// +optional
+	LastTransitionTime string `json:"last_transition_time"`
+	// +optional
+	LastUpdateTime string `json:"last_update_time"`
+	// +optional
+	Reason string `json:"reason"`
+	// +optional
+	Message string `json:"message"`
+}
+
+type Port struct {
+	// Number of port to expose on the host.
+	// If specified, this must be a valid port number, 0 < x < 65536.
+	// If HostNetwork is specified, this must match ContainerPort.
+	// Most containers do not need this.
+	// +optional
+	HostPort int32 `json:"hostPort,omitempty" protobuf:"varint,2,opt,name=hostPort"`
+	// Number of port to expose on the pod's IP address.
+	// This must be a valid port number, 0 < x < 65536.
+	ContainerPort int32 `json:"containerPort" protobuf:"varint,3,opt,name=containerPort"`
+	// Protocol for port. Must be UDP or TCP.
+	// Defaults to "TCP".
+	// +optional
+	Protocol Protocol `json:"protocol,omitempty" protobuf:"bytes,4,opt,name=protocol,casttype=Protocol"`
+	// What host IP to bind the external port to.
+	// +optional
+	HostIP string `json:"hostIP,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
+}
+
+func (p *PlanFactory) Match(key string) string {
+	if len(p.Characteristics[key]) > 0 {
+		return p.Characteristics[key]
+	}
+	return ""
+}
+
+func (a *PlanFactory) NewObject() metav1.ObjectMeta {
+	obj := &metav1.ObjectMeta{
+		Namespace:   a.Namespace,
+		UserId:      a.UserId,
+		Labels:      a.Labels,
+		ClusterName: a.ClusterName,
+	}
+	obj.Initializers = &metav1.Initializers{}
+	obj.Finalizers = []string{}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion: "v1",
+			Kind:       "PlanFactory",
+			UID:        a.Id,
+			Name:       a.Name,
+		},
+	})
+	return *obj
+}
+
+func (pf *PlanFactory) ImageNameWithExtension() (result string) {
+	result = pf.ImageName()
+	if extention := pf.ImageExtention(); extention != "" {
+		result = result + "." + extention
+	}
+	return
+}
+
+func (pf *PlanFactory) ImageName() (result string) {
+	var image, version string
+	if pf.Name != "" {
+		image = pf.Name
+	}
+
+	if image == "" {
+		return
+	}
+
+	if version = pf.version(); version != "" {
+		result = image + pf.imageTagConjunction() + version
+	}
+	return
+}
+
+func (pf *PlanFactory) DownloadUrl() string {
+	return pf.Match(RioOSImageURL)
+}
+
+func (pf *PlanFactory) version() string {
+	return pf.Version
+}
+
+func (pf *PlanFactory) ImageExtention() string {
+	extn := pf.Match("extension")
+	if len(extn) > 0 {
+		return extn
+	}
+	return "img"
+}
+
+func (pf *PlanFactory) MarketImageExtension() string {
+	extn := pf.Match(RioOSMarketImageExtension)
+	if len(extn) > 0 {
+		return extn
+	}
+	return "tar.gz"
+
+}
+
+func (pf *PlanFactory) imageTagConjunction() string {
+	switch {
+	case pf.isContainer():
+		return ":"
+	case pf.isMachine():
+		return "_"
+	case pf.isBlockChain():
+		return "."
+	}
+	return "_"
+}
+
+func (pf *PlanFactory) isContainer() bool {
+		return strings.Contains(string(pf.Category), "container")
+}
+
+func (pf *PlanFactory) isMachine() bool {
+	return strings.Contains(string(pf.Category), "virtualmachine")
+}
+
+func (pf *PlanFactory) isBlockChain() bool {
+	return strings.Contains(string(pf.Category), "blockchain")
+}
+
+func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool)  {
+	if pf.Status == nil {
+		return
+	}
+	result = (pf.Status.Phase == phase)
+	return
+}
+
+func (pf *PlanFactory) IsConditionTrue(scondtype PlanConditionType) (result bool)  {
+	if pf.Status == nil {
+		return
+	}
+	for _, c := range pf.Status.Conditions {
+		if c.Type == scondtype && c.Status == ConditionTrue {
+			result = true
+			return
+		}
+	}
+	return
+}

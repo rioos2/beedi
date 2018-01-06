@@ -10,6 +10,7 @@ import (
 	assemblyfactory "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory"
 	nodecontroller "gitlab.com/rioos/beedi/pkg/controller/node"
 	servicecontroller "gitlab.com/rioos/beedi/pkg/controller/service"
+	plancontroller "gitlab.com/rioos/beedi/pkg/controller/planfactory"
 	"net"
 	// utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
 	// "gitlab.com/rioos/beedi/pkg/features"
@@ -81,6 +82,24 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.InformerFactory.Core().V1().Services(),
 		ctx.ClientBuilder.ClientOrDie("assemblyfactory-controller"),
+	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+	return true, nil
+}
+
+// func starPlanFactoryController(ctx ControllerContext) (bool, error) {
+// 	go plancontroller.NewPlanController(
+// 		ctx.InformerFactory.Core().V1().Plans(),
+// 		ctx.InformerFactory.Core().V1().Storages(),
+// 		ctx.InformerFactory.Core().V1().StoragePools(),
+// 		ctx.ClientBuilder.ClientOrDie("planfactory-controller"),
+// 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+// 		return true, nil
+// }
+
+func starPlanFactoryController(ctx ControllerContext) (bool, error) {
+	go plancontroller.NewPlanController(
+		ctx.InformerFactory.Core().V1().Plans(),
+		ctx.ClientBuilder.ClientOrDie("planfactory-controller"),
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }

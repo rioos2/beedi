@@ -33,6 +33,7 @@ type Containers interface {
 	Provisioner
 
 	RuntimeContainer
+	
 	LifeCycle
 	// GetAssemblys(all bool) ([]*Assembly, error)
 	// GarbageCollect removes dead containers using the specified container gc policy
@@ -56,6 +57,8 @@ type Containers interface {
 	// information of all containers in the assembly that are visble in Runtime.
 
 	// GetAssemblyStatus(uid string, name, namespace string) (*AssemblyStatus, error)
+
+	ResizeContainer(config *ContainerConfig) error
 
 	// Returns the filesystem path of the assembly's network namespace; if the
 	// runtime does not handle namespace creation itself, or cannot return

@@ -38,9 +38,7 @@ func (cache *schedulerCache) AssumeService(service *v1.Service) error {
 	if _, ok := cache.serviceStates[key]; ok {
 		return fmt.Errorf("service %v state wasn't initial but get assumed", key)
 	} else {
-		glog.V(4).Infof("******************AssumeService*******first time****%%%%%%%%%%%%%%%%%%%%%%%%%%%*****")
 	}
-	glog.V(4).Infof("******************AssumeService*******add****%%%%%%%%%%%%%%%%%%%%%%%%%%%*****")
 
 	cache.addService(service)
 	ps := &serviceState{
@@ -48,7 +46,6 @@ func (cache *schedulerCache) AssumeService(service *v1.Service) error {
 	}
 	cache.serviceStates[key] = ps
 	cache.assumedServices[key] = true
-	glog.V(4).Infof("******************AssumeService*****cache**added****%%%%%%%%%%%%%%%%%%%%%%%%%%%*****")
 	return nil
 }
 

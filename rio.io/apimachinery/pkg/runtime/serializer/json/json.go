@@ -4,11 +4,12 @@ package json
 
 import (
 	"encoding/json"
-	//"fmt"
 	"io"
-	// "github.com/golang/glog"
+	"github.com/golang/glog"
 	"github.com/ghodss/yaml"
-	//	"github.com/ugorji/go/codec"
+	// "github.com/ugorji/go/codec"
+	// jsoniter "github.com/json-iterator/go"
+
 	//  "reflect"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
@@ -59,6 +60,7 @@ var _ recognizer.RecognizingDecoder = &Serializer{}
 // normal JSON/YAML unmarshalling. If into is provided and the original data is not fully qualified with kind/version/group, the type of
 // the into will be used to alter the returned gvk. On success or most errors, the method will return the calculated schema kind.
 func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
+	glog.V(3).Infof("json serializer decode")
 	if versioned, ok := into.(*runtime.VersionedObjects); ok {
 		into = versioned.Last()
 		obj, actual, err := s.Decode(originalData, gvk, into)
@@ -76,6 +78,7 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		}
 		data = altered
 	}
+
 	actual, err := s.meta.Interpret(data)
 	if err != nil {
 		return nil, nil, err
@@ -93,6 +96,7 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 			actual.Version = gvk.Version
 		}
 	}
+
 	if unk, ok := into.(*runtime.Unknown); ok && unk != nil {
 		unk.Raw = originalData
 		unk.ContentType = runtime.ContentTypeJSON
@@ -104,10 +108,6 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		types, _, err := s.typer.ObjectKinds(into)
 		switch {
 		case runtime.IsNotRegisteredError(err):
-			/*MEGAM*/
-			/*if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(into); err != nil {
-				return nil, actual, err
-			}*/
 			if err := json.Unmarshal(data, into); err != nil {
 				return nil, actual, err
 			}
@@ -128,6 +128,7 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 			}
 		}
 	}
+
 	if len(actual.Kind) == 0 {
 		return nil, actual, runtime.NewMissingKindErr(string(originalData))
 	}
@@ -141,9 +142,9 @@ func (s *Serializer) Decode(originalData []byte, gvk *schema.GroupVersionKind, i
 		return nil, actual, err
 	}
 	/*MEGAM*/
-	/*if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(obj); err != nil {
-		return nil, actual, err
-	}*/
+	// if err := codec.NewDecoderBytes(data, new(codec.JsonHandle)).Decode(obj); err != nil {
+	// 	return nil, actual, err
+	// }
 
 	if err := json.Unmarshal(data, obj); err != nil {
 		return nil, actual, err
@@ -225,6 +226,7 @@ func (s *Serializer) NewDecode(originalData []byte, gvk *schema.GroupVersionKind
 
 // Encode serializes the provided object to the given writer.
 func (s *Serializer) Encode(obj runtime.Object, w io.Writer) error {
+	glog.V(3).Infof("encoding to runtime object")
 	if s.yaml {
 		json, err := json.Marshal(obj)
 		if err != nil {

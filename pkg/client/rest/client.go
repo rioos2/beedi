@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/golang/glog"
+	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -221,7 +221,6 @@ func (c *RESTClient) Post() *Request {
 
 // Put begins a PUT request. Short for c.Verb("PUT").
 func (c *RESTClient) Put() *Request {
-	glog.V(4).Infof("*****************+++++++++++++PUT++++++++++++++++++++++++++++*** ")
 	return c.Verb("PUT")
 }
 

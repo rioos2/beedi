@@ -1,17 +1,5 @@
 /*
 Copyright 2014 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 */
 
 package libdocker
@@ -22,6 +10,7 @@ import (
 	"hash/fnv"
 	"math/rand"
 	"os"
+	"io"
 	"reflect"
 	"sort"
 	"strconv"
@@ -461,6 +450,14 @@ func (f *FakeDockerClient) InspectContainer(id string) (*dockertypes.ContainerJS
 	return nil, fmt.Errorf("container %q not found", id)
 }
 
+func (f *FakeDockerClient) PushImage(image string, opts dockertypes.ImagePushOptions) error {
+	return  nil
+}
+
+func (f *FakeDockerClient) LoadImage(input io.Reader, quiet bool) (dockertypes.ImageLoadResponse, error) {
+	return dockertypes.ImageLoadResponse{}, nil
+}
+
 // InspectImageByRef is a test-spy implementation of Interface.InspectImageByRef.
 // It adds an entry "inspect" to the internal method call record.
 func (f *FakeDockerClient) InspectImageByRef(name string) (*dockertypes.ImageInspect, error) {
@@ -778,6 +775,10 @@ func (f *FakeDockerClient) ResizeContainerTTY(id string, height, width int) erro
 	f.Lock()
 	defer f.Unlock()
 	f.appendCalled(calledDetail{name: "resize_container"})
+	return nil
+}
+
+func (f *FakeDockerClient) UpdateContainerResources(id string, updateConfig dockercontainer.UpdateConfig) error {
 	return nil
 }
 

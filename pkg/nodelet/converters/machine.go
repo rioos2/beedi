@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package converters
 
@@ -8,7 +8,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	// sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
@@ -33,10 +33,19 @@ func NewMachine() MachineConverters {
 }
 
 func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network) (*rioruntime.MachineConfig, error) {
-	var domainUUID, domainname string
-	if assembly.ObjectMeta.Labels[v1.RioosInstanceID] == "" {
+	var domainUUID, domainname, asmType string
+	if assembly.Metadata == nil {
+		assembly.Metadata = map[string]string{}
+	}
+
+	if assembly.Metadata != nil && assembly.Metadata[v1.RioosInstanceID] != "" {
+		domainUUID = assembly.Metadata[v1.RioosInstanceID]
+	} else {
+		assembly.Metadata = make(map[string]string, 0)
 		domainUUID = string(uuid.NewUUID())
 	}
+
+	asmType = assembly.InstanceType()
 	// domainname = "nodelet-" + domainUUID[:5] + "-" + assembly.Name // testing
 	domainname = "nodelet-" + assembly.Id[:5] + "-" + assembly.Name // production
 	mem := assembly.Memory()
@@ -74,10 +83,11 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 		// }
 		// stgMB := bytefmt.BinarySINumber(bytes, bytefmt.MiB)
 		volume := rioruntime.Volume{
-			VolumePath: vol.Target,
-			VolumeId:   i,
-			// VolumeType: vol.VolumeType,
-			StorageType: sv1.LocalStorage.String(),
+			VolumePath:  vol.Target,
+			VolumeId:    i,
+			StorageType: vol.ObjectMeta.Labels[v1.RioosAssemblyStorageType],
+			VolumeType:  "disk",
+			// StorageType: sv1.LocalStorage.String(),
 			// SizeInMB:   stgMB,
 		}
 		volumes = append(volumes, volume)
@@ -105,6 +115,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 		ParsedAnnotations: &rioruntime.VirtletAnnotations{
 			VCPUCount: assembly.CpuShares(),
 		},
+		InstanceID: rioruntime.BuildInstanceID(asmType, domainUUID),
 		Volumes:    volumes,
 		NetworkMap: networks,
 	}, nil

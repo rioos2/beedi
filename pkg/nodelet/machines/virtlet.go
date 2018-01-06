@@ -32,12 +32,14 @@ const (
 )
 
 type VirtletManager struct {
-	runtimes        map[rioruntime.VirtServer]rioruntime.Machines
-	aranClient      clientset.Interface
-	storageTasks    map[string][]*action.Action
-	oSInterface     rioruntime.OSInterface
-	contextDir      string
-	volumePluginMgr vol.VolumePluginMgr
+	runtimes           map[rioruntime.VirtServer]rioruntime.Machines
+	aranClient         clientset.Interface
+	storageTasks       map[string][]*action.Action
+	oSInterface        rioruntime.OSInterface
+	contextDir         string
+	contextStoragePath string
+	internalDNS        string
+	volumePluginMgr    vol.VolumePluginMgr
 }
 
 var _ rioruntime.RuntimeMachine = &VirtletManager{}
@@ -48,6 +50,7 @@ func NewMachineVirtletMananger(
 	aranClient clientset.Interface,
 	libvirtUri, poolName, downloadProtocol, rawDevices, hostIP, contextDir string,
 	volumePlugins []vol.VolumePlugin,
+	internalDns string,
 ) (rioruntime.Provisioner, error) {
 
 	server, err := libvirtmanager.NewLibvirt(libvirtUri, poolName, downloadProtocol, hostIP, rawDevices, contextDir, aranClient)
@@ -64,16 +67,19 @@ func NewMachineVirtletMananger(
 	}
 
 	virt := &VirtletManager{
-		aranClient: aranClient,
-		contextDir: contextDir,
-		runtimes:   map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
+		aranClient:  aranClient,
+		contextDir:  contextDir,
+		internalDNS: internalDns,
+		runtimes:    map[rioruntime.VirtServer]rioruntime.Machines{rioruntime.Libvirt: server},
 	}
 
 	if err := virt.volumePluginMgr.InitPlugins(volumePlugins, virt); err != nil {
 		return nil, fmt.Errorf("Could not initialize volume plugins for virtlet: %v", err)
 	}
-
-	err = virt.mkdir(defaultLocalPath)
+	if virt.contextStoragePath == "" {
+		virt.contextStoragePath = defaultLocalPath
+	}
+	err = virt.mkdir(virt.contextStoragePath)
 	if err != nil {
 		// return nil, err
 	}
@@ -168,8 +174,9 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
 	volume := rioruntime.Volume{}
 	labels := map[string]string{}
-	for k, v := range config.Labels {
-		labels[k] = v
+	config.Labels[rioruntime.RioosInternalDnsServer] = v.internalDNS
+	for k, val := range config.Labels {
+		labels[k] = val
 	}
 
 	isoPath, isoSize, err := v.createISO(config.Id, labels)
@@ -209,6 +216,7 @@ func (v *VirtletManager) getStorage(id string) (*sv1.Storage, error) {
 }
 
 func (v *VirtletManager) filerStoragePools(storageId, requireSize string, stype sv1.StorageType) (*sv1.StoragePool, error) {
+	// filter storage bool based on label support like development team / infra
 	stroagePools, err := v.getStoragePools(storageId)
 	// temp fix untime error message parsing
 	if err != nil && !strings.Contains(err.Error(), "the server could not find the requested resource") {
@@ -337,6 +345,14 @@ func (v *VirtletManager) DeleteMachine(config *rioruntime.MachineConfig) error {
 	return machine.DeleteMachine(config)
 }
 
+func (v *VirtletManager) ResizeMachine(config *rioruntime.MachineConfig) error {
+	machine, err := v.findMachineProvision(v.getServer())
+	if err != nil {
+		return err
+	}
+	return machine.ResizeMachine(config)
+}
+
 //
 // Delete a virtual machine
 //
@@ -385,61 +401,53 @@ func (v *VirtletManager) DeleteMachine(config *rioruntime.MachineConfig) error {
 // 	return response, nil
 // }
 
-//
-// delete virtual machine
-//
 func (v *VirtletManager) ForceDeleteMachine() error {
-	glog.V(3).Infof("Machine ForceDelete not implemented")
-	return fmt.Errorf("not yet implemented")
-}
-
-func (v *VirtletManager) ForceStopMachine() error {
-	glog.V(3).Infof("Machine ForceStop not implemented")
+	glog.V(4).Infof("force delete was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) CreateBackup() error {
-	glog.V(3).Infof("CreateBackup was not implemented")
+	glog.V(4).Infof("CreateBackup was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) DeleteBackup() error {
-	glog.V(3).Infof("DeleteBackup was not implemented")
+	glog.V(4).Infof("DeleteBackup was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) CreateSnapshot() error {
-	glog.V(3).Infof("CreateSnapshot was not implemented")
+	glog.V(4).Infof("CreateSnapshot was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) DeleteSnapshot() error {
-	glog.V(3).Infof("DeleteSnapshot was not implemented")
+	glog.V(4).Infof("DeleteSnapshot was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) RevertSnapshot() error {
-	glog.V(3).Infof("RevertSnapshot was not implemented")
+	glog.V(4).Infof("RevertSnapshot was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) AttachNetwork() error {
-	glog.V(3).Infof("AttachNetwork was not implemented")
+	glog.V(4).Infof("AttachNetwork was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) DettachNetwork() error {
-	glog.V(3).Infof("DetachNetwork was not implemented")
+	glog.V(4).Infof("DetachNetwork was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) AttachDisk() error {
-	glog.V(3).Infof("AttchDisk was not implemented")
+	glog.V(4).Infof("AttchDisk was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 
 func (v *VirtletManager) DetachDisk() error {
-	glog.V(3).Infof("DetachDisk was not implemented")
+	glog.V(4).Infof("DetachDisk was not implemented")
 	return fmt.Errorf("not yet implemented")
 }
 

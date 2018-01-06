@@ -3,7 +3,7 @@
 package v1
 
 import (
-	"github.com/golang/glog"
+	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
 )
@@ -24,13 +24,11 @@ func (l *nodeLister) ListWithPredicate(predicate NodeConditionPredicate) ([]*v1.
 	if err != nil {
 		return nil, err
 	}
-	glog.V(4).Infof("***************nodeLister*******ListWithPredicate***********************%#v", nodes)
 	var filtered []*v1.Node
 	for i := range nodes {
 		if predicate(nodes[i]) {
 			filtered = append(filtered, nodes[i])
 		}
 	}
-	glog.V(4).Infof("***************nodeLister*******filtered***********************%#v", filtered)
 	return filtered, nil
 }

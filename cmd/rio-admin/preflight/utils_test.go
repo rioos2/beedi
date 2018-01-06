@@ -1,0 +1,66 @@
+/*
+Copyright 2017 The RioOS Authors.
+*/
+
+package preflight
+
+import (
+	"fmt"
+	"io/ioutil"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestGetNodeletVersion(t *testing.T) {
+	type T struct {
+		output   string
+		expected string
+		valid    bool
+	}
+
+	cases := []T{
+		{"v1.7.0", "1.7.0", true},
+		{"v1.8.0-alpha.2.1231+afabd012389d53a", "1.8.0-alpha.2.1231+afabd012389d53a", true},
+		{"something-invalid", "", false},
+	}
+
+	dir, err := ioutil.TempDir("", "test-nodelet-version")
+	if err != nil {
+		t.Errorf("Failed to create directory for testing GetNodeletVersion: %v", err)
+	}
+	defer os.RemoveAll(dir)
+
+	// We don't want to call real nodelet or something else in $PATH
+	oldPATH := os.Getenv("PATH")
+	defer os.Setenv("PATH", oldPATH)
+
+	os.Setenv("PATH", dir)
+
+	// First test case, nodelet not present, should be getting error
+	ver, err := GetNodeletVersion()
+	if err == nil {
+		t.Errorf("failed GetNodeletVersion: expected failure when nodelet not in PATH. Result: %v", ver)
+	}
+
+	nodeletFn := filepath.Join(dir, "nodelet")
+	for _, tc := range cases {
+
+		content := []byte(fmt.Sprintf("#!/bin/sh\necho 'RioOS %s'", tc.output))
+		if err := ioutil.WriteFile(nodeletFn, content, 0755); err != nil {
+			t.Errorf("Error creating test stub file %s: %v", nodeletFn, err)
+		}
+
+		ver, err := GetNodeletVersion()
+		switch {
+		case err != nil && tc.valid:
+			t.Errorf("GetNodeletVersion: unexpected error for %q. Error: %v", tc.output, err)
+		case err == nil && !tc.valid:
+			t.Errorf("GetNodeletVersion: error expected for key %q, but result is %q", tc.output, ver)
+		case ver != nil && ver.String() != tc.expected:
+			t.Errorf("GetNodeletVersion: unexpected version result for key %q. Expected: %q Actual: %q", tc.output, tc.expected, ver)
+		}
+
+	}
+
+}

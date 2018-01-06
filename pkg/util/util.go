@@ -7,6 +7,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"time"
 )
 
 // Takes a list of strings and compiles them into a list of regular expressions
@@ -38,6 +39,12 @@ func UsingSystemdInitSystem() bool {
 
 func IsNil(v interface{}) bool {
 	return reflect.ValueOf(v).IsNil()
+}
+
+func UniqueNameWithTime(name string) string {
+	now := time.Now()
+	year, month, day := now.Date()
+ return	fmt.Sprintf("%s-%d_%s_%d-%d_%d_%d",name,year,month,day,now.Hour(),now.Minute(),now.Second())
 }
 
 // Tests whether all pointer fields in a struct are nil.  This is useful when,

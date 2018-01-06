@@ -30,6 +30,14 @@ const (
 // DomainState represents a state of a domain
 type DomainState int
 
+type DomainInfo struct {
+	State     DomainState
+	MaxMem    uint64
+	Memory    uint64
+	NrVirtCpu uint
+	CpuTime   uint64
+}
+
 // ErrDomainNotFound error is returned by VirtDomainConnection's
 // Lookup*() methods when the domain in question cannot be found
 var ErrDomainNotFound = errors.New("domain not found")
@@ -91,4 +99,12 @@ type VirtDomain interface {
 	UUIDString() (string, error)
 	// Name() returns the name of this domain
 	Name() (string, error)
+
+	GetInfo() (*DomainInfo, error)
+
+	// resize momory of running vm
+	SetMemory(mem uint64) error
+
+	// resize vcpu of running vm
+	SetVcpus(cpu uint) error
 }

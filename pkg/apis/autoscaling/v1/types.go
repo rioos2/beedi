@@ -43,6 +43,11 @@ type HorizontalScalerSpec struct {
 	// more information about how each type of metric must respond.
 	// +optional
 	Metrics []MetricSpec `json:"metrics,omitempty"`
+
+	ScaleUpWaitTime int `json:"scale_up_wait_time"`
+
+	ScaleDownWaitTime int `json:"ScaleDownWaitTime"`
+
 }
 
 // VerticalScalerSpec describes the desired functionality of the VerticalScaler.
@@ -96,11 +101,7 @@ type MetricSpec struct {
 type MetricTimeSpec struct {
 	ScaleUpBy string `json: "scale_up_by,omitempty"`
 
-	ScaleUpWaitTime string `json: "scale_up_wait_time,omitempty"`
-
 	ScaleDownBy string `json: "scale_down_by,omitempty"`
-
-	ScaleDownWaitTime string `json: "scale_down_wait_time,omitempty"`
 }
 
 // ObjectMetricSource indicates how to scale on a metric describing a
@@ -150,7 +151,8 @@ type HorizontalScalerStatus struct {
 	// +optional
 	// LastScaleTime string `json:"lastScaleTime,omitempty"`
 
-	LastScaleTime string `json:"last_scale_time"`
+	// LastScaleTime string `json:"last_scale_time"`
+	LastScaleTime *metav1.Time `json:"last_scale_time"`
 
 	// currentReplicas is current number of replicas of assemblys managed by this autoscaler,
 	// as last seen by the autoscaler.
@@ -212,6 +214,9 @@ type HorizontalScalerCondition struct {
 	// one status to another
 	// +optional
 	LastTransitionTime metav1.Time `json:"lastTransitionTime,omitempty"`
+
+	LastUpdateTime string `json:"last_update_time"`
+
 	// reason is the reason for the condition's last transition.
 	// +optional
 	Reason string `json:"reason,omitempty"`
@@ -308,32 +313,19 @@ type HorizontalScaler struct {
 
 	metav1.ObjectMeta `json:"object_meta"`
 
-	Namespace string `json:"namespace,omitempty"`
-
 	Id string `json:"id,omitempty"`
 
 	Name string `json:"name,omitempty"`
 
-	Description string `json:"description,omitempty"`
-
-	Tags []string `json:"tags,omitempty"`
-
 	ScaleType string `json:"scale_type,omitempty"`
-
-	RepresentationSkew string `json:"representation_skew,omitempty"`
 
 	State string `json:"state,omitempty"`
 
-	Metadata HorizontalScalerJsonPairs `json:"metadata,omitempty"`
-
+	Metadata map[string]string `json:"metadata,omitempty"`
 	// spec is the specification for the behaviour of the autoscaler.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status.
 	// +optional
 	Spec HorizontalScalerSpec `json:"spec,omitempty"`
-
-	CreatedAt string `json:"created_at,omitempty"`
-
-	UpdatedAt string `json:"updated_at,omitempty"`
 
 	// status is the current information about the autoscaler.
 	// +optional
@@ -345,29 +337,19 @@ type VerticalScaler struct {
 
 	metav1.ObjectMeta `json:"object_meta"`
 
-	Namespace string `json:"namespace,omitempty"`
-
 	Id string `json:"id,omitempty"`
 
 	Name string `json:"name,omitempty"`
-
-	Description string `json:"description,omitempty"`
-
-	Tags []string `json:"tags,omitempty"`
 
 	ScaleType string `json:"scale_type,omitempty"`
 
 	State string `json:"state,omitempty"`
 
-	Metadata VerticalScalerJsonPairs `json:"metadata,omitempty"`
+	Metadata map[string]string `json:"metadata,omitempty"`
 
 	Spec VerticalScalerSpec `json:"spec,omitempty"`
 
 	UserPolicy Userpolicy `json:"updatePolicy,omitempty"`
-
-	CreatedAt string `json:"created_at,omitempty"`
-
-	UpdatedAt string `json:"updated_at,omitempty"`
 
 	Status VerticalScalerStatus `json:"status,omitempty"`
 }

@@ -202,29 +202,22 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 }
 
 func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.ServiceAccount, error) {
-	glog.V(1).Infof("---- 0.getOrCreateServiceAccountr %s %#v ", b.Namespace, name)
+	glog.V(1).Infof("get or create service account %s %#v ", b.Namespace, name)
 
 	sa, err := b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})
-	glog.V(1).Infof("---- 0a.getOrCreateServiceAccountr %#v %#v ", sa, err)
 
 	if err == nil && sa != nil {
 		return sa, nil
 	}
-	glog.V(1).Infof("---- 1.getOrCreateServiceAccountr %#v", sa)
 	if !apierrors.IsNotFound(err) {
-		glog.V(1).Infof("---- 1a.getOrCreateServiceAccountr %#v", sa)
-
 		return nil, err
 	}
-
-	glog.V(1).Infof("---- 2.getOrCreateServiceAccountr %#v", sa)
 
 	// Create the namespace if we can't verify it exists.
 	// Tolerate errors, since we don't know whether this component has namespace creation permissions.
 	if _, err := b.CoreClient.Namespaces().Get(b.Namespace, metav1.GetOptions{}); err != nil {
 		b.CoreClient.Namespaces().Create(&v1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: b.Namespace}})
 	}
-	glog.V(1).Infof("---- 3.getOrCreateServiceAccountr %#v", sa)
 	// Create the service account
 	//sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(&v1.ServiceAccount{ObjectMeta: metav1.ObjectMeta{Namespace: b.Namespace, Name: name}})
 	ss := &v1.ServiceAccount{
@@ -244,16 +237,11 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 				Namespace: b.Namespace,
 			},
 		}}
-	fmt.Println("=======================befroe----------------------")
-	fmt.Printf("%#v\n", ss)
 	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(ss)
-	fmt.Println("=======================after----------------------")
-	fmt.Printf("%#v\n", sa)
 	if apierrors.IsAlreadyExists(err) {
 		// If we're racing to init and someone else already created it, re-fetch
 		return b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})
 	}
-	glog.V(1).Infof("---- 4.getOrCreateServiceAccountr %#v", sa)
 	return sa, err
 }
 

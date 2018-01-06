@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"path"
 	"runtime"
 	"strings"
 
@@ -16,6 +17,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
+	utildir "gitlab.com/rioos/beedi/pkg/util/dir"
+	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -31,6 +34,7 @@ func ProbeVolumePlugins(volumeConfig volume.VolumeConfig) []volume.VolumePlugin 
 		&nfsPlugin{
 			host:   nil,
 			config: volumeConfig,
+			supportServers: []string{"docker","rkt","virtlet"},
 		},
 	}
 }
@@ -38,6 +42,7 @@ func ProbeVolumePlugins(volumeConfig volume.VolumeConfig) []volume.VolumePlugin 
 type nfsPlugin struct {
 	host   volume.VolumeHost
 	config volume.VolumeConfig
+	supportServers []string
 }
 
 var _ volume.VolumePlugin = &nfsPlugin{}
@@ -51,6 +56,7 @@ const (
 	linuxExportsFile      = "/etc/exports"
 	linuxPermissionString = "rw,sync,no_root_squash"
 	darwinExportsFile     = "/etc/exports"
+	dockerDefaultPath =   "/var/lib/docker"
 )
 
 func (plugin *nfsPlugin) Init(host volume.VolumeHost) error {
@@ -210,6 +216,43 @@ func (plugin *nfsPlugin) CanSupportClient() bool {
 	return true
 }
 
+
+func (plugin *nfsPlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
+	return plugin.newNfsMounter(spec, plugin.host.GetMounter(), clone.New())
+}
+
+func (plugin *nfsPlugin) NewImageStore(spec *volume.Spec) (volume.ImageStore, error) {
+	return plugin.newNfsMounter(spec, plugin.host.GetMounter(), clone.New())
+}
+
+func (plugin *nfsPlugin) newNfsMounter(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (*nfsMounter, error) {
+	source, readOnly, err := getStorageSource(spec)
+	if err != nil {
+		return nil, err
+	}
+
+	return &nfsMounter{
+		nfs: &nfs{
+			volName:     spec.Name(),
+			mounter:     mounter,
+			cloner:      cloner,
+			storage:     spec.Storage,
+			storagePool: spec.StoragePool,
+			plugin:      plugin,
+		},
+		poolId:       spec.StoragePool.Id,
+		server:       source.Server,
+		exportPath:   source.Path,
+		readOnly:     readOnly,
+		mountOptions: volume.MountOptionFromSpec(spec),
+	}, nil
+}
+
+// checks storage connector status
+func (c *nfsPlugin) State() (bool, string) {
+	return true, "active running"
+}
+
 // NFS volumes represent a bare host file or directory mount of an NFS export.
 type nfs struct {
 	volName     string
@@ -226,10 +269,11 @@ func (nfsVolume *nfs) GetPath() string {
 	return nfsVolume.plugin.host.GetPodVolumeDir(nfsVolume.pod.UID, utilstrings.EscapeQualifiedNameForDisk(sv1.NFS), nfsVolume.volName)
 }
 
+
 // Checks prior to mount operations to verify that the required components (binaries, etc.)
 // to mount the volume are available on the underlying node.
 // If not, it returns an error
-func (nfsMounter *nfsMounter) CanMount() error {
+func (n *nfsMounter) CanMount() error {
 	exe := exec.New()
 	switch runtime.GOOS {
 	case "linux":
@@ -260,21 +304,21 @@ type nfsMounter struct {
 var _ volume.Mounter = &nfsMounter{}
 var _ volume.Connector = &nfsMounter{}
 
-func (b *nfsMounter) GetAttributes() volume.Attributes {
+func (n *nfsMounter) GetAttributes() volume.Attributes {
 	return volume.Attributes{
-		ReadOnly:        b.readOnly,
+		ReadOnly:        n.readOnly,
 		Managed:         false,
 		SupportsSELinux: false,
 	}
 }
 
 // SetUp attaches the disk and bind mounts to the volume path.
-func (b *nfsMounter) SetUp(fsGroup *int64) error {
-	return b.SetUpAt(b.GetPath(), fsGroup)
+func (n *nfsMounter) SetUp(fsGroup *int64) error {
+	return n.SetUpAt(n.GetPath(), fsGroup)
 }
 
-func (b *nfsMounter) SetUpAt(dir string, fsGroup *int64) error {
-	notMnt, err := b.mounter.IsLikelyNotMountPoint(dir)
+func (n *nfsMounter) SetUpAt(dir string, fsGroup *int64) error {
+	notMnt, err := n.mounter.IsLikelyNotMountPoint(dir)
 	glog.V(4).Infof("NFS mount set up: %s %v %v", dir, !notMnt, err)
 	if err != nil && !os.IsNotExist(err) {
 		return err
@@ -285,25 +329,25 @@ func (b *nfsMounter) SetUpAt(dir string, fsGroup *int64) error {
 	if err := os.MkdirAll(dir, 0750); err != nil {
 		return err
 	}
-	source := fmt.Sprintf("%s:%s", b.server, b.exportPath)
+	source := fmt.Sprintf("%s:%s", n.server, n.exportPath)
 	options := []string{}
-	if b.readOnly {
+	if n.readOnly {
 		options = append(options, "ro")
 	}
-	mountOptions := volume.JoinMountOptions(b.mountOptions, options)
-	err = b.mounter.Mount(source, dir, "nfs", mountOptions)
+	mountOptions := volume.JoinMountOptions(n.mountOptions, options)
+	err = n.mounter.Mount(source, dir, "nfs", mountOptions)
 	if err != nil {
-		notMnt, mntErr := b.mounter.IsLikelyNotMountPoint(dir)
+		notMnt, mntErr := n.mounter.IsLikelyNotMountPoint(dir)
 		if mntErr != nil {
 			glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
 			return err
 		}
 		if !notMnt {
-			if mntErr = b.mounter.Unmount(dir); mntErr != nil {
+			if mntErr = n.mounter.Unmount(dir); mntErr != nil {
 				glog.Errorf("Failed to unmount: %v", mntErr)
 				return err
 			}
-			notMnt, mntErr := b.mounter.IsLikelyNotMountPoint(dir)
+			notMnt, mntErr := n.mounter.IsLikelyNotMountPoint(dir)
 			if mntErr != nil {
 				glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
 				return err
@@ -324,17 +368,77 @@ func (b *nfsMounter) SetUpAt(dir string, fsGroup *int64) error {
 // nfs server to client connect
 func (n *nfsMounter) Connect() (bool, error) {
 	a := int64(0)
-	err := n.SetUpAt(n.exportPath+"/"+n.poolId+"/", &a)
-	if err != nil {
+	mountPath := filepath.Join(n.exportPath, n.poolId)
+	if err := n.SetUpAt(mountPath, &a); err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
-func (n *nfsMounter) Clone(image, id, volCount string) (string, error) {
+func (n *nfsMounter) DockerRootChange(dockerMigrate bool) error {
+	mountPath := filepath.Join(n.exportPath, n.poolId)
+	if dockerMigrate {
+		if err := n.dockerMigrate(dockerDefaultPath, filepath.Join(mountPath, "docker")); err != nil {
+			return err
+		}
+	}
+	if err := n.doMove(dockerDefaultPath); err != nil {
+		return err
+	}
+	if err := n.dockerSymLink(mountPath, dockerDefaultPath); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (n *nfsMounter) dockerSymLink(mountPath, dest string) error {
+	if err := n.slink(filepath.Join(mountPath , path.Base(dest)), dest); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (n *nfsMounter) doMove(source string) error {
+	uniqueName := pkgutil.UniqueNameWithTime(path.Base(source))
+	backupDest := filepath.Join(path.Dir(source) , uniqueName)
+	return n.move(source, backupDest)
+
+}
+
+func (n *nfsMounter) dockerMigrate(source, dest  string) error {
+	if err := utildir.CopyMergeDir(source, dest); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (n *nfsMounter) move(src, dest string) error {
+	if err := n.cloner.Move(src, dest); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (n *nfsMounter) slink(src, dest string) error {
+	if err := os.Symlink(src, dest); err != nil {
+		return err
+	}
+	return nil
+}
+
+
+func (n *nfsMounter) clone(src, dest string) error {
+	if err := n.cloner.Clone(src, dest); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (n *nfsMounter) Clone(imageName, id, volCount string) (string, error) {
 	dest := n.getDestinationPath(volCount, id)
-	dest = dest + filepath.Ext(image)
-	if err := n.cloner.Clone(n.getSourcePath(image), dest); err != nil {
+	dest = dest + filepath.Ext(imageName)
+	if err := n.clone(n.getSourcePath(imageName), dest); err != nil {
 		return "", err
 	}
 	return dest, nil
@@ -346,22 +450,30 @@ func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
 		return disks
 	}
 	for _, disk := range stgPool.StorageInfo.Disks {
-		if disk.Disk != "" && disk.Point == "" {
+		if disk.Disk != "" && disk.Mounted == "" {
 			disks = append(disks, disk.Disk)
 		}
 	}
 	return disks
 }
 
-func (b *nfsMounter) DiskCluster() error {
-	disks := b.filterDisks(b.storagePool)
+func (n *nfsMounter) CreateImage(srcPath, srcName string) (string, error) {
+	destPath :=  n.getSourcePath(srcName)
+	if err := n.clone(srcPath,destPath); err != nil {
+		return "", err
+	}
+	return destPath, nil
+}
+
+func (n *nfsMounter) DiskCluster() error {
+	disks := n.filterDisks(n.storagePool)
 	if len(disks) < 1 {
 		return fmt.Errorf("no free disk avail in pool")
 	}
-	dir := b.exportPath + "/" + b.poolId
-	notMnt, err := b.mounter.IsLikelyNotMountPoint(dir)
+	mountPath := filepath.Join(n.exportPath, n.poolId)
+	notMnt, err := n.mounter.IsLikelyNotMountPoint(mountPath)
 	if !notMnt {
-		glog.V(4).Infof("NFS mount set up: %s %v %v", dir, !notMnt, err)
+		glog.V(4).Infof("NFS mount set up: %s %v %v", mountPath, !notMnt, err)
 		return nil
 	}
 
@@ -369,35 +481,48 @@ func (b *nfsMounter) DiskCluster() error {
 		return err
 	}
 
-	if err := os.MkdirAll(dir, 0750); err != nil {
+	if err := os.MkdirAll(mountPath, 0750); err != nil {
 		return err
 	}
-	source := fmt.Sprintf("%s", disks[0])
+
+	for _, dir := range n.plugin.supportServers {
+		if err := os.Mkdir(filepath.Join(mountPath, dir), 0750); err != nil {
+			return err
+		}
+	}
+
+	var source string
+  if !strings.Contains(disks[0], "dev") {
+			source =  fmt.Sprintf("/dev/%s", disks[0])
+	} else {
+		source = disks[0]
+	}
+
 	options := []string{}
-	err = b.mounter.Mount(source, dir, "", options)
+	err = n.mounter.Mount(source, mountPath, "", options)
 	if err != nil {
-		notMnt, mntErr := b.mounter.IsLikelyNotMountPoint(dir)
+		notMnt, mntErr := n.mounter.IsLikelyNotMountPoint(mountPath)
 		if mntErr != nil {
 			glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
 			return err
 		}
 		if !notMnt {
-			if mntErr = b.mounter.Unmount(dir); mntErr != nil {
+			if mntErr = n.mounter.Unmount(mountPath); mntErr != nil {
 				glog.Errorf("Failed to unmount: %v", mntErr)
 				return err
 			}
-			notMnt, mntErr := b.mounter.IsLikelyNotMountPoint(dir)
+			notMnt, mntErr := n.mounter.IsLikelyNotMountPoint(mountPath)
 			if mntErr != nil {
 				glog.Errorf("IsLikelyNotMountPoint check failed: %v", mntErr)
 				return err
 			}
 			if !notMnt {
 				// This is very odd, we don't expect it.  We'll try again next sync loop.
-				glog.Errorf("%s is still mounted, despite call to unmount().  Will try again next sync loop.", dir)
+				glog.Errorf("%s is still mounted, despite call to unmount().  Will try again next sync loop.", mountPath)
 				return err
 			}
 		}
-		os.Remove(dir)
+		os.Remove(mountPath)
 		return err
 	}
 	return nil
@@ -423,7 +548,7 @@ func (n *nfsMounter) restart() error {
 
 func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 	hosts := strings.Join(hostIPs, ",")
-	path := n.exportPath + "/" + n.poolId
+	path := filepath.Join(n.exportPath, n.poolId)
 	access := fmt.Sprintf("%s  %s(%s)", path, hosts, linuxPermissionString)
 	switch runtime.GOOS {
 	case "linux":
@@ -440,54 +565,27 @@ func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 	return n.restart()
 }
 
-func (n *nfsMounter) getSourcePath(source string) string {
-	return n.exportPath + "/" + n.poolId + sv1.ImagePathSuffix + source
+func (n *nfsMounter) getSourcePath(sourceName string) string {
+	return filepath.Join(n.exportPath, n.poolId , sv1.ImagePathSuffix + sourceName)
 }
 
 func (n *nfsMounter) getDestinationPath(volCount, id string) string {
 	exe := exec.New()
-	path := n.exportPath + "/" + n.poolId + sv1.VmPathSuffix + id + "/"
+	path := filepath.Join(n.exportPath ,  n.poolId , sv1.VmPathSuffix + id )
 	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
 		glog.V(4).Infof("failed create dir %s %v", id, err)
 		return ""
 	}
-	return path + sv1.DefaultDiskPrefix + volCount
+	return filepath.Join(path , sv1.DefaultDiskPrefix + volCount)
 }
 
-func (n *nfsMounter) IsExist(source string) error {
-	src := n.getSourcePath(source)
+func (n *nfsMounter) IsExist(sourceName string) error {
+	src := n.getSourcePath(sourceName)
 	_, err := os.Stat(src)
 	if os.IsNotExist(err) {
 		return fmt.Errorf("nfs storage pool (%s) doesn't have source file (%s)", n.poolId, src)
 	}
 	return err
-}
-
-func (plugin *nfsPlugin) NewConnector(spec *volume.Spec) (volume.Connector, error) {
-	return plugin.newConnectorInternal(spec, plugin.host.GetMounter(), clone.New())
-}
-
-func (plugin *nfsPlugin) newConnectorInternal(spec *volume.Spec, mounter mount.Interface, cloner clone.Interface) (volume.Connector, error) {
-	source, readOnly, err := getStorageSource(spec)
-	if err != nil {
-		return nil, err
-	}
-
-	return &nfsMounter{
-		nfs: &nfs{
-			volName:     spec.Name(),
-			mounter:     mounter,
-			cloner:      cloner,
-			storage:     spec.Storage,
-			storagePool: spec.StoragePool,
-			plugin:      plugin,
-		},
-		poolId:       spec.StoragePool.Id,
-		server:       source.Server,
-		exportPath:   source.Path,
-		readOnly:     readOnly,
-		mountOptions: volume.MountOptionFromSpec(spec),
-	}, nil
 }
 
 var _ volume.Unmounter = &nfsUnmounter{}
@@ -502,11 +600,6 @@ func (c *nfsUnmounter) TearDown() error {
 
 func (c *nfsUnmounter) TearDownAt(dir string) error {
 	return util.UnmountPath(dir, c.mounter)
-}
-
-// checks storage connector status
-func (c *nfsPlugin) State() (bool, string) {
-	return true, "active running"
 }
 
 // checks storage pool status

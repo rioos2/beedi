@@ -20,7 +20,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/registry/generic"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage"
-	etcdstorage "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd"
+	// etcdstorage "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/etcd"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/storagebackend"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/storage/storagebackend/factory"
 )
@@ -52,7 +52,7 @@ func StorageWithCacher(defaultCapacity int) generic.StorageDecorator {
 		cacherConfig := storage.CacherConfig{
 			CacheCapacity:        capacity,
 			Storage:              s,
-			Versioner:            etcdstorage.APIObjectVersioner{},
+			// Versioner:            etcdstorage.APIObjectVersioner{},
 			Copier:               copier,
 			Type:                 objectType,
 			ResourcePrefix:       resourcePrefix,

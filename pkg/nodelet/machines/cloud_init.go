@@ -4,12 +4,14 @@ package machines
 
 import (
 	"fmt"
-	"os"
-	"os/exec"
-	// "path/filepath"
 	"github.com/golang/glog"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	utilio "gitlab.com/rioos/beedi/pkg/util/io"
 	"io/ioutil"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 )
 
 const (
@@ -18,7 +20,11 @@ const (
 
 func (v *VirtletManager) writeContext(contextPath string, labels map[string]string) error {
 	lines := []string{}
+	dns := labels[rioruntime.RioosInternalDnsServer]
 	for key, value := range labels {
+		if len(dns) > 0 && strings.Contains(key, "_DNS") {
+			value = strings.TrimSpace(dns + " " + value)
+		}
 		lines = append(lines, fmt.Sprintf(`%s="%s"`, key, value))
 	}
 	return utilio.WriteLines(lines, contextPath)
@@ -40,19 +46,34 @@ func (v *VirtletManager) contextFiles() []string {
 		glog.V(4).Infof("%v", err)
 	}
 	for _, f := range files {
-		contextFiles = append(contextFiles, v.contextDir+"/"+f.Name())
+		contextFiles = append(contextFiles, filepath.Join(v.contextDir, f.Name()))
 	}
 	return contextFiles
 }
 
+func exists(path string) (bool, error) {
+		_, err := os.Stat(path)
+		if err == nil { return true, nil }
+		if os.IsNotExist(err) { return false, nil }
+		return true, err
+}
+
 func (v *VirtletManager) createISO(id string, labels map[string]string) (string, int64, error) {
 	size := int64(0)
-	contextPath := defaultLocalPath + "/" + id + "/context.sh"
+  contextDir := filepath.Join(v.contextStoragePath, id)
+	
+  if ok, _ := exists(contextDir); !ok {
+      if err := v.mkdir(contextDir); err != nil {
+				return "", size, err
+			}
+	}
+
+	contextPath := filepath.Join(contextDir, "context.sh")
 	err := v.writeContext(contextPath, labels)
 	if err != nil {
 		return "", size, err
 	}
-	outPath := defaultLocalPath + "/" + id + "/context.iso"
+	outPath := filepath.Join(v.contextStoragePath, id, "context.iso")
 
 	contextFiles := v.contextFiles()
 	contextFiles = append(contextFiles, contextPath)
@@ -74,6 +95,17 @@ func (v *VirtletManager) clone(src, dest string) error {
 	// genisoimage -V CONTEXT -o iso_outputname -r context.sh init.sh gulpd VERSION
 	app := "cp"
 	cmd := exec.Command(app, src, dest)
+	_, err := cmd.Output()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err.Error())
+		return err
+	}
+	return nil
+}
+
+func (v *VirtletManager) remove(dest string) error {
+	app := "rm"
+	cmd := exec.Command(app, "-r", dest)
 	_, err := cmd.Output()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err.Error())

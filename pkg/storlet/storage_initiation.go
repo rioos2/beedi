@@ -8,7 +8,6 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	"gitlab.com/rioos/beedi/pkg/util/exec"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"reflect"
 	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -24,10 +23,8 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"net"
 	"os"
-	"regexp"
-	"runtime"
 	goruntime "runtime"
-	"strings"
+	// "strings"
 	"sync"
 	"time"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
@@ -198,7 +195,7 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 		// ** RioOS ** have to write storagepool watcher to support multiple storage type concurrently
 
 		// storage.StorageTypes = append(storage.StorageTypes, stgType)
-		glog.Infof("Attempting to register storage Server %s:%s", storage.HostIP)
+		glog.Infof("Attempting to register storage Server %s:%s", storage.HostIP, string(stgType))
 		id, registered := scs.tryRegisterWithApiServer(storage)
 		if registered && id != "" {
 			glog.Infof("Successfully registered node %s    %s", storage.HostIP, id)
@@ -336,6 +333,8 @@ func NewStorageUpdate(stgs ...*sv1.Storage) StorageUpdate {
 // a different externalID value, it attempts to delete that node so that a
 // later attempt can recreate it.
 func (scs *StorletConnectorServer) tryRegisterWithApiServer(storage *sv1.Storage) (string, bool) {
+	var in int64 = 0
+	storage.ObjectMeta.DeletionGracePeriodSeconds = &in
 	data, err := json.Marshal(storage)
 	glog.V(4).Infof("attemptting to register %s", string(data))
 	resp, err := scs.aranClient.StorageV1().Storages().Create(storage)
@@ -434,6 +433,11 @@ func (scs *StorletConnectorServer) initialStorage() (*sv1.Storage, error) {
 	// storage.Status.Capacity[v1.ResourceStorage] = 	resource.MustParse("0Gi")
 	// storage.Status.Allocatable[v1.ResourceStorage] = 	resource.MustParse("0Gi")
 	storage.ObjectMeta.OwnerReferences = ownerReferences
+	storage.ObjectMeta.Annotations = map[string]string{}
+	// storage.ObjectMeta.Initializers = &metav1.Initializers{}
+	d := int64(3)
+	storage.ObjectMeta.DeletionGracePeriodSeconds = &d
+	storage.ObjectMeta.Finalizers = []string{}
 	storage.Parameters = map[string]string{"host": scs.hostIP}
 	return storage, nil
 }
@@ -446,16 +450,16 @@ func (scs *StorletConnectorServer) setHealthStatus(stg *sv1.Storage) {
 }
 
 func (scs *StorletConnectorServer) syncStorageConnectors() {
-	glog.V(4).Infof("sync storage connectors ***************************** ")
+	glog.V(4).Infof("sync storage connectors ")
 	installedPlugins := scs.getInstalledPlugins()
-	glog.V(4).Infof("sync storage connectors *********installedPlugins******************** %v", installedPlugins)
+	glog.V(4).Infof("storage connectors available in this server %v", installedPlugins)
 
 	if len(installedPlugins) == 0 {
 		glog.V(4).Infof("no storage server installed")
 		return
 	}
 
-	if len(scs.apiStorageConnectors) != 0 {
+	if len(scs.apiStorageConnectors)  > 0 {
 		avail, stype := scs.IsNewStorageAvail(installedPlugins)
 		// This will exit immediately if it doesn't need to do anything.
 		if avail {
@@ -470,7 +474,6 @@ func (scs *StorletConnectorServer) syncStorageConnectors() {
 }
 
 func (scs *StorletConnectorServer) firstTimeRegister(installedPlugins []sv1.StorageType) {
-	glog.V(4).Infof("first Time Register *********installedPlugins******************** %v", installedPlugins)
 
 	opts := metav1.ListOptions{} // FieldSelector: "host_ip=192.168.2.100"
 	// if tryNumber == 0 {
@@ -683,82 +686,9 @@ func (scs *StorletConnectorServer) setStorageAddress(storage *sv1.Storage) error
 
 // Set status for the node.
 func (scs *StorletConnectorServer) setStorageStatusInfo(storage *sv1.Storage) {
-	scs.setStorageStatusMachineInfo(storage)
+	scs.setNodeStatusMachineInfo(storage)
 }
 
-func (scs *StorletConnectorServer) setStorageStatusMachineInfo(storage *sv1.Storage) {
-	sout, _ := diskInfo()
-	disks := parselsblk(strings.Split(sout, "\n"))
-	if storage.StorageInfo == nil {
-		storage.StorageInfo = &sv1.StorageSettings{Disks: disks}
-	} else {
-		storage.StorageInfo.Disks = disks
-	}
-}
-
-func diskInfo() (string, error) {
-	exe := exec.New()
-	switch runtime.GOOS {
-	case "linux":
-		sout, err := exe.Command("lsblk").CombinedOutput()
-		if err != nil {
-			glog.V(4).Infof("Required binary lsblk is missing %v", err)
-			return string(sout), err
-		}
-		return string(sout), nil
-	case "darwin":
-		sout, err := exe.Command("lsblk").CombinedOutput()
-		if err != nil {
-			glog.V(4).Infof("Required binary lsblk is missing %v", err)
-			return string(sout), err
-		}
-		return string(sout), nil
-	}
-	return "", fmt.Errorf("unsupported distro system")
-}
-
-func parselsblk(lines []string) []sv1.Disk {
-	blk := []sv1.Disk{}
-	reg, err := regexp.Compile("[^A-Za-z0-9]+")
-	if err != nil {
-		fmt.Println(err)
-	}
-	reg2, err := regexp.Compile("[^-A-Za-z0-9]+")
-	if err != nil {
-		fmt.Println(err)
-	}
-	for _, line := range lines {
-		chunks := strings.Fields(line)
-		if len(chunks) > 5 && chunks[0] != "NAME" {
-			d := sv1.Disk{}
-			switch len(chunks) {
-			case 6:
-				a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
-				d.Disk = a
-				d.Size = chunks[3]
-				d.Type = chunks[5]
-				d.Point = ""
-			case 7:
-				if chunks[6] == "lvm" {
-					a := strings.TrimSpace(reg2.ReplaceAllString(chunks[0], ""))
-					d.Disk = a
-					d.Size = chunks[4]
-					d.Type = chunks[6]
-					d.Point = ""
-				} else {
-					a := strings.TrimSpace(reg.ReplaceAllString(chunks[0], ""))
-					d.Disk = a
-					d.Size = chunks[3]
-					d.Type = chunks[5]
-					d.Point = chunks[6]
-				}
-
-			}
-			blk = append(blk, d)
-		}
-	}
-	return blk
-}
 
 // defaultNodeStatusFuncs is a factory that generates the default set of
 // setStorageStatus funcs

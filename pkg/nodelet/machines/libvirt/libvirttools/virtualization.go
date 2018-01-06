@@ -384,13 +384,11 @@ func (v *VirtualizationTool) StopMachine(machineId string, timeout time.Duration
 		// shut down. But checking the state beforehand will not make the situation
 		// any simpler because we'll still have a race, thus we need multiple attempts
 		domainShutdownErr := domain.Shutdown()
-		fmt.Printf("\n ************domain.Shutdown()************************%v", domainShutdownErr)
 		state, err := domain.State()
 		if err != nil {
 			return false, fmt.Errorf("failed to get state of the domain %q: %v", machineId, err)
 		}
-		fmt.Printf("\n ************domain.State()************************ %#v", state)
-
+		
 		if state == virt.DOMAIN_SHUTOFF {
 			return true, nil
 		}
@@ -529,6 +527,45 @@ func (v *VirtualizationTool) removeDomain(machineId string, config *rioruntime.M
 	// }
 
 	return nil
+}
+func (v *VirtualizationTool) ResizeMachine(in *rioruntime.MachineConfig) error {
+	var eRROR error
+	machineUUID := in.InstanceID.ID
+	newCPU := uint(in.CpuShares)
+	newMem := uint64(in.MemoryLimitInKBytes)
+	// diskSize := in.PrimaryDiskSize
+
+	domain, err := v.domainConn.LookupDomainByUUIDString(machineUUID)
+	if err != nil && err != virt.ErrDomainNotFound {
+		return err
+	}
+	info, err := domain.GetInfo()
+	if err != nil {
+		return err
+	}
+ currentMemory := info.Memory
+ currentCPU :=  info.NrVirtCpu
+ if currentMemory != newMem {
+	 if err := v.setMemory(domain, newMem); err != nil {
+		eRROR = fmt.Errorf("error memeory resize virtualmachine: %v",err)
+	}
+ }
+
+ if currentCPU != newCPU {
+	 if err := v.setCPU(domain, newCPU); err != nil {
+		eRROR = fmt.Errorf("%v , error resize cpu : %v",err)
+	}
+ }
+
+  return eRROR
+}
+
+func (v *VirtualizationTool) setMemory(doamin virt.VirtDomain, new uint64) error {
+  return doamin.SetMemory(new)
+}
+
+func (v *VirtualizationTool) setCPU(doamin virt.VirtDomain, new uint) error {
+	return doamin.SetVcpus(new)
 }
 
 // RemoveContainer tries to gracefully stop domain, then forcibly removes it

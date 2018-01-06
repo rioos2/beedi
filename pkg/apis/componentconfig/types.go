@@ -215,6 +215,8 @@ type NodeletConfiguration struct {
 
 	MachineContextDirectory string
 
+	InternalDNSServer string
+
 	// seccompProfileRoot is the directory path for seccomp profiles.
 	SeccompProfileRoot string
 	// allowPrivileged enables containers to request privileged mode.
@@ -511,6 +513,14 @@ type StorletConfiguration struct {
 	ResyncPeriod metav1.Duration
 
 	StorletStatusUpdateFrequency metav1.Duration
+
+	EnableContainer bool
+
+	ContainerRuntime string
+
+	DockerEndpoint string
+
+	TemporaryImageStore string
 
 	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
 	// that describe resources reserved for non-rioos components.

@@ -4,6 +4,8 @@ package dockershim
 
 import (
 	"fmt"
+	"strconv"
+	
 	dockertypes "github.com/docker/engine-api/types"
 	dockercontainer "github.com/docker/engine-api/types/container"
 	dockerfilters "github.com/docker/engine-api/types/filters"
@@ -154,6 +156,7 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 		createConfig.HostConfig.PortBindings = portmaps
 	}
 
+  // RioOS:TODO
 	netSrcs, err := ds.ListNetwork()
 	if err != nil {
 		glog.Infof("unable to set network for container (%s) : %v", config.Metadata.Name, err)
@@ -161,17 +164,17 @@ func (ds *dockerService) CreateContainer(podSandboxID string, config *runtimeapi
 	}
 
 	endpointsConfig := map[string]*dockernetwork.EndpointSettings{}
-	for iface, n := range config.Networks {
+	iface := config.Labels[runtimeapi.RioosContainerNetwork]
+  prefixLen, _ :=  strconv.Atoi(config.Labels[runtimeapi.RioosContainerIPPrefixLen])
 		if netSrc, ok := isNetworkExist(netSrcs, iface); ok {
 			endpointsConfig[iface] = &dockernetwork.EndpointSettings{
 				NetworkID:   netSrc.ID,
-				Gateway:     n.Gateway,
-				IPAddress:   n.IPAddress,
-				IPPrefixLen: n.IPPrefixLen,
+				Gateway:     config.Labels[runtimeapi.RioosCotainerGateway],
+				IPAddress:   config.Labels[runtimeapi.RioosContainerIPAddress],
+				IPPrefixLen: prefixLen,
 			}
 		}
 
-	}
 	createConfig.NetworkingConfig = &dockernetwork.NetworkingConfig{EndpointsConfig: endpointsConfig}
 
 	createResp, err := ds.client.CreateContainer(createConfig)
@@ -298,6 +301,26 @@ func (ds *dockerService) RemoveContainer(containerID string) error {
 	err = ds.client.RemoveContainer(containerID, dockertypes.ContainerRemoveOptions{RemoveVolumes: true, Force: true})
 	if err != nil {
 		return fmt.Errorf("failed to remove container %q: %v", containerID, err)
+	}
+	return nil
+}
+
+
+func (ds *dockerService) UpdateContainerResources(containerID string, resources *runtimeapi.LinuxContainerResources) error {
+	updateConfig := dockercontainer.UpdateConfig{
+		Resources: dockercontainer.Resources{
+			CPUPeriod:  resources.CpuPeriod,
+			CPUQuota:   resources.CpuQuota,
+			CPUShares:  resources.CpuShares,
+			Memory:     resources.MemoryLimitInBytes,
+			CpusetCpus: resources.CpusetCpus,
+			CpusetMems: resources.CpusetMems,
+		},
+	}
+
+	err := ds.client.UpdateContainerResources(containerID, updateConfig)
+	if err != nil {
+		return fmt.Errorf("failed to update container %q: %v", containerID, err)
 	}
 	return nil
 }

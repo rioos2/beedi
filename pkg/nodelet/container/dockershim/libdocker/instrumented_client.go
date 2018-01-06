@@ -18,8 +18,11 @@ package libdocker
 
 import (
 	"time"
+	"io"
+	"fmt"
 
 	dockertypes "github.com/docker/engine-api/types"
+	dockercontainer "github.com/docker/engine-api/types/container"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/metrics"
 )
 
@@ -107,6 +110,16 @@ func (in instrumentedInterface) RemoveContainer(id string, opts dockertypes.Cont
 	return err
 }
 
+func (in instrumentedInterface) UpdateContainerResources(id string, updateConfig dockercontainer.UpdateConfig) error {
+	const operation = "update_container"
+	defer recordOperation(operation, time.Now())
+
+	err := in.client.UpdateContainerResources(id, updateConfig)
+	recordError(operation, err)
+	return err
+}
+
+
 func (in instrumentedInterface) InspectImageByRef(image string) (*dockertypes.ImageInspect, error) {
 	const operation = "inspect_image"
 	defer recordOperation(operation, time.Now())
@@ -141,6 +154,16 @@ func (in instrumentedInterface) PullImage(imageID string, auth dockertypes.AuthC
 	recordError(operation, err)
 	return err
 }
+
+
+func (in instrumentedInterface) PushImage(image string, opts dockertypes.ImagePushOptions) error {
+	return fmt.Errorf("not implemented in instrumented Interface")
+}
+
+func (in instrumentedInterface) LoadImage(input io.Reader, quiet bool) (dockertypes.ImageLoadResponse, error) {
+	return dockertypes.ImageLoadResponse{}, fmt.Errorf("not implemented in instrumented Interface")
+}
+
 
 func (in instrumentedInterface) RemoveImage(image string, opts dockertypes.ImageRemoveOptions) ([]dockertypes.ImageDelete, error) {
 	const operation = "remove_image"
@@ -224,7 +247,7 @@ func (in instrumentedInterface) ImageHistory(id string) ([]dockertypes.ImageHist
 }
 
 func (in instrumentedInterface) ResizeExecTTY(id string, height, width int) error {
-	const operation = "resize_exec"
+	const operation = "resize_exec_tty"
 	defer recordOperation(operation, time.Now())
 
 	err := in.client.ResizeExecTTY(id, height, width)
@@ -233,7 +256,7 @@ func (in instrumentedInterface) ResizeExecTTY(id string, height, width int) erro
 }
 
 func (in instrumentedInterface) ResizeContainerTTY(id string, height, width int) error {
-	const operation = "resize_container"
+	const operation = "resize_container_tty"
 	defer recordOperation(operation, time.Now())
 
 	err := in.client.ResizeContainerTTY(id, height, width)

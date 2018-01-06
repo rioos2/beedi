@@ -31,6 +31,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
@@ -44,8 +45,6 @@ const (
 	// the node status.
 	maxNamesPerImageInNodeStatus = 5
 )
-
-var RioApiNodeID string = ""
 
 // registerWithApiServer registers the node with the cluster master. It is safe
 // to call multiple times, but not concurrently (kl.registrationCompleted is
@@ -81,7 +80,6 @@ func (kl *Nodelet) registerWithApiServer() {
 			glog.Infof("Successfully registered node %s", node.Name)
 			kl.registrationCompleted = true
 			kl.apiGeneratedId = nid
-			RioApiNodeID = nid
 			return
 		}
 	}
@@ -108,7 +106,7 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 	nodeList, err := kl.aranClient.Core().Nodes().List(metav1.ListOptions{})
 	if err == nil && len(nodeList.Items) > 0 {
 		if len(nodeList.Items) > 1 {
-			glog.V(4).Infof("Too many entries with node %s/%s was previously registered", kl.nodeName, node.InternalIP())
+			glog.V(4).Infof("Too many entries with node %s/%s was previously registered ", node.MachineID(), node.InternalIP())
 		}
 		for _, oldnode := range nodeList.Items {
 			if oldnode.MachineID() != "" && oldnode.MachineID() == node.MachineID() {
@@ -122,12 +120,6 @@ func (kl *Nodelet) tryRegisterWithApiServer(node *v1.Node) (string, bool) {
 	}
 
 	if !alreadyExist {
-		if node.ExternalIP() != "" {
-			node.NodeIP = node.ExternalIP()
-		} else {
-			node.NodeIP = node.InternalIP()
-		}
-
 		resp, err := kl.aranClient.Core().Nodes().Create(node)
 		if err == nil {
 			return resp.Id, true
@@ -380,8 +372,19 @@ func (kl *Nodelet) initialNode() (*v1.Node, error) {
 	node.Status.Capacity[v1.ResourceStorage] = resource.MustParse("0Gi")
 	node.Status.Allocatable[v1.ResourceStorage] = resource.MustParse("0Gi")
 	node.ObjectMeta.OwnerReferences = ownerReferences
+	d := int64(3)
+	node.ObjectMeta.DeletionGracePeriodSeconds = &d
+	node.ObjectMeta.Finalizers = []string{}
 	if len(nodeTaints) > 0 {
 		node.Spec.Taints = nodeTaints
+	}
+
+	if len(node.ExternalIP()) > 1 {
+		node.NodeIP = node.ExternalIP()
+	} else if len(node.InternalIP()) > 1 {
+		node.NodeIP = node.InternalIP()
+	} else {
+		node.NodeIP = node.HostName()
 	}
 
 	return node, nil
@@ -548,7 +551,7 @@ func (kl *Nodelet) setNodeStatusMachineInfo(node *v1.Node) {
 		// TODO(roberthbailey): This is required for test-cmd.sh to pass.
 		// See if the test should be updated instead.
 		node.Status.Capacity[v1.ResourceCPU] = *resource.NewMilliQuantity(0, resource.DecimalSI)
-		node.Status.Capacity[v1.ResourceMemory] = resource.MustParse("0Gi")
+		node.Status.Capacity[v1.ResourceMemory] = resource.MustParse("0GiB")
 		node.Status.Capacity[v1.ResourcePods] = *resource.NewQuantity(int64(kl.maxPods), resource.DecimalSI)
 		glog.Errorf("Error getting machine info: %v", err)
 	} else {
@@ -614,6 +617,14 @@ func (kl *Nodelet) setNodeStatusMachineInfo(node *v1.Node) {
 		}
 		node.Status.Allocatable[k] = value
 	}
+}
+
+func binSize(size string) string {
+  bytes, err := bytefmt.ParseBytes(size)
+	if err != nil {
+		return size
+	}
+  return bytefmt.BinarySI(bytes, bytefmt.By)
 }
 
 // Set versioninfo for the node.

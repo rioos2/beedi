@@ -14,6 +14,8 @@ type Connector interface {
 	// PersistentVolume representing the created storage resource.
 	Connect() (bool, error)
 
+	DockerRootChange(migrate bool) error
+
 	// NewConnector creates a new volume.Mounter from an API specification.
 	// Ownership of the spec pointer in *not* transferred.
 	// - spec: The v1.Volume spec
@@ -27,6 +29,10 @@ type Connector interface {
 	GrandAccess(hostIPs []string) error
 	// checks storagepool health state
 	HealthState() (bool, string)
+}
+
+type ImageStore interface {
+	CreateImage(srcPath, srcName string) (string, error)
 }
 
 // Provisioner is an interface that creates templates for PersistentVolumes
@@ -55,6 +61,8 @@ type ProvisionableStoragePlugin interface {
 	// NewConnector(options StorageOptions) (Connector, error)
 	NewConnector(spec *Spec) (Connector, error)
 
+	NewImageStore(spec *Spec) (ImageStore, error)
+
 	CanSupportServer() bool
 
 	CanSupportClient() bool
@@ -69,9 +77,7 @@ func (pm *VolumePluginMgr) FindStoragePluginByName(name string) (ProvisionableSt
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println("****************volumePlugin************** %v", volumePlugin)
 	if reflect.ValueOf(volumePlugin).IsNil() {
-		fmt.Println("****************reflect**************", volumePlugin)
 		return nil, fmt.Errorf("storage %s plugin nil", name)
 	}
 

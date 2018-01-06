@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/* Copyright (c) 2017 RioCorp Inc. */
 
 package v1
 
@@ -39,6 +39,7 @@ const (
 	ServiceJob  JobGroupType = "service"
 	BackupJob   JobGroupType = "backup"
 	SnapshotJob JobGroupType = "snapshot"
+	PlanJob     JobGroupType = "planfactory"
 	UnknownJobs JobGroupType = "unknown"
 )
 
@@ -56,6 +57,8 @@ const (
 	ActionStart          ActionType = "start"
 	ActionRestart        ActionType = "restart"
 	ActionReleaseCompute ActionType = "release_compute"
+	ActionScaleUp 			 ActionType = "scale_up"
+	ActionScaleDown			 ActionType = "scale_down"
 )
 
 type Spec struct {
@@ -104,6 +107,9 @@ type JobCondition struct {
 	// +optional
 	//LastTransitionTime metav1.Time
 	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
+
 	// +optional
 	Reason string `json:"reason"`
 	// +optional
