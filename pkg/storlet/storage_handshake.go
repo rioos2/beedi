@@ -266,7 +266,6 @@ func (shm *StorletHanshakeManager) syncDatacenterStorage(dc *dcv1.Datacenter) er
 }
 
 func (shm *StorletHanshakeManager) doHandShake(dc *dcv1.Datacenter) error {
-
 	storage, err := shm.getStorage(dc.Storage)
 	if err != nil {
 		glog.V(4).Infof("Error get storage connector %s : %v ", dc.Storage, err)
@@ -298,6 +297,8 @@ func (shm *StorletHanshakeManager) doHandShake(dc *dcv1.Datacenter) error {
 			if err != nil {
 				errorList = append(errorList, err)
 			}
+		} else {
+			glog.V(4).Info("skip storage handshake process")
 		}
 	}
 
