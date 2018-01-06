@@ -564,7 +564,7 @@ func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 		}
 	}
 	if err := n.restart(); err != nil {
-		if err = removeStringFromFile(); err != nil {
+		if err = removeStringFromFile(path, access); err != nil {
 			return err
 		}
 	}
