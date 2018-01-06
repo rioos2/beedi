@@ -120,7 +120,7 @@ type Assembly struct {
 
 	Status *AssemblyStatus `json:"status"`
 
-	Spec *AssemblySpec `json:"spec"`
+	Spec *AssemblySpec `json:"spec,omitempty"`
 
 	CreatedAt string `json:"created_at"`
 }
@@ -241,7 +241,7 @@ type AssemblySpec struct {
 
 	Endpoints Endpoints `json:"endpoints"`
 
-	AssemblyFactory *AssemblyFactory `json:"assemblyfactory"`
+	AssemblyFactory *AssemblyFactory `json:"assembly_factory"`
 
 	Affinity *Affinity `json:"affinity,omitempty"`
 
@@ -293,8 +293,8 @@ type AssemblyFactorySpec struct {
 	RestartPolicy RestartPolicy `json:"restart_policy" protobuf:"bytes,3,opt,name=restartPolicy,casttype=RestartPolicy"`
 
 	Affinity *Affinity `json:"affinity,omitempty"`
-
-	Tolerations []Toleration `json:"tolerations,omitempty"`
+	// TODO: api-server has map of string for temporary patch rename json
+	Tolerations []Toleration `json:"tolerationss,omitempty"`
 
 	NodeSelector map[string]string `json:"nodeselector,omitempty"`
 
@@ -4001,8 +4001,6 @@ type Bridge struct {
 	// Configured Which type of network to this bridge
 	Type string `json:"bridge_type"`
 
-	NetworkType string `json:"network_type"`
-
 	NetworkTypes []string `json:"network_types"`
 }
 
@@ -4924,6 +4922,7 @@ type ResourceQuotaList struct {
 	Items []ResourceQuota `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
+
 // +genclient=true
 
 // Secret holds secret data of a certain type. The total bytes of the values in
@@ -4934,6 +4933,8 @@ type Secret struct {
 	metav1.TypeMeta `json:"type_meta"`
 
 	metav1.ObjectMeta `json:"object_meta"`
+
+	Metadata map[string]string `json:"meta_data"`
 
 	// Data contains the secret data. Each key must consist of alphanumeric
 	// characters, '-', '_' or '.'. The serialized form of the secret data is a

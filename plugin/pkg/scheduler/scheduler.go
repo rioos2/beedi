@@ -5,6 +5,7 @@ package scheduler
 import (
 	"fmt"
 	"time"
+	"encoding/json"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
@@ -15,6 +16,7 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/core"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/metrics"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -198,6 +200,9 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 	// If the binding fails, scheduler will release resources allocated to assumed assembly
 	// immediately.
 	assumed := *assembly
+	if assumed.Metadata == nil {
+		assumed.Metadata = make(map[string]string, 0)
+	}
 	assumed.Metadata[v1.RioosAssemblyNode] = host
 	assumed.Status.Phase = v1.AssemblyScheduled
 	if err := sched.config.SchedulerCache.AssumeAssembly(&assumed); err != nil {
@@ -250,7 +255,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		factory_id := assembly.ParentId()
 		assemblyfactory, err := sched.config.ApiClient.Core().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
 		if err != nil {
-			glog.V(4).Infof("Error getting assembly factory from factory_id %s, %s ", factory_id, err)
+			glog.V(4).Infof("Error getting assembly factory (%s) from assembly : %s", factory_id, err)
 			return
 		}
 		af = assemblyfactory
@@ -265,16 +270,20 @@ func (sched *Scheduler) scheduleAssembly() {
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))
 	// Tell the cache to assume that a assembly now is running on a given node, even though it hasn't been bound yet.
 	// This allows us to keep scheduling without waiting on binding to occur.
-	err = sched.assume(assembly, suggestedHost)
-	if err != nil {
-		return
-	}
+	// RioOS TODO: have to fix cache clear
+	// err = sched.assume(assembly, suggestedHost)
+	// if err != nil {
+	// 	return
+	// }
 	bindingStart := time.Now()
+	if assembly.Metadata == nil {
+		assembly.Metadata = make(map[string]string, 0)
+	}
 	assembly.Metadata[v1.RioosAssemblyNode] = suggestedHost
 
-	_, err = sched.config.ApiClient.Core().Assemblys().Update(assembly)
+  err = sched.updateAssembly(assembly)
 	if err != nil {
-		glog.V(1).Infof("Failed to update assembly suggested Host : %v/%v", assembly.Name, suggestedHost)
+		return
 	}
 	assembly.Status.Phase = v1.AssemblyScheduled
 	assembly.Status.Reason = fmt.Sprintf("assembly binded to [%s] host", suggestedHost)
@@ -282,6 +291,7 @@ func (sched *Scheduler) scheduleAssembly() {
 	_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
 	if err != nil {
 		glog.V(1).Infof("Failed to update assembly stauts update : %v/%v", assembly.Name, assembly.Status.Phase)
+		return
 	}
 
 	if err := sched.createJob(sched.newAssemblyJob(assembly)); err != nil {
@@ -295,6 +305,34 @@ func (sched *Scheduler) scheduleAssembly() {
 	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
 	sched.config.Recorder.Eventf(assembly, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", assembly.Name, suggestedHost)
 	return
+}
+
+func (sched *Scheduler) updateAssembly(assembly *v1.Assembly) error {
+	clonedasm, err := conversion.NewCloner().DeepCopy(assembly)
+	if err != nil {
+		glog.Errorf("Unable to clone %q assembly object %#v: %v", assembly.Name, assembly, err)
+		return err
+	}
+
+	originalAsm, ok := clonedasm.(*v1.Assembly)
+	if !ok || originalAsm == nil {
+		glog.Errorf("Unable to cast %q assembly object %#v to v1.Assembly", assembly.Name, clonedasm)
+		return fmt.Errorf("Unable to cast %q assembly object %#v to v1.Assembly", assembly.Name, clonedasm)
+	}
+	originalAsm.Spec = nil
+	originalAsm.ObjectMeta.Initializers = nil
+	nodejson, err := json.Marshal(originalAsm)
+	if err != nil {
+		glog.V(4).Infof("assembly  json full update  err %s", err.Error())
+	} else {
+		glog.V(4).Infof("assembly  json full update OK  %s", string(nodejson))
+	}
+	_, err = sched.config.ApiClient.Core().Assemblys().Update(originalAsm)
+	if err != nil {
+		glog.V(1).Infof("Failed to update assembly suggested Host : %v/%v", assembly.Name)
+		return fmt.Errorf("Failed to update assembly suggested Host : %v/%v", assembly.Name)
+	}
+	return nil
 }
 
 // scheduleOne does the entire scheduling workflow for a single service.  It is serialized on the scheduling algorithm's host fitting.

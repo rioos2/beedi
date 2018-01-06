@@ -653,7 +653,7 @@ func TestNodeOperators(t *testing.T) {
 
 		// Case 2: dump cached nodes successfully.
 		cachedNodes := map[string]*NodeInfo{}
-		cache.UpdateNodeNameToInfoMap(cachedNodes)
+		cache.UpdateNodeIdToInfoMap(cachedNodes)
 		newNode, found := cachedNodes[node.Name]
 		if !found || len(cachedNodes) != 1 {
 			t.Errorf("failed to dump cached nodes:\n got: %v \nexpected: %v", cachedNodes, cache.nodes)
