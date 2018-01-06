@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"strings"
 )
 
 func readLines(path string) ([]string, error) {
@@ -61,7 +62,8 @@ func removeStringFromFile(path, text string) error {
 	}
 	for i, line := range lines {
 		if strings.Contains(line, text) {
-			lines = removeString(lines)
+			lines = removeString(lines, i)
 		}
 	}
+	return nil
 }

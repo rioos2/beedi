@@ -203,7 +203,7 @@ func (ns *nodeServer) jobWorkers() map[v1.JobGroupType]nodejob.JobInterface {
 
 func (ns *nodeServer) loadControllers() map[string]InitFunc {
 	controllers := make(map[string]InitFunc, 0)
-	// controllers["storageclient"] = startStorageClientController
+	controllers["storageclient"] = startStorageClientController
 	controllers["jobscontroller"] = startJobControllers
 
 	return controllers
