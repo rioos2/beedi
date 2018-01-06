@@ -56,6 +56,8 @@ type StorletPoolManager struct {
 
 	tasks map[string][]*action.Action
 
+	processQueue map[string]string
+
 	// Controllers that need to be synced
 	queue workqueue.RateLimitingInterface
 
@@ -90,6 +92,7 @@ func NewStorletPoolManager(
 		aranClient:            aranClient,
 		statusUpdateFrequency: statusUpdateFrequency,
 		hostIP:                hostIP,
+		processQueue: 				 make(map[string]string, 0),
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
 	}
@@ -205,7 +208,7 @@ func (dc *StorletPoolManager) processNextWorkItem() bool {
 		return false
 	}
 	defer dc.queue.Done(key)
-
+  defer delete(dc.processQueue, key)
 	err := dc.syncHandler(key.(string))
 	dc.handleErr(err, key)
 
@@ -217,7 +220,7 @@ func (dc *StorletPoolManager) handleErr(err error, key interface{}) {
 		dc.queue.Forget(key)
 		return
 	}
-
+   delete(dc.processQueue, key)
 	if dc.queue.NumRequeues(key) < maxRetries {
 		glog.V(2).Infof("Error syncing deployment %v: %v", key, err)
 		dc.queue.AddRateLimited(key)

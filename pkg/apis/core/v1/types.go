@@ -114,7 +114,7 @@ type Assembly struct {
 
 	Id string `json:"id"`
 
-	Metadata map[string]string `json:"meta_data"`
+	Metadata map[string]string `json:"metadata"`
 
 	Selector []string `json:"selector"`
 
@@ -264,7 +264,7 @@ type AssemblyFactory struct {
 
 	metav1.ObjectMeta `json:"object_meta"`
 
-	Metadata map[string]string `json:"meta_data"`
+	Metadata map[string]string `json:"metadata"`
 
 	Id string `json:"id"`
 
@@ -3819,7 +3819,7 @@ type Service struct {
 
 	metav1.ObjectMeta `json:"object_meta"`
 
-	Metadata map[string]string `json:"meta_data"`
+	Metadata map[string]string `json:"metadata"`
 
 	Id string `json:"id"`
 
@@ -4934,7 +4934,7 @@ type Secret struct {
 
 	metav1.ObjectMeta `json:"object_meta"`
 
-	Metadata map[string]string `json:"meta_data"`
+	Metadata map[string]string `json:"metadata"`
 
 	// Data contains the secret data. Each key must consist of alphanumeric
 	// characters, '-', '_' or '.'. The serialized form of the secret data is a
