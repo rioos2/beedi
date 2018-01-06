@@ -72,10 +72,10 @@ type Cache interface {
 	// RemoveNode removes overall information about node.
 	RemoveNode(node *v1.Node) error
 
-	// UpdateNodeNameToInfoMap updates the passed infoMap to the current contents of Cache.
+	// UpdateNodeIdToInfoMap updates the passed infoMap to the current contents of Cache.
 	// The node info contains aggregated information of assemblys scheduled (including assumed to be)
 	// on this node.
-	UpdateNodeNameToInfoMap(infoMap map[string]*NodeInfo) error
+	UpdateNodeIdToInfoMap(infoMap map[string]*NodeInfo) error
 
 	// List lists all cached assemblys (including assumed ones).
 	ListAssembly(labels.Selector) ([]*v1.Assembly, error)

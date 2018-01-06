@@ -72,7 +72,7 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 }
 
 func findNetworkType(ips []net.IP) []string {
-	var iptypes []string
+	iptypes := []string{}
 	for _, ip := range ips {
 		if ip4 := ip.To4(); ip4 != nil {
 			if ip4[0] == 192 || ip4[0] == 10 || ip4[0] == 172 {

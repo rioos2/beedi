@@ -53,3 +53,15 @@ func appendStringToFile(path, text string) error {
 	}
 	return nil
 }
+
+func removeStringFromFile(path, text string) error {
+	lines, err := readLines(path)
+	if err != nil {
+		return err
+	}
+	for i, line := range lines {
+		if strings.Contains(line, text) {
+			lines = removeString(lines)
+		}
+	}
+}

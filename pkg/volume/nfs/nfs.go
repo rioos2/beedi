@@ -450,7 +450,8 @@ func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
 		return disks
 	}
 	for _, disk := range stgPool.StorageInfo.Disks {
-		if disk.Disk != "" && disk.Mounted == "" {
+		// TODO Have to fix user specified mountPath
+		if disk.Disk != "" {
 			disks = append(disks, disk.Disk)
 		}
 	}
@@ -549,7 +550,7 @@ func (n *nfsMounter) restart() error {
 func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 	hosts := strings.Join(hostIPs, ",")
 	path := filepath.Join(n.exportPath, n.poolId)
-	access := fmt.Sprintf("%s  %s(%s)", path, hosts, linuxPermissionString)
+	access := fmt.Sprintf("%s  %s(%s)\n", path, hosts, linuxPermissionString)
 	switch runtime.GOOS {
 	case "linux":
 		if err := appendStringToFile(linuxExportsFile, access); err != nil {
@@ -562,7 +563,12 @@ func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 			return fmt.Errorf("failed write file (%s) nfs-server %v ", darwinExportsFile, err)
 		}
 	}
-	return n.restart()
+	if err := n.restart(); err != nil {
+		if err = removeStringFromFile(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (n *nfsMounter) getSourcePath(sourceName string) string {

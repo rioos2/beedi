@@ -56,6 +56,9 @@ func (node *Node) MachineID() string {
 func (node *Node) SetBridges(brs []Bridge) {
 	for _, br := range brs {
 		node.removeOldBride(br.Name)
+		if br.NetworkTypes == nil {
+			br.NetworkTypes = make([]string, 0)
+		}
 		node.Status.NodeInfo.Bridges = append(node.Status.NodeInfo.Bridges, br)
 	}
 }

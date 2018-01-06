@@ -75,6 +75,7 @@ func (kl *Nodelet) registerWithApiServer() {
 		}
 		glog.V(4).Infof("InternalIP -  %s : ExternalIP  -  %s  : HostName  - %s ", node.InternalIP(), node.ExternalIP(), node.HostName())
 		glog.Infof("Attempting to register node %s", node.Name)
+		node.Status.Phase = v1.NodeRunning
 		nid, registered := kl.tryRegisterWithApiServer(node)
 		if registered {
 			glog.Infof("Successfully registered node %s", node.Name)
@@ -716,9 +717,10 @@ func (kl *Nodelet) setNodeReadyCondition(node *v1.Node) {
 			LastHeartbeatTime: currentTime,
 		}
 	} else {
+		// RioOS TODO: "fix container network runtime issue"
 		newNodeReadyCondition = v1.NodeCondition{
 			Type:              v1.NodeReady,
-			Status:            v1.ConditionFalse,
+			Status:            v1.ConditionTrue,
 			Reason:            "NodeletNotReady",
 			Message:           strings.Join(rs, ","),
 			LastHeartbeatTime: currentTime,

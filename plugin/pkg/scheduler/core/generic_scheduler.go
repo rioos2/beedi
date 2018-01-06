@@ -92,7 +92,7 @@ func (g *genericScheduler) Schedule(assemblyfactory *v1.AssemblyFactory, nodeLis
 	}
 
 	// Used for all fit and priority funcs.
-	err = g.cache.UpdateNodeNameToInfoMap(g.cachedNodeInfoMap)
+	err = g.cache.UpdateNodeIdToInfoMap(g.cachedNodeInfoMap)
 	if err != nil {
 		return "", err
 	}
@@ -166,6 +166,7 @@ func findNodesThatFit(
 	var filtered []*v1.Node
 	failedPredicateMap := FailedPredicateMap{}
 
+	glog.V(4).Infof("*************************************** nodes : %v", nodes)
 	if len(predicateFuncs) == 0 {
 		filtered = nodes
 	} else {
@@ -179,7 +180,7 @@ func findNodesThatFit(
 		// We can use the same metadata producer for all nodes.
 		meta := metadataProducer(assemblyfactory, nodeNameToInfo)
 		checkNode := func(i int) {
-			nodeName := nodes[i].Name
+			nodeName := nodes[i].Id
 			fits, failedPredicates, err := assemblyFitsOnNode(assemblyfactory, meta, nodeNameToInfo[nodeName], predicateFuncs, ecache)
 			if err != nil {
 				predicateResultLock.Lock()
@@ -299,7 +300,7 @@ func PrioritizeNodes(
 	if len(priorityConfigs) == 0 && len(extenders) == 0 {
 		result := make(schedulerapi.HostPriorityList, 0, len(nodes))
 		for i := range nodes {
-			hostPriority, err := EqualPriorityMap(assemblyfactory, meta, nodeNameToInfo[nodes[i].Name])
+			hostPriority, err := EqualPriorityMap(assemblyfactory, meta, nodeNameToInfo[nodes[i].Id])
 			if err != nil {
 				return nil, err
 			}
@@ -340,7 +341,7 @@ func PrioritizeNodes(
 		}
 	}
 	processNode := func(index int) {
-		nodeInfo := nodeNameToInfo[nodes[index].Name]
+		nodeInfo := nodeNameToInfo[nodes[index].Id]
 		var err error
 		for i := range priorityConfigs {
 			if priorityConfigs[i].Function != nil {
@@ -376,7 +377,7 @@ func PrioritizeNodes(
 	result := make(schedulerapi.HostPriorityList, 0, len(nodes))
 
 	for i := range nodes {
-		result = append(result, schedulerapi.HostPriority{Host: nodes[i].Name, Score: 0})
+		result = append(result, schedulerapi.HostPriority{Host: nodes[i].Id, Score: 0})
 		for j := range priorityConfigs {
 			result[i].Score += results[j][i].Score * priorityConfigs[j].Weight
 		}
@@ -423,7 +424,7 @@ func EqualPriorityMap(_ *v1.AssemblyFactory, _ interface{}, nodeInfo *schedulerc
 		return schedulerapi.HostPriority{}, fmt.Errorf("node not found")
 	}
 	return schedulerapi.HostPriority{
-		Host:  node.Name,
+		Host:  node.Id,
 		Score: 1,
 	}, nil
 }
