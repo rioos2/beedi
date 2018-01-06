@@ -35,7 +35,7 @@ func (p AssemblysToCache) UpdateNode(oldNode, newNode *v1.Node) error { return n
 
 func (p AssemblysToCache) RemoveNode(node *v1.Node) error { return nil }
 
-func (p AssemblysToCache) UpdateNodeNameToInfoMap(infoMap map[string]*schedulercache.NodeInfo) error {
+func (p AssemblysToCache) UpdateNodeIdToInfoMap(infoMap map[string]*schedulercache.NodeInfo) error {
 	return nil
 }
 

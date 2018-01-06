@@ -52,7 +52,7 @@ func (f *FakeCache) UpdateNode(oldNode, newNode *v1.Node) error { return nil }
 
 func (f *FakeCache) RemoveNode(node *v1.Node) error { return nil }
 
-func (f *FakeCache) UpdateNodeNameToInfoMap(infoMap map[string]*schedulercache.NodeInfo) error {
+func (f *FakeCache) UpdateNodeIdToInfoMap(infoMap map[string]*schedulercache.NodeInfo) error {
 	return nil
 }
 

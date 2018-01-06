@@ -77,17 +77,17 @@ func newSchedulerCache(ttl, period time.Duration, stop <-chan struct{}) *schedul
 	}
 }
 
-func (cache *schedulerCache) UpdateNodeNameToInfoMap(nodeNameToInfo map[string]*NodeInfo) error {
+func (cache *schedulerCache) UpdateNodeIdToInfoMap(nodeIdToInfo map[string]*NodeInfo) error {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
-	for name, info := range cache.nodes {
-		if current, ok := nodeNameToInfo[name]; !ok || current.generation != info.generation {
-			nodeNameToInfo[name] = info.Clone()
+	for id, info := range cache.nodes {
+		if current, ok := nodeIdToInfo[id]; !ok || current.generation != info.generation {
+			nodeIdToInfo[id] = info.Clone()
 		}
 	}
-	for name := range nodeNameToInfo {
-		if _, ok := cache.nodes[name]; !ok {
-			delete(nodeNameToInfo, name)
+	for id := range nodeIdToInfo {
+		if _, ok := cache.nodes[id]; !ok {
+			delete(nodeIdToInfo, id)
 		}
 	}
 	return nil
@@ -112,6 +112,7 @@ func (cache *schedulerCache) AssumeAssembly(assembly *v1.Assembly) error {
 	if err != nil {
 		return err
 	}
+	fmt.Printf("****************AssumeAssembly*key*************", key)
 
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
@@ -306,10 +307,10 @@ func (cache *schedulerCache) AddNode(node *v1.Node) error {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
-	n, ok := cache.nodes[node.Name]
+	n, ok := cache.nodes[node.Id]
 	if !ok {
 		n = NewNodeInfo()
-		cache.nodes[node.Name] = n
+		cache.nodes[node.Id] = n
 	}
 	return n.SetNode(node)
 }
@@ -318,10 +319,10 @@ func (cache *schedulerCache) UpdateNode(oldNode, newNode *v1.Node) error {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
-	n, ok := cache.nodes[newNode.Name]
+	n, ok := cache.nodes[newNode.Id]
 	if !ok {
 		n = NewNodeInfo()
-		cache.nodes[newNode.Name] = n
+		cache.nodes[newNode.Id] = n
 	}
 	return n.SetNode(newNode)
 }
@@ -330,7 +331,7 @@ func (cache *schedulerCache) RemoveNode(node *v1.Node) error {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
-	n := cache.nodes[node.Name]
+	n := cache.nodes[node.Id]
 	if err := n.RemoveNode(node); err != nil {
 		return err
 	}
@@ -339,7 +340,7 @@ func (cache *schedulerCache) RemoveNode(node *v1.Node) error {
 	// in a different watch, and thus can potentially be observed later, even though
 	// they happened before node removal.
 	if len(n.assemblys) == 0 && n.node == nil {
-		delete(cache.nodes, node.Name)
+		delete(cache.nodes, node.Id)
 	}
 	return nil
 }

@@ -120,7 +120,7 @@ type Assembly struct {
 
 	Status *AssemblyStatus `json:"status"`
 
-	Spec *AssemblySpec `json:"spec"`
+	Spec *AssemblySpec `json:"spec,omitempty"`
 
 	CreatedAt string `json:"created_at"`
 }
@@ -241,11 +241,11 @@ type AssemblySpec struct {
 
 	Endpoints Endpoints `json:"endpoints"`
 
-	AssemblyFactory *AssemblyFactory `json:"assemblyfactory"`
+	AssemblyFactory *AssemblyFactory `json:"assembly_factory"`
 
 	Affinity *Affinity `json:"affinity,omitempty"`
-  // TODO: api-server has map of string for temporary patch rename json
-	Tolerations []Toleration `json:"tolerationss,omitempty"`
+
+	Tolerations []Toleration `json:"tolerations,omitempty"`
 
 	NodeSelector map[string]string `json:"nodeselector,omitempty"`
 }
@@ -293,8 +293,8 @@ type AssemblyFactorySpec struct {
 	RestartPolicy RestartPolicy `json:"restart_policy" protobuf:"bytes,3,opt,name=restartPolicy,casttype=RestartPolicy"`
 
 	Affinity *Affinity `json:"affinity,omitempty"`
-
-	Tolerations []Toleration `json:"tolerations,omitempty"`
+	// TODO: api-server has map of string for temporary patch rename json
+	Tolerations []Toleration `json:"tolerationss,omitempty"`
 
 	NodeSelector map[string]string `json:"nodeselector,omitempty"`
 
