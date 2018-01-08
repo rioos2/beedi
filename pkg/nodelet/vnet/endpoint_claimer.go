@@ -46,6 +46,7 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, netMaps []*NetworkMap
 
 func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 	BlockOwnerDeletion := true
+	del := int64(2)
 	endpoint := &corev1.Endpoints{
 		TypeMeta: metav1.TypeMeta{
 			Kind:       "Endpoints",
@@ -63,6 +64,8 @@ func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 			Namespace:   assembly.Namespace,
 			Annotations: map[string]string{"rioos.io/endpoint": ""},
 			Labels:      map[string]string{"group": "development"},
+			DeletionGracePeriodSeconds : &del,
+			Finalizers: []string{},
 		},
 		TargetRef: assembly.Id,
 		Subsets: corev1.EndpointSubset{
