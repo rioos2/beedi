@@ -776,12 +776,13 @@ func (scs *StorletConnectorServer) setStorageReadyCondition(storage *sv1.Storage
 		storage.Status = &sv1.Status{Conditions: make([]sv1.Condition, 0)}
 	}
 	newNodeReadyCondition := sv1.Condition{
-		ConditionType: sv1.StorageConditionReady,
+		Type: sv1.StorageConditionReady,
 		Status:        sv1.ConditionTrue,
 		Reason:        "StorletReady",
 		Message:       "storlet is posting ready status",
 		LastProbeTime: currentTime.String(),
 	}
+	storage.Status.RemoveOldCondition(newNodeReadyCondition.Type)
 	storage.Status.Conditions = append(storage.Status.Conditions, newNodeReadyCondition)
 }
 

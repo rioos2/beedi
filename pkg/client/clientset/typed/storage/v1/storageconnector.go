@@ -59,7 +59,7 @@ func (c *storages) Update(storageClass *v1.Storage) (result *v1.Storage, err err
 	result = &v1.Storage{}
 	err = c.client.Put().
 		Resource("storageconnectors").
-		Name(storageClass.Name).
+		Name(storageClass.Id).
 		Body(storageClass).
 		Do().
 		Into(result)

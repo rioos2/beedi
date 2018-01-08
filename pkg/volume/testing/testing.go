@@ -217,6 +217,14 @@ func (plugin *FakeVolumePlugin) NewConnector(spec *Spec) (Connector, error) {
 	return &FakeConnector{"/attributesTransferredFromSpec"}, nil
 }
 
+func (plugin *FakeVolumePlugin) NewImageStore(vol *Spec) (ImageStore, error) {
+	return &FakeVolumePlugin{}, nil
+}
+
+func (plugin *FakeVolumePlugin) CreateImage(path, name string) (string, error) {
+	return "", nil
+}
+
 func (plugin *FakeVolumePlugin) FindStoragePluginByName(name string) (ProvisionableStoragePlugin, error) {
 	return plugin, nil
 }

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	// dv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -29,21 +29,23 @@ const (
 )
 
 func (r *runtimeParams) diskClusterCreate() error {
-	var connectErr error
-	for i := 0; i < r.retryCount; i++ {
-		connectErr = r.connector.DiskCluster()
-		if connectErr == nil {
-			// glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
-			return nil
-		} else {
-			// glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
-			break
+	run := func() (bool, error) {
+		err := r.connector.DiskCluster()
+		if err == nil {
+			// Disk mount succeeded
+			glog.V(4).Infof("Storage pool disk mount succeeded")
+			return true, nil
 		}
-		// Delete failed, try again after a while.
-		glog.V(3).Infof("failed to delete volume : %v", connectErr)
-		time.Sleep(r.retryInterval)
+		glog.Errorf("Error storage pool disk mount : %v", err)
+		return false, err
 	}
-	return fmt.Errorf("failed to delete volume : %v", connectErr)
+
+	err := utilwait.Poll(r.retryInterval, (r.retryInterval * time.Duration(r.retryCount)), run)
+	if err != nil {
+		return fmt.Errorf("failed to mount disk for storage pool : %v", err)
+	}
+
+	return nil
 }
 
 func (r *runtimeParams) updateStoragePoolStatus(spool *sv1.StoragePool, condition *sv1.Condition) error {
@@ -55,7 +57,7 @@ func (r *runtimeParams) updateStoragePoolStatus(spool *sv1.StoragePool, conditio
 }
 
 func (r *runtimeParams) replaceStatusCondition(status *sv1.Status, cond *sv1.Condition) {
-	status.RemoveOldCondition(cond.ConditionType)
+	status.RemoveOldCondition(cond.Type)
 	status.Conditions = append(status.Conditions, *cond)
 }
 
@@ -68,25 +70,23 @@ func (r *runtimeParams) updateStorageStatus(storage *sv1.Storage, condition *sv1
 }
 
 func (r *runtimeParams) provideAccess(hostIPs []string) error {
-	var connectErr error
-	for i := 0; i < r.retryCount; i++ {
-		connectErr = r.connector.GrandAccess(hostIPs)
-		if connectErr == nil {
-			// Delete succeeded
-			// glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", stg), stg.Name)
-			return nil
-		} else {
-			// This is unreachable code, the volume was provisioned by an
-			// internal plugin and therefore there MUST be an internal
-			// plugin that deletes it.
-			// glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
-			break
+	run := func() (bool, error) {
+		err := r.connector.GrandAccess(hostIPs)
+		if err == nil {
+			// Disk mount succeeded
+			glog.V(4).Infof("Storage pool access granted successfully")
+			return true, nil
 		}
-		// Delete failed, try again after a while.
-		glog.V(4).Infof("failed to provide access retry after (%v) nodes  %q: %v", r.retryInterval, hostIPs, connectErr)
-		time.Sleep(r.retryInterval)
+		glog.V(4).Infof("failed to provide access retry after (%v) nodes  %q: %v", r.retryInterval, hostIPs, err)
+		return false, err
 	}
-	return fmt.Errorf("failed to delete volume : %v", connectErr)
+
+	err := utilwait.Poll(r.retryInterval, (r.retryInterval * time.Duration(r.retryCount)), run)
+	if err != nil {
+		return fmt.Errorf("failed to provide storage pool access to nodes : %v", err)
+	}
+
+	return nil
 }
 
 func (r *runtimeParams) updateNodeCondition(id string, cond *corev1.NodeCondition) error {
@@ -121,19 +121,20 @@ func (r *runtimeParams) getNode(id string) (*corev1.Node, error) {
 func (r *runtimeParams) cloneVolume() (string, error) {
 	var err error
 	var destination string
-	for i := 0; i < r.retryCount; i++ {
+	run := func() (bool, error) {
 		diskCount := strconv.Itoa(len(*r.volumes))
 		destination, err = r.connector.Clone(r.cloneImage, diskCount, r.assemblyId)
 		if err == nil {
-			// glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
-			return destination, nil
-		} else {
-			// glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
-			break
+			glog.V(4).Infof("image clone success")
+			return true, nil
 		}
-		// Delete failed, try again after a while.
-		glog.V(3).Infof("failed to delete volume : %v", err)
-		time.Sleep(r.retryInterval)
+		glog.V(4).Infof("failed to clone image from storage : %v", err)
+		return false, err
 	}
-	return destination, fmt.Errorf("failed to delete volume : %v", err)
+
+	err = utilwait.Poll(r.retryInterval, (r.retryInterval * time.Duration(r.retryCount)), run)
+	if err != nil {
+		return destination, fmt.Errorf("failed to clone image from storage : %v", err)
+	}
+	return destination, nil
 }

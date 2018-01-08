@@ -100,7 +100,7 @@ func Run(s *options.CMServer) error {
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}
-	rioconfig, err := clientcmd.BuildConfigFromFlags(s.AranServer, s.RioConfig)
+	rioconfig, err := clientcmd.BuildConfigFromFlags(s.APIServer, s.RioConfig)
 	if err != nil {
 		return err
 	}

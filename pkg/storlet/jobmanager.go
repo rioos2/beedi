@@ -189,7 +189,7 @@ func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {
 
 func (jb *JobManager) isStoragePoolCreated(stgPool *sv1.StoragePool) bool {
 	for _, cond := range stgPool.Status.Conditions {
-		if cond.ConditionType == sv1.DiskClusterReady && cond.Status == sv1.ConditionTrue {
+		if cond.Type == sv1.DiskClusterReady && cond.Status == sv1.ConditionTrue {
 			return true
 		}
 	}

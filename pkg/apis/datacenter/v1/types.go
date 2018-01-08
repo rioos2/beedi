@@ -35,8 +35,6 @@ type Datacenter struct {
 
 	AdvancedSettings map[string]string `json:"advanced_settings"`
 
-	Name string `json:"name"`
-
 	Flag string `json:"flag"`
 
 	Currency string `json:"currency"`
@@ -82,7 +80,7 @@ const (
 )
 
 type DatacenterCondition struct {
-	ConditionType DatacenterConditionType `json:"condition_type"`
+	Type DatacenterConditionType `json:"condition_type"`
 
 	Status ConditionStatus `json:"status"`
 	/*MEGAM*/
@@ -94,7 +92,7 @@ type DatacenterCondition struct {
 	LastTransitionTime string `json:"last_transition_time"`
 
 	LastUpdateTime string `json:"last_update_time"`
-	
+
 	// +optional
 	Reason string `json:"reason"`
 	// +optional

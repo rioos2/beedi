@@ -37,7 +37,7 @@ type NodeletFlags struct {
 
 	// If true, an invalid RioConfig will result in the Nodelet exiting with an error.
 	RequireRioConfig bool
-	APIServerList    []string // Deprecated -- use RioConfig instead
+	APIServer    string
 
 	// Insert a probability of random errors during calls to the master.
 	ChaosChance float64
@@ -122,9 +122,7 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 		"On success, a rioconfig file referencing the generated client certificate and key is written to the path specified by --rioconfig. "+
 		"The client certificate and key file will be stored in the directory pointed by --cert-dir.")
 
-	// DEPRECATED: Remove these flags at the beginning of 1.5.
-	fs.StringSliceVar(&f.APIServerList, "api-servers", []string{}, "List of RioOS API servers for publishing events, and reading assemblys and services. (ip:port), comma separated.")
-	fs.MarkDeprecated("api-servers", "Use --rioconfig instead. Will be removed in a future version.")
+	fs.StringVar(&f.APIServer, "api-server", f.APIServer, "RioOS API server for publishing events, and reading assemblys and services. (ip:port).")
 
 	fs.BoolVar(&f.ReallyCrashForTesting, "really-crash-for-testing", f.ReallyCrashForTesting, "If true, when panics occur crash. Intended for testing.")
 	fs.Float64Var(&f.ChaosChance, "chaos-chance", f.ChaosChance, "If > 0.0, introduce random client errors and latency. Intended for testing.")

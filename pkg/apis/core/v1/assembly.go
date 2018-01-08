@@ -221,12 +221,18 @@ func (a *Assembly) SecretId() string {
 }
 
 func (a *Assembly) NewObject() metav1.ObjectMeta {
+	del := int64(2)
+	block := false
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
 		UserId:      a.UserId,
 		ClusterName: a.ClusterName,
+		Name: a.Name,
+		Annotations: map[string]string{"rioos.io/assembly": "job"},
+		Labels:      map[string]string{"group": "development"},
+		DeletionGracePeriodSeconds: &del,
 	}
-	obj.Initializers = &metav1.Initializers{}
+	// obj.Initializers = &metav1.Initializers{}
 	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
@@ -234,6 +240,7 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 			Kind:       "Assembly",
 			UID:        a.Id,
 			Name:       a.Name,
+			BlockOwnerDeletion: &block,
 		},
 	})
 	return *obj
@@ -273,8 +280,10 @@ func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
 		UserId:      a.UserId,
 		Labels:      a.Labels,
 		ClusterName: a.ClusterName,
+    Annotations: a.Annotations,
+		Name: a.Name,
 	}
-	obj.Initializers = &metav1.Initializers{}
+	// obj.Initializers = &metav1.Initializers{}
 	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
@@ -437,7 +446,6 @@ func (a *Assembly) NewAssemblyJob(group jobv1.JobGroupType, action jobv1.ActionT
 			Group:     group,
 			Action:    action,
 			NodeID:    a.NodeName(),
-			TargetRef: string(a.Id),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

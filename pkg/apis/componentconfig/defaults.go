@@ -34,6 +34,8 @@ const (
 
 	defaultRootStorDir = "storages"
 
+	defaultAPIServer = "http://localhost:9636"
+
 	AutoDetectCloudProvider = "auto-detect"
 
 	defaultIPTablesMasqueradeBit = 14

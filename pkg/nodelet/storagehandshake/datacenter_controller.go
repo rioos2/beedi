@@ -60,6 +60,8 @@ type StorageHandshakeManager struct {
 	// Controllers that need to be synced
 	queue workqueue.RateLimitingInterface
 
+	processQueue map[string]string
+
 	volumePluginMgr vol.VolumePluginMgr
 
 	createProvisionedStorageRetryCount int
@@ -93,6 +95,9 @@ func NewStorageHandshakeManager(
 
 	sp := &StorageHandshakeManager{
 		aranClient: aranClient,
+		processQueue: make(map[string]string, 0),
+		createProvisionedStorageInterval: statusUpdateFrequency,
+		createProvisionedStorageRetryCount: statusUpdateRetries,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "datacenter"),
 	}
@@ -146,7 +151,7 @@ func (sp *StorageHandshakeManager) updateDatacenter(old, cur interface{}) {
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (sp *StorageHandshakeManager) enqueueDatacenter(obj interface{}) {
 	if dc, ok := obj.(*dcv1.Datacenter); ok {
-		sp.queue.Add(dc.Id)
+		sp.queue.Add(dc.GetName())
 	} else {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v", obj))
 		return
@@ -157,7 +162,7 @@ func (sp *StorageHandshakeManager) enqueueDatacenter(obj interface{}) {
 // obj could be an *extensions.ReplicaSet, or a DeletionFinalStateUnknown marker item.
 func (sp *StorageHandshakeManager) enqueueDatacenterAfter(obj interface{}, after time.Duration) {
 	if dc, ok := obj.(*dcv1.Datacenter); ok {
-		sp.queue.AddAfter(dc.Id, after)
+		sp.queue.AddAfter(dc.GetName(), after)
 	} else {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, ok))
 		return
@@ -177,13 +182,19 @@ func (dc *StorageHandshakeManager) processNextWorkItem() bool {
 		return false
 	}
 	defer dc.queue.Done(key)
-
+	skey := key.(string)
+	if _, found := dc.processQueue[skey]; found {
+		glog.V(4).Infof("sync storage pool (%s) skip sync in progress", key)
+		return true
+	}
+	dc.processQueue[skey] = "InProgress"
 	err := dc.syncHandler(key.(string))
 	if err == nil {
+		delete(dc.processQueue, skey)
 		dc.queue.Forget(key)
 		return true
 	}
-
+	delete(dc.processQueue, skey)
 	utilruntime.HandleError(fmt.Errorf("Sync %q failed with %v", key, err))
 	dc.queue.AddRateLimited(key)
 
@@ -239,17 +250,18 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 		glog.V(4).Infof("Error get nodelet (%s) : %v ", ac.hostIP, err)
 		return err
 	}
-	var needToProceed *bool
+	// TODO: have to support multiple storage conditions
+	var needToSkip *bool
 
 	for _, cond := range node.Status.Conditions {
-		if cond.Type == v1.NodeStorageConnectionReady && cond.Status == v1.ConditionFalse {
+		if cond.Type == v1.NodeStorageConnectionReady && cond.Status == v1.ConditionTrue {
 			ok := true
-			needToProceed = &ok
+			needToSkip = &ok
 			break
 		}
 	}
 
-	if needToProceed != nil {
+	if needToSkip == nil {
 		glog.V(4).Infof("node storage connection already ready (%s) ", key)
 		return nil
 	}
@@ -269,7 +281,6 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	if storage.Type == sv1.LocalStorage && len(stgPools.Items) == 0 {
 		stgPools = ac.getDefaultLocalPoolList(storage)
 		glog.V(4).Infof("local storage (%s) doesn't have pool use default pool: ", dc.Storage)
-		// return nil
 	}
 
 	var errorList []error
@@ -293,7 +304,7 @@ func (ac *StorageHandshakeManager) syncDatacenterCompute(key string) error {
 	}
 
 	if len(errorList) > 0 {
-		glog.V(4).Infof("Error create storagepool (%s) storage : %v ", storage.Name, err)
+		glog.V(4).Infof("Error create connection storagepool (%s) storage : %v ", storage.Type, err)
 		cond.Status = v1.ConditionFalse
 		cond.Reason = errorStr
 		cond.Message = fmt.Sprintf("failed to connect storage pools %s ", string(storage.Type))
@@ -364,28 +375,27 @@ func (ctrl *StorageHandshakeManager) connectToStorageServer(stg *sv1.Storage, st
 	// if !ok {
 	//  return ErrAlreadyMounted
 	// }
-	var connectErr error
-	var connected bool
-	for i := 0; i < ctrl.createProvisionedStorageRetryCount; i++ {
-		connected, connectErr = connector.Connect()
+
+	run := func() (bool, error) {
+		connected, connectErr := connector.Connect()
 		if connectErr == nil && connected {
-			// Delete succeeded
-			glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
-			return nil
+			glog.V(4).Infof("Storage connect operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
+			return true, nil
 		}
 		if !connected {
-			// This is unreachable code, the volume was provisioned by an
-			// internal plugin and therefore there MUST be an internal
-			// plugin that deletes it.
 			glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
-			break
 		}
 		// Delete failed, try again after a while.
-		glog.V(3).Infof("failed to delete volume %q: %v", stg.Name, connectErr)
-		time.Sleep(ctrl.createProvisionedStorageInterval)
+		glog.V(3).Infof("failed to connect storage server pool %q: %v try again after a while %v", stg.Name, connectErr,ctrl.createProvisionedStorageInterval)
+		return false, connectErr
 	}
 
-	return fmt.Errorf("failed to delete volume %q: %v", stg.Name, connectErr)
+	err = wait.Poll(ctrl.createProvisionedStorageInterval, (ctrl.createProvisionedStorageInterval * time.Duration(ctrl.createProvisionedStorageRetryCount)), run)
+	if err != nil {
+		return fmt.Errorf("failed to connect storage server : %v", err)
+	}
+
+	return nil
 }
 
 func (ac *StorageHandshakeManager) UpdateDatacenterConditionStatus(dc *dcv1.Datacenter, cond dcv1.DatacenterCondition) error {
@@ -404,6 +414,7 @@ func (ac *StorageHandshakeManager) updateDatacenterStatus(dc *dcv1.Datacenter) e
 }
 
 func (ac *StorageHandshakeManager) UpdateNodeConditionStatus(node *v1.Node, cond v1.NodeCondition) error {
+	node.RemoveOldCondition(cond.Type)
 	node.Status.Conditions = append(node.Status.Conditions, cond)
 	return ac.updateNodeStatus(node)
 }
@@ -489,29 +500,21 @@ func (shm *StorageHandshakeManager) configureDockerDefaulStorage(stg *sv1.Storag
 	if err != nil {
 		return fmt.Errorf("error get new storage connector %s: %v", storageToStorageKey(stg), err)
 	}
-	// ok, err := connector.IsAlreadyMountPoint()
-	// if !ok {
-	//  return ErrAlreadyMounted
-	// }
-	var connectErr error
-	for i := 0; i < shm.createProvisionedStorageRetryCount; i++ {
-		 connectErr = connector.DockerRootChange(dockerMigrate)
-		if connectErr == nil {
-			// Delete succeeded
-			glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)
-			return nil
+
+	run := func() (bool, error) {
+		err := connector.DockerRootChange(dockerMigrate)
+		if err == nil {
+			glog.V(4).Infof("docker default storage migrate to [%s]: succeeded", storageToStorageKey(stg))
+			return true, nil
 		}
-		if connectErr != nil {
-			// This is unreachable code, the volume was provisioned by an
-			// internal plugin and therefore there MUST be an internal
-			// plugin that deletes it.
-			glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
-			break
-		}
-		// Delete failed, try again after a while.
-		glog.V(3).Infof("failed to delete volume %q: %v", stg.Name, connectErr)
-		time.Sleep(shm.createProvisionedStorageInterval)
+		glog.V(4).Infof("failed to migrate docker default storage : %v", err)
+		return false, err
 	}
 
-	return fmt.Errorf("failed to delete volume %q: %v", stg.Name, connectErr)
+	err = wait.Poll(shm.createProvisionedStorageInterval, (shm.createProvisionedStorageInterval * time.Duration(shm.createProvisionedStorageRetryCount)), run)
+	if err != nil {
+		return fmt.Errorf("failed to migrate docker default storage  : %v", err)
+	}
+
+	return nil
 }

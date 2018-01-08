@@ -229,6 +229,7 @@ func (sched *Scheduler) assume(assembly *v1.Assembly, host string) error {
 // scheduleOne does the entire scheduling workflow for a single assembly.  It is serialized on the scheduling algorithm's host fitting.
 func (sched *Scheduler) scheduleAssembly() {
 	assembly := sched.config.NextAssembly()
+	glog.V(4).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
 	if assembly.DeletionTimestamp != nil {
 		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
@@ -238,11 +239,6 @@ func (sched *Scheduler) scheduleAssembly() {
 		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
 		return
 	}
-	glog.V(3).Infof("Attempting to schedule assembly: %v/%v", assembly.Namespace, assembly.Name)
-	// if assembly.IsStorageReady() {
-	// 	glog.V(4).Infof("primary storage for machine (%s) is not ready", assembly.Name)
-	// 	return
-	// }
 
 	// Synchronously attempt to find a fit for the assembly.
 
@@ -260,7 +256,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		}
 		af = assemblyfactory
 	}
-
+	glog.V(3).Infof("Attempting to schedule assembly: %v/%v OK", assembly.Namespace, assembly.Name)
 	suggestedHost, err := sched.schedule(af)
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
@@ -285,6 +281,20 @@ func (sched *Scheduler) scheduleAssembly() {
 	if err != nil {
 		return
 	}
+
+	newJob := sched.newAssemblyJob(assembly)
+	nodejson, err := json.Marshal(newJob)
+	if err != nil {
+		glog.V(4).Infof("job  json full update  err %s", err.Error())
+	} else {
+		glog.V(4).Infof("job  json full update OK  %s", string(nodejson))
+	}
+
+	if err := sched.createJob(newJob); err != nil {
+		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
+		return
+	}
+
 	assembly.Status.Phase = v1.AssemblyScheduled
 	assembly.Status.Reason = fmt.Sprintf("assembly binded to [%s] host", suggestedHost)
 	assembly.Status.Message = fmt.Sprintf("assembly successfully binded to [%s] host", suggestedHost)
@@ -294,16 +304,14 @@ func (sched *Scheduler) scheduleAssembly() {
 		return
 	}
 
-	if err := sched.createJob(sched.newAssemblyJob(assembly)); err != nil {
-		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
-		return
-	}
+
 
 	if err := sched.config.SchedulerCache.FinishAssemblyBinding(assembly); err != nil {
 		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
 	}
 	metrics.BindingLatency.Observe(metrics.SinceInMicroseconds(bindingStart))
 	sched.config.Recorder.Eventf(assembly, v1.EventTypeNormal, "Scheduled", "Successfully assigned %v to %v", assembly.Name, suggestedHost)
+	glog.V(4).Infof("Attempting to schedule assembly: %v/%v on Host %s ", assembly.Namespace, assembly.Name, suggestedHost)
 	return
 }
 
@@ -381,6 +389,12 @@ func (sched *Scheduler) scheduleService() {
 	if err != nil {
 		glog.V(1).Infof("Failed to update service suggested Host : %v/%v", service.Name, suggestedHost)
 	}
+
+	if err := sched.createJob(sched.newServiceJob(service)); err != nil {
+		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
+		return
+	}
+
 	service.Status.Phase = v1.ServiceScheduled
 	service.Status.Reason = fmt.Sprintf("service binded to [%s] host", suggestedHost)
 	service.Status.Message = fmt.Sprintf("service successfully binded to [%s] host", suggestedHost)
@@ -389,10 +403,7 @@ func (sched *Scheduler) scheduleService() {
 		glog.V(1).Infof("Failed to update service stauts update : %v/%v", service.Name, service.Status.Phase)
 	}
 
-	if err := sched.createJob(sched.newServiceJob(service)); err != nil {
-		glog.V(4).Infof("scheduler cache job create failed: %s", err.Error())
-		return
-	}
+
 
 	if err := sched.config.SchedulerCache.FinishServiceBinding(service); err != nil {
 		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
@@ -405,7 +416,7 @@ func (sched *Scheduler) scheduleService() {
 func (sched *Scheduler) createJob(job *jobv1.Job) error {
 	_, err := sched.config.ApiClient.JobV1().Jobs().Create(job)
 	if err != nil {
-		glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
+		glog.V(1).Infof("Failed to create job : %v/%v", job.Name, job.Status.Phase)
 	}
 	return err
 }
@@ -418,11 +429,10 @@ func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
 		},
 		ObjectMeta: assembly.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector:  map[string]string{"assembly_name": assembly.Name},
+			Selector:  map[string]string{"rioos/assembly_name": assembly.Name},
 			Group:     jobv1.AssemblyJob,
 			Action:    jobv1.ActionDeploy,
 			NodeID:    assembly.NodeName(),
-			TargetRef: string(assembly.Id),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
@@ -456,7 +466,6 @@ func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
 			Group:     jobv1.ServiceJob,
 			Action:    jobv1.ActionDeploy,
 			NodeID:    service.Spec.Selector[v1.NodeID],
-			TargetRef: string(service.Id),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

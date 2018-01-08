@@ -59,7 +59,7 @@ func (c *nodes) Update(node *v1.Node) (result *v1.Node, err error) {
 	result = &v1.Node{}
 	err = c.client.Put().
 		Resource("nodes").
-		Name(node.Name).
+		Name(node.Id).
 		Body(node).
 		Do().
 		Into(result)
@@ -73,7 +73,7 @@ func (c *nodes) UpdateStatus(node *v1.Node) (result *v1.Node, err error) {
 	result = &v1.Node{}
 	err = c.client.Put().
 		Resource("nodes").
-		Name(node.Name).
+		Name(node.Id).
 		SubResource("status").
 		Body(node).
 		Do().

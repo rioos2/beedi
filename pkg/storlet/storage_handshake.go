@@ -314,7 +314,7 @@ func isStoragePoolConditionTrue(stgPool *sv1.StoragePool, ctype sv1.StorageCondi
 		return false
 	}
 	for _, cond := range stgPool.Status.Conditions {
-		if cond.ConditionType == ctype && cond.Status == sv1.ConditionTrue {
+		if cond.Type == ctype && cond.Status == sv1.ConditionTrue {
 			return true
 		}
 	}
@@ -370,7 +370,7 @@ func (shm *StorletHanshakeManager) provideStorageAccessToNode(storage *sv1.Stora
 
 func (shm *StorletHanshakeManager) updateDatacenterCondition(dc *dcv1.Datacenter, cond *dcv1.DatacenterCondition) error {
 	if cond != nil {
-		dc.RemoveCondition(cond.ConditionType)
+		dc.RemoveCondition(cond.Type)
 	}
 	dc.Status.Conditions = append(dc.Status.Conditions, *cond)
 	return shm.updateDatacenterStatus(dc)

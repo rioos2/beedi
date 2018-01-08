@@ -135,7 +135,6 @@ func (s *jobStorage) Merge(source string, change interface{}) error {
 	// if len(adds.Jobs) > 0 {
 	// 	s.updates <- *adds
 	// }
-
 	for _, jobupdate := range allGroup {
 		if firstSet && len(jobupdate.Jobs) == 0 {
 			// Send an empty update when first seeing the source and there are
@@ -143,6 +142,7 @@ func (s *jobStorage) Merge(source string, change interface{}) error {
 			// the source is ready.
 			s.updates <- *jobupdate
 		}
+
 		// Only add now.
 		if len(jobupdate.Jobs) > 0 {
 			s.updates <- *jobupdate
@@ -192,11 +192,12 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 				jobs[ref.Id] = existing
 				needUpdate := checkAndUpdateJob(existing, ref)
 				if !needUpdate {
-					continue
-					fmt.Printf(" already process on worker skip schedule job (%s) \n", ref.Id)
+					// continue
+					fmt.Printf("already process on worker skip schedule job (%s) \n", ref.Id)
 				}
 				add(ref)
 			}
+			fmt.Printf(" process on worker schedule job (%s)/ %v \n", ref.Id, ref.Spec.Group)
 			recordJobFirstSeenTime(ref)
 			jobs[ref.Id] = ref
 			add(ref)
@@ -220,7 +221,6 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 	allGroup[v1.ServiceJob] = &nodetypes.JobUpdate{Op: v1.ServiceJob, Jobs: copyJobs(serviceJobs), Source: source}
 	allGroup[v1.BackupJob] = &nodetypes.JobUpdate{Op: v1.BackupJob, Jobs: copyJobs(bakupJobs), Source: source}
 	allGroup[v1.SnapshotJob] = &nodetypes.JobUpdate{Op: v1.SnapshotJob, Jobs: copyJobs(snapJobs), Source: source}
-
 	return allGroup
 }
 
@@ -239,10 +239,10 @@ func (s *jobStorage) seenSources(sources ...string) bool {
 func filterInvalidJobs(jobs []*v1.Job, source string, recorder record.EventRecorder) (filtered []*v1.Job) {
 	names := sets.String{}
 	for i, job := range jobs {
-		glog.Infof("validating Job[%d] (%s) from %s : %v", i+1, job.Name, job, source)
+		glog.Infof("validating Job[%d] (%s) for %s : %v", i+1, job.Id, job.Ref(), source)
 		var errlist field.ErrorList
 
-		if job.Spec == nil || len(string(job.Spec.TargetRef)) == 0 {
+		if job.Spec == nil || len(string(job.Ref())) == 0 {
 			glog.V(4).Infof("unable to process job without target reference id")
 			continue
 		}

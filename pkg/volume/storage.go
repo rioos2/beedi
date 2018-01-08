@@ -27,6 +27,8 @@ type Connector interface {
 	DiskCluster() error
 
 	GrandAccess(hostIPs []string) error
+
+	RemoveAccess(hostIPs []string) error
 	// checks storagepool health state
 	HealthState() (bool, string)
 }

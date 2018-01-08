@@ -10,7 +10,7 @@ func (s *Status) RemoveOldCondition(scondtype StorageConditionType) {
 		s.Conditions = copyCond
 	}
 	for _, c := range s.Conditions {
-		if c.ConditionType != scondtype {
+		if c.Type != scondtype {
 			copyCond = append(copyCond, c)
 		}
 	}

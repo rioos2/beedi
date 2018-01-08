@@ -6,7 +6,7 @@ func (s *Datacenter) RemoveCondition(scondtype DatacenterConditionType) {
 		s.Status.Conditions = copyCond
 	}
 	for _, c := range s.Status.Conditions {
-		if c.ConditionType != scondtype {
+		if c.Type != scondtype {
 			copyCond = append(copyCond, c)
 		}
 	}

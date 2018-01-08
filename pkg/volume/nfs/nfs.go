@@ -54,7 +54,7 @@ var _ volume.ProvisionableStoragePlugin = &nfsPlugin{}
 
 const (
 	linuxExportsFile      = "/etc/exports"
-	linuxPermissionString = "rw,sync,no_root_squash"
+	linuxPermissionString = "rw,sync,no_root_squash,subtree_check"
 	darwinExportsFile     = "/etc/exports"
 	dockerDefaultPath =   "/var/lib/docker"
 )
@@ -395,7 +395,6 @@ func (n *nfsMounter) dockerSymLink(mountPath, dest string) error {
 	if err := n.slink(filepath.Join(mountPath , path.Base(dest)), dest); err != nil {
 		return err
 	}
-
 	return nil
 }
 
@@ -466,6 +465,18 @@ func (n *nfsMounter) CreateImage(srcPath, srcName string) (string, error) {
 	return destPath, nil
 }
 
+func (n *nfsMounter) createSupportDir(mountPath string) error {
+	for _, dir := range n.plugin.supportServers {
+		path := filepath.Join(mountPath, dir)
+		if ok, _ := pkgutil.FileExists(path); !ok {
+			if err := os.Mkdir(path, 0750); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (n *nfsMounter) DiskCluster() error {
 	disks := n.filterDisks(n.storagePool)
 	if len(disks) < 1 {
@@ -484,12 +495,6 @@ func (n *nfsMounter) DiskCluster() error {
 
 	if err := os.MkdirAll(mountPath, 0750); err != nil {
 		return err
-	}
-
-	for _, dir := range n.plugin.supportServers {
-		if err := os.Mkdir(filepath.Join(mountPath, dir), 0750); err != nil {
-			return err
-		}
 	}
 
 	var source string
@@ -526,6 +531,11 @@ func (n *nfsMounter) DiskCluster() error {
 		os.Remove(mountPath)
 		return err
 	}
+
+	if err := n.createSupportDir(mountPath); err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -563,10 +573,21 @@ func (n *nfsMounter) GrandAccess(hostIPs []string) error {
 			return fmt.Errorf("failed write file (%s) nfs-server %v ", darwinExportsFile, err)
 		}
 	}
+	// if err := n.restart(); err != nil {
+	// 	if err = removeStringFromFile(linuxExportsFile, access); err != nil {
+	// 		return err
+	// 	}
+	// }
+	return nil
+}
+
+func (n *nfsMounter) RemoveAccess(hostIPs []string) error {
+	path := filepath.Join(n.exportPath, n.poolId)
+	if err := removeStringFromFile(linuxExportsFile, path); err != nil {
+		return err
+	}
 	if err := n.restart(); err != nil {
-		if err = removeStringFromFile(); err != nil {
-			return err
-		}
+	  return err
 	}
 	return nil
 }
