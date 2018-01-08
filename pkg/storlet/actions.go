@@ -27,13 +27,13 @@ type runActionsArgs struct {
 }
 
 type runtimeParams struct {
-	connector                        vol.Connector
-	aranClient                       clientset.Interface
-	phase                            sv1.PhaseType
-	condition                        *sv1.Condition
-	nodes                            []string
-	retryCount                       int
-	createProvisionedStorageInterval time.Duration
+	connector     vol.Connector
+	aranClient    clientset.Interface
+	phase         sv1.PhaseType
+	condition     *sv1.Condition
+	nodes         []string
+	retryCount    int
+	retryInterval time.Duration
 }
 
 var defaultRetryCount int = 3
@@ -54,11 +54,11 @@ var makeNewConnector = action.Action{
 			return nil, err
 		}
 		run := runtimeParams{
-			connector:                        conn,
-			aranClient:                       args.aranClient,
-			phase:                            args.phase,
-			retryCount:                       defaultRetryCount,
-			createProvisionedStorageInterval: defaultRetryInterval,
+			connector:     conn,
+			aranClient:    args.aranClient,
+			phase:         args.phase,
+			retryCount:    defaultRetryCount,
+			retryInterval: defaultRetryInterval,
 		}
 		glog.V(4).Infof("creating new connector for storage action (%s, %s)OK", args.storagePool.Name, args.storage.Type.String())
 		return run, nil
@@ -97,7 +97,7 @@ var diskClusterCreate = action.Action{
 		run := ctx.Previous.(runtimeParams)
 		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)", args.storagePool.Name, args.storage.Type)
 		cond := &sv1.Condition{
-			ConditionType: sv1.DiskClusterReady,
+			Type: sv1.DiskClusterReady,
 			Status:        sv1.ConditionFalse,
 		}
 		err := run.diskClusterCreate()
@@ -127,13 +127,19 @@ var grantPoolAccessToNodes = action.Action{
 	Forward: func(ctx action.FWContext) (action.Result, error) {
 		args := ctx.Params[0].(runActionsArgs)
 		run := ctx.Previous.(runtimeParams)
-		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)", args.storagePool.Name, args.storage.Type)
+		glog.V(4).Infof(" grant server client access (%s, storage:%v)", args.storagePool.Name, args.storage.Type)
 		err := run.provideAccess(args.nodeIPs)
 		if err != nil {
+			run.condition = &sv1.Condition{
+				Type: sv1.StoragePoolAccessReady,
+				Status:        sv1.ConditionFalse,
+				Reason:        err.Error(),
+				Message:       "storage pool node access declined",
+			}
 			return nil, err
 		}
 		run.condition = &sv1.Condition{
-			ConditionType: sv1.StoragePoolAccessReady,
+			Type: sv1.StoragePoolAccessReady,
 			Status:        sv1.ConditionTrue,
 			Message:       "storage pool node access provided successfully",
 		}
@@ -141,21 +147,15 @@ var grantPoolAccessToNodes = action.Action{
 		return run, nil
 	},
 	Backward: func(ctx action.BWContext) {
-		// args := ctx.Params[0].(runActionsArgs)
-		// run := ctx.FWResult.(runtimeParams)
-		// glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)", args.storagePool.Name, args.storage.Type)
-		// err := run.removeAccess(args.nodeIPs)
-		// if err != nil {
-		// 	return nil, err
-		// }
-		// run.condition = &sv1.Condition{
-		// 	ConditionType: sv1.StoragePoolAccessReady,
-		// 	Status:        sv1.ConditionFalse,
-		// 	Reason:        ctx.CauseOf.Error(),
-		// 	Message:       "storage pool node access declined",
-		// }
-		// glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)OK", args.storagePool.Name, args.storage.Type)
-		// return run, nil
+		args := ctx.Params[0].(runActionsArgs)
+		run := ctx.FWResult.(runtimeParams)
+		glog.V(4).Infof(" revert grant server client access (%s, storage:%v)", args.storagePool.Name, args.storage.Type)
+		err := run.removeAccess(args.nodeIPs)
+		if err != nil {
+			glog.V(4).Infof(" failed revert grant server client access (%s, storage:%v)", args.storagePool.Name, args.storage.Type)
+			return
+		}
+		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)OK", args.storagePool.Name, args.storage.Type)
 	},
 }
 
@@ -181,7 +181,7 @@ var updateNodesConditionStatus = action.Action{
 
 		if len(errList) > 0 {
 			run.condition = &sv1.Condition{
-				ConditionType: sv1.StoragePoolAccessReady,
+				Type: sv1.StoragePoolAccessReady,
 				Status:        sv1.ConditionFalse,
 				Message:       "failed to update node status ",
 				Reason:        fmt.Sprintf("Errors : %v", errList),

@@ -425,6 +425,13 @@ func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {
 	return nil
 }
 
+func (n *localVolumeMounter) RemoveAccess(hostIPs []string) error {
+	//TODO:  it should be based on RioOS binary user permission
+	// for now assumed nodelet and storlet run as root
+	// so no action need
+	return nil
+}
+
 // checks storage connector status
 func (c *localVolumePlugin) State() (bool, string) {
 	exe := exec.New()

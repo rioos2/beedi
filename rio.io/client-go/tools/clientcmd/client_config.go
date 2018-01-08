@@ -44,10 +44,14 @@ var (
 	}, nil, NewDefaultClientConfigLoadingRules(), promptedCredentials{}}
 )
 
+func GetDefaultAPIServer() string {
+	return getDefaultServer()
+}
+
 // getDefaultServer returns a default setting for DefaultClientConfig
 // DEPRECATED
 func getDefaultServer() string {
-	if server := os.Getenv("rioos_MASTER"); len(server) > 0 {
+	if server := os.Getenv("RIOOS_MASTER"); len(server) > 0 {
 		return server
 	}
 	return "http://localhost:9636"

@@ -4,7 +4,6 @@ package jobs
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
@@ -53,26 +52,26 @@ func NewJobController(
 		nodeIP:     nodeIP,
 	}
 	jc.config = makeJobSourceConfig(aranClient, jc.recorder, nodeID)
-	// jc.queue = jc.config.Channel(nodetypes.ApiserverSource)
 	return jc
 }
 
 func (jc *JobController) Run(done <-chan struct{}) {
+	go wait.Until(func() { jc.listen(jc.config.Updates()) }, 0, wait.NeverStop)
+
 	for groupName, worker := range jc.jobWorkers {
 		glog.V(4).Infof("starting job worker %v for the node %s ", groupName, jc.nodeID)
 		go worker.Run(done, jc.nodeID, jc.nodeIP)
 		glog.V(4).Infof("started job worker %v", groupName)
 		// wait 3 seconds between one worker to another
-		time.Sleep(3 * time.Second)
+		// time.Sleep(3 * time.Second)
 	}
-
-	go wait.Until(func() { jc.listen(jc.config.Updates()) }, 0, wait.NeverStop)
 
 }
 
 func (jc *JobController) listen(listenChannel <-chan nodetypes.JobUpdate) {
+	glog.V(4).Infof("nodelet job controller listener ...... ")
 	for updates := range listenChannel {
-		glog.V(4).Infof("storage job controller listener receives an jobs update")
+		glog.V(4).Infof("nodelet job controller listener receives an jobs update")
 		if err := jc.Merge(updates); err != nil {
 			glog.V(4).Infof("error to deliver jobs to channels:  %v", err)
 		}

@@ -579,10 +579,10 @@ func (aj *AssemblyJob) containerLifeCycle(assembly *corev1.Assembly, action v1.A
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {
-	glog.V(4).Infof("serve job %s  reference : %s", job.Name, job.Spec.TargetRef)
+	glog.V(4).Infof("serve job %s  reference : %s", job.Name, job.Ref())
 	var err error
 	action := job.Spec.Action
-	ref := job.Spec.TargetRef
+	ref := job.Ref()
 	assembly, err := aj.getAssembly(ref)
 	if err != nil {
 		glog.V(4).Infof("failed to get assembly (%s) from api server : %v", ref, err)

@@ -90,7 +90,7 @@ const (
 )
 
 type NetworkCondition struct {
-	ConditionType NetworkConditionType `json:"condition_type"`
+	Type NetworkConditionType `json:"condition_type"`
 
 	Status ConditionStatus `json:"status"`
 	/*MEGAM*/
@@ -102,7 +102,7 @@ type NetworkCondition struct {
 	LastTransitionTime string `json:"last_transition_time"`
 
 	LastUpdateTime string `json:"last_update_time"`
-	
+
 	// +optional
 	Reason string `json:"reason"`
 	// +optional

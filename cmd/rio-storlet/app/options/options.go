@@ -44,9 +44,8 @@ func NewStorletServer() *StorletServer {
 	server := &StorletServer{
 		StorletConfiguration: config,
 	}
-	server.RioConfig = flag.NewStringFlag("/var/lib/rioos/storlet/rioconfig.conf")
+	server.RioConfig = flag.NewStringFlag("/var/lib/rioos/config/storlet.rioconfig")
 	server.RequireRioConfig = false
-	// server.APIServer = "http://localhost:9636"
 	return server
 }
 

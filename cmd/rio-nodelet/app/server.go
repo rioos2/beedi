@@ -223,7 +223,6 @@ func startJobControllers(done <-chan struct{}, ns *nodeServer) error {
 		ns.jobWorkers(),
 		ns.nodeID,
 		ns.nodeIP)
-
 	go jobCtrl.Run(done)
 	return nil
 }

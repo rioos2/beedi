@@ -283,7 +283,7 @@ func buildNodeDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error) {
 	var aranClient clientset.Interface
 	var eventClient v1core.EventsGetter
 
-	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
+	standaloneMode := (len(s.APIServer) == 0 && !s.RequireRioConfig)
 
 	nodeName := getNodeName(nodeutil.GetHostname(s.HostnameOverride))
 
@@ -345,7 +345,7 @@ func buildNodeDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error) {
 
 func newNodelet(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (nodelet.NodeletBootstrap, error) {
 	// TODO: this should be replaced by a --standalone flag
-	standaloneMode := (len(s.APIServerList) == 0 && !s.RequireRioConfig)
+	standaloneMode := (len(s.APIServer) == 0 && !s.RequireRioConfig)
 
 	// Set feature gates based on the value in NodeletConfiguration
 	err := utilfeature.DefaultFeatureGate.Set(s.NodeletConfiguration.FeatureGates)
@@ -636,7 +636,7 @@ func rioconfigClientConfig(s *options.NodeletServer) (*restclient.Config, error)
 	}
 	return clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
 		&clientcmd.ClientConfigLoadingRules{ExplicitPath: s.RioConfig.Value()},
-		&clientcmd.ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: s.APIServerList[0]}},
+		&clientcmd.ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: s.APIServer}},
 	).ClientConfig()
 }
 
@@ -652,12 +652,8 @@ func createClientConfig(s *options.NodeletServer) (*restclient.Config, error) {
 
 	// TODO: handle a new --standalone flag that bypasses rioconfig loading and returns no error.
 	// DEPRECATED: all subsequent code is deprecated
-	if len(s.APIServerList) == 0 {
-		return nil, fmt.Errorf("no api servers specified")
-	}
-	// TODO: adapt rioos client to support LB over several servers
-	if len(s.APIServerList) > 1 {
-		glog.Infof("Multiple api servers specified.  Picking first one")
+	if len(s.APIServer) == 0 {
+		return nil, fmt.Errorf("no api server specified")
 	}
 
 	if s.RioConfig.Provided() {
@@ -674,7 +670,7 @@ func createClientConfig(s *options.NodeletServer) (*restclient.Config, error) {
 		if err != nil {
 			return nil, err
 		}
-		authConfig.Host = s.APIServerList[0]
+		authConfig.Host = s.APIServer
 		clientConfig = &authConfig
 	}
 	return clientConfig, nil

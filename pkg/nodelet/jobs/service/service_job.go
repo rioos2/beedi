@@ -230,7 +230,7 @@ func (sj *ServiceJob) handleDelete(id string) error {
 
 func (sj *ServiceJob) serve(job *v1.Job) {
 	action := job.Spec.Action
-	ref := job.Spec.TargetRef
+	ref := job.Ref()
 	switch action {
 	case v1.ActionDeploy, v1.ActionDelete:
 		fn := sj.actionHandlers[action]

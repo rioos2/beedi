@@ -180,7 +180,7 @@ func testStoragePoolList() *sv1.StoragePoolList {
 					Phase: sv1.StoragePoolReady,
 					Conditions: []sv1.Condition{
 						{
-							ConditionType:   sv1.DiskClusterReady,
+							Type:   sv1.DiskClusterReady,
 							Status: sv1.ConditionFalse,
 						},
 					},
@@ -217,7 +217,7 @@ func testStoragePoolList() *sv1.StoragePoolList {
 					Phase: sv1.StorageNotReady,
 					Conditions: []sv1.Condition{
 						{
-							ConditionType:   sv1.DiskClusterReady,
+							Type:   sv1.DiskClusterReady,
 							Status: sv1.ConditionTrue,
 						},
 					},

@@ -208,19 +208,25 @@ func (dc *StorletPoolManager) processNextWorkItem() bool {
 		return false
 	}
 	defer dc.queue.Done(key)
-  defer delete(dc.processQueue, key)
-	err := dc.syncHandler(key.(string))
+	skey := key.(string)
+	if _, found := dc.processQueue[skey]; found {
+		glog.V(4).Infof("sync storage pool (%s) skip sync in progress", key)
+		return true
+	}
+	dc.processQueue[skey] = "InProgress"
+	err := dc.syncHandler(skey)
 	dc.handleErr(err, key)
 
 	return true
 }
 
 func (dc *StorletPoolManager) handleErr(err error, key interface{}) {
+	delete(dc.processQueue, key.(string))
 	if err == nil {
 		dc.queue.Forget(key)
 		return
 	}
-   delete(dc.processQueue, key)
+
 	if dc.queue.NumRequeues(key) < maxRetries {
 		glog.V(2).Infof("Error syncing deployment %v: %v", key, err)
 		dc.queue.AddRateLimited(key)
@@ -325,12 +331,12 @@ func (ac *StorletPoolManager) syncStoragePool(key string) error {
 	if err != nil {
 		return err
 	}
-	if stgPool.Status.Phase == "pending" && !ac.isStoragePoolCreated(stgPool) && containsValue(ac.apiStorageConnectorIds, stgPool.ConnectorId) {
+
+	if stgPool.Status.Phase == sv1.StoragePoolPending && !ac.isStoragePoolCreated(stgPool) && containsValue(ac.apiStorageConnectorIds, stgPool.ConnectorId) {
 		glog.V(4).Infof("creating storagepool (%s) storage : %v ", stgPool.Name)
 		return ac.createStoragePool(stgPool)
 	} else {
 		glog.V(4).Infof("sync storage pool (%s) for storagepool controller", key)
-
 	}
 
 	return nil
@@ -338,7 +344,7 @@ func (ac *StorletPoolManager) syncStoragePool(key string) error {
 
 func (ac *StorletPoolManager) isStoragePoolCreated(stgPool *sv1.StoragePool) bool {
 	for _, cond := range stgPool.Status.Conditions {
-		if cond.ConditionType == sv1.DiskClusterReady && cond.Status == sv1.ConditionTrue {
+		if cond.Type == sv1.DiskClusterReady && cond.Status == sv1.ConditionTrue {
 			return true
 		}
 	}

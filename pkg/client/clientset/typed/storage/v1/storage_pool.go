@@ -60,7 +60,7 @@ func (c *storagepools) Update(storagePool *v1.StoragePool) (result *v1.StoragePo
 	result = &v1.StoragePool{}
 	err = c.client.Put().
 		Resource("storagespool").
-		Name(storagePool.Name).
+		Name(storagePool.Id).
 		Body(storagePool).
 		Do().
 		Into(result)
