@@ -37,8 +37,12 @@ func writeLines(lines []string, path string) error {
 	return w.Flush()
 }
 
-func removeString(slice []string, element int) []string {
-	return append(slice[:element], slice[element+1:]...)
+func removeString(slice []string, element int) ([]string, error) {
+	if len(slice) <= element {
+		return slice, fmt.Errorf("array index out of range")
+	}
+	slice = append(slice[:element], slice[element+1:]...)
+	return slice, nil
 }
 
 func appendStringToFile(path, text string) error {
@@ -62,7 +66,14 @@ func removeStringFromFile(path, text string) error {
 	}
 	for i, line := range lines {
 		if strings.Contains(line, text) {
-			lines = removeString(lines, i)
+			lines, err = removeString(lines, i)
+			if err != nil {
+				return err
+			}
+			err = writeLines(lines, path)
+			if err != nil {
+				return err
+			}
 		}
 	}
 	return nil

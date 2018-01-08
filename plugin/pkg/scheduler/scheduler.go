@@ -433,7 +433,6 @@ func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
 			Group:     jobv1.AssemblyJob,
 			Action:    jobv1.ActionDeploy,
 			NodeID:    assembly.NodeName(),
-			TargetRef: string(assembly.Id),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
@@ -467,7 +466,6 @@ func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
 			Group:     jobv1.ServiceJob,
 			Action:    jobv1.ActionDeploy,
 			NodeID:    service.Spec.Selector[v1.NodeID],
-			TargetRef: string(service.Id),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

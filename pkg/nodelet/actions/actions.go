@@ -113,7 +113,7 @@ var DiskClusterCreate = action.Action{
 		run := ctx.Previous.(runtimeParams)
 		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
 		cond := &sv1.Condition{
-			ConditionType: sv1.DiskClusterReady,
+			Type: sv1.DiskClusterReady,
 			Status:        sv1.ConditionFalse,
 		}
 		err := run.diskClusterCreate()
@@ -149,7 +149,7 @@ var GrantPoolAccessToNodes = action.Action{
 			return nil, err
 		}
 		run.condition = &sv1.Condition{
-			ConditionType: sv1.StoragePoolAccessReady,
+			Type: sv1.StoragePoolAccessReady,
 			Status:        sv1.ConditionTrue,
 			Message:       "storage pool node access provided successfully",
 		}
@@ -182,7 +182,7 @@ var UpdateNodesConditionStatus = action.Action{
 
 		if len(errList) > 0 {
 			run.condition = &sv1.Condition{
-				ConditionType: sv1.StoragePoolAccessReady,
+				Type: sv1.StoragePoolAccessReady,
 				Status:        sv1.ConditionTrue,
 				Message:       "failed to update node status ",
 				Reason:        fmt.Sprintf("Errors : %v", errList),

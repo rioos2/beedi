@@ -195,7 +195,7 @@ type Status struct {
 }
 
 type Condition struct {
-	ConditionType StorageConditionType `json:"condition_type"`
+	Type 					StorageConditionType `json:"condition_type"`
 	Message       string               `json:"message"`
 	Reason        string               `json:"reason"`
 	Status        ConditionStatus      `json:"status"`
@@ -230,6 +230,8 @@ const (
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	StoragePoolReady PhaseType = "Ready"
+
+	StoragePoolPending PhaseType = "pending"
 	// PodInitialized means that all init containers in the pod have started successfully.
 	StoragePoolInitialized PhaseType = "Initialized"
 

@@ -21,6 +21,7 @@ import (
 	_ "gitlab.com/rioos/beedi/pkg/version/prometheus" // for version metric registration
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 )
 
 var (
@@ -40,6 +41,10 @@ func main() {
 	version.Set(vers, pkg, commit)
 	verflag.PrintAndExitIfRequested()
 	glog.Infof("%s", beautify.Logo(pkg))
+	if len(s.APIServer) == 0 {
+		s.APIServer = clientcmd.GetDefaultAPIServer()
+	}
+
 	if s.ExperimentalDockershim {
 		if err := app.RunDockershim(&s.NodeletConfiguration, &s.ContainerRuntimeOptions); err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)

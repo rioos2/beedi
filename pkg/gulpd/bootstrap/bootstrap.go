@@ -89,11 +89,11 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 
 	switch secret.SecurityType() {
 	case corev1.RioOSSecurtyKryptonite:
-		if err = enableKryptoniteSecurity(secret, af); err != nil {
+		if err = boot.enableKryptoniteSecurity(secret, af); err != nil {
 			return err
 		}
 	default:
-		if err = enableDefaultSecurity(secret, af); err != nil {
+		if err = boot.enableDefaultSecurity(secret, af); err != nil {
 			return err
 		}
 	}
@@ -102,13 +102,13 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 }
 
 // enabling default security machanism ssh key authentication
-func enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
+func (boot *Bootstrap)  enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
 	secretPubKey := secret.PublicKey()
 	if secretPubKey == "" {
-		return boot.setStatus(corev1.AssemblySecretGetFailed, af, err)
+		return boot.setStatus(corev1.AssemblySecretGetFailed, af, fmt.Errorf("secret (%s) publickey empty", secret.Id))
 	}
 
-	err = MakeSSHKeyPubKey("/root/.ssh/authorized_keys", secretPubKey)
+	err := MakeSSHKeyPubKey("/root/.ssh/authorized_keys", secretPubKey)
 	if err != nil {
 		return boot.setStatus(corev1.AssemblyUpgradeFailed, af, err)
 	}
@@ -117,7 +117,7 @@ func enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
 
 // enabling kryptonite QR code mobile application authentication
 // send QR code to user through email/slack
-func enableKryptoniteSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
+func (boot *Bootstrap) enableKryptoniteSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
 
 	return fmt.Errorf("not yet implemented")
 }

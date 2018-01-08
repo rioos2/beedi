@@ -49,3 +49,7 @@ func (_m *MockVolume) GetMetrics() (*Metrics, error) {
 
 	return r0, r1
 }
+
+func (m *MockVolume) CreateImage(path, name string) (string, error) {
+	return "", nil
+}

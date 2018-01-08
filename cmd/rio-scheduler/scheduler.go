@@ -12,6 +12,8 @@ import (
 	"gitlab.com/rioos/beedi/pkg/version/verflag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/logs"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
+
 )
 
 var (
@@ -31,6 +33,10 @@ func main() {
 	vers.Set(version, pkg, commit)
 	verflag.PrintAndExitIfRequested()
 	glog.Infof("%s", beautify.Logo(pkg))
+	if len(s.APIServer) == 0 {
+		s.APIServer = clientcmd.GetDefaultAPIServer()
+	}
+
 	if err := app.Run(s); err != nil {
 		glog.Fatalf("scheduler app failed to run: %v", err)
 	}

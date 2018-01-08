@@ -17,6 +17,10 @@ import (
 
 // VolumeHost interface implementation for StorageHandshakeManager.
 
+func newMount(mounterPath string) mount.Interface {
+	return mount.New(mounterPath)
+}
+
 var _ vol.VolumeHost = &StorageHandshakeManager{}
 
 func (ctrl *StorageHandshakeManager) GetPluginDir(pluginName string) string {
@@ -56,7 +60,7 @@ func (ctrl *StorageHandshakeManager) GetCloudProvider() cloudprovider.Interface 
 }
 
 func (ctrl *StorageHandshakeManager) GetMounter() mount.Interface {
-	return nil
+	return newMount("")
 }
 
 func (ctrl *StorageHandshakeManager) GetWriter() io.Writer {

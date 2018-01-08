@@ -214,7 +214,7 @@ func (pf *PlanFactory) isContainer() bool {
 }
 
 func (pf *PlanFactory) isMachine() bool {
-	return strings.Contains(string(pf.Category), "virtualmachine")
+	return strings.Contains(string(pf.Category), "machine")
 }
 
 func (pf *PlanFactory) isBlockChain() bool {

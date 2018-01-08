@@ -8,7 +8,7 @@ import (
 
 func (j *Job) IsValid() bool {
   if j.Spec != nil && j.Status != nil {
-    return len(j.Spec.NodeID) > 0 && len(j.Spec.TargetRef) > 0
+    return len(j.Spec.NodeID) > 0 && len(j.Ref()) > 0
   }
   return false
 }
@@ -21,8 +21,9 @@ func (j *Job) NodeID() string {
 }
 
 func (j *Job) Ref() string {
-  if j.Spec != nil {
-    return j.Spec.TargetRef
+  owners := j.GetOwnerReferences()
+  if len(owners) <= 0 {
+    return ""
   }
-  return ""
+  return owners[0].UID
 }

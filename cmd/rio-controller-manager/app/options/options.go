@@ -27,7 +27,7 @@ import (
 type CMServer struct {
 	componentconfig.RioControllerManagerConfiguration
 
-	AranServer string
+	APIServer string
 	RioConfig  string
 }
 
@@ -104,7 +104,7 @@ func NewCMServer() *CMServer {
 func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabledByDefaultControllers []string) {
 
 	//Required. START
-	fs.StringVar(&s.AranServer, "api-server", s.AranServer, "The address of the RioOS API server (overrides any value in rioconfig)")
+	fs.StringVar(&s.APIServer, "api-server", s.APIServer, "The address of the RioOS API server (overrides any value in rioconfig)")
 	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to rio controller file with authorization and master location information.")
 	fs.StringSliceVar(&s.Controllers, "controllers", s.Controllers, fmt.Sprintf(""+
 		"A list of controllers to enable.  '*' enables all on-by-default controllers, 'foo' enables the controller "+

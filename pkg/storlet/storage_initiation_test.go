@@ -66,7 +66,7 @@ func TestUpdateNewStorletStatus(t *testing.T) {
 	// 	Status: &v1.Status{
 	// 		Conditions: []v1.Condition{
 	// 			{
-	// 				ConditionType: v1.StorageConditionReady,
+	// 				Type: v1.StorageConditionReady,
 	// 				Status:        v1.ConditionTrue,
 	// 				Reason:        "StorletReady",
 	// 				Message:       fmt.Sprintf("storlet is posting ready status"),
@@ -109,7 +109,7 @@ func TestUpdateNewStorletStatus(t *testing.T) {
 	// }
 
 	// Version skew workaround. See: https://github.com/rioos/rioos/issues/16961
-	// assert.Equal(t, v1.StorageReady, updatedStorage.Status.Conditions[len(updatedStorage.Status.Conditions)-1].ConditionType, "NotReady should be last")
+	// assert.Equal(t, v1.StorageReady, updatedStorage.Status.Conditions[len(updatedStorage.Status.Conditions)-1].Type, "NotReady should be last")
 	// assert.True(t, apiequality.Semantic.DeepEqual(expectedStorage, updatedStorage), "%s", diff.ObjectDiff(expectedStorage, updatedStorage))
 }
 
@@ -163,7 +163,7 @@ func newStoreletInitiator(
 				Phase: v1.StorageReady,
 				Conditions: []v1.Condition{
 					{
-						ConditionType: v1.StorageConditionReady,
+						Type: v1.StorageConditionReady,
 						Status:        v1.ConditionTrue,
 						Reason:        "Ready",
 						Message:       "Storage ready",
@@ -182,7 +182,7 @@ func newStoreletInitiator(
 				Phase: v1.StorageReady,
 				Conditions: []v1.Condition{
 					{
-						ConditionType: v1.StorageConditionReady,
+						Type: v1.StorageConditionReady,
 						Status:        v1.ConditionTrue,
 						Reason:        "Ready",
 						Message:       "Storage ready",
@@ -201,7 +201,7 @@ func newStoreletInitiator(
 				Phase: v1.StorageReady,
 				Conditions: []v1.Condition{
 					{
-						ConditionType: v1.StorageConditionReady,
+						Type: v1.StorageConditionReady,
 						Status:        v1.ConditionTrue,
 						Reason:        "Ready",
 						Message:       "Storage ready",
