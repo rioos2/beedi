@@ -119,6 +119,12 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 		return nil, err
 	}
 
+	authMap, err := config.getAuthNotifierInfo()
+	if err != nil {
+		return nil, err
+	}
+
+
 	_, err = config.getContext()
 	if err != nil {
 		return nil, err
@@ -153,6 +159,19 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 
 	//Add assembly id to config object
 	clientConfig.AssemblyId = config.config.AssemblyId
+  // Add notifies authentication information
+	notifiers  := make(map[string]restclient.Notifier, 0)
+  for name, auth := range authMap {
+		notifier := restclient.Notifier{Config: make(map[string]string, 0)}
+		notifier.Enabled = auth.Enabled
+		if notifier.Enabled && auth.AuthProvider != nil {
+      notifier.Config["token"] = auth.Token
+			notifier.Config["username"] = auth.Username
+			notifier.Config["password"] = auth.Password
+		}
+		notifiers[name] = notifier
+	}
+	clientConfig.Notifiers = notifiers
 
 	// only try to read the auth information if we are secure
 	if restclient.IsConfigTransportTLS(*clientConfig) {
@@ -382,6 +401,26 @@ func (config *DirectClientConfig) getAuthInfoName() (string, bool) {
 	return context.AuthInfo, false
 }
 
+// getAuthInfoName returns a string containing the current authinfo name for the current context,
+// and a boolean indicating  whether the default authInfo name is overwritten by a user-set flag, or
+// left as its default value
+func (config *DirectClientConfig) getAuthNotifierInfoNames() ([]string, bool) {
+	notifies := make([]string, 0)
+	if len(config.overrides.Context.AuthInfo) != 0 {
+		return notifies, true
+	}
+
+			for name, _ := range config.config.AuthInfos {
+				if strings.Contains(name, "notifier") {
+          notifies = append(notifies, name)
+				}
+			}
+
+
+	return notifies, false
+}
+
+
 // getClusterName returns a string containing the default, or user-set cluster name, and a boolean
 // indicating whether the default clusterName has been overwritten by a user-set flag, or left as
 // its default value
@@ -423,6 +462,22 @@ func (config *DirectClientConfig) getAuthInfo() (clientcmdapi.AuthInfo, error) {
 	mergo.Merge(mergedAuthInfo, config.overrides.AuthInfo)
 
 	return *mergedAuthInfo, nil
+}
+
+// getAuthInfo Notifies returns the clientcmdapi.AuthInfo, or an error if a required auth info is not found.
+func (config *DirectClientConfig) getAuthNotifierInfo() (map[string]clientcmdapi.AuthInfo, error) {
+	notifiers := make(map[string]clientcmdapi.AuthInfo, 0)
+	authInfos := config.config.AuthInfos
+	authInfoNames, required := config.getAuthNotifierInfoNames()
+	if required && len(authInfoNames) <=0 {
+		return notifiers, fmt.Errorf("auth info %q does not exist", authInfoNames)
+	}
+
+  for _, name := range authInfoNames {
+     notifiers[name] = *(authInfos[name])
+	}
+
+	return notifiers, nil
 }
 
 // getCluster returns the clientcmdapi.Cluster, or an error if a required cluster is not found.
@@ -528,7 +583,7 @@ func (config *inClusterClientConfig) Possible() bool {
 // to the default config.
 func BuildConfigFromFlags(masterUrl, rioconfigPath string) (*restclient.Config, error) {
 	if rioconfigPath == "" && masterUrl == "" {
-		glog.Warningf("Neither --rioconfig nor --aran-server was specified.  Using the inClusterConfig.  This might not work.")
+		glog.Warningf("Neither --rioconfig nor --api-server was specified.  Using the inClusterConfig.  This might not work.")
 		rioconfig, err := restclient.InClusterConfig()
 		if err == nil {
 			return rioconfig, nil

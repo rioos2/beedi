@@ -238,6 +238,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	}
 	obj.EnableControllerAttachDetach = true
 	obj.EnableDebuggingHandlers = true
+	
 	obj.EnableServer = true
 
 	if obj.FileCheckFrequency == zeroDuration {

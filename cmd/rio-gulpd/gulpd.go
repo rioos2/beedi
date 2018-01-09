@@ -36,6 +36,7 @@ func init() {
 func main() {
 	s := options.NewCMServer()
 	s.AddFlags(pflag.CommandLine, app.KnownControllers(), app.ControllersDisabledByDefault.List())
+	s.SecurityOptions.AddFlags(pflag.CommandLine)
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()

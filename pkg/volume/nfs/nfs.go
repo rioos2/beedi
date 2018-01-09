@@ -631,7 +631,7 @@ func (c *nfsUnmounter) TearDownAt(dir string) error {
 
 // checks storage pool status
 func (c *nfsMounter) HealthState() (bool, string) {
-	return true, "pool connection ok"
+	return true, "HealthOK"
 }
 
 func getVolumeSource(spec *volume.Spec) (*v1.NFSVolumeSource, bool, error) {

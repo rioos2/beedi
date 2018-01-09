@@ -118,15 +118,18 @@ func ListenAndServeNodeletServer(
 		Handler:        &handler,
 		MaxHeaderBytes: 1 << 20,
 	}
-	if tlsOptions != nil {
-		s.TLSConfig = tlsOptions.Config
-		// Passing empty strings as the cert and key files means no
-		// cert/keys are specified and GetCertificate in the TLSConfig
-		// should be called instead.
-		glog.Fatal(s.ListenAndServeTLS(tlsOptions.CertFile, tlsOptions.KeyFile))
-	} else {
+
+	// TODO: RioOS TLS config open with right security
+
+	// if tlsOptions != nil {
+	// 	s.TLSConfig = tlsOptions.Config
+	// 	// Passing empty strings as the cert and key files means no
+	// 	// cert/keys are specified and GetCertificate in the TLSConfig
+	// 	// should be called instead.
+	// 	glog.Fatal(s.ListenAndServeTLS(tlsOptions.CertFile, tlsOptions.KeyFile))
+	// } else {
 		glog.Fatal(s.ListenAndServe())
-	}
+	// }
 }
 
 // AuthInterface contains all methods required by the auth filters

@@ -138,6 +138,7 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 
   if jb, err := newJobManager(ctx); err == nil {
 		ctx.storletManagers["storlet-jobmanager"] = jb
+		ctx.broadCaster["storlet-jobmanager"] = jb
 	} else {
 		return ctx, fmt.Errorf("failed to bootstrap storage job manager: %v", err)
 	}

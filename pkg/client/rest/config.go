@@ -60,6 +60,8 @@ type Config struct {
 
 	AssemblyId string
 
+	Notifiers  map[string]Notifier
+
 	// ContentConfig contains settings that affect how objects are transformed when
 	// sent to the server.
 	ContentConfig
@@ -116,6 +118,13 @@ type Config struct {
 	// Do we need this?
 	// Version string
 }
+
+// User notifies auth configuration like SMTP/Slack
+type Notifier struct {
+	Enabled bool
+	Config map[string]string
+}
+
 
 // ImpersonationConfig has all the available impersonation options
 type ImpersonationConfig struct {

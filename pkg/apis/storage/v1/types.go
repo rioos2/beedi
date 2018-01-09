@@ -84,8 +84,8 @@ const (
 	DefaultOpenIOPath = "/var/lib/rioos/storages/open-io"
 	DefaultPoolDir    = "default"
 
-	ImagePathSuffix   = "/images/"
-	VmPathSuffix      = "/vms/"
+	ImagePathSuffix   = "/virtlet/images/"
+	VmPathSuffix      = "/virtlet/vms/"
 	DefaultDiskPrefix = "disk-"
 )
 
