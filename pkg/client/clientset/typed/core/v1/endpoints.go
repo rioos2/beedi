@@ -50,7 +50,7 @@ func newEndpoints(c *CoreV1Client, namespace string) *endpoints {
 func (c *endpoints) Create(endpoints *v1.Endpoints) (result *v1.Endpoints, err error) {
 	result = &v1.Endpoints{}
 	err = c.client.Post().
-		Namespace(c.ns).
+//		Namespace(c.ns).
 		Resource("endpoints").
 		Body(endpoints).
 		Do().
