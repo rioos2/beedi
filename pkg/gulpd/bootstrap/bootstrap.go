@@ -89,8 +89,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		return err
 	}
 	af := copy.(*corev1.Assembly)
-	secretId := "888774777999728640"
-	// secretId := af.SecretId()
+	secretId := af.SecretId()
 
 	if secretId == "" {
 		return fmt.Errorf("assembly secret id is empty")
@@ -108,7 +107,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 			return fmt.Errorf("Error creating security bootstrap : %v", err)
 		}
 	default:
-		if err = boot.enableKryptoniteSecurity(secret, af); err != nil {
+		if err = boot.enableDefaultSecurity(secret, af); err != nil {
 			glog.Infof("error writing ssh publickey : %v",err)
 			return fmt.Errorf("Error creating security bootstrap : %v", err)
 		}

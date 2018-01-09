@@ -7,7 +7,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
 	"gitlab.com/rioos/beedi/pkg/events"
 	"net/http"
-	"fmt"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	//	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
@@ -54,6 +54,7 @@ func startEventsHandler(rioconfig *rest.Config) error {
 	// }
 
 	if err := events.NewWrap(toMap(rioconfig.Notifiers)); err != nil {
+		glog.Warningf("event controller failed to start :%s",err)
 		return err
 	}
 	return nil
