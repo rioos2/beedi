@@ -80,6 +80,11 @@ type VolumeList struct {
 
 type VolumePhase string
 
+const (
+	VolumeReady VolumePhase = "Ready"
+	VolumeNotReady VolumePhase = "NotReady"
+)
+
 type VolumeConditionType string
 
 type VolumeStatus struct {

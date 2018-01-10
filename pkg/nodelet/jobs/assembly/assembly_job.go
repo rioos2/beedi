@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"encoding/json"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -272,7 +273,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 		ConditionType: corev1.AssemblyStorageReady,
 		Status:        corev1.ConditionFalse,
 	}
-	vol, volErr := provisioner.CreatePrimaryVolume(config)
+	vol, spool, volErr := provisioner.CreatePrimaryVolume(config)
 	if volErr != nil {
 		glog.V(4).Infof("primary disks create failed : %v", volErr)
 		cond.Reason = volErr.Error()
@@ -300,9 +301,13 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 
 	config.Volumes = append(config.Volumes, vol)
 
-	volume := vol.NewAssemblyVolume(assembly)
+	volume := vol.NewAssemblyVolume(assembly, spool)
 
-	newvolume, err := aj.createVolume(volume)
+	glog.V(4).Info("*********volume***********")
+	b, _ := json.Marshal(volume)
+	glog.V(4).Info(string(b))
+	glog.V(4).Info("*********volume***********")
+	newvolume, err := aj.createVolume(volume, )
 	if err != nil {
 		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
 		return err
