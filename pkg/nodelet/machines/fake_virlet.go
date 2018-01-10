@@ -10,6 +10,7 @@ import (
   clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
   rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
   fakemanager "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/manager/fake"
+  sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 )
 
 type FakeVirtManager struct {
@@ -64,14 +65,15 @@ func (v *FakeVirtManager) CreateContextISO(config *rioruntime.MachineConfig) (ri
   return volume, nil
 }
 
-func (v *FakeVirtManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
+func (v *FakeVirtManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (rioruntime.Volume, *sv1.StoragePool, error) {
   for _, v := range config.Volumes {
     if v.VolumeType == "disk" {
-      return v, nil
+      return v, nil, nil
     }
   }
 	volume := rioruntime.Volume{}
-  return volume, nil
+  spool := &sv1.StoragePool{}
+  return volume, spool, nil
 }
 
 func (v *FakeVirtManager)  ResizeMachine(config *rioruntime.MachineConfig) error {

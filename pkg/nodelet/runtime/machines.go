@@ -6,6 +6,7 @@ import (
 // rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 // runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 // "golang.org/x/net/context"
+sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 )
 
 // Machines interface actually manage the Virtualmachines
@@ -30,6 +31,6 @@ type Machines interface {
 }
 
 type VolumeInterface interface {
-	CreatePrimaryVolume(in *MachineConfig) (Volume, error)
+	CreatePrimaryVolume(in *MachineConfig) (Volume, *sv1.StoragePool, error)
 	CreateContextISO(in *MachineConfig) (Volume, error)
 }
