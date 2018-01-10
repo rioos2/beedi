@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"encoding/json"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -303,11 +302,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 
 	volume := vol.NewAssemblyVolume(assembly, spool)
 
-	glog.V(4).Info("*********volume***********")
-	b, _ := json.Marshal(volume)
-	glog.V(4).Info(string(b))
-	glog.V(4).Info("*********volume***********")
-	newvolume, err := aj.createVolume(volume, )
+	newvolume, err := aj.createVolume(volume)
 	if err != nil {
 		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
 		return err
