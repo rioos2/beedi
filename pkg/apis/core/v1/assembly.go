@@ -222,7 +222,7 @@ func (a *Assembly) SecretId() string {
 
 func (a *Assembly) NewObject() metav1.ObjectMeta {
 	del := int64(2)
-	block := false
+	block := true
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
 		UserId:      a.UserId,

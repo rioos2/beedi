@@ -272,7 +272,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 		ConditionType: corev1.AssemblyStorageReady,
 		Status:        corev1.ConditionFalse,
 	}
-	vol, volErr := provisioner.CreatePrimaryVolume(config)
+	vol, spool, volErr := provisioner.CreatePrimaryVolume(config)
 	if volErr != nil {
 		glog.V(4).Infof("primary disks create failed : %v", volErr)
 		cond.Reason = volErr.Error()
@@ -300,7 +300,7 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 
 	config.Volumes = append(config.Volumes, vol)
 
-	volume := vol.NewAssemblyVolume(assembly)
+	volume := vol.NewAssemblyVolume(assembly, spool)
 
 	newvolume, err := aj.createVolume(volume)
 	if err != nil {

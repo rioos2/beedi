@@ -111,38 +111,38 @@ func (v *VirtletManager) findMachineProvision(engine string) (rioruntime.Machine
 	return nil, fmt.Errorf("could not found the machine provisioner (%s) ", engine)
 }
 
-func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
+func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (rioruntime.Volume, *sv1.StoragePool, error) {
 	task := acs.CLONE_IMAGE
 	volume := rioruntime.Volume{}
 	volumes := &rioruntime.Volumes{}
 	region := config.Region
 	dc, err := v.getDatacenter(region)
 	if err != nil {
-		return volume, err
+		return volume, nil, err
 	}
 	storageId := dc.Storage
 	storage, err := v.getStorage(storageId)
 	if err != nil {
-		return volume, err
+		return volume, nil, err
 	}
 
 	if !v.isStorageConnectorReady(storage) {
-		return volume, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
+		return volume, nil, fmt.Errorf("storage connector not ready : %s", storage.Status.Message)
 	}
 
 	stgPool, err := v.filerStoragePools(storageId, config.PrimaryDiskSize, storage.Type)
 	if err != nil {
-		return volume, err
+		return volume, stgPool, err
 	}
 
 	plugin, err := v.findProvisionablePlugin(storage.Type)
 	if err != nil {
-		return volume, err
+		return volume, stgPool, err
 	}
 
 	actions, err := v.getTask(task)
 	if err != nil {
-		return volume, err
+		return volume, stgPool, err
 	}
 
 	pipeline := action.NewPipeline(actions...)
@@ -160,7 +160,7 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 	err = pipeline.Execute(args)
 	if err != nil || len(*volumes) == 0 {
 		glog.V(4).Infof("--- create storage pool pipeline failed (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
-		return volume, err
+		return volume, stgPool, err
 	}
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
 	volume = (*volumes)[0]
@@ -168,7 +168,7 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 		volume.SizeInMB = int64(size)
 	}
 
-	return volume, nil
+	return volume, stgPool, nil
 }
 
 func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
