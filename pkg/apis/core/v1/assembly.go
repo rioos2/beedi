@@ -67,6 +67,14 @@ func (asm *Assembly) GetImageName() string {
 	return ""
 }
 
+func (asm *Assembly) GetImageNameWithExtension() string {
+	af := asm.getFactory()
+	if af != nil {
+		return af.ImageNameWithExtension()
+	}
+	return ""
+}
+
 // Build the assembly full name from assembly name and domain.
 func BuildAssemblyFullName(name, domain string) string {
 	return name + "-" + domain
@@ -378,6 +386,13 @@ func (af *AssemblyFactory) isBlockChain() bool {
 func (af *AssemblyFactory) ImageName() (result string) {
 	if af.Spec.Plan != nil {
 		result = af.Spec.Plan.ImageName()
+	}
+	return
+}
+
+func (af *AssemblyFactory) ImageNameWithExtension() (result string) {
+	if af.Spec.Plan != nil {
+		result = af.Spec.Plan.ImageNameWithExtension()
 	}
 	return
 }
