@@ -7,8 +7,8 @@ import (
 	"fmt"
 	//	"io"
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
+	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
@@ -27,16 +27,16 @@ type Bootstrap struct {
 
 	aranClient clientset.Interface
 
-	securityOptions  *options.GulpdSecurityOptions
+	securityOptions *options.GulpdSecurityOptions
 
 	// Controllers that need to be synced
 	//queue workqueue.RateLimitingInterface
 }
 
-func NewBootstrap(aranClient clientset.Interface,id string, sec *options.GulpdSecurityOptions) *Bootstrap {
+func NewBootstrap(aranClient clientset.Interface, id string, sec *options.GulpdSecurityOptions) *Bootstrap {
 	return &Bootstrap{
-		aranClient: aranClient,
-		assemblyId: id,
+		aranClient:      aranClient,
+		assemblyId:      id,
 		securityOptions: sec,
 	}
 }
@@ -98,12 +98,12 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	switch secret.SecurityType() {
 	case corev1.RioOSSecurtyKryptonite:
 		if err = boot.enableKryptoniteSecurity(secret, af); err != nil {
-			glog.Infof("error pairing system with Kryptonite application : %v",err)
+			glog.Infof("error pairing system with Kryptonite application : %v", err)
 			return fmt.Errorf("Error creating security bootstrap : %v", err)
 		}
 	default:
 		if err = boot.enableDefaultSecurity(secret, af); err != nil {
-			glog.Infof("error writing ssh publickey : %v",err)
+			glog.Infof("error writing ssh publickey : %v", err)
 			return fmt.Errorf("Error creating security bootstrap : %v", err)
 		}
 	}
@@ -112,7 +112,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 }
 
 // enabling default security machanism ssh key authentication
-func (boot *Bootstrap)  enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
+func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
 	secretPubKey := secret.PublicKey()
 	if secretPubKey == "" {
 		glog.Infof("error empty secret publickey ")

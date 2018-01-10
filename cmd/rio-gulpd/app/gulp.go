@@ -178,9 +178,8 @@ func Run(s *options.CMServer) error {
 			if err := startEventsHandler(rioconfig); err != nil {
 				glog.Fatalf("Couldn't start event contoller: %s", err)
 			}
-			boot := bootstrap.NewBootstrap(ctx.ClientBuilder.ClientOrDie("bootstrap"),ctx.Config.AssemblyId, ctx.Options.SecurityOptions)
+			boot := bootstrap.NewBootstrap(ctx.ClientBuilder.ClientOrDie("bootstrap"), ctx.Config.AssemblyId, ctx.Options.SecurityOptions)
 			boot.BootstrapAssembly()
-
 
 			//mux.Handle("/metrics", prometheus.Handler())
 			nc, err := collector.NewNodeCollector()

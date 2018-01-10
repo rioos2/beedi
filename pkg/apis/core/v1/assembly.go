@@ -11,15 +11,15 @@ import (
 )
 
 const (
-	DefaultImageName    = "rioos_2.0"
-	CONTAINER_HOST_PORT = "http.host.port"
-	CONTAINER_PORT      = "http.container.port"
-	PlanProviderName    = "digital:rioos:instance::provided_by"
-	PlanVersion         = "version"
-	RioOSImageExtention = "digital:rioos:image::extention"
-	CONTAINER_IMAGE     = "digital:rioos:container_image::name"
-	RioosInstanceID     = "digital:rioos:instance:id"
-	RioosAssemblyNode   = "digital:rioos:scheduled::node"
+	DefaultImageName         = "rioos_2.0"
+	CONTAINER_HOST_PORT      = "http.host.port"
+	CONTAINER_PORT           = "http.container.port"
+	PlanProviderName         = "digital:rioos:instance::provided_by"
+	PlanVersion              = "version"
+	RioOSImageExtention      = "digital:rioos:image::extention"
+	CONTAINER_IMAGE          = "digital:rioos:container_image::name"
+	RioosInstanceID          = "digital:rioos:instance:id"
+	RioosAssemblyNode        = "digital:rioos:scheduled::node"
 	RioosAssemblyStorageType = "digital:rioos:storage::type"
 )
 
@@ -227,7 +227,7 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 		Namespace:   a.Namespace,
 		UserId:      a.UserId,
 		ClusterName: a.ClusterName,
-		Name: a.Name,
+		Name:        a.Name,
 		Annotations: map[string]string{"rioos.io/assembly": "job"},
 		Labels:      map[string]string{"group": "development"},
 		DeletionGracePeriodSeconds: &del,
@@ -236,10 +236,10 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 	obj.Finalizers = []string{}
 	obj.SetOwnerReferences([]metav1.OwnerReference{
 		{
-			APIVersion: "v1",
-			Kind:       "Assembly",
-			UID:        a.Id,
-			Name:       a.Name,
+			APIVersion:         "v1",
+			Kind:               "Assembly",
+			UID:                a.Id,
+			Name:               a.Name,
 			BlockOwnerDeletion: &block,
 		},
 	})
@@ -280,8 +280,8 @@ func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
 		UserId:      a.UserId,
 		Labels:      a.Labels,
 		ClusterName: a.ClusterName,
-    Annotations: a.Annotations,
-		Name: a.Name,
+		Annotations: a.Annotations,
+		Name:        a.Name,
 	}
 	// obj.Initializers = &metav1.Initializers{}
 	obj.Finalizers = []string{}
@@ -383,7 +383,7 @@ func (af *AssemblyFactory) ImageName() (result string) {
 }
 
 func (af *AssemblyFactory) containerImageName() (result string) {
-	if af.Spec.Plan != nil  {
+	if af.Spec.Plan != nil {
 		result = af.Spec.Plan.ImageName()
 	}
 	return
@@ -442,10 +442,10 @@ func (a *Assembly) NewAssemblyJob(group jobv1.JobGroupType, action jobv1.ActionT
 		},
 		ObjectMeta: a.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector:  map[string]string{"assembly_name": a.Name},
-			Group:     group,
-			Action:    action,
-			NodeID:    a.NodeName(),
+			Selector: map[string]string{"assembly_name": a.Name},
+			Group:    group,
+			Action:   action,
+			NodeID:   a.NodeName(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

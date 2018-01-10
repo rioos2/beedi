@@ -9,7 +9,7 @@ import (
 const (
 	// Default mount command if mounter path is not specified
 	defaultCloneCommand = "cp"
-	defaultMoveCommand = "mv"
+	defaultMoveCommand  = "mv"
 )
 
 type Interface interface {
@@ -18,7 +18,7 @@ type Interface interface {
 	// Unmount unmounts given target.
 	Move(source string, target string) error
 
-	Remove(target string, force bool) error 
+	Remove(target string, force bool) error
 }
 
 // Compile-time check to ensure all Mounter implementations satisfy

@@ -11,9 +11,8 @@ const (
 	// NetworkReady means the runtime network is up and ready to accept containers which require network.
 	NetworkReady = "NetworkReady"
 
-	RioosContainerNetwork = "rioos:container:network"
-	RioosCotainerGateway = "rioos:container:gateway"
-	RioosContainerIPAddress = "rioos:container:ipaddress"
-	RioosContainerIPPrefixLen =  "rioos:container:ipprefixlen"
-
+	RioosContainerNetwork     = "rioos:container:network"
+	RioosCotainerGateway      = "rioos:container:gateway"
+	RioosContainerIPAddress   = "rioos:container:ipaddress"
+	RioosContainerIPPrefixLen = "rioos:container:ipprefixlen"
 )

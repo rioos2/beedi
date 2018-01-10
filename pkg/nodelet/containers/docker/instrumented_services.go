@@ -126,7 +126,6 @@ func (in instrumentedRuntimeService) UpdateContainerResources(containerID string
 	return err
 }
 
-
 func (in instrumentedRuntimeService) ExecSync(containerID string, cmd []string, timeout time.Duration) ([]byte, []byte, error) {
 	const operation = "exec_sync"
 	defer recordOperation(operation, time.Now())

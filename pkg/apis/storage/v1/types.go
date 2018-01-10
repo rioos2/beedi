@@ -136,7 +136,6 @@ type StorageList struct {
 	Items []Storage `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
-
 // StorageList is a collection of storage classes.
 type StorageConnectorList struct {
 	metav1.TypeMeta `json:"type_meta"`
@@ -180,10 +179,10 @@ type StorageSettings struct {
 }
 
 type Disk struct {
-	Disk    string `json:"disk"`
-	Type    string `json:"disk_type"`
-	Mounted string `json:"point"`
-	Size    string `json:"size"`
+	Disk     string `json:"disk"`
+	Type     string `json:"disk_type"`
+	Mounted  string `json:"point"`
+	Size     string `json:"size"`
 	UsedSize string `json:"used_size"`
 }
 
@@ -195,12 +194,12 @@ type Status struct {
 }
 
 type Condition struct {
-	Type 					StorageConditionType `json:"condition_type"`
-	Message       string               `json:"message"`
-	Reason        string               `json:"reason"`
-	Status        ConditionStatus      `json:"status"`
-	LastProbeTime string               `json:"last_probe_time"`
-	LastUpdateTime string `json:"last_update_time"`
+	Type           StorageConditionType `json:"condition_type"`
+	Message        string               `json:"message"`
+	Reason         string               `json:"reason"`
+	Status         ConditionStatus      `json:"status"`
+	LastProbeTime  string               `json:"last_probe_time"`
+	LastUpdateTime string               `json:"last_update_time"`
 
 	// +optional
 	LastTransitionTime string `json:"last_transition_time"`

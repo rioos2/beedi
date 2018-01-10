@@ -41,9 +41,9 @@ const OldestVersion = "v1"
 var Versions = []string{"v1"}
 
 var (
-	Codec  runtime.Codec
-	CodecJson  runtime.Codec
-	Scheme *runtime.Scheme
+	Codec     runtime.Codec
+	CodecJson runtime.Codec
+	Scheme    *runtime.Scheme
 )
 
 func init() {

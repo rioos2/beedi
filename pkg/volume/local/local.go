@@ -5,20 +5,20 @@ package local
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
-	"path"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/util/clone"
+	utildir "gitlab.com/rioos/beedi/pkg/util/dir"
 	"gitlab.com/rioos/beedi/pkg/util/exec"
 	"gitlab.com/rioos/beedi/pkg/util/mount"
 	utilstrings "gitlab.com/rioos/beedi/pkg/util/strings"
-	utildir "gitlab.com/rioos/beedi/pkg/util/dir"
-	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 	"gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/pkg/volume/util"
 	"gitlab.com/rioos/beedi/pkg/volume/validation"
@@ -26,23 +26,22 @@ import (
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
-
 const (
-		dockerDefaultPath =   "/var/lib/docker"
+	dockerDefaultPath = "/var/lib/docker"
 )
 
 // This is the primary entrypoint for volume plugins.
 func ProbeVolumePlugins(defaultPath string) []volume.VolumePlugin {
 	return []volume.VolumePlugin{&localVolumePlugin{
-		globalPath: defaultPath,
-		supportServers: []string{"docker","rkt","virtlet"},
-		}}
+		globalPath:     defaultPath,
+		supportServers: []string{"docker", "rkt", "virtlet"},
+	}}
 }
 
 type localVolumePlugin struct {
 	// Global path to the volume
-	globalPath string
-	host       volume.VolumeHost
+	globalPath     string
+	host           volume.VolumeHost
 	supportServers []string
 }
 
@@ -339,8 +338,6 @@ func parseSize(lines []string) string {
 	return ""
 }
 
-
-
 func (n *localVolumeMounter) Connect() (bool, error) {
 	// TODO: it should be based on RioOS binary user permission
 	// for now assumed nodelet and storlet run as root
@@ -351,7 +348,7 @@ func (n *localVolumeMounter) Connect() (bool, error) {
 func (n *localVolumeMounter) DockerRootChange(dockerMigrate bool) error {
 	mountPath := filepath.Join(n.plugin.globalPath, n.poolId)
 	if dockerMigrate {
-		if err := n.dockerMigrate(dockerDefaultPath, filepath.Join(mountPath,  "docker")); err != nil {
+		if err := n.dockerMigrate(dockerDefaultPath, filepath.Join(mountPath, "docker")); err != nil {
 			return err
 		}
 	}
@@ -365,7 +362,7 @@ func (n *localVolumeMounter) DockerRootChange(dockerMigrate bool) error {
 }
 
 func (n *localVolumeMounter) dockerSymLink(mountPath, dest string) error {
-	if err := n.slink(filepath.Join(mountPath , path.Base(dest)), dest); err != nil {
+	if err := n.slink(filepath.Join(mountPath, path.Base(dest)), dest); err != nil {
 		return err
 	}
 
@@ -374,12 +371,12 @@ func (n *localVolumeMounter) dockerSymLink(mountPath, dest string) error {
 
 func (n *localVolumeMounter) doMove(source string) error {
 	uniqueName := pkgutil.UniqueNameWithTime(path.Base(source))
-	backupDest := filepath.Join(path.Dir(source) , uniqueName)
+	backupDest := filepath.Join(path.Dir(source), uniqueName)
 	return n.move(source, backupDest)
 
 }
 
-func (n *localVolumeMounter) dockerMigrate(source, dest  string) error {
+func (n *localVolumeMounter) dockerMigrate(source, dest string) error {
 	if err := utildir.CopyMergeDir(source, dest); err != nil {
 		return err
 	}
@@ -400,7 +397,6 @@ func (n *localVolumeMounter) slink(src, dest string) error {
 	return nil
 }
 
-
 func (n *localVolumeMounter) clone(src, dest string) error {
 	if err := n.cloner.Clone(src, dest); err != nil {
 		return err
@@ -416,7 +412,6 @@ func (n *localVolumeMounter) Clone(image, id, volCount string) (string, error) {
 	}
 	return dest, nil
 }
-
 
 func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {
 	//TODO:  it should be based on RioOS binary user permission
@@ -461,25 +456,25 @@ func (lvm *localVolumeMounter) HealthState() (bool, string) {
 }
 
 func (n *localVolumeMounter) CreateImage(srcPath, srcName string) (string, error) {
-	destPath :=  n.getSourcePath(srcName)
-	if err := n.clone(srcPath,destPath); err != nil {
+	destPath := n.getSourcePath(srcName)
+	if err := n.clone(srcPath, destPath); err != nil {
 		return "", err
 	}
 	return destPath, nil
 }
 
 func (n *localVolumeMounter) getSourcePath(sourceName string) string {
-	return filepath.Join(n.plugin.globalPath , n.poolId , v1.ImagePathSuffix + sourceName)
+	return filepath.Join(n.plugin.globalPath, n.poolId, v1.ImagePathSuffix+sourceName)
 }
 
 func (n *localVolumeMounter) getDestinationPath(volCount, id string) string {
 	exe := exec.New()
-	path := filepath.Join(n.plugin.globalPath , n.poolId , v1.VmPathSuffix + id )
+	path := filepath.Join(n.plugin.globalPath, n.poolId, v1.VmPathSuffix+id)
 	if _, err := exe.Command("mkdir", "-p", path).CombinedOutput(); err != nil {
 		glog.V(4).Infof("failed create dir %s %v", id, err)
 		return ""
 	}
-	return filepath.Join(path ,v1.DefaultDiskPrefix + volCount)
+	return filepath.Join(path, v1.DefaultDiskPrefix+volCount)
 }
 
 func (n *localVolumeMounter) IsExist(sourceName string) error {
@@ -509,7 +504,7 @@ func (lvm *localVolumeMounter) DiskCluster() error {
 	if len(disks) < 1 {
 		return fmt.Errorf("no free disk avail in pool")
 	}
-	mountPath := filepath.Join(lvm.plugin.globalPath , lvm.poolId)
+	mountPath := filepath.Join(lvm.plugin.globalPath, lvm.poolId)
 	notMnt, err := lvm.mounter.IsLikelyNotMountPoint(mountPath)
 	if !notMnt {
 		glog.V(4).Infof("NFS mount set up: %s %v %v", mountPath, !notMnt, err)
@@ -525,7 +520,7 @@ func (lvm *localVolumeMounter) DiskCluster() error {
 	}
 
 	for _, dir := range lvm.plugin.supportServers {
-		if err := os.Mkdir(filepath.Join(mountPath , dir), 0750); err != nil {
+		if err := os.Mkdir(filepath.Join(mountPath, dir), 0750); err != nil {
 			return err
 		}
 	}

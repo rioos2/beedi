@@ -28,19 +28,19 @@ import (
 
 	"net/url"
 
-	netutil "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
+	rioadmconstants "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
+	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis/rioadm"
 	apiservoptions "gitlab.com/rioos/beedi/cmd/rioos-apiserver/app/options"
 	cmoptions "gitlab.com/rioos/beedi/cmd/rioos-controller-manager/app/options"
-	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis/rioadm"
-	rioadmconstants "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	"gitlab.com/rioos/beedi/pkg/apis/core/validation"
-	authzmodes "gitlab.com/rioos/beedi/pkg/rioapiserver/authorizer/modes"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/ipallocator"
+	authzmodes "gitlab.com/rioos/beedi/pkg/rioapiserver/authorizer/modes"
 	"gitlab.com/rioos/beedi/pkg/util/initsystem"
 	versionutil "gitlab.com/rioos/beedi/pkg/util/version"
 	rioadmversion "gitlab.com/rioos/beedi/pkg/version"
 	schedulerapp "gitlab.com/rioos/beedi/plugin/cmd/rioos-scheduler/app"
+	netutil "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/test/e2e_node/system"
 	utilsexec "k8s.io/utils/exec"
 )
@@ -579,8 +579,8 @@ func (sysver SystemVerificationCheck) Check() (warnings, errors []error) {
 
 // RioOSVersionCheck validates rioos and rioadm versions
 type RioOSVersionCheck struct {
-	RioadmVersion    string
-	RioOSVersion string
+	RioadmVersion string
+	RioOSVersion  string
 }
 
 // Name will return RioOSVersion as name for RioOSVersionCheck

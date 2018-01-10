@@ -5,26 +5,25 @@ package jobs
 import (
 	"fmt"
 	"testing"
-  "time"
+	"time"
 
-
-  // corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-  nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-  core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-  "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-  // "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
-  // clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	// clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 type fixture struct {
-	t             *testing.T
-	client        *fake.Clientset
-	jobLister     []*v1.Job
+	t         *testing.T
+	client    *fake.Clientset
+	jobLister []*v1.Job
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -33,30 +32,26 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-
 func alwaysReady() bool { return true }
 
 type fakeResource struct {
-  uuid      string
-	name       string
+	uuid        string
+	name        string
 	api_version string
-	kind       string
+	kind        string
 }
 
-
 type fakeAssemblyWorker struct {
-
 }
 
 type fakeServiceWorker struct {
-
 }
 
 type testCase struct {
 	// sync.Mutex
-  jobGroup v1.JobGroupType
-  jobAction v1.ActionType
-  nodeId  string
+	jobGroup  v1.JobGroupType
+	jobAction v1.ActionType
+	nodeId    string
 
 	processed chan string
 	// Target resource information.
@@ -66,15 +61,14 @@ type testCase struct {
 	lastScaleTime *metav1.Time
 
 	// override the test clients
-	testClient        *fake.Clientset
+	testClient *fake.Clientset
 }
 
-
-func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset) {
+func (tc *testCase) prepareTestClient(t *testing.T) *fake.Clientset {
 	namespace := "test-namespace"
 	jobName := "test-job"
 	// assemblyNamePrefix := "test-assembly"
-  // userAccount := "info@riocorp.io"
+	// userAccount := "info@riocorp.io"
 	// TODO: also test with TargetSelector
 	// selector := map[string]string{"name": assemblyNamePrefix}
 
@@ -84,10 +78,10 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset) {
 	// tests for "v1" replicationcontrollers when HPA adds support for cross-group scale.
 	if tc.resource == nil {
 		tc.resource = &fakeResource{
-			name:       namespace,
+			name:        namespace,
 			api_version: "v1",
-			kind:       "Assembly",
-      uuid:       "asm1001",
+			kind:        "Assembly",
+			uuid:        "asm1001",
 		}
 	}
 	// tc.Unlock()
@@ -104,47 +98,47 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset) {
 						Name:      jobName,
 						Namespace: namespace,
 						SelfLink:  "api/v1/" + "/jobs/" + jobName,
-            OwnerReferences: []metav1.OwnerReference{
-              {
-                Kind:       tc.resource.kind,
-                Name:       tc.resource.name,
-                // UUID:       tc.uuid,
-                APIVersion: tc.resource.api_version,
-              },
-            },
+						OwnerReferences: []metav1.OwnerReference{
+							{
+								Kind: tc.resource.kind,
+								Name: tc.resource.name,
+								// UUID:       tc.uuid,
+								APIVersion: tc.resource.api_version,
+							},
+						},
 					},
 					Spec: &v1.Spec{
-						Group: v1.AssemblyJob,
-            Action: v1.ActionDeploy,
-            NodeID:     tc.nodeId,
+						Group:  v1.AssemblyJob,
+						Action: v1.ActionDeploy,
+						NodeID: tc.nodeId,
 					},
 					Status: &v1.JobStatus{
-            Phase: v1.JobPending,
+						Phase: v1.JobPending,
 					},
 				},
-        {
-          ObjectMeta: metav1.ObjectMeta{
-            Name:      jobName,
-            Namespace: namespace,
-            SelfLink:  "api/v1/" + "/jobs/" + jobName,
-            OwnerReferences: []metav1.OwnerReference{
-              {
-                Kind:       "Service",
-                Name:       "test-service",
-                // UUID:       tc.uuid,
-                APIVersion: tc.resource.api_version,
-              },
-            },
-          },
-          Spec: &v1.Spec{
-            Group: v1.ServiceJob,
-            Action: v1.ActionDeploy,
-            NodeID:  tc.nodeId,
-          },
-          Status: &v1.JobStatus{
-            Phase: v1.JobPending,
-          },
-        },
+				{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      jobName,
+						Namespace: namespace,
+						SelfLink:  "api/v1/" + "/jobs/" + jobName,
+						OwnerReferences: []metav1.OwnerReference{
+							{
+								Kind: "Service",
+								Name: "test-service",
+								// UUID:       tc.uuid,
+								APIVersion: tc.resource.api_version,
+							},
+						},
+					},
+					Spec: &v1.Spec{
+						Group:  v1.ServiceJob,
+						Action: v1.ActionDeploy,
+						NodeID: tc.nodeId,
+					},
+					Status: &v1.JobStatus{
+						Phase: v1.JobPending,
+					},
+				},
 			},
 		}
 
@@ -157,7 +151,6 @@ func (tc *testCase) prepareTestClient(t *testing.T) (*fake.Clientset) {
 	return fakeClient
 }
 
-
 func (tc *testCase) setupController(t *testing.T) *JobController {
 	testClient := tc.prepareTestClient(t)
 	if tc.testClient != nil {
@@ -168,7 +161,7 @@ func (tc *testCase) setupController(t *testing.T) *JobController {
 	// eventClient.AddReactor("create", "events", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 	// 	tc.Lock()
 	// 	defer tc.Unlock()
-  //
+	//
 	// 	obj := action.(core.CreateAction).GetObject().(*clientv1.Event)
 	// 	if tc.verifyEvents {
 	// 		switch obj.Reason {
@@ -192,9 +185,9 @@ func (tc *testCase) setupController(t *testing.T) *JobController {
 		nil, //event recorder interface
 		types.NodeName("testNode"),
 		map[v1.JobGroupType]JobInterface{
-      v1.AssemblyJob: fakeAssemblyWorker{},
-      v1.ServiceJob: fakeAssemblyWorker{},
-    },
+			v1.AssemblyJob: fakeAssemblyWorker{},
+			v1.ServiceJob:  fakeAssemblyWorker{},
+		},
 		"nod12345",
 		"127.0.0.1",
 	)
@@ -202,31 +195,30 @@ func (tc *testCase) setupController(t *testing.T) *JobController {
 	return jobController
 }
 
-
 func (fa fakeAssemblyWorker) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
-  fmt.Printf("fake assembly job worker starts")
+	fmt.Printf("fake assembly job worker starts")
 }
 
 func (fa fakeAssemblyWorker) SetJob(job nodetypes.JobUpdate) {
-  fmt.Printf("serve jobs update")
+	fmt.Printf("serve jobs update")
 }
 
 func (fa fakeServiceWorker) Run(stopCh <-chan struct{}, nodeID, nodeIP string) {
-  fmt.Printf("fake service job worker starts")
+	fmt.Printf("fake service job worker starts")
 }
 
 func (fa fakeServiceWorker) SetJob(job nodetypes.JobUpdate) {
-  fmt.Printf("serve jobs update")
+	fmt.Printf("serve jobs update")
 }
 
 func TestJobHandling(t *testing.T) {
-  tc := &testCase{
-    nodeId: "nod12345",
-  }
+	tc := &testCase{
+		nodeId: "nod12345",
+	}
 	jobCtrl := tc.setupController(t)
 	done := make(chan struct{})
-	jobCtrl.Run(done,tc.nodeId, "127.0.0.1")
-  time.Sleep(10*time.Second)
-  close(done)
+	jobCtrl.Run(done, tc.nodeId, "127.0.0.1")
+	time.Sleep(10 * time.Second)
+	close(done)
 
 }

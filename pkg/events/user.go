@@ -55,7 +55,6 @@ func newSlack(m map[string]string) alerts.Notifier {
 	return alerts.NewSlack(m)
 }
 
-
 // Watches for new vms, or vms destroyed.
 func (self *User) Watch(eventsChannel *EventChannel) error {
 	self.stop = make(chan struct{})
@@ -63,7 +62,7 @@ func (self *User) Watch(eventsChannel *EventChannel) error {
 		for {
 			select {
 			case event := <-eventsChannel.channel:
-				log.V(4).Infof("user event watcher receives event for action : %v",event.EventAction)
+				log.V(4).Infof("user event watcher receives event for action : %v", event.EventAction)
 				switch {
 				case event.EventAction == alerts.SLACKFILE:
 					err := self.sendfile(event)

@@ -149,7 +149,7 @@ const (
 	// NodeletBaseConfigurationDir specifies the directory on the node where stores the initial remote configuration of nodelet
 	NodeletBaseConfigurationDir = "/var/lib/nodelet/config/init"
 	// BootstrapUser defines bootstrap user name
-	 BootstrapUser = "token-bootstrap-client"
+	BootstrapUser = "token-bootstrap-client"
 	// NodeletBaseConfigurationFile specifies the file name on the node which stores initial remote configuration of nodelet
 	// TODO: Use the constant ("nodelet.config.k8s.io") defined in pkg/nodelet/nodeletconfig/util/keys/keys.go
 	// after https://github.com/rioos/rioos/pull/53833 being merged.

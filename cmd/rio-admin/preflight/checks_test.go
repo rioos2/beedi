@@ -17,8 +17,8 @@ import (
 	"net/http"
 	"os"
 
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis/rioadm"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"k8s.io/utils/exec"
 )
 
@@ -392,43 +392,43 @@ func TestRioOSVersionCheck(t *testing.T) {
 	}{
 		{
 			check: RioOSVersionCheck{
-				RioadmVersion:    "v1.6.6", //Same version
-				RioOSVersion: "v1.6.6",
+				RioadmVersion: "v1.6.6", //Same version
+				RioOSVersion:  "v1.6.6",
 			},
 			expectWarnings: false,
 		},
 		{
 			check: RioOSVersionCheck{
-				RioadmVersion:    "v1.6.6", //RioOSVersion version older than RioadmVersion
-				RioOSVersion: "v1.5.5",
+				RioadmVersion: "v1.6.6", //RioOSVersion version older than RioadmVersion
+				RioOSVersion:  "v1.5.5",
 			},
 			expectWarnings: false,
 		},
 		{
 			check: RioOSVersionCheck{
-				RioadmVersion:    "v1.6.6", //RioOSVersion newer than RioadmVersion, within the same minor release (new patch)
-				RioOSVersion: "v1.6.7",
+				RioadmVersion: "v1.6.6", //RioOSVersion newer than RioadmVersion, within the same minor release (new patch)
+				RioOSVersion:  "v1.6.7",
 			},
 			expectWarnings: false,
 		},
 		{
 			check: RioOSVersionCheck{
-				RioadmVersion:    "v1.6.6", //RioOSVersion newer than RioadmVersion, in a different minor/in pre-release
-				RioOSVersion: "v1.7.0-alpha.0",
+				RioadmVersion: "v1.6.6", //RioOSVersion newer than RioadmVersion, in a different minor/in pre-release
+				RioOSVersion:  "v1.7.0-alpha.0",
 			},
 			expectWarnings: true,
 		},
 		{
 			check: RioOSVersionCheck{
-				RioadmVersion:    "v1.6.6", //RioOSVersion newer than RioadmVersion, in a different minor/stable
-				RioOSVersion: "v1.7.0",
+				RioadmVersion: "v1.6.6", //RioOSVersion newer than RioadmVersion, in a different minor/stable
+				RioOSVersion:  "v1.7.0",
 			},
 			expectWarnings: true,
 		},
 		{
 			check: RioOSVersionCheck{
-				RioadmVersion:    "v0.0.0", //"super-custom" builds - Skip this check
-				RioOSVersion: "v1.7.0",
+				RioadmVersion: "v0.0.0", //"super-custom" builds - Skip this check
+				RioOSVersion:  "v1.7.0",
 			},
 			expectWarnings: false,
 		},

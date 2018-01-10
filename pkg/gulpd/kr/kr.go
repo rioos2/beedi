@@ -4,16 +4,15 @@ package kr
 * CLI to control krd
  */
 
- /* Copyright (c) 2017 RioCorp Inc. */
-
+/* Copyright (c) 2017 RioCorp Inc. */
 
 import (
 	"bufio"
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/golang/glog"
 	"github.com/atotto/clipboard"
+	"github.com/golang/glog"
 	"github.com/kryptco/kr"
 	"github.com/kryptco/kr/krdclient"
 	"github.com/urfave/cli"
@@ -184,7 +183,7 @@ func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *s
 		PrintFatal(stderr, err.Error())
 	}
 	glog.Infof("send to rioos channel")
-  updates <- *qr
+	updates <- *qr
 	message := "Scan this QR Code with the Kryptonite mobile app to connect it with this workstation. Maximize the window and/or lower your font size if the QR code does not fit."
 	glog.Infof("close rioos channel")
 	close(updates)

@@ -3,13 +3,13 @@
 package app
 
 import (
-	"gitlab.com/rioos/beedi/pkg/gulpd/assemblyup"
-	"gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
-	"gitlab.com/rioos/beedi/pkg/events"
-	"net/http"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
+	"gitlab.com/rioos/beedi/pkg/events"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
+	"gitlab.com/rioos/beedi/pkg/gulpd/assemblyup"
+	"gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
+	"net/http"
 	//	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 )
 
@@ -38,7 +38,7 @@ func assemblyBootstrap(m mux, id string, ctx ControllerContext) {
 func toMap(notifies map[string]rest.Notifier) events.EventsConfigMap {
 	em := make(events.EventsConfigMap)
 	if d, ok := notifies["slack-notifier"]; ok {
-			em[constants.SLACK] = d.Config
+		em[constants.SLACK] = d.Config
 	}
 
 	return em
@@ -54,7 +54,7 @@ func startEventsHandler(rioconfig *rest.Config) error {
 	// }
 
 	if err := events.NewWrap(toMap(rioconfig.Notifiers)); err != nil {
-		glog.Warningf("event controller failed to start :%s",err)
+		glog.Warningf("event controller failed to start :%s", err)
 		return err
 	}
 	return nil

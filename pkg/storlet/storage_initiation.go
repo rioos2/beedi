@@ -459,7 +459,7 @@ func (scs *StorletConnectorServer) syncStorageConnectors() {
 		return
 	}
 
-	if len(scs.apiStorageConnectors)  > 0 {
+	if len(scs.apiStorageConnectors) > 0 {
 		avail, stype := scs.IsNewStorageAvail(installedPlugins)
 		// This will exit immediately if it doesn't need to do anything.
 		if avail {
@@ -689,7 +689,6 @@ func (scs *StorletConnectorServer) setStorageStatusInfo(storage *sv1.Storage) {
 	scs.setNodeStatusMachineInfo(storage)
 }
 
-
 // defaultNodeStatusFuncs is a factory that generates the default set of
 // setStorageStatus funcs
 func (scs *StorletConnectorServer) defaultStorageStatusFuncs() []func(*sv1.Storage) error {
@@ -776,7 +775,7 @@ func (scs *StorletConnectorServer) setStorageReadyCondition(storage *sv1.Storage
 		storage.Status = &sv1.Status{Conditions: make([]sv1.Condition, 0)}
 	}
 	newNodeReadyCondition := sv1.Condition{
-		Type: sv1.StorageConditionReady,
+		Type:          sv1.StorageConditionReady,
 		Status:        sv1.ConditionTrue,
 		Reason:        "StorletReady",
 		Message:       "storlet is posting ready status",

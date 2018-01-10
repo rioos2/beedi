@@ -13,12 +13,12 @@ const (
 )
 
 type StoredEvent struct {
-	Id         string          `json:"id"`
-	AccountsId string          `json:"AccountsId"`
-	Type       string          `json:"type"`
-	Action     string          `json:"action"`
+	Id         string            `json:"id"`
+	AccountsId string            `json:"AccountsId"`
+	Type       string            `json:"type"`
+	Action     string            `json:"action"`
 	Inputs     map[string]string `json:"inputs"`
-	CreatedAt  string          `json:"created_at"`
+	CreatedAt  string            `json:"created_at"`
 }
 
 func NewParseEvent(b []byte) (*StoredEvent, error) {

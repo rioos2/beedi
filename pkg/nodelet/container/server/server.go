@@ -128,7 +128,7 @@ func ListenAndServeNodeletServer(
 	// 	// should be called instead.
 	// 	glog.Fatal(s.ListenAndServeTLS(tlsOptions.CertFile, tlsOptions.KeyFile))
 	// } else {
-		glog.Fatal(s.ListenAndServe())
+	glog.Fatal(s.ListenAndServe())
 	// }
 }
 

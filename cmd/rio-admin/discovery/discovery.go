@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"net/url"
 
-	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	"gitlab.com/rioos/beedi/cmd/rio-admin/discovery/file"
 	"gitlab.com/rioos/beedi/cmd/rio-admin/discovery/https"
 	"gitlab.com/rioos/beedi/cmd/rio-admin/discovery/token"
+	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	// rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
 )
 
@@ -26,7 +26,7 @@ func For(cfg *rioadmapi.NodeConfiguration) (*clientcmdapi.Config, error) {
 	// TODO: Print summary info about the CA certificate, along with the checksum signature
 	// we also need an ability for the user to configure the client to validate received CA cert against a checksum
 	if cfg.API.BindPort > 0 {
-		endpoint = fmt.Sprintf("%s:%d",cfg.API.AdvertiseAddress, cfg.API.BindPort)
+		endpoint = fmt.Sprintf("%s:%d", cfg.API.AdvertiseAddress, cfg.API.BindPort)
 	} else {
 		endpoint = cfg.API.AdvertiseAddress
 	}

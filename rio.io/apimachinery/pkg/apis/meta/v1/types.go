@@ -107,7 +107,7 @@ type ObjectMeta struct {
 	// +optional
 	Namespace string `json:"origin"`
 
-	UserId  string `json:"account"`
+	UserId string `json:"account"`
 
 	// SelfLink is a URL representing this object.
 	// Populated by the system.
@@ -175,13 +175,13 @@ type ObjectMeta struct {
 	// +optional
 	DeletionTimestamp *Time `json:"-"`
 
-  DeletedAt string `json:"deleted_at"`
+	DeletedAt string `json:"deleted_at"`
 	// Number of seconds allowed for this object to gracefully terminate before
 	// it will be removed from the system. Only set when deletionTimestamp is also set.
 	// May only be shortened.
 	// Read-only.
 	// +optional
-  DeletionGracePeriodSeconds *int64 `json:"deletion_grace_period_seconds"`
+	DeletionGracePeriodSeconds *int64 `json:"deletion_grace_period_seconds"`
 	// Map of string keys and values that can be used to organize and categorize
 	// (scope and select) objects. May match selectors of replication controllers
 	// and services.

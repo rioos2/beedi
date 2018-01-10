@@ -111,8 +111,8 @@ func NewContainerEngineMananger(
 	}
 
 	cmanager := &CEngineManager{
-		runtimes:   runtimes,
-		aranClient: aranClient,
+		runtimes:     runtimes,
+		aranClient:   aranClient,
 		insternalDNS: config.InsternalDNS,
 	}
 	// volumePluginMgr vol.VolumePluginMgr
@@ -343,7 +343,6 @@ func (v *CEngineManager) ResizeContainer(containerConf *rioruntime.ContainerConf
 	}
 	return provisioner.ResizeContainer(containerConf)
 }
-
 
 //
 // force Stop a container

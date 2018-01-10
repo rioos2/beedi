@@ -124,7 +124,6 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 		return nil, err
 	}
 
-
 	_, err = config.getContext()
 	if err != nil {
 		return nil, err
@@ -159,13 +158,13 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 
 	//Add assembly id to config object
 	clientConfig.AssemblyId = config.config.AssemblyId
-  // Add notifies authentication information
-	notifiers  := make(map[string]restclient.Notifier, 0)
-  for name, auth := range authMap {
+	// Add notifies authentication information
+	notifiers := make(map[string]restclient.Notifier, 0)
+	for name, auth := range authMap {
 		notifier := restclient.Notifier{Config: make(map[string]string, 0)}
 		notifier.Enabled = auth.Enabled
 		if notifier.Enabled && auth.AuthProvider != nil {
-      notifier.Config["token"] = auth.Token
+			notifier.Config["token"] = auth.Token
 			notifier.Config["username"] = auth.Username
 			notifier.Config["password"] = auth.Password
 		}
@@ -410,16 +409,14 @@ func (config *DirectClientConfig) getAuthNotifierInfoNames() ([]string, bool) {
 		return notifies, true
 	}
 
-			for name, _ := range config.config.AuthInfos {
-				if strings.Contains(name, "notifier") {
-          notifies = append(notifies, name)
-				}
-			}
-
+	for name, _ := range config.config.AuthInfos {
+		if strings.Contains(name, "notifier") {
+			notifies = append(notifies, name)
+		}
+	}
 
 	return notifies, false
 }
-
 
 // getClusterName returns a string containing the default, or user-set cluster name, and a boolean
 // indicating whether the default clusterName has been overwritten by a user-set flag, or left as
@@ -469,12 +466,12 @@ func (config *DirectClientConfig) getAuthNotifierInfo() (map[string]clientcmdapi
 	notifiers := make(map[string]clientcmdapi.AuthInfo, 0)
 	authInfos := config.config.AuthInfos
 	authInfoNames, required := config.getAuthNotifierInfoNames()
-	if required && len(authInfoNames) <=0 {
+	if required && len(authInfoNames) <= 0 {
 		return notifiers, fmt.Errorf("auth info %q does not exist", authInfoNames)
 	}
 
-  for _, name := range authInfoNames {
-     notifiers[name] = *(authInfos[name])
+	for _, name := range authInfoNames {
+		notifiers[name] = *(authInfos[name])
 	}
 
 	return notifiers, nil

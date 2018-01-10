@@ -3,9 +3,9 @@
 package scheduler
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
-	"encoding/json"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
@@ -16,9 +16,9 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/core"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/metrics"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/util"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
@@ -243,7 +243,7 @@ func (sched *Scheduler) scheduleAssembly() {
 	// Synchronously attempt to find a fit for the assembly.
 
 	start := time.Now()
-  af := &v1.AssemblyFactory{}
+	af := &v1.AssemblyFactory{}
 
 	if assembly.Spec.AssemblyFactory != nil {
 		af = assembly.Spec.AssemblyFactory
@@ -277,7 +277,7 @@ func (sched *Scheduler) scheduleAssembly() {
 	}
 	assembly.Metadata[v1.RioosAssemblyNode] = suggestedHost
 
-  err = sched.updateAssembly(assembly)
+	err = sched.updateAssembly(assembly)
 	if err != nil {
 		return
 	}
@@ -303,8 +303,6 @@ func (sched *Scheduler) scheduleAssembly() {
 		glog.V(1).Infof("Failed to update assembly stauts update : %v/%v", assembly.Name, assembly.Status.Phase)
 		return
 	}
-
-
 
 	if err := sched.config.SchedulerCache.FinishAssemblyBinding(assembly); err != nil {
 		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
@@ -403,8 +401,6 @@ func (sched *Scheduler) scheduleService() {
 		glog.V(1).Infof("Failed to update service stauts update : %v/%v", service.Name, service.Status.Phase)
 	}
 
-
-
 	if err := sched.config.SchedulerCache.FinishServiceBinding(service); err != nil {
 		glog.V(4).Infof("scheduler cache FinishBinding failed: %s", err.Error())
 	}
@@ -429,10 +425,10 @@ func (sched *Scheduler) newAssemblyJob(assembly *v1.Assembly) *jobv1.Job {
 		},
 		ObjectMeta: assembly.NewObject(),
 		Spec: &jobv1.Spec{
-			Selector:  map[string]string{"rioos/assembly_name": assembly.Name},
-			Group:     jobv1.AssemblyJob,
-			Action:    jobv1.ActionDeploy,
-			NodeID:    assembly.NodeName(),
+			Selector: map[string]string{"rioos/assembly_name": assembly.Name},
+			Group:    jobv1.AssemblyJob,
+			Action:   jobv1.ActionDeploy,
+			NodeID:   assembly.NodeName(),
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,
@@ -462,10 +458,10 @@ func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
 			Labels:      map[string]string{"group": "development"},
 		},
 		Spec: &jobv1.Spec{
-			Selector:  map[string]string{"service_name": service.Id},
-			Group:     jobv1.ServiceJob,
-			Action:    jobv1.ActionDeploy,
-			NodeID:    service.Spec.Selector[v1.NodeID],
+			Selector: map[string]string{"service_name": service.Id},
+			Group:    jobv1.ServiceJob,
+			Action:   jobv1.ActionDeploy,
+			NodeID:   service.Spec.Selector[v1.NodeID],
 		},
 		Status: &jobv1.JobStatus{
 			Phase:   jobv1.JobPending,

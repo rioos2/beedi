@@ -22,33 +22,33 @@ func (ds *dockerService) ContainerStats(containerID string) (*runtimeapi.Contain
 
 // ListContainerStats returns stats for a list container stats request based on a filter.
 func (ds *dockerService) ListContainerStats(req *runtimeapi.ListContainerStatsRequest) (*runtimeapi.ListContainerStatsResponse, error) {
-// 	if req.Filter == nil {
-// 		req.Filter = &runtimeapi.ContainerFilter{}
-// 	}
-//
-// 	// if containerStatsFilter != nil {
-// 	// 	req.Filter.Id = containerStatsFilter.Id
-// 	// 	req.Filter.PodSandboxId = containerStatsFilter.PodSandboxId
-// 	// 	req.Filter.LabelSelector = containerStatsFilter.LabelSelector
-// 	// }
-//
-// 	list, err := ds.ListContainers(req)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-//
-// 	var stats []*runtimeapi.ContainerStats
-// 	for _, cont := range list.Containers {
-// 		containerStats, err := ds.getContainerStats(cont.Id)
-// 		if err != nil {
-// 			return nil, err
-// 		}
-//
-// 		stats = append(stats, containerStats.Stats)
-// 	}
-// result := &runtimeapi.ListContainerStatsResponse{
-//   Stats: stats,
-// }
+	// 	if req.Filter == nil {
+	// 		req.Filter = &runtimeapi.ContainerFilter{}
+	// 	}
+	//
+	// 	// if containerStatsFilter != nil {
+	// 	// 	req.Filter.Id = containerStatsFilter.Id
+	// 	// 	req.Filter.PodSandboxId = containerStatsFilter.PodSandboxId
+	// 	// 	req.Filter.LabelSelector = containerStatsFilter.LabelSelector
+	// 	// }
+	//
+	// 	list, err := ds.ListContainers(req)
+	// 	if err != nil {
+	// 		return nil, err
+	// 	}
+	//
+	// 	var stats []*runtimeapi.ContainerStats
+	// 	for _, cont := range list.Containers {
+	// 		containerStats, err := ds.getContainerStats(cont.Id)
+	// 		if err != nil {
+	// 			return nil, err
+	// 		}
+	//
+	// 		stats = append(stats, containerStats.Stats)
+	// 	}
+	// result := &runtimeapi.ListContainerStatsResponse{
+	//   Stats: stats,
+	// }
 	return nil, nil
 }
 

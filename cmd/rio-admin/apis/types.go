@@ -62,7 +62,7 @@ const (
 	// ConfigMapClusterInfo defines the name for the ConfigMap where the information how to connect and trust the cluster exist
 	ConfigMapClusterInfo = "cluster-info"
 
-	SettingsMapCluster  = "settings-info"
+	SettingsMapCluster = "settings-info"
 
 	// RioConfigKey defines at which key in the Data object of the ConfigMap the RioConfig object is stored
 	RioConfigKey = "rioconfig"
@@ -90,7 +90,7 @@ const (
 type MasterConfiguration struct {
 	metav1.TypeMeta
 
-	API 					API `json:"api_server"`
+	API API `json:"api_server"`
 	// rioproxy             rioproxy
 	// nodeletConfiguration nodeletConfiguration
 	Networking         Networking
@@ -136,8 +136,7 @@ type API struct {
 	// BindPort sets the secure port for the API Server to bind to
 	BindPort int32 `json:"port"`
 	// Protocal scheme to connect with api server by default http
-	Protocol   string `json:"protocol"`
-
+	Protocol string `json:"protocol"`
 }
 
 // TokenDiscovery contains elements needed for token discovery
@@ -190,16 +189,16 @@ type NodeConfiguration struct {
 	DiscoveryFile string
 	// if api scheme doesn't set, it will use default http
 
-	API 					API `json:"api_server"`
+	API API `json:"api_server"`
 
 	CurrentContext string `json:"current_context"`
 	//Bootstrap Tokens take the form of abcdef.0123456789abcdef. More formally, they must match the regular expression [a-z0-9]{6}\.[a-z0-9]{16}.
 	DiscoveryToken string `json:"discovery_token"`
 	// Currently we only pay attention to one api server but hope to support >1 in the future
 	DiscoveryTokenAPIServers []string `json:"discovery_token_apiserver"`
-	NodeName                 string `json:"nodename"`
-	TLSBootstrapToken        string `json:"tls_bootstap_token"`
-	Token                    string `json:"token"`
+	NodeName                 string   `json:"nodename"`
+	TLSBootstrapToken        string   `json:"tls_bootstap_token"`
+	Token                    string   `json:"token"`
 
 	// DiscoveryTokenCACertHashes specifies a set of public key pins to verify
 	// when token-based discovery is used. The root CA found during discovery

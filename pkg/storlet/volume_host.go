@@ -15,7 +15,6 @@ import (
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
-
 func newMount(mounterPath string) mount.Interface {
 	return mount.New(mounterPath)
 }
