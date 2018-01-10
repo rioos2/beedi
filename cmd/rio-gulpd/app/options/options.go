@@ -26,15 +26,22 @@ import (
 // CMServer is the main context object for the controller manager.
 type CMServer struct {
 	componentconfig.RioControllerManagerConfiguration
+	SecurityOptions *GulpdSecurityOptions
+	AranServer      string
+	RioConfig       string
+}
 
-	AranServer string
-	RioConfig  string
+type GulpdSecurityOptions struct {
+	SlackApiKey  string
+	SlackChannel string
 }
 
 // NewCMServer creates a new CMServer with a default config.
 func NewCMServer() *CMServer {
 
 	s := CMServer{
+		SecurityOptions: &GulpdSecurityOptions{},
+		RioConfig:       "/var/lib/rioos/gulp/gulpd.conf",
 		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
 			Controllers:          []string{"*"},
 			Port:                 ports.ControllerManagerPort,
@@ -88,6 +95,11 @@ func NewCMServer() *CMServer {
 	}
 	s.LeaderElection.LeaderElect = false
 	return &s
+}
+
+func (s *GulpdSecurityOptions) AddFlags(fs *pflag.FlagSet) {
+	fs.StringVar(&s.SlackApiKey, "slack-api-key", s.SlackApiKey, "slack api key to authentication with slack message server")
+	fs.StringVar(&s.SlackChannel, "slack-channel", s.SlackChannel, "slack channel ids to send notificaion")
 }
 
 // AddFlags adds flags for a specific CMServer to the specified FlagSet

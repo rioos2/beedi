@@ -6,9 +6,9 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	// "gitlab.com/rioos/beedi/pkg/cadvisor"
-	utildisk "gitlab.com/rioos/beedi/pkg/util/disk"
 	"github.com/golang/glog"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
+	utildisk "gitlab.com/rioos/beedi/pkg/util/disk"
 	"gitlab.com/rioos/beedi/pkg/version"
 	goruntime "runtime"
 )
@@ -16,7 +16,7 @@ import (
 func (scs *StorletConnectorServer) setNodeStatusMachineInfo(storage *v1.Storage) {
 	disks, err := utildisk.DiskInfo()
 	if err != nil {
-		glog.V(4).Infof("unable to parse disk info : %v",err)
+		glog.V(4).Infof("unable to parse disk info : %v", err)
 		return
 	}
 	if storage.StorageInfo == nil {

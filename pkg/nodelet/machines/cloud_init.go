@@ -52,20 +52,24 @@ func (v *VirtletManager) contextFiles() []string {
 }
 
 func exists(path string) (bool, error) {
-		_, err := os.Stat(path)
-		if err == nil { return true, nil }
-		if os.IsNotExist(err) { return false, nil }
-		return true, err
+	_, err := os.Stat(path)
+	if err == nil {
+		return true, nil
+	}
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	return true, err
 }
 
 func (v *VirtletManager) createISO(id string, labels map[string]string) (string, int64, error) {
 	size := int64(0)
-  contextDir := filepath.Join(v.contextStoragePath, id)
-	
-  if ok, _ := exists(contextDir); !ok {
-      if err := v.mkdir(contextDir); err != nil {
-				return "", size, err
-			}
+	contextDir := filepath.Join(v.contextStoragePath, id)
+
+	if ok, _ := exists(contextDir); !ok {
+		if err := v.mkdir(contextDir); err != nil {
+			return "", size, err
+		}
 	}
 
 	contextPath := filepath.Join(contextDir, "context.sh")

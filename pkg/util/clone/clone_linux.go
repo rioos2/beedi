@@ -48,21 +48,20 @@ func (c *Cloner) doMove(mvCmd, source, target string) error {
 	return err
 }
 
-
 func (c *Cloner) Remove(target string, force bool) error {
 	glog.V(4).Infof("Removing file (%s) ", target)
 	mvCmd := "rm"
 	args := []string{}
 	if force {
-		args =  makeArgsWithOmitEmpty("-rf" , target)
+		args = makeArgsWithOmitEmpty("-rf", target)
 	} else {
-		args =  makeArgsWithOmitEmpty("-r" , target)
+		args = makeArgsWithOmitEmpty("-r", target)
 	}
 
 	command := exec.Command(mvCmd, args...)
 	output, err := command.CombinedOutput()
 	if err != nil {
-		glog.Errorf("Removing failed: %v\nRemoving command: %s\nRemoving arguments:  %v\nOutput: %s\n", err, mvCmd,  target, string(output))
+		glog.Errorf("Removing failed: %v\nRemoving command: %s\nRemoving arguments:  %v\nOutput: %s\n", err, mvCmd, target, string(output))
 		return fmt.Errorf("remove failed: %v\nRemoving command: %s\nRemoving arguments:  %v\nOutput: %s\n",
 			err, mvCmd, target, string(output))
 	}
@@ -87,7 +86,7 @@ func makeArgsWithOmitEmpty(args ...string) []string {
 	// Build mount command as follows:
 	//   cp [-t $fstype] [-o $options] [$source] $target
 	cloneArgs := []string{}
-  for _, arg := range args {
+	for _, arg := range args {
 		if len(arg) > 0 {
 			cloneArgs = append(cloneArgs, arg)
 		}

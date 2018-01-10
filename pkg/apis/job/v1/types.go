@@ -57,15 +57,15 @@ const (
 	ActionStart          ActionType = "start"
 	ActionRestart        ActionType = "restart"
 	ActionReleaseCompute ActionType = "release_compute"
-	ActionScaleUp 			 ActionType = "scale_up"
-	ActionScaleDown			 ActionType = "scale_down"
+	ActionScaleUp        ActionType = "scale_up"
+	ActionScaleDown      ActionType = "scale_down"
 )
 
 type Spec struct {
-	Group     JobGroupType      `json:"group"`
-	Action    ActionType        `json:"action"`
-	NodeID    string            `json:"node_id"`
-	Selector  map[string]string `json:"selector"`
+	Group    JobGroupType      `json:"group"`
+	Action   ActionType        `json:"action"`
+	NodeID   string            `json:"node_id"`
+	Selector map[string]string `json:"selector"`
 }
 
 type JobPhase string

@@ -96,7 +96,7 @@ func TestFromFile(t *testing.T) {
 }
 
 func TestOverwriteGlobal(t *testing.T) {
-	gd := &GoDownload{Overwrite:true}
+	gd := &GoDownload{Overwrite: true}
 	gd.Download("https://github.com/saromanov/godownload/archive/master.zip", nil)
 	path := "master.zip"
 	if !exist(path) {

@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"time"
 
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 const (

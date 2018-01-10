@@ -404,9 +404,6 @@ const (
 	HDD_HOURLY_COST string = "hdd_cost_hour"
 )
 
-
-
-
 // ContainerPort represents a network port in a single container.
 type ContainerPort struct {
 	// If specified, this must be an IANA_SVC_NAME and unique within the pod. Each
@@ -4926,7 +4923,6 @@ type ResourceQuotaList struct {
 	// More info: https://git.k8s.io/community/contributors/design-proposals/admission_control_resource_quota.md
 	Items []ResourceQuota `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
-
 
 // +genclient=true
 

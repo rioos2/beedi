@@ -47,7 +47,6 @@ type HorizontalScalerSpec struct {
 	ScaleUpWaitTime int `json:"scale_up_wait_time"`
 
 	ScaleDownWaitTime int `json:"ScaleDownWaitTime"`
-
 }
 
 // VerticalScalerSpec describes the desired functionality of the VerticalScaler.

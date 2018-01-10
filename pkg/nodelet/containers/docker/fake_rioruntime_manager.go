@@ -7,10 +7,10 @@ import (
 	// "time"
 
 	cadvisorapi "github.com/google/cadvisor/info/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	internalapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/images"
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/lifecycle"
 	proberesults "gitlab.com/rioos/beedi/pkg/nodelet/container/prober/results"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
@@ -55,7 +55,7 @@ func NewFakeRioRuntimeManager(runtimeService internalapi.RuntimeService, imageSe
 		runtimeService:      runtimeService,
 		imageService:        imageService,
 		keyring:             keyring,
-		imagePuller: 				 images.NewFakeImageManager(),
+		imagePuller:         images.NewFakeImageManager(),
 	}
 
 	typedVersion, err := runtimeService.Version(rioRuntimeAPIVersion)

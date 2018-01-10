@@ -252,7 +252,7 @@ func (d *FakeDomain) Name() (string, error) {
 
 func (d *FakeDomain) GetInfo() (*virt.DomainInfo, error) {
 	return &virt.DomainInfo{
-		State:    d.state,
+		State: d.state,
 	}, nil
 }
 

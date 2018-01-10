@@ -425,7 +425,6 @@ func (r *RemoteRuntimeService) UpdateContainerResources(containerID string, reso
 	return nil
 }
 
-
 func (r *RemoteRuntimeService) ContainerStats(containerId string) (*runtimeapi.ContainerStatsResponse, error) {
 	return nil, fmt.Errorf("Not implemented")
 }

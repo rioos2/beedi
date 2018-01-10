@@ -6,8 +6,8 @@ const (
 	RioosMachineVNCHost     = "rioos:machine:vnc::host"
 
 	RioosSecreteTrustedKey = "trusted_key"
-	RioosRSAPublicKey = "rsa_pub"
-	RioosRSAPrivateKey = "rsa_pri"
-	RioOSSecurtyDefault = "default"
+	RioosRSAPublicKey      = "rsa_pub"
+	RioosRSAPrivateKey     = "rsa_pri"
+	RioOSSecurtyDefault    = "default"
 	RioOSSecurtyKryptonite = "rio.digital/kryptonite"
 )

@@ -390,7 +390,7 @@ func (d *rioDockerClient) PushImage(image string, opts dockertypes.ImagePushOpti
 	if isImageNotFoundError(err) {
 		return ImageNotFoundError{ID: image}
 	}
-	return  err
+	return err
 }
 
 func (d *rioDockerClient) LoadImage(input io.Reader, quiet bool) (dockertypes.ImageLoadResponse, error) {
@@ -542,7 +542,7 @@ func (d *rioDockerClient) ResizeContainerTTY(id string, height, width int) error
 func (d *rioDockerClient) UpdateContainerResources(id string, updateConfig dockercontainer.UpdateConfig) error {
 	ctx, cancel := d.getTimeoutContext()
 	defer cancel()
-	 err := d.client.ContainerUpdate(ctx, id, updateConfig)
+	err := d.client.ContainerUpdate(ctx, id, updateConfig)
 	if ctxErr := contextError(ctx); ctxErr != nil {
 		return ctxErr
 	}

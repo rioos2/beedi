@@ -157,8 +157,8 @@ func (domain *LibvirtDomain) GetInfo() (*virt.DomainInfo, error) {
 		State:     state,
 		MaxMem:    info.MaxMem,
 		Memory:    info.Memory,
-		NrVirtCpu:    info.NrVirtCpu,
-		CpuTime:    info.CpuTime,
+		NrVirtCpu: info.NrVirtCpu,
+		CpuTime:   info.CpuTime,
 	}, nil
 }
 
@@ -175,7 +175,7 @@ func (domain *LibvirtDomain) State() (virt.DomainState, error) {
 	if err != nil {
 		return virt.DOMAIN_NOSTATE, err
 	}
-  return domain.state(di.State)
+	return domain.state(di.State)
 }
 
 func (domain *LibvirtDomain) state(state libvirt.DomainState) (virt.DomainState, error) {

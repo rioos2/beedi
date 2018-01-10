@@ -28,7 +28,7 @@ type CMServer struct {
 	componentconfig.RioControllerManagerConfiguration
 
 	APIServer string
-	RioConfig  string
+	RioConfig string
 }
 
 // NewCMServer creates a new CMServer with a default config.

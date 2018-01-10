@@ -104,34 +104,34 @@ func TestAddSelfHostedPrefix(t *testing.T) {
 
 func TestEtcdSupportedVersion(t *testing.T) {
 	var tests = []struct {
-		rioosVersion string
-		expectedVersion   *version.Version
-		expectedError     error
+		rioosVersion    string
+		expectedVersion *version.Version
+		expectedError   error
 	}{
 		{
-			rioosVersion: "1.8.0",
-			expectedVersion:   version.MustParseSemantic("3.0.17"),
-			expectedError:     nil,
+			rioosVersion:    "1.8.0",
+			expectedVersion: version.MustParseSemantic("3.0.17"),
+			expectedError:   nil,
 		},
 		{
-			rioosVersion: "1.80.0",
-			expectedVersion:   nil,
-			expectedError:     fmt.Errorf("Unsupported or unknown rioos version"),
+			rioosVersion:    "1.80.0",
+			expectedVersion: nil,
+			expectedError:   fmt.Errorf("Unsupported or unknown rioos version"),
 		},
 		{
-			rioosVersion: "1.9.0",
-			expectedVersion:   version.MustParseSemantic("3.1.10"),
-			expectedError:     nil,
+			rioosVersion:    "1.9.0",
+			expectedVersion: version.MustParseSemantic("3.1.10"),
+			expectedError:   nil,
 		},
 		{
-			rioosVersion: "1.10.0",
-			expectedVersion:   version.MustParseSemantic("3.1.10"),
-			expectedError:     nil,
+			rioosVersion:    "1.10.0",
+			expectedVersion: version.MustParseSemantic("3.1.10"),
+			expectedError:   nil,
 		},
 		{
-			rioosVersion: "1.8.6",
-			expectedVersion:   version.MustParseSemantic("3.0.17"),
-			expectedError:     nil,
+			rioosVersion:    "1.8.6",
+			expectedVersion: version.MustParseSemantic("3.0.17"),
+			expectedError:   nil,
 		},
 	}
 	for _, rt := range tests {
