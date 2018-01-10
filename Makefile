@@ -71,6 +71,8 @@ gulp: _go_clean _rio_gulpd
 
 prometheus: _go_clean _rio_prometheus
 
+kr: _go_clean _rio_kryptonite
+
 storlet: _go_clean _rio_storlet
 
 # It does not support GOPATH with multiple paths.
@@ -153,7 +155,10 @@ _rio_storlet:
 	rm -f _outputs/rioos-storlet
 	go build $(GO_EXTRAFLAGS) -ldflags="-X main.date=$(shell date +%Y-%m-%d_%H:%M:%S%Z) -X main.commit=$(shell commit=`git rev-parse HEAD`; echo $$commit)" -o _outputs/rioos-storlet ./cmd/rio-storlet
 
-
+_rio_kryptonite:
+	rm -f _outputs/rioos-kr
+	go build $(GO_EXTRAFLAGS) -ldflags="" -o _outputs/rioos-kr ./third_party/kr
+	
 _rio_beedi_start:
 	./exec/start.sh executor
 

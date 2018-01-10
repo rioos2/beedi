@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
+	"io"
 	"math/rand"
 	"os"
-	"io"
 	"reflect"
 	"sort"
 	"strconv"
@@ -451,7 +451,7 @@ func (f *FakeDockerClient) InspectContainer(id string) (*dockertypes.ContainerJS
 }
 
 func (f *FakeDockerClient) PushImage(image string, opts dockertypes.ImagePushOptions) error {
-	return  nil
+	return nil
 }
 
 func (f *FakeDockerClient) LoadImage(input io.Reader, quiet bool) (dockertypes.ImageLoadResponse, error) {

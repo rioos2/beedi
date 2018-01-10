@@ -3,13 +3,13 @@ package storlet
 
 import (
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/action"
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
-	"time"
-	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/action"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"time"
 )
 
 const (

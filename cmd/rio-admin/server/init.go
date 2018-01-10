@@ -5,26 +5,24 @@ Copyright 2017 The RioOS.Digital Authors.
 package server
 
 import (
-  // "io"
-  "io/ioutil"
-  "path/filepath"
-  "fmt"
-  // "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-  // metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-  rioadmconstants "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
-  rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
-  "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-  "gitlab.com/rioos/beedi/pkg/api/legacyscheme"
-  	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-    "gitlab.com/rioos/beedi/cmd/rio-admin/discovery"
-    certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
-  // clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
-  rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
-  nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
-  // utilsexec "gitlab.com/rioos/beedi/pkg/util/exec"
+	// "io"
+	"fmt"
+	"io/ioutil"
+	"path/filepath"
+	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
+	rioadmconstants "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
+	"gitlab.com/rioos/beedi/pkg/api/legacyscheme"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/cmd/rio-admin/discovery"
+	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
+	// clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
+	rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
+	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
+	// utilsexec "gitlab.com/rioos/beedi/pkg/util/exec"
 )
-
-
 
 // Join defines struct used by rioadm join command
 type Join struct {
@@ -33,7 +31,7 @@ type Join struct {
 
 // NewJoin instantiates Join struct with given arguments
 func NewJoin(cfgPath string, args []string, cfg *rioadmapi.NodeConfiguration) (*Join, error) {
-  //, ignorePreflightErrors sets.String, criSocket string
+	//, ignorePreflightErrors sets.String, criSocket string
 
 	if cfg.NodeName == "" {
 		cfg.NodeName = nodeutil.GetHostname("")
@@ -49,9 +47,9 @@ func NewJoin(cfgPath string, args []string, cfg *rioadmapi.NodeConfiguration) (*
 		}
 	}
 
-  if cfg.CurrentContext == "" {
-    	 cfg.CurrentContext = rioadmconstants.SettingsMapDefaultCluster
-  }
+	if cfg.CurrentContext == "" {
+		cfg.CurrentContext = rioadmconstants.SettingsMapDefaultCluster
+	}
 	// fmt.Println("[preflight] Running pre-flight checks.")
 
 	// // Then continue with the others...
@@ -67,18 +65,17 @@ func NewJoin(cfgPath string, args []string, cfg *rioadmapi.NodeConfiguration) (*
 
 // Run executes worker node provisioning and tries to join an existing cluster.
 func (j *Join) LoadOrGenerateSettingsMap(bootstrapPath, rioconfigPath string) error {
-  var rioconfigFile, clusterName string
+	var rioconfigFile, clusterName string
 	cfg, err := discovery.For(j.cfg)
 	if err != nil {
 		return err
 	}
 
-  if rioconfigPath == "" {
-    rioconfigFile = filepath.Join(rioadmconstants.RioOSDir, rioadmconstants.NodeletBootstrapRioConfigFileName)
-  } else {
-    rioconfigFile = rioconfigPath
-  }
-
+	if rioconfigPath == "" {
+		rioconfigFile = filepath.Join(rioadmconstants.RioOSDir, rioadmconstants.NodeletBootstrapRioConfigFileName)
+	} else {
+		rioconfigFile = rioconfigPath
+	}
 
 	// Write the bootstrap Nodelet config file or the TLS-Boostrapped Nodelet config file down to disk
 	if err := rioconfigutil.WriteToDisk(rioconfigFile, cfg); err != nil {
@@ -86,21 +83,20 @@ func (j *Join) LoadOrGenerateSettingsMap(bootstrapPath, rioconfigPath string) er
 	}
 
 	// Write the ca certificate to disk so Nodelet can use it for authentication
-  if cfg.Contexts[cfg.CurrentContext] == nil {
-     clusterName = j.cfg.CurrentContext
-  } else {
-    clusterName = cfg.Contexts[cfg.CurrentContext].Cluster
-  }
-  cluseInfo := cfg.Clusters[clusterName]
-  if cluseInfo != nil && len(cluseInfo.CertificateAuthorityData) > 0 {
-    err = certutil.WriteCert(j.cfg.CACertPath, cluseInfo.CertificateAuthorityData)
-  	if err != nil {
-  		return fmt.Errorf("couldn't save the CA certificate to disk: %v", err)
-  	}
-  } else {
-    return fmt.Errorf("coludn't find the CA certificate form settingsmap ")
-  }
-
+	if cfg.Contexts[cfg.CurrentContext] == nil {
+		clusterName = j.cfg.CurrentContext
+	} else {
+		clusterName = cfg.Contexts[cfg.CurrentContext].Cluster
+	}
+	cluseInfo := cfg.Clusters[clusterName]
+	if cluseInfo != nil && len(cluseInfo.CertificateAuthorityData) > 0 {
+		err = certutil.WriteCert(j.cfg.CACertPath, cluseInfo.CertificateAuthorityData)
+		if err != nil {
+			return fmt.Errorf("couldn't save the CA certificate to disk: %v", err)
+		}
+	} else {
+		return fmt.Errorf("coludn't find the CA certificate form settingsmap ")
+	}
 
 	// // NOTE: flag "--dynamic-config-dir" should be specified in /etc/systemd/system/Nodelet.service.d/10-rioadm.conf
 	// if features.Enabled(j.cfg.FeatureGates, features.DynamicNodeletConfig) {

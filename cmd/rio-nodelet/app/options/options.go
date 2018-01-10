@@ -37,7 +37,7 @@ type NodeletFlags struct {
 
 	// If true, an invalid RioConfig will result in the Nodelet exiting with an error.
 	RequireRioConfig bool
-	APIServer    string
+	APIServer        string
 
 	// Insert a probability of random errors during calls to the master.
 	ChaosChance float64

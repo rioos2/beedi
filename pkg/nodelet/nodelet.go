@@ -677,7 +677,7 @@ func (nlet *Nodelet) setupVirtletRuntime(
 	server, err := virtmanager.NewMachineVirtletMananger(
 		aranClient, options.LibvirtEndpoint, pool, imageDownloadProtocol,
 		rawDevices, nodeip, options.MachineContextDirectory,
-		volumePlugins,nodeCfg.InternalDNSServer,
+		volumePlugins, nodeCfg.InternalDNSServer,
 	)
 	if err != nil {
 		glog.Errorf("Initializing server failed: %v", err)
@@ -763,7 +763,7 @@ func (nlet *Nodelet) setupContainerRuntime(
 		RegistryBurst:         int(nodeCfg.RegistryBurst),
 		HairpinVeth:           componentconfig.HairpinVeth,
 		ContainerRuntime:      nodeCfg.ContainerRuntime,
-		InsternalDNS: nodeCfg.InternalDNSServer,
+		InsternalDNS:          nodeCfg.InternalDNSServer,
 	}
 
 	server, err := riocontainer.NewContainerEngineMananger(aranClient, containerConfig, dockershimConfig, rktConf)

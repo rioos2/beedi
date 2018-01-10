@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 	// corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-  dockertypes "github.com/docker/engine-api/types"
+	dockertypes "github.com/docker/engine-api/types"
 	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 )
 
@@ -18,23 +18,23 @@ func NewDockerImageService(dockerClient libdocker.Interface) ImageService {
 	return &dockerImage{dockerClient}
 }
 
-func (d *dockerImage) PushImage(imagePath string, img *ImageCreateRequest)  error {
-  if err := d.loadDockerImage(imagePath); err != nil {
+func (d *dockerImage) PushImage(imagePath string, img *ImageCreateRequest) error {
+	if err := d.loadDockerImage(imagePath); err != nil {
 		return err
 	}
-  	imageName := img.Plan.ImageName()
-		/* TODO: have to open auth username:passwor/token for docker registry
-    authConfig := dockertypes.AuthConfig{}
-  	if auth != nil {
-  		authConfig.Username = auth.Username
-  		authConfig.Password = auth.Password
-  		authConfig.ServerAddress = auth.ServerAddress
-  		authConfig.IdentityToken = auth.IdentityToken
-  		authConfig.RegistryToken = auth.RegistryToken
-  	}
-   */
+	imageName := img.Plan.ImageName()
+	/* TODO: have to open auth username:passwor/token for docker registry
+	  authConfig := dockertypes.AuthConfig{}
+		if auth != nil {
+			authConfig.Username = auth.Username
+			authConfig.Password = auth.Password
+			authConfig.ServerAddress = auth.ServerAddress
+			authConfig.IdentityToken = auth.IdentityToken
+			authConfig.RegistryToken = auth.RegistryToken
+		}
+	*/
 
-	return  d.client.PushImage(imageName, dockertypes.ImagePushOptions{})
+	return d.client.PushImage(imageName, dockertypes.ImagePushOptions{})
 }
 
 func (d *dockerImage) loadDockerImage(srcPath string) error {

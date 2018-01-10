@@ -77,7 +77,7 @@ type codec struct {
 }
 
 func (c *codec) NewDecode(data []byte, defaultGVK *schema.GroupVersionKind, into runtime.Object) (runtime.Object, *schema.GroupVersionKind, error) {
-	glog.V(4).Infof("new decoder for default group version %v",defaultGVK)
+	glog.V(4).Infof("new decoder for default group version %v", defaultGVK)
 
 	obj, gvk, err := c.decoder.NewDecode(data, defaultGVK, into)
 	if err != nil {
@@ -199,7 +199,7 @@ func (c *codec) Encode(obj runtime.Object, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	// **RioOS** to avoid version changing 
+	// **RioOS** to avoid version changing
 	isUnversioned = true
 	if c.encodeVersion == nil || isUnversioned {
 		if e, ok := obj.(runtime.NestedObjectEncoder); ok {

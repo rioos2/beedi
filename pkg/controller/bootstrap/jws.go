@@ -4,9 +4,9 @@ package bootstrap
 
 import (
 	"fmt"
-	"strings"
-  "github.com/golang/glog"
+	"github.com/golang/glog"
 	jose "github.com/square/go-jose"
+	"strings"
 )
 
 // computeDetachedSig takes content and token details and computes a detached

@@ -10,12 +10,12 @@ import (
 
 // FakeRuntimeHelper implements RuntimeHelper interfaces for testing purposes.
 type FakeRuntimeHelper struct {
-	DNSServers      []string
-	DNSSearches     []string
-	HostName        string
-	HostDomain      string
+	DNSServers           []string
+	DNSSearches          []string
+	HostName             string
+	HostDomain           string
 	AssemblyContainerDir string
-	Err             error
+	Err                  error
 }
 
 func (f *FakeRuntimeHelper) GenerateRunContainerOptions(assemblyfactory *v1.AssemblyFactory, container *v1.Container, assemblyIP string) (*riocontainer.RunContainerOptions, bool, error) {

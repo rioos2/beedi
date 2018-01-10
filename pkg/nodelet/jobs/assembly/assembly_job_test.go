@@ -11,22 +11,22 @@ import (
 
 	"time"
 
+	cadvisorapi "github.com/google/cadvisor/info/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	networkingv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
-	cadvisorapi "github.com/google/cadvisor/info/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	dockertest "gitlab.com/rioos/beedi/pkg/nodelet/containers/docker"
 	fakemachines "gitlab.com/rioos/beedi/pkg/nodelet/machines"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-	dockertest "gitlab.com/rioos/beedi/pkg/nodelet/containers/docker"
 	// clientfake "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// "gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -44,7 +44,7 @@ type fakeResource struct {
 }
 
 const (
-	namespace = "test-rioos"
+	namespace   = "test-rioos"
 	userAccount = "info@riocorp.io"
 )
 
@@ -153,18 +153,17 @@ func TestAssemblyJobDeployMachineSuccess(t *testing.T) {
 		obj.Spec.Volumes = []corev1.Volume{
 			{
 				Target: "/tmp/nodelet/ubuntu_16.04.img",
-				Id: "vol1001",
-				Size: "2048 MiB",
+				Id:     "vol1001",
+				Size:   "2048 MiB",
 			},
 			{
 				Target: "/tmp/nodelet/context.iso",
-				Id: "vol1001",
-				Size: "10 KiB",
+				Id:     "vol1001",
+				Size:   "10 KiB",
 			},
 		}
 		return true, obj, nil
 	})
-
 
 	asmJob, ok := jobIfc.(*AssemblyJob)
 	require.True(t, ok)
@@ -178,20 +177,20 @@ func TestAssemblyJobDeployMachineSuccess(t *testing.T) {
 	actions := tc.testClient.Actions()
 
 	require.Len(t, actions, 13)
-/* get assemblys
-list datacenters
-get nodes
-list networks
-create v1 endpoints
-update assemblys // have to remove
-update assemblys
-update  assemblys status
-create volumes
-update v1 assemblys // have to remove
-update v1 assemblys
-update v1 assemblys status
-update jobs
-*/
+	/* get assemblys
+	   list datacenters
+	   get nodes
+	   list networks
+	   create v1 endpoints
+	   update assemblys // have to remove
+	   update assemblys
+	   update  assemblys status
+	   create volumes
+	   update v1 assemblys // have to remove
+	   update v1 assemblys
+	   update v1 assemblys status
+	   update jobs
+	*/
 	// t.Error("testing assembly job")
 	require.True(t, actions[5].Matches("update", "assemblys"))
 	require.Equal(t, actions[7].GetSubresource(), "status")
@@ -213,7 +212,6 @@ func TestAssemblyNetworkUnavailable(t *testing.T) {
 		defer tc.Unlock()
 		return true, obj, nil
 	})
-
 
 	asmJob, ok := jobIfc.(*AssemblyJob)
 	require.True(t, ok)
@@ -272,8 +270,6 @@ func TestAssemblyJobDeployMachinePrimaryDiskFailure(t *testing.T) {
 
 }
 
-
-
 func createTestRuntimeManager() (*apitest.FakeRuntimeService, *apitest.FakeImageService, rioruntime.Provisioner, error) {
 	return customTestRuntimeManager(&credentialprovider.BasicDockerKeyring{})
 }
@@ -323,7 +319,6 @@ func TestAssemblyJobDeployContainer(t *testing.T) {
 	// require.Equal(t, actions[0].GetSubresource(), "status")
 
 }
-
 
 func (tc *testCase) prepareTestClient(t *testing.T) *fake.Clientset {
 	testassembly := "asm1001"

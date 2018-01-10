@@ -4,11 +4,11 @@ package imagemanager
 
 import (
 	"fmt"
+	"os"
+	"path"
+	"path/filepath"
 	"strings"
 	"time"
-	"path/filepath"
-	"path"
-	"os"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -28,7 +28,7 @@ import (
 type ImageManager interface {
 	//  DownloadImage downloads an tar.gz/gzip image from remote server to local storage
 	// and push that into storage registry
-	CreateImage(img *ImageCreateRequest)  error
+	CreateImage(img *ImageCreateRequest) error
 }
 
 type ImageService interface {
@@ -36,7 +36,7 @@ type ImageService interface {
 
 	// DownloadImage(plan *corev1.PlanFactory, pullSecrets []corev1.Secret) (string, error)
 
-	PushImage(outpath string, img *ImageCreateRequest)  error
+	PushImage(outpath string, img *ImageCreateRequest) error
 	// // PullImage pulls an image from the network to local storage using the supplied
 	// // secrets if necessary. It returns a reference (digest or ID) to the pulled image.
 	// PullImage(image ImageSpec, pullSecrets []corev1.Secret) (string, error)
@@ -121,9 +121,9 @@ func (im *imageManager) CreateImage(img *ImageCreateRequest) error {
 		return err
 	}
 
-	 err = service.PushImage(outpath, img)
+	err = service.PushImage(outpath, img)
 	if err != nil {
-		return  err
+		return err
 	}
 
 	return nil
@@ -166,7 +166,7 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 					errs = append(errs, err)
 					// return destPath, err
 				}
-				glog.V(4).Infof("plan factory image created successfully %s",destPath)
+				glog.V(4).Infof("plan factory image created successfully %s", destPath)
 			}
 		} else {
 			return fmt.Errorf("un supported image format %s", corev1.DeviceType(srcPath))
@@ -175,11 +175,11 @@ func (im *imageManager) PushImage(outpath string, img *ImageCreateRequest) error
 		return fmt.Errorf("source tar has more than one files")
 	}
 
-  if len(errs) <= 0 {
+	if len(errs) <= 0 {
 		return nil
 	}
 
-	return fmt.Errorf("error while creating plan factory image : %v",errs)
+	return fmt.Errorf("error while creating plan factory image : %v", errs)
 }
 
 func (im *imageManager) downloadImage(plan *corev1.PlanFactory, pullSecrets []corev1.Secret) (string, error) {
@@ -229,7 +229,7 @@ func (im *imageManager) createImageStore(srcPath, imageName string, stg *sv1.Sto
 	var filePath string
 	var createErr error
 	for i := 0; i < im.createRetryCount; i++ {
-		filePath, createErr = imager.CreateImage(srcPath,imageName)
+		filePath, createErr = imager.CreateImage(srcPath, imageName)
 		if createErr == nil {
 			// Delete succeeded
 			glog.V(4).Infof("Storage setup operation [%s]: cleaning volume %s succeeded", storageToStorageKey(stg), stg.Name)

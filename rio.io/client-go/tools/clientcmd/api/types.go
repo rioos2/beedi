@@ -48,7 +48,7 @@ type Config struct {
 	// +optional
 	Extensions map[string]runtime.Object `json:"extensions,omitempty"`
 
-	/*MEGAM*/
+	// config load for Gulpd
 	AssemblyId string `json:"assemblyId"`
 }
 
@@ -83,6 +83,8 @@ type Cluster struct {
 
 // AuthInfo contains information that describes identity information.  This is use to tell the rioos cluster who you are.
 type AuthInfo struct {
+	// to Disable specific authendition
+	Enabled bool `json:"enabled,omitempty"`
 	// LocationOfOrigin indicates where this object came from.  It is used for round tripping config post-merge, but never serialized.
 	LocationOfOrigin string
 	// ClientCertificate is the path to a client cert file for TLS.

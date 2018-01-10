@@ -31,7 +31,6 @@ const (
 
 	storlet = "storlet"
 
-
 	defaultRootStorDir = "storages"
 
 	defaultAPIServer = "http://localhost:9636"
@@ -238,6 +237,7 @@ func SetDefaults_NodeletConfiguration(obj *NodeletConfiguration) {
 	}
 	obj.EnableControllerAttachDetach = true
 	obj.EnableDebuggingHandlers = true
+
 	obj.EnableServer = true
 
 	if obj.FileCheckFrequency == zeroDuration {

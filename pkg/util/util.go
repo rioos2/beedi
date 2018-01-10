@@ -44,7 +44,7 @@ func IsNil(v interface{}) bool {
 func UniqueNameWithTime(name string) string {
 	now := time.Now()
 	year, month, day := now.Date()
- return	fmt.Sprintf("%s-%d_%s_%d-%d_%d_%d",name,year,month,day,now.Hour(),now.Minute(),now.Second())
+	return fmt.Sprintf("%s-%d_%s_%d-%d_%d_%d", name, year, month, day, now.Hour(), now.Minute(), now.Second())
 }
 
 // Tests whether all pointer fields in a struct are nil.  This is useful when,

@@ -1,4 +1,3 @@
-
 package humanize
 
 import (
@@ -100,9 +99,9 @@ func suffix(s uint64, base float64, to uint64) float64 {
 	// for byte logn will decide to size
 	var e float64
 	if to == uint64(By) {
-	  e = math.Floor(logn(float64(s), base))
+		e = math.Floor(logn(float64(s), base))
 	} else {
-	 e  = float64(to)
+		e = float64(to)
 	}
 	return e
 }
@@ -132,7 +131,7 @@ func sizeString(val float64, sizes []string, to uint64) string {
 // Bytes(82854982, uint64(0)) // unknow size conversion use
 func DecimalSI(s uint64, to DSI) string {
 	sizes := []string{"B", "KB", "MB", "GB", "TB", "PB", "EB"}
-  sto := suffix(s, 1000, uint64(to))
+	sto := suffix(s, 1000, uint64(to))
 	return sizeString(humanateBytes(s, 1000, uint64(sto)), sizes, uint64(sto))
 }
 

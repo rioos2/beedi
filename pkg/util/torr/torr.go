@@ -5,10 +5,10 @@ package torr
 import (
 	"archive/tar"
 	"compress/gzip"
+	"github.com/golang/glog"
 	"io"
 	"os"
 	"path/filepath"
-	"github.com/golang/glog"
 	"strings"
 )
 

@@ -198,10 +198,10 @@ func (m *rioGenericRuntimeManager) Stop(containerID rioruntime.InstanceID) error
 func (m *rioGenericRuntimeManager) ResizeContainer(config *rioruntime.ContainerConfig) error {
 	containerID := config.InstanceID
 	resources := &runtimeapi.LinuxContainerResources{
-		CpuPeriod: config.CpuPeriod,
-		CpuQuota:  config.CpuQuota,
-		CpuShares: config.CpuShares,
-		MemoryLimitInBytes:    (config.MemoryLimitInKBytes * 1024),
+		CpuPeriod:          config.CpuPeriod,
+		CpuQuota:           config.CpuQuota,
+		CpuShares:          config.CpuShares,
+		MemoryLimitInBytes: (config.MemoryLimitInKBytes * 1024),
 	}
 
 	// gracePeriod := int64(minimumGracePeriodInSeconds)
@@ -303,16 +303,15 @@ func (m *rioGenericRuntimeManager) generateLinuxContainerConfig(container *v1.Co
 	if memoryLimit != 0 {
 		lc.Resources.MemoryLimitInBytes = memoryLimit
 	}
-	
+
 	machineLimit := int64(m.machineInfo.MemoryCapacity)
 	if memoryLimit != 0 {
-	oomScoreAdj := int64(qos.GetContainerOOMScoreAdjust(assemblyfactory, container,
-		machineLimit))
+		oomScoreAdj := int64(qos.GetContainerOOMScoreAdjust(assemblyfactory, container,
+			machineLimit))
 		// Set OOM score of the container based on qos policy. Processes in lower-priority assemblys should
 		// be killed first if the system runs out of memory.
 		lc.Resources.OomScoreAdj = oomScoreAdj
 	}
-
 
 	if m.cpuCFSQuota {
 		// if cpuLimit.Amount is nil, then the appropriate default value is returned

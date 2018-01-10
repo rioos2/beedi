@@ -73,7 +73,7 @@ func (f *storletConfiguration) addflags(fs *pflag.FlagSet) {
 	fs.BoolVar(&f.EnableContainer, "enable-container", f.EnableContainer, "Enable container mode. In this mode, nodelet will start container process also.")
 	fs.StringVar(&f.ContainerRuntime, "container-runtime", f.ContainerRuntime, "The container runtime to use. Possible values: 'docker', 'rkt'.")
 	fs.StringVar(&f.DockerEndpoint, "docker-endpoint", f.DockerEndpoint, "Use this for the docker endpoint to communicate with")
-  fs.StringVar(&f.TemporaryImageStore, "temp-imagestore", f.TemporaryImageStore, "The downloading images/tar files will be store here until push to storage or registry")
+	fs.StringVar(&f.TemporaryImageStore, "temp-imagestore", f.TemporaryImageStore, "The downloading images/tar files will be store here until push to storage or registry")
 	fs.Var(&f.SystemReserved, "system-reserved", "A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=500Mi) pairs that describe resources reserved for non-RioOS components. Currently only cpu and memory are supported. See https://digital.rioos.io/docs/user-guide/compute-resources for more detail. [default=none]")
 	fs.Var(&f.RioReserved, "rio-reserved", "A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=500Mi, storage=1Gi) pairs that describe resources reserved for RioOS system components. Currently cpu, memory and local storage for root file system are supported. See https://digital.rioos.io/docs/user-guide/compute-resources for more detail. [default=none]")
 	fs.Int32Var(&f.HealthzPort, "healthz-port", f.HealthzPort, "The port of the localhost healthz endpoint")

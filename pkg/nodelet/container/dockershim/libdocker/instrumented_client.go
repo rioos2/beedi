@@ -17,9 +17,9 @@ limitations under the License.
 package libdocker
 
 import (
-	"time"
-	"io"
 	"fmt"
+	"io"
+	"time"
 
 	dockertypes "github.com/docker/engine-api/types"
 	dockercontainer "github.com/docker/engine-api/types/container"
@@ -119,7 +119,6 @@ func (in instrumentedInterface) UpdateContainerResources(id string, updateConfig
 	return err
 }
 
-
 func (in instrumentedInterface) InspectImageByRef(image string) (*dockertypes.ImageInspect, error) {
 	const operation = "inspect_image"
 	defer recordOperation(operation, time.Now())
@@ -155,7 +154,6 @@ func (in instrumentedInterface) PullImage(imageID string, auth dockertypes.AuthC
 	return err
 }
 
-
 func (in instrumentedInterface) PushImage(image string, opts dockertypes.ImagePushOptions) error {
 	return fmt.Errorf("not implemented in instrumented Interface")
 }
@@ -163,7 +161,6 @@ func (in instrumentedInterface) PushImage(image string, opts dockertypes.ImagePu
 func (in instrumentedInterface) LoadImage(input io.Reader, quiet bool) (dockertypes.ImageLoadResponse, error) {
 	return dockertypes.ImageLoadResponse{}, fmt.Errorf("not implemented in instrumented Interface")
 }
-
 
 func (in instrumentedInterface) RemoveImage(image string, opts dockertypes.ImageRemoveOptions) ([]dockertypes.ImageDelete, error) {
 	const operation = "remove_image"

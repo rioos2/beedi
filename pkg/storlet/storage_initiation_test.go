@@ -11,8 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	fakecadvisor "gitlab.com/rioos/beedi/pkg/cadvisor/testing"
 	"gitlab.com/rioos/beedi/pkg/volume/nfs"
-  fakecadvisor "gitlab.com/rioos/beedi/pkg/cadvisor/testing"
 	// _ "gitlab.com/rioos/beedi/pkg/volume/local"
 	"gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
@@ -163,10 +163,10 @@ func newStoreletInitiator(
 				Phase: v1.StorageReady,
 				Conditions: []v1.Condition{
 					{
-						Type: v1.StorageConditionReady,
-						Status:        v1.ConditionTrue,
-						Reason:        "Ready",
-						Message:       "Storage ready",
+						Type:    v1.StorageConditionReady,
+						Status:  v1.ConditionTrue,
+						Reason:  "Ready",
+						Message: "Storage ready",
 					},
 				},
 			},
@@ -182,10 +182,10 @@ func newStoreletInitiator(
 				Phase: v1.StorageReady,
 				Conditions: []v1.Condition{
 					{
-						Type: v1.StorageConditionReady,
-						Status:        v1.ConditionTrue,
-						Reason:        "Ready",
-						Message:       "Storage ready",
+						Type:    v1.StorageConditionReady,
+						Status:  v1.ConditionTrue,
+						Reason:  "Ready",
+						Message: "Storage ready",
 					},
 				},
 			},
@@ -201,10 +201,10 @@ func newStoreletInitiator(
 				Phase: v1.StorageReady,
 				Conditions: []v1.Condition{
 					{
-						Type: v1.StorageConditionReady,
-						Status:        v1.ConditionTrue,
-						Reason:        "Ready",
-						Message:       "Storage ready",
+						Type:    v1.StorageConditionReady,
+						Status:  v1.ConditionTrue,
+						Reason:  "Ready",
+						Message: "Storage ready",
 					},
 				},
 			},

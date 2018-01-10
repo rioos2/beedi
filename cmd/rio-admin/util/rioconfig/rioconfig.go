@@ -6,7 +6,7 @@ package rioconfig
 
 import (
 	"fmt"
-  "github.com/golang/glog"
+	"github.com/golang/glog"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"

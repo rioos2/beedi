@@ -8,8 +8,8 @@ import (
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-  sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	clientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -24,18 +24,18 @@ import (
 )
 
 const (
-	BurstReplicpc       = 500
-	statusUpdateRetries = 1
-  DefaultFreeStorageSizeInMB = 10240
+	BurstReplicpc              = 500
+	statusUpdateRetries        = 1
+	DefaultFreeStorageSizeInMB = 10240
 )
 
 type PlanController struct {
-	aranClient           clientset.Interface
-	syncHandler          func(afKey string) error
-	eventRecorder        record.EventRecorder
-	planLister           corelisters.PlanLister
-	planListerSynced     cache.InformerSynced
-	queue                workqueue.RateLimitingInterface
+	aranClient       clientset.Interface
+	syncHandler      func(afKey string) error
+	eventRecorder    record.EventRecorder
+	planLister       corelisters.PlanLister
+	planListerSynced cache.InformerSynced
+	queue            workqueue.RateLimitingInterface
 }
 
 func NewPlanController(
@@ -48,8 +48,8 @@ func NewPlanController(
 	eventBroadcaster.StartRecordingToSink(&clientv1.EventSinkImpl{Interface: clientv1.New(aranClient.Core().RESTClient()).Events("")})
 
 	pc := &PlanController{
-		aranClient:    aranClient,
-		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "planfactory"),
+		aranClient: aranClient,
+		queue:      workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "planfactory"),
 	}
 
 	planInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -139,57 +139,56 @@ func (pc *PlanController) syncPlan(key string) error {
 	switch plan.Status.Phase {
 
 	case corev1.PlanSyncPending:
-    nodeIds, err := pc.filterStorages(plan)
-    if err != nil || len(nodeIds) <=0 {
-      return fmt.Errorf("failed schedule storage : %v ",err)
-    }
-    for _, nodeId := range nodeIds {
-      job = pc.newPlanJob(nodeId, plan, jobv1.ActionDeploy)
-      _, erro := pc.aranClient.JobV1().Jobs().Create(job)
-      if erro != nil {
-        glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
-        return erro
-      }
-    }
+		nodeIds, err := pc.filterStorages(plan)
+		if err != nil || len(nodeIds) <= 0 {
+			return fmt.Errorf("failed schedule storage : %v ", err)
+		}
+		for _, nodeId := range nodeIds {
+			job = pc.newPlanJob(nodeId, plan, jobv1.ActionDeploy)
+			_, erro := pc.aranClient.JobV1().Jobs().Create(job)
+			if erro != nil {
+				glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
+				return erro
+			}
+		}
 
 	default:
-    glog.Infof("Skip process planfactory for unknown state : %v/%v", plan.Name, plan.Status.Phase)
+		glog.Infof("Skip process planfactory for unknown state : %v/%v", plan.Name, plan.Status.Phase)
 		return nil
 	}
-
 
 	return nil
 }
 
 func (pc *PlanController) listStorage() (*sv1.StorageList, error) {
-   return pc.aranClient.StorageV1().Storages().List(metav1.ListOptions{})
+	return pc.aranClient.StorageV1().Storages().List(metav1.ListOptions{})
 }
 
 func (pc *PlanController) listPoolsByConnector(cid string) (*sv1.StoragePoolList, error) {
-  return pc.aranClient.StorageV1().StoragePools().List(cid) // , metav1.ListOptions{}
+	return pc.aranClient.StorageV1().StoragePools().List(cid) // , metav1.ListOptions{}
 }
 
 func (pc *PlanController) filterStorages(plan *corev1.PlanFactory) ([]string, error) {
-  stgs := []string{}
-  storageList, err := pc.listStorage()
-  if err != nil {
-    return stgs, nil
-  }
-  for _, item := range storageList.Items {
-    if item.IsReady() {
-        stgs = append(stgs, item.Id)
-    }
-  }
-  return stgs, nil
+	stgs := []string{}
+	storageList, err := pc.listStorage()
+	if err != nil {
+		return stgs, nil
+	}
+	for _, item := range storageList.Items {
+		if item.IsReady() {
+			stgs = append(stgs, item.Id)
+		}
+	}
+	return stgs, nil
 }
 
 func (pc *PlanController) affinityCheckOK(plan *corev1.PlanFactory, stg *sv1.Storage) bool {
-  stgSize := stg.TotalFreeSizeMB()
-  if DefaultFreeStorageSizeInMB < stgSize {
-    return true
-  }
-  // have to check affinity
-  return false
+	stgSize := stg.TotalFreeSizeMB()
+	if DefaultFreeStorageSizeInMB < stgSize {
+		return true
+	}
+	// have to check affinity
+	return false
 }
 
 func (pc *PlanController) newPlanJob(nodeId string, plan *corev1.PlanFactory, action jobv1.ActionType) *jobv1.Job {

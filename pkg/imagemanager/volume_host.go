@@ -15,7 +15,6 @@ import (
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 )
 
-
 func newMount(mounterPath string) mount.Interface {
 	return mount.New(mounterPath)
 }
@@ -27,7 +26,6 @@ var _ vol.VolumeHost = &imageManager{}
 func (im *imageManager) GetPluginDir(pluginName string) string {
 	return ""
 }
-
 
 func (im *imageManager) GetAssemblyVolumeDir(assemblyUID string, pluginName string, volumeName string) string {
 	return ""
