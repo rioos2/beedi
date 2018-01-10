@@ -3,7 +3,6 @@ package events
 import (
 	log "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/events/alerts"
-	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 )
 
 type Machine struct {
@@ -29,26 +28,6 @@ func (self *Machine) Watch(eventsChannel *EventChannel) error {
 					if err != nil {
 						log.Warningf("Failed to process watch event: %v", err)
 					}
-				case event.EventAction == alerts.SNAPSHOTTING:
-					err := self.snapcreate(event)
-					if err != nil {
-						log.Warningf("Failed to process watch event: %v", err)
-					}
-				case event.EventAction == alerts.INSUFFICIENT_FUND:
-					err := self.insufficientFund(event)
-					if err != nil {
-						log.Warningf("Failed to process watch event: %v", err)
-					}
-				case event.EventAction == alerts.SNAPSHOTTED:
-					err := self.snapdone(event)
-					if err != nil {
-						log.Warningf("Failed to process watch event: %v", err)
-					}
-				case event.EventAction == alerts.FAILURE:
-					err := self.alert(event)
-					if err != nil {
-						log.Warningf("Failed to process watch event: %v", err)
-					}
 				}
 			case <-self.stop:
 				log.Info("machine watcher exiting")
@@ -70,24 +49,6 @@ func (self *Machine) create(evt *Event) error {
 }
 
 func (self *Machine) destroy() error {
-	return nil
-}
-
-func (self *Machine) snapcreate(evt *Event) error {
-	return nil
-}
-
-func (self *Machine) snapdone(evt *Event) error {
-	return nil
-}
-
-func (self *Machine) insufficientFund(evt *Event) error {
-	var err error
-	a := notifiers[constants.SMTP]
-	err = a.Notify(evt.EventAction, evt.EventData)
-	if err != nil {
-		return err
-	}
 	return nil
 }
 

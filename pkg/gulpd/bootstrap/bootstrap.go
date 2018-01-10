@@ -74,11 +74,6 @@ func (boot *Bootstrap) setStatus(status corev1.AssemblyPhase, af *corev1.Assembl
 }
 
 func (boot *Bootstrap) BootstrapAssembly() error {
-	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
-	if err != nil {
-		return err
-	}*/
-	//assembly, err := acc.assemblyLister.Assemblys(namespace).Get(key)
 	assembly, err := boot.aranClient.CoreV1().Assemblys().Get(boot.assemblyId, metav1.GetOptions{})
 	if err != nil {
 		return err

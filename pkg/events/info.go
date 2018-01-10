@@ -95,8 +95,6 @@ func toEventType(t string) EventType {
 		return constants.EventMachine
 	case "container":
 		return constants.EventContainer
-	case "bill":
-		return constants.EventBill
 	case "user":
 		return constants.EventUser
 	case "status":

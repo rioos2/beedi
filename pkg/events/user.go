@@ -31,10 +31,7 @@ func NewUser(e EventsConfigMap, fnmap AfterFuncsMap) *User {
 func register(e EventsConfigMap) {
 	notifiers = make(map[string]alerts.Notifier)
 	notifiers[constants.SMTP] = newMailer(e.Get(constants.SMTP), e.Get(constants.META))
-	notifiers[constants.INFOBIP] = newInfobip(e.Get(constants.INFOBIP))
 	notifiers[constants.SLACK] = newSlack(e.Get(constants.SLACK))
-	// notifiers[constants.SCYLLA] = newScylla(e.Get(constants.META))
-	// notifiers[constants.VERTICEAPI] = newVertApi(e.Get(constants.META))
 	enabler(e)
 }
 
@@ -54,21 +51,10 @@ func newMailer(m map[string]string, n map[string]string) alerts.Notifier {
 	return alerts.NewMailer(m, n)
 }
 
-func newInfobip(m map[string]string) alerts.Notifier {
-	return alerts.NewInfobip(m)
-}
-
 func newSlack(m map[string]string) alerts.Notifier {
 	return alerts.NewSlack(m)
 }
 
-// func newScylla(m map[string]string) alerts.Notifier {
-// 	return alerts.NewScylla(m)
-// }
-//
-// func newVertApi(m map[string]string) alerts.Notifier {
-// 	return alerts.NewApiArgs(m)
-// }
 
 // Watches for new vms, or vms destroyed.
 func (self *User) Watch(eventsChannel *EventChannel) error {

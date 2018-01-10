@@ -10,26 +10,16 @@ import (
 const (
 	LAUNCHED EventAction = iota
 	SLACKFILE
-	SLACKMESSAGE 
+	SLACKMESSAGE
 	DESTROYED
 	STATUS
 	DEDUCT
 	ONBOARD
 	RESET
 	INVITE
-	BALANCE
-	INVOICE
-	BILLEDHISTORY
-	TRANSACTION
 	DESCRIPTION
-	SNAPSHOTTING
-	SNAPSHOTTED
 	RUNNING
 	FAILURE
-	INSUFFICIENT_FUND
-	QUOTA_UNPAID
-	SKEWS_ACTIONS
-	SKEWS_WARNING
 )
 
 var Mailer map[string]string
@@ -64,24 +54,12 @@ func (v *EventAction) String() string {
 		return "reset"
 	case INVITE:
 		return "invite"
-	case BALANCE:
-		return "balance"
-	case INSUFFICIENT_FUND:
-		return "insufficientfunds"
-	case QUOTA_UNPAID:
-		return "quotaoverdue"
 	case DESCRIPTION:
 		return "description"
-	case SNAPSHOTTING:
-		return "snapshotting"
-	case SNAPSHOTTED:
-		return "snapshotted"
 	case RUNNING:
 		return "running"
 	case FAILURE:
 		return "failure"
-	case SKEWS_WARNING:
-		return constants.SKEWS_WARNING
 	default:
 		return "arrgh"
 	}
@@ -190,26 +168,14 @@ func subject(eva EventAction) string {
 		sub = "You have fat finger.!"
 	case INVITE:
 		sub = "Lets party!"
-	case BALANCE:
-		sub = "Piggy bank!"
-	case INSUFFICIENT_FUND:
-		sub = "Insufficient funds!"
-	case QUOTA_UNPAID:
-		sub = "Payment pending!"
 	case LAUNCHED:
 		sub = "Up!"
 	case RUNNING:
 		sub = "Ahoy! Your application is running "
 	case DESTROYED:
 		sub = "Nuked"
-	case SNAPSHOTTING:
-		sub = "Snapshot creating!"
-	case SNAPSHOTTED:
-		sub = "Ahoy! Snapshot created"
 	case FAILURE:
 		sub = "Your application failure"
-	case SKEWS_WARNING:
-		return "Payment Reminder !"
 	default:
 		break
 	}

@@ -1,9 +1,8 @@
 package addons
 
 import (
-	// "encoding/json"
 	"fmt"
-	// log "github.com/golang/glog"
+	log "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/events/alerts"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 )
@@ -16,11 +15,11 @@ const (
 )
 
 type Addons struct {
-	Id           string   `json:"id" cql:"id"`
-	ProviderName string   `json:"provider_name" cql:"provider_name"`
-	ProviderId   string   `json:"provider_id" cql:"provider_id"`
-	AccountId    string   `json:"account_id" cql:"account_id"`
-	Options      []string `json:"options" cql:"options"`
+	Id           string   `json:"id"`
+	ProviderName string   `json:"provider_name"`
+	ProviderId   string   `json:"provider_id"`
+	AccountId    string   `json:"account_id"`
+	Options      []string `json:"options"`
 }
 
 type ApiAddons struct {
@@ -39,7 +38,7 @@ func NewAddons(edata alerts.EventData) *Addons {
 }
 
 func (s *Addons) Onboard(m map[string]string) error {
-	fmt.Printf("new onboard message send : pending")
+	log.Infof("new onboard message send : pending")
 	return nil
 }
 
