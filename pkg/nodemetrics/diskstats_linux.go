@@ -33,7 +33,7 @@ type diskstatsCollector struct {
 }
 
 func init() {
-	RegisterCollector("diskstats", defaultEnabled, NewDiskstatsCollector)
+	registerCollector("diskstats", defaultEnabled, NewDiskstatsCollector)
 }
 
 // NewDiskstatsCollector returns a new Collector exposing disk device stats.

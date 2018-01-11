@@ -16,7 +16,7 @@ const (
 type meminfoCollector struct{}
 
 func init() {
-	RegisterCollector("meminfo", defaultEnabled, NewMeminfoCollector)
+	registerCollector("meminfo", defaultEnabled, NewMeminfoCollector)
 }
 
 // NewMeminfoCollector returns a new Collector exposing memory stats.

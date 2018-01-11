@@ -16,7 +16,7 @@ var (
 )
 
 func procFilePath(name string) string {
-	return path.Join("/proc", name) // *procPath
+	return path.Join(procfs.DefaultMountPoint, name) 
 }
 
 func sysFilePath(name string) string {

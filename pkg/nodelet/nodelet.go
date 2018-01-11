@@ -1277,7 +1277,7 @@ func (kl *Nodelet) Run() {
 
 	// Prometheus metrics.
 	if err := metrics.Register(kl.runtimeCache, kl.cadvisor); err != nil {
-		glog.Warning("failed to register metrics ",err)
+		glog.Warning("failed to register metrics ", err)
 	}
 	// if err := kl.initializeModules(); err != nil {
 	// 	kl.recorder.Eventf(kl.nodeRef, v1.EventTypeWarning, events.NodeletSetupFailed, err.Error())

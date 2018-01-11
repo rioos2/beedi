@@ -3,10 +3,10 @@
 package runtime
 
 import (
-// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-// runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
-// "golang.org/x/net/context"
-sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
+	// "golang.org/x/net/context"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 )
 
 // Machines interface actually manage the Virtualmachines

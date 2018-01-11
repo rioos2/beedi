@@ -5,25 +5,25 @@ package nodemetrics
 
 import (
 	"fmt"
-	"sync"
-	"time"
-  "github.com/golang/glog"
+	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/log"
 	"gopkg.in/alecthomas/kingpin.v2"
+	"sync"
+	"time"
 )
 
 // Namespace defines the common namespace to be used by all metrics.
 const namespace = "node"
 
 var (
-	ScrapeDurationDesc = prometheus.NewDesc(
+	scrapeDurationDesc = prometheus.NewDesc(
 		prometheus.BuildFQName(namespace, "scrape", "collector_duration_seconds"),
 		"node_exporter: Duration of a collector scrape.",
 		[]string{"collector"},
 		nil,
 	)
-	ScrapeSuccessDesc = prometheus.NewDesc(
+	scrapeSuccessDesc = prometheus.NewDesc(
 		prometheus.BuildFQName(namespace, "scrape", "collector_success"),
 		"node_exporter: Whether a collector succeeded.",
 		[]string{"collector"},
@@ -46,14 +46,16 @@ var (
 )
 
 func RegisterCollector(collector string, isDefaultEnabled bool, factory func() (Collector, error)) {
-	  glog.V(4).Infof("***************************** register metrics collector (%s)",collector)
+	return registerCollector(collector, isDefaultEnabled, factory)
+}
+func registerCollector(collector string, isDefaultEnabled bool, factory func() (Collector, error)) {
 	var helpDefaultState string
 	if isDefaultEnabled {
 		helpDefaultState = "enabled"
 	} else {
 		helpDefaultState = "disabled"
 	}
-  glog.V(4).Infof("register metrics collector (%s)",collector)
+	glog.V(4).Infof("register metrics collector (%s)", collector)
 	flagName := fmt.Sprintf("collector.%s", collector)
 	flagHelp := fmt.Sprintf("Enable the %s collector (default: %s).", collector, helpDefaultState)
 	defaultValue := fmt.Sprintf("%v", isDefaultEnabled)
@@ -72,8 +74,6 @@ type nodeCollector struct {
 
 // NewNodeCollector creates a new NodeCollector
 func NewNodeCollector(filters ...string) (*nodeCollector, error) {
-	fmt.Println("*****************collector state*********** %v",collectorState)
-	fmt.Println("*****************factories*********** %v",factories)
 	f := make(map[string]bool)
 	for _, filter := range filters {
 		enabled, exist := collectorState[filter]
@@ -87,35 +87,28 @@ func NewNodeCollector(filters ...string) (*nodeCollector, error) {
 	}
 	collectors := make(map[string]Collector)
 	for key, enabled := range collectorState {
-		fmt.Printf("*****************collector state*********** %v %v",key, *enabled)
 		if *enabled {
 			collector, err := factories[key]()
 			if err != nil {
-				fmt.Printf("*****************collector state******err***** %v",err)
-
 				return nil, err
 			}
 			if len(f) == 0 || f[key] {
 				collectors[key] = collector
-				fmt.Printf("*****************collector state*********** %v",collector)
-
 			}
 		}
 	}
-	fmt.Println("*****************collector state*********** %v",collectorState)
-
 	return &nodeCollector{Collectors: collectors}, nil
 }
 
 // Describe implements the prometheus.Collector interface.
 func (n nodeCollector) Describe(ch chan<- *prometheus.Desc) {
-	ch <- ScrapeDurationDesc
-	ch <- ScrapeSuccessDesc
+	ch <- scrapeDurationDesc
+	ch <- scrapeSuccessDesc
 }
 
 // Collect implements the prometheus.Collector interface.
 func (n nodeCollector) Collect(ch chan<- prometheus.Metric) {
-  glog.Infof("execute node metrics collect collectors  %v",len(n.Collectors))
+	glog.Infof("execute node metrics collect collectors  %v", len(n.Collectors))
 	wg := sync.WaitGroup{}
 	wg.Add(len(n.Collectors))
 	for name, c := range n.Collectors {
@@ -128,7 +121,7 @@ func (n nodeCollector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func execute(name string, c Collector, ch chan<- prometheus.Metric) {
-  glog.Infof("execute node metrics collect")
+	glog.Infof("execute node metrics collect")
 	begin := time.Now()
 	err := c.Update(ch)
 	duration := time.Since(begin)
@@ -141,12 +134,13 @@ func execute(name string, c Collector, ch chan<- prometheus.Metric) {
 		log.Debugf("OK: %s collector succeeded after %fs.", name, duration.Seconds())
 		success = 1
 	}
-	ch <- prometheus.MustNewConstMetric(ScrapeDurationDesc, prometheus.GaugeValue, duration.Seconds(), name)
-	ch <- prometheus.MustNewConstMetric(ScrapeSuccessDesc, prometheus.GaugeValue, success, name)
+	ch <- prometheus.MustNewConstMetric(scrapeDurationDesc, prometheus.GaugeValue, duration.Seconds(), name)
+	ch <- prometheus.MustNewConstMetric(scrapeSuccessDesc, prometheus.GaugeValue, success, name)
 }
 
 type NodeCollector interface {
-  Collect(ch chan<- prometheus.Metric)
+	Describe(ch chan<- *prometheus.Desc)
+	Collect(ch chan<- prometheus.Metric)
 }
 
 // Collector is the interface a collector has to implement.

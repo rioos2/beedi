@@ -36,7 +36,7 @@ type cpuCollector struct {
 }
 
 func init() {
-	RegisterCollector("cpu", defaultEnabled, NewCPUCollector)
+	registerCollector("cpu", defaultEnabled, NewCPUCollector)
 }
 
 // NewCPUCollector returns a new Collector exposing kernel/system statistics.
@@ -180,7 +180,7 @@ func (c *cpuCollector) updateCPUfreq(ch chan<- prometheus.Metric) error {
 
 // updateStat reads /proc/stat through procfs and exports cpu related metrics.
 func (c *cpuCollector) updateStat(ch chan<- prometheus.Metric) error {
-	fs, err := procfs.NewFS("/proc")
+	fs, err := procfs.NewFS(procfs.DefaultMountPoint)
 	if err != nil {
 		return fmt.Errorf("failed to open procfs: %v", err)
 	}

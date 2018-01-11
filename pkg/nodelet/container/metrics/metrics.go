@@ -22,12 +22,12 @@ import (
 
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/common/log"
+	"github.com/prometheus/common/version"
 	riocadvisor "gitlab.com/rioos/beedi/pkg/cadvisor"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	 "gitlab.com/rioos/beedi/pkg/nodemetrics"
-	 "github.com/prometheus/common/log"
-	 "github.com/prometheus/common/version"
-	 "gopkg.in/alecthomas/kingpin.v2"
+	"gitlab.com/rioos/beedi/pkg/nodemetrics"
+	"gopkg.in/alecthomas/kingpin.v2"
 )
 
 const (
@@ -211,16 +211,12 @@ func SinceInMicroseconds(start time.Time) float64 {
 func newPodAndContainerCollector(containerCache riocontainer.RuntimeCache, cadvisor riocadvisor.Interface) (*podAndContainerCollector, error) {
 	defaultEnabled := true
 	log.AddFlags(kingpin.CommandLine)
-	// kingpin.Version(version.Print("node_exporter"))
-	// kingpin.HelpFlag.Short('h')
-	// kingpin.Parse()
-
 	log.Infoln("Starting node_exporter", version.Info())
 	log.Infoln("Build context", version.BuildContext())
 	nodemetrics.RegisterCollector("cpu", defaultEnabled, nodemetrics.NewCPUCollector)
 	nodemetrics.RegisterCollector("diskstats", defaultEnabled, nodemetrics.NewDiskstatsCollector)
 	nodemetrics.RegisterCollector("meminfo", defaultEnabled, nodemetrics.NewMeminfoCollector)
-  nc, err := nodemetrics.NewNodeCollector()
+	nc, err := nodemetrics.NewNodeCollector()
 	if err != nil {
 		return nil, err
 	}
@@ -236,7 +232,7 @@ type podAndContainerCollector struct {
 	// Cache for accessing information about running containers.
 	containerCache riocontainer.RuntimeCache
 	cadvisor       riocadvisor.Interface
-	nodeCollector   nodemetrics.NodeCollector
+	nodeCollector  nodemetrics.NodeCollector
 }
 
 // TODO(vmarmol): Split by source?
@@ -259,30 +255,29 @@ var (
 func (pc *podAndContainerCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- runningPodCountDesc
 	ch <- runningContainerCountDesc
-	ch <- nodemetrics.ScrapeSuccessDesc
-	ch <- nodemetrics.ScrapeDurationDesc
+	pc.nodeCollector.Describe(ch)
 }
 
 func (pc *podAndContainerCollector) Collect(ch chan<- prometheus.Metric) {
+	glog.Infof("nodelet collect metrics start")
+	// TODO: get container (assembly) list on runtime not yet implemented
 	// runningPods, err := pc.containerCache.GetPods()
 	// if err != nil {
 	// 	glog.Warningf("Failed to get running container information while collecting metrics: %v", err)
 	// 	return
 	// }
-	glog.Infof("nodelet collect metrics start")
-	runningPods := []string{"s", "v", "s"}
-	runningContainers := 3
+	// runningContainers := 0
 	// for _, p := range runningPods {
 	// 	runningContainers += len(p.Containers)
 	// }
-	ch <- prometheus.MustNewConstMetric(
-		runningPodCountDesc,
-		prometheus.GaugeValue,
-		float64(len(runningPods)))
-	ch <- prometheus.MustNewConstMetric(
-		runningContainerCountDesc,
-		prometheus.GaugeValue,
-		float64(runningContainers))
+	// ch <- prometheus.MustNewConstMetric(
+	// 	runningPodCountDesc,
+	// 	prometheus.GaugeValue,
+	// 	float64(len(runningPods)))
+	// ch <- prometheus.MustNewConstMetric(
+	// 	runningContainerCountDesc,
+	// 	prometheus.GaugeValue,
+	// 	float64(runningContainers))
 
 	pc.nodeCollector.Collect(ch)
 }
