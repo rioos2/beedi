@@ -178,6 +178,7 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 		mergo.Merge(clientConfig, serverAuthPartialConfig)
 
 	}
+
 	return clientConfig, nil
 }
 
@@ -189,7 +190,6 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 // 3.  load the ~/.rioos_auth file as a default
 func getServerIdentificationPartialConfig(configAuthInfo clientcmdapi.AuthInfo, configClusterInfo clientcmdapi.Cluster) (*restclient.Config, error) {
 	mergedConfig := &restclient.Config{}
-
 	// configClusterInfo holds the information identify the server provided by .rioconfig
 	configClientConfig := &restclient.Config{}
 	configClientConfig.CAFile = configClusterInfo.CertificateAuthority
@@ -433,7 +433,8 @@ func (config *DirectClientConfig) getCluster() (clientcmdapi.Cluster, error) {
 	mergedClusterInfo := clientcmdapi.NewCluster()
 	mergo.Merge(mergedClusterInfo, config.overrides.ClusterDefaults)
 
-	if configClusterInfo, exists := clusterInfos[clusterInfoName]; exists {
+	//if configClusterInfo, exists := clusterInfos[clusterInfoName]; exists {
+	if configClusterInfo, exists := clusterInfos["cluster"]; exists {
 		mergo.Merge(mergedClusterInfo, configClusterInfo)
 	} else if required {
 		return clientcmdapi.Cluster{}, fmt.Errorf("cluster %q does not exist", clusterInfoName)

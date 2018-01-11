@@ -37,6 +37,7 @@ import (
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+	"golang.org/x/net/http2"
 )
 
 const (
@@ -211,7 +212,31 @@ func RESTClientFor(config *Config) (*RESTClient, error) {
 		}
 	}
 
-	return NewRESTClient(baseURL, versionedAPIPath, config.ContentConfig, qps, burst, config.RateLimiter, httpClient)
+	//For streaming transport
+	tlsconfig, err := TLSConfigFor(config)
+	if err != nil {
+		return nil, err
+	}
+
+	watchtransport := &http.Transport{
+		TLSClientConfig: tlsconfig,
+	}
+
+	var httpWatchClient *http.Client
+	if watchtransport != http.DefaultTransport {
+		httpWatchClient = &http.Client{Transport: watchtransport}
+		if config.Timeout > 0 {
+			httpWatchClient.Timeout = config.Timeout
+		}
+	}
+
+	//its enable http2 request using streaming transport
+	err = http2.ConfigureTransport(watchtransport)
+	if err != nil {
+		return nil, err
+	}
+
+	return NewRESTClient(baseURL, versionedAPIPath, config.ContentConfig, qps, burst, config.RateLimiter, httpClient, httpWatchClient)
 }
 
 // UnversionedRESTClientFor is the same as RESTClientFor, except that it allows
@@ -245,7 +270,31 @@ func UnversionedRESTClientFor(config *Config) (*RESTClient, error) {
 		versionConfig.GroupVersion = &v
 	}
 
-	return NewRESTClient(baseURL, versionedAPIPath, versionConfig, config.QPS, config.Burst, config.RateLimiter, httpClient)
+	//For streaming transport
+	tlsconfig, err := TLSConfigFor(config)
+	if err != nil {
+		return nil, err
+	}
+
+	watchtransport := &http.Transport{
+		TLSClientConfig: tlsconfig,
+	}
+
+	var httpWatchClient *http.Client
+	if watchtransport != http.DefaultTransport {
+		httpWatchClient = &http.Client{Transport: watchtransport}
+		if config.Timeout > 0 {
+			httpWatchClient.Timeout = config.Timeout
+		}
+	}
+
+	//its enable http2 request using streaming transport
+	err = http2.ConfigureTransport(watchtransport)
+	if err != nil {
+		return nil, err
+	}
+
+	return NewRESTClient(baseURL, versionedAPIPath, versionConfig, config.QPS, config.Burst, config.RateLimiter, httpClient, httpWatchClient)
 }
 
 // SetRioosDefaults sets default values on the provided client config for accessing the

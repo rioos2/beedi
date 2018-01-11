@@ -35,6 +35,7 @@ type Interface interface {
 	Patch(pt types.PatchType) *Request
 	Get() *Request
 	Delete() *Request
+	Watch() *Request
 	APIVersion() schema.GroupVersion
 }
 
@@ -65,6 +66,9 @@ type RESTClient struct {
 
 	// Set specific behavior of the client.  If not set http.DefaultClient will be used.
 	Client *http.Client
+
+	// Set specific behavior of the watchclient.  If not set http.DefaultClient will be used.
+	WatchClient *http.Client
 }
 
 type Serializers struct {
@@ -78,7 +82,7 @@ type Serializers struct {
 // NewRESTClient creates a new RESTClient. This client performs generic REST functions
 // such as Get, Put, Post, and Delete on specified paths.  Codec controls encoding and
 // decoding of responses from the server.
-func NewRESTClient(baseURL *url.URL, versionedAPIPath string, config ContentConfig, maxQPS float32, maxBurst int, rateLimiter flowcontrol.RateLimiter, client *http.Client) (*RESTClient, error) {
+func NewRESTClient(baseURL *url.URL, versionedAPIPath string, config ContentConfig, maxQPS float32, maxBurst int, rateLimiter flowcontrol.RateLimiter, client *http.Client, watchclient *http.Client) (*RESTClient, error) {
 	base := *baseURL
 	if !strings.HasSuffix(base.Path, "/") {
 		base.Path += "/"
@@ -112,6 +116,7 @@ func NewRESTClient(baseURL *url.URL, versionedAPIPath string, config ContentConf
 		createBackoffMgr: readExpBackoffConfig,
 		Throttle:         throttle,
 		Client:           client,
+		WatchClient:      watchclient,
 	}, nil
 }
 
@@ -219,6 +224,11 @@ func (c *RESTClient) Post() *Request {
 	return c.Verb("POST")
 }
 
+// Post begins a watch request. Short for c.Verb("GET").
+func (c *RESTClient) Watch() *Request {
+	return c.WatchVerb("GET")
+}
+
 // Put begins a PUT request. Short for c.Verb("PUT").
 func (c *RESTClient) Put() *Request {
 	return c.Verb("PUT")
@@ -242,4 +252,15 @@ func (c *RESTClient) Delete() *Request {
 // APIVersion returns the APIVersion this RESTClient is expected to use.
 func (c *RESTClient) APIVersion() schema.GroupVersion {
 	return *c.contentConfig.GroupVersion
+}
+
+func (c *RESTClient) WatchVerb(verb string) *Request {
+	base := url.URL{Path: "https://localhost:8443"}
+	backoff := c.createBackoffMgr()
+	if c.Client == nil {
+		//return NewRequest(nil, verb, c.base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
+		return NewRequest(nil, verb, &base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
+	}
+	//return NewRequest(c.WatchClient, verb, c.base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
+	return NewRequest(c.WatchClient, verb, &base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
 }

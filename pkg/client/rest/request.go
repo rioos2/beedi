@@ -45,6 +45,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
+	//"golang.org/x/net/http2"
 )
 
 var (
@@ -130,9 +131,6 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		pathPrefix = path.Join(pathPrefix, baseURL.Path)
 	}
 
-	fmt.Println("========================================")
-	fmt.Println(baseURL.Path)
-
 	r := &Request{
 		client:      client,
 		verb:        verb,
@@ -154,7 +152,7 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	if len(r.GetHeader("Authorization")) <= 0 {
 		r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
 	}
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@megam")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@riocorp.io")
 
 	return r
 }
@@ -670,8 +668,8 @@ func (r *Request) Watch() (watch.Interface, error) {
 		return nil, fmt.Errorf("watching resources is not possible with this client (content-type: %s)", r.content.ContentType)
 	}
 
-	url := r.URL().String()
-	//url = "http://localhost:9636/api/v1/assemblyfactorys?timeoutSeconds=627&watch=true"
+	//url := r.URL().String()
+	url := "https://localhost:8443/api/v1/assembly_factory/watch"
 
 	req, err := http.NewRequest(r.verb, url, r.body)
 	if err != nil {
@@ -684,6 +682,10 @@ func (r *Request) Watch() (watch.Interface, error) {
 	client := r.client
 	if client == nil {
 		client = http.DefaultClient
+	}
+
+	if err != nil {
+		return nil, err
 	}
 
 	r.backoffMgr.Sleep(r.backoffMgr.CalculateBackoff(r.URL()))
@@ -930,8 +932,7 @@ func (r *Request) Do() Result {
 	r.tryThrottle()
 
 	var result Result
-	fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++++++")
-	fmt.Printf("%#v", r.headers)
+
 	err := r.request(func(req *http.Request, resp *http.Response) {
 		result = r.transformResponse(resp, req)
 	})
