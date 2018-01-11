@@ -109,7 +109,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 			Labels:              labels,
 			Annotations:         assembly.Annotations,
 			Region:              assembly.Region(),
-			Image:               assembly.GetImageName(),
+			Image:               assembly.GetImageNameWithExtension(),
 		},
 		PrimaryDiskSize: parsedStorage,
 		ParsedAnnotations: &rioruntime.VirtletAnnotations{
