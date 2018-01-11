@@ -40,6 +40,8 @@ const (
 	// The number of times we retry updating a Deployment job's status.
 	statusUpdateRetries = 1
 
+	deployActionInterval = 1 * time.Minute
+
 	defaultVncProtocal = "http"
 )
 
@@ -75,6 +77,8 @@ type AssemblyJob struct {
 
 	actionHandlers map[v1.ActionType]handlerFunc
 
+	processQueue map[string]v1.ActionType
+
 	instanceIDs map[string]string
 
 	cloner clone.Interface
@@ -93,8 +97,9 @@ func NewAssemblyJob(
 		queue:       assemblyJob,
 		aranClient:  aranClient,
 		runtimes:    runtimes,
-		portMgr:     jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, aranClient),
+		portMgr:     jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
 		vnetMgr:     jobs.NewVirtualNetworkAllocator(aranClient, ""),
+		processQueue: make(map[string]v1.ActionType, 0),
 		instanceIDs: make(map[string]string, 0),
 	}
 
@@ -134,20 +139,12 @@ func (aj *AssemblyJob) SyncJob() {
 		glog.V(4).Infof("Assembly worker received some jobs ")
 		for _, job := range updates.Jobs {
 			glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
-			go aj.serve(job)
+    	go aj.serve(job)
 		}
 		glog.V(4).Infof("Assembly worker sent serve request OK jobs ")
 	}
 }
 
-func (aj *AssemblyJob) serveJobs(updates nodetypes.JobUpdate) {
-	glog.V(4).Infof("Assembly worker received some jobs ")
-	for _, job := range updates.Jobs {
-		fmt.Printf("Assembly worker  job receives a job(%s) Group %#v with action", job.Name, job.Spec)
-		glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
-		go aj.serve(job)
-	}
-}
 
 func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (rioruntime.Provisioner, error) {
 	if runtime, found := aj.runtimes[virt]; found {
@@ -196,10 +193,7 @@ func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
 
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	glog.V(4).Infof("deploying machine for assembly (%s)", assembly.Name)
-	provisioner, err := aj.ProvisionableMachine()
-	if err != nil {
-		return err
-	}
+	var err error
 	networkMap := make([]rioruntime.Network, 0)
 	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
 		networkMap, err = aj.addNewNetwork(assembly)
@@ -209,6 +203,11 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	}
 
 	if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
+		return err
+	}
+
+	provisioner, err := aj.ProvisionableMachine()
+	if err != nil {
 		return err
 	}
 
@@ -409,7 +408,19 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	return err
 }
 
+func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
+	if act, ok := aj.processQueue[id]; ok && act == action {
+		return fmt.Errorf("cannot process assembly action before time interval")
+	}
+	aj.processQueue[id] = action
+	aj.startActionTimer(id)
+	return nil
+}
+
 func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
+  if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
+		return err
+	}
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):
@@ -576,6 +587,18 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 
 func (aj *AssemblyJob) containerLifeCycle(assembly *corev1.Assembly, action v1.ActionType) error {
 	return nil
+}
+
+func (aj *AssemblyJob) startActionTimer(id string) {
+	go func() {
+		for {
+			select {
+			case <-time.After(deployActionInterval):
+				delete(aj.processQueue, id)
+				break
+			}
+		}
+	}()
 }
 
 func (aj *AssemblyJob) serve(job *v1.Job) {

@@ -46,7 +46,7 @@ var (
 )
 
 func RegisterCollector(collector string, isDefaultEnabled bool, factory func() (Collector, error)) {
-	return registerCollector(collector, isDefaultEnabled, factory)
+	registerCollector(collector, isDefaultEnabled, factory)
 }
 func registerCollector(collector string, isDefaultEnabled bool, factory func() (Collector, error)) {
 	var helpDefaultState string

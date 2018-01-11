@@ -314,8 +314,8 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 
 	devIface := domainDef.Devices.Interfaces
 
-	for i, network := range config.NetworkMap {
-		slot := libvirtxml.HexUint(i)
+	for _, network := range config.NetworkMap {
+		// slot := libvirtxml.HexUint(i)
 		iface := libvirtxml.DomainInterface{
 			Type:    "network",
 			MAC:     &libvirtxml.DomainInterfaceMAC{Address: network.Mac},
@@ -323,7 +323,7 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 			Model:   &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
 			Target:  &libvirtxml.DomainInterfaceTarget{Dev: "rio"},
 			Alias:   &libvirtxml.DomainInterfaceAlias{Name: "net0"},
-			Address: &libvirtxml.DomainAddress{Slot: &slot, Type: "pci"}, //Slot: strconv.FormatInt(i, 16),
+			// Address: &libvirtxml.DomainAddress{Slot: &slot, Type: "pci"}, //Slot: strconv.FormatInt(i, 16),
 		}
 		if network.BridgeType != "" {
 			iface.Virtualport = &libvirtxml.DomainInterfaceVirtualport{Type: network.BridgeType}

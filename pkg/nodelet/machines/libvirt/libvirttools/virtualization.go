@@ -63,7 +63,7 @@ func (ds *domainSettings) init() {
 	ds.domainFuncs = []domainFunc{
 		ds.setupGraphics,
 		ds.setupInputsVideo,
-		// ds.setupInterfaces,
+		ds.setupInterfaces,
 		ds.setupControllers,
 		ds.setupOtherParams,
 	}

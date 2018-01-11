@@ -130,7 +130,7 @@ func toMap(networks []rioruntime.Network) map[string]string {
 			networkLabels[prefix+riotypes.RioosNetworkIP4Suffix] = network.IP
 			networkLabels[prefix+riotypes.RioosNetworkGatewaySuffix] = network.Gateway
 			networkLabels[prefix+riotypes.RioosNetworkNetmaskSuffix] = network.Netmask
-			// networkLabels[prefix + riotypes.RioosNetworkDNS] = network.DNS
+			networkLabels[prefix + riotypes.RioosNetworkDNS] = network.DNS
 			networkLabels[prefix+riotypes.RioosNetworkMacSuffix] = network.Mac
 		} else {
 			networkLabels[prefix+riotypes.RioosNetworkIP6Suffix] = network.IP
@@ -141,7 +141,8 @@ func toMap(networks []rioruntime.Network) map[string]string {
 		networkLabels[riotypes.RioOSInstanceBridgeType+":"+prefix_no] = network.BridgeType
 		networkLabels[riotypes.RioOSMachineMacAddr+":"+prefix_no] = network.Mac
 	}
-
+  fmt.Printf("********************toMap****************************************\n")
+	fmt.Printf("%v",networkLabels)
 	return networkLabels
 }
 

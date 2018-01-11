@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"net"
 	"strconv"
-
+  "github.com/golang/glog"
+	
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
@@ -45,10 +46,11 @@ var networkTypes = []string{nv1.NetworkPublicIPv4, nv1.NetworkPublicIPv6, nv1.Ne
 // as per datacenter.
 func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) *AssemblyNetworkMapping {
 	networkMappings := make([]*NetworkMapping, 0)
-
+ fmt.Printf("**********assembly.Resources() : %v",assembly.Resources())
 	for c, _ := range grabNetworkTypes(assembly.Resources()) {
 		for _, network := range vn.networks {
 			if c == network.NetworkType {
+				glog.V(4).Infof("****************** network ok %s   %s",network.Id, network.NetworkType)
 				// if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
 				networkMappings = append(networkMappings, &NetworkMapping{
 					Name:          network.Id,
@@ -70,6 +72,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 			}
 		}
 	}
+	glog.V(4).Infof("****************** network networkMappings %#v",networkMappings)
 
 	return &AssemblyNetworkMapping{
 		Namespace:       assembly.Namespace,
