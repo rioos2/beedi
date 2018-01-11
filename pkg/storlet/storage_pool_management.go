@@ -92,7 +92,7 @@ func NewStorletPoolManager(
 		aranClient:            aranClient,
 		statusUpdateFrequency: statusUpdateFrequency,
 		hostIP:                hostIP,
-		processQueue: 				 make(map[string]string, 0),
+		processQueue:          make(map[string]string, 0),
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storagepool"),
 	}
@@ -350,7 +350,6 @@ func (ac *StorletPoolManager) isStoragePoolCreated(stgPool *sv1.StoragePool) boo
 	}
 	return false
 }
-
 
 func (spm *StorletPoolManager) createStoragePool(stgPool *sv1.StoragePool) error {
 	task := STORAGE_POOL_CREATE

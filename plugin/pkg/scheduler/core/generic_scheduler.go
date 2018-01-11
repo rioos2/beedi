@@ -166,7 +166,6 @@ func findNodesThatFit(
 	var filtered []*v1.Node
 	failedPredicateMap := FailedPredicateMap{}
 
-	glog.V(4).Infof("*************************************** nodes : %v", nodes)
 	if len(predicateFuncs) == 0 {
 		filtered = nodes
 	} else {

@@ -51,7 +51,6 @@ func (r *Mock) GetAssemblys(all bool) ([]*Assembly, error) {
 	return args.Get(0).([]*Assembly), args.Error(1)
 }
 
-
 func (r *Mock) CreateContainer(config *ContainerConfig) (InstanceID, error) {
 	in := InstanceID{}
 	return in, nil
@@ -76,7 +75,6 @@ func (r *Mock) Reboot(in InstanceID) error {
 func (r *Mock) ForceStop(in InstanceID) error {
 	return nil
 }
-
 
 func (r *Mock) SyncAssembly(assembly *v1.Assembly, pullSecrets []v1.Secret, backOff *flowcontrol.Backoff) (result AssemblySyncResult) {
 	// args := r.Called(assembly, apiStatus, status, secrets, backOff)

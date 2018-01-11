@@ -39,13 +39,13 @@ func calculateScaleUpLimit(currentReplicas int32) int32 {
 }
 
 type HorizontalScalerController struct {
-	aranClient               clientset.Interface
-	hsNamespacer             autoscalingclient.HorizontalScalersGetter
-	replicaCalc              *ReplicaCalculator
-	eventRecorder            record.EventRecorder
-	hsLister                 autoscalinglisters.HorizontalLister
-	hsListerSynced           cache.InformerSynced
-	queue                    workqueue.RateLimitingInterface
+	aranClient     clientset.Interface
+	hsNamespacer   autoscalingclient.HorizontalScalersGetter
+	replicaCalc    *ReplicaCalculator
+	eventRecorder  record.EventRecorder
+	hsLister       autoscalinglisters.HorizontalLister
+	hsListerSynced cache.InformerSynced
+	queue          workqueue.RateLimitingInterface
 }
 
 func NewHorizontalScalerController(
@@ -377,12 +377,12 @@ func (a *HorizontalScalerController) shouldScale(hs *autoscalingv2.HorizontalSca
 	}
 
 	// Going down only if the usageRatio dropped significantly below the target.
-	if desiredReplicas < currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleDownWaitTime) * time.Minute).Before(timestamp) {
+	if desiredReplicas < currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleDownWaitTime)*time.Minute).Before(timestamp) {
 		return true
 	}
 
 	// Going up only if the usage ratio increased significantly above the target.
-	if desiredReplicas > currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleUpWaitTime) * time.Minute).Before(timestamp) {
+	if desiredReplicas > currentReplicas && hs.Status.LastScaleTime.Add(time.Duration(hs.Spec.ScaleUpWaitTime)*time.Minute).Before(timestamp) {
 		return true
 	}
 

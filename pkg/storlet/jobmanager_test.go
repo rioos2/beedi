@@ -22,9 +22,9 @@ import (
 )
 
 type fixture struct {
-	t          *testing.T
-	client     *fake.Clientset
-	jobLister  []*jobv1.Job
+	t         *testing.T
+	client    *fake.Clientset
+	jobLister []*jobv1.Job
 }
 
 const (
@@ -48,7 +48,7 @@ func newService(name, stg string, phase jobv1.JobPhase) *jobv1.Job {
 					Kind:       "PlanFactory",
 					Name:       "test-plan-1",
 					UID:        "pln1001",
-					APIVersion:  api_version_corev1,
+					APIVersion: api_version_corev1,
 				},
 			},
 		},
@@ -97,13 +97,13 @@ func TestSyncPlanJobSuccess(t *testing.T) {
 
 func testPlanGet() *corev1.PlanFactory {
 	return &corev1.PlanFactory{
-    ObjectMeta: metav1.ObjectMeta{
-      Name: "rioos_system/ubuntu",
-    },
-      Id:       "pln1001",
-      Category: "virtualmachine",
-      Version:  "16.04",
-    }
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "rioos_system/ubuntu",
+		},
+		Id:       "pln1001",
+		Category: "virtualmachine",
+		Version:  "16.04",
+	}
 }
 
 func testStorageGet() *sv1.Storage {
@@ -252,7 +252,7 @@ func prepareTestClient(t *testing.T) *fake.Clientset {
 		return true, obj, nil
 	})
 
-  fakeClient.AddReactor("get", "plans", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+	fakeClient.AddReactor("get", "plans", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		// tc.Lock()
 		// defer tc.Unlock()
 

@@ -13,7 +13,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/flag"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/logs"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
-
 )
 
 var (

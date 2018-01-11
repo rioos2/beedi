@@ -40,5 +40,5 @@ func ValidateUsages(usages []string) error {
 }
 
 func BootstrapToken(data map[string]string) string {
-	return fmt.Sprintf("%s.%s",data["token-id"], data["token-secret"])
+	return fmt.Sprintf("%s.%s", data["token-id"], data["token-secret"])
 }

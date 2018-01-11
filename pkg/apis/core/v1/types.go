@@ -80,6 +80,11 @@ type VolumeList struct {
 
 type VolumePhase string
 
+const (
+	VolumeReady VolumePhase = "Ready"
+	VolumeNotReady VolumePhase = "NotReady"
+)
+
 type VolumeConditionType string
 
 type VolumeStatus struct {
@@ -398,9 +403,6 @@ const (
 	// NamespaceAll is the default argument to specify on a context when you want to list or filter resources across all namespaces
 	HDD_HOURLY_COST string = "hdd_cost_hour"
 )
-
-
-
 
 // ContainerPort represents a network port in a single container.
 type ContainerPort struct {
@@ -4921,7 +4923,6 @@ type ResourceQuotaList struct {
 	// More info: https://git.k8s.io/community/contributors/design-proposals/admission_control_resource_quota.md
 	Items []ResourceQuota `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
-
 
 // +genclient=true
 

@@ -2,7 +2,6 @@
 
 package docker
 
-
 import (
 	"reflect"
 	"sort"
@@ -13,15 +12,15 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	"gitlab.com/rioos/beedi/pkg/credentialprovider"
 	apitest "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/testing"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	containertest "gitlab.com/rioos/beedi/pkg/nodelet/runtime/testing"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	riotypes "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
 var (
@@ -46,7 +45,7 @@ func customTestRuntimeManager(keyring *credentialprovider.BasicDockerKeyring) (*
 
 // sandboxTemplate is a sandbox template to create fake sandbox.
 type sandboxTemplate struct {
-	assembly       *v1.Assembly
+	assembly  *v1.Assembly
 	attempt   uint32
 	createdAt int64
 	state     runtimeapi.AssemblySandboxState
@@ -54,7 +53,7 @@ type sandboxTemplate struct {
 
 // containerTemplate is a container template to create fake container.
 type containerTemplate struct {
-	assembly            *v1.Assembly
+	assembly       *v1.Assembly
 	container      *v1.Container
 	sandboxAttempt uint32
 	attempt        int
@@ -67,7 +66,7 @@ type containerTemplate struct {
 func makeAndSetFakeAssembly(t *testing.T, m *rioGenericRuntimeManager, fakeRuntime *apitest.FakeRuntimeService,
 	assembly *v1.Assembly) (*apitest.FakeAssemblySandbox, []*apitest.FakeContainer) {
 	sandbox := makeFakeAssemblySandbox(t, m, sandboxTemplate{
-		assembly:       assembly,
+		assembly:  assembly,
 		createdAt: fakeCreatedAt,
 		state:     runtimeapi.AssemblySandboxState_SANDBOX_READY,
 	})
@@ -75,7 +74,7 @@ func makeAndSetFakeAssembly(t *testing.T, m *rioGenericRuntimeManager, fakeRunti
 	var containers []*apitest.FakeContainer
 	newTemplate := func(c *v1.Container) containerTemplate {
 		return containerTemplate{
-			assembly:       assembly,
+			assembly:  assembly,
 			container: c,
 			createdAt: fakeCreatedAt,
 			state:     runtimeapi.ContainerState_CONTAINER_RUNNING,

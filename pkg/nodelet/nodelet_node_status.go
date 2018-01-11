@@ -30,8 +30,8 @@ import (
 	// rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/util"
 	// "gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
-	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
+	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/pkg/version"
 	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
@@ -621,11 +621,11 @@ func (kl *Nodelet) setNodeStatusMachineInfo(node *v1.Node) {
 }
 
 func binSize(size string) string {
-  bytes, err := bytefmt.ParseBytes(size)
+	bytes, err := bytefmt.ParseBytes(size)
 	if err != nil {
 		return size
 	}
-  return bytefmt.BinarySI(bytes, bytefmt.By)
+	return bytefmt.BinarySI(bytes, bytefmt.By)
 }
 
 // Set versioninfo for the node.

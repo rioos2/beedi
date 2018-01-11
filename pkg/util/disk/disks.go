@@ -28,7 +28,7 @@ func setUsedSize(disks []v1.Disk) []v1.Disk {
 	for _, disk := range disks {
 		if len(disk.Mounted) > 0 {
 			if str, err := df(disk.Mounted); err == nil {
-        tused := parseUsed(strings.Split(str, "\n"))
+				tused := parseUsed(strings.Split(str, "\n"))
 				if tused != "" {
 					used := binSize(tused)
 					disk.UsedSize = used

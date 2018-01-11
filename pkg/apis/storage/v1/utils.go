@@ -17,7 +17,6 @@ func (s *Status) RemoveOldCondition(scondtype StorageConditionType) {
 	s.Conditions = copyCond
 }
 
-
 func (s *StoragePool) TotalSizeMB() uint64 {
 	total := uint64(0)
 	if s.StorageInfo == nil {
@@ -62,7 +61,7 @@ func usedSize(disks []Disk, to bytefmt.IEC) uint64 {
 			continue
 		}
 		usedsize = bytefmt.BinarySINumber(usedbytes, to)
-		total +=  usedsize
+		total += usedsize
 	}
 	return total
 }

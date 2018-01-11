@@ -192,8 +192,8 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 				jobs[ref.Id] = existing
 				needUpdate := checkAndUpdateJob(existing, ref)
 				if !needUpdate {
-					// continue
 					fmt.Printf("already process on worker skip schedule job (%s) \n", ref.Id)
+					continue
 				}
 				add(ref)
 			}

@@ -3,7 +3,7 @@
 package testing
 
 import (
-. "gitlab.com/rioos/beedi/pkg/volume"
+	. "gitlab.com/rioos/beedi/pkg/volume"
 )
 
 const (
@@ -43,8 +43,9 @@ func (c *FakeConnector) RemoveAccess(hostIPs []string) error {
 }
 
 func (c *FakeConnector) NewImageStore(vol *Spec) (ImageStore, error) {
-   return &MockVolume{}, nil
+	return &MockVolume{}, nil
 }
+
 // checks storagepool health state
 func (c *FakeConnector) HealthState() (bool, string) {
 	return true, "Ready"

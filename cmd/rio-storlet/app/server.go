@@ -11,13 +11,13 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
+	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/pkg/storlet"
 	utilnet "gitlab.com/rioos/beedi/pkg/util/node"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 	clientauth "gitlab.com/rioos/beedi/rio.io/client-go/tools/auth"
-	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	"math/rand"
@@ -30,7 +30,7 @@ import (
 
 const (
 	// Jitter used when starting controller managers
-	ManagerStartJitter = 1.0
+	ManagerStartJitter   = 1.0
 	dockerRequestTimeOut = 5 * time.Second
 )
 
@@ -95,7 +95,7 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		aranClient:            aranClient,
 		registerStorage:       s.RegisterStorage,
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
-		temporaryImageStore: s.TemporaryImageStore,
+		temporaryImageStore:   s.TemporaryImageStore,
 	}
 
 	if s.EnableContainer {
@@ -136,8 +136,9 @@ func newStorageContext(s *options.StorletServer) (*storageContext, error) {
 		return ctx, fmt.Errorf("failed to bootstrap storage connector server: %v", err)
 	}
 
-  if jb, err := newJobManager(ctx); err == nil {
+	if jb, err := newJobManager(ctx); err == nil {
 		ctx.storletManagers["storlet-jobmanager"] = jb
+		ctx.broadCaster["storlet-jobmanager"] = jb
 	} else {
 		return ctx, fmt.Errorf("failed to bootstrap storage job manager: %v", err)
 	}

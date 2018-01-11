@@ -94,9 +94,9 @@ func NewStorageHandshakeManager(
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
 	sp := &StorageHandshakeManager{
-		aranClient: aranClient,
-		processQueue: make(map[string]string, 0),
-		createProvisionedStorageInterval: statusUpdateFrequency,
+		aranClient:                         aranClient,
+		processQueue:                       make(map[string]string, 0),
+		createProvisionedStorageInterval:   statusUpdateFrequency,
 		createProvisionedStorageRetryCount: statusUpdateRetries,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "datacenter"),
@@ -386,7 +386,7 @@ func (ctrl *StorageHandshakeManager) connectToStorageServer(stg *sv1.Storage, st
 			glog.Errorf("Error finding internal deleter for volume plugin %q", plugin.GetPluginName())
 		}
 		// Delete failed, try again after a while.
-		glog.V(3).Infof("failed to connect storage server pool %q: %v try again after a while %v", stg.Name, connectErr,ctrl.createProvisionedStorageInterval)
+		glog.V(3).Infof("failed to connect storage server pool %q: %v try again after a while %v", stg.Name, connectErr, ctrl.createProvisionedStorageInterval)
 		return false, connectErr
 	}
 
@@ -464,7 +464,7 @@ var defaultLocalPoolPath string = "/var/lib/rioos/storages/local/default"
 func (shm *StorageHandshakeManager) getDefaultLocalPoolList(stg *sv1.Storage) *sv1.StoragePoolList {
 	return &sv1.StoragePoolList{
 		Items: []sv1.StoragePool{
-			{ Id: "default",
+			{Id: "default",
 				ConnectorId: stg.Id,
 				Parameters:  map[string]string{"mount_path": defaultLocalPoolPath},
 				Status: &sv1.Status{

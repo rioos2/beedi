@@ -50,8 +50,8 @@ func StorageWithCacher(defaultCapacity int) generic.StorageDecorator {
 		// TODO: we would change this later to make storage always have cacher and hide low level KV layer inside.
 		// Currently it has two layers of same storage interface -- cacher and low level kv.
 		cacherConfig := storage.CacherConfig{
-			CacheCapacity:        capacity,
-			Storage:              s,
+			CacheCapacity: capacity,
+			Storage:       s,
 			// Versioner:            etcdstorage.APIObjectVersioner{},
 			Copier:               copier,
 			Type:                 objectType,

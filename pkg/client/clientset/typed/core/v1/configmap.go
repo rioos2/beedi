@@ -171,7 +171,7 @@ const (
   "current-context": "local-up-cluster"
 }`
 
-yamlString = `api_version: v1
+	yamlString = `api_version: v1
 kind: Config
 clusters:
 	rio-cluster:
@@ -190,22 +190,21 @@ contexts:
 		name: local-up-cluster
 current-context: local-up-cluster
 `
-
 )
 
 func fakeConfigMap() *v1.ConfigMap {
 	return &v1.ConfigMap{
 		TypeMeta: meta_v1.TypeMeta{
-			Kind: "SettingMap",
+			Kind:       "SettingMap",
 			APIVersion: "v1",
-			},
+		},
 		ObjectMeta: meta_v1.ObjectMeta{
 			Name: "settings-info",
 		},
 		Data: map[string]string{
-     "jws-rioconfig-07401b": "eyJhbGciOiJIUzI1NiIsImtpZCI6IjA3NDAxYiJ9..yuVO7FBmApGFt1rSDdp_A2LxegW9mrZ0MNj9bilbxU0",
-		 "rioconfig-json": jsonString,
-		 "rioconfig-yaml": jsonString,
+			"jws-rioconfig-07401b": "eyJhbGciOiJIUzI1NiIsImtpZCI6IjA3NDAxYiJ9..yuVO7FBmApGFt1rSDdp_A2LxegW9mrZ0MNj9bilbxU0",
+			"rioconfig-json":       jsonString,
+			"rioconfig-yaml":       jsonString,
 		},
 	}
 }

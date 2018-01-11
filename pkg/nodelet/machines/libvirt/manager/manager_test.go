@@ -2,7 +2,6 @@
 
 package manager
 
-
 import (
 	//"encoding/json"
 	"github.com/jonboulle/clockwork"
@@ -13,18 +12,18 @@ import (
 	"os"
 	//"path/filepath"
 	//"strconv"
-  rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-  // fakeclientset "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt/fake"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	// fakeclientset "gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/gm"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
+	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt/fake"
+	recfake "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt/fake"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"testing"
 	"time"
-	"gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/utils"
-	recfake "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/virt/fake"
-  "gitlab.com/rioos/beedi/pkg/nodelet/machines/libvirt/libvirttools"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
 )
 
@@ -44,11 +43,11 @@ const (
 )
 
 type machineTester struct {
-	rec *recfake.TopLevelRecorder
-	t *testing.T
+	rec     *recfake.TopLevelRecorder
+	t       *testing.T
 	clock   clockwork.FakeClock
 	libvirt *Libvirt
-  tmpDir  string
+	tmpDir  string
 }
 
 func getFakeAssembly() *v1.Assembly {
@@ -58,88 +57,87 @@ func getFakeAssembly() *v1.Assembly {
 			Kind:       "Assembly",
 			APIVersion: "v1",
 		},
-		ObjectMeta:  metav1.ObjectMeta{
-      Name:        "ubuntu1.megambox.com",
-      Namespace:   "rioos_system",
-      CreatedAt:   "",
-      ClusterName: "chennai",
-      Labels:      map[string]string{},
-      Annotations: map[string]string{},
-      OwnerReferences: []metav1.OwnerReference{
-        {
-          Kind:               "AssemblyFactory",
-          APIVersion:         "v1",
-          Name:               "ubuntu.megambox.com",
-          UID:                "841896865799610368",
-          BlockOwnerDeletion: nil,
-        },
-      },
-    },
-		Status:     &v1.AssemblyStatus{},
-    Metadata: map[string]string{
-      "origin": "rioos_system",
-    },
-		Spec:       &v1.AssemblySpec{
-    Volumes: []v1.Volume{},
-		AssemblyFactory: &v1.AssemblyFactory{
-			Id:          "841896865799610368",
-			Replicas:    5,
-			Resources: map[string]string{
-				"storage":  "10 GiB",
-				"cpu": "1",
-				"memory":     "1 GiB",
-				"storage_type":  "ssd",
-			},
-			TypeMeta: metav1.TypeMeta{
-				Kind:       "AssemblyFactory",
-				APIVersion: "v1",
-			},
-			ObjectMeta: metav1.ObjectMeta{
-        Name:        "ubuntu.megambox.com",
-  			Namespace:      "rioos_system",
-				CreatedAt:   "",
-				ClusterName: "chennai",
-				Labels:      map[string]string{},
-				Annotations: map[string]string{},
-				OwnerReferences: []metav1.OwnerReference{
-					{
-						Kind:               "",
-						APIVersion:         "",
-						Name:               "",
-						UID:                "",
-						BlockOwnerDeletion: nil,
-					},
-				},
-			},
-			PlanUri: "/v3/plan/ubuntu",
-			Status: &v1.AssemblyFactoryStatus{
-				Phase:   "pending",
-				Message: "",
-				Reason:  "",
-				Conditions: []v1.AssemblyFactoryCondition{
-					{
-						Message:            "",
-						Reason:             "",
-						Status:             " ",
-						LastTransitionTime: " ",
-						LastProbeTime:      " ",
-						Type:      " ",
-					},
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "ubuntu1.megambox.com",
+			Namespace:   "rioos_system",
+			CreatedAt:   "",
+			ClusterName: "chennai",
+			Labels:      map[string]string{},
+			Annotations: map[string]string{},
+			OwnerReferences: []metav1.OwnerReference{
+				{
+					Kind:               "AssemblyFactory",
+					APIVersion:         "v1",
+					Name:               "ubuntu.megambox.com",
+					UID:                "841896865799610368",
+					BlockOwnerDeletion: nil,
 				},
 			},
 		},
-    Endpoints: v1.Endpoints{},
+		Status: &v1.AssemblyStatus{},
+		Metadata: map[string]string{
+			"origin": "rioos_system",
+		},
+		Spec: &v1.AssemblySpec{
+			Volumes: []v1.Volume{},
+			AssemblyFactory: &v1.AssemblyFactory{
+				Id:       "841896865799610368",
+				Replicas: 5,
+				Resources: map[string]string{
+					"storage":      "10 GiB",
+					"cpu":          "1",
+					"memory":       "1 GiB",
+					"storage_type": "ssd",
+				},
+				TypeMeta: metav1.TypeMeta{
+					Kind:       "AssemblyFactory",
+					APIVersion: "v1",
+				},
+				ObjectMeta: metav1.ObjectMeta{
+					Name:        "ubuntu.megambox.com",
+					Namespace:   "rioos_system",
+					CreatedAt:   "",
+					ClusterName: "chennai",
+					Labels:      map[string]string{},
+					Annotations: map[string]string{},
+					OwnerReferences: []metav1.OwnerReference{
+						{
+							Kind:               "",
+							APIVersion:         "",
+							Name:               "",
+							UID:                "",
+							BlockOwnerDeletion: nil,
+						},
+					},
+				},
+				PlanUri: "/v3/plan/ubuntu",
+				Status: &v1.AssemblyFactoryStatus{
+					Phase:   "pending",
+					Message: "",
+					Reason:  "",
+					Conditions: []v1.AssemblyFactoryCondition{
+						{
+							Message:            "",
+							Reason:             "",
+							Status:             " ",
+							LastTransitionTime: " ",
+							LastProbeTime:      " ",
+							Type:               " ",
+						},
+					},
+				},
+			},
+			Endpoints: v1.Endpoints{},
 		},
 	}
 }
-
 
 func newVirtletTester(t *testing.T, rec *recfake.TopLevelRecorder) *machineTester {
 	// fakeAranClient := &fakeclientset.Clientset{}
 	ct := &machineTester{
 		t:     t,
 		clock: clockwork.NewFakeClockAt(time.Date(2017, 5, 30, 20, 19, 0, 0, time.UTC)),
-		rec: recfake.NewToplevelRecorder(),
+		rec:   recfake.NewToplevelRecorder(),
 	}
 
 	tmpDir, err := ioutil.TempDir("", "virtualization-test-")
@@ -157,13 +155,11 @@ func newVirtletTester(t *testing.T, rec *recfake.TopLevelRecorder) *machineTeste
 		t.Fatalf("Failed to create ImageTool: %v", err)
 	}
 
-
-
 	virtTool, err := libvirttools.NewVirtualizationTool(
-    	domainConn,
-    	storageConn,
-    	imageTool,
-    	"volumes", "loop*", "/tmp/test-nodelet")
+		domainConn,
+		storageConn,
+		imageTool,
+		"volumes", "loop*", "/tmp/test-nodelet")
 	if err != nil {
 		t.Fatalf("failed to create VirtualizationTool: %v", err)
 	}
@@ -179,7 +175,7 @@ func newVirtletTester(t *testing.T, rec *recfake.TopLevelRecorder) *machineTeste
 	// if err != nil {
 	// 	t.Fatalf("Error getting volume name for image %q: %v", fakeImageName, err)
 	// }
-  //
+	//
 	// if _, err := imageTool.PullRemoteImageToVolume(fakeImageName, imageVolumeName); err != nil {
 	// 	t.Fatalf("Error pulling image %q to volume %q: %v", fakeImageName, imageVolumeName, err)
 	// }
@@ -198,11 +194,11 @@ func newVirtletTester(t *testing.T, rec *recfake.TopLevelRecorder) *machineTeste
 func getFakeMachineConfig() *rioruntime.MachineConfig {
 	assembly := getFakeAssembly()
 	in := &rioruntime.MachineConfig{
-    Object: rioruntime.Object{
-      DomainUUID: "8564-asdfs-werwe-xvxsd-sdfs",
-      DomainName: assembly.Name,
-    },
-	  InstanceID: rioruntime.InstanceID{ID: "test-id"},
+		Object: rioruntime.Object{
+			DomainUUID: "8564-asdfs-werwe-xvxsd-sdfs",
+			DomainName: assembly.Name,
+		},
+		InstanceID: rioruntime.InstanceID{ID: "test-id"},
 	}
 	return in
 }
@@ -216,13 +212,13 @@ func (ct *machineTester) machineStatus(machineId string) *runtimeapi.ContainerSt
 }
 
 func (ct *machineTester) startMachine(machineId string) {
-	if  err := ct.libvirt.Start(rioruntime.InstanceID{ID: machineId}); err != nil {
+	if err := ct.libvirt.Start(rioruntime.InstanceID{ID: machineId}); err != nil {
 		ct.t.Fatalf("StartMachine failed for machine %q: %v", machineId, err)
 	}
 }
 
 func (ct *machineTester) stopMachine(machineId string) {
-	if  err := ct.libvirt.Stop(rioruntime.InstanceID{ID: machineId}); err != nil {
+	if err := ct.libvirt.Stop(rioruntime.InstanceID{ID: machineId}); err != nil {
 		ct.t.Fatalf("StopMachine failed for machine %q: %v", machineId, err)
 	}
 }

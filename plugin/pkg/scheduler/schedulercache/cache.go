@@ -112,7 +112,6 @@ func (cache *schedulerCache) AssumeAssembly(assembly *v1.Assembly) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("****************AssumeAssembly*key*************", key)
 
 	cache.mu.Lock()
 	defer cache.mu.Unlock()

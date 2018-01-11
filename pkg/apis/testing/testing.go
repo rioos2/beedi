@@ -1,31 +1,30 @@
-
 package apis
 
 import (
-  metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-  // admissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/v1alpha1"
-  // authenticationv1 "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
-  // authorizationv1 "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
-  // autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
-  // batchv2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
-  // certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
-  corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-  dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
-  // extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
-  jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
-  networkingv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
-  // policyv1beta1 "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
-  // rbacv1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
-  // settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
-  // storagev1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// admissionregistrationv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/admissionregistration/v1alpha1"
+	// authenticationv1 "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
+	// authorizationv1 "gitlab.com/rioos/beedi/pkg/apis/authorization/v1"
+	// autoscalingv1 "gitlab.com/rioos/beedi/pkg/apis/autoscaling/v1"
+	// batchv2 "gitlab.com/rioos/beedi/pkg/apis/batch/v2"
+	// certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/apis/certificates/v1beta1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	// extensionsv1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	networkingv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	// policyv1beta1 "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
+	// rbacv1beta1 "gitlab.com/rioos/beedi/pkg/apis/rbac/v1beta1"
+	// settingsv1alpha1 "gitlab.com/rioos/beedi/pkg/apis/settings/v1alpha1"
+	// storagev1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 )
 
 const (
-  nodeId = "nod1234567890"
-  nodeName = "testNode"
-  namespace = "test-rioos"
-  userAccount = "info@riocorp.io"
-  coreV1 = "v1"
+	nodeId      = "nod1234567890"
+	nodeName    = "testNode"
+	namespace   = "test-rioos"
+	userAccount = "info@riocorp.io"
+	coreV1      = "v1"
 )
 
 func TestAssemblyJobList() *jobv1.JobList {
@@ -62,7 +61,7 @@ func TestAssemblyJobList() *jobv1.JobList {
 
 func TestAssembly() *corev1.Assembly {
 	testassembly := "asm1001"
-   testassemblyName := "test-assembly"
+	testassemblyName := "test-assembly"
 	return &corev1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      testassemblyName,
@@ -73,7 +72,7 @@ func TestAssembly() *corev1.Assembly {
 					Kind:       "AssemblyFactory",
 					Name:       "testAssembly-fac",
 					UID:        "asf1001",
-					APIVersion:  coreV1,
+					APIVersion: coreV1,
 				},
 			},
 			ClusterName: "chennai",
@@ -136,7 +135,7 @@ func TestAssemblyList() *corev1.AssemblyList {
 							Kind:       "AssemblyFactory",
 							Name:       "test-factory-1",
 							UID:        "asf1001",
-							APIVersion:  coreV1,
+							APIVersion: coreV1,
 						},
 					},
 					ClusterName: "chennai",
@@ -145,7 +144,7 @@ func TestAssemblyList() *corev1.AssemblyList {
 				Spec: &corev1.AssemblySpec{
 					AssemblyFactory: &corev1.AssemblyFactory{
 						ObjectMeta: metav1.ObjectMeta{
-							Name:           "test-factory-1",
+							Name:            "test-factory-1",
 							Namespace:       namespace,
 							UID:             "asf1001",
 							UserId:          userAccount,

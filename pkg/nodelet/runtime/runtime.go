@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	RuntimePrefix = "rioos"
-	RioosInternalDnsServer  = "rioos:internal:dns:server"
+	RuntimePrefix          = "rioos"
+	RioosInternalDnsServer = "rioos:internal:dns:server"
 )
 
 type Virtualization string

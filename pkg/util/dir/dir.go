@@ -3,15 +3,15 @@
 package dir
 
 import (
-  "io"
-  "path/filepath"
-  "io/ioutil"
-  "os"
-  "fmt"
+	"fmt"
+	"io"
+	"io/ioutil"
+	"os"
+	"path/filepath"
 )
 
 func CopyMergeDir(src, dest string) error {
-  return CopyDir(src,dest)
+	return CopyDir(src, dest)
 }
 
 // CopyFile copies the contents of the file named src to the file named
@@ -59,47 +59,47 @@ func CopyFile(src, dst string) (err error) {
 }
 
 func ListFiles(src string) ([]string, error) {
-  list := []string{}
-  entries, err := ioutil.ReadDir(src)
-  if err != nil {
-    return list, err
-  }
-  for _, entry := range entries {
-    srcPath := filepath.Join(src, entry.Name())
-    list = append(list, srcPath)
-  }
-  return list, nil
+	list := []string{}
+	entries, err := ioutil.ReadDir(src)
+	if err != nil {
+		return list, err
+	}
+	for _, entry := range entries {
+		srcPath := filepath.Join(src, entry.Name())
+		list = append(list, srcPath)
+	}
+	return list, nil
 }
 
 func ListFileTree(src string) (list []string, err error) {
-  subdirfils := []string{}
-  entries, err := ioutil.ReadDir(src)
-  if err != nil {
-    return
-  }
-  for _, entry := range entries {
-    srcPath := filepath.Join(src, entry.Name())
-    list = append(list, srcPath)
-    if entry.IsDir() {
-      subdirfils, err = ListFileTree(srcPath)
-      if err != nil {
-        return
-      }
-      list = append(list, subdirfils...)
-    } else {
-      // Skip symlinks.
-      if entry.Mode()&os.ModeSymlink != 0 {
-        continue
-      }
+	subdirfils := []string{}
+	entries, err := ioutil.ReadDir(src)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		srcPath := filepath.Join(src, entry.Name())
+		list = append(list, srcPath)
+		if entry.IsDir() {
+			subdirfils, err = ListFileTree(srcPath)
+			if err != nil {
+				return
+			}
+			list = append(list, subdirfils...)
+		} else {
+			// Skip symlinks.
+			if entry.Mode()&os.ModeSymlink != 0 {
+				continue
+			}
 
-      subdirfils, err = ListFileTree(srcPath)
-      if err != nil {
-        return
-      }
-      list = append(list, subdirfils...)
-    }
-  }
-  return
+			subdirfils, err = ListFileTree(srcPath)
+			if err != nil {
+				return
+			}
+			list = append(list, subdirfils...)
+		}
+	}
+	return
 }
 
 // CopyDir recursively copies a directory tree, attempting to preserve permissions.
@@ -124,13 +124,11 @@ func CopyDir(src string, dst string) (err error) {
 	if err != nil {
 		err = os.MkdirAll(dst, si.Mode())
 		if err != nil {
-		  return
+			return
 		}
 	} else {
-	 // return fmt.Errorf("destination already exists")
+		// return fmt.Errorf("destination already exists")
 	}
-
-
 
 	entries, err := ioutil.ReadDir(src)
 	if err != nil {

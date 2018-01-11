@@ -5,21 +5,20 @@ Copyright 2017 The Rioos Authors.
 package v1
 
 import (
-	"strings"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"strings"
 )
 
 const (
 	RioOSImageURL = "digital:rioos:image:url"
 )
 
-
 type PlanCategory string
 
 const (
-	PlanDockerContainer = "docker:container"
-	PlanLibvirtImage = "libvirt:virtualmachine"
-	PlanBlockchainImage = "blockchain"
+	PlanDockerContainer       = "docker:container"
+	PlanLibvirtImage          = "libvirt:virtualmachine"
+	PlanBlockchainImage       = "blockchain"
 	RioOSMarketImageExtension = "digital:rioos:market_image:extention"
 )
 
@@ -210,7 +209,7 @@ func (pf *PlanFactory) imageTagConjunction() string {
 }
 
 func (pf *PlanFactory) isContainer() bool {
-		return strings.Contains(string(pf.Category), "container")
+	return strings.Contains(string(pf.Category), "container")
 }
 
 func (pf *PlanFactory) isMachine() bool {
@@ -221,7 +220,7 @@ func (pf *PlanFactory) isBlockChain() bool {
 	return strings.Contains(string(pf.Category), "blockchain")
 }
 
-func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool)  {
+func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool) {
 	if pf.Status == nil {
 		return
 	}
@@ -229,7 +228,7 @@ func (pf *PlanFactory) IsPhaseTrue(phase PlanPhase) (result bool)  {
 	return
 }
 
-func (pf *PlanFactory) IsConditionTrue(scondtype PlanConditionType) (result bool)  {
+func (pf *PlanFactory) IsConditionTrue(scondtype PlanConditionType) (result bool) {
 	if pf.Status == nil {
 		return
 	}

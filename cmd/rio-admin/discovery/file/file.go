@@ -7,14 +7,14 @@ package file
 import (
 	"fmt"
 
+	bootstrapapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
+	rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 	clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
-	rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
-	bootstrapapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 )
 
 // RetrieveValidatedClusterInfo connects to the API Server and makes sure it can talk

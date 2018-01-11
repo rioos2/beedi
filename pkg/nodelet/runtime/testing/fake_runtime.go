@@ -21,7 +21,7 @@ import (
 )
 
 type FakeAssembly struct {
-	Assembly       *Assembly
+	Assembly  *Assembly
 	NetnsPath string
 }
 
@@ -29,13 +29,13 @@ type FakeAssembly struct {
 type FakeRuntime struct {
 	sync.Mutex
 	CalledFunctions   []string
-	AssemblyList           []*FakeAssembly
-	AllAssemblyList        []*FakeAssembly
+	AssemblyList      []*FakeAssembly
+	AllAssemblyList   []*FakeAssembly
 	ImageList         []Image
-	APIAssemblyStatus      v1.AssemblyStatus
-	AssemblyStatus         AssemblyStatus
-	StartedAssemblys       []string
-	KilledAssemblys        []string
+	APIAssemblyStatus v1.AssemblyStatus
+	AssemblyStatus    AssemblyStatus
+	StartedAssemblys  []string
+	KilledAssemblys   []string
 	StartedContainers []string
 	KilledContainers  []string
 	RuntimeStatus     *RuntimeStatus
@@ -54,15 +54,15 @@ type FakeDirectStreamingRuntime struct {
 	Args struct {
 		// Attach / Exec args
 		InstanceID InstanceID
-		Cmd         []string
-		Stdin       io.Reader
-		Stdout      io.WriteCloser
-		Stderr      io.WriteCloser
-		TTY         bool
+		Cmd        []string
+		Stdin      io.Reader
+		Stdout     io.WriteCloser
+		Stderr     io.WriteCloser
+		TTY        bool
 		// Port-forward args
-		Assembly    *Assembly
-		Port   int32
-		Stream io.ReadWriteCloser
+		Assembly *Assembly
+		Port     int32
+		Stream   io.ReadWriteCloser
 	}
 }
 
@@ -233,7 +233,7 @@ func (f *FakeRuntime) CreateContainer(config *ContainerConfig) (InstanceID, erro
 	return in, nil
 }
 
-func (f *FakeRuntime)  ResizeContainer(config *ContainerConfig) error {
+func (f *FakeRuntime) ResizeContainer(config *ContainerConfig) error {
 	return nil
 }
 
@@ -499,7 +499,7 @@ type FakeContainerCommandRunner struct {
 
 	// actual values when invoked
 	InstanceID InstanceID
-	Cmd         []string
+	Cmd        []string
 }
 
 var _ ContainerCommandRunner = &FakeContainerCommandRunner{}

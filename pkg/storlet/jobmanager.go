@@ -9,27 +9,27 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	jobinformers "gitlab.com/rioos/beedi/pkg/client/informers/job/v1"
-	jobv1listers "gitlab.com/rioos/beedi/pkg/client/listers/job/v1"
-	corev1listers "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
-	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	coreclient "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	jobinformers "gitlab.com/rioos/beedi/pkg/client/informers/job/v1"
+	corev1listers "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
+	jobv1listers "gitlab.com/rioos/beedi/pkg/client/listers/job/v1"
 
 	"gitlab.com/rioos/beedi/pkg/util/metrics"
 
-	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
 	vol "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
+	imageserver "gitlab.com/rioos/beedi/pkg/imagemanager"
+	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	imageserver "gitlab.com/rioos/beedi/pkg/imagemanager"
-	libdocker "gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
 )
 
 // JobManager is responsible for synchronizing jobs objects stored
@@ -81,7 +81,7 @@ func NewJobManager(
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&coreclient.EventSinkImpl{Interface: coreclient.New(aranClient.Core().RESTClient()).Events("")})
-  imageManager, err := imageserver.NewImageServer(
+	imageManager, err := imageserver.NewImageServer(
 		aranClient,
 		volumePlugins,
 		dockerClient,
@@ -91,14 +91,12 @@ func NewJobManager(
 		return nil, err
 	}
 	sp := &JobManager{
-		aranClient:            aranClient,
-		hostIP:                hostIP,
-		imageManager:  imageManager,
+		aranClient:   aranClient,
+		hostIP:       hostIP,
+		imageManager: imageManager,
 		// expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue: workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "storlet_job"),
 	}
-
-
 
 	jobInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    sp.enqueueJob,
@@ -124,7 +122,7 @@ func (jb *JobManager) Run(stopCh <-chan struct{}) {
 	// wait for some time to register update
 	time.Sleep(5 * time.Second)
 
-	if !WaitForCacheSync("storagejob", stopCh, jb.jobListerSynced, jb.planListerSynced) {
+	if !WaitForCacheSync("storagejob", stopCh, jb.jobListerSynced) {
 		return
 	}
 
@@ -132,7 +130,6 @@ func (jb *JobManager) Run(stopCh <-chan struct{}) {
 
 	<-stopCh
 }
-
 
 func (jb *JobManager) syncStorageJob(key string) error {
 
@@ -156,9 +153,9 @@ func (jb *JobManager) handleJob(job *jobv1.Job) error {
 	// gets first ownerkind
 	for _, owner := range job.GetOwnerReferences() {
 		kind := owner.Kind
-		switch  kind {
+		switch kind {
 		case "PlanFactory":
-			if err := jb.handlePlanJob(job.NodeID(),owner.UID); err != nil {
+			if err := jb.handlePlanJob(job.NodeID(), owner.UID); err != nil {
 				return err
 			}
 		default:
@@ -168,23 +165,22 @@ func (jb *JobManager) handleJob(job *jobv1.Job) error {
 	return fmt.Errorf("unkown job kind ")
 }
 
-
 func (jb *JobManager) handlePlanJob(connectorID, targetRef string) error {
-   plan, err := jb.getPlan(targetRef)
-	 if err != nil {
-		 return err
-	 }
-	 //
-	 if plan.IsPhaseTrue(corev1.PlanSyncPending)  && !plan.IsConditionTrue(corev1.PlanImageReady) {
-		 img := &imageserver.ImageCreateRequest{
-       Plan: plan,
-			 Secrets: []corev1.Secret{},
-		 }
-		  err = jb.imageManager.CreateImage(img)
-		 return err
-	 }
-	 glog.V(4).Infof("skip plan process job %s/%s", plan.ImageName(), plan.Id)
-	 return nil
+	plan, err := jb.getPlan(targetRef)
+	if err != nil {
+		return err
+	}
+	//
+	if plan.IsPhaseTrue(corev1.PlanSyncPending) && !plan.IsConditionTrue(corev1.PlanImageReady) {
+		img := &imageserver.ImageCreateRequest{
+			Plan:    plan,
+			Secrets: []corev1.Secret{},
+		}
+		err = jb.imageManager.CreateImage(img)
+		return err
+	}
+	glog.V(4).Infof("skip plan process job %s/%s", plan.ImageName(), plan.Id)
+	return nil
 }
 
 func (jb *JobManager) isStoragePoolCreated(stgPool *sv1.StoragePool) bool {
@@ -282,7 +278,7 @@ func (jb *JobManager) getStorageId(stype sv1.StorageType) string {
 }
 
 func (jb *JobManager) getPlan(id string) (*corev1.PlanFactory, error) {
-	return jb.aranClient.CoreV1().Plans().Get(id,  metav1.GetOptions{})
+	return jb.aranClient.CoreV1().Plans().Get(id, metav1.GetOptions{})
 }
 
 func (jb *JobManager) updatePlanStatus(plan *corev1.PlanFactory) error {
