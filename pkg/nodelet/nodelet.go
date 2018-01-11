@@ -1204,7 +1204,9 @@ func (kl *Nodelet) StartGarbageCollection() {
 // Note that the modules here must not depend on modules that are not initialized here.
 func (kl *Nodelet) initializeModules() error {
 	// Prometheus metrics.
-	metrics.Register(kl.runtimeCache)
+	if err := metrics.Register(kl.runtimeCache, kl.cadvisor); err != nil {
+		return err
+	}
 
 	// Setup filesystem directories.
 	if err := kl.setupDataDirs(); err != nil {
@@ -1273,6 +1275,10 @@ func (kl *Nodelet) Run() {
 		glog.Warning("No api server defined - no node status update will be sent.")
 	}
 
+	// Prometheus metrics.
+	if err := metrics.Register(kl.runtimeCache, kl.cadvisor); err != nil {
+		glog.Warning("failed to register metrics ", err)
+	}
 	// if err := kl.initializeModules(); err != nil {
 	// 	kl.recorder.Eventf(kl.nodeRef, v1.EventTypeWarning, events.NodeletSetupFailed, err.Error())
 	// 	glog.Error(err)
