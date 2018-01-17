@@ -168,7 +168,7 @@ func (kl *Nodelet) assemblyIsTerminated(assembly *v1.Assembly) bool {
 		// restarted.
 		status = assembly.Status
 	}
-	return status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning( /*status.ContainerStatuses*/ ))
+	return status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblyTerminating || (assembly.DeletionTimestamp != nil && notRunning( /*status.ContainerStatuses*/ ))
 }
 
 // assemblyResourcesAreReclaimed simply calls AssemblyResourcesAreReclaimed with the most up-to-date status.

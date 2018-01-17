@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	// sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
@@ -13,7 +14,12 @@ import (
 	riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
+)
+
+const (
+	defaultPublicDNS = "8.8.8.8"
 )
 
 type MachineConverters interface {
@@ -64,6 +70,8 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 	labels[riotypes.RioosAssemblyNamespace] = assembly.Namespace
 	labels[riotypes.RioosAssemblyUID] = assembly.Id
 	labels[riotypes.RioosHostName] = assembly.Name
+	labels[v1.RioosMachineVNCPort] = assembly.Metadata[v1.RioosMachineVNCPort]
+
 	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = assembly.ParentId()
 
 	for k, v := range assembly.Labels {
@@ -123,26 +131,30 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 
 func toMap(networks []rioruntime.Network) map[string]string {
 	networkLabels := map[string]string{}
-	for i, network := range networks {
-		prefix_no := strconv.Itoa(i)
-		prefix := riotypes.RioosNetworkInterfacePrefix + prefix_no
-		if slice.ContainsString(nv1.NetworkIP4Types, network.NetworkType) {
-			networkLabels[prefix+riotypes.RioosNetworkIP4Suffix] = network.IP
-			networkLabels[prefix+riotypes.RioosNetworkGatewaySuffix] = network.Gateway
-			networkLabels[prefix+riotypes.RioosNetworkNetmaskSuffix] = network.Netmask
-			networkLabels[prefix + riotypes.RioosNetworkDNS] = network.DNS
-			networkLabels[prefix+riotypes.RioosNetworkMacSuffix] = network.Mac
-		} else {
-			networkLabels[prefix+riotypes.RioosNetworkIP6Suffix] = network.IP
-			networkLabels[prefix+riotypes.RioosNetworkGateway6Suffix] = network.Gateway
+	k4 := 0
+	k6 := 0
+	empty := rioruntime.Network{}
+	for _, network := range networks {
+		if network == empty {
+			continue
 		}
-
-		networkLabels[riotypes.RioOSInstanceBridgeName+":"+prefix_no] = network.Bridge
-		networkLabels[riotypes.RioOSInstanceBridgeType+":"+prefix_no] = network.BridgeType
-		networkLabels[riotypes.RioOSMachineMacAddr+":"+prefix_no] = network.Mac
+		prefix4 := riotypes.RioosNetworkInterfacePrefix + strconv.Itoa(k4)
+		prefix6 := riotypes.RioosNetworkInterfacePrefix + strconv.Itoa(k6)
+		if slice.ContainsString(nv1.NetworkIP4Types, network.NetworkType) {
+			networkLabels[prefix4+riotypes.RioosNetworkIP4Suffix] = network.IP
+			networkLabels[prefix4+riotypes.RioosNetworkGatewaySuffix] = network.Gateway
+			networkLabels[prefix4+riotypes.RioosNetworkNetmaskSuffix] = network.Netmask
+			if len(network.DNS) <= 0 {
+				network.DNS = defaultPublicDNS
+			}
+			networkLabels[prefix4+riotypes.RioosNetworkDNS] = network.DNS
+			networkLabels[prefix4+riotypes.RioosNetworkMacSuffix] = network.Mac
+			k4++
+		} else {
+			networkLabels[prefix6+riotypes.RioosNetworkIP6Suffix] = network.IP
+			networkLabels[prefix6+riotypes.RioosNetworkGateway6Suffix] = network.Gateway
+		}
 	}
-  fmt.Printf("********************toMap****************************************\n")
-	fmt.Printf("%v",networkLabels)
 	return networkLabels
 }
 
@@ -170,4 +182,21 @@ func (m *machine) ConvertServiceToMachine(service *v1.Service, assemblyfactory *
 		},
 		PrimaryDiskSize: assemblyfactory.Storage(),
 	}
+}
+
+func CloneUpdateAssembly(assembly *v1.Assembly) (*v1.Assembly, error) {
+	clonedasm, err := conversion.NewCloner().DeepCopy(assembly)
+	if err != nil {
+		glog.Errorf("Unable to clone %q assembly object %#v: %v", assembly.Name, assembly, err)
+		return nil, err
+	}
+
+	originalAsm, ok := clonedasm.(*v1.Assembly)
+	if !ok || originalAsm == nil {
+		glog.Errorf("Unable to cast %q assembly object %#v to v1.Assembly", assembly.Name, clonedasm)
+		return nil, fmt.Errorf("Unable to cast %q assembly object %#v to v1.Assembly", assembly.Name, clonedasm)
+	}
+	originalAsm.Spec = nil
+	originalAsm.ObjectMeta.Initializers = nil
+	return originalAsm, nil
 }

@@ -123,7 +123,7 @@ func (r *runtimeParams) cloneVolume() (string, error) {
 	var destination string
 	run := func() (bool, error) {
 		diskCount := strconv.Itoa(len(*r.volumes))
-		destination, err = r.connector.Clone(r.cloneImage, diskCount, r.assemblyId)
+		destination, err = r.connector.Clone(r.cloneImage, r.assemblyId, diskCount)
 		if err == nil {
 			glog.V(4).Infof("image clone success")
 			return true, nil

@@ -1155,7 +1155,7 @@ func (r Result) Get() (runtime.Object, error) {
 		return nil, fmt.Errorf("serializer for %s doesn't exist", r.contentType)
 	}
 
-	glog.V(4).Infof("==> Result.Get:Body %v", string(r.body))
+	glog.V(4).Infof("==> Result.Get:Body ")
 	// decode, but if the result is Status return that as an error instead.
 	out, _, err := r.decoder.Decode(r.body, nil, nil)
 	if err != nil {
@@ -1171,9 +1171,7 @@ func (r Result) Get() (runtime.Object, error) {
 			return nil, errors.FromObject(t)
 		}
 	}
-
-	// glog.V(4).Infof("==> Result.Get:<DONE> %v %v", out)
-
+	glog.V(4).Infof("==> Result.Get:<DONE> %v ")
 	return out, nil
 }
 

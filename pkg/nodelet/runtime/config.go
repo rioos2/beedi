@@ -121,6 +121,8 @@ type Network struct {
 
 	Bridge string `json:"bridge"`
 
+	InterfaceTarget string `json:"target_interface"`
+
 	IP string `json:"ip_address"`
 
 	NetworkType string `json:"network_type"`

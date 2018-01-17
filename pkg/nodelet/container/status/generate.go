@@ -39,7 +39,7 @@ func GenerateAssemblyReadyCondition(spec *v1.AssemblySpec, containerStatuses []v
 	// }
 
 	// If all containers are known and succeeded, just return AssemblyCompleted.
-	if assemblyPhase == v1.AssemblySucceeded && len(unknownContainers) == 0 {
+	if assemblyPhase == v1.AssemblyRunning && len(unknownContainers) == 0 {
 		return v1.AssemblyCondition{
 			ConditionType: v1.AssemblyNetworkReady,
 			Status:        v1.ConditionFalse,
@@ -94,7 +94,7 @@ func GenerateAssemblyInitializedCondition(spec *v1.AssemblySpec, containerStatus
 	// }
 
 	// If all init containers are known and succeeded, just return AssemblyCompleted.
-	if assemblyPhase == v1.AssemblySucceeded && len(unknownContainers) == 0 {
+	if assemblyPhase == v1.AssemblyRunning && len(unknownContainers) == 0 {
 		return v1.AssemblyCondition{
 			ConditionType: v1.AssemblyConditionInitialized,
 			Status:        v1.ConditionTrue,

@@ -94,13 +94,13 @@ func NewAssemblyJob(
 	glog.V(4).Infof("initializing  assembly job controller")
 
 	aj := &AssemblyJob{
-		queue:       assemblyJob,
-		aranClient:  aranClient,
-		runtimes:    runtimes,
-		portMgr:     jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
-		vnetMgr:     jobs.NewVirtualNetworkAllocator(aranClient, ""),
+		queue:        assemblyJob,
+		aranClient:   aranClient,
+		runtimes:     runtimes,
+		portMgr:      jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
+		vnetMgr:      jobs.NewVirtualNetworkAllocator(aranClient, ""),
 		processQueue: make(map[string]v1.ActionType, 0),
-		instanceIDs: make(map[string]string, 0),
+		instanceIDs:  make(map[string]string, 0),
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
@@ -139,12 +139,11 @@ func (aj *AssemblyJob) SyncJob() {
 		glog.V(4).Infof("Assembly worker received some jobs ")
 		for _, job := range updates.Jobs {
 			glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
-    	go aj.serve(job)
+			go aj.serve(job)
 		}
 		glog.V(4).Infof("Assembly worker sent serve request OK jobs ")
 	}
 }
-
 
 func (aj *AssemblyJob) FindPluginByType(virt rioruntime.Virtualization) (rioruntime.Provisioner, error) {
 	if runtime, found := aj.runtimes[virt]; found {
@@ -236,14 +235,12 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = err.Error()
 	} else {
-		assembly.Metadata[corev1.RioosInstanceID] = vmid
 		aj.instanceIDs[assembly.Id] = vmid
+
 		assembly.Metadata[corev1.RioosInstanceID] = vmid
-		assembly.Status.Phase = corev1.AssemblySucceeded
+		assembly.Status.Phase = corev1.AssemblyBooting
 		assembly.Status.Reason = "assembly created successfully"
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
-
-		// update vmid assembly instance_id field
 	}
 
 	if vmid != "" {
@@ -254,7 +251,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
 	}
 
 	return nil
@@ -402,7 +399,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 
 	err = aj.updateAssemblyStatus(assembly, nil)
 	if err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyBooting, err)
 	}
 
 	return err
@@ -418,7 +415,7 @@ func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
 }
 
 func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
-  if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
+	if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
 		return err
 	}
 	pr := assembly.ProvisionerType()
@@ -434,7 +431,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyBooting, err)
 	}
 
 	return nil
@@ -646,7 +643,13 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 }
 
 func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
-	_, err := v.aranClient.CoreV1().Assemblys().Update(assembly)
+	clonedAsm, err := converter.CloneUpdateAssembly(assembly)
+	if err != nil {
+		glog.Infof("unable to clone image for update")
+	}
+
+	resp, err := v.aranClient.CoreV1().Assemblys().Update(clonedAsm)
+	glog.V(4).Infof("update response assembly  (%#v)", resp)
 	return err
 }
 

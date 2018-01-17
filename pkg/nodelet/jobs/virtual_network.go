@@ -52,11 +52,11 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 	}
 	err := va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
 
-	if err != nil && len(netMappping.NetworkMappings) > 0 {
+	if err != nil {
 		return networkMaps, err
-	} else {
-		networkMaps = netMappping.NetworkMap()
 	}
+	networkMaps = netMappping.NetworkMap()
+
 	return networkMaps, nil
 }
 

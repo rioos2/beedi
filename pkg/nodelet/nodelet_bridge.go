@@ -46,7 +46,9 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 	for _, bridge := range finalBridges {
 		if ips, ok := mapIPs[bridge.Name]; ok {
 			bridge.NetworkTypes = findNetworkType(ips)
-		} else {
+		} else if ips, ok = mapIPs[bridge.PhysicalDevice]; ok {
+			bridge.NetworkTypes = findNetworkType(ips)
+			} else {
 			bridge.NetworkTypes = []string{}
 		}
 	}

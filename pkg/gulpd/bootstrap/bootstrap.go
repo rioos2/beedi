@@ -22,6 +22,10 @@ var (
 	bootstrapGuard sync.RWMutex
 )
 
+const (
+	rootAuthorizedKeys = "/root/.ssh/authorized_keys"
+)
+
 type Bootstrap struct {
 	assemblyId string
 
@@ -29,14 +33,16 @@ type Bootstrap struct {
 
 	securityOptions *options.GulpdSecurityOptions
 
+	assembly *corev1.Assembly
 	// Controllers that need to be synced
 	//queue workqueue.RateLimitingInterface
 }
 
 func NewBootstrap(aranClient clientset.Interface, id string, sec *options.GulpdSecurityOptions) *Bootstrap {
 	return &Bootstrap{
-		aranClient:      aranClient,
-		assemblyId:      id,
+		aranClient: aranClient,
+		assemblyId: id,
+
 		securityOptions: sec,
 	}
 }
@@ -58,7 +64,7 @@ func (boot *Bootstrap) write() error {
 	if err != nil {
 		return fmt.Errorf("error for bootstrap assembly: %v", err)
 	}
-	return err
+	return boot.setStatus(corev1.AssemblyRunning, boot.assembly, nil)
 }
 
 func (boot *Bootstrap) setStatus(status corev1.AssemblyPhase, af *corev1.Assembly, err error) error {
@@ -85,7 +91,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	}
 	af := copy.(*corev1.Assembly)
 	secretId := af.SecretId()
-
+	boot.assembly = af
 	if secretId == "" {
 		return fmt.Errorf("assembly secret id is empty")
 	}
@@ -119,7 +125,7 @@ func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.A
 		return boot.setStatus(corev1.AssemblySecretGetFailed, af, fmt.Errorf("secret (%s) publickey empty", secret.Id))
 	}
 
-	err := MakeSSHKeyPubKey("/root/.ssh/authorized_keys", secretPubKey)
+	err := MakeSSHKeyPubKey(rootAuthorizedKeys, secretPubKey)
 	if err != nil {
 		return boot.setStatus(corev1.AssemblyUpgradeFailed, af, err)
 	}

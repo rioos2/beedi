@@ -313,16 +313,16 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 	}
 
 	devIface := domainDef.Devices.Interfaces
-
+	// TODO: have to rewrite for all supported (linux/ovs) network types
 	for _, network := range config.NetworkMap {
 		// slot := libvirtxml.HexUint(i)
 		iface := libvirtxml.DomainInterface{
-			Type:    "network",
-			MAC:     &libvirtxml.DomainInterfaceMAC{Address: network.Mac},
-			Source:  &libvirtxml.DomainInterfaceSource{Network: "default", Bridge: network.Bridge},
-			Model:   &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
-			Target:  &libvirtxml.DomainInterfaceTarget{Dev: "rio"},
-			Alias:   &libvirtxml.DomainInterfaceAlias{Name: "net0"},
+			Type:   "bridge",
+			MAC:    &libvirtxml.DomainInterfaceMAC{Address: network.Mac},
+			Source: &libvirtxml.DomainInterfaceSource{Bridge: network.Bridge},
+			Model:  &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
+			Target: &libvirtxml.DomainInterfaceTarget{Dev: network.InterfaceTarget},
+			Alias:  &libvirtxml.DomainInterfaceAlias{Name: "net0"},
 			// Address: &libvirtxml.DomainAddress{Slot: &slot, Type: "pci"}, //Slot: strconv.FormatInt(i, 16),
 		}
 		if network.BridgeType != "" {

@@ -1,29 +1,30 @@
+/* Copyright (c) 2017 RioCorp Inc. */
 package vnet
 
 import (
-	"crypto/rand"
+	"math/rand"
 	"fmt"
 	"net"
 	"strconv"
-  "github.com/golang/glog"
-	
+	"time"
+
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
-	// riotypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
-	// "gitlab.com/rioos/beedi/pkg/util/slice"
 )
 
 // NetworkMapping represents a network  (pub/private) selected in the UI for a machine or container
 type NetworkMapping struct {
-	Name          string
-	SubnetIPRange string
-	Netmask       string
-	Gateway       string
-	Bridge        string
-	BridgeType    string
-	NetworkType   string
-	IP            net.IP
+	Name            string
+	SubnetIPRange   string
+	Netmask         string
+	Gateway         string
+	Bridge          string
+	BridgeType      string
+	InterfaceTarget string
+	NetworkType     string
+	DNS             string
+	IP              net.IP
 	//TO-DO: MEGAM: container specific fields
 	HostPort      int32
 	ContainerPort int32
@@ -46,33 +47,32 @@ var networkTypes = []string{nv1.NetworkPublicIPv4, nv1.NetworkPublicIPv6, nv1.Ne
 // as per datacenter.
 func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) *AssemblyNetworkMapping {
 	networkMappings := make([]*NetworkMapping, 0)
- fmt.Printf("**********assembly.Resources() : %v",assembly.Resources())
 	for c, _ := range grabNetworkTypes(assembly.Resources()) {
 		for _, network := range vn.networks {
 			if c == network.NetworkType {
-				glog.V(4).Infof("****************** network ok %s   %s",network.Id, network.NetworkType)
-				// if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
-				networkMappings = append(networkMappings, &NetworkMapping{
-					Name:          network.Id,
-					SubnetIPRange: network.SubnetIP,
-					Netmask:       network.Netmask,
-					Gateway:       network.Gateway,
-					NetworkType:   network.NetworkType,
-					// Bridge:        bridge.Name,
-					// BridgeType:    bridge.Type,
-					//TO-DO: MEGAM Open it up for containers
-					//		HostPort:      port.HostPort,
-					//		ContainerPort: port.ContainerPort,
-					//		Protocol:      port.Protocol,
-					//		HostIP:        port.HostIP,
-				})
-				// } else {
-				// 	fmt.Printf("\n requested network (%s) doesn't support by node bridge network", c)
-				// }
+				if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
+					networkMappings = append(networkMappings, &NetworkMapping{
+						Name:            network.Id,
+						SubnetIPRange:   network.SubnetIP,
+						Netmask:         network.Netmask,
+						Gateway:         network.Gateway,
+						NetworkType:     network.NetworkType,
+						DNS:             network.DNS,
+						Bridge:          bridge.Name,
+						BridgeType:      bridge.Type,
+						InterfaceTarget: bridge.NextInterface(),
+						//TO-DO: MEGAM Open it up for containers
+						//		HostPort:      port.HostPort,
+						//		ContainerPort: port.ContainerPort,
+						//		Protocol:      port.Protocol,
+						//		HostIP:        port.HostIP,
+					})
+				} else {
+					fmt.Printf("\n requested network (%s) doesn't support by node bridge network", c)
+				}
 			}
 		}
 	}
-	glog.V(4).Infof("****************** network networkMappings %#v",networkMappings)
 
 	return &AssemblyNetworkMapping{
 		Namespace:       assembly.Namespace,
@@ -82,14 +82,13 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 }
 
 func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {
-	networklen := len(anm.NetworkMappings)
-	networks := make([]rioruntime.Network, networklen)
-	if networklen == 0 {
+	networks := make([]rioruntime.Network, 0)
+	if len(anm.NetworkMappings) == 0 {
 		return nil
 	}
 
 	for i, network := range anm.NetworkMappings {
-		mac, _ := genMac()
+		mac := genMac()
 		prefix_no := strconv.Itoa(i)
 		network := rioruntime.Network{
 			Id:          prefix_no,
@@ -100,10 +99,9 @@ func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {
 			Gateway:     network.Gateway,
 			Mac:         mac,
 			BridgeType:  network.BridgeType,
-			// DNS: network.DNS,
+			DNS:         network.DNS,
 		}
 		networks = append(networks, network)
-
 	}
 
 	return networks
@@ -127,17 +125,19 @@ func bridgeName(m map[string]string) []string {
 		idx++
 	}
 	return v
-
 }
 
-func genMac() (string, error) {
-	buf := make([]byte, 6)
-	_, err := rand.Read(buf)
-	if err != nil {
-		fmt.Println("error:", err)
-		return "", err
-	}
-	// Set the local bit
-	buf[0] |= 2
-	return fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x", buf[0], buf[1], buf[2], buf[3], buf[4], buf[5]), nil
+func genMac() string {
+	// Reference: https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/5/html/Virtualization/sect-Virtualization-Tips_and_tricks-Generating_a_new_unique_MAC_address.html
+	mac := [6]byte{}
+	mac[0] = 0x00
+	mac[1] = 0x16
+	mac[2] = 0x3e
+
+	// Make sure we have a good seed right now, not sure it is the best way for that
+	rand.Seed(time.Now().UTC().UnixNano())
+	mac[3] = byte(rand.Intn(255))
+	mac[4] = byte(rand.Intn(255))
+	mac[5] = byte(rand.Intn(255))
+	return fmt.Sprintf("%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5])
 }

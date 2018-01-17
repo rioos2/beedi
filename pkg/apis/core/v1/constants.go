@@ -1,13 +1,23 @@
 package v1
 
 const (
-	RioosMachineVNCPort     = "rioos:machine:vnc::port"
-	RioosMachineVNCProtocal = "rioos:machine:vnc::protocal"
-	RioosMachineVNCHost     = "rioos:machine:vnc::host"
+	RioosMachineVNCPort     = "rioos_machine_vnc_port"
+	RioosMachineVNCProtocal = "rioos_machine_vnc_protocal"
+	RioosMachineVNCHost     = "rioos_machine_vnc_host"
 
 	RioosSecreteTrustedKey = "trusted_key"
 	RioosRSAPublicKey      = "rsa_pub"
 	RioosRSAPrivateKey     = "rsa_pri"
 	RioOSSecurtyDefault    = "default"
 	RioOSSecurtyKryptonite = "rio.digital/kryptonite"
+
+	CONTAINER_HOST_PORT      = "http.host.port"
+	CONTAINER_PORT           = "http.container.port"
+	PlanProviderName         = "digital:rioos:instance::provided_by"
+	PlanVersion              = "version"
+	RioOSImageExtention      = "digital:rioos:image::extention"
+	CONTAINER_IMAGE          = "digital:rioos:container_image::name"
+	RioosInstanceID          = "digital:rioos:instance:id"
+	RioosAssemblyNode        = "digital:rioos:scheduled::node"
+	RioosAssemblyStorageType = "digital:rioos:storage::type"
 )

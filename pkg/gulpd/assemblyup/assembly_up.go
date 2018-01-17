@@ -94,12 +94,6 @@ func (acc *AssemblyUpController) processNextWorkItem(id string) {
 }
 
 func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
-
-	/*namespace, name, err := cache.SplitMetaNamespaceKey(key)
-	if err != nil {
-		return err
-	}*/
-
 	assembly, err := acc.aranClient.CoreV1().Assemblys().Get(key, metav1.GetOptions{})
 	if err != nil {
 		return err
@@ -110,7 +104,7 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 		return err
 	}
 	af := copy.(*clientv1.Assembly)
-	af.Status.Phase = clientv1.AssemblyUp
+	af.Status.Phase = clientv1.AssemblyBootstraping
 
 	af, err = acc.aranClient.CoreV1().Assemblys().UpdateStatus(af)
 	if err != nil {
