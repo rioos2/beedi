@@ -12,6 +12,7 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
+	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
@@ -71,6 +72,8 @@ type AssemblyJob struct {
 
 	vnetMgr jobs.VnetManager
 
+	bridgeMgr *bridge.BridgeManager
+
 	createProvisionedStorageRetryCount int
 
 	createProvisionedStorageInterval time.Duration
@@ -89,6 +92,7 @@ type AssemblyJob struct {
 func NewAssemblyJob(
 	aranClient clientset.Interface,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
+	bridgeMgr *bridge.BridgeManager,
 ) jobs.JobInterface {
 
 	glog.V(4).Infof("initializing  assembly job controller")
@@ -98,7 +102,8 @@ func NewAssemblyJob(
 		aranClient:   aranClient,
 		runtimes:     runtimes,
 		portMgr:      jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
-		vnetMgr:      jobs.NewVirtualNetworkAllocator(aranClient, ""),
+		vnetMgr:      jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr),
+		bridgeMgr: 		bridgeMgr,
 		processQueue: make(map[string]v1.ActionType, 0),
 		instanceIDs:  make(map[string]string, 0),
 	}

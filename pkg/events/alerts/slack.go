@@ -23,6 +23,7 @@ const (
 
 func NewSlack(m map[string]string) Notifier {
 	_ = os.MkdirAll(defaultTempPath, 0750)
+	glog.V(4).Infof("[SLACK] token: %s  username: %s", m[constants.TOKEN], m[constants.USERNAME])
 	return &slacker{token: m[constants.TOKEN], chnl: m[constants.USERNAME], client: slack.New(m[constants.TOKEN])}
 }
 
@@ -50,14 +51,16 @@ func (s *slacker) channelID(chanName string) (string, error) {
 	if err != nil {
 		fmt.Printf("%s\n", err)
 		return chanID, err
-	}
-
-	for _, group := range groups {
-		if group.ID == chanName || group.Name == chanName {
-			chanID = group.ID
-			break
+	} else {
+		for _, group := range groups {
+			if group.ID == chanName || group.Name == chanName {
+				chanID = group.ID
+				break
+			}
 		}
 	}
+
+
 	if len(chanID) <= 0 {
 		glog.V(4).Infof("\n no group available with %s name/id  \n", chanName)
 		channels, err := s.client.GetChannels(true)

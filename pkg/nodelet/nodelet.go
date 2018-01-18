@@ -663,6 +663,10 @@ func NewMainNodelet(
 	return nlet, nil
 }
 
+func (kl *Nodelet) BridgeManager() *bridge.BridgeManager {
+	return kl.bridgePluginMgr
+}
+
 func (nlet *Nodelet) setupVirtletRuntime(
 	options *options.MachineRuntimeOptions,
 	aranClient clientset.Interface,
@@ -1111,6 +1115,10 @@ func initializeServerCertificateManager(aranClient clientset.Interface, nodeCfg 
 		},
 		CertificateStore: certificateStore,
 	})
+}
+
+func AllLocalIPsWithoutLoopback() (map[string][]net.IP, error) {
+  return allLocalIPsWithoutLoopback()
 }
 
 func allLocalIPsWithoutLoopback() (map[string][]net.IP, error) {

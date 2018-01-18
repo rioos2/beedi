@@ -7,13 +7,17 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
+
 	"net"
 	"strconv"
 )
 
 const (
 	maxPortRetry = 5
+	defaultBridge = "riocorp.io/linux"
+
 )
 
 func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {
@@ -80,7 +84,12 @@ func (aj *AssemblyJob) checkIsLivePort(port int) bool {
 
 func (aj *AssemblyJob) assemblyToNetworkMap(assembly *v1.Assembly) ([]rioruntime.Network, error) {
 	networkLabels := make([]rioruntime.Network, 0)
-	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID, aj.aranClient)
+	bridges, err := aj.getBridges()
+	if err != nil {
+		return networkLabels, err
+	}
+	bridges = nodelet.SetNetworkTypes(bridges)
+	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID,  bridges, aj.aranClient)
 	if err := vn.Get(); err != nil {
 		return networkLabels, err
 	}
@@ -91,4 +100,12 @@ func (aj *AssemblyJob) assemblyToNetworkMap(assembly *v1.Assembly) ([]rioruntime
 	}
 	networkLabels = netMappping.NetworkMap()
 	return networkLabels, nil
+}
+
+func (va *AssemblyJob) getBridges() ([]v1.Bridge, error) {
+	brPlugin, err := va.bridgeMgr.GetProvisionablePluginByName(defaultBridge)
+	if err != nil {
+		return nil, err
+	}
+	return brPlugin.NewBridgeGetter().GetBridges()
 }

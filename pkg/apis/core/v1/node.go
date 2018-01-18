@@ -108,7 +108,6 @@ func (br *Bridge) NextInterface() string {
 	ilen := len(br.Interfaces)
 	if ilen == 0 {
 		d = 1
-
 	} else {
     lastBr = br.Interfaces[ilen-1]
 		no := strings.TrimSpace(strings.Replace(lastBr, fmt.Sprintf("%s-",br.Name), "", -1))
@@ -116,7 +115,6 @@ func (br *Bridge) NextInterface() string {
 		if d == 0 {
 			d = ilen
 		}
-
 	}
 	return fmt.Sprintf("%s-%d",br.Name, d)
 }

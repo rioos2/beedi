@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
@@ -46,11 +47,18 @@ var networkTypes = []string{nv1.NetworkPublicIPv4, nv1.NetworkPublicIPv6, nv1.Ne
 // ConvertToAssemblyNetworkMapping creates a AssemblyNetworkMapping from the network ips specified in the machine's
 // as per datacenter.
 func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) *AssemblyNetworkMapping {
+	glog.V(4).Infof("create network for assembly %s",assembly.Name)
 	networkMappings := make([]*NetworkMapping, 0)
 	for c, _ := range grabNetworkTypes(assembly.Resources()) {
 		for _, network := range vn.networks {
 			if c == network.NetworkType {
-				if supoort, bridge := networkVerify(vn.nodeBridges, network.NetworkType); supoort {
+				var bridgeName string
+				if len(network.BridgeHostsMap[vn.nodeId]) > 0 {
+					bridgeName = network.BridgeHostsMap[vn.nodeId]
+				} else {
+					bridgeName = network.BridgeHostsMap["*"]
+				}
+				if supoort, bridge := networkBridgeVerify(vn.nodeBridges, network.NetworkType, bridgeName); supoort {
 					networkMappings = append(networkMappings, &NetworkMapping{
 						Name:            network.Id,
 						SubnetIPRange:   network.SubnetIP,
@@ -67,6 +75,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 						//		Protocol:      port.Protocol,
 						//		HostIP:        port.HostIP,
 					})
+					break
 				} else {
 					fmt.Printf("\n requested network (%s) doesn't support by node bridge network", c)
 				}
@@ -100,6 +109,7 @@ func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {
 			Mac:         mac,
 			BridgeType:  network.BridgeType,
 			DNS:         network.DNS,
+			InterfaceTarget: network.InterfaceTarget,
 		}
 		networks = append(networks, network)
 	}
@@ -130,8 +140,8 @@ func bridgeName(m map[string]string) []string {
 func genMac() string {
 	// Reference: https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/5/html/Virtualization/sect-Virtualization-Tips_and_tricks-Generating_a_new_unique_MAC_address.html
 	mac := [6]byte{}
-	mac[0] = 0x00
-	mac[1] = 0x16
+	mac[0] = byte(52)
+	mac[1] = byte(54)
 	mac[2] = 0x3e
 
 	// Make sure we have a good seed right now, not sure it is the best way for that

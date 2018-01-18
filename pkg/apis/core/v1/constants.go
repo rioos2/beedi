@@ -9,7 +9,7 @@ const (
 	RioosRSAPublicKey      = "rsa_pub"
 	RioosRSAPrivateKey     = "rsa_pri"
 	RioOSSecurtyDefault    = "default"
-	RioOSSecurtyKryptonite = "rio.digital/kryptonite"
+
 
 	CONTAINER_HOST_PORT      = "http.host.port"
 	CONTAINER_PORT           = "http.container.port"

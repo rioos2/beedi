@@ -190,7 +190,8 @@ func (ns *nodeServer) newJobWorkers() {
 	jobGroups := make(map[v1.JobGroupType]nodejob.JobInterface, 0)
 	jobGroups[v1.AssemblyJob] = jobassembly.NewAssemblyJob(
 		ns.nodeDeps.AranClient,
-		runtimes)
+		runtimes,
+		ns.bootstrap.GetNodelet().BridgeManager())
 	jobGroups[v1.ServiceJob] = jobservice.NewServiceJob(
 		ns.nodeDeps.AranClient,
 		runtimes)

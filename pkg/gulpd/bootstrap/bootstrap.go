@@ -101,8 +101,8 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		return boot.setStatus(corev1.AssemblySecretGetFailed, af, err)
 	}
 
-	switch secret.SecurityType() {
-	case corev1.RioOSSecurtyKryptonite:
+	switch secret.Type {
+	case corev1.SecurtyKryptonite:
 		if err = boot.enableKryptoniteSecurity(secret, af); err != nil {
 			glog.Infof("error pairing system with Kryptonite application : %v", err)
 			return fmt.Errorf("Error creating security bootstrap : %v", err)

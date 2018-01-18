@@ -8,22 +8,30 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 )
 
+const (
+	defaultBridge = "riocorp.io/linux"
+)
+
 type vnetAllocator struct {
 	nodeID          string
 	apiclient       clientset.Interface
 	assemblyVnetMgr vnet.AssemblyNetworkManager
+	bridgeMgr       *bridge.BridgeManager
 }
 
-func NewVirtualNetworkAllocator(apiclient clientset.Interface, nodeID string) VnetManager {
+func NewVirtualNetworkAllocator(apiclient clientset.Interface, nodeID string, bridgeMgr *bridge.BridgeManager) VnetManager {
 	return &vnetAllocator{
 		nodeID:          nodeID,
 		apiclient:       apiclient,
+		bridgeMgr:       bridgeMgr,
 		assemblyVnetMgr: vnet.NewAssemblyNetworkManager(apiclient),
 	}
 }
@@ -41,7 +49,12 @@ func (va *vnetAllocator) SetNodeID(id string) {
 func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]rioruntime.Network, error) {
 	glog.Infof("add new virtual network to instance %s/%s ", assembly.Namespace, assembly.Name)
 	networkMaps := make([]rioruntime.Network, 0)
-	vn := vnet.NewVirtualNetwork(assembly.Region(), va.nodeID, va.apiclient)
+	bridges, err := va.getBridges()
+	if err != nil {
+		return networkMaps, err
+	}
+	bridges = nodelet.SetNetworkTypes(bridges)
+	vn := vnet.NewVirtualNetwork(assembly.Region(),va.nodeID, bridges, va.apiclient)
 	if err := vn.Get(); err != nil {
 		return networkMaps, err
 	}
@@ -50,7 +63,7 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 	if len(netMappping.NetworkMappings) <= 0 {
 		return networkMaps, fmt.Errorf("no network is available for assembly (%s) ", assembly.Id)
 	}
-	err := va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
+	err = va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
 
 	if err != nil {
 		return networkMaps, err
@@ -62,6 +75,14 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 
 func (va *vnetAllocator) AddVirtualNetworkInService(service *v1.Service) error {
 	return fmt.Errorf("not yet implemented")
+}
+
+func (va *vnetAllocator) getBridges() ([]v1.Bridge, error) {
+	brPlugin, err := va.bridgeMgr.GetProvisionablePluginByName(defaultBridge)
+	if err != nil {
+		return nil, err
+	}
+	return brPlugin.NewBridgeGetter().GetBridges()
 }
 
 type PortManager interface {

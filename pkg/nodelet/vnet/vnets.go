@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 
+  "github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/networking/v1"
@@ -22,10 +23,11 @@ type VirtualNetworks struct {
 	nodeBridges []corev1.Bridge
 }
 
-func NewVirtualNetwork(id, nodeId string, apiclient clientset.Interface) *VirtualNetworks {
+func NewVirtualNetwork(id, nodeID string, nodeBridges []corev1.Bridge, apiclient clientset.Interface) *VirtualNetworks {
 	return &VirtualNetworks{
 		id:        id,
-		nodeId:    nodeId,
+		nodeId:   nodeID,
+		nodeBridges: nodeBridges,
 		apiclient: apiclient,
 	}
 }
@@ -36,11 +38,6 @@ func (v *VirtualNetworks) Get() error {
 		return err
 	} else {
 		networks := make([]*v1.Network, 0)
-		if node, err := v.getNode(); err != nil {
-			return err
-		} else {
-			v.nodeBridges = node.GetBrides()
-		}
 		netList, err := v.listNetwork()
 		if err != nil {
 			return err
@@ -51,14 +48,36 @@ func (v *VirtualNetworks) Get() error {
 				return err
 			} else {
 				// TODO: have to open this checking
-				// if supoort, _ := networkVerify(v.nodeBridges, vnet.NetworkType); supoort {
-				networks = append(networks, vnet)
-				// }
+				var bridgeName string
+				if len(vnet.BridgeHostsMap[v.nodeId]) > 0 {
+					bridgeName = vnet.BridgeHostsMap[v.nodeId]
+				} else {
+					bridgeName = vnet.BridgeHostsMap["*"]
+				}
+				if len(bridgeName) > 0 {
+					if supoort, _ := networkBridgeVerify(v.nodeBridges, vnet.NetworkType, bridgeName); supoort {
+						networks = append(networks, vnet)
+					}
+				} else {
+          glog.Infof("node [%s] doesn't support network %s/%v",v.nodeId, vnet.Id,vnet.NetworkType)
+				}
 			}
-			v.networks = networks
 		}
+		v.networks = networks
+	}
+	if len(v.networks) <= 0 {
+		return fmt.Errorf("no network support by node with networktype and bridge-name ")
 	}
 	return nil
+}
+
+func networkBridgeVerify(bridges []corev1.Bridge, nettype, bridgeName string) (bool, corev1.Bridge) {
+	for _, br := range bridges {
+		if bridgeName == br.Name && slice.ContainsString(br.NetworkTypes, nettype) {
+			return true, br
+		}
+	}
+	return false, corev1.Bridge{}
 }
 
 func networkVerify(bridges []corev1.Bridge, nettype string) (bool, corev1.Bridge) {
@@ -122,8 +141,15 @@ func (vn *VirtualNetworks) ConvertToEndpointNetworkMapping(assembly *corev1.Asse
 			Netmask:       network.Netmask,
 			Gateway:       network.Gateway,
 			NetworkType:   network.NetworkType,
-			// Bridge:        bridge.Name,
-			// BridgeType:    bridge.Type,
+			DNS:             network.DNS,
+			// Bridge:          bridge.Name,
+			// BridgeType:      bridge.Type,
+			// InterfaceTarget: bridge.NextInterface(),
+			//TO-DO: MEGAM Open it up for containers
+			//		HostPort:      port.HostPort,
+			//		ContainerPort: port.ContainerPort,
+			//		Protocol:      port.Protocol,
+			//		HostIP:        port.HostIP,
 			IP: net.ParseIP(ip),
 		})
 		// } else {

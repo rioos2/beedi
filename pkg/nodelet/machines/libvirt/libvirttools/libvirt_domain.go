@@ -314,19 +314,24 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 
 	devIface := domainDef.Devices.Interfaces
 	// TODO: have to rewrite for all supported (linux/ovs) network types
-	for _, network := range config.NetworkMap {
+	for i, network := range config.NetworkMap {
 		// slot := libvirtxml.HexUint(i)
 		iface := libvirtxml.DomainInterface{
 			Type:   "bridge",
-			MAC:    &libvirtxml.DomainInterfaceMAC{Address: network.Mac},
 			Source: &libvirtxml.DomainInterfaceSource{Bridge: network.Bridge},
 			Model:  &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
-			Target: &libvirtxml.DomainInterfaceTarget{Dev: network.InterfaceTarget},
 			Alias:  &libvirtxml.DomainInterfaceAlias{Name: "net0"},
 			// Address: &libvirtxml.DomainAddress{Slot: &slot, Type: "pci"}, //Slot: strconv.FormatInt(i, 16),
 		}
-		if network.BridgeType != "" {
-			iface.Virtualport = &libvirtxml.DomainInterfaceVirtualport{Type: network.BridgeType}
+
+		if network.Mac != "" {
+			iface.MAC =  &libvirtxml.DomainInterfaceMAC{Address: network.Mac}
+		}
+
+    if network.InterfaceTarget != "" {
+			iface.Target = &libvirtxml.DomainInterfaceTarget{Dev: network.InterfaceTarget}
+		} else {
+			iface.Target = &libvirtxml.DomainInterfaceTarget{Dev: "rio-"+ strconv.Itoa(i)}
 		}
 
 		devIface = append(devIface, iface)
@@ -345,11 +350,20 @@ func (ds *domainSettings) setupGraphics(config *rioruntime.MachineConfig, domain
 	//    <graphics type='vnc' port='5902' autoport='yes' listen='0.0.0.0'>
 	//      <listen type='address' address='0.0.0.0'/>
 	//    </graphics>
-	port, _ := strconv.Atoi(config.Labels[v1.RioosMachineVNCPort])
+	autoport := "no"
+	port, err := strconv.Atoi(config.Labels[v1.RioosMachineVNCPort])
+	if err != nil {
+		fmt.Printf("error parsing vnc port %s : %v ",config.Labels[v1.RioosMachineVNCPort], err)
+	}
+
+	if port <= 0 {
+    autoport = "yes"
+	}
+	glog.V(4).Infof("graphics vnc port %v : %v ",port, autoport)
 	grp := libvirtxml.DomainGraphic{
 		Type:      "vnc",
 		Port:      port,
-		AutoPort:  "yes",
+		AutoPort:  autoport,
 		Listen:    "0.0.0.0",
 		Listeners: []libvirtxml.DomainGraphicListener{libvirtxml.DomainGraphicListener{Type: "address", Address: "0.0.0.0"}},
 	}

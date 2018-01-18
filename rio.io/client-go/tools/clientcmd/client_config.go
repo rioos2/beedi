@@ -163,7 +163,7 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 	for name, auth := range authMap {
 		notifier := restclient.Notifier{Config: make(map[string]string, 0)}
 		notifier.Enabled = auth.Enabled
-		if notifier.Enabled && auth.AuthProvider != nil {
+		if notifier.Enabled {
 			notifier.Config["token"] = auth.Token
 			notifier.Config["username"] = auth.Username
 			notifier.Config["password"] = auth.Password

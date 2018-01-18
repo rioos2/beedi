@@ -71,7 +71,6 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 	labels[riotypes.RioosAssemblyUID] = assembly.Id
 	labels[riotypes.RioosHostName] = assembly.Name
 	labels[v1.RioosMachineVNCPort] = assembly.Metadata[v1.RioosMachineVNCPort]
-
 	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = assembly.ParentId()
 
 	for k, v := range assembly.Labels {
@@ -148,7 +147,9 @@ func toMap(networks []rioruntime.Network) map[string]string {
 				network.DNS = defaultPublicDNS
 			}
 			networkLabels[prefix4+riotypes.RioosNetworkDNS] = network.DNS
-			networkLabels[prefix4+riotypes.RioosNetworkMacSuffix] = network.Mac
+			if network.Mac != "" {
+				networkLabels[prefix4+riotypes.RioosNetworkMacSuffix] = network.Mac
+			}
 			k4++
 		} else {
 			networkLabels[prefix6+riotypes.RioosNetworkIP6Suffix] = network.IP
