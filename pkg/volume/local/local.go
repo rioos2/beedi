@@ -413,6 +413,10 @@ func (n *localVolumeMounter) Clone(image, id, volCount string) (string, error) {
 	return dest, nil
 }
 
+func (n *localVolumeMounter) Remove(source string) error {
+	return os.Remove(source)
+}
+
 func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {
 	//TODO:  it should be based on RioOS binary user permission
 	// for now assumed nodelet and storlet run as root

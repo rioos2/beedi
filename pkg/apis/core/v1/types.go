@@ -715,6 +715,8 @@ type AssemblyConditionType string
 const (
 	AssemblyStorageReady AssemblyConditionType = "AssemblyStorageReady"
 
+	AssemblyStorageClean AssemblyConditionType = "AssemblyStorageClean"
+
 	AssemblyConditionInitialized AssemblyConditionType = "Initialized"
 
 	AssemblyNetworkReady AssemblyConditionType = "AssemblyNetworkReady"

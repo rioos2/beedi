@@ -5,10 +5,11 @@ const (
 	RioosMachineVNCProtocal = "rioos_machine_vnc_protocal"
 	RioosMachineVNCHost     = "rioos_machine_vnc_host"
 
-	RioosSecreteTrustedKey = "trusted_key"
-	RioosRSAPublicKey      = "rsa_pub"
-	RioosRSAPrivateKey     = "rsa_pri"
-	RioOSSecurtyDefault    = "default"
+	RioosSecreteTrustedKey     = "trusted_key"
+	RioosRSAPublicKey          = "rsa_pub"
+	RioosRSAPrivateKey         = "rsa_pri"
+	RioOSSecurtyDefault        = "default"
+	RioosStorageInternalDevice = "rioos:storage:internal:device"
 
 	CONTAINER_HOST_PORT      = "http.host.port"
 	CONTAINER_PORT           = "http.container.port"

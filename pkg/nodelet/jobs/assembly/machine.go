@@ -1,0 +1,355 @@
+/*Copyright 2017 The Rioos Authors.*/
+
+package assembly
+
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/golang/glog"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
+	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
+)
+
+func (aj *AssemblyJob) ProvisionableMachineVolume() (rioruntime.VolumeInterface, error) {
+	runtime, err := aj.FindPluginByType(rioruntime.MACHINE)
+	if err != nil {
+		return nil, err
+	}
+	if machine, ok := runtime.(rioruntime.VolumeInterface); ok {
+		return machine, nil
+	}
+	return nil, fmt.Errorf("could not convert to machine runtime volume manager")
+}
+
+func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
+	glog.V(4).Infof("deploying machine for assembly (%s)", assembly.Name)
+	var err error
+	networkMap := make([]rioruntime.Network, 0)
+	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
+		networkMap, err = aj.addNewNetwork(assembly)
+		if err != nil {
+			return err
+		}
+	}
+
+	if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
+		return err
+	}
+
+	provisioner, err := aj.ProvisionableMachine()
+	if err != nil {
+		return err
+	}
+
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, networkMap)
+	if err != nil {
+		return err
+	}
+
+	config.Object.Secrets = []corev1.Secret{}
+	config.Object.BackOff = &flowcontrol.Backoff{}
+	if !assembly.IsConditionTrue(corev1.AssemblyStorageReady) || len(assembly.Spec.Volumes) == 0 {
+		err = aj.createPrimaryVolume(assembly, config)
+		if err != nil {
+			return err
+		}
+	}
+
+	if err := aj.createContextISO(assembly, config); err != nil {
+		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+	}
+
+	vmid, err := provisioner.CreateMachine(config)
+	if err != nil {
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("failed to create machine %s on %s  : %v", assembly.Name, vmid, err), "red", "", "bold"))
+
+		assembly.Status.Phase = corev1.AssemblyFailed
+		assembly.Status.Reason = err.Error()
+	} else {
+		aj.instanceIDs[assembly.Id] = vmid
+
+		assembly.Metadata[corev1.RioosInstanceID] = vmid
+		assembly.Status.Phase = corev1.AssemblyBooting
+		assembly.Status.Reason = "assembly created successfully"
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
+	}
+
+	if vmid != "" {
+		// update vmid assembly instance_id field
+		if err := aj.updateAssembly(assembly); err != nil {
+			glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, vmid, err)
+		}
+	}
+
+	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
+	}
+
+	return nil
+}
+
+func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
+	provisioner, err := aj.ProvisionableMachineVolume()
+	if err != nil {
+		return err
+	}
+
+	glog.V(4).Infof("primary disk creating for assembly (%s)", assembly.Name)
+	cond := &corev1.AssemblyCondition{
+		ConditionType: corev1.AssemblyStorageReady,
+		Status:        corev1.ConditionFalse,
+	}
+	vol, spool, volErr := provisioner.CreatePrimaryVolume(config)
+	if volErr != nil {
+		glog.V(4).Infof("primary disks create failed : %v", volErr)
+		cond.Reason = volErr.Error()
+		cond.Message = "primary storage failed"
+	} else {
+		glog.V(4).Infof("assembly primary storage created successfully")
+		cond.Reason = "storage ready"
+		cond.Message = "storage created successfully"
+		cond.Status = corev1.ConditionTrue
+		cond.LastTransitionTime = metav1.Now().String()
+		cond.LastProbeTime = metav1.Now().String()
+		assembly.Status.Phase = corev1.AssemblyInitialized
+		assembly.Status.Reason = "assembly primary storage created successfully"
+	}
+
+	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
+		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageReady)
+	}
+
+	emptyVol := rioruntime.Volume{}
+	if vol == emptyVol {
+		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
+		return fmt.Errorf("cloud not create assembly primary volumes : %v", volErr)
+	}
+
+	config.Volumes = append(config.Volumes, vol)
+
+	volume := vol.NewAssemblyVolume(assembly, spool)
+
+	newvolume, err := aj.createVolume(volume)
+	if err != nil {
+		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
+		return err
+	}
+
+	assembly.Spec.Volumes = append(assembly.Spec.Volumes, *newvolume)
+
+	return volErr
+}
+
+func (aj *AssemblyJob) removeVolumes(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
+	glog.V(4).Infof("remove volumes for assembly (%s)", assembly.Name)
+	provisioner, err := aj.ProvisionableMachineVolume()
+	if err != nil {
+		return err
+	}
+	cond := &corev1.AssemblyCondition{
+		ConditionType: corev1.AssemblyStorageClean,
+		Status:        corev1.ConditionFalse,
+	}
+	volErr := provisioner.RemoveVolumes(assembly.Volumes())
+	if volErr != nil {
+		glog.V(4).Infof("volumes[%d] remove failed failed : %v", len(assembly.Volumes()), volErr)
+		cond.Reason = volErr.Error()
+		cond.Message = "failed to remove volumes from storage"
+	} else {
+		glog.V(4).Infof("assembly primary storage created successfully")
+		cond.Reason = "storage ready"
+		cond.Message = "storage volumes removed successfully"
+		cond.Status = corev1.ConditionTrue
+		cond.LastTransitionTime = metav1.Now().String()
+		cond.LastProbeTime = metav1.Now().String()
+	}
+
+	if err := aj.updateAssemblyStatus(assembly, cond); err != nil {
+		glog.V(4).Infof("failed to update assembly %s condition %v ", assembly.Name, corev1.AssemblyStorageClean)
+	}
+	return nil
+}
+
+func (aj *AssemblyJob) removeContextISO(assemblyId string) error {
+	glog.V(4).Infof("remove context for assembly (%s)", assemblyId)
+	provisioner, err := aj.ProvisionableMachineVolume()
+	if err != nil {
+		return err
+	}
+	volErr := provisioner.RemoveContextISO(assemblyId)
+	if volErr != nil {
+		glog.V(4).Infof("remove context iso failed : %v", volErr)
+		return err
+	}
+	glog.V(4).Infof("assembly context storage removed successfully")
+	return nil
+}
+
+func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioruntime.MachineConfig) error {
+	glog.V(4).Infof("create new context for assembly (%s)", assembly.Name)
+	provisioner, err := aj.ProvisionableMachineVolume()
+	if err != nil {
+		return err
+	}
+	vol, volErr := provisioner.CreateContextISO(config)
+	if volErr != nil {
+		glog.V(4).Infof("create new context iso failed : %v", volErr)
+	} else {
+		glog.V(4).Infof("assembly context storage created successfully")
+	}
+
+	emptyVol := rioruntime.Volume{}
+	if vol == emptyVol {
+		glog.V(4).Infof("context iso available for assembly (%s)", assembly.Name)
+		return fmt.Errorf("cloud not context iso  assembly (%s) : %v", assembly.Name, volErr)
+	}
+
+	volume := corev1.Volume{
+		Target: vol.VolumePath,
+		// Id:           vol.VolumeId,
+		// VolumeType:   vol.VolumeType,
+		Size: strconv.Itoa(int(vol.SizeInMB)),
+	}
+	tmpVolumes := []corev1.Volume{}
+	for _, volm := range assembly.Spec.Volumes {
+		if vol.VolumePath != volm.Target {
+			tmpVolumes = append(tmpVolumes, volm)
+		}
+	}
+
+	assembly.Spec.Volumes = append(tmpVolumes, volume)
+
+	// update vmid assembly instance_id field
+	if err := aj.updateAssembly(assembly); err != nil {
+		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
+	}
+	tempvolumes := rioruntime.Volumes{}
+	for _, volm := range config.Volumes {
+		if vol.VolumePath != volm.VolumePath {
+			tempvolumes = append(tempvolumes, volm)
+			// config.Volumes = append(config.Volumes[:i], config.Volumes[i+1:]...)
+		}
+	}
+
+	config.Volumes = append(tempvolumes, vol)
+
+	return volErr
+}
+
+func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.ActionType) error {
+	glog.V(4).Infof("requested to perform action %v assembly %s ", action, assembly.Name)
+
+	instanceid := assembly.InstanceID()
+	if instanceid == "" {
+		return fmt.Errorf("cloud not process with empty instanceid")
+	}
+	in := rioruntime.InstanceID{
+		ID:   instanceid,
+		Type: assembly.InstanceType(),
+	}
+	provisioner, err := aj.ProvisionableMachine()
+	if err != nil {
+		return err
+	}
+
+	switch action {
+	case v1.ActionStop:
+		err = provisioner.Stop(in)
+	case v1.ActionStart:
+		netLabels, err := aj.assemblyToNetworkMap(assembly)
+		if err != nil {
+			return err
+		}
+
+		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+		if err != nil {
+			return err
+		}
+
+		config.Object.Secrets = []corev1.Secret{}
+		config.Object.BackOff = &flowcontrol.Backoff{}
+
+		if err := aj.createContextISO(assembly, config); err != nil {
+			glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+		}
+		// err = provisioner.Start(in)
+		_, err = provisioner.CreateMachine(config)
+	case v1.ActionRestart:
+		err = provisioner.Reboot(in)
+	case v1.ActionForceStop:
+		err = provisioner.ForceStop(in)
+	default:
+		return fmt.Errorf("unknown action type (%v)", action)
+	}
+
+	if err != nil {
+		glog.V(4).Infof("failed to perform action %v assembly %s : %v", action, assembly.Name, err)
+		return err
+	}
+
+	assembly.Status.Phase = actionStatusMap[action]
+	assembly.Status.Reason = fmt.Sprintf("assembly %v action success", action)
+	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
+	}
+
+	return nil
+}
+
+func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) error {
+	glog.V(4).Infof("machine remove process start (%s) ", assembly.Name)
+	if !force {
+		if err := aj.machineLifeCycle(assembly, v1.ActionStop); err != nil {
+			glog.V(4).Infof("failed to stop machine : %v", err)
+		}
+	}
+	netLabels, err := aj.assemblyToNetworkMap(assembly)
+	if err != nil {
+		return err
+	}
+
+	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+	if err != nil {
+		return err
+	}
+
+	if err := aj.removeContextISO(assembly.Id); err != nil {
+		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+	}
+
+	if err := aj.removeVolumes(assembly, config); err != nil {
+		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+	}
+
+	provisioner, err := aj.ProvisionableMachine()
+	if err != nil {
+		return err
+	}
+
+	return provisioner.DeleteMachine(config)
+}
+
+func (aj *AssemblyJob) machineResize(assembly *corev1.Assembly) error {
+
+	// netLabels, err := aj.assemblyToNetworkMap(assembly)
+	// if err != nil {
+	// 	return err
+	// }
+	//
+	// config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+	// if err != nil {
+	// 	return err
+	// }
+	//
+	// config.Object.Secrets = []corev1.Secret{}
+	// config.Object.BackOff = &flowcontrol.Backoff{}
+
+	return nil
+
+}

@@ -52,7 +52,6 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 	}
 
 	asmType = assembly.InstanceType()
-	// domainname = "nodelet-" + domainUUID[:5] + "-" + assembly.Name // testing
 	domainname = "nodelet-" + assembly.Id[:5] + "-" + assembly.Name // production
 	mem := assembly.Memory()
 	stg := assembly.Storage()

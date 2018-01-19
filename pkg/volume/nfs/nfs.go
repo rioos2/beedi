@@ -440,6 +440,10 @@ func (n *nfsMounter) Clone(imageName, id, volCount string) (string, error) {
 	return dest, nil
 }
 
+func (n *nfsMounter) Remove(source string) error {
+	return os.Remove(source)
+}
+
 func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {
 	disks := []string{}
 	if stgPool == nil {

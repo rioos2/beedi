@@ -64,6 +64,14 @@ func (v *FakeVirtManager) CreateContextISO(config *rioruntime.MachineConfig) (ri
 	return volume, nil
 }
 
+func (v *FakeVirtManager) RemoveContextISO(assemblyId string) error {
+	return nil
+}
+
+func (v *FakeVirtManager) RemoveVolumes(volumes []v1.Volume) error {
+	return nil
+}
+
 func (v *FakeVirtManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (rioruntime.Volume, *sv1.StoragePool, error) {
 	for _, v := range config.Volumes {
 		if v.VolumeType == "disk" {
