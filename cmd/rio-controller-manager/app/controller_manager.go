@@ -301,11 +301,11 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers["assemblyfactory"] = startAssemblyFactoryController
 	// controllers["deployment"] = startDeploymentController
 	// controllers["storage"] = startStorageController
-	//controllers["assembly"] = startAssemblyController
-	// controllers["horizontalscaler"] = startHorizontalScalerController
-	// controllers["verticalscaler"] = startVerticalScalerController
+	controllers["assembly"] = startAssemblyController
+	controllers["horizontalscaler"] = startHorizontalScalerController
+	controllers["verticalscaler"] = startVerticalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
-	//controllers["service"] = startServiceController
+	controllers["service"] = startServiceController
 	return controllers
 }
 
