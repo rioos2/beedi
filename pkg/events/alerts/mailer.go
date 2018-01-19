@@ -49,7 +49,7 @@ func (v *EventAction) String() string {
 	case DEDUCT:
 		return "deduct"
 	case SLACKFILE:
-	  return "slack-file"
+		return "slack-file"
 	case SLACKMESSAGE:
 		return "slack-message"
 	case ONBOARD:

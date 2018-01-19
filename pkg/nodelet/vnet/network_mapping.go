@@ -2,8 +2,8 @@
 package vnet
 
 import (
-	"math/rand"
 	"fmt"
+	"math/rand"
 	"net"
 	"strconv"
 	"time"
@@ -16,16 +16,15 @@ import (
 
 // NetworkMapping represents a network  (pub/private) selected in the UI for a machine or container
 type NetworkMapping struct {
-	Name            string
-	SubnetIPRange   string
-	Netmask         string
-	Gateway         string
-	Bridge          string
-	BridgeType      string
-	InterfaceTarget string
-	NetworkType     string
-	DNS             string
-	IP              net.IP
+	Name          string
+	SubnetIPRange string
+	Netmask       string
+	Gateway       string
+	Bridge        string
+	BridgeType    string
+	NetworkType   string
+	DNS           string
+	IP            net.IP
 	//TO-DO: MEGAM: container specific fields
 	HostPort      int32
 	ContainerPort int32
@@ -47,7 +46,7 @@ var networkTypes = []string{nv1.NetworkPublicIPv4, nv1.NetworkPublicIPv6, nv1.Ne
 // ConvertToAssemblyNetworkMapping creates a AssemblyNetworkMapping from the network ips specified in the machine's
 // as per datacenter.
 func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) *AssemblyNetworkMapping {
-	glog.V(4).Infof("create network for assembly %s",assembly.Name)
+	glog.V(4).Infof("create network for assembly %s", assembly.Name)
 	networkMappings := make([]*NetworkMapping, 0)
 	for c, _ := range grabNetworkTypes(assembly.Resources()) {
 		for _, network := range vn.networks {
@@ -60,15 +59,14 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 				}
 				if supoort, bridge := networkBridgeVerify(vn.nodeBridges, network.NetworkType, bridgeName); supoort {
 					networkMappings = append(networkMappings, &NetworkMapping{
-						Name:            network.Id,
-						SubnetIPRange:   network.SubnetIP,
-						Netmask:         network.Netmask,
-						Gateway:         network.Gateway,
-						NetworkType:     network.NetworkType,
-						DNS:             network.DNS,
-						Bridge:          bridge.Name,
-						BridgeType:      bridge.Type,
-						InterfaceTarget: bridge.NextInterface(),
+						Name:          network.Id,
+						SubnetIPRange: network.SubnetIP,
+						Netmask:       network.Netmask,
+						Gateway:       network.Gateway,
+						NetworkType:   network.NetworkType,
+						DNS:           network.DNS,
+						Bridge:        bridge.Name,
+						BridgeType:    bridge.Type,
 						//TO-DO: MEGAM Open it up for containers
 						//		HostPort:      port.HostPort,
 						//		ContainerPort: port.ContainerPort,
@@ -109,7 +107,6 @@ func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {
 			Mac:         mac,
 			BridgeType:  network.BridgeType,
 			DNS:         network.DNS,
-			InterfaceTarget: network.InterfaceTarget,
 		}
 		networks = append(networks, network)
 	}

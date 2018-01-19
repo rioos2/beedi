@@ -143,7 +143,7 @@ func restartCommandOptions(c *cli.Context, isUserInitiated bool) (err error) {
 	}
 
 	if isUserInitiated {
-		fmt.Println("Restarted Kryptonite daemon.")
+		glog.V(4).Infof("Restarted Kryptonite daemon.")
 	}
 	return
 }

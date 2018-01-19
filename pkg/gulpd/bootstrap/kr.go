@@ -20,21 +20,21 @@ func (boot *Bootstrap) kryptonitePair() error {
 	var err error
 	var authorizedKey, ackMessage string
 	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
-  krcontext := cli.NewContext(cli.NewApp(), flag.CommandLine, nil)
-		err = kr.RestartCommandOptions(krcontext, true)
-		krUpdates := make(chan kr.Encodings, 1)
-		go func() {
-			authorizedKey, err = kr.PairCommand(krcontext, krUpdates)
-		}()
+	krcontext := cli.NewContext(cli.NewApp(), flag.CommandLine, nil)
+	err = kr.RestartCommandOptions(krcontext, true)
+	krUpdates := make(chan kr.Encodings, 1)
+	go func() {
+		authorizedKey, err = kr.PairCommand(krcontext, krUpdates)
+	}()
 
-		boot.pair(krUpdates)
+	boot.pair(krUpdates)
 
-		if err != nil {
-			ackMessage = fmt.Sprintf("Failed to pair server : %v", err)
-			glog.V(4).Infof(ackMessage)
-		} else {
-			ackMessage = "Paired successfully with identity\r\n" + authorizedKey + "\n"
-		}
+	if err != nil {
+		ackMessage = fmt.Sprintf("Failed to pair server : %v", err)
+		glog.V(4).Infof(ackMessage)
+	} else {
+		ackMessage = "Paired successfully with identity\r\n" + authorizedKey + "\n"
+	}
 
 	if eventErr := event.EventNotify(ackMessage); eventErr == nil {
 		fmt.Printf("\nEvent notify OK\n")

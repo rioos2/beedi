@@ -2,12 +2,7 @@
 
 package v1
 
-import (
-	"fmt"
-	// "strings"
-	// "strconv"
-	"math/rand"
-)
+import ()
 
 const (
 	RioOSDockerStoragePool = "rioos:docker:pool:id"
@@ -100,25 +95,4 @@ func (node *Node) RemoveOldCondition(oldCond NodeConditionType) {
 
 func (node *Node) DockerPool() string {
 	return node.Labels[RioOSDockerStoragePool]
-}
-
-
-func (br *Bridge) NextInterface() string {
-	var d int
-	//	TODO: have to define name alternatively
-	// var lastBr string
-	// ilen := len(br.Interfaces)
-	// if ilen == 0 {
-	// 	d = 1
-	// } else {
-  //   lastBr = br.Interfaces[ilen-1]
-	// 	no := strings.TrimSpace(strings.Replace(lastBr, fmt.Sprintf("%s-",br.Name), "", -1))
-  //   d, _ = strconv.Atoi(no)
-	// 	if d == 0 {
-	// 		d = ilen
-	// 	}
-	//
-	// }
-	d = rand.Intn(99)
-	return fmt.Sprintf("%s-%d",br.Name, d)
 }

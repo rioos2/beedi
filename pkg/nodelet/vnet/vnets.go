@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net"
 
-  "github.com/golang/glog"
+	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/networking/v1"
@@ -25,10 +25,10 @@ type VirtualNetworks struct {
 
 func NewVirtualNetwork(id, nodeID string, nodeBridges []corev1.Bridge, apiclient clientset.Interface) *VirtualNetworks {
 	return &VirtualNetworks{
-		id:        id,
-		nodeId:   nodeID,
+		id:          id,
+		nodeId:      nodeID,
 		nodeBridges: nodeBridges,
-		apiclient: apiclient,
+		apiclient:   apiclient,
 	}
 }
 
@@ -59,7 +59,7 @@ func (v *VirtualNetworks) Get() error {
 						networks = append(networks, vnet)
 					}
 				} else {
-          glog.Infof("node [%s] doesn't support network %s/%v",v.nodeId, vnet.Id,vnet.NetworkType)
+					glog.Infof("node [%s] doesn't support network %s/%v", v.nodeId, vnet.Id, vnet.NetworkType)
 				}
 			}
 		}
@@ -141,7 +141,7 @@ func (vn *VirtualNetworks) ConvertToEndpointNetworkMapping(assembly *corev1.Asse
 			Netmask:       network.Netmask,
 			Gateway:       network.Gateway,
 			NetworkType:   network.NetworkType,
-			DNS:             network.DNS,
+			DNS:           network.DNS,
 			// Bridge:          bridge.Name,
 			// BridgeType:      bridge.Type,
 			// InterfaceTarget: bridge.NextInterface(),

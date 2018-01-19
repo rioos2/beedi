@@ -60,7 +60,6 @@ func (s *slacker) channelID(chanName string) (string, error) {
 		}
 	}
 
-
 	if len(chanID) <= 0 {
 		glog.V(4).Infof("\n no group available with %s name/id  \n", chanName)
 		channels, err := s.client.GetChannels(true)

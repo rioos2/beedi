@@ -5,9 +5,9 @@ package vnet
 import (
 	"fmt"
 	"github.com/golang/glog"
-	"gitlab.com/rioos/beedi/pkg/nodelet"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
 	"net"
 )
 
@@ -53,7 +53,7 @@ func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMap
 			}
 		}
 
-    for i := 0; i< 3; i++ {
+		for i := 0; i < 3; i++ {
 			if ip, err := alloc.Allocate(); err != nil {
 				// HandleError
 				return err

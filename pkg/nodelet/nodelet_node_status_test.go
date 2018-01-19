@@ -2,7 +2,6 @@
 
 package nodelet
 
-
 import (
 	"encoding/json"
 	"fmt"
@@ -18,6 +17,12 @@ import (
 	cadvisorapi "github.com/google/cadvisor/info/v1"
 	cadvisorapiv2 "github.com/google/cadvisor/info/v2"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
+	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
+	"gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
+	"gitlab.com/rioos/beedi/pkg/version"
+	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 	apiequality "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/equality"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
@@ -29,12 +34,6 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/uuid"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
-	"gitlab.com/rioos/beedi/pkg/nodelet/container/cm"
-	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
-	"gitlab.com/rioos/beedi/pkg/nodelet/util/sliceutils"
-	"gitlab.com/rioos/beedi/pkg/version"
-	"gitlab.com/rioos/beedi/pkg/volume/util/volumehelper"
 )
 
 const (
@@ -117,7 +116,7 @@ func TestUpdateNewNodeStatus(t *testing.T) {
 	// generate one more than maxImagesInNodeStatus in inputImageList
 	inputImageList, expectedImageList := generateTestingImageList(maxImagesInNodeStatus + 1)
 	testNodelet := newTestNodeletWithImageList(
-		t, inputImageList, false )
+		t, inputImageList, false)
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
 	nodelet.containerManager = &localCM{
@@ -201,7 +200,7 @@ func TestUpdateNewNodeStatus(t *testing.T) {
 				Architecture:            goruntime.GOARCH,
 				ContainerRuntimeVersion: "test://1.5.0",
 				NodeletVersion:          version.Get().String(),
-				RioProxyVersion:        version.Get().String(),
+				RioProxyVersion:         version.Get().String(),
 			},
 			Capacity: v1.ResourceList{
 				v1.ResourceCPU:    *resource.NewMilliQuantity(2000, resource.DecimalSI),
@@ -244,7 +243,7 @@ func TestUpdateNewNodeStatus(t *testing.T) {
 }
 
 func TestUpdateNewNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) {
-	testNodelet := newTestNodelet(t, false )
+	testNodelet := newTestNodelet(t, false)
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
 	nodelet.containerManager = &localCM{
@@ -318,7 +317,7 @@ func TestUpdateNewNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) {
 }
 
 func TestUpdateExistingNodeStatus(t *testing.T) {
-	testNodelet := newTestNodelet(t, false )
+	testNodelet := newTestNodelet(t, false)
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
 	nodelet.containerManager = &localCM{
@@ -453,7 +452,7 @@ func TestUpdateExistingNodeStatus(t *testing.T) {
 				Architecture:            goruntime.GOARCH,
 				ContainerRuntimeVersion: "test://1.5.0",
 				NodeletVersion:          version.Get().String(),
-				RioProxyVersion:        version.Get().String(),
+				RioProxyVersion:         version.Get().String(),
 			},
 			Capacity: v1.ResourceList{
 				v1.ResourceCPU:    *resource.NewMilliQuantity(2000, resource.DecimalSI),
@@ -512,7 +511,7 @@ func TestUpdateExistingNodeStatus(t *testing.T) {
 }
 
 func TestUpdateExistingNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) {
-	testNodelet := newTestNodelet(t, false )
+	testNodelet := newTestNodelet(t, false)
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
 	nodelet.containerManager = &localCM{
@@ -673,7 +672,7 @@ func TestUpdateExistingNodeOutOfDiskStatusWithTransitionFrequency(t *testing.T) 
 }
 
 func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
-	testNodelet := newTestNodelet(t, false )
+	testNodelet := newTestNodelet(t, false)
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
 	nodelet.containerManager = &localCM{
@@ -752,7 +751,7 @@ func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
 				Architecture:            goruntime.GOARCH,
 				ContainerRuntimeVersion: "test://1.5.0",
 				NodeletVersion:          version.Get().String(),
-				RioProxyVersion:        version.Get().String(),
+				RioProxyVersion:         version.Get().String(),
 			},
 			Capacity: v1.ResourceList{
 				v1.ResourceCPU:    *resource.NewMilliQuantity(2000, resource.DecimalSI),
@@ -884,7 +883,7 @@ func TestUpdateNodeStatusWithRuntimeStateError(t *testing.T) {
 }
 
 func TestUpdateNodeStatusError(t *testing.T) {
-	testNodelet := newTestNodelet(t, false )
+	testNodelet := newTestNodelet(t, false)
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
 	// No matching node for the nodelet
@@ -894,7 +893,7 @@ func TestUpdateNodeStatusError(t *testing.T) {
 }
 
 func TestRegisterWithApiServer(t *testing.T) {
-	testNodelet := newTestNodelet(t, false )
+	testNodelet := newTestNodelet(t, false)
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
 	rioClient := testNodelet.fakeRioClient
@@ -1075,7 +1074,7 @@ func TestTryRegisterWithApiServer(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		testNodelet := newTestNodelet(t, false )
+		testNodelet := newTestNodelet(t, false)
 		defer testNodelet.Cleanup()
 		nodelet := testNodelet.nodelet
 		rioClient := testNodelet.fakeRioClient
@@ -1133,7 +1132,7 @@ func TestUpdateNewNodeStatusTooLargeReservation(t *testing.T) {
 	// generate one more than maxImagesInNodeStatus in inputImageList
 	inputImageList, _ := generateTestingImageList(maxImagesInNodeStatus + 1)
 	testNodelet := newTestNodeletWithImageList(
-		t, inputImageList, false )
+		t, inputImageList, false)
 	defer testNodelet.Cleanup()
 	nodelet := testNodelet.nodelet
 	nodelet.containerManager = &localCM{
@@ -1196,4 +1195,3 @@ func TestUpdateNewNodeStatusTooLargeReservation(t *testing.T) {
 	assert.NoError(t, err)
 	assert.True(t, apiequality.Semantic.DeepEqual(expectedNode.Status.Allocatable, updatedNode.Status.Allocatable), "%s", diff.ObjectDiff(expectedNode.Status.Allocatable, updatedNode.Status.Allocatable))
 }
-*/

@@ -214,7 +214,7 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	// ram := "10240"
 	// cpu := "1"
 	if _, err := v.domainConn.DefineDomain(domainConf); err != nil {
-		glog.V(4).Infof("domain define , err %v ",  err)
+		glog.V(4).Infof("domain define , err %v ", err)
 		return "", err
 	}
 

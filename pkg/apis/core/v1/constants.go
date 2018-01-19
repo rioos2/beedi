@@ -10,7 +10,6 @@ const (
 	RioosRSAPrivateKey     = "rsa_pri"
 	RioOSSecurtyDefault    = "default"
 
-
 	CONTAINER_HOST_PORT      = "http.host.port"
 	CONTAINER_PORT           = "http.container.port"
 	PlanProviderName         = "digital:rioos:instance::provided_by"

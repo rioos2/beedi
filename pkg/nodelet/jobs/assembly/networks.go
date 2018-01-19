@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 
 	"net"
@@ -15,9 +15,8 @@ import (
 )
 
 const (
-	maxPortRetry = 5
+	maxPortRetry  = 5
 	defaultBridge = "riocorp.io/linux"
-
 )
 
 func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {
@@ -89,7 +88,7 @@ func (aj *AssemblyJob) assemblyToNetworkMap(assembly *v1.Assembly) ([]rioruntime
 		return networkLabels, err
 	}
 	bridges = nodelet.SetNetworkTypes(bridges)
-	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID,  bridges, aj.aranClient)
+	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID, bridges, aj.aranClient)
 	if err := vn.Get(); err != nil {
 		return networkLabels, err
 	}

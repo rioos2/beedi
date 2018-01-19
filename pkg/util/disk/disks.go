@@ -97,11 +97,13 @@ func parselsblk(lines []string) []v1.Disk {
 	blk := []v1.Disk{}
 	reg, err := regexp.Compile("[^A-Za-z0-9]+")
 	if err != nil {
-		fmt.Println(err)
+		glog.V(4).Infof("%s", err)
+		return blk
 	}
 	reg2, err := regexp.Compile("[^-A-Za-z0-9]+")
 	if err != nil {
-		fmt.Println(err)
+		glog.V(4).Infof("%s", err)
+		return blk
 	}
 	for _, line := range lines {
 		chunks := strings.Fields(line)

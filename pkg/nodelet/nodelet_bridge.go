@@ -43,7 +43,7 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 			allBridges = append(allBridges, bridges...)
 		}
 	}
-  finalBridges = SetNetworkTypes(allBridges)
+	finalBridges = SetNetworkTypes(allBridges)
 	//currentTime := metav1.NewTime(kl.clock.Now())
 	currentTime := kl.clock.Now().String()
 	cond := v1.NodeCondition{Type: v1.NodeNetworkReady}
@@ -73,7 +73,7 @@ func SetNetworkTypes(allBridges []v1.Bridge) []v1.Bridge {
 			bridge.NetworkTypes = findNetworkType(ips)
 		} else if ips, ok = mapIPs[bridge.PhysicalDevice]; ok {
 			bridge.NetworkTypes = findNetworkType(ips)
-			} else {
+		} else {
 			bridge.NetworkTypes = []string{}
 		}
 		finalBridges = append(finalBridges, bridge)
@@ -85,7 +85,7 @@ func findNetworkType(ips []net.IP) []string {
 	iptypes := []string{}
 	for _, ip := range ips {
 		if ip4 := ip.To4(); ip4 != nil {
-			if (ip4[0] == 192 && ip4[1] <= 168 ) || ip4[0] == 10 || ip4[0] == 172 {
+			if (ip4[0] == 192 && ip4[1] <= 168) || ip4[0] == 10 || ip4[0] == 172 {
 				iptypes = append(iptypes, networking.NetworkPrivateIPv4)
 			} else {
 				iptypes = append(iptypes, networking.NetworkPublicIPv4)

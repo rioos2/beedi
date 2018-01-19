@@ -113,7 +113,7 @@ func Example() {
 	}
 
 	for _, key := range outputSet.List() {
-		fmt.Println(key)
+		fmt.Printf(key)
 	}
 	// Output:
 	// a-hello
@@ -170,7 +170,7 @@ func ExampleNewInformer() {
 	}
 
 	for _, key := range outputSet.List() {
-		fmt.Println(key)
+		fmt.Printf(key)
 	}
 	// Output:
 	// a-hello

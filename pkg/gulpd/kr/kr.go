@@ -201,7 +201,7 @@ func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *s
 	glog.Infof("send to rioos channel")
 	updates <- *qr
 	message := "Scan this QR Code with the Kryptonite mobile app to connect it with this workstation. Maximize the window and/or lower your font size if the QR code does not fit."
-	time.Sleep(1*time.Second)
+	time.Sleep(1 * time.Second)
 	glog.Infof("close rioos channel")
 	close(updates)
 	stdout.Write([]byte("\r\n"))
@@ -287,7 +287,7 @@ func meCommand(c *cli.Context) (err error) {
 	if err != nil {
 		PrintFatal(os.Stderr, err.Error())
 	}
-	fmt.Println(authorizedKey)
+	glog.V(4).Infof(authorizedKey)
 
 	PrintErr(os.Stderr, "\r\nCopy this key to your clipboard using \"kr copy\" or add it to a service like Github using \"kr github\". Type \"kr\" to see all available commands.")
 	kr.Analytics{}.PostEventUsingPersistedTrackingID("kr", "me", nil, nil)
@@ -305,7 +305,7 @@ func mePGPCommand(c *cli.Context) (err error) {
 	if err != nil {
 		PrintFatal(os.Stderr, "You do not yet have a PGP public key. Make sure you have the latest version of the Kryptonite app and that you have run "+kr.Cyan("kr codesign")+" successfully.")
 	}
-	fmt.Println(pgp)
+	glog.V(4).Infof(pgp)
 
 	PrintErr(os.Stderr, "\r\nCopy this key to your clipboard using "+kr.Cyan("kr copy pgp")+" or add it to Github using "+kr.Cyan("kr github pgp")+". Type "+kr.Cyan("kr")+" to see all available commands.")
 	kr.Analytics{}.PostEventUsingPersistedTrackingID("kr", "me pgp", nil, nil)

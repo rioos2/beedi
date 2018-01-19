@@ -77,7 +77,7 @@ func (l *linuxBridge) parseBridges(lines []string) []v1.Bridge {
 				d.Name = chunks[0]
 				d.PhysicalDevice = chunks[3]
 			case 1:
-			  d.Interfaces = append(d.Interfaces, chunks[0])
+				d.Interfaces = append(d.Interfaces, chunks[0])
 			}
 			brs = append(brs, d)
 		}

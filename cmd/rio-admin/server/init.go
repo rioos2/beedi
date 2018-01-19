@@ -9,19 +9,15 @@ import (
 	"fmt"
 	"io/ioutil"
 	"path/filepath"
-	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+
 	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	rioadmconstants "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
-	"gitlab.com/rioos/beedi/pkg/api/legacyscheme"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/cmd/rio-admin/discovery"
-	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
-	// clientcmdapi "gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd/api"
 	rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
+	"gitlab.com/rioos/beedi/pkg/api/legacyscheme"
 	nodeutil "gitlab.com/rioos/beedi/pkg/util/node"
-	// utilsexec "gitlab.com/rioos/beedi/pkg/util/exec"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 )
 
 // Join defines struct used by rioadm join command
@@ -50,15 +46,6 @@ func NewJoin(cfgPath string, args []string, cfg *rioadmapi.NodeConfiguration) (*
 	if cfg.CurrentContext == "" {
 		cfg.CurrentContext = rioadmconstants.SettingsMapDefaultCluster
 	}
-	// fmt.Println("[preflight] Running pre-flight checks.")
-
-	// // Then continue with the others...
-	// if err := preflight.RunJoinNodeChecks(utilsexec.New(), cfg, criSocket, ignorePreflightErrors); err != nil {
-	// 	return nil, err
-	// }
-
-	// // Try to start the Nodelet service in case it's inactive
-	// preflight.TryStartNodelet(ignorePreflightErrors)
 
 	return &Join{cfg: cfg}, nil
 }

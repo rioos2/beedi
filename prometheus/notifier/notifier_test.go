@@ -108,12 +108,12 @@ func TestHandlerNextBatch(t *testing.T) {
 
 func alertsEqual(a, b []*Alert) bool {
 	if len(a) != len(b) {
-		fmt.Println("len mismatch")
+		fmt.Printf("len mismatch")
 		return false
 	}
 	for i, alert := range a {
 		if !labels.Equal(alert.Labels, b[i].Labels) {
-			fmt.Println("mismatch", alert.Labels, b[i].Labels)
+			fmt.Printf("mismatch", alert.Labels, b[i].Labels)
 			return false
 		}
 	}

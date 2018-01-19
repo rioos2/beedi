@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+tmpcount=`find . -name *.*~ 2>&1 | wc -l`
+if [ $tmpcount -gt 0 ]; then
+    echo "Some files are temporary files, please run 'find . -type f -name "*.*~" -exec rm -f {} \;' to delete them before committing"
+    exit 1
+fi
+
+printcount=`grep --exclude-dir={config,vendor,_outputs,.git,bin,log,spec,tmp,.hooks,*.md} -rnw './' -e "fmt.Println" | wc -l`
+if [ $printcount -gt 0 ]; then
+  echo "Some files have puts, please run 'grep --exclude-dir={config,.hooks,log,bin,spec,tmp,public,.git,vertice} -rnw './' -e "fmt.Println"'"
+  exit 1
+fi
+
+fmtcount=`git ls-files | grep '.go$' | xargs gofmt -l 2>&1 | wc -l`
+if [ $fmtcount -gt 0 ]; then
+    fmt=`go fmt ./...`
+    `git add .`
+    echo $fmt
+    echo "Some files aren't formatted, auto formatted using pre-commit process  ran 'go fmt ./...' and added to the commit"
+fi
+
+# Due to the way composites work, vet will fail for some of our tests so we ignore it
+#vetcount=`go  vet ./... 2>&1  | wc -l`
+#if [ $vetcount -gt 0 ]; then
+#      echo $vetcount
+#    echo "Some files aren't passing vet heuristics, please run 'go vet ./...' to see the errors it flags and correct your source code before committing"
+#    exit 1
+#fi
+
+
+mkcount=`make 2>&1  | wc -l`
+if [ $mkcount -gt 0 ]; then
+    echo "compilation failed, please run 'make' to see the errors and fix them before committing"
+    exit 1
+fi
+exit 0

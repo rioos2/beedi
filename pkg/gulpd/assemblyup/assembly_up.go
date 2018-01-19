@@ -3,25 +3,18 @@
 package assemblyup
 
 import (
-	"fmt"
-	//	"strconv"
-	//	"time"
-
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/api"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
-	//	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	//	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
-	//	"gitlab.com/rioos/beedi/pkg/util/metrics"
 )
 
 const (
@@ -90,7 +83,7 @@ func (acc *AssemblyUpController) worker(id string) {
 func (acc *AssemblyUpController) processNextWorkItem(id string) {
 	/*MEGAM*/
 	err := acc.syncAssemblyUp(id)
-	fmt.Println(err)
+	glog.V(4).Infof("%v", err)
 }
 
 func (acc *AssemblyUpController) syncAssemblyUp(key string) error {

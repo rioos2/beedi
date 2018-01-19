@@ -303,7 +303,6 @@ func (ds *domainSettings) defaultDomain() *libvirtxml.Domain {
 }
 
 func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
-	// <address type='pci' domain='0x0000' bus='0x00' slot='0x03' function='0x0'/>
 	if len(config.NetworkMap) == 0 {
 		return fmt.Errorf("empty network count")
 	}
@@ -314,24 +313,17 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 
 	devIface := domainDef.Devices.Interfaces
 	// TODO: have to rewrite for all supported (linux/ovs) network types
-	for i, network := range config.NetworkMap {
-		// slot := libvirtxml.HexUint(i)
+	for _, network := range config.NetworkMap {
 		iface := libvirtxml.DomainInterface{
 			Type:   "bridge",
 			Source: &libvirtxml.DomainInterfaceSource{Bridge: network.Bridge},
-			Model:  &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
-			Alias:  &libvirtxml.DomainInterfaceAlias{Name: "net0"},
-			// Address: &libvirtxml.DomainAddress{Slot: &slot, Type: "pci"}, //Slot: strconv.FormatInt(i, 16),
+			Target: &libvirtxml.DomainInterfaceTarget{Dev: fmt.Sprintf("%s-", network.Bridge, config.DomainUUID[:4])},
+			// Model:  &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
+			// Alias:  &libvirtxml.DomainInterfaceAlias{Name: "net0"},
 		}
 
 		if network.Mac != "" {
-			iface.MAC =  &libvirtxml.DomainInterfaceMAC{Address: network.Mac}
-		}
-
-    if network.InterfaceTarget != "" {
-			iface.Target = &libvirtxml.DomainInterfaceTarget{Dev: network.InterfaceTarget}
-		} else {
-			iface.Target = &libvirtxml.DomainInterfaceTarget{Dev: "rio-"+ strconv.Itoa(i)}
+			iface.MAC = &libvirtxml.DomainInterfaceMAC{Address: network.Mac}
 		}
 
 		devIface = append(devIface, iface)
@@ -347,19 +339,16 @@ func (ds *domainSettings) setupControllers(config *rioruntime.MachineConfig, dom
 }
 
 func (ds *domainSettings) setupGraphics(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
-	//    <graphics type='vnc' port='5902' autoport='yes' listen='0.0.0.0'>
-	//      <listen type='address' address='0.0.0.0'/>
-	//    </graphics>
 	autoport := "no"
 	port, err := strconv.Atoi(config.Labels[v1.RioosMachineVNCPort])
 	if err != nil {
-		fmt.Printf("error parsing vnc port %s : %v ",config.Labels[v1.RioosMachineVNCPort], err)
+		fmt.Printf("error parsing vnc port %s : %v ", config.Labels[v1.RioosMachineVNCPort], err)
 	}
 
 	if port <= 0 {
-    autoport = "yes"
+		autoport = "yes"
 	}
-	glog.V(4).Infof("graphics vnc port %v : %v ",port, autoport)
+	glog.V(4).Infof("graphics vnc port %v : %v ", port, autoport)
 	grp := libvirtxml.DomainGraphic{
 		Type:      "vnc",
 		Port:      port,
@@ -378,23 +367,6 @@ func (ds *domainSettings) setupGraphics(config *rioruntime.MachineConfig, domain
 }
 
 func (ds *domainSettings) setupInputsVideo(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
-	// `   <input type='mouse' bus='ps2'>
-	//      <alias name='input0'/>
-	//    </input>
-	//    <input type='keyboard' bus='ps2'>
-	//      <alias name='input1'/>
-	//    </input>
-
-	//    <video>
-	//      <model type='cirrus' vram='16384' heads='1' primary='yes'/>
-	//      <alias name='video0'/>
-	//      <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x0'/>
-	//    </video>
-	//    <memballoon model='virtio'>
-	//      <alias name='balloon0'/>
-	//      <address type='pci' domain='0x0000' bus='0x00' slot='0x06' function='0x0'/>
-	//    </memballoon>`
-
 	dvideo := libvirtxml.DomainVideo{
 		Model:   libvirtxml.DomainVideoModel{Type: "cirrus"},
 		Address: &libvirtxml.DomainAddress{Type: "pci"},
@@ -467,13 +439,5 @@ func (v *VirtualizationTool) addSerialDevicesToDomain(sandboxId, containerName s
 }
 
 func (ds *domainSettings) setupOtherParams(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {
-	// `   <seclabel type='dynamic' model='apparmor' relabel='yes'>
-	//    <label>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</label>
-	//    <imagelabel>libvirt-81b77229-3955-42a5-8431-9bbfe573a578</imagelabel>
-	//  </seclabel>
-	//  <seclabel type='dynamic' model='dac' relabel='yes'>
-	//    <label>+0:+0</label>
-	//    <imagelabel>+0:+0</imagelabel>
-	//  </seclabel>`
 	return nil
 }

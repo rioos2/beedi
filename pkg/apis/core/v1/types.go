@@ -4983,9 +4983,9 @@ const (
 	// - Secret.Data[".dockercfg"] - a serialized ~/.dockercfg file
 	SecretTypeDockercfg SecretType = "rioos.io/dockercfg"
 
-	SecurtyKryptonite SecretType	= "rio.digital/kryptonite"
+	SecurtyKryptonite SecretType = "rio.digital/kryptonite"
 
-	SecurtySSHAuth 		SecretType	= "rio.digital/ssh-auth"
+	SecurtySSHAuth SecretType = "rio.digital/ssh-auth"
 
 	// DockerConfigKey is the key of the required data for SecretTypeDockercfg secrets
 	DockerConfigKey = ".dockercfg"

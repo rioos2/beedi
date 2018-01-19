@@ -8,8 +8,8 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
-	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
+	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
 	"gitlab.com/rioos/beedi/pkg/registry/core/service/portallocator"
@@ -54,7 +54,7 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 		return networkMaps, err
 	}
 	bridges = nodelet.SetNetworkTypes(bridges)
-	vn := vnet.NewVirtualNetwork(assembly.Region(),va.nodeID, bridges, va.apiclient)
+	vn := vnet.NewVirtualNetwork(assembly.Region(), va.nodeID, bridges, va.apiclient)
 	if err := vn.Get(); err != nil {
 		return networkMaps, err
 	}

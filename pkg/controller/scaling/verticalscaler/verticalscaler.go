@@ -273,7 +273,7 @@ func (a *VerticalScalerController) reconcileAutoscaler(vsv1Shared *autoscalingv2
 	setCondition(vs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededGetScale", "the metrics controller was able to get the target's current scale")
 	currentResource := vs.Status.CurrentResource
 	var metricStatuses []autoscalingv2.MetricStatus
-	fmt.Println("%v", metricStatuses)
+	glog.V(4).Infof("%v", metricStatuses)
 	metricDesiredResources := autoscalingv2.VerticalScalerResource{}
 	metricName := ""
 	metricTimestamp := time.Time{}
