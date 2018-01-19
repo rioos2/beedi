@@ -111,7 +111,7 @@ func (c *componentStatuses) List(opts meta_v1.ListOptions) (result *v1.Component
 // Watch returns a watch.Interface that watches the requested componentStatuses.
 func (c *componentStatuses) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
-	return c.client.Get().
+	return c.client.Watch().
 		Resource("componentstatuses").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()

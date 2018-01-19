@@ -100,7 +100,7 @@ func Run(s *options.CMServer) error {
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}
-	rioconfig, err := clientcmd.BuildConfigFromFlags(s.APIServer, s.RioConfig)
+	rioconfig, err := clientcmd.BuildConfigFromFlags(s.APIServer, s.WatchServer, s.RioConfig)
 	if err != nil {
 		return err
 	}
@@ -347,12 +347,12 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 			return false, nil
 		}
 
-		/*healthStatus := 0
+		healthStatus := 0
 		client.Discovery().RESTClient().Get().AbsPath("/api/v1/healthz").Do().StatusCode(&healthStatus)
 		if healthStatus != http.StatusOK {
 			glog.Errorf("Server isn't healthy yet.  Waiting a little while.")
 			return false, nil
-		}*/
+		}
 
 		discoveryClient = client.Discovery()
 		return true, nil

@@ -127,7 +127,7 @@ func (c *volumes) List(opts meta_v1.ListOptions) (result *v1.VolumeList, err err
 // Watch returns a watch.Interface that watches the requested volumes.
 func (c *volumes) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
-	return c.client.Get().
+	return c.client.Watch().
 		Resource("volumes").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()

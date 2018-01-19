@@ -668,8 +668,9 @@ func (r *Request) Watch() (watch.Interface, error) {
 		return nil, fmt.Errorf("watching resources is not possible with this client (content-type: %s)", r.content.ContentType)
 	}
 
-	//url := r.URL().String()
-	url := "https://localhost:8443/api/v1/assembly_factory/watch"
+	u := r.URL()
+	u.Path = path.Join(u.Path, "watch")
+	url := u.String()
 
 	req, err := http.NewRequest(r.verb, url, r.body)
 	if err != nil {

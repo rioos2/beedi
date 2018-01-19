@@ -135,7 +135,9 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 	}
 
 	clientConfig := &restclient.Config{}
+	//Megam config load fix
 	clientConfig.Host = configClusterInfo.Server
+	clientConfig.WatchHost = configClusterInfo.WatchServer
 	if len(config.overrides.Timeout) > 0 {
 		timeout, err := ParseTimeout(config.overrides.Timeout)
 		if err != nil {
@@ -409,7 +411,7 @@ func (config *DirectClientConfig) getAuthNotifierInfoNames() ([]string, bool) {
 		return notifies, true
 	}
 
-	for name, _ := range config.config.AuthInfos {
+	for name := range config.config.AuthInfos {
 		if strings.Contains(name, "notifier") {
 			notifies = append(notifies, name)
 		}
@@ -579,8 +581,8 @@ func (config *inClusterClientConfig) Possible() bool {
 // components. Warnings should reflect this usage. If neither masterUrl or rioconfigPath
 // are passed in we fallback to inClusterConfig. If inClusterConfig fails, we fallback
 // to the default config.
-func BuildConfigFromFlags(masterUrl, rioconfigPath string) (*restclient.Config, error) {
-	if rioconfigPath == "" && masterUrl == "" {
+func BuildConfigFromFlags(masterUrl, watchUrl, rioconfigPath string) (*restclient.Config, error) {
+	if rioconfigPath == "" && masterUrl == "" && watchUrl == "" {
 		glog.Warningf("Neither --rioconfig nor --api-server was specified.  Using the inClusterConfig.  This might not work.")
 		rioconfig, err := restclient.InClusterConfig()
 		if err == nil {
@@ -590,7 +592,7 @@ func BuildConfigFromFlags(masterUrl, rioconfigPath string) (*restclient.Config, 
 	}
 	return NewNonInteractiveDeferredLoadingClientConfig(
 		&ClientConfigLoadingRules{ExplicitPath: rioconfigPath},
-		&ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: masterUrl}}).ClientConfig()
+		&ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: masterUrl, WatchServer: watchUrl}}).ClientConfig()
 }
 
 // BuildConfigFromRioconfigGetter is a helper function that builds configs from a master

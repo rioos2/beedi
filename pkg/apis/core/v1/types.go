@@ -81,7 +81,7 @@ type VolumeList struct {
 type VolumePhase string
 
 const (
-	VolumeReady VolumePhase = "Ready"
+	VolumeReady    VolumePhase = "Ready"
 	VolumeNotReady VolumePhase = "NotReady"
 )
 
@@ -430,9 +430,9 @@ type ContainerPort struct {
 }
 
 type Environment struct {
-	Required bool   `json:"required"`
+	Required string `json:"required"`
 	Value    string `json:"value"`
-	Editable bool   `json:"editable"`
+	Editable string `json:"editable"`
 }
 
 // AssemblyQOSClass defines the supported qos classes of Assemblys.

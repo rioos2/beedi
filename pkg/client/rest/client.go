@@ -49,6 +49,10 @@ type Interface interface {
 type RESTClient struct {
 	// base is the root URL for all invocations of the client
 	base *url.URL
+
+	// watchbase is the root watch URL for all invocations of the client
+	watchbase *url.URL
+
 	// versionedAPIPath is a path segment connecting the base URL to the resource root
 	versionedAPIPath string
 
@@ -82,13 +86,20 @@ type Serializers struct {
 // NewRESTClient creates a new RESTClient. This client performs generic REST functions
 // such as Get, Put, Post, and Delete on specified paths.  Codec controls encoding and
 // decoding of responses from the server.
-func NewRESTClient(baseURL *url.URL, versionedAPIPath string, config ContentConfig, maxQPS float32, maxBurst int, rateLimiter flowcontrol.RateLimiter, client *http.Client, watchclient *http.Client) (*RESTClient, error) {
+func NewRESTClient(baseURL *url.URL, baseWatchURL *url.URL, versionedAPIPath string, config ContentConfig, maxQPS float32, maxBurst int, rateLimiter flowcontrol.RateLimiter, client *http.Client, watchclient *http.Client) (*RESTClient, error) {
 	base := *baseURL
 	if !strings.HasSuffix(base.Path, "/") {
 		base.Path += "/"
 	}
 	base.RawQuery = ""
 	base.Fragment = ""
+
+	watchbase := *baseWatchURL
+	if !strings.HasSuffix(watchbase.Path, "/") {
+		watchbase.Path += "/"
+	}
+	watchbase.RawQuery = ""
+	watchbase.Fragment = ""
 
 	if config.GroupVersion == nil {
 		config.GroupVersion = &schema.GroupVersion{}
@@ -110,6 +121,7 @@ func NewRESTClient(baseURL *url.URL, versionedAPIPath string, config ContentConf
 	}
 	return &RESTClient{
 		base:             &base,
+		watchbase:        &watchbase,
 		versionedAPIPath: versionedAPIPath,
 		contentConfig:    config,
 		serializers:      *serializers,
@@ -255,12 +267,9 @@ func (c *RESTClient) APIVersion() schema.GroupVersion {
 }
 
 func (c *RESTClient) WatchVerb(verb string) *Request {
-	base := url.URL{Path: "https://localhost:8443"}
 	backoff := c.createBackoffMgr()
 	if c.Client == nil {
-		//return NewRequest(nil, verb, c.base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
-		return NewRequest(nil, verb, &base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
+		return NewRequest(nil, verb, c.watchbase, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
 	}
-	//return NewRequest(c.WatchClient, verb, c.base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
-	return NewRequest(c.WatchClient, verb, &base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
+	return NewRequest(c.WatchClient, verb, c.watchbase, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
 }
