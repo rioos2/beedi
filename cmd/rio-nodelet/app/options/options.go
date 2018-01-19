@@ -38,7 +38,7 @@ type NodeletFlags struct {
 	// If true, an invalid RioConfig will result in the Nodelet exiting with an error.
 	RequireRioConfig bool
 	APIServer        string
-
+	WatchServer      string
 	// Insert a probability of random errors during calls to the master.
 	ChaosChance float64
 	// Crash immediately, rather than eating panics.
@@ -123,6 +123,7 @@ func (f *NodeletFlags) AddFlags(fs *pflag.FlagSet) {
 		"The client certificate and key file will be stored in the directory pointed by --cert-dir.")
 
 	fs.StringVar(&f.APIServer, "api-server", f.APIServer, "RioOS API server for publishing events, and reading assemblys and services. (ip:port).")
+	fs.StringVar(&f.WatchServer, "watch-server", f.WatchServer, "The address of the RioOS Watch server (overrides any value in rioconfig)")
 
 	fs.BoolVar(&f.ReallyCrashForTesting, "really-crash-for-testing", f.ReallyCrashForTesting, "If true, when panics occur crash. Intended for testing.")
 	fs.Float64Var(&f.ChaosChance, "chaos-chance", f.ChaosChance, "If > 0.0, introduce random client errors and latency. Intended for testing.")

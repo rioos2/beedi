@@ -40,7 +40,7 @@ func createRecorder(arancli *clientset.Clientset, s *options.SchedulerServer) re
 }
 
 func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
-	rioconfig, err := clientcmd.BuildConfigFromFlags(s.APIServer, s.RioConfig)
+	rioconfig, err := clientcmd.BuildConfigFromFlags(s.APIServer, s.WatchServer, s.RioConfig)
 	if err != nil {
 		return nil, fmt.Errorf("unable to build config from flags: %v", err)
 	}

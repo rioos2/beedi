@@ -28,7 +28,8 @@ type SchedulerServer struct {
 	componentconfig.RioSchedulerConfiguration
 	// Master is the address of the Rioos API server (overrides any
 	// value in rioconfig).
-	APIServer string
+	APIServer   string
+	WatchServer string
 	// Rioosconfig is Path to rioconfig file with authorization and master
 	// location information.
 	RioConfig string
@@ -57,6 +58,7 @@ func (s *SchedulerServer) AddFlags(fs *pflag.FlagSet) {
 	fs.StringVar(&s.Address, "address", s.Address, "The IP address to serve on (set to 0.0.0.0 for all interfaces)")
 	fs.StringVar(&s.AlgorithmProvider, "algorithm-provider", s.AlgorithmProvider, "The scheduling algorithm provider to use, one of: "+factory.ListAlgorithmProviders())
 	fs.StringVar(&s.APIServer, "api-server", s.APIServer, "The address of the RioOS API server (overrides any value in beedi config)")
+	fs.StringVar(&s.WatchServer, "watch-server", s.WatchServer, "The address of the RioOS Watch server (overrides any value in rioconfig)")
 	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to rio scheduler config file with authorization and master location information.")
 
 	fs.StringVar(&s.PolicyConfigFile, "policy-config-file", s.PolicyConfigFile, "File with scheduler policy configuration. This file is used if policy ConfigMap is not provided or --use-legacy-policy-config==true")
