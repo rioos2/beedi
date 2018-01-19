@@ -4,8 +4,9 @@ package v1
 
 import (
 	"fmt"
-	"strings"
-	"strconv"
+	// "strings"
+	// "strconv"
+	"math/rand"
 )
 
 const (
@@ -103,18 +104,21 @@ func (node *Node) DockerPool() string {
 
 
 func (br *Bridge) NextInterface() string {
-	var lastBr string
 	var d int
-	ilen := len(br.Interfaces)
-	if ilen == 0 {
-		d = 1
-	} else {
-    lastBr = br.Interfaces[ilen-1]
-		no := strings.TrimSpace(strings.Replace(lastBr, fmt.Sprintf("%s-",br.Name), "", -1))
-    d, _ = strconv.Atoi(no)
-		if d == 0 {
-			d = ilen
-		}
-	}
+	//	TODO: have to define name alternatively
+	// var lastBr string
+	// ilen := len(br.Interfaces)
+	// if ilen == 0 {
+	// 	d = 1
+	// } else {
+  //   lastBr = br.Interfaces[ilen-1]
+	// 	no := strings.TrimSpace(strings.Replace(lastBr, fmt.Sprintf("%s-",br.Name), "", -1))
+  //   d, _ = strconv.Atoi(no)
+	// 	if d == 0 {
+	// 		d = ilen
+	// 	}
+	//
+	// }
+	d = rand.Intn(99)
 	return fmt.Sprintf("%s-%d",br.Name, d)
 }

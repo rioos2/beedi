@@ -690,10 +690,6 @@ const (
 
 	AssemblyBootstrapped AssemblyPhase = "Bootstrapped"
 
-	AssemblyUpgradeFailed AssemblyPhase = "AssemblyUpgradeFailed"
-
-	AssemblySecretGetFailed AssemblyPhase = "AssemblySecretGetFailed"
-
 	AssemblyInitializing AssemblyPhase = "Initializing"
 
 	AssemblyInitialized AssemblyPhase = "Initialized"

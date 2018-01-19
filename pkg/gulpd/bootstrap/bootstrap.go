@@ -98,7 +98,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 
 	secret, err := boot.aranClient.CoreV1().Secrets("").Get(secretId, metav1.GetOptions{})
 	if err != nil {
-		return boot.setStatus(corev1.AssemblySecretGetFailed, af, err)
+		return boot.setStatus(corev1.AssemblyFailed, af, err)
 	}
 
 	switch secret.Type {
@@ -122,12 +122,12 @@ func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.A
 	secretPubKey := secret.PublicKey()
 	if secretPubKey == "" {
 		glog.Infof("error empty secret publickey ")
-		return boot.setStatus(corev1.AssemblySecretGetFailed, af, fmt.Errorf("secret (%s) publickey empty", secret.Id))
+		return boot.setStatus(corev1.AssemblyFailed, af, fmt.Errorf("secret (%s) publickey empty", secret.Id))
 	}
 
 	err := MakeSSHKeyPubKey(rootAuthorizedKeys, secretPubKey)
 	if err != nil {
-		return boot.setStatus(corev1.AssemblyUpgradeFailed, af, err)
+		return boot.setStatus(corev1.AssemblyFailed, af, err)
 	}
 	return nil
 }
