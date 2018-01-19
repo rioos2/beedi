@@ -461,3 +461,12 @@ func (a *Assembly) NewAssemblyJob(group jobv1.JobGroupType, action jobv1.ActionT
 		},
 	}
 }
+
+func (v *Volume) OwnerId(kind string) string {
+	for _, owner := range v.GetOwnerReferences() {
+		if kind == owner.Kind {
+			return owner.UID
+		}
+	}
+	return ""
+}

@@ -62,10 +62,18 @@ func exists(path string) (bool, error) {
 	return true, err
 }
 
+func (v *VirtletManager) removeISO(id string) error {
+	contextDir := filepath.Join(v.contextStoragePath, id)
+	if ok, _ := exists(contextDir); !ok {
+		glog.V(4).Infof("file not exist")
+		return nil
+	}
+	return v.remove(contextDir)
+}
+
 func (v *VirtletManager) createISO(id string, labels map[string]string) (string, int64, error) {
 	size := int64(0)
 	contextDir := filepath.Join(v.contextStoragePath, id)
-
 	if ok, _ := exists(contextDir); !ok {
 		if err := v.mkdir(contextDir); err != nil {
 			return "", size, err

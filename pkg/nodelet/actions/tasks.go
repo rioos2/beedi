@@ -25,6 +25,8 @@ const (
 
 	CLONE_IMAGE = "clone_image"
 
+	REMOVE_VOLUME = "remove_volume"
+
 	CREATE_EMPTY_DISK = "create_empty_disk"
 )
 
@@ -137,4 +139,23 @@ func (r *runtimeParams) cloneVolume() (string, error) {
 		return destination, fmt.Errorf("failed to clone image from storage : %v", err)
 	}
 	return destination, nil
+}
+
+func (r *runtimeParams) removeVolume() error {
+	var err error
+	run := func() (bool, error) {
+		err = r.connector.Remove(r.removeImage)
+		if err == nil {
+			glog.V(4).Infof("remove volume success")
+			return true, nil
+		}
+		glog.V(4).Infof("failed to remove volume from storage : %v", err)
+		return false, err
+	}
+
+	err = utilwait.Poll(r.retryInterval, (r.retryInterval * time.Duration(r.retryCount)), run)
+	if err != nil {
+		return fmt.Errorf("failed to remove volume from storage : %v", err)
+	}
+	return nil
 }

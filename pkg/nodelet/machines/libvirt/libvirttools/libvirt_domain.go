@@ -317,9 +317,7 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 		iface := libvirtxml.DomainInterface{
 			Type:   "bridge",
 			Source: &libvirtxml.DomainInterfaceSource{Bridge: network.Bridge},
-			Target: &libvirtxml.DomainInterfaceTarget{Dev: fmt.Sprintf("%s-", network.Bridge, config.DomainUUID[:4])},
-			// Model:  &libvirtxml.DomainInterfaceModel{Type: "rtl8139"},
-			// Alias:  &libvirtxml.DomainInterfaceAlias{Name: "net0"},
+			Target: &libvirtxml.DomainInterfaceTarget{Dev: fmt.Sprintf("%s-%s", network.Bridge, config.DomainUUID[:4])},
 		}
 
 		if network.Mac != "" {
@@ -348,6 +346,7 @@ func (ds *domainSettings) setupGraphics(config *rioruntime.MachineConfig, domain
 	if port <= 0 {
 		autoport = "yes"
 	}
+
 	glog.V(4).Infof("graphics vnc port %v : %v ", port, autoport)
 	grp := libvirtxml.DomainGraphic{
 		Type:      "vnc",

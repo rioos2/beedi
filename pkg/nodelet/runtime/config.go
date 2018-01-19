@@ -181,7 +181,7 @@ func (v Volume) NewAssemblyVolume(assembly *v1.Assembly, pool *sv1.StoragePool) 
 		Target:     v.VolumePath,
 		Size:       strconv.Itoa(int(v.SizeInMB)) + " MiB",
 	}
-	volume.ObjectMeta.Labels = map[string]string{"storage:internal:device": v1.Device(v.VolumePath)}
+	volume.ObjectMeta.Labels = map[string]string{v1.RioosStorageInternalDevice: v1.Device(v.VolumePath)}
 	own := metav1.OwnerReference{
 		APIVersion:         pool.APIVersion,
 		Kind:               pool.Kind,

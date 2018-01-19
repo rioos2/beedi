@@ -4,6 +4,7 @@ package machines
 
 import (
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -77,7 +78,7 @@ func NewMachineVirtletMananger(
 		return nil, fmt.Errorf("Could not initialize volume plugins for virtlet: %v", err)
 	}
 	if virt.contextStoragePath == "" {
-		virt.contextStoragePath = defaultLocalPath
+		virt.contextStoragePath = filepath.Join(sv1.DefaultLocalPath, sv1.VmPathSuffix)
 	}
 	err = virt.mkdir(virt.contextStoragePath)
 	if err != nil {
@@ -171,6 +172,60 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 	return volume, stgPool, nil
 }
 
+func (v *VirtletManager) RemoveVolumes(volumes []v1.Volume) error {
+	glog.V(4).Infof("--- remove volumes from storage pool \n")
+	task := acs.REMOVE_VOLUME
+	for _, volum := range volumes {
+		volume := &volum
+		glog.V(4).Infof("--- remove volume (%s) from storage pool \n", volume.Target)
+		stgPool, err := v.getStoragePool(volume.OwnerId("StoragePool"))
+		if err != nil {
+			return err
+		}
+
+		storage, err := v.getStorage(stgPool.ConnectorId)
+		if err != nil {
+			return err
+		}
+
+		plugin, err := v.findProvisionablePlugin(storage.Type)
+		if err != nil {
+			return err
+		}
+
+		actions, err := v.getTask(task)
+		if err != nil {
+			return err
+		}
+
+		pipeline := action.NewPipeline(actions...)
+
+		args := acs.RunActionsArgs{
+			Storage:     storage,
+			StoragePool: stgPool,
+			Provisioner: plugin,
+			RemoveImage: volume.Target,
+		}
+
+		glog.V(4).Infof("--- remove volume from storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)
+		err = pipeline.Execute(args)
+		if err != nil {
+			glog.V(4).Infof("--- remove volume from storage pool pipeline failed (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
+			return err
+		}
+		if err := v.removeVolume(volume.Id); err != nil {
+			glog.V(4).Infof("--- remove volume from api server (%s) \n --> %s", volume.Id, err)
+		}
+		glog.V(4).Infof("--- remove volume from storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
+
+	}
+	return fmt.Errorf("not yet implemented")
+}
+
+func (v *VirtletManager) RemoveContextISO(assemblyId string) error {
+	return v.removeISO(assemblyId)
+}
+
 func (v *VirtletManager) CreateContextISO(config *rioruntime.MachineConfig) (rioruntime.Volume, error) {
 	volume := rioruntime.Volume{}
 	labels := map[string]string{}
@@ -213,6 +268,14 @@ func (v *VirtletManager) getStorage(id string) (*sv1.Storage, error) {
 		return nil, err
 	}
 	return storage, nil
+}
+
+func (v *VirtletManager) removeVolume(id string) error {
+	err := v.aranClient.CoreV1().Volumes().Delete(id, &metav1.DeleteOptions{})
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func (v *VirtletManager) filerStoragePools(storageId, requireSize string, stype sv1.StorageType) (*sv1.StoragePool, error) {
@@ -268,6 +331,10 @@ func (v *VirtletManager) getStoragePools(scid string) (*sv1.StoragePoolList, err
 	return v.aranClient.StorageV1().StoragePools().List(scid)
 }
 
+func (v *VirtletManager) getStoragePool(scid string) (*sv1.StoragePool, error) {
+	return v.aranClient.StorageV1().StoragePools().Get(scid, metav1.GetOptions{})
+}
+
 func (v *VirtletManager) getTask(name string) ([]*action.Action, error) {
 	var ok bool
 	actions := make([]*action.Action, 0)
@@ -288,7 +355,7 @@ func (v *VirtletManager) init() {
 		&acs.CloneSourceImage,
 	}
 
-	// v.tasks[storage.DELETE_VOLUME] = []*action.Action{&MakeNewDeleter, &StorageVolumeRemove,	&UpdateAssemblyVolume, &RemoveApiVolume}
+	v.storageTasks[acs.REMOVE_VOLUME] = []*action.Action{&acs.MakeNewConnector, &acs.RemoveStorageVolume}
 
 }
 
