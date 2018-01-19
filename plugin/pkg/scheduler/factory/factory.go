@@ -674,7 +674,7 @@ func unassignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
 	if len(assembly.NodeName()) != 0 {
 		return false
 	}
-	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
+	if assembly.Status.Phase == v1.AssemblyTerminating || assembly.Status.Phase == v1.AssemblyFailed {
 		return false
 	}
 	return true
@@ -685,7 +685,7 @@ func assignedNonTerminatedAssembly(assembly *v1.Assembly) bool {
 	if len(assembly.NodeName()) == 0 {
 		return false
 	}
-	if assembly.Status.Phase == v1.AssemblySucceeded || assembly.Status.Phase == v1.AssemblyFailed {
+	if assembly.Status.Phase == v1.AssemblyTerminating || assembly.Status.Phase == v1.AssemblyFailed {
 		return false
 	}
 	return true
@@ -765,7 +765,7 @@ func (i *assemblyInformer) Lister() corelisters.AssemblyLister {
 // NewAssemblyInformer creates a shared index informer that returns only non-terminal assemblys.
 func NewAssemblyInformer(client clientset.Interface, resyncPeriod time.Duration) coreinformers.AssemblyInformer {
 	// we don't need any selector
-	//selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.AssemblySucceeded) + ",status.phase!=" + string(v1.AssemblyFailed))
+	//selector := fields.ParseSelectorOrDie("status.phase!=" + string(v1.AssemblyTerminating) + ",status.phase!=" + string(v1.AssemblyFailed))
 	lw := cache.NewListWatchFromClient(client.Core().RESTClient(), "assemblys", metav1.NamespaceAll, nil)
 	return &assemblyInformer{
 		informer: cache.NewSharedIndexInformer(lw, &v1.Assembly{}, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}),

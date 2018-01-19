@@ -82,15 +82,13 @@ func (v *VirtualizationTool) removeOrphanDomains(ids []string) []error {
 
 	var allErrors []error
 	for _, domain := range domains {
-		name, err := domain.Name()
+		_, err = domain.Name()
 		if err != nil {
 			allErrors = append(
 				allErrors,
 				fmt.Errorf("cannot retrieve domain name: %v", err),
 			)
 		}
-
-		fmt.Println(name)
 
 		// filter := func(id string) bool {
 		// 	return strings.HasPrefix(name, "virtlet-"+id[:13])

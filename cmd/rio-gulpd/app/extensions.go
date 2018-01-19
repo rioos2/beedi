@@ -45,14 +45,6 @@ func toMap(notifies map[string]rest.Notifier) events.EventsConfigMap {
 }
 
 func startEventsHandler(rioconfig *rest.Config) error {
-
-	// if boot.securityOptions.SlackChannel != "" {
-	// 	os.Setenv("RIOOS_SLACK_USER_ID", boot.securityOptions.SlackChannel)
-	// }
-	// if boot.securityOptions.SlackApiKey != "" {
-	// 	os.Setenv("RIOOS_SLACK_API_KEY", boot.securityOptions.SlackApiKey)
-	// }
-
 	if err := events.NewWrap(toMap(rioconfig.Notifiers)); err != nil {
 		glog.Warningf("event controller failed to start :%s", err)
 		return err

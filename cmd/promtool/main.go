@@ -85,8 +85,7 @@ func CheckConfig(files ...string) int {
 		} else {
 			fmt.Printf("  SUCCESS: %d rule files found\n", len(ruleFiles))
 		}
-		fmt.Println()
-
+		fmt.Printf("\n")
 		for _, rf := range ruleFiles {
 			if n, err := checkRules(rf); err != nil {
 				fmt.Fprintln(os.Stderr, "  FAILED:", err)
@@ -94,7 +93,7 @@ func CheckConfig(files ...string) int {
 			} else {
 				fmt.Printf("  SUCCESS: %d rules found\n", n)
 			}
-			fmt.Println()
+			fmt.Printf("\n")
 		}
 	}
 	if failed {
@@ -113,7 +112,7 @@ func checkFileExists(fn string) error {
 }
 
 func checkConfig(filename string) ([]string, error) {
-	fmt.Println("Checking", filename)
+	fmt.Printf("\nChecking", filename)
 
 	cfg, err := config.LoadFile(filename)
 	if err != nil {
@@ -204,7 +203,7 @@ func CheckRules(files ...string) int {
 		} else {
 			fmt.Printf("  SUCCESS: %d rules found\n", n)
 		}
-		fmt.Println()
+		fmt.Printf("\n")
 	}
 	if failed {
 		return 1
@@ -213,7 +212,7 @@ func CheckRules(files ...string) int {
 }
 
 func checkRules(filename string) (int, []error) {
-	fmt.Println("Checking", filename)
+	fmt.Printf("\nChecking", filename)
 
 	rgs, errs := rulefmt.ParseFile(filename)
 	if errs != nil {
@@ -246,7 +245,7 @@ func UpdateRules(files ...string) int {
 }
 
 func updateRules(filename string) error {
-	fmt.Println("Updating", filename)
+	fmt.Printf("\nUpdating", filename)
 
 	content, err := ioutil.ReadFile(filename)
 	if err != nil {

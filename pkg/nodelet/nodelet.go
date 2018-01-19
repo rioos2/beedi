@@ -321,7 +321,7 @@ func NewMainNodelet(
 		Thresholds:                    thresholds,
 		KernelMemcgNotification:       nodeCfg.ExperimentalKernelMemcgNotification,
 	}
-	fmt.Println(evictionConfig)
+	glog.V(1).Infof("%v", evictionConfig)
 	// serviceIndexer := cache.NewIndexer(cache.MetaNamespaceKeyFunc, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc})
 	// if nodeDeps.AranClient != nil {
 	// 	serviceLW := cache.NewListWatchFromClient(nodeDeps.AranClient.Core().RESTClient(), "services", metav1.NamespaceAll, fields.Everything())
@@ -606,7 +606,6 @@ func NewMainNodelet(
 	// if err != nil {
 	// 	return nil, err
 	// }
-	// fmt.Println(runtimeSupport)
 	//TODO Kishore
 	safeWhitelist, err := sysctl.NewWhitelist(sysctl.SafeSysctlWhitelist(), v1.SysctlsPodAnnotationKey)
 	if err != nil {
@@ -620,7 +619,7 @@ func NewMainNodelet(
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println(safeWhitelist, unsafeWhitelist)
+	glog.V(4).Infof("%v  %v", safeWhitelist, unsafeWhitelist)
 	// nlet.admitHandlers.AddPodAdmitHandler(runtimeSupport)
 	// nlet.admitHandlers.AddPodAdmitHandler(safeWhitelist)
 	// nlet.admitHandlers.AddPodAdmitHandler(unsafeWhitelist)
@@ -661,6 +660,10 @@ func NewMainNodelet(
 	// people can see how it was configured.
 	nlet.nodeletConfiguration = *nodeCfg
 	return nlet, nil
+}
+
+func (kl *Nodelet) BridgeManager() *bridge.BridgeManager {
+	return kl.bridgePluginMgr
 }
 
 func (nlet *Nodelet) setupVirtletRuntime(
@@ -1111,6 +1114,10 @@ func initializeServerCertificateManager(aranClient clientset.Interface, nodeCfg 
 		},
 		CertificateStore: certificateStore,
 	})
+}
+
+func AllLocalIPsWithoutLoopback() (map[string][]net.IP, error) {
+	return allLocalIPsWithoutLoopback()
 }
 
 func allLocalIPsWithoutLoopback() (map[string][]net.IP, error) {

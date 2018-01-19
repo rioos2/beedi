@@ -24,7 +24,8 @@ const (
 )
 
 var (
-	ignoredDevices = kingpin.Flag("collector.diskstats.ignored-devices", "Regexp of devices to ignore for diskstats.").Default("^(ram|loop|fd|(h|s|v|xv)d[a-z]|nvme\\d+n\\d+p)\\d+$").String()
+	defaultIgnoredDevicesPattern = "^(ram|loop|fd|(h|s|v|xv)d[a-z]|nvme\\d+n\\d+p)\\d+$"
+	ignoredDevices               = kingpin.Flag("collector.diskstats.ignored-devices", "Regexp of devices to ignore for diskstats.").Default(defaultIgnoredDevicesPattern).String()
 )
 
 type diskstatsCollector struct {
@@ -41,7 +42,7 @@ func NewDiskstatsCollector() (Collector, error) {
 	var diskLabelNames = []string{"device"}
 
 	return &diskstatsCollector{
-		ignoredDevicesPattern: regexp.MustCompile(*ignoredDevices),
+		ignoredDevicesPattern: regexp.MustCompile(defaultIgnoredDevicesPattern),
 		// Docs from https://www.kernel.org/doc/Documentation/iostats.txt
 		descs: []typedDesc{
 			{

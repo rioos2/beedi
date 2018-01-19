@@ -92,7 +92,7 @@ func (c *podMetricses) List(opts v1.ListOptions) (result *v1alpha1.PodMetricsLis
 
 	for i := range s.Data.Result {
 
-		fmt.Println(s.Data.Result[i].Values)
+		fmt.Printf("%v", s.Data.Result[i].Values)
 	}
 
 	return
@@ -103,7 +103,7 @@ func getStations(body []byte) (*v1alpha1.Prometheus, error) {
 	//err := json.Unmarshal(body.data.result[0].values, &s)
 	err := json.Unmarshal(body, &s)
 	if err != nil {
-		fmt.Println("whoops:", err)
+		fmt.Printf("whoops:", err)
 	}
 	return s, err
 }

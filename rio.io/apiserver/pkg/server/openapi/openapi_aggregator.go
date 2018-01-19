@@ -331,7 +331,7 @@ func EqualSchema(s1, s2 *spec.Schema) bool {
 		return false
 	}
 	if !equalSchemaMap(s1.Properties, s2.Properties) {
-		fmt.Println("Not equal props")
+		fmt.Printf("Not equal props")
 		return false
 	}
 	if !equalSchemaMap(s1.PatternProperties, s2.PatternProperties) {

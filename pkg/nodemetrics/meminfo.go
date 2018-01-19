@@ -32,6 +32,11 @@ func (c *meminfoCollector) Update(ch chan<- prometheus.Metric) error {
 		return fmt.Errorf("couldn't get meminfo: %s", err)
 	}
 	log.Debugf("Set node_mem: %#v", memInfo)
+	var total, free, buffer, cache float64
+	total = memInfo["MemTotal"]
+	free = memInfo["MemFree"]
+	cache = memInfo["Cached"]
+	buffer = memInfo["Buffers"]
 	for k, v := range memInfo {
 		ch <- prometheus.MustNewConstMetric(
 			prometheus.NewDesc(
@@ -42,5 +47,15 @@ func (c *meminfoCollector) Update(ch chan<- prometheus.Metric) error {
 			prometheus.GaugeValue, v,
 		)
 	}
+	usage := (total - free - buffer - cache) / total * 100
+
+	ch <- prometheus.MustNewConstMetric(
+		prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, memInfoSubsystem, "total"),
+			fmt.Sprintf("Memory information field total memory usage."),
+			nil, nil,
+		),
+		prometheus.GaugeValue, usage,
+	)
 	return nil
 }

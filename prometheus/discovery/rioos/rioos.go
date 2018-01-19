@@ -23,13 +23,12 @@ import (
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
 	"github.com/prometheus/common/model"
-	"golang.org/x/net/context"
-	//	"rioos/client-go/kubernetes"
+	"github.com/prometheus/common/promlog"
 	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
-	//	extensionsv1beta1 "rioos/client-go/pkg/apis/extensions/v1beta1"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"golang.org/x/net/context"
 )
 
 const (
@@ -154,11 +153,16 @@ func New(l log.Logger, conf *config.RioosSDConfig) (*Discovery, error) {
 
 const resyncPeriod = 10 * time.Minute
 
+var debug log.Logger
+
 // Run implements the TargetProvider interface.
 func (d *Discovery) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
+	plog := new(promlog.AllowedLevel)
+	plog.Set("debug")
+	debug = promlog.New(*plog)
+	level.Info(debug).Log("rioos", "Discovery service starts.....")
 	rclient := d.client.Core().RESTClient()
 	//reclient := d.client.Extensions().RESTClient()
-
 	namespaces := d.getNamespaces()
 
 	switch d.role {
@@ -205,14 +209,15 @@ func (d *Discovery) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 				d.metricPort,
 			)
 			go assembly.informer.Run(ctx.Done())
-
 			for !assembly.informer.HasSynced() {
 				time.Sleep(100 * time.Millisecond)
 			}
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
+				level.Info(debug).Log("rioos", "start assembly discovery")
 				assembly.Run(ctx, ch)
+				level.Info(debug).Log("rioos", "start assembly discovery OK")
 			}()
 		}
 		wg.Wait()
@@ -264,11 +269,14 @@ func (d *Discovery) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 			d.metricPort,
 		)
 		go node.informer.Run(ctx.Done())
-
+		level.Info(debug).Log("rioos", "waiting for sync node..")
 		for !node.informer.HasSynced() {
 			time.Sleep(100 * time.Millisecond)
 		}
+		level.Info(debug).Log("rioos", "waiting for sync node..OK")
+		level.Info(debug).Log("rioos", "start node discovery...")
 		node.Run(ctx, ch)
+		level.Info(debug).Log("rioos", "start node discovery OK")
 
 	default:
 		level.Error(d.logger).Log("msg", "unknown Rioos discovery kind", "role", d.role)

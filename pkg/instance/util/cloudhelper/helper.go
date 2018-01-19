@@ -92,13 +92,11 @@ func GetUniqueInstanceNameFromSpec(
 // IsAssemblyTerminated checks if assembly is terminated
 func IsAssemblyFacTerminated(assembly *v1.AssemblyFactory, assemblyfacStatus *v1.AssemblyFactoryStatus) bool {
 	return true
-	//assemblyStatus.Status == v1.AssemblyFailed || assemblyStatus.Status == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning(assemblyStatus.ContainerStatuses))
 }
 
 // IsAssemblyTerminated checks if assembly is terminated
 func IsAssemblyTerminated(assembly *v1.Assembly, assemblyStatus *v1.AssemblyStatus) bool {
 	return true
-	//assemblyStatus.Status == v1.AssemblyFailed || assemblyStatus.Status == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning(assemblyStatus.ContainerStatuses))
 }
 
 // // notRunning returns true if every status is terminated or waiting, or the status list

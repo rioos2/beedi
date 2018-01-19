@@ -185,7 +185,7 @@ func (plugin *localVolumePlugin) CanSupportServer() bool {
 			return false
 		}
 		size := parseSize(strings.Split(string(out), "\n"))
-		fmt.Println(size)
+		fmt.Printf(size)
 	}
 	return true
 }

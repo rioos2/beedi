@@ -22,6 +22,10 @@ var (
 	bootstrapGuard sync.RWMutex
 )
 
+const (
+	rootAuthorizedKeys = "/root/.ssh/authorized_keys"
+)
+
 type Bootstrap struct {
 	assemblyId string
 
@@ -29,14 +33,16 @@ type Bootstrap struct {
 
 	securityOptions *options.GulpdSecurityOptions
 
+	assembly *corev1.Assembly
 	// Controllers that need to be synced
 	//queue workqueue.RateLimitingInterface
 }
 
 func NewBootstrap(aranClient clientset.Interface, id string, sec *options.GulpdSecurityOptions) *Bootstrap {
 	return &Bootstrap{
-		aranClient:      aranClient,
-		assemblyId:      id,
+		aranClient: aranClient,
+		assemblyId: id,
+
 		securityOptions: sec,
 	}
 }
@@ -58,7 +64,7 @@ func (boot *Bootstrap) write() error {
 	if err != nil {
 		return fmt.Errorf("error for bootstrap assembly: %v", err)
 	}
-	return err
+	return boot.setStatus(corev1.AssemblyRunning, boot.assembly, nil)
 }
 
 func (boot *Bootstrap) setStatus(status corev1.AssemblyPhase, af *corev1.Assembly, err error) error {
@@ -85,18 +91,18 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	}
 	af := copy.(*corev1.Assembly)
 	secretId := af.SecretId()
-
+	boot.assembly = af
 	if secretId == "" {
 		return fmt.Errorf("assembly secret id is empty")
 	}
 
 	secret, err := boot.aranClient.CoreV1().Secrets("").Get(secretId, metav1.GetOptions{})
 	if err != nil {
-		return boot.setStatus(corev1.AssemblySecretGetFailed, af, err)
+		return boot.setStatus(corev1.AssemblyFailed, af, err)
 	}
 
-	switch secret.SecurityType() {
-	case corev1.RioOSSecurtyKryptonite:
+	switch secret.Type {
+	case corev1.SecurtyKryptonite:
 		if err = boot.enableKryptoniteSecurity(secret, af); err != nil {
 			glog.Infof("error pairing system with Kryptonite application : %v", err)
 			return fmt.Errorf("Error creating security bootstrap : %v", err)
@@ -116,12 +122,12 @@ func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.A
 	secretPubKey := secret.PublicKey()
 	if secretPubKey == "" {
 		glog.Infof("error empty secret publickey ")
-		return boot.setStatus(corev1.AssemblySecretGetFailed, af, fmt.Errorf("secret (%s) publickey empty", secret.Id))
+		return boot.setStatus(corev1.AssemblyFailed, af, fmt.Errorf("secret (%s) publickey empty", secret.Id))
 	}
 
-	err := MakeSSHKeyPubKey("/root/.ssh/authorized_keys", secretPubKey)
+	err := MakeSSHKeyPubKey(rootAuthorizedKeys, secretPubKey)
 	if err != nil {
-		return boot.setStatus(corev1.AssemblyUpgradeFailed, af, err)
+		return boot.setStatus(corev1.AssemblyFailed, af, err)
 	}
 	return nil
 }

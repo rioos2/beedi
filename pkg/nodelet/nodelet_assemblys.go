@@ -78,7 +78,6 @@ func (kl *Nodelet) generateAPIAssemblyStatus(assembly *v1.Assembly, assemblyStat
 		// if err != nil {
 		// 	glog.V(4).Infof("Cannot get host IP: %v", err)
 		// } else {
-		// 	fmt.Println("Host IP :", hostIP.String())
 		// 	s.AssemblyIP = hostIP.String()
 		// 	// if riovirt.IsHostNetworkAssembly(assembly) && len(assembly.IPs) == 0 {
 		// 	// 	 s.AssemblyIP = hostIP.String()
@@ -168,7 +167,7 @@ func (kl *Nodelet) assemblyIsTerminated(assembly *v1.Assembly) bool {
 		// restarted.
 		status = assembly.Status
 	}
-	return status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblySucceeded || (assembly.DeletionTimestamp != nil && notRunning( /*status.ContainerStatuses*/ ))
+	return status.Phase == v1.AssemblyFailed || status.Phase == v1.AssemblyTerminating || (assembly.DeletionTimestamp != nil && notRunning( /*status.ContainerStatuses*/ ))
 }
 
 // assemblyResourcesAreReclaimed simply calls AssemblyResourcesAreReclaimed with the most up-to-date status.

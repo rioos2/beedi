@@ -63,7 +63,7 @@ func (ds *domainSettings) init() {
 	ds.domainFuncs = []domainFunc{
 		ds.setupGraphics,
 		ds.setupInputsVideo,
-		// ds.setupInterfaces,
+		ds.setupInterfaces,
 		ds.setupControllers,
 		ds.setupOtherParams,
 	}
@@ -208,11 +208,13 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 		return "", err
 	}
 
+	glog.V(4).Infof("domain state response domainConf:  %#v, ", domainConf)
 	// bridge := "virbr0"
 	// vncPort := 5902
 	// ram := "10240"
 	// cpu := "1"
 	if _, err := v.domainConn.DefineDomain(domainConf); err != nil {
+		glog.V(4).Infof("domain define , err %v ", err)
 		return "", err
 	}
 

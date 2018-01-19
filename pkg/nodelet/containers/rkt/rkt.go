@@ -1476,7 +1476,7 @@ func (r *Runtime) runPostStartHook(containerID rioruntime.InstanceID, assembly *
 		if err != nil {
 			return false, fmt.Errorf("failed to inspect rkt assembly %q for assembly %q", cid.uuid, format.Assembly(assembly))
 		}
-		fmt.Println(resp)
+		glog.V(4).Infof("%v", resp)
 		// for _, app := range resp.Assembly.Apps {
 		// 	if app.Name == cid.appName {
 		// 		return app.State == rktapi.AppState_APP_STATE_RUNNING, nil
@@ -1701,14 +1701,14 @@ func (r *Runtime) GetAssemblys(all bool) ([]*rioruntime.Assembly, error) {
 	if !all {
 		listReq.Filters[0].States = []rktapi.PodState{rktapi.PodState_POD_STATE_RUNNING}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), r.requestTimeout)
+	_, cancel := context.WithTimeout(context.Background(), r.requestTimeout)
 	defer cancel()
 	// listResp, err := r.apisvc.ListPods(ctx, listReq)
 	// if err != nil {
 	// 	return nil, fmt.Errorf("couldn't list assemblys: %v", err)
 	// }
 	//
-	fmt.Println(ctx)
+
 	assemblys := make(map[string]*rioruntime.Assembly)
 	var assemblyIDs []string
 	// for _, assembly := range listResp.Pods {

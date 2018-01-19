@@ -8,7 +8,6 @@ import (
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/log"
-	"gopkg.in/alecthomas/kingpin.v2"
 	"sync"
 	"time"
 )
@@ -46,7 +45,7 @@ var (
 )
 
 func RegisterCollector(collector string, isDefaultEnabled bool, factory func() (Collector, error)) {
-	return registerCollector(collector, isDefaultEnabled, factory)
+	registerCollector(collector, isDefaultEnabled, factory)
 }
 func registerCollector(collector string, isDefaultEnabled bool, factory func() (Collector, error)) {
 	var helpDefaultState string
@@ -55,13 +54,8 @@ func registerCollector(collector string, isDefaultEnabled bool, factory func() (
 	} else {
 		helpDefaultState = "disabled"
 	}
-	glog.V(4).Infof("register metrics collector (%s)", collector)
-	flagName := fmt.Sprintf("collector.%s", collector)
-	flagHelp := fmt.Sprintf("Enable the %s collector (default: %s).", collector, helpDefaultState)
-	defaultValue := fmt.Sprintf("%v", isDefaultEnabled)
+	glog.V(4).Infof("register metrics collector (%s) %s", collector, helpDefaultState)
 
-	flag := kingpin.Flag(flagName, flagHelp).Default(defaultValue).Bool()
-	fmt.Println(flag)
 	collectorState[collector] = &isDefaultEnabled
 
 	factories[collector] = factory

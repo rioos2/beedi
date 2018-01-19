@@ -13,6 +13,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
@@ -39,6 +40,8 @@ const (
 
 	// The number of times we retry updating a Deployment job's status.
 	statusUpdateRetries = 1
+
+	deployActionInterval = 1 * time.Minute
 
 	defaultVncProtocal = "http"
 )
@@ -69,11 +72,15 @@ type AssemblyJob struct {
 
 	vnetMgr jobs.VnetManager
 
+	bridgeMgr *bridge.BridgeManager
+
 	createProvisionedStorageRetryCount int
 
 	createProvisionedStorageInterval time.Duration
 
 	actionHandlers map[v1.ActionType]handlerFunc
+
+	processQueue map[string]v1.ActionType
 
 	instanceIDs map[string]string
 
@@ -85,17 +92,20 @@ type AssemblyJob struct {
 func NewAssemblyJob(
 	aranClient clientset.Interface,
 	runtimes map[rioruntime.Virtualization]rioruntime.Provisioner,
+	bridgeMgr *bridge.BridgeManager,
 ) jobs.JobInterface {
 
 	glog.V(4).Infof("initializing  assembly job controller")
 
 	aj := &AssemblyJob{
-		queue:       assemblyJob,
-		aranClient:  aranClient,
-		runtimes:    runtimes,
-		portMgr:     jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 20}, aranClient),
-		vnetMgr:     jobs.NewVirtualNetworkAllocator(aranClient, ""),
-		instanceIDs: make(map[string]string, 0),
+		queue:        assemblyJob,
+		aranClient:   aranClient,
+		runtimes:     runtimes,
+		portMgr:      jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
+		vnetMgr:      jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr),
+		bridgeMgr:    bridgeMgr,
+		processQueue: make(map[string]v1.ActionType, 0),
+		instanceIDs:  make(map[string]string, 0),
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
@@ -137,15 +147,6 @@ func (aj *AssemblyJob) SyncJob() {
 			go aj.serve(job)
 		}
 		glog.V(4).Infof("Assembly worker sent serve request OK jobs ")
-	}
-}
-
-func (aj *AssemblyJob) serveJobs(updates nodetypes.JobUpdate) {
-	glog.V(4).Infof("Assembly worker received some jobs ")
-	for _, job := range updates.Jobs {
-		fmt.Printf("Assembly worker  job receives a job(%s) Group %#v with action", job.Name, job.Spec)
-		glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
-		go aj.serve(job)
 	}
 }
 
@@ -196,10 +197,7 @@ func (aj *AssemblyJob) SetJob(job nodetypes.JobUpdate) {
 
 func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	glog.V(4).Infof("deploying machine for assembly (%s)", assembly.Name)
-	provisioner, err := aj.ProvisionableMachine()
-	if err != nil {
-		return err
-	}
+	var err error
 	networkMap := make([]rioruntime.Network, 0)
 	if len(assembly.Spec.Endpoints.Subsets.Addresses) == 0 {
 		networkMap, err = aj.addNewNetwork(assembly)
@@ -209,6 +207,11 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	}
 
 	if err := aj.setNewVNCPortInAssembly(assembly); err != nil {
+		return err
+	}
+
+	provisioner, err := aj.ProvisionableMachine()
+	if err != nil {
 		return err
 	}
 
@@ -237,14 +240,12 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = err.Error()
 	} else {
-		assembly.Metadata[corev1.RioosInstanceID] = vmid
 		aj.instanceIDs[assembly.Id] = vmid
+
 		assembly.Metadata[corev1.RioosInstanceID] = vmid
-		assembly.Status.Phase = corev1.AssemblySucceeded
+		assembly.Status.Phase = corev1.AssemblyBooting
 		assembly.Status.Reason = "assembly created successfully"
 		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("machine created successfully %s/%v", assembly.Name, vmid), "cyan", "", "bold"))
-
-		// update vmid assembly instance_id field
 	}
 
 	if vmid != "" {
@@ -255,7 +256,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
 	}
 
 	return nil
@@ -403,13 +404,25 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 
 	err = aj.updateAssemblyStatus(assembly, nil)
 	if err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyBooting, err)
 	}
 
 	return err
 }
 
+func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
+	if act, ok := aj.processQueue[id]; ok && act == action {
+		return fmt.Errorf("cannot process assembly action before time interval")
+	}
+	aj.processQueue[id] = action
+	aj.startActionTimer(id)
+	return nil
+}
+
 func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
+	if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
+		return err
+	}
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):
@@ -423,7 +436,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblySucceeded, err)
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyBooting, err)
 	}
 
 	return nil
@@ -578,6 +591,18 @@ func (aj *AssemblyJob) containerLifeCycle(assembly *corev1.Assembly, action v1.A
 	return nil
 }
 
+func (aj *AssemblyJob) startActionTimer(id string) {
+	go func() {
+		for {
+			select {
+			case <-time.After(deployActionInterval):
+				delete(aj.processQueue, id)
+				break
+			}
+		}
+	}()
+}
+
 func (aj *AssemblyJob) serve(job *v1.Job) {
 	glog.V(4).Infof("serve job %s  reference : %s", job.Name, job.Ref())
 	var err error
@@ -623,7 +648,13 @@ func (aj *AssemblyJob) updateJobStatus(job *v1.Job) error {
 }
 
 func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
-	_, err := v.aranClient.CoreV1().Assemblys().Update(assembly)
+	clonedAsm, err := converter.CloneUpdateAssembly(assembly)
+	if err != nil {
+		glog.Infof("unable to clone image for update")
+	}
+
+	resp, err := v.aranClient.CoreV1().Assemblys().Update(clonedAsm)
+	glog.V(4).Infof("update response assembly  (%#v)", resp)
 	return err
 }
 

@@ -128,7 +128,6 @@ func (kl *Nodelet) runPod(pod *v1.Pod, retryDelay time.Duration) error {
 	// 	// 	glog.Errorf("Failed creating a mirror pod %q: %v", format.Pod(pod), err)
 	// 	// }
 	// 	// mirrorPod, _ := kl.assemblyManager.GetMirrorPodByPod(pod)
-	// 	// fmt.Println(mirrorPod)
 	// 	// if err = kl.syncPod(syncPodOptions{
 	// 	// 	pod:        pod,
 	// 	// 	mirrorPod:  mirrorPod,

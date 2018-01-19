@@ -18,7 +18,7 @@ package cache
 
 import (
 	"time"
-	// "fmt"
+
 	glog "github.com/golang/glog"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"

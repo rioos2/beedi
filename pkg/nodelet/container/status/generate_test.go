@@ -61,7 +61,7 @@ func TestGenerateAssemblyReadyCondition(t *testing.T) {
 			containerStatuses: []v1.ContainerStatus{
 				getNotReadyStatus("1234"),
 			},
-			assemblyPhase: v1.AssemblySucceeded,
+			assemblyPhase: v1.AssemblyBooting
 			expected:      getReadyCondition(false, AssemblyCompleted, ""),
 		},
 	}
@@ -151,7 +151,7 @@ func TestGenerateAssemblyInitializedCondition(t *testing.T) {
 			containerStatuses: []v1.ContainerStatus{
 				getReadyStatus("1234"),
 			},
-			assemblyPhase: v1.AssemblySucceeded,
+			assemblyPhase: v1.AssemblyBooting,
 			expected: v1.AssemblyCondition{
 				Status: v1.ConditionTrue,
 				Reason: AssemblyCompleted,

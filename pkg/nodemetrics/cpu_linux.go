@@ -188,7 +188,9 @@ func (c *cpuCollector) updateStat(ch chan<- prometheus.Metric) error {
 	if err != nil {
 		return err
 	}
-
+	totCpu := float64(0)
+	cpuCount := float64(len(stats.CPU))
+	// totIdle := float64(0)
 	for cpuID, cpuStat := range stats.CPU {
 		cpuName := fmt.Sprintf("cpu%d", cpuID)
 		cpuNum := fmt.Sprintf("%d", cpuID)
@@ -202,9 +204,31 @@ func (c *cpuCollector) updateStat(ch chan<- prometheus.Metric) error {
 		ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, cpuStat.Steal, cpuName, "steal")
 
 		// Guest CPU is also accounted for in cpuStat.User and cpuStat.Nice, expose these as separate metrics.
-		ch <- prometheus.MustNewConstMetric(c.cpuGuest, prometheus.CounterValue, cpuStat.Guest, cpuNum, "user")
-		ch <- prometheus.MustNewConstMetric(c.cpuGuest, prometheus.CounterValue, cpuStat.GuestNice, cpuNum, "nice")
+		ch <- prometheus.MustNewConstMetric(c.cpuGuest, prometheus.CounterValue, cpuStat.Guest, cpuNum, "guest_user")
+		ch <- prometheus.MustNewConstMetric(c.cpuGuest, prometheus.CounterValue, cpuStat.GuestNice, cpuNum, "guest_nice")
+		// PrevIdle := previdle + previowait
+		// PrevNonIdle = prevuser + prevnice + prevsystem + previrq + prevsoftirq + prevsteal
+		// PrevTotal = PrevIdle + PrevNonIdle
+		Idle := cpuStat.Idle + cpuStat.Iowait
+		NonIdle := cpuStat.User + cpuStat.Nice + cpuStat.System + cpuStat.IRQ + cpuStat.SoftIRQ + cpuStat.Steal
+		Total := Idle + NonIdle
+		// differentiate: actual value minus the previous one
+		totald := Total // - PrevTotal
+		idled := Idle   // - PrevIdle
+		// totIdle += Idle
+		cpu_Percentage := ((totald - idled) / totald) * 100
+		totCpu += cpu_Percentage
+		ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, cpu_Percentage, cpuName, "total")
+
 	}
+	// usageCpu := 100 - (totIdle*100)/cpuCount
+	// ch <- prometheus.MustNewConstMetric(c.cpu, prometheus.CounterValue, usageCpu, "overall", "total_vj2")
+	ch <- prometheus.MustNewConstMetric(prometheus.NewDesc(
+		prometheus.BuildFQName(namespace, cpuCollectorSubsystem, "total"),
+		fmt.Sprintf("CPU [%v] total memory usage percentage .", cpuCount),
+		nil, nil,
+	), prometheus.GaugeValue, totCpu/cpuCount,
+	)
 
 	return nil
 }

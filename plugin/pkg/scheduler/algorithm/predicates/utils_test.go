@@ -43,9 +43,7 @@ package predicates
 // 			},
 // 		},
 // 	}
-// 	fmt.Println(FindLabelsInSet([]string{"label1", "label2", "label3"}, nsAssemblys[0].ObjectMeta.Labels)["label3"])
 // 	AddUnsetLabelsToMap(labelSubset, []string{"label1", "label2", "label3"}, nsAssemblys[0].ObjectMeta.Labels)
-// 	fmt.Println(labelSubset)
 //
 // 	for _, assembly := range FilterAssemblysByNamespace(nsAssemblys, "ns1") {
 // 		fmt.Print(assembly.Name, ",")

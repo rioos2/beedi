@@ -430,9 +430,9 @@ type ContainerPort struct {
 }
 
 type Environment struct {
-	Required bool   `json:"required"`
+	Required string `json:"required"`
 	Value    string `json:"value"`
-	Editable bool   `json:"editable"`
+	Editable string `json:"editable"`
 }
 
 // AssemblyQOSClass defines the supported qos classes of Assemblys.
@@ -677,9 +677,6 @@ const (
 	// PodRunning means the pod has been bound to a node and all of the containers have been started.
 	// At least one container is still running or is in the process of being restarted.
 	AssemblyRunning AssemblyPhase = "Running"
-	// PodSucceeded means that all containers in the pod have voluntarily terminated
-	// with a container exit code of 0, and the system is not going to restart any of these containers.
-	AssemblySucceeded AssemblyPhase = "Succeeded"
 	// PodFailed means that all containers in the pod have terminated, and at least one container has
 	// terminated in a failure (exited with a non-zero exit code or was stopped by the system).
 	AssemblyFailed AssemblyPhase = "Failed"
@@ -687,31 +684,29 @@ const (
 	// to an error in communicating with the host of the pod.
 	AssemblyUnknown AssemblyPhase = "Unknown"
 
-	AssemblyUp AssemblyPhase = "VM_UP"
+	AssemblyBooting AssemblyPhase = "Booting"
+
+	AssemblyBootstraping AssemblyPhase = "Bootstrapping"
 
 	AssemblyBootstrapped AssemblyPhase = "Bootstrapped"
-
-	AssemblyUpgradeFailed AssemblyPhase = "AssemblyUpgradeFailed"
-
-	AssemblySecretGetFailed AssemblyPhase = "AssemblySecretGetFailed"
 
 	AssemblyInitializing AssemblyPhase = "Initializing"
 
 	AssemblyInitialized AssemblyPhase = "Initialized"
-
-	AssemblyLaunchable AssemblyPhase = "AssemblyLaunchable"
 	// AssemblyScheduled represents status of the scheduling process for this pod.
-	AssemblyScheduled AssemblyPhase = "AssemblyScheduled"
+	AssemblyScheduled AssemblyPhase = "Scheduled"
 
-	AssemblyStopped AssemblyPhase = "stopped"
+	AssemblyStop AssemblyPhase = "Stopping"
 
-	AssemblyStop AssemblyPhase = "stop"
+	AssemblyStopped AssemblyPhase = "Stopped"
 
-	AssemblyStart AssemblyPhase = "start"
+	AssemblyStart AssemblyPhase = "Starting"
 
-	AssemblyReboot AssemblyPhase = "reboot"
+	AssemblyReboot AssemblyPhase = "Rebooting"
 
-	AssemblyForceStop AssemblyPhase = "forcestop"
+	AssemblyForceStop AssemblyPhase = "Forcestop"
+
+	AssemblyTerminating AssemblyPhase = "Terminating"
 )
 
 type AssemblyConditionType string
@@ -778,7 +773,7 @@ type AssemblyFactoryConditionType string
 // These are valid conditions of pod.
 const (
 	// AssemblyScheduled represents status of the scheduling process for this pod.
-	AssemblyFactoryScheduled AssemblyFactoryConditionType = "AssemblyScheduled"
+	AssemblyFactoryScheduled AssemblyFactoryConditionType = "Scheduled"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	AssemblyFactoryReady AssemblyFactoryConditionType = "Ready"
@@ -4004,6 +3999,8 @@ type Bridge struct {
 	Type string `json:"bridge_type"`
 
 	NetworkTypes []string `json:"network_types"`
+
+	Interfaces []string `json:"-"`
 }
 
 // NodeStatus is information about the current status of a node.
@@ -4985,6 +4982,10 @@ const (
 	// Required fields:
 	// - Secret.Data[".dockercfg"] - a serialized ~/.dockercfg file
 	SecretTypeDockercfg SecretType = "rioos.io/dockercfg"
+
+	SecurtyKryptonite SecretType = "rio.digital/kryptonite"
+
+	SecurtySSHAuth SecretType = "rio.digital/ssh-auth"
 
 	// DockerConfigKey is the key of the required data for SecretTypeDockercfg secrets
 	DockerConfigKey = ".dockercfg"
