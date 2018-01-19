@@ -225,7 +225,7 @@ func rioconfigClientConfig(s *options.StorletServer) (*restclient.Config, error)
 	}
 	return clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
 		&clientcmd.ClientConfigLoadingRules{ExplicitPath: s.RioConfig.Value()},
-		&clientcmd.ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: s.APIServer}},
+		&clientcmd.ConfigOverrides{ClusterInfo: clientcmdapi.Cluster{Server: s.APIServer, WatchServer: s.WatchServer}},
 	).ClientConfig()
 }
 
@@ -260,6 +260,7 @@ func createClientConfig(s *options.StorletServer) (*restclient.Config, error) {
 			return nil, err
 		}
 		authConfig.Host = s.APIServer
+		authConfig.WatchHost = s.WatchServer
 		clientConfig = &authConfig
 	}
 	return clientConfig, nil

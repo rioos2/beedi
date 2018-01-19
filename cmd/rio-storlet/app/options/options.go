@@ -22,7 +22,7 @@ type StorletFlags struct {
 	// If true, an invalid RioConfig will result in the Storlet exiting with an error.
 	RequireRioConfig bool
 	APIServer        string
-
+	WatchServer      string
 	// HostnameOverride is the hostname used to identify the storlet instead
 	// of the actual hostname.
 	HostnameOverride string
@@ -63,6 +63,7 @@ func (f *StorletFlags) AddFlags(fs *pflag.FlagSet) {
 	fs.Var(&f.RioConfig, "rioconfig", "Path to a rioconfig file, specifying how to connect to the API server. --api-servers will be used for the location unless --require-rioconfig is set.")
 	fs.BoolVar(&f.RequireRioConfig, "require-rioconfig", f.RequireRioConfig, "If true the Storlet will exit if there are configuration errors, and will ignore the value of --api-servers in favor of the server defined in the rioconfig file.")
 	fs.StringVar(&f.APIServer, "api-server", f.APIServer, "RioOS API server for publishing events, and reading assemblys and services. (ip:port).")
+	fs.StringVar(&f.WatchServer, "watch-server", f.WatchServer, "The address of the RioOS Watch server (overrides any value in rioconfig)")
 }
 
 // addFlags adds flags for a specific componentconfig.StorletConfiguration to the specified FlagSet

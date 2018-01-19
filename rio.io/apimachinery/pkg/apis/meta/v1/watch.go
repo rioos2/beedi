@@ -20,7 +20,8 @@ type WatchEvent struct {
 	//  * If Type is Deleted: the state of the object immediately before deletion.
 	//  * If Type is Error: *Status is recommended; other types may make sense
 	//    depending on context.
-	Object runtime.RawExtension `json:"object" protobuf:"bytes,2,opt,name=object"`
+	//Object runtime.RawExtension `json:"object" protobuf:"bytes,2,opt,name=object"`
+	Object runtime.RawExtension `json:"data" protobuf:"bytes,2,opt,name=object"`
 }
 
 func Convert_watch_Event_to_versioned_Event(in *watch.Event, out *WatchEvent, s conversion.Scope) error {

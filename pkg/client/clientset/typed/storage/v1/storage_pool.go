@@ -125,7 +125,7 @@ func (c *storagepools) ListAll(opts meta_v1.ListOptions) (result *v1.StoragePool
 // Watch returns a watch.Interface that watches the requested storagepools.
 func (c *storagepools) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
-	return c.client.Get().
+	return c.client.Watch().
 		Resource("storagespool").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()

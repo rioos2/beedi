@@ -27,7 +27,7 @@ type Interface interface {
 type EventType string
 
 const (
-	Added    EventType = "ADDED"
+	Added    EventType = "INSERT"
 	Modified EventType = "MODIFIED"
 	Deleted  EventType = "DELETED"
 	Error    EventType = "ERROR"

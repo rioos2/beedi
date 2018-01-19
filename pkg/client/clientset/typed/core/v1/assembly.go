@@ -156,7 +156,7 @@ func (c *assemblys) GetServices(serviceid string) (result *v1.AssemblyList, err 
 // Watch returns a watch.Interface that watches the requested assemblys.
 func (c *assemblys) Watch(opts metav1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
-	return c.client.Get().
+	return c.client.Watch().
 		Resource("assemblys").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()

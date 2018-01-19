@@ -201,11 +201,9 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 			errlist = append(errlist, fmt.Errorf("Error loading config file \"%s\": %v", filename, err))
 			continue
 		}
-
 		if err := clientcmdapi.FlattenConfig(config); err != nil {
 			return config, err
 		}
-
 		rioconfigs = append(rioconfigs, config)
 	}
 	// first merge all of our maps

@@ -28,6 +28,7 @@ type CMServer struct {
 	componentconfig.RioControllerManagerConfiguration
 	SecurityOptions *GulpdSecurityOptions
 	AranServer      string
+	WatchServer     string
 	RioConfig       string
 }
 
@@ -107,6 +108,7 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 
 	//Required. START
 	fs.StringVar(&s.AranServer, "api-server", s.AranServer, "The address of the RioOS API server (overrides any value in rioconfig)")
+	fs.StringVar(&s.WatchServer, "watch-server", s.WatchServer, "The address of the RioOS Watch server (overrides any value in rioconfig)")
 	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to rio controller file with authorization and master location information.")
 	fs.StringSliceVar(&s.Controllers, "controllers", s.Controllers, fmt.Sprintf(""+
 		"A list of controllers to enable.  '*' enables all on-by-default controllers, 'foo' enables the controller "+

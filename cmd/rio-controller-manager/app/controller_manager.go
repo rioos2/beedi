@@ -100,7 +100,7 @@ func Run(s *options.CMServer) error {
 	} else {
 		glog.Errorf("unable to register configz: %s", err)
 	}
-	rioconfig, err := clientcmd.BuildConfigFromFlags(s.APIServer, s.RioConfig)
+	rioconfig, err := clientcmd.BuildConfigFromFlags(s.APIServer, s.WatchServer, s.RioConfig)
 	if err != nil {
 		return err
 	}
@@ -302,8 +302,8 @@ func NewControllerInitializers() map[string]InitFunc {
 	// controllers["deployment"] = startDeploymentController
 	// controllers["storage"] = startStorageController
 	controllers["assembly"] = startAssemblyController
-	// controllers["horizontalscaler"] = startHorizontalScalerController
-	// controllers["verticalscaler"] = startVerticalScalerController
+	controllers["horizontalscaler"] = startHorizontalScalerController
+	controllers["verticalscaler"] = startVerticalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
 	controllers["service"] = startServiceController
 	return controllers
@@ -406,9 +406,9 @@ func StartControllers(ctx ControllerContext, startSATokenController InitFunc, co
 	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest
 	// If this fails, just return here and fail since other controllers won't be able to get credentials.
 
-	if _, err := startSATokenController(ctx); err != nil {
+	/*if _, err := startSATokenController(ctx); err != nil {
 		return err
-	}
+	}*/
 
 	for controllerName, initFn := range controllers {
 		if !ctx.IsControllerEnabled(controllerName) {

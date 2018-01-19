@@ -112,7 +112,7 @@ func (c *datacenters) List(opts meta_v1.ListOptions) (result *v1.DatacenterList,
 // Watch returns a watch.Interface that watches the requested datacenters.
 func (c *datacenters) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
-	return c.client.Get().
+	return c.client.Watch().
 		Resource("datacenters").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()

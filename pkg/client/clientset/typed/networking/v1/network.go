@@ -118,7 +118,7 @@ func (c *network) List(opts meta_v1.ListOptions) (result *v1.NetworkList, err er
 // Watch returns a watch.Interface that watches the requested network.
 func (c *network) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
-	return c.client.Get().
+	return c.client.Watch().
 		Namespace(c.ns).
 		Resource("networks").
 		VersionedParams(&opts, scheme.ParameterCodec).
