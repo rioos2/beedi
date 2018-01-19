@@ -112,7 +112,7 @@ func (c *storages) List(opts meta_v1.ListOptions) (result *v1.StorageList, err e
 // Watch returns a watch.Interface that watches the requested storages.
 func (c *storages) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
-	return c.client.Get().
+	return c.client.Watch().
 		Resource("storageconnectors").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()

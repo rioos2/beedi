@@ -129,7 +129,7 @@ func (c *plans) List(opts metav1.ListOptions) (result *v1.PlanFactoryList, err e
 // Watch returns a watch.Interface that watches the requested plans.
 func (c *plans) Watch(opts metav1.ListOptions) (watch.Interface, error) {
 	opts.Watch = true
-	return c.client.Get().
+	return c.client.Watch().
 		Resource("plans").
 		VersionedParams(&opts, scheme.ParameterCodec).
 		Watch()

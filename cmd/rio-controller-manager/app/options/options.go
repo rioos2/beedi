@@ -16,7 +16,6 @@ import (
 	utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/sets"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
-
 	// add the rioos feature gates
 	_ "gitlab.com/rioos/beedi/pkg/features"
 
@@ -27,8 +26,9 @@ import (
 type CMServer struct {
 	componentconfig.RioControllerManagerConfiguration
 
-	APIServer string
-	RioConfig string
+	APIServer   string
+	WatchServer string
+	RioConfig   string
 }
 
 // NewCMServer creates a new CMServer with a default config.
@@ -105,6 +105,7 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 
 	//Required. START
 	fs.StringVar(&s.APIServer, "api-server", s.APIServer, "The address of the RioOS API server (overrides any value in rioconfig)")
+	fs.StringVar(&s.WatchServer, "watch-server", s.WatchServer, "The address of the RioOS Watch server (overrides any value in rioconfig)")
 	fs.StringVar(&s.RioConfig, "rioconfig", s.RioConfig, "Path to rio controller file with authorization and master location information.")
 	fs.StringSliceVar(&s.Controllers, "controllers", s.Controllers, fmt.Sprintf(""+
 		"A list of controllers to enable.  '*' enables all on-by-default controllers, 'foo' enables the controller "+

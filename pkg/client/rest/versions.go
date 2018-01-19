@@ -46,7 +46,7 @@ func ServerAPIVersions(c *Config) (groupVersions []string, err error) {
 	configCopy := *c
 	configCopy.GroupVersion = nil
 	configCopy.APIPath = ""
-	baseURL, _, err := defaultServerUrlFor(&configCopy)
+	baseURL, _, err := defaultServerUrlFor(&configCopy, false)
 	if err != nil {
 		return nil, err
 	}

@@ -17,12 +17,14 @@ limitations under the License.
 package versioned
 
 import (
+	"encoding/json"
 	"fmt"
-
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/serializer/streaming"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	"strings"
+	//"strconv"
 )
 
 // Decoder implements the watch.Decoder interface for io.ReadClosers that
@@ -50,20 +52,35 @@ func (d *Decoder) Decode() (watch.EventType, runtime.Object, error) {
 	if err != nil {
 		return "", nil, err
 	}
+
+	var dat map[string]interface{}
+
+	if err := json.Unmarshal(got.Object.Raw, &dat); err != nil {
+		return "", nil, fmt.Errorf("unable to decode to metav1.Event")
+	}
+	typemeta := dat["type_meta"].(map[string]interface{})
+	//dat["id"] = strconv.FormatFloat(dat["id"].(float64), 'f', 6, 64)
+	dat["kind"] = typemeta["kind"].(string)
+	dat["api_version"] = typemeta["api_version"].(string)
+	mapB, _ := json.Marshal(dat)
+
 	if res != &got {
 		return "", nil, fmt.Errorf("unable to decode to metav1.Event")
 	}
-	switch got.Type {
+	gotType := strings.Replace(got.Type, "\"", "", -1)
+
+	switch gotType {
 	case string(watch.Added), string(watch.Modified), string(watch.Deleted), string(watch.Error):
 	default:
-		return "", nil, fmt.Errorf("got invalid watch event type: %v", got.Type)
+		return "", nil, fmt.Errorf("got invalid watch event type: %v", gotType)
 	}
 
-	obj, err := runtime.Decode(d.embeddedDecoder, got.Object.Raw)
+	//obj, err := runtime.Decode(d.embeddedDecoder, got.Object.Raw)
+	obj, err := runtime.Decode(d.embeddedDecoder, mapB)
 	if err != nil {
 		return "", nil, fmt.Errorf("unable to decode watch event: %v", err)
 	}
-	return watch.EventType(got.Type), obj, nil
+	return watch.EventType(gotType), obj, nil
 }
 
 // Close closes the underlying r.

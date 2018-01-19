@@ -67,6 +67,8 @@ type Cluster struct {
 	LocationOfOrigin string
 	// Server is the address of the rioos cluster (https://hostname:port).
 	Server string `json:"server"`
+	// Server is the address of the rioos watch cluster (https://hostname:port).
+	WatchServer string `json:"watchserver"`
 	// InsecureSkipTLSVerify skips the validity check for the server's certificate. This will make your HTTPS connections insecure.
 	// +optional
 	InsecureSkipTLSVerify bool `json:"insecure-skip-tls-verify,omitempty"`
