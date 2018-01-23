@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	defaultLocalPath = "/var/lib/rioos/storages/local/default/vms"
+	defaultLocalPath = "/var/lib/rioos/storages/local/default"
 )
 
 func (v *VirtletManager) writeContext(contextPath string, labels map[string]string) error {

@@ -190,6 +190,7 @@ func (v Volume) NewAssemblyVolume(assembly *v1.Assembly, pool *sv1.StoragePool) 
 		BlockOwnerDeletion: &block,
 	}
 	volume.ObjectMeta.OwnerReferences = append(volume.ObjectMeta.OwnerReferences, own)
+	volume.ObjectMeta.Labels[v1.RioosAssemblyStorageType] = pool.ObjectMeta.Labels[v1.RioosAssemblyStorageType]
 	volume.Status = v1.VolumeStatus{
 		Phase:      v1.VolumeReady,
 		Conditions: []v1.VolumeCondition{},

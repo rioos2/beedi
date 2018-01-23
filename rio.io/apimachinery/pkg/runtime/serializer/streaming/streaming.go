@@ -90,10 +90,6 @@ func (d *decoder) Decode(defaults *schema.GroupVersionKind, into runtime.Object)
 		base += n
 		break
 	}
-	fmt.Println("00000000000000000000000000000000000000000000000000000000000000000")
-	fmt.Println(string(d.buf[:base]))
-	fmt.Println(defaults)
-	fmt.Println(into)
 	return d.decoder.Decode(d.buf[:base], defaults, into)
 }
 

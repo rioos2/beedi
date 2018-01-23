@@ -717,6 +717,8 @@ const (
 
 	AssemblyStorageClean AssemblyConditionType = "AssemblyStorageClean"
 
+	AssemblyBootstrap AssemblyConditionType = "Bootstrap"
+
 	AssemblyConditionInitialized AssemblyConditionType = "Initialized"
 
 	AssemblyNetworkReady AssemblyConditionType = "AssemblyNetworkReady"

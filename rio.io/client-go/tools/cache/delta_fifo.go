@@ -316,6 +316,7 @@ func (f *DeltaFIFO) queueActionLocked(actionType DeltaType, obj interface{}) err
 	// If object is supposed to be deleted (last event is Deleted),
 	// then we should ignore Sync events, because it would result in
 	// recreation of this object.
+
 	if actionType == Sync && f.willObjectBeDeletedLocked(id) {
 		return nil
 	}
@@ -323,6 +324,7 @@ func (f *DeltaFIFO) queueActionLocked(actionType DeltaType, obj interface{}) err
 	newDeltas := append(f.items[id], Delta{actionType, obj})
 	newDeltas = dedupDeltas(newDeltas)
 	if f.deltaCompressor != nil {
+		glog.V(3).Infof(" deltaCompressor newDeltas %v ", newDeltas)
 		newDeltas = f.deltaCompressor.Compress(newDeltas)
 	}
 

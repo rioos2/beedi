@@ -86,10 +86,14 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 			glog.V(4).Infof("failed to update assembly %s  internalID %s : %v", assembly.Name, vmid, err)
 		}
 	}
+	cachedAssembly, err := aj.getAssembly(assembly.Id)
+	glog.V(4).Infof("failed to get assembly from api server : %#v", cachedAssembly)
 
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
 		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
 	}
+	cachedAssembly, err := aj.getAssembly(assembly.Id)
+	glog.V(4).Infof("failed to get assembly from api server : %#v", cachedAssembly)
 
 	return nil
 }
@@ -226,6 +230,7 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 	assembly.Spec.Volumes = append(tmpVolumes, volume)
 
 	// update vmid assembly instance_id field
+	glog.V(4).Infof("[createContextISO][call] **** assembly update %v ", assembly.Metadata)
 	if err := aj.updateAssembly(assembly); err != nil {
 		glog.V(4).Infof("failed to update assembly %s  : %v", assembly.Name, err)
 	}

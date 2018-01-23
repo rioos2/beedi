@@ -231,7 +231,7 @@ func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 	if err != nil {
 		glog.Infof("unable to clone image for update")
 	}
-
+	glog.V(4).Infof("[AssemblyJob] assembly update metadata   : %v", clonedAsm.Metadata)
 	resp, err := v.aranClient.CoreV1().Assemblys().Update(clonedAsm)
 	glog.V(4).Infof("update response assembly  (%#v)", resp)
 	return err
@@ -267,6 +267,13 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
 		return err
 	}
+
+	assembly.Status.Phase = corev1.AssemblyInitializing
+	assembly.Message = fmt.Sprintf("assembly initializing deployment process on node(%s)", aj.nodeID)
+	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
+		glog.V(4).Infof("failed update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
+	}
+
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):

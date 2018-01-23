@@ -30,7 +30,6 @@ type MachineConverters interface {
 var _ MachineConverters = &machine{}
 
 type machine struct {
-
 	//client configuation values
 }
 
@@ -41,13 +40,12 @@ func NewMachine() MachineConverters {
 func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network) (*rioruntime.MachineConfig, error) {
 	var domainUUID, domainname, asmType string
 	if assembly.Metadata == nil {
-		assembly.Metadata = map[string]string{}
+		assembly.Metadata = make(map[string]string, 0)
 	}
 
 	if assembly.Metadata != nil && assembly.Metadata[v1.RioosInstanceID] != "" {
 		domainUUID = assembly.Metadata[v1.RioosInstanceID]
 	} else {
-		assembly.Metadata = make(map[string]string, 0)
 		domainUUID = string(uuid.NewUUID())
 	}
 
@@ -70,6 +68,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 	labels[riotypes.RioosAssemblyUID] = assembly.Id
 	labels[riotypes.RioosHostName] = assembly.Name
 	labels[v1.RioosMachineVNCPort] = assembly.Metadata[v1.RioosMachineVNCPort]
+
 	// labels[riotypes.RioosAssemblyFactoryUIDLabel] = assembly.ParentId()
 
 	for k, v := range assembly.Labels {

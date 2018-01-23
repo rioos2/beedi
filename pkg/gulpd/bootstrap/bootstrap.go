@@ -60,11 +60,27 @@ func (boot *Bootstrap) write() error {
 	bootstrapGuard.Lock()
 	defer bootstrapGuard.Unlock()
 
-	err := boot.BootstrapAssembly()
-	if err != nil {
-		return fmt.Errorf("error for bootstrap assembly: %v", err)
+	if err := boot.BootstrapAssembly(); err != nil {
+		fmt.Printf("error for bootstrap assembly: %v", err)
 	}
+
 	return boot.setStatus(corev1.AssemblyRunning, boot.assembly, nil)
+}
+func (boot *Bootstrap) setStatusCondition(af *corev1.Assembly, cond *corev1.AssemblyCondition) error {
+	if cond != nil {
+		af.RemoveOldCondition(cond.ConditionType)
+		af.Status.Conditions = append(af.Status.Conditions, *cond)
+	}
+
+	return boot.updateStatus(af)
+}
+
+func (boot *Bootstrap) updateStatus(af *corev1.Assembly) error {
+	_, serr := boot.aranClient.CoreV1().Assemblys().UpdateStatus(af)
+	if serr != nil {
+		return serr
+	}
+	return nil
 }
 
 func (boot *Bootstrap) setStatus(status corev1.AssemblyPhase, af *corev1.Assembly, err error) error {
@@ -72,11 +88,7 @@ func (boot *Bootstrap) setStatus(status corev1.AssemblyPhase, af *corev1.Assembl
 	if err != nil {
 		af.Status.Reason = err.Error()
 	}
-	_, serr := boot.aranClient.CoreV1().Assemblys().UpdateStatus(af)
-	if serr != nil {
-		return serr
-	}
-	return err
+	return boot.updateStatus(af)
 }
 
 func (boot *Bootstrap) BootstrapAssembly() error {
@@ -98,7 +110,11 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 
 	secret, err := boot.aranClient.CoreV1().Secrets("").Get(secretId, metav1.GetOptions{})
 	if err != nil {
-		return boot.setStatus(corev1.AssemblyFailed, af, err)
+		return boot.setStatusCondition(af, &corev1.AssemblyCondition{
+			ConditionType: corev1.AssemblyBootstrap,
+			Reason:        err.Error(),
+			Status:        corev1.ConditionFalse,
+		})
 	}
 
 	switch secret.Type {
@@ -114,7 +130,10 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		}
 	}
 
-	return boot.setStatus(corev1.AssemblyBootstrapped, af, nil)
+	return boot.setStatusCondition(af, &corev1.AssemblyCondition{
+		ConditionType: corev1.AssemblyBootstrap,
+		Status:        corev1.ConditionTrue,
+	})
 }
 
 // enabling default security machanism ssh key authentication
@@ -122,12 +141,20 @@ func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.A
 	secretPubKey := secret.PublicKey()
 	if secretPubKey == "" {
 		glog.Infof("error empty secret publickey ")
-		return boot.setStatus(corev1.AssemblyFailed, af, fmt.Errorf("secret (%s) publickey empty", secret.Id))
+		return boot.setStatusCondition(af, &corev1.AssemblyCondition{
+			ConditionType: corev1.AssemblyBootstrap,
+			Reason:        fmt.Sprintf("secret (%s) publickey empty", secret.Id),
+			Status:        corev1.ConditionFalse,
+		})
 	}
 
 	err := MakeSSHKeyPubKey(rootAuthorizedKeys, secretPubKey)
 	if err != nil {
-		return boot.setStatus(corev1.AssemblyFailed, af, err)
+		return boot.setStatusCondition(af, &corev1.AssemblyCondition{
+			ConditionType: corev1.AssemblyBootstrap,
+			Reason:        err.Error(),
+			Status:        corev1.ConditionFalse,
+		})
 	}
 	return nil
 }
