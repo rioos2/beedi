@@ -41,6 +41,7 @@ func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMap
 
 	for _, network := range networkMappings.NetworkMappings {
 		if alloc, found = am.allocatorMaps[network.SubnetIPRange]; !found || alloc == nil {
+			glog.V(4).Infof("new cluster ip range %s", network.SubnetIPRange)
 			if _, cidr, err := net.ParseCIDR(network.SubnetIPRange); err == nil {
 				alloc = NewIPAllocator(am.apiclient, cidr)
 				if alloc == nil {

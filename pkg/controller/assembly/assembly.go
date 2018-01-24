@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
@@ -122,7 +122,6 @@ func (as *AssemblyController) processNextWorkItem() bool {
 
 func (as *AssemblyController) syncAssembly(key string) error {
 	startTime := time.Now()
-	job := &jobv1.Job{}
 
 	defer func() {
 		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
@@ -136,27 +135,34 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
-	glog.V(4).Infof("Finished syncing replica set %v %v", namespace, assembly)
 
+	if assembly.DeletionTimestamp != nil {
+		return as.syncStatusDeletion(assembly)
+	}
+
+	return as.manageAssembly(assembly)
+}
+
+// manageAssembly checks and updates phase lifecycle for the given assembly.
+func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
+	job := &jobv1.Job{}
+	glog.V(4).Infof("Finished syncing replica set %v ", assembly)
+	var action jobv1.ActionType
 	switch assembly.Status.Phase {
-
-	case clientv1.AssemblyStop:
-		job = as.newAssemblyJob(assembly, jobv1.ActionStop)
-
-	case clientv1.AssemblyStart:
-		job = as.newAssemblyJob(assembly, jobv1.ActionStart)
-
-	case clientv1.AssemblyReboot:
-		job = as.newAssemblyJob(assembly, jobv1.ActionRestart)
-
-	case clientv1.AssemblyForceStop:
-		job = as.newAssemblyJob(assembly, jobv1.ActionForceStop)
-
+	case corev1.AssemblyStop:
+		action = jobv1.ActionStop
+	case corev1.AssemblyStart:
+		action = jobv1.ActionStart
+	case corev1.AssemblyReboot:
+		action = jobv1.ActionRestart
+	case corev1.AssemblyForceStop:
+		action = jobv1.ActionForceStop
 	default:
+		glog.V(1).Infof("unknown phase condition : %v/%v", assembly.Name, assembly.Status.Phase)
 		return nil
 	}
 
-	_, erro := as.aranClient.JobV1().Jobs().Create(job)
+	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, action))
 	if erro != nil {
 		glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
 		return erro
@@ -164,7 +170,15 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	return nil
 }
 
-func (as *AssemblyController) newAssemblyJob(assembly *clientv1.Assembly, action jobv1.ActionType) *jobv1.Job {
+func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly) error {
+	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDelete))
+	if erro != nil {
+		glog.V(1).Infof("Failed to create job for : %v/%v", assembly.Name, assembly.Status.Phase)
+	}
+	return erro
+}
+
+func (as *AssemblyController) newAssemblyJob(assembly *corev1.Assembly, action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
 		TypeMeta: metav1.TypeMeta{
 			Kind:       "Jobs",

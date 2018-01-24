@@ -40,9 +40,7 @@ func newService(name string, phase v1.AssemblyPhase) *v1.Assembly {
 }
 
 func defaultExternalAssembly() *v1.Assembly {
-
 	return newService("001", v1.AssemblyStop)
-
 }
 
 func alwaysReady() bool { return true }
