@@ -38,9 +38,14 @@ func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 }
 
 func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
+	glog.V(4).Infof("allocat newvnc port assembly (%s) ", assembly.Name)
+
 	var port int
 	var err error
-	if vport, found := assembly.ObjectMeta.Labels[v1.RioosMachineVNCPort]; found && vport != "" {
+	if assembly.Metadata == nil {
+		assembly.Metadata = map[string]string{}
+	}
+	if vport, found := assembly.Metadata[v1.RioosMachineVNCPort]; found && vport != "" {
 		return nil
 	}
 	for i := 0; i < maxPortRetry; i++ {
@@ -58,9 +63,7 @@ func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
 		err = fmt.Errorf("maximum retry exceeds for fetching vnc port ")
 		return err
 	}
-	if assembly.Metadata == nil {
-		assembly.Metadata = map[string]string{}
-	}
+
 	assembly.Metadata[v1.RioosMachineVNCPort] = strconv.Itoa(port)
 	assembly.Metadata[v1.RioosMachineVNCProtocal] = defaultVncProtocal
 	assembly.Metadata[v1.RioosMachineVNCHost] = aj.nodeIP

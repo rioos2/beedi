@@ -306,6 +306,7 @@ const (
 	nodeUnschedulable = "spec.unschedulable"
 	objectNameField   = "metadata.name"
 	podHost           = "spec.nodeName"
+	assemblyNode      = "spec.node_id"
 	podStatus         = "status.phase"
 	secretType        = "type"
 
@@ -364,9 +365,9 @@ var fieldMappings = versionToResourceToFieldMapping{
 			objectNameField:   objectNameField,
 			nodeUnschedulable: nodeUnschedulable,
 		},
-		"pods": clientFieldNameToAPIVersionFieldName{
+		"assemblys": clientFieldNameToAPIVersionFieldName{
 			objectNameField: objectNameField,
-			podHost:         podHost,
+			assemblyNode:    assemblyNode,
 			podStatus:       podStatus,
 		},
 		"secrets": clientFieldNameToAPIVersionFieldName{
@@ -671,6 +672,7 @@ func (r *Request) Watch() (watch.Interface, error) {
 	u := r.URL()
 	u.Path = path.Join(u.Path, "watch")
 	url := u.String()
+	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("==> [WATCH] request (%s)", url), "cyan", "", "bold"))
 
 	req, err := http.NewRequest(r.verb, url, r.body)
 	if err != nil {

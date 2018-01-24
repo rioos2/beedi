@@ -375,28 +375,36 @@ loop:
 			if !ok {
 				break loop
 			}
+
 			if event.Type == watch.Error {
 				return apierrs.FromObject(event.Object)
 			}
+
 			if e, a := r.expectedType, reflect.TypeOf(event.Object); e != nil && e != a {
+				glog.V(4).Infof("%s: expected type %v, but watch event object had type %v", r.name, e, a)
 				utilruntime.HandleError(fmt.Errorf("%s: expected type %v, but watch event object had type %v", r.name, e, a))
 				continue
 			}
+
 			meta, err := meta.Accessor(event.Object)
 			if err != nil {
+				glog.V(4).Infof("%s: unable to understand watch event %#v", r.name, event)
 				utilruntime.HandleError(fmt.Errorf("%s: unable to understand watch event %#v", r.name, event))
 				continue
 			}
+
 			newResourceVersion := meta.GetResourceVersion()
 			switch event.Type {
 			case watch.Added:
 				err := r.store.Add(event.Object)
 				if err != nil {
+					glog.V(4).Infof("%s: unable to add watch event object (%#v) to store: %v", r.name, event.Object, err)
 					utilruntime.HandleError(fmt.Errorf("%s: unable to add watch event object (%#v) to store: %v", r.name, event.Object, err))
 				}
 			case watch.Modified:
 				err := r.store.Update(event.Object)
 				if err != nil {
+					glog.V(4).Infof("%s: unable to update watch event object (%#v) to store: %v", r.name, event.Object, err)
 					utilruntime.HandleError(fmt.Errorf("%s: unable to update watch event object (%#v) to store: %v", r.name, event.Object, err))
 				}
 			case watch.Deleted:
@@ -405,6 +413,7 @@ loop:
 				// to change this.
 				err := r.store.Delete(event.Object)
 				if err != nil {
+					glog.V(4).Infof("%s: unable to delete watch event object (%#v) to store: %v", r.name, event.Object, err)
 					utilruntime.HandleError(fmt.Errorf("%s: unable to delete watch event object (%#v) from store: %v", r.name, event.Object, err))
 				}
 			default:

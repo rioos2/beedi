@@ -78,7 +78,7 @@ func NewMachineVirtletMananger(
 		return nil, fmt.Errorf("Could not initialize volume plugins for virtlet: %v", err)
 	}
 	if virt.contextStoragePath == "" {
-		virt.contextStoragePath = filepath.Join(sv1.DefaultLocalPath, sv1.VmPathSuffix)
+		virt.contextStoragePath = filepath.Join(defaultLocalPath, sv1.VmPathSuffix)
 	}
 	err = virt.mkdir(virt.contextStoragePath)
 	if err != nil {
@@ -134,6 +134,10 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 	stgPool, err := v.filerStoragePools(storageId, config.PrimaryDiskSize, storage.Type)
 	if err != nil {
 		return volume, stgPool, err
+	}
+
+	if stgPool.ObjectMeta.Labels == nil || stgPool.ObjectMeta.Labels[v1.RioosAssemblyStorageType] == "" {
+		stgPool.ObjectMeta.Labels = map[string]string{v1.RioosAssemblyStorageType: string(storage.Type)}
 	}
 
 	plugin, err := v.findProvisionablePlugin(storage.Type)

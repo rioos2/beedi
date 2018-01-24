@@ -58,10 +58,15 @@ func (d *Decoder) Decode() (watch.EventType, runtime.Object, error) {
 	if err := json.Unmarshal(got.Object.Raw, &dat); err != nil {
 		return "", nil, fmt.Errorf("unable to decode to metav1.Event")
 	}
+
 	typemeta := dat["type_meta"].(map[string]interface{})
 	//dat["id"] = strconv.FormatFloat(dat["id"].(float64), 'f', 6, 64)
 	dat["kind"] = typemeta["kind"].(string)
 	dat["api_version"] = typemeta["api_version"].(string)
+	if got.Type == "\"INSERT\"" {
+		got.Type = "ADDED"
+	}
+
 	mapB, _ := json.Marshal(dat)
 
 	if res != &got {

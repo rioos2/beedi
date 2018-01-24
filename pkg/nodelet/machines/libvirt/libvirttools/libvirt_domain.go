@@ -318,6 +318,8 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 			Type:   "bridge",
 			Source: &libvirtxml.DomainInterfaceSource{Bridge: network.Bridge},
 			Target: &libvirtxml.DomainInterfaceTarget{Dev: fmt.Sprintf("%s-%s", network.Bridge, config.DomainUUID[:4])},
+			Model:  &libvirtxml.DomainInterfaceModel{Type: "virtio"},
+			Alias:  &libvirtxml.DomainInterfaceAlias{Name: "net0"},
 		}
 
 		if network.Mac != "" {

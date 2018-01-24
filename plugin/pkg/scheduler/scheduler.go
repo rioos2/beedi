@@ -148,13 +148,16 @@ func NewFromConfigurator(c Configurator, modifiers ...func(c *Config)) (*Schedul
 }
 
 // Run begins watching and scheduling. It waits for cache to be synced, then starts a goroutine and returns immediately.
-func (sched *Scheduler) Run() {
+func (sched *Scheduler) RunAssembly() {
 	if !sched.config.WaitForCacheSyncAssembly() {
 		return
 	}
 
 	go wait.Until(sched.scheduleAssembly, 0, sched.config.StopEverything)
 
+}
+
+func (sched *Scheduler) RunService() {
 	if !sched.config.WaitForCacheSyncService() {
 		return
 	}
@@ -235,7 +238,8 @@ func (sched *Scheduler) scheduleAssembly() {
 		glog.V(3).Infof("Skip schedule deleting assembly: %v/%v", assembly.Namespace, assembly.Name)
 		return
 	}
-	if assembly.Status.Phase != v1.AssemblyInitializing {
+
+	if assembly.Status.Phase != v1.AssemblyPending {
 		glog.V(3).Infof("Skip schedule assembly: %v/%v because of state  %v", assembly.Namespace, assembly.Name, assembly.Status.Phase)
 		return
 	}
@@ -276,7 +280,7 @@ func (sched *Scheduler) scheduleAssembly() {
 		assembly.Metadata = make(map[string]string, 0)
 	}
 	assembly.Metadata[v1.RioosAssemblyNode] = suggestedHost
-
+	glog.V(4).Infof("job  json full update  err %v", assembly.Metadata)
 	err = sched.updateAssembly(assembly)
 	if err != nil {
 		return
@@ -333,6 +337,7 @@ func (sched *Scheduler) updateAssembly(assembly *v1.Assembly) error {
 	} else {
 		glog.V(4).Infof("assembly  json full update OK  %s", string(nodejson))
 	}
+	glog.V(4).Infof("[Scheduler] assembly update %v ", originalAsm.Metadata)
 	_, err = sched.config.ApiClient.Core().Assemblys().Update(originalAsm)
 	if err != nil {
 		glog.V(1).Infof("Failed to update assembly suggested Host : %v/%v", assembly.Name)
