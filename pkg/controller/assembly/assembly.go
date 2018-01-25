@@ -158,7 +158,7 @@ func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 	case corev1.AssemblyForceStop:
 		action = jobv1.ActionForceStop
 	default:
-		return aj.sync(assembly)
+		return as.sync(assembly)
 	}
 
 	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, action))
@@ -170,18 +170,18 @@ func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 }
 
 func (as *AssemblyController) sync(assembly *corev1.Assembly) error {
-  needToDeploy, needToschedule := as.SatisfiedExpectations(assembly.Status)
+	needToDeploy, needToschedule := as.SatisfiedExpectations(assembly.Status)
 
-	if needToDeploy && rs.DeletionTimestamp == nil {
+	if needToDeploy && assembly.DeletionTimestamp == nil {
 
-		if err := dc.redeploy(assembly); err != nil {
-			glog.V(4).Infof("failed to handle sync assembly %s".assembly.Name)
+		if err := as.redeploy(assembly); err != nil {
+			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
 		}
 	}
 
-	if needToDeploy && rs.DeletionTimestamp == nil {
-		if err := dc.reschedule(assembly);  err != nil {
-			glog.V(4).Infof("failed to handle sync assembly %s".assembly.Name)
+	if needToschedule && assembly.DeletionTimestamp == nil {
+		if err := as.reschedule(assembly); err != nil {
+			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
 		}
 	}
 
@@ -196,31 +196,30 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly) erro
 	return erro
 }
 
-func (as *AssemblyController) SatisfiedExpectations(status *corev1.AssemblyStatus) (redeploy bool,reschedule bool) {
+func (as *AssemblyController) SatisfiedExpectations(status *corev1.AssemblyStatus) (redeploy bool, reschedule bool) {
 	for _, cond := range status.Conditions {
 		switch {
 		case (cond.ConditionType == corev1.AssemblyNetworkReady &&
-		cond.Status = corev1.ConditionFalse &&
-		cond.Reason = corev1.NetworkFull):
-		  redeploy = false
+			cond.Status == corev1.ConditionFalse &&
+			cond.Reason == corev1.NetworkFull):
+			redeploy = false
 			reschedule = true
-		  return
-		case: (cond.ConditionType == corev1.AssemblyStorageReady &&
-		cond.Status = corev1.ConditionFalse &&
-		cond.Reason = corev1.CloningFailed):
+			return
+		case (cond.ConditionType == corev1.AssemblyStorageReady &&
+			cond.Status == corev1.ConditionFalse && cond.Reason == corev1.CloningFailed):
 			redeploy = true
 			reschedule = false
-		  return
-		case: (cond.ConditionType == corev1.AssemblyStorageReady &&
-					cond.Status = corev1.ConditionFalse &&
-					cond.Reason = corev1.StorageUnavailable):
+			return
+		case (cond.ConditionType == corev1.AssemblyStorageReady &&
+			cond.Status == corev1.ConditionFalse &&
+			cond.Reason == corev1.StorageUnavailable):
 			reschedule = true
-		  return
+			return
 		}
 	}
 
 	if status.Phase == corev1.AssemblyFailed {
-		glog.V(1).Infof("unknown error phase condition : %v/%v", assembly.Name, assembly.Status.Phase)
+		glog.V(1).Infof("unknown error phase condition : %v/%v", status.Phase)
 		redeploy = true
 		return
 	}
@@ -228,15 +227,16 @@ func (as *AssemblyController) SatisfiedExpectations(status *corev1.AssemblyStatu
 	return
 }
 
-func (as *Assembly) redeploy(assembly *corev1.Assembly) error {
-  return as.newAssemblyJob(assembly, jobv1.ActionDeploy)
+func (as *AssemblyController) redeploy(assembly *corev1.Assembly) error {
+	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDeploy))
+	return erro
 }
 
-func (as *Assembly) reschedule(assembly *corev1.Assembly) error {
-	assembly.Status.Phase = corev1.Pending
+func (as *AssemblyController) reschedule(assembly *corev1.Assembly) error {
+	assembly.Status.Phase = corev1.AssemblyPending
 	assembly.Status.Reason = corev1.FailureReschedule
 	_, err := as.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
-  return err
+	return err
 }
 
 func (as *AssemblyController) newAssemblyJob(assembly *corev1.Assembly, action jobv1.ActionType) *jobv1.Job {
