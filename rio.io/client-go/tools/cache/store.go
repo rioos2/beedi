@@ -111,6 +111,7 @@ func (c *cache) Add(obj interface{}) error {
 	if err != nil {
 		return KeyError{obj, err}
 	}
+
 	c.cacheStorage.Add(key, obj)
 	return nil
 }

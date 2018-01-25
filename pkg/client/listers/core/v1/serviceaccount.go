@@ -5,7 +5,6 @@
 package v1
 
 import (
-	"fmt"
 	v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
@@ -70,10 +69,11 @@ func (s serviceAccountNamespaceLister) List(selector labels.Selector) (ret []*v1
 
 // Get retrieves the ServiceAccount from the indexer for a given namespace and name.
 func (s serviceAccountNamespaceLister) Get(name string) (*v1.ServiceAccount, error) {
-	fmt.Println("++++++++++++++++++++++++++++++++++++++++++++++++")
-	fmt.Println(s.namespace)
-	fmt.Println(name)
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
+	key_url := name
+	if s.namespace != "" {
+		key_url = s.namespace + "/" + name
+	}
+	obj, exists, err := s.indexer.GetByKey(key_url)
 	if err != nil {
 		return nil, err
 	}

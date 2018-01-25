@@ -224,13 +224,7 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 		ObjectMeta: NewObject(name),
 		Secrets:    []v1.ObjectReference{},
 	}
-	fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++")
-	ssb, err := json.Marshal(ss)
-	if err != nil {
-		fmt.Println(err)
-		//return
-	}
-	fmt.Println(string(ssb))
+
 	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(ss)
 	if apierrors.IsAlreadyExists(err) {
 		// If we're racing to init and someone else already created it, re-fetch

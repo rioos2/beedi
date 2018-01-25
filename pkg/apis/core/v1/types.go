@@ -3878,7 +3878,7 @@ type ServiceAccount struct {
 	// +optional
 	// +patchMergeKey=name
 	// +patchStrategy=merge
-	Secrets []ObjectReference `json:"secrets" patchStrategy:"merge" patchMergeKey:"name" protobuf:"bytes,2,rep,name=secrets"`
+	Secrets []ObjectReference `json:"secrets"`
 
 	// ImagePullSecrets is a list of references to secrets in the same namespace to use for pulling any images
 	// in pods that reference this ServiceAccount. ImagePullSecrets are distinct from Secrets because Secrets
@@ -4950,6 +4950,8 @@ type Secret struct {
 	Type SecretType `json:"secret_type"`
 
 	CreatedAt string `json:"created_at,omitempty"`
+
+	UpdatedAt string `json:"updated_at,omitempty"`
 }
 
 const MaxSecretSize = 1 * 1024 * 1024

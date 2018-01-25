@@ -240,10 +240,10 @@ type Initializers struct {
 	// struct will be set to nil and the object is considered as initialized and visible to all
 	// clients.
 
-	Pending []Initializer `json:"pending,omitempty"`
+	Pending []Initializer `json:"pending"`
 	// If result is set with the Failure field, the object will be persisted to storage and then deleted,
 	// ensuring that other clients can observe the deletion.
-	Result *Status `json:"result,omitempty"`
+	Result *Status `json:"result"`
 }
 
 // Initializer is information about an initializer that has not yet completed.
@@ -407,35 +407,35 @@ type Preconditions struct {
 
 // Status is a return value for calls that don't return other objects.
 type Status struct {
-	TypeMeta `json:",inline"`
+	TypeMeta `json:"type_meta"`
 	// Standard list metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds
 	// +optional
-	ListMeta `json:"metadata,omitempty"`
+	ListMeta `json:"metadata"`
 
 	// Status of the operation.
 	// One of: "Success" or "Failure".
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#spec-and-status
 	// +optional
-	Status string `json:"status,omitempty"`
+	Status string `json:"status"`
 	// A human-readable description of the status of this operation.
 	// +optional
-	Message string `json:"message,omitempty"`
+	Message string `json:"message"`
 	// A machine-readable description of why this operation is in the
 	// "Failure" status. If this value is empty there
 	// is no information available. A Reason clarifies an HTTP status
 	// code but does not override it.
 	// +optional
-	Reason StatusReason `json:"reason,omitempty"`
+	Reason StatusReason `json:"reason"`
 	// Extended data associated with the reason.  Each reason may define its
 	// own extended details. This field is optional and the data returned
 	// is not guaranteed to conform to any schema except that defined by
 	// the reason type.
 	// +optional
-	Details *StatusDetails `json:"details,omitempty"`
+	Details *StatusDetails `json:"details"`
 	// Suggested HTTP return code for this status, 0 if not set.
 	// +optional
-	Code int32 `json:"code,omitempty"`
+	Code int32 `json:"code"`
 }
 
 // StatusDetails is a set of additional properties that MAY be set by the
@@ -448,27 +448,27 @@ type StatusDetails struct {
 	// The name attribute of the resource associated with the status StatusReason
 	// (when there is a single name which can be described).
 	// +optional
-	Name string `json:"name,omitempty"`
+	Name string `json:"name"`
 	// The group attribute of the resource associated with the status StatusReason.
 	// +optional
-	Group string `json:"group,omitempty"`
+	Group string `json:"group"`
 	// The kind attribute of the resource associated with the status StatusReason.
 	// On some operations may differ from the requested resource Kind.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds
 	// +optional
-	Kind string `json:"kind,omitempty"`
+	Kind string `json:"kind"`
 	// UID of the resource.
 	// (when there is a single resource which can be described).
 	// More info: http://rioos.io/docs/user-guide/identifiers#uids
 	// +optional
-	UID string `json:"uid,omitempty"`
+	UID string `json:"uid"`
 	// The Causes array includes more details associated with the StatusReason
 	// failure. Not all StatusReasons may provide detailed causes.
 	// +optional
-	Causes []StatusCause `json:"causes,omitempty"`
+	Causes []StatusCause `json:"causes"`
 	// If specified, the time in seconds before the operation should be retried.
 	// +optional
-	RetryAfterSeconds int32 `json:"retryAfterSeconds,omitempty"`
+	RetryAfterSeconds int32 `json:"retry_after_seconds"`
 }
 
 // Values of Status.Status
@@ -608,11 +608,11 @@ type StatusCause struct {
 	// A machine-readable description of the cause of the error. If this value is
 	// empty there is no information available.
 	// +optional
-	Type CauseType `json:"reason,omitempty"`
+	Type CauseType `json:"reason"`
 	// A human-readable description of the cause of the error.  This field may be
 	// presented as-is to a reader.
 	// +optional
-	Message string `json:"message,omitempty"`
+	Message string `json:"message"`
 	// The field of the resource that has caused this error, as named by its JSON
 	// serialization. May include dot and postfix notation for nested attributes.
 	// Arrays are zero-indexed.  Fields may appear more than once in an array of
@@ -623,7 +623,7 @@ type StatusCause struct {
 	//   "name" - the field "name" on the current resource
 	//   "items[0].name" - the field "name" on the first array entry in "items"
 	// +optional
-	Field string `json:"field,omitempty"`
+	Field string `json:"field"`
 }
 
 // CauseType is a machine readable value providing more detail about what

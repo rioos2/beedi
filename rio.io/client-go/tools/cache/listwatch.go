@@ -17,8 +17,7 @@ limitations under the License.
 package cache
 
 import (
-	"time"
-
+	"fmt"
 	glog "github.com/golang/glog"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
@@ -26,6 +25,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/fields"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
+	"time"
 )
 
 // ListerWatcher is any object that knows how to perform an initial list and start a watch on a resource.
@@ -103,9 +103,11 @@ func ListWatchUntil(timeout time.Duration, lw ListerWatcher, conditions ...watch
 	if len(conditions) == 0 {
 		return nil, nil
 	}
-
+	fmt.Println("111111111111111111111111111111111111111111111111111111")
 	list, err := lw.List(metav1.ListOptions{})
 	if err != nil {
+		fmt.Println("2222222222222222222222222222222222222222222222222222222222222222")
+		fmt.Println(err)
 		return nil, err
 	}
 
