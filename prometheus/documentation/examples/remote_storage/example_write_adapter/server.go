@@ -50,7 +50,7 @@ func main() {
 			for _, l := range ts.Labels {
 				m[model.LabelName(l.Name)] = model.LabelValue(l.Value)
 			}
-			fmt.Println(m)
+			fmt.Printf(m)
 
 			for _, s := range ts.Samples {
 				fmt.Printf("  %f %d\n", s.Value, s.Timestamp)

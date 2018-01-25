@@ -7,6 +7,7 @@ import (
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
 	"net"
 )
 
@@ -52,12 +53,16 @@ func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMap
 			}
 		}
 
-		if ip, err := alloc.Allocate(); err != nil {
-			// HandleError
-			return err
-		} else {
-			network.IP = ip
+		for i := 0; i < 3; i++ {
+			if ip, err := alloc.Allocate(); err != nil {
+				// HandleError
+				return err
+			} else if ip.String() != network.Gateway && !isLocalIP(ip) {
+				network.IP = ip
+				break
+			}
 		}
+
 	}
 	err = am.endpointClaim.Claim(assembly, networkMappings.NetworkMappings)
 	if err != nil {
@@ -65,6 +70,18 @@ func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMap
 		return err
 	}
 	return nil
+}
+
+func isLocalIP(Ip net.IP) bool {
+	mapIPs, _ := nodelet.AllLocalIPsWithoutLoopback()
+	for _, ips := range mapIPs {
+		for _, ip := range ips {
+			if Ip.String() == ip.String() {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (am assemblyNetworkManager) MatchAndRemove(assembly *corev1.Assembly) (err error) {

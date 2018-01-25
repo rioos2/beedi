@@ -26,6 +26,10 @@ func (c *FakeConnector) Clone(source, dest, id string) (string, error) {
 	return fakeSourceDir, nil
 }
 
+func (n *FakeConnector) Remove(source string) error {
+	return nil
+}
+
 func (c *FakeConnector) IsExist(source string) error {
 	return nil
 }

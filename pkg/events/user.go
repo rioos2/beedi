@@ -62,7 +62,7 @@ func (self *User) Watch(eventsChannel *EventChannel) error {
 		for {
 			select {
 			case event := <-eventsChannel.channel:
-				log.V(4).Infof("user event watcher receives event for action : %v", event.EventAction)
+				log.V(4).Infof("user event watcher receives event for action : %v", event.EventAction.String())
 				switch {
 				case event.EventAction == alerts.SLACKFILE:
 					err := self.sendfile(event)

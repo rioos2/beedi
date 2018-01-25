@@ -70,7 +70,7 @@ func (l *testListener) handle(obj interface{}) {
 }
 
 func (l *testListener) ok() bool {
-	fmt.Println("polling")
+	fmt.Printf("polling")
 	err := wait.PollImmediate(100*time.Millisecond, 2*time.Second, func() (bool, error) {
 		if l.satisfiedExpectations() {
 			return true, nil
@@ -82,9 +82,9 @@ func (l *testListener) ok() bool {
 	}
 
 	// wait just a bit to allow any unexpected stragglers to come in
-	fmt.Println("sleeping")
+	fmt.Printf("sleeping")
 	time.Sleep(1 * time.Second)
-	fmt.Println("final check")
+	fmt.Printf("final check")
 	return l.satisfiedExpectations()
 }
 

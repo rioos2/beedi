@@ -185,7 +185,7 @@ func (plugin *localVolumePlugin) CanSupportServer() bool {
 			return false
 		}
 		size := parseSize(strings.Split(string(out), "\n"))
-		fmt.Println(size)
+		fmt.Printf(size)
 	}
 	return true
 }
@@ -411,6 +411,10 @@ func (n *localVolumeMounter) Clone(image, id, volCount string) (string, error) {
 		return "", err
 	}
 	return dest, nil
+}
+
+func (n *localVolumeMounter) Remove(source string) error {
+	return os.Remove(source)
 }
 
 func (n *localVolumeMounter) GrandAccess(hostIPs []string) error {

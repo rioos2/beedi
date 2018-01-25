@@ -15,6 +15,7 @@ package rioos
 
 import (
 	"fmt"
+
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
 	"github.com/prometheus/common/model"
@@ -54,6 +55,8 @@ func NewAssembly(l log.Logger, assemblys cache.SharedInformer, metricPort string
 
 // Run implements the TargetProvider interface.
 func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
+	level.Info(debug).Log("rioos", "assembly watcher starting....")
+	level.Debug(p.logger).Log("msg", "initial assembly discovery service", "name", "assembly")
 	// Send full initial set of assembly targets.
 	var initial []*config.TargetGroup
 	for _, o := range p.store.List() {
@@ -79,7 +82,6 @@ func (p *Assembly) Run(ctx context.Context, ch chan<- []*config.TargetGroup) {
 	p.informer.AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc: func(o interface{}) {
 			eventCount.WithLabelValues("assembly", "add").Inc()
-
 			assembly, err := convertToAssembly(o)
 			if err != nil {
 				level.Error(p.logger).Log("msg", "converting to Assembly object failed", "err", err)
@@ -154,7 +156,7 @@ func assemblyLabels(assembly *apiv1.Assembly, port string) model.LabelSet {
 	//}
 
 	ls := model.LabelSet{
-		assemblyIdLabel:        lv(assembly.ObjectMeta.Name),
+		assemblyIdLabel:        lv(assembly.Id),
 		assemblyIPLabel:        lv(getAvailableIp(assembly.Spec.Endpoints, port)),
 		assemblyFactoryIdLabel: lv(assembly.ParentId()),
 		assemblyOsNameLabel:    lv(assembly.GetImageName()),

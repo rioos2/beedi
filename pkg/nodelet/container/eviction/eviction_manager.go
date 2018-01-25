@@ -459,7 +459,7 @@ func (m *managerImpl) localStorageEviction(assemblys []*v1.Assembly) []*v1.Assem
 		glog.Errorf("Could not get summary provider")
 		return nil
 	}
-	fmt.Println(summary)
+	glog.V(4).Infof("%v", summary)
 	statsFunc := cachedStatsFunc([]statsapi.AssemblyStats{})
 	evicted := []*v1.Assembly{}
 	for _, assembly := range assemblys {

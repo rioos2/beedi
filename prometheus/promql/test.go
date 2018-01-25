@@ -380,9 +380,9 @@ func (ev *evalCmd) compareResult(result Value) error {
 			return fmt.Errorf("received instant result on range evaluation")
 		}
 
-		fmt.Println("vector result", len(val), ev.expr)
+		fmt.Printf("vector result", len(val), ev.expr)
 		for _, ss := range val {
-			fmt.Println("    ", ss.Metric, ss.Point)
+			fmt.Printf("    ", ss.Metric, ss.Point)
 		}
 
 		seen := map[uint64]bool{}

@@ -788,7 +788,7 @@ func FilterActiveAssemblys(assemblys []*v1.Assembly) []*v1.Assembly {
 }
 
 func IsAssemblyActive(p *v1.Assembly) bool {
-	return v1.AssemblySucceeded != p.Status.Phase &&
+	return v1.AssemblyRunning != p.Status.Phase &&
 		v1.AssemblyFailed != p.Status.Phase &&
 		p.DeletionTimestamp == nil
 }

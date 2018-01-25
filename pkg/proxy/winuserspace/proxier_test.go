@@ -507,7 +507,7 @@ func TestTCPProxyUpdateDelete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("error adding new service: %#v", err)
 	}
-	fmt.Println("here0")
+
 	conn, err := net.Dial("tcp", joinHostPort("", getPortNum(t, svcInfo.socket.Addr().String())))
 	if err != nil {
 		t.Fatalf("error connecting to proxy: %v", err)

@@ -19,7 +19,7 @@ import (
 	rioconfigutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/rioconfig"
 	tokenutil "gitlab.com/rioos/beedi/cmd/rio-admin/util/token"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// jws "gitlab.com/rioos/beedi/pkg/controller/bootstrap"
+	jws "gitlab.com/rioos/beedi/pkg/controller/bootstrap"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
@@ -150,10 +150,9 @@ func retrieveValidatedConfigMap(schema, clusterName, discoveryToken string, toke
 
 		insecureRioconfigBytes, _ := b64.StdEncoding.DecodeString(secureRioconfigString)
 		insecureRioconfigString := string(insecureRioconfigBytes)
-		fmt.Println(insecureRioconfigString, tokenSecret)
-		// if !jws.DetachedTokenIsValid(detachedJWSToken, insecureRioconfigString, tokenID, tokenSecret) {
-		// 	return nil, fmt.Errorf("failed to verify JWS signature of received cluster info object, can't trust this API Server")
-		// }
+		if !jws.DetachedTokenIsValid(detachedJWSToken, insecureRioconfigString, tokenID, tokenSecret) {
+			return nil, fmt.Errorf("failed to verify JWS signature of received cluster info object, can't trust this API Server")
+		}
 
 		insecureConfig, err := clientcmd.Load(insecureRioconfigBytes)
 		if err != nil {

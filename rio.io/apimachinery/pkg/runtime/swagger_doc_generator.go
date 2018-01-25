@@ -28,7 +28,6 @@ func astFrom(filePath string) *doc.Package {
 
 	f, err := parser.ParseFile(fset, filePath, nil, parser.ParseComments)
 	if err != nil {
-		fmt.Println(err)
 		return nil
 	}
 

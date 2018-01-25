@@ -20,6 +20,10 @@ func getPrefix() string {
 	return prefix
 }
 
+func RestartCommandOptions(c *cli.Context, isUserInitiated bool) (err error) {
+	return restartCommandOptions(c, isUserInitiated)
+}
+
 func restartCommandOptions(c *cli.Context, isUserInitiated bool) (err error) {
 	if isUserInitiated {
 		kr.Analytics{}.PostEventUsingPersistedTrackingID("kr", "restart", nil, nil)

@@ -205,7 +205,7 @@ func (scs *StorletConnectorServer) registerWithApiServer(stgType sv1.StorageType
 }
 
 func (scs *StorletConnectorServer) healthStatus(pluginName sv1.StorageType) (sv1.PhaseType, string, string) {
-	fmt.Println("find plugin for ", pluginName)
+	glog.V(4).Infof("find plugin for ", pluginName)
 	stype := pluginName.String()
 	if stype == "" {
 		glog.V(4).Infof("cannot find storage plugin (%v) ", pluginName)
@@ -555,7 +555,6 @@ func (scs *StorletConnectorServer) updateStorageStatus(stype sv1.StorageType) er
 // is set, this function will also confirm that cbr0 is configured correctly.
 func (scs *StorletConnectorServer) tryupdateStorageStatus(stype sv1.StorageType, tryNumber int) error {
 	glog.V(4).Infof("try updating storage connector status for Plugin: %v", stype)
-	fmt.Println("try updating storage connector status for Plugin:", stype)
 	// In large clusters, GET and PUT operations on Node objects coming
 	// from here are the majority of load on apiserver and etcd.
 	// To reduce the load on etcd, we are serving GET operations from

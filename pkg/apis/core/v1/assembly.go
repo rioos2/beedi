@@ -10,19 +10,6 @@ import (
 	"strings"
 )
 
-const (
-	DefaultImageName         = "rioos_2.0"
-	CONTAINER_HOST_PORT      = "http.host.port"
-	CONTAINER_PORT           = "http.container.port"
-	PlanProviderName         = "digital:rioos:instance::provided_by"
-	PlanVersion              = "version"
-	RioOSImageExtention      = "digital:rioos:image::extention"
-	CONTAINER_IMAGE          = "digital:rioos:container_image::name"
-	RioosInstanceID          = "digital:rioos:instance:id"
-	RioosAssemblyNode        = "digital:rioos:scheduled::node"
-	RioosAssemblyStorageType = "digital:rioos:storage::type"
-)
-
 // Returns the CPU limit if specified.
 func (asm *Assembly) Cpu() string {
 	af := asm.getFactory()
@@ -63,6 +50,14 @@ func (asm *Assembly) GetImageName() string {
 	af := asm.getFactory()
 	if af != nil {
 		return af.ImageName()
+	}
+	return ""
+}
+
+func (asm *Assembly) GetImageNameWithExtension() string {
+	af := asm.getFactory()
+	if af != nil {
+		return af.ImageNameWithExtension()
 	}
 	return ""
 }
@@ -382,6 +377,13 @@ func (af *AssemblyFactory) ImageName() (result string) {
 	return
 }
 
+func (af *AssemblyFactory) ImageNameWithExtension() (result string) {
+	if af.Spec.Plan != nil {
+		result = af.Spec.Plan.ImageNameWithExtension()
+	}
+	return
+}
+
 func (af *AssemblyFactory) containerImageName() (result string) {
 	if af.Spec.Plan != nil {
 		result = af.Spec.Plan.ImageName()
@@ -458,4 +460,13 @@ func (a *Assembly) NewAssemblyJob(group jobv1.JobGroupType, action jobv1.ActionT
 			},
 		},
 	}
+}
+
+func (v *Volume) OwnerId(kind string) string {
+	for _, owner := range v.GetOwnerReferences() {
+		if kind == owner.Kind {
+			return owner.UID
+		}
+	}
+	return ""
 }

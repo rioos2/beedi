@@ -25,6 +25,7 @@ func NewInitializedBridgePluginMgr(
 }
 
 func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
+	allBridges := make([]v1.Bridge, 0)
 	finalBridges := make([]v1.Bridge, 0)
 	plugins := kl.bridgePluginMgr.GetPlugins()
 	for name, plugin := range plugins {
@@ -39,17 +40,10 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 				glog.V(4).Infof("error getting %s bridges info : %v", name, err)
 				continue
 			}
-			finalBridges = append(finalBridges, bridges...)
+			allBridges = append(allBridges, bridges...)
 		}
 	}
-	mapIPs, _ := allLocalIPsWithoutLoopback()
-	for _, bridge := range finalBridges {
-		if ips, ok := mapIPs[bridge.Name]; ok {
-			bridge.NetworkTypes = findNetworkType(ips)
-		} else {
-			bridge.NetworkTypes = []string{}
-		}
-	}
+	finalBridges = SetNetworkTypes(allBridges)
 	//currentTime := metav1.NewTime(kl.clock.Now())
 	currentTime := kl.clock.Now().String()
 	cond := v1.NodeCondition{Type: v1.NodeNetworkReady}
@@ -71,11 +65,27 @@ func (kl *Nodelet) setNodeBridgeNetworkCondition(node *v1.Node) {
 	node.Status.Conditions = append(node.Status.Conditions, cond)
 }
 
+func SetNetworkTypes(allBridges []v1.Bridge) []v1.Bridge {
+	finalBridges := make([]v1.Bridge, 0)
+	mapIPs, _ := allLocalIPsWithoutLoopback()
+	for _, bridge := range allBridges {
+		if ips, ok := mapIPs[bridge.Name]; ok {
+			bridge.NetworkTypes = findNetworkType(ips)
+		} else if ips, ok = mapIPs[bridge.PhysicalDevice]; ok {
+			bridge.NetworkTypes = findNetworkType(ips)
+		} else {
+			bridge.NetworkTypes = []string{}
+		}
+		finalBridges = append(finalBridges, bridge)
+	}
+	return finalBridges
+}
+
 func findNetworkType(ips []net.IP) []string {
 	iptypes := []string{}
 	for _, ip := range ips {
 		if ip4 := ip.To4(); ip4 != nil {
-			if ip4[0] == 192 || ip4[0] == 10 || ip4[0] == 172 {
+			if (ip4[0] == 192 && ip4[1] <= 168) || ip4[0] == 10 || ip4[0] == 172 {
 				iptypes = append(iptypes, networking.NetworkPrivateIPv4)
 			} else {
 				iptypes = append(iptypes, networking.NetworkPublicIPv4)

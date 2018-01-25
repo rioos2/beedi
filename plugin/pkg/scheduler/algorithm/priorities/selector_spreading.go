@@ -3,12 +3,10 @@
 package priorities
 
 import (
-	"fmt"
 	"sync"
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilnode "gitlab.com/rioos/beedi/pkg/util/node"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
@@ -233,7 +231,7 @@ func (s *ServiceAntiAffinity) CalculateAntiAffinityPriority(assemblyfactory *v1.
 	labeledNodes, nonLabeledNodes := s.getNodeClassificationByLabels(nodes)
 	assemblyCounts := map[string]int{}
 	for _, assemblyfactory := range nsServiceAssemblyFactorys {
-		fmt.Println("have to get assembly nodename if exists", assemblyfactory)
+		glog.V(4).Infof("have to get assembly nodename if exists", assemblyfactory)
 		label, exists := labeledNodes[""] //assemblyfactory.NodeName
 		if !exists {
 			continue

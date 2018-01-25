@@ -22,6 +22,8 @@ type Connector interface {
 	// - pod: The enclosing pod
 	Clone(source, dest, id string) (string, error)
 
+	Remove(source string) error
+
 	IsExist(source string) error
 
 	DiskCluster() error

@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	defaultLocalPath = "/var/lib/rioos/storages/local/default/vms"
+	defaultLocalPath = "/var/lib/rioos/storages/local/default"
 )
 
 func (v *VirtletManager) writeContext(contextPath string, labels map[string]string) error {
@@ -62,10 +62,18 @@ func exists(path string) (bool, error) {
 	return true, err
 }
 
+func (v *VirtletManager) removeISO(id string) error {
+	contextDir := filepath.Join(v.contextStoragePath, id)
+	if ok, _ := exists(contextDir); !ok {
+		glog.V(4).Infof("file not exist")
+		return nil
+	}
+	return v.remove(contextDir)
+}
+
 func (v *VirtletManager) createISO(id string, labels map[string]string) (string, int64, error) {
 	size := int64(0)
 	contextDir := filepath.Join(v.contextStoragePath, id)
-
 	if ok, _ := exists(contextDir); !ok {
 		if err := v.mkdir(contextDir); err != nil {
 			return "", size, err
@@ -86,12 +94,11 @@ func (v *VirtletManager) createISO(id string, labels map[string]string) (string,
 	cmdArgs := append(args, contextFiles...)
 	cmd := exec.Command("genisoimage", cmdArgs...)
 
-	out, err := cmd.Output()
+	_, err = cmd.Output()
 	if err != nil {
 		glog.V(4).Infof("error generating context iso : %v", err.Error())
 		return "", size, err
 	}
-	fmt.Println(string(out))
 	return outPath, size, nil
 }
 

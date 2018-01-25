@@ -91,7 +91,7 @@ func (c *CriticalPodAdmissionHandler) evictPodsToFreeRequests(insufficientResour
 			Message: message,
 			Reason:  events.PreemptContainer,
 		}
-		fmt.Println(status)
+		glog.V(4).Infof(status)
 		// record that we are evicting the pod
 		c.recorder.Eventf(pod, v1.EventTypeWarning, events.PreemptContainer, message)
 		// this is a blocking call and should only return when the pod and its containers are killed.

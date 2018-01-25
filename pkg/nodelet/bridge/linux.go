@@ -69,13 +69,15 @@ func (l *linuxBridge) parseBridges(lines []string) []v1.Bridge {
 	for _, line := range lines {
 		chunks := strings.Fields(line)
 		if len(chunks) > 2 && !strings.Contains(line, "bridge name") {
-			d := v1.Bridge{Type: "linux"}
+			d := v1.Bridge{Type: "linux", Interfaces: []string{}}
 			switch len(chunks) {
 			case 3:
 				d.Name = chunks[0]
 			case 4:
 				d.Name = chunks[0]
 				d.PhysicalDevice = chunks[3]
+			case 1:
+				d.Interfaces = append(d.Interfaces, chunks[0])
 			}
 			brs = append(brs, d)
 		}

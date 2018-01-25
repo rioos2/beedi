@@ -3,12 +3,20 @@
 package assembly
 
 import (
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"strconv"
-	// "gitlab.com/rioos/beedi/pkg/nodelet/jobs"
+	"fmt"
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/nodelet"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
+
+	"net"
+	"strconv"
+)
+
+const (
+	maxPortRetry  = 5
+	defaultBridge = "riocorp.io/linux"
 )
 
 func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {
@@ -30,32 +38,60 @@ func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 }
 
 func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {
-	if port, found := assembly.ObjectMeta.Labels[v1.RioosMachineVNCPort]; found && port != "" {
-		return nil
-	}
+	glog.V(4).Infof("allocat newvnc port assembly (%s) ", assembly.Name)
 
-	port, err := aj.portMgr.GetNewVNCPort()
-	if err != nil {
-		glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
-		return err
-	}
-
+	var port int
+	var err error
 	if assembly.Metadata == nil {
 		assembly.Metadata = map[string]string{}
 	}
+	if vport, found := assembly.Metadata[v1.RioosMachineVNCPort]; found && vport != "" {
+		return nil
+	}
+	for i := 0; i < maxPortRetry; i++ {
+		if port, err = aj.portMgr.GetNewVNCPort(); err == nil {
+			if port != 0 && !aj.checkIsLivePort(port) {
+				break
+			}
+			glog.V(4).Infof("port already inprogress assembly (%s/%d) ", assembly.Name, port)
+			continue
+		} else {
+			glog.V(4).Infof("cannot add new vnc port to assembly (%s) Virtlet : %v", assembly.Name, err)
+		}
+	}
+	if port == 0 {
+		err = fmt.Errorf("maximum retry exceeds for fetching vnc port ")
+		return err
+	}
+
 	assembly.Metadata[v1.RioosMachineVNCPort] = strconv.Itoa(port)
 	assembly.Metadata[v1.RioosMachineVNCProtocal] = defaultVncProtocal
 	assembly.Metadata[v1.RioosMachineVNCHost] = aj.nodeIP
 
-	if err := aj.updateAssembly(assembly); err != nil {
+	if err = aj.updateAssembly(assembly); err != nil {
 		glog.V(4).Infof("failed to update assembly %s  VNC port %d : %v", assembly.Name, port, err)
 	}
 	return nil
 }
 
+func (aj *AssemblyJob) checkIsLivePort(port int) bool {
+	conn, err := net.Dial("tcp", fmt.Sprintf("127.0.0.1:%v", port))
+	if err != nil {
+		return false
+	} else {
+		defer conn.Close()
+	}
+	return true
+}
+
 func (aj *AssemblyJob) assemblyToNetworkMap(assembly *v1.Assembly) ([]rioruntime.Network, error) {
 	networkLabels := make([]rioruntime.Network, 0)
-	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID, aj.aranClient)
+	bridges, err := aj.getBridges()
+	if err != nil {
+		return networkLabels, err
+	}
+	bridges = nodelet.SetNetworkTypes(bridges)
+	vn := vnet.NewVirtualNetwork(assembly.Region(), aj.nodeID, bridges, aj.aranClient)
 	if err := vn.Get(); err != nil {
 		return networkLabels, err
 	}
@@ -66,4 +102,12 @@ func (aj *AssemblyJob) assemblyToNetworkMap(assembly *v1.Assembly) ([]rioruntime
 	}
 	networkLabels = netMappping.NetworkMap()
 	return networkLabels, nil
+}
+
+func (va *AssemblyJob) getBridges() ([]v1.Bridge, error) {
+	brPlugin, err := va.bridgeMgr.GetProvisionablePluginByName(defaultBridge)
+	if err != nil {
+		return nil, err
+	}
+	return brPlugin.NewBridgeGetter().GetBridges()
 }

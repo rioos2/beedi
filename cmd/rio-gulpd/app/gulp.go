@@ -179,7 +179,9 @@ func Run(s *options.CMServer) error {
 				glog.Fatalf("Couldn't start event contoller: %s", err)
 			}
 			boot := bootstrap.NewBootstrap(ctx.ClientBuilder.ClientOrDie("bootstrap"), ctx.Config.AssemblyId, ctx.Options.SecurityOptions)
-			boot.BootstrapAssembly()
+			if err := boot.BootstrapAssembly(); err != nil {
+				glog.Errorf("Bootstrap assembly failed : %s", err)
+			}
 
 			//mux.Handle("/metrics", prometheus.Handler())
 			nc, err := collector.NewNodeCollector()

@@ -171,7 +171,6 @@ func (gd *GoDownload) fileDownload(path string, opt *Options) {
 	}
 
 	outpath := outpathResolver(path, opt)
-	fmt.Println(outpath)
 
 	//Last chance to check if outpath is not empty
 	if outpath == "" {
@@ -292,7 +291,7 @@ func downloadGeneral(retry int, url, useragent, auth string) (*http.Response, er
 				return nil, err
 			}
 		}
-		fmt.Println(fmt.Sprintf("Tried again to download from %s", url))
+		log.Printf(fmt.Sprintf("Tried again to download from %s", url))
 		retrynums += 1
 		time.Sleep(100 * time.Millisecond)
 	}
@@ -411,7 +410,7 @@ func zipPack(path string) error {
 		return err
 	}
 	_, err = io.Copy(writer, zipfile)
-	fmt.Println(fmt.Sprintf("Output as %s", path+".zip"))
+	log.Printf(fmt.Sprintf("Output as %s", path+".zip"))
 	return err
 }
 

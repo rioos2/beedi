@@ -356,7 +356,11 @@ func (v *CEngineManager) ForceStop(instanceID rioruntime.InstanceID) error {
 }
 
 func (v *CEngineManager) DeleteContainer(instanceID rioruntime.InstanceID) error {
-	return nil
+	provisioner, err := v.findContainerProvision(v.getEnginge())
+	if err != nil {
+		return err
+	}
+	return provisioner.DeleteContainer(instanceID)
 }
 
 //

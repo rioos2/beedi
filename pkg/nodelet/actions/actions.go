@@ -27,6 +27,7 @@ type RunActionsArgs struct {
 	NodeIDs           []string
 	CloneWaitDuration time.Duration
 	CloneImage        string
+	RemoveImage       string
 	AssemblyId        string
 	Volumes           *rioruntime.Volumes
 }
@@ -38,6 +39,7 @@ type runtimeParams struct {
 	pluginName    string
 	condition     *sv1.Condition
 	cloneImage    string
+	removeImage   string
 	assemblyId    string
 	volumes       *rioruntime.Volumes
 	nodes         []string
@@ -216,6 +218,24 @@ var CloneSourceImage = action.Action{
 		*run.volumes = append(*run.volumes, volume)
 
 		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)OK", args.StoragePool.Name, args.Storage.Type)
+		return run, nil
+	},
+	Backward: func(ctx action.BWContext) {
+	},
+}
+
+var RemoveStorageVolume = action.Action{
+	Name: "remove-storage-volume",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		args := ctx.Params[0].(RunActionsArgs)
+		run := ctx.Previous.(runtimeParams)
+		glog.V(4).Infof(" remove image from storage pool (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
+		err := run.removeVolume()
+		if err != nil {
+			return run, err
+		}
+
+		glog.V(4).Infof("  remove image from storage pool (%s, storage:%v)OK", args.StoragePool.Name, args.Storage.Type)
 		return run, nil
 	},
 	Backward: func(ctx action.BWContext) {

@@ -10,6 +10,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/atotto/clipboard"
 	"github.com/golang/glog"
@@ -24,6 +25,10 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+)
+
+var (
+	RestartErr error = errors.New("Could not connect to Kryptonite daemon. Make sure it is running by typing \"kr restart\".")
 )
 
 func PrintFatal(stderr io.ReadWriter, msg string, args ...interface{}) {
@@ -106,7 +111,7 @@ func pairCommandForce(updates chan Encodings) (auth string, err error) {
 	return pairOver(updates, kr.DaemonSocketOrFatal(), true, nil, os.Stdout, os.Stderr)
 }
 
-func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *string, stdout io.ReadWriter, stderr io.ReadWriter) (auth string, err error) {
+func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *string, stdout io.ReadWriter, stderr io.ReadWriter) (string, error) {
 	//	Listen for incompatible enclave notifications
 	go func() {
 		r, err := kr.OpenNotificationReader("")
@@ -132,10 +137,12 @@ func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *s
 			printedMessages[str] = true
 		}
 	}()
+
 	if !forceUnpair {
 		meConn, err := kr.DaemonDialWithTimeout(unixFile)
 		if err != nil {
-			PrintFatal(stderr, "Could not connect to Kryptonite daemon. Make sure it is running by typing \"kr restart\".")
+			PrintFatal(stderr, RestartErr.Error())
+			return "", RestartErr
 		}
 		_, err = krdclient.RequestMeOver(meConn)
 		if err == nil {
@@ -144,7 +151,8 @@ func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *s
 	}
 	putConn, err := kr.DaemonDialWithTimeout(unixFile)
 	if err != nil {
-		PrintFatal(stderr, "Could not connect to Kryptonite daemon. Make sure it is running by typing \"kr restart\".")
+		PrintFatal(stderr, RestartErr.Error())
+		return "", RestartErr
 	}
 	defer putConn.Close()
 
@@ -153,38 +161,47 @@ func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *s
 	body, err := json.Marshal(pairingOptions)
 	if err != nil {
 		PrintFatal(stderr, err.Error())
+		return "", err
 	}
 
 	putPair, err := http.NewRequest("PUT", "/pair", bytes.NewBuffer(body))
 	if err != nil {
 		PrintFatal(stderr, err.Error())
+		return "", err
 	}
 
 	err = putPair.Write(putConn)
 	if err != nil {
 		PrintFatal(stderr, err.Error())
+		return "", err
 	}
 
 	putReader := bufio.NewReader(putConn)
 	putPairResponse, err := http.ReadResponse(putReader, putPair)
 	if err != nil {
 		PrintFatal(stderr, err.Error())
+		return "", err
 	}
 	responseBytes, err := ioutil.ReadAll(putPairResponse.Body)
 	if err != nil {
 		PrintFatal(stderr, err.Error())
+		return "", err
 	}
 	if putPairResponse.StatusCode != http.StatusOK {
-		PrintFatal(stderr, "Pairing failed, ensure your phone and workstation are connected to the internet and try again.")
+		resErr := "Pairing failed, ensure your phone and workstation are connected to the internet and try again."
+		PrintFatal(stderr, resErr)
+		return "", fmt.Errorf(resErr)
 	}
 
 	qr, err := QREncode(responseBytes)
 	if err != nil {
 		PrintFatal(stderr, err.Error())
+		return "", err
 	}
 	glog.Infof("send to rioos channel")
 	updates <- *qr
 	message := "Scan this QR Code with the Kryptonite mobile app to connect it with this workstation. Maximize the window and/or lower your font size if the QR code does not fit."
+	time.Sleep(1 * time.Second)
 	glog.Infof("close rioos channel")
 	close(updates)
 	stdout.Write([]byte("\r\n"))
@@ -196,7 +213,8 @@ func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *s
 	//	Check/wait for pairing
 	getConn, err := kr.DaemonDialWithTimeout(unixFile)
 	if err != nil {
-		PrintFatal(stderr, "Could not connect to Kryptonite daemon. Make sure it is running by typing \"kr restart\".")
+		PrintFatal(stderr, err.Error())
+		return "", err
 	}
 	defer putConn.Close()
 	me, err := krdclient.RequestMeForceRefreshOver(getConn, nil)
@@ -207,17 +225,19 @@ func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *s
 
 	if err != nil {
 		PrintFatal(stderr, err.Error())
+		return "", err
 	}
 
 	stdout.Write([]byte("Paired successfully with identity\r\n"))
 	authorizedKey, err := me.AuthorizedKeyString()
 	if err != nil {
 		PrintFatal(stderr, err.Error())
+		return "", err
 	}
-	auth = authorizedKey
+
 	stdout.Write([]byte(authorizedKey))
 	stdout.Write([]byte("\r\n"))
-	return
+	return authorizedKey, nil
 }
 
 func unpairCommand(c *cli.Context) (err error) {
@@ -267,7 +287,7 @@ func meCommand(c *cli.Context) (err error) {
 	if err != nil {
 		PrintFatal(os.Stderr, err.Error())
 	}
-	fmt.Println(authorizedKey)
+	glog.V(4).Infof(authorizedKey)
 
 	PrintErr(os.Stderr, "\r\nCopy this key to your clipboard using \"kr copy\" or add it to a service like Github using \"kr github\". Type \"kr\" to see all available commands.")
 	kr.Analytics{}.PostEventUsingPersistedTrackingID("kr", "me", nil, nil)
@@ -285,7 +305,7 @@ func mePGPCommand(c *cli.Context) (err error) {
 	if err != nil {
 		PrintFatal(os.Stderr, "You do not yet have a PGP public key. Make sure you have the latest version of the Kryptonite app and that you have run "+kr.Cyan("kr codesign")+" successfully.")
 	}
-	fmt.Println(pgp)
+	glog.V(4).Infof(pgp)
 
 	PrintErr(os.Stderr, "\r\nCopy this key to your clipboard using "+kr.Cyan("kr copy pgp")+" or add it to Github using "+kr.Cyan("kr github pgp")+". Type "+kr.Cyan("kr")+" to see all available commands.")
 	kr.Analytics{}.PostEventUsingPersistedTrackingID("kr", "me pgp", nil, nil)

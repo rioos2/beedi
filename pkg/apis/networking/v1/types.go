@@ -29,6 +29,8 @@ type Network struct {
 
 	SubnetIP string `json:"subnet_ip"`
 
+	DNS string `json:"network_dns"`
+
 	Netmask string `json:"netmask"`
 
 	Gateway string `json:"gateway"`

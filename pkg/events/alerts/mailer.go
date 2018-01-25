@@ -48,6 +48,10 @@ func (v *EventAction) String() string {
 		return "status"
 	case DEDUCT:
 		return "deduct"
+	case SLACKFILE:
+		return "slack-file"
+	case SLACKMESSAGE:
+		return "slack-message"
 	case ONBOARD:
 		return "onboard"
 	case RESET:

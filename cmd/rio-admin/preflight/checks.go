@@ -28,6 +28,7 @@ import (
 
 	"net/url"
 
+	"github.com/golang/glog"
 	rioadmconstants "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis/rioadm"
 	apiservoptions "gitlab.com/rioos/beedi/cmd/rioos-apiserver/app/options"
@@ -570,7 +571,7 @@ func (sysver SystemVerificationCheck) Check() (warnings, errors []error) {
 
 	if len(errs) != 0 {
 		// Only print the output from the system verification check if the check failed
-		fmt.Println("[preflight] The system verification failed. Printing the output from the verification:")
+		glog.V(4).Infof("[preflight] The system verification failed. Printing the output from the verification:")
 		bufw.Flush()
 		return warns, errs
 	}
@@ -1033,13 +1034,13 @@ func TryStartNodelet(ignorePreflightErrors sets.String) {
 	// If we notice that the nodelet service is inactive, try to start it
 	initSystem, err := initsystem.GetInitSystem()
 	if err != nil {
-		fmt.Println("[preflight] No supported init system detected, won't ensure nodelet is running.")
+		glog.V(4).Infof("[preflight] No supported init system detected, won't ensure nodelet is running.")
 	} else if initSystem.ServiceExists("nodelet") && !initSystem.ServiceIsActive("nodelet") {
 
-		fmt.Println("[preflight] Starting the nodelet service")
+		glog.V(4).Infof("[preflight] Starting the nodelet service")
 		if err := initSystem.ServiceStart("nodelet"); err != nil {
-			fmt.Printf("[preflight] WARNING: Unable to start the nodelet service: [%v]\n", err)
-			fmt.Println("[preflight] WARNING: Please ensure nodelet is running manually.")
+			glog.V(4).Infof("[preflight] WARNING: Unable to start the nodelet service: [%v]\n", err)
+			glog.V(4).Infof("[preflight] WARNING: Please ensure nodelet is running manually.")
 		}
 	}
 }

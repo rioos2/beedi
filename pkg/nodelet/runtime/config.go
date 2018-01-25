@@ -7,8 +7,8 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
-	"strconv"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	"strconv"
 )
 
 // VMKeyValue denotes a key-value pair
@@ -181,17 +181,18 @@ func (v Volume) NewAssemblyVolume(assembly *v1.Assembly, pool *sv1.StoragePool) 
 		Target:     v.VolumePath,
 		Size:       strconv.Itoa(int(v.SizeInMB)) + " MiB",
 	}
-	volume.ObjectMeta.Labels = map[string]string{"storage:internal:device": v1.Device(v.VolumePath)}
+	volume.ObjectMeta.Labels = map[string]string{v1.RioosStorageInternalDevice: v1.Device(v.VolumePath)}
 	own := metav1.OwnerReference{
-			APIVersion: pool.APIVersion,
-			Kind:       pool.Kind,
-			UID:        pool.Id,
-			Name:       pool.Name,
-			BlockOwnerDeletion: &block,
-		}
+		APIVersion:         pool.APIVersion,
+		Kind:               pool.Kind,
+		UID:                pool.Id,
+		Name:               pool.Name,
+		BlockOwnerDeletion: &block,
+	}
 	volume.ObjectMeta.OwnerReferences = append(volume.ObjectMeta.OwnerReferences, own)
-	volume.Status = v1.VolumeStatus {
-		Phase: v1.VolumeReady,
+	volume.ObjectMeta.Labels[v1.RioosAssemblyStorageType] = pool.ObjectMeta.Labels[v1.RioosAssemblyStorageType]
+	volume.Status = v1.VolumeStatus{
+		Phase:      v1.VolumeReady,
 		Conditions: []v1.VolumeCondition{},
 	}
 	return volume

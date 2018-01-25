@@ -260,7 +260,7 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 	setCondition(hs, autoscalingv2.AbleToScale, v1.ConditionTrue, "SucceededGetScale", "the metrics controller was able to get the target's current scale")
 	currentReplicas := hs.Status.CurrentReplicas
 	var metricStatuses []autoscalingv2.MetricStatus
-	fmt.Println("%v", metricStatuses)
+	glog.V(4).Infof("%v", metricStatuses)
 	metricDesiredReplicas := int32(0)
 	metricName := ""
 	metricTimestamp := time.Time{}
@@ -331,24 +331,6 @@ func (a *HorizontalScalerController) reconcileAutoscaler(hsv1Shared *autoscaling
 		rescale = a.shouldScale(hs, currentReplicas, desiredReplicas, timestamp)
 	}
 	if rescale {
-		// for i := 0; i <= int(desiredReplicas); i++ {
-		// 	fmt.Println(i)
-		// 	assembly := controller.Assembly()
-		// 	assembly.Name = hs.Spec.ScaleTargetRef+"-replicas-"+ strconv.Itoa(i)
-		// 	assembly.ParentId = hs.Spec.ScaleTargetRef
-		// 	_, err := a.aranClient.CoreV1().Assemblys().Create(assembly)
-		// 	if err != nil {
-		// 		return err
-		// 	}
-		// 	hs.Status.CurrentReplicas++
-		// }
-		// a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
-		// 	a.aranClient.AssemblyFactorys().UpdateScale(hs)
-		// } else {
-		//
-		// 	desiredReplicas = currentReplicas
-		// }
-		// return nil
 		hs.Status.CurrentReplicas = desiredReplicas
 		a.hsNamespacer.HorizontalScalers().UpdateStatus(hs)
 		if err != nil {
