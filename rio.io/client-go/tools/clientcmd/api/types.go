@@ -40,6 +40,8 @@ type Config struct {
 	Clusters map[string]*Cluster `json:"clusters"`
 	// AuthInfos is a map of referencable names to user configs
 	AuthInfos map[string]*AuthInfo `json:"users"`
+	// Notifiers is a map of messaging server configuration
+	Notifiers map[string]*Notifier `json:"notifiers"`
 	// Contexts is a map of referencable names to context configs
 	Contexts map[string]*Context `json:"contexts"`
 	// CurrentContext is the name of the context that you would like to use by default
@@ -83,10 +85,32 @@ type Cluster struct {
 	Extensions map[string]runtime.Object `json:"extensions,omitempty"`
 }
 
+type Notifier struct {
+	// To Disable specific authendition default false
+	// +optional
+	Enabled bool `json:"enabled,omitempty"`
+	// Username is the username for basic authentication to the rioos cluster.
+	// +optional
+	Username string `json:"username,omitempty"`
+	// sender
+	// +optional
+	Sender string `json:"sender,omitempty"`
+	// Password is the password for basic authentication to the rioos cluster.
+	// +optional
+	Password string `json:"password,omitempty"`
+	// Token is the api token for authentication to the rioos cluster.
+	// +optional
+	Token string `json:"token,omitempty"`
+	// Domain is the api endpoint of the message server
+	// +optional
+	Domain string `json:"domain,omitempty"`
+	// Extensions holds additional information. This is useful for extenders so that reads and writes don't clobber unknown fields
+	// +optional
+	Extensions map[string]string `json:"extensions,omitempty"`
+}
+
 // AuthInfo contains information that describes identity information.  This is use to tell the rioos cluster who you are.
 type AuthInfo struct {
-	// to Disable specific authendition
-	Enabled bool `json:"enabled,omitempty"`
 	// LocationOfOrigin indicates where this object came from.  It is used for round tripping config post-merge, but never serialized.
 	LocationOfOrigin string
 	// ClientCertificate is the path to a client cert file for TLS.
@@ -160,6 +184,7 @@ func NewConfig() *Config {
 		Preferences: *NewPreferences(),
 		Clusters:    make(map[string]*Cluster),
 		AuthInfos:   make(map[string]*AuthInfo),
+		Notifiers:   make(map[string]*Notifier),
 		Contexts:    make(map[string]*Context),
 		Extensions:  make(map[string]runtime.Object),
 	}

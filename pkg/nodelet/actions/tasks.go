@@ -5,7 +5,6 @@ package actions
 import (
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"

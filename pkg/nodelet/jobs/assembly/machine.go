@@ -92,7 +92,7 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
 		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, assembly.Status.Phase, err)
 	}
-	cachedAssembly, err := aj.getAssembly(assembly.Id)
+	cachedAssembly, err = aj.getAssembly(assembly.Id)
 	glog.V(4).Infof("failed to get assembly from api server : %#v", cachedAssembly)
 
 	return nil

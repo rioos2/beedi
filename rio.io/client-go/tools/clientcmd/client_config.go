@@ -169,6 +169,11 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 			notifier.Config["token"] = auth.Token
 			notifier.Config["username"] = auth.Username
 			notifier.Config["password"] = auth.Password
+			notifier.Config["sender"] = auth.Sender
+			notifier.Config["domain"] = auth.Domain
+			for k, v := range auth.Extensions {
+				notifier.Config[k] = v
+			}
 		}
 		notifiers[name] = notifier
 	}
@@ -407,16 +412,9 @@ func (config *DirectClientConfig) getAuthInfoName() (string, bool) {
 // left as its default value
 func (config *DirectClientConfig) getAuthNotifierInfoNames() ([]string, bool) {
 	notifies := make([]string, 0)
-	if len(config.overrides.Context.AuthInfo) != 0 {
-		return notifies, true
+	for name := range config.config.Notifiers {
+		notifies = append(notifies, name)
 	}
-
-	for name := range config.config.AuthInfos {
-		if strings.Contains(name, "notifier") {
-			notifies = append(notifies, name)
-		}
-	}
-
 	return notifies, false
 }
 
@@ -464,9 +462,9 @@ func (config *DirectClientConfig) getAuthInfo() (clientcmdapi.AuthInfo, error) {
 }
 
 // getAuthInfo Notifies returns the clientcmdapi.AuthInfo, or an error if a required auth info is not found.
-func (config *DirectClientConfig) getAuthNotifierInfo() (map[string]clientcmdapi.AuthInfo, error) {
-	notifiers := make(map[string]clientcmdapi.AuthInfo, 0)
-	authInfos := config.config.AuthInfos
+func (config *DirectClientConfig) getAuthNotifierInfo() (map[string]clientcmdapi.Notifier, error) {
+	notifiers := make(map[string]clientcmdapi.Notifier, 0)
+	authInfos := config.config.Notifiers
 	authInfoNames, required := config.getAuthNotifierInfoNames()
 	if required && len(authInfoNames) <= 0 {
 		return notifiers, fmt.Errorf("auth info %q does not exist", authInfoNames)

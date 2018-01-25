@@ -9,7 +9,8 @@ import (
 )
 
 const (
-	timePrecision time.Duration = 10 * time.Millisecond // 10ms, i.e. 0.01s
+	timePrecision   time.Duration      = 10 * time.Millisecond // 10ms, i.e. 0.01s
+	defaultNotifier constants.Notifier = "smtp"
 )
 
 type StoredEvent struct {
@@ -41,6 +42,7 @@ func (st *StoredEvent) AsEvent() (*Event, error) {
 		EventType:   toEventType(st.Type),
 		EventAction: toEventAction(ea),
 		EventData:   alerts.EventData{M: st.Inputs},
+		Notifier:    defaultNotifier,
 		Timestamp:   time.Now().Local(),
 	}
 
@@ -65,6 +67,7 @@ type Event struct {
 	//bill create, bill delete
 	EventAction alerts.EventAction
 
+	Notifier constants.Notifier
 	// the original event object and all of its extraneous data, ex. an
 	// OomInstance
 	EventData alerts.EventData

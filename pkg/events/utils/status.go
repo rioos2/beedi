@@ -23,6 +23,23 @@ func (s Status) String() string {
 	return string(s)
 }
 
+func EventNotifier(s string) Notifier {
+	switch s {
+	case "smtp":
+		return SMTP
+	case "slack":
+		return SLACK
+	case "infobip":
+		return INFOBIP
+	case "addons":
+		return ADDONS
+	case "bill":
+		return BILLMGR
+	default:
+		return Unknown
+	}
+}
+
 type State string
 
 func (s State) String() string {

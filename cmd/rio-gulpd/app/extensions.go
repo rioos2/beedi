@@ -6,6 +6,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/events"
+	"gitlab.com/rioos/beedi/pkg/events/utils"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	"gitlab.com/rioos/beedi/pkg/gulpd/assemblyup"
 	"gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
@@ -36,11 +37,14 @@ func assemblyBootstrap(m mux, id string, ctx ControllerContext) {
 }
 
 func toMap(notifies map[string]rest.Notifier) events.EventsConfigMap {
+	glog.Infof("*******************************notifies**************  %#v", notifies)
 	em := make(events.EventsConfigMap)
-	if d, ok := notifies["slack-notifier"]; ok {
-		em[constants.SLACK] = d.Config
+	for provider, d := range notifies {
+		if d.Enabled {
+			d.Config[constants.ENABLED] = constants.TRUE
+		}
+		em[utils.EventNotifier(provider)] = d.Config
 	}
-
 	return em
 }
 

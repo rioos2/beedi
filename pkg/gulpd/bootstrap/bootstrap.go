@@ -63,7 +63,7 @@ func (boot *Bootstrap) write() error {
 	if err := boot.BootstrapAssembly(); err != nil {
 		fmt.Printf("error for bootstrap assembly: %v", err)
 	}
-
+	fmt.Printf("*****************   crossed bootstrap   %v", err)
 	return boot.setStatus(corev1.AssemblyRunning, boot.assembly, nil)
 }
 func (boot *Bootstrap) setStatusCondition(af *corev1.Assembly, cond *corev1.AssemblyCondition) error {

@@ -1,15 +1,18 @@
 package utils
 
-const (
+type Notifier string
 
+const (
+	SLACK   Notifier = "slack"
+	INFOBIP Notifier = "infobip"
+	SMTP    Notifier = "smtp"
+	ALL     Notifier = "all"
+	BILLMGR Notifier = "bill"
+	ADDONS  Notifier = "addons"
+	Unknown Notifier = "unknown"
 	//keys for watchers
-	SMTP    = "smtp"
-	SLACK   = "slack"
-	INFOBIP = "infobip"
-	SCYLLA  = "scylla"
-	META    = "meta"
-	WHMCS   = "WHMCS"
-	SENDER  = "sender"
+	META   = "meta"
+	SENDER = "sender"
 
 	SCYLLAMGR = "scylladb"
 	//config keys by watchers
@@ -139,9 +142,6 @@ const (
 	EventBill        = "bill"
 	EventUser        = "user"
 	EventStatus      = "status"
-
-	BILLMGR = "bill"
-	ADDONS  = "addons"
 
 	PROVIDER         = "provider"
 	PROVIDER_ONE     = "one"

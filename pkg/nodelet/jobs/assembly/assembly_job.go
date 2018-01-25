@@ -269,7 +269,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	}
 
 	assembly.Status.Phase = corev1.AssemblyInitializing
-	assembly.Message = fmt.Sprintf("assembly initializing deployment process on node(%s)", aj.nodeID)
+	assembly.Status.Message = fmt.Sprintf("assembly initializing deployment process on node(%s)", aj.nodeID)
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
 		glog.V(4).Infof("failed update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
 	}
@@ -277,15 +277,19 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):
-		return aj.deployAssemblyContainer(assembly)
+		err = aj.deployAssemblyContainer(assembly)
 	case strings.Contains(pr, "machine"):
-		return aj.deployAssemblyMachine(assembly)
+		err = aj.deployAssemblyMachine(assembly)
 	case strings.Contains(pr, "blockchain"):
-		return fmt.Errorf("not yet implemented")
+		err = fmt.Errorf("not yet implemented")
 	default:
-		return fmt.Errorf("unknown provision type (%s)", pr)
+		err = fmt.Errorf("unknown provision type (%s)", pr)
 	}
 
+	if err != nil {
+		assembly.Status.Phase = corev1.AssemblyFailed
+		assembly.Status.Reason = err.Error()
+	}
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
 		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyBooting, err)
 	}

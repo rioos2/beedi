@@ -40,7 +40,7 @@ func (a *AlertEvent) TriggerFile() error {
 		[]*events.Event{
 			&events.Event{
 				AccountsId:  a.AccountId,
-				EventAction: alerts.SLACKFILE,
+				EventAction: alerts.SENDFILE,
 				EventType:   constants.EventUser,
 				EventData:   alerts.EventData{M: mi, B: a.Data},
 				Timestamp:   time.Now().Local(),

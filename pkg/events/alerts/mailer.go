@@ -9,8 +9,8 @@ import (
 
 const (
 	LAUNCHED EventAction = iota
-	SLACKFILE
-	SLACKMESSAGE
+	SENDFILE
+	MESSAGE
 	DESTROYED
 	STATUS
 	DEDUCT
@@ -48,10 +48,10 @@ func (v *EventAction) String() string {
 		return "status"
 	case DEDUCT:
 		return "deduct"
-	case SLACKFILE:
-		return "slack-file"
-	case SLACKMESSAGE:
-		return "slack-message"
+	case SENDFILE:
+		return "send-file"
+	case MESSAGE:
+		return "message"
 	case ONBOARD:
 		return "onboard"
 	case RESET:
@@ -90,8 +90,8 @@ func NewMailer(m map[string]string, n map[string]string) Notifier {
 		domain:   m[constants.DOMAIN],
 		nilavu:   m[constants.NILAVU],
 		logo:     m[constants.LOGO],
-		home:     n[constants.HOME],
-		dir:      n[constants.DIR],
+		home:     m[constants.HOME],
+		dir:      m[constants.DIR],
 	}
 	mg.makeGlobal()
 	return mg

@@ -14,9 +14,9 @@ var W *EventsWriter
 var eventStorageAgeLimit = "default=24h"
 var eventStorageEventLimit = "default=100000"
 
-type EventsConfigMap map[string]map[string]string
+type EventsConfigMap map[constants.Notifier]map[string]string
 
-func (ec EventsConfigMap) Get(key string) map[string]string {
+func (ec EventsConfigMap) Get(key constants.Notifier) map[string]string {
 	return ec[key]
 }
 
@@ -94,7 +94,7 @@ func watchHandlers(c EventsConfigMap) []*eventWatcher {
 	watchers := make([]*eventWatcher, 0)
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventMachine, Watcher: &Machine{}})
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventContainer, Watcher: &Container{}})
-	a := NewAddons(c.Get(constants.ADDONS), c.Get(constants.META))
+	a := NewAddons(c.Get(constants.ADDONS), map[string]string{})
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventUser, Watcher: NewUser(c, AfterFuncsMap{alerts.ONBOARD: AfterFuncs{a.OnboardFunc}})})
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventBill, Watcher: a})
 	return watchers

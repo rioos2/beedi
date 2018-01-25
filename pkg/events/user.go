@@ -15,8 +15,8 @@ type AfterFuncs []AfterFunc
 
 type AfterFuncsMap map[alerts.EventAction]AfterFuncs
 
-var notifiers map[string]alerts.Notifier
-var Enabler map[string]bool = map[string]bool{constants.SMTP: false, constants.INFOBIP: false, constants.SLACK: false, constants.BILLMGR: false}
+var notifiers map[constants.Notifier]alerts.Notifier
+var Enabler map[constants.Notifier]bool = map[constants.Notifier]bool{constants.SMTP: false, constants.SLACK: false, constants.BILLMGR: false}
 
 type User struct {
 	stop chan struct{}
@@ -29,8 +29,8 @@ func NewUser(e EventsConfigMap, fnmap AfterFuncsMap) *User {
 }
 
 func register(e EventsConfigMap) {
-	notifiers = make(map[string]alerts.Notifier)
-	notifiers[constants.SMTP] = newMailer(e.Get(constants.SMTP), e.Get(constants.META))
+	notifiers = make(map[constants.Notifier]alerts.Notifier)
+	notifiers[constants.SMTP] = newMailer(e.Get(constants.SMTP), make(map[string]string, 0))
 	notifiers[constants.SLACK] = newSlack(e.Get(constants.SLACK))
 	enabler(e)
 }
@@ -43,7 +43,7 @@ func enabler(e EventsConfigMap) {
 	}
 }
 
-func IsEnabled(event string) bool {
+func IsEnabled(event constants.Notifier) bool {
 	return Enabler[event]
 }
 
@@ -64,13 +64,18 @@ func (self *User) Watch(eventsChannel *EventChannel) error {
 			case event := <-eventsChannel.channel:
 				log.V(4).Infof("user event watcher receives event for action : %v", event.EventAction.String())
 				switch {
-				case event.EventAction == alerts.SLACKFILE:
-					err := self.sendfile(event)
+				case event.Notifier == constants.ALL:
+					err := self.alert(event)
 					if err != nil {
 						log.Warningf("Failed to process watch event: %v", err)
 					}
-				case event.EventAction == alerts.SLACKMESSAGE:
-					err := self.sendmessage(event)
+				case event.EventAction == alerts.SENDFILE:
+					err := self.notify(event)
+					if err != nil {
+						log.Warningf("Failed to process watch event: %v", err)
+					}
+				case event.EventAction == alerts.MESSAGE:
+					err := self.notify(event)
 					if err != nil {
 						log.Warningf("Failed to process watch event: %v", err)
 					}
@@ -96,26 +101,17 @@ func (self *User) alert(evt *Event) error {
 	return self.after(evt)
 }
 
-func (self *User) sendmessage(evt *Event) error {
-	var err error
-	if a, ok := notifiers[constants.SLACK]; ok {
-		err = a.Notify(evt.EventAction, evt.EventData)
-		if err != nil {
-			return err
-		}
+func (self *User) notify(evt *Event) error {
+	var n alerts.Notifier
+	var ok bool
+	n, ok = notifiers[evt.Notifier]
+	if !ok {
+		n, ok = notifiers[defaultNotifier]
 	}
-	return fmt.Errorf("slack notifier not initialized")
-}
-
-func (self *User) sendfile(evt *Event) error {
-	var err error
-	if a, ok := notifiers[constants.SLACK]; ok {
-		err = a.Notify(evt.EventAction, evt.EventData)
-		if err != nil {
-			return err
-		}
+	if ok {
+		return n.Notify(evt.EventAction, evt.EventData)
 	}
-	return fmt.Errorf("slack notifier not initialized")
+	return fmt.Errorf("%s notifier not initialized", evt.Notifier)
 }
 
 func (self *User) after(evt *Event) error {
