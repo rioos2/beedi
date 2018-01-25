@@ -3,9 +3,8 @@
 package controller
 
 import (
+	"encoding/json"
 	"fmt"
-	"time"
-
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -22,6 +21,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	apiserverserviceaccount "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/serviceaccount"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"time"
 
 	"github.com/golang/glog"
 )
@@ -221,28 +221,48 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 	// Create the service account
 	//sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(&v1.ServiceAccount{ObjectMeta: metav1.ObjectMeta{Namespace: b.Namespace, Name: name}})
 	ss := &v1.ServiceAccount{
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace:         b.Namespace,
-			Name:              name,
-			CreationTimestamp: metav1.NewTime(time.Now()),
-			Labels:            map[string]string{},
-			Annotations:       map[string]string{},
-			OwnerReferences:   []metav1.OwnerReference{},
-			CreatedAt:         time.Now().String(),
-		},
-		Secrets: []v1.ObjectReference{
-			{
-				Kind:      "Secret",
-				Name:      "",
-				Namespace: b.Namespace,
-			},
-		}}
+		ObjectMeta: NewObject(name),
+		Secrets:    []v1.ObjectReference{},
+	}
+	fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++")
+	ssb, err := json.Marshal(ss)
+	if err != nil {
+		fmt.Println(err)
+		//return
+	}
+	fmt.Println(string(ssb))
 	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(ss)
 	if apierrors.IsAlreadyExists(err) {
 		// If we're racing to init and someone else already created it, re-fetch
 		return b.CoreClient.ServiceAccounts(b.Namespace).Get(name, metav1.GetOptions{})
 	}
 	return sa, err
+}
+
+func NewObject(name string) metav1.ObjectMeta {
+	del := int64(2)
+	block := true
+	obj := &metav1.ObjectMeta{
+		Namespace:   "",
+		UserId:      "",
+		ClusterName: "",
+		Name:        name,
+		Annotations: map[string]string{"rioos.io/serviceaccount": "job"},
+		Labels:      map[string]string{"group": "development"},
+		DeletionGracePeriodSeconds: &del,
+	}
+	// obj.Initializers = &metav1.Initializers{}
+	obj.Finalizers = []string{}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion:         "v1",
+			Kind:               "ServiceAccount",
+			UID:                "",
+			Name:               "",
+			BlockOwnerDeletion: &block,
+		},
+	})
+	return *obj
 }
 
 func (b SAControllerClientBuilder) getAuthenticatedConfig(sa *v1.ServiceAccount, token string) (*restclient.Config, bool, error) {

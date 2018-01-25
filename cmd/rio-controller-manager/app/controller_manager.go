@@ -156,7 +156,7 @@ func Run(s *options.CMServer) error {
 				ClientConfig:         restclient.AnonymousClientConfig(rioconfig),
 				CoreClient:           rioosClient.Core(),
 				AuthenticationClient: rioosClient.Authentication(),
-				Namespace:            "rioos-system",
+				Namespace:            "rioos_system",
 			}
 		} else {
 			clientBuilder = rootClientBuilder
@@ -317,7 +317,7 @@ func serverResources() []*metav1.APIResourceList {
 				{Name: "assemblyfactory", Namespaced: true, Kind: "AssemblyFactory", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update"}, Categories: []string{"all"}},
 				{Name: "assembly", Namespaced: true, Kind: "Assembly", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 				{Name: "service", Namespaced: true, Kind: "Service", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
-				//{Name: "serviceaccount", Namespaced: true, Kind: "ServiceAccount", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
+				{Name: "serviceaccount", Namespaced: true, Kind: "ServiceAccount", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, Categories: []string{"all"}},
 				{Name: "replicationcontrollers", Namespaced: true, Kind: "ReplicationController", Verbs: []string{"create", "delete", "deletecollection", "get", "list", "patch", "update", "watch"}, ShortNames: []string{"rc"}, Categories: []string{"all"}},
 			},
 		},
@@ -406,9 +406,9 @@ func StartControllers(ctx ControllerContext, startSATokenController InitFunc, co
 	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest
 	// If this fails, just return here and fail since other controllers won't be able to get credentials.
 
-	/*if _, err := startSATokenController(ctx); err != nil {
+	if _, err := startSATokenController(ctx); err != nil {
 		return err
-	}*/
+	}
 
 	for controllerName, initFn := range controllers {
 		if !ctx.IsControllerEnabled(controllerName) {

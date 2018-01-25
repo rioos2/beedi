@@ -833,7 +833,11 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 
 	for {
 		url := r.URL().String()
-
+		fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+		fmt.Println(url)
+		/*if b, err := ioutil.ReadAll(r.body); err == nil {
+			fmt.Println(string(b))
+		}*/
 		req, err := http.NewRequest(r.verb, url, r.body)
 		if err != nil {
 			return err

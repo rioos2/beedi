@@ -159,9 +159,9 @@ func (e *TokensController) Run(workers int, stopCh <-chan struct{}) {
 	glog.V(1).Infof(" == 4.tokencontroller Run")
 
 	/*MEGAM OPEN*/
-	/*if !controller.WaitForCacheSync("tokens", stopCh, e.serviceAccountSynced, e.secretSynced) {
+	if !controller.WaitForCacheSync("tokens", stopCh, e.serviceAccountSynced, e.secretSynced) {
 		return
-	}*/
+	}
 	if !controller.WaitForCacheSync("tokens", stopCh, e.serviceAccountSynced) {
 		return
 	}
@@ -756,7 +756,9 @@ func makeServiceAccountKey(sa *v1.ServiceAccount) interface{} {
 
 func parseServiceAccountKey(key interface{}) (serviceAccountQueueKey, error) {
 	queueKey, ok := key.(serviceAccountQueueKey)
-	if !ok || len(queueKey.namespace) == 0 || len(queueKey.name) == 0 || len(queueKey.uid) == 0 {
+	//enable when origin adding into serviceaccount
+	//if !ok || len(queueKey.namespace) == 0 || len(queueKey.name) == 0 || len(queueKey.uid) == 0 {
+	if !ok || len(queueKey.name) == 0 || len(queueKey.uid) == 0 {
 		return serviceAccountQueueKey{}, fmt.Errorf("invalid serviceaccount key: %#v", key)
 	}
 	return queueKey, nil
