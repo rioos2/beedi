@@ -332,6 +332,10 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
 	}
 
+	if err := aj.removeNetworks(assembly, config.NetworkMap); err != nil {
+		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+	}
+
 	provisioner, err := aj.ProvisionableMachine()
 	if err != nil {
 		return err

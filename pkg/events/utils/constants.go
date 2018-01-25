@@ -10,8 +10,8 @@ const (
 	BILLMGR Notifier = "bill"
 	ADDONS  Notifier = "addons"
 	Unknown Notifier = "unknown"
+	META    Notifier = "meta"
 	//keys for watchers
-	META   = "meta"
 	SENDER = "sender"
 
 	SCYLLAMGR = "scylladb"
@@ -38,6 +38,11 @@ const (
 	VERTICEAPI     = "verticegateway"
 	TORPEDO        = "torpedo"
 	CONTAINER      = "container"
+
+	FILE_NAME        = "file_name"
+	FILE_TYPE        = "file_type"
+	FILE_DESCRIPTION = "file_description"
+	FILE_TITLE       = "file_title"
 
 	VONE_CLOUD     = "vone_cloud"
 	HOME           = "home"

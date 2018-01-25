@@ -150,6 +150,7 @@ type Endpoints struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
 	// +optional
 	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
+	Id                string `json:"id"`
 	// The set of Endpoints are belongs to Assembly id
 	TargetRef string `json:"target_ref"`
 	// The set of all endpoints is the union of all subsets. Addresses are placed into
@@ -713,15 +714,15 @@ type AssemblyConditionType string
 
 // These are valid conditions of pod.
 const (
-	AssemblyStorageReady AssemblyConditionType = "AssemblyStorageReady"
+	AssemblyStorageReady AssemblyConditionType = "StorageReady"
 
-	AssemblyStorageClean AssemblyConditionType = "AssemblyStorageClean"
+	AssemblyStorageClean AssemblyConditionType = "StorageClean"
 
 	AssemblyBootstrap AssemblyConditionType = "Bootstrap"
 
 	AssemblyConditionInitialized AssemblyConditionType = "Initialized"
 
-	AssemblyNetworkReady AssemblyConditionType = "AssemblyNetworkReady"
+	AssemblyNetworkReady AssemblyConditionType = "NetworkReady"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	AssemblyReady AssemblyConditionType = "Ready"

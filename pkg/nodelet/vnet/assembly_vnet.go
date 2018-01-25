@@ -8,6 +8,7 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"net"
 )
 
@@ -16,7 +17,7 @@ type AssemblyNetworkManager interface {
 	// Add implements vnet mappings.
 	MatchAndAdd(networkMappings *AssemblyNetworkMapping, assembly *corev1.Assembly) error
 	// Remove cleans up matching vnet mappings
-	MatchAndRemove(assembly *corev1.Assembly) error
+	MatchAndRemove(networks []rioruntime.Network) error
 }
 
 type assemblyNetworkManager struct {
@@ -89,10 +90,17 @@ func isLocalIP(Ip net.IP) bool {
 	return false
 }
 
-func (am assemblyNetworkManager) MatchAndRemove(assembly *corev1.Assembly) (err error) {
-	// if networkMappings == nil {
-	// 	return nil
-	// }
+func (am assemblyNetworkManager) MatchAndRemove(networks []rioruntime.Network) (err error) {
+	for _, network := range networks {
+		if alloc, found := am.allocatorMaps[network.SubnetIP]; !found || alloc == nil {
+			fmt.Printf("no subnet registered ")
+			continue
+		} else {
+			if err := alloc.Release(network.IP); err != nil {
+				return err
+			}
+		}
+	}
 
 	return fmt.Errorf("not yet implemented")
 }

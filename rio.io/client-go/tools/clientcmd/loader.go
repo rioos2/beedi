@@ -206,10 +206,8 @@ func (rules *ClientConfigLoadingRules) Load() (*clientcmdapi.Config, error) {
 		}
 		rioconfigs = append(rioconfigs, config)
 	}
-	fmt.Printf("***********rioconfigs**********  %#v", rioconfigs)
 	// first merge all of our maps
 	mapConfig := clientcmdapi.NewConfig()
-	fmt.Printf("***********mapConfig**********  %#v", mapConfig)
 
 	for _, rioconfig := range rioconfigs {
 		mergo.Merge(mapConfig, rioconfig)

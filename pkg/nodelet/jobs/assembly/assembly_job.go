@@ -273,7 +273,7 @@ func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
 		glog.V(4).Infof("failed update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
 	}
-
+	var err error
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):

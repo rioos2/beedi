@@ -1,7 +1,8 @@
+
 <html>
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Running in cloud !</title>
+    <title>Share team</title>
 </head>
 <div style="font-family: sans-serif; font-size: 14px; color: #8a9ca2;">
 <body bgcolor="#eaf0f2">
@@ -17,20 +18,14 @@
                     <tr>
                         <td align="center">
                             <h3 style="font-size: 28px; font-weight: normal;">Hey <b>{{.email}}</b></h3>
+
                             <table width="500px" cellspacing="0" cellpadding="3" >
                                 <tr style=" background-color: #fff;">
-                                    <td align="center" width="30%"><img src="https://s3-ap-southeast-1.amazonaws.com/megampub/images/mailers/check.png"></td>
+                                    <td align="center" width="30%"><img src="https://s3-ap-southeast-1.amazonaws.com/megampub/images/mailers/lock.png"></td>
                                     <td align="left" style="padding: 30px;" >
-                                        <h2 style="margin: 30px 0px;">Running !</h2>
-                                        <p>Access {{.appname}} instance using  the attachements.</p>
-                                        <p> {{if .instance_password}}
-                                          - The QR code via the Rio kryptonite mobile app
-                                          {{else}}
-                                          - Your SSH private key
-                                          {{end}}
-                                        </p>
-                                        <p> Read the user manual for more information. https://bit.ly/rioosuserdoc </p>
-                                      </td>
+                                        <h2 style="margin: 30px 0px;">Use as a team!</h2>
+                                        <p>You have been invited to join  {{.team}}!   </p>
+                                    </td>
                                 </tr>
                             </table >
                             <table width="500px" cellspacing="0" cellpadding="3" style=" background-color: #fff;" >
@@ -39,7 +34,7 @@
                                 </tr>
                                 <tr>
                                     <td align="center" style="padding: 45px;">
-                                        <a href="{{.nilavu}}"><img src="https://s3-ap-southeast-1.amazonaws.com/megampub/images/mailers/login.png"></a>
+                                        <a href="{{.click_url}}"><button class="btn btn-success">Register and Join {{.team}}</button></a>
                                     </td>
                                 </tr>
                             </table>
@@ -55,7 +50,7 @@
                     </tr>
                     <tr align="center">
                         <td style="padding: 30px;">
-                            <p>© RioCorp Inc. 2018 All rights reserved.</p>
+                            <p>© Megam 2017 All rights reserved.</p>
                         </td>
                     </tr>
                 </table>

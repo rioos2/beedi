@@ -29,7 +29,8 @@ func (asm *Assembly) Memory() string {
 }
 
 func (asm *Assembly) CpuShares() int {
-	if cpu, err := strconv.Atoi(asm.Cpu()); err != nil {
+	cpuu := asm.Cpu()
+	if cpu, err := strconv.Atoi(cpuu); err == nil {
 		return cpu
 	}
 	// if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
@@ -110,6 +111,13 @@ func (asm *Assembly) InstanceID() string {
 
 func (af *AssemblyFactory) Region() string {
 	return af.ClusterName
+}
+
+func (asm *Assembly) Endpoints() Endpoints {
+	if asm.Spec != nil {
+		return asm.Spec.Endpoints
+	}
+	return Endpoints{}
 }
 
 func (asm *Assembly) provisionName() string {

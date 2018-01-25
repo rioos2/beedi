@@ -30,7 +30,7 @@ func NewUser(e EventsConfigMap, fnmap AfterFuncsMap) *User {
 
 func register(e EventsConfigMap) {
 	notifiers = make(map[constants.Notifier]alerts.Notifier)
-	notifiers[constants.SMTP] = newMailer(e.Get(constants.SMTP), make(map[string]string, 0))
+	notifiers[constants.SMTP] = newMailer(e.Get(constants.SMTP), e.Get(constants.META))
 	notifiers[constants.SLACK] = newSlack(e.Get(constants.SLACK))
 	enabler(e)
 }
@@ -69,12 +69,7 @@ func (self *User) Watch(eventsChannel *EventChannel) error {
 					if err != nil {
 						log.Warningf("Failed to process watch event: %v", err)
 					}
-				case event.EventAction == alerts.SENDFILE:
-					err := self.notify(event)
-					if err != nil {
-						log.Warningf("Failed to process watch event: %v", err)
-					}
-				case event.EventAction == alerts.MESSAGE:
+				default:
 					err := self.notify(event)
 					if err != nil {
 						log.Warningf("Failed to process watch event: %v", err)

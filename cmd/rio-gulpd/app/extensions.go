@@ -36,8 +36,8 @@ func assemblyBootstrap(m mux, id string, ctx ControllerContext) {
 		ctx.ClientBuilder.ClientOrDie("bootstrap"), ctx.Options.SecurityOptions))
 }
 
-func toMap(notifies map[string]rest.Notifier) events.EventsConfigMap {
-	glog.Infof("*******************************notifies**************  %#v", notifies)
+func toMap(notifies map[string]rest.Notifier, rootdir string) events.EventsConfigMap {
+	glog.Infof("nodifiers %#v", notifies)
 	em := make(events.EventsConfigMap)
 	for provider, d := range notifies {
 		if d.Enabled {
@@ -45,11 +45,12 @@ func toMap(notifies map[string]rest.Notifier) events.EventsConfigMap {
 		}
 		em[utils.EventNotifier(provider)] = d.Config
 	}
+	em[utils.META] = map[string]string{constants.DIR: rootdir}
 	return em
 }
 
-func startEventsHandler(rioconfig *rest.Config) error {
-	if err := events.NewWrap(toMap(rioconfig.Notifiers)); err != nil {
+func startEventsHandler(rioconfig *rest.Config, rootdir string) error {
+	if err := events.NewWrap(toMap(rioconfig.Notifiers, rootdir)); err != nil {
 		glog.Warningf("event controller failed to start :%s", err)
 		return err
 	}

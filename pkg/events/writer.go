@@ -94,7 +94,7 @@ func watchHandlers(c EventsConfigMap) []*eventWatcher {
 	watchers := make([]*eventWatcher, 0)
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventMachine, Watcher: &Machine{}})
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventContainer, Watcher: &Container{}})
-	a := NewAddons(c.Get(constants.ADDONS), map[string]string{})
+	a := NewAddons(c.Get(constants.ADDONS), c.Get(constants.META))
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventUser, Watcher: NewUser(c, AfterFuncsMap{alerts.ONBOARD: AfterFuncs{a.OnboardFunc}})})
 	watchers = append(watchers, &eventWatcher{eventType: constants.EventBill, Watcher: a})
 	return watchers

@@ -40,6 +40,13 @@ func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *I
 	}
 }
 
+func (c *IPAllocator) Release(ip string) error {
+	if c.alloc == nil {
+		return fmt.Errorf("ip allocator not initialized")
+	}
+	return c.alloc.Release(net.ParseIP(ip))
+}
+
 func (c *IPAllocator) Allocate() (net.IP, error) {
 	if c.alloc == nil {
 		return net.IP{}, fmt.Errorf("ip allocator not initialized")

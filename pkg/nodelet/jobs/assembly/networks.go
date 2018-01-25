@@ -9,6 +9,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	"net"
 	"strconv"
@@ -35,6 +36,20 @@ func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 		glog.V(4).Infof("failed to update assembly %s network address %s : %v", assembly.Name, err)
 	}
 	return networkMap, nil
+}
+
+func (aj *AssemblyJob) removeNetworks(assembly *v1.Assembly, networks []rioruntime.Network) error {
+	err := aj.vnetMgr.RemoveNetworks(networks)
+	if err != nil {
+		return err
+	}
+
+	endpoint := assembly.Endpoints()
+	return aj.removeEndpoints(endpoint.Id)
+}
+
+func (aj *AssemblyJob) removeEndpoints(id string) error {
+	return aj.aranClient.CoreV1().Endpoints("").Delete(id, &metav1.DeleteOptions{})
 }
 
 func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {

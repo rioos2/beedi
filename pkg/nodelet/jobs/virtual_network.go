@@ -40,6 +40,7 @@ type VnetManager interface {
 	SetNodeID(id string)
 	AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]rioruntime.Network, error)
 	AddVirtualNetworkInService(service *v1.Service) error
+	RemoveNetworks(networks []rioruntime.Network) error
 }
 
 func (va *vnetAllocator) SetNodeID(id string) {
@@ -75,6 +76,11 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 
 func (va *vnetAllocator) AddVirtualNetworkInService(service *v1.Service) error {
 	return fmt.Errorf("not yet implemented")
+}
+
+func (va *vnetAllocator) RemoveNetworks(networks []rioruntime.Network) error {
+
+	return va.assemblyVnetMgr.MatchAndRemove(networks)
 }
 
 func (va *vnetAllocator) getBridges() ([]v1.Bridge, error) {

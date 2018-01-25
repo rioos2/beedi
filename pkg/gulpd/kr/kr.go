@@ -202,8 +202,8 @@ func pairOver(updates chan Encodings, unixFile string, forceUnpair bool, name *s
 	updates <- *qr
 	message := "Scan this QR Code with the Kryptonite mobile app to connect it with this workstation. Maximize the window and/or lower your font size if the QR code does not fit."
 	time.Sleep(1 * time.Second)
-	glog.Infof("close rioos channel")
-	close(updates)
+	defer glog.Infof("close rioos channel")
+	defer close(updates)
 	stdout.Write([]byte("\r\n"))
 	stdout.Write([]byte(qr.Terminal))
 	stdout.Write([]byte("\r\n"))

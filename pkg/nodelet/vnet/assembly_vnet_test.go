@@ -34,6 +34,30 @@ func TestNetworkHostGetsAssemblyNotFound(t *testing.T) {
 	}
 }
 
+func TestNetworkInvalidSubnet(t *testing.T) {
+	fakeclinet := &fake.Clientset{}
+	netmgr := NewAssemblyNetworkManager(fakeclinet)
+	networkMappings := make([]*NetworkMapping, 0)
+	assembly := coretesting.TestAssembly()
+	networkMappings = append(networkMappings, &NetworkMapping{
+		Name:          "ntw1001",
+		SubnetIPRange: "107.152.143/29",
+		Netmask:       "255.255.255.240",
+		Gateway:       "107.152.143.241",
+		NetworkType:   "public_ipv4",
+	})
+	mapping := &AssemblyNetworkMapping{
+		Namespace:       assembly.Namespace,
+		Name:            assembly.Name,
+		NetworkMappings: networkMappings,
+	}
+	err := netmgr.MatchAndAdd(mapping, assembly)
+	fmt.Printf("err : %v", err)
+	if err != nil {
+		t.Fatal("network error : ", err)
+	}
+}
+
 func TestNetworkMultipleIPFound(t *testing.T) {
 	fakeclinet := &fake.Clientset{}
 	netmgr := NewAssemblyNetworkManager(fakeclinet)

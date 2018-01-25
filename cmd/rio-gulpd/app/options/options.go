@@ -30,6 +30,7 @@ type CMServer struct {
 	AranServer      string
 	WatchServer     string
 	RioConfig       string
+	RootDirectory   string
 }
 
 type GulpdSecurityOptions struct {
