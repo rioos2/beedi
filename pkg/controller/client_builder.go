@@ -3,7 +3,7 @@
 package controller
 
 import (
-	"encoding/json"
+	//"encoding/json"
 	"fmt"
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
@@ -170,15 +170,15 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 				validConfig, valid, err := b.getAuthenticatedConfig(sa, string(secret.Data[v1.ServiceAccountTokenKey]))
 				glog.V(1).Infof("sacontroller serviceacccount. validConfig done...")
 				if err != nil {
-					glog.Warningf("error validating API token for %s/%s in secret %s: %v", sa.Name, sa.Namespace, secret.Name, err)
+					glog.Warningf("error validating API token for %s/%s in secret %s: %v", sa.Name, sa.Metadata["origin"], secret.Name, err)
 					// continue watching for good tokens
 					return false, nil
 				}
 				if !valid {
-					glog.Warningf("secret %s contained an invalid API token for %s/%s", secret.Name, sa.Name, sa.Namespace)
+					glog.Warningf("secret %s contained an invalid API token for %s/%s", secret.Name, sa.Name, sa.Metadata["origin"])
 					// try to delete the secret containing the invalid token
-					if err := b.CoreClient.Secrets(secret.Namespace).Delete(secret.Name, &metav1.DeleteOptions{}); err != nil && !apierrors.IsNotFound(err) {
-						glog.Warningf("error deleting secret %s containing invalid API token for %s/%s: %v", secret.Name, sa.Name, sa.Namespace, err)
+					if err := b.CoreClient.Secrets(secret.Metadata["origin"]).Delete(secret.Name, &metav1.DeleteOptions{}); err != nil && !apierrors.IsNotFound(err) {
+						glog.Warningf("error deleting secret %s containing invalid API token for %s/%s: %v", secret.Name, sa.Name, sa.Metadata["origin"], err)
 					}
 					// continue watching for good tokens
 					return false, nil
@@ -223,6 +223,7 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 	ss := &v1.ServiceAccount{
 		ObjectMeta: NewObject(name),
 		Secrets:    []v1.ObjectReference{},
+		Metadata:   map[string]string{"origin": b.Namespace},
 	}
 
 	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(ss)
@@ -275,10 +276,10 @@ func (b SAControllerClientBuilder) getAuthenticatedConfig(sa *v1.ServiceAccount,
 		// glog.Warningf("rathish for %s", tokenResult.Status.User.Username)
 		// glog.Warningf("rathish for %s", username)
 		if tokenResult.Status.User.Username != username {
-			glog.Warningf("Token for %s/%s authenticated as unexpected username: %s", sa.Name, sa.Namespace, tokenResult.Status.User.Username)
+			glog.Warningf("Token for %s/%s authenticated as unexpected username: %s", sa.Name, sa.Metadata["origin"], tokenResult.Status.User.Username)
 			return nil, false, nil
 		}
-		glog.V(4).Infof("Verified credential for %s/%s", sa.Name, sa.Namespace)
+		glog.V(4).Infof("Verified credential for %s/%s", sa.Name, sa.Metadata["origin"])
 		return clientConfig, true, nil
 	}
 
@@ -292,7 +293,7 @@ func (b SAControllerClientBuilder) getAuthenticatedConfig(sa *v1.ServiceAccount,
 	}
 	err = client.Get().AbsPath("/apis").Do().Error()
 	if apierrors.IsUnauthorized(err) {
-		glog.Warningf("Token for %s/%s did not authenticate correctly: %v", sa.Name, sa.Namespace, err)
+		glog.Warningf("Token for %s/%s did not authenticate correctly: %v", sa.Name, sa.Metadata["origin"], err)
 		return nil, false, nil
 	}
 

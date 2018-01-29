@@ -3,7 +3,7 @@
 package serviceaccount
 
 import (
-	"encoding/json"
+	//"encoding/json"
 	"fmt"
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -294,6 +294,7 @@ func (e *TokensController) syncSecret() {
 		glog.V(1).Infof(" === 2.sycnSecret %s", secret)
 		if sa, saErr := e.getServiceAccount(secretInfo.namespace, secretInfo.saName, string(secretInfo.saUID), false); saErr == nil && sa != nil {
 			// secret no longer exists, so delete references to this secret from the service account
+			glog.V(1).Infof(" === 3.Remove secret reference  %s", secret)
 			if err := clientretry.RetryOnConflict(RemoveTokenBackoff, func() error {
 				return e.removeSecretReference(secretInfo.namespace, secretInfo.saName, secretInfo.saUID, secretInfo.name)
 			}); err != nil {
@@ -302,9 +303,9 @@ func (e *TokensController) syncSecret() {
 		}
 	default:
 		// Ensure service account exists
-		glog.V(1).Infof(" === 3.sycnSecret %s", secret)
+		glog.V(1).Infof(" === 4.sycnSecret %s", secret)
 		sa, saErr := e.getServiceAccount(secretInfo.namespace, secretInfo.saName, string(secretInfo.saUID), true)
-		glog.V(1).Infof(" === 4.sycnSecret %s", sa)
+		glog.V(1).Infof(" === 5.sycnSecret %s", sa)
 
 		switch {
 		case saErr != nil:
@@ -336,7 +337,7 @@ func (e *TokensController) deleteTokens(serviceAccount *v1.ServiceAccount) ( /*r
 	retry := false
 	errs := []error{}
 	for _, token := range tokens {
-		r, err := e.deleteToken(token.Namespace, token.Name, token.UID)
+		r, err := e.deleteToken(token.Metadata["origin"], token.Name, token.UID)
 		if err != nil {
 			errs = append(errs, err)
 		}
@@ -375,10 +376,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 	}
 	// We don't want to update the cache's copy of the service account
 	// so add the secret to a freshly retrieved copy of the service account
-	/*MEGAM override namespace*/
-	namespace := "rioos_system"
-	//serviceAccounts := e.client.Core().ServiceAccounts(serviceAccount.Namespace)
-	serviceAccounts := e.client.Core().ServiceAccounts(namespace)
+	serviceAccounts := e.client.Core().ServiceAccounts(serviceAccount.Metadata["origin"])
 	liveServiceAccount, err := serviceAccounts.Get(serviceAccount.Name, metav1.GetOptions{})
 	if err != nil {
 		// Retry if we cannot fetch the live service account (for a NotFound error, either the live lookup or our cache are stale)
@@ -401,7 +399,6 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 		ObjectMeta: metav1.ObjectMeta{
 			UserId:            "",
 			ClusterName:       "",
-			Namespace:         serviceAccount.ObjectMeta.Namespace,
 			Name:              secret.Strategy.GenerateName(fmt.Sprintf("%s-token-", serviceAccount.Name)),
 			CreationTimestamp: metav1.NewTime(time.Now()),
 			Labels:            map[string]string{},
@@ -422,7 +419,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 			DeletionGracePeriodSeconds: &del,
 			CreatedAt:                  time.Now().String(),
 		},
-		Metadata:  map[string]string{"origin": serviceAccount.ObjectMeta.Namespace},
+		Metadata:  map[string]string{"origin": serviceAccount.Metadata["origin"]},
 		Type:      v1.SecretTypeServiceAccountToken,
 		Data:      map[string]string{},
 		CreatedAt: time.Now().String(),
@@ -437,17 +434,13 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 	}
 	glog.V(1).Infof(" === 5.ensureReferencedToken ")
 	secret.Data[v1.ServiceAccountTokenKey] = token
-	//*MEGAM* namespace override
-	//secret.Data[v1.ServiceAccountNamespaceKey] = serviceAccount.Namespace
-	secret.Data[v1.ServiceAccountNamespaceKey] = namespace
+	secret.Data[v1.ServiceAccountNamespaceKey] = serviceAccount.Metadata["origin"]
 	if e.rootCA != nil && len(e.rootCA) > 0 {
 		secret.Data[v1.ServiceAccountRootCAKey] = string(e.rootCA)
 	}
 
 	// Save the secret
-	//*MEGAM* namespace override
-	//createdToken, err := e.client.Core().Secrets(serviceAccount.Namespace).Create(secret)
-	createdToken, err := e.client.Core().Secrets(namespace).Create(secret)
+	createdToken, err := e.client.Core().Secrets(serviceAccount.Metadata["origin"]).Create(secret)
 
 	if err != nil {
 		// retriable error
@@ -498,9 +491,9 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 
 	if !addedReference {
 		// we weren't able to use the token, try to clean it up.
-		glog.V(2).Infof("deleting secret %s/%s because reference couldn't be added (%v)", secret.Namespace, secret.Name, err)
+		glog.V(2).Infof("deleting secret %s/%s because reference couldn't be added (%v)", secret.Metadata["origin"], secret.Name, err)
 		deleteOpts := &metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: createdToken.UID}}
-		if deleteErr := e.client.Core().Secrets(createdToken.Namespace).Delete(createdToken.Name, deleteOpts); deleteErr != nil {
+		if deleteErr := e.client.Core().Secrets(createdToken.Metadata["origin"]).Delete(createdToken.Name, deleteOpts); deleteErr != nil {
 			glog.Error(deleteErr) // if we fail, just log it
 		}
 	}
@@ -558,7 +551,7 @@ func (e *TokensController) generateTokenIfNeeded(serviceAccount *v1.ServiceAccou
 
 	// We don't want to update the cache's copy of the secret
 	// so add the token to a freshly retrieved copy of the secret
-	secrets := e.client.Core().Secrets(cachedSecret.Namespace)
+	secrets := e.client.Core().Secrets(cachedSecret.Metadata["origin"])
 	liveSecret, err := secrets.Get(cachedSecret.Name, metav1.GetOptions{})
 	if err != nil {
 		// Retry for any error other than a NotFound
@@ -567,7 +560,7 @@ func (e *TokensController) generateTokenIfNeeded(serviceAccount *v1.ServiceAccou
 	if liveSecret.ResourceVersion != cachedSecret.ResourceVersion {
 		// our view of the secret is not up to date
 		// we'll get notified of an update event later and get to try again
-		glog.V(2).Infof("secret %s/%s is not up to date, skipping token population", liveSecret.Namespace, liveSecret.Name)
+		glog.V(2).Infof("secret %s/%s is not up to date, skipping token population", liveSecret.Metadata["origin"], liveSecret.Name)
 		return false, nil
 	}
 
@@ -589,7 +582,7 @@ func (e *TokensController) generateTokenIfNeeded(serviceAccount *v1.ServiceAccou
 	}
 	// Set the namespace
 	if needsNamespace {
-		liveSecret.Data[v1.ServiceAccountNamespaceKey] = liveSecret.Namespace
+		liveSecret.Data[v1.ServiceAccountNamespaceKey] = liveSecret.Metadata["origin"]
 	}
 
 	// Generate the token
@@ -660,6 +653,8 @@ func (e *TokensController) removeSecretReference(saNamespace string, saName stri
 
 func (e *TokensController) getServiceAccount(ns string, name string, uid string, fetchOnCacheMiss bool) (*v1.ServiceAccount, error) {
 	// Look up in cache
+	/**MEGAM**/
+	ns = ""
 	sa, err := e.serviceAccounts.ServiceAccounts(ns).Get(name)
 
 	if err != nil && !apierrors.IsNotFound(err) {
@@ -730,7 +725,7 @@ func (e *TokensController) getSecret(ns string, name string, uid string, fetchOn
 // listTokenSecrets returns a list of all of the ServiceAccountToken secrets that
 // reference the given service account's name and uid
 func (e *TokensController) listTokenSecrets(serviceAccount *v1.ServiceAccount) ([]*v1.Secret, error) {
-	namespaceSecrets, err := e.updatedSecrets.ByIndex("namespace", serviceAccount.Namespace)
+	namespaceSecrets, err := e.updatedSecrets.ByIndex("namespace", serviceAccount.Metadata["origin"])
 	if err != nil {
 		return nil, err
 	}
@@ -776,7 +771,7 @@ type serviceAccountQueueKey struct {
 
 func makeServiceAccountKey(sa *v1.ServiceAccount) interface{} {
 	return serviceAccountQueueKey{
-		namespace: sa.Namespace,
+		namespace: sa.Metadata["origin"],
 		name:      sa.Name,
 		uid:       sa.Id,
 	}
@@ -784,11 +779,11 @@ func makeServiceAccountKey(sa *v1.ServiceAccount) interface{} {
 
 func parseServiceAccountKey(key interface{}) (serviceAccountQueueKey, error) {
 	queueKey, ok := key.(serviceAccountQueueKey)
-	//enable when origin adding into serviceaccount
-	//if !ok || len(queueKey.namespace) == 0 || len(queueKey.name) == 0 || len(queueKey.uid) == 0 {
-	if !ok || len(queueKey.name) == 0 || len(queueKey.uid) == 0 {
+
+	if !ok || len(queueKey.namespace) == 0 || len(queueKey.name) == 0 || len(queueKey.uid) == 0 {
 		return serviceAccountQueueKey{}, fmt.Errorf("invalid serviceaccount key: %#v", key)
 	}
+
 	return queueKey, nil
 }
 
@@ -807,7 +802,7 @@ type secretQueueKey struct {
 
 func makeSecretQueueKey(secret *v1.Secret) interface{} {
 	return secretQueueKey{
-		namespace: secret.Namespace,
+		namespace: secret.Metadata["origin"],
 		name:      secret.Name,
 		//uid:       secret.UID,
 		uid:    secret.Id,
@@ -821,10 +816,13 @@ func parseSecretQueueKey(key interface{}) (secretQueueKey, error) {
 	if !ok || len(queueKey.namespace) == 0 || len(queueKey.name) == 0 || len(queueKey.uid) == 0 || len(queueKey.saName) == 0 {
 		return secretQueueKey{}, fmt.Errorf("invalid secret key: %#v", key)
 	}
+
 	return queueKey, nil
 }
 
 // produce the same key format as cache.MetaNamespaceKeyFunc
 func makeCacheKey(namespace, name string) string {
-	return namespace + "/" + name
+	/**MEGAM**/
+	//return namespace + "/" + name
+	return name
 }

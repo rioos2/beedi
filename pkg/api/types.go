@@ -2803,6 +2803,8 @@ type ServiceAccount struct {
 	// +optional
 	metav1.ObjectMeta
 
+	Metadata map[string]string
+
 	// Secrets is the list of secrets allowed to be used by pods running using this ServiceAccount
 	//Secrets []ObjectReference
 	Secrets []ObjectReference

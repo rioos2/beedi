@@ -70,9 +70,9 @@ func (s serviceAccountNamespaceLister) List(selector labels.Selector) (ret []*v1
 // Get retrieves the ServiceAccount from the indexer for a given namespace and name.
 func (s serviceAccountNamespaceLister) Get(name string) (*v1.ServiceAccount, error) {
 	key_url := name
-	if s.namespace != "" {
+	/*if s.namespace != "" {
 		key_url = s.namespace + "/" + name
-	}
+	}*/
 	obj, exists, err := s.indexer.GetByKey(key_url)
 	if err != nil {
 		return nil, err
