@@ -38,7 +38,6 @@ type AssemblyController struct {
 	assemblyListerSynced cache.InformerSynced
 	queue                workqueue.RateLimitingInterface
 	// A TTLCache of assembly creates/deletes each rc expects to see.
-	expectations     *controller.UIDTrackingControllerExpectations
 	assemblyHandlers map[corev1.AssemblyPhase]stateHandler
 }
 
@@ -55,7 +54,6 @@ func NewAssemblyController(
 	as := &AssemblyController{
 		aranClient:    aranClient,
 		burstReplicas: burstReplicas,
-		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assembly"),
 	}
 
@@ -187,18 +185,14 @@ func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 }
 
 func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
-	rsKey := controller.AssemblyKey(assembly)
-	if !as.expectations.SatisfiedExpectations(rsKey) {
-		return nil
-	}
 
 	if assembly.Status.Phase == corev1.AssemblyInitializing ||
 		assembly.Status.Phase == corev1.AssemblyPending {
-		as.expectations.ExpectCreations(rsKey, 1)
+		// handle state
 	}
 
 	if assembly.Status.Phase == corev1.AssemblyRunning {
-		as.expectations.CreationObserved(rsKey)
+		// handle state
 	}
 	return nil
 }
@@ -209,35 +203,22 @@ func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 		needToDeploy, needToschedule, needToreboot = as.manageConditions(assembly.Status)
 	}
 
-	rsKey := assemblyKey(assembly)
-
-	if as.expectations.SatisfiedExpectations(rsKey) {
-		return nil
-	}
-
 	if needToDeploy {
 		if err := as.redeploy(assembly); err != nil {
 			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
 		}
-		as.expectations.ExpectCreations(rsKey, 1)
 	}
 
 	if needToschedule {
 		if err := as.reschedule(assembly); err != nil {
 			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
 		}
-		as.expectations.ExpectCreations(rsKey, 1)
 	}
 
 	if needToreboot {
 		if err := as.allocateJob(assembly, jobv1.ActionRestart); err != nil {
 			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
 		}
-		as.expectations.ExpectCreations(rsKey, 1)
-	}
-
-	if !(needToDeploy || needToschedule || needToreboot) {
-		as.expectations.CreationObserved(rsKey)
 	}
 
 	glog.V(4).Infof("unable to handle error %s", assembly.Name)
@@ -284,7 +265,7 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 		case c.ConditionType == corev1.HypervisorReady && c.Status == corev1.ConditionFalse:
 			redeploy = true
 			return
-		case c.ConditionType == corev1.BootstrapReady && c.Status == corev1.ConditionFalse:
+		case c.ConditionType == corev1.AssemblyBootstrapReady && c.Status == corev1.ConditionFalse:
 			reboot = true
 			return
 		case c.ConditionType == corev1.MayBeNotReady && c.Status == corev1.ConditionTrue:
