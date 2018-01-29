@@ -2132,7 +2132,7 @@ func (r *Runtime) cleanupAssemblyNetworkFromServiceFile(serviceFilePath string) 
 			Namespace: assemblyService.namespace,
 		},
 		Spec: &v1.AssemblySpec{
-		// HostNetwork: assemblyService.hostNetwork,
+			// HostNetwork: assemblyService.hostNetwork,
 		},
 	}, assemblyService.networkNamespace)
 }

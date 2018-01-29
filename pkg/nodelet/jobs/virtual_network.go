@@ -59,10 +59,30 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 	if err := vn.Get(); err != nil {
 		return networkMaps, err
 	}
-
-	netMappping := vnet.ConvertToAssemblyNetworkMapping(vn, assembly)
+	cond := &v1.AssemblyCondition{
+		ConditionType: v1.BluePrintReady,
+	}
+	netMappping, err := vnet.ConvertToAssemblyNetworkMapping(vn, assembly)
 	if len(netMappping.NetworkMappings) <= 0 {
+		cond.Status = v1.ConditionFalse
+		err = va.updateAssemblyStatus(assembly, cond)
 		return networkMaps, fmt.Errorf("no network is available for assembly (%s) ", assembly.Id)
+	} else {
+		erro := va.updateAssemblyStatus(assembly, cond)
+		if erro != nil {
+			return networkMaps, err
+		}
+	}
+	cond.ConditionType = v1.NetworkBridgeReady
+	if err != nil {
+		cond.Status = v1.ConditionFalse
+		_ = va.updateAssemblyStatus(assembly, cond)
+		return networkMaps, err
+	} else {
+		erro := va.updateAssemblyStatus(assembly, cond)
+		if erro != nil {
+			return networkMaps, err
+		}
 	}
 	err = va.assemblyVnetMgr.MatchAndAdd(netMappping, assembly)
 
@@ -72,6 +92,15 @@ func (va *vnetAllocator) AddVirtualNetworkInAssembly(assembly *v1.Assembly) ([]r
 	networkMaps = netMappping.NetworkMap()
 
 	return networkMaps, nil
+}
+
+func (va *vnetAllocator) updateAssemblyStatus(assembly *v1.Assembly, cond *v1.AssemblyCondition) error {
+	if cond != nil {
+		assembly.RemoveOldCondition(cond.ConditionType)
+		assembly.Status.Conditions = append(assembly.Status.Conditions, *cond)
+	}
+	_, err := va.apiclient.CoreV1().Assemblys().UpdateStatus(assembly)
+	return err
 }
 
 func (va *vnetAllocator) AddVirtualNetworkInService(service *v1.Service) error {

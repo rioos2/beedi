@@ -9,6 +9,7 @@ import (
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -102,7 +103,9 @@ func (r *runtimeParams) getNode(id string) (*corev1.Node, error) {
 func (r *runtimeParams) cloneVolume() (string, error) {
 	var err error
 	var destination string
-
+	if err = r.connector.IsExist(r.cloneImage); err != nil {
+		return destination, riovolume.ErrImageNotFound
+	}
 	diskCount := strconv.Itoa(len(*r.volumes))
 	destination, err = r.connector.Clone(r.cloneImage, r.assemblyId, diskCount)
 	if err == nil {

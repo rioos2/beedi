@@ -718,11 +718,11 @@ const (
 
 	AssemblyStorageClean AssemblyConditionType = "StorageClean"
 
-	AssemblyBootstrap AssemblyConditionType = "Bootstrap"
+	AssemblyBootstrapReady AssemblyConditionType = "BootstrapReady"
 
 	AssemblyConditionInitialized AssemblyConditionType = "Initialized"
 
-	AssemblyNetworkReady AssemblyConditionType = "NetworkReady"
+	NetworkAddressReady AssemblyConditionType = "NetworkAddressReady"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	AssemblyReady AssemblyConditionType = "Ready"
@@ -731,6 +731,23 @@ const (
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	AssemblyReasonUnschedulable = "Unschedulable"
+
+	// Failure Conditions
+	NetworkBridgeReady AssemblyConditionType = "NetworkBridgeReady"
+
+	ConnectToAPI AssemblyConditionType = "ConnectToAPI"
+
+	BluePrintReady AssemblyConditionType = "BluePrintReady"
+
+	ImageNotFound AssemblyConditionType = "ImageNotFound"
+
+	ImageNotCloned AssemblyConditionType = "ImageNotCloned"
+
+	HypervisorReady AssemblyConditionType = "HypervisorReady"
+
+	MayBeNotReady AssemblyConditionType = "MayBeNotReady"
+
+	UnknownFailure AssemblyConditionType = "Unknown"
 )
 
 // AssemblyLogOptions is the query options for a Pod's logs REST call.

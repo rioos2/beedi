@@ -680,14 +680,14 @@ func calculateStatus(allRSs []*v1.Assembly, newRS *v1.Assembly, deployment *v1.A
 	// }
 
 	status := v1.AssemblyFactoryStatus{
-	// TODO: Ensure that if we start retrying status updates, we won't pick up a new Generation value.
-	// ObservedGeneration:  deployment.Generation,
-	// Replicas:            deploymentutil.GetActualReplicaCountForAssemblys(allRSs),
-	// UpdatedReplicas:     deploymentutil.GetActualReplicaCountForAssemblys([]*v1.Assembly{newRS}),
-	// ReadyReplicas:       deploymentutil.GetReadyReplicaCountForAssemblys(allRSs),
-	// AvailableReplicas:   availableReplicas,
-	// UnavailableReplicas: unavailableReplicas,
-	// CollisionCount:      deployment.Status.CollisionCount,
+		// TODO: Ensure that if we start retrying status updates, we won't pick up a new Generation value.
+		// ObservedGeneration:  deployment.Generation,
+		// Replicas:            deploymentutil.GetActualReplicaCountForAssemblys(allRSs),
+		// UpdatedReplicas:     deploymentutil.GetActualReplicaCountForAssemblys([]*v1.Assembly{newRS}),
+		// ReadyReplicas:       deploymentutil.GetReadyReplicaCountForAssemblys(allRSs),
+		// AvailableReplicas:   availableReplicas,
+		// UnavailableReplicas: unavailableReplicas,
+		// CollisionCount:      deployment.Status.CollisionCount,
 	}
 	//
 	// // Copy conditions one by one so we won't mutate the original object.

@@ -111,7 +111,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 	secret, err := boot.aranClient.CoreV1().Secrets("").Get(secretId, metav1.GetOptions{})
 	if err != nil {
 		err = boot.setStatusCondition(af, &corev1.AssemblyCondition{
-			ConditionType: corev1.AssemblyBootstrap,
+			ConditionType: corev1.AssemblyBootstrapReady,
 			Reason:        err.Error(),
 			Status:        corev1.ConditionFalse,
 		})
@@ -130,7 +130,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		}
 	}
 	cond := &corev1.AssemblyCondition{
-		ConditionType: corev1.AssemblyBootstrap,
+		ConditionType: corev1.AssemblyBootstrapReady,
 		Status:        corev1.ConditionTrue,
 	}
 
@@ -148,7 +148,7 @@ func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.A
 	if secretPubKey == "" {
 		glog.Infof("error empty secret publickey ")
 		return boot.setStatusCondition(af, &corev1.AssemblyCondition{
-			ConditionType: corev1.AssemblyBootstrap,
+			ConditionType: corev1.AssemblyBootstrapReady,
 			Reason:        fmt.Sprintf("secret (%s) publickey empty", secret.Id),
 			Status:        corev1.ConditionFalse,
 		})
@@ -157,7 +157,7 @@ func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.A
 	err := boot.makeSSHKeyPubKey(rootAuthorizedKeys, secret)
 	if err != nil {
 		return boot.setStatusCondition(af, &corev1.AssemblyCondition{
-			ConditionType: corev1.AssemblyBootstrap,
+			ConditionType: corev1.AssemblyBootstrapReady,
 			Reason:        err.Error(),
 			Status:        corev1.ConditionFalse,
 		})

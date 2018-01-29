@@ -697,8 +697,8 @@ func (v *VirtualizationTool) getContainer(domain virt.VirtDomain) (*rioapi.Conta
 	podSandboxId := "" //machineInfo.SandboxID
 
 	metadata := &rioapi.ContainerMetadata{
-	// Name:    machineInfo.Name,
-	// Attempt: machineInfo.Attempt,
+		// Name:    machineInfo.Name,
+		// Attempt: machineInfo.Attempt,
 	}
 
 	image := &rioapi.ImageSpec{Image: "machineInfo.Image"}
@@ -835,8 +835,8 @@ func (v *VirtualizationTool) ContainerStatus(machineId string) (*rioapi.Containe
 	return &rioapi.ContainerStatus{
 		Id:       machineId,
 		Metadata: &rioapi.ContainerMetadata{
-		// Name:    machineInfo.Name,
-		// Attempt: machineInfo.Attempt,
+			// Name:    machineInfo.Name,
+			// Attempt: machineInfo.Attempt,
 		},
 		Image: image,
 		// ImageRef:    machineInfo.Image,

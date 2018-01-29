@@ -586,7 +586,7 @@ func (m *rioGenericRuntimeManager) restoreSpecsFromContainerLabels(containerID r
 			DeletionGracePeriodSeconds: a.AssemblyDeletionGracePeriod,
 		},
 		Spec: &v1.AssemblySpec{
-		// TerminationGracePeriodSeconds: a.AssemblyTerminationGracePeriod,
+			// TerminationGracePeriodSeconds: a.AssemblyTerminationGracePeriod,
 		},
 	}
 	container = &v1.Container{

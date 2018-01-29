@@ -746,7 +746,7 @@ func (m *rioGenericRuntimeManager) UpdateAssemblyCIDR(assemblyCIDR string) error
 	return m.runtimeService.UpdateRuntimeConfig(
 		&runtimeapi.RuntimeConfig{
 			NetworkConfig: &runtimeapi.NetworkConfig{
-			// AssemblyCidr: assemblyCIDR,
+				// AssemblyCidr: assemblyCIDR,
 			},
 		})
 }

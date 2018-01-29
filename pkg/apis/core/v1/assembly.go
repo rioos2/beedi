@@ -333,6 +333,17 @@ func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
 	ac.Status.Conditions = copyCond
 }
 
+func (ac *AssemblyStatus) IsConditionTrue(asmCond AssemblyConditionType) (avail bool, ok bool) {
+	for _, c := range ac.Conditions {
+		if c.ConditionType == asmCond {
+			avail = true
+			ok = c.Status == ConditionTrue
+			break
+		}
+	}
+	return
+}
+
 func (af *AssemblyFactory) ContainerImageName() string {
 	if result := af.Resources[CONTAINER_IMAGE]; result != "" {
 		return result

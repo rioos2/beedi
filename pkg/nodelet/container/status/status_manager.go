@@ -201,7 +201,7 @@ func (m *manager) SetContainerReadiness(assemblyUID string, containerID rioconta
 	// Update assembly condition.
 	readyConditionIndex := -1
 	for i, condition := range status.Conditions {
-		if condition.ConditionType == v1.AssemblyNetworkReady {
+		if condition.ConditionType == v1.NetworkAddressReady {
 			readyConditionIndex = i
 			break
 		}
