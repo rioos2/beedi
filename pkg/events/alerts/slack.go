@@ -118,7 +118,7 @@ func fileNameWithUnique(edata EventData) string {
 	suffix := rand.Intn(1000)
 	name := edata.M[constants.FILE_NAME]
 	extn := edata.M[constants.FILE_TYPE]
-	return fmt.Sprintf("%s_%d.%s", suffix, name, strings.ToLower(extn))
+	return fmt.Sprintf("%s_%d.%s", name, suffix, strings.ToLower(extn))
 }
 
 func fileName(edata EventData) string {

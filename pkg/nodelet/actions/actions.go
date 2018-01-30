@@ -75,6 +75,7 @@ var MakeNewConnector = action.Action{
 			pluginName:        args.Provisioner.GetPluginName(),
 			cloneWaitDuration: args.CloneWaitDuration,
 			cloneImage:        args.CloneImage,
+			removeImage:       args.RemoveImage,
 			assemblyId:        args.AssemblyId,
 			volumes:           args.Volumes,
 		}

@@ -3,7 +3,7 @@
 package assembly
 
 import (
-	"gitlab.com/rioos/beedi/pkg/api"
+	api "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 

@@ -101,8 +101,7 @@ func (am assemblyNetworkManager) MatchAndRemove(networks []rioruntime.Network) (
 			}
 		}
 	}
-
-	return fmt.Errorf("not yet implemented")
+	return nil
 }
 
 //

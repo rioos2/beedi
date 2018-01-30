@@ -204,7 +204,7 @@ func newRkt(config *Config, rktConfig *rkt.Config) (rioruntime.Containers, error
 }
 
 func (v *CEngineManager) CreateContainer(containerConf *rioruntime.ContainerConfig) (rioruntime.InstanceID, error) {
-	glog.V(4).Infof("start virtlet mananger machine deploy : %v", containerConf.Name)
+	glog.V(4).Infof("start container mananger container deploy : %v", containerConf.Name)
 
 	provisioner, err := v.findContainerProvision(v.getEnginge())
 	if err != nil {

@@ -70,17 +70,18 @@ func (v *FlexVolume) SetupVolumes(config *rioruntime.MachineConfig, domainDef *l
 	if err != nil {
 		return err
 	}
-	diskDriverFactory, err := getDiskDriverFactory(DiskDriverVirtio) // config.ParsedAnnotations.DiskDriver
-	if err != nil {
-		return err
-	}
 
-	for _, vol := range config.Volumes {
+	for i, vol := range config.Volumes {
 		source, found := volumeSources[vol.StorageType]
 		if !found {
 			return fmt.Errorf("specified storage (%v) libvirt volume not initialized", vol.StorageType)
 		}
-		driver, err := diskDriverFactory(vol.VolumeId)
+
+		diskDriverFactory, err := getDiskDriverFactory(vol.DiskDriver)
+		if err != nil {
+			return err
+		}
+		driver, err := diskDriverFactory(i)
 		if err != nil {
 			return err
 		}
@@ -113,6 +114,9 @@ func (v *FlexVolume) SetupVolumes(config *rioruntime.MachineConfig, domainDef *l
 		}
 		diskDef.Target = driver.target()
 		diskDef.Address = driver.address()
+		// if vol.VolumeType == "cdrom" {
+		// 	diskDef.ReadOnly = &libvirtxml.DomainDiskReadOnly{}
+		// }
 		domainDef.Devices.Disks = append(domainDef.Devices.Disks, *diskDef)
 	}
 

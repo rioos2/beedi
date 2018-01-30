@@ -7,7 +7,7 @@ package discovery
 import (
 	"testing"
 
-	"gitlab.com/rioos/beedi/cmd/rio-admin/apis/rioadm"
+	rioadm "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 )
 
 func TestFor(t *testing.T) {

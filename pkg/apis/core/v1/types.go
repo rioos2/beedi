@@ -708,6 +708,8 @@ const (
 	AssemblyForceStop AssemblyPhase = "Forcestop"
 
 	AssemblyTerminating AssemblyPhase = "Terminating"
+
+	AssemblyDestroyed AssemblyPhase = "Terminated"
 )
 
 type AssemblyConditionType string
@@ -3883,7 +3885,8 @@ type LoadBalancerDetails struct {
 // * a principal that can be authenticated and authorized
 // * a set of secrets
 type ServiceAccount struct {
-	Id              string `json:"id"`
+	Id string `json:"id"`
+
 	metav1.TypeMeta `json:"type_meta"`
 
 	// Standard object's metadata.

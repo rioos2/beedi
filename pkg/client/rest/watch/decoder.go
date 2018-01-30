@@ -59,12 +59,14 @@ func (d *Decoder) Decode() (watch.EventType, runtime.Object, error) {
 		return "", nil, fmt.Errorf("unable to decode to metav1.Event")
 	}
 
-	typemeta := dat["type_meta"].(map[string]interface{})
-	//dat["id"] = strconv.FormatFloat(dat["id"].(float64), 'f', 6, 64)
-	dat["kind"] = typemeta["kind"].(string)
-	dat["api_version"] = typemeta["api_version"].(string)
-	got.Type = toRioType(got.Type)
+	tmeta := dat["type_meta"]
+	if tmeta != nil {
+		typemeta := tmeta.(map[string]interface{})
+		dat["kind"] = typemeta["kind"].(string)
+		dat["api_version"] = typemeta["api_version"].(string)
+	}
 
+	got.Type = toRioType(got.Type)
 	mapB, _ := json.Marshal(dat)
 
 	if res != &got {

@@ -17,6 +17,10 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
 )
 
+const (
+	defaultISODirver = "ide"
+)
+
 func (aj *AssemblyJob) ProvisionableMachineVolume() (rioruntime.VolumeInterface, error) {
 	runtime, err := aj.FindPluginByType(rioruntime.MACHINE)
 	if err != nil {
@@ -160,7 +164,10 @@ func (aj *AssemblyJob) createPrimaryVolume(assembly *corev1.Assembly, config *ri
 		glog.V(4).Infof("primary disk not available for assembly (%s)", assembly.Name)
 		return fmt.Errorf("cloud not create assembly primary volumes : %v", volErr)
 	}
-
+	diskDriver := assembly.DiskDriver()
+	if diskDriver != "" {
+		vol.DiskDriver = diskDriver
+	}
 	config.Volumes = append(config.Volumes, vol)
 
 	volume := vol.NewAssemblyVolume(assembly, spool)
@@ -242,10 +249,12 @@ func (aj *AssemblyJob) createContextISO(assembly *corev1.Assembly, config *rioru
 
 	volume := corev1.Volume{
 		Target: vol.VolumePath,
-		// Id:           vol.VolumeId,
-		// VolumeType:   vol.VolumeType,
-		Size: strconv.Itoa(int(vol.SizeInMB)),
+		Size:   strconv.Itoa(int(vol.SizeInMB)),
 	}
+
+	// Use default disk dirver (ide) for iso
+	vol.DiskDriver = defaultISODirver
+
 	tmpVolumes := []corev1.Volume{}
 	for _, volm := range assembly.Spec.Volumes {
 		if vol.VolumePath != volm.Target {
@@ -359,7 +368,7 @@ func (aj *AssemblyJob) machineRemove(assembly *corev1.Assembly, force bool) erro
 	}
 
 	if err := aj.removeNetworks(assembly, config.NetworkMap); err != nil {
-		glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
+		glog.V(4).Infof("error remove network (%s) : %v", assembly.Name, err)
 	}
 
 	provisioner, err := aj.ProvisionableMachine()

@@ -346,32 +346,6 @@ func (oe *operationExecutor) VerifyInstancesAreDeployed(
 				continue
 			}
 
-			pluginName := instancePlugin.GetPluginName()
-			// if instancePlugin.SupportsBulkInstanceVerification() {
-			// 	pluginNodes, pluginNodesExist := bulkVerifyPluginsByNode[pluginName]
-			//
-			// 	if !pluginNodesExist {
-			// 		pluginNodes = make(map[types.NodeName][]*instance.Spec)
-			// 	}
-			//
-			// 	instanceSpecList, nodeExists := pluginNodes[node]
-			// 	if !nodeExists {
-			// 		instanceSpecList = []*instance.Spec{}
-			// 	}
-			// 	instanceSpecList = append(instanceSpecList, instanceDeployed.InstanceSpec)
-			// 	pluginNodes[node] = instanceSpecList
-			//
-			// 	bulkVerifyPluginsByNode[pluginName] = pluginNodes
-			// 	instanceSpecMap, mapExists := instanceSpecMapByPlugin[pluginName]
-			//
-			// 	if !mapExists {
-			// 		instanceSpecMap = make(map[*instance.Spec]v1.UniqueInstanceName)
-			// 	}
-			// 	instanceSpecMap[instanceDeployed.InstanceSpec] = instanceDeployed.InstanceName
-			// 	instanceSpecMapByPlugin[pluginName] = instanceSpecMap
-			// 	continue
-			// }
-
 			// If node doesn't support Bulk volume polling it is best to poll individually
 			nodeError := oe.VerifyInstancesAreDeployedPerNode(nodeDeployedInstances, node, actualStateOfWorld)
 			if nodeError != nil {

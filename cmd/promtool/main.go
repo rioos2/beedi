@@ -112,7 +112,7 @@ func checkFileExists(fn string) error {
 }
 
 func checkConfig(filename string) ([]string, error) {
-	fmt.Printf("\nChecking", filename)
+	fmt.Printf("\nChecking %s", filename)
 
 	cfg, err := config.LoadFile(filename)
 	if err != nil {
@@ -212,7 +212,7 @@ func CheckRules(files ...string) int {
 }
 
 func checkRules(filename string) (int, []error) {
-	fmt.Printf("\nChecking", filename)
+	fmt.Printf("\nChecking %s", filename)
 
 	rgs, errs := rulefmt.ParseFile(filename)
 	if errs != nil {
@@ -245,7 +245,7 @@ func UpdateRules(files ...string) int {
 }
 
 func updateRules(filename string) error {
-	fmt.Printf("\nUpdating", filename)
+	fmt.Printf("\nUpdating %s", filename)
 
 	content, err := ioutil.ReadFile(filename)
 	if err != nil {

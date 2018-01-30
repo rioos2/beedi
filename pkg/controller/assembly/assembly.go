@@ -65,6 +65,11 @@ func NewAssemblyController(
 	as.assemblyLister = assemblyInformer.Lister()
 	as.assemblyListerSynced = assemblyInformer.Informer().HasSynced
 	as.syncHandler = as.syncAssembly
+	as.init()
+	return as
+}
+
+func (as AssemblyController) init() {
 	as.assemblyHandlers = map[corev1.AssemblyPhase]stateHandler{
 		corev1.AssemblyFailed:       as.handleFailure,
 		corev1.AssemblyStop:         as.handleLifecycle,
@@ -75,7 +80,6 @@ func NewAssemblyController(
 		corev1.AssemblyInitialized:  as.handleCreation,
 		corev1.AssemblyRunning:      as.handleCreation,
 	}
-	return as
 }
 
 // Run begins watching and syncing.
@@ -149,11 +153,9 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
-
 	if assembly.DeletionTimestamp != nil {
 		return as.syncStatusDeletion(assembly)
 	}
-
 	return as.manageAssembly(assembly)
 }
 
@@ -174,13 +176,11 @@ func (as *AssemblyController) handleLifecycle(assembly *corev1.Assembly) error {
 
 // manageAssembly checks and updates phase lifecycle for the given assembly.
 func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
-
 	fn, found := as.assemblyHandlers[assembly.Status.Phase]
 	if !found {
 		glog.V(1).Infof("unknown assembly phase state : [%v] so direct to failure check", assembly.Status.Phase)
 		return as.handleFailure(assembly)
 	}
-
 	return fn(assembly)
 }
 

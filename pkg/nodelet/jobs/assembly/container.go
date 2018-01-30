@@ -8,6 +8,7 @@ import (
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
+	pp "gitlab.com/rioos/beedi/pkg/beautify"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/flowcontrol"
@@ -43,7 +44,7 @@ func (aj *AssemblyJob) deployAssemblyContainer(assembly *corev1.Assembly) error 
 	config.Object.BackOff = &flowcontrol.Backoff{}
 	instanceId, err := provisioner.CreateContainer(config)
 	if err != nil {
-		glog.V(4).Infof("failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err)
+		glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("failed to create container %s on %s  : %v", assembly.Name, instanceId.Type, err), "red", "", "bold"))
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Reason = err.Error()
 		// return err

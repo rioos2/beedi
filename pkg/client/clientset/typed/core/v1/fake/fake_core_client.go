@@ -44,6 +44,10 @@ func (c *FakeCoreV1) Assemblys() v1.AssemblyInterface {
 	return &FakeAssemblys{c}
 }
 
+func (c *FakeCoreV1) Accounts() v1.AccountInterface {
+	return &FakeAccounts{c}
+}
+
 func (c *FakeCoreV1) AssemblyFactorys() v1.AssemblyFactoryInterface {
 	return &FakeAssemblyFactorys{c}
 }

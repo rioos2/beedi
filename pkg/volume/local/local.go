@@ -414,6 +414,7 @@ func (n *localVolumeMounter) Clone(image, id, volCount string) (string, error) {
 }
 
 func (n *localVolumeMounter) Remove(source string) error {
+	fmt.Printf("remove source %s ", source)
 	return os.Remove(source)
 }
 

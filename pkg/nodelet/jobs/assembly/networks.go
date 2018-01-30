@@ -50,9 +50,7 @@ func (aj *AssemblyJob) removeNetworks(assembly *v1.Assembly, networks []riorunti
 	if err != nil {
 		return err
 	}
-
-	endpoint := assembly.Endpoints()
-	return aj.removeEndpoints(endpoint.Id)
+	return nil
 }
 
 func (aj *AssemblyJob) removeEndpoints(id string) error {
