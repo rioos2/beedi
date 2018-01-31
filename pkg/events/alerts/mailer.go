@@ -1,24 +1,25 @@
 package alerts
 
 import (
-	log "github.com/golang/glog"
+	"github.com/golang/glog"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
+	"net/mail"
 	"net/smtp"
 	"strings"
 )
 
 const (
 	LAUNCHED EventAction = iota
-	SLACKFILE
-	SLACKMESSAGE
 	DESTROYED
 	STATUS
 	DEDUCT
 	ONBOARD
+	ACCESS
 	RESET
 	INVITE
 	DESCRIPTION
 	RUNNING
+	NOTIFY
 	FAILURE
 )
 
@@ -48,18 +49,18 @@ func (v *EventAction) String() string {
 		return "status"
 	case DEDUCT:
 		return "deduct"
-	case SLACKFILE:
-		return "slack-file"
-	case SLACKMESSAGE:
-		return "slack-message"
 	case ONBOARD:
 		return "onboard"
+	case ACCESS:
+		return "security"
 	case RESET:
 		return "reset"
 	case INVITE:
 		return "invite"
 	case DESCRIPTION:
 		return "description"
+	case NOTIFY:
+		return "notify"
 	case RUNNING:
 		return "running"
 	case FAILURE:
@@ -90,7 +91,7 @@ func NewMailer(m map[string]string, n map[string]string) Notifier {
 		domain:   m[constants.DOMAIN],
 		nilavu:   m[constants.NILAVU],
 		logo:     m[constants.LOGO],
-		home:     n[constants.HOME],
+		home:     m[constants.HOME],
 		dir:      n[constants.DIR],
 	}
 	mg.makeGlobal()
@@ -129,24 +130,16 @@ func (m *mailer) Notify(eva EventAction, edata EventData) error {
 	if err != nil {
 		return err
 	}
-
+	if len(edata.B) > 0 {
+		return m.SendWithAttachment(edata, bdy, subject(eva))
+	}
 	return m.Send(bdy, "", subject(eva), edata.M[constants.EMAIL])
 }
 
-func (m *mailer) Send(bdy string, sender string, subject string, receiver string) error {
+func (m *mailer) SendWithAttachment(edata EventData, bdy, subject string) error {
+	glog.Infof("send mail with attachment")
 	var addr string
-	if len(strings.TrimSpace(sender)) <= 0 {
-		sender = m.sender
-	}
-
-	auth := smtp.PlainAuth(m.identity, m.username, m.password, m.domain)
-
-	msg := "From: " + sender + "\r\n" +
-		"To: " + receiver + "\r\n" +
-		"MIME-Version: 1.0" + "\r\n" +
-		"Content-type: text/html" + "\r\n" +
-		"Subject: " + subject + "\r\n\r\n" +
-		bdy + "\r\n"
+	receiver := edata.M[constants.EMAIL]
 
 	domain := strings.Split(m.domain, ":")
 	if len(domain) < 2 || domain[1] == "" {
@@ -155,11 +148,58 @@ func (m *mailer) Send(bdy string, sender string, subject string, receiver string
 		addr = m.domain
 	}
 
-	err := smtp.SendMail(addr, auth, sender, []string{receiver}, []byte(msg))
-	if err != nil {
+	mailer := NewHTMLMessage(subject, bdy)
+	mailer.From = mail.Address{Name: m.identity, Address: m.sender}
+	mailer.To = []string{receiver}
+	if len(edata.B) > 0 {
+		// add attachments
+		glog.Infof("attachment file %v", fileName(edata))
+
+		filepath, err := writeFile(edata.B, fileNameWithUnique(edata))
+		if err != nil {
+			glog.V(4).Infof("err write file %v", err)
+			return err
+		}
+
+		defer remove(filepath)
+		if err := mailer.Attach(filepath); err != nil {
+			return err
+		}
+	}
+
+	auth := smtp.PlainAuth(m.identity, m.username, m.password, m.domain)
+	if err := Send(addr, auth, mailer); err != nil {
+		glog.Infof("Failed to send mail %v", err)
 		return err
 	}
-	log.Infof("Mailgun sent to %v", receiver)
+
+	glog.Infof("Mailgun sent to %v", receiver)
+	return nil
+}
+
+func (m *mailer) Send(bdy string, sender string, subject string, receiver string) error {
+	var addr string
+	if len(strings.TrimSpace(sender)) <= 0 {
+		sender = m.sender
+	}
+
+	domain := strings.Split(m.domain, ":")
+	if len(domain) < 2 || domain[1] == "" {
+		addr = m.domain + ":587"
+	} else {
+		addr = m.domain
+	}
+
+	mailer := NewHTMLMessage(subject, bdy)
+	mailer.From = mail.Address{Name: m.identity, Address: sender}
+	mailer.To = []string{receiver}
+
+	auth := smtp.PlainAuth(m.identity, m.username, m.password, m.domain)
+	if err := Send(addr, auth, mailer); err != nil {
+		return err
+	}
+
+	glog.Infof("Mailgun sent from %s ==> to %v", sender, receiver)
 	return nil
 }
 
@@ -168,6 +208,8 @@ func subject(eva EventAction) string {
 	switch eva {
 	case ONBOARD:
 		sub = "Ahoy. Welcome aboard!"
+	case ACCESS:
+		sub = "Ahoy Get access instruction inside!"
 	case RESET:
 		sub = "You have fat finger.!"
 	case INVITE:

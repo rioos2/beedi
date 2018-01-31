@@ -192,7 +192,7 @@ func (s *sourceFile) extractFromFile(filename string) (job *v1.Job, err error) {
 		return job, nil
 	}
 
-	return job, fmt.Errorf("%v: couldn't parse as job(%v), please check config file.\n", filename)
+	return job, fmt.Errorf("%v: couldn't parse as job(%v), please check config file.", filename, job.Id)
 }
 
 func (s *sourceFile) replaceStore(jobs ...*v1.Job) (err error) {

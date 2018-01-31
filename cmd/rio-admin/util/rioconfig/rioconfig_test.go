@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	configOut1 = `apiVersion: v1
+	configOut1 = `api_version: v1
 clusters:
 - cluster:
     server: ""
@@ -31,7 +31,7 @@ users:
   user:
     token: abc
 `
-	configOut2 = `apiVersion: v1
+	configOut2 = `api_version: v1
 clusters:
 - cluster:
     server: localhost:8080

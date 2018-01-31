@@ -175,7 +175,7 @@ func getReadyCondition(ready bool, reason, message string) v1.AssemblyCondition 
 		status = v1.ConditionTrue
 	}
 	return v1.AssemblyCondition{
-		ConditionType: v1.AssemblyNetworkReady,
+		ConditionType: v1.NetworkAddressReady,
 		Status:        status,
 		Reason:        reason,
 		Message:       message,

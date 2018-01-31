@@ -30,6 +30,7 @@ type CMServer struct {
 	AranServer      string
 	WatchServer     string
 	RioConfig       string
+	RootDirectory   string
 }
 
 type GulpdSecurityOptions struct {
@@ -43,6 +44,7 @@ func NewCMServer() *CMServer {
 	s := CMServer{
 		SecurityOptions: &GulpdSecurityOptions{},
 		RioConfig:       "/var/lib/rioos/gulp/gulpd.conf",
+		RootDirectory:   "/var/lib/rioos/gulp/",
 		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
 			Controllers:          []string{"*"},
 			Port:                 ports.ControllerManagerPort,
@@ -169,6 +171,7 @@ func (s *CMServer) AddFlags(fs *pflag.FlagSet, allControllers []string, disabled
 	fs.Int32Var(&s.RioosAPIBurst, "rioos-api-burst", s.RioosAPIBurst, "Burst to use while talking with rioos apiserver")
 
 	fs.DurationVar(&s.ControllerStartInterval.Duration, "controller-start-interval", s.ControllerStartInterval.Duration, "Interval between starting controller managers.")
+	fs.StringVar(&s.RootDirectory, "root-dir", s.RootDirectory, "Directory path for managing nodelet files (volume mounts,etc).")
 
 	fs.BoolVar(&s.EnableGarbageCollector, "enable-garbage-collector", s.EnableGarbageCollector, "Enables the generic garbage collector. MUST be synced with the corresponding flag of the rioos-apiserver.")
 	fs.Int32Var(&s.ConcurrentGCSyncs, "concurrent-gc-syncs", s.ConcurrentGCSyncs, "The number of garbage collector workers that are allowed to sync concurrently.")

@@ -165,6 +165,7 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 	err = pipeline.Execute(args)
 	if err != nil || len(*volumes) == 0 {
 		glog.V(4).Infof("--- create storage pool pipeline failed (%s) for storage pool (%s) \n --> %s", task, stgPool.Id, err)
+
 		return volume, stgPool, err
 	}
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for pool (%s)OK", task, stgPool.Name)
@@ -182,9 +183,19 @@ func (v *VirtletManager) RemoveVolumes(volumes []v1.Volume) error {
 	for _, volum := range volumes {
 		volume := &volum
 		glog.V(4).Infof("--- remove volume (%s) from storage pool \n", volume.Target)
-		stgPool, err := v.getStoragePool(volume.OwnerId("StoragePool"))
+		// TODO: temporary fix for get storage pool data
+		// have to get from api directly
+		poolID := volume.OwnerId("StoragePool")
+		stgList, err := v.getStoragePools(volume.OwnerId("StorageConnector"))
 		if err != nil {
 			return err
+		}
+		stgPool := &sv1.StoragePool{}
+		for _, pool := range stgList.Items {
+			if pool.Id == poolID {
+				stgPool = &pool
+				break
+			}
 		}
 
 		storage, err := v.getStorage(stgPool.ConnectorId)

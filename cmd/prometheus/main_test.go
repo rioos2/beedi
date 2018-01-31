@@ -59,7 +59,7 @@ func TestComputeExternalURL(t *testing.T) {
 		if test.valid && err != nil {
 			t.Errorf("%d. expected input to be valid, got %s", i, err)
 		} else if !test.valid && err == nil {
-			t.Logf("%+v", test, r)
+			t.Logf("%+v %v", test, r)
 			t.Errorf("%d. expected input to be invalid", i)
 		}
 	}

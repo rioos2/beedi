@@ -150,6 +150,7 @@ type Endpoints struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
 	// +optional
 	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
+	Id                string `json:"id"`
 	// The set of Endpoints are belongs to Assembly id
 	TargetRef string `json:"target_ref"`
 	// The set of all endpoints is the union of all subsets. Addresses are placed into
@@ -707,21 +708,23 @@ const (
 	AssemblyForceStop AssemblyPhase = "Forcestop"
 
 	AssemblyTerminating AssemblyPhase = "Terminating"
+
+	AssemblyDestroyed AssemblyPhase = "Terminated"
 )
 
 type AssemblyConditionType string
 
 // These are valid conditions of pod.
 const (
-	AssemblyStorageReady AssemblyConditionType = "AssemblyStorageReady"
+	AssemblyStorageReady AssemblyConditionType = "StorageReady"
 
-	AssemblyStorageClean AssemblyConditionType = "AssemblyStorageClean"
+	AssemblyStorageClean AssemblyConditionType = "StorageClean"
 
-	AssemblyBootstrap AssemblyConditionType = "Bootstrap"
+	AssemblyBootstrapReady AssemblyConditionType = "BootstrapReady"
 
 	AssemblyConditionInitialized AssemblyConditionType = "Initialized"
 
-	AssemblyNetworkReady AssemblyConditionType = "AssemblyNetworkReady"
+	NetworkAddressReady AssemblyConditionType = "NetworkAddressReady"
 	// PodReady means the pod is able to service requests and should be added to the
 	// load balancing pools of all matching services.
 	AssemblyReady AssemblyConditionType = "Ready"
@@ -730,6 +733,23 @@ const (
 	// PodReasonUnschedulable reason in PodScheduled PodCondition means that the scheduler
 	// can't schedule the pod right now, for example due to insufficient resources in the cluster.
 	AssemblyReasonUnschedulable = "Unschedulable"
+
+	// Failure Conditions
+	NetworkBridgeReady AssemblyConditionType = "NetworkBridgeReady"
+
+	ConnectToAPI AssemblyConditionType = "ConnectToAPI"
+
+	BluePrintReady AssemblyConditionType = "BluePrintReady"
+
+	ImageNotFound AssemblyConditionType = "ImageNotFound"
+
+	ImageNotCloned AssemblyConditionType = "ImageNotCloned"
+
+	HypervisorReady AssemblyConditionType = "HypervisorReady"
+
+	MayBeNotReady AssemblyConditionType = "MayBeNotReady"
+
+	UnknownFailure AssemblyConditionType = "Unknown"
 )
 
 // AssemblyLogOptions is the query options for a Pod's logs REST call.
@@ -3865,7 +3885,8 @@ type LoadBalancerDetails struct {
 // * a principal that can be authenticated and authorized
 // * a set of secrets
 type ServiceAccount struct {
-	Id              string `json:"id"`
+	Id string `json:"id"`
+
 	metav1.TypeMeta `json:"type_meta"`
 
 	// Standard object's metadata.

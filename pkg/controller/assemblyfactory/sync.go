@@ -5,20 +5,21 @@
 package assemblyfactory
 
 import (
-	// "fmt"
+	"fmt"
 	// "reflect"
 	// "sort"
 	// "strconv"
 	//
-	// "github.com/golang/glog"
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
+	clientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// utilerrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	// "gitlab.com/rioos/beedi/pkg/api"
 	// "gitlab.com/rioos/beedi/pkg/controller"
-	// deploymentutil "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
+	// assemblyutil "gitlab.com/rioos/beedi/pkg/controller/assemblyfactory/util"
 	// labelsutil "gitlab.com/rioos/beedi/pkg/util/labels"
 )
 
@@ -570,46 +571,143 @@ func (dc *AssemblyFactoryController) syncAssemblyFactoryStatus(allRSs []*v1.Asse
 	_, err := dc.client.Core().AssemblyFactorys(newAssemblyFactory.Namespace).UpdateStatus(newAssemblyFactory)
 	return err
 }
+*/
+
+// updateAssemblyFactoryStatus attempts to update the Status.Replicas of the given AssemblyFactory, with a single GET/PUT retry.
+func updateAssemblyFactoryStatus(c clientv1.AssemblyFactoryInterface, rs *v1.AssemblyFactory, newStatus v1.AssemblyFactoryStatus) (*v1.AssemblyFactory, error) {
+	// This is the steady state. It happens when the AssemblyFactory doesn't have any expectations, since
+	// we do a periodic relist every 30s. If the generations differ but the replicas are
+	// the same, a caller might've resized to the same replica count.
+	// if rs.Status.Replicas == newStatus.Replicas &&
+	// 	rs.Status.FullyLabeledReplicas == newStatus.FullyLabeledReplicas &&
+	// 	rs.Status.ReadyReplicas == newStatus.ReadyReplicas &&
+	// 	rs.Status.AvailableReplicas == newStatus.AvailableReplicas &&
+	// 	rs.Generation == rs.Status.ObservedGeneration &&
+	// 	reflect.DeepEqual(rs.Status.Conditions, newStatus.Conditions) {
+	// 	return rs, nil
+	// }
+
+	// Save the generation number we acted on, otherwise we might wrongfully indicate
+	// that we've seen a spec update when we retry.
+	// TODO: This can clobber an update if we allow multiple agents to write to the
+	// same status.
+	// newStatus.ObservedGeneration = rs.Generation
+
+	var getErr, updateErr error
+	var updatedRS *v1.AssemblyFactory
+	for i, rs := 0, rs; ; i++ {
+		glog.V(4).Infof(fmt.Sprintf("Updating status for %v: %s/%s, ", rs.Kind, rs.Namespace, rs.Name) +
+			fmt.Sprintf("replicas %d->%d (need %d), ", rs.Replicas /* newStatus.Replicas,*/, rs.Replicas))
+		// fmt.Sprintf("fullyLabeledReplicas %d->%d, ", rs.Status.FullyLabeledReplicas, newStatus.FullyLabeledReplicas) +
+		// fmt.Sprintf("readyReplicas %d->%d, ", rs.Status.ReadyReplicas, newStatus.ReadyReplicas) +
+		// fmt.Sprintf("availableReplicas %d->%d, ", rs.Status.AvailableReplicas, newStatus.AvailableReplicas) +
+		// fmt.Sprintf("sequence No: %v->%v", rs.Status.ObservedGeneration, newStatus.ObservedGeneration))
+
+		rs.Status = &newStatus
+		updatedRS, updateErr = c.UpdateStatus(rs)
+		if updateErr == nil {
+			return updatedRS, nil
+		}
+		// Stop retrying if we exceed statusUpdateRetries - the replicaSet will be requeued with a rate limit.
+		if i >= statusUpdateRetries {
+			break
+		}
+		// Update the AssemblyFactory with the latest resource version for the next poll
+		if rs, getErr = c.Get(rs.Name, metav1.GetOptions{}); getErr != nil {
+			// If the GET fails we can't trust status.Replicas anymore. This error
+			// is bound to be more interesting than the update failure.
+			return nil, getErr
+		}
+	}
+
+	return nil, updateErr
+}
+
+// TODO: have to open after add replicas fields at AssemblyFactory
+func calculateStatusFactory(rs *v1.AssemblyFactory, filteredAssemblys []*v1.Assembly, manageReplicasErr error) v1.AssemblyFactoryStatus {
+	newStatus := rs.Status
+	// // Count the number of assemblys that have labels matching the labels of the assembly
+	// // template of the replica set, the matching assemblys may have more
+	// // labels than are in the template. Because the label of assemblyTemplateSpec is
+	// // a superset of the selector of the replica set, so the possible
+	// // matching assemblys must be part of the filteredAssemblys.
+	// fullyLabeledReplicasCount := 0
+	// readyReplicasCount := 0
+	// availableReplicasCount := 0
+	// templateLabel := labels.Set(rs.Spec.Template.Labels).AsSelectorPreValidated()
+	// for _, assembly := range filteredAssemblys {
+	// 	if templateLabel.Matches(labels.Set(assembly.Labels)) {
+	// 		fullyLabeledReplicasCount++
+	// 	}
+	// 	if assemblyutil.IsAssemblyReady(assembly) {
+	// 		readyReplicasCount++
+	// 		if assemblyutil.IsAssemblyAvailable(assembly, rs.Spec.MinReadySeconds, metav1.Now()) {
+	// 			availableReplicasCount++
+	// 		}
+	// 	}
+	// }
+	//
+	// failureCond := GetCondition(rs.Status, corev1.AssemblyFactoryReplicaFailure)
+	// if manageReplicasErr != nil && failureCond == nil {
+	// 	var reason string
+	// 	if diff := len(filteredAssemblys) - int(*(rs.Spec.Replicas)); diff < 0 {
+	// 		reason = "FailedCreate"
+	// 	} else if diff > 0 {
+	// 		reason = "FailedDelete"
+	// 	}
+	// 	cond := NewAssemblyFactoryCondition(corev1.AssemblyFactoryReplicaFailure, v1.ConditionTrue, reason, manageReplicasErr.Error())
+	// 	SetCondition(&newStatus, cond)
+	// } else if manageReplicasErr == nil && failureCond != nil {
+	// 	RemoveCondition(&newStatus, corev1.AssemblyFactoryReplicaFailure)
+	// }
+	//
+	// newStatus.Replicas = int32(len(filteredAssemblys))
+	// newStatus.FullyLabeledReplicas = int32(fullyLabeledReplicasCount)
+	// newStatus.ReadyReplicas = int32(readyReplicasCount)
+	// newStatus.AvailableReplicas = int32(availableReplicasCount)
+	return *newStatus
+}
 
 // calculateStatus calculates the latest status for the provided deployment by looking into the provided replica sets.
 func calculateStatus(allRSs []*v1.Assembly, newRS *v1.Assembly, deployment *v1.AssemblyFactory) v1.AssemblyFactoryStatus {
-	availableReplicas := deploymentutil.GetAvailableReplicaCountForAssemblys(allRSs)
-	totalReplicas := deploymentutil.GetReplicaCountForAssemblys(allRSs)
-	unavailableReplicas := totalReplicas - availableReplicas
-	// If unavailableReplicas is negative, then that means the AssemblyFactory has more available replicas running than
-	// desired, e.g. whenever it scales down. In such a case we should simply default unavailableReplicas to zero.
-	if unavailableReplicas < 0 {
-		unavailableReplicas = 0
-	}
+	// availableReplicas := deploymentutil.GetAvailableReplicaCountForAssemblys(allRSs)
+	// totalReplicas := deploymentutil.GetReplicaCountForAssemblys(allRSs)
+	// unavailableReplicas := totalReplicas - availableReplicas
+	// // If unavailableReplicas is negative, then that means the AssemblyFactory has more available replicas running than
+	// // desired, e.g. whenever it scales down. In such a case we should simply default unavailableReplicas to zero.
+	// if unavailableReplicas < 0 {
+	// 	unavailableReplicas = 0
+	// }
 
 	status := v1.AssemblyFactoryStatus{
 		// TODO: Ensure that if we start retrying status updates, we won't pick up a new Generation value.
-		ObservedGeneration:  deployment.Generation,
-		Replicas:            deploymentutil.GetActualReplicaCountForAssemblys(allRSs),
-		UpdatedReplicas:     deploymentutil.GetActualReplicaCountForAssemblys([]*v1.Assembly{newRS}),
-		ReadyReplicas:       deploymentutil.GetReadyReplicaCountForAssemblys(allRSs),
-		AvailableReplicas:   availableReplicas,
-		UnavailableReplicas: unavailableReplicas,
-		CollisionCount:      deployment.Status.CollisionCount,
+		// ObservedGeneration:  deployment.Generation,
+		// Replicas:            deploymentutil.GetActualReplicaCountForAssemblys(allRSs),
+		// UpdatedReplicas:     deploymentutil.GetActualReplicaCountForAssemblys([]*v1.Assembly{newRS}),
+		// ReadyReplicas:       deploymentutil.GetReadyReplicaCountForAssemblys(allRSs),
+		// AvailableReplicas:   availableReplicas,
+		// UnavailableReplicas: unavailableReplicas,
+		// CollisionCount:      deployment.Status.CollisionCount,
 	}
-
-	// Copy conditions one by one so we won't mutate the original object.
-	conditions := deployment.Status.Conditions
-	for i := range conditions {
-		status.Conditions = append(status.Conditions, conditions[i])
-	}
-
-	if availableReplicas >= *(deployment.Spec.Replicas)-deploymentutil.MaxUnavailable(*deployment) {
-		minAvailability := deploymentutil.NewAssemblyFactoryCondition(v1.AssemblyFactoryAvailable, v1.ConditionTrue, deploymentutil.MinimumReplicasAvailable, "AssemblyFactory has minimum availability.")
-		deploymentutil.SetAssemblyFactoryCondition(&status, *minAvailability)
-	} else {
-		noMinAvailability := deploymentutil.NewAssemblyFactoryCondition(v1.AssemblyFactoryAvailable, v1.ConditionFalse, deploymentutil.MinimumReplicasUnavailable, "AssemblyFactory does not have minimum availability.")
-		deploymentutil.SetAssemblyFactoryCondition(&status, *noMinAvailability)
-	}
+	//
+	// // Copy conditions one by one so we won't mutate the original object.
+	// conditions := deployment.Status.Conditions
+	// for i := range conditions {
+	// 	status.Conditions = append(status.Conditions, conditions[i])
+	// }
+	//
+	// if availableReplicas >= *(deployment.Spec.Replicas)-deploymentutil.MaxUnavailable(*deployment) {
+	// 	minAvailability := deploymentutil.NewAssemblyFactoryCondition(v1.AssemblyFactoryAvailable, v1.ConditionTrue, deploymentutil.MinimumReplicasAvailable, "AssemblyFactory has minimum availability.")
+	// 	deploymentutil.SetAssemblyFactoryCondition(&status, *minAvailability)
+	// } else {
+	// 	noMinAvailability := deploymentutil.NewAssemblyFactoryCondition(v1.AssemblyFactoryAvailable, v1.ConditionFalse, deploymentutil.MinimumReplicasUnavailable, "AssemblyFactory does not have minimum availability.")
+	// 	deploymentutil.SetAssemblyFactoryCondition(&status, *noMinAvailability)
+	// }
 
 	return status
 }
 
+/*
 // isScalingEvent checks whether the provided deployment has been updated with a scaling event
 // by looking at the desired-replicas annotation in the active replica sets of the deployment.
 //

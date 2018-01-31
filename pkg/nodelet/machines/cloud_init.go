@@ -63,7 +63,8 @@ func exists(path string) (bool, error) {
 }
 
 func (v *VirtletManager) removeISO(id string) error {
-	contextDir := filepath.Join(v.contextStoragePath, id)
+	contextDir := filepath.Join(v.contextStoragePath, id, "context.iso")
+	fmt.Printf("remove source iso %s ", contextDir)
 	if ok, _ := exists(contextDir); !ok {
 		glog.V(4).Infof("file not exist")
 		return nil

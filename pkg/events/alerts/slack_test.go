@@ -1,7 +1,7 @@
 package alerts
 
 import (
-	constants "gitlab.com/rioos/beedi/pkg/utils"
+	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	"gopkg.in/check.v1"
 	"os"
 )

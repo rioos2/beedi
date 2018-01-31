@@ -21,7 +21,7 @@ func GenerateAssemblyReadyCondition(spec *v1.AssemblySpec, containerStatuses []v
 	// Find if all containers are ready or not.
 	if containerStatuses == nil {
 		return v1.AssemblyCondition{
-			ConditionType: v1.AssemblyNetworkReady,
+			ConditionType: v1.NetworkAddressReady,
 			Status:        v1.ConditionFalse,
 			Reason:        UnknownContainerStatuses,
 		}
@@ -41,7 +41,7 @@ func GenerateAssemblyReadyCondition(spec *v1.AssemblySpec, containerStatuses []v
 	// If all containers are known and succeeded, just return AssemblyCompleted.
 	if assemblyPhase == v1.AssemblyRunning && len(unknownContainers) == 0 {
 		return v1.AssemblyCondition{
-			ConditionType: v1.AssemblyNetworkReady,
+			ConditionType: v1.NetworkAddressReady,
 			Status:        v1.ConditionFalse,
 			Reason:        AssemblyCompleted,
 		}
@@ -57,7 +57,7 @@ func GenerateAssemblyReadyCondition(spec *v1.AssemblySpec, containerStatuses []v
 	unreadyMessage := strings.Join(unreadyMessages, ", ")
 	if unreadyMessage != "" {
 		return v1.AssemblyCondition{
-			ConditionType: v1.AssemblyNetworkReady,
+			ConditionType: v1.NetworkAddressReady,
 			Status:        v1.ConditionFalse,
 			Reason:        ContainersNotReady,
 			Message:       unreadyMessage,
@@ -65,7 +65,7 @@ func GenerateAssemblyReadyCondition(spec *v1.AssemblySpec, containerStatuses []v
 	}
 
 	return v1.AssemblyCondition{
-		ConditionType: v1.AssemblyNetworkReady,
+		ConditionType: v1.NetworkAddressReady,
 		Status:        v1.ConditionTrue,
 	}
 }

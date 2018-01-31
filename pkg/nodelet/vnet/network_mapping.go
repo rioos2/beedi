@@ -45,7 +45,7 @@ var networkTypes = []string{nv1.NetworkPublicIPv4, nv1.NetworkPublicIPv6, nv1.Ne
 
 // ConvertToAssemblyNetworkMapping creates a AssemblyNetworkMapping from the network ips specified in the machine's
 // as per datacenter.
-func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) *AssemblyNetworkMapping {
+func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly) (*AssemblyNetworkMapping, error) {
 	glog.V(4).Infof("create network for assembly %s", assembly.Name)
 	networkMappings := make([]*NetworkMapping, 0)
 	for c, _ := range grabNetworkTypes(assembly.Resources()) {
@@ -75,7 +75,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 					})
 					break
 				} else {
-					fmt.Printf("\n requested network (%s) doesn't support by node bridge network", c)
+					return nil, fmt.Errorf("requested network (%s) doesn't support by node bridge network", c)
 				}
 			}
 		}
@@ -85,7 +85,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 		Namespace:       assembly.Namespace,
 		Name:            assembly.Name,
 		NetworkMappings: networkMappings,
-	}
+	}, nil
 }
 
 func (anm *AssemblyNetworkMapping) NetworkMap() []rioruntime.Network {

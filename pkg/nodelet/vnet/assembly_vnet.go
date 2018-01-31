@@ -8,6 +8,7 @@ import (
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/nodelet"
+	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"net"
 )
 
@@ -16,7 +17,7 @@ type AssemblyNetworkManager interface {
 	// Add implements vnet mappings.
 	MatchAndAdd(networkMappings *AssemblyNetworkMapping, assembly *corev1.Assembly) error
 	// Remove cleans up matching vnet mappings
-	MatchAndRemove(assembly *corev1.Assembly) error
+	MatchAndRemove(networks []rioruntime.Network) error
 }
 
 type assemblyNetworkManager struct {
@@ -29,6 +30,7 @@ func NewAssemblyNetworkManager(apiclient clientset.Interface) AssemblyNetworkMan
 	return assemblyNetworkManager{
 		apiclient:     apiclient,
 		endpointClaim: NewEndpointClaimer(apiclient),
+		allocatorMaps: make(map[string]*IPAllocator, 0),
 	}
 }
 
@@ -41,12 +43,15 @@ func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMap
 
 	for _, network := range networkMappings.NetworkMappings {
 		if alloc, found = am.allocatorMaps[network.SubnetIPRange]; !found || alloc == nil {
+			fmt.Printf("new cluster ip range %s", network.SubnetIPRange)
+			glog.V(4).Infof("new cluster ip range %s", network.SubnetIPRange)
 			if _, cidr, err := net.ParseCIDR(network.SubnetIPRange); err == nil {
 				alloc = NewIPAllocator(am.apiclient, cidr)
 				if alloc == nil {
 					glog.V(4).Infof("unable to parse subnet ip range (%s) : %v", network.SubnetIPRange, err)
 					continue
 				}
+				am.allocatorMaps[network.SubnetIPRange] = alloc
 			} else {
 				glog.V(4).Infof("unable to parse subnet ip range (%s) : %v", network.SubnetIPRange, err)
 				continue
@@ -59,6 +64,7 @@ func (am assemblyNetworkManager) MatchAndAdd(networkMappings *AssemblyNetworkMap
 				return err
 			} else if ip.String() != network.Gateway && !isLocalIP(ip) {
 				network.IP = ip
+				glog.V(4).Infof("allocate new ip[%v] for %s : ", ip, assembly.Name)
 				break
 			}
 		}
@@ -84,12 +90,18 @@ func isLocalIP(Ip net.IP) bool {
 	return false
 }
 
-func (am assemblyNetworkManager) MatchAndRemove(assembly *corev1.Assembly) (err error) {
-	// if networkMappings == nil {
-	// 	return nil
-	// }
-
-	return fmt.Errorf("not yet implemented")
+func (am assemblyNetworkManager) MatchAndRemove(networks []rioruntime.Network) (err error) {
+	for _, network := range networks {
+		if alloc, found := am.allocatorMaps[network.SubnetIP]; !found || alloc == nil {
+			fmt.Printf("no subnet registered ")
+			continue
+		} else {
+			if err := alloc.Release(network.IP); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 //

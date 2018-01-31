@@ -20,7 +20,8 @@ func TestPair(t *testing.T) {
 func testPairSuccess(t *testing.T, unixFile string, ec krd.EnclaveClientI) {
 	stdout := &bytes.Buffer{}
 	stderr := &bytes.Buffer{}
-	err := pairOver(unixFile, true, nil, stdout, stderr)
+	krUpdates := make(chan Encodings, 1)
+	err := pairOver(krUpdates, unixFile, true, nil, stdout, stderr)
 	if err != nil {
 		t.Fatal(err)
 	}

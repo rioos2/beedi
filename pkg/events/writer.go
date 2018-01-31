@@ -14,9 +14,9 @@ var W *EventsWriter
 var eventStorageAgeLimit = "default=24h"
 var eventStorageEventLimit = "default=100000"
 
-type EventsConfigMap map[string]map[string]string
+type EventsConfigMap map[constants.Notifier]map[string]string
 
-func (ec EventsConfigMap) Get(key string) map[string]string {
+func (ec EventsConfigMap) Get(key constants.Notifier) map[string]string {
 	return ec[key]
 }
 

@@ -73,6 +73,8 @@ type JobPhase string
 const (
 	JobInitialized  JobPhase = "initialized"
 	JobInitializing JobPhase = "initializing"
+	JobDone         JobPhase = "done"
+	JobFailed       JobPhase = "failed"
 	JobPending      JobPhase = "pending"
 	// ServiceCreate
 )

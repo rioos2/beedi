@@ -6,13 +6,13 @@ package apis
 
 import (
 	"fmt"
-	"gitlab.com/rioos/beedi/pkg/pkg/util/version"
+	"gitlab.com/rioos/beedi/pkg/util/version"
 	"strings"
 	"testing"
 )
 
 func TestGetStaticPodDirectory(t *testing.T) {
-	expected := "/etc/rioos/manifests"
+	expected := "/var/lib/rioos/manifests"
 	actual := GetStaticPodDirectory()
 
 	if actual != expected {
@@ -25,7 +25,7 @@ func TestGetStaticPodDirectory(t *testing.T) {
 }
 
 func TestGetAdminRioConfigPath(t *testing.T) {
-	expected := "/etc/rioos/admin.conf"
+	expected := "/var/lib/rioos/admin.conf"
 	actual := GetAdminRioConfigPath()
 
 	if actual != expected {
@@ -43,13 +43,13 @@ func TestGetStaticPodFilepath(t *testing.T) {
 	}{
 		{
 			componentName: "rioos-apiserver",
-			manifestsDir:  "/etc/rioos/manifests",
-			expected:      "/etc/rioos/manifests/rioos-apiserver.yaml",
+			manifestsDir:  "/var/lib/rioos/manifests",
+			expected:      "/var/lib/rioos/manifests/rioos-apiserver.yaml",
 		},
 		{
 			componentName: "rioos-controller-manager",
-			manifestsDir:  "/etc/rioos/manifests/",
-			expected:      "/etc/rioos/manifests/rioos-controller-manager.yaml",
+			manifestsDir:  "/var/lib/rioos/manifests/",
+			expected:      "/var/lib/rioos/manifests/rioos-controller-manager.yaml",
 		},
 		{
 			componentName: "foo",

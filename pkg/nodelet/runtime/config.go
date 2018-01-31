@@ -25,6 +25,7 @@ type Volume struct {
 	VolumeType  string
 	VolumePath  string
 	SizeInMB    int64
+	DiskDriver  string
 	VolumeId    int
 }
 
@@ -189,7 +190,13 @@ func (v Volume) NewAssemblyVolume(assembly *v1.Assembly, pool *sv1.StoragePool) 
 		Name:               pool.Name,
 		BlockOwnerDeletion: &block,
 	}
-	volume.ObjectMeta.OwnerReferences = append(volume.ObjectMeta.OwnerReferences, own)
+	own2 := metav1.OwnerReference{
+		APIVersion:         pool.APIVersion,
+		Kind:               "StorageConnector",
+		UID:                pool.ConnectorId,
+		BlockOwnerDeletion: &block,
+	}
+	volume.ObjectMeta.OwnerReferences = append(volume.ObjectMeta.OwnerReferences, own, own2)
 	volume.ObjectMeta.Labels[v1.RioosAssemblyStorageType] = pool.ObjectMeta.Labels[v1.RioosAssemblyStorageType]
 	volume.Status = v1.VolumeStatus{
 		Phase:      v1.VolumeReady,

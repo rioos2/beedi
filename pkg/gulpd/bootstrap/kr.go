@@ -19,7 +19,6 @@ func (boot *Bootstrap) kryptonitePair() error {
 	app.Flags = []cli.Flag{}
 	var err error
 	var authorizedKey, ackMessage string
-	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
 	krcontext := cli.NewContext(cli.NewApp(), flag.CommandLine, nil)
 	err = kr.RestartCommandOptions(krcontext, true)
 	krUpdates := make(chan kr.Encodings, 1)
@@ -32,13 +31,12 @@ func (boot *Bootstrap) kryptonitePair() error {
 	if err != nil {
 		ackMessage = fmt.Sprintf("Failed to pair server : %v", err)
 		glog.V(4).Infof(ackMessage)
-	} else {
+	} else if authorizedKey != "" {
 		ackMessage = "Paired successfully with identity\r\n" + authorizedKey + "\n"
+	} else {
+		ackMessage = "Pairing wait time exceeds"
 	}
-
-	if eventErr := event.EventNotify(ackMessage); eventErr == nil {
-		fmt.Printf("\nEvent notify OK\n")
-	}
+	fmt.Printf("\nEvent notify %s\n", ackMessage)
 
 	return err
 }
@@ -58,12 +56,12 @@ func (boot *Bootstrap) pair(krUpdates chan kr.Encodings) {
 				event.Data = qr.PNG
 				event.FileName = boot.assemblyId
 				event.FileExtn = "png"
-				event.FileDescription = "Scan this QR Code with the *Rio kryptonite mobile app*  to connect it with this workstation. Refer users guide for more information https://bit.ly/rioosuserdoc"
+				event.FileDescription = "Scan this QR Code with the *Rio/OS Kryptonite Mobile App*  to connect it with this workstation. Refer users guide for more information https://bit.ly/rioosuserdoc"
 				event.FileTitle = "Rio/OS Kryptonite Mobile App - QR Code"
 				err := event.TriggerFile()
 				glog.V(4).Infof("error  send qr-code %s", err)
 			}
-		case <-time.After(1 * time.Minute):
+		case <-time.After(2 * time.Minute):
 			return
 		}
 	}

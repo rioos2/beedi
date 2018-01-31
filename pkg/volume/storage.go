@@ -1,9 +1,14 @@
 package volume
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
+)
+
+var (
+	ErrImageNotFound = errors.New("image not found")
 )
 
 // Provisioner is an interface that creates templates for PersistentVolumes

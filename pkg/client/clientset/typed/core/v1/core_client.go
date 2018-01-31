@@ -19,6 +19,7 @@ type CoreV1Interface interface {
 	NamespacesGetter
 	NodesGetter
 	AssemblysGetter
+	AccountsGetter
 	VolumesGetter
 	PlansGetter
 	AssemblyFactorysGetter
@@ -68,6 +69,10 @@ func (c *CoreV1Client) Nodes() NodeInterface {
 
 func (c *CoreV1Client) Assemblys() AssemblyInterface {
 	return newAssemblys(c)
+}
+
+func (c *CoreV1Client) Accounts() AccountInterface {
+	return newAccounts(c)
 }
 
 func (c *CoreV1Client) Volumes() VolumeInterface {

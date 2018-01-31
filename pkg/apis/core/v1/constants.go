@@ -20,4 +20,11 @@ const (
 	RioosInstanceID          = "digital:rioos:instance:id"
 	RioosAssemblyNode        = "digital:rioos:scheduled::node"
 	RioosAssemblyStorageType = "digital:rioos:storage::type"
+	RioosDistroDiskDriver    = "digital:rioos:disk:dirver"
+
+	//AssemblyFailure some standard reasons
+	NetworkFull        = "selected subnet full"
+	CloningFailed      = "failed while pull source image"
+	StorageUnavailable = "selected storage full"
+	FailureReschedule  = "rescheduling asssembly cause of failure"
 )

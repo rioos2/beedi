@@ -3,7 +3,9 @@
 package assemblyup
 
 import (
+	"fmt"
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/alerts"
 	"gitlab.com/rioos/beedi/pkg/api"
 	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
@@ -11,6 +13,7 @@ import (
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
 	corelisters "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/pkg/controller"
+	constants "gitlab.com/rioos/beedi/pkg/events/alerts"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
@@ -87,21 +90,32 @@ func (acc *AssemblyUpController) processNextWorkItem(id string) {
 }
 
 func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
-	assembly, err := acc.aranClient.CoreV1().Assemblys().Get(key, metav1.GetOptions{})
+	assemblyOrg, err := acc.aranClient.CoreV1().Assemblys().Get(key, metav1.GetOptions{})
 	if err != nil {
 		return err
 	}
 
-	copy, err := api.Scheme.DeepCopy(assembly)
+	copy, err := api.Scheme.DeepCopy(assemblyOrg)
 	if err != nil {
 		return err
 	}
-	af := copy.(*clientv1.Assembly)
-	af.Status.Phase = clientv1.AssemblyBootstraping
+	assembly := copy.(*clientv1.Assembly)
+	assembly.Status.Phase = clientv1.AssemblyRunning
 
-	af, err = acc.aranClient.CoreV1().Assemblys().UpdateStatus(af)
+	assembly, err = acc.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
 	if err != nil {
 		return err
+	}
+
+	account, err := acc.aranClient.CoreV1().Accounts().Get(assembly.UserId, metav1.GetOptions{})
+	if err != nil {
+		return err
+	}
+
+	event := alerts.NewAlertEvent(assembly.Id, assembly.Kind)
+	event.Email = account.Email
+	if eventErr := event.EventNotify("", constants.RUNNING); eventErr == nil {
+		fmt.Printf("\nEvent notify OK\n")
 	}
 
 	return nil

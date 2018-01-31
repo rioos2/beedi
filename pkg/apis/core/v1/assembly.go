@@ -29,7 +29,8 @@ func (asm *Assembly) Memory() string {
 }
 
 func (asm *Assembly) CpuShares() int {
-	if cpu, err := strconv.Atoi(asm.Cpu()); err != nil {
+	cpuu := asm.Cpu()
+	if cpu, err := strconv.Atoi(cpuu); err == nil {
 		return cpu
 	}
 	// if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
@@ -50,6 +51,14 @@ func (asm *Assembly) GetImageName() string {
 	af := asm.getFactory()
 	if af != nil {
 		return af.ImageName()
+	}
+	return ""
+}
+
+func (asm *Assembly) DiskDriver() string {
+	af := asm.getFactory()
+	if af != nil {
+		return af.diskDriver()
 	}
 	return ""
 }
@@ -110,6 +119,13 @@ func (asm *Assembly) InstanceID() string {
 
 func (af *AssemblyFactory) Region() string {
 	return af.ClusterName
+}
+
+func (asm *Assembly) Endpoints() Endpoints {
+	if asm.Spec != nil {
+		return asm.Spec.Endpoints
+	}
+	return Endpoints{}
 }
 
 func (asm *Assembly) provisionName() string {
@@ -256,9 +272,11 @@ func (a *Assembly) ContainerV1() *Container {
 	}
 	ports := []ContainerPort{}
 	for _, port := range a.Ports() {
+		cport, _ := strconv.Atoi(port.ContainerPort)
+		hport, _ := strconv.Atoi(port.HostPort)
 		c := ContainerPort{
-			ContainerPort: port.ContainerPort,
-			HostPort:      port.HostPort,
+			ContainerPort: int32(cport),
+			HostPort:      int32(hport),
 			HostIP:        port.HostIP,
 			Protocol:      port.Protocol,
 		}
@@ -325,6 +343,17 @@ func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
 	ac.Status.Conditions = copyCond
 }
 
+func (ac *AssemblyStatus) IsConditionTrue(asmCond AssemblyConditionType) (avail bool, ok bool) {
+	for _, c := range ac.Conditions {
+		if c.ConditionType == asmCond {
+			avail = true
+			ok = c.Status == ConditionTrue
+			break
+		}
+	}
+	return
+}
+
 func (af *AssemblyFactory) ContainerImageName() string {
 	if result := af.Resources[CONTAINER_IMAGE]; result != "" {
 		return result
@@ -347,6 +376,13 @@ func (af *AssemblyFactory) CPU() string {
 
 func (af *AssemblyFactory) provisionName() string {
 	return af.Annotations[PlanProviderName]
+}
+
+func (af *AssemblyFactory) diskDriver() string {
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.diskDriver()
+	}
+	return ""
 }
 
 func (af *AssemblyFactory) isContainer() bool {

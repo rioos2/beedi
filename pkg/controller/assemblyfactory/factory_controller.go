@@ -35,10 +35,19 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
+	"gitlab.com/rioos/beedi/rio.io/client-go/util/integer"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
+	"sort"
+	"sync"
 )
 
 const (
+	// Realistic value of the burstReplica field for the replica set manager based off
+	// performance requirements for kubernetes 1.0.
+	BurstReplicas = 500
+
+	// The number of times we retry updating a ReplicaSet's status.
+	statusUpdateRetries = 1
 	// maxRetries is the number of times a assemblyfactory will be retried before it is dropped out of the queue.
 	// With the current rate-limiter in use (5ms*2^(maxRetries-1)) the following numbers represent the times
 	// a assemblyfactory is going to be requeued:
@@ -77,6 +86,14 @@ type AssemblyFactoryController struct {
 	// serviceLister can list/get sevices from the shared informer's store
 	serviceLister corelisters.ServiceLister
 
+	// A TTLCache of pod creates/deletes each rc expects to see.
+	expectations    *controller.UIDTrackingControllerExpectations
+	assemblyControl controller.AssemblyControlInterface
+
+	// A ReplicaSet is temporarily suspended after creating/deleting these many replicas.
+	// It resumes normal action after observing the watch events for them.
+	burstReplicas int
+
 	// afListerSynced returns true if the AssemblyFactory store has been synced at least once.
 	// Added as a member to the struct to allow injection for testing.
 	afListerSynced cache.InformerSynced
@@ -106,7 +123,10 @@ func NewAssemblyFactoryController(
 		metrics.RegisterMetricAndTrackRateLimiterUsage("assemblyfactory_controller", client.Core().RESTClient().GetRateLimiter())
 	}
 	dc := &AssemblyFactoryController{
-		client:        client,
+		client: client,
+		// burstReplicas:    burstReplicas,
+		// assemblyControl:       assemblyControl,
+		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "assemblyfactory-controller"}),
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyfactory"),
 	}
@@ -198,33 +218,38 @@ func (dc *AssemblyFactoryController) deleteAssemblyFactory(obj interface{}) {
 
 // addAssembly enqueues the assemblyfactory that manages a Assembly when the Assembly is created.
 func (dc *AssemblyFactoryController) addAssembly(obj interface{}) {
-	rs := obj.(*v1.Assembly)
+	assembly := obj.(*v1.Assembly)
 
-	if rs.DeletionTimestamp != nil {
+	if assembly.DeletionTimestamp != nil {
 		// On a restart of the controller manager, it's possible for an object to
 		// show up in a state that is already pending deletion.
-		dc.deleteAssembly(rs)
+		dc.deleteAssembly(assembly)
 		return
 	}
 
 	// If it has a ControllerRef, that's all that matters.
-	if controllerRef := controller.GetControllerOf(rs); controllerRef != nil {
-		d := dc.resolveControllerRef(rs.Namespace, controllerRef)
+	if controllerRef := controller.GetControllerOf(assembly); controllerRef != nil {
+		d := dc.resolveControllerRef(assembly.Namespace, controllerRef)
 		if d == nil {
 			return
 		}
-		glog.V(4).Infof("Assembly %s added.", rs.Name)
+		rsKey, err := controller.KeyFunc(assembly)
+		if err != nil {
+			return
+		}
+		glog.V(4).Infof("Assembly %s added.", assembly.Name)
+		dc.expectations.CreationObserved(rsKey)
 		dc.enqueueAssemblyFactory(d)
 		return
 	}
 
 	// Otherwise, it's an orphan. Get a list of all matching AssemblyFactorys and sync
 	// them to see if anyone wants to adopt it.
-	ds := dc.getAssemblyFactorysForAssembly(rs)
+	ds := dc.getAssemblyFactorysForAssembly(assembly)
 	if len(ds) == 0 {
 		return
 	}
-	glog.V(4).Infof("Orphan Assembly %s added.", rs.Name)
+	glog.V(4).Infof("Orphan Assembly %s added.", assembly.Name)
 	for _, d := range ds {
 		dc.enqueueAssemblyFactory(d)
 	}
@@ -303,7 +328,7 @@ func (dc *AssemblyFactoryController) updateAssembly(old, cur interface{}) {
 // the Assembly is deleted. obj could be an *v1.Assembly, or
 // a DeletionFinalStateUnknown marker item.
 func (dc *AssemblyFactoryController) deleteAssembly(obj interface{}) {
-	rs, ok := obj.(*v1.Assembly)
+	assembly, ok := obj.(*v1.Assembly)
 
 	// When a delete is dropped, the relist will notice a pod in the store not
 	// in the list, leading to the insertion of a tombstone object which contains
@@ -315,66 +340,30 @@ func (dc *AssemblyFactoryController) deleteAssembly(obj interface{}) {
 			utilruntime.HandleError(fmt.Errorf("Couldn't get object from tombstone %#v", obj))
 			return
 		}
-		rs, ok = tombstone.Obj.(*v1.Assembly)
+		assembly, ok = tombstone.Obj.(*v1.Assembly)
 		if !ok {
 			utilruntime.HandleError(fmt.Errorf("Tombstone contained object that is not a Assembly %#v", obj))
 			return
 		}
 	}
 
-	controllerRef := controller.GetControllerOf(rs)
+	controllerRef := controller.GetControllerOf(assembly)
 	if controllerRef == nil {
 		// No controller should care about orphans being deleted.
 		return
 	}
-	d := dc.resolveControllerRef(rs.Namespace, controllerRef)
+	d := dc.resolveControllerRef(assembly.Namespace, controllerRef)
 	if d == nil {
 		return
 	}
-	glog.V(4).Infof("Assembly %s deleted.", rs.Name)
+	rsKey, err := controller.KeyFunc(assembly)
+	if err != nil {
+		return
+	}
+	glog.V(4).Infof("Assembly %s deleted.", assembly.Name)
+	dc.expectations.DeletionObserved(rsKey, controller.AssemblyKey(assembly))
 	dc.enqueueAssemblyFactory(d)
 }
-
-// // deletePod will enqueue a Recreate AssemblyFactory once all of its pods have stopped running.
-// func (dc *AssemblyFactoryController) deletePod(obj interface{}) {
-// 	pod, ok := obj.(*v1.Pod)
-//
-// 	// When a delete is dropped, the relist will notice a pod in the store not
-// 	// in the list, leading to the insertion of a tombstone object which contains
-// 	// the deleted key/value. Note that this value might be stale. If the Pod
-// 	// changed labels the new assemblyfactory will not be woken up till the periodic resync.
-// 	if !ok {
-// 		tombstone, ok := obj.(cache.DeletedFinalStateUnknown)
-// 		if !ok {
-// 			utilruntime.HandleError(fmt.Errorf("Couldn't get object from tombstone %#v", obj))
-// 			return
-// 		}
-// 		pod, ok = tombstone.Obj.(*v1.Pod)
-// 		if !ok {
-// 			utilruntime.HandleError(fmt.Errorf("Tombstone contained object that is not a pod %#v", obj))
-// 			return
-// 		}
-// 	}
-// 	glog.V(4).Infof("Pod %s deleted.", pod.Name)
-// 	if d := dc.getAssemblyFactoryForService(pod); d != nil && d.Spec.Strategy.Type == v1.RecreateAssemblyFactoryStrategyType {
-// 		// Sync if this AssemblyFactory now has no more Pods.
-// 		rsList, err := util.ListAssemblys(d, util.RsListFromClient(dc.client))
-// 		if err != nil {
-// 			return
-// 		}
-// 		podMap, err := dc.getPodMapForAssemblyFactory(d, rsList)
-// 		if err != nil {
-// 			return
-// 		}
-// 		numPods := 0
-// 		for _, podList := range podMap {
-// 			numPods += len(podList.Items)
-// 		}
-// 		if numPods == 0 {
-// 			dc.enqueueAssemblyFactory(d)
-// 		}
-// 	}
-// }
 
 func (dc *AssemblyFactoryController) enqueue(assemblyfactory *v1.AssemblyFactory) {
 	key, err := controller.KeyFunc(assemblyfactory)
@@ -517,7 +506,7 @@ func (dc *AssemblyFactoryController) getAssemblysForAssemblyFactory(d *v1.Assemb
 	// // If any adoptions are attempted, we should first recheck for deletion with
 	// // an uncached quorum read sometime after listing Assemblys (see #42639).
 	// canAdoptFunc := controller.RecheckDeletionTimestamp(func() (metav1.Object, error) {
-	// 	fresh, err := dc.client.CoreV1().AssemblyFactorys(d.Namespace).Get(d.Name, metav1.GetOptions{})
+	// 	fresh, err := dc.client.CoreV1().AssemblyFactorys().Get(d.Name, metav1.GetOptions{})
 	// 	if err != nil {
 	// 		return nil, err
 	// 	}
@@ -569,122 +558,268 @@ func (dc *AssemblyFactoryController) getPodMapForAssemblyFactory(d *v1.AssemblyF
 // syncAssemblyFactory will sync the assemblyfactory with the given key.
 // This function is not meant to be invoked concurrently with the same key.
 func (dc *AssemblyFactoryController) syncAssemblyFactory(key string) error {
-	// startTime := time.Now()
-	// glog.V(4).Infof("Started syncing assemblyfactory %q (%v)", key, startTime)
-	// defer func() {
-	// 	glog.V(4).Infof("Finished syncing assemblyfactory %q (%v)", key, time.Now().Sub(startTime))
-	// }()
-	//
-	// namespace, name, err := cache.SplitMetaNamespaceKey(key)
-	// if err != nil {
-	// 	return err
+
+	startTime := time.Now()
+	defer func() {
+		glog.V(4).Infof("Finished syncing  %q (%v)", key, time.Since(startTime))
+	}()
+
+	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	if err != nil {
+		return err
+	}
+	rs, err := dc.afLister.AssemblyFactorys(namespace).Get(name)
+	if errors.IsNotFound(err) {
+		glog.V(4).Infof(" %v has been deleted", key)
+		dc.expectations.DeleteExpectations(key)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	rsNeedsSync := dc.expectations.SatisfiedExpectations(key)
+	selector, err := metav1.LabelSelectorAsSelector(&metav1.LabelSelector{}) // rs.Spec.Selector
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("Error converting assembly selector to selector: %v", err))
+		return nil
+	}
+
+	// list all assemblys to include the assemblys that don't match the rs`s selector
+	// anymore but has the stale controller ref.
+	// TODO: Do the List and Filter in a single pass, or use an index.
+	allAssemblys, err := dc.assemblyLister.Assemblys(rs.Namespace).List(labels.Everything())
+	if err != nil {
+		return err
+	}
+	// Ignore inactive assemblys.
+	var filteredAssemblys []*v1.Assembly
+	for _, assembly := range allAssemblys {
+		if controller.IsAssemblyActive(assembly) {
+			filteredAssemblys = append(filteredAssemblys, assembly)
+		}
+	}
+
+	// NOTE: filteredAssemblys are pointing to objects from cache - if you need to
+	// modify them, you need to copy it first.
+	filteredAssemblys, err = dc.claimAssemblys(rs, selector, filteredAssemblys)
+	if err != nil {
+		return err
+	}
+
+	var manageReplicasErr error
+	if rsNeedsSync && rs.DeletionTimestamp == nil {
+		manageReplicasErr = dc.manageReplicas(filteredAssemblys, rs)
+	}
+	// rs = rs.DeepCopy()
+	newStatus := calculateStatusFactory(rs, filteredAssemblys, manageReplicasErr)
+
+	// Always updates status as assemblys come up or die.
+	updatedAF, err := updateAssemblyFactoryStatus(dc.client.CoreV1().AssemblyFactorys(), rs, newStatus)
+	if err != nil {
+		// Multiple things could lead to this update failing. Requeuing the replica set ensures
+		// Returning an error causes a requeue without forcing a hotloop
+		return err
+	}
+	fmt.Printf("%v", updatedAF)
+	// // Resync the AssemblyFactory after MinReadySeconds as a last line of defense to guard against clock-skew.
+	// if manageReplicasErr == nil && updatedAF.Spec.MinReadySeconds > 0 &&
+	// 	updatedAF.Status.ReadyReplicas == *(updatedAF.Replicas) &&
+	// 	updatedAF.Status.AvailableReplicas != *(updatedAF.Replicas) {
+	// 	dc.enqueueAssemblyFactoryAfter(updatedAF, time.Duration(updatedAF.Spec.MinReadySeconds)*time.Second)
 	// }
-	// assemblyfactory, err := dc.afLister.AssemblyFactorys(namespace).Get(name)
-	// if errors.IsNotFound(err) {
-	// 	glog.V(2).Infof("AssemblyFactory %v has been deleted", key)
-	// 	return nil
-	// }
-	// if err != nil {
-	// 	return err
-	// }
-	//
-	// // Deep-copy otherwise we are mutating our cache.
-	// // TODO: Deep-copy only when needed.
-	// d, err := util.AssemblyFactoryDeepCopy(assemblyfactory)
-	// if err != nil {
-	// 	return err
+	// if manageReplicasErr == nil && updatedAF.Replicas == 0 {
+	// 		dc.enqueueAssemblyFactoryAfter(updatedAF, time.Duration(100)*time.Second)
 	// }
 
-	// everything := metav1.LabelSelector{}
-	// if reflect.DeepEqual(d.Spec.Selector, &everything) {
-	// 	dc.eventRecorder.Eventf(d, v1.EventTypeWarning, "SelectingAll", "This assemblyfactory is selecting all pods. A non-empty selector is required.")
-	// 	if d.Status.ObservedGeneration < d.Generation {
-	// 		d.Status.ObservedGeneration = d.Generation
-	// 		dc.client.Core().AssemblyFactorys().UpdateStatus(d)
-	// 	}
-	// 	return nil
-	// }
-
-	// // List Assemblys owned by this AssemblyFactory, while reconciling ControllerRef
-	// // through adoption/orphaning.
-	// rsList, err := dc.getAssemblysForAssemblyFactory(d)
-	// if err != nil {
-	// 	return err
-	// }
-	// // List all Pods owned by this AssemblyFactory, grouped by their Assembly.
-	// // Current uses of the podMap are:
-	// //
-	// // * check if a Pod is labeled correctly with the pod-template-hash label.
-	// // * check that no old Pods are running in the middle of Recreate AssemblyFactorys.
-	// podMap, err := dc.getPodMapForAssemblyFactory(d, rsList)
-	// if err != nil {
-	// 	return err
-	// }
-	//
-	// if d.DeletionTimestamp != nil {
-	// 	return dc.syncStatusOnly(d, rsList, podMap)
-	// }
-	//
-	// // Why run the cleanup policy only when there is no rollback request?
-	// // The thing with the cleanup policy currently is that it is far from smart because it takes into account
-	// // the latest replica sets while it should instead retain the latest *working* replica sets. This means that
-	// // you can have a cleanup policy of 1 but your last known working replica set may be 2 or 3 versions back
-	// // in the history.
-	// // Eventually we will want to find a way to recognize replica sets that have worked at some point in time
-	// // (and chances are higher that they will work again as opposed to others that didn't) for candidates to
-	// // automatically roll back to (#23211) and the cleanup policy should help.
-	// if d.Spec.RollbackTo == nil {
-	// 	_, oldRSs, err := dc.getAllAssemblysAndSyncRevision(d, rsList, podMap, false)
-	// 	if err != nil {
-	// 		return err
-	// 	}
-	// 	// So far the cleanup policy was executed once a assemblyfactory was paused, scaled up/down, or it
-	// 	// successfully completed deploying a replica set. Decouple it from the strategies and have it
-	// 	// run almost unconditionally - cleanupAssemblyFactory is safe by default.
-	// 	dc.cleanupAssemblyFactory(oldRSs, d)
-	// }
-	//
-	// // Update assemblyfactory conditions with an Unknown condition when pausing/resuming
-	// // a assemblyfactory. In this way, we can be sure that we won't timeout when a user
-	// // resumes a AssemblyFactory with a set progressDeadlineSeconds.
-	// if err = dc.checkPausedConditions(d); err != nil {
-	// 	return err
-	// }
-	//
-	// _, err = dc.hasFailed(d, rsList, podMap)
-	// if err != nil {
-	// 	return err
-	// }
-	// // TODO: Automatically rollback here if we failed above. Locate the last complete
-	// // revision and populate the rollback spec with it.
-	// // See https://github.com/kubernetes/kubernetes/issues/23211.
-	//
-	// if d.Spec.Paused {
-	// 	return dc.sync(d, rsList, podMap)
-	// }
-	//
-	// // rollback is not re-entrant in case the underlying replica sets are updated with a new
-	// // revision so we should ensure that we won't proceed to update replica sets until we
-	// // make sure that the assemblyfactory has cleaned up its rollback spec in subsequent enqueues.
-	// if d.Spec.RollbackTo != nil {
-	// 	return dc.rollback(d, rsList, podMap)
-	// }
-	//
-	// scalingEvent, err := dc.isScalingEvent(d, rsList, podMap)
-	// if err != nil {
-	// 	return err
-	// }
-	// if scalingEvent {
-	// 	return dc.sync(d, rsList, podMap)
-	// }
-	//
-	// switch d.Spec.Strategy.Type {
-	// case v1.RecreateAssemblyFactoryStrategyType:
-	// 	return dc.rolloutRecreate(d, rsList, podMap)
-	// case v1.RollingUpdateAssemblyFactoryStrategyType:
-	// 	return dc.rolloutRolling(d, rsList, podMap)
-	// }
+	return manageReplicasErr
 	return fmt.Errorf("unexpected assemblyfactory strategy type: %s") // , d.Spec.Strategy.Type
+}
+
+func (rsc *AssemblyFactoryController) claimAssemblys(rs *v1.AssemblyFactory, selector labels.Selector, filteredAssemblys []*v1.Assembly) ([]*v1.Assembly, error) {
+	// If any adoptions are attempted, we should first recheck for deletion with
+	// an uncached quorum read sometime after listing Assemblys (see #42639).
+	canAdoptFunc := controller.RecheckDeletionTimestamp(func() (metav1.Object, error) {
+		fresh, err := rsc.client.CoreV1().AssemblyFactorys().Get(rs.Name, metav1.GetOptions{})
+		if err != nil {
+			return nil, err
+		}
+		if fresh.UID != rs.UID {
+			return nil, fmt.Errorf("original %v/%v is gone: got uid %v, wanted %v", rs.Namespace, rs.Name, fresh.UID, rs.UID)
+		}
+		return fresh, nil
+	})
+	cm := controller.NewAssemblyControllerRefManager(rsc.assemblyControl, rs, selector, controllerKind, canAdoptFunc)
+	return cm.ClaimAssemblys(filteredAssemblys)
+}
+
+// manageReplicas checks and updates replicas for the given AssemblyFactory.
+// Does NOT modify <filteredAssemblys>.
+// It will requeue the replica set in case of an error while creating/deleting assemblys.
+func (rsc *AssemblyFactoryController) manageReplicas(filteredAssemblys []*v1.Assembly, rs *v1.AssemblyFactory) error {
+	diff := len(filteredAssemblys) - int(rs.Replicas)
+	rsKey, err := controller.KeyFunc(rs)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("Couldn't get key for  %#v: %v", rs, err))
+		return nil
+	}
+	if diff < 0 {
+		diff *= -1
+		if diff > rsc.burstReplicas {
+			diff = rsc.burstReplicas
+		}
+		// TODO: Track UIDs of creates just like deletes. The problem currently
+		// is we'd need to wait on the result of a create to record the assembly's
+		// UID, which would require locking *across* the create, which will turn
+		// into a performance bottleneck. We should generate a UID for the assembly
+		// beforehand and store it via ExpectCreations.
+		rsc.expectations.ExpectCreations(rsKey, diff)
+		glog.V(2).Infof("Too few replicas for  %s/%s, need %d, creating %d", rs.Namespace, rs.Name, rs.Replicas, diff)
+		// Batch the assembly creates. Batch sizes start at SlowStartInitialBatchSize
+		// and double with each successful iteration in a kind of "slow start".
+		// This handles attempts to start large numbers of assemblys that would
+		// likely all fail with the same error. For example a project with a
+		// low quota that attempts to create a large number of assemblys will be
+		// prevented from spamming the API service with the assembly create requests
+		// after one of its assemblys fails.  Conveniently, this also prevents the
+		// event spam that those failures would generate.
+		successfulCreations, err := slowStartBatch(diff, controller.SlowStartInitialBatchSize, func() error {
+			boolPtr := func(b bool) *bool { return &b }
+			controllerRef := &metav1.OwnerReference{
+				APIVersion:         "v1",
+				Kind:               rs.Kind,
+				Name:               rs.Name,
+				UID:                rs.UID,
+				BlockOwnerDeletion: boolPtr(true),
+				Controller:         boolPtr(true),
+			}
+			err := rsc.assemblyControl.CreateAssemblysWithControllerRef(rs.Namespace, nil, rs, controllerRef)
+			if err != nil && errors.IsTimeout(err) {
+				// Assembly is created but its initialization has timed out.
+				// If the initialization is successful eventually, the
+				// controller will observe the creation via the informer.
+				// If the initialization fails, or if the assembly keeps
+				// uninitialized for a long time, the informer will not
+				// receive any update, and the controller will create a new
+				// assembly when the expectation expires.
+				return nil
+			}
+			return err
+		})
+
+		// Any skipped assemblys that we never attempted to start shouldn't be expected.
+		// The skipped assemblys will be retried later. The next controller resync will
+		// retry the slow start process.
+		if skippedAssemblys := diff - successfulCreations; skippedAssemblys > 0 {
+			glog.V(2).Infof("Slow-start failure. Skipping creation of %d assemblys, decrementing expectations for  %v/%v", skippedAssemblys, rs.Namespace, rs.Name)
+			for i := 0; i < skippedAssemblys; i++ {
+				// Decrement the expected number of creates because the informer won't observe this assembly
+				rsc.expectations.CreationObserved(rsKey)
+			}
+		}
+		return err
+	} else if diff > 0 {
+		if diff > rsc.burstReplicas {
+			diff = rsc.burstReplicas
+		}
+		glog.V(2).Infof("Too many replicas for  %s/%s, need %d, deleting %d", rs.Namespace, rs.Name, rs.Replicas, diff)
+
+		// Choose which Assemblys to delete, preferring those in earlier phases of startup.
+		assemblysToDelete := getAssemblysToDelete(filteredAssemblys, diff)
+
+		// Snapshot the UIDs (ns/name) of the assemblys we're expecting to see
+		// deleted, so we know to record their expectations exactly once either
+		// when we see it as an update of the deletion timestamp, or as a delete.
+		// Note that if the labels on a assembly/rs change in a way that the assembly gets
+		// orphaned, the rs will only wake up after the expectations have
+		// expired even if other assemblys are deleted.
+		rsc.expectations.ExpectDeletions(rsKey, getAssemblyKeys(assemblysToDelete))
+
+		errCh := make(chan error, diff)
+		var wg sync.WaitGroup
+		wg.Add(diff)
+		for _, assembly := range assemblysToDelete {
+			go func(targetAssembly *v1.Assembly) {
+				defer wg.Done()
+				if err := rsc.assemblyControl.DeleteAssembly(rs.Namespace, targetAssembly.Name, rs); err != nil {
+					// Decrement the expected number of deletes because the informer won't observe this deletion
+					assemblyKey := controller.AssemblyKey(targetAssembly)
+					glog.V(2).Infof("Failed to delete %v, decrementing expectations for  %s/%s", assemblyKey, rs.Namespace, rs.Name)
+					rsc.expectations.DeletionObserved(rsKey, assemblyKey)
+					errCh <- err
+				}
+			}(assembly)
+		}
+		wg.Wait()
+
+		select {
+		case err := <-errCh:
+			// all errors have been reported before and they're likely to be the same, so we'll only return the first one we hit.
+			if err != nil {
+				return err
+			}
+		default:
+		}
+	}
+
+	return nil
+}
+
+func getAssemblyKeys(assemblys []*v1.Assembly) []string {
+	assemblyKeys := make([]string, 0, len(assemblys))
+	for _, assembly := range assemblys {
+		assemblyKeys = append(assemblyKeys, controller.AssemblyKey(assembly))
+	}
+	return assemblyKeys
+}
+
+func getAssemblysToDelete(filteredAssemblys []*v1.Assembly, diff int) []*v1.Assembly {
+	// No need to sort assemblys if we are about to delete all of them.
+	// diff will always be <= len(filteredAssemblys), so not need to handle > case.
+	if diff < len(filteredAssemblys) {
+		// Sort the assemblys in the order such that not-ready < ready, unscheduled
+		// < scheduled, and pending < running. This ensures that we delete assemblys
+		// in the earlier stages whenever possible.
+		sort.Sort(controller.ActiveAssemblys(filteredAssemblys))
+	}
+	return filteredAssemblys[:diff]
+}
+
+// slowStartBatch tries to call the provided function a total of 'count' times,
+// starting slow to check for errors, then speeding up if calls succeed.
+//
+// It groups the calls into batches, starting with a group of initialBatchSize.
+// Within each batch, it may call the function multiple times concurrently.
+//
+// If a whole batch succeeds, the next batch may get exponentially larger.
+// If there are any failures in a batch, all remaining batches are skipped
+// after waiting for the current batch to complete.
+//
+// It returns the number of successful calls to the function.
+func slowStartBatch(count int, initialBatchSize int, fn func() error) (int, error) {
+	remaining := count
+	successes := 0
+	for batchSize := integer.IntMin(remaining, initialBatchSize); batchSize > 0; batchSize = integer.IntMin(2*batchSize, remaining) {
+		errCh := make(chan error, batchSize)
+		var wg sync.WaitGroup
+		wg.Add(batchSize)
+		for i := 0; i < batchSize; i++ {
+			go func() {
+				defer wg.Done()
+				if err := fn(); err != nil {
+					errCh <- err
+				}
+			}()
+		}
+		wg.Wait()
+		curSuccesses := batchSize - len(errCh)
+		successes += curSuccesses
+		if len(errCh) > 0 {
+			return successes, <-errCh
+		}
+		remaining -= batchSize
+	}
+	return successes, nil
 }
 
 // syncAssembly will sync the assembly with the given key.

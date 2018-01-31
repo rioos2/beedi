@@ -43,13 +43,7 @@ func newAssembly(assemblyName string, label map[string]string, owner metav1.Obje
 			Labels:    label,
 			Namespace: metav1.NamespaceDefault,
 		},
-		Spec: v1.AssemblySpec{
-			Containers: []v1.Container{
-				{
-					Image: "foo/bar",
-				},
-			},
-		},
+		Spec: &v1.AssemblySpec{},
 	}
 	if owner != nil {
 		assembly.OwnerReferences = []metav1.OwnerReference{*newControllerRef(owner)}
