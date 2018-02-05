@@ -25,7 +25,7 @@ func (v *VirtletManager) writeContext(contextPath string, labels map[string]stri
 		if len(dns) > 0 && strings.Contains(key, "_DNS") {
 			value = strings.TrimSpace(dns + " " + value)
 		}
-		lines = append(lines, fmt.Sprintf(`%s="%s"`, key, value))
+		lines = append(lines, fmt.Sprintf(`%s='%s'`, key, value))
 	}
 	return utilio.WriteLines(lines, contextPath)
 }
