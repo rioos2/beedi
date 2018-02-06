@@ -174,6 +174,7 @@ func Run(s *options.CMServer) error {
 			/*MEGAM*/
 			/* asssembly bootstrap */
 			/* update/create secret into assembly */
+			time.Sleep(2 * time.Second)
 			assemblyBootstrap(mux, rioconfig.AssemblyId, ctx)
 			if err := startEventsHandler(rioconfig, s.RootDirectory); err != nil {
 				glog.Fatalf("Couldn't start event contoller: %s", err)
