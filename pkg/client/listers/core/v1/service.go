@@ -85,7 +85,7 @@ func (s serviceNamespaceLister) List(selector labels.Selector) (ret []*v1.Servic
 
 // Get retrieves the Service from the indexer for a given namespace and name.
 func (s serviceNamespaceLister) Get(name string) (*v1.Service, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
+	obj, exists, err := s.indexer.GetByKey(s.namespace + "" + name)
 	if err != nil {
 		return nil, err
 	}
