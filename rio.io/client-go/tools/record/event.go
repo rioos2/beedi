@@ -255,7 +255,7 @@ type recorderImpl struct {
 }
 
 func (recorder *recorderImpl) generateEvent(object runtime.Object, timestamp metav1.Time, eventtype, reason, message string) {
-
+	var account string
 	objRef, err := ref.GetReference(recorder.scheme, object)
 	if err != nil {
 		glog.Errorf("Could not construct reference to: '%#v' due to: '%v'. Will not report event: '%v' '%v' '%v'", object, err, eventtype, reason, message)
@@ -263,10 +263,11 @@ func (recorder *recorderImpl) generateEvent(object runtime.Object, timestamp met
 	}
 	objectMeta, err := ref.GetObjectMeta(object)
 	if err != nil {
+		account = objRef.Name
 		glog.Errorf("Could not construct reference to: '%#v' due to: '%v'. Will not report event: '%v' '%v' '%v'", object, err, eventtype, reason, message)
-		return
+	} else {
+		account = objectMeta.GetAccount()
 	}
-	account := objectMeta.GetAccount()
 
 	if !validateEventType(eventtype) {
 		glog.Errorf("Unsupported event type: '%v'", eventtype)
