@@ -23,8 +23,7 @@ type Object interface {
 	SetName(name string)
 	GetGenerateName() string
 	SetGenerateName(name string)
-	//GetUID() string
-	//SetUID(uid string)
+	GetAccount() string
 	GetUID() string
 	SetUID(uid string)
 	GetResourceVersion() string
@@ -107,9 +106,8 @@ func (meta *ObjectMeta) GetName() string                     { return meta.Name 
 func (meta *ObjectMeta) SetName(name string)                 { meta.Name = name }
 func (meta *ObjectMeta) GetGenerateName() string             { return meta.GenerateName }
 func (meta *ObjectMeta) SetGenerateName(generateName string) { meta.GenerateName = generateName }
+func (meta *ObjectMeta) GetAccount() string                  { return meta.Account }
 
-//func (meta *ObjectMeta) GetUID() string                   { return meta.UID }
-//func (meta *ObjectMeta) SetUID(uid string)                { meta.UID = uid }
 func (meta *ObjectMeta) GetUID() string                    { return meta.UID }
 func (meta *ObjectMeta) SetUID(uid string)                 { meta.UID = uid }
 func (meta *ObjectMeta) GetResourceVersion() string        { return meta.ResourceVersion }

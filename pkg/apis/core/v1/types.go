@@ -42,6 +42,8 @@ type ObjectMeta struct {
 	Finalizers []string `json:"finalizers,omitempty" patchStrategy:"merge" protobuf:"bytes,14,rep,name=finalizers"`
 
 	ClusterName string `json:"clusterName,omitempty" protobuf:"bytes,15,opt,name=clusterName"`
+
+	Account string `json:"account"`
 }
 
 const (

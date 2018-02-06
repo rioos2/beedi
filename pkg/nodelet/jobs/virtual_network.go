@@ -108,7 +108,6 @@ func (va *vnetAllocator) AddVirtualNetworkInService(service *v1.Service) error {
 }
 
 func (va *vnetAllocator) RemoveNetworks(networks []rioruntime.Network) error {
-
 	return va.assemblyVnetMgr.MatchAndRemove(networks)
 }
 

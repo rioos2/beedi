@@ -364,6 +364,10 @@ func (u *Unstructured) GetName() string {
 	return getNestedString(u.Object, "metadata", "name")
 }
 
+func (u *Unstructured) GetAccount() string {
+	return getNestedString(u.Object, "metadata", "account")
+}
+
 func (u *Unstructured) SetName(name string) {
 	u.setNestedField(name, "metadata", "name")
 }
@@ -375,14 +379,6 @@ func (u *Unstructured) GetGenerateName() string {
 func (u *Unstructured) SetGenerateName(name string) {
 	u.setNestedField(name, "metadata", "generateName")
 }
-
-/*func (u *Unstructured) GetUID() string {
-	return string(getNestedString(u.Object, "metadata", "uid"))
-}
-
-func (u *Unstructured) SetUID(uid string) {
-	u.setNestedField(string(uid), "metadata", "uid")
-}*/
 
 func (u *Unstructured) GetUID() string {
 	return getNestedString(u.Object, "metadata", "uid")

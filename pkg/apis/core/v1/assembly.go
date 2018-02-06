@@ -236,7 +236,7 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 	block := true
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
-		UserId:      a.UserId,
+		Account:     a.Account,
 		ClusterName: a.ClusterName,
 		Name:        a.Name,
 		Annotations: map[string]string{"rioos.io/assembly": "job"},
@@ -290,7 +290,7 @@ func (a *Assembly) ContainerV1() *Container {
 func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
-		UserId:      a.UserId,
+		Account:     a.Account,
 		Labels:      a.Labels,
 		ClusterName: a.ClusterName,
 		Annotations: a.Annotations,

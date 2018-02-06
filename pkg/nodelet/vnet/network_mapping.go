@@ -25,6 +25,7 @@ type NetworkMapping struct {
 	NetworkType   string
 	DNS           string
 	IP            net.IP
+	UsedBits      []int
 	//TO-DO: MEGAM: container specific fields
 	HostPort      int32
 	ContainerPort int32
@@ -64,6 +65,7 @@ func ConvertToAssemblyNetworkMapping(vn *VirtualNetworks, assembly *v1.Assembly)
 						Netmask:       network.Netmask,
 						Gateway:       network.Gateway,
 						NetworkType:   network.NetworkType,
+						UsedBits:      network.UsedBits,
 						DNS:           network.DNS,
 						Bridge:        bridge.Name,
 						BridgeType:    bridge.Type,

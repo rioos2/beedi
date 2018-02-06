@@ -46,10 +46,12 @@ func newEvents(c *CoreV1Client, namespace string) *events {
 
 // Create takes the representation of a event and creates it.  Returns the server's representation of the event, and an error, if there is any.
 func (c *events) Create(event *v1.Event) (result *v1.Event, err error) {
+	// /api/v1/accounts/:accountId/audits
 	result = &v1.Event{}
 	err = c.client.Post().
-		Namespace(c.ns).
-		Resource("events").
+		Resource("accounts").
+		Name(event.Account).
+		SubResource("audits").
 		Body(event).
 		Do().
 		Into(result)

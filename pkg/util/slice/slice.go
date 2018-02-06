@@ -4,6 +4,7 @@
 package slice
 
 import (
+	"reflect"
 	"sort"
 
 	utilrand "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/rand"
@@ -50,6 +51,40 @@ func ContainsString(slice []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// HasElem checks if a given slice of elements contains the provided single element value.
+// if element available return true
+func HasElem(s interface{}, elem interface{}) bool {
+	arrV := reflect.ValueOf(s)
+
+	if arrV.Kind() == reflect.Slice {
+		for i := 0; i < arrV.Len(); i++ {
+			// XXX - panics if slice element points to an unexported struct field
+			// see https://golang.org/pkg/reflect/#Value.Interface
+			if arrV.Index(i).Interface() == elem {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// HasElem checks if a given slice of elements contains the provided single element value.
+// if element available return true and its index value
+func HasElemWithIndex(s interface{}, elem interface{}) (bool, int) {
+	arrV := reflect.ValueOf(s)
+
+	if arrV.Kind() == reflect.Slice {
+		for i := 0; i < arrV.Len(); i++ {
+			// XXX - panics if slice element points to an unexported struct field
+			// see https://golang.org/pkg/reflect/#Value.Interface
+			if arrV.Index(i).Interface() == elem {
+				return true, i
+			}
+		}
+	}
+	return false, 0
 }
 
 // ContainsString checks if a given slice of strings contains the provided string.

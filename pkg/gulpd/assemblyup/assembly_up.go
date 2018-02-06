@@ -107,7 +107,7 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 		return err
 	}
 
-	account, err := acc.aranClient.CoreV1().Accounts().Get(assembly.UserId, metav1.GetOptions{})
+	account, err := acc.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
 	if err != nil {
 		return err
 	}

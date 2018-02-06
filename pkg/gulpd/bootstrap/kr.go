@@ -54,7 +54,11 @@ func (boot *Bootstrap) pair(krUpdates chan kr.Encodings) {
 			if len(qr.PNG) > 0 {
 				glog.V(4).Infof("received message from kr-code png")
 				event.Data = qr.PNG
-				event.FileName = boot.assemblyId
+				if boot.assembly != nil {
+					event.FileName = boot.assembly.Name + "_" + boot.assembly.Id
+				} else {
+					event.FileName = boot.assemblyId
+				}
 				event.FileExtn = "png"
 				event.FileDescription = "Scan this QR Code with the *Rio/OS Kryptonite Mobile App*  to connect it with this workstation. Refer users guide for more information https://bit.ly/rioosuserdoc"
 				event.FileTitle = "Rio/OS Kryptonite Mobile App - QR Code"

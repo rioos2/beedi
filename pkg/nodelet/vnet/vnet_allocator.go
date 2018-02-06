@@ -70,6 +70,11 @@ func (c *IPAllocator) Allocate() (net.IP, error) {
 	return ip, err
 }
 
+func (c *IPAllocator) Offset(ip net.IP) int {
+	_, offset := c.alloc.Offset(ip)
+	return offset
+}
+
 type inMemRangeRegistry struct {
 	getCalled bool
 	item      *api.RangeAllocation

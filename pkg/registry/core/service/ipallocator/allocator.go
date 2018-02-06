@@ -19,6 +19,7 @@ type Interface interface {
 	AllocateNext() (net.IP, error)
 	Release(net.IP) error
 	ForEach(func(net.IP))
+	Offset(net.IP) (bool, int)
 
 	// For testing
 	Has(ip net.IP) bool
@@ -202,6 +203,10 @@ func (r *Range) Restore(net *net.IPNet, data []byte) error {
 	}
 	snapshottable.Restore(net.String(), data)
 	return nil
+}
+
+func (r *Range) Offset(ip net.IP) (bool, int) {
+	return r.contains(ip)
 }
 
 // contains returns true and the offset if the ip is in the range, and false
