@@ -3,15 +3,16 @@
 package bootstrap
 
 import (
-	//	"encoding/json"
 	"fmt"
-	//	"io"
+	"runtime"
+
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
 	"gitlab.com/rioos/beedi/pkg/alerts"
 	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"io/ioutil"
 	"net/http"
@@ -97,6 +98,13 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		return err
 	}
 
+	account, err := boot.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
+	if err != nil {
+		return err
+	}
+
+	email := account.Email
+
 	copy, err := api.Scheme.DeepCopy(assembly)
 	if err != nil {
 		return err
@@ -119,12 +127,12 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 
 	switch secret.Type {
 	case corev1.SecurtyKryptonite:
-		if err = boot.enableKryptoniteSecurity(secret, af); err != nil {
+		if err = boot.enableKryptoniteSecurity(secret, af, email); err != nil {
 			glog.Infof("error pairing system with Kryptonite application : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		}
 	default:
-		if err = boot.enableDefaultSecurity(secret, af); err != nil {
+		if err = boot.enableDefaultSecurity(secret, af, email); err != nil {
 			glog.Infof("error writing ssh publickey : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		}
@@ -143,7 +151,8 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 }
 
 // enabling default security machanism ssh key authentication
-func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
+func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly, email string) error {
+	glog.Infof("enable secret publickey ")
 	secretPubKey := secret.PublicKey()
 	if secretPubKey == "" {
 		glog.Infof("error empty secret publickey ")
@@ -154,7 +163,7 @@ func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.A
 		})
 	}
 
-	err := boot.makeSSHKeyPubKey(rootAuthorizedKeys, secret)
+	err := boot.makeSSHKeyPubKey(rootAuthorizedKeys, secret, email)
 	if err != nil {
 		return boot.setStatusCondition(af, &corev1.AssemblyCondition{
 			ConditionType: corev1.AssemblyBootstrapReady,
@@ -167,35 +176,34 @@ func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.A
 
 // enabling kryptonite QR code mobile application authentication
 // send QR code to user through email/slack
-func (boot *Bootstrap) enableKryptoniteSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
+func (boot *Bootstrap) enableKryptoniteSecurity(secret *corev1.Secret, af *corev1.Assembly, email string) error {
+	if runtime.GOOS == "windows" {
+		glog.V(4).Infof("skip kryptonite QR authentication")
+		return nil
+	}
 	glog.V(4).Infof("pair server using kryptonite QR code")
-	return boot.kryptonitePair()
+	return boot.kryptonitePair(email)
 }
 
 // MakeSSHKeyPair make a pair of public and private keys for SSH access.
 // Public key is encoded in the format for inclusion in an OpenSSH authorized_keys file.
 // Private Key generated is PEM encoded
-func (boot *Bootstrap) makeSSHKeyPubKey(pubKeyPath string, secret *corev1.Secret) error {
+func (boot *Bootstrap) makeSSHKeyPubKey(pubKeyPath string, secret *corev1.Secret, email string) error {
 	secretPubKey := secret.PublicKey()
-	secretPriKey := secret.PrivateKey()
 	// generate and write pub key as PEM
 	pubKeyFile, err := os.Create(pubKeyPath)
 	defer pubKeyFile.Close()
 	if err != nil {
+		glog.V(4).Infof("failed to write public key : %v", err)
 		return err
 	}
-
 	err = ioutil.WriteFile(pubKeyPath, []byte(secretPubKey), 0644)
 	if err != nil {
 		return err
 	}
-
 	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
-	event.Email = ""
-	event.Data = []byte(secretPriKey)
-	event.FileName = secret.Name + "_pri"
-	event.FileExtn = "key"
-	event.FileTitle = "private_key"
+	event.Email = email
+	event.Metadata = map[string]string{constants.SECRET_ID: secret.Id}
 	event.FileDescription = "private key to access server"
 	if eventErr := event.TriggerFile(); eventErr == nil {
 		fmt.Printf("\nEvent notify OK\n")

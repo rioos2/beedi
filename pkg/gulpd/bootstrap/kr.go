@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-func (boot *Bootstrap) kryptonitePair() error {
+func (boot *Bootstrap) kryptonitePair(email string) error {
 	app := cli.NewApp()
 	app.Name = "kr"
 	app.Usage = "communicate with Kryptonite and krd - the Kryptonite daemon"
@@ -26,7 +26,7 @@ func (boot *Bootstrap) kryptonitePair() error {
 		authorizedKey, err = kr.PairCommand(krcontext, krUpdates)
 	}()
 
-	boot.pair(krUpdates)
+	boot.pair(krUpdates, email)
 
 	if err != nil {
 		ackMessage = fmt.Sprintf("Failed to pair server : %v", err)
@@ -41,8 +41,9 @@ func (boot *Bootstrap) kryptonitePair() error {
 	return err
 }
 
-func (boot *Bootstrap) pair(krUpdates chan kr.Encodings) {
+func (boot *Bootstrap) pair(krUpdates chan kr.Encodings, email string) {
 	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
+	event.Email = email
 	for {
 		select {
 		case qr, ok := <-krUpdates:

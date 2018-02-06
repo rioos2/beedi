@@ -14,7 +14,10 @@ const (
 	//keys for watchers
 	SENDER = "sender"
 
-	SCYLLAMGR = "scylladb"
+	SCYLLAMGR       = "scylladb"
+	SecretURLPrefix = "/env/infra/secrets/"
+	SECRET_URL      = "secret_url"
+	SECRET_ID       = "secret_id"
 	//config keys by watchers
 	TOKEN          = "token"
 	CHANNEL        = "channel"
@@ -49,6 +52,7 @@ const (
 	DIR            = "dir"
 	ORG_ID         = "org_id"
 	MASTER_KEY     = "master_key"
+	PRIVATE_KEY    = "private_key"
 	API_URL        = "url"
 	SCYLLAHOST     = "scylla_host"
 	SCYLLAKEYSPACE = "scylla_keyspace"

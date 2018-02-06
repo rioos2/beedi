@@ -36,7 +36,7 @@ func EventNotifier(s string) Notifier {
 	case "bill":
 		return BILLMGR
 	default:
-		return Unknown
+		return Notifier(s)
 	}
 }
 
