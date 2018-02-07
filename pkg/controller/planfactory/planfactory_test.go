@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/* Copyright (c) 2018 Rio Advancement Inc.*/
 
 package planfactory
 
@@ -197,7 +197,7 @@ func prepareTestClient(t *testing.T) *fake.Clientset {
 	namespace := "test-namespace"
 	jobName := "test-job"
 	// assemblyNamePrefix := "test-assembly"
-	// userAccount := "info@riocorp.io"
+	// userAccount := "info@rio.company"
 	// TODO: also test with TargetSelector
 	// selector := map[string]string{"name": assemblyNamePrefix}
 

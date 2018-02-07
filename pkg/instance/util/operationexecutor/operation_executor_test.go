@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 // Package operationexecutor implements interfaces that enable execution of
 // attach, detach, mount, and unmount operations with a

@@ -68,7 +68,7 @@ func (tc *testCase) prepareTestClient(t *testing.T) *fake.Clientset {
 	namespace := "test-namespace"
 	jobName := "test-job"
 	// assemblyNamePrefix := "test-assembly"
-	// userAccount := "info@riocorp.io"
+	// userAccount := "info@rioos.sh"
 	// TODO: also test with TargetSelector
 	// selector := map[string]string{"name": assemblyNamePrefix}
 

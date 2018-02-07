@@ -31,7 +31,7 @@ var _ volume.VolumePlugin = &iscsiPlugin{}
 var _ volume.PersistentVolumePlugin = &iscsiPlugin{}
 
 const (
-	iscsiPluginName = "riocorp.io/iscsi"
+	iscsiPluginName = "rioos.sh/iscsi"
 )
 
 func (plugin *iscsiPlugin) Init(host volume.VolumeHost) error {

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The RioOS Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package https

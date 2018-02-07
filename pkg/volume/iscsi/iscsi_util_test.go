@@ -44,7 +44,7 @@ func TestGetDevicePrefixRefCount(t *testing.T) {
 
 func TestExtractDeviceAndPrefix(t *testing.T) {
 	devicePath := "127.0.0.1:3260-iqn.2014-12.com.example:test.tgt00"
-	mountPrefix := "/var/lib/nodelet/plugins/riocorp.io/iscsi/iface-default/" + devicePath
+	mountPrefix := "/var/lib/nodelet/plugins/rioos.sh/iscsi/iface-default/" + devicePath
 	lun := "-lun-0"
 	device, prefix, err := extractDeviceAndPrefix(mountPrefix + lun)
 	if err != nil || device != (devicePath+lun) || prefix != mountPrefix {
@@ -55,11 +55,11 @@ func TestExtractDeviceAndPrefix(t *testing.T) {
 func TestExtractIface(t *testing.T) {
 	ifaceName := "default"
 	devicePath := "127.0.0.1:3260-iqn.2014-12.com.example:test.tgt00-lun-0"
-	iface, found := extractIface("/var/lib/nodelet/plugins/riocorp.io/iscsi/iface-" + ifaceName + "/" + devicePath)
+	iface, found := extractIface("/var/lib/nodelet/plugins/rioos.sh/iscsi/iface-" + ifaceName + "/" + devicePath)
 	if !found || iface != ifaceName {
 		t.Errorf("extractIface: expected %s and %t, got %s and %t", ifaceName, true, iface, found)
 	}
-	iface, found = extractIface("/var/lib/nodelet/plugins/riocorp.io/iscsi/" + devicePath)
+	iface, found = extractIface("/var/lib/nodelet/plugins/rioos.sh/iscsi/" + devicePath)
 	if found || iface != "" {
 		t.Errorf("extractIface: expected %s and %t, got %s and %t", "", false, iface, found)
 	}

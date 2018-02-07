@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package nfs
 
@@ -55,7 +55,7 @@ func TestGetAccessModes(t *testing.T) {
 
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(volume.VolumeConfig{}), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
-	pluginName := "riocorp.io/nfs"
+	pluginName := "rioos.sh/nfs"
 	plug, err := plugMgr.FindPersistentPluginByName(pluginName)
 	if err != nil {
 		t.Errorf("Can't find the plugin by name %s", pluginName)
@@ -100,7 +100,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(volume.VolumeConfig{}), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
-	plug, err := plugMgr.FindPluginByName("riocorp.io/nfs")
+	plug, err := plugMgr.FindPluginByName("rioos.sh/nfs")
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
@@ -115,7 +115,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 		t.Errorf("Got a nil Mounter")
 	}
 	path := mounter.GetPath()
-	expectedPath := fmt.Sprintf("%s/pods/poduid/volumes/riocorp.io~nfs/vol1", tmpDir)
+	expectedPath := fmt.Sprintf("%s/pods/poduid/volumes/rioos.sh~nfs/vol1", tmpDir)
 	if path != expectedPath {
 		t.Errorf("Unexpected path, expected %q, got: %q", expectedPath, path)
 	}

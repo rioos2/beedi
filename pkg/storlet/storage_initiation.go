@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 The RioCorp. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package storlet
 

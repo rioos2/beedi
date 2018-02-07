@@ -1,3 +1,3 @@
-/* Copyright 2017 The RioCorp Inc */
+/* Copyright (c) 2018 Rio Advancement Inc */
 
 package vnet

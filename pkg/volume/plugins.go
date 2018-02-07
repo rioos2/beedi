@@ -57,7 +57,7 @@ type VolumePlugin interface {
 
 	// Name returns the plugin's name.  Plugins must use namespaced names
 	// such as "example.com/volume" and contain exactly one '/' character.
-	// The "riocorp.io" namespace is reserved for plugins which are
+	// The "rioos.sh" namespace is reserved for plugins which are
 	// bundled with rioos.
 	GetPluginName() string
 
@@ -172,7 +172,7 @@ type StorageOptions struct {
 type StoragePlugin interface {
 	// Name returns the plugin's name.  Plugins must use namespaced names
 	// such as "example.com/volume" and contain exactly one '/' character.
-	// The "riocorp.io" namespace is reserved for plugins which are
+	// The "rioos.sh" namespace is reserved for plugins which are
 	// bundled with rioos.
 	GetPluginName() string
 	// CanSupport tests whether the plugin supports a given volume

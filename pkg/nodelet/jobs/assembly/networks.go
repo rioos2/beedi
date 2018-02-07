@@ -17,7 +17,7 @@ import (
 
 const (
 	maxPortRetry  = 5
-	defaultBridge = "riocorp.io/linux"
+	defaultBridge = "rioos.sh/linux"
 )
 
 func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {

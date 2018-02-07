@@ -14,7 +14,7 @@ type linuxBridge struct {
 }
 
 const (
-	LinuxPluginName = "riocorp.io/linux"
+	LinuxPluginName = "rioos.sh/linux"
 )
 
 func ProbeLinuxBridgePlugin() BridgePlugin {
