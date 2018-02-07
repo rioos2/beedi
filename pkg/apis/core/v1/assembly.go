@@ -10,6 +10,11 @@ import (
 	"strings"
 )
 
+const (
+	// defaultCpu throttle value is 100%
+	defaultThrottle = 100
+)
+
 // Returns the CPU limit if specified.
 func (asm *Assembly) Cpu() string {
 	af := asm.getFactory()
@@ -29,14 +34,25 @@ func (asm *Assembly) Memory() string {
 }
 
 func (asm *Assembly) CpuShares() int {
-	cpuu := asm.Cpu()
-	if cpu, err := strconv.Atoi(cpuu); err == nil {
-		return cpu
+	af := asm.getFactory()
+	if af != nil {
+		return af.CpuShares()
 	}
-	// if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
-	// 	return i
-	// }
-	return 1
+	return 0
+}
+
+func (asm *Assembly) CpuMilliValue() int64 {
+	af := asm.getFactory()
+	if af != nil {
+		return af.CpuMilliValue()
+	}
+	return 0
+}
+
+func (af *AssemblyFactory) CpuMilliValue() int64 {
+	// TODO: get from assemblyfactory
+	throttle := defaultThrottle
+	return int64(af.CpuShares()*(throttle/100)) * int64(1000)
 }
 
 func (asm *Assembly) Storage() string {
@@ -360,6 +376,14 @@ func (af *AssemblyFactory) ContainerImageName() string {
 	}
 
 	return af.containerImageName()
+}
+
+func (af *AssemblyFactory) CpuShares() int {
+	cpuu := af.CPU()
+	if cpu, err := strconv.Atoi(cpuu); err == nil {
+		return cpu
+	}
+	return 0
 }
 
 func (af *AssemblyFactory) Storage() string {

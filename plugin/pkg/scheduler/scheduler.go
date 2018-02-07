@@ -265,6 +265,9 @@ func (sched *Scheduler) scheduleAssembly() {
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
 		glog.V(4).Infof("Error in scheduler %v", err)
+		assembly.Status.Phase = v1.AssemblyFailed
+		assembly.Status.Message = fmt.Sprintf("assembly [%s] failed to schedule : %s", assembly.Name, err)
+		_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
 		return
 	}
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))

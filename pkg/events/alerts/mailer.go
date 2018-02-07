@@ -130,6 +130,10 @@ func (m *mailer) Notify(eva EventAction, edata EventData) error {
 	if edata.M[constants.SECRET_ID] != "" {
 		edata.M[constants.SECRET_URL] = fmt.Sprintf("%s%s%s", m.nilavu, constants.SecretURLPrefix, edata.M[constants.SECRET_ID])
 	}
+
+	if edata.M[constants.EMAIL] == "" {
+		return fmt.Errorf("sender email empty")
+	}
 	bdy, err := body(eva.String(), edata.M, m.dir)
 	if err != nil {
 		return err
