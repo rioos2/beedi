@@ -312,26 +312,46 @@ func (ds *domainSettings) setupInterfaces(config *rioruntime.MachineConfig, doma
 	}
 
 	devIface := domainDef.Devices.Interfaces
-	// TODO: have to rewrite for all supported (linux/ovs) network types
 	for _, network := range config.NetworkMap {
-		iface := libvirtxml.DomainInterface{
-			Type:   "bridge",
-			Source: &libvirtxml.DomainInterfaceSource{Bridge: network.Bridge},
-			Target: &libvirtxml.DomainInterfaceTarget{Dev: fmt.Sprintf("%s-%s", network.Bridge, config.DomainUUID[:4])},
-			Model:  &libvirtxml.DomainInterfaceModel{Type: "virtio"},
-			Alias:  &libvirtxml.DomainInterfaceAlias{Name: "net0"},
+		if fn, ok := ds.netInterfaceFuncs[network.BridgeType]; ok {
+			devIface = append(devIface, fn(network, config.DomainUUID))
+		} else {
+			glog.Errorf("[Virtlet] unsupported network type [%s]", network.BridgeType)
 		}
+	}
+	domainDef.Devices.Interfaces = devIface
+	return nil
+}
 
-		if network.Mac != "" {
-			iface.MAC = &libvirtxml.DomainInterfaceMAC{Address: network.Mac}
-		}
-
-		devIface = append(devIface, iface)
-		domainDef.Devices.Interfaces = devIface
-
+func (ds *domainSettings) setupOVSNetInterface(network rioruntime.Network, uuid string) libvirtxml.DomainInterface {
+	iface := libvirtxml.DomainInterface{
+		Type:        "bridge",
+		Source:      &libvirtxml.DomainInterfaceSource{Bridge: network.Bridge},
+		Virtualport: &libvirtxml.DomainInterfaceVirtualport{Type: "openvswitch"},
+		Target:      &libvirtxml.DomainInterfaceTarget{Dev: fmt.Sprintf("%s-%s", network.Bridge, uuid[:4])},
+		Model:       &libvirtxml.DomainInterfaceModel{Type: "virtio"},
+		Alias:       &libvirtxml.DomainInterfaceAlias{Name: "net0"},
 	}
 
-	return nil
+	if network.Mac != "" {
+		iface.MAC = &libvirtxml.DomainInterfaceMAC{Address: network.Mac}
+	}
+	return iface
+}
+
+func (ds *domainSettings) setupLinuxNetInterface(network rioruntime.Network, uuid string) libvirtxml.DomainInterface {
+	iface := libvirtxml.DomainInterface{
+		Type:   "bridge",
+		Source: &libvirtxml.DomainInterfaceSource{Bridge: network.Bridge},
+		Target: &libvirtxml.DomainInterfaceTarget{Dev: fmt.Sprintf("%s-%s", network.Bridge, uuid[:4])},
+		Model:  &libvirtxml.DomainInterfaceModel{Type: "virtio"},
+		Alias:  &libvirtxml.DomainInterfaceAlias{Name: "net0"},
+	}
+
+	if network.Mac != "" {
+		iface.MAC = &libvirtxml.DomainInterfaceMAC{Address: network.Mac}
+	}
+	return iface
 }
 
 func (ds *domainSettings) setupControllers(config *rioruntime.MachineConfig, domainDef *libvirtxml.Domain) error {

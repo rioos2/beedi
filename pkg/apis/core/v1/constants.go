@@ -1,23 +1,24 @@
 package v1
 
 const (
-	RioosMachineVNCPort     = "rioos_sh_vnc_port"
-	RioosMachineVNCProtocal = "rioos_sh_vnc_protocal"
-	RioosMachineVNCHost     = "rioos_sh_vnc_host"
+	RioosSecreteTrustedKey = "trusted_key"
+	RioosRSAPublicKey      = "rsa_pub"
+	RioosRSAPrivateKey     = "rsa_pri"
+	RioOSSecurtyDefault    = "default"
 
-	RioosSecreteTrustedKey     = "trusted_key"
-	RioosRSAPublicKey          = "rsa_pub"
-	RioosRSAPrivateKey         = "rsa_pri"
-	RioOSSecurtyDefault        = "default"
+	CONTAINER_HOST_PORT        = "rioos_sh_host_port"
+	CONTAINER_PORT             = "rioos_sh_container_port"
+	RioosMachineVNCPort        = "rioos_sh_vnc_port"
+	RioosMachineVNCProtocal    = "rioos_sh_vnc_protocal"
+	RioosMachineVNCHost        = "rioos_sh_vnc_host"
 	RioosStorageInternalDevice = "rioos_sh_storage_internal-device"
-
-	// PlanProviderName         = "rioos_sh_instance_providedby"
-	// CONTAINER_IMAGE          = "rioos_sh_container_image_name"
-	RioOSImageExtention      = "rioos_sh_image_extention"
-	RioosInstanceID          = "rioos_sh_instance_id"
-	RioosAssemblyNode        = "rioos_sh_scheduled_node"
-	RioosAssemblyStorageType = "rioos_sh_storage_type"
-	RioosDistroDiskDriver    = "rioos_sh_disk_dirver"
+	PlanProviderName           = "rioos_sh_instance_providedby"
+	CONTAINER_IMAGE            = "rioos_sh_container_image_name"
+	RioOSImageExtention        = "rioos_sh_image_extention"
+	RioosInstanceID            = "rioos_sh_instance_id"
+	RioosAssemblyNode          = "rioos_sh_scheduled_node"
+	RioosAssemblyStorageType   = "rioos_sh_storage_type"
+	RioosDistroDiskDriver      = "rioos_sh_disk_dirver"
 
 	//AssemblyFailure some standard reasons
 	NetworkFull        = "selected subnet full"
