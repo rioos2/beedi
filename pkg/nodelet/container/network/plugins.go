@@ -36,7 +36,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
 )
 
-const DefaultPluginName = "rioos.io/no-op"
+const DefaultPluginName = "rioos.sh/no-op"
 
 // Called when the node's Pod CIDR is known when using the
 // controller manager's --allocate-node-cidrs=true option

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // Package install installs the v1 monolithic api, making it available as an
 // option to all of the API encoding/decoding machinery.

@@ -28,7 +28,7 @@ func TestGetSetAssemblys(t *testing.T) {
 			UID:         "987654321",
 			Name:        "bar",
 			Namespace:   "default",
-			Annotations: map[string]string{"rioos.io/endpoint": "api"},
+			Annotations: map[string]string{"rioos.sh/endpoint": "api"},
 		},
 	}
 	staticAssembly := &v1.Assembly{
@@ -36,7 +36,7 @@ func TestGetSetAssemblys(t *testing.T) {
 			UID:         "123456789",
 			Name:        "bar",
 			Namespace:   "default",
-			Annotations: map[string]string{"rioos.io/endpoint": "api"},
+			Annotations: map[string]string{"rioos.sh/endpoint": "api"},
 		},
 	}
 
@@ -46,7 +46,7 @@ func TestGetSetAssemblys(t *testing.T) {
 				UID:         "999999999",
 				Name:        "taco",
 				Namespace:   "default",
-				Annotations: map[string]string{"rioos.io/endpoint": "api"},
+				Annotations: map[string]string{"rioos.sh/endpoint": "api"},
 			},
 		},
 		staticAssembly,
@@ -100,7 +100,7 @@ func TestDeleteAssemblys(t *testing.T) {
 			UID:         string("extra-assembly-uid"),
 			Name:        "extra-assembly-name",
 			Namespace:   metav1.NamespaceDefault,
-			Annotations: map[string]string{"rioos.io/endpoint": "api"},
+			Annotations: map[string]string{"rioos.sh/endpoint": "api"},
 		},
 	}
 	staticAssembly := &v1.Assembly{
@@ -108,7 +108,7 @@ func TestDeleteAssemblys(t *testing.T) {
 			UID:         string("static-assembly-uid"),
 			Name:        "test-static-assembly-name",
 			Namespace:   metav1.NamespaceDefault,
-			Annotations: map[string]string{"rioos.io/endpoint": "api"},
+			Annotations: map[string]string{"rioos.sh/endpoint": "api"},
 		},
 	}
 
@@ -118,7 +118,7 @@ func TestDeleteAssemblys(t *testing.T) {
 				UID:         string("extra-assembly-uid"),
 				Name:        "extra-assembly-name",
 				Namespace:   metav1.NamespaceDefault,
-				Annotations: map[string]string{"rioos.io/endpoint": "api"},
+				Annotations: map[string]string{"rioos.sh/endpoint": "api"},
 			},
 		},
 		staticAssembly,

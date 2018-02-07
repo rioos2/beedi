@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 // Package factory can set up a scheduler. This code is here instead of
 // plugin/cmd/scheduler for both testability and reuse.

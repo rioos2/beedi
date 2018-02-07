@@ -282,7 +282,7 @@ func TestJobUpdateAnnotations(t *testing.T) {
 
 	job := CreateValidJob("foo2", "new")
 	job.Annotations = make(map[string]string, 0)
-	job.Annotations["rioos.io/blah"] = "blah"
+	job.Annotations["rioos.sh/blah"] = "blah"
 
 	clone, err := api.Scheme.DeepCopy(job)
 	if err != nil {
@@ -298,12 +298,12 @@ func TestJobUpdateAnnotations(t *testing.T) {
 	channel <- jobUpdate
 	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
 
-	job.Annotations["rioos.io/otherblah"] = "doh"
+	job.Annotations["rioos.sh/otherblah"] = "doh"
 	jobUpdate = CreateJobUpdate(nodetypes.SET_POD, TestSource, CreateValidJob("foo1", "new"), job, CreateValidJob("foo3", "new"))
 	channel <- jobUpdate
 	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))
 
-	delete(job.Annotations, "rioos.io/blah")
+	delete(job.Annotations, "rioos.sh/blah")
 	jobUpdate = CreateJobUpdate(nodetypes.SET_POD, TestSource, CreateValidJob("foo1", "new"), job, CreateValidJob("foo3", "new"))
 	channel <- jobUpdate
 	expectJobUpdate(t, ch, CreateJobUpdate(nodetypes.UPDATE_POD, TestSource, job))

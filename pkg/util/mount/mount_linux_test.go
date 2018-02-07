@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package mount
 
@@ -80,11 +80,11 @@ func slicesEqual(a, b []string) bool {
 func TestGetMountRefs(t *testing.T) {
 	fm := &FakeMounter{
 		MountPoints: []MountPoint{
-			{Device: "/dev/sdb", Path: "/var/lib/nodelet/plugins/rioos.io/gce-pd/mounts/gce-pd"},
-			{Device: "/dev/sdb", Path: "/var/lib/nodelet/pods/some-pod/volumes/rioos.io~gce-pd/gce-pd-in-pod"},
-			{Device: "/dev/sdc", Path: "/var/lib/nodelet/plugins/rioos.io/gce-pd/mounts/gce-pd2"},
-			{Device: "/dev/sdc", Path: "/var/lib/nodelet/pods/some-pod/volumes/rioos.io~gce-pd/gce-pd2-in-pod1"},
-			{Device: "/dev/sdc", Path: "/var/lib/nodelet/pods/some-pod/volumes/rioos.io~gce-pd/gce-pd2-in-pod2"},
+			{Device: "/dev/sdb", Path: "/var/lib/nodelet/plugins/rioos.sh/gce-pd/mounts/gce-pd"},
+			{Device: "/dev/sdb", Path: "/var/lib/nodelet/pods/some-pod/volumes/rioos.sh~gce-pd/gce-pd-in-pod"},
+			{Device: "/dev/sdc", Path: "/var/lib/nodelet/plugins/rioos.sh/gce-pd/mounts/gce-pd2"},
+			{Device: "/dev/sdc", Path: "/var/lib/nodelet/pods/some-pod/volumes/rioos.sh~gce-pd/gce-pd2-in-pod1"},
+			{Device: "/dev/sdc", Path: "/var/lib/nodelet/pods/some-pod/volumes/rioos.sh~gce-pd/gce-pd2-in-pod2"},
 		},
 	}
 
@@ -93,16 +93,16 @@ func TestGetMountRefs(t *testing.T) {
 		expectedRefs []string
 	}{
 		{
-			"/var/lib/nodelet/pods/some-pod/volumes/rioos.io~gce-pd/gce-pd-in-pod",
+			"/var/lib/nodelet/pods/some-pod/volumes/rioos.sh~gce-pd/gce-pd-in-pod",
 			[]string{
-				"/var/lib/nodelet/plugins/rioos.io/gce-pd/mounts/gce-pd",
+				"/var/lib/nodelet/plugins/rioos.sh/gce-pd/mounts/gce-pd",
 			},
 		},
 		{
-			"/var/lib/nodelet/pods/some-pod/volumes/rioos.io~gce-pd/gce-pd2-in-pod1",
+			"/var/lib/nodelet/pods/some-pod/volumes/rioos.sh~gce-pd/gce-pd2-in-pod1",
 			[]string{
-				"/var/lib/nodelet/pods/some-pod/volumes/rioos.io~gce-pd/gce-pd2-in-pod2",
-				"/var/lib/nodelet/plugins/rioos.io/gce-pd/mounts/gce-pd2",
+				"/var/lib/nodelet/pods/some-pod/volumes/rioos.sh~gce-pd/gce-pd2-in-pod2",
+				"/var/lib/nodelet/plugins/rioos.sh/gce-pd/mounts/gce-pd2",
 			},
 		},
 	}

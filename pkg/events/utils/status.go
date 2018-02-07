@@ -29,12 +29,6 @@ func EventNotifier(s string) Notifier {
 		return SMTP
 	case "slack":
 		return SLACK
-	case "infobip":
-		return INFOBIP
-	case "addons":
-		return ADDONS
-	case "bill":
-		return BILLMGR
 	default:
 		return Notifier(s)
 	}

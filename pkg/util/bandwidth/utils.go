@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package bandwidth
 
@@ -25,7 +25,7 @@ func ExtractPodBandwidthResources(podAnnotations map[string]string) (ingress, eg
 	if podAnnotations == nil {
 		return nil, nil, nil
 	}
-	str, found := podAnnotations["rioos.io/ingress-bandwidth"]
+	str, found := podAnnotations["rioos.sh/ingress-bandwidth"]
 	if found {
 		ingressValue, err := resource.ParseQuantity(str)
 		if err != nil {
@@ -36,7 +36,7 @@ func ExtractPodBandwidthResources(podAnnotations map[string]string) (ingress, eg
 			return nil, nil, err
 		}
 	}
-	str, found = podAnnotations["rioos.io/egress-bandwidth"]
+	str, found = podAnnotations["rioos.sh/egress-bandwidth"]
 	if found {
 		egressValue, err := resource.ParseQuantity(str)
 		if err != nil {

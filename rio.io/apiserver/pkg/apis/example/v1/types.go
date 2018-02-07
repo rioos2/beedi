@@ -53,11 +53,11 @@ type Pod struct {
 // state of a system.
 type PodStatus struct {
 	// Current condition of the pod.
-	// More info: http://rioos.io/docs/user-guide/pod-states#pod-phase
+	// More info: http://rioos.sh/docs/user-guide/pod-states#pod-phase
 	// +optional
 	Phase PodPhase `json:"phase,omitempty" protobuf:"bytes,1,opt,name=phase,casttype=PodPhase"`
 	// Current service state of pod.
-	// More info: http://rioos.io/docs/user-guide/pod-states#pod-conditions
+	// More info: http://rioos.sh/docs/user-guide/pod-states#pod-conditions
 	// +optional
 	Conditions []PodCondition `json:"conditions,omitempty" patchStrategy:"merge" patchMergeKey:"type" protobuf:"bytes,2,rep,name=conditions"`
 	// A human readable message indicating details about why the pod is in this condition.
@@ -85,11 +85,11 @@ type PodStatus struct {
 type PodCondition struct {
 	// Type is the type of the condition.
 	// Currently only Ready.
-	// More info: http://rioos.io/docs/user-guide/pod-states#pod-conditions
+	// More info: http://rioos.sh/docs/user-guide/pod-states#pod-conditions
 	Type PodConditionType `json:"type" protobuf:"bytes,1,opt,name=type,casttype=PodConditionType"`
 	// Status is the status of the condition.
 	// Can be True, False, Unknown.
-	// More info: http://rioos.io/docs/user-guide/pod-states#pod-conditions
+	// More info: http://rioos.sh/docs/user-guide/pod-states#pod-conditions
 	Status ConditionStatus `json:"status" protobuf:"bytes,2,opt,name=status,casttype=ConditionStatus"`
 	// Last time we probed the condition.
 	// +optional
@@ -110,7 +110,7 @@ type PodSpec struct {
 	// Restart policy for all containers within the pod.
 	// One of Always, OnFailure, Never.
 	// Default to Always.
-	// More info: http://rioos.io/docs/user-guide/pod-states#restartpolicy
+	// More info: http://rioos.sh/docs/user-guide/pod-states#restartpolicy
 	// +optional
 	RestartPolicy RestartPolicy `json:"restartPolicy,omitempty" protobuf:"bytes,3,opt,name=restartPolicy,casttype=RestartPolicy"`
 	// Optional duration in seconds the pod needs to terminate gracefully. May be decreased in delete request.
@@ -129,7 +129,7 @@ type PodSpec struct {
 	ActiveDeadlineSeconds *int64 `json:"activeDeadlineSeconds,omitempty" protobuf:"varint,5,opt,name=activeDeadlineSeconds"`
 	// NodeSelector is a selector which must be true for the pod to fit on a node.
 	// Selector which must match a node's labels for the pod to be scheduled on that node.
-	// More info: http://rioos.io/docs/user-guide/node-selection/README
+	// More info: http://rioos.sh/docs/user-guide/node-selection/README
 	// +optional
 	NodeSelector map[string]string `json:"nodeSelector,omitempty" protobuf:"bytes,7,rep,name=nodeSelector"`
 
@@ -187,6 +187,6 @@ type PodList struct {
 	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 	// List of pods.
-	// More info: http://rioos.io/docs/user-guide/pods
+	// More info: http://rioos.sh/docs/user-guide/pods
 	Items []Pod `json:"items" protobuf:"bytes,2,rep,name=items"`
 }

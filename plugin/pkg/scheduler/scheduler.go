@@ -462,7 +462,7 @@ func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
 			UID:         "",
 			ClusterName: "",
 			CreatedAt:   "",
-			Annotations: map[string]string{"rioos.io/assembly": "api"},
+			Annotations: map[string]string{"rioos.sh/assembly": "api"},
 			Labels:      map[string]string{"group": "development"},
 		},
 		Spec: &jobv1.Spec{

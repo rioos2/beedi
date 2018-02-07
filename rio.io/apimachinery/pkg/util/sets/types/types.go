@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // Package types just provides input types to the set generator. It also
 // contains a "go generate" block.

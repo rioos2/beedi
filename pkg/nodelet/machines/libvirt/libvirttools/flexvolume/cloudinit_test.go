@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package flexvolume
 
@@ -372,7 +372,7 @@ func TestAddingSecrets(t *testing.T) {
 	}
 	defer os.RemoveAll(tmpDir)
 
-	location := filepath.Join(tmpDir, "volumes/rioos.io~secret/test-volume")
+	location := filepath.Join(tmpDir, "volumes/rioos.sh~secret/test-volume")
 	if err := os.MkdirAll(location, 0755); err != nil {
 		t.Fatal("Can't create secrets directory in temp dir: %v", err)
 	}
@@ -416,7 +416,7 @@ func TestAddingConfigMap(t *testing.T) {
 	}
 	defer os.RemoveAll(tmpDir)
 
-	location := filepath.Join(tmpDir, "volumes/rioos.io~configmap/test-volume")
+	location := filepath.Join(tmpDir, "volumes/rioos.sh~configmap/test-volume")
 	if err := os.MkdirAll(location, 0755); err != nil {
 		t.Fatal("Can't create secrets directory in temp dir: %v", err)
 	}

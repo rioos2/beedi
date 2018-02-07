@@ -33,14 +33,14 @@ import (
 )
 
 const (
-	LabelHostname          = "rioos.io/hostname"
-	LabelZoneFailureDomain = "failure-domain.beta.rioos.io/zone"
-	LabelZoneRegion        = "failure-domain.beta.rioos.io/region"
+	LabelHostname          = "rioos.sh/hostname"
+	LabelZoneFailureDomain = "failure-domain.beta.rioos.sh/zone"
+	LabelZoneRegion        = "failure-domain.beta.rioos.sh/region"
 
-	LabelInstanceType = "beta.rioos.io/instance-type"
+	LabelInstanceType = "beta.rioos.sh/instance-type"
 
-	LabelOS   = "beta.rioos.io/os"
-	LabelArch = "beta.rioos.io/arch"
+	LabelOS   = "beta.rioos.sh/os"
+	LabelArch = "beta.rioos.sh/arch"
 	// storageStatusUpdateRetry specifies how many times nodelet retries when posting storage status failed.
 	storageStatusUpdateRetry = 5
 )

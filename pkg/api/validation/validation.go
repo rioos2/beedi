@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package validation
 
@@ -1012,8 +1012,8 @@ func validateFlexVolumeSource(fv *api.FlexVolumeSource, fldPath *field.Path) fie
 			namespace = parts[0]
 		}
 		normalized := "." + strings.ToLower(namespace)
-		if strings.HasSuffix(normalized, ".rioos.io") || strings.HasSuffix(normalized, ".k8s.io") {
-			allErrs = append(allErrs, field.Invalid(fldPath.Child("options").Key(k), k, "rioos.io and k8s.io namespaces are reserved"))
+		if strings.HasSuffix(normalized, ".rioos.sh") || strings.HasSuffix(normalized, ".k8s.io") {
+			allErrs = append(allErrs, field.Invalid(fldPath.Child("options").Key(k), k, "rioos.sh and k8s.io namespaces are reserved"))
 		}
 	}
 
@@ -3612,8 +3612,8 @@ func ValidateSecret(secret *api.Secret) field.ErrorList {
 	/*MEGAM*/
 	/*switch secret.Type {
 	case api.SecretTypeServiceAccountToken:
-		// Only require Annotations[rioos.io/service-account.name]
-		// Additional fields (like Annotations[rioos.io/service-account.uid] and Data[token]) might be contributed later by a controller loop
+		// Only require Annotations[rioos.sh/service-account.name]
+		// Additional fields (like Annotations[rioos.sh/service-account.uid] and Data[token]) might be contributed later by a controller loop
 		if value := secret.Annotations[api.ServiceAccountNameKey]; len(value) == 0 {
 			allErrs = append(allErrs, field.Required(field.NewPath("metadata", "annotations").Key(api.ServiceAccountNameKey), ""))
 		}

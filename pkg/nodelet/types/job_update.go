@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package types
 
@@ -12,7 +12,7 @@ import (
 
 const (
 	ConfigHashAnnotationKey  = ""
-	CriticalJobAnnotationKey = "scheduler.alpha.rioos.io/critical-job"
+	CriticalJobAnnotationKey = "scheduler.alpha.rioos.sh/critical-job"
 )
 
 // JobGroup defines what changes will be made on a job configuration.

@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 // Package volumehelper contains consts and helper methods used by various
 // volume components (attach/detach controller, nodelet, etc.).

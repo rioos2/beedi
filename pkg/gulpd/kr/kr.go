@@ -4,7 +4,7 @@ package kr
 * CLI to control krd
  */
 
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 import (
 	"bufio"

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // Package instancehelper contains consts and helper methods used by various
 // instance components (attach/detach controller, nodelet, etc.).
@@ -18,19 +18,19 @@ const (
 	// ControllerManagedAttachAnnotation is the key of the annotation on Node
 	// objects that indicates attach/detach operations for the node should be
 	// managed by the attach/detach controller
-	ControllerManagedAttachAnnotation string = "instances.rioos.io/controller-managed-attach-detach"
+	ControllerManagedAttachAnnotation string = "instances.rioos.sh/controller-managed-attach-detach"
 
 	// KeepTerminatedAssemblyInstancesAnnotation is the key of the annotation on Node
 	// that decides if assembly instances are unmounted when assembly is terminated
-	KeepTerminatedAssemblyInstancesAnnotation string = "instances.rioos.io/keep-terminated-assembly-instances"
+	KeepTerminatedAssemblyInstancesAnnotation string = "instances.rioos.sh/keep-terminated-assembly-instances"
 
 	// InstanceGidAnnotationKey is the of the annotation on the PersistentInstance
 	// object that specifies a supplemental GID.
-	InstanceGidAnnotationKey = "pv.beta.rioos.io/gid"
+	InstanceGidAnnotationKey = "pv.beta.rioos.sh/gid"
 
 	// InstanceDynamicallyCreatedByKey is the key of the annotation on PersistentInstance
 	// object created dynamically
-	InstanceDynamicallyCreatedByKey = "rioos.io/createdby"
+	InstanceDynamicallyCreatedByKey = "rioos.sh/createdby"
 )
 
 // GetUniqueAssemblyName returns a unique identifier to reference a assembly by

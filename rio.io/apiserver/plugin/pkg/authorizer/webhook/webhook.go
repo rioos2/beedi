@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2017 RioCorp Inc.
+Copyright (c) 2018 Rio Advancement Inc.
 
 
 
@@ -75,7 +75,7 @@ func NewFromInterface(subjectAccessReview authorizationclient.SubjectAccessRevie
 //         client-key: /path/to/key.pem          # key matching the cert
 //
 // For additional HTTP configuration, refer to the rioconfig documentation
-// https://rioos.io/docs/user-guide/rioconfig-file/.
+// https://rioos.sh/docs/user-guide/rioconfig-file/.
 func New(rioConfigFile string, authorizedTTL, unauthorizedTTL time.Duration) (*WebhookAuthorizer, error) {
 	subjectAccessReview, err := subjectAccessReviewInterfaceFromRioconfig(rioConfigFile)
 	if err != nil {

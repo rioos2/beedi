@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package v1
 
@@ -255,7 +255,7 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 		Account:     a.Account,
 		ClusterName: a.ClusterName,
 		Name:        a.Name,
-		Annotations: map[string]string{"rioos.io/assembly": "job"},
+		Annotations: map[string]string{"rioos.sh/assembly": "job"},
 		Labels:      map[string]string{"group": "development"},
 		DeletionGracePeriodSeconds: &del,
 	}

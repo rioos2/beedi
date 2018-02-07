@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 //
 //Utilities: load loadbalancer that loadsprovider, and converts a resource from Service to Resource

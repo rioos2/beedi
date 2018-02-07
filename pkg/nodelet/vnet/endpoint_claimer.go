@@ -62,7 +62,7 @@ func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 			},
 			},
 			Namespace:   assembly.Namespace,
-			Annotations: map[string]string{"rioos.io/endpoint": ""},
+			Annotations: map[string]string{"rioos.sh/endpoint": ""},
 			Labels:      map[string]string{"group": "development"},
 			DeletionGracePeriodSeconds: &del,
 			Finalizers:                 []string{},

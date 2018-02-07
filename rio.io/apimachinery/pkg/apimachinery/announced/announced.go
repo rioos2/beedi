@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // Package announced contains tools for announcing API group factories. This is
 // distinct from registration (in the 'registered' package) in that it's safe

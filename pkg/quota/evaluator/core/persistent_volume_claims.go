@@ -158,7 +158,7 @@ func (p *pvcEvaluator) MatchingResources(items []api.ResourceName) []api.Resourc
 			result = append(result, item)
 			continue
 		}
-		// match pvc resources scoped by storage class (<storage-class-name>.storage-class.rioos.io/<resource>)
+		// match pvc resources scoped by storage class (<storage-class-name>.storage-class.rioos.sh/<resource>)
 		for _, resource := range pvcResources {
 			byStorageClass := storageClassSuffix + string(resource)
 			if strings.HasSuffix(string(item), byStorageClass) {

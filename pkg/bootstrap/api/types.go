@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package api
 
@@ -16,7 +16,7 @@ const (
 	// SecretTypeBootstrapToken is used during the automated bootstrap process (first
 	// implemented by rioadm). It stores tokens that are used to sign well known
 	// ConfigMaps. They may also eventually be used for authentication.
-	SecretTypeBootstrapToken v1.SecretType = "bootstrap.rioos.io/token"
+	SecretTypeBootstrapToken v1.SecretType = "bootstrap.rioos.sh/token"
 
 	// BootstrapTokenIDKey is the id of this token. This can be transmitted in the
 	// clear and encoded in the name of the secret. It must be a random 6 character
