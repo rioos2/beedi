@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package features
 
@@ -48,7 +48,7 @@ const (
 	// owner: @vishh
 	// alpha: v1.5
 	//
-	// Ensures guaranteed scheduling of pods marked with a special pod annotation `scheduler.alpha.rioos.io/critical-pod`
+	// Ensures guaranteed scheduling of pods marked with a special pod annotation `scheduler.alpha.rioos.sh/critical-pod`
 	// and also prevents them from being evicted from a node.
 	// Note: This feature is not supported for `BestEffort` pods.
 	ExperimentalCriticalPodAnnotation utilfeature.Feature = "ExperimentalCriticalPodAnnotation"

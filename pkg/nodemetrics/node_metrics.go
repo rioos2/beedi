@@ -1,4 +1,4 @@
-/* Copyright 2018 (C) RioCorp Inc */
+/* Copyright (c) 2018 Rio Advancement Inc */
 
 // Package collector includes all individual collectors to gather and export system metrics.
 package nodemetrics

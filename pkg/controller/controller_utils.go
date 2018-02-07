@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package controller
 
@@ -1032,7 +1032,7 @@ func Assembly() *clientv1.Assembly {
 				UID:                "",
 			},
 			},
-			Annotations: map[string]string{"rioos.io/assembly": ""},
+			Annotations: map[string]string{"rioos.sh/assembly": ""},
 			Labels:      map[string]string{"group": "development"},
 		},
 		Spec: &clientv1.AssemblySpec{
@@ -1058,7 +1058,7 @@ func Service() *clientv1.Service {
 				UID:                "",
 			},
 			},
-			Annotations: map[string]string{"rioos.io/service": ""},
+			Annotations: map[string]string{"rioos.sh/service": ""},
 			Labels:      map[string]string{"group": "service", "key2": "value2"},
 		},
 		Spec: clientv1.ServiceSpec{

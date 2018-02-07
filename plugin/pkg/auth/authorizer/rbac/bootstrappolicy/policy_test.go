@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package bootstrappolicy_test
 
@@ -304,7 +304,7 @@ func TestClusterRoleLabel(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if got, want := accessor.GetLabels(), map[string]string{"rioos.io/bootstrapping": "rbac-defaults"}; !reflect.DeepEqual(got, want) {
+		if got, want := accessor.GetLabels(), map[string]string{"rioos.sh/bootstrapping": "rbac-defaults"}; !reflect.DeepEqual(got, want) {
 			t.Errorf("ClusterRole: %s GetLabels() = %s, want %s", accessor.GetName(), got, want)
 		}
 	}
@@ -316,7 +316,7 @@ func TestClusterRoleLabel(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if got, want := accessor.GetLabels(), map[string]string{"rioos.io/bootstrapping": "rbac-defaults"}; !reflect.DeepEqual(got, want) {
+		if got, want := accessor.GetLabels(), map[string]string{"rioos.sh/bootstrapping": "rbac-defaults"}; !reflect.DeepEqual(got, want) {
 			t.Errorf("ClusterRoleBinding: %s GetLabels() = %s, want %s", accessor.GetName(), got, want)
 		}
 	}

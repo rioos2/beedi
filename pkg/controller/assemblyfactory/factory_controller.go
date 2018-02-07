@@ -1,5 +1,5 @@
 /*
- Copyright (c) 2017 RioCorp Inc.
+ Copyright (c) 2018 Rio Advancement Inc.
 */
 
 // Package assemblyfactory contains all the logic for handling Kubernetes AssemblyFactorys.

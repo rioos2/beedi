@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Rioos Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 
 
 
@@ -29,13 +29,13 @@ import (
 
 func TestAPIStatus(t *testing.T) {
 	cases := map[error]metav1.Status{
-		errors.NewNotFound(schema.GroupResource{Group: "legacy.rioos.io", Resource: "foos"}, "bar"): {
+		errors.NewNotFound(schema.GroupResource{Group: "legacy.rioos.sh", Resource: "foos"}, "bar"): {
 			Status:  metav1.StatusFailure,
 			Code:    http.StatusNotFound,
 			Reason:  metav1.StatusReasonNotFound,
-			Message: "foos.legacy.rioos.io \"bar\" not found",
+			Message: "foos.legacy.rioos.sh \"bar\" not found",
 			Details: &metav1.StatusDetails{
-				Group: "legacy.rioos.io",
+				Group: "legacy.rioos.sh",
 				Kind:  "foos",
 				Name:  "bar",
 			},

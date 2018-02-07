@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package assembly
 
@@ -283,7 +283,7 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 }
 
 func assemblyKey(assembly *corev1.Assembly) string {
-	return fmt.Sprintf("%v/%v", assembly.UserId, assembly.Name)
+	return fmt.Sprintf("%v/%v", assembly.GetAccount(), assembly.Name)
 }
 
 func (as *AssemblyController) allocateJob(assembly *corev1.Assembly, action jobv1.ActionType) error {

@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package alerts
 
@@ -22,6 +22,7 @@ type AlertEvent struct {
 	FileExtn        string
 	FileTitle       string
 	FileDescription string
+	Metadata        map[string]string
 }
 
 func NewAlertEvent(id, kind string) *AlertEvent {
@@ -41,6 +42,9 @@ func (a *AlertEvent) triggerFile(action alerts.EventAction) error {
 	mi[constants.FILE_DESCRIPTION] = a.FileDescription
 	mi[constants.FILE_TITLE] = a.FileTitle
 	mi[constants.EMAIL] = a.Email
+	for k, v := range a.Metadata {
+		mi[k] = v
+	}
 	newEvent := events.NewMulti(
 		[]*events.Event{
 			&events.Event{
@@ -66,7 +70,9 @@ func (a *AlertEvent) notify(message string, action alerts.EventAction) error {
 	mi[constants.ASSEMBLY_ID] = a.Id
 	mi[constants.ACCOUNT_ID] = a.AccountId
 	mi[constants.EMAIL] = a.Email
-
+	for k, v := range a.Metadata {
+		mi[k] = v
+	}
 	newEvent := events.NewMulti(
 		[]*events.Event{
 			&events.Event{

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package bandwidth
 
@@ -19,10 +19,10 @@ func TestExtractPodBandwidthResources(t *testing.T) {
 	testPod := func(ingress, egress string) *api.Pod {
 		pod := &api.Pod{ObjectMeta: metav1.ObjectMeta{Annotations: map[string]string{}}}
 		if len(ingress) != 0 {
-			pod.Annotations["rioos.io/ingress-bandwidth"] = ingress
+			pod.Annotations["rioos.sh/ingress-bandwidth"] = ingress
 		}
 		if len(egress) != 0 {
-			pod.Annotations["rioos.io/egress-bandwidth"] = egress
+			pod.Annotations["rioos.sh/egress-bandwidth"] = egress
 		}
 		return pod
 	}

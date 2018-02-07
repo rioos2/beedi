@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package core
 
@@ -12,11 +12,14 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	dcv1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
+	clientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/algorithm/predicates"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/errors"
 	utiltrace "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/trace"
 	"gitlab.com/rioos/beedi/rio.io/client-go/util/workqueue"
@@ -70,6 +73,7 @@ type genericScheduler struct {
 	lastNodeIndexLock     sync.Mutex
 	lastNodeIndex         uint64
 
+	apiclient         clientset.Interface
 	cachedNodeInfoMap map[string]*schedulercache.NodeInfo
 }
 
@@ -98,7 +102,17 @@ func (g *genericScheduler) Schedule(assemblyfactory *v1.AssemblyFactory, nodeLis
 	}
 
 	trace.Step("Computing predicates")
-	filteredNodes, failedPredicateMap, err := findNodesThatFit(assemblyfactory, g.cachedNodeInfoMap, nodes, g.predicates, g.extenders, g.predicateMetaProducer, g.equivalenceCache)
+	dcList, err := g.getDatacenters()
+	if err != nil {
+		return "", err
+	}
+
+	dcNodes, err := findNodesThatFitWithDatacenter(assemblyfactory, dcList.Items, nodes)
+	if err != nil {
+		return "", err
+	}
+
+	filteredNodes, failedPredicateMap, err := findNodesThatFit(assemblyfactory, g.cachedNodeInfoMap, dcNodes, g.predicates, g.extenders, g.predicateMetaProducer, g.equivalenceCache)
 	if err != nil {
 		return "", err
 	}
@@ -150,6 +164,42 @@ func (g *genericScheduler) selectHost(priorityList schedulerapi.HostPriorityList
 	g.lastNodeIndexLock.Unlock()
 
 	return priorityList[ix].Host, nil
+}
+
+func (g *genericScheduler) getDatacenters() (*dcv1.DatacenterList, error) {
+	dcList, err := g.apiclient.DatacenterV1().Datacenters().List(metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	return dcList, err
+}
+
+// Filters the nodes to find the ones that fit based on the given datacenter
+func findNodesThatFitWithDatacenter(
+	assemblyfactory *v1.AssemblyFactory,
+	datacenters []dcv1.Datacenter,
+	nodes []*v1.Node) ([]*v1.Node, error) {
+	filterd := make([]*v1.Node, 0)
+	dc := &dcv1.Datacenter{}
+	region := assemblyfactory.Region()
+	for _, item := range datacenters {
+		if item.Name == region || item.Id == region {
+			dc = &item
+			break
+		}
+	}
+
+	for _, node := range nodes {
+		if slice.HasElem(dc.Nodes, node.Id) {
+			filterd = append(filterd, node)
+		}
+	}
+
+	if len(filterd) <= 0 {
+		return nil, fmt.Errorf("cloud not find region nodes (%s)", dc.Name)
+	}
+	return filterd, nil
+
 }
 
 // Filters the nodes to find the ones that fit based on the given predicate functions
@@ -435,6 +485,7 @@ func NewGenericScheduler(
 	predicateMetaProducer algorithm.MetadataProducer,
 	prioritizers []algorithm.PriorityConfig,
 	priorityMetaProducer algorithm.MetadataProducer,
+	apiclient clientset.Interface,
 	extenders []algorithm.SchedulerExtender) algorithm.ScheduleAlgorithm {
 	return &genericScheduler{
 		cache:                 cache,
@@ -444,6 +495,7 @@ func NewGenericScheduler(
 		prioritizers:          prioritizers,
 		priorityMetaProducer:  priorityMetaProducer,
 		extenders:             extenders,
+		apiclient:             apiclient,
 		cachedNodeInfoMap:     make(map[string]*schedulercache.NodeInfo),
 	}
 }

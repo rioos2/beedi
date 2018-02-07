@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Rioos Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 
 
 you may not use this file except in compliance with the License.

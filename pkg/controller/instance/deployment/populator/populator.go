@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // Package populator implements interfaces that monitor and keep the states of the
 // desired_state_of_word in sync with the "ground truth" from informer.

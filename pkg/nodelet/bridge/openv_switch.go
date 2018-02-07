@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package bridge
 
@@ -14,7 +14,7 @@ type ovsBridge struct {
 }
 
 const (
-	OpenVSwitchPluginName = "riocorp.io/openvswitch"
+	OpenVSwitchPluginName = "rioos.sh/openvswitch"
 )
 
 func ProbeOVSBridgePlugin() BridgePlugin {

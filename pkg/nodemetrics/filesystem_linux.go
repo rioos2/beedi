@@ -1,4 +1,4 @@
-/* Copyright 2018 (C) RioCorp Inc */
+/* Copyright (c) 2018 Rio Advancement Inc */
 
 // +build !nofilesystem
 

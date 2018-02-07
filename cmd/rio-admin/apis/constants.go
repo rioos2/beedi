@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The RioOS Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package apis
@@ -130,7 +130,7 @@ const (
 
 	// LabelNodeRoleMaster specifies that a node is a master
 	// This is a duplicate definition of the constant in pkg/controller/service/service_controller.go
-	LabelNodeRoleMaster = "node-role.rioos.io/master"
+	LabelNodeRoleMaster = "node-role.rioos.sh/master"
 
 	// MasterConfigurationConfigMap specifies in what ConfigMap in the rioos-system namespace the `rioadm init` configuration should be stored
 	MasterConfigurationConfigMap = "rioadm-config"

@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package bridge
 
@@ -14,7 +14,7 @@ type linuxBridge struct {
 }
 
 const (
-	LinuxPluginName = "riocorp.io/linux"
+	LinuxPluginName = "rioos.sh/linux"
 )
 
 func ProbeLinuxBridgePlugin() BridgePlugin {

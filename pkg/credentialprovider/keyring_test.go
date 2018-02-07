@@ -1,17 +1,5 @@
 /*
-Copyright 2014 The Rioos Authors.
-
-
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package credentialprovider
@@ -33,66 +21,66 @@ func TestUrlsMatch(t *testing.T) {
 	}{
 		// match when there is no path component
 		{
-			globUrl:       "*.rioos.io",
-			targetUrl:     "prefix.rioos.io",
+			globUrl:       "*.rioos.sh",
+			targetUrl:     "prefix.rioos.sh",
 			matchExpected: true,
 		},
 		{
 			globUrl:       "prefix.*.io",
-			targetUrl:     "prefix.rioos.io",
+			targetUrl:     "prefix.rioos.sh",
 			matchExpected: true,
 		},
 		{
 			globUrl:       "prefix.rioos.*",
-			targetUrl:     "prefix.rioos.io",
+			targetUrl:     "prefix.rioos.sh",
 			matchExpected: true,
 		},
 		{
-			globUrl:       "*-good.rioos.io",
-			targetUrl:     "prefix-good.rioos.io",
+			globUrl:       "*-good.rioos.sh",
+			targetUrl:     "prefix-good.rioos.sh",
 			matchExpected: true,
 		},
 		// match with path components
 		{
-			globUrl:       "*.rioos.io/blah",
-			targetUrl:     "prefix.rioos.io/blah",
+			globUrl:       "*.rioos.sh/blah",
+			targetUrl:     "prefix.rioos.sh/blah",
 			matchExpected: true,
 		},
 		{
 			globUrl:       "prefix.*.io/foo",
-			targetUrl:     "prefix.rioos.io/foo/bar",
+			targetUrl:     "prefix.rioos.sh/foo/bar",
 			matchExpected: true,
 		},
 		// match with path components and ports
 		{
-			globUrl:       "*.rioos.io:1111/blah",
-			targetUrl:     "prefix.rioos.io:1111/blah",
+			globUrl:       "*.rioos.sh:1111/blah",
+			targetUrl:     "prefix.rioos.sh:1111/blah",
 			matchExpected: true,
 		},
 		{
 			globUrl:       "prefix.*.io:1111/foo",
-			targetUrl:     "prefix.rioos.io:1111/foo/bar",
+			targetUrl:     "prefix.rioos.sh:1111/foo/bar",
 			matchExpected: true,
 		},
 		// no match when number of parts mismatch
 		{
-			globUrl:       "*.rioos.io",
-			targetUrl:     "rioos.io",
+			globUrl:       "*.rioos.sh",
+			targetUrl:     "rioos.sh",
 			matchExpected: false,
 		},
 		{
-			globUrl:       "*.*.rioos.io",
-			targetUrl:     "prefix.rioos.io",
+			globUrl:       "*.*.rioos.sh",
+			targetUrl:     "prefix.rioos.sh",
 			matchExpected: false,
 		},
 		{
-			globUrl:       "*.*.rioos.io",
-			targetUrl:     "rioos.io",
+			globUrl:       "*.*.rioos.sh",
+			targetUrl:     "rioos.sh",
 			matchExpected: false,
 		},
 		// no match when some parts mismatch
 		{
-			globUrl:       "rioos.io",
+			globUrl:       "rioos.sh",
 			targetUrl:     "rioos.com",
 			matchExpected: false,
 		},
@@ -103,13 +91,13 @@ func TestUrlsMatch(t *testing.T) {
 		},
 		// no match when ports mismatch
 		{
-			globUrl:       "*.rioos.io:1234/blah",
-			targetUrl:     "prefix.rioos.io:1111/blah",
+			globUrl:       "*.rioos.sh:1234/blah",
+			targetUrl:     "prefix.rioos.sh:1111/blah",
 			matchExpected: false,
 		},
 		{
 			globUrl:       "prefix.*.io/foo",
-			targetUrl:     "prefix.rioos.io:1111/foo/bar",
+			targetUrl:     "prefix.rioos.sh:1111/foo/bar",
 			matchExpected: false,
 		},
 	}
@@ -128,8 +116,8 @@ func TestDockerKeyringForGlob(t *testing.T) {
 		targetUrl string
 	}{
 		{
-			globUrl:   "https://hello.rioos.io",
-			targetUrl: "hello.rioos.io",
+			globUrl:   "https://hello.rioos.sh",
+			targetUrl: "hello.rioos.sh",
 		},
 		{
 			globUrl:   "https://*.docker.io",
@@ -236,7 +224,7 @@ func TestKeyringMiss(t *testing.T) {
 		lookupUrl string
 	}{
 		{
-			globUrl:   "https://hello.rioos.io",
+			globUrl:   "https://hello.rioos.sh",
 			lookupUrl: "world.mesos.org/foo/bar",
 		},
 		{

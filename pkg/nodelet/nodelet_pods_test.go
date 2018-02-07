@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package nodelet
 
@@ -312,7 +312,7 @@ func TestGenerateRunContainerOptions_DNSConfigurationParams(t *testing.T) {
 	nodelet := testNodelet.nodelet
 
 	clusterNS := "203.0.113.1"
-	nodelet.clusterDomain = "rioos.io"
+	nodelet.clusterDomain = "rioos.sh"
 	nodelet.clusterDNS = []net.IP{net.ParseIP(clusterNS)}
 
 	pods := newTestPods(4)

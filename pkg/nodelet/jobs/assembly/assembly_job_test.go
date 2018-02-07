@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package assembly
 
@@ -45,7 +45,7 @@ type fakeResource struct {
 
 const (
 	namespace   = "test-rioos"
-	userAccount = "info@riocorp.io"
+	userAccount = "info@rio.company"
 )
 
 type fakeAssemblyWorker struct {

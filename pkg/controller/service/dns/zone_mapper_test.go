@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package dns
 
@@ -31,13 +31,13 @@ func TestNewZoneMapper(t *testing.T) {
 		{
 			fqdns: map[string]string{
 				"ASM0001": "levi.megam.io",
-				"ASM0002": "levi.riocorp.io",
+				"ASM0002": "levi.rioos.sh",
 			},
 			expected: 1,
 		},
 		{
 			fqdns: map[string]string{
-				"ASM0001": "levi.riocorp.io",
+				"ASM0001": "levi.rioos.sh",
 			},
 			expected: 0,
 		},

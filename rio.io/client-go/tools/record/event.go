@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Rioos Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 
 
 
@@ -255,10 +255,18 @@ type recorderImpl struct {
 }
 
 func (recorder *recorderImpl) generateEvent(object runtime.Object, timestamp metav1.Time, eventtype, reason, message string) {
-	ref, err := ref.GetReference(recorder.scheme, object)
+	var account string
+	objRef, err := ref.GetReference(recorder.scheme, object)
 	if err != nil {
 		glog.Errorf("Could not construct reference to: '%#v' due to: '%v'. Will not report event: '%v' '%v' '%v'", object, err, eventtype, reason, message)
 		return
+	}
+	objectMeta, err := ref.GetObjectMeta(object)
+	if err != nil {
+		account = objRef.Name
+		glog.Errorf("Could not construct reference to: '%#v' due to: '%v'. Will not report event: '%v' '%v' '%v'", object, err, eventtype, reason, message)
+	} else {
+		account = objectMeta.GetAccount()
 	}
 
 	if !validateEventType(eventtype) {
@@ -266,7 +274,7 @@ func (recorder *recorderImpl) generateEvent(object runtime.Object, timestamp met
 		return
 	}
 
-	event := recorder.makeEvent(ref, eventtype, reason, message)
+	event := recorder.makeEvent(objRef, account, eventtype, reason, message)
 	event.Source = recorder.source
 
 	go func() {
@@ -296,7 +304,7 @@ func (recorder *recorderImpl) PastEventf(object runtime.Object, timestamp metav1
 	recorder.generateEvent(object, timestamp, eventtype, reason, fmt.Sprintf(messageFmt, args...))
 }
 
-func (recorder *recorderImpl) makeEvent(ref *v1.ObjectReference, eventtype, reason, message string) *v1.Event {
+func (recorder *recorderImpl) makeEvent(ref *v1.ObjectReference, account, eventtype, reason, message string) *v1.Event {
 	t := metav1.Time{Time: recorder.clock.Now()}
 	namespace := ref.Namespace
 	if namespace == "" {
@@ -306,6 +314,7 @@ func (recorder *recorderImpl) makeEvent(ref *v1.ObjectReference, eventtype, reas
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      fmt.Sprintf("%v.%x", ref.Name, t.UnixNano()),
 			Namespace: namespace,
+			Account:   account,
 		},
 		InvolvedObject: *ref,
 		Reason:         reason,

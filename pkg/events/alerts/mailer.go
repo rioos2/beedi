@@ -1,6 +1,7 @@
 package alerts
 
 import (
+	"fmt"
 	"github.com/golang/glog"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	"net/mail"
@@ -89,9 +90,9 @@ func NewMailer(m map[string]string, n map[string]string) Notifier {
 		identity: m[constants.IDENTITY],
 		sender:   m[constants.SENDER],
 		domain:   m[constants.DOMAIN],
-		nilavu:   m[constants.NILAVU],
-		logo:     m[constants.LOGO],
-		home:     m[constants.HOME],
+		nilavu:   n[constants.NILAVU],
+		logo:     n[constants.LOGO],
+		home:     n[constants.HOME],
 		dir:      n[constants.DIR],
 	}
 	mg.makeGlobal()
@@ -126,10 +127,18 @@ func (m *mailer) Notify(eva EventAction, edata EventData) error {
 	edata.M[constants.NILAVU] = m.nilavu
 	edata.M[constants.LOGO] = m.logo
 
+	if edata.M[constants.SECRET_ID] != "" {
+		edata.M[constants.SECRET_URL] = fmt.Sprintf("%s%s%s", m.nilavu, constants.SecretURLPrefix, edata.M[constants.SECRET_ID])
+	}
+
+	if edata.M[constants.EMAIL] == "" {
+		return fmt.Errorf("sender email empty")
+	}
 	bdy, err := body(eva.String(), edata.M, m.dir)
 	if err != nil {
 		return err
 	}
+
 	if len(edata.B) > 0 {
 		return m.SendWithAttachment(edata, bdy, subject(eva))
 	}

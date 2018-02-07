@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Rioos Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 
 You may obtain a copy of the License at
 
@@ -152,7 +152,7 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 	if len(r.GetHeader("Authorization")) <= 0 {
 		r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
 	}
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@riocorp.io")
+	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@rio.company")
 
 	return r
 }

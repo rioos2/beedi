@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package resource
 
@@ -18,7 +18,7 @@ func TestResourceHelpers(t *testing.T) {
 		Limits: v1.ResourceList{
 			"cpu":              cpuLimit,
 			"memory":           memoryLimit,
-			"rioos.io/storage": memoryLimit,
+			"rioos.sh/storage": memoryLimit,
 		},
 	}
 	if res := resourceSpec.Limits.Cpu(); res.Cmp(cpuLimit) != 0 {
@@ -30,7 +30,7 @@ func TestResourceHelpers(t *testing.T) {
 	resourceSpec = v1.ResourceRequirements{
 		Limits: v1.ResourceList{
 			"memory":           memoryLimit,
-			"rioos.io/storage": memoryLimit,
+			"rioos.sh/storage": memoryLimit,
 		},
 	}
 	if res := resourceSpec.Limits.Cpu(); res.Value() != 0 {

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package priorities
 
@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	schedulerapi "gitlab.com/rioos/beedi/plugin/pkg/scheduler/api"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/schedulercache"
-
-	"github.com/golang/glog"
 )
 
 // This is a reasonable size range of all container images. 90%ile of images on dockerhub drops into this range.
@@ -23,13 +23,14 @@ const (
 // Also used in most/least_requested nad metadata.
 // TODO: despaghettify it
 func getNonZeroRequests(assemblyfactory *v1.AssemblyFactory) *schedulercache.Resource {
-	result := &schedulercache.Resource{}
-	// for i := range assembly.Spec.Containers {
-	// 	container := &assembly.Spec.Containers[i]
-	// 	cpu, memory := priorityutil.GetNonzeroRequests(&container.Resources.Requests)
-	// 	result.MilliCPU += cpu
-	// 	result.Memory += memory
-	// }
+	cpu := assemblyfactory.CpuMilliValue()
+	mem := assemblyfactory.Memory()
+	// stg := assemblyfactory.Storage()
+	memBytes, _ := bytefmt.ParseBytes(mem)
+	result := &schedulercache.Resource{
+		MilliCPU: cpu,
+		Memory:   int64(memBytes),
+	}
 	return result
 }
 

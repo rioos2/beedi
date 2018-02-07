@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package machines
 
@@ -268,9 +268,9 @@ func (v *VirtletManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.P
 	stype := stgtype.String()
 	plugin, err := v.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
-		if !strings.HasPrefix(stype, "riocorp.io/") {
+		if !strings.HasPrefix(stype, "rioos.sh/") {
 			// External provisioner is requested, do not report error
-			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
+			return nil, fmt.Errorf("storage type doesn't have prefix rioos.sh/")
 		}
 		return nil, err
 	}

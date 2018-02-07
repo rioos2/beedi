@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package strings
 
@@ -11,9 +11,9 @@ func TestEscapePluginName(t *testing.T) {
 		input  string
 		output string
 	}{
-		{"rioos.io/blah", "rioos.io~blah"},
+		{"rioos.sh/blah", "rioos.sh~blah"},
 		{"blah/blerg/borg", "blah~blerg~borg"},
-		{"rioos.io", "rioos.io"},
+		{"rioos.sh", "rioos.sh"},
 	}
 	for i, tc := range testCases {
 		escapee := EscapePluginName(tc.input)
@@ -32,9 +32,9 @@ func TestEscapeQualifiedNameForDisk(t *testing.T) {
 		input  string
 		output string
 	}{
-		{"rioos.io/blah", "rioos.io~blah"},
+		{"rioos.sh/blah", "rioos.sh~blah"},
 		{"blah/blerg/borg", "blah~blerg~borg"},
-		{"rioos.io", "rioos.io"},
+		{"rioos.sh", "rioos.sh"},
 	}
 	for i, tc := range testCases {
 		escapee := EscapeQualifiedNameForDisk(tc.input)

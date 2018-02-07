@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package jobs
 
@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	defaultBridge = "riocorp.io/linux"
+	defaultBridge = "rioos.sh/linux"
 )
 
 type vnetAllocator struct {
@@ -108,7 +108,6 @@ func (va *vnetAllocator) AddVirtualNetworkInService(service *v1.Service) error {
 }
 
 func (va *vnetAllocator) RemoveNetworks(networks []rioruntime.Network) error {
-
 	return va.assemblyVnetMgr.MatchAndRemove(networks)
 }
 

@@ -1,4 +1,4 @@
-//Copyright 2017 The RioCorp Inc
+//Copyright (c) 2018 Rio Advancement Inc
 
 package vnet
 
@@ -62,7 +62,7 @@ func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 			},
 			},
 			Namespace:   assembly.Namespace,
-			Annotations: map[string]string{"rioos.io/endpoint": ""},
+			Annotations: map[string]string{"rioos.sh/endpoint": ""},
 			Labels:      map[string]string{"group": "development"},
 			DeletionGracePeriodSeconds: &del,
 			Finalizers:                 []string{},

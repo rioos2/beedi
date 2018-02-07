@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package resourcelock
 
@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	LeaderElectionRecordAnnotationKey = "control-plane.alpha.rioos.io/leader"
+	LeaderElectionRecordAnnotationKey = "control-plane.alpha.rioos.sh/leader"
 	EndpointsResourceLock             = "endpoints"
 	ConfigMapsResourceLock            = "configmaps"
 )

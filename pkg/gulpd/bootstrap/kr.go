@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-func (boot *Bootstrap) kryptonitePair() error {
+func (boot *Bootstrap) kryptonitePair(email string) error {
 	app := cli.NewApp()
 	app.Name = "kr"
 	app.Usage = "communicate with Kryptonite and krd - the Kryptonite daemon"
@@ -28,7 +28,7 @@ func (boot *Bootstrap) kryptonitePair() error {
 		authorizedKey, err = kr.PairCommand(krcontext, krUpdates)
 	}()
 
-	boot.pair(krUpdates)
+	boot.pair(krUpdates, email)
 
 	if err != nil {
 		ackMessage = fmt.Sprintf("Failed to pair server : %v", err)
@@ -43,8 +43,9 @@ func (boot *Bootstrap) kryptonitePair() error {
 	return err
 }
 
-func (boot *Bootstrap) pair(krUpdates chan kr.Encodings) {
+func (boot *Bootstrap) pair(krUpdates chan kr.Encodings, email string) {
 	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
+	event.Email = email
 	for {
 		select {
 		case qr, ok := <-krUpdates:
@@ -56,7 +57,11 @@ func (boot *Bootstrap) pair(krUpdates chan kr.Encodings) {
 			if len(qr.PNG) > 0 {
 				glog.V(4).Infof("received message from kr-code png")
 				event.Data = qr.PNG
-				event.FileName = boot.assemblyId
+				if boot.assembly != nil {
+					event.FileName = boot.assembly.Name + "_" + boot.assembly.Id
+				} else {
+					event.FileName = boot.assemblyId
+				}
 				event.FileExtn = "png"
 				event.FileDescription = "Scan this QR Code with the *Rio/OS Kryptonite Mobile App*  to connect it with this workstation. Refer users guide for more information https://bit.ly/rioosuserdoc"
 				event.FileTitle = "Rio/OS Kryptonite Mobile App - QR Code"

@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Rioos Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package v1
@@ -131,7 +131,7 @@ func (p *PlanFactory) Match(key string) string {
 func (a *PlanFactory) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
-		UserId:      a.UserId,
+		Account:     a.Account,
 		Labels:      a.Labels,
 		ClusterName: a.ClusterName,
 	}

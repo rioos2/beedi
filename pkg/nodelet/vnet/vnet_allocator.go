@@ -1,4 +1,4 @@
-//Copyright 2017 The RioCorp Inc
+//Copyright (c) 2018 Rio Advancement Inc
 
 package vnet
 
@@ -68,6 +68,11 @@ func (c *IPAllocator) Allocate() (net.IP, error) {
 		}
 	}
 	return ip, err
+}
+
+func (c *IPAllocator) Offset(ip net.IP) int {
+	_, offset := c.alloc.Offset(ip)
+	return offset
 }
 
 type inMemRangeRegistry struct {

@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 // Package factory can set up a scheduler. This code is here instead of
 // plugin/cmd/scheduler for both testability and reuse.
@@ -526,7 +526,7 @@ func (f *ConfigFactory) CreateFromKeys(predicateKeys, priorityKeys sets.String, 
 	}
 
 	// TODO(resouer) use equivalence cache instead of nil here when #36238 get merged
-	algo := core.NewGenericScheduler(f.schedulerCache, nil, predicateFuncs, predicateMetaProducer, priorityConfigs, priorityMetaProducer, extenders)
+	algo := core.NewGenericScheduler(f.schedulerCache, nil, predicateFuncs, predicateMetaProducer, priorityConfigs, priorityMetaProducer, f.client, extenders)
 	assemblyBackoff := util.CreateDefaultAssemblyBackoff()
 	return &scheduler.Config{
 		SchedulerCache: f.schedulerCache,

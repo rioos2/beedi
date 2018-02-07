@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 // Package volumehelper contains consts and helper methods used by various
 // volume components (attach/detach controller, nodelet, etc.).
@@ -17,19 +17,19 @@ const (
 	// ControllerManagedAttachAnnotation is the key of the annotation on Node
 	// objects that indicates attach/detach operations for the node should be
 	// managed by the attach/detach controller
-	ControllerManagedAttachAnnotation string = "volumes.riocorp.io/controller-managed-attach-detach"
+	ControllerManagedAttachAnnotation string = "volumes.rioos.sh/controller-managed-attach-detach"
 
 	// KeepTerminatedPodVolumesAnnotation is the key of the annotation on Node
 	// that decides if pod volumes are unmounted when pod is terminated
-	KeepTerminatedPodVolumesAnnotation string = "volumes.riocorp.io/keep-terminated-pod-volumes"
+	KeepTerminatedPodVolumesAnnotation string = "volumes.rioos.sh/keep-terminated-pod-volumes"
 
 	// VolumeGidAnnotationKey is the of the annotation on the PersistentVolume
 	// object that specifies a supplemental GID.
-	VolumeGidAnnotationKey = "pv.beta.riocorp.io/gid"
+	VolumeGidAnnotationKey = "pv.beta.rioos.sh/gid"
 
 	// VolumeDynamicallyCreatedByKey is the key of the annotation on PersistentVolume
 	// object created dynamically
-	VolumeDynamicallyCreatedByKey = "riocorp.io/createdby"
+	VolumeDynamicallyCreatedByKey = "rioos.sh/createdby"
 )
 
 // GetUniquePodName returns a unique identifier to reference a pod by

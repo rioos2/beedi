@@ -1,5 +1,5 @@
 /*
-Copyright 2015 The Rioos Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 
 
 
@@ -220,7 +220,7 @@ func TestRioos(t *testing.T) {
 		  "metadata":{
 		    "name":"127.0.0.1",
 			"labels":{
-			  "rioos.io/hostname":"127.0.0.1"
+			  "rioos.sh/hostname":"127.0.0.1"
 			}
 		  },
 		  "status":{
@@ -234,7 +234,7 @@ func TestRioos(t *testing.T) {
 		  "metadata":{
 			"name":"127.0.0.2",
 			"labels":{
-			  "rioos.io/hostname":"127.0.0.2"
+			  "rioos.sh/hostname":"127.0.0.2"
 			}
 		  },
 		  "status":{

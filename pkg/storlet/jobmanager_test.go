@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package storlet
 
@@ -229,7 +229,7 @@ func testStoragePoolList() *sv1.StoragePoolList {
 
 func prepareTestClient(t *testing.T) *fake.Clientset {
 	// assemblyNamePrefix := "test-assembly"
-	// userAccount := "info@riocorp.io"
+	// userAccount := "info@rio.company"
 	// TODO: also test with TargetSelector
 	// selector := map[string]string{"name": assemblyNamePrefix}
 

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // Package chaosclient makes it easy to simulate network latency, misbehaving
 // servers, and random errors from servers. It is intended to stress test components

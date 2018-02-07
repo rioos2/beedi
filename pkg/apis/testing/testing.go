@@ -1,3 +1,5 @@
+/* Copyright (c) 2018 Rio Advancement Inc.*/
+
 package apis
 
 import (
@@ -23,7 +25,7 @@ const (
 	nodeId      = "nod1234567890"
 	nodeName    = "testNode"
 	namespace   = "test-rioos"
-	userAccount = "info@riocorp.io"
+	userAccount = "info@rio.company"
 	coreV1      = "v1"
 )
 

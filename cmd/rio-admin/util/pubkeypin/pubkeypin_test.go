@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The RioOS Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package pubkeypin

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package componentconfig
 
@@ -480,12 +480,12 @@ type NodeletConfiguration struct {
 	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
 	// that describe resources reserved for non-rioos components.
 	// Currently only cpu and memory are supported. [default=none]
-	// See http://rioos.io/docs/user-guide/compute-resources for more detail.
+	// See http://rioos.sh/docs/user-guide/compute-resources for more detail.
 	SystemReserved ConfigurationMap
 	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
 	// that describe resources reserved for rioos system components.
 	// Currently only cpu and memory are supported. [default=none]
-	// See http://rioos.io/docs/user-guide/compute-resources for more detail.
+	// See http://rioos.sh/docs/user-guide/compute-resources for more detail.
 	RioReserved ConfigurationMap
 	// This flag helps nodelet identify absolute name of top level cgroup used to enforce `SystemReserved` compute resource reservation for OS system daemons.
 	// Refer to [Node Allocatable](https://git.k8s.io/community/contributors/design-proposals/node-allocatable.md) doc for more information.
@@ -525,12 +525,12 @@ type StorletConfiguration struct {
 	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
 	// that describe resources reserved for non-rioos components.
 	// Currently only cpu and memory are supported. [default=none]
-	// See http://rioos.io/docs/user-guide/compute-resources for more detail.
+	// See http://rioos.sh/docs/user-guide/compute-resources for more detail.
 	SystemReserved ConfigurationMap
 	// A set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs
 	// that describe resources reserved for rioos system components.
 	// Currently only cpu and memory are supported. [default=none]
-	// See http://rioos.io/docs/user-guide/compute-resources for more detail.
+	// See http://rioos.sh/docs/user-guide/compute-resources for more detail.
 	RioReserved ConfigurationMap
 
 	HealthzPort int32

@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package openio
 
@@ -27,11 +27,11 @@ func TestCanSupport(t *testing.T) {
 
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(volume.VolumeConfig{}), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
-	plug, err := plugMgr.FindPluginByName("riocorp.io/open-io")
+	plug, err := plugMgr.FindPluginByName("rioos.sh/open-io")
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
-	if plug.GetPluginName() != "riocorp.io/open-io" {
+	if plug.GetPluginName() != "rioos.sh/open-io" {
 		t.Errorf("Wrong name: %s", plug.GetPluginName())
 	}
 
@@ -55,7 +55,7 @@ func TestGetAccessModes(t *testing.T) {
 
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(volume.VolumeConfig{}), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
-	pluginName := "riocorp.io/openIO"
+	pluginName := "rioos.sh/openIO"
 	plug, err := plugMgr.FindPersistentPluginByName(pluginName)
 	if err != nil {
 		t.Errorf("Can't find the plugin by name %s", pluginName)
@@ -100,7 +100,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(volume.VolumeConfig{}), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
-	plug, err := plugMgr.FindPluginByName("riocorp.io/openIO")
+	plug, err := plugMgr.FindPluginByName("rioos.sh/openIO")
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
@@ -115,7 +115,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 		t.Errorf("Got a nil Mounter")
 	}
 	path := mounter.GetPath()
-	expectedPath := fmt.Sprintf("%s/pods/poduid/volumes/riocorp.io~openIO/vol1", tmpDir)
+	expectedPath := fmt.Sprintf("%s/pods/poduid/volumes/rioos.sh~openIO/vol1", tmpDir)
 	if path != expectedPath {
 		t.Errorf("Unexpected path, expected %q, got: %q", expectedPath, path)
 	}

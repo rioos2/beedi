@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package serviceaccount
 
@@ -27,10 +27,10 @@ const (
 
 	SubjectClaim            = "sub"
 	IssuerClaim             = "iss"
-	ServiceAccountNameClaim = "riocorp.io/serviceaccount/service-account.name"
-	ServiceAccountUIDClaim  = "riocorp.io/serviceaccount/service-account.uid"
-	SecretNameClaim         = "riocorp.io/serviceaccount/secret.name"
-	OriginClaim             = "riocorp.io/serviceaccount/origin"
+	ServiceAccountNameClaim = "rioos.sh/serviceaccount/service-account.name"
+	ServiceAccountUIDClaim  = "rioos.sh/serviceaccount/service-account.uid"
+	SecretNameClaim         = "rioos.sh/serviceaccount/secret.name"
+	OriginClaim             = "rioos.sh/serviceaccount/origin"
 )
 
 // ServiceAccountTokenGetter defines functions to retrieve a named service account and secret

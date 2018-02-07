@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package helper
 
@@ -19,7 +19,7 @@ import (
 )
 
 // NonConvertibleFields iterates over the provided map and filters out all but
-// any keys with the "non-convertible.rioos.io" prefix.
+// any keys with the "non-convertible.rioos.sh" prefix.
 func NonConvertibleFields(annotations map[string]string) map[string]string {
 	nonConvertibleKeys := map[string]string{}
 	for key, value := range annotations {

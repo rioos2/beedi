@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package scheduler
 
@@ -265,6 +265,9 @@ func (sched *Scheduler) scheduleAssembly() {
 	metrics.SchedulingAlgorithmLatency.Observe(metrics.SinceInMicroseconds(start))
 	if err != nil {
 		glog.V(4).Infof("Error in scheduler %v", err)
+		assembly.Status.Phase = v1.AssemblyFailed
+		assembly.Status.Message = fmt.Sprintf("assembly [%s] failed to schedule : %s", assembly.Name, err)
+		_, err = sched.config.ApiClient.Core().Assemblys().UpdateStatus(assembly)
 		return
 	}
 	glog.V(4).Infof(pp.Colorfy(fmt.Sprintf("suggestedHost %v", suggestedHost), "green", "", "bold"))
@@ -459,7 +462,7 @@ func (sched *Scheduler) newServiceJob(service *v1.Service) *jobv1.Job {
 			UID:         "",
 			ClusterName: "",
 			CreatedAt:   "",
-			Annotations: map[string]string{"rioos.io/assembly": "api"},
+			Annotations: map[string]string{"rioos.sh/assembly": "api"},
 			Labels:      map[string]string{"group": "development"},
 		},
 		Spec: &jobv1.Spec{

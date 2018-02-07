@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // TODO: This GetVersion/GetGroup arrangement is temporary and will be replaced
 // with a GroupAndVersion type.

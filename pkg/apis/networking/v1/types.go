@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package v1
 
@@ -36,6 +36,8 @@ type Network struct {
 	Gateway string `json:"gateway"`
 	// host_ip which applicable bridge for this network {"192.168.2.0":"riopri"}
 	BridgeHostsMap map[string]string `json:"bridge_hosts"`
+
+	UsedBits []int `json:"used_bits"`
 
 	Status NetworkStatus `json:"status"`
 }

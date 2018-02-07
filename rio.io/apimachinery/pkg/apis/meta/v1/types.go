@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 // Package unversioned contains API types that are common to all versions.
 //
@@ -74,7 +74,7 @@ type ObjectMeta struct {
 	// automatically. Name is primarily intended for creation idempotence and configuration
 	// definition.
 	// Cannot be updated.
-	// More info: http://rioos.io/docs/user-guide/identifiers#names
+	// More info: http://rioos.sh/docs/user-guide/identifiers#names
 	// +optional
 	Name string `json:"name"`
 
@@ -103,11 +103,11 @@ type ObjectMeta struct {
 	//
 	// Must be a DNS_LABEL.
 	// Cannot be updated.
-	// More info: http://rioos.io/docs/user-guide/namespaces
+	// More info: http://rioos.sh/docs/user-guide/namespaces
 	// +optional
 	Namespace string `json:"origin"`
 
-	UserId string `json:"account"`
+	Account string `json:"account"`
 
 	// SelfLink is a URL representing this object.
 	// Populated by the system.
@@ -121,7 +121,7 @@ type ObjectMeta struct {
 	//
 	// Populated by the system.
 	// Read-only.
-	// More info: http://rioos.io/docs/user-guide/identifiers#uids
+	// More info: http://rioos.sh/docs/user-guide/identifiers#uids
 	// +optional
 	//UID string `json:"uid"`
 	UID string `json:"uid"`
@@ -185,14 +185,14 @@ type ObjectMeta struct {
 	// Map of string keys and values that can be used to organize and categorize
 	// (scope and select) objects. May match selectors of replication controllers
 	// and services.
-	// More info: http://rioos.io/docs/user-guide/labels
+	// More info: http://rioos.sh/docs/user-guide/labels
 	// +optional
 	Labels map[string]string `json:"labels"`
 
 	// Annotations is an unstructured key value map stored with a resource that may be
 	// set by external tools to store and retrieve arbitrary metadata. They are not
 	// queryable and should be preserved when modifying objects.
-	// More info: http://rioos.io/docs/user-guide/annotations
+	// More info: http://rioos.sh/docs/user-guide/annotations
 	// +optional
 	Annotations map[string]string `json:"annotations"`
 
@@ -275,10 +275,10 @@ type OwnerReference struct {
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#types-kinds
 	Kind string `json:"kind"`
 	// Name of the referent.
-	// More info: http://rioos.io/docs/user-guide/identifiers#names
+	// More info: http://rioos.sh/docs/user-guide/identifiers#names
 	Name string `json:"name"`
 	// UID of the referent.
-	// More info: http://rioos.io/docs/user-guide/identifiers#uids
+	// More info: http://rioos.sh/docs/user-guide/identifiers#uids
 	//UID string `json:"uid"`
 	UID string `json:"uid"`
 	// If true, this reference points to the managing controller.
@@ -459,7 +459,7 @@ type StatusDetails struct {
 	Kind string `json:"kind,omitempty"`
 	// UID of the resource.
 	// (when there is a single resource which can be described).
-	// More info: http://rioos.io/docs/user-guide/identifiers#uids
+	// More info: http://rioos.sh/docs/user-guide/identifiers#uids
 	// +optional
 	UID string `json:"uid,omitempty"`
 	// The Causes array includes more details associated with the StatusReason

@@ -25,7 +25,7 @@
                                         <p>Access {{.appname}} instance using  the attachements.</p>
                                         <p>- The QR code via the Rio kryptonite mobile app </p>
                                         <p>  (or)  </p>
-                                        <p> - Your SSH private key </p>
+                                        <p> - Your SSH private key {{if .secret_url}}  private_key <font style="color:blue;"> {{.secret_url}} </font> {{end}}  </p>
                                         <p> Read the user manual for more information. https://bit.ly/rioosuserdoc </p>
                                       </td>
                                 </tr>

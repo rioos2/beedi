@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package iscsi
 
@@ -27,11 +27,11 @@ func TestCanSupport(t *testing.T) {
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
 
-	plug, err := plugMgr.FindPluginByName("riocorp.io/iscsi")
+	plug, err := plugMgr.FindPluginByName("rioos.sh/iscsi")
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
-	if plug.GetPluginName() != "riocorp.io/iscsi" {
+	if plug.GetPluginName() != "rioos.sh/iscsi" {
 		t.Errorf("Wrong name: %s", plug.GetPluginName())
 	}
 	if plug.CanSupport(&volume.Spec{Volume: &v1.Volume{VolumeSource: v1.VolumeSource{}}}) {
@@ -49,7 +49,7 @@ func TestGetAccessModes(t *testing.T) {
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
 
-	plug, err := plugMgr.FindPersistentPluginByName("riocorp.io/iscsi")
+	plug, err := plugMgr.FindPersistentPluginByName("rioos.sh/iscsi")
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
@@ -120,7 +120,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 	plugMgr := volume.VolumePluginMgr{}
 	plugMgr.InitPlugins(ProbeVolumePlugins(), volumetest.NewFakeVolumeHost(tmpDir, nil, nil))
 
-	plug, err := plugMgr.FindPluginByName("riocorp.io/iscsi")
+	plug, err := plugMgr.FindPluginByName("rioos.sh/iscsi")
 	if err != nil {
 		t.Errorf("Can't find the plugin by name")
 	}
@@ -136,7 +136,7 @@ func doTestPlugin(t *testing.T, spec *volume.Spec) {
 	}
 
 	path := mounter.GetPath()
-	expectedPath := fmt.Sprintf("%s/pods/poduid/volumes/riocorp.io~iscsi/vol1", tmpDir)
+	expectedPath := fmt.Sprintf("%s/pods/poduid/volumes/rioos.sh~iscsi/vol1", tmpDir)
 	if path != expectedPath {
 		t.Errorf("Unexpected path, expected %q, got: %q", expectedPath, path)
 	}

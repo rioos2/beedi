@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // This file should be consistent with pkg/api/v1/annotation_key_constants.go.
 
@@ -10,40 +10,40 @@ const (
 	ImagePolicyFailedOpenKey string = "alpha.image-policy.k8s.io/failed-open"
 
 	// PodPresetOptOutAnnotationKey represents the annotation key for a pod to exempt itself from pod preset manipulation
-	PodPresetOptOutAnnotationKey string = "podpreset.admission.rioos.io/exclude"
+	PodPresetOptOutAnnotationKey string = "podpreset.admission.rioos.sh/exclude"
 
 	// MirrorAnnotationKey represents the annotation key set by nodelets when creating mirror pods
-	MirrorPodAnnotationKey string = "rioos.io/config.mirror"
+	MirrorPodAnnotationKey string = "rioos.sh/config.mirror"
 
 	// TolerationsAnnotationKey represents the key of tolerations data (json serialized)
 	// in the Annotations of a Pod.
-	TolerationsAnnotationKey string = "scheduler.alpha.rioos.io/tolerations"
+	TolerationsAnnotationKey string = "scheduler.alpha.rioos.sh/tolerations"
 
 	// TaintsAnnotationKey represents the key of taints data (json serialized)
 	// in the Annotations of a Node.
-	TaintsAnnotationKey string = "scheduler.alpha.rioos.io/taints"
+	TaintsAnnotationKey string = "scheduler.alpha.rioos.sh/taints"
 
 	// SeccompPodAnnotationKey represents the key of a seccomp profile applied
 	// to all containers of a pod.
-	SeccompPodAnnotationKey string = "seccomp.security.alpha.rioos.io/pod"
+	SeccompPodAnnotationKey string = "seccomp.security.alpha.rioos.sh/pod"
 
 	// SeccompContainerAnnotationKeyPrefix represents the key of a seccomp profile applied
 	// to one container of a pod.
-	SeccompContainerAnnotationKeyPrefix string = "container.seccomp.security.alpha.rioos.io/"
+	SeccompContainerAnnotationKeyPrefix string = "container.seccomp.security.alpha.rioos.sh/"
 
 	// CreatedByAnnotation represents the key used to store the spec(json)
 	// used to create the resource.
-	CreatedByAnnotation = "rioos.io/created-by"
+	CreatedByAnnotation = "rioos.sh/created-by"
 
 	// PreferAvoidPodsAnnotationKey represents the key of preferAvoidPods data (json serialized)
 	// in the Annotations of a Node.
-	PreferAvoidPodsAnnotationKey string = "scheduler.alpha.rioos.io/preferAvoidPods"
+	PreferAvoidPodsAnnotationKey string = "scheduler.alpha.rioos.sh/preferAvoidPods"
 
 	// SysctlsPodAnnotationKey represents the key of sysctls which are set for the infrastructure
 	// container of a pod. The annotation value is a comma separated list of sysctl_name=value
 	// key-value pairs. Only a limited set of whitelisted and isolated sysctls is supported by
 	// the nodelet. Pods with other sysctls will fail to launch.
-	SysctlsPodAnnotationKey string = "security.alpha.rioos.io/sysctls"
+	SysctlsPodAnnotationKey string = "security.alpha.rioos.sh/sysctls"
 
 	// UnsafeSysctlsPodAnnotationKey represents the key of sysctls which are set for the infrastructure
 	// container of a pod. The annotation value is a comma separated list of sysctl_name=value
@@ -51,17 +51,17 @@ const (
 	// namespaced to a pod or a container, but their isolation is usually unclear or weak. Their use
 	// is at-your-own-risk. Pods that attempt to set an unsafe sysctl that is not enabled for a nodelet
 	// will fail to launch.
-	UnsafeSysctlsPodAnnotationKey string = "security.alpha.rioos.io/unsafe-sysctls"
+	UnsafeSysctlsPodAnnotationKey string = "security.alpha.rioos.sh/unsafe-sysctls"
 
 	// ObjectTTLAnnotations represents a suggestion for nodelet for how long it can cache
 	// an object (e.g. secret, config map) before fetching it again from apiserver.
 	// This annotation can be attached to node.
-	ObjectTTLAnnotationKey string = "node.alpha.rioos.io/ttl"
+	ObjectTTLAnnotationKey string = "node.alpha.rioos.sh/ttl"
 
 	// annotation key prefix used to identify non-convertible json paths.
-	NonConvertibleAnnotationPrefix = "non-convertible.rioos.io"
+	NonConvertibleAnnotationPrefix = "non-convertible.rioos.sh"
 
-	rioctlPrefix = "rioctl.rioos.io/"
+	rioctlPrefix = "rioctl.rioos.sh/"
 
 	// LastAppliedConfigAnnotation is the annotation used to store the previous
 	// configuration of a resource for use in a three way diff by UpdateApplyAnnotation.
@@ -74,7 +74,7 @@ const (
 	// access only from the CIDRs currently allocated to MIT & the USPS.
 	//
 	// Not all cloud providers support this annotation, though AWS & GCE do.
-	AnnotationLoadBalancerSourceRangesKey = "service.beta.rioos.io/load-balancer-source-ranges"
+	AnnotationLoadBalancerSourceRangesKey = "service.beta.rioos.sh/load-balancer-source-ranges"
 
 	// AnnotationValueExternalTrafficLocal Value of annotation to specify local endpoints behavior.
 	AnnotationValueExternalTrafficLocal = "OnlyLocal"
@@ -86,9 +86,9 @@ const (
 	// BetaAnnotationHealthCheckNodePort Annotation specifying the healthcheck nodePort for the service.
 	// If not specified, annotation is created by the service api backend with the allocated nodePort.
 	// Will use user-specified nodePort value if specified by the client.
-	BetaAnnotationHealthCheckNodePort = "service.beta.rioos.io/healthcheck-nodeport"
+	BetaAnnotationHealthCheckNodePort = "service.beta.rioos.sh/healthcheck-nodeport"
 
 	// BetaAnnotationExternalTraffic An annotation that denotes if this Service desires to route
 	// external traffic to local endpoints only. This preserves Source IP and avoids a second hop.
-	BetaAnnotationExternalTraffic = "service.beta.rioos.io/external-traffic"
+	BetaAnnotationExternalTraffic = "service.beta.rioos.sh/external-traffic"
 )

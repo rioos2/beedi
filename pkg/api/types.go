@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package api
 
@@ -458,14 +458,14 @@ type PersistentVolumeClaimVolumeSource struct {
 const (
 	// BetaStorageClassAnnotation represents the beta/previous StorageClass annotation.
 	// It's currently still used and will be held for backwards compatibility
-	BetaStorageClassAnnotation = "volume.beta.rioos.io/storage-class"
+	BetaStorageClassAnnotation = "volume.beta.rioos.sh/storage-class"
 
 	// MountOptionAnnotation defines mount option annotation used in PVs
-	MountOptionAnnotation = "volume.beta.rioos.io/mount-options"
+	MountOptionAnnotation = "volume.beta.rioos.sh/mount-options"
 
 	// AlphaStorageNodeAffinityAnnotation defines node affinity policies for a PersistentVolume.
 	// Value is a string of the json representation of type NodeAffinity
-	AlphaStorageNodeAffinityAnnotation = "volume.alpha.rioos.io/node-affinity"
+	AlphaStorageNodeAffinityAnnotation = "volume.alpha.rioos.sh/node-affinity"
 )
 
 // +genclient=true
@@ -585,7 +585,7 @@ type PersistentVolumeClaimSpec struct {
 	// +optional
 	VolumeName string
 	// Name of the StorageClass required by the claim.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes/#class-1
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes/#class-1
 	// +optional
 	StorageClassName *string
 }
@@ -666,7 +666,7 @@ type EmptyDirVolumeSource struct {
 	// The maximum usage on memory medium EmptyDir would be the minimum value between
 	// the SizeLimit specified here and the sum of memory limits of all containers in a pod.
 	// The default is nil which means that the limit is undefined.
-	// More info: http://rioos.io/docs/user-guide/volumes#emptydir
+	// More info: http://rioos.sh/docs/user-guide/volumes#emptydir
 	// +optional
 	SizeLimit resource.Quantity
 }
@@ -2385,7 +2385,7 @@ type PodStatus struct {
 	// The list has one entry per init container in the manifest. The most recent successful
 	// init container will have ready = true, the most recently started container will have
 	// startTime set.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-and-container-status
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle/#pod-and-container-status
 	InitContainerStatuses []ContainerStatus
 	// The list has one entry per container in the manifest. Each entry is
 	// currently the output of `docker inspect`. This output format is *not*
@@ -2672,7 +2672,7 @@ type ServiceSpec struct {
 	// "LoadBalancer" builds on NodePort and creates an
 	// external load-balancer (if supported in the current cloud) which routes
 	// to the clusterIP.
-	// More info: https://rioos.io/docs/concepts/services-networking/service/
+	// More info: https://rioos.sh/docs/concepts/services-networking/service/
 	// +optional
 	Type ServiceType
 
@@ -2684,7 +2684,7 @@ type ServiceSpec struct {
 	// external process managing its endpoints, which Rioos will not
 	// modify. Only applies to types ClusterIP, NodePort, and LoadBalancer.
 	// Ignored if type is ExternalName.
-	// More info: https://rioos.io/docs/concepts/services-networking/service/
+	// More info: https://rioos.sh/docs/concepts/services-networking/service/
 	Selector map[string]string
 
 	// ClusterIP is the IP address of the service and is usually assigned
@@ -2695,7 +2695,7 @@ type ServiceSpec struct {
 	// can be specified for headless services when proxying is not required.
 	// Only applies to types ClusterIP, NodePort, and LoadBalancer. Ignored if
 	// type is ExternalName.
-	// More info: https://rioos.io/docs/concepts/services-networking/service/#virtual-ips-and-service-proxies
+	// More info: https://rioos.sh/docs/concepts/services-networking/service/#virtual-ips-and-service-proxies
 	// +optional
 	ClusterIP string
 
@@ -3024,7 +3024,7 @@ type AttachedVolume struct {
 }
 
 // AvoidPods describes pods that should avoid this node. This is the value for a
-// Node annotation with key scheduler.alpha.rioos.io/preferAvoidPods and
+// Node annotation with key scheduler.alpha.rioos.sh/preferAvoidPods and
 // will eventually become a field of NodeStatus.
 type AvoidPods struct {
 	// Bounded-sized list of signatures of pods that should avoid this node, sorted
@@ -3151,18 +3151,18 @@ const (
 	ResourceStorage ResourceName = "storage"
 	// Local Storage for overlay filesystem, in bytes. (500Gi = 500GiB = 500 * 1024 * 1024 * 1024)
 	// The resource name for ResourceStorageOverlay is alpha and it can change across releases.
-	ResourceStorageOverlay ResourceName = "storage.rioos.io/overlay"
+	ResourceStorageOverlay ResourceName = "storage.rioos.sh/overlay"
 	// Local Storage for scratch space, in bytes. (500Gi = 500GiB = 500 * 1024 * 1024 * 1024)
 	// The resource name for ResourceStorageScratch is alpha and it can change across releases.
-	ResourceStorageScratch ResourceName = "storage.rioos.io/scratch"
+	ResourceStorageScratch ResourceName = "storage.rioos.sh/scratch"
 	// NVIDIA GPU, in devices. Alpha, might change: although fractional and allowing values >1, only one whole device per node is assigned.
-	ResourceNvidiaGPU ResourceName = "alpha.rioos.io/nvidia-gpu"
+	ResourceNvidiaGPU ResourceName = "alpha.rioos.sh/nvidia-gpu"
 	// Number of Pods that may be running on this Node: see ResourcePods
 )
 
 const (
 	// Namespace prefix for opaque counted resources (alpha).
-	ResourceOpaqueIntPrefix = "pod.alpha.rioos.io/opaque-int-resource-"
+	ResourceOpaqueIntPrefix = "pod.alpha.rioos.sh/opaque-int-resource-"
 )
 
 // type ResourceList struct {
@@ -3815,7 +3815,7 @@ const (
 	//
 	// Required fields:
 	// - Secret.Data[".dockercfg"] - a serialized ~/.dockercfg file
-	SecretTypeDockercfg SecretType = "rioos.io/dockercfg"
+	SecretTypeDockercfg SecretType = "rioos.sh/dockercfg"
 
 	// DockerConfigKey is the key of the required data for SecretTypeDockercfg secrets
 	DockerConfigKey = ".dockercfg"
@@ -3824,7 +3824,7 @@ const (
 	//
 	// Required fields:
 	// - Secret.Data[".dockerconfigjson"] - a serialized ~/.docker/config.json file
-	SecretTypeDockerConfigJson SecretType = "rioos.io/dockerconfigjson"
+	SecretTypeDockerConfigJson SecretType = "rioos.sh/dockerconfigjson"
 
 	// DockerConfigJsonKey is the key of the required data for SecretTypeDockerConfigJson secrets
 	DockerConfigJsonKey = ".dockerconfigjson"

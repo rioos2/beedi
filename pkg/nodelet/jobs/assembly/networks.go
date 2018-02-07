@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package assembly
 
@@ -17,7 +17,7 @@ import (
 
 const (
 	maxPortRetry  = 5
-	defaultBridge = "riocorp.io/linux"
+	defaultBridge = "rioos.sh/linux"
 )
 
 func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {

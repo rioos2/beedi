@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package v1
 
@@ -42,6 +42,8 @@ type ObjectMeta struct {
 	Finalizers []string `json:"finalizers,omitempty" patchStrategy:"merge" protobuf:"bytes,14,rep,name=finalizers"`
 
 	ClusterName string `json:"clusterName,omitempty" protobuf:"bytes,15,opt,name=clusterName"`
+
+	Account string `json:"account"`
 }
 
 const (
@@ -294,7 +296,7 @@ type AssemblyFactorySpec struct {
 	// Restart policy for all containers within the assemblyfactory.
 	// One of Always, OnFailure, Never.
 	// Default to Always.
-	// More info: https://rioos.io/docs/concepts/workloads/assemblys/assembly-lifecycle/#restart-policy
+	// More info: https://rioos.sh/docs/concepts/workloads/assemblys/assembly-lifecycle/#restart-policy
 	// +optional
 	RestartPolicy RestartPolicy `json:"restart_policy" protobuf:"bytes,3,opt,name=restartPolicy,casttype=RestartPolicy"`
 
@@ -499,7 +501,7 @@ type DeployedInstance struct {
 }
 
 // AvoidAssemblys describes pods that should avoid this node. This is the value for a
-// Node annotation with key scheduler.alpha.rioos.io/preferAvoidAssemblys and
+// Node annotation with key scheduler.alpha.rioos.sh/preferAvoidAssemblys and
 // will eventually become a field of NodeStatus.
 type AvoidAssemblys struct {
 	// Bounded-sized list of signatures of pods that should avoid this node, sorted
@@ -881,35 +883,35 @@ type VolumeSource struct {
 	// machine that is directly exposed to the container. This is generally
 	// used for system agents or other privileged things that are allowed
 	// to see the host machine. Most containers will NOT need this.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#hostpath
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#hostpath
 	// ---
 	// TODO(jonesdl) We need to restrict who can use host directory mounts and who can/can not
 	// mount host directories as read/write.
 	// +optional
 	HostPath *HostPathVolumeSource `json:"hostPath,omitempty" protobuf:"bytes,1,opt,name=hostPath"`
 	// EmptyDir represents a temporary directory that shares a pod's lifetime.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#emptydir
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#emptydir
 	// +optional
 	EmptyDir *EmptyDirVolumeSource `json:"emptyDir,omitempty" protobuf:"bytes,2,opt,name=emptyDir"`
 	// GCEPersistentDisk represents a GCE Disk resource that is attached to a
 	// nodelet's host machine and then exposed to the pod.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#gcepersistentdisk
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#gcepersistentdisk
 	// +optional
 	GCEPersistentDisk *GCEPersistentDiskVolumeSource `json:"gcePersistentDisk,omitempty" protobuf:"bytes,3,opt,name=gcePersistentDisk"`
 	// AWSElasticBlockStore represents an AWS Disk resource that is attached to a
 	// nodelet's host machine and then exposed to the pod.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#awselasticblockstore
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#awselasticblockstore
 	// +optional
 	AWSElasticBlockStore *AWSElasticBlockStoreVolumeSource `json:"awsElasticBlockStore,omitempty" protobuf:"bytes,4,opt,name=awsElasticBlockStore"`
 	// GitRepo represents a git repository at a particular revision.
 	// +optional
 	GitRepo *GitRepoVolumeSource `json:"gitRepo,omitempty" protobuf:"bytes,5,opt,name=gitRepo"`
 	// Secret represents a secret that should populate this volume.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#secret
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#secret
 	// +optional
 	Secret *SecretVolumeSource `json:"secret,omitempty" protobuf:"bytes,6,opt,name=secret"`
 	// NFS represents an NFS mount on the host that shares a pod's lifetime
-	// More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	// +optional
 	NFS *NFSVolumeSource `json:"nfs,omitempty" protobuf:"bytes,7,opt,name=nfs"`
 	// OpenIO represents .....
@@ -926,7 +928,7 @@ type VolumeSource struct {
 	Glusterfs *GlusterfsVolumeSource `json:"glusterfs,omitempty" protobuf:"bytes,9,opt,name=glusterfs"`
 	// PersistentVolumeClaimVolumeSource represents a reference to a
 	// PersistentVolumeClaim in the same namespace.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
 	// +optional
 	PersistentVolumeClaim *PersistentVolumeClaimVolumeSource `json:"persistentVolumeClaim,omitempty" protobuf:"bytes,10,opt,name=persistentVolumeClaim"`
 	// RBD represents a Rados Block Device mount on the host that shares a pod's lifetime.
@@ -990,7 +992,7 @@ type VolumeSource struct {
 // type of volume that is owned by someone else (the system).
 type PersistentVolumeClaimVolumeSource struct {
 	// ClaimName is the name of a PersistentVolumeClaim in the same namespace as the pod using this volume.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
 	ClaimName string `json:"claimName" protobuf:"bytes,1,opt,name=claimName"`
 	// Will force the ReadOnly setting in VolumeMounts.
 	// Default false.
@@ -1003,19 +1005,19 @@ type PersistentVolumeClaimVolumeSource struct {
 type PersistentVolumeSource struct {
 	// GCEPersistentDisk represents a GCE Disk resource that is attached to a
 	// nodelet's host machine and then exposed to the pod. Provisioned by an admin.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#gcepersistentdisk
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#gcepersistentdisk
 	// +optional
 	GCEPersistentDisk *GCEPersistentDiskVolumeSource `json:"gcePersistentDisk,omitempty" protobuf:"bytes,1,opt,name=gcePersistentDisk"`
 	// AWSElasticBlockStore represents an AWS Disk resource that is attached to a
 	// nodelet's host machine and then exposed to the pod.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#awselasticblockstore
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#awselasticblockstore
 	// +optional
 	AWSElasticBlockStore *AWSElasticBlockStoreVolumeSource `json:"awsElasticBlockStore,omitempty" protobuf:"bytes,2,opt,name=awsElasticBlockStore"`
 	// HostPath represents a directory on the host.
 	// Provisioned by a developer or tester.
 	// This is useful for single-node development and testing only!
 	// On-host storage is not supported in any way and WILL NOT WORK in a multi-node cluster.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#hostpath
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#hostpath
 	// +optional
 	HostPath *HostPathVolumeSource `json:"hostPath,omitempty" protobuf:"bytes,3,opt,name=hostPath"`
 	// Glusterfs represents a Glusterfs volume that is attached to a host and
@@ -1024,11 +1026,11 @@ type PersistentVolumeSource struct {
 	// +optional
 	Glusterfs *GlusterfsVolumeSource `json:"glusterfs,omitempty" protobuf:"bytes,4,opt,name=glusterfs"`
 	// NFS represents an NFS mount on the host. Provisioned by an admin.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	// +optional
 	NFS *NFSVolumeSource `json:"nfs,omitempty" protobuf:"bytes,5,opt,name=nfs"`
 	// NFS represents an NFS mount on the host. Provisioned by an admin.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	// +optional
 	OpenIO *OpenIOVolumeSource `json:"openio,omitempty" protobuf:"bytes,5,opt,name=nfs"`
 	// RBD represents a Rados Block Device mount on the host that shares a pod's lifetime.
@@ -1089,14 +1091,14 @@ type PersistentVolumeSource struct {
 const (
 	// BetaStorageClassAnnotation represents the beta/previous StorageClass annotation.
 	// It's currently still used and will be held for backwards compatibility
-	BetaStorageClassAnnotation = "volume.beta.rioos.io/storage-class"
+	BetaStorageClassAnnotation = "volume.beta.rioos.sh/storage-class"
 
 	// MountOptionAnnotation defines mount option annotation used in PVs
-	MountOptionAnnotation = "volume.beta.rioos.io/mount-options"
+	MountOptionAnnotation = "volume.beta.rioos.sh/mount-options"
 
 	// AlphaStorageNodeAffinityAnnotation defines node affinity policies for a PersistentVolume.
 	// Value is a string of the json representation of type NodeAffinity
-	AlphaStorageNodeAffinityAnnotation = "volume.alpha.rioos.io/node-affinity"
+	AlphaStorageNodeAffinityAnnotation = "volume.alpha.rioos.sh/node-affinity"
 )
 
 // +genclient=true
@@ -1104,7 +1106,7 @@ const (
 
 // PersistentVolume (PV) is a storage resource provisioned by an administrator.
 // It is analogous to a node.
-// More info: https://rioos.io/docs/concepts/storage/persistent-volumes
+// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes
 type PersistentVolume struct {
 	metav1.TypeMeta `json:",inline"`
 	// Standard object's metadata.
@@ -1114,14 +1116,14 @@ type PersistentVolume struct {
 
 	// Spec defines a specification of a persistent volume owned by the cluster.
 	// Provisioned by an administrator.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#persistent-volumes
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#persistent-volumes
 	// +optional
 	Spec PersistentVolumeSpec `json:"spec,omitempty" protobuf:"bytes,2,opt,name=spec"`
 
 	// Status represents the current information/status for the persistent volume.
 	// Populated by the system.
 	// Read-only.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#persistent-volumes
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#persistent-volumes
 	// +optional
 	Status PersistentVolumeStatus `json:"status,omitempty" protobuf:"bytes,3,opt,name=status"`
 }
@@ -1129,25 +1131,25 @@ type PersistentVolume struct {
 // PersistentVolumeSpec is the specification of a persistent volume.
 type PersistentVolumeSpec struct {
 	// A description of the persistent volume's resources and capacity.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#capacity
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#capacity
 	// +optional
 	Capacity ResourceList `json:"capacity,omitempty" protobuf:"bytes,1,rep,name=capacity,casttype=ResourceList,castkey=ResourceName"`
 	// The actual volume backing the persistent volume.
 	PersistentVolumeSource `json:",inline" protobuf:"bytes,2,opt,name=persistentVolumeSource"`
 	// AccessModes contains all ways the volume can be mounted.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#access-modes
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#access-modes
 	// +optional
 	AccessModes []PersistentVolumeAccessMode `json:"accessModes,omitempty" protobuf:"bytes,3,rep,name=accessModes,casttype=PersistentVolumeAccessMode"`
 	// ClaimRef is part of a bi-directional binding between PersistentVolume and PersistentVolumeClaim.
 	// Expected to be non-nil when bound.
 	// claim.VolumeName is the authoritative bind between PV and PVC.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#binding
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#binding
 	// +optional
 	ClaimRef *ObjectReference `json:"claimRef,omitempty" protobuf:"bytes,4,opt,name=claimRef"`
 	// What happens to a persistent volume when released from its claim.
 	// Valid options are Retain (default) and Recycle.
 	// Recycling must be supported by the volume plugin underlying this persistent volume.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#reclaiming
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#reclaiming
 	// +optional
 	PersistentVolumeReclaimPolicy PersistentVolumeReclaimPolicy `json:"persistentVolumeReclaimPolicy,omitempty" protobuf:"bytes,5,opt,name=persistentVolumeReclaimPolicy,casttype=PersistentVolumeReclaimPolicy"`
 	// Name of StorageClass to which this persistent volume belongs. Empty value
@@ -1174,7 +1176,7 @@ const (
 // PersistentVolumeStatus is the current status of a persistent volume.
 type PersistentVolumeStatus struct {
 	// Phase indicates if a volume is available, bound to a claim, or released by a claim.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#phase
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#phase
 	// +optional
 	Phase PersistentVolumePhase `json:"phase,omitempty" protobuf:"bytes,1,opt,name=phase,casttype=PersistentVolumePhase"`
 	// A human-readable message indicating details about why the volume is in this state.
@@ -1194,7 +1196,7 @@ type PersistentVolumeList struct {
 	// +optional
 	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 	// List of persistent volumes.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes
 	Items []PersistentVolume `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
@@ -1209,13 +1211,13 @@ type PersistentVolumeClaim struct {
 	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 	// Spec defines the desired characteristics of a volume requested by a pod author.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
 	// +optional
 	Spec PersistentVolumeClaimSpec `json:"spec,omitempty" protobuf:"bytes,2,opt,name=spec"`
 
 	// Status represents the current information/status of a persistent volume claim.
 	// Read-only.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
 	// +optional
 	Status PersistentVolumeClaimStatus `json:"status,omitempty" protobuf:"bytes,3,opt,name=status"`
 }
@@ -1228,7 +1230,7 @@ type PersistentVolumeClaimList struct {
 	// +optional
 	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 	// A list of persistent volume claims.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#persistentvolumeclaims
 	Items []PersistentVolumeClaim `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
@@ -1236,21 +1238,21 @@ type PersistentVolumeClaimList struct {
 // and allows a Source for provider-specific attributes
 type PersistentVolumeClaimSpec struct {
 	// AccessModes contains the desired access modes the volume should have.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#access-modes-1
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#access-modes-1
 	// +optional
 	AccessModes []PersistentVolumeAccessMode `json:"accessModes,omitempty" protobuf:"bytes,1,rep,name=accessModes,casttype=PersistentVolumeAccessMode"`
 	// A label query over volumes to consider for binding.
 	// +optional
 	Selector *metav1.LabelSelector `json:"selector,omitempty" protobuf:"bytes,4,opt,name=selector"`
 	// Resources represents the minimum resources the volume should have.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#resources
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#resources
 	// +optional
 	Resources ResourceRequirements `json:"resources,omitempty" protobuf:"bytes,2,opt,name=resources"`
 	// VolumeName is the binding reference to the PersistentVolume backing this claim.
 	// +optional
 	VolumeName string `json:"volumeName,omitempty" protobuf:"bytes,3,opt,name=volumeName"`
 	// Name of the StorageClass required by the claim.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#class-1
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#class-1
 	// +optional
 	StorageClassName *string `json:"storageClassName,omitempty" protobuf:"bytes,5,opt,name=storageClassName"`
 }
@@ -1261,7 +1263,7 @@ type PersistentVolumeClaimStatus struct {
 	// +optional
 	Phase PersistentVolumeClaimPhase `json:"phase,omitempty" protobuf:"bytes,1,opt,name=phase,casttype=PersistentVolumeClaimPhase"`
 	// AccessModes contains the actual access modes the volume backing the PVC has.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#access-modes-1
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#access-modes-1
 	// +optional
 	AccessModes []PersistentVolumeAccessMode `json:"accessModes,omitempty" protobuf:"bytes,2,rep,name=accessModes,casttype=PersistentVolumeAccessMode"`
 	// Represents the actual resources of the underlying volume.
@@ -1315,7 +1317,7 @@ const (
 // Host path volumes do not support ownership management or SELinux relabeling.
 type HostPathVolumeSource struct {
 	// Path of the directory on the host.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#hostpath
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#hostpath
 	Path string `json:"path" protobuf:"bytes,1,opt,name=path"`
 }
 
@@ -1325,7 +1327,7 @@ type EmptyDirVolumeSource struct {
 	// What type of storage medium should back this directory.
 	// The default is "" which means to use the node's default medium.
 	// Must be an empty string (default) or Memory.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#emptydir
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#emptydir
 	// +optional
 	Medium StorageMedium `json:"medium,omitempty" protobuf:"bytes,1,opt,name=medium,casttype=StorageMedium"`
 	// Total amount of local storage required for this EmptyDir volume.
@@ -1333,7 +1335,7 @@ type EmptyDirVolumeSource struct {
 	// The maximum usage on memory medium EmptyDir would be the minimum value between
 	// the SizeLimit specified here and the sum of memory limits of all containers in a pod.
 	// The default is nil which means that the limit is undefined.
-	// More info: http://rioos.io/docs/user-guide/volumes#emptydir
+	// More info: http://rioos.sh/docs/user-guide/volumes#emptydir
 	// +optional
 	SizeLimit resource.Quantity `json:"sizeLimit,omitempty" protobuf:"bytes,2,opt,name=sizeLimit"`
 }
@@ -1368,7 +1370,7 @@ type RBDVolumeSource struct {
 	// Filesystem type of the volume that you want to mount.
 	// Tip: Ensure that the filesystem type is supported by the host operating system.
 	// Examples: "ext4", "xfs", "ntfs". Implicitly inferred to be "ext4" if unspecified.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#rbd
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#rbd
 	// TODO: how do we prevent errors in the filesystem from compromising the machine
 	// +optional
 	FSType string `json:"fsType,omitempty" protobuf:"bytes,3,opt,name=fsType"`
@@ -1488,12 +1490,12 @@ const (
 // PDs support ownership management and SELinux relabeling.
 type GCEPersistentDiskVolumeSource struct {
 	// Unique name of the PD resource in GCE. Used to identify the disk in GCE.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#gcepersistentdisk
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#gcepersistentdisk
 	PDName string `json:"pdName" protobuf:"bytes,1,opt,name=pdName"`
 	// Filesystem type of the volume that you want to mount.
 	// Tip: Ensure that the filesystem type is supported by the host operating system.
 	// Examples: "ext4", "xfs", "ntfs". Implicitly inferred to be "ext4" if unspecified.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#gcepersistentdisk
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#gcepersistentdisk
 	// TODO: how do we prevent errors in the filesystem from compromising the machine
 	// +optional
 	FSType string `json:"fsType,omitempty" protobuf:"bytes,2,opt,name=fsType"`
@@ -1501,12 +1503,12 @@ type GCEPersistentDiskVolumeSource struct {
 	// If omitted, the default is to mount by volume name.
 	// Examples: For volume /dev/sda1, you specify the partition as "1".
 	// Similarly, the volume partition for /dev/sda is "0" (or you can leave the property empty).
-	// More info: https://rioos.io/docs/concepts/storage/volumes#gcepersistentdisk
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#gcepersistentdisk
 	// +optional
 	Partition int32 `json:"partition,omitempty" protobuf:"varint,3,opt,name=partition"`
 	// ReadOnly here will force the ReadOnly setting in VolumeMounts.
 	// Defaults to false.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#gcepersistentdisk
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#gcepersistentdisk
 	// +optional
 	ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,4,opt,name=readOnly"`
 }
@@ -1572,12 +1574,12 @@ type FlexVolumeSource struct {
 // ownership management and SELinux relabeling.
 type AWSElasticBlockStoreVolumeSource struct {
 	// Unique ID of the persistent disk resource in AWS (Amazon EBS volume).
-	// More info: https://rioos.io/docs/concepts/storage/volumes#awselasticblockstore
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#awselasticblockstore
 	VolumeID string `json:"volumeID" protobuf:"bytes,1,opt,name=volumeID"`
 	// Filesystem type of the volume that you want to mount.
 	// Tip: Ensure that the filesystem type is supported by the host operating system.
 	// Examples: "ext4", "xfs", "ntfs". Implicitly inferred to be "ext4" if unspecified.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#awselasticblockstore
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#awselasticblockstore
 	// TODO: how do we prevent errors in the filesystem from compromising the machine
 	// +optional
 	FSType string `json:"fsType,omitempty" protobuf:"bytes,2,opt,name=fsType"`
@@ -1589,7 +1591,7 @@ type AWSElasticBlockStoreVolumeSource struct {
 	Partition int32 `json:"partition,omitempty" protobuf:"varint,3,opt,name=partition"`
 	// Specify "true" to force and set the ReadOnly property in VolumeMounts to "true".
 	// If omitted, the default is "false".
-	// More info: https://rioos.io/docs/concepts/storage/volumes#awselasticblockstore
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#awselasticblockstore
 	// +optional
 	ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,4,opt,name=readOnly"`
 }
@@ -1618,7 +1620,7 @@ type GitRepoVolumeSource struct {
 // Secret volumes support ownership management and SELinux relabeling.
 type SecretVolumeSource struct {
 	// Name of the secret in the pod's namespace to use.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#secret
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#secret
 	// +optional
 	SecretName string `json:"secretName,omitempty" protobuf:"bytes,1,opt,name=secretName"`
 	// If unspecified, each key-value pair in the Data field of the referenced
@@ -1672,17 +1674,17 @@ type SecretProjection struct {
 // NFS volumes do not support ownership management or SELinux relabeling.
 type NFSVolumeSource struct {
 	// Server is the hostname or IP address of the NFS server.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	Server string `json:"server" protobuf:"bytes,1,opt,name=server"`
 
 	// Path that is exported by the NFS server.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	Path string `json:"path" protobuf:"bytes,2,opt,name=path"`
 
 	// ReadOnly here will force
 	// the NFS export to be mounted with read-only permissions.
 	// Defaults to false.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	// +optional
 	ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,3,opt,name=readOnly"`
 }
@@ -1691,7 +1693,7 @@ type NFSVolumeSource struct {
 // NFS volumes do not support ownership management or SELinux relabeling.
 type OpenIOVolumeSource struct {
 	// // Server is the hostname or IP address of the NFS server.
-	// // More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// // More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	Server string `json:"server" protobuf:"bytes,1,opt,name=server"`
 
 	Namespace string
@@ -1701,13 +1703,13 @@ type OpenIOVolumeSource struct {
 	User string
 	//
 	// // Path that is exported by the NFS server.
-	// // More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// // More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	// Path string `json:"path" protobuf:"bytes,2,opt,name=path"`
 	//
 	// // ReadOnly here will force
 	// // the NFS export to be mounted with read-only permissions.
 	// // Defaults to false.
-	// // More info: https://rioos.io/docs/concepts/storage/volumes#nfs
+	// // More info: https://rioos.sh/docs/concepts/storage/volumes#nfs
 	// // +optional
 	// ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,3,opt,name=readOnly"`
 }
@@ -1729,7 +1731,7 @@ type ISCSIVolumeSource struct {
 	// Filesystem type of the volume that you want to mount.
 	// Tip: Ensure that the filesystem type is supported by the host operating system.
 	// Examples: "ext4", "xfs", "ntfs". Implicitly inferred to be "ext4" if unspecified.
-	// More info: https://rioos.io/docs/concepts/storage/volumes#iscsi
+	// More info: https://rioos.sh/docs/concepts/storage/volumes#iscsi
 	// TODO: how do we prevent errors in the filesystem from compromising the machine
 	// +optional
 	FSType string `json:"fsType,omitempty" protobuf:"bytes,5,opt,name=fsType"`
@@ -2269,12 +2271,12 @@ type Probe struct {
 	// The action taken to determine the health of a container
 	Handler `json:",inline" protobuf:"bytes,1,opt,name=handler"`
 	// Number of seconds after the container has started before liveness probes are initiated.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#container-probes
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#container-probes
 	// +optional
 	InitialDelaySeconds int32 `json:"initialDelaySeconds,omitempty" protobuf:"varint,2,opt,name=initialDelaySeconds"`
 	// Number of seconds after which the probe times out.
 	// Defaults to 1 second. Minimum value is 1.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#container-probes
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#container-probes
 	// +optional
 	TimeoutSeconds int32 `json:"timeoutSeconds,omitempty" protobuf:"varint,3,opt,name=timeoutSeconds"`
 	// How often (in seconds) to perform the probe.
@@ -2332,13 +2334,13 @@ type Capabilities struct {
 // ResourceRequirements describes the compute resource requirements.
 type ResourceRequirements struct {
 	// Limits describes the maximum amount of compute resources allowed.
-	// More info: https://rioos.io/docs/concepts/configuration/manage-compute-resources-container/
+	// More info: https://rioos.sh/docs/concepts/configuration/manage-compute-resources-container/
 	// +optional
 	Limits ResourceList `json:"limits,omitempty" protobuf:"bytes,1,rep,name=limits,casttype=ResourceList,castkey=ResourceName"`
 	// Requests describes the minimum amount of compute resources required.
 	// If Requests is omitted for a container, it defaults to Limits if that is explicitly specified,
 	// otherwise to an implementation-defined value.
-	// More info: https://rioos.io/docs/concepts/configuration/manage-compute-resources-container/
+	// More info: https://rioos.sh/docs/concepts/configuration/manage-compute-resources-container/
 	// +optional
 	Requests ResourceList `json:"requests,omitempty" protobuf:"bytes,2,rep,name=requests,casttype=ResourceList,castkey=ResourceName"`
 }
@@ -2355,7 +2357,7 @@ type Container struct {
 	// Cannot be updated.
 	Name string `json:"name" protobuf:"bytes,1,opt,name=name"`
 	// Docker image name.
-	// More info: https://rioos.io/docs/concepts/containers/images
+	// More info: https://rioos.sh/docs/concepts/containers/images
 	Image string `json:"image" protobuf:"bytes,2,opt,name=image"`
 	// Entrypoint array. Not executed within a shell.
 	// The docker image's ENTRYPOINT is used if this is not provided.
@@ -2364,7 +2366,7 @@ type Container struct {
 	// can be escaped with a double $$, ie: $$(VAR_NAME). Escaped references will never be expanded,
 	// regardless of whether the variable exists or not.
 	// Cannot be updated.
-	// More info: https://rioos.io/docs/tasks/inject-data-application/define-command-argument-container/#running-a-command-in-a-shell
+	// More info: https://rioos.sh/docs/tasks/inject-data-application/define-command-argument-container/#running-a-command-in-a-shell
 	// +optional
 	Command []string `json:"command,omitempty" protobuf:"bytes,3,rep,name=command"`
 	// Arguments to the entrypoint.
@@ -2374,7 +2376,7 @@ type Container struct {
 	// can be escaped with a double $$, ie: $$(VAR_NAME). Escaped references will never be expanded,
 	// regardless of whether the variable exists or not.
 	// Cannot be updated.
-	// More info: https://rioos.io/docs/tasks/inject-data-application/define-command-argument-container/#running-a-command-in-a-shell
+	// More info: https://rioos.sh/docs/tasks/inject-data-application/define-command-argument-container/#running-a-command-in-a-shell
 	// +optional
 	Args []string `json:"args,omitempty" protobuf:"bytes,4,rep,name=args"`
 	// Container's working directory.
@@ -2410,7 +2412,7 @@ type Container struct {
 	Env []EnvVar `json:"env,omitempty" patchStrategy:"merge" patchMergeKey:"name" protobuf:"bytes,7,rep,name=env"`
 	// Compute Resources required by this container.
 	// Cannot be updated.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#resources
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#resources
 	// +optional
 	Resources ResourceRequirements `json:"resources,omitempty" protobuf:"bytes,8,opt,name=resources"`
 	// Pod volumes to mount into the container's filesystem.
@@ -2422,13 +2424,13 @@ type Container struct {
 	// Periodic probe of container liveness.
 	// Container will be restarted if the probe fails.
 	// Cannot be updated.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#container-probes
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#container-probes
 	// +optional
 	LivenessProbe *Probe `json:"livenessProbe,omitempty" protobuf:"bytes,10,opt,name=livenessProbe"`
 	// Periodic probe of container service readiness.
 	// Container will be removed from service endpoints if the probe fails.
 	// Cannot be updated.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#container-probes
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#container-probes
 	// +optional
 	ReadinessProbe *Probe `json:"readinessProbe,omitempty" protobuf:"bytes,11,opt,name=readinessProbe"`
 	// Actions that the management system should take in response to container lifecycle events.
@@ -2457,11 +2459,11 @@ type Container struct {
 	// One of Always, Never, IfNotPresent.
 	// Defaults to Always if :latest tag is specified, or IfNotPresent otherwise.
 	// Cannot be updated.
-	// More info: https://rioos.io/docs/concepts/containers/images#updating-images
+	// More info: https://rioos.sh/docs/concepts/containers/images#updating-images
 	// +optional
 	ImagePullPolicy PullPolicy `json:"imagePullPolicy,omitempty" protobuf:"bytes,14,opt,name=imagePullPolicy,casttype=PullPolicy"`
 	// Security options the pod should run with.
-	// More info: https://rioos.io/docs/concepts/policy/security-context/
+	// More info: https://rioos.sh/docs/concepts/policy/security-context/
 	// More info: https://git.k8s.io/community/contributors/design-proposals/security_context.md
 	// +optional
 	SecurityContext *SecurityContext `json:"securityContext,omitempty" protobuf:"bytes,15,opt,name=securityContext"`
@@ -2513,7 +2515,7 @@ type Lifecycle struct {
 	// PostStart is called immediately after a container is created. If the handler fails,
 	// the container is terminated and restarted according to its restart policy.
 	// Other management of the container blocks until the hook completes.
-	// More info: https://rioos.io/docs/concepts/containers/container-lifecycle-hooks/#container-hooks
+	// More info: https://rioos.sh/docs/concepts/containers/container-lifecycle-hooks/#container-hooks
 	// +optional
 	PostStart *Handler `json:"postStart,omitempty" protobuf:"bytes,1,opt,name=postStart"`
 	// PreStop is called immediately before a container is terminated.
@@ -2521,7 +2523,7 @@ type Lifecycle struct {
 	// The reason for termination is passed to the handler.
 	// Regardless of the outcome of the handler, the container is eventually terminated.
 	// Other management of the container blocks until the hook completes.
-	// More info: https://rioos.io/docs/concepts/containers/container-lifecycle-hooks/#container-hooks
+	// More info: https://rioos.sh/docs/concepts/containers/container-lifecycle-hooks/#container-hooks
 	// +optional
 	PreStop *Handler `json:"preStop,omitempty" protobuf:"bytes,2,opt,name=preStop"`
 }
@@ -2601,7 +2603,7 @@ type ContainerStatus struct {
 	// garbage collection. This value will get capped at 5 by GC.
 	RestartCount int32 `json:"restartCount" protobuf:"varint,5,opt,name=restartCount"`
 	// The image the container is running.
-	// More info: https://rioos.io/docs/concepts/containers/images
+	// More info: https://rioos.sh/docs/concepts/containers/images
 	// TODO(dchen1107): Which image the container is running with?
 	Image string `json:"image" protobuf:"bytes,6,opt,name=image"`
 	// ImageID of the container's image.
@@ -2655,11 +2657,11 @@ const (
 type PodCondition struct {
 	// Type is the type of the condition.
 	// Currently only Ready.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#pod-conditions
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#pod-conditions
 	Type PodConditionType `json:"type" protobuf:"bytes,1,opt,name=type,casttype=PodConditionType"`
 	// Status is the status of the condition.
 	// Can be True, False, Unknown.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#pod-conditions
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#pod-conditions
 	Status ConditionStatus `json:"status" protobuf:"bytes,2,opt,name=status,casttype=ConditionStatus"`
 	// Last time we probed the condition.
 	// +optional
@@ -3100,27 +3102,27 @@ const (
 	// This annotation key will be used to contain an array of v1 JSON encoded Containers
 	// for init containers. The annotation will be placed into the internal type and cleared.
 	// This key is only recognized by version >= 1.4.
-	PodInitContainersBetaAnnotationKey = "pod.beta.rioos.io/init-containers"
+	PodInitContainersBetaAnnotationKey = "pod.beta.rioos.sh/init-containers"
 	// This annotation key will be used to contain an array of v1 JSON encoded Containers
 	// for init containers. The annotation will be placed into the internal type and cleared.
 	// This key is recognized by version >= 1.3. For version 1.4 code, this key
 	// will have its value copied to the beta key.
-	PodInitContainersAnnotationKey = "pod.alpha.rioos.io/init-containers"
+	PodInitContainersAnnotationKey = "pod.alpha.rioos.sh/init-containers"
 	// This annotation key will be used to contain an array of v1 JSON encoded
 	// ContainerStatuses for init containers. The annotation will be placed into the internal
 	// type and cleared. This key is only recognized by version >= 1.4.
-	PodInitContainerStatusesBetaAnnotationKey = "pod.beta.rioos.io/init-container-statuses"
+	PodInitContainerStatusesBetaAnnotationKey = "pod.beta.rioos.sh/init-container-statuses"
 	// This annotation key will be used to contain an array of v1 JSON encoded
 	// ContainerStatuses for init containers. The annotation will be placed into the internal
 	// type and cleared. This key is recognized by version >= 1.3. For version 1.4 code,
 	// this key will have its value copied to the beta key.
-	PodInitContainerStatusesAnnotationKey = "pod.alpha.rioos.io/init-container-statuses"
+	PodInitContainerStatusesAnnotationKey = "pod.alpha.rioos.sh/init-container-statuses"
 )
 
 // PodSpec is a description of a pod.
 type PodSpec struct {
 	// List of volumes that can be mounted by containers belonging to the pod.
-	// More info: https://rioos.io/docs/concepts/storage/volumes
+	// More info: https://rioos.sh/docs/concepts/storage/volumes
 	// +optional
 	// +patchMergeKey=name
 	// +patchStrategy=merge
@@ -3137,7 +3139,7 @@ type PodSpec struct {
 	// in a similar fashion.
 	// Init containers cannot currently be added or removed.
 	// Cannot be updated.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/init-containers/
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/init-containers/
 	// +patchMergeKey=name
 	// +patchStrategy=merge
 	InitContainers []Container `json:"initContainers,omitempty" patchStrategy:"merge" patchMergeKey:"name" protobuf:"bytes,20,rep,name=initContainers"`
@@ -3151,7 +3153,7 @@ type PodSpec struct {
 	// Restart policy for all containers within the pod.
 	// One of Always, OnFailure, Never.
 	// Default to Always.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle/#restart-policy
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle/#restart-policy
 	// +optional
 	RestartPolicy RestartPolicy `json:"restartPolicy,omitempty" protobuf:"bytes,3,opt,name=restartPolicy,casttype=RestartPolicy"`
 	// Optional duration in seconds the pod needs to terminate gracefully. May be decreased in delete request.
@@ -3176,12 +3178,12 @@ type PodSpec struct {
 	DNSPolicy DNSPolicy `json:"dnsPolicy,omitempty" protobuf:"bytes,6,opt,name=dnsPolicy,casttype=DNSPolicy"`
 	// NodeSelector is a selector which must be true for the pod to fit on a node.
 	// Selector which must match a node's labels for the pod to be scheduled on that node.
-	// More info: https://rioos.io/docs/concepts/configuration/assign-pod-node/
+	// More info: https://rioos.sh/docs/concepts/configuration/assign-pod-node/
 	// +optional
 	NodeSelector map[string]string `json:"nodeSelector,omitempty" protobuf:"bytes,7,rep,name=nodeSelector"`
 
 	// ServiceAccountName is the name of the ServiceAccount to use to run this pod.
-	// More info: https://rioos.io/docs/tasks/configure-pod-container/configure-service-account/
+	// More info: https://rioos.sh/docs/tasks/configure-pod-container/configure-service-account/
 	// +optional
 	ServiceAccountName string `json:"serviceAccountName,omitempty" protobuf:"bytes,8,opt,name=serviceAccountName"`
 	// DeprecatedServiceAccount is a depreciated alias for ServiceAccountName.
@@ -3221,7 +3223,7 @@ type PodSpec struct {
 	// ImagePullSecrets is an optional list of references to secrets in the same namespace to use for pulling any of the images used by this PodSpec.
 	// If specified, these secrets will be passed to individual puller implementations for them to use. For example,
 	// in the case of docker, only DockerConfig type secrets are honored.
-	// More info: https://rioos.io/docs/concepts/containers/images#specifying-imagepullsecrets-on-a-pod
+	// More info: https://rioos.sh/docs/concepts/containers/images#specifying-imagepullsecrets-on-a-pod
 	// +optional
 	// +patchMergeKey=name
 	// +patchStrategy=merge
@@ -3335,11 +3337,11 @@ const (
 // state of a system.
 type PodStatus struct {
 	// Current condition of the pod.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#pod-phase
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#pod-phase
 	// +optional
 	Phase PodPhase `json:"phase,omitempty" protobuf:"bytes,1,opt,name=phase,casttype=PodPhase"`
 	// Current service state of pod.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#pod-conditions
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#pod-conditions
 	// +optional
 	// +patchMergeKey=type
 	// +patchStrategy=merge
@@ -3368,12 +3370,12 @@ type PodStatus struct {
 	// The list has one entry per init container in the manifest. The most recent successful
 	// init container will have ready = true, the most recently started container will have
 	// startTime set.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#pod-and-container-status
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#pod-and-container-status
 	InitContainerStatuses []ContainerStatus `json:"initContainerStatuses,omitempty" protobuf:"bytes,10,rep,name=initContainerStatuses"`
 
 	// The list has one entry per container in the manifest. Each entry is currently the output
 	// of `docker inspect`.
-	// More info: https://rioos.io/docs/concepts/workloads/pods/pod-lifecycle#pod-and-container-status
+	// More info: https://rioos.sh/docs/concepts/workloads/pods/pod-lifecycle#pod-and-container-status
 	// +optional
 	ContainerStatuses []ContainerStatus `json:"containerStatuses,omitempty" protobuf:"bytes,8,rep,name=containerStatuses"`
 	// The Quality of Service (QOS) classification assigned to the pod based on resource requirements
@@ -3496,7 +3498,7 @@ type ReplicationControllerSpec struct {
 	// Replicas is the number of desired replicas.
 	// This is a pointer to distinguish between explicit zero and unspecified.
 	// Defaults to 1.
-	// More info: https://rioos.io/docs/concepts/workloads/controllers/replicationcontroller#what-is-a-replicationcontroller
+	// More info: https://rioos.sh/docs/concepts/workloads/controllers/replicationcontroller#what-is-a-replicationcontroller
 	// +optional
 	Replicas *int32 `json:"replicas,omitempty" protobuf:"varint,1,opt,name=replicas"`
 
@@ -3510,7 +3512,7 @@ type ReplicationControllerSpec struct {
 	// If Selector is empty, it is defaulted to the labels present on the Pod template.
 	// Label keys and values that must match in order to be controlled by this replication
 	// controller, if empty defaulted to labels on Pod template.
-	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/labels/#label-selectors
+	// More info: https://rioos.sh/docs/concepts/overview/working-with-objects/labels/#label-selectors
 	// +optional
 	Selector map[string]string `json:"selector,omitempty" protobuf:"bytes,2,rep,name=selector"`
 
@@ -3522,7 +3524,7 @@ type ReplicationControllerSpec struct {
 
 	// Template is the object that describes the pod that will be created if
 	// insufficient replicas are detected. This takes precedence over a TemplateRef.
-	// More info: https://rioos.io/docs/concepts/workloads/controllers/replicationcontroller#pod-template
+	// More info: https://rioos.sh/docs/concepts/workloads/controllers/replicationcontroller#pod-template
 	// +optional
 	Template *PodTemplateSpec `json:"template,omitempty" protobuf:"bytes,3,opt,name=template"`
 }
@@ -3531,7 +3533,7 @@ type ReplicationControllerSpec struct {
 // controller.
 type ReplicationControllerStatus struct {
 	// Replicas is the most recently oberved number of replicas.
-	// More info: https://rioos.io/docs/concepts/workloads/controllers/replicationcontroller#what-is-a-replicationcontroller
+	// More info: https://rioos.sh/docs/concepts/workloads/controllers/replicationcontroller#what-is-a-replicationcontroller
 	Replicas int32 `json:"replicas" protobuf:"varint,1,opt,name=replicas"`
 
 	// The number of pods that have labels matching the labels of the pod template of the replication controller.
@@ -3619,7 +3621,7 @@ type ReplicationControllerList struct {
 	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 	// List of replication controllers.
-	// More info: https://rioos.io/docs/concepts/workloads/controllers/replicationcontroller
+	// More info: https://rioos.sh/docs/concepts/workloads/controllers/replicationcontroller
 	Items []ReplicationController `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
@@ -3817,7 +3819,7 @@ type ServicePort struct {
 	// of the 'port' field is used (an identity map).
 	// This field is ignored for services with clusterIP=None, and should be
 	// omitted or set equal to the 'port' field.
-	// More info: https://rioos.io/docs/concepts/services-networking/service/#defining-a-service
+	// More info: https://rioos.sh/docs/concepts/services-networking/service/#defining-a-service
 	// +optional
 	TargetPort intstr.IntOrString `json:"targetPort,omitempty" protobuf:"bytes,4,opt,name=targetPort"`
 
@@ -3825,7 +3827,7 @@ type ServicePort struct {
 	// Usually assigned by the system. If specified, it will be allocated to the service
 	// if unused or else creation of the service will fail.
 	// Default is to auto-allocate a port if the ServiceType of this Service requires one.
-	// More info: https://rioos.io/docs/concepts/services-networking/service/#type-nodeport
+	// More info: https://rioos.sh/docs/concepts/services-networking/service/#type-nodeport
 	// +optional
 	NodePort int32 `json:"nodePort,omitempty" protobuf:"varint,5,opt,name=nodePort"`
 }
@@ -3895,7 +3897,7 @@ type ServiceAccount struct {
 	metav1.ObjectMeta `json:"object_meta"`
 
 	// Secrets is the list of secrets allowed to be used by pods running using this ServiceAccount.
-	// More info: https://rioos.io/docs/concepts/configuration/secret
+	// More info: https://rioos.sh/docs/concepts/configuration/secret
 	// +optional
 	// +patchMergeKey=name
 	// +patchStrategy=merge
@@ -3904,7 +3906,7 @@ type ServiceAccount struct {
 	// ImagePullSecrets is a list of references to secrets in the same namespace to use for pulling any images
 	// in pods that reference this ServiceAccount. ImagePullSecrets are distinct from Secrets because Secrets
 	// can be mounted in the pod, but ImagePullSecrets are only accessed by the nodelet.
-	// More info: https://rioos.io/docs/concepts/containers/images/#specifying-imagepullsecrets-on-a-pod
+	// More info: https://rioos.sh/docs/concepts/containers/images/#specifying-imagepullsecrets-on-a-pod
 	// +optional
 	ImagePullSecrets []LocalObjectReference `json:"imagePullSecrets,omitempty" protobuf:"bytes,3,rep,name=imagePullSecrets"`
 
@@ -3923,7 +3925,7 @@ type ServiceAccountList struct {
 	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 	// List of ServiceAccounts.
-	// More info: https://rioos.io/docs/tasks/configure-pod-container/configure-service-account/
+	// More info: https://rioos.sh/docs/tasks/configure-pod-container/configure-service-account/
 	Items []ServiceAccount `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
@@ -3954,7 +3956,7 @@ type NodeSpec struct {
 	// +optional
 	ProviderID string `json:"provider_id"`
 	// Unschedulable controls node schedulability of new pods. By default, node is schedulable.
-	// More info: https://rioos.io/docs/concepts/nodes/node/#manual-node-administration
+	// More info: https://rioos.sh/docs/concepts/nodes/node/#manual-node-administration
 	// +optional
 	Unschedulable bool `json:"unschedulable"`
 	// If specified, the node's taints.
@@ -4031,7 +4033,7 @@ type Bridge struct {
 // NodeStatus is information about the current status of a node.
 type NodeStatus struct {
 	// Capacity represents the total resources of a node.
-	// More info: https://rioos.io/docs/concepts/storage/persistent-volumes#capacity
+	// More info: https://rioos.sh/docs/concepts/storage/persistent-volumes#capacity
 	// +optional
 	Capacity ResourceList `json:"capacity"`
 	// Allocatable represents the resources of a node that are available for scheduling.
@@ -4039,19 +4041,19 @@ type NodeStatus struct {
 	// +optional
 	Allocatable ResourceList `json:"allocatable"`
 	// NodePhase is the recently observed lifecycle phase of the node.
-	// More info: https://rioos.io/docs/concepts/nodes/node/#phase
+	// More info: https://rioos.sh/docs/concepts/nodes/node/#phase
 	// The field is never populated, and now is deprecated.
 	// +optional
 	Phase NodePhase `json:"phase"`
 	// Conditions is an array of current observed node conditions.
-	// More info: https://rioos.io/docs/concepts/nodes/node/#condition
+	// More info: https://rioos.sh/docs/concepts/nodes/node/#condition
 	// +optional
 	// +patchMergeKey=type
 	// +patchStrategy=merge
 	Conditions []NodeCondition `json:"conditions"`
 	// List of addresses reachable to the node.
 	// Queried from cloud provider, if available.
-	// More info: https://rioos.io/docs/concepts/nodes/node/#addresses
+	// More info: https://rioos.sh/docs/concepts/nodes/node/#addresses
 	// +optional
 	// +patchMergeKey=type
 	// +patchStrategy=merge
@@ -4060,7 +4062,7 @@ type NodeStatus struct {
 	// +optional
 	DaemonEndpoints NodeDaemonEndpoints `json:"daemonEndpoints,omitempty" protobuf:"bytes,6,opt,name=daemonEndpoints"`
 	// Set of ids/uuids to uniquely identify the node.
-	// More info: https://rioos.io/docs/concepts/nodes/node/#info
+	// More info: https://rioos.sh/docs/concepts/nodes/node/#info
 	// +optional
 	NodeInfo NodeSystemInfo `json:"node_info"`
 
@@ -4088,7 +4090,7 @@ type AttachedVolume struct {
 }
 
 // AvoidPods describes pods that should avoid this node. This is the value for a
-// Node annotation with key scheduler.alpha.rioos.io/preferAvoidPods and
+// Node annotation with key scheduler.alpha.rioos.sh/preferAvoidPods and
 // will eventually become a field of NodeStatus.
 type AvoidPods struct {
 	// Bounded-sized list of signatures of pods that should avoid this node, sorted
@@ -4231,19 +4233,19 @@ const (
 	ResourceStorage ResourceName = "storage"
 	// Local Storage for container overlay filesystem, in bytes. (500Gi = 500GiB = 500 * 1024 * 1024 * 1024)
 	// The resource name for ResourceStorageOverlay is alpha and it can change across releases.
-	ResourceStorageOverlay ResourceName = "storage.rioos.io/overlay"
+	ResourceStorageOverlay ResourceName = "storage.rioos.sh/overlay"
 	// Local Storage for scratch space, in bytes. (500Gi = 500GiB = 500 * 1024 * 1024 * 1024)
 	// The resource name for ResourceStorageScratch is alpha and it can change across releases.
-	ResourceStorageScratch ResourceName = "storage.rioos.io/scratch"
+	ResourceStorageScratch ResourceName = "storage.rioos.sh/scratch"
 	// NVIDIA GPU, in devices. Alpha, might change: although fractional and allowing values >1, only one whole device per node is assigned.
-	ResourceNvidiaGPU ResourceName = "alpha.rioos.io/nvidia-gpu"
+	ResourceNvidiaGPU ResourceName = "alpha.rioos.sh/nvidia-gpu"
 	// Number of Pods that may be running on this Node: see ResourcePods
 	ResourceApiRequest ResourceName = "request"
 )
 
 const (
 	// Namespace prefix for opaque counted resources (alpha).
-	ResourceOpaqueIntPrefix = "pod.alpha.rioos.io/opaque-int-resource-"
+	ResourceOpaqueIntPrefix = "pod.alpha.rioos.sh/opaque-int-resource-"
 )
 
 // type ResourceList struct {
@@ -4365,7 +4367,7 @@ type NamespaceList struct {
 	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 	// Items is the list of Namespace objects in the list.
-	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/namespaces/
+	// More info: https://rioos.sh/docs/concepts/overview/working-with-objects/namespaces/
 	Items []Namespace `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 
@@ -4636,15 +4638,15 @@ type ObjectReference struct {
 	// +optional
 	Kind string `json:"kind" protobuf:"bytes,1,opt,name=kind"`
 	// Namespace of the referent.
-	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/namespaces/
+	// More info: https://rioos.sh/docs/concepts/overview/working-with-objects/namespaces/
 	// +optional
 	Namespace string `json:"origin" protobuf:"bytes,2,opt,name=namespace"`
 	// Name of the referent.
-	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/names/#names
+	// More info: https://rioos.sh/docs/concepts/overview/working-with-objects/names/#names
 	// +optional
 	Name string `json:"name" protobuf:"bytes,3,opt,name=name"`
 	// UID of the referent.
-	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/names/#uids
+	// More info: https://rioos.sh/docs/concepts/overview/working-with-objects/names/#uids
 	// +optional
 	//UID string `json:"uid" protobuf:"bytes,4,opt,name=uid,casttype=k8s.io/apimachinery/pkg/string"`
 	UID string `json:"uid" protobuf:"bytes,4,opt,name=uid"`
@@ -4672,7 +4674,7 @@ type ObjectReference struct {
 // referenced object inside the same namespace.
 type LocalObjectReference struct {
 	// Name of the referent.
-	// More info: https://rioos.io/docs/concepts/overview/working-with-objects/names/#names
+	// More info: https://rioos.sh/docs/concepts/overview/working-with-objects/names/#names
 	// TODO: Add other useful fields. api_version, kind, uid?
 	// +optional
 	Name string `json:"name,omitempty" protobuf:"bytes,1,opt,name=name"`
@@ -5006,7 +5008,7 @@ const (
 	//
 	// Required fields:
 	// - Secret.Data[".dockercfg"] - a serialized ~/.dockercfg file
-	SecretTypeDockercfg SecretType = "rioos.io/dockercfg"
+	SecretTypeDockercfg SecretType = "rioos.sh/dockercfg"
 
 	SecurtyKryptonite SecretType = "rio.digital/kryptonite"
 
@@ -5019,7 +5021,7 @@ const (
 	//
 	// Required fields:
 	// - Secret.Data[".dockerconfigjson"] - a serialized ~/.docker/config.json file
-	SecretTypeDockerConfigJson SecretType = "rioos.io/dockerconfigjson"
+	SecretTypeDockerConfigJson SecretType = "rioos.sh/dockerconfigjson"
 
 	// DockerConfigJsonKey is the key of the required data for SecretTypeDockerConfigJson secrets
 	DockerConfigJsonKey = ".dockerconfigjson"
@@ -5069,7 +5071,7 @@ type SecretList struct {
 	metav1.ListMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
 	// Items is a list of secret objects.
-	// More info: https://rioos.io/docs/concepts/configuration/secret
+	// More info: https://rioos.sh/docs/concepts/configuration/secret
 	Items []Secret `json:"items" protobuf:"bytes,2,rep,name=items"`
 }
 

@@ -1,16 +1,16 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package apis
 
 const (
-	LabelHostname          = "rioos.io/hostname"
-	LabelZoneFailureDomain = "failure-domain.beta.rioos.io/zone"
-	LabelZoneRegion        = "failure-domain.beta.rioos.io/region"
+	LabelHostname          = "rioos.sh/hostname"
+	LabelZoneFailureDomain = "failure-domain.beta.rioos.sh/zone"
+	LabelZoneRegion        = "failure-domain.beta.rioos.sh/region"
 
-	LabelInstanceType = "beta.rioos.io/instance-type"
+	LabelInstanceType = "beta.rioos.sh/instance-type"
 
-	LabelOS   = "beta.rioos.io/os"
-	LabelArch = "beta.rioos.io/arch"
+	LabelOS   = "beta.rioos.sh/os"
+	LabelArch = "beta.rioos.sh/arch"
 )
 
 // When the --failure-domains scheduler flag is not specified,

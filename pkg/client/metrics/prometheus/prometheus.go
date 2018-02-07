@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // Package prometheus creates and registers prometheus metrics with
 // rest clients. To use this package, you just have to import it.

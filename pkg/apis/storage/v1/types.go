@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package v1
 
@@ -71,11 +71,11 @@ type NodeSystemInfo struct {
 type StorageType string
 
 const (
-	ISCSI  = "riocorp.io/iscsi"
-	NFS    = "riocorp.io/nfs"
-	RBD    = "riocorp.io/rbd"
-	LOCAL  = "riocorp.io/local"
-	OpenIO = "riocorp.io/open-io"
+	ISCSI  = "rioos.sh/iscsi"
+	NFS    = "rioos.sh/nfs"
+	RBD    = "rioos.sh/rbd"
+	LOCAL  = "rioos.sh/local"
+	OpenIO = "rioos.sh/open-io"
 
 	DefaultLocalPath  = "/var/lib/rioos/storages/local"
 	DefaultNfsPath    = "/var/lib/rioos/storages/nfs"

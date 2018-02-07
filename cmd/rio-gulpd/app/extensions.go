@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package app
 
@@ -45,7 +45,7 @@ func toMap(notifies map[string]rest.Notifier, rootdir string) events.EventsConfi
 		}
 		em[utils.EventNotifier(provider)] = d.Config
 	}
-	em[utils.META] = map[string]string{constants.DIR: rootdir}
+
 	return em
 }
 

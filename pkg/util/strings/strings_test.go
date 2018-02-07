@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package strings
 
@@ -11,9 +11,9 @@ func TestSplitQualifiedName(t *testing.T) {
 		input  string
 		output []string
 	}{
-		{"rioos.io/blah", []string{"rioos.io", "blah"}},
+		{"rioos.sh/blah", []string{"rioos.sh", "blah"}},
 		{"blah", []string{"", "blah"}},
-		{"rioos.io/blah/blah", []string{"rioos.io", "blah"}},
+		{"rioos.sh/blah/blah", []string{"rioos.sh", "blah"}},
 	}
 	for i, tc := range testCases {
 		namespace, name := SplitQualifiedName(tc.input)
@@ -28,9 +28,9 @@ func TestJoinQualifiedName(t *testing.T) {
 		input  []string
 		output string
 	}{
-		{[]string{"rioos.io", "blah"}, "rioos.io/blah"},
+		{[]string{"rioos.sh", "blah"}, "rioos.sh/blah"},
 		{[]string{"blah", ""}, "blah"},
-		{[]string{"rioos.io", "blah"}, "rioos.io/blah"},
+		{[]string{"rioos.sh", "blah"}, "rioos.sh/blah"},
 	}
 	for i, tc := range testCases {
 		res := JoinQualifiedName(tc.input[0], tc.input[1])
@@ -46,9 +46,9 @@ func TestShortenString(t *testing.T) {
 		out_len int
 		output  string
 	}{
-		{"rioos.io", 5, "rioos"},
+		{"rioos.sh", 5, "rioos"},
 		{"blah", 34, "blah"},
-		{"rioos.io", 13, "rioos.io"},
+		{"rioos.sh", 13, "rioos.sh"},
 	}
 	for i, tc := range testCases {
 		res := ShortenString(tc.input, tc.out_len)
