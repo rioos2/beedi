@@ -315,9 +315,9 @@ func (v *VirtualizationTool) StartMachine(vmId string) error {
 		// Better solution is perhaps moving domain setup logic to `StartContainer()`
 		// and cleaning it all up upon failure, but for now we just remove the VM
 		// so the next `CreateMachine()` call succeeds.
-		if rmErr := v.RemoveMachine(vmId); rmErr != nil {
-			return fmt.Errorf("machine start error: %v \n+ machine removal error: %v", err, rmErr)
-		}
+		// if rmErr := v.RemoveMachine(vmId); rmErr != nil {
+		// 	return fmt.Errorf("machine start error: %v \n+ machine removal error: %v", err, rmErr)
+		// }
 
 		return err
 	}
