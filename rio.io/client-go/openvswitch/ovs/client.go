@@ -27,9 +27,6 @@ import (
 // A Client is a client type which enables programmatic control of Open
 // vSwitch.
 type Client struct {
-	// // OpenFlow wraps functionality of the 'ovs-ofctl' binary.
-	// OpenFlow *OpenFlowService
-
 	// VSwitch wraps functionality of the 'ovs-vsctl' binary.
 	VSwitch *VSwitchService
 
@@ -226,11 +223,6 @@ func New(options ...OptionFunc) *Client {
 		v: vss,
 	}
 	c.VSwitch = vss
-
-	// ofs := &OpenFlowService{
-	// 	c: c,
-	// }
-	// c.OpenFlow = ofs
 
 	return c
 }
