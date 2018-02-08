@@ -42,21 +42,25 @@ const (
 // VMVolumeSource is a function that provides `VMVolume`s for VMs
 type domainFunc func(config *rioruntime.MachineConfig, libvirt *libvirtxml.Domain) error
 
+// form network struct based on bridge type
+type netInterfaceFunc func(net rioruntime.Network, uuid string) libvirtxml.DomainInterface
+
 type domainSettings struct {
-	useKvm           bool
-	domainName       string
-	domainUUID       string
-	memory           int
-	memoryUnit       string
-	vcpuNum          int
-	cpuShares        uint
-	cpuPeriod        uint64
-	cpuQuota         int64
-	rootDiskFilepath string
-	netFdKey         string
-	cniConfig        string
-	vmLogLocation    string
-	domainFuncs      []domainFunc
+	useKvm            bool
+	domainName        string
+	domainUUID        string
+	memory            int
+	memoryUnit        string
+	vcpuNum           int
+	cpuShares         uint
+	cpuPeriod         uint64
+	cpuQuota          int64
+	rootDiskFilepath  string
+	netFdKey          string
+	cniConfig         string
+	vmLogLocation     string
+	domainFuncs       []domainFunc
+	netInterfaceFuncs map[string]netInterfaceFunc
 }
 
 func (ds *domainSettings) init() {
@@ -66,6 +70,10 @@ func (ds *domainSettings) init() {
 		ds.setupInterfaces,
 		ds.setupControllers,
 		ds.setupOtherParams,
+	}
+	ds.netInterfaceFuncs = map[string]netInterfaceFunc{
+		"linux":       ds.setupLinuxNetInterface,
+		"openvswitch": ds.setupOVSNetInterface,
 	}
 }
 
