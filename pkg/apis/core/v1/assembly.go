@@ -132,7 +132,7 @@ func (asm *Assembly) ContainerImageName() string {
 }
 
 func (asm *Assembly) InstanceID() string {
-	return asm.ObjectMeta.Labels[RioosInstanceID]
+	return asm.Metadata[RioosInstanceID]
 }
 
 func (af *AssemblyFactory) Region() string {
