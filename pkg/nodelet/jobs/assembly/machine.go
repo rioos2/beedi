@@ -318,8 +318,7 @@ func (aj *AssemblyJob) machineLifeCycle(assembly *corev1.Assembly, action v1.Act
 		if err := aj.createContextISO(assembly, config); err != nil {
 			glog.V(4).Infof("error create machine context iso (%s) : %v", assembly.Name, err)
 		}
-		// err = provisioner.Start(in)
-		_, err = provisioner.CreateMachine(config)
+		err = provisioner.Start(in)
 	case v1.ActionRestart:
 		err = provisioner.Reboot(in)
 	case v1.ActionForceStop:
