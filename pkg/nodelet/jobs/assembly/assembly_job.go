@@ -8,9 +8,11 @@ import (
 	"time"
 
 	"github.com/golang/glog"
+	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
@@ -22,6 +24,7 @@ import (
 	utilnet "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/net"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 var assemblyJob chan nodetypes.JobUpdate
@@ -86,6 +89,8 @@ type AssemblyJob struct {
 	cloner clone.Interface
 	// job Controllers that need to be synced
 	queue <-chan nodetypes.JobUpdate
+
+	eventRecorder record.EventRecorder
 }
 
 func NewAssemblyJob(
@@ -94,17 +99,23 @@ func NewAssemblyJob(
 	bridgeMgr *bridge.BridgeManager,
 ) jobs.JobInterface {
 
+	eventBroadcaster := record.NewBroadcaster()
+	eventBroadcaster.StartLogging(glog.Infof)
+	// TODO: remove the wrapper when every clients have moved to use the clientset.
+	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
+
 	glog.V(4).Infof("initializing  assembly job controller")
 
 	aj := &AssemblyJob{
-		queue:        assemblyJob,
-		aranClient:   aranClient,
-		runtimes:     runtimes,
-		portMgr:      jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
-		vnetMgr:      jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr),
-		bridgeMgr:    bridgeMgr,
-		processQueue: make(map[string]v1.ActionType, 0),
-		instanceIDs:  make(map[string]string, 0),
+		queue:         assemblyJob,
+		aranClient:    aranClient,
+		runtimes:      runtimes,
+		portMgr:       jobs.NewPortAllocator(utilnet.PortRange{Base: 5900, Size: 255}, aranClient),
+		vnetMgr:       jobs.NewVirtualNetworkAllocator(aranClient, "", bridgeMgr),
+		bridgeMgr:     bridgeMgr,
+		processQueue:  make(map[string]v1.ActionType, 0),
+		instanceIDs:   make(map[string]string, 0),
+		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "job-controller"}),
 	}
 
 	aj.actionHandlers = map[v1.ActionType]handlerFunc{
@@ -149,6 +160,7 @@ func (aj *AssemblyJob) SyncJob() {
 	for updates := range aj.queue {
 		glog.V(4).Infof("Assembly worker received some jobs ")
 		for _, job := range updates.Jobs {
+			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, "new job received", "Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
 			glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
 			go aj.serve(job)
 		}
