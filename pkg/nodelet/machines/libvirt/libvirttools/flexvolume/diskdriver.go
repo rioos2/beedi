@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package flexvolume
 
@@ -16,6 +16,7 @@ const (
 	// the root volume), but we want to be on the safe side here
 	maxVirtioBlockDevChar = 'u'
 	maxScsiBlockDevChar   = 'z'
+	maxIdeBlockDevChar    = 'u'
 )
 
 type DiskDriverType string
@@ -23,6 +24,7 @@ type DiskDriverType string
 const (
 	DiskDriverVirtio DiskDriverType = "virtio"
 	DiskDriverScsi   DiskDriverType = "scsi"
+	DiskDriverIde    DiskDriverType = "ide"
 )
 
 type DiskDriver interface {
@@ -36,6 +38,7 @@ type diskDriverFactory func(n int) (DiskDriver, error)
 var diskDriverMap = map[DiskDriverType]diskDriverFactory{
 	DiskDriverVirtio: virtioBlkDriverFactory,
 	DiskDriverScsi:   scsiDriverFactory,
+	DiskDriverIde:    ideDriverFactory,
 }
 
 type virtioBlkDriver struct {
@@ -117,8 +120,62 @@ func (d *scsiDriver) address() *libvirtxml.DomainAddress {
 	}
 }
 
-func getDiskDriverFactory(name DiskDriverType) (diskDriverFactory, error) {
-	if f, found := diskDriverMap[name]; found {
+type ideDriver struct {
+	n        int
+	diskChar int
+}
+
+func ideDriverFactory(n int) (DiskDriver, error) {
+	diskChar := minBlockDevChar + n
+	if diskChar > maxIdeBlockDevChar {
+		return nil, errors.New("too many ide block devices")
+	}
+	return &ideDriver{n, diskChar}, nil
+}
+
+func (d *ideDriver) devPath() string {
+	// FIXME: in case of cdrom, that's actually sr0, but we're
+	// only using cdrom for nocloud drive currently
+	return fmt.Sprintf("/dev/hd%c", d.diskChar)
+}
+
+func (d *ideDriver) target() *libvirtxml.DomainDiskTarget {
+	return &libvirtxml.DomainDiskTarget{
+		Dev: fmt.Sprintf("hd%c", d.diskChar),
+		Bus: "ide",
+	}
+}
+
+func (d *ideDriver) address() *libvirtxml.DomainAddress {
+	controller := uint(0)
+	bus := libvirtxml.HexUint(0)
+	target := uint(0)
+	unit := uint(d.n)
+	return &libvirtxml.DomainAddress{
+		Type:       "drive",
+		Controller: &controller,
+		Bus:        &bus,
+		Target:     &target,
+		Unit:       &unit,
+	}
+}
+
+func getDiskDriverFactory(name string) (diskDriverFactory, error) {
+	var driver DiskDriverType
+	switch name {
+	case "scsi":
+		driver = DiskDriverScsi
+	case "virtio":
+		driver = DiskDriverVirtio
+	case "ide":
+		driver = DiskDriverIde
+	case "":
+		driver = DiskDriverVirtio
+	default:
+		return nil, fmt.Errorf("bad disk driver name: %q", name)
+	}
+
+	if f, found := diskDriverMap[driver]; found {
 		return f, nil
 	}
 	return nil, fmt.Errorf("bad disk driver name: %q", name)

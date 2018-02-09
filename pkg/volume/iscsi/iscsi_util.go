@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package iscsi
 
@@ -136,7 +136,7 @@ func getDevicePrefixRefCount(mounter mount.Interface, deviceNamePrefix string) (
 	return refCount, nil
 }
 
-// make a directory like /var/lib/nodelet/plugins/riocorp.io/iscsi/iface_name/portal-some_iqn-lun-lun_id
+// make a directory like /var/lib/nodelet/plugins/rioos.sh/iscsi/iface_name/portal-some_iqn-lun-lun_id
 func makePDNameInternal(host volume.VolumeHost, portal string, iqn string, lun string, iface string) string {
 	return path.Join(host.GetPluginDir(iscsiPluginName), "iface-"+iface, portal+"-"+iqn+"-lun-"+lun)
 }

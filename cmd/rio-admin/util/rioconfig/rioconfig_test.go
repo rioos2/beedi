@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The RioOS Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package rioconfig
@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	configOut1 = `apiVersion: v1
+	configOut1 = `api_version: v1
 clusters:
 - cluster:
     server: ""
@@ -31,7 +31,7 @@ users:
   user:
     token: abc
 `
-	configOut2 = `apiVersion: v1
+	configOut2 = `api_version: v1
 clusters:
 - cluster:
     server: localhost:8080

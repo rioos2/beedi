@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package dns
 
@@ -21,7 +21,7 @@ type ZonesMap map[string]providers.Provider
 
 /// The interface that sends a ZonesMap which is a string to a loaded provider
 /// eg: (megam.io &PDNSProvider)
-/// eg: (riocorp.io &PDNSProvider)
+/// eg: (rioos.sh &PDNSProvider)
 type ZoneMapper interface {
 	Mapped() (ZonesMap, error)
 }

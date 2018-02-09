@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package containers
 
@@ -204,7 +204,7 @@ func newRkt(config *Config, rktConfig *rkt.Config) (rioruntime.Containers, error
 }
 
 func (v *CEngineManager) CreateContainer(containerConf *rioruntime.ContainerConfig) (rioruntime.InstanceID, error) {
-	glog.V(4).Infof("start virtlet mananger machine deploy : %v", containerConf.Name)
+	glog.V(4).Infof("start container mananger container deploy : %v", containerConf.Name)
 
 	provisioner, err := v.findContainerProvision(v.getEnginge())
 	if err != nil {
@@ -237,9 +237,9 @@ func (v *CEngineManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.P
 	stype := stgtype.String()
 	plugin, err := v.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
-		if !strings.HasPrefix(stype, "riocorp.io/") {
+		if !strings.HasPrefix(stype, "rioos.sh/") {
 			// External provisioner is requested, do not report error
-			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
+			return nil, fmt.Errorf("storage type doesn't have prefix rioos.sh/")
 		}
 		return nil, err
 	}

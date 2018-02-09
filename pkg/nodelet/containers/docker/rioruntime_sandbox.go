@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package docker
 
@@ -137,9 +137,9 @@ func (m *rioGenericRuntimeManager) generateSandboxLinuxConfig(config *rioruntime
 			lc.SecurityContext.RunAsUser = &runtimeapi.Int64Value{Value: int64(*sc.RunAsUser)}
 		}
 		lc.SecurityContext.NamespaceOptions = &runtimeapi.NamespaceOption{
-		// HostNetwork: assembly.Spec.HostNetwork,
-		// HostIpc:     assembly.Spec.HostIPC,
-		// HostPid:     assembly.Spec.HostPID,
+			// HostNetwork: assembly.Spec.HostNetwork,
+			// HostIpc:     assembly.Spec.HostIPC,
+			// HostPid:     assembly.Spec.HostPID,
 		}
 
 		if sc.FSGroup != nil {

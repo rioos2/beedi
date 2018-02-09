@@ -1,3 +1,5 @@
+/* Copyright (c) 2018 Rio Advancement Inc.*/
+
 package apis
 
 import (
@@ -23,7 +25,7 @@ const (
 	nodeId      = "nod1234567890"
 	nodeName    = "testNode"
 	namespace   = "test-rioos"
-	userAccount = "info@riocorp.io"
+	userAccount = "info@rio.company"
 	coreV1      = "v1"
 )
 
@@ -42,14 +44,14 @@ func TestAssemblyJobList() *jobv1.JobList {
 							Kind:       "Assembly",
 							Name:       testassembly1,
 							APIVersion: coreV1,
+							UID:        testassembly1,
 						},
 					},
 				},
 				Spec: &jobv1.Spec{
-					Group:     jobv1.AssemblyJob,
-					Action:    jobv1.ActionDeploy,
-					NodeID:    nodeId,
-					TargetRef: testassembly1,
+					Group:  jobv1.AssemblyJob,
+					Action: jobv1.ActionDeploy,
+					NodeID: nodeId,
 				},
 				Status: &jobv1.JobStatus{
 					Phase: jobv1.JobPending,
@@ -250,7 +252,9 @@ func TestDatacenterList() *dcv1.DatacenterList {
 				Networks:         []string{"ntw1001"},
 				Storage:          "stg1001",
 				AdvancedSettings: map[string]string{},
-				Name:             "chennai",
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "chennai",
+				},
 			},
 			{
 				Id:               "dc1001",
@@ -258,7 +262,9 @@ func TestDatacenterList() *dcv1.DatacenterList {
 				Networks:         []string{"ntw1002"},
 				Storage:          "stg1001",
 				AdvancedSettings: map[string]string{},
-				Name:             "NewYark",
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "NewYark",
+				},
 			},
 		},
 	}

@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package serviceaccount
 
@@ -395,7 +395,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 	// Build the secret
 	secret := &v1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			UserId:            "",
+			//UserId:            "",
 			ClusterName:       "",
 			Name:              secret.Strategy.GenerateName(fmt.Sprintf("%s-token-", serviceAccount.Name)),
 			CreationTimestamp: metav1.NewTime(time.Now()),

@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 // Package reconciler implements interfaces that attempt to reconcile the
 // desired state of the with the actual state of the world by triggering

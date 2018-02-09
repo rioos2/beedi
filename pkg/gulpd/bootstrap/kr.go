@@ -1,3 +1,5 @@
+// +build !windows
+
 package bootstrap
 
 import (
@@ -11,7 +13,7 @@ import (
 	"time"
 )
 
-func (boot *Bootstrap) kryptonitePair() error {
+func (boot *Bootstrap) kryptonitePair(email string) error {
 	app := cli.NewApp()
 	app.Name = "kr"
 	app.Usage = "communicate with Kryptonite and krd - the Kryptonite daemon"
@@ -19,7 +21,6 @@ func (boot *Bootstrap) kryptonitePair() error {
 	app.Flags = []cli.Flag{}
 	var err error
 	var authorizedKey, ackMessage string
-	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
 	krcontext := cli.NewContext(cli.NewApp(), flag.CommandLine, nil)
 	err = kr.RestartCommandOptions(krcontext, true)
 	krUpdates := make(chan kr.Encodings, 1)
@@ -27,24 +28,24 @@ func (boot *Bootstrap) kryptonitePair() error {
 		authorizedKey, err = kr.PairCommand(krcontext, krUpdates)
 	}()
 
-	boot.pair(krUpdates)
+	boot.pair(krUpdates, email)
 
 	if err != nil {
 		ackMessage = fmt.Sprintf("Failed to pair server : %v", err)
 		glog.V(4).Infof(ackMessage)
-	} else {
+	} else if authorizedKey != "" {
 		ackMessage = "Paired successfully with identity\r\n" + authorizedKey + "\n"
+	} else {
+		ackMessage = "Pairing wait time exceeds"
 	}
-
-	if eventErr := event.EventNotify(ackMessage); eventErr == nil {
-		fmt.Printf("\nEvent notify OK\n")
-	}
+	fmt.Printf("\nEvent notify %s\n", ackMessage)
 
 	return err
 }
 
-func (boot *Bootstrap) pair(krUpdates chan kr.Encodings) {
+func (boot *Bootstrap) pair(krUpdates chan kr.Encodings, email string) {
 	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
+	event.Email = email
 	for {
 		select {
 		case qr, ok := <-krUpdates:
@@ -56,14 +57,18 @@ func (boot *Bootstrap) pair(krUpdates chan kr.Encodings) {
 			if len(qr.PNG) > 0 {
 				glog.V(4).Infof("received message from kr-code png")
 				event.Data = qr.PNG
-				event.FileName = boot.assemblyId
+				if boot.assembly != nil {
+					event.FileName = boot.assembly.Name + "_" + boot.assembly.Id
+				} else {
+					event.FileName = boot.assemblyId
+				}
 				event.FileExtn = "png"
-				event.FileDescription = "Scan this QR Code with the *Rio kryptonite mobile app*  to connect it with this workstation. Refer users guide for more information https://bit.ly/rioosuserdoc"
+				event.FileDescription = "Scan this QR Code with the *Rio/OS Kryptonite Mobile App*  to connect it with this workstation. Refer users guide for more information https://bit.ly/rioosuserdoc"
 				event.FileTitle = "Rio/OS Kryptonite Mobile App - QR Code"
 				err := event.TriggerFile()
 				glog.V(4).Infof("error  send qr-code %s", err)
 			}
-		case <-time.After(1 * time.Minute):
+		case <-time.After(2 * time.Minute):
 			return
 		}
 	}

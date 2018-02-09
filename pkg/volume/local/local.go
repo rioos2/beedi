@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package local
 
@@ -414,6 +414,7 @@ func (n *localVolumeMounter) Clone(image, id, volCount string) (string, error) {
 }
 
 func (n *localVolumeMounter) Remove(source string) error {
+	fmt.Printf("remove source %s ", source)
 	return os.Remove(source)
 }
 

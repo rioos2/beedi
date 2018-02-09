@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package app
 
@@ -6,6 +6,7 @@ import (
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/events"
+	"gitlab.com/rioos/beedi/pkg/events/utils"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	"gitlab.com/rioos/beedi/pkg/gulpd/assemblyup"
 	"gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
@@ -35,17 +36,21 @@ func assemblyBootstrap(m mux, id string, ctx ControllerContext) {
 		ctx.ClientBuilder.ClientOrDie("bootstrap"), ctx.Options.SecurityOptions))
 }
 
-func toMap(notifies map[string]rest.Notifier) events.EventsConfigMap {
+func toMap(notifies map[string]rest.Notifier, rootdir string) events.EventsConfigMap {
+	glog.Infof("nodifiers %#v", notifies)
 	em := make(events.EventsConfigMap)
-	if d, ok := notifies["slack-notifier"]; ok {
-		em[constants.SLACK] = d.Config
+	for provider, d := range notifies {
+		if d.Enabled {
+			d.Config[constants.ENABLED] = constants.TRUE
+		}
+		em[utils.EventNotifier(provider)] = d.Config
 	}
 
 	return em
 }
 
-func startEventsHandler(rioconfig *rest.Config) error {
-	if err := events.NewWrap(toMap(rioconfig.Notifiers)); err != nil {
+func startEventsHandler(rioconfig *rest.Config, rootdir string) error {
+	if err := events.NewWrap(toMap(rioconfig.Notifiers, rootdir)); err != nil {
 		glog.Warningf("event controller failed to start :%s", err)
 		return err
 	}

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 //TODO: consider making these methods functions, because we don't want helper
 //functions in the k8s.io/api repo.

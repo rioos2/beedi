@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package controller
 
@@ -51,6 +51,21 @@ const (
 	// 500 assemblys. Just creation is limited to 20qps, and watching happens with ~10-30s
 	// latency/assembly at the scale of 3000 assemblys over 100 nodes.
 	ExpectationsTimeout = 5 * time.Minute
+	// When batching pod creates, SlowStartInitialBatchSize is the size of the
+	// inital batch.  The size of each successive batch is twice the size of
+	// the previous batch.  For example, for a value of 1, batch sizes would be
+	// 1, 2, 4, 8, ...  and for a value of 10, batch sizes would be
+	// 10, 20, 40, 80, ...  Setting the value higher means that quota denials
+	// will result in more doomed API calls and associated event spam.  Setting
+	// the value lower will result in more API call round trip periods for
+	// large batches.
+	//
+	// Given a number of pods to start "N":
+	// The number of doomed calls per sync once quota is exceeded is given by:
+	//      min(N,SlowStartInitialBatchSize)
+	// The number of batches is given by:
+	//      1+floor(log_2(ceil(N/SlowStartInitialBatchSize)))
+	SlowStartInitialBatchSize = 1
 )
 
 var UpdateTaintBackoff = wait.Backoff{
@@ -1017,7 +1032,7 @@ func Assembly() *clientv1.Assembly {
 				UID:                "",
 			},
 			},
-			Annotations: map[string]string{"rioos.io/assembly": ""},
+			Annotations: map[string]string{"rioos.sh/assembly": ""},
 			Labels:      map[string]string{"group": "development"},
 		},
 		Spec: &clientv1.AssemblySpec{
@@ -1043,7 +1058,7 @@ func Service() *clientv1.Service {
 				UID:                "",
 			},
 			},
-			Annotations: map[string]string{"rioos.io/service": ""},
+			Annotations: map[string]string{"rioos.sh/service": ""},
 			Labels:      map[string]string{"group": "service", "key2": "value2"},
 		},
 		Spec: clientv1.ServiceSpec{

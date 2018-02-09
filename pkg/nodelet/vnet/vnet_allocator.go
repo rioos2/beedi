@@ -1,4 +1,4 @@
-//Copyright 2017 The RioCorp Inc
+//Copyright (c) 2018 Rio Advancement Inc
 
 package vnet
 
@@ -40,6 +40,13 @@ func NewIPAllocator(apiclient clientset.Interface, clusterIPRange *net.IPNet) *I
 	}
 }
 
+func (c *IPAllocator) Release(ip string) error {
+	if c.alloc == nil {
+		return fmt.Errorf("ip allocator not initialized")
+	}
+	return c.alloc.Release(net.ParseIP(ip))
+}
+
 func (c *IPAllocator) Allocate() (net.IP, error) {
 	if c.alloc == nil {
 		return net.IP{}, fmt.Errorf("ip allocator not initialized")
@@ -61,6 +68,11 @@ func (c *IPAllocator) Allocate() (net.IP, error) {
 		}
 	}
 	return ip, err
+}
+
+func (c *IPAllocator) Offset(ip net.IP) int {
+	_, offset := c.alloc.Offset(ip)
+	return offset
 }
 
 type inMemRangeRegistry struct {

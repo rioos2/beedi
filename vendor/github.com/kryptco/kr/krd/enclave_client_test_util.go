@@ -1,3 +1,4 @@
+// +build !windows
 package krd
 
 import (
@@ -7,7 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kryptco/kr"
+	"// +build !windows
+	github.com/kryptco/kr"
 	"github.com/op/go-logging"
 )
 

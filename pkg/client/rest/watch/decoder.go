@@ -1,17 +1,5 @@
 /*
-Copyright 2014 The Rioos Authors.
-
-
-
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package versioned
@@ -59,14 +47,14 @@ func (d *Decoder) Decode() (watch.EventType, runtime.Object, error) {
 		return "", nil, fmt.Errorf("unable to decode to metav1.Event")
 	}
 
-	typemeta := dat["type_meta"].(map[string]interface{})
-	//dat["id"] = strconv.FormatFloat(dat["id"].(float64), 'f', 6, 64)
-	dat["kind"] = typemeta["kind"].(string)
-	dat["api_version"] = typemeta["api_version"].(string)
-	if got.Type == "\"INSERT\"" {
-		got.Type = "ADDED"
+	tmeta := dat["type_meta"]
+	if tmeta != nil {
+		typemeta := tmeta.(map[string]interface{})
+		dat["kind"] = typemeta["kind"].(string)
+		dat["api_version"] = typemeta["api_version"].(string)
 	}
 
+	got.Type = toRioType(got.Type)
 	mapB, _ := json.Marshal(dat)
 
 	if res != &got {
@@ -86,6 +74,19 @@ func (d *Decoder) Decode() (watch.EventType, runtime.Object, error) {
 		return "", nil, fmt.Errorf("unable to decode watch event: %v", err)
 	}
 	return watch.EventType(gotType), obj, nil
+}
+
+// Postgres default action trigger values INSERT,UPDATE,DELETE,TRUNCATE
+func toRioType(action string) string {
+	switch action {
+	case "\"INSERT\"", "INSERT":
+		return "ADDED"
+	case "\"UPDATE\"", "UPDATE":
+		return "MODIFIED"
+	case "\"DELETE\"", "DELETE":
+		return "DELETE"
+	}
+	return action
 }
 
 // Close closes the underlying r.

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package v1
 
@@ -15,8 +15,8 @@ import (
 
 // The EventExpansion interface allows manually adding extra methods to the EventInterface.
 type EventExpansion interface {
-	// CreateWithEventNamespace is the same as a Create, except that it sends the request to the event.Namespace.
-	CreateWithEventNamespace(event *v1.Event) (*v1.Event, error)
+	// CreateWithEventAccount is the same as a Create, except that it sends the request to the event.Account.
+	CreateWithEventAccount(event *v1.Event) (*v1.Event, error)
 	// UpdateWithEventNamespace is the same as a Update, except that it sends the request to the event.Namespace.
 	UpdateWithEventNamespace(event *v1.Event) (*v1.Event, error)
 	PatchWithEventNamespace(event *v1.Event, data []byte) (*v1.Event, error)
@@ -31,18 +31,8 @@ type EventExpansion interface {
 // or an error. The namespace to create the event within is deduced from the
 // event; it must either match this event client's namespace, or this event
 // client must have been created with the "" namespace.
-func (e *events) CreateWithEventNamespace(event *v1.Event) (*v1.Event, error) {
-	if e.ns != "" && event.Namespace != e.ns {
-		return nil, fmt.Errorf("can't create an event with namespace '%v' in namespace '%v'", event.Namespace, e.ns)
-	}
-	result := &v1.Event{}
-	err := e.client.Post().
-		NamespaceIfScoped(event.Namespace, len(event.Namespace) > 0).
-		Resource("events").
-		Body(event).
-		Do().
-		Into(result)
-	return result, err
+func (e *events) CreateWithEventAccount(event *v1.Event) (*v1.Event, error) {
+	return e.Create(event)
 }
 
 // UpdateWithEventNamespace modifies an existing event. It returns the copy of the event that the server returns,
@@ -138,7 +128,7 @@ type EventSinkImpl struct {
 }
 
 func (e *EventSinkImpl) Create(event *v1.Event) (*v1.Event, error) {
-	return e.Interface.CreateWithEventNamespace(event)
+	return e.Interface.CreateWithEventAccount(event)
 }
 
 func (e *EventSinkImpl) Update(event *v1.Event) (*v1.Event, error) {

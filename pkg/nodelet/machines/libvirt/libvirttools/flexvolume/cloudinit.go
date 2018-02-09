@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package flexvolume
 
@@ -265,7 +265,7 @@ func (m *WriteFilesManipulator) AddFileLikeMounts() {
 }
 
 func (m *WriteFilesManipulator) addFilesForVolumeType(suffix, permissions string) {
-	// filter := "volumes/rioos.io~" + suffix + "/"
+	// filter := "volumes/rioos.sh~" + suffix + "/"
 	//
 	// m.processMounts(func(path string) bool {
 	// 	return strings.Contains(path, filter)

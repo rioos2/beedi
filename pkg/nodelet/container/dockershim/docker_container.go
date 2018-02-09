@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package dockershim
 
@@ -20,6 +20,7 @@ import (
 
 	runtimeapi "gitlab.com/rioos/beedi/pkg/nodelet/apis/cri/v1alpha1/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/container/dockershim/libdocker"
+	pkgutil "gitlab.com/rioos/beedi/pkg/util"
 )
 
 // ListContainers lists all containers matching the filter.
@@ -221,10 +222,16 @@ func (ds *dockerService) createContainerLogSymlink(containerID string) error {
 	if err != nil {
 		return fmt.Errorf("failed to get container %q log path: %v", containerID, err)
 	}
-
 	if path == "" {
 		glog.V(5).Infof("Container %s log path isn't specified, will not create the symlink", containerID)
 		return nil
+	}
+	pathdir := filepath.Dir(path)
+	fmt.Printf("\n dir path   %s ", pathdir)
+	if ok, _ := pkgutil.FileExists(pathdir); !ok {
+		if err := os.Mkdir(pathdir, 0750); err != nil {
+			return err
+		}
 	}
 
 	if realPath != "" {

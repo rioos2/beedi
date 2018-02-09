@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // Package app implements a server that runs a set of active
 // components.  This includes replication controllers, service endpoints and
@@ -41,11 +41,11 @@ import (
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
 	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	"gitlab.com/rioos/beedi/pkg/controller"
 	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
+	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
@@ -129,12 +129,12 @@ func Run(s *options.CMServer) error {
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "controller-manager"})
 
 	run := func(stop <-chan struct{}) {
-		rootClientBuilder := controller.SimpleControllerClientBuilder{
+		rootClientBuilder := clientbuilder.SimpleControllerClientBuilder{
 			ClientConfig: rioconfig,
 		}
-		var clientBuilder controller.ControllerClientBuilder
+		var clientBuilder clientbuilder.ControllerClientBuilder
 		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
-			clientBuilder = controller.SAControllerClientBuilder{
+			clientBuilder = clientbuilder.SAControllerClientBuilder{
 				ClientConfig:         restclient.AnonymousClientConfig(rioconfig),
 				CoreClient:           rioClient.Core(),
 				AuthenticationClient: rioClient.Authentication(),
@@ -174,8 +174,9 @@ func Run(s *options.CMServer) error {
 			/*MEGAM*/
 			/* asssembly bootstrap */
 			/* update/create secret into assembly */
+			time.Sleep(2 * time.Second)
 			assemblyBootstrap(mux, rioconfig.AssemblyId, ctx)
-			if err := startEventsHandler(rioconfig); err != nil {
+			if err := startEventsHandler(rioconfig, s.RootDirectory); err != nil {
 				glog.Fatalf("Couldn't start event contoller: %s", err)
 			}
 			boot := bootstrap.NewBootstrap(ctx.ClientBuilder.ClientOrDie("bootstrap"), ctx.Config.AssemblyId, ctx.Options.SecurityOptions)
@@ -260,7 +261,7 @@ type ControllerContext struct {
 	Config restclient.Config
 
 	// ClientBuilder will provide a client for this controller to use
-	ClientBuilder controller.ControllerClientBuilder
+	ClientBuilder clientbuilder.ControllerClientBuilder
 
 	// InformerFactory gives access to informers for the controller.
 	InformerFactory informers.SharedInformerFactory
@@ -358,7 +359,7 @@ func serverResources() []*metav1.APIResourceList {
 	}
 }
 
-func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
+func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
 	resourceMap := serverResources()
 	allResources := map[schema.GroupVersionResource]bool{}
 	var discoveryClient discovery.DiscoveryInterface
@@ -398,7 +399,7 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 	return allResources, nil
 }
 
-func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuilder controller.ControllerClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
+func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuilder clientbuilder.ControllerClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
 	versionedClient := rootClientBuilder.ClientOrDie("shared-informers")
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
@@ -463,7 +464,7 @@ func StartControllers(ctx ControllerContext, startSATokenController InitFunc, co
 // It cannot use the "normal" client builder, so it tracks its own. It must also avoid being included in the "normal"
 // init map so that it can always run first.
 type serviceAccountTokenControllerStarter struct {
-	rootClientBuilder controller.ControllerClientBuilder
+	rootClientBuilder clientbuilder.ControllerClientBuilder
 }
 
 func (c serviceAccountTokenControllerStarter) startServiceAccountTokenController(ctx ControllerContext) (bool, error) {

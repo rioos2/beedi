@@ -1,17 +1,23 @@
 package utils
 
+type Notifier string
+
 const (
-
+	SLACK   Notifier = "slack"
+	INFOBIP Notifier = "infobip"
+	SMTP    Notifier = "smtp"
+	ALL     Notifier = "all"
+	BILLMGR Notifier = "bill"
+	ADDONS  Notifier = "addons"
+	Unknown Notifier = "unknown"
+	META    Notifier = "meta"
 	//keys for watchers
-	SMTP    = "smtp"
-	SLACK   = "slack"
-	INFOBIP = "infobip"
-	SCYLLA  = "scylla"
-	META    = "meta"
-	WHMCS   = "WHMCS"
-	SENDER  = "sender"
+	SENDER = "sender"
 
-	SCYLLAMGR = "scylladb"
+	SCYLLAMGR       = "scylladb"
+	SecretURLPrefix = "/env/infra/secrets/"
+	SECRET_URL      = "secret_url"
+	SECRET_ID       = "secret_id"
 	//config keys by watchers
 	TOKEN          = "token"
 	CHANNEL        = "channel"
@@ -36,11 +42,17 @@ const (
 	TORPEDO        = "torpedo"
 	CONTAINER      = "container"
 
+	FILE_NAME        = "file_name"
+	FILE_TYPE        = "file_type"
+	FILE_DESCRIPTION = "file_description"
+	FILE_TITLE       = "file_title"
+
 	VONE_CLOUD     = "vone_cloud"
 	HOME           = "home"
 	DIR            = "dir"
 	ORG_ID         = "org_id"
 	MASTER_KEY     = "master_key"
+	PRIVATE_KEY    = "private_key"
 	API_URL        = "url"
 	SCYLLAHOST     = "scylla_host"
 	SCYLLAKEYSPACE = "scylla_keyspace"
@@ -139,9 +151,6 @@ const (
 	EventBill        = "bill"
 	EventUser        = "user"
 	EventStatus      = "status"
-
-	BILLMGR = "bill"
-	ADDONS  = "addons"
 
 	PROVIDER         = "provider"
 	PROVIDER_ONE     = "one"

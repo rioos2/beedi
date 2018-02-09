@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package meta
 
@@ -242,22 +242,13 @@ func (resourceAccessor) SetGenerateName(obj runtime.Object, name string) error {
 	return nil
 }
 
-/*func (resourceAccessor) UID(obj runtime.Object) (string, error) {
+func (resourceAccessor) GetAccount(obj runtime.Object) (string, error) {
 	accessor, err := Accessor(obj)
 	if err != nil {
 		return "", err
 	}
-	return accessor.GetUID(), nil
+	return accessor.GetAccount(), nil
 }
-
-func (resourceAccessor) SetUID(obj runtime.Object, uid string) error {
-	accessor, err := Accessor(obj)
-	if err != nil {
-		return err
-	}
-	accessor.SetUID(uid)
-	return nil
-}*/
 
 func (resourceAccessor) UID(obj runtime.Object) (string, error) {
 	accessor, err := Accessor(obj)

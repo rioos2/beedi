@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package imagemanager
 
@@ -263,9 +263,9 @@ func (im *imageManager) findProvisionablePlugin(stgtype sv1.StorageType) (vol.Pr
 	stype := stgtype.String()
 	plugin, err := im.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
-		if !strings.HasPrefix(stype, "riocorp.io/") {
+		if !strings.HasPrefix(stype, "rioos.sh/") {
 			// External provisioner is requested, do not report error
-			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
+			return nil, fmt.Errorf("storage type doesn't have prefix rioos.sh/")
 		}
 		return nil, err
 	}

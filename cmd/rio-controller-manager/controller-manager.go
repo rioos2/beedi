@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // The controller manager is responsible for monitoring replication
 // controllers, and creating corresponding pods to achieve the desired

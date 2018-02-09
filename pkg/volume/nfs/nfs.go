@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package nfs
 
@@ -441,7 +441,23 @@ func (n *nfsMounter) Clone(imageName, id, volCount string) (string, error) {
 }
 
 func (n *nfsMounter) Remove(source string) error {
+	fmt.Printf("remove source %s ", source)
+	if ok, _ := exists(source); !ok {
+		glog.V(4).Infof("file not exist")
+		return nil
+	}
 	return os.Remove(source)
+}
+
+func exists(path string) (bool, error) {
+	_, err := os.Stat(path)
+	if err == nil {
+		return true, nil
+	}
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	return true, err
 }
 
 func (ac *nfsMounter) filterDisks(stgPool *sv1.StoragePool) []string {

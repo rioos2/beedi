@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package rkt
 
@@ -75,13 +75,13 @@ const (
 	unitAssemblyHostNetwork      = "AssemblyHostNetwork"
 	unitAssemblyNetworkNamespace = "AssemblyNetworkNamespace"
 
-	k8sRktNodeletAnno                = "rkt.rioos.io/managed-by-nodelet"
+	k8sRktNodeletAnno                = "rkt.rioos.sh/managed-by-nodelet"
 	k8sRktNodeletAnnoValue           = "true"
-	k8sRktContainerHashAnno          = "rkt.rioos.io/container-hash"
-	k8sRktRestartCountAnno           = "rkt.rioos.io/restart-count"
-	k8sRktTerminationMessagePathAnno = "rkt.rioos.io/termination-message-path"
+	k8sRktContainerHashAnno          = "rkt.rioos.sh/container-hash"
+	k8sRktRestartCountAnno           = "rkt.rioos.sh/restart-count"
+	k8sRktTerminationMessagePathAnno = "rkt.rioos.sh/termination-message-path"
 
-	k8sRktLimitNoFileAnno = "systemd-unit-option.rkt.rioos.io/LimitNOFILE"
+	k8sRktLimitNoFileAnno = "systemd-unit-option.rkt.rioos.sh/LimitNOFILE"
 
 	// TODO(euank): This has significant security concerns as a stage1 image is
 	// effectively root.
@@ -92,7 +92,7 @@ const (
 	// See discussion in #23944
 	// Also, do we want more granularity than path-at-the-nodelet-level and
 	// image/name-at-the-assembly-level?
-	k8sRktStage1NameAnno = "rkt.alpha.rioos.io/stage1-name-override"
+	k8sRktStage1NameAnno = "rkt.alpha.rioos.sh/stage1-name-override"
 	dockerPrefix         = "docker://"
 
 	authDir            = "auth.d"
@@ -121,7 +121,7 @@ const (
 	// CNI directory specified by nodelet. Once that is fixed, we can just use the network config
 	// under the CNI directory directly.
 	// See https://github.com/coreos/rkt/pull/2312#issuecomment-200068370.
-	defaultNetworkName = "rkt.rioos.io"
+	defaultNetworkName = "rkt.rioos.sh"
 
 	// defaultRequestTimeout is the default timeout of rkt requests.
 	// Value is slightly offset from 2 minutes to make timeouts due to this
@@ -2132,7 +2132,7 @@ func (r *Runtime) cleanupAssemblyNetworkFromServiceFile(serviceFilePath string) 
 			Namespace: assemblyService.namespace,
 		},
 		Spec: &v1.AssemblySpec{
-		// HostNetwork: assemblyService.hostNetwork,
+			// HostNetwork: assemblyService.hostNetwork,
 		},
 	}, assemblyService.networkNamespace)
 }

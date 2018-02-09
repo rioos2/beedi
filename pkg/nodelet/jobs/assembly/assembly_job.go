@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package assembly
 
@@ -42,6 +42,8 @@ const (
 
 	defaultVncProtocal = "http"
 )
+
+var sessionErr error = fmt.Errorf("session error")
 
 type handlerFunc func(assembly *corev1.Assembly) error
 
@@ -203,12 +205,18 @@ func (aj *AssemblyJob) serve(job *v1.Job) {
 		glog.V(4).Infof("unsupported on process assembly(%v) job (%v) action (%v)", ref, job.Id, action)
 	}
 
-	if err != nil {
-		glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
+	if err == sessionErr {
 		return
 	}
 
-	job.Status.Phase = v1.JobInitialized
+	if err != nil {
+		job.Status.Phase = v1.JobFailed
+		job.Status.Reason = err.Error()
+		glog.V(4).Infof("error on process assembly(%v) job (%v) action (%v) : ERROR : %v", ref, job.Id, action, err)
+	} else {
+		job.Status.Phase = v1.JobDone
+	}
+
 	if err := aj.updateJobStatus(job); err != nil {
 		glog.V(4).Infof("failed update job (%s) from informer chache : %v", job.Id, err)
 	}
@@ -256,6 +264,7 @@ func (v *AssemblyJob) removeAssemblyAPI(assemblyId string) error {
 
 func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
 	if act, ok := aj.processQueue[id]; ok && act == action {
+		fmt.Printf("cannot process assembly action before time interval")
 		return fmt.Errorf("cannot process assembly action before time interval")
 	}
 	aj.processQueue[id] = action
@@ -265,25 +274,33 @@ func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
 
 func (aj *AssemblyJob) handleDeploy(assembly *corev1.Assembly) error {
 	if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
-		return err
+		return sessionErr
 	}
 
 	assembly.Status.Phase = corev1.AssemblyInitializing
-	assembly.Message = fmt.Sprintf("assembly initializing deployment process on node(%s)", aj.nodeID)
+	assembly.Status.Message = fmt.Sprintf("assembly initializing deployment process on node(%s)", aj.nodeID)
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
 		glog.V(4).Infof("failed update assembly (%s/%s) status : %v", assembly.Name, assembly.Status.Phase, err)
 	}
-
+	var err error
 	pr := assembly.ProvisionerType()
 	switch {
 	case strings.Contains(pr, "container"):
-		return aj.deployAssemblyContainer(assembly)
+		err = aj.deployAssemblyContainer(assembly)
 	case strings.Contains(pr, "machine"):
-		return aj.deployAssemblyMachine(assembly)
+		err = aj.deployAssemblyMachine(assembly)
 	case strings.Contains(pr, "blockchain"):
-		return fmt.Errorf("not yet implemented")
+		err = fmt.Errorf("not yet implemented")
 	default:
-		return fmt.Errorf("unknown provision type (%s)", pr)
+		err = fmt.Errorf("unknown provision type (%s)", pr)
+	}
+
+	if err != nil {
+		assembly.Status.Phase = corev1.AssemblyFailed
+		assembly.Status.Reason = err.Error()
+	} else {
+		assembly.Status.Phase = corev1.AssemblyBooting
+		assembly.Status.Reason = "assembly created successfully"
 	}
 
 	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
@@ -334,6 +351,9 @@ func (aj *AssemblyJob) handleResizeResources(assembly *corev1.Assembly) error {
 }
 
 func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
+	if err := aj.sessionOK(assembly.Id, v1.ActionDeploy); err != nil {
+		return sessionErr
+	}
 	var err error
 	pr := assembly.ProvisionerType()
 	switch {
@@ -351,11 +371,15 @@ func (aj *AssemblyJob) handleDelete(assembly *corev1.Assembly) error {
 		assembly.Status.Phase = corev1.AssemblyFailed
 		assembly.Status.Message = "failed to delete machine"
 		assembly.Status.Reason = err.Error()
-		if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
-			glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
-		}
+	} else {
+		assembly.Status.Phase = corev1.AssemblyDestroyed
+		assembly.Status.Message = "delete machine succeeded"
 	}
-	return aj.removeAssemblyAPI(assembly.Id)
+
+	if err := aj.updateAssemblyStatus(assembly, nil); err != nil {
+		glog.V(4).Infof("failed to update assembly %s status %v : %v", assembly.Name, corev1.AssemblyFailed, err)
+	}
+	return nil // aj.removeAssemblyAPI(assembly.Id)
 }
 
 func (aj *AssemblyJob) handleLifecycle(assembly *corev1.Assembly, action v1.ActionType) error {

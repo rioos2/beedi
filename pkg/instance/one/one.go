@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package one
 
@@ -134,35 +134,17 @@ func (plugin *onePlugin) getCloudProvider() (OneProvider, error) {
 func (plugin *onePlugin) ConstructInstanceSpec(assembly *v1.Assembly) (*instance.Spec, error) {
 	asmFac := assembly.Spec.AssemblyFactory
 	oneInstance := &v1.Instance{
-		InstanceID: assembly.Status.InstanceID,
+		InstanceID: assembly.Metadata["InstanceID"],
 		Name:       assembly.Name,
 		InstanceSource: v1.InstanceSource{
 			One: &v1.OneInstanceSource{
-				ImageName:   asmFac.ImageName(),
-				Labels:      map[string]string{"ASSEMBLY_NAME": assembly.Name},
-				Context:     map[string]string{"ASSEMBLY_ID": assembly.Id},
-				StorageType: asmFac.Properties.StorageType,
-				//CPU: asmFac.ComponentCollection.Flavor.CPU,
-				//Memory: asmFac.ComponentCollection.Flavor.Memory,
-				//Disk: asmFac.ComponentCollection.Flavor.Disk,
-				//MemoryCost: asmFac.ComponentCollection.Flavor.Prices.Match("ram_cost_hour"),
-				//CpuCost: asmFac.ComponentCollection.Flavor.Prices.Match("cpu_cost_hour"),
-				//StorageCost: getStorageCost(asmFac.ComponentCollection.Flavor.Prices, asmFac.Properties.StorageType),
-				Region: asmFac.Properties.Region,
-				//Networks: networkMap(asmFac.ComponentCollection.Networks),
+				ImageName: asmFac.ImageName(),
+				Labels:    map[string]string{"ASSEMBLY_NAME": assembly.Name},
+				Context:   map[string]string{"ASSEMBLY_ID": assembly.Id},
 			},
 		},
 	}
 	return instance.NewSpecFromInstance(oneInstance), nil
-}
-
-func networkMap(net *v1.Networks) map[string]string {
-	return map[string]string{
-		v1.PRIVATE_IPV4: net.PrivateIPV4,
-		v1.PRIVATE_IPV6: net.PrivateIPV6,
-		v1.PUBLIC_IPV4:  net.PublicIPV4,
-		v1.PUBLIC_IPV6:  net.PublicIPV6,
-	}
 }
 
 func getStorageCost(price v1.JsonPairs, stype string) string {

@@ -1,5 +1,5 @@
 /*
-Copyright 2016 The RioOS Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package discovery
@@ -7,7 +7,7 @@ package discovery
 import (
 	"testing"
 
-	"gitlab.com/rioos/beedi/cmd/rio-admin/apis/rioadm"
+	rioadm "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 )
 
 func TestFor(t *testing.T) {

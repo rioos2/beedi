@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Rioos Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 
 
 
@@ -24,6 +24,7 @@ import (
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 )
 
@@ -108,6 +109,10 @@ func GetReference(scheme *runtime.Scheme, obj runtime.Object) (*v1.ObjectReferen
 		UID:             objectMeta.GetUID(),
 		ResourceVersion: objectMeta.GetResourceVersion(),
 	}, nil
+}
+
+func GetObjectMeta(obj runtime.Object) (metav1.Object, error) {
+	return meta.Accessor(obj)
 }
 
 // GetPartialReference is exactly like GetReference, but allows you to set the FieldPath.

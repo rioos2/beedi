@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package local
 
@@ -18,7 +18,7 @@ import (
 
 const (
 	testPVName    = "pvA"
-	testMountPath = "pods/poduid/volumes/riocorp.io~local/pvA"
+	testMountPath = "pods/poduid/volumes/rioos.sh~local/pvA"
 	testNodeName  = "fakeNodeName"
 )
 

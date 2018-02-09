@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package storlet
 
@@ -398,8 +398,8 @@ func (shm *StorletHanshakeManager) findProvisionablePlugin(stgtype sv1.StorageTy
 	stype := stgtype.String()
 	plugin, err := shm.volumePluginMgr.FindStoragePluginByName(stype)
 	if err != nil {
-		if !strings.HasPrefix(stype, "riocorp.io/") {
-			return nil, fmt.Errorf("storage type doesn't have prefix riocorp.io/")
+		if !strings.HasPrefix(stype, "rioos.sh/") {
+			return nil, fmt.Errorf("storage type doesn't have prefix rioos.sh/")
 		}
 		return nil, err
 	}

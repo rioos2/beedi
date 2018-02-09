@@ -1,4 +1,4 @@
-/*Copyright 2014 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 // Common logic used by both http and file channels.
 package config

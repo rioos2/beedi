@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The RioOS Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 // Package pubkeypin provides primitives for x509 public key pinning in the

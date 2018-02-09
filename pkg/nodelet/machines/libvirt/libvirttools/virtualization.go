@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package libvirttools
 
@@ -42,21 +42,25 @@ const (
 // VMVolumeSource is a function that provides `VMVolume`s for VMs
 type domainFunc func(config *rioruntime.MachineConfig, libvirt *libvirtxml.Domain) error
 
+// form network struct based on bridge type
+type netInterfaceFunc func(net rioruntime.Network, uuid string) libvirtxml.DomainInterface
+
 type domainSettings struct {
-	useKvm           bool
-	domainName       string
-	domainUUID       string
-	memory           int
-	memoryUnit       string
-	vcpuNum          int
-	cpuShares        uint
-	cpuPeriod        uint64
-	cpuQuota         int64
-	rootDiskFilepath string
-	netFdKey         string
-	cniConfig        string
-	vmLogLocation    string
-	domainFuncs      []domainFunc
+	useKvm            bool
+	domainName        string
+	domainUUID        string
+	memory            int
+	memoryUnit        string
+	vcpuNum           int
+	cpuShares         uint
+	cpuPeriod         uint64
+	cpuQuota          int64
+	rootDiskFilepath  string
+	netFdKey          string
+	cniConfig         string
+	vmLogLocation     string
+	domainFuncs       []domainFunc
+	netInterfaceFuncs map[string]netInterfaceFunc
 }
 
 func (ds *domainSettings) init() {
@@ -66,6 +70,10 @@ func (ds *domainSettings) init() {
 		ds.setupInterfaces,
 		ds.setupControllers,
 		ds.setupOtherParams,
+	}
+	ds.netInterfaceFuncs = map[string]netInterfaceFunc{
+		"linux":       ds.setupLinuxNetInterface,
+		"openvswitch": ds.setupOVSNetInterface,
 	}
 }
 
@@ -193,15 +201,15 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 		return "", err
 	}
 
-	// ok := false
-	// defer func() {
-	// 	if ok {
-	// 		return
-	// 	}
-	// 	if err := v.removeDomain(settings.domainUUID, config, rioapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
-	// 		glog.Warningf("Failed to remove domain %q: %v", settings.domainUUID, err)
-	// 	}
-	// }()
+	ok := false
+	defer func() {
+		if ok {
+			return
+		}
+		if err := v.removeDomain(settings.domainUUID, config, rioapi.ContainerState_CONTAINER_UNKNOWN, true); err != nil {
+			glog.Warningf("Failed to remove domain %q: %v", settings.domainUUID, err)
+		}
+	}()
 
 	machineAttempt := config.Attempt
 	if err := v.addSerialDevicesToDomain(config.Id, config.DomainName, machineAttempt, domainConf, settings); err != nil {
@@ -227,7 +235,6 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	}
 
 	if err = domain.Create(); err != nil {
-		// ok = true
 		return settings.domainUUID, fmt.Errorf("failed to create domain %q: %v", settings.domainUUID, err)
 	}
 
@@ -249,10 +256,9 @@ func (v *VirtualizationTool) CreateMachine(config *rioruntime.MachineConfig, net
 	// 		})
 	// }
 	if err != nil {
-		// ok = true
 		return "", err
 	}
-
+	ok = true
 	return settings.domainUUID, nil
 }
 
@@ -309,10 +315,6 @@ func (v *VirtualizationTool) StartMachine(vmId string) error {
 		// Better solution is perhaps moving domain setup logic to `StartContainer()`
 		// and cleaning it all up upon failure, but for now we just remove the VM
 		// so the next `CreateMachine()` call succeeds.
-		if rmErr := v.RemoveMachine(vmId); rmErr != nil {
-			return fmt.Errorf("machine start error: %v \n+ machine removal error: %v", err, rmErr)
-		}
-
 		return err
 	}
 
@@ -495,7 +497,12 @@ func (v *VirtualizationTool) removeDomain(machineId string, config *rioruntime.M
 	}
 
 	if domain != nil {
-		if state == rioapi.ContainerState_CONTAINER_RUNNING {
+		states, err := domain.State()
+		if err != nil {
+			fmt.Printf("failed to get state of the domain %q: %v", machineId, err)
+			// return false, fmt.Errorf("failed to get state of the domain %q: %v", machineId, err)
+		}
+		if states == virt.DOMAIN_RUNNING {
 			if err := domain.Destroy(); err != nil {
 				return fmt.Errorf("failed to destroy the domain: %v", err)
 			}
@@ -697,8 +704,8 @@ func (v *VirtualizationTool) getContainer(domain virt.VirtDomain) (*rioapi.Conta
 	podSandboxId := "" //machineInfo.SandboxID
 
 	metadata := &rioapi.ContainerMetadata{
-	// Name:    machineInfo.Name,
-	// Attempt: machineInfo.Attempt,
+		// Name:    machineInfo.Name,
+		// Attempt: machineInfo.Attempt,
 	}
 
 	image := &rioapi.ImageSpec{Image: "machineInfo.Image"}
@@ -835,8 +842,8 @@ func (v *VirtualizationTool) ContainerStatus(machineId string) (*rioapi.Containe
 	return &rioapi.ContainerStatus{
 		Id:       machineId,
 		Metadata: &rioapi.ContainerMetadata{
-		// Name:    machineInfo.Name,
-		// Attempt: machineInfo.Attempt,
+			// Name:    machineInfo.Name,
+			// Attempt: machineInfo.Attempt,
 		},
 		Image: image,
 		// ImageRef:    machineInfo.Image,

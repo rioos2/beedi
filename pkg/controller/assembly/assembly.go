@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package assembly
 
@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/golang/glog"
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
@@ -27,6 +27,8 @@ const (
 	statusUpdateRetries = 1
 )
 
+type stateHandler func(assembly *corev1.Assembly) error
+
 type AssemblyController struct {
 	aranClient           clientset.Interface
 	burstReplicas        int
@@ -35,6 +37,8 @@ type AssemblyController struct {
 	assemblyLister       corelisters.AssemblyLister
 	assemblyListerSynced cache.InformerSynced
 	queue                workqueue.RateLimitingInterface
+	// A TTLCache of assembly creates/deletes each rc expects to see.
+	assemblyHandlers map[corev1.AssemblyPhase]stateHandler
 }
 
 func NewAssemblyController(
@@ -61,7 +65,21 @@ func NewAssemblyController(
 	as.assemblyLister = assemblyInformer.Lister()
 	as.assemblyListerSynced = assemblyInformer.Informer().HasSynced
 	as.syncHandler = as.syncAssembly
+	as.init()
 	return as
+}
+
+func (as AssemblyController) init() {
+	as.assemblyHandlers = map[corev1.AssemblyPhase]stateHandler{
+		corev1.AssemblyFailed:       as.handleFailure,
+		corev1.AssemblyStop:         as.handleLifecycle,
+		corev1.AssemblyReboot:       as.handleLifecycle,
+		corev1.AssemblyStart:        as.handleLifecycle,
+		corev1.AssemblyForceStop:    as.handleLifecycle,
+		corev1.AssemblyInitializing: as.handleCreation,
+		corev1.AssemblyInitialized:  as.handleCreation,
+		corev1.AssemblyRunning:      as.handleCreation,
+	}
 }
 
 // Run begins watching and syncing.
@@ -122,7 +140,6 @@ func (as *AssemblyController) processNextWorkItem() bool {
 
 func (as *AssemblyController) syncAssembly(key string) error {
 	startTime := time.Now()
-	job := &jobv1.Job{}
 
 	defer func() {
 		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
@@ -136,35 +153,161 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
-	glog.V(4).Infof("Finished syncing replica set %v %v", namespace, assembly)
+	if assembly.DeletionTimestamp != nil {
+		return as.syncStatusDeletion(assembly)
+	}
+	return as.manageAssembly(assembly)
+}
 
+func (as *AssemblyController) handleLifecycle(assembly *corev1.Assembly) error {
+	var action jobv1.ActionType
 	switch assembly.Status.Phase {
+	case corev1.AssemblyStop:
+		action = jobv1.ActionStop
+	case corev1.AssemblyStart:
+		action = jobv1.ActionStart
+	case corev1.AssemblyReboot:
+		action = jobv1.ActionRestart
+	case corev1.AssemblyForceStop:
+		action = jobv1.ActionForceStop
+	}
+	return as.allocateJob(assembly, action)
+}
 
-	case clientv1.AssemblyStop:
-		job = as.newAssemblyJob(assembly, jobv1.ActionStop)
+// manageAssembly checks and updates phase lifecycle for the given assembly.
+func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
+	fn, found := as.assemblyHandlers[assembly.Status.Phase]
+	if !found {
+		glog.V(1).Infof("unknown assembly phase state : [%v] so direct to failure check", assembly.Status.Phase)
+		return as.handleFailure(assembly)
+	}
+	return fn(assembly)
+}
 
-	case clientv1.AssemblyStart:
-		job = as.newAssemblyJob(assembly, jobv1.ActionStart)
+func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
-	case clientv1.AssemblyReboot:
-		job = as.newAssemblyJob(assembly, jobv1.ActionRestart)
-
-	case clientv1.AssemblyForceStop:
-		job = as.newAssemblyJob(assembly, jobv1.ActionForceStop)
-
-	default:
-		return nil
+	if assembly.Status.Phase == corev1.AssemblyInitializing ||
+		assembly.Status.Phase == corev1.AssemblyPending {
+		// handle state
 	}
 
-	_, erro := as.aranClient.JobV1().Jobs().Create(job)
-	if erro != nil {
-		glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
-		return erro
+	if assembly.Status.Phase == corev1.AssemblyRunning {
+		// handle state
 	}
 	return nil
 }
 
-func (as *AssemblyController) newAssemblyJob(assembly *clientv1.Assembly, action jobv1.ActionType) *jobv1.Job {
+func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
+	var needToDeploy, needToschedule, needToreboot bool
+	if assembly.DeletionTimestamp == nil {
+		needToDeploy, needToschedule, needToreboot = as.manageConditions(assembly.Status)
+	}
+
+	if needToDeploy {
+		if err := as.redeploy(assembly); err != nil {
+			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
+		}
+	}
+
+	if needToschedule {
+		if err := as.reschedule(assembly); err != nil {
+			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
+		}
+	}
+
+	if needToreboot {
+		if err := as.allocateJob(assembly, jobv1.ActionRestart); err != nil {
+			glog.V(4).Infof("failed to handle sync assembly %s", assembly.Name)
+		}
+	}
+
+	glog.V(4).Infof("unable to handle error %s", assembly.Name)
+	return nil
+}
+
+func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly) error {
+	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDelete))
+	if erro != nil {
+		glog.V(1).Infof("Failed to create job for : %v/%v", assembly.Name, assembly.Status.Phase)
+	}
+	return erro
+}
+
+// Management of condition have to updated properly at both side controller and server
+// once problem solved have to remove/update that condition at server side
+func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (reschedule bool, redeploy bool, reboot bool) {
+	// refer deployment document failure condition actions
+	for _, c := range status.Conditions {
+		switch {
+		// Check Network OK
+		case c.ConditionType == corev1.NetworkAddressReady && c.Status == corev1.ConditionFalse:
+			reschedule = true
+			return
+		case c.ConditionType == corev1.NetworkBridgeReady && c.Status == corev1.ConditionFalse:
+			reschedule = true
+			return
+		case c.ConditionType == corev1.ConnectToAPI && c.Status == corev1.ConditionFalse:
+			redeploy = true
+			return
+		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
+			glog.V(4).Infof("could not handle this error by the controller: report to admin")
+			// trigger admin report event
+			return
+		case c.ConditionType == corev1.BluePrintReady && c.Status == corev1.ConditionFalse:
+			return
+			// trigger admin report event
+		case c.ConditionType == corev1.ImageNotCloned && c.Status == corev1.ConditionTrue:
+			redeploy = true
+			return
+		case c.ConditionType == corev1.AssemblyStorageReady && c.Status == corev1.ConditionFalse:
+			redeploy = true
+			return
+		case c.ConditionType == corev1.HypervisorReady && c.Status == corev1.ConditionFalse:
+			redeploy = true
+			return
+		case c.ConditionType == corev1.AssemblyBootstrapReady && c.Status == corev1.ConditionFalse:
+			reboot = true
+			return
+		case c.ConditionType == corev1.MayBeNotReady && c.Status == corev1.ConditionTrue:
+			reboot = true
+			return
+		}
+	}
+
+	if status.Phase == corev1.AssemblyFailed {
+		glog.V(1).Infof("unknown error phase condition : [%v] %v", status.Phase, status.Reason)
+		redeploy = true
+		return
+	}
+	return
+}
+
+func assemblyKey(assembly *corev1.Assembly) string {
+	return fmt.Sprintf("%v/%v", assembly.GetAccount(), assembly.Name)
+}
+
+func (as *AssemblyController) allocateJob(assembly *corev1.Assembly, action jobv1.ActionType) error {
+	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, action))
+	if erro != nil {
+		glog.V(1).Infof("Failed to create new job : %v/%v", assembly.Name, action)
+		return erro
+	}
+	return erro
+}
+
+func (as *AssemblyController) redeploy(assembly *corev1.Assembly) error {
+	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDeploy))
+	return erro
+}
+
+func (as *AssemblyController) reschedule(assembly *corev1.Assembly) error {
+	assembly.Status.Phase = corev1.AssemblyPending
+	assembly.Status.Reason = corev1.FailureReschedule
+	_, err := as.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
+	return err
+}
+
+func (as *AssemblyController) newAssemblyJob(assembly *corev1.Assembly, action jobv1.ActionType) *jobv1.Job {
 	return &jobv1.Job{
 		TypeMeta: metav1.TypeMeta{
 			Kind:       "Jobs",

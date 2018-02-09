@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package status
 
@@ -472,10 +472,10 @@ func TestStatusNormalizationEnforcesMaxBytes(t *testing.T) {
 
 func TestStaticAssembly(t *testing.T) {
 	staticAssembly := getTestAssembly()
-	staticAssembly.Annotations = map[string]string{"rioos.io/endpoint": "api"}
+	staticAssembly.Annotations = map[string]string{"rioos.sh/endpoint": "api"}
 	testAssembly := getTestAssembly()
 	testAssembly.UID = "mirror-12345678"
-	testAssembly.Annotations = map[string]string{"rioos.io/endpoint": "api"}
+	testAssembly.Annotations = map[string]string{"rioos.sh/endpoint": "api"}
 
 	client := fake.NewSimpleClientset(testAssembly)
 	m := newTestManager(client)
@@ -647,7 +647,7 @@ func TestSyncBatchCleanupVersions(t *testing.T) {
 	testAssembly := getTestAssembly()
 	testAssembly.UID = "mirror-uid"
 	testAssembly.Name = "mirror_assembly"
-	testAssembly.Annotations = map[string]string{"rioos.io/endpoint": "api"}
+	testAssembly.Annotations = map[string]string{"rioos.sh/endpoint": "api"}
 
 	t.Logf("Orphaned assemblys should be removed.")
 	m.apiStatusVersions[testAssembly.UID] = 100
@@ -665,7 +665,7 @@ func TestSyncBatchCleanupVersions(t *testing.T) {
 	m.assemblyManager.AddAssembly(testAssembly)
 	staticAssembly := testAssembly
 	staticAssembly.UID = "static-uid"
-	staticAssembly.Annotations = map[string]string{"rioos.io/endpoint": "api"}
+	staticAssembly.Annotations = map[string]string{"rioos.sh/endpoint": "api"}
 	m.assemblyManager.AddAssembly(staticAssembly)
 	m.apiStatusVersions[testAssembly.UID] = 100
 	m.apiStatusVersions[testAssembly.UID] = 200
@@ -752,10 +752,10 @@ func TestDeleteAssemblys(t *testing.T) {
 
 func TestDoNotDeleteMirrorAssemblys(t *testing.T) {
 	staticAssembly := getTestAssembly()
-	staticAssembly.Annotations = map[string]string{"rioos.io/endpoint": "api"}
+	staticAssembly.Annotations = map[string]string{"rioos.sh/endpoint": "api"}
 	testAssembly := getTestAssembly()
 	testAssembly.UID = "mirror-12345678"
-	testAssembly.Annotations = map[string]string{"rioos.io/endpoint": "api"}
+	testAssembly.Annotations = map[string]string{"rioos.sh/endpoint": "api"}
 
 	t.Logf("Set the deletion timestamp.")
 	testAssembly.DeletionTimestamp = new(metav1.Time)

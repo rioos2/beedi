@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 // NOTE: DO NOT use those helper functions through client-go, the
 // package path will be changed in the future.

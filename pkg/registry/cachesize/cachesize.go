@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 //use for --watch-cache-sizes param of rio-apiserver
 //make watch cache size of resources configurable

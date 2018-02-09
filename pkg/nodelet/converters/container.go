@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package converters
 
@@ -7,6 +7,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
+	"strings"
 )
 
 type ContainerConverters interface {
@@ -65,6 +66,7 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 		}
 		volumes = append(volumes, vol)
 	}
+	domainName := strings.Replace(assembly.Name, ".", "-", -1)
 
 	return &rioruntime.ContainerConfig{
 		Object: rioruntime.Object{
@@ -73,7 +75,7 @@ func (c *container) ConvertAssemblyToContainer(assembly *v1.Assembly, networks [
 			CpuShares:           int64(assembly.CpuShares()),
 			CpuPeriod:           int64(1),
 			CpuQuota:            int64(1),
-			Name:                assembly.Name,
+			Name:                domainName,
 			Namespace:           assembly.Namespace,
 			Attempt:             1,
 			Labels:              labels,

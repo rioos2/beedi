@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc.  */
+/* Copyright (c) 2018 Rio Advancement Inc.  */
 
 // Package app makes it easy to create a storage server for various contexts.
 package app

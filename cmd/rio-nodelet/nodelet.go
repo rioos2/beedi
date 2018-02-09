@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 // The nodelet binary is responsible for maintaining a set of containers on a particular host VM.
 // It syncs data from both configuration file(s) as well as from a quorum of etcd servers.

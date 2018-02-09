@@ -1,17 +1,21 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package assembly
 
 import (
-	// "fmt"
+	"fmt"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	jobv1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/controller"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	//"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
@@ -39,10 +43,20 @@ func newService(name string, phase v1.AssemblyPhase) *v1.Assembly {
 	}
 }
 
+func newAssembly(name string, phase v1.AssemblyPhase) *v1.Assembly {
+	return &v1.Assembly{
+		Id: "001",
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      name,
+			Namespace: "default"},
+		Status: &v1.AssemblyStatus{
+			Phase: phase,
+		},
+	}
+}
+
 func defaultExternalAssembly() *v1.Assembly {
-
 	return newService("001", v1.AssemblyStop)
-
 }
 
 func alwaysReady() bool { return true }
@@ -73,6 +87,60 @@ func TestGoodSyncService(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Error while call syncAssembly, Err:%#v", err)
 	}
+}
+
+func TestHandleFailer(t *testing.T) {
+	f := newFixture(t)
+	defaultAssembly := newAssembly("test-123", v1.AssemblyFailed)
+	f.assemblyLister = append(f.assemblyLister, defaultAssembly)
+	controller, _, _ := f.newController()
+	f.client.AddReactor("create", "jobs", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+		obj := &jobv1.Job{}
+		return true, obj, nil
+	})
+	f.client.AddReactor("update", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+		obj := &v1.Assembly{}
+		return true, obj, nil
+	})
+
+	err := controller.syncAssembly(defaultAssembly.ObjectMeta.Namespace + "/" + defaultAssembly.ObjectMeta.Name)
+	assert.NoError(t, err)
+	actions := f.client.Actions()
+	require.Len(t, actions, 1)
+	require.True(t, actions[0].Matches("update", "assemblys"))
+	require.Equal(t, actions[0].GetSubresource(), "status")
+}
+
+func TestHandleFailerUnknownPhase(t *testing.T) {
+	f := newFixture(t)
+	defaultAssembly := newAssembly("test-123", v1.AssemblyFailed)
+	defaultAssembly.Status.Conditions = []v1.AssemblyCondition{
+		{
+			ConditionType: v1.BluePrintReady,
+			Status:        v1.ConditionFalse,
+		},
+	}
+	f.assemblyLister = append(f.assemblyLister, defaultAssembly)
+	controller, _, _ := f.newController()
+	controller.init()
+	f.client.AddReactor("create", "jobs", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+		obj := &jobv1.Job{}
+		return true, obj, nil
+	})
+	f.client.AddReactor("update", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+		obj := &v1.Assembly{}
+		return true, obj, nil
+	})
+
+	err := controller.syncAssembly(defaultAssembly.ObjectMeta.Namespace + "/" + defaultAssembly.ObjectMeta.Name)
+	assert.NoError(t, err)
+	actions := f.client.Actions()
+	for i, action := range actions {
+		fmt.Printf("action [%d] %#v", i, action)
+	}
+	require.Len(t, actions, 1)
+	require.True(t, actions[0].Matches("update", "assemblys"))
+	require.Equal(t, actions[0].GetSubresource(), "status")
 }
 
 func TestAllLifeCycleOperation(t *testing.T) {

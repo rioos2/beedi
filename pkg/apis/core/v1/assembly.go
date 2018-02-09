@@ -1,4 +1,6 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/*
+Copyright (c) 2018 Rio Advancement Inc.
+*/
 
 package v1
 
@@ -8,6 +10,11 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+)
+
+const (
+	// defaultCpu throttle value is 100%
+	defaultThrottle = 100
 )
 
 // Returns the CPU limit if specified.
@@ -29,13 +36,25 @@ func (asm *Assembly) Memory() string {
 }
 
 func (asm *Assembly) CpuShares() int {
-	if cpu, err := strconv.Atoi(asm.Cpu()); err != nil {
-		return cpu
+	af := asm.getFactory()
+	if af != nil {
+		return af.CpuShares()
 	}
-	// if i, err := strconv.ParseInt(cpu, 10, 64); err != nil {
-	// 	return i
-	// }
-	return 1
+	return 0
+}
+
+func (asm *Assembly) CpuMilliValue() int64 {
+	af := asm.getFactory()
+	if af != nil {
+		return af.CpuMilliValue()
+	}
+	return 0
+}
+
+func (af *AssemblyFactory) CpuMilliValue() int64 {
+	// TODO: get from assemblyfactory
+	throttle := defaultThrottle
+	return int64(af.CpuShares()*(throttle/100)) * int64(1000)
 }
 
 func (asm *Assembly) Storage() string {
@@ -50,6 +69,14 @@ func (asm *Assembly) GetImageName() string {
 	af := asm.getFactory()
 	if af != nil {
 		return af.ImageName()
+	}
+	return ""
+}
+
+func (asm *Assembly) DiskDriver() string {
+	af := asm.getFactory()
+	if af != nil {
+		return af.diskDriver()
 	}
 	return ""
 }
@@ -105,11 +132,18 @@ func (asm *Assembly) ContainerImageName() string {
 }
 
 func (asm *Assembly) InstanceID() string {
-	return asm.ObjectMeta.Labels[RioosInstanceID]
+	return asm.Metadata[RioosInstanceID]
 }
 
 func (af *AssemblyFactory) Region() string {
 	return af.ClusterName
+}
+
+func (asm *Assembly) Endpoints() Endpoints {
+	if asm.Spec != nil {
+		return asm.Spec.Endpoints
+	}
+	return Endpoints{}
 }
 
 func (asm *Assembly) provisionName() string {
@@ -220,10 +254,10 @@ func (a *Assembly) NewObject() metav1.ObjectMeta {
 	block := true
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
-		UserId:      a.UserId,
+		Account:     a.Account,
 		ClusterName: a.ClusterName,
 		Name:        a.Name,
-		Annotations: map[string]string{"rioos.io/assembly": "job"},
+		Annotations: map[string]string{"rioos.sh/assembly": "job"},
 		Labels:      map[string]string{"group": "development"},
 		DeletionGracePeriodSeconds: &del,
 	}
@@ -256,9 +290,11 @@ func (a *Assembly) ContainerV1() *Container {
 	}
 	ports := []ContainerPort{}
 	for _, port := range a.Ports() {
+		cport, _ := strconv.Atoi(port.ContainerPort)
+		hport, _ := strconv.Atoi(port.HostPort)
 		c := ContainerPort{
-			ContainerPort: port.ContainerPort,
-			HostPort:      port.HostPort,
+			ContainerPort: int32(cport),
+			HostPort:      int32(hport),
 			HostIP:        port.HostIP,
 			Protocol:      port.Protocol,
 		}
@@ -272,7 +308,7 @@ func (a *Assembly) ContainerV1() *Container {
 func (a *AssemblyFactory) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
-		UserId:      a.UserId,
+		Account:     a.Account,
 		Labels:      a.Labels,
 		ClusterName: a.ClusterName,
 		Annotations: a.Annotations,
@@ -325,12 +361,31 @@ func (ac *Assembly) RemoveOldCondition(asmCond AssemblyConditionType) {
 	ac.Status.Conditions = copyCond
 }
 
+func (ac *AssemblyStatus) IsConditionTrue(asmCond AssemblyConditionType) (avail bool, ok bool) {
+	for _, c := range ac.Conditions {
+		if c.ConditionType == asmCond {
+			avail = true
+			ok = c.Status == ConditionTrue
+			break
+		}
+	}
+	return
+}
+
 func (af *AssemblyFactory) ContainerImageName() string {
 	if result := af.Resources[CONTAINER_IMAGE]; result != "" {
 		return result
 	}
 
 	return af.containerImageName()
+}
+
+func (af *AssemblyFactory) CpuShares() int {
+	cpuu := af.CPU()
+	if cpu, err := strconv.Atoi(cpuu); err == nil {
+		return cpu
+	}
+	return 0
 }
 
 func (af *AssemblyFactory) Storage() string {
@@ -347,6 +402,13 @@ func (af *AssemblyFactory) CPU() string {
 
 func (af *AssemblyFactory) provisionName() string {
 	return af.Annotations[PlanProviderName]
+}
+
+func (af *AssemblyFactory) diskDriver() string {
+	if af.Spec.Plan != nil {
+		return af.Spec.Plan.diskDriver()
+	}
+	return ""
 }
 
 func (af *AssemblyFactory) isContainer() bool {

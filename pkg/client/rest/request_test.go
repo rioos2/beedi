@@ -1,5 +1,5 @@
 /*
-Copyright 2014 The Rioos Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 
 
 
@@ -1676,15 +1676,21 @@ func TestStream(t *testing.T) {
 
 func testRESTClient(t testing.TB, srv *httptest.Server) *RESTClient {
 	baseURL, _ := url.Parse("http://localhost")
+	watchUrl, _ := url.Parse("http://localhost/watch")
 	if srv != nil {
 		var err error
 		baseURL, err = url.Parse(srv.URL)
 		if err != nil {
 			t.Fatalf("failed to parse test URL: %v", err)
 		}
+		watchUrl, err = url.Parse(srv.URL + "/watch")
+		if err != nil {
+			t.Fatalf("failed to parse test URL: %v", err)
+		}
 	}
+
 	versionedAPIPath := defaultResourcePathWithPrefix("", "", "", "")
-	client, err := NewRESTClient(baseURL, versionedAPIPath, defaultContentConfig(), 0, 0, nil, nil)
+	client, err := NewRESTClient(baseURL, watchUrl, versionedAPIPath, defaultContentConfig(), 0, 0, nil, nil)
 	if err != nil {
 		t.Fatalf("failed to create a client: %v", err)
 	}

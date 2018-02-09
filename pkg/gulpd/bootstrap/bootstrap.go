@@ -1,16 +1,18 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package bootstrap
 
 import (
-	//	"encoding/json"
 	"fmt"
-	//	"io"
+	"runtime"
+
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
+	"gitlab.com/rioos/beedi/pkg/alerts"
 	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"io/ioutil"
 	"net/http"
@@ -63,8 +65,7 @@ func (boot *Bootstrap) write() error {
 	if err := boot.BootstrapAssembly(); err != nil {
 		fmt.Printf("error for bootstrap assembly: %v", err)
 	}
-
-	return boot.setStatus(corev1.AssemblyRunning, boot.assembly, nil)
+	return nil
 }
 func (boot *Bootstrap) setStatusCondition(af *corev1.Assembly, cond *corev1.AssemblyCondition) error {
 	if cond != nil {
@@ -97,6 +98,13 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 		return err
 	}
 
+	account, err := boot.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
+	if err != nil {
+		return err
+	}
+
+	email := account.Email
+
 	copy, err := api.Scheme.DeepCopy(assembly)
 	if err != nil {
 		return err
@@ -110,8 +118,8 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 
 	secret, err := boot.aranClient.CoreV1().Secrets("").Get(secretId, metav1.GetOptions{})
 	if err != nil {
-		return boot.setStatusCondition(af, &corev1.AssemblyCondition{
-			ConditionType: corev1.AssemblyBootstrap,
+		err = boot.setStatusCondition(af, &corev1.AssemblyCondition{
+			ConditionType: corev1.AssemblyBootstrapReady,
 			Reason:        err.Error(),
 			Status:        corev1.ConditionFalse,
 		})
@@ -119,39 +127,46 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 
 	switch secret.Type {
 	case corev1.SecurtyKryptonite:
-		if err = boot.enableKryptoniteSecurity(secret, af); err != nil {
+		if err = boot.enableKryptoniteSecurity(secret, af, email); err != nil {
 			glog.Infof("error pairing system with Kryptonite application : %v", err)
-			return fmt.Errorf("Error creating security bootstrap : %v", err)
+			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		}
 	default:
-		if err = boot.enableDefaultSecurity(secret, af); err != nil {
+		if err = boot.enableDefaultSecurity(secret, af, email); err != nil {
 			glog.Infof("error writing ssh publickey : %v", err)
-			return fmt.Errorf("Error creating security bootstrap : %v", err)
+			err = fmt.Errorf("Error creating security bootstrap : %v", err)
 		}
 	}
-
-	return boot.setStatusCondition(af, &corev1.AssemblyCondition{
-		ConditionType: corev1.AssemblyBootstrap,
+	cond := &corev1.AssemblyCondition{
+		ConditionType: corev1.AssemblyBootstrapReady,
 		Status:        corev1.ConditionTrue,
-	})
+	}
+
+	if err != nil {
+		cond.Reason = err.Error()
+		cond.Status = corev1.ConditionFalse
+	}
+
+	return boot.setStatusCondition(af, cond)
 }
 
 // enabling default security machanism ssh key authentication
-func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
+func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.Assembly, email string) error {
+	glog.Infof("enable secret publickey ")
 	secretPubKey := secret.PublicKey()
 	if secretPubKey == "" {
 		glog.Infof("error empty secret publickey ")
 		return boot.setStatusCondition(af, &corev1.AssemblyCondition{
-			ConditionType: corev1.AssemblyBootstrap,
+			ConditionType: corev1.AssemblyBootstrapReady,
 			Reason:        fmt.Sprintf("secret (%s) publickey empty", secret.Id),
 			Status:        corev1.ConditionFalse,
 		})
 	}
 
-	err := MakeSSHKeyPubKey(rootAuthorizedKeys, secretPubKey)
+	err := boot.makeSSHKeyPubKey(rootAuthorizedKeys, secret, email)
 	if err != nil {
 		return boot.setStatusCondition(af, &corev1.AssemblyCondition{
-			ConditionType: corev1.AssemblyBootstrap,
+			ConditionType: corev1.AssemblyBootstrapReady,
 			Reason:        err.Error(),
 			Status:        corev1.ConditionFalse,
 		})
@@ -161,22 +176,37 @@ func (boot *Bootstrap) enableDefaultSecurity(secret *corev1.Secret, af *corev1.A
 
 // enabling kryptonite QR code mobile application authentication
 // send QR code to user through email/slack
-func (boot *Bootstrap) enableKryptoniteSecurity(secret *corev1.Secret, af *corev1.Assembly) error {
+func (boot *Bootstrap) enableKryptoniteSecurity(secret *corev1.Secret, af *corev1.Assembly, email string) error {
+	if runtime.GOOS == "windows" {
+		glog.V(4).Infof("skip kryptonite QR authentication")
+		return nil
+	}
 	glog.V(4).Infof("pair server using kryptonite QR code")
-	return boot.kryptonitePair()
+	return boot.kryptonitePair(email)
 }
 
 // MakeSSHKeyPair make a pair of public and private keys for SSH access.
 // Public key is encoded in the format for inclusion in an OpenSSH authorized_keys file.
 // Private Key generated is PEM encoded
-func MakeSSHKeyPubKey(pubKeyPath, key string) error {
-
+func (boot *Bootstrap) makeSSHKeyPubKey(pubKeyPath string, secret *corev1.Secret, email string) error {
+	secretPubKey := secret.PublicKey()
 	// generate and write pub key as PEM
 	pubKeyFile, err := os.Create(pubKeyPath)
 	defer pubKeyFile.Close()
 	if err != nil {
+		glog.V(4).Infof("failed to write public key : %v", err)
 		return err
 	}
-
-	return ioutil.WriteFile(pubKeyPath, []byte(key), 0644)
+	err = ioutil.WriteFile(pubKeyPath, []byte(secretPubKey), 0644)
+	if err != nil {
+		return err
+	}
+	event := alerts.NewAlertEvent(boot.assemblyId, "Assembly")
+	event.Email = email
+	event.Metadata = map[string]string{constants.SECRET_ID: secret.Id}
+	event.FileDescription = "private key to access server"
+	if eventErr := event.TriggerFile(); eventErr == nil {
+		fmt.Printf("\nEvent notify OK\n")
+	}
+	return nil
 }

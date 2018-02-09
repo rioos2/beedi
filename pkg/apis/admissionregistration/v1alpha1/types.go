@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package v1alpha1
 
@@ -45,8 +45,8 @@ type InitializerConfigurationList struct {
 type Initializer struct {
 	// Name is the identifier of the initializer. It will be added to the
 	// object that needs to be initialized.
-	// Name should be fully qualified, e.g., alwayspullimages.rioos.io, where
-	// "alwayspullimages" is the name of the webhook, and rioos.io is the name
+	// Name should be fully qualified, e.g., alwayspullimages.rioos.sh, where
+	// "alwayspullimages" is the name of the webhook, and rioos.sh is the name
 	// of the organization.
 	// Required
 	Name string `json:"name" protobuf:"bytes,1,opt,name=name"`
@@ -138,8 +138,8 @@ type ExternalAdmissionHookConfigurationList struct {
 // resources and operations it applies to.
 type ExternalAdmissionHook struct {
 	// The name of the external admission webhook.
-	// Name should be fully qualified, e.g., imagepolicy.rioos.io, where
-	// "imagepolicy" is the name of the webhook, and rioos.io is the name
+	// Name should be fully qualified, e.g., imagepolicy.rioos.sh, where
+	// "imagepolicy" is the name of the webhook, and rioos.sh is the name
 	// of the organization.
 	// Required.
 	Name string `json:"name" protobuf:"bytes,1,opt,name=name"`

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package bootstrap
 
@@ -60,7 +60,7 @@ func TestTokenAuthenticator(t *testing.T) {
 						bootstrapapi.BootstrapTokenSecretKey:           []byte(tokenSecret),
 						bootstrapapi.BootstrapTokenUsageAuthentication: []byte("true"),
 					},
-					Type: "bootstrap.rioos.io/token",
+					Type: "bootstrap.rioos.sh/token",
 				},
 			},
 			token: tokenID + "." + tokenSecret,
@@ -81,7 +81,7 @@ func TestTokenAuthenticator(t *testing.T) {
 						bootstrapapi.BootstrapTokenSecretKey:           []byte(tokenSecret),
 						bootstrapapi.BootstrapTokenUsageAuthentication: []byte("true"),
 					},
-					Type: "bootstrap.rioos.io/token",
+					Type: "bootstrap.rioos.sh/token",
 				},
 			},
 			token:        tokenID + "." + tokenSecret,
@@ -98,7 +98,7 @@ func TestTokenAuthenticator(t *testing.T) {
 						bootstrapapi.BootstrapTokenIDKey:     []byte(tokenID),
 						bootstrapapi.BootstrapTokenSecretKey: []byte(tokenSecret),
 					},
-					Type: "bootstrap.rioos.io/token",
+					Type: "bootstrap.rioos.sh/token",
 				},
 			},
 			token:        tokenID + "." + tokenSecret,
@@ -116,7 +116,7 @@ func TestTokenAuthenticator(t *testing.T) {
 						bootstrapapi.BootstrapTokenSecretKey:           []byte(tokenSecret),
 						bootstrapapi.BootstrapTokenUsageAuthentication: []byte("true"),
 					},
-					Type: "bootstrap.rioos.io/token",
+					Type: "bootstrap.rioos.sh/token",
 				},
 			},
 			token:        "barfoo" + "." + tokenSecret,
@@ -135,7 +135,7 @@ func TestTokenAuthenticator(t *testing.T) {
 						bootstrapapi.BootstrapTokenUsageAuthentication: []byte("true"),
 						bootstrapapi.BootstrapTokenExpirationKey:       []byte("2009-11-10T23:00:00Z"),
 					},
-					Type: "bootstrap.rioos.io/token",
+					Type: "bootstrap.rioos.sh/token",
 				},
 			},
 			token:        tokenID + "." + tokenSecret,
@@ -154,7 +154,7 @@ func TestTokenAuthenticator(t *testing.T) {
 						bootstrapapi.BootstrapTokenUsageAuthentication: []byte("true"),
 						bootstrapapi.BootstrapTokenExpirationKey:       []byte("2109-11-10T23:00:00Z"),
 					},
-					Type: "bootstrap.rioos.io/token",
+					Type: "bootstrap.rioos.sh/token",
 				},
 			},
 			token: tokenID + "." + tokenSecret,
@@ -175,7 +175,7 @@ func TestTokenAuthenticator(t *testing.T) {
 						bootstrapapi.BootstrapTokenSecretKey:           []byte(tokenSecret),
 						bootstrapapi.BootstrapTokenUsageAuthentication: []byte("true"),
 					},
-					Type: "bootstrap.rioos.io/token",
+					Type: "bootstrap.rioos.sh/token",
 				},
 			},
 			// Token ID must be 6 characters.

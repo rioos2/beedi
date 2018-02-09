@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package config
 
@@ -20,9 +20,9 @@ import (
 )
 
 const (
-	ConfigHashAnnotationKey      = "rioos.io/config.common"
-	ConfigSourceAnnotationKey    = "rioos.io/config.source"
-	ConfigFirstSeenAnnotationKey = "rioos.io/config.seen"
+	ConfigHashAnnotationKey      = "rioos.sh/config.common"
+	ConfigSourceAnnotationKey    = "rioos.sh/config.source"
+	ConfigFirstSeenAnnotationKey = "rioos.sh/config.seen"
 )
 
 // JobConfigNotificationMode describes how changes are sent to the update channel.

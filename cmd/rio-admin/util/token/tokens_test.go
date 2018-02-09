@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The RioOS Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package token
@@ -7,7 +7,7 @@ package token
 import (
 	"testing"
 
-	rioadmapi "k8s.io/rioos/cmd/rioadm/app/apis/rioadm"
+	rioadmapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 )
 
 func TestTokenParse(t *testing.T) {

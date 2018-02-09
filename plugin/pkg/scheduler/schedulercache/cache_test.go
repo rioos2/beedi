@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package schedulercache
 
@@ -536,7 +536,7 @@ func TestNodeOperators(t *testing.T) {
 	mem_100m := resource.MustParse("100m")
 	// cpu_half := resource.MustParse("500m")
 	mem_50m := resource.MustParse("50m")
-	resourceFooName := "assembly.alpha.rioos.io/opaque-int-resource-foo"
+	resourceFooName := "assembly.alpha.rioos.sh/opaque-int-resource-foo"
 	resourceFoo := resource.MustParse("1")
 
 	tests := []struct {

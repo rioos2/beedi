@@ -1,17 +1,16 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package actions
 
 import (
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/golang/glog"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	sv1 "gitlab.com/rioos/beedi/pkg/apis/storage/v1"
+	riovolume "gitlab.com/rioos/beedi/pkg/volume"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	utilwait "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/wait"
 )
 
 const (
@@ -31,21 +30,11 @@ const (
 )
 
 func (r *runtimeParams) diskClusterCreate() error {
-	run := func() (bool, error) {
-		err := r.connector.DiskCluster()
-		if err == nil {
-			// Disk mount succeeded
-			glog.V(4).Infof("Storage pool disk mount succeeded")
-			return true, nil
-		}
-		glog.Errorf("Error storage pool disk mount : %v", err)
-		return false, err
-	}
-
-	err := utilwait.Poll(r.retryInterval, (r.retryInterval * time.Duration(r.retryCount)), run)
+	err := r.connector.DiskCluster()
 	if err != nil {
 		return fmt.Errorf("failed to mount disk for storage pool : %v", err)
 	}
+	glog.V(4).Infof("Storage pool disk mount succeeded")
 
 	return nil
 }
@@ -72,23 +61,14 @@ func (r *runtimeParams) updateStorageStatus(storage *sv1.Storage, condition *sv1
 }
 
 func (r *runtimeParams) provideAccess(hostIPs []string) error {
-	run := func() (bool, error) {
-		err := r.connector.GrandAccess(hostIPs)
-		if err == nil {
-			// Disk mount succeeded
-			glog.V(4).Infof("Storage pool access granted successfully")
-			return true, nil
-		}
-		glog.V(4).Infof("failed to provide access retry after (%v) nodes  %q: %v", r.retryInterval, hostIPs, err)
-		return false, err
+	err := r.connector.GrandAccess(hostIPs)
+	if err == nil {
+		// Disk mount succeeded
+		glog.V(4).Infof("Storage pool access granted successfully")
+		return nil
 	}
-
-	err := utilwait.Poll(r.retryInterval, (r.retryInterval * time.Duration(r.retryCount)), run)
-	if err != nil {
-		return fmt.Errorf("failed to provide storage pool access to nodes : %v", err)
-	}
-
-	return nil
+	glog.V(4).Infof("failed to provide access  nodes  %q: %v", hostIPs, err)
+	return err
 }
 
 func (r *runtimeParams) updateNodeCondition(id string, cond *corev1.NodeCondition) error {
@@ -123,39 +103,27 @@ func (r *runtimeParams) getNode(id string) (*corev1.Node, error) {
 func (r *runtimeParams) cloneVolume() (string, error) {
 	var err error
 	var destination string
-	run := func() (bool, error) {
-		diskCount := strconv.Itoa(len(*r.volumes))
-		destination, err = r.connector.Clone(r.cloneImage, r.assemblyId, diskCount)
-		if err == nil {
-			glog.V(4).Infof("image clone success")
-			return true, nil
-		}
-		glog.V(4).Infof("failed to clone image from storage : %v", err)
-		return false, err
+	if err = r.connector.IsExist(r.cloneImage); err != nil {
+		return destination, riovolume.ErrImageNotFound
 	}
+	diskCount := strconv.Itoa(len(*r.volumes))
+	destination, err = r.connector.Clone(r.cloneImage, r.assemblyId, diskCount)
+	if err == nil {
+		glog.V(4).Infof("image clone success")
+		return destination, nil
+	}
+	glog.V(4).Infof("failed to clone image from storage : %v", err)
 
-	err = utilwait.Poll(r.retryInterval, (r.retryInterval * time.Duration(r.retryCount)), run)
-	if err != nil {
-		return destination, fmt.Errorf("failed to clone image from storage : %v", err)
-	}
-	return destination, nil
+	return destination, fmt.Errorf("failed to clone image from storage : %v", err)
 }
 
 func (r *runtimeParams) removeVolume() error {
 	var err error
-	run := func() (bool, error) {
-		err = r.connector.Remove(r.removeImage)
-		if err == nil {
-			glog.V(4).Infof("remove volume success")
-			return true, nil
-		}
-		glog.V(4).Infof("failed to remove volume from storage : %v", err)
-		return false, err
+	err = r.connector.Remove(r.removeImage)
+	if err == nil {
+		glog.V(4).Infof("remove volume success")
+		return nil
 	}
-
-	err = utilwait.Poll(r.retryInterval, (r.retryInterval * time.Duration(r.retryCount)), run)
-	if err != nil {
-		return fmt.Errorf("failed to remove volume from storage : %v", err)
-	}
-	return nil
+	glog.V(4).Infof("failed to remove volume from storage : %v", err)
+	return fmt.Errorf("failed to remove volume from storage : %v", err)
 }

@@ -9,7 +9,7 @@
         "resourceVersion": "98",
         "creationTimestamp": "2015-04-22T11:49:43Z",
         "labels": {
-            "riocorp.io/cluster-service": "true",
+            "rioos.sh/cluster-service": "true",
             "name": "elasticsearch-logging"
         }
     },
@@ -22,7 +22,7 @@
             "metadata": {
                 "creationTimestamp": null,
                 "labels": {
-                    "riocorp.io/cluster-service": "true",
+                    "rioos.sh/cluster-service": "true",
                     "name": "elasticsearch-logging"
                 }
             },

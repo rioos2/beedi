@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package machines
 
@@ -25,7 +25,7 @@ func (v *VirtletManager) writeContext(contextPath string, labels map[string]stri
 		if len(dns) > 0 && strings.Contains(key, "_DNS") {
 			value = strings.TrimSpace(dns + " " + value)
 		}
-		lines = append(lines, fmt.Sprintf(`%s="%s"`, key, value))
+		lines = append(lines, fmt.Sprintf(`%s='%s'`, key, value))
 	}
 	return utilio.WriteLines(lines, contextPath)
 }
@@ -63,7 +63,8 @@ func exists(path string) (bool, error) {
 }
 
 func (v *VirtletManager) removeISO(id string) error {
-	contextDir := filepath.Join(v.contextStoragePath, id)
+	contextDir := filepath.Join(v.contextStoragePath, id, "context.iso")
+	fmt.Printf("remove source iso %s ", contextDir)
 	if ok, _ := exists(contextDir); !ok {
 		glog.V(4).Infof("file not exist")
 		return nil

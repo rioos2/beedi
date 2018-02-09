@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The RioOS Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package util
@@ -31,17 +31,17 @@ import (
 
 const (
 	// RevisionAnnotation is the revision annotation of a deployment's replica sets which records its rollout sequence
-	RevisionAnnotation = "deployment.rioos.io/revision"
+	RevisionAnnotation = "deployment.rioos.sh/revision"
 	// RevisionHistoryAnnotation maintains the history of all old revisions that a replica set has served for a deployment.
-	RevisionHistoryAnnotation = "deployment.rioos.io/revision-history"
+	RevisionHistoryAnnotation = "deployment.rioos.sh/revision-history"
 	// DesiredReplicasAnnotation is the desired replicas for a deployment recorded as an annotation
 	// in its replica sets. Helps in separating scaling events from the rollout process and for
 	// determining if the new replica set for a deployment is really saturated.
-	DesiredReplicasAnnotation = "deployment.rioos.io/desired-replicas"
+	DesiredReplicasAnnotation = "deployment.rioos.sh/desired-replicas"
 	// MaxReplicasAnnotation is the maximum replicas a deployment can have at a given point, which
 	// is deployment.spec.replicas + maxSurge. Used by the underlying replica sets to estimate their
 	// proportions in case the deployment has surge replicas.
-	MaxReplicasAnnotation = "deployment.rioos.io/max-replicas"
+	MaxReplicasAnnotation = "deployment.rioos.sh/max-replicas"
 
 	// RollbackRevisionNotFound is not found rollback event reason
 	RollbackRevisionNotFound = "AssemblyFactoryRollbackRevisionNotFound"

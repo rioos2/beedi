@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package apparmor
 
@@ -11,11 +11,11 @@ import (
 // TODO: Move these values into the API package.
 const (
 	// The prefix to an annotation key specifying a container profile.
-	ContainerAnnotationKeyPrefix = "container.apparmor.security.beta.rioos.io/"
+	ContainerAnnotationKeyPrefix = "container.apparmor.security.beta.rioos.sh/"
 	// The annotation key specifying the default AppArmor profile.
-	DefaultProfileAnnotationKey = "apparmor.security.beta.rioos.io/defaultProfileName"
+	DefaultProfileAnnotationKey = "apparmor.security.beta.rioos.sh/defaultProfileName"
 	// The annotation key specifying the allowed AppArmor profiles.
-	AllowedProfilesAnnotationKey = "apparmor.security.beta.rioos.io/allowedProfileNames"
+	AllowedProfilesAnnotationKey = "apparmor.security.beta.rioos.sh/allowedProfileNames"
 
 	// The profile specifying the runtime default.
 	ProfileRuntimeDefault = "runtime/default"

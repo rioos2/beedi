@@ -1,5 +1,5 @@
 /*
-Copyright 2017 The Rioos Authors.
+Copyright (c) 2018 Rio Advancement Inc.
 */
 
 package v1
@@ -107,17 +107,18 @@ type Port struct {
 	// If HostNetwork is specified, this must match ContainerPort.
 	// Most containers do not need this.
 	// +optional
-	HostPort int32 `json:"hostPort,omitempty" protobuf:"varint,2,opt,name=hostPort"`
+	// int32
+	HostPort string `json:"host_port,omitempty" protobuf:"varint,2,opt,name=hostPort"`
 	// Number of port to expose on the pod's IP address.
 	// This must be a valid port number, 0 < x < 65536.
-	ContainerPort int32 `json:"containerPort" protobuf:"varint,3,opt,name=containerPort"`
+	ContainerPort string `json:"container_port" protobuf:"varint,3,opt,name=containerPort"`
 	// Protocol for port. Must be UDP or TCP.
 	// Defaults to "TCP".
 	// +optional
 	Protocol Protocol `json:"protocol,omitempty" protobuf:"bytes,4,opt,name=protocol,casttype=Protocol"`
 	// What host IP to bind the external port to.
 	// +optional
-	HostIP string `json:"hostIP,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
+	HostIP string `json:"host_ip,omitempty" protobuf:"bytes,5,opt,name=hostIP"`
 }
 
 func (p *PlanFactory) Match(key string) string {
@@ -130,7 +131,7 @@ func (p *PlanFactory) Match(key string) string {
 func (a *PlanFactory) NewObject() metav1.ObjectMeta {
 	obj := &metav1.ObjectMeta{
 		Namespace:   a.Namespace,
-		UserId:      a.UserId,
+		Account:     a.Account,
 		Labels:      a.Labels,
 		ClusterName: a.ClusterName,
 	}
@@ -164,10 +165,11 @@ func (pf *PlanFactory) ImageName() (result string) {
 	if image == "" {
 		return
 	}
-
+	result = image
 	if version = pf.version(); version != "" {
 		result = image + pf.imageTagConjunction() + version
 	}
+
 	return
 }
 
@@ -238,5 +240,13 @@ func (pf *PlanFactory) IsConditionTrue(scondtype PlanConditionType) (result bool
 			return
 		}
 	}
+	return
+}
+
+func (pf *PlanFactory) diskDriver() (result string) {
+	if pf.Characteristics == nil {
+		return
+	}
+	result = pf.Characteristics[RioosDistroDiskDriver]
 	return
 }

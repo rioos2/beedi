@@ -1,4 +1,4 @@
-/* Copyright 2015 The Rioos Authors. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package runtime
 
@@ -20,7 +20,7 @@ import (
 
 const (
 	RuntimePrefix          = "rioos"
-	RioosInternalDnsServer = "rioos:internal:dns:server"
+	RioosInternalDnsServer = "rioos_internal_dns_server"
 )
 
 type Virtualization string

@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package v1beta1
 
@@ -22,7 +22,7 @@ const (
 	UserKind           = "User"
 
 	// AutoUpdateAnnotationKey is the name of an annotation which prevents reconciliation if set to "false"
-	AutoUpdateAnnotationKey = "rbac.authorization.rioos.io/autoupdate"
+	AutoUpdateAnnotationKey = "rbac.authorization.rioos.sh/autoupdate"
 )
 
 // Authorization is calculated against

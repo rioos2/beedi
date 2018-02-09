@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 /*
 Package bootstrap provides a token authenticator for TLS bootstrap secrets.
@@ -14,7 +14,7 @@ import (
 	"github.com/golang/glog"
 
 	// "gitlab.com/rioos/beedi/pkg/api"
-	bootstrapapi "gitlab.com/rioos/beedi/cmd/rio-admin/api"
+	bootstrapapi "gitlab.com/rioos/beedi/cmd/rio-admin/apis"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	listercorev1 "gitlab.com/rioos/beedi/pkg/client/listers/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
@@ -51,7 +51,7 @@ func tokenErrorf(s *v1.Secret, format string, i ...interface{}) {
 // in a given namespace. If found, it authenticates the token in the
 // "system:bootstrappers" group and with the "system:bootstrap:(token-id)" username.
 //
-// All secrets must be of type "bootstrap.rioos.io/token". An example secret:
+// All secrets must be of type "bootstrap.rioos.sh/token". An example secret:
 //
 //     api_version: v1
 //     kind: Secret
@@ -60,7 +60,7 @@ func tokenErrorf(s *v1.Secret, format string, i ...interface{}) {
 //       name: bootstrap-token-( token id )
 //       namespace: rioos-system
 //     # Only secrets of this type will be evaluated.
-//     type: bootstrap.rioos.io/token
+//     type: bootstrap.rioos.sh/token
 //     data:
 //       token-secret: ( private part of token )
 //       token-id: ( token id )

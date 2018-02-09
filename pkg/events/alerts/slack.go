@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	// "time"
+	"math/rand"
 )
 
 type slacker struct {
@@ -42,7 +44,7 @@ func (s *slacker) Notify(eva EventAction, edata EventData) error {
 	if len(edata.B) > 0 {
 		return s.fileupload(edata)
 	}
-	return s.message(edata)
+	return s.message(eva, edata)
 }
 
 func (s *slacker) channelID(chanName string) (string, error) {
@@ -82,9 +84,12 @@ func (s *slacker) channelID(chanName string) (string, error) {
 	return chanID, nil
 }
 
-func (s *slacker) message(edata EventData) error {
+func (s *slacker) message(eva EventAction, edata EventData) error {
 	params := slack.PostMessageParameters{}
 	message := edata.M["message"]
+	if message == "" {
+		message = subject(eva)
+	}
 	_, timestamp, err := s.client.PostMessage(s.chnl, message, params)
 	if err != nil {
 		glog.V(4).Infof("error send message %s  : %s\n", message, err)
@@ -94,30 +99,59 @@ func (s *slacker) message(edata EventData) error {
 	return nil
 }
 
+func writeFile(data []byte, fileName string) (string, error) {
+	tempFile := filepath.Join(defaultTempPath, fileName)
+	err := ioutil.WriteFile(tempFile, data, 0644)
+	if err != nil {
+		glog.V(4).Infof("err write file %v", err)
+		return tempFile, err
+	}
+	return tempFile, err
+}
+
+func remove(file string) error {
+	return os.Remove(file)
+}
+
+func fileNameWithUnique(edata EventData) string {
+	// suffix := time.Now().Format(time.RFC3339Nano)
+	suffix := rand.Intn(1000)
+	name := edata.M[constants.FILE_NAME]
+	extn := edata.M[constants.FILE_TYPE]
+	return fmt.Sprintf("%s_%d.%s", name, suffix, strings.ToLower(extn))
+}
+
+func fileName(edata EventData) string {
+	name := edata.M[constants.FILE_NAME]
+	extn := edata.M[constants.FILE_TYPE]
+	return fmt.Sprintf("%s.%s", name, strings.ToLower(extn))
+}
+
 func (s *slacker) fileupload(edata EventData) error {
-	name := edata.M["filename"]
-	extn := edata.M["file_type"]
-	message := edata.M["file_description"]
-	title := edata.M["file_title"]
-	fileName := fmt.Sprintf("%s.%s", name, strings.ToLower(extn))
-	if fileName == "" {
+	filename := fileName(edata)
+	if filename == "" {
 		return fmt.Errorf("empty name of file and extention")
 	}
-	tempFile := filepath.Join(defaultTempPath, fileName)
-	err := ioutil.WriteFile(tempFile, edata.B, 0644)
+	message := edata.M[constants.FILE_DESCRIPTION]
+	title := edata.M[constants.FILE_TITLE]
+	filepath, err := writeFile(edata.B, filename)
 	if err != nil {
 		glog.V(4).Infof("err write file %v", err)
 		return err
 	}
 
-	r, err := os.Open(tempFile)
+	r, err := os.Open(filepath)
 	if err != nil {
 		glog.V(4).Infof("err read file %v", err)
 		return err
 	}
+
+	defer r.Close()
+	defer remove(filepath)
+
 	fileparam := slack.FileUploadParameters{
 		Reader:         r,
-		Filename:       fileName,
+		Filename:       filename,
 		Title:          title,
 		InitialComment: message,
 		Channels:       []string{s.chnl},

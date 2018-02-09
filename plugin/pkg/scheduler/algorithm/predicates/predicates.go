@@ -1,4 +1,4 @@
-// Copyright (c) 2017 RioCorp Inc.
+// Copyright (c) 2018 Rio Advancement Inc.
 
 package predicates
 
@@ -11,6 +11,7 @@ import (
 
 	"github.com/golang/glog"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	bytefmt "gitlab.com/rioos/beedi/pkg/util/go-humanize"
 	apierrors "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/errors"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/labels"
@@ -483,17 +484,20 @@ func (c *VolumeZoneChecker) predicate(assemblyfactory *v1.AssemblyFactory, meta 
 //       Memory: 1G
 //
 // Result: CPU: 3, Memory: 3G
+
 // TODO: have change get resources form AssemblyFactory flavor instead of Default
 func GetResourceRequest(assemblyfactory *v1.AssemblyFactory) *schedulercache.Resource {
-	// cpu := assemblyfactory.CPU()
-	// mem := assemblyfactory.Memory()
+	cpu := assemblyfactory.CpuShares()
+	mem := assemblyfactory.Memory()
 	// stg := assemblyfactory.Storage()
+	memBytes, _ := bytefmt.ParseBytes(mem)
 	result := &schedulercache.Resource{
-		MilliCPU: 1,
-		Memory:   1073741824,
+		MilliCPU: int64(cpu),
+		Memory:   int64(memBytes),
+		// NvidiaGPU: 0,
 		// StorageScratch: 0,
 		// StorageOverlay: 0,
-		// AllowedAssemblyNumber: 0,
+		AllowedAssemblyNumber: 1,
 	}
 
 	// MilliCPU       int64
@@ -505,49 +509,6 @@ func GetResourceRequest(assemblyfactory *v1.AssemblyFactory) *schedulercache.Res
 	// // explicitly as int, to avoid conversions and improve performance.
 	// AllowedAssemblyNumber   int
 	// OpaqueIntResources map[v1.ResourceName]int64
-
-	// for _, container := range assemblyfactory.Spec.Containers {
-	// 	result.Add(container.Resources.Requests)
-	// }
-	//
-	// // Account for storage requested by emptydir volumes
-	// // If the storage medium is memory, should exclude the size
-	// for _, vol := range assemblyfactory.Spec.Volumes {
-	// 	if vol.EmptyDir != nil && vol.EmptyDir.Medium != v1.StorageMediumMemory {
-	// 		result.StorageScratch += vol.EmptyDir.SizeLimit.Value()
-	// 	}
-	// }
-	//
-	// // take max_resource(sum_assembly, any_init_container)
-	// for _, container := range assemblyfactory.Spec.InitContainers {
-	// 	for rName, rQuantity := range container.Resources.Requests {
-	// 		switch rName {
-	// 		case v1.ResourceMemory:
-	// 			if mem := rQuantity.Value(); mem > result.Memory {
-	// 				result.Memory = mem
-	// 			}
-	// 		case v1.ResourceCPU:
-	// 			if cpu := rQuantity.MilliValue(); cpu > result.MilliCPU {
-	// 				result.MilliCPU = cpu
-	// 			}
-	// 		case v1.ResourceNvidiaGPU:
-	// 			if gpu := rQuantity.Value(); gpu > result.NvidiaGPU {
-	// 				result.NvidiaGPU = gpu
-	// 			}
-	// 		case v1.ResourceStorageOverlay:
-	// 			if overlay := rQuantity.Value(); overlay > result.StorageOverlay {
-	// 				result.StorageOverlay = overlay
-	// 			}
-	// 		default:
-	// 			if v1helper.IsOpaqueIntResourceName(rName) {
-	// 				value := rQuantity.Value()
-	// 				if value > result.OpaqueIntResources[rName] {
-	// 					result.SetOpaque(rName, value)
-	// 				}
-	// 			}
-	// 		}
-	// 	}
-	// }
 
 	return result
 }
@@ -561,69 +522,63 @@ func assemblyfactoryName(assemblyfactory *v1.AssemblyFactory) string {
 // predicate failure reasons if the node has insufficient resources to run the assemblyfactory.
 func AssemblyFitsResources(assemblyfactory *v1.AssemblyFactory, meta interface{}, nodeInfo *schedulercache.NodeInfo) (bool, []algorithm.PredicateFailureReason, error) {
 	var predicateFails []algorithm.PredicateFailureReason
-	//
-	// node := nodeInfo.Node()
-	// if node == nil {
-	// 	return false, nil, fmt.Errorf("node not found")
+
+	node := nodeInfo.Node()
+	if node == nil {
+		return false, nil, fmt.Errorf("node not found")
+	}
+
+	allowedAssemblyNumber := nodeInfo.AllowedAssemblyNumber()
+	// if len(nodeInfo.Assemblys())+1 > allowedAssemblyNumber {
+	// 	predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceAssemblys, 1, int64(len(nodeInfo.Assemblys())), int64(allowedAssemblyNumber)))
 	// }
-	//
-	// allowedAssemblyNumber := nodeInfo.AllowedAssemblyNumber()
-	// // if len(nodeInfo.Assemblys())+1 > allowedAssemblyNumber {
-	// // 	predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceAssemblys, 1, int64(len(nodeInfo.Assemblys())), int64(allowedAssemblyNumber)))
-	// // }
-	//
-	// var assemblyRequest *schedulercache.Resource
-	// if predicateMeta, ok := meta.(*predicateMetadata); ok {
-	// 	assemblyRequest = predicateMeta.assemblyRequest
-	// } else {
-	// 	// We couldn't parse metadata - fallback to computing it.
-	// 	assemblyRequest = GetResourceRequest(assemblyfactory)
-	// }
-	// if assemblyRequest.MilliCPU == 0 && assemblyRequest.Memory == 0 && assemblyRequest.NvidiaGPU == 0 && assemblyRequest.StorageOverlay == 0 && assemblyRequest.StorageScratch == 0 && len(assemblyRequest.OpaqueIntResources) == 0 {
-	// 	return len(predicateFails) == 0, predicateFails, nil
-	// }
-	//
-	// allocatable := nodeInfo.AllocatableResource()
-	// if allocatable.MilliCPU < assemblyRequest.MilliCPU+nodeInfo.RequestedResource().MilliCPU {
-	// 	predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceCPU, assemblyRequest.MilliCPU, nodeInfo.RequestedResource().MilliCPU, allocatable.MilliCPU))
-	// }
-	// if allocatable.Memory < assemblyRequest.Memory+nodeInfo.RequestedResource().Memory {
-	// 	predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceMemory, assemblyRequest.Memory, nodeInfo.RequestedResource().Memory, allocatable.Memory))
-	// }
-	// if allocatable.NvidiaGPU < assemblyRequest.NvidiaGPU+nodeInfo.RequestedResource().NvidiaGPU {
-	// 	predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceNvidiaGPU, assemblyRequest.NvidiaGPU, nodeInfo.RequestedResource().NvidiaGPU, allocatable.NvidiaGPU))
-	// }
-	//
-	// // scratchSpaceRequest := assemblyRequest.StorageScratch
-	// // if allocatable.StorageOverlay == 0 {
-	// // 	scratchSpaceRequest += assemblyRequest.StorageOverlay
-	// // 	//scratchSpaceRequest += nodeInfo.RequestedResource().StorageOverlay
-	// // 	nodeScratchRequest := nodeInfo.RequestedResource().StorageOverlay + nodeInfo.RequestedResource().StorageScratch
-	// // 	if allocatable.StorageScratch < scratchSpaceRequest+nodeScratchRequest {
-	// // 		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceStorageScratch, scratchSpaceRequest, nodeScratchRequest, allocatable.StorageScratch))
-	// // 	}
-	// //
-	// // } else if allocatable.StorageScratch < scratchSpaceRequest+nodeInfo.RequestedResource().StorageScratch {
-	// // 	predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceStorageScratch, scratchSpaceRequest, nodeInfo.RequestedResource().StorageScratch, allocatable.StorageScratch))
-	// // }
-	// // if allocatable.StorageOverlay > 0 && allocatable.StorageOverlay < assemblyRequest.StorageOverlay+nodeInfo.RequestedResource().StorageOverlay {
-	// // 	predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceStorageOverlay, assemblyRequest.StorageOverlay, nodeInfo.RequestedResource().StorageOverlay, allocatable.StorageOverlay))
-	// // }
-	//
-	// // for rName, rQuant := range assemblyRequest.OpaqueIntResources {
-	// // 	if allocatable.OpaqueIntResources[rName] < rQuant+nodeInfo.RequestedResource().OpaqueIntResources[rName] {
-	// // 		predicateFails = append(predicateFails, NewInsufficientResourceError(rName, assemblyRequest.OpaqueIntResources[rName], nodeInfo.RequestedResource().OpaqueIntResources[rName], allocatable.OpaqueIntResources[rName]))
-	// // 	}
-	// // }
-	//
-	// if glog.V(10) {
-	// 	if len(predicateFails) == 0 {
-	// 		// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
-	// 		// not logged. There is visible performance gain from it.
-	// 		glog.Infof("Schedule Assembly %+v on Node %+v is allowed, Node is running only %v out of %v Assemblys.",
-	// 			assemblyfactoryName(assemblyfactory), node.Name, len(nodeInfo.Assemblys()), allowedAssemblyNumber)
+
+	var assemblyRequest *schedulercache.Resource
+	if predicateMeta, ok := meta.(*predicateMetadata); ok {
+		assemblyRequest = predicateMeta.assemblyRequest
+	} else {
+		// We couldn't parse metadata - fallback to computing it.
+		assemblyRequest = GetResourceRequest(assemblyfactory)
+	}
+	if assemblyRequest.MilliCPU == 0 && assemblyRequest.Memory == 0 && assemblyRequest.NvidiaGPU == 0 && assemblyRequest.StorageOverlay == 0 && assemblyRequest.StorageScratch == 0 && len(assemblyRequest.OpaqueIntResources) == 0 {
+		return len(predicateFails) == 0, predicateFails, nil
+	}
+
+	allocatable := nodeInfo.AllocatableResource()
+	if allocatable.MilliCPU < assemblyRequest.MilliCPU+nodeInfo.RequestedResource().MilliCPU {
+		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceCPU, assemblyRequest.MilliCPU, nodeInfo.RequestedResource().MilliCPU, allocatable.MilliCPU))
+	}
+	if allocatable.Memory < assemblyRequest.Memory+nodeInfo.RequestedResource().Memory {
+		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceMemory, assemblyRequest.Memory, nodeInfo.RequestedResource().Memory, allocatable.Memory))
+	}
+	if allocatable.NvidiaGPU < assemblyRequest.NvidiaGPU+nodeInfo.RequestedResource().NvidiaGPU {
+		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceNvidiaGPU, assemblyRequest.NvidiaGPU, nodeInfo.RequestedResource().NvidiaGPU, allocatable.NvidiaGPU))
+	}
+
+	// scratchSpaceRequest := assemblyRequest.StorageScratch
+	// if allocatable.StorageOverlay == 0 {
+	// 	scratchSpaceRequest += assemblyRequest.StorageOverlay
+	// 	//scratchSpaceRequest += nodeInfo.RequestedResource().StorageOverlay
+	// 	nodeScratchRequest := nodeInfo.RequestedResource().StorageOverlay + nodeInfo.RequestedResource().StorageScratch
+	// 	if allocatable.StorageScratch < scratchSpaceRequest+nodeScratchRequest {
+	// 		predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceStorageScratch, scratchSpaceRequest, nodeScratchRequest, allocatable.StorageScratch))
 	// 	}
+	//
+	// } else if allocatable.StorageScratch < scratchSpaceRequest+nodeInfo.RequestedResource().StorageScratch {
+	// 	predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceStorageScratch, scratchSpaceRequest, nodeInfo.RequestedResource().StorageScratch, allocatable.StorageScratch))
 	// }
+	// if allocatable.StorageOverlay > 0 && allocatable.StorageOverlay < assemblyRequest.StorageOverlay+nodeInfo.RequestedResource().StorageOverlay {
+	// 	predicateFails = append(predicateFails, NewInsufficientResourceError(v1.ResourceStorageOverlay, assemblyRequest.StorageOverlay, nodeInfo.RequestedResource().StorageOverlay, allocatable.StorageOverlay))
+	// }
+
+	if glog.V(10) {
+		if len(predicateFails) == 0 {
+			// We explicitly don't do glog.V(10).Infof() to avoid computing all the parameters if this is
+			// not logged. There is visible performance gain from it.
+			glog.Infof("Schedule Assembly %+v on Node %+v is allowed, Node is running only %v out of %v Assemblys.",
+				assemblyfactoryName(assemblyfactory), node.Name, len(nodeInfo.Assemblys()), allowedAssemblyNumber)
+		}
+	}
 	return len(predicateFails) == 0, predicateFails, nil
 }
 

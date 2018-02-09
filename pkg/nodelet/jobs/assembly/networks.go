@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package assembly
 
@@ -9,6 +9,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	"gitlab.com/rioos/beedi/pkg/nodelet/vnet"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	"net"
 	"strconv"
@@ -16,18 +17,25 @@ import (
 
 const (
 	maxPortRetry  = 5
-	defaultBridge = "riocorp.io/linux"
+	defaultBridge = "rioos.sh/linux"
 )
 
 func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Network, error) {
 
 	networkMap := make([]rioruntime.Network, 0)
-
+	cond := &v1.AssemblyCondition{
+		ConditionType: v1.NetworkAddressReady,
+	}
 	if networks, err := aj.vnetMgr.AddVirtualNetworkInAssembly(assembly); err != nil {
 		//handle error
+		cond.Status = v1.ConditionFalse
+		_ = aj.updateAssemblyStatus(assembly, cond)
 		glog.V(4).Infof("cannot add network to assembly (%s) Virtlet : %v", assembly.Name, err)
 		return networkMap, err
 	} else {
+		cond.Status = v1.ConditionTrue
+		erro := aj.updateAssemblyStatus(assembly, cond)
+		glog.V(4).Infof("failed to update assembly %s network address %s : %v", assembly.Name, erro)
 		networkMap = networks
 	}
 
@@ -35,6 +43,18 @@ func (aj *AssemblyJob) addNewNetwork(assembly *v1.Assembly) ([]rioruntime.Networ
 		glog.V(4).Infof("failed to update assembly %s network address %s : %v", assembly.Name, err)
 	}
 	return networkMap, nil
+}
+
+func (aj *AssemblyJob) removeNetworks(assembly *v1.Assembly, networks []rioruntime.Network) error {
+	err := aj.vnetMgr.RemoveNetworks(networks)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (aj *AssemblyJob) removeEndpoints(id string) error {
+	return aj.aranClient.CoreV1().Endpoints("").Delete(id, &metav1.DeleteOptions{})
 }
 
 func (aj *AssemblyJob) setNewVNCPortInAssembly(assembly *v1.Assembly) error {

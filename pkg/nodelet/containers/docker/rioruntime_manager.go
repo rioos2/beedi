@@ -1,4 +1,4 @@
-/*Copyright 2017 The Rioos Authors.*/
+/*Copyright (c) 2018 Rio Advancement Inc.*/
 
 package docker
 
@@ -39,7 +39,7 @@ const (
 	// The api version of nodelet runtime api
 	rioRuntimeAPIVersion = "0.1.0"
 	// The root directory for assembly logs
-	assemblyLogsRootDirectory = "/var/log/assemblys"
+	assemblyLogsRootDirectory = "/var/lib/rioos/log/assemblys"
 	// A minimal shutdown window for avoiding unnecessary SIGKILLs
 	minimumGracePeriodInSeconds = 2
 
@@ -554,7 +554,7 @@ func (m *rioGenericRuntimeManager) CreateContainer(config *rioruntime.ContainerC
 		// continue
 	}
 
-	return instanceID, nil
+	return instanceID, err
 }
 
 const letterBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
@@ -746,7 +746,7 @@ func (m *rioGenericRuntimeManager) UpdateAssemblyCIDR(assemblyCIDR string) error
 	return m.runtimeService.UpdateRuntimeConfig(
 		&runtimeapi.RuntimeConfig{
 			NetworkConfig: &runtimeapi.NetworkConfig{
-			// AssemblyCidr: assemblyCIDR,
+				// AssemblyCidr: assemblyCIDR,
 			},
 		})
 }

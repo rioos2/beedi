@@ -1,4 +1,4 @@
-/* Copyright (c) 2017 RioCorp Inc. */
+/* Copyright (c) 2018 Rio Advancement Inc. */
 
 package v1
 
@@ -73,6 +73,8 @@ type JobPhase string
 const (
 	JobInitialized  JobPhase = "initialized"
 	JobInitializing JobPhase = "initializing"
+	JobDone         JobPhase = "done"
+	JobFailed       JobPhase = "failed"
 	JobPending      JobPhase = "pending"
 	// ServiceCreate
 )
