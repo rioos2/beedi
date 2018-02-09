@@ -236,8 +236,7 @@ func (b SANodeletClientBuilder) getAuthenticatedConfig(sa *v1.ServiceAccount, to
 			glog.Warningf("Token for %s/%s did not authenticate correctly", sa.Name, sa.Namespace)
 			return nil, false, nil
 		}
-		// glog.Warningf("rathish for %s", tokenResult.Status.User.Username)
-		// glog.Warningf("rathish for %s", username)
+
 		if tokenResult.Status.User.Username != username {
 			glog.Warningf("Token for %s/%s authenticated as unexpected username: %s", sa.Name, sa.Namespace, tokenResult.Status.User.Username)
 			return nil, false, nil

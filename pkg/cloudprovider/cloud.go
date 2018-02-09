@@ -8,15 +8,15 @@ import (
 	"strings"
 
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	"gitlab.com/rioos/beedi/pkg/controller"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
+	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 )
 
 // Interface is an abstract, pluggable interface for cloud providers.
 type Interface interface {
 	// Initialize provides the cloud with a rioos client builder and may spawn goroutines
 	// to perform housekeeping activities within the cloud provider.
-	Initialize(clientBuilder controller.ControllerClientBuilder)
+	Initialize(clientBuilder clientbuilder.ControllerClientBuilder)
 
 	// Nodes returns an instances interface. Also returns true if the interface is supported, false otherwise.
 	Nodes() (Nodes, bool)

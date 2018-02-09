@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	// "github.com/golang/glog"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime/schema"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
@@ -73,6 +72,14 @@ type RESTClient struct {
 
 	// Set specific behavior of the watchclient.  If not set http.DefaultClient will be used.
 	WatchClient *http.Client
+
+	// Server requires Basic authentication
+	ServiceAccountName string
+
+	// Server requires Bearer authentication. This client will not attempt to use
+	// refresh tokens for an OAuth2 flow.
+	// TODO: demonstrate an OAuth2 compatible client.
+	BearerToken string
 }
 
 type Serializers struct {
@@ -86,7 +93,7 @@ type Serializers struct {
 // NewRESTClient creates a new RESTClient. This client performs generic REST functions
 // such as Get, Put, Post, and Delete on specified paths.  Codec controls encoding and
 // decoding of responses from the server.
-func NewRESTClient(baseURL *url.URL, baseWatchURL *url.URL, versionedAPIPath string, config ContentConfig, maxQPS float32, maxBurst int, rateLimiter flowcontrol.RateLimiter, client *http.Client, watchclient *http.Client) (*RESTClient, error) {
+func NewRESTClient(baseURL *url.URL, baseWatchURL *url.URL, versionedAPIPath string, config *Config, maxQPS float32, maxBurst int, rateLimiter flowcontrol.RateLimiter, client *http.Client, watchclient *http.Client) (*RESTClient, error) {
 	base := *baseURL
 	if !strings.HasSuffix(base.Path, "/") {
 		base.Path += "/"
@@ -101,14 +108,14 @@ func NewRESTClient(baseURL *url.URL, baseWatchURL *url.URL, versionedAPIPath str
 	watchbase.RawQuery = ""
 	watchbase.Fragment = ""
 
-	if config.GroupVersion == nil {
-		config.GroupVersion = &schema.GroupVersion{}
+	if config.ContentConfig.GroupVersion == nil {
+		config.ContentConfig.GroupVersion = &schema.GroupVersion{}
 	}
-	if len(config.ContentType) == 0 {
-		config.ContentType = "application/json"
+	if len(config.ContentConfig.ContentType) == 0 {
+		config.ContentConfig.ContentType = "application/json"
 	}
 
-	serializers, err := createSerializers(config)
+	serializers, err := createSerializers(config.ContentConfig)
 	if err != nil {
 		return nil, err
 	}
@@ -119,16 +126,19 @@ func NewRESTClient(baseURL *url.URL, baseWatchURL *url.URL, versionedAPIPath str
 	} else if rateLimiter != nil {
 		throttle = rateLimiter
 	}
+
 	return &RESTClient{
-		base:             &base,
-		watchbase:        &watchbase,
-		versionedAPIPath: versionedAPIPath,
-		contentConfig:    config,
-		serializers:      *serializers,
-		createBackoffMgr: readExpBackoffConfig,
-		Throttle:         throttle,
-		Client:           client,
-		WatchClient:      watchclient,
+		base:               &base,
+		watchbase:          &watchbase,
+		versionedAPIPath:   versionedAPIPath,
+		contentConfig:      config.ContentConfig,
+		serializers:        *serializers,
+		createBackoffMgr:   readExpBackoffConfig,
+		Throttle:           throttle,
+		Client:             client,
+		WatchClient:        watchclient,
+		ServiceAccountName: config.ServiceAccountName,
+		BearerToken:        config.BearerToken,
 	}, nil
 }
 
@@ -226,9 +236,9 @@ func createSerializers(config ContentConfig) (*Serializers, error) {
 func (c *RESTClient) Verb(verb string) *Request {
 	backoff := c.createBackoffMgr()
 	if c.Client == nil {
-		return NewRequest(nil, verb, c.base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
+		return NewRequest(nil, c.base, verb, backoff, c)
 	}
-	return NewRequest(c.Client, verb, c.base, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
+	return NewRequest(c.Client, c.base, verb, backoff, c)
 }
 
 // Post begins a POST request. Short for c.Verb("POST").
@@ -268,8 +278,9 @@ func (c *RESTClient) APIVersion() schema.GroupVersion {
 
 func (c *RESTClient) WatchVerb(verb string) *Request {
 	backoff := c.createBackoffMgr()
-	if c.Client == nil {
-		return NewRequest(nil, verb, c.watchbase, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
+	if c.WatchClient == nil {
+		return NewRequest(nil, c.watchbase, verb, backoff, c)
 	}
-	return NewRequest(c.WatchClient, verb, c.watchbase, c.versionedAPIPath, c.contentConfig, c.serializers, backoff, c.Throttle)
+
+	return NewRequest(c.WatchClient, c.watchbase, verb, backoff, c)
 }

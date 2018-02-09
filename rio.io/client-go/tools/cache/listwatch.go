@@ -17,7 +17,7 @@ limitations under the License.
 package cache
 
 import (
-	"fmt"
+	//"fmt"
 	glog "github.com/golang/glog"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/meta"
@@ -103,11 +103,8 @@ func ListWatchUntil(timeout time.Duration, lw ListerWatcher, conditions ...watch
 	if len(conditions) == 0 {
 		return nil, nil
 	}
-	fmt.Println("111111111111111111111111111111111111111111111111111111")
 	list, err := lw.List(metav1.ListOptions{})
 	if err != nil {
-		fmt.Println("2222222222222222222222222222222222222222222222222222222222222222")
-		fmt.Println(err)
 		return nil, err
 	}
 

@@ -77,7 +77,8 @@ type Config struct {
 	// Server requires Bearer authentication. This client will not attempt to use
 	// refresh tokens for an OAuth2 flow.
 	// TODO: demonstrate an OAuth2 compatible client.
-	BearerToken string
+	ServiceAccountName string
+	BearerToken        string
 
 	// Impersonate is the configuration that RESTClient will use for impersonation.
 	Impersonate ImpersonationConfig
@@ -252,7 +253,8 @@ func RESTClientFor(config *Config) (*RESTClient, error) {
 		return nil, err
 	}
 
-	return NewRESTClient(baseURL, baseWatchURL, versionedAPIPath, config.ContentConfig, qps, burst, config.RateLimiter, httpClient, httpWatchClient)
+	//return NewRESTClient(baseURL, baseWatchURL, versionedAPIPath, config.ContentConfig, qps, burst, config.RateLimiter, httpClient, httpWatchClient)
+	return NewRESTClient(baseURL, baseWatchURL, versionedAPIPath, config, qps, burst, config.RateLimiter, httpClient, httpWatchClient)
 }
 
 // UnversionedRESTClientFor is the same as RESTClientFor, except that it allows
@@ -291,6 +293,8 @@ func UnversionedRESTClientFor(config *Config) (*RESTClient, error) {
 		versionConfig.GroupVersion = &v
 	}
 
+	config.ContentConfig = versionConfig
+
 	//For streaming transport
 	tlsconfig, err := TLSConfigFor(config)
 	if err != nil {
@@ -315,7 +319,7 @@ func UnversionedRESTClientFor(config *Config) (*RESTClient, error) {
 		return nil, err
 	}
 
-	return NewRESTClient(baseURL, baseWatchURL, versionedAPIPath, versionConfig, config.QPS, config.Burst, config.RateLimiter, httpClient, httpWatchClient)
+	return NewRESTClient(baseURL, baseWatchURL, versionedAPIPath, config, config.QPS, config.Burst, config.RateLimiter, httpClient, httpWatchClient)
 }
 
 // SetRioosDefaults sets default values on the provided client config for accessing the
@@ -477,12 +481,15 @@ func AnonymousClientConfig(config *Config) *Config {
 			CAFile:     config.TLSClientConfig.CAFile,
 			CAData:     config.TLSClientConfig.CAData,
 		},
-		RateLimiter:   config.RateLimiter,
-		UserAgent:     config.UserAgent,
-		Transport:     config.Transport,
-		WrapTransport: config.WrapTransport,
-		QPS:           config.QPS,
-		Burst:         config.Burst,
-		Timeout:       config.Timeout,
+		RateLimiter:        config.RateLimiter,
+		UserAgent:          config.UserAgent,
+		Transport:          config.Transport,
+		WrapTransport:      config.WrapTransport,
+		QPS:                config.QPS,
+		Burst:              config.Burst,
+		Timeout:            config.Timeout,
+		WatchHost:          config.WatchHost,
+		ServiceAccountName: config.ServiceAccountName,
+		BearerToken:        config.BearerToken,
 	}
 }

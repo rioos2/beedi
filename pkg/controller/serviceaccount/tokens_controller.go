@@ -97,9 +97,7 @@ func NewTokensController(serviceAccounts informers.ServiceAccountInformer, secre
 				switch t := obj.(type) {
 				case *v1.Secret:
 					glog.V(1).Infof(" == 2.tokencontroller %#v", t)
-					fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
-					fmt.Println(t.Type)
-					fmt.Println(v1.SecretTypeServiceAccountToken)
+
 					return t.Type == v1.SecretTypeServiceAccountToken
 					//*MEGAM* change secret type from generate time
 					//return t.Type == "opaque"

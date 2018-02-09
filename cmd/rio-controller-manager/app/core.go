@@ -23,7 +23,8 @@ func startServiceController(ctx ControllerContext) (bool, error) {
 		ctx.Options.DnsProvider,
 		ctx.Options.DnsEndpoint,
 		ctx.Options.DnsApiKey,
-		ctx.ClientBuilder.ClientOrDie("service-controller"),
+		//ctx.ClientBuilder.ClientOrDie("service-controller"),
+		ctx.Client,
 		ctx.InformerFactory.Core().V1().Services(),
 		ctx.Options.ClusterName,
 	)
@@ -49,7 +50,8 @@ func startNodeController(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().Nodes(),
 		// ctx.InformerFactory.Extensions().V1beta1().DaemonSets(),
 		// ctx.Cloud,
-		ctx.ClientBuilder.ClientOrDie("node-controller"),
+		//ctx.ClientBuilder.ClientOrDie("node-controller"),
+		ctx.Client,
 		ctx.Options.AssemblyEvictionTimeout.Duration,
 		ctx.Options.NodeEvictionRate,
 		ctx.Options.SecondaryNodeEvictionRate,
@@ -81,7 +83,8 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().AssemblyFactorys(),
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.InformerFactory.Core().V1().Services(),
-		ctx.ClientBuilder.ClientOrDie("assemblyfactory-controller"),
+		//ctx.ClientBuilder.ClientOrDie("assemblyfactory-controller"),
+		ctx.Client,
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }
@@ -99,7 +102,8 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 func starPlanFactoryController(ctx ControllerContext) (bool, error) {
 	go plancontroller.NewPlanController(
 		ctx.InformerFactory.Core().V1().Plans(),
-		ctx.ClientBuilder.ClientOrDie("planfactory-controller"),
+		//ctx.ClientBuilder.ClientOrDie("planfactory-controller"),
+		ctx.Client,
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }

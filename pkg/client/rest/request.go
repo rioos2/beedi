@@ -118,7 +118,12 @@ type Request struct {
 }
 
 // NewRequest creates a new request helper object for accessing runtime.Objects on a server.
-func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPath string, content ContentConfig, serializers Serializers, backoff BackoffManager, throttle flowcontrol.RateLimiter) *Request {
+func NewRequest(client HTTPClient, baseURL *url.URL, verb string, backoff BackoffManager, c *RESTClient) *Request {
+	versionedAPIPath := c.versionedAPIPath
+	content := c.contentConfig
+	serializers := c.serializers
+	throttle := c.Throttle
+
 	if backoff == nil {
 		glog.V(2).Infof("Not implementing request backoff strategy.")
 		backoff = &NoBackoff{}
@@ -149,10 +154,12 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
 
-	if len(r.GetHeader("Authorization")) <= 0 {
-		r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
+	if len(c.BearerToken) > 0 {
+		r.SetHeader("Authorization", "Bearer "+c.BearerToken)
 	}
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@riocorp.io")
+	if len(c.ServiceAccountName) > 0 {
+		r.SetHeader("X-AUTH-RIOOS-SERVICE-ACCOUNT-USERNAME", c.ServiceAccountName)
+	}
 
 	return r
 }
@@ -836,9 +843,6 @@ func (r *Request) request(fn func(*http.Request, *http.Response)) error {
 	for {
 		url := r.URL().String()
 
-		/*if b, err := ioutil.ReadAll(r.body); err == nil {
-			fmt.Println(string(b))
-		}*/
 		req, err := http.NewRequest(r.verb, url, r.body)
 		if err != nil {
 			return err
