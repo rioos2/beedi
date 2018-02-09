@@ -22,7 +22,7 @@ type associater struct {
 
 //Used to claim a EndpointsFlattener.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	var id string
+	var factory_id string
 	for _, owner := range claim_handler.service.ObjectMeta.GetOwnerReferences() {
 		if owner.Kind == "AssemblyFactory" {
 			factory_id = owner.UID
