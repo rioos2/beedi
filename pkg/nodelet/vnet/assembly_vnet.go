@@ -13,7 +13,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"net"
-	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 )
 
 // AssemblyNetworkManager is an interface for adding and removing vnets for a given assembly.
