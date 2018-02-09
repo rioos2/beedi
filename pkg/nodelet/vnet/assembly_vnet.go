@@ -13,6 +13,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/slice"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	"net"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/conversion"
 )
 
 // AssemblyNetworkManager is an interface for adding and removing vnets for a given assembly.
@@ -127,6 +128,7 @@ func (am assemblyNetworkManager) removeNetworkBits(networkBits map[string][]int)
 			net.UsedBits = []int{}
 		}
 		net.UsedBits = removeBit(net.UsedBits, bits...)
+		net.ObjectMeta.Initializers = nil
 		_, err = am.apiclient.Networking().Network().Update(net)
 		if err != nil {
 			return err
@@ -160,6 +162,8 @@ func (am assemblyNetworkManager) updateNetworks(networkBits map[string][]int) er
 			net.UsedBits = []int{}
 		}
 		net.UsedBits = append(net.UsedBits, bits...)
+		// Do not empty when Initializers data exist
+		net.ObjectMeta.Initializers = nil
 		_, err = am.apiclient.Networking().Network().Update(net)
 		if err != nil {
 			return err
