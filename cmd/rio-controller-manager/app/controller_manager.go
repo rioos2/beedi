@@ -303,11 +303,11 @@ func NewControllerInitializers() map[string]InitFunc {
 	controllers["assemblyfactory"] = startAssemblyFactoryController
 	// controllers["deployment"] = startDeploymentController
 	// controllers["storage"] = startStorageController
-	controllers["assembly"] = startAssemblyController
-	controllers["horizontalscaler"] = startHorizontalScalerController
-	controllers["verticalscaler"] = startVerticalScalerController
+	///controllers["assembly"] = startAssemblyController
+	///controllers["horizontalscaler"] = startHorizontalScalerController
+	///controllers["verticalscaler"] = startVerticalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
-	controllers["service"] = startServiceController
+	///controllers["service"] = startServiceController
 	return controllers
 }
 
@@ -413,7 +413,7 @@ func StartControllers(s *options.CMServer, ctx ControllerContext, startSATokenCo
 		return err
 	}
 
-	versionedClient := ctx.ClientBuilder.ClientOrDie("shared-informers")
+	versionedClient := ctx.ClientBuilder.ClientOrDie("controller-shared-informers")
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 	ctx.InformerFactory = sharedInformers
 	ctx.Client = versionedClient

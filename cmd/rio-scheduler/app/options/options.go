@@ -5,13 +5,14 @@ package options
 
 import (
 	"fmt"
-
 	"gitlab.com/rioos/beedi/pkg/api"
 	"gitlab.com/rioos/beedi/pkg/apis/componentconfig"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	nodeletapis "gitlab.com/rioos/beedi/pkg/nodelet/apis"
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	utilfeature "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/util/feature"
+	"time"
 
 	// add the rioos feature gates
 	_ "gitlab.com/rioos/beedi/pkg/features"
@@ -43,6 +44,7 @@ func NewSchedulerServer() *SchedulerServer {
 		LeaderElection: componentconfig.LeaderElectionConfiguration{
 			LeaderElect: false,
 		},
+		MinResyncPeriod: metav1.Duration{Duration: 12 * time.Hour},
 	}
 	componentconfig.SetDefaults_RioSchedulerConfiguration(&cfg)
 	cfg.LeaderElection.LeaderElect = true
@@ -80,6 +82,9 @@ func (s *SchedulerServer) AddFlags(fs *pflag.FlagSet) {
 	fs.MarkDeprecated("hard-pod-affinity-symmetric-weight", "This option was moved to the policy configuration file")
 	fs.StringVar(&s.FailureDomains, "failure-domains", nodeletapis.DefaultFailureDomains, "Indicate the \"all topologies\" set for an empty topologyKey when it's used for PreferredDuringScheduling pod anti-affinity.")
 	fs.MarkDeprecated("failure-domains", "Doesn't have any effect. Will be removed in future version.")
+	fs.StringVar(&s.ServiceAccountKeyFile, "service-account-private-key-file", s.ServiceAccountKeyFile, "Filename containing a PEM-encoded private RSA or ECDSA key used to sign service account tokens.")
+	fs.BoolVar(&s.UseServiceAccountCredentials, "use-service-account-credentials", s.UseServiceAccountCredentials, "If true, use individual service account credentials for each controller.")
+	fs.StringVar(&s.RootCAFile, "root-ca-file", s.RootCAFile, "If set, this root certificate authority will be included in service account's token secret. This must be a valid PEM-encoded CA bundle.")
 	leaderelection.BindFlags(&s.LeaderElection, fs)
 	utilfeature.DefaultFeatureGate.AddFlag(fs)
 }
