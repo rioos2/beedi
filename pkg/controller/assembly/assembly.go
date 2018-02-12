@@ -47,6 +47,9 @@ func NewAssemblyController(
 	burstReplicas int,
 ) *AssemblyController {
 
+	glog.V(4).Info("***************NewAssemblyController*************************")
+	glog.V(4).Info("***************NewAssemblyController*************************")
+
 	eventBroadcaster := record.NewBroadcaster()
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
@@ -102,15 +105,22 @@ func (as *AssemblyController) Run(workers int, stopCh <-chan struct{}) {
 }
 
 func (as *AssemblyController) updateAssembly(old, cur interface{}) {
+	glog.V(4).Info("***************updateAssembly*************************")
+	glog.V(4).Info("***************updateAssembly*************************")
 	as.enqueueAssembly(cur)
 }
 
 func (as *AssemblyController) enqueueAssembly(obj interface{}) {
+	glog.V(4).Info("***************enqueueAssembly*************************")
+	glog.V(4).Info("***************enqueueAssembly*************************")
 	key, err := controller.KeyFunc(obj)
 	if err != nil {
 		utilruntime.HandleError(fmt.Errorf("couldn't get key for object %+v: %v", obj, err))
 		return
 	}
+	glog.V(4).Info("***************end of enqueueAssembly*************************")
+	glog.V(4).Info(key)
+	glog.V(4).Info("***************end of enqueueAssembly*************************")
 	as.queue.Add(key)
 }
 
@@ -140,8 +150,11 @@ func (as *AssemblyController) processNextWorkItem() bool {
 
 func (as *AssemblyController) syncAssembly(key string) error {
 	startTime := time.Now()
-
+		glog.V(4).Info("***************syncAssembly*************************")
+		glog.V(4).Info("***************syncAssembly*************************")
 	defer func() {
+		glog.V(4).Info("***************delete func*************************")
+		glog.V(4).Info("***************delete func*************************")
 		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
@@ -153,7 +166,7 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
-	if assembly.DeletionTimestamp != nil {
+	if assembly.DeletedAt != "" {
 		return as.syncStatusDeletion(assembly)
 	}
 	return as.manageAssembly(assembly)
@@ -179,7 +192,8 @@ func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 	fn, found := as.assemblyHandlers[assembly.Status.Phase]
 	if !found {
 		glog.V(1).Infof("unknown assembly phase state : [%v] so direct to failure check", assembly.Status.Phase)
-		return as.handleFailure(assembly)
+		// return as.handleFailure(assembly)
+		return nil
 	}
 	return fn(assembly)
 }
@@ -199,7 +213,7 @@ func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
 func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 	var needToDeploy, needToschedule, needToreboot bool
-	if assembly.DeletionTimestamp == nil {
+	if assembly.DeletedAt == "" {
 		needToDeploy, needToschedule, needToreboot = as.manageConditions(assembly.Status)
 	}
 
