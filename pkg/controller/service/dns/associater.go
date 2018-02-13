@@ -43,7 +43,7 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 func (a *associater) ExecClaim() (bool, error) {
 	for _, condition := range a.ch.service.Status.Conditions {
 		switch {
-		case condition.ConditionType == corev1.DnsCreated && condition.Status == corev1.ConditionFalse:
+		case condition.ConditionType == corev1.ServiceDnsInitializing && condition.Status == corev1.ConditionTrue:
 			for asm_id, subset := range a.subsets {
 				for _, addresses := range subset.Flatten() {
 					IPtypes := a.splitIPs(addresses)

@@ -60,6 +60,9 @@ func RepackSubsets(subset corev1.EndpointSubset, prefix []string) EndpointsFlatt
 	portToAddrReadyMap := addressSet{}
 	portToAddrUnReadyMap := addressSet{}
 	for _, port := range subset.EndpointPorts {
+		if port.Port == "" {
+			port.Port = "80"
+		}
 		for k := range subset.Addresses {
 			mapAddressByPort(prefix, &subset.Addresses[k], port,
 				portToAddrReadyMap,
