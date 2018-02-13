@@ -42,7 +42,9 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, netMaps []*NetworkMap
 	if err != nil {
 		return fmt.Errorf("Endpoint not created, err:%v", err)
 	}
-	ep.updateService(assembly)
+	if err := ep.updateService(assembly); err != nil {
+		return fmt.Errorf("Update service failure, err:%v", err)
+	}
 	return nil
 }
 
@@ -89,9 +91,15 @@ func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 }
 
 func (ep EndpointClaimer) updateService(assembly *corev1.Assembly) error {
+	af := &corev1.AssemblyFactory{}
+	var err error
 	factory_id := assembly.ParentId()
-	af, _ := ep.apiclient.CoreV1().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
-	ep.updateData(af.Spec.Services)
+	if af, err = ep.apiclient.CoreV1().AssemblyFactorys().Get(factory_id, metav1.GetOptions{}); err != nil {
+		return fmt.Errorf("Error in get assembly factory data, err:%v", err)
+	}
+	if err := ep.updateData(af.Spec.Services); err != nil {
+		return fmt.Errorf("Error in update service, err:%v", err)
+	}
 	return nil
 }
 
