@@ -177,16 +177,12 @@ func (e *TokensController) Run(workers int, stopCh <-chan struct{}) {
 
 func (e *TokensController) queueServiceAccountSync(obj interface{}) {
 	if serviceAccount, ok := obj.(*v1.ServiceAccount); ok {
-		fmt.Println("======================entry Add key======================")
-		fmt.Println("%#v", serviceAccount)
 		e.syncServiceAccountQueue.Add(makeServiceAccountKey(serviceAccount))
 	}
 }
 
 func (e *TokensController) queueServiceAccountUpdateSync(oldObj interface{}, newObj interface{}) {
 	if serviceAccount, ok := newObj.(*v1.ServiceAccount); ok {
-		fmt.Println("======================entry update key======================")
-		fmt.Println("%#v", serviceAccount)
 		e.syncServiceAccountQueue.Add(makeServiceAccountKey(serviceAccount))
 	}
 }
@@ -194,8 +190,7 @@ func (e *TokensController) queueServiceAccountUpdateSync(oldObj interface{}, new
 // complete optionally requeues key, then calls queue.Done(key)
 func (e *TokensController) retryOrForget(queue workqueue.RateLimitingInterface, key interface{}, requeue bool) {
 	glog.V(1).Infof(" == 0.retryOrForget")
-	fmt.Println("===========================forget key=============================")
-	fmt.Printf("%#v", key)
+
 	if !requeue {
 		queue.Forget(key)
 		return
@@ -226,41 +221,31 @@ func (e *TokensController) queueSecretUpdateSync(oldObj interface{}, newObj inte
 }
 
 func (e *TokensController) syncServiceAccount() {
-	fmt.Println("1111111111111111111111serviceaccoiunt11111111111111111111111111111")
 	key, quit := e.syncServiceAccountQueue.Get()
 	if quit {
-		fmt.Println("-------------------------quit-----------------------------")
-		fmt.Println(quit)
 		return
 	}
 	defer e.syncServiceAccountQueue.Done(key)
-	fmt.Println("2222222222222222222222222222222222222222222222")
 	glog.V(1).Infof(" == 0.syncServiceAccount")
 	retry := false
 	fmt.Println(retry)
 	defer func() {
-		fmt.Println("-------------------------defer-------------------------")
 		e.retryOrForget(e.syncServiceAccountQueue, key, retry)
 	}()
-	fmt.Println("3333333333333333333333333333333333333333333")
 	saInfo, err := parseServiceAccountKey(key)
 	if err != nil {
-		fmt.Println("-----------------------parse error--------------------------")
 		glog.Error(err)
 		return
 	}
 	glog.V(1).Infof(" == 1.syncServiceAccount %#v", saInfo)
 	sa, err := e.getServiceAccount(saInfo.namespace, saInfo.name, saInfo.uid, false)
-	fmt.Println("4444444444444444444444444444444444444444444444444")
 	switch {
 	case err != nil:
 		glog.V(1).Infof(" == 2.syncServiceAccount %#v", err)
 		glog.Error(err)
 		retry = true
-		fmt.Println("--------------------------case 1--------------------------------")
 	case sa == nil:
 		// service account no longer exists, so delete related tokens
-		fmt.Println("--------------------------case 2--------------------------------")
 		glog.V(4).Infof("syncServiceAccount(%s/%s), service account deleted, removing tokens", saInfo.namespace, saInfo.name)
 		sa = &v1.ServiceAccount{ObjectMeta: metav1.ObjectMeta{Namespace: saInfo.namespace, Name: saInfo.name, UID: saInfo.uid}}
 		retry, err = e.deleteTokens(sa)
@@ -269,13 +254,10 @@ func (e *TokensController) syncServiceAccount() {
 		}
 	default:
 		// ensure a token exists and is referenced by this service account
-		fmt.Println("--------------------------case 3--------------------------------")
 		glog.V(1).Infof(" == 3.syncServiceAccount")
 		retry, err = e.ensureReferencedToken(sa)
 		if err != nil {
 			glog.Errorf("error synchronizing serviceaccount %s/%s: %v", saInfo.namespace, saInfo.name, err)
-			fmt.Println("00000000000000000000000000000000000000000000000000000000000000000000")
-			fmt.Println(err)
 		}
 	}
 }
@@ -289,7 +271,7 @@ func (e *TokensController) syncSecret() {
 
 	// Track whether or not we should retry this sync
 	retry := false
-	fmt.Println(retry)
+
 	defer func() {
 		e.retryOrForget(e.syncSecretQueue, key, retry)
 	}()
@@ -414,7 +396,7 @@ func (e *TokensController) ensureReferencedToken(serviceAccount *v1.ServiceAccou
 	// Build the secret
 	secret := &v1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
-			//UserId:            "",
+			Account:           serviceAccount.Name,
 			ClusterName:       "",
 			Name:              secret.Strategy.GenerateName(fmt.Sprintf("%s-token-", serviceAccount.Name)),
 			CreationTimestamp: metav1.NewTime(time.Now()),

@@ -129,6 +129,8 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 
 	var clientConfig *restclient.Config
 
+	time.Sleep(2 * time.Second)
+
 	lw := &cache.ListWatch{
 		ListFunc: func(options metav1.ListOptions) (runtime.Object, error) {
 			options.FieldSelector = fields.SelectorFromSet(map[string]string{api.SecretTypeField: string(v1.SecretTypeServiceAccountToken)}).String()

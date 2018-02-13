@@ -598,9 +598,11 @@ func (r *Request) Context(ctx context.Context) *Request {
 // URL returns the current working URL.
 func (r *Request) URL() *url.URL {
 	p := r.pathPrefix
+
 	if r.originSet && len(r.origin) > 0 {
 		p = path.Join(p, "origins", r.origin)
 	}
+
 	if len(r.resource) != 0 {
 		p = path.Join(p, strings.ToLower(r.resource))
 	}

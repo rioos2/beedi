@@ -5,9 +5,7 @@ package app
 import (
 	"fmt"
 	"io/ioutil"
-	"math/rand"
 	"os"
-	"time"
 
 	"gitlab.com/rioos/beedi/cmd/rio-scheduler/app/options"
 	coreinformers "gitlab.com/rioos/beedi/pkg/client/informers/core/v1"
@@ -32,15 +30,7 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
 
 	"github.com/golang/glog"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
-	"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
-	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
-)
-
-const (
-	saTokenControllerName = "serviceaccount-token"
 )
 
 func createRecorder(arancli *clientset.Clientset, s *options.SchedulerServer) record.EventRecorder {
@@ -82,74 +72,7 @@ func createClient(s *options.SchedulerServer) (*clientset.Clientset, clientbuild
 		clientBuilder = rootClientBuilder
 	}
 
-	/*saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
-	glog.V(1).Infof("started serviceAccount token controllers")
-
-	if _, err := saTokenControllerInitFunc(s, rootClientBuilder); err != nil {
-		return nil, nil, err
-	}*/
-
 	return rioosClient, clientBuilder, nil
-}
-
-// serviceAccountTokenControllerStarter is special because it must run first to set up permissions for other controllers.
-// It cannot use the "normal" client builder, so it tracks its own. It must also avoid being included in the "normal"
-// init map so that it can always run first.
-type serviceAccountTokenControllerStarter struct {
-	rootClientBuilder clientbuilder.ControllerClientBuilder
-}
-
-// ResyncPeriod returns a function which generates a duration each time it is
-// invoked; this is so that multiple controllers don't get into lock-step and all
-// hammer the apiserver with list requests simultaneously.
-func ResyncPeriod(s *options.SchedulerServer) func() time.Duration {
-	return func() time.Duration {
-		factor := rand.Float64() + 1
-		return time.Duration(float64(s.MinResyncPeriod.Nanoseconds()) * factor)
-	}
-}
-
-func (c serviceAccountTokenControllerStarter) startServiceAccountTokenController(s *options.SchedulerServer, rootClientBuilder clientbuilder.ControllerClientBuilder) (bool, error) {
-	versionedClient := rootClientBuilder.ClientOrDie("shared-informers")
-	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
-
-	if len(s.ServiceAccountKeyFile) == 0 {
-		glog.Warningf("%q is disabled because there is no private key", saTokenControllerName)
-		return false, nil
-	}
-	privateKey, err := serviceaccount.ReadPrivateKey(s.ServiceAccountKeyFile)
-	if err != nil {
-		return true, fmt.Errorf("error reading key for service account token controller: %v", err)
-	}
-
-	var rootCA []byte
-	if s.RootCAFile != "" {
-		rootCA, err = ioutil.ReadFile(s.RootCAFile)
-		if err != nil {
-			return true, fmt.Errorf("error reading root-ca-file at %s: %v", s.RootCAFile, err)
-		}
-		if _, err := certutil.ParseCertsPEM(rootCA); err != nil {
-			return true, fmt.Errorf("error parsing root-ca-file at %s: %v", s.RootCAFile, err)
-		}
-	} else {
-		rootCA = c.rootClientBuilder.ConfigOrDie("tokens-controller").CAData
-	}
-
-	controller := serviceaccountcontroller.NewTokensController(
-		sharedInformers.Core().V1().ServiceAccounts(),
-		sharedInformers.Core().V1().Secrets(),
-		c.rootClientBuilder.ClientOrDie("tokens-controller"),
-		serviceaccountcontroller.TokensControllerOptions{
-			TokenGenerator: serviceaccount.JWTTokenGenerator(privateKey),
-			RootCA:         rootCA,
-		},
-	)
-	go controller.Run(int(2), nil)
-
-	// start the first set of informers now so that other controllers can start
-	sharedInformers.Start(nil)
-
-	return true, nil
 }
 
 // CreateScheduler encapsulates the entire creation of a runnable scheduler.
