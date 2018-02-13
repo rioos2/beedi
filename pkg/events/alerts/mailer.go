@@ -128,6 +128,7 @@ func (m *mailer) Notify(eva EventAction, edata EventData) error {
 	edata.M[constants.LOGO] = m.logo
 
 	if edata.M[constants.SECRET_ID] != "" {
+		// https://rio.console.xyz:8000/login?redirectTo=/env/infra/secrets/:id
 		edata.M[constants.SECRET_URL] = fmt.Sprintf("%s%s%s", m.nilavu, constants.SecretURLPrefix, edata.M[constants.SECRET_ID])
 	}
 
