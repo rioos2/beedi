@@ -95,7 +95,7 @@ func (ep EndpointClaimer) updateService(assembly *corev1.Assembly) error {
 	return nil
 }
 
-func (ep EndpointClaimer) updateData(service *[]corev1.Service) error {
+func (ep EndpointClaimer) updateData(service []corev1.Service) error {
 	status := &corev1.ServiceCondition{
 		ConditionType: corev1.ServiceDnsInitializing,
 		Status:        corev1.ConditionTrue,
@@ -103,7 +103,7 @@ func (ep EndpointClaimer) updateData(service *[]corev1.Service) error {
 		Message:       "Dns is Initializing",
 	}
 
-	for _, s := range *service {
+	for _, s := range service {
 		done := ser.UpdateServiceCondition(&s.Status, status)
 		if done {
 			_, err := ep.apiclient.CoreV1().Services().Update(&s)
