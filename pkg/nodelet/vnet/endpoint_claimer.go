@@ -14,18 +14,6 @@ type EndpointClaimer struct {
 	apiclient clientset.Interface
 }
 
-type ServiceUpdate struct {
-	apiclient clientset.Interface
-	service   *corev1.Service
-}
-
-func NewServiceUpdate(apiclient clientset.Interface, service *corev1.Service) ServiceUpdate {
-	return ServiceUpdate{
-		apiclient: apiclient,
-		service:   service,
-	}
-}
-
 func NewEndpointClaimer(apiclient clientset.Interface) EndpointClaimer {
 	return EndpointClaimer{
 		apiclient: apiclient,
@@ -33,7 +21,6 @@ func NewEndpointClaimer(apiclient clientset.Interface) EndpointClaimer {
 }
 
 func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, netMaps []*NetworkMapping) error {
-	s := ServiceUpdate{}
 	endpoint := &corev1.Endpoints{}
 	if len(netMaps) <= 0 {
 		return fmt.Errorf("no networks found to add ips")
@@ -55,7 +42,7 @@ func (ep EndpointClaimer) Claim(assembly *corev1.Assembly, netMaps []*NetworkMap
 	if err != nil {
 		return fmt.Errorf("Endpoint not created, err:%v", err)
 	}
-	s.updateService(assembly)
+	ep.updateService(assembly)
 	return nil
 }
 
@@ -101,33 +88,28 @@ func newEndpoint(assembly *corev1.Assembly) *corev1.Endpoints {
 	return endpoint
 }
 
-func (s ServiceUpdate) updateService(assembly *corev1.Assembly) error {
-	var factory_id string
-	af := &corev1.AssemblyFactory{}
-	for _, owner := range assembly.ObjectMeta.GetOwnerReferences() {
-		if owner.Kind == "AssemblyFactory" {
-			factory_id = owner.UID
-		}
-	}
-
-	af, _ = s.apiclient.CoreV1().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
-	s.updateData(af.Spec.Service)
+func (ep EndpointClaimer) updateService(assembly *corev1.Assembly) error {
+	factory_id := assembly.ParentId()
+	af, _ := ep.apiclient.CoreV1().AssemblyFactorys().Get(factory_id, metav1.GetOptions{})
+	ep.updateData(af.Spec.Services)
 	return nil
 }
 
-func (su ServiceUpdate) updateData(s *corev1.Service) error {
+func (ep EndpointClaimer) updateData(service *[]corev1.Service) error {
 	status := &corev1.ServiceCondition{
-		ConditionType: corev1.DnsCreated,
-		Status:        corev1.ConditionFalse,
-		Reason:        "ServiceDnsCreating",
-		Message:       "Dns is creating",
+		ConditionType: corev1.ServiceDnsInitializing,
+		Status:        corev1.ConditionTrue,
+		Reason:        "ServiceDnsInitializing",
+		Message:       "Dns is Initializing",
 	}
-	done := ser.UpdateServiceCondition(&su.service.Status, status)
 
-	if done {
-		_, err := su.apiclient.CoreV1().Services().Update(su.service)
-		if err != nil {
-			return fmt.Errorf("Service not updated, err:%v", err)
+	for _, s := range *service {
+		done := ser.UpdateServiceCondition(&s.Status, status)
+		if done {
+			_, err := ep.apiclient.CoreV1().Services().Update(&s)
+			if err != nil {
+				return fmt.Errorf("Service not updated, err:%v", err)
+			}
 		}
 	}
 	return nil

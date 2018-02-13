@@ -178,8 +178,7 @@ func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
 	fn, found := as.assemblyHandlers[assembly.Status.Phase]
 	if !found {
 		glog.V(1).Infof("unknown assembly phase state : [%v] so direct to failure check", assembly.Status.Phase)
-		// return as.handleFailure(assembly)
-		return nil
+		return as.handleFailure(assembly)
 	}
 	return fn(assembly)
 }

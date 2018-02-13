@@ -14,4 +14,5 @@ func startAssemblyController(ctx ControllerContext) (bool, error) {
 	).Run(1, ctx.Stop)
 	return true, nil
 }
+
 // int(ctx.Options.ConcurrentRSSyncs)
