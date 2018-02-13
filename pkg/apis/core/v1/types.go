@@ -300,6 +300,8 @@ type AssemblyFactorySpec struct {
 	// +optional
 	RestartPolicy RestartPolicy `json:"restart_policy" protobuf:"bytes,3,opt,name=restartPolicy,casttype=RestartPolicy"`
 
+	Service *Service `json:"service"`
+	
 	Affinity *Affinity `json:"affinity,omitempty"`
 	// TODO: api-server has map of string for temporary patch rename json
 	Tolerations []Toleration `json:"tolerationss,omitempty"`

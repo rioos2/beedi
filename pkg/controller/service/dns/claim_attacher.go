@@ -7,6 +7,9 @@ import (
 	"gitlab.com/rioos/beedi/pkg/api/service"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	"github.com/golang/glog"
+	"encoding/json"
+	"reflect"
 )
 
 type InitClaimFunc func(c *claimHandler) DNSClaimr
@@ -44,6 +47,11 @@ func (c *claimHandler) Attach() error {
 	for _, runclaim := range newClaimInitializers() {
 		cl := runclaim(c)
 
+		glog.V(4).Info("*****claim handler*******")
+		glog.V(4).Info(reflect.TypeOf(cl))
+		b , _ := json.Marshal(cl)
+		glog.V(4).Info(string(b))
+		glog.V(4).Info("*****claim handler*******")
 		ok, err := cl.ExecClaim()
 		if err != nil {
 			return err

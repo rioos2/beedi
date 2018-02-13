@@ -26,13 +26,16 @@ type AssemblyNetworkManager interface {
 type assemblyNetworkManager struct {
 	apiclient     clientset.Interface
 	endpointClaim EndpointClaimer
+	service ServiceUpdate
 	allocatorMaps map[string]*IPAllocator
 }
 
 func NewAssemblyNetworkManager(apiclient clientset.Interface) AssemblyNetworkManager {
+	service := &corev1.Service{}
 	return assemblyNetworkManager{
 		apiclient:     apiclient,
 		endpointClaim: NewEndpointClaimer(apiclient),
+		service: 			 NewServiceUpdate(apiclient, service),
 		allocatorMaps: make(map[string]*IPAllocator, 0),
 	}
 }
