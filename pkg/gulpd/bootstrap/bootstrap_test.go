@@ -29,7 +29,6 @@ type fakeResource struct {
 
 const (
 	namespace   = "test-rioos"
-	userAccount = "info@rio.company"
 )
 
 
