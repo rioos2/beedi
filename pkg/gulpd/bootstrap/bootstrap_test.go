@@ -4,7 +4,6 @@ package bootstrap
 
 
 import (
-	// "io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -12,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
-	// "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
@@ -198,7 +196,6 @@ func (tc *testCase)getAssembly() *corev1.Assembly {
 					RestartPolicy: corev1.RestartPolicyAlways,
 				},
 				Status: &corev1.AssemblyFactoryStatus{
-					// Phase:      corev1.AssemblyFactoryInitialized,
 					Conditions: []corev1.AssemblyFactoryCondition{},
 				},
 			},

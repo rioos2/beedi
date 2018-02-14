@@ -160,7 +160,6 @@ func (tc *testCase)getAssembly() *corev1.Assembly {
 					RestartPolicy: corev1.RestartPolicyAlways,
 				},
 				Status: &corev1.AssemblyFactoryStatus{
-					// Phase:      corev1.AssemblyFactoryInitialized,
 					Conditions: []corev1.AssemblyFactoryCondition{},
 				},
 			},
@@ -171,39 +170,3 @@ func (tc *testCase)getAssembly() *corev1.Assembly {
 		},
 	}
 }
-
-
-
-/*func TestAssemblyCreateSync(t *testing.T) {
-	assemblyFactory := &clientv1.AssemblyFactory{
-		Status: clientv1.AssemblyFactoryStatus{
-			Phase: "Initializing",
-		},
-		Replicas: 2,
-	}
-	if assemblyFactory.Status.Phase == clientv1.AssemblyFactoryInitializing {
-
-		// assembly := acc.makeAssemblyFromAssemblyFactory(assemblyFactory, key)
-		assembly := clientv1.Assembly{}
-		assembly.Name = assemblyFactory.Name
-		// assembly.ParentId() = key
-		assembly.Status.Phase = clientv1.AssemblyPending
-  fakeClient := &fake.Clientset{}
-
-		for i := 0; i < assemblyFactory.Replicas; i++ {
-			assembly.Name = assembly.Name + strconv.Itoa(i)
-			assembly.Tags = append(assembly.Tags, assemblyFactory.Name + strconv.Itoa(i))
-			fakeClient.CoreV1().Assemblys().Create(&assembly)
-		}
-		assemblyFactory.Status.Phase = clientv1.AssemblyFactoryInitializied
-		copy, err := api.Scheme.DeepCopy(assemblyFactory)
-		if err != nil {
-			t.Errorf("Failed while processing DeepCopy")
-		}
-		af := copy.(*clientv1.AssemblyFactory)
-		af, err = fakeClient.CoreV1().AssemblyFactorys().UpdateStatus(af)
-		if err != nil {
-			t.Errorf("Could not update status")
-		}
-	}
-}*/
