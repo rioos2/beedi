@@ -459,14 +459,11 @@ func toKey(host, name string) string {
 	return fmt.Sprintf("%s/%s", host, name)
 }
 
-var defaultLocalPoolPath string = "/var/lib/rioos/storages/local/default"
-
 func (shm *StorageHandshakeManager) getDefaultLocalPoolList(stg *sv1.Storage) *sv1.StoragePoolList {
 	return &sv1.StoragePoolList{
 		Items: []sv1.StoragePool{
 			{Id: "default",
 				ConnectorId: stg.Id,
-				Parameters:  map[string]string{"mount_path": defaultLocalPoolPath},
 				Status: &sv1.Status{
 					Conditions: []sv1.Condition{},
 				},

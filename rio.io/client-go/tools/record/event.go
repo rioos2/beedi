@@ -276,7 +276,6 @@ func (recorder *recorderImpl) generateEvent(object runtime.Object, timestamp met
 
 	event := recorder.makeEvent(objRef, account, eventtype, reason, message)
 	event.Source = recorder.source
-
 	go func() {
 		// NOTE: events should be a non-blocking operation
 		defer utilruntime.HandleCrash()
@@ -310,12 +309,28 @@ func (recorder *recorderImpl) makeEvent(ref *v1.ObjectReference, account, eventt
 	if namespace == "" {
 		namespace = metav1.NamespaceDefault
 	}
-	return &v1.Event{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      fmt.Sprintf("%v.%x", ref.Name, t.UnixNano()),
-			Namespace: namespace,
-			Account:   account,
+	del := int64(2)
+	block := true
+	obj := metav1.ObjectMeta{
+		Name:                       fmt.Sprintf("%v.%x", ref.Name, t.UnixNano()),
+		Namespace:                  namespace,
+		Account:                    account,
+		Labels:                     map[string]string{},
+		Annotations:                map[string]string{},
+		DeletionGracePeriodSeconds: &del,
+	}
+	obj.Finalizers = []string{}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion:         ref.APIVersion,
+			Kind:               ref.Kind,
+			UID:                ref.UID,
+			Name:               ref.Name,
+			BlockOwnerDeletion: &block,
 		},
+	})
+	return &v1.Event{
+		ObjectMeta:     obj,
 		InvolvedObject: *ref,
 		Reason:         reason,
 		Message:        message,

@@ -22,7 +22,13 @@ type associater struct {
 
 //Used to claim a EndpointsFlattener.
 func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
-	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(claim_handler.service.Spec.Selector[corev1.RioOsAssemblyFactoryId], nv1.NetworkPrivateTypes)
+	var factory_id string
+	for _, owner := range claim_handler.service.ObjectMeta.GetOwnerReferences() {
+		if owner.Kind == "AssemblyFactory" {
+			factory_id = owner.UID
+		}
+	}
+	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(factory_id, nv1.NetworkPrivateTypes)
 	if err != nil {
 		return nil
 	}
@@ -37,7 +43,7 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 func (a *associater) ExecClaim() (bool, error) {
 	for _, condition := range a.ch.service.Status.Conditions {
 		switch {
-		case condition.ConditionType == corev1.DnsCreated && condition.Status == corev1.ConditionFalse:
+		case condition.ConditionType == corev1.ServiceDnsInitializing && condition.Status == corev1.ConditionTrue:
 			for asm_id, subset := range a.subsets {
 				for _, addresses := range subset.Flatten() {
 					IPtypes := a.splitIPs(addresses)

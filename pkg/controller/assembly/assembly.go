@@ -140,7 +140,6 @@ func (as *AssemblyController) processNextWorkItem() bool {
 
 func (as *AssemblyController) syncAssembly(key string) error {
 	startTime := time.Now()
-
 	defer func() {
 		glog.V(4).Infof("Finished syncing replica set %q (%v)", key, time.Now().Sub(startTime))
 	}()
@@ -153,7 +152,7 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	if err != nil {
 		return err
 	}
-	if assembly.DeletionTimestamp != nil {
+	if assembly.DeletedAt != "" {
 		return as.syncStatusDeletion(assembly)
 	}
 	return as.manageAssembly(assembly)
@@ -199,7 +198,7 @@ func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
 func (as *AssemblyController) handleFailure(assembly *corev1.Assembly) error {
 	var needToDeploy, needToschedule, needToreboot bool
-	if assembly.DeletionTimestamp == nil {
+	if assembly.DeletedAt == "" {
 		needToDeploy, needToschedule, needToreboot = as.manageConditions(assembly.Status)
 	}
 

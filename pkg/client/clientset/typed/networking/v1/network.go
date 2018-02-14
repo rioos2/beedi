@@ -61,7 +61,7 @@ func (c *network) Update(network *v1.Network) (result *v1.Network, err error) {
 	err = c.client.Put().
 		Namespace(c.ns).
 		Resource("networks").
-		Name(network.Name).
+		Name(network.Id).
 		Body(network).
 		Do().
 		Into(result)
