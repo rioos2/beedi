@@ -72,7 +72,7 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	// 	}
 	// }
 
-	aranClient, clientBuilder, err := getAranClient(s)
+	_, clientBuilder, err := getAranClient(s)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get api server client: %v", err)
 	}
@@ -89,7 +89,7 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	return &nodeServer{
 		server:          s,
 		nodeDeps:        nodeDeps,
-		aranClient:      aranClient,
+		aranClient:      versionedClient,
 		bootstrap:       nlb,
 		informerFactory: sharedInformers,
 		volumePlugins:   nodeDeps.VolumePlugins,

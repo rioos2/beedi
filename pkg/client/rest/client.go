@@ -76,6 +76,8 @@ type RESTClient struct {
 	// Server requires Basic authentication
 	ServiceAccountName string
 
+	UserAccountEmail string
+
 	// Server requires Bearer authentication. This client will not attempt to use
 	// refresh tokens for an OAuth2 flow.
 	// TODO: demonstrate an OAuth2 compatible client.
@@ -138,6 +140,7 @@ func NewRESTClient(baseURL *url.URL, baseWatchURL *url.URL, versionedAPIPath str
 		Client:             client,
 		WatchClient:        watchclient,
 		ServiceAccountName: config.ServiceAccountName,
+		UserAccountEmail:   config.UserAccountEmail,
 		BearerToken:        config.BearerToken,
 	}, nil
 }

@@ -353,3 +353,144 @@ func (b SAControllerClientBuilder) ClientGoClientOrDie(name string) clientgoclie
 	}
 	return client
 }
+
+// UserAccountClientBuilder is a ControllerClientBuilder that returns clients identifying as
+// user accounts
+type UserAccountClientBuilder struct {
+	// ClientConfig is a skeleton config to clone and use as the basis for each controller client
+	ClientConfig *restclient.Config
+
+	// CoreClient is used to provision service accounts if needed and watch for their associated tokens
+	// to construct a controller client
+	CoreClient v1core.CoreV1Interface
+
+	// AuthenticationClient is used to check API tokens to make sure they are valid before
+	// building a controller client from them
+	AuthenticationClient v1authentication.AuthenticationV1Interface
+
+	// Namespace is the namespace used to host the service accounts that will back the
+	// controllers.  It must be highly privileged namespace which normal users cannot inspect.
+	Namespace string
+}
+
+func (b UserAccountClientBuilder) GetConfig() restclient.Config {
+	return *b.ClientConfig
+}
+
+// config returns a complete clientConfig for constructing clients.  This is separate in anticipation of composition
+// which means that not all clientsets are known here
+func (b UserAccountClientBuilder) Config(username string, password string) (*restclient.Config, error) {
+	glog.V(1).Infof("0.useraccount client builder ... %s", username)
+
+	sa, err := b.getUserAccount(username, password)
+	if err != nil {
+		return nil, err
+	}
+
+	glog.V(1).Infof("1.UserAccount client builder ... %#v", sa)
+
+	var clientConfig *restclient.Config
+
+	clientConfig, valid, err := b.getAuthenticatedConfig(sa)
+
+	if !valid {
+		glog.Warningf("account %s contained an invalid API token for %s", sa.Name, sa.Token)
+
+		// continue watching for good tokens
+		return clientConfig, nil
+	}
+
+	return clientConfig, nil
+}
+
+func (b UserAccountClientBuilder) getAuthenticatedConfig(sa *v1.Account) (*restclient.Config, bool, error) {
+
+	glog.V(1).Infof("useraccount Username-%s", sa.Email)
+	clientConfig := restclient.AnonymousClientConfig(b.ClientConfig)
+
+	clientConfig.BearerToken = sa.Token
+	clientConfig.UserAccountEmail = sa.Email
+	restclient.AddUserAgent(clientConfig, sa.Email)
+
+	glog.V(1).Infof("useraccount Clientconfig...")
+
+	// If we couldn't run the token review, the API might be disabled or we might not have permission.
+	// Try to make a request to /apis with the token. If we get a 401 we should consider the token invalid.
+	clientConfigCopy := *clientConfig
+	clientConfigCopy.NegotiatedSerializer = api.Codecs
+	client, err := restclient.UnversionedRESTClientFor(&clientConfigCopy)
+	if err != nil {
+		return nil, false, err
+	}
+	err = client.Get().AbsPath("/api").Do().Error()
+	if apierrors.IsUnauthorized(err) {
+		glog.Warningf("Token for %s/%s did not authenticate correctly: %v", sa.Name, sa.Metadata["origin"], err)
+		return nil, false, nil
+	}
+
+	return clientConfig, true, nil
+}
+
+func (b UserAccountClientBuilder) getUserAccount(username string, password string) (*v1.Account, error) {
+	glog.V(1).Infof("get user account %s %#v ", b.Namespace, username)
+
+	// Create the user account object
+	ss := &v1.Account{
+		Email:    username,
+		Password: password,
+	}
+
+	sa, err := b.CoreClient.Accounts().Authenticate(ss)
+
+	if err == nil && sa != nil {
+		return sa, nil
+	}
+
+	if !apierrors.IsNotFound(err) {
+		return nil, err
+	}
+
+	return sa, err
+}
+
+func (b UserAccountClientBuilder) ConfigOrDie(username string, password string) *restclient.Config {
+	clientConfig, err := b.Config(username, password)
+	if err != nil {
+		glog.Fatal(err)
+	}
+	return clientConfig
+}
+
+func (b UserAccountClientBuilder) Client(username string, password string) (clientset.Interface, error) {
+	glog.V(1).Infof("---- UserAccount client")
+	clientConfig, err := b.Config(username, password)
+	if err != nil {
+		return nil, err
+	}
+	return clientset.NewForConfig(clientConfig)
+}
+
+func (b UserAccountClientBuilder) ClientOrDie(username string, password string) clientset.Interface {
+	client, err := b.Client(username, password)
+	glog.V(1).Infof("-------- UserAccount client: %s", username)
+	if err != nil {
+		glog.Fatal(err)
+	}
+	return client
+}
+
+func (b UserAccountClientBuilder) ClientGoClient(username string, password string) (clientgoclientset.Interface, error) {
+	clientConfig, err := b.Config(username, password)
+	if err != nil {
+		return nil, err
+	}
+	return clientgoclientset.NewForConfig(clientConfig)
+}
+
+func (b UserAccountClientBuilder) ClientGoClientOrDie(username string, password string) clientgoclientset.Interface {
+	client, err := b.ClientGoClient(username, password)
+	if err != nil {
+		glog.Fatal(err)
+	}
+	return client
+}

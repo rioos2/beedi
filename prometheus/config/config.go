@@ -840,14 +840,16 @@ func (c *RioosRole) UnmarshalYAML(unmarshal func(interface{}) error) error {
 
 // KubernetesSDConfig is the configuration for Kubernetes service discovery.
 type RioosSDConfig struct {
-	APIServer          URL                     `yaml:"api_server"`
-	MetricPort         string                  `yaml:"metric_port"`
-	Role               RioosRole               `yaml:"role"`
-	BasicAuth          *BasicAuth              `yaml:"basic_auth,omitempty"`
-	BearerToken        Secret                  `yaml:"bearer_token,omitempty"`
-	BearerTokenFile    string                  `yaml:"bearer_token_file,omitempty"`
-	TLSConfig          TLSConfig               `yaml:"tls_config,omitempty"`
-	NamespaceDiscovery RioosNamespaceDiscovery `yaml:"namespaces"`
+	APIServer                    URL                     `yaml:"api_server"`
+	WatchServer                  URL                     `yaml:"watch_server"`
+	MetricPort                   string                  `yaml:"metric_port"`
+	Role                         RioosRole               `yaml:"role"`
+	BasicAuth                    *BasicAuth              `yaml:"basic_auth,omitempty"`
+	BearerToken                  Secret                  `yaml:"bearer_token,omitempty"`
+	BearerTokenFile              string                  `yaml:"bearer_token_file,omitempty"`
+	TLSConfig                    TLSConfig               `yaml:"tls_config,omitempty"`
+	ServiceAccountPrivateKeyFile URL                     `yaml:"service-account-private-key-file"`
+	NamespaceDiscovery           RioosNamespaceDiscovery `yaml:"namespaces"`
 
 	// Catches all undefined fields and must be empty after parsing.
 	XXX map[string]interface{} `yaml:",inline"`
@@ -874,7 +876,7 @@ func (c *RioosSDConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	if c.BasicAuth != nil && (len(c.BearerToken) > 0 || len(c.BearerTokenFile) > 0) {
 		return fmt.Errorf("at most one of basic_auth, bearer_token & bearer_token_file must be configured")
 	}
-	if c.APIServer.URL == nil &&
+	if c.APIServer.URL == nil && c.WatchServer.URL == nil &&
 		(c.BasicAuth != nil || c.BearerToken != "" || c.BearerTokenFile != "" ||
 			c.TLSConfig.CAFile != "" || c.TLSConfig.CertFile != "" || c.TLSConfig.KeyFile != "") {
 		return fmt.Errorf("to use custom authentication please provide the 'api_server' URL explicitly")

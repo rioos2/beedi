@@ -78,6 +78,7 @@ type Config struct {
 	// refresh tokens for an OAuth2 flow.
 	// TODO: demonstrate an OAuth2 compatible client.
 	ServiceAccountName string
+	UserAccountEmail   string
 	BearerToken        string
 
 	// Impersonate is the configuration that RESTClient will use for impersonation.
@@ -388,6 +389,11 @@ func InClusterConfig() (*Config, error) {
 		return nil, fmt.Errorf("unable to load in-cluster configuration, RIOOS_SERVICE_HOST and RIOOS_SERVICE_PORT must be defined")
 	}
 
+	watch_host, watch_port := os.Getenv("RIOOS_SERVICE_WATCH_HOST"), os.Getenv("RIOOS_SERVICE_WATCH_PORT")
+	if len(watch_host) == 0 || len(watch_port) == 0 {
+		return nil, fmt.Errorf("unable to load in-cluster configuration, RIOOS_SERVICE_WATCH_HOST and RIOOS_SERVICE_WATCH_PORT must be defined")
+	}
+
 	token, err := ioutil.ReadFile("/var/run/secrets/rioos.sh/serviceaccount/" + v1.ServiceAccountTokenKey)
 	if err != nil {
 		return nil, err
@@ -403,6 +409,7 @@ func InClusterConfig() (*Config, error) {
 	return &Config{
 		// TODO: switch to using cluster DNS.
 		Host:            "https://" + net.JoinHostPort(host, port),
+		WatchHost:       "https://" + net.JoinHostPort(watch_host, watch_port),
 		BearerToken:     string(token),
 		TLSClientConfig: tlsClientConfig,
 	}, nil
@@ -491,5 +498,6 @@ func AnonymousClientConfig(config *Config) *Config {
 		WatchHost:          config.WatchHost,
 		ServiceAccountName: config.ServiceAccountName,
 		BearerToken:        config.BearerToken,
+		UserAccountEmail:   config.UserAccountEmail,
 	}
 }

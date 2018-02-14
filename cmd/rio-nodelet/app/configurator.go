@@ -128,9 +128,6 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 func getAranClient(s *options.NodeletServer) (*clientset.Clientset, clientbuilder.ControllerClientBuilder, error) {
 	clientConfig, err := CreateAPIServerClientConfig(s)
 	if err == nil {
-		fmt.Println("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
-		fmt.Println(clientConfig.ServiceAccountName)
-		fmt.Println(clientConfig.BearerToken)
 		rioosClient, err := clientset.NewForConfig(clientConfig)
 		if err != nil {
 			return nil, nil, err

@@ -52,6 +52,9 @@ type Config struct {
 
 	// config load for Gulpd
 	AssemblyId string `json:"assemblyId"`
+
+	Username string `json:"username"`
+	Password string `json:"password"`
 }
 
 // IMPORTANT if you add fields to this struct, please update IsConfigEmpty()

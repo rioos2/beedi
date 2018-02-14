@@ -47,7 +47,7 @@ func NewCMServer() *CMServer {
 		RootDirectory:   "/var/lib/rioos/gulp/",
 		RioControllerManagerConfiguration: componentconfig.RioControllerManagerConfiguration{
 			Controllers:          []string{"*"},
-			Port:                 ports.ControllerManagerPort,
+			Port:                 ports.GulpdPort,
 			Address:              "0.0.0.0",
 			LookupCacheSizeForRC: 4096,
 			LookupCacheSizeForRS: 4096,

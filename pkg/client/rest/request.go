@@ -157,8 +157,15 @@ func NewRequest(client HTTPClient, baseURL *url.URL, verb string, backoff Backof
 	if len(c.BearerToken) > 0 {
 		r.SetHeader("Authorization", "Bearer "+c.BearerToken)
 	}
+
+	//For serviceaccount authentication
 	if len(c.ServiceAccountName) > 0 {
 		r.SetHeader("X-AUTH-RIOOS-SERVICE-ACCOUNT-USERNAME", c.ServiceAccountName)
+	}
+
+	//For user account authentication
+	if len(c.UserAccountEmail) > 0 {
+		r.SetHeader("X-AUTH-RIOOS-EMAIL", c.UserAccountEmail)
 	}
 
 	return r
