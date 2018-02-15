@@ -11,6 +11,7 @@ import (
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"net"
 	"strings"
 )
@@ -28,7 +29,7 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 			factory_id = owner.UID
 		}
 	}
-	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(factory_id, nv1.NetworkPrivateTypes)
+	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(factory_id, nv1.NetworkAllTypes)
 	if err != nil {
 		return nil
 	}
@@ -63,15 +64,13 @@ func (a *associater) ExecClaim() (bool, error) {
 						} else {
 							return false, fmt.Errorf("DNS provider not found for %s", fqdn)
 						}
-
 					}
-
 				}
 			}
 			return true, nil
 		default:
 			glog.Infof("Skip dnsassociate claim")
-			return true, nil
+			return false, nil
 		}
 	}
 	return false, nil
@@ -81,7 +80,7 @@ func (a *associater) ExecClaim() (bool, error) {
 func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]string {
 	IPtypes := make(map[string][]string, 0)
 	for _, addr := range addresses {
-		if addr.ProtocolVersion == nv1.NetworkPrivateIPv4 {
+		if slice.ContainsString(nv1.NetworkIP4Types, addr.ProtocolVersion) {
 			validIP := net.ParseIP(addr.IP)
 
 			if validIP.To4() == nil {
