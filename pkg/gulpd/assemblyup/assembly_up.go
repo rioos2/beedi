@@ -46,6 +46,8 @@ type AssemblyUpController struct {
 
 	// Controllers that need to be synced
 	queue workqueue.RateLimitingInterface
+
+	eventRecorder record.EventRecorder
 }
 
 // NewAssemblyUpController configures a replica set controller with the specified event recorder
@@ -59,6 +61,7 @@ func NewAssemblyUpController(assemblyfactoryInformer coreinformers.AssemblyFacto
 		aranClient:   aranClient,
 		expectations: controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 		queue:        workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyup"),
+		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "assembly-up"}),
 	}
 
 	//acc.assemblyLister = assemblyfactoryInformer.Getter()
@@ -107,6 +110,7 @@ func (acc *AssemblyUpController) syncAssemblyUp(key string) error {
 	if err != nil {
 		return err
 	}
+	acc.eventRecorder.Eventf(assembly, clientv1.EventTypeNormal, "InstanceRunning", "SUCCESS: Running %s <name>", assembly.Id)
 
 	account, err := acc.aranClient.CoreV1().Accounts().Get(assembly.GetAccount(), metav1.GetOptions{})
 	if err != nil {
