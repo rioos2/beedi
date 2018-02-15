@@ -107,12 +107,6 @@ func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]s
 //send the next status
 func (b *associater) PostExecClaim() service.ServiceConditionPairs {
 	return service.ServiceConditionPairs{
-		Current: corev1.ServiceCondition{
-			ConditionType: corev1.DnsCreated,
-			Status:        corev1.ConditionFalse,
-			Reason:        "ServiceDnsCreating",
-			Message:       "Dns is creating",
-		},
 		ToUpdate: corev1.ServiceCondition{
 			ConditionType: corev1.DnsCreated,
 			Status:        corev1.ConditionTrue,
