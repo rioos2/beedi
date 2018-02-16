@@ -26,6 +26,7 @@ import (
 	"strconv"
 	"time"
 	// "net/http/pprof"
+	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 )
 
 const (
@@ -83,16 +84,18 @@ func Run(s *options.StorletServer) error {
 }
 
 func newStorageContext(s *options.StorletServer) (*storageContext, error) {
-	aranClient, err := getAranClient(s)
+	_, clientBuilder, err := getAranClient(s)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get api server client: %v", err)
 	}
 
-	sharedInformers := informers.NewSharedInformerFactory(aranClient, 0) // resyncPeriod(s)()
+	versionedClient := clientBuilder.ClientOrDie("storlet-shared-informers")
+
+	sharedInformers := informers.NewSharedInformerFactory(versionedClient, 0) // resyncPeriod(s)()
 	ctx := &storageContext{
 		informerFactory:       sharedInformers,
 		volumePlugins:         ProbeVolumePlugins(),
-		aranClient:            aranClient,
+		aranClient:            versionedClient,
 		registerStorage:       s.RegisterStorage,
 		statusUpdateFrequency: s.StorletStatusUpdateFrequency.Duration,
 		temporaryImageStore:   s.TemporaryImageStore,
@@ -203,16 +206,31 @@ func resyncPeriod(s *options.StorletServer) func() time.Duration {
 	}
 }
 
-func getAranClient(s *options.StorletServer) (*clientset.Clientset, error) {
+func getAranClient(s *options.StorletServer) (*clientset.Clientset, clientbuilder.ControllerClientBuilder, error) {
 	clientConfig, err := CreateAPIServerClientConfig(s)
 	if err == nil {
-		aranClient, err := clientset.NewForConfig(clientConfig)
+		rioosClient, err := clientset.NewForConfig(clientConfig)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return aranClient, nil
+		rootClientBuilder := clientbuilder.SimpleControllerClientBuilder{
+			ClientConfig: clientConfig,
+		}
+
+		var clientBuilder clientbuilder.ControllerClientBuilder
+		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
+			clientBuilder = clientbuilder.SAControllerClientBuilder{
+				ClientConfig:         restclient.AnonymousClientConfig(clientConfig),
+				CoreClient:           rioosClient.Core(),
+				AuthenticationClient: rioosClient.Authentication(),
+				Namespace:            "rioos_system",
+			}
+		} else {
+			clientBuilder = rootClientBuilder
+		}
+		return rioosClient, clientBuilder, nil
 	}
-	return nil, err
+	return nil, nil, err
 }
 
 func rioconfigClientConfig(s *options.StorletServer) (*restclient.Config, error) {

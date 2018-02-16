@@ -26,15 +26,16 @@ func IsServiceAccountToken(secret *v1.Secret, sa *v1.ServiceAccount) bool {
 
 	name := secret.Annotations[v1.ServiceAccountNameKey]
 	uid := secret.Annotations[v1.ServiceAccountUIDKey]
+
 	if name != sa.Name {
 		// Name must match
 		return false
 	}
+
 	if len(uid) > 0 && uid != string(sa.UID) {
 		// If UID is specified, it must match
 		return false
 	}
-
 	return true
 }
 

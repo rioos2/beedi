@@ -30,6 +30,7 @@ import (
 	"gitlab.com/rioos/beedi/plugin/pkg/scheduler/factory"
 
 	"github.com/golang/glog"
+	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 )
 
 func createRecorder(arancli *clientset.Clientset, s *options.SchedulerServer) record.EventRecorder {
@@ -39,10 +40,10 @@ func createRecorder(arancli *clientset.Clientset, s *options.SchedulerServer) re
 	return eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: s.SchedulerName})
 }
 
-func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
+func createClient(s *options.SchedulerServer) (*clientset.Clientset, clientbuilder.ControllerClientBuilder, error) {
 	rioconfig, err := clientcmd.BuildConfigFromFlags(s.APIServer, s.WatchServer, s.RioConfig)
 	if err != nil {
-		return nil, fmt.Errorf("unable to build config from flags: %v", err)
+		return nil, nil, fmt.Errorf("unable to build config from flags: %v", err)
 	}
 
 	rioconfig.ContentType = s.ContentType
@@ -50,12 +51,28 @@ func createClient(s *options.SchedulerServer) (*clientset.Clientset, error) {
 	rioconfig.QPS = s.RioosAPIQPS
 	rioconfig.Burst = int(s.RioosAPIBurst)
 
-	cli, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "leader-election"))
+	rioosClient, err := clientset.NewForConfig(restclient.AddUserAgent(rioconfig, "leader-election"))
 	if err != nil {
-		return nil, fmt.Errorf("invalid API configuration: %v", err)
+		return nil, nil, fmt.Errorf("invalid API configuration: %v", err)
 	}
 
-	return cli, nil
+	rootClientBuilder := clientbuilder.SimpleControllerClientBuilder{
+		ClientConfig: rioconfig,
+	}
+
+	var clientBuilder clientbuilder.ControllerClientBuilder
+	if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
+		clientBuilder = clientbuilder.SAControllerClientBuilder{
+			ClientConfig:         restclient.AnonymousClientConfig(rioconfig),
+			CoreClient:           rioosClient.Core(),
+			AuthenticationClient: rioosClient.Authentication(),
+			Namespace:            "rioos_system",
+		}
+	} else {
+		clientBuilder = rootClientBuilder
+	}
+
+	return rioosClient, clientBuilder, nil
 }
 
 // CreateScheduler encapsulates the entire creation of a runnable scheduler.

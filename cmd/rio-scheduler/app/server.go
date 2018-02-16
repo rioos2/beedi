@@ -51,20 +51,20 @@ through the API as necessary.`,
 
 // Run runs the specified SchedulerServer.  This should never exit.
 func Run(s *options.SchedulerServer) error {
-	arancli, err := createClient(s)
+	arancli, clientBuilder, err := createClient(s)
 	if err != nil {
 		return fmt.Errorf("unable to create rioos client: %v", err)
 	}
-
+	versionedClient := clientBuilder.ClientOrDie("scheduler-shared-informers")
 	recorder := createRecorder(arancli, s)
 
-	dummyinformerFactory := informers.NewSharedInformerFactory(arancli, 0)
+	dummyinformerFactory := informers.NewSharedInformerFactory(versionedClient, 0)
 
-	informerFactorynode := informers.NewSharedInformerFactory(arancli, 0)
+	informerFactorynode := informers.NewSharedInformerFactory(versionedClient, 0)
 
 	// cache only non-terminal assemblys
-	assemblyInformer := factory.NewAssemblyInformer(arancli, 0)
-	serviceInformer := factory.NewServiceInformer(arancli, 0)
+	assemblyInformer := factory.NewAssemblyInformer(versionedClient, 0)
+	serviceInformer := factory.NewServiceInformer(versionedClient, 0)
 
 	sched, err := CreateScheduler(
 		s,

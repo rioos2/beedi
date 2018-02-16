@@ -8,7 +8,7 @@ package app
 
 import (
 	"fmt"
-	"io/ioutil"
+	//"io/ioutil"
 	"math/rand"
 	"net"
 	"net/http"
@@ -31,7 +31,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
+	//certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
 	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
@@ -40,12 +40,12 @@ import (
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
-	"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	"gitlab.com/rioos/beedi/pkg/controller"
-	serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
-	"gitlab.com/rioos/beedi/pkg/serviceaccount"
+	//"gitlab.com/rioos/beedi/pkg/cloudprovider"
+	//serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
+	//"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
 	"gitlab.com/rioos/beedi/pkg/version"
+	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
@@ -129,27 +129,25 @@ func Run(s *options.CMServer) error {
 	recorder := eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "controller-manager"})
 
 	run := func(stop <-chan struct{}) {
-		rootClientBuilder := controller.SimpleControllerClientBuilder{
+
+		rootClientBuilder := clientbuilder.SimpleControllerClientBuilder{
 			ClientConfig: rioconfig,
 		}
-		var clientBuilder controller.ControllerClientBuilder
-		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
-			clientBuilder = controller.SAControllerClientBuilder{
-				ClientConfig:         restclient.AnonymousClientConfig(rioconfig),
-				CoreClient:           rioClient.Core(),
-				AuthenticationClient: rioClient.Authentication(),
-				Namespace:            "rioos-system",
-			}
-		} else {
-			clientBuilder = rootClientBuilder
+
+		//var clientBuilder clientbuilder.ControllerClientBuilder
+		clientBuilder := clientbuilder.UserAccountClientBuilder{
+			ClientConfig:         restclient.AnonymousClientConfig(rioconfig),
+			CoreClient:           rioClient.Core(),
+			AuthenticationClient: rioClient.Authentication(),
+			Namespace:            "rioos-system",
 		}
-		ctx, err := CreateControllerContext(s, rootClientBuilder, clientBuilder, stop)
+
+		ctx, err := CreateControllerContext(s, rioconfig, rootClientBuilder, clientBuilder, stop)
 		if err != nil {
 			glog.Fatalf("error building controller context: %v", err)
 		}
-		saTokenControllerInitFunc := serviceAccountTokenControllerStarter{rootClientBuilder: rootClientBuilder}.startServiceAccountTokenController
 
-		if err := StartControllers(ctx, saTokenControllerInitFunc, NewControllerInitializers()); err != nil {
+		if err := StartControllers(ctx, NewControllerInitializers()); err != nil {
 			glog.Fatalf("error starting controllers: %v", err)
 		}
 
@@ -179,7 +177,7 @@ func Run(s *options.CMServer) error {
 			if err := startEventsHandler(rioconfig, s.RootDirectory); err != nil {
 				glog.Fatalf("Couldn't start event contoller: %s", err)
 			}
-			boot := bootstrap.NewBootstrap(ctx.ClientBuilder.ClientOrDie("bootstrap"), ctx.Config.AssemblyId, ctx.Options.SecurityOptions)
+			boot := bootstrap.NewBootstrap(ctx.Client, ctx.Config.AssemblyId, ctx.Options.SecurityOptions)
 			if err := boot.BootstrapAssembly(); err != nil {
 				glog.Errorf("Bootstrap assembly failed : %s", err)
 			}
@@ -261,7 +259,7 @@ type ControllerContext struct {
 	Config restclient.Config
 
 	// ClientBuilder will provide a client for this controller to use
-	ClientBuilder controller.ControllerClientBuilder
+	ClientBuilder clientbuilder.UserAccountClientBuilder
 
 	// InformerFactory gives access to informers for the controller.
 	InformerFactory informers.SharedInformerFactory
@@ -272,12 +270,10 @@ type ControllerContext struct {
 	// AvailableResources is a map listing currently available resources
 	AvailableResources map[schema.GroupVersionResource]bool
 
-	// Cloud is the cloud provider interface for the controllers to use.
-	// It must be initialized and ready to use.
-	Cloud cloudprovider.Interface
-
 	// Stop is the stop channel
 	Stop <-chan struct{}
+
+	Client clientset.Interface
 }
 
 func (c ControllerContext) IsControllerEnabled(name string) bool {
@@ -359,7 +355,7 @@ func serverResources() []*metav1.APIResourceList {
 	}
 }
 
-func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
+func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) (map[schema.GroupVersionResource]bool, error) {
 	resourceMap := serverResources()
 	allResources := map[schema.GroupVersionResource]bool{}
 	var discoveryClient discovery.DiscoveryInterface
@@ -399,22 +395,15 @@ func GetAvailableResources(clientBuilder controller.ControllerClientBuilder) (ma
 	return allResources, nil
 }
 
-func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuilder controller.ControllerClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
-	versionedClient := rootClientBuilder.ClientOrDie("shared-informers")
+func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, rootClientBuilder clientbuilder.ControllerClientBuilder, clientBuilder clientbuilder.UserAccountClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
+	glog.V(1).Infof("---- UserAccount username: %s", rioConfig.Username)
+	glog.V(1).Infof("---- UserAccount password: %s", rioConfig.Password)
+	versionedClient := clientBuilder.ClientOrDie(rioConfig.Username, rioConfig.Password)
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
 	availableResources, err := GetAvailableResources(rootClientBuilder)
 	if err != nil {
 		return ControllerContext{}, err
-	}
-
-	cloud, err := cloudprovider.InitCloudProvider(s.CloudProvider, s.CloudConfigFile)
-	if err != nil {
-		return ControllerContext{}, fmt.Errorf("cloud provider could not be initialized: %v", err)
-	}
-	if cloud != nil {
-		// Initialize the cloud provider with a reference to the clientBuilder
-		cloud.Initialize(rootClientBuilder)
 	}
 
 	ctx := ControllerContext{
@@ -423,18 +412,13 @@ func CreateControllerContext(s *options.CMServer, rootClientBuilder, clientBuild
 		InformerFactory:    sharedInformers,
 		Options:            *s,
 		AvailableResources: availableResources,
-		Cloud:              cloud,
 		Stop:               stop,
+		Client:             versionedClient,
 	}
 	return ctx, nil
 }
 
-func StartControllers(ctx ControllerContext, startSATokenController InitFunc, controllers map[string]InitFunc) error {
-	// Always start the SA token controller first using a full-power client, since it needs to mint tokens for the rest
-	// If this fails, just return here and fail since other controllers won't be able to get credentials.
-	if _, err := startSATokenController(ctx); err != nil {
-		return err
-	}
+func StartControllers(ctx ControllerContext, controllers map[string]InitFunc) error {
 
 	for controllerName, initFn := range controllers {
 		if !ctx.IsControllerEnabled(controllerName) {
@@ -458,56 +442,4 @@ func StartControllers(ctx ControllerContext, startSATokenController InitFunc, co
 	}
 
 	return nil
-}
-
-// serviceAccountTokenControllerStarter is special because it must run first to set up permissions for other controllers.
-// It cannot use the "normal" client builder, so it tracks its own. It must also avoid being included in the "normal"
-// init map so that it can always run first.
-type serviceAccountTokenControllerStarter struct {
-	rootClientBuilder controller.ControllerClientBuilder
-}
-
-func (c serviceAccountTokenControllerStarter) startServiceAccountTokenController(ctx ControllerContext) (bool, error) {
-	if !ctx.IsControllerEnabled(saTokenControllerName) {
-		glog.Warningf("%q is disabled", saTokenControllerName)
-		return false, nil
-	}
-
-	if len(ctx.Options.ServiceAccountKeyFile) == 0 {
-		glog.Warningf("%q is disabled because there is no private key", saTokenControllerName)
-		return false, nil
-	}
-	privateKey, err := serviceaccount.ReadPrivateKey(ctx.Options.ServiceAccountKeyFile)
-	if err != nil {
-		return true, fmt.Errorf("error reading key for service account token controller: %v", err)
-	}
-
-	var rootCA []byte
-	if ctx.Options.RootCAFile != "" {
-		rootCA, err = ioutil.ReadFile(ctx.Options.RootCAFile)
-		if err != nil {
-			return true, fmt.Errorf("error reading root-ca-file at %s: %v", ctx.Options.RootCAFile, err)
-		}
-		if _, err := certutil.ParseCertsPEM(rootCA); err != nil {
-			return true, fmt.Errorf("error parsing root-ca-file at %s: %v", ctx.Options.RootCAFile, err)
-		}
-	} else {
-		rootCA = c.rootClientBuilder.ConfigOrDie("tokens-controller").CAData
-	}
-
-	controller := serviceaccountcontroller.NewTokensController(
-		ctx.InformerFactory.Core().V1().ServiceAccounts(),
-		ctx.InformerFactory.Core().V1().Secrets(),
-		c.rootClientBuilder.ClientOrDie("tokens-controller"),
-		serviceaccountcontroller.TokensControllerOptions{
-			TokenGenerator: serviceaccount.JWTTokenGenerator(privateKey),
-			RootCA:         rootCA,
-		},
-	)
-	go controller.Run(int(ctx.Options.ConcurrentSATokenSyncs), ctx.Stop)
-
-	// start the first set of informers now so that other controllers can start
-	ctx.InformerFactory.Start(ctx.Stop)
-
-	return true, nil
 }
