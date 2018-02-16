@@ -48,9 +48,6 @@ func startNodeController(ctx ControllerContext) (bool, error) {
 	nodeController, err := nodecontroller.NewNodeController(
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.InformerFactory.Core().V1().Nodes(),
-		// ctx.InformerFactory.Extensions().V1beta1().DaemonSets(),
-		// ctx.Cloud,
-		//ctx.ClientBuilder.ClientOrDie("node-controller"),
 		ctx.Client,
 		ctx.Options.AssemblyEvictionTimeout.Duration,
 		ctx.Options.NodeEvictionRate,
@@ -83,26 +80,14 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 		ctx.InformerFactory.Core().V1().AssemblyFactorys(),
 		ctx.InformerFactory.Core().V1().Assemblys(),
 		ctx.InformerFactory.Core().V1().Services(),
-		//ctx.ClientBuilder.ClientOrDie("assemblyfactory-controller"),
 		ctx.Client,
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }
 
-// func starPlanFactoryController(ctx ControllerContext) (bool, error) {
-// 	go plancontroller.NewPlanController(
-// 		ctx.InformerFactory.Core().V1().Plans(),
-// 		ctx.InformerFactory.Core().V1().Storages(),
-// 		ctx.InformerFactory.Core().V1().StoragePools(),
-// 		ctx.ClientBuilder.ClientOrDie("planfactory-controller"),
-// 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
-// 		return true, nil
-// }
-
 func starPlanFactoryController(ctx ControllerContext) (bool, error) {
 	go plancontroller.NewPlanController(
 		ctx.InformerFactory.Core().V1().Plans(),
-		//ctx.ClientBuilder.ClientOrDie("planfactory-controller"),
 		ctx.Client,
 	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
