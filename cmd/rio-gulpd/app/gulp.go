@@ -388,9 +388,9 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 }
 
 func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, rootClientBuilder clientbuilder.ControllerClientBuilder, clientBuilder clientbuilder.UserAccountClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
-	glog.V(1).Infof("---- UserAccount username: %s", rioConfig.Username)
-	glog.V(1).Infof("---- UserAccount password: %s", rioConfig.Password)
-	versionedClient := clientBuilder.ClientOrDie(rioConfig.Username, rioConfig.Password)
+	glog.V(1).Infof("---- UserAccount email: %s", rioConfig.UserAccountEmail)
+	glog.V(1).Infof("---- UserAccount token: %s", rioConfig.BearerToken)
+	versionedClient := clientBuilder.ClientOrDie(rioConfig.UserAccountEmail, rioConfig.BearerToken)
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
 	availableResources, err := GetAvailableResources(rootClientBuilder)

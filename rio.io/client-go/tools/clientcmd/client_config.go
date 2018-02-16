@@ -159,15 +159,16 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 		}
 	}
 	for _, user_info := range config.config.AuthInfos {
-		userdata.Username = user_info.Username
+		userdata.Email = user_info.Email
 		userdata.Token = user_info.Token
 	}
+
 	//Add assembly id to config object
 	clientConfig.AssemblyId = config.config.AssemblyId
 	//Add username to config object
-	clientConfig.Username = userdata.Username
+	clientConfig.UserAccountEmail = userdata.Email
 	//Add password to config object
-	clientConfig.Password = userdata.Token
+	clientConfig.BearerToken = userdata.Token
 	// Add notifies authentication information
 	notifiers := make(map[string]restclient.Notifier, 0)
 	for name, auth := range authMap {

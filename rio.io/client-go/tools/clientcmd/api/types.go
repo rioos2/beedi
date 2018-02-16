@@ -143,6 +143,9 @@ type AuthInfo struct {
 	// Username is the username for basic authentication to the rioos cluster.
 	// +optional
 	Username string `json:"username,omitempty"`
+	// Email is the email for basic authentication to the rioos cluster.
+	// +optional
+	Email string `json:"email,omitempty"`
 	// Password is the password for basic authentication to the rioos cluster.
 	// +optional
 	Password string `json:"password,omitempty"`
