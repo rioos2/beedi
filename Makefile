@@ -37,6 +37,13 @@ FATAL: you need mercurial (hg) to download vertice dependencies.
 
 endef
 
+define PRE_COMMIT_MISSING_ERROR
+
+FATAL: you need add pre-commit (./.hooks/pre-commit) to git hooks (./.git/hooks/).
+       Check README.md for details
+endef
+
+
 define GIT_ERROR
 
 FATAL: you need git to download vertice dependencies.
@@ -49,7 +56,7 @@ FATAL: you need bazaar (bzr) to download vertice dependencies.
        Check README.md for details
 endef
 
-.PHONY: all check-path hg git bzr test #  get-code get
+.PHONY: all check-path hg git bzr pre-commit test #  get-code get
 
 all: check-path _out_dir _go_clean build
 
@@ -83,7 +90,7 @@ ifndef GOPATH
 endif
 	@exit 0
 
-get: hg git bzr get-code godep
+get: hg git bzr pre-commit get-code godep
 
 hg:
 	$(if $(shell hg), , $(error $(HG_ERROR)))
@@ -93,6 +100,11 @@ git:
 
 bzr:
 	$(if $(shell bzr), , $(error $(BZR_ERROR)))
+
+pre-commit:
+ifeq (,$(wildcard ./.git/hooks/pre-commit))
+		 $(error $(PRE_COMMIT_MISSING_ERROR)))
+endif
 
 get-code:
 	rm -rf ~/.go

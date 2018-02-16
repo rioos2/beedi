@@ -23,7 +23,7 @@ const (
 )
 
 type MachineConverters interface {
-	ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network) (*rioruntime.MachineConfig, error)
+	ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network, labels map[string]string) (*rioruntime.MachineConfig, error)
 	ConvertServiceToMachine(service *v1.Service, assemblyfactory *v1.AssemblyFactory) *rioruntime.MachineConfig
 }
 
@@ -37,7 +37,7 @@ func NewMachine() MachineConverters {
 	return &machine{}
 }
 
-func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network) (*rioruntime.MachineConfig, error) {
+func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rioruntime.Network, labels map[string]string) (*rioruntime.MachineConfig, error) {
 	var domainUUID, domainname, asmType string
 	if assembly.Metadata == nil {
 		assembly.Metadata = make(map[string]string, 0)
@@ -62,7 +62,7 @@ func (m *machine) ConvertAssemblyToMachine(assembly *v1.Assembly, networks []rio
 	if err != nil {
 		fmt.Printf("unparsable storage size format : %s", stg)
 	}
-	labels := make(map[string]string, 0)
+
 	labels[riotypes.RioosAssemblyName] = assembly.Name
 	labels[riotypes.RioosAssemblyNamespace] = assembly.Namespace
 	labels[riotypes.RioosAssemblyUID] = assembly.Id

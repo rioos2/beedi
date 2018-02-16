@@ -19,6 +19,8 @@ const (
 	RioosAssemblyNode          = "rioos_sh_scheduled_node"
 	RioosAssemblyStorageType   = "rioos_sh_storage_type"
 	RioosDistroDiskDriver      = "rioos_sh_disk_dirver"
+	USER_TOKEN                 = "USER_TOKEN"
+	USER_EMAIL                 = "USER_EMAIL"
 
 	//AssemblyFailure some standard reasons
 	NetworkFull        = "selected subnet full"

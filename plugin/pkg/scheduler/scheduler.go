@@ -184,7 +184,7 @@ func (sched *Scheduler) schedule(assemblyfactory *v1.AssemblyFactory) (string, e
 		// }
 		// assembly = copied.(*v1.assemblyfactory)
 		// sched.config.Error(assembly, err)
-		// sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "%v", err)
+		sched.config.Recorder.Eventf(assembly, v1.EventTypeWarning, "FailedScheduling", "Failed to schedule assembly: %v", err)
 		// sched.config.AssemblyConditionUpdater.Update(assembly, &v1.AssemblyCondition{
 		// 	ConditionType: v1.AssemblyScheduled,
 		// 	Status:        v1.ConditionFalse,

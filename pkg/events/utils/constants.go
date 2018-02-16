@@ -15,7 +15,7 @@ const (
 	SENDER = "sender"
 
 	SCYLLAMGR       = "scylladb"
-	SecretURLPrefix = "/env/infra/secrets/"
+	SecretURLPrefix = "/login?redirectTo=/env/infra/secrets"
 	SECRET_URL      = "secret_url"
 	SECRET_ID       = "secret_id"
 	//config keys by watchers
