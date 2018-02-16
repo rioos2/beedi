@@ -300,6 +300,8 @@ type AssemblyFactorySpec struct {
 	// +optional
 	RestartPolicy RestartPolicy `json:"restart_policy" protobuf:"bytes,3,opt,name=restartPolicy,casttype=RestartPolicy"`
 
+	Services []Service `json:"services"`
+
 	Affinity *Affinity `json:"affinity,omitempty"`
 	// TODO: api-server has map of string for temporary patch rename json
 	Tolerations []Toleration `json:"tolerationss,omitempty"`
@@ -4694,10 +4696,10 @@ type SerializedReference struct {
 type EventSource struct {
 	// Component from which the event is generated.
 	// +optional
-	Component string `json:"component,omitempty" protobuf:"bytes,1,opt,name=component"`
+	Component string `json:"component" protobuf:"bytes,1,opt,name=component"`
 	// Node name on which the event is generated.
 	// +optional
-	Host string `json:"host,omitempty" protobuf:"bytes,2,opt,name=host"`
+	Host string `json:"host" protobuf:"bytes,2,opt,name=host"`
 }
 
 // Valid values for event types (new types could be added in future)
@@ -4713,28 +4715,28 @@ const (
 // Event is a report of an event somewhere in the cluster.
 // TODO: Decide whether to store these separately or with the object they apply to.
 type Event struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta `json:"type_meta"`
 	// Standard object's metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/api-conventions.md#metadata
-	metav1.ObjectMeta `json:"metadata" protobuf:"bytes,1,opt,name=metadata"`
+	metav1.ObjectMeta `json:"object_meta" protobuf:"bytes,1,opt,name=metadata"`
 
 	// The object that this event is about.
-	InvolvedObject ObjectReference `json:"involvedObject" protobuf:"bytes,2,opt,name=involvedObject"`
+	InvolvedObject ObjectReference `json:"object_reference" protobuf:"bytes,2,opt,name=involvedObject"`
 
 	// This should be a short, machine understandable string that gives the reason
 	// for the transition into the object's current status.
 	// TODO: provide exact specification for format.
 	// +optional
-	Reason string `json:"reason,omitempty" protobuf:"bytes,3,opt,name=reason"`
+	Reason string `json:"reason" protobuf:"bytes,3,opt,name=reason"`
 
 	// A human-readable description of the status of this operation.
 	// TODO: decide on maximum length.
 	// +optional
-	Message string `json:"message,omitempty" protobuf:"bytes,4,opt,name=message"`
+	Message string `json:"message" protobuf:"bytes,4,opt,name=message"`
 
 	// The component reporting this event. Should be a short machine understandable string.
 	// +optional
-	Source EventSource `json:"source,omitempty" protobuf:"bytes,5,opt,name=source"`
+	Source EventSource `json:"source" protobuf:"bytes,5,opt,name=source"`
 
 	// The time at which the event was first recorded. (Time of server receipt is in TypeMeta.)
 	// +optional
@@ -4750,7 +4752,7 @@ type Event struct {
 
 	// Type of this event (Normal, Warning), new types could be added in the future
 	// +optional
-	Type string `json:"type,omitempty" protobuf:"bytes,9,opt,name=type"`
+	Type string `json:"type_of_event" protobuf:"bytes,9,opt,name=type"`
 }
 
 // EventList is a list of events.
@@ -4993,7 +4995,8 @@ const (
 	// - Secret.Annotations["rio.digital/service-account.name"] - the name of the ServiceAccount the token identifies
 	// - Secret.Annotations["rio.digital/service-account.uid"] - the UID of the ServiceAccount the token identifies
 	// - Secret.Data["token"] - a token that identifies the service account to the API
-	SecretTypeServiceAccountToken SecretType = "rioos_sh/token"
+
+	SecretTypeServiceAccountToken SecretType = "rioos_sh/service-account-token"
 
 	// ServiceAccountNameKey is the key of the required annotation for SecretTypeServiceAccountToken secrets
 	ServiceAccountNameKey = "rioos_sh/service-account.name"
@@ -5012,11 +5015,11 @@ const (
 	//
 	// Required fields:
 	// - Secret.Data[".dockercfg"] - a serialized ~/.dockercfg file
-	SecretTypeDockercfg SecretType = "rioos.sh/dockercfg"
+	SecretTypeDockercfg SecretType = "rioos_sh/dockercfg"
 
-	SecurtyKryptonite SecretType = "rio.digital/kryptonite"
+	SecurtyKryptonite SecretType = "rioos_sh/kryptonite"
 
-	SecurtySSHAuth SecretType = "rio.digital/ssh-auth"
+	SecurtySSHAuth SecretType = "rioos_sh/ssh-auth"
 
 	// DockerConfigKey is the key of the required data for SecretTypeDockercfg secrets
 	DockerConfigKey = ".dockercfg"
@@ -5025,7 +5028,7 @@ const (
 	//
 	// Required fields:
 	// - Secret.Data[".dockerconfigjson"] - a serialized ~/.docker/config.json file
-	SecretTypeDockerConfigJson SecretType = "rioos.sh/dockerconfigjson"
+	SecretTypeDockerConfigJson SecretType = "rioos_sh/dockerconfigjson"
 
 	// DockerConfigJsonKey is the key of the required data for SecretTypeDockerConfigJson secrets
 	DockerConfigJsonKey = ".dockerconfigjson"

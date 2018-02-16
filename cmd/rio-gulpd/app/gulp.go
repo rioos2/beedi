@@ -24,38 +24,30 @@ import (
 
 	"gitlab.com/rioos/beedi/rio.io/apiserver/pkg/server/healthz"
 
-	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
-	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-	//certutil "gitlab.com/rioos/beedi/rio.io/client-go/util/cert"
-	// metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-
-	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
-	"gitlab.com/rioos/beedi/pkg/api"
-	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	informers "gitlab.com/rioos/beedi/pkg/client/informers"
-	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
-	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
-	//"gitlab.com/rioos/beedi/pkg/cloudprovider"
-	//serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
-	//"gitlab.com/rioos/beedi/pkg/serviceaccount"
-	"gitlab.com/rioos/beedi/pkg/util/configz"
-	"gitlab.com/rioos/beedi/pkg/version"
-	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
-
 	"github.com/golang/glog"
 	"github.com/prometheus/client_golang/prometheus"
-	//"github.com/prometheus/common/log"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	pversion "github.com/prometheus/common/version"
 	"github.com/prometheus/node_exporter/collector"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
+	"gitlab.com/rioos/beedi/pkg/api"
+	clientv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
+	informers "gitlab.com/rioos/beedi/pkg/client/informers"
+	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
+	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
+	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/pkg/gulpd/bootstrap"
+	"gitlab.com/rioos/beedi/pkg/util/configz"
+	"gitlab.com/rioos/beedi/pkg/version"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
+	"gitlab.com/rioos/beedi/rio.io/client-go/discovery"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/clientcmd"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 )
 
 const (
@@ -396,9 +388,9 @@ func GetAvailableResources(clientBuilder clientbuilder.ControllerClientBuilder) 
 }
 
 func CreateControllerContext(s *options.CMServer, rioConfig *restclient.Config, rootClientBuilder clientbuilder.ControllerClientBuilder, clientBuilder clientbuilder.UserAccountClientBuilder, stop <-chan struct{}) (ControllerContext, error) {
-	glog.V(1).Infof("---- UserAccount username: %s", rioConfig.Username)
+	glog.V(1).Infof("---- UserAccount email: %s", rioConfig.UserAccountEmail)
 	glog.V(1).Infof("---- UserAccount token: %s", rioConfig.BearerToken)
-	versionedClient := clientBuilder.ClientOrDie(rioConfig.Username, rioConfig.BearerToken)
+	versionedClient := clientBuilder.ClientOrDie(rioConfig.UserAccountEmail, rioConfig.BearerToken)
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, ResyncPeriod(s)())
 
 	availableResources, err := GetAvailableResources(rootClientBuilder)

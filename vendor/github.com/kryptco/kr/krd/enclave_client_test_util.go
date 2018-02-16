@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"// +build !windows
-	github.com/kryptco/kr"
+	// +build !windows
+	"github.com/kryptco/kr"
 	"github.com/op/go-logging"
 )
 

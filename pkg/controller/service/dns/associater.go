@@ -11,6 +11,7 @@ import (
 	nv1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
 	_ "gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns"
 	"gitlab.com/rioos/beedi/pkg/controller/service/dns/providers/powerdns/utils"
+	"gitlab.com/rioos/beedi/pkg/util/slice"
 	"net"
 	"strings"
 )
@@ -28,7 +29,7 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 			factory_id = owner.UID
 		}
 	}
-	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(factory_id, nv1.NetworkPrivateTypes)
+	repacks, err := endpoints.NewRepackEndpoints(claim_handler.clientset).Repack(factory_id, nv1.NetworkAllTypes)
 	if err != nil {
 		return nil
 	}
@@ -43,7 +44,7 @@ func NewAssociaterClaim(claim_handler *claimHandler) DNSClaimr {
 func (a *associater) ExecClaim() (bool, error) {
 	for _, condition := range a.ch.service.Status.Conditions {
 		switch {
-		case condition.ConditionType == corev1.DnsCreated && condition.Status == corev1.ConditionFalse:
+		case condition.ConditionType == corev1.ServiceDnsInitializing && condition.Status == corev1.ConditionTrue:
 			for asm_id, subset := range a.subsets {
 				for _, addresses := range subset.Flatten() {
 					IPtypes := a.splitIPs(addresses)
@@ -63,15 +64,13 @@ func (a *associater) ExecClaim() (bool, error) {
 						} else {
 							return false, fmt.Errorf("DNS provider not found for %s", fqdn)
 						}
-
 					}
-
 				}
 			}
 			return true, nil
 		default:
 			glog.Infof("Skip dnsassociate claim")
-			return true, nil
+			return false, nil
 		}
 	}
 	return false, nil
@@ -81,7 +80,7 @@ func (a *associater) ExecClaim() (bool, error) {
 func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]string {
 	IPtypes := make(map[string][]string, 0)
 	for _, addr := range addresses {
-		if addr.ProtocolVersion == nv1.NetworkPrivateIPv4 {
+		if slice.ContainsString(nv1.NetworkIP4Types, addr.ProtocolVersion) {
 			validIP := net.ParseIP(addr.IP)
 
 			if validIP.To4() == nil {
@@ -107,12 +106,6 @@ func (b *associater) splitIPs(addresses []corev1.EndpointAddress) map[string][]s
 //send the next status
 func (b *associater) PostExecClaim() service.ServiceConditionPairs {
 	return service.ServiceConditionPairs{
-		Current: corev1.ServiceCondition{
-			ConditionType: corev1.DnsCreated,
-			Status:        corev1.ConditionFalse,
-			Reason:        "ServiceDnsCreating",
-			Message:       "Dns is creating",
-		},
 		ToUpdate: corev1.ServiceCondition{
 			ConditionType: corev1.DnsCreated,
 			Status:        corev1.ConditionTrue,

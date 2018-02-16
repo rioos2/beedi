@@ -264,7 +264,9 @@ func (r *Request) Namespace(origin string) *Request {
 		r.err = fmt.Errorf("invalid origin %q: %v", origin, msgs)
 		return r
 	}
-	r.originSet = true
+	if len(origin) > 0 {
+		r.originSet = true
+	}
 	r.origin = origin
 	return r
 }

@@ -12,6 +12,8 @@ func startAssemblyController(ctx ControllerContext) (bool, error) {
 		//ctx.ClientBuilder.ClientOrDie("assembly-controller"),
 		ctx.Client,
 		assembly.BurstReplicas,
-	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+	).Run(1, ctx.Stop)
 	return true, nil
 }
+
+// int(ctx.Options.ConcurrentRSSyncs)

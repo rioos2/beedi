@@ -86,7 +86,7 @@ func (s assemblyNamespaceLister) List(selector labels.Selector) (ret []*v1.Assem
 
 // Get retrieves the Assembly from the indexer for a given namespace and name.
 func (s assemblyNamespaceLister) Get(name string) (*v1.Assembly, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
+	obj, exists, err := s.indexer.GetByKey(s.namespace + "" + name)
 	if err != nil {
 		return nil, err
 	}
