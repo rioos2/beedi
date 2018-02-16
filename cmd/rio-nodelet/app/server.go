@@ -47,11 +47,6 @@ type nodeServer struct {
 
 func initialize(s *options.NodeletServer) (*nodeServer, error) {
 
-	nodeDeps, err := buildNodeDeps(s)
-	if err != nil {
-		return nil, err
-	}
-
 	dockerClient := libdocker.ConnectToDockerOrDie(s.DockerEndpoint, s.RuntimeRequestTimeout.Duration,
 		s.ImagePullProgressDeadline.Duration)
 	// if s.ExitOnLockContention && s.LockFilePath == "" {
@@ -78,7 +73,10 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	}
 
 	versionedClient := clientBuilder.ClientOrDie("nodelet-shared-informers")
-
+	nodeDeps, err := buildNodeDeps(s, versionedClient)
+	if err != nil {
+		return nil, err
+	}
 	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
 	nlb, err := newNodelet(s, nodeDeps)
 

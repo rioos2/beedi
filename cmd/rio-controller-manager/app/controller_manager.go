@@ -301,13 +301,12 @@ const (
 func NewControllerInitializers() map[string]InitFunc {
 	controllers := map[string]InitFunc{}
 	controllers["assemblyfactory"] = startAssemblyFactoryController
-	// controllers["deployment"] = startDeploymentController
-	// controllers["storage"] = startStorageController
-	///controllers["assembly"] = startAssemblyController
-	///controllers["horizontalscaler"] = startHorizontalScalerController
+	controllers["planfactory"] = starPlanFactoryController
+	controllers["assembly"] = startAssemblyController
+	controllers["service"] = startServiceController
+	// controllers["horizontalscaler"] = startHorizontalScalerController
 	///controllers["verticalscaler"] = startVerticalScalerController
 	//controllers["bootstrapsigner"] = startBootstrapSignerController
-	///controllers["service"] = startServiceController
 	return controllers
 }
 

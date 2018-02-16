@@ -68,7 +68,7 @@ func Run(s *options.SchedulerServer) error {
 
 	sched, err := CreateScheduler(
 		s,
-		arancli,
+		versionedClient,
 		informerFactorynode.Core().V1().Nodes(),
 		assemblyInformer,
 		dummyinformerFactory.Core().V1().PersistentVolumes(),

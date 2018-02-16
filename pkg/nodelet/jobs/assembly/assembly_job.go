@@ -3,6 +3,7 @@
 package assembly
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -251,6 +252,12 @@ func (v *AssemblyJob) updateAssembly(assembly *corev1.Assembly) error {
 	clonedAsm, err := converter.CloneUpdateAssembly(assembly)
 	if err != nil {
 		glog.Infof("unable to clone image for update")
+	}
+	asmjon, err := json.Marshal(clonedAsm)
+	if err != nil {
+		glog.V(4).Infof("[Nodelet] assembly  json full update  err %s", err.Error())
+	} else {
+		glog.V(4).Infof("[Nodelet] assembly  json full update OK  %s", string(asmjon))
 	}
 	glog.V(4).Infof("[AssemblyJob] assembly update metadata   : %v", clonedAsm.Metadata)
 	resp, err := v.aranClient.CoreV1().Assemblys().Update(clonedAsm)

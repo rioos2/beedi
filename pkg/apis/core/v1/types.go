@@ -4992,8 +4992,8 @@ const (
 	// SecretTypeServiceAccountToken contains a token that identifies a service account to the API
 	//
 	// Required fields:
-	// - Secret.Annotations["rio.digital/service-account.name"] - the name of the ServiceAccount the token identifies
-	// - Secret.Annotations["rio.digital/service-account.uid"] - the UID of the ServiceAccount the token identifies
+	// - Secret.Annotations["rioos_sh/service-account.name"] - the name of the ServiceAccount the token identifies
+	// - Secret.Annotations["rioos_sh/service-account.uid"] - the UID of the ServiceAccount the token identifies
 	// - Secret.Data["token"] - a token that identifies the service account to the API
 
 	SecretTypeServiceAccountToken SecretType = "rioos_sh/service-account-token"
