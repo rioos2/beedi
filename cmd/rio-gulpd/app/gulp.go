@@ -40,7 +40,6 @@ import (
 	informers "gitlab.com/rioos/beedi/pkg/client/informers"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection"
 	"gitlab.com/rioos/beedi/pkg/client/leaderelection/resourcelock"
-	//"gitlab.com/rioos/beedi/pkg/cloudprovider"
 	//serviceaccountcontroller "gitlab.com/rioos/beedi/pkg/controller/serviceaccount"
 	//"gitlab.com/rioos/beedi/pkg/serviceaccount"
 	"gitlab.com/rioos/beedi/pkg/util/configz"
