@@ -22,6 +22,7 @@ type AccountInterface interface {
 	Update(*v1.Account) (*v1.Account, error)
 	Delete(name string, options *metav1.DeleteOptions) error
 	Get(name string, options metav1.GetOptions) (*v1.Account, error)
+	Authenticate(*v1.Account) (*v1.Account, error)
 	// List(opts metav1.ListOptions) (*v1.AccountList, error)
 }
 
@@ -93,6 +94,17 @@ func (c *Accounts) Get(name string, options metav1.GetOptions) (result *v1.Accou
 		Resource("accounts").
 		Name(name).
 		VersionedParams(&options, scheme.ParameterCodec).
+		Do().
+		Into(result)
+	return
+}
+
+// authenticate the account is valid or not
+func (c *Accounts) Authenticate(Account *v1.Account) (result *v1.Account, err error) {
+	result = &v1.Account{}
+	err = c.client.Post().
+		Resource("authenticate").
+		Body(Account).
 		Do().
 		Into(result)
 	return

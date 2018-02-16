@@ -1,11 +1,10 @@
-// Copyright (c) 2018 Rio Advancement Inc.
+// Copyright (c) 2017 RioCorp Inc.
 
 package controller
 
 import (
+	//"encoding/json"
 	"fmt"
-	"time"
-
 	"gitlab.com/rioos/beedi/pkg/api"
 	v1authenticationapi "gitlab.com/rioos/beedi/pkg/apis/authentication/v1"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
@@ -22,6 +21,7 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/watch"
 	apiserverserviceaccount "gitlab.com/rioos/beedi/rio.io/apiserver/pkg/authentication/serviceaccount"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
+	"time"
 
 	"github.com/golang/glog"
 )
@@ -129,6 +129,8 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 
 	var clientConfig *restclient.Config
 
+	time.Sleep(2 * time.Second)
+
 	lw := &cache.ListWatch{
 		ListFunc: func(options metav1.ListOptions) (runtime.Object, error) {
 			options.FieldSelector = fields.SelectorFromSet(map[string]string{api.SecretTypeField: string(v1.SecretTypeServiceAccountToken)}).String()
@@ -170,15 +172,15 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 				validConfig, valid, err := b.getAuthenticatedConfig(sa, string(secret.Data[v1.ServiceAccountTokenKey]))
 				glog.V(1).Infof("sacontroller serviceacccount. validConfig done...")
 				if err != nil {
-					glog.Warningf("error validating API token for %s/%s in secret %s: %v", sa.Name, sa.Namespace, secret.Name, err)
+					glog.Warningf("error validating API token for %s/%s in secret %s: %v", sa.Name, sa.Metadata["origin"], secret.Name, err)
 					// continue watching for good tokens
 					return false, nil
 				}
 				if !valid {
-					glog.Warningf("secret %s contained an invalid API token for %s/%s", secret.Name, sa.Name, sa.Namespace)
+					glog.Warningf("secret %s contained an invalid API token for %s/%s", secret.Name, sa.Name, sa.Metadata["origin"])
 					// try to delete the secret containing the invalid token
-					if err := b.CoreClient.Secrets(secret.Namespace).Delete(secret.Name, &metav1.DeleteOptions{}); err != nil && !apierrors.IsNotFound(err) {
-						glog.Warningf("error deleting secret %s containing invalid API token for %s/%s: %v", secret.Name, sa.Name, sa.Namespace, err)
+					if err := b.CoreClient.Secrets(secret.Metadata["origin"]).Delete(secret.Name, &metav1.DeleteOptions{}); err != nil && !apierrors.IsNotFound(err) {
+						glog.Warningf("error deleting secret %s containing invalid API token for %s/%s: %v", secret.Name, sa.Name, sa.Metadata["origin"], err)
 					}
 					// continue watching for good tokens
 					return false, nil
@@ -197,7 +199,7 @@ func (b SAControllerClientBuilder) Config(name string) (*restclient.Config, erro
 	if err != nil {
 		return nil, fmt.Errorf("unable to get token for service account: %v", err)
 	}
-	clientConfig = b.ClientConfig
+
 	return clientConfig, nil
 }
 
@@ -221,22 +223,11 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 	// Create the service account
 	//sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(&v1.ServiceAccount{ObjectMeta: metav1.ObjectMeta{Namespace: b.Namespace, Name: name}})
 	ss := &v1.ServiceAccount{
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace:         b.Namespace,
-			Name:              name,
-			CreationTimestamp: metav1.NewTime(time.Now()),
-			Labels:            map[string]string{},
-			Annotations:       map[string]string{},
-			OwnerReferences:   []metav1.OwnerReference{},
-			CreatedAt:         time.Now().String(),
-		},
-		Secrets: []v1.ObjectReference{
-			{
-				Kind:      "Secret",
-				Name:      "",
-				Namespace: b.Namespace,
-			},
-		}}
+		ObjectMeta: NewObject(name),
+		Secrets:    []v1.ObjectReference{},
+		Metadata:   map[string]string{"origin": b.Namespace},
+	}
+
 	sa, err = b.CoreClient.ServiceAccounts(b.Namespace).Create(ss)
 	if apierrors.IsAlreadyExists(err) {
 		// If we're racing to init and someone else already created it, re-fetch
@@ -245,26 +236,62 @@ func (b SAControllerClientBuilder) getOrCreateServiceAccount(name string) (*v1.S
 	return sa, err
 }
 
+func NewObject(name string) metav1.ObjectMeta {
+	del := int64(2)
+	block := true
+	obj := &metav1.ObjectMeta{
+		Namespace: "",
+		//UserId:      "",
+		ClusterName: "",
+		Name:        name,
+		Annotations: map[string]string{"rioos.io/serviceaccount": "job"},
+		Labels:      map[string]string{"group": "development"},
+		DeletionGracePeriodSeconds: &del,
+	}
+	// obj.Initializers = &metav1.Initializers{}
+	obj.Finalizers = []string{}
+	obj.SetOwnerReferences([]metav1.OwnerReference{
+		{
+			APIVersion:         "v1",
+			Kind:               "ServiceAccount",
+			UID:                "",
+			Name:               "",
+			BlockOwnerDeletion: &block,
+		},
+	})
+	return *obj
+}
+
 func (b SAControllerClientBuilder) getAuthenticatedConfig(sa *v1.ServiceAccount, token string) (*restclient.Config, bool, error) {
-	username := apiserverserviceaccount.MakeUsername(sa.Namespace, sa.Name)
+	glog.V(1).Infof("sacontroller serviceacccount. Username generation...")
+	username := apiserverserviceaccount.MakeUsername(sa.Metadata["origin"], sa.Name)
+	glog.V(1).Infof("sacontroller serviceacccount. Username-%s", username)
 	clientConfig := restclient.AnonymousClientConfig(b.ClientConfig)
+
 	clientConfig.BearerToken = token
+	clientConfig.ServiceAccountName = sa.Name
 	restclient.AddUserAgent(clientConfig, username)
 
+	glog.V(1).Infof("sacontroller serviceacccount. Clientconfig...")
 	// Try token review first
 	tokenReview := &v1authenticationapi.TokenReview{Spec: v1authenticationapi.TokenReviewSpec{Token: token}}
+	glog.V(1).Infof("sacontroller Token review..%#v", tokenReview)
 	if tokenResult, err := b.AuthenticationClient.TokenReviews().Create(tokenReview); err == nil {
+		glog.V(1).Infof("sacontroller Token review Result success.")
 		if !tokenResult.Status.Authenticated {
-			glog.Warningf("Token for %s/%s did not authenticate correctly", sa.Name, sa.Namespace)
+			glog.Warningf("Token for %s/%s did not authenticate correctly", sa.Name, sa.Metadata["origin"])
 			return nil, false, nil
 		}
-		// glog.Warningf("rathish for %s", tokenResult.Status.User.Username)
-		// glog.Warningf("rathish for %s", username)
+
+		glog.V(1).Infof("sacontroller Token review Result Authentication success.")
+
 		if tokenResult.Status.User.Username != username {
-			glog.Warningf("Token for %s/%s authenticated as unexpected username: %s", sa.Name, sa.Namespace, tokenResult.Status.User.Username)
+			glog.Warningf("Token for %s/%s authenticated as unexpected username: %s", sa.Name, sa.Metadata["origin"], tokenResult.Status.User.Username)
 			return nil, false, nil
 		}
-		glog.V(4).Infof("Verified credential for %s/%s", sa.Name, sa.Namespace)
+
+		glog.V(1).Infof("Verified credential for %s/%s", sa.Name, sa.Metadata["origin"])
+		glog.V(1).Infof("Verified client config %#v", clientConfig)
 		return clientConfig, true, nil
 	}
 
@@ -276,9 +303,9 @@ func (b SAControllerClientBuilder) getAuthenticatedConfig(sa *v1.ServiceAccount,
 	if err != nil {
 		return nil, false, err
 	}
-	err = client.Get().AbsPath("/apis").Do().Error()
+	err = client.Get().AbsPath("/api").Do().Error()
 	if apierrors.IsUnauthorized(err) {
-		glog.Warningf("Token for %s/%s did not authenticate correctly: %v", sa.Name, sa.Namespace, err)
+		glog.Warningf("Token for %s/%s did not authenticate correctly: %v", sa.Name, sa.Metadata["origin"], err)
 		return nil, false, nil
 	}
 
@@ -321,6 +348,118 @@ func (b SAControllerClientBuilder) ClientGoClient(name string) (clientgoclientse
 
 func (b SAControllerClientBuilder) ClientGoClientOrDie(name string) clientgoclientset.Interface {
 	client, err := b.ClientGoClient(name)
+	if err != nil {
+		glog.Fatal(err)
+	}
+	return client
+}
+
+// UserAccountClientBuilder is a ControllerClientBuilder that returns clients identifying as
+// user accounts
+type UserAccountClientBuilder struct {
+	// ClientConfig is a skeleton config to clone and use as the basis for each controller client
+	ClientConfig *restclient.Config
+
+	// CoreClient is used to provision service accounts if needed and watch for their associated tokens
+	// to construct a controller client
+	CoreClient v1core.CoreV1Interface
+
+	// AuthenticationClient is used to check API tokens to make sure they are valid before
+	// building a controller client from them
+	AuthenticationClient v1authentication.AuthenticationV1Interface
+
+	// Namespace is the namespace used to host the service accounts that will back the
+	// controllers.  It must be highly privileged namespace which normal users cannot inspect.
+	Namespace string
+}
+
+func (b UserAccountClientBuilder) GetConfig() restclient.Config {
+	return *b.ClientConfig
+}
+
+// config returns a complete clientConfig for constructing clients.  This is separate in anticipation of composition
+// which means that not all clientsets are known here
+func (b UserAccountClientBuilder) Config(username string, token string) (*restclient.Config, error) {
+	glog.V(1).Infof("0.useraccount client builder ... %s", username)
+
+	var clientConfig *restclient.Config
+
+	clientConfig, valid, _ := b.getAuthenticatedConfig(username, token)
+
+	if !valid {
+		glog.Warningf("account %s contained an invalid API token for %s", username, token)
+
+		// continue watching for good tokens
+		return clientConfig, nil
+	}
+
+	return clientConfig, nil
+}
+
+func (b UserAccountClientBuilder) getAuthenticatedConfig(username string, token string) (*restclient.Config, bool, error) {
+
+	glog.V(1).Infof("useraccount Username-%s", username)
+	clientConfig := restclient.AnonymousClientConfig(b.ClientConfig)
+
+	clientConfig.BearerToken = token
+	clientConfig.UserAccountEmail = username
+	restclient.AddUserAgent(clientConfig, username)
+
+	glog.V(1).Infof("useraccount Clientconfig...")
+
+	// If we couldn't run the token review, the API might be disabled or we might not have permission.
+	// Try to make a request to /apis with the token. If we get a 401 we should consider the token invalid.
+	clientConfigCopy := *clientConfig
+	clientConfigCopy.NegotiatedSerializer = api.Codecs
+	client, err := restclient.UnversionedRESTClientFor(&clientConfigCopy)
+	if err != nil {
+		return nil, false, err
+	}
+	err = client.Get().AbsPath("/api").Do().Error()
+	if apierrors.IsUnauthorized(err) {
+		glog.Warningf("Token for %s did not authenticate correctly: %v", username, err)
+		return nil, false, nil
+	}
+
+	return clientConfig, true, nil
+}
+
+func (b UserAccountClientBuilder) ConfigOrDie(username string, token string) *restclient.Config {
+	clientConfig, err := b.Config(username, token)
+	if err != nil {
+		glog.Fatal(err)
+	}
+	return clientConfig
+}
+
+func (b UserAccountClientBuilder) Client(username string, token string) (clientset.Interface, error) {
+	glog.V(1).Infof("---- UserAccount client")
+	clientConfig, err := b.Config(username, token)
+	if err != nil {
+		return nil, err
+	}
+	return clientset.NewForConfig(clientConfig)
+}
+
+func (b UserAccountClientBuilder) ClientOrDie(username string, token string) clientset.Interface {
+	client, err := b.Client(username, token)
+	glog.V(1).Infof("-------- UserAccount client: %s", username)
+	if err != nil {
+		glog.Fatal(err)
+	}
+	return client
+}
+
+func (b UserAccountClientBuilder) ClientGoClient(username string, token string) (clientgoclientset.Interface, error) {
+	clientConfig, err := b.Config(username, token)
+	if err != nil {
+		return nil, err
+	}
+	return clientgoclientset.NewForConfig(clientConfig)
+}
+
+func (b UserAccountClientBuilder) ClientGoClientOrDie(username string, token string) clientgoclientset.Interface {
+	client, err := b.ClientGoClient(username, token)
 	if err != nil {
 		glog.Fatal(err)
 	}

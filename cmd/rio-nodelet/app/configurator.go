@@ -73,6 +73,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/util/oom"
 	"gitlab.com/rioos/beedi/pkg/util/rlimit"
 	// "gitlab.com/rioos/beedi/pkg/version"
+	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 )
 
 const (
@@ -124,22 +125,37 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 	}, nil
 }
 
-func getAranClient(s *options.NodeletServer) (*clientset.Clientset, error) {
+func getAranClient(s *options.NodeletServer) (*clientset.Clientset, clientbuilder.ControllerClientBuilder, error) {
 	clientConfig, err := CreateAPIServerClientConfig(s)
 	if err == nil {
-		aranClient, err := clientset.NewForConfig(clientConfig)
+		rioosClient, err := clientset.NewForConfig(clientConfig)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return aranClient, nil
+		rootClientBuilder := clientbuilder.SimpleControllerClientBuilder{
+			ClientConfig: clientConfig,
+		}
+
+		var clientBuilder clientbuilder.ControllerClientBuilder
+		if len(s.ServiceAccountKeyFile) > 0 && s.UseServiceAccountCredentials {
+			clientBuilder = clientbuilder.SAControllerClientBuilder{
+				ClientConfig:         restclient.AnonymousClientConfig(clientConfig),
+				CoreClient:           rioosClient.Core(),
+				AuthenticationClient: rioosClient.Authentication(),
+				Namespace:            "rioos_system",
+			}
+		} else {
+			clientBuilder = rootClientBuilder
+		}
+		return rioosClient, clientBuilder, nil
 	}
-	return nil, err
+	return nil, nil, err
 }
 
 // Tries to download the nodelet-<node-name> configmap from "rio-system" namespace via the API server and returns a JSON string or error
 func getRemoteNodeletConfig(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (string, error) {
 	// TODO(mtaufen): should probably cache clientset and pass into this function rather than regenerate on every request
-	aranClient, err := getAranClient(s)
+	aranClient, _, err := getAranClient(s)
 	if err != nil {
 		return "", err
 	}

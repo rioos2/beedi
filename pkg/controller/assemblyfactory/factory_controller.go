@@ -237,7 +237,7 @@ func (dc *AssemblyFactoryController) addAssembly(obj interface{}) {
 		if err != nil {
 			return
 		}
-		glog.V(4).Infof("Assembly %s added.", assembly.Name)
+		glog.V(1).Infof("Assembly %s added.", assembly.Name)
 		dc.expectations.CreationObserved(rsKey)
 		dc.enqueueAssemblyFactory(d)
 		return

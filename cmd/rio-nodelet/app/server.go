@@ -72,12 +72,14 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	// 	}
 	// }
 
-	aranClient, err := getAranClient(s)
+	_, clientBuilder, err := getAranClient(s)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get api server client: %v", err)
 	}
 
-	sharedInformers := informers.NewSharedInformerFactory(aranClient, resyncPeriod(s)())
+	versionedClient := clientBuilder.ClientOrDie("nodelet-shared-informers")
+
+	sharedInformers := informers.NewSharedInformerFactory(versionedClient, resyncPeriod(s)())
 	nlb, err := newNodelet(s, nodeDeps)
 
 	if err != nil {
@@ -87,7 +89,7 @@ func initialize(s *options.NodeletServer) (*nodeServer, error) {
 	return &nodeServer{
 		server:          s,
 		nodeDeps:        nodeDeps,
-		aranClient:      aranClient,
+		aranClient:      versionedClient,
 		bootstrap:       nlb,
 		informerFactory: sharedInformers,
 		volumePlugins:   nodeDeps.VolumePlugins,

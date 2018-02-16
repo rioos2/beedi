@@ -94,6 +94,10 @@ func (c *FakeEvents) Watch(opts meta_v1.ListOptions) (watch.Interface, error) {
 
 }
 
+func (e *FakeEvents) CreateWithEventAccount(event *v1.Event) (*v1.Event, error) {
+	return e.Create(event)
+}
+
 // Patch applies the patch and returns the patched event.
 func (c *FakeEvents) Patch(name string, pt types.PatchType, data []byte, subresources ...string) (result *v1.Event, err error) {
 	obj, err := c.Fake.

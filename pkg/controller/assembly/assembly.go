@@ -69,9 +69,12 @@ func NewAssemblyController(
 	return as
 }
 
-func (as AssemblyController) init() {
+func (as *AssemblyController) init() {
 	as.assemblyHandlers = map[corev1.AssemblyPhase]stateHandler{
 		corev1.AssemblyFailed:       as.handleFailure,
+		corev1.AssemblyBooting:      as.handleCreation,
+		corev1.AssemblyPending:      as.handleCreation,
+		corev1.AssemblyScheduled:    as.handleCreation,
 		corev1.AssemblyStop:         as.handleLifecycle,
 		corev1.AssemblyReboot:       as.handleLifecycle,
 		corev1.AssemblyStart:        as.handleLifecycle,
@@ -187,6 +190,18 @@ func (as *AssemblyController) handleCreation(assembly *corev1.Assembly) error {
 
 	if assembly.Status.Phase == corev1.AssemblyInitializing ||
 		assembly.Status.Phase == corev1.AssemblyPending {
+		// handle state
+	}
+
+	if assembly.Status.Phase == corev1.AssemblyInitialized {
+		// handle state
+	}
+
+	if assembly.Status.Phase == corev1.AssemblyScheduled {
+		// handle state
+	}
+
+	if assembly.Status.Phase == corev1.AssemblyBooting {
 		// handle state
 	}
 
