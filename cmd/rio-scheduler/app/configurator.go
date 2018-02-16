@@ -78,7 +78,7 @@ func createClient(s *options.SchedulerServer) (*clientset.Clientset, clientbuild
 // CreateScheduler encapsulates the entire creation of a runnable scheduler.
 func CreateScheduler(
 	s *options.SchedulerServer,
-	arancli *clientset.Clientset,
+	aranClient clientset.Interface,
 	nodeInformer coreinformers.NodeInformer,
 	assemblyInformer coreinformers.AssemblyInformer,
 	pvInformer coreinformers.PersistentVolumeInformer,
@@ -90,7 +90,7 @@ func CreateScheduler(
 ) (*scheduler.Scheduler, error) {
 	configurator := factory.NewConfigFactory(
 		s.SchedulerName,
-		arancli,
+		aranClient,
 		nodeInformer,
 		assemblyInformer,
 		pvInformer,

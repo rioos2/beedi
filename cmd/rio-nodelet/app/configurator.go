@@ -402,7 +402,7 @@ func newNodelet(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (nodele
 	nodeName := getNodeName(nodeutil.GetHostname(s.HostnameOverride))
 
 	if nodeDeps.CAdvisorInterface == nil {
-		nodeDeps.CAdvisorInterface, err = cadvisor.New(s.Address, uint(s.CAdvisorPort), s.ContainerRuntime, "/var/lib/docker") // s.RootDirectory
+		nodeDeps.CAdvisorInterface, err = cadvisor.New(s.Address, uint(s.CAdvisorPort), s.ContainerRuntime, s.RootDirectory)
 		if err != nil {
 			return nil, err
 		}
