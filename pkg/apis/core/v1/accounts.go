@@ -26,6 +26,8 @@ type Account struct {
 	ApiKeys string `json:"api_key"`
 
 	Flags int `json:"flags"`
+
+	Password string `json:"password"`
 }
 
 // AccountList is the whole list of all Account which have been registered with master.

@@ -118,7 +118,12 @@ type Request struct {
 }
 
 // NewRequest creates a new request helper object for accessing runtime.Objects on a server.
-func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPath string, content ContentConfig, serializers Serializers, backoff BackoffManager, throttle flowcontrol.RateLimiter) *Request {
+func NewRequest(client HTTPClient, baseURL *url.URL, verb string, backoff BackoffManager, c *RESTClient) *Request {
+	versionedAPIPath := c.versionedAPIPath
+	content := c.contentConfig
+	serializers := c.serializers
+	throttle := c.Throttle
+
 	if backoff == nil {
 		glog.V(2).Infof("Not implementing request backoff strategy.")
 		backoff = &NoBackoff{}
@@ -149,10 +154,19 @@ func NewRequest(client HTTPClient, verb string, baseURL *url.URL, versionedAPIPa
 		r.SetHeader("Accept", content.ContentType+", */*")
 	}
 
-	if len(r.GetHeader("Authorization")) <= 0 {
-		r.SetHeader("Authorization", "Bearer Ijl0DhOIJ0QGNnwSW6")
+	if len(c.BearerToken) > 0 {
+		r.SetHeader("Authorization", "Bearer "+c.BearerToken)
 	}
-	r.SetHeader("X-AUTH-RIOOS-EMAIL", "info@rio.company")
+
+	//For serviceaccount authentication
+	if len(c.ServiceAccountName) > 0 {
+		r.SetHeader("X-AUTH-RIOOS-SERVICE-ACCOUNT-USERNAME", c.ServiceAccountName)
+	}
+
+	//For user account authentication
+	if len(c.UserAccountEmail) > 0 {
+		r.SetHeader("X-AUTH-RIOOS-EMAIL", c.UserAccountEmail)
+	}
 
 	return r
 }
@@ -593,9 +607,11 @@ func (r *Request) Context(ctx context.Context) *Request {
 // URL returns the current working URL.
 func (r *Request) URL() *url.URL {
 	p := r.pathPrefix
+
 	if r.originSet && len(r.origin) > 0 {
 		p = path.Join(p, "origins", r.origin)
 	}
+
 	if len(r.resource) != 0 {
 		p = path.Join(p, strings.ToLower(r.resource))
 	}

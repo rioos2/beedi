@@ -14,21 +14,22 @@
 package rioos
 
 import (
-	"github.com/prometheus/client_golang/prometheus"
-	"gitlab.com/rioos/beedi/prometheus/config"
-	"io/ioutil"
-	"sync"
-	"time"
-
+	"fmt"
 	"github.com/go-kit/kit/log"
 	"github.com/go-kit/kit/log/level"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/model"
 	"github.com/prometheus/common/promlog"
 	apiv1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	rioos "gitlab.com/rioos/beedi/pkg/client/clientset"
 	"gitlab.com/rioos/beedi/pkg/client/rest"
+	"gitlab.com/rioos/beedi/prometheus/config"
+	clientbuilder "gitlab.com/rioos/beedi/rio.io/client"
 	"gitlab.com/rioos/beedi/rio.io/client-go/tools/cache"
 	"golang.org/x/net/context"
+	"io/ioutil"
+	"sync"
+	"time"
 )
 
 const (
@@ -86,7 +87,7 @@ func New(l log.Logger, conf *config.RioosSDConfig) (*Discovery, error) {
 		kcfg *rest.Config
 		err  error
 	)
-	if conf.APIServer.URL == nil {
+	if conf.APIServer.URL == nil && conf.WatchServer.URL == nil {
 		// Use the Rioos provided assembly service account
 		// as described in https://kubernetes.io/docs/admin/service-accounts-admin/
 		kcfg, err = rest.InClusterConfig()
@@ -112,7 +113,8 @@ func New(l log.Logger, conf *config.RioosSDConfig) (*Discovery, error) {
 		}
 	} else {
 		kcfg = &rest.Config{
-			Host: conf.APIServer.String(),
+			Host:      conf.APIServer.String(),
+			WatchHost: conf.WatchServer.String(),
 			TLSClientConfig: rest.TLSClientConfig{
 				CAFile:   conf.TLSConfig.CAFile,
 				CertFile: conf.TLSConfig.CertFile,
@@ -138,12 +140,30 @@ func New(l log.Logger, conf *config.RioosSDConfig) (*Discovery, error) {
 
 	kcfg.UserAgent = "prometheus/discovery"
 
-	c, err := rioos.NewForConfig(kcfg)
+	rioosClient, err := rioos.NewForConfig(kcfg)
 	if err != nil {
 		return nil, err
 	}
+	rootClientBuilder := clientbuilder.SimpleControllerClientBuilder{
+		ClientConfig: kcfg,
+	}
+
+	var clientBuilder clientbuilder.ControllerClientBuilder
+	if len(conf.ServiceAccountPrivateKeyFile.String()) > 0 {
+		clientBuilder = clientbuilder.SAControllerClientBuilder{
+			ClientConfig:         rest.AnonymousClientConfig(kcfg),
+			CoreClient:           rioosClient.Core(),
+			AuthenticationClient: rioosClient.Authentication(),
+			Namespace:            "rioos_system",
+		}
+	} else {
+		clientBuilder = rootClientBuilder
+	}
+
+	versionedClient := clientBuilder.ClientOrDie("prometheus-shared-informers")
+
 	return &Discovery{
-		client:             c,
+		client:             versionedClient,
 		logger:             l,
 		role:               conf.Role,
 		namespaceDiscovery: &conf.NamespaceDiscovery,

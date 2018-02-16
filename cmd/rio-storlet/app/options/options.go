@@ -90,4 +90,7 @@ func (f *storletConfiguration) addflags(fs *pflag.FlagSet) {
 	fs.Var(componentconfig.IPVar{Val: &f.Address}, "address", "The IP address for the Storlet to serve on (set to 0.0.0.0 for all interfaces)")
 	fs.Int32Var(&f.Port, "port", f.Port, "The port for the Storlet to serve on.")
 	fs.StringVar(&f.RootDirectory, "root-dir", f.RootDirectory, "Directory path for managing storlet files (volume mounts,etc).")
+	fs.StringVar(&f.ServiceAccountKeyFile, "service-account-private-key-file", f.ServiceAccountKeyFile, "Filename containing a PEM-encoded private RSA or ECDSA key used to sign service account tokens.")
+	fs.BoolVar(&f.UseServiceAccountCredentials, "use-service-account-credentials", f.UseServiceAccountCredentials, "If true, use individual service account credentials for each controller.")
+	fs.StringVar(&f.RootCAFile, "root-ca-file", f.RootCAFile, "If set, this root certificate authority will be included in service account's token secret. This must be a valid PEM-encoded CA bundle.")
 }

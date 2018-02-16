@@ -50,7 +50,7 @@ func (c *serviceAccounts) Create(serviceAccount *v1.ServiceAccount) (result *v1.
 	err = c.client.Post().
 		Namespace(c.ns).
 		Resource("serviceaccounts").
-		Name(serviceAccount.ObjectMeta.Name).
+		//Name(serviceAccount.ObjectMeta.Name).
 		Body(serviceAccount).
 		Do().
 		Into(result)
