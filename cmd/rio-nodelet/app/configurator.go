@@ -31,7 +31,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/capabilities"
 	"gitlab.com/rioos/beedi/pkg/client/chaosclient"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
-	clientgoclientset "gitlab.com/rioos/beedi/pkg/client/clientset"
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	restclient "gitlab.com/rioos/beedi/pkg/client/rest"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/api/resource"
@@ -295,10 +294,8 @@ func makeEventRecorder(s *componentconfig.NodeletConfiguration, nodeDeps *nodele
 	}
 }
 
-func buildNodeDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error) {
-	var aranClient clientset.Interface
+func buildNodeDeps(s *options.NodeletServer, aranClient clientset.Interface) (*nodelet.NodeletDeps, error) {
 	var eventClient v1core.EventsGetter
-
 	standaloneMode := (len(s.APIServer) == 0 && !s.RequireRioConfig)
 
 	nodeName := getNodeName(nodeutil.GetHostname(s.HostnameOverride))
@@ -326,7 +323,6 @@ func buildNodeDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error) {
 				return nil, err
 			}
 		}
-		aranClient, err = clientset.NewForConfig(clientConfig)
 		if err != nil {
 			glog.Warningf("New aranClient from clientConfig error: %v", err)
 		} else if aranClient.Certificates() != nil && clientCertificateManager != nil {
@@ -338,7 +334,7 @@ func buildNodeDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error) {
 		eventClientConfig := *clientConfig
 		eventClientConfig.QPS = float32(s.EventRecordQPS)
 		eventClientConfig.Burst = int(s.EventBurst)
-		eventClient, err = clientgoclientset.NewForConfig(&eventClientConfig)
+		eventClient, err = clientset.NewForConfig(&eventClientConfig)
 		if err != nil {
 			glog.Warningf("Failed to create API Server client: %v", err)
 		}

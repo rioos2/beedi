@@ -263,23 +263,23 @@ func (pc *podAndContainerCollector) Describe(ch chan<- *prometheus.Desc) {
 func (pc *podAndContainerCollector) Collect(ch chan<- prometheus.Metric) {
 	glog.Infof("nodelet collect metrics start")
 	// TODO: get container (assembly) list on runtime not yet implemented
-	// runningPods, err := pc.containerCache.GetPods()
-	// if err != nil {
-	// 	glog.Warningf("Failed to get running container information while collecting metrics: %v", err)
-	// 	return
-	// }
-	// runningContainers := 0
-	// for _, p := range runningPods {
-	// 	runningContainers += len(p.Containers)
-	// }
-	// ch <- prometheus.MustNewConstMetric(
-	// 	runningPodCountDesc,
-	// 	prometheus.GaugeValue,
-	// 	float64(len(runningPods)))
-	// ch <- prometheus.MustNewConstMetric(
-	// 	runningContainerCountDesc,
-	// 	prometheus.GaugeValue,
-	// 	float64(runningContainers))
+	runningPods, err := pc.containerCache.GetPods()
+	if err != nil {
+		glog.Warningf("Failed to get running container information while collecting metrics: %v", err)
+		return
+	}
+	runningContainers := 0
+	for _, p := range runningPods {
+		runningContainers += len(p.Containers)
+	}
+	ch <- prometheus.MustNewConstMetric(
+		runningPodCountDesc,
+		prometheus.GaugeValue,
+		float64(len(runningPods)))
+	ch <- prometheus.MustNewConstMetric(
+		runningContainerCountDesc,
+		prometheus.GaugeValue,
+		float64(runningContainers))
 
 	pc.nodeCollector.Collect(ch)
 }
