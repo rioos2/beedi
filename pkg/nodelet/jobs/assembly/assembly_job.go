@@ -15,6 +15,7 @@ import (
 	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/nodelet/bridge"
 	converter "gitlab.com/rioos/beedi/pkg/nodelet/converters"
+	"gitlab.com/rioos/beedi/pkg/nodelet/events"
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	rioruntime "gitlab.com/rioos/beedi/pkg/nodelet/runtime"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
@@ -160,7 +161,7 @@ func (aj *AssemblyJob) SyncJob() {
 	for updates := range aj.queue {
 		glog.V(4).Infof("Assembly worker received some jobs ")
 		for _, job := range updates.Jobs {
-			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, "new job received", "Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
+			aj.eventRecorder.Eventf(job, corev1.EventTypeNormal, events.NewJobReceived, "Assembly worker  job receives a job(%s) for action %v", job.Id, job.Spec.Action)
 			glog.V(4).Infof("Assembly worker  job receives a job(%s) Group %v with action %v", job.Id, job.Spec.Group, job.Spec.Action)
 			go aj.serve(job)
 		}
@@ -274,6 +275,10 @@ func (v *AssemblyJob) removeAssemblyAPI(assemblyId string) error {
 	return v.aranClient.CoreV1().Assemblys().Delete(assemblyId, &metav1.DeleteOptions{})
 }
 
+func (aj *AssemblyJob) getUserAccount(account string) (*corev1.Account, error) {
+	return aj.aranClient.CoreV1().Accounts().Get(account, metav1.GetOptions{})
+}
+
 func (aj *AssemblyJob) sessionOK(id string, action v1.ActionType) error {
 	if act, ok := aj.processQueue[id]; ok && act == action {
 		fmt.Printf("cannot process assembly action before time interval")
@@ -335,7 +340,7 @@ func (aj *AssemblyJob) handleReleaseCompute(assembly *corev1.Assembly) error {
 		return fmt.Errorf("does not implemented")
 	case strings.Contains(pr, "machine"):
 		netLabels := make([]rioruntime.Network, 0)
-		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels)
+		config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, netLabels, make(map[string]string, 0))
 		if err != nil {
 			return err
 		}

@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	RioOSImageURL = "digital:rioos:image:url"
+	RioOSImageURL = "rioos_sh_image_url"
 )
 
 type PlanCategory string
@@ -19,7 +19,7 @@ const (
 	PlanDockerContainer       = "docker:container"
 	PlanLibvirtImage          = "libvirt:virtualmachine"
 	PlanBlockchainImage       = "blockchain"
-	RioOSMarketImageExtension = "digital:rioos:market_image:extention"
+	RioOSMarketImageExtension = "rioos_sh_market_image_extention"
 )
 
 type PlanFactory struct {
