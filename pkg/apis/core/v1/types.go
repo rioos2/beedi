@@ -3889,7 +3889,7 @@ type LoadBalancerDetails struct {
 // * a principal that can be authenticated and authorized
 // * a set of secrets
 type ServiceAccount struct {
-	Id string `json:"id"`
+	UID string `json:"id,omitempty"`
 
 	metav1.TypeMeta `json:"type_meta"`
 
