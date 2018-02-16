@@ -11,16 +11,15 @@ import (
 	"gitlab.com/rioos/beedi/pkg/alerts"
 	"gitlab.com/rioos/beedi/pkg/api"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset"
+	v1core "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
 	constants "gitlab.com/rioos/beedi/pkg/events/utils"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
 	"io/ioutil"
 	"net/http"
 	"os"
 	"sync"
-	"gitlab.com/rioos/beedi/rio.io/client-go/tools/record"
-
 )
 
 var (
@@ -52,12 +51,11 @@ func NewBootstrap(aranClient clientset.Interface, id string, sec *options.GulpdS
 	eventBroadcaster.StartLogging(glog.Infof)
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
-
 	return &Bootstrap{
-		aranClient: aranClient,
-		assemblyId: id,
+		aranClient:      aranClient,
+		assemblyId:      id,
 		securityOptions: sec,
-		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "bootstrap"}),
+		eventRecorder:   eventBroadcaster.NewRecorder(api.Scheme, corev1.EventSource{Component: "bootstrap"}),
 	}
 }
 
@@ -143,7 +141,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "KryptoniteAccessGranted", "Grant access failure to access  digital cloud %s via kyrptonite", assembly.Id)
 			glog.Infof("error pairing system with Kryptonite application : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
-		}else{
+		} else {
 			boot.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, "KyrptoniteAccessFailed", "Granted access to digital cloud %s via kyrptonite", assembly.Id)
 		}
 
@@ -152,7 +150,7 @@ func (boot *Bootstrap) BootstrapAssembly() error {
 			boot.eventRecorder.Eventf(assembly, corev1.EventTypeWarning, "SSHAccessFailed", "rant access failure to access  digital cloud %s via SSH", assembly.Id)
 			glog.Infof("error writing ssh publickey : %v", err)
 			err = fmt.Errorf("Error creating security bootstrap : %v", err)
-		}else{
+		} else {
 			boot.eventRecorder.Eventf(assembly, corev1.EventTypeNormal, "SSHAccessGranted", "Granted access to digital cloud %s via SSH", assembly.Id)
 		}
 	}

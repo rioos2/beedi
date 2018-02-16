@@ -2,20 +2,18 @@
 
 package bootstrap
 
-
 import (
-	"net/http"
-	"net/http/httptest"
-	"testing"
-	"sync"
 	"github.com/stretchr/testify/require"
-	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	"gitlab.com/rioos/beedi/cmd/rio-gulpd/app/options"
 	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
 )
 
 type fakeResource struct {
@@ -26,13 +24,11 @@ type fakeResource struct {
 }
 
 const (
-	namespace   = "test-rioos"
+	namespace = "test-rioos"
 )
-
 
 type testCase struct {
 	sync.Mutex
-
 
 	processed chan string
 	// Target resource information.
@@ -45,15 +41,13 @@ type testCase struct {
 	testClient *fake.Clientset
 }
 
-
 func TestConfigz(t *testing.T) {
-	num:= "987654345678"
-	sec:= &options.GulpdSecurityOptions{"876543wertyudfv546gdf","slachan"}
+	num := "987654345678"
+	sec := &options.GulpdSecurityOptions{"876543wertyudfv546gdf", "slachan"}
 	fakeClient := &fake.Clientset{}
 
-	s := httptest.NewServer(Handler(num,fakeClient,sec))
+	s := httptest.NewServer(Handler(num, fakeClient, sec))
 	defer s.Close()
-
 
 	_, err := http.Get(s.URL + "/bootsrap")
 	if err != nil {
@@ -62,12 +56,11 @@ func TestConfigz(t *testing.T) {
 
 }
 
-
 func TestSecret(t *testing.T) {
 
 	fakeClient := &fake.Clientset{}
-	secId:= "987654345678"
-	sec:= &options.GulpdSecurityOptions{"876543wertyudfv546gdf","slachan"}
+	secId := "987654345678"
+	sec := &options.GulpdSecurityOptions{"876543wertyudfv546gdf", "slachan"}
 	tc := &testCase{testClient: fakeClient}
 
 	tc.testClient.AddReactor("get", "secrets", func(action core.Action) (handled bool, ret runtime.Object, err error) {
@@ -94,7 +87,7 @@ func TestSecret(t *testing.T) {
 		return true, obj, nil
 	})
 
-	boot:= NewBootstrap(fakeClient,secId,sec)
+	boot := NewBootstrap(fakeClient, secId, sec)
 	boot.BootstrapAssembly()
 	actions := tc.testClient.Actions()
 	require.Len(t, actions, 5)
@@ -117,14 +110,14 @@ func (tc *testCase) getSecrets() *corev1.Secret {
 			},
 			ClusterName: "chennai",
 		},
-		Id: testsecret,
+		Id:   testsecret,
 		Type: corev1.SecretTypeSSHAuth,
 	}
 }
 
-func (tc *testCase)getAccount() *corev1.Account {
-	testAccount:= "acc00123"
-	testEmail:= "info@rio.company"
+func (tc *testCase) getAccount() *corev1.Account {
+	testAccount := "acc00123"
+	testEmail := "info@rio.company"
 	return &corev1.Account{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "secret",
@@ -139,16 +132,16 @@ func (tc *testCase)getAccount() *corev1.Account {
 			},
 			ClusterName: "chennai",
 		},
-		Id: testAccount,
-		Email: testEmail,
+		Id:        testAccount,
+		Email:     testEmail,
 		FirstName: "Rio",
-		LastName: "corp",
-		Token: "23456rfghj4567gbcnjd",
-		ApiKeys: "4567fghjtyui",
+		LastName:  "corp",
+		Token:     "23456rfghj4567gbcnjd",
+		ApiKeys:   "4567fghjtyui",
 	}
 }
 
-func (tc *testCase)getAssembly() *corev1.Assembly {
+func (tc *testCase) getAssembly() *corev1.Assembly {
 	testassembly := "asm1001"
 	testassemblyName := "test-assembly"
 	return &corev1.Assembly{

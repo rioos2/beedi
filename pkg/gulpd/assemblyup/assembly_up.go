@@ -58,9 +58,9 @@ func NewAssemblyUpController(assemblyfactoryInformer coreinformers.AssemblyFacto
 	eventBroadcaster.StartRecordingToSink(&v1core.EventSinkImpl{Interface: v1core.New(aranClient.Core().RESTClient()).Events("")})
 
 	acc := &AssemblyUpController{
-		aranClient:   aranClient,
-		expectations: controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
-		queue:        workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyup"),
+		aranClient:    aranClient,
+		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
+		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assemblyup"),
 		eventRecorder: eventBroadcaster.NewRecorder(api.Scheme, clientv1.EventSource{Component: "assembly-up"}),
 	}
 

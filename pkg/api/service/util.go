@@ -200,3 +200,18 @@ func UpdateServiceCondition(status *clientv1.ServiceStatus, condition *clientv1.
 	// Return true if one of the fields have changed.
 	return !isEqual
 }
+
+func RemoveServiceCondition(status *clientv1.ServiceStatus, condition *clientv1.ServiceCondition) bool {
+	if status == nil {
+		glog.Errorf("Service status is empty %v", status)
+		return false
+	}
+
+	for i := range status.Conditions {
+		if status.Conditions[i].ConditionType != condition.ConditionType {
+			status.Conditions = append(status.Conditions[:0])
+			return true
+		}
+	}
+	return false
+}

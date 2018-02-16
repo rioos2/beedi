@@ -62,9 +62,9 @@ func (c *services) Create(service *v1.Service) (result *v1.Service, err error) {
 func (c *services) Update(service *v1.Service) (result *v1.Service, err error) {
 	result = &v1.Service{}
 	err = c.client.Put().
-		Namespace(c.ns).
+		Namespace("").
 		Resource("services").
-		Name(service.Name).
+		Name(service.Id).
 		Body(service).
 		Do().
 		Into(result)

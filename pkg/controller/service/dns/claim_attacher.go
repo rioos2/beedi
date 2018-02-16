@@ -57,12 +57,17 @@ func (c *claimHandler) Attach() error {
 
 //update the status.
 func (c *claimHandler) setStatus(status service.ServiceConditionPairs) error {
+	var done bool
 	newCondition := &status.ToUpdate
-	oldCondition := &status.Current
 
-	done := service.UpdateServiceCondition(&c.service.Status, oldCondition) && service.UpdateServiceCondition(&c.service.Status, newCondition)
+	ok := service.RemoveServiceCondition(&c.service.Status, newCondition)
+	if ok {
+		done = service.UpdateServiceCondition(&c.service.Status, newCondition)
+	}
 
 	if done {
+		c.service.ObjectMeta.Initializers = nil
+		c.service.Status.Phase = corev1.ServiceDnsCreated
 		_, err := c.clientset.CoreV1().Services().Update(c.service)
 		if err != nil {
 			return fmt.Errorf("Service not updated, err:%v", err)

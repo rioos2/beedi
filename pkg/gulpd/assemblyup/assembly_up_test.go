@@ -2,22 +2,21 @@
 
 package assemblyup
 
-
 import (
+	"errors"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/pkg/client/clientset/fake"
+	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
+	core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
+	"sync"
 	"testing"
-  "sync"
-  core "gitlab.com/rioos/beedi/rio.io/client-go/testing"
-  "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
-  corev1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-  metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-  "github.com/stretchr/testify/require"
-  "github.com/stretchr/testify/assert"
-  "errors"
 )
 
 const (
-	namespace   = "test-rioos"
+	namespace = "test-rioos"
 )
 
 type testCase struct {
@@ -25,13 +24,13 @@ type testCase struct {
 	testClient *fake.Clientset
 }
 
-func TestSyncAssemblyUp(t *testing.T){
-  fakeClient := &fake.Clientset{}
-  id:= "asm1001"
-  tc := &testCase{testClient: fakeClient}
-  acc:= AssemblyUpController{aranClient:fakeClient}
+func TestSyncAssemblyUp(t *testing.T) {
+	fakeClient := &fake.Clientset{}
+	id := "asm1001"
+	tc := &testCase{testClient: fakeClient}
+	acc := AssemblyUpController{aranClient: fakeClient}
 
-  tc.testClient.AddReactor("get", "account", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+	tc.testClient.AddReactor("get", "account", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
 
@@ -46,48 +45,47 @@ func TestSyncAssemblyUp(t *testing.T){
 		return true, obj, nil
 	})
 
-  tc.testClient.AddReactor("update", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
+	tc.testClient.AddReactor("update", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
-    obj := action.(core.UpdateAction).GetObject().(*corev1.Assembly)
-    assert.Equal(t, corev1.AssemblyRunning, obj.Status.Phase, "the Assembly status phase should be as expected")
+		obj := action.(core.UpdateAction).GetObject().(*corev1.Assembly)
+		assert.Equal(t, corev1.AssemblyRunning, obj.Status.Phase, "the Assembly status phase should be as expected")
 		return true, obj, nil
 	})
 
-  acc.syncAssemblyUp(id)
-  actions := tc.testClient.Actions()
+	acc.syncAssemblyUp(id)
+	actions := tc.testClient.Actions()
 	require.Len(t, actions, 3)
 }
 
-func TestSyncAssemblyUpInvalidId(t *testing.T){
-  fakeClient := &fake.Clientset{}
-  id:= "asm1002"
-  tc := &testCase{testClient: fakeClient}
-  acc:= AssemblyUpController{aranClient:fakeClient}
+func TestSyncAssemblyUpInvalidId(t *testing.T) {
+	fakeClient := &fake.Clientset{}
+	id := "asm1002"
+	tc := &testCase{testClient: fakeClient}
+	acc := AssemblyUpController{aranClient: fakeClient}
 
 	tc.testClient.AddReactor("get", "assemblys", func(action core.Action) (handled bool, ret runtime.Object, err error) {
 		tc.Lock()
 		defer tc.Unlock()
 		obj := tc.getAssembly()
-    if(obj.Id != id){
-      err = errors.New("Invalid id")
-      return true, nil, err
-    }
+		if obj.Id != id {
+			err = errors.New("Invalid id")
+			return true, nil, err
+		}
 		return true, obj, nil
 	})
 
-  err:= acc.syncAssemblyUp(id)
-  if(err!= nil){
-    return
-  }
-  actions := tc.testClient.Actions()
+	err := acc.syncAssemblyUp(id)
+	if err != nil {
+		return
+	}
+	actions := tc.testClient.Actions()
 	require.Len(t, actions, 1)
 }
 
-
-func (tc *testCase)getAccount() *corev1.Account {
-	testAccount:= "acc00123"
-	testEmail:= "info@rio.company"
+func (tc *testCase) getAccount() *corev1.Account {
+	testAccount := "acc00123"
+	testEmail := "info@rio.company"
 	return &corev1.Account{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "secret",
@@ -102,23 +100,23 @@ func (tc *testCase)getAccount() *corev1.Account {
 			},
 			ClusterName: "chennai",
 		},
-		Id: testAccount,
-		Email: testEmail,
+		Id:        testAccount,
+		Email:     testEmail,
 		FirstName: "Rio",
-		LastName: "corp",
-		Token: "23456rfghj4567gbcnjd",
-		ApiKeys: "4567fghjtyui",
+		LastName:  "corp",
+		Token:     "23456rfghj4567gbcnjd",
+		ApiKeys:   "4567fghjtyui",
 	}
 }
 
-func (tc *testCase)getAssembly() *corev1.Assembly {
+func (tc *testCase) getAssembly() *corev1.Assembly {
 	testassembly := "asm1001"
 	testassemblyName := "test-assembly"
 	return &corev1.Assembly{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      testassemblyName,
 			Namespace: namespace,
-      Account: "acc00123",
+			Account:   "acc00123",
 			OwnerReferences: []metav1.OwnerReference{
 				{
 					Kind:       "AssemblyFactory",

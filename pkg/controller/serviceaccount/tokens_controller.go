@@ -228,7 +228,6 @@ func (e *TokensController) syncServiceAccount() {
 	defer e.syncServiceAccountQueue.Done(key)
 	glog.V(1).Infof(" == 0.syncServiceAccount")
 	retry := false
-	fmt.Println(retry)
 	defer func() {
 		e.retryOrForget(e.syncServiceAccountQueue, key, retry)
 	}()
