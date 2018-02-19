@@ -157,11 +157,14 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	assembly, err := as.assemblyLister.Assemblys(namespace).Get(name)
 	if errors.IsNotFound(err) {
 		glog.V(4).Infof(" %v has been deleted", key)
-		as.expectations.DeletionObserved(key, controller.AssemblyKey(assembly))
 		return nil
 	}
 	if err != nil {
 		return err
+	}
+
+	if assembly.Status.Phase == corev1.AssemblyDestroyed {
+		as.expectations.DeletionObserved(key, controller.AssemblyKey(assembly))
 	}
 	rsNeedsSync := as.expectations.SatisfiedExpectations(key)
 	if rsNeedsSync && assembly.DeletedAt != "" {
