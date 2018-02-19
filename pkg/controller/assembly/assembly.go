@@ -190,12 +190,6 @@ func (as *AssemblyController) handleLifecycle(assembly *corev1.Assembly) error {
 
 // manageAssembly checks and updates phase lifecycle for the given assembly.
 func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
-	key, err := controller.KeyFunc(assembly)
-	if err != nil {
-		return nil
-	}
-	glog.V(1).Infof("Assembly %s added.", assembly.Name)
-	as.expectations.CreationObserved(key)
 	fn, found := as.assemblyHandlers[assembly.Status.Phase]
 	if !found {
 		glog.V(1).Infof("unknown assembly phase state : [%v] so direct to failure check", assembly.Status.Phase)
