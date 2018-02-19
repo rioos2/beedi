@@ -57,6 +57,7 @@ func NewAssemblyController(
 		aranClient:    aranClient,
 		burstReplicas: burstReplicas,
 		queue:         workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "assembly"),
+		expectations:  controller.NewUIDTrackingControllerExpectations(controller.NewControllerExpectations()),
 	}
 
 	assemblyInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
@@ -166,7 +167,7 @@ func (as *AssemblyController) syncAssembly(key string) error {
 	if rsNeedsSync && assembly.DeletedAt != "" {
 		return as.syncStatusDeletion(assembly, key)
 	}
-	return as.manageAssembly(assembly, key)
+	return as.manageAssembly(assembly)
 }
 
 func (as *AssemblyController) handleLifecycle(assembly *corev1.Assembly) error {
@@ -185,7 +186,12 @@ func (as *AssemblyController) handleLifecycle(assembly *corev1.Assembly) error {
 }
 
 // manageAssembly checks and updates phase lifecycle for the given assembly.
-func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly, key string) error {
+func (as *AssemblyController) manageAssembly(assembly *corev1.Assembly) error {
+	key, err := controller.KeyFunc(assembly)
+	if err != nil {
+		return nil
+	}
+	glog.V(1).Infof("Assembly %s added.", assembly.Name)
 	as.expectations.CreationObserved(key)
 	fn, found := as.assemblyHandlers[assembly.Status.Phase]
 	if !found {
