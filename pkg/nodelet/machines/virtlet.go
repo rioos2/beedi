@@ -159,7 +159,7 @@ func (v *VirtletManager) CreatePrimaryVolume(config *rioruntime.MachineConfig) (
 		CloneImage:  config.Image,
 		Volumes:     volumes,
 		AssemblyId:  config.Id,
-		VMsize:      config.PrimaryDiskSize,
+		VMsize:				config.PrimaryDiskSize,
 	}
 
 	glog.V(4).Infof("--- create storage pool pipeline (%s) for storage pool (%s) \n", task, stgPool.Id)

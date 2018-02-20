@@ -27,7 +27,7 @@ type RunActionsArgs struct {
 	NodeIDs           []string
 	CloneWaitDuration time.Duration
 	CloneImage        string
-	VMsize            string
+	VMsize						string
 	RemoveImage       string
 	AssemblyId        string
 	Volumes           *rioruntime.Volumes
