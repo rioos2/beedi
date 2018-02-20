@@ -27,6 +27,7 @@ type RunActionsArgs struct {
 	NodeIDs           []string
 	CloneWaitDuration time.Duration
 	CloneImage        string
+	VMsize            string
 	RemoveImage       string
 	AssemblyId        string
 	Volumes           *rioruntime.Volumes
@@ -213,6 +214,37 @@ var CloneSourceImage = action.Action{
 			VolumePath:  clonedPath,
 			VolumeId:    len(*run.volumes) + 1,
 			VolumeType:  corev1.Device(clonedPath),
+			StorageType: run.pluginName,
+		}
+
+		*run.volumes = append(*run.volumes, volume)
+
+		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)OK", args.StoragePool.Name, args.Storage.Type)
+		return run, nil
+	},
+	Backward: func(ctx action.BWContext) {
+	},
+}
+
+var ResizeImageVolume = action.Action{
+	Name: "resize-image-volume",
+	Forward: func(ctx action.FWContext) (action.Result, error) {
+		var dest string
+		args := ctx.Params[0].(RunActionsArgs)
+		run := ctx.Previous.(runtimeParams)
+		glog.V(4).Infof(" resize image size (%s, storage:%v)", args.StoragePool.Name, args.Storage.Type)
+		for _, val := range *run.volumes {
+			dest = val.VolumePath
+		}
+		resizePath, err := run.resizeVolume(dest, args.VMsize)
+		if err != nil {
+			return run, err
+		}
+
+		volume := rioruntime.Volume{
+			VolumePath:  resizePath,
+			VolumeId:    len(*run.volumes) + 1,
+			VolumeType:  corev1.Device(resizePath),
 			StorageType: run.pluginName,
 		}
 
