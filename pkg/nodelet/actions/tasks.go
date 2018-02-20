@@ -117,6 +117,17 @@ func (r *runtimeParams) cloneVolume() (string, error) {
 	return destination, fmt.Errorf("failed to clone image from storage : %v", err)
 }
 
+func (r *runtimeParams) resizeVolume(path, size string) (string, error) {
+	resize, err := r.connector.Resize(path, size)
+	if err == nil {
+		glog.V(4).Infof("image resize success")
+		return resize, nil
+	}
+	glog.V(4).Infof("failed to resize image from storage : %v", err)
+
+	return resize, fmt.Errorf("failed to resize image from storage : %v", err)
+}
+
 func (r *runtimeParams) removeVolume() error {
 	var err error
 	err = r.connector.Remove(r.removeImage)
