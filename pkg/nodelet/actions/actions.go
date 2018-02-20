@@ -240,17 +240,7 @@ var ResizeImageVolume = action.Action{
 		if err != nil {
 			return run, err
 		}
-
-		volume := rioruntime.Volume{
-			VolumePath:  resizePath,
-			VolumeId:    len(*run.volumes) + 1,
-			VolumeType:  corev1.Device(resizePath),
-			StorageType: run.pluginName,
-		}
-
-		*run.volumes = append(*run.volumes, volume)
-
-		glog.V(4).Infof(" create disk cluster for storage pool (%s, storage:%v)OK", args.StoragePool.Name, args.Storage.Type)
+		glog.V(4).Infof(" resized image size is %s (%s, storage:%v)OK", resizePath, args.StoragePool.Name, args.Storage.Type)
 		return run, nil
 	},
 	Backward: func(ctx action.BWContext) {

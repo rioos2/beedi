@@ -24,8 +24,6 @@ const (
 
 	CLONE_IMAGE = "clone_image"
 
-	RESIZE_IMAGE = "resize_image"
-
 	REMOVE_VOLUME = "remove_volume"
 
 	CREATE_EMPTY_DISK = "create_empty_disk"
