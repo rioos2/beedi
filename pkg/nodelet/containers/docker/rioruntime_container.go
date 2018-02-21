@@ -185,7 +185,7 @@ func (m *rioGenericRuntimeManager) ForceStop(in rioruntime.InstanceID) error {
 }
 
 func (m *rioGenericRuntimeManager) Stop(containerID rioruntime.InstanceID) error {
-	gracePeriod := int64(minimumGracePeriodInSeconds)
+	gracePeriod := minimumGracePeriodInSeconds
 	if err := m.runtimeService.StopContainer(containerID.ID, gracePeriod); err != nil {
 		glog.Errorf("Container %q termination failed with gracePeriod %d: %v", containerID.String(), gracePeriod, err)
 		return err
@@ -622,7 +622,7 @@ func (m *rioGenericRuntimeManager) killContainer(assembly *v1.Assembly, containe
 	}
 
 	// // From this point , assembly and container must be non-nil.
-	gracePeriod := int64(minimumGracePeriodInSeconds)
+	gracePeriod := minimumGracePeriodInSeconds
 	// switch {
 	// case assembly.DeletionGracePeriodSeconds != nil:
 	// 	gracePeriod = *assembly.DeletionGracePeriodSeconds

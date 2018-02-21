@@ -18,9 +18,9 @@ import (
 	"sync"
 	"time"
 
-	dockertypes "github.com/docker/engine-api/types"
-	dockercontainer "github.com/docker/engine-api/types/container"
-
+	dockertypes "github.com/docker/docker/api/types"
+	dockercontainer "github.com/docker/docker/api/types/container"
+	dockerimagetypes "github.com/docker/docker/api/types/image"
 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/clock"
 )
@@ -43,7 +43,7 @@ type FakeDockerClient struct {
 	ExitedContainerList  []dockertypes.Container
 	ContainerMap         map[string]*dockertypes.ContainerJSON
 	ImageInspects        map[string]*dockertypes.ImageInspect
-	Images               []dockertypes.Image
+	Images               []dockertypes.ImageSummary
 	ImageIDsNeedingAuth  map[string]dockertypes.AuthConfig
 	Errors               map[string]error
 	called               []calledDetail
@@ -63,7 +63,7 @@ type FakeDockerClient struct {
 	ExecInspect     *dockertypes.ContainerExecInspect
 	execCmd         []string
 	EnableSleep     bool
-	ImageHistoryMap map[string][]dockertypes.ImageHistory
+	ImageHistoryMap map[string][]dockerimagetypes.HistoryResponseItem
 }
 
 const (
@@ -381,7 +381,7 @@ func (f *FakeDockerClient) ListContainers(options dockertypes.ContainerListOptio
 		containerList = append(containerList, f.ExitedContainerList...)
 	}
 	// Filter containers with id, only support 1 id.
-	idFilters := options.Filter.Get("id")
+	idFilters := options.Filters.Get("id")
 	if len(idFilters) != 0 {
 		var filtered []dockertypes.Container
 		for _, container := range containerList {
@@ -395,7 +395,7 @@ func (f *FakeDockerClient) ListContainers(options dockertypes.ContainerListOptio
 		containerList = filtered
 	}
 	// Filter containers with status, only support 1 status.
-	statusFilters := options.Filter.Get("status")
+	statusFilters := options.Filters.Get("status")
 	if len(statusFilters) == 1 {
 		var filtered []dockertypes.Container
 		for _, container := range containerList {
@@ -409,7 +409,7 @@ func (f *FakeDockerClient) ListContainers(options dockertypes.ContainerListOptio
 		containerList = filtered
 	}
 	// Filter containers with label filter.
-	labelFilters := options.Filter.Get("label")
+	labelFilters := options.Filters.Get("label")
 	if len(labelFilters) != 0 {
 		var filtered []dockertypes.Container
 		for _, container := range containerList {
@@ -511,7 +511,7 @@ func GetFakeContainerID(name string) string {
 
 // CreateContainer is a test-spy implementation of Interface.CreateContainer.
 // It adds an entry "create" to the internal method call record.
-func (f *FakeDockerClient) CreateContainer(c dockertypes.ContainerCreateConfig) (*dockertypes.ContainerCreateResponse, error) {
+func (f *FakeDockerClient) CreateContainer(c dockertypes.ContainerCreateConfig) (*dockercontainer.ContainerCreateCreatedBody, error) {
 	f.Lock()
 	defer f.Unlock()
 	f.appendCalled(calledDetail{name: "create"})
@@ -533,7 +533,7 @@ func (f *FakeDockerClient) CreateContainer(c dockertypes.ContainerCreateConfig) 
 
 	f.normalSleep(100, 25, 25)
 
-	return &dockertypes.ContainerCreateResponse{ID: id}, nil
+	return &dockercontainer.ContainerCreateCreatedBody{ID: id}, nil
 }
 
 // StartContainer is a test-spy implementation of Interface.StartContainer.
@@ -563,7 +563,7 @@ func (f *FakeDockerClient) StartContainer(id string) error {
 
 // StopContainer is a test-spy implementation of Interface.StopContainer.
 // It adds an entry "stop" to the internal method call record.
-func (f *FakeDockerClient) StopContainer(id string, timeout int) error {
+func (f *FakeDockerClient) StopContainer(id string, timeout time.Duration) error {
 	f.Lock()
 	defer f.Unlock()
 	f.appendCalled(calledDetail{name: "stop"})
@@ -672,12 +672,12 @@ func (f *FakeDockerClient) Info() (*dockertypes.Info, error) {
 	return &f.Information, nil
 }
 
-func (f *FakeDockerClient) CreateExec(id string, opts dockertypes.ExecConfig) (*dockertypes.ContainerExecCreateResponse, error) {
+func (f *FakeDockerClient) CreateExec(id string, opts dockertypes.ExecConfig) (*dockertypes.IDResponse, error) {
 	f.Lock()
 	defer f.Unlock()
 	f.execCmd = opts.Cmd
 	f.appendCalled(calledDetail{name: "create_exec"})
-	return &dockertypes.ContainerExecCreateResponse{ID: "12345678"}, nil
+	return &dockertypes.IDResponse{ID: "12345678"}, nil
 }
 
 func (f *FakeDockerClient) StartExec(startExec string, opts dockertypes.ExecStartCheck, sopts StreamOptions) error {
@@ -698,7 +698,7 @@ func (f *FakeDockerClient) InspectExec(id string) (*dockertypes.ContainerExecIns
 	return f.ExecInspect, f.popError("inspect_exec")
 }
 
-func (f *FakeDockerClient) ListImages(opts dockertypes.ImageListOptions) ([]dockertypes.Image, error) {
+func (f *FakeDockerClient) ListImages(opts dockertypes.ImageListOptions) ([]dockertypes.ImageSummary, error) {
 	f.Lock()
 	defer f.Unlock()
 	f.appendCalled(calledDetail{name: "list_images"})
@@ -706,7 +706,7 @@ func (f *FakeDockerClient) ListImages(opts dockertypes.ImageListOptions) ([]dock
 	return f.Images, err
 }
 
-func (f *FakeDockerClient) RemoveImage(image string, opts dockertypes.ImageRemoveOptions) ([]dockertypes.ImageDelete, error) {
+func (f *FakeDockerClient) RemoveImage(image string, opts dockertypes.ImageRemoveOptions) ([]dockertypes.ImageDeleteResponseItem, error) {
 	f.Lock()
 	defer f.Unlock()
 	f.appendCalled(calledDetail{name: "remove_image", arguments: []interface{}{image, opts}})
@@ -719,10 +719,10 @@ func (f *FakeDockerClient) RemoveImage(image string, opts dockertypes.ImageRemov
 			}
 		}
 	}
-	return []dockertypes.ImageDelete{{Deleted: image}}, err
+	return []dockertypes.ImageDeleteResponseItem{{Deleted: image}}, err
 }
 
-func (f *FakeDockerClient) InjectImages(images []dockertypes.Image) {
+func (f *FakeDockerClient) InjectImages(images []dockertypes.ImageSummary) {
 	f.Lock()
 	defer f.Unlock()
 	f.Images = append(f.Images, images...)
@@ -731,7 +731,7 @@ func (f *FakeDockerClient) InjectImages(images []dockertypes.Image) {
 	}
 }
 
-func (f *FakeDockerClient) MakeImagesPrivate(images []dockertypes.Image, auth dockertypes.AuthConfig) {
+func (f *FakeDockerClient) MakeImagesPrivate(images []dockertypes.ImageSummary, auth dockertypes.AuthConfig) {
 	f.Lock()
 	defer f.Unlock()
 	for _, i := range images {
@@ -742,7 +742,7 @@ func (f *FakeDockerClient) MakeImagesPrivate(images []dockertypes.Image, auth do
 func (f *FakeDockerClient) ResetImages() {
 	f.Lock()
 	defer f.Unlock()
-	f.Images = []dockertypes.Image{}
+	f.Images = []dockertypes.ImageSummary{}
 	f.ImageInspects = make(map[string]*dockertypes.ImageInspect)
 	f.ImageIDsNeedingAuth = make(map[string]dockertypes.AuthConfig)
 }
@@ -764,14 +764,14 @@ func (f *FakeDockerClient) updateContainerStatus(id, status string) {
 	}
 }
 
-func (f *FakeDockerClient) ResizeExecTTY(id string, height, width int) error {
+func (f *FakeDockerClient) ResizeExecTTY(id string, height, width uint) error {
 	f.Lock()
 	defer f.Unlock()
 	f.appendCalled(calledDetail{name: "resize_exec"})
 	return nil
 }
 
-func (f *FakeDockerClient) ResizeContainerTTY(id string, height, width int) error {
+func (f *FakeDockerClient) ResizeContainerTTY(id string, height, width uint) error {
 	f.Lock()
 	defer f.Unlock()
 	f.appendCalled(calledDetail{name: "resize_container"})
@@ -807,7 +807,7 @@ func createImageInspectFromRef(ref string) *dockertypes.ImageInspect {
 	}
 }
 
-func createImageInspectFromImage(image dockertypes.Image) *dockertypes.ImageInspect {
+func createImageInspectFromImage(image dockertypes.ImageSummary) *dockertypes.ImageInspect {
 	return &dockertypes.ImageInspect{
 		ID:       image.ID,
 		RepoTags: image.RepoTags,
@@ -818,8 +818,8 @@ func createImageInspectFromImage(image dockertypes.Image) *dockertypes.ImageInsp
 	}
 }
 
-func createImageFromImageInspect(inspect dockertypes.ImageInspect) *dockertypes.Image {
-	return &dockertypes.Image{
+func createImageFromImageInspect(inspect dockertypes.ImageInspect) *dockertypes.ImageSummary {
+	return &dockertypes.ImageSummary{
 		ID:       inspect.ID,
 		RepoTags: inspect.RepoTags,
 		// Image size is required to be non-zero for CRI integration.
@@ -833,7 +833,7 @@ func dockerTimestampToString(t time.Time) string {
 	return t.Format(time.RFC3339Nano)
 }
 
-func (f *FakeDockerClient) ImageHistory(id string) ([]dockertypes.ImageHistory, error) {
+func (f *FakeDockerClient) ImageHistory(id string) ([]dockerimagetypes.HistoryResponseItem, error) {
 	f.Lock()
 	defer f.Unlock()
 	f.appendCalled(calledDetail{name: "image_history"})
@@ -841,7 +841,7 @@ func (f *FakeDockerClient) ImageHistory(id string) ([]dockertypes.ImageHistory, 
 	return history, nil
 }
 
-func (f *FakeDockerClient) InjectImageHistory(data map[string][]dockertypes.ImageHistory) {
+func (f *FakeDockerClient) InjectImageHistory(data map[string][]dockerimagetypes.HistoryResponseItem) {
 	f.Lock()
 	defer f.Unlock()
 	f.ImageHistoryMap = data
