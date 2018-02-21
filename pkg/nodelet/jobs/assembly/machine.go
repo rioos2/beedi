@@ -61,8 +61,8 @@ func (aj *AssemblyJob) deployAssemblyMachine(assembly *corev1.Assembly) error {
 		return err
 	}
 	// For Gulpd user authendication token
-	labels[corev1.USER_TOKEN] = account.Token
 	labels[corev1.USER_EMAIL] = account.Email
+	labels[corev1.USER_SECRET] = aj.globalGulpConf
 
 	config, err := converter.NewMachine().ConvertAssemblyToMachine(assembly, networkMap, labels)
 	if err != nil {
