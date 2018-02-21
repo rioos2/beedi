@@ -16,6 +16,8 @@ import (
 	//	fakeautoscalingv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/autoscaling/v1/fake"
 	batchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2"
 	fakebatchv2 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/batch/v2/fake"
+	buildv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
+	fakebuildv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1/fake"
 	certificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1"
 	fakecertificatesv1beta1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/certificates/v1beta1/fake"
 	corev1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/core/v1"
@@ -203,6 +205,11 @@ func (c *Clientset) Settings() settingsv1alpha1.SettingsV1alpha1Interface {
 // StorageV1 retrieves the StorageV1Client
 func (c *Clientset) StorageV1() storagev1.StorageV1Interface {
 	return &fakestoragev1.FakeStorageV1{Fake: &c.Fake}
+}
+
+// BuildV1 retrieves the BuildV1Client
+func (c *Clientset) StorageV1() buildv1.BuildV1Interface {
+	return &fakebuildv1.FakeBuildV1{Fake: &c.Fake}
 }
 
 // JobV1 retrieves the JobV1Client
