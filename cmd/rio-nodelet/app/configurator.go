@@ -124,13 +124,14 @@ func UnsecuredNodeletDeps(s *options.NodeletServer) (*nodelet.NodeletDeps, error
 	}, nil
 }
 
-func getAranClient(s *options.NodeletServer) (*clientset.Clientset, clientbuilder.ControllerClientBuilder, error) {
+func getAranClient(s *options.NodeletServer) (*clientset.Clientset, clientbuilder.ControllerClientBuilder, string, error) {
 	clientConfig, err := CreateAPIServerClientConfig(s)
 	if err == nil {
 		rioosClient, err := clientset.NewForConfig(clientConfig)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, "", err
 		}
+		secretName := clientConfig.SecretName
 		rootClientBuilder := clientbuilder.SimpleControllerClientBuilder{
 			ClientConfig: clientConfig,
 		}
@@ -146,15 +147,15 @@ func getAranClient(s *options.NodeletServer) (*clientset.Clientset, clientbuilde
 		} else {
 			clientBuilder = rootClientBuilder
 		}
-		return rioosClient, clientBuilder, nil
+		return rioosClient, clientBuilder, secretName, nil
 	}
-	return nil, nil, err
+	return nil, nil, "", err
 }
 
 // Tries to download the nodelet-<node-name> configmap from "rio-system" namespace via the API server and returns a JSON string or error
 func getRemoteNodeletConfig(s *options.NodeletServer, nodeDeps *nodelet.NodeletDeps) (string, error) {
 	// TODO(mtaufen): should probably cache clientset and pass into this function rather than regenerate on every request
-	aranClient, _, err := getAranClient(s)
+	aranClient, _, _, err := getAranClient(s)
 	if err != nil {
 		return "", err
 	}

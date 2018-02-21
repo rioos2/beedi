@@ -165,6 +165,8 @@ func (config *DirectClientConfig) ClientConfig() (*restclient.Config, error) {
 
 	//Add assembly id to config object
 	clientConfig.AssemblyId = config.config.AssemblyId
+	//Add secret name to config object
+	clientConfig.SecretName = config.config.SecretName
 	//Add username to config object
 	clientConfig.UserAccountEmail = userdata.Email
 	//Add password to config object
