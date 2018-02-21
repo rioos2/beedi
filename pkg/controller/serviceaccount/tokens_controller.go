@@ -660,7 +660,7 @@ func (e *TokensController) getServiceAccount(ns string, name string, uid string,
 	}
 	if sa != nil {
 		// Ensure UID matches if given
-		if len(uid) == 0 || uid == sa.Id {
+		if len(uid) == 0 || uid == sa.UID {
 			return sa, nil
 		}
 	}
@@ -771,7 +771,7 @@ func makeServiceAccountKey(sa *v1.ServiceAccount) interface{} {
 	return serviceAccountQueueKey{
 		namespace: sa.Metadata["origin"],
 		name:      sa.Name,
-		uid:       sa.Id,
+		uid:       sa.UID,
 	}
 }
 

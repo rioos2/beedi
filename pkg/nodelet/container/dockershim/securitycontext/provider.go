@@ -13,7 +13,7 @@ import (
 	riocontainer "gitlab.com/rioos/beedi/pkg/nodelet/kuberuntime"
 	"gitlab.com/rioos/beedi/pkg/securitycontext"
 
-	dockercontainer "github.com/docker/engine-api/types/container"
+	dockercontainer "github.com/docker/docker/api/types/container"
 )
 
 // NewSimpleSecurityContextProvider creates a new SimpleSecurityContextProvider.

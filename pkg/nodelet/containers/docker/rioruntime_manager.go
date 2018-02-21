@@ -40,11 +40,14 @@ const (
 	rioRuntimeAPIVersion = "0.1.0"
 	// The root directory for assembly logs
 	assemblyLogsRootDirectory = "/var/lib/rioos/log/assemblys"
-	// A minimal shutdown window for avoiding unnecessary SIGKILLs
-	minimumGracePeriodInSeconds = 2
 
 	// The expiration time of version cache.
 	versionCacheTTL = 60 * time.Second
+)
+
+var (
+	// Termination grace period
+	minimumGracePeriodInSeconds = time.Duration(10) * time.Second
 )
 
 var (

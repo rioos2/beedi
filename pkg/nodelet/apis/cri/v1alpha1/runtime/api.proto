@@ -668,13 +668,13 @@ message StartContainerRequest {
 }
 
 message StartContainerResponse {}
-
+ 
 message StopContainerRequest {
     // ID of the container to stop.
     string container_id = 1;
     // Timeout in seconds to wait for the container to stop before forcibly
     // terminating it. Default: 0 (forcibly terminate the container immediately)
-    int64 timeout = 2;
+    int64 timeout = time.Duration(10) * time.Second;
 }
 
 message StopContainerResponse {}

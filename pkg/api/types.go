@@ -2799,6 +2799,7 @@ type Service struct {
 // * a principal that can be authenticated and authorized
 // * a set of secrets
 type ServiceAccount struct {
+	UID string `json:"id,omitempty"`
 	metav1.TypeMeta
 	// +optional
 	metav1.ObjectMeta

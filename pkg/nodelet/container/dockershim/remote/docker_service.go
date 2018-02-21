@@ -104,7 +104,7 @@ func (d *dockerService) StartContainer(ctx context.Context, r *runtimeapi.StartC
 }
 
 func (d *dockerService) StopContainer(ctx context.Context, r *runtimeapi.StopContainerRequest) (*runtimeapi.StopContainerResponse, error) {
-	err := d.runtimeService.StopContainer(r.ContainerId, r.Timeout)
+	err := d.runtimeService.StopContainer(r.ContainerId, time.Duration(int64(time.Millisecond)*int64(r.Timeout)))
 	if err != nil {
 		return nil, err
 	}
