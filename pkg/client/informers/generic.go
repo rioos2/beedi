@@ -13,6 +13,7 @@ import (
 	core_v1 "gitlab.com/rioos/beedi/pkg/apis/core/v1"
 	extensions_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/extensions/v1beta1"
 	// networking_v1 "gitlab.com/rioos/beedi/pkg/apis/networking/v1"
+	build_v1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
 	dc_v1 "gitlab.com/rioos/beedi/pkg/apis/datacenter/v1"
 	job_v1 "gitlab.com/rioos/beedi/pkg/apis/job/v1"
 	policy_v1beta1 "gitlab.com/rioos/beedi/pkg/apis/policy/v1beta1"
@@ -150,6 +151,13 @@ func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource
 		// Group=Storage, Version=V1
 	case storage_v1.SchemeGroupVersion.WithResource("storages"):
 		return &genericInformer{resource: resource.GroupResource(), informer: f.Storage().V1().Storages().Informer()}, nil
+
+		// Group=Build, Version=V1
+	case build_v1.SchemeGroupVersion.WithResource("builds"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Build().V1().Builds().Informer()}, nil
+		// Group=BuildConfig, Version=V1
+	case build_v1.SchemeGroupVersion.WithResource("buildconfigs"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Build().V1().BuildConfigs().Informer()}, nil
 
 		// Group=Job, Version=V1
 	case job_v1.SchemeGroupVersion.WithResource("jobs"):

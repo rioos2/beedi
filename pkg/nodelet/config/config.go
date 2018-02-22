@@ -155,11 +155,9 @@ func (s *jobStorage) Merge(source string, change interface{}) error {
 func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupType]*nodetypes.JobUpdate {
 	s.jobLock.Lock()
 	defer s.jobLock.Unlock()
-	allGroup := make(map[v1.JobGroupType]*nodetypes.JobUpdate, 0)
-	assemblyJobs := []*v1.Job{}
-	serviceJobs := []*v1.Job{}
-	bakupJobs := []*v1.Job{}
-	snapJobs := []*v1.Job{}
+	allGroup := make(map[v1.JobGroupType]*nodetypes.JobUpdate, len(v1.SupportedGroups))
+	type jobList []*v1.Job
+	allJobs := make(map[v1.JobGroupType]jobList, 0)
 	unknownJobs := []*v1.Job{}
 
 	jobs := s.jobs[source]
@@ -168,16 +166,14 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 	}
 
 	add := func(ref *v1.Job) {
-		switch ref.Spec.Group {
-		case v1.AssemblyJob:
-			assemblyJobs = append(assemblyJobs, ref)
-		case v1.ServiceJob:
-			serviceJobs = append(serviceJobs, ref)
-		case v1.BackupJob:
-			bakupJobs = append(bakupJobs, ref)
-		case v1.SnapshotJob:
-			snapJobs = append(snapJobs, ref)
-		default:
+		var ok bool
+		for _, group := range v1.SupportedGroups {
+			if ref.Spec.Group == group {
+				ok = true
+				allJobs[group] = append(allJobs[group], ref)
+			}
+		}
+		if !ok {
 			unknownJobs = append(unknownJobs, ref)
 		}
 	}
@@ -217,10 +213,10 @@ func (s *jobStorage) merge(source string, change interface{}) map[v1.JobGroupTyp
 		glog.V(4).Infof("received %d unknown jobs : %#v", len(unknownJobs), unknownJobs)
 	}
 
-	allGroup[v1.AssemblyJob] = &nodetypes.JobUpdate{Op: v1.AssemblyJob, Jobs: copyJobs(assemblyJobs), Source: source}
-	allGroup[v1.ServiceJob] = &nodetypes.JobUpdate{Op: v1.ServiceJob, Jobs: copyJobs(serviceJobs), Source: source}
-	allGroup[v1.BackupJob] = &nodetypes.JobUpdate{Op: v1.BackupJob, Jobs: copyJobs(bakupJobs), Source: source}
-	allGroup[v1.SnapshotJob] = &nodetypes.JobUpdate{Op: v1.SnapshotJob, Jobs: copyJobs(snapJobs), Source: source}
+	for group, jobs := range allJobs {
+		allGroup[group] = &nodetypes.JobUpdate{Op: group, Jobs: copyJobs(jobs), Source: source}
+	}
+
 	return allGroup
 }
 
