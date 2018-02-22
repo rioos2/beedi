@@ -33,7 +33,7 @@ import (
 	"gitlab.com/rioos/beedi/pkg/apis/rbac"
 )
 
-// overrideGenericFuncs override some generic fuzzer funcs from k8s.io/apiserver in order to have more realistic
+// overrideGenericFuncs override some generic fuzzer funcs from gitlab.com/rioos/beedi/rio.io/apiserver in order to have more realistic
 // values in a rioos context.
 func overrideGenericFuncs(t apitesting.TestingCommon, codecs runtimeserializer.CodecFactory) []interface{} {
 	return []interface{}{

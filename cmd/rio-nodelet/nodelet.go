@@ -39,7 +39,7 @@ func main() {
 	flag.InitFlags()
 	logs.InitLogs()
 	defer logs.FlushLogs()
-	version.Set(vers, pkg, commit)
+	version.Set(vers, pkg, commit, date)
 	verflag.PrintAndExitIfRequested()
 	glog.Infof("%s", beautify.Logo(pkg))
 	if len(s.APIServer) == 0 {
