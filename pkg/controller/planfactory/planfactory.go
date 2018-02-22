@@ -127,15 +127,11 @@ func (pc *PlanController) syncPlan(key string) error {
 		glog.V(4).Infof("Finished syncing planfactory %q (%v)", key, time.Now().Sub(startTime))
 	}()
 
-	namespace, name, err := cache.SplitMetaNamespaceKey(key)
+	plan, err := pc.planLister.Plans("").Get(key)
 	if err != nil {
 		return err
 	}
-	plan, err := pc.planLister.Plans("").Get(name)
-	if err != nil {
-		return err
-	}
-	glog.V(4).Infof("Finished syncing plan factory %v %v", namespace, plan)
+	glog.V(4).Infof("Finished syncing plan factory %v", plan)
 
 	serviceAccountName := pc.aranClient.JobV1().RESTClient().SystemServiceAccountName()
 	switch plan.Status.Phase {
