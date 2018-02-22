@@ -1,23 +1,22 @@
 package strategy
 
-/*
 import (
 	"fmt"
-	"path/filepath"
-	"strconv"
-	"strings"
-
-	"github.com/golang/glog"
-
-	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
-	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	kvalidation "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
-	kapi "gitlab.com/rioos/beedi/pkg/apis/core/v1"
-
+	// 	"path/filepath"
+	// 	"strconv"
+	// 	"strings"
+	//
+	// 	"github.com/golang/glog"
+	//
+	// 	"gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	// 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
+	// 	kvalidation "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/validation"
+	// 	kapi "gitlab.com/rioos/beedi/pkg/apis/core/v1"
+	//
 	buildapiv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
-	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
-	"gitlab.com/rioos/beedi/pkg/version"
+	// 	"gitlab.com/rioos/beedi/pkg/apis/apihelpers"
+	// 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
+	// 	"gitlab.com/rioos/beedi/pkg/version"
 )
 
 const (
@@ -62,6 +61,7 @@ func IsFatal(err error) bool {
 	return isFatal
 }
 
+/*
 // setupDockerSocket configures the assembly to support the host's Docker socket
 func setupDockerSocket(assembly *v1.Assembly) {
 	dockerSocketVolume := v1.Volume{

@@ -84,6 +84,8 @@ const (
 	BuildCancelledEventReason = "BuildCancelled"
 	// BuildCancelledEventMessage is the message associated with the event registered when build is cancelled.
 	BuildCancelledEventMessage = "Build %s/%s has been cancelled"
+
+	DefaultBuilder = "docker"
 )
 
 // +genclient=true
@@ -242,20 +244,42 @@ type ImageChangeCause struct {
 	FromRef *corev1.ObjectReference
 }
 
+type BuildConditionType string
+
+type BuildCondition struct {
+	Type BuildConditionType `json:"condition_type"`
+
+	Status ConditionStatus `json:"status"`
+	/*MEGAM*/
+	// +optional
+	//LastProbeTime metav1.Time
+	LastProbeTime string `json:"last_probe_time"`
+	// +optional
+	//LastTransitionTime metav1.Time
+	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
+
+	// +optional
+	Reason string `json:"reason"`
+	// +optional
+	Message string `json:"message"`
+}
+
 // BuildStatus contains the status of a build
 type BuildStatus struct {
 	// Phase is the point in the build lifecycle. Possible values are
 	// "New", "Pending", "Running", "Complete", "Failed", "Error", and "Cancelled".
 	Phase BuildPhase
 
-	// Cancelled describes if a cancel event was triggered for the build.
-	Cancelled bool
-
 	// Reason is a brief CamelCase string that describes any failure and is meant for machine parsing and tidy display in the CLI.
 	Reason StatusReason
 
 	// Message is a human-readable message indicating details about why the build has this status.
 	Message string
+
+	// Cancelled describes if a cancel event was triggered for the build.
+	Cancelled bool
 
 	// StartTimestamp is a timestamp representing the server time when this Build started
 	// running in a Assembly.
@@ -282,6 +306,13 @@ type BuildStatus struct {
 
 	// Output describes the Docker image the build has produced.
 	Output BuildStatusOutput
+
+	// stages contains details about each stage that occurs during the build
+	// including start time, duration (in milliseconds), and the steps that
+	// occured within each stage.
+	Stages []StageInfo `json:"stages,omitempty" protobuf:"bytes,11,opt,name=stages"`
+
+	Conditions []BuildCondition
 }
 
 // BuildPhase represents the status of a build at a point in time.
@@ -597,7 +628,21 @@ type BuildStrategy struct {
 // BuildStrategyType describes a particular way of performing a build.
 type BuildStrategyType string
 
+// Valid values for BuildStrategyType.
 const (
+	// DockerBuildStrategyType performs builds using a Dockerfile.
+	DockerBuildStrategyType BuildStrategyType = "Docker"
+
+	// SourceBuildStrategyType performs builds build using Source To Images with a Git repository
+	// and a builder image.
+	SourceBuildStrategyType BuildStrategyType = "Source"
+
+	// CustomBuildStrategyType performs builds using custom builder Docker image.
+	CustomBuildStrategyType BuildStrategyType = "Custom"
+
+	// JenkinsPipelineBuildStrategyType indicates the build will run via Jenkine Pipeline.
+	JenkinsPipelineBuildStrategyType BuildStrategyType = "JenkinsPipeline"
+
 	// CustomBuildStrategyBaseImageKey is the environment variable that indicates the base image to be used when
 	// performing a custom build, if needed.
 	CustomBuildStrategyBaseImageKey = "OPENSHIFT_CUSTOM_BUILD_BASE_IMAGE"
