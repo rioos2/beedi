@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	docker "github.com/fsouza/go-dockerclient"
+	// docker "github.com/fsouza/go-dockerclient"
 
 	"github.com/golang/glog"
 	buildv1 "gitlab.com/rioos/beedi/pkg/apis/build/v1"
@@ -16,7 +16,6 @@ import (
 	"gitlab.com/rioos/beedi/pkg/nodelet/jobs"
 	nodetypes "gitlab.com/rioos/beedi/pkg/nodelet/types"
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
-	// "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 	// builderclient "gitlab.com/rioos/beedi/pkg/nodelet/builder/cmd"
 	buildclientv1 "gitlab.com/rioos/beedi/pkg/client/clientset/typed/build/v1"
 	utilruntime "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/util/runtime"
@@ -53,8 +52,8 @@ type BuildJob struct {
 	nodeIP string
 
 	sourceSecretDir string
-	dockerClient    *docker.Client
-	dockerEndpoint  string
+	// dockerClient    *docker.Client
+	dockerEndpoint string
 
 	buildsClient buildclientv1.BuildInterface
 
@@ -66,7 +65,7 @@ type BuildJob struct {
 
 func NewBuildJob(
 	aranClient clientset.Interface,
-	dockerClient *docker.Client,
+	dockerClient *string, // *docker.Client,
 	dockerEndpoint string,
 	sourceSecretDir string,
 ) jobs.JobInterface {
@@ -75,10 +74,10 @@ func NewBuildJob(
 	bj := &BuildJob{
 		queue:           buildJob,
 		sourceSecretDir: sourceSecretDir,
-		dockerClient:    dockerClient,
-		dockerEndpoint:  dockerEndpoint,
-		buildsClient:    buildsClient,
-		aranClient:      aranClient,
+		// dockerClient:    dockerClient,
+		dockerEndpoint: dockerEndpoint,
+		buildsClient:   buildsClient,
+		aranClient:     aranClient,
 	}
 	// bj.runtimes = map[string]builderclient.BuilderInterface{
 	// 	buildv1.DefaultBuilder: builderclient.NewDockerBuilder(sourceSecretDir,
@@ -146,7 +145,7 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 	}
 
 	cond := &buildv1.BuildCondition{
-		// Type:      buildv1.BuildInitializing,
+		// Type:      					buildv1.BuildPhaseComplete,
 		Message:            "Build initializing",
 		Status:             buildv1.ConditionFalse,
 		LastTransitionTime: metav1.Now().String(),
@@ -164,11 +163,10 @@ func (bj *BuildJob) handleNewBuild(id string) error {
 		// err = provisioner.Build(build)
 		// if err != nil {
 		// 	build.Status.Phase = buildv1.BuildPhaseFailed
-		// 	// build.Status.Reason = err.Error()
+		// 	build.Status.Reason = buildv1.StatusReasonDockerBuildFailed
 		// } else {
 		// 	build.Status.Phase = buildv1.BuildPhaseComplete
 		// 	cond.Status = buildv1.ConditionTrue
-		// 	build.Status.Reason = buildv1.StatusReasonDockerBuildFailed
 		// }
 		// glog.V(4).Infof("container image created Successfully %v", build.Name)
 		return fmt.Errorf("not yet implemented")
