@@ -24,6 +24,8 @@ import (
 )
 
 const (
+	// Interval of synchronizing plan status from apiserver
+	planSyncPeriod = 30 * time.Second
 	BurstReplicpc              = 500
 	statusUpdateRetries        = 1
 	DefaultFreeStorageSizeInMB = 10240
@@ -52,11 +54,11 @@ func NewPlanController(
 		queue:      workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "planfactory"),
 	}
 
-	planInformer.Informer().AddEventHandler(cache.ResourceEventHandlerFuncs{
+	planInformer.Informer().AddEventHandlerWithResyncPeriod(cache.ResourceEventHandlerFuncs{
 		AddFunc:    pc.enqueuePlan,
 		UpdateFunc: pc.updatePlan,
 		DeleteFunc: pc.enqueuePlan,
-	})
+	}, planSyncPeriod)
 	pc.planLister = planInformer.Lister()
 	pc.planListerSynced = planInformer.Informer().HasSynced
 	pc.syncHandler = pc.syncPlan
@@ -72,7 +74,6 @@ func (pc *PlanController) Run(workers int, stopCh <-chan struct{}) {
 	defer glog.Infof("Shutting down planfactory Controller")
 
 	if !controller.WaitForCacheSync("plan", stopCh, pc.planListerSynced) {
-		return
 	}
 
 	for i := 0; i < workers; i++ {
@@ -130,12 +131,13 @@ func (pc *PlanController) syncPlan(key string) error {
 	if err != nil {
 		return err
 	}
-	plan, err := pc.planLister.Plans(namespace).Get(name)
+	plan, err := pc.planLister.Plans("").Get(name)
 	if err != nil {
 		return err
 	}
 	glog.V(4).Infof("Finished syncing plan factory %v %v", namespace, plan)
 
+	serviceAccount := pc.aranClient.JobV1().RESTClient().GetServiceAccount()
 	switch plan.Status.Phase {
 
 	case corev1.PlanSyncPending:
@@ -145,9 +147,9 @@ func (pc *PlanController) syncPlan(key string) error {
 		}
 		for _, nodeId := range nodeIds {
 			job = pc.newPlanJob(nodeId, plan, jobv1.ActionDeploy)
-			_, erro := pc.aranClient.JobV1().Jobs().Create(job)
+			_, erro := pc.aranClient.JobV1().Jobs().PlanJobCreate(job, serviceAccount)
 			if erro != nil {
-				glog.V(1).Infof("Failed to update service stauts update : %v/%v", job.Name, job.Status.Phase)
+				glog.V(1).Infof("Failed to update plan stauts update : %v/%v", job.Name, job.Status.Phase)
 				return erro
 			}
 		}

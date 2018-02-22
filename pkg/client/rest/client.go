@@ -36,6 +36,7 @@ type Interface interface {
 	Delete() *Request
 	Watch() *Request
 	APIVersion() schema.GroupVersion
+	GetServiceAccount() string
 }
 
 // RESTClient imposes common Rioos API conventions on a set of resource paths.
@@ -277,6 +278,11 @@ func (c *RESTClient) Delete() *Request {
 // APIVersion returns the APIVersion this RESTClient is expected to use.
 func (c *RESTClient) APIVersion() schema.GroupVersion {
 	return *c.contentConfig.GroupVersion
+}
+
+// Return ServiceAccount name.
+func (c *RESTClient) GetServiceAccount() string {
+	return c.ServiceAccountName
 }
 
 func (c *RESTClient) WatchVerb(verb string) *Request {

@@ -89,6 +89,6 @@ func starPlanFactoryController(ctx ControllerContext) (bool, error) {
 	go plancontroller.NewPlanController(
 		ctx.InformerFactory.Core().V1().Plans(),
 		ctx.Client,
-	).Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
+	).Run(int(1), ctx.Stop)
 	return true, nil
 }
