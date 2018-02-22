@@ -22,6 +22,7 @@ const (
 	RioosDistroDiskDriver      = "rioos_sh_disk_dirver"
 	USER_EMAIL                 = "USER_EMAIL"
 	USER_SECRET                = "USER_SECRET"
+	SYNCJOBANNOTATIONS         = "rioos_sh_syncjob"
 
 	//AssemblyFailure some standard reasons
 	NetworkFull        = "selected subnet full"

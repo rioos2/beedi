@@ -67,7 +67,7 @@ func (s planNamespaceLister) List(selector labels.Selector) (ret []*v1.PlanFacto
 
 // Get retrieves the Plan from the indexer for a given namespace and name.
 func (s planNamespaceLister) Get(name string) (*v1.PlanFactory, error) {
-	obj, exists, err := s.indexer.GetByKey(s.namespace + "/" + name)
+	obj, exists, err := s.indexer.GetByKey(s.namespace + "" + name)
 	if err != nil {
 		return nil, err
 	}
