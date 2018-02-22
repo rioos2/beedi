@@ -73,14 +73,14 @@ func (c *buildConfigs) Get(name string) (result *buildapi.BuildConfig, err error
 // if the trigger is not a webhook type.
 func (c *buildConfigs) WebHookURL(name string, trigger *buildapi.BuildTriggerPolicy) (*url.URL, error) {
 	switch {
-	case trigger.GenericWebHook != nil:
-		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.GenericWebHook.Secret, "generic").URL(), nil
-	case trigger.GitHubWebHook != nil:
-		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.GitHubWebHook.Secret, "github").URL(), nil
-	case trigger.GitLabWebHook != nil:
-		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.GitLabWebHook.Secret, "gitlab").URL(), nil
-	case trigger.BitbucketWebHook != nil:
-		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.BitbucketWebHook.Secret, "bitbucket").URL(), nil
+	case trigger.GenericWebHook() != nil:
+		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.GenericWebHook().Secret, "generic").URL(), nil
+	case trigger.GitHubWebHook() != nil:
+		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.GitHubWebHook().Secret, "github").URL(), nil
+	case trigger.GitLabWebHook() != nil:
+		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.GitLabWebHook().Secret, "gitlab").URL(), nil
+	case trigger.BitbucketWebHook() != nil:
+		return c.r.Get().Namespace(c.ns).Resource("buildconfigs").Name(name).SubResource("webhooks").Suffix(trigger.BitbucketWebHook().Secret, "bitbucket").URL(), nil
 	default:
 		return nil, ErrTriggerIsNotAWebHook
 	}

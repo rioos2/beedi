@@ -60,3 +60,53 @@ func LabelValue(name string) string {
 	}
 	return name[:validation.DNS1123LabelMaxLength]
 }
+
+func (t *BuildTriggerPolicy) GenericWebHook() *WebHookTrigger {
+	return t.webHookTrigger(GenericWebHookBuildTriggerType)
+}
+
+func (t *BuildTriggerPolicy) GitHubWebHook() *WebHookTrigger {
+	return t.webHookTrigger(GitHubWebHookBuildTriggerType)
+}
+
+func (t *BuildTriggerPolicy) GitLabWebHook() *WebHookTrigger {
+	return t.webHookTrigger(GitLabWebHookBuildTriggerType)
+}
+
+func (t *BuildTriggerPolicy) BitbucketWebHook() *WebHookTrigger {
+	return t.webHookTrigger(BitbucketWebHookBuildTriggerType)
+}
+
+func (t *BuildTriggerPolicy) webHookTrigger(typ BuildTriggerType) *WebHookTrigger {
+	for _, trigger := range t.WebHookTriggers {
+		if trigger != nil && trigger.Type == typ {
+			return trigger
+		}
+	}
+	return nil
+}
+
+func (t *BuildTriggerCause) GenericWebHookCause() *CommonWebHookCause {
+	return t.webHookCauses(GenericWebHookBuildTriggerType)
+}
+
+func (t *BuildTriggerCause) GitHubWebHookCause() *CommonWebHookCause {
+	return t.webHookCauses(GitHubWebHookBuildTriggerType)
+}
+
+func (t *BuildTriggerCause) GitLabWebHookCause() *CommonWebHookCause {
+	return t.webHookCauses(GitLabWebHookBuildTriggerType)
+}
+
+func (t *BuildTriggerCause) BitbucketWebHookCause() *CommonWebHookCause {
+	return t.webHookCauses(BitbucketWebHookBuildTriggerType)
+}
+
+func (t *BuildTriggerCause) webHookCauses(typ BuildTriggerType) *CommonWebHookCause {
+	for _, trigger := range t.WebhookCauses {
+		if trigger != nil && trigger.Type == typ {
+			return trigger
+		}
+	}
+	return nil
+}

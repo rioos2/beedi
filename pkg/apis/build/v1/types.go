@@ -97,14 +97,14 @@ var (
 // Build encapsulates the inputs needed to produce a new deployable image, as well as
 // the status of the execution and a reference to the Assembly which executed the build.
 type Build struct {
-	metav1.TypeMeta
-	metav1.ObjectMeta
+	metav1.TypeMeta   `json:"type_meta"`
+	metav1.ObjectMeta `json:"object_meta"`
 
 	// Spec is all the inputs used to execute the build.
-	Spec BuildSpec
+	Spec BuildSpec `json:"spec"`
 
 	// Status is the current status of the build.
-	Status BuildStatus
+	Status BuildStatus `json:"status"`
 }
 
 // BuildSpec encapsulates all the inputs necessary to represent a build.
@@ -113,7 +113,7 @@ type BuildSpec struct {
 
 	// TriggeredBy describes which triggers started the most recent update to the
 	// build configuration and contains information about those triggers.
-	TriggeredBy []BuildTriggerCause
+	TriggeredBy []BuildTriggerCause `json:"triggers"`
 }
 
 // CommonSpec encapsulates all common fields between Build and BuildConfig.
@@ -122,40 +122,40 @@ type CommonSpec struct {
 	// ServiceAccount is the name of the ServiceAccount to use to run the assembly
 	// created by this build.
 	// The assembly will be allowed to use secrets referenced by the ServiceAccount.
-	ServiceAccount string
+	ServiceAccount string `json:"service_account"`
 
 	// Source describes the SCM in use.
-	Source BuildSource
+	Source BuildSource `json:"source"`
 
 	// Revision is the information from the source for a specific repo
 	// snapshot.
 	// This is optional.
-	Revision *SourceRevision
+	Revision *SourceRevision `json:"revision"`
 
 	// Strategy defines how to perform a build.
-	Strategy BuildStrategy
+	Strategy BuildStrategy `json:"strategy"`
 
 	// Output describes the Docker image the Strategy should produce.
-	Output BuildOutput
+	Output BuildOutput `json:"output"`
 
 	// Resources computes resource requirements to execute the build.
-	Resources corev1.ResourceRequirements
+	Resources corev1.ResourceRequirements `json:"resources"`
 
 	// PostCommit is a build hook executed after the build output image is
 	// committed, before it is pushed to a registry.
-	PostCommit BuildPostCommitSpec
+	PostCommit BuildPostCommitSpec `json:"post_commit"`
 
 	// CompletionDeadlineSeconds is an optional duration in seconds, counted from
 	// the time when a build assembly gets scheduled in the system, that the build may
 	// be active on a node before the system actively tries to terminate the
 	// build; value must be positive integer.
-	CompletionDeadlineSeconds *int64
+	CompletionDeadlineSeconds *int64 `json:"completion_deadline_seconds"`
 
 	// NodeSelector is a selector which must be true for the build assembly to fit on a node
 	// If nil, it can be overridden by default build nodeselector values for the cluster.
 	// If set to an empty map or a map with any values, default build nodeselector values
 	// are ignored.
-	NodeSelector map[string]string
+	NodeSelector map[string]string `json:"node_selector"`
 }
 
 const (
@@ -179,23 +179,11 @@ type BuildTriggerCause struct {
 
 	// genericWebHook represents data for a generic webhook that fired a
 	// specific build.
-	GenericWebHook *GenericWebHookCause
-
-	// GitHubWebHook represents data for a GitHub webhook that fired a specific
-	// build.
-	GitHubWebHook *GitHubWebHookCause
+	WebhookCauses []*CommonWebHookCause
 
 	// ImageChangeBuild stores information about an imagechange event that
 	// triggered a new build.
 	ImageChangeBuild *ImageChangeCause
-
-	// GitLabWebHook represents data for a GitLab webhook that fired a specific
-	// build.
-	GitLabWebHook *GitLabWebHookCause
-
-	// BitbucketWebHook represents data for a Bitbucket webhook that fired a
-	// specific build.
-	BitbucketWebHook *BitbucketWebHookCause
 }
 
 // GenericWebHookCause holds information about a generic WebHook that
@@ -223,6 +211,7 @@ type GitHubWebHookCause struct {
 // causes into struct so we can share it in the specific causes;  it is too late for
 // GitHub and Generic but we can leverage this pattern with GitLab and Bitbucket.
 type CommonWebHookCause struct {
+	Type BuildTriggerType
 	// Revision is the git source revision information of the trigger.
 	Revision *SourceRevision
 
@@ -445,7 +434,7 @@ type BuildSource struct {
 	// Source and Docker builds, if binary.asFile is set the build will receive a directory with
 	// a single file. contextDir may be used when an archive is provided. Custom builds will
 	// receive this binary as input on STDIN.
-	Binary *BinaryBuildSource
+	Binary *BinaryBuildSource `json:"binary"`
 
 	// Dockerfile is the raw contents of a Dockerfile which should be built. When this option is
 	// specified, the FROM may be modified based on your strategy base image and additional ENV
@@ -453,18 +442,18 @@ type BuildSource struct {
 	// of your Dockerfile stanzas. The Dockerfile source type may be used with other options like
 	// git - in those cases the Git repo will have any innate Dockerfile replaced in the context
 	// dir.
-	Dockerfile *string
+	Dockerfile *string `json:"docker_file"`
 
 	// Git contains optional information about git build source
-	Git *GitBuildSource
+	Git *GitBuildSource `json:"git"`
 
 	// Images describes a set of images to be used to provide source for the build
-	Images []ImageSource
+	Images []ImageSource `json:"images"`
 
 	// ContextDir specifies the sub-directory where the source code for the application exists.
 	// This allows to have buildable sources in directory other than root of
 	// repository.
-	ContextDir string
+	ContextDir string `json:"context_dir"`
 
 	// SourceSecret is the name of a Secret that would be used for setting
 	// up the authentication for cloning private repository.
@@ -473,36 +462,36 @@ type BuildSource struct {
 	// the base64 encoded credentials. Supported auth methods are: ssh-privatekey.
 	// TODO: This needs to move under the GitBuildSource struct since it's only
 	// used for git authentication
-	SourceSecret *corev1.LocalObjectReference
+	SourceSecret string `json:"source_secret"` // *corev1.LocalObjectReference
 
 	// Secrets represents a list of secrets and their destinations that will
 	// be used only for the build.
-	Secrets []SecretBuildSource
+	Secrets []SecretBuildSource `json:"secrets"`
 }
 
 // ImageSource describes an image that is used as source for the build
 type ImageSource struct {
 	// From is a reference to an ImageStreamTag, ImageStreamImage, or DockerImage to
 	// copy source from.
-	From corev1.ObjectReference
+	From corev1.ObjectReference `json:"from"`
 
 	// Paths is a list of source and destination paths to copy from the image.
-	Paths []ImageSourcePath
+	Paths []ImageSourcePath `json:"paths"`
 
 	// PullSecret is a reference to a secret to be used to pull the image from a registry
 	// If the image is pulled from the OpenShift registry, this field does not need to be set.
-	PullSecret *corev1.LocalObjectReference
+	PullSecret *string `json:"pull_secret"` // *corev1.LocalObjectReference
 }
 
 // ImageSourcePath describes a path to be copied from a source image and its destination within the build directory.
 type ImageSourcePath struct {
 	// SourcePath is the absolute path of the file or directory inside the image to
 	// copy to the build directory.
-	SourcePath string
+	SourcePath string `json:"source_path"`
 
 	// DestinationDir is the relative directory within the build directory
 	// where files copied from the image are placed.
-	DestinationDir string
+	DestinationDir string `json:"destination_dir"`
 }
 
 // SecretBuildSource describes a secret and its destination directory that will be
@@ -531,7 +520,7 @@ type BinaryBuildSource struct {
 	// strategies assume this file is a zip, tar, or tar.gz file and extract it as the source.
 	// The custom strategy receives this binary as standard input. This filename may not
 	// contain slashes or be '..' or '.'.
-	AsFile string
+	AsFile string `json:"as_file"`
 }
 
 // SourceRevision is the revision or commit information from the source for the build
@@ -571,13 +560,13 @@ type ProxyConfig struct {
 type GitBuildSource struct {
 	// URI points to the source that will be built. The structure of the source
 	// will depend on the type of build to run
-	URI string
+	URI string `json:"uri"`
 
 	// Ref is the branch/tag/ref to build.
-	Ref string
+	Ref string `json:"reference"`
 
 	// ProxyConfig defines the proxies to use for the git clone operation
-	ProxyConfig
+	ProxyConfig `json:"proxy_config"`
 }
 
 // SourceControlUser defines the identity of a user of source control
@@ -592,13 +581,13 @@ type SourceControlUser struct {
 // BuildStrategy contains the details of how to perform a build.
 type BuildStrategy struct {
 	// DockerStrategy holds the parameters to the Docker build strategy.
-	DockerStrategy *DockerBuildStrategy
+	DockerStrategy *DockerBuildStrategy `json:"docker_strategy"`
 
 	// SourceStrategy holds the parameters to the Source build strategy.
-	SourceStrategy *SourceBuildStrategy
+	SourceStrategy *SourceBuildStrategy `json:"source_strategy"`
 
 	// CustomStrategy holds the parameters to the Custom build strategy
-	CustomStrategy *CustomBuildStrategy
+	CustomStrategy *CustomBuildStrategy `json:"custom_strategy"`
 
 	// JenkinsPipelineStrategy holds the parameters to the Jenkins Pipeline build strategy.
 	// This strategy is in tech preview.
@@ -623,7 +612,7 @@ type CustomBuildStrategy struct {
 	// PullSecret is the name of a Secret that would be used for setting up
 	// the authentication for pulling the Docker images from the private Docker
 	// registries
-	PullSecret *corev1.LocalObjectReference
+	PullSecret *string
 
 	// Env contains additional environment variables you want to pass into a builder container.
 	// ValueFrom is not supported.
@@ -676,7 +665,7 @@ type DockerBuildStrategy struct {
 	// PullSecret is the name of a Secret that would be used for setting up
 	// the authentication for pulling the Docker images from the private Docker
 	// registries
-	PullSecret *corev1.LocalObjectReference
+	PullSecret *string
 
 	// NoCache if set to true indicates that the docker build must be executed with the
 	// --no-cache=true flag
@@ -716,7 +705,7 @@ type SourceBuildStrategy struct {
 	// PullSecret is the name of a Secret that would be used for setting up
 	// the authentication for pulling the Docker images from the private Docker
 	// registries
-	PullSecret *corev1.LocalObjectReference
+	PullSecret *string
 
 	// Env contains additional environment variables you want to pass into a builder container.
 	// ValueFrom is not supported.
@@ -858,12 +847,12 @@ type BuildOutput struct {
 	// This value will be used to look up a Docker image repository to push to.
 	// In the case of an ImageStreamTag, the ImageStreamTag will be looked for in the namespace of
 	// the build unless Namespace is specified.
-	To *corev1.ObjectReference
+	To *corev1.ObjectReference `json:"to"`
 
 	// PushSecret is the name of a Secret that would be used for setting
 	// up the authentication for executing the Docker push to authentication
 	// enabled Docker Registry (or Docker Hub).
-	PushSecret *corev1.LocalObjectReference
+	PushSecret *string `json:"push_secret"`
 
 	// ImageLabels define a list of labels that are applied to the resulting image. If there
 	// are multiple labels with the same name then the last one in the list is used.
@@ -881,14 +870,14 @@ type ImageLabel struct {
 
 // BuildConfig is a template which can be used to create new builds.
 type BuildConfig struct {
-	metav1.TypeMeta
-	metav1.ObjectMeta
+	metav1.TypeMeta   `json:"type_meta"`
+	metav1.ObjectMeta `json:"object_meta"`
 
 	// Spec holds all the input necessary to produce a new build, and the conditions when
 	// to trigger them.
-	Spec BuildConfigSpec
+	Spec BuildConfigSpec `json:"spec"`
 	// Status holds any relevant information about a build config
-	Status BuildConfigStatus
+	Status BuildConfigStatus `json:"status"`
 }
 
 // BuildConfigSpec describes when and how builds are created
@@ -896,12 +885,12 @@ type BuildConfigSpec struct {
 	// Triggers determine how new Builds can be launched from a BuildConfig. If
 	// no triggers are defined, a new build can only occur as a result of an
 	// explicit client build creation.
-	Triggers []BuildTriggerPolicy
+	Triggers []BuildTriggerPolicy `json:"build_trigger_policys"`
 
 	// RunPolicy describes how the new build created from this build
 	// configuration will be scheduled for execution.
 	// This is optional, if not specified we default to "Serial".
-	RunPolicy BuildRunPolicy
+	RunPolicy BuildRunPolicy `json:"run_policy"`
 
 	// CommonSpec is the desired build specification
 	CommonSpec
@@ -913,6 +902,9 @@ type BuildConfigSpec struct {
 	// FailedBuildsHistoryLimit is the number of old failed builds to retain.
 	// This field is a pointer to allow for differentiation between an explicit zero and not specified.
 	FailedBuildsHistoryLimit *int32
+
+	// LastVersion is used to inform about number of last triggered build.
+	LastVersion int64
 }
 
 // BuildRunPolicy defines the behaviour of how the new builds are executed
@@ -936,12 +928,54 @@ const (
 
 // BuildConfigStatus contains current state of the build config object.
 type BuildConfigStatus struct {
-	// LastVersion is used to inform about number of last triggered build.
-	LastVersion int64
+	Phase      BuildConfigPhase       `json:"phase"`
+	Message    string                 `json:"message"`
+	Reason     string                 `json:"reason"`
+	Conditions []BuildConfigCondition `json:"conditions"`
 }
+
+type BuildConfigCondition struct {
+	Type BuildConfigConditionType `json:"condition_type"`
+
+	Status ConditionStatus `json:"status"`
+	/*MEGAM*/
+	// +optional
+	//LastProbeTime metav1.Time
+	LastProbeTime string `json:"last_probe_time"`
+	// +optional
+	//LastTransitionTime metav1.Time
+	LastTransitionTime string `json:"last_transition_time"`
+
+	LastUpdateTime string `json:"last_update_time"`
+
+	// +optional
+	Reason string `json:"reason"`
+	// +optional
+	Message string `json:"message"`
+}
+
+type BuildConfigConditionType string
+
+type BuildConfigPhase string
+
+// The below types are used by rio_client and api_server.
+
+type ConditionStatus string
+
+// These are valid condition statuses. "ConditionTrue" means a resource is in the condition;
+// "ConditionFalse" means a resource is not in the condition; "ConditionUnknown" means rioos
+// can't decide if a resource is in the condition or not. In the future, we could add other
+// intermediate conditions, e.g. ConditionDegraded.
+const (
+	ConditionTrue    ConditionStatus = "True"
+	ConditionFalse   ConditionStatus = "False"
+	ConditionUnknown ConditionStatus = "Unknown"
+)
 
 // WebHookTrigger is a trigger that gets invoked using a webhook type of post
 type WebHookTrigger struct {
+	// Type is the type of build trigger
+	Type BuildTriggerType
 	// Secret used to validate requests.
 	Secret string
 
@@ -968,21 +1002,23 @@ type BuildTriggerPolicy struct {
 	// Type is the type of build trigger
 	Type BuildTriggerType
 
-	// GitHubWebHook contains the parameters for a GitHub webhook type of trigger
-	GitHubWebHook *WebHookTrigger
+	WebHookTriggers []*WebHookTrigger
 
-	// GenericWebHook contains the parameters for a Generic webhook type of trigger
-	GenericWebHook *WebHookTrigger
+	// // GitHubWebHook contains the parameters for a GitHub webhook type of trigger
+	// GitHubWebHook *WebHookTrigger
+	//
+	// // GenericWebHook contains the parameters for a Generic webhook type of trigger
+	// GenericWebHook *WebHookTrigger
 
 	// ImageChange contains parameters for an ImageChange type of trigger
 	ImageChange *ImageChangeTrigger
 
-	// GitLabWebHook contains the parameters for a GitLab webhook type of trigger
-	GitLabWebHook *WebHookTrigger
-
-	// BitbucketWebHook contains the parameters for a Bitbucket webhook type of
-	// trigger
-	BitbucketWebHook *WebHookTrigger
+	// // GitLabWebHook contains the parameters for a GitLab webhook type of trigger
+	// GitLabWebHook *WebHookTrigger
+	//
+	// // BitbucketWebHook contains the parameters for a Bitbucket webhook type of
+	// // trigger
+	// BitbucketWebHook *WebHookTrigger
 }
 
 // BuildTriggerType refers to a specific BuildTriggerPolicy implementation.

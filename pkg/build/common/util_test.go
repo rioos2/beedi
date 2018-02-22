@@ -13,8 +13,8 @@ import (
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime"
 	"gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/types"
 
-	buildfake "github.com/openshift/origin/pkg/build/generated/internalclientset/fake"
 	buildapi "gitlab.com/rioos/beedi/pkg/apis/build/v1"
+	buildfake "gitlab.com/rioos/beedi/pkg/build/generated/internalclientset/fake"
 	buildutil "gitlab.com/rioos/beedi/pkg/build/util"
 	buildclient "gitlab.com/rioos/beedi/pkg/client/clientset"
 )

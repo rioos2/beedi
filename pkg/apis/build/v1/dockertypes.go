@@ -4,7 +4,7 @@ import (
 	metav1 "gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+// +k8s:deepcopy-gen:interfaces=gitlab.com/rioos/beedi/rio.io/apimachinery/pkg/runtime.Object
 
 // DockerImage is the type representing a docker image and its various properties when
 // retrieved from the Docker client API.

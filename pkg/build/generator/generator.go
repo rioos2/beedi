@@ -322,10 +322,10 @@ func (g *BuildGenerator) Instantiate(request *buildapi.BuildRequest) (*buildapi.
 // checkBuildConfigLastVersion will return an error if the BuildConfig's LastVersion doesn't match the passed in lastVersion
 // when lastVersion is not nil
 func (g *BuildGenerator) checkLastVersion(bc *buildapi.BuildConfig, lastVersion *int64) error {
-	if lastVersion != nil && bc.Status.LastVersion != *lastVersion {
-		glog.V(2).Infof("Aborting version triggered build for BuildConfig %s/%s because the BuildConfig LastVersion (%d) does not match the requested LastVersion (%d)", bc.Namespace, bc.Name, bc.Status.LastVersion, *lastVersion)
+	if lastVersion != nil && bc.Spec.LastVersion != *lastVersion {
+		glog.V(2).Infof("Aborting version triggered build for BuildConfig %s/%s because the BuildConfig LastVersion (%d) does not match the requested LastVersion (%d)", bc.Namespace, bc.Name, bc.Spec.LastVersion, *lastVersion)
 		return fmt.Errorf("the LastVersion(%v) on build config %s/%s does not match the build request LastVersion(%d)",
-			bc.Status.LastVersion, bc.Namespace, bc.Name, *lastVersion)
+			bc.Spec.LastVersion, bc.Namespace, bc.Name, *lastVersion)
 	}
 	return nil
 }
@@ -738,7 +738,7 @@ func (g *BuildGenerator) resolveImageStreamDockerRepository(from corev1.ObjectRe
 
 // resolveImageSecret looks up the Secrets provided by the Service Account and
 // attempt to find a best match for given image.
-func (g *BuildGenerator) resolveImageSecret(secrets []corev1.Secret, imageRef *corev1.ObjectReference, buildNamespace string) *corev1.LocalObjectReference {
+func (g *BuildGenerator) resolveImageSecret(secrets []corev1.Secret, imageRef *corev1.ObjectReference, buildNamespace string) *string {
 	if len(secrets) == 0 || imageRef == nil {
 		return nil
 	}
@@ -756,7 +756,8 @@ func (g *BuildGenerator) resolveImageSecret(secrets []corev1.Secret, imageRef *c
 			continue
 		}
 		if _, found := keyring.Lookup(imageSpec); found {
-			return &corev1.LocalObjectReference{Name: secret.Name}
+			secretName := secret.Name
+			return &secretName
 		}
 	}
 	glog.V(4).Infof("No secrets found for pushing or pulling the %s  %s/%s", imageRef.Kind, buildNamespace, imageRef.Name)
@@ -783,8 +784,8 @@ func resolveError(kind string, namespace string, name string, err error) error {
 
 // getNextBuildName returns name of the next build and increments BuildConfig's LastVersion.
 func getNextBuildName(buildConfig *buildapi.BuildConfig) string {
-	buildConfig.Status.LastVersion++
-	return apihelpers.GetName(buildConfig.Name, strconv.FormatInt(buildConfig.Status.LastVersion, 10), kvalidation.DNS1123SubdomainMaxLength)
+	buildConfig.Spec.LastVersion++
+	return apihelpers.GetName(buildConfig.Name, strconv.FormatInt(buildConfig.Spec.LastVersion, 10), kvalidation.DNS1123SubdomainMaxLength)
 }
 
 //updateCustomImageEnv updates base image env variable reference with the new image for a custom build strategy.
@@ -835,7 +836,7 @@ func generateBuildFromBuild(build *buildapi.Build, buildConfig *buildapi.BuildCo
 	}
 	newBuild.Annotations[buildapi.BuildCloneAnnotation] = build.Name
 	if buildConfig != nil {
-		newBuild.Annotations[buildapi.BuildNumberAnnotation] = strconv.FormatInt(buildConfig.Status.LastVersion, 10)
+		newBuild.Annotations[buildapi.BuildNumberAnnotation] = strconv.FormatInt(buildConfig.Spec.LastVersion, 10)
 	} else {
 		// builds without a buildconfig don't have build numbers.
 		delete(newBuild.Annotations, buildapi.BuildNumberAnnotation)
@@ -932,8 +933,8 @@ func setBuildAnnotationAndLabel(bcCopy *buildapi.BuildConfig, build *buildapi.Bu
 	if build.Annotations == nil {
 		build.Annotations = make(map[string]string)
 	}
-	//bcCopy.Status.LastVersion has been increased
-	build.Annotations[buildapi.BuildNumberAnnotation] = strconv.FormatInt(bcCopy.Status.LastVersion, 10)
+	//bcCopy.Spec.LastVersion has been increased
+	build.Annotations[buildapi.BuildNumberAnnotation] = strconv.FormatInt(bcCopy.Spec.LastVersion, 10)
 	build.Annotations[buildapi.BuildConfigAnnotation] = bcCopy.Name
 	if build.Labels == nil {
 		build.Labels = make(map[string]string)
@@ -944,7 +945,7 @@ func setBuildAnnotationAndLabel(bcCopy *buildapi.BuildConfig, build *buildapi.Bu
 }
 
 // setBuildPushSecret set push secret for new build
-func setBuildPushSecret(pushSecret *corev1.LocalObjectReference, output *buildapi.BuildOutput) {
+func setBuildPushSecret(pushSecret *string, output *buildapi.BuildOutput) {
 	if output.PushSecret == nil {
 		output.PushSecret = pushSecret
 	}

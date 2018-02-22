@@ -24,10 +24,6 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/record"
 
-	buildinternalclientset "github.com/openshift/origin/pkg/build/generated/internalclientset"
-	buildfake "github.com/openshift/origin/pkg/build/generated/internalclientset/fake"
-	buildinternalfakeclient "github.com/openshift/origin/pkg/build/generated/internalclientset/fake"
-	imageapi "github.com/openshift/origin/pkg/build/v1"
 	imageinformersinternal "github.com/openshift/origin/pkg/image/generated/informers/internalversion"
 	imageinternalclientset "github.com/openshift/origin/pkg/image/generated/internalclientset"
 	imageinternalfakeclient "github.com/openshift/origin/pkg/image/generated/internalclientset/fake"
@@ -37,8 +33,12 @@ import (
 	builddefaults "gitlab.com/rioos/beedi/pkg/build/build/defaults"
 	buildoverrides "gitlab.com/rioos/beedi/pkg/build/build/overrides"
 	"gitlab.com/rioos/beedi/pkg/build/common"
+	buildinternalclientset "gitlab.com/rioos/beedi/pkg/build/generated/internalclientset"
+	buildfake "gitlab.com/rioos/beedi/pkg/build/generated/internalclientset/fake"
+	buildinternalfakeclient "gitlab.com/rioos/beedi/pkg/build/generated/internalclientset/fake"
 	"gitlab.com/rioos/beedi/pkg/build/policy"
 	strategy "gitlab.com/rioos/beedi/pkg/build/strategy"
+	imageapi "gitlab.com/rioos/beedi/pkg/build/v1"
 	buildinformersinternal "gitlab.com/rioos/beedi/pkg/informers/build/v1"
 )
 

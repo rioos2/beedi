@@ -126,7 +126,7 @@ func (u *buildUpdate) apply(build *buildapi.Build) {
 	// 	build.Status.LogSnippet = *u.logSnippet
 	// }
 	if u.pushSecret != nil {
-		build.Spec.Output.PushSecret = u.pushSecret
+		build.Spec.Output.PushSecret = &u.pushSecret.Name
 	}
 }
 

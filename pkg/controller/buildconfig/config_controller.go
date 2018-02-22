@@ -185,7 +185,7 @@ func (c *BuildConfigController) HandleBuildConfig(bc *buildapi.BuildConfig) erro
 	// 	return nil
 	// }
 
-	if bc.Status.LastVersion > 0 {
+	if bc.Spec.LastVersion > 0 {
 		return nil
 	}
 
