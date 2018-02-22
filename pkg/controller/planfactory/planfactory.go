@@ -51,7 +51,7 @@ func NewPlanController(
 
 	pc := &PlanController{
 		aranClient: aranClient,
-		queue:      workqueue.NewNamedRateLimitingQueue(workqueue.DefaultControllerRateLimiter(), "planfactory"),
+		queue:      workqueue.NewNamedRateLimitingQueue(workqueue.NewItemExponentialFailureRateLimiter(10*time.Second, 1*time.Minute), "planfactory"),
 	}
 
 	planInformer.Informer().AddEventHandlerWithResyncPeriod(cache.ResourceEventHandlerFuncs{
@@ -143,7 +143,7 @@ func (pc *PlanController) syncPlan(key string) error {
 	case corev1.PlanSyncPending:
 		storageIds, err := pc.filterStorages(plan)
 		if err != nil || len(storageIds) <= 0 {
-			return fmt.Errorf("failed schedule storage : %v ", err)
+			return fmt.Errorf("Unready storage, plan can't be scheduled: %v ", err)
 		}
 		for _, storageId := range storageIds {
 			job = pc.newPlanJob(storageId, plan, jobv1.ActionDeploy)
