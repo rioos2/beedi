@@ -86,9 +86,14 @@ func startAssemblyFactoryController(ctx ControllerContext) (bool, error) {
 }
 
 func starPlanFactoryController(ctx ControllerContext) (bool, error) {
-	go plancontroller.NewPlanController(
+	planController, err := plancontroller.NewPlanController(
 		ctx.InformerFactory.Core().V1().Plans(),
 		ctx.Client,
-	).Run(int(1), ctx.Stop)
+	)
+	if err != nil {
+		glog.Errorf("Failed to start planfactory controller: %v", err)
+		return false, err
+	}
+	go planController.Run(int(ctx.Options.ConcurrentRSSyncs), ctx.Stop)
 	return true, nil
 }

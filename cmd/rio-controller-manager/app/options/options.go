@@ -42,7 +42,7 @@ func NewCMServer() *CMServer {
 			ConcurrentServiceSyncs: 1,
 			LookupCacheSizeForRC:   4096,
 			LookupCacheSizeForRS:   4096,
-			// ConcurrentRSSyncs:                               5,
+			ConcurrentRSSyncs:                               1,
 			LookupCacheSizeForDaemonSet:                     1024,
 			ServiceSyncPeriod:                               metav1.Duration{Duration: 5 * time.Minute},
 			RouteReconciliationPeriod:                       metav1.Duration{Duration: 10 * time.Second},
