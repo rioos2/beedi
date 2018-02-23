@@ -251,16 +251,20 @@ func (as *AssemblyController) syncStatusDeletion(assembly *corev1.Assembly) erro
 // once problem solved have to remove/update that condition at server side
 func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (reschedule bool, redeploy bool, reboot bool) {
 	// refer deployment document failure condition actions
+	fmt.Sprintf("mange conditions!!!!!!!!!!!!!!!!!!!@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*******************************************************^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 	for _, c := range status.Conditions {
 		switch {
 		// Check Network OK
 		case c.ConditionType == corev1.NetworkAddressReady && c.Status == corev1.ConditionFalse:
+			fmt.Sprintf("NetworkAddressReady~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 			reschedule = true
 			return
 		case c.ConditionType == corev1.NetworkBridgeReady && c.Status == corev1.ConditionFalse:
+			fmt.Sprintf("NetworkBridgeReady~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 			reschedule = true
 			return
 		case c.ConditionType == corev1.ConnectToAPI && c.Status == corev1.ConditionFalse:
+			fmt.Sprintf("ConnectToAPI~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 			redeploy = true
 			return
 		case c.ConditionType == corev1.ImageNotFound && c.Status == corev1.ConditionTrue:
@@ -271,18 +275,23 @@ func (as *AssemblyController) manageConditions(status *corev1.AssemblyStatus) (r
 			return
 			// trigger admin report event
 		case c.ConditionType == corev1.ImageNotCloned && c.Status == corev1.ConditionTrue:
+			fmt.Sprintf("ImageNotCloned~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 			redeploy = true
 			return
 		case c.ConditionType == corev1.AssemblyStorageReady && c.Status == corev1.ConditionFalse:
+			fmt.Sprintf("AssemblyStorageReady~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 			redeploy = true
 			return
 		case c.ConditionType == corev1.HypervisorReady && c.Status == corev1.ConditionFalse:
+			fmt.Sprintf("HypervisorReady~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 			redeploy = true
 			return
 		case c.ConditionType == corev1.AssemblyBootstrapReady && c.Status == corev1.ConditionFalse:
+			fmt.Sprintf("AssemblyBootstrapReady~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 			reboot = true
 			return
 		case c.ConditionType == corev1.MayBeNotReady && c.Status == corev1.ConditionTrue:
+			fmt.Sprintf("MayBeNotReady~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 			reboot = true
 			return
 		}
@@ -301,6 +310,7 @@ func assemblyKey(assembly *corev1.Assembly) string {
 }
 
 func (as *AssemblyController) allocateJob(assembly *corev1.Assembly, action jobv1.ActionType) error {
+	fmt.Sprintf("allocateJob !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!~~~~~~~~~~~~~~~~~~~~~~")
 	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, action))
 	if erro != nil {
 		glog.V(1).Infof("Failed to create new job : %v/%v", assembly.Name, action)
@@ -310,6 +320,8 @@ func (as *AssemblyController) allocateJob(assembly *corev1.Assembly, action jobv
 }
 
 func (as *AssemblyController) redeploy(assembly *corev1.Assembly) error {
+
+	fmt.Sprintf("redeploy !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!~~~~~~~~~~~~~~~~~~~~~~")
 	_, erro := as.aranClient.JobV1().Jobs().Create(as.newAssemblyJob(assembly, jobv1.ActionDeploy))
 	return erro
 }
@@ -317,6 +329,7 @@ func (as *AssemblyController) redeploy(assembly *corev1.Assembly) error {
 func (as *AssemblyController) reschedule(assembly *corev1.Assembly) error {
 	assembly.Status.Phase = corev1.AssemblyPending
 	assembly.Status.Reason = corev1.FailureReschedule
+	fmt.Sprintf("pending reschedule~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 	_, err := as.aranClient.CoreV1().Assemblys().UpdateStatus(assembly)
 	return err
 }
